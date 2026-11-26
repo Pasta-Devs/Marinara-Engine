@@ -41,6 +41,7 @@ import {
   isBuiltInAgentRuntimeDisabled,
   normalizeAdvancedMemorySettings,
   applyContextMessageLimitWithPins,
+  normalizeHistoryDropStep,
   advancedMemoryDecisionDiagnosticsSchema,
   type DecisionDebugReport,
   type AdvancedMemoryDecisionDiagnostics,
@@ -849,13 +850,14 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       readSnapshot: () => loadLatestGameSnapshot(app, chatId, visibleGameStateAnchor, regenerateMessageId),
     });
     const contextMessageLimit = chatMeta.contextMessageLimit as number | null;
+    const historyDropStep = normalizeHistoryDropStep(chatMeta.historyDropStep);
     if (
       !advancedMemoryEnabled &&
       contextMessageLimit &&
       contextMessageLimit > 0 &&
       chatMessages.length > contextMessageLimit
     ) {
-      chatMessages = applyContextMessageLimitWithPins(chatMessages, contextMessageLimit);
+      chatMessages = applyContextMessageLimitWithPins(chatMessages, contextMessageLimit, undefined, historyDropStep);
     }
 
     // Ephemeral user line (normal dry run only): mirrors an unsaved "what if I said this" turn.
@@ -2054,6 +2056,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         })(),
         chatMessages: mappedMessages,
         lorebookScanMessages: previewScanMessages(),
+        historyDropStep,
         chatSummary: resolvedInjectChatSummary ? activeChatSummary : null,
         chatSummaryReaders,
         chatSummaryLayout: activeChatSummarySource.layout,
@@ -2763,6 +2766,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
             policy: { ...modelAccessPolicy, effectiveMaxContext },
             maxTokens,
             keepLatestUserTurn: returnPrompt,
+            historyDropStep,
           });
     let fit: ReturnType<typeof fitPreview>;
     try {
@@ -2916,6 +2920,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           await advancedMemoryService!.validatePrepared(chatId, advancedMemorySourceMessages, advancedContext.receipt);
         const result = await provider.chatComplete(providerMessages as any, {
           preserveContext: Boolean(advancedContext),
+          historyDropStep,
           model: conn.model,
           temperature,
           maxTokens: maxTokensForSend,
@@ -2984,6 +2989,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         await advancedMemoryService!.validatePrepared(chatId, advancedMemorySourceMessages, advancedContext.receipt);
       const result = await provider.chatComplete(providerMessages as any, {
         preserveContext: Boolean(advancedContext),
+        historyDropStep,
         model: conn.model,
         temperature,
         maxTokens: maxTokensForSend,

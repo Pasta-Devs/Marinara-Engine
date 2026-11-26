@@ -108,6 +108,8 @@ export interface ChatOptions {
    * with an error instead of going out without it.
    */
   keepLatestUserTurn?: boolean;
+  /** When history must be trimmed to fit, drop it in whole steps of this many messages (chat `historyDropStep`). */
+  historyDropStep?: number;
   topP?: number;
   topK?: number;
   minP?: number;

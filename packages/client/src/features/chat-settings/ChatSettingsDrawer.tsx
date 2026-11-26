@@ -1978,6 +1978,8 @@ export function ChatSettingsDrawer({
             onContextMessageLimitChange={(contextMessageLimit) =>
               updateMeta.mutate({ id: chat.id, contextMessageLimit })
             }
+            historyDropStep={metadata.historyDropStep as number | null | undefined}
+            onHistoryDropStepChange={(historyDropStep) => updateMeta.mutate({ id: chat.id, historyDropStep })}
             onExcludePastReasoningChange={(excludePastReasoning) =>
               updateMeta.mutate({ id: chat.id, excludePastReasoning })
             }
