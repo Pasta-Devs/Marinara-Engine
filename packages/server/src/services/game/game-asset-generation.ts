@@ -668,10 +668,16 @@ async function usesTagTemplate(
   );
 }
 
-/** Join prompt parts as tags, dropping empty parts and sentence ends. */
+/** Join prompt parts as tags, dropping empty parts, sentence ends before a comma, and "Label:" prefixes. */
 function joinPromptTags(parts: Array<string | null | undefined>): string {
   return parts
-    .map((part) => (part ?? "").trim().replace(/[.\s]+$/u, ""))
+    .map((part) =>
+      (part ?? "")
+        .trim()
+        .replace(/^(?:canonical npc profile|appearance|art style|style):\s*/iu, "")
+        .replace(/[.!?]+(?=\s*,)/gu, "")
+        .replace(/[.\s]+$/u, ""),
+    )
     .filter(Boolean)
     .join(", ");
 }
