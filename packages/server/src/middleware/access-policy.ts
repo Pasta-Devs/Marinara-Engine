@@ -12,9 +12,11 @@ export interface AccessFacts {
   loopbackIp: boolean;
   /** Request carries reverse-proxy forwarding headers. */
   forwardingHeaders: boolean;
-  /** The Host header names another client-facing host (loopback or Docker peer). */
+  /** The Host header, or the page a browser sent the request from, names another client-facing host (loopback or Docker peer). */
   relayedHost: boolean;
-  /** Request arrived over HTTP/1.0, which browsers never use but default reverse proxies do. */
+  /** The Host is a local-network name (`.local`, `.home.arpa`, one label) that is neither this machine's own name nor configured. */
+  rebindableHost: boolean;
+  /** Request arrived over HTTP/1.0, which browsers never use but older reverse proxies do by default. */
   http10: boolean;
   /** Peer address is in the active IP_ALLOWLIST. */
   allowlisted: boolean;
@@ -81,6 +83,10 @@ export interface AccessPolicy {
   tailscaleTrusted: boolean;
   dockerAutoWithheld: boolean;
   dockerProxyForwarded: boolean;
+  /** A proxy on this computer relays this visitor without a forwarding header. */
+  headerlessProxy: boolean;
+  /** A peer trusted by its address must sign in, because its Host is a rebindable local-network name. */
+  rebindableHostWithheld: boolean;
   reason: AccessReason;
 }
 
@@ -115,9 +121,16 @@ export function evaluateAccessPolicy(f: AccessFacts): AccessPolicy {
       ? false
       : tailscaleTrusted || dockerTrusted;
 
+  // An address vouches for a device, not for the page in its browser. Any device on the network can
+  // answer for a local-network name (mDNS, LLMNR), so a page on one may have been rebound to this
+  // server: trust by address then needs the login too.
+  const allowlistTrusted = f.allowlisted && !f.rebindableHost;
+  const interfaceTrusted = trustedInterface && !f.rebindableHost;
+
   // A trusted auth proxy is an explicit operator choice like the BYPASS_AUTH_* flags, so it also
   // passes IP_ALLOWLIST: the proxy decides who gets in. It never makes a relayed visitor local.
-  const trustedPeer = f.trustedAuthProxy || (!forwardedLoopback && (f.loopbackIp || f.allowlisted || trustedInterface));
+  const trustedPeer =
+    f.trustedAuthProxy || (!forwardedLoopback && (f.loopbackIp || allowlistTrusted || interfaceTrusted));
   const openAccess =
     !trustedPeer &&
     !config.basicAuthConfigured &&
@@ -134,9 +147,9 @@ export function evaluateAccessPolicy(f: AccessFacts): AccessPolicy {
           : "remote-optin"
       : f.loopbackIp
         ? "loopback"
-        : f.allowlisted
+        : allowlistTrusted
           ? "allowlisted"
-          : trustedInterface
+          : interfaceTrusted
             ? tailscaleTrusted
               ? "tailscale"
               : "docker"
@@ -163,6 +176,9 @@ export function evaluateAccessPolicy(f: AccessFacts): AccessPolicy {
     tailscaleTrusted,
     dockerAutoWithheld,
     dockerProxyForwarded,
+    headerlessProxy: forwardedLoopback && !f.forwardingHeaders && !f.trustedAuthProxy,
+    rebindableHostWithheld:
+      !f.loopbackIp && !f.trustedAuthProxy && f.rebindableHost && (f.allowlisted || trustedInterface),
     reason,
   };
 }

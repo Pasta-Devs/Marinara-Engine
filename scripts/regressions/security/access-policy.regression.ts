@@ -19,6 +19,7 @@ const ENV_KEYS = [
   "REQUIRE_AUTH_FOR_DOCKER_PROXY",
   "REQUIRE_AUTH_FOR_LOOPBACK_PROXY",
   "TRUSTED_AUTH_PROXY",
+  "TRUSTED_HOSTS",
   "TRUSTED_PRIVATE_NETWORKS",
 ] as const;
 const originalEnv = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
@@ -163,6 +164,42 @@ try {
   assert.equal(unlisted.trustedPeer, false);
   reset();
 
+  // Any device on the network can answer for a local-network name (mDNS, LLMNR), so a page on one may have
+  // been rebound to this server: an address trusts the device, not such a name.
+  process.env.IP_ALLOWLIST = "192.168.1.50";
+  const ownName = os.hostname().toLowerCase().split(".")[0];
+  for (const [host, trusted] of [
+    ["192.168.1.5:7860", true],
+    ["[fd00::5]:7860", true],
+    ["localhost:7860", true],
+    [`${ownName}:7860`, true],
+    [`${ownName}.local:7860`, true],
+    ["rebound.local:7860", false],
+    ["rebound:7860", false],
+    ["printer.home.arpa:7860", false],
+  ] as const) {
+    assert.equal(
+      getAccessPolicy(request("192.168.1.50", { host })).trustedPeer,
+      trusted,
+      `allowlisted peer at ${host}`,
+    );
+  }
+  process.env.TRUSTED_HOSTS = "nas.local";
+  assert.equal(
+    getAccessPolicy(request("192.168.1.50", { host: "nas.local:7860" })).trustedPeer,
+    true,
+    "a name in TRUSTED_HOSTS keeps the address trust",
+  );
+  delete process.env.TRUSTED_HOSTS;
+  process.env.BASIC_AUTH_USER = "mari";
+  process.env.BASIC_AUTH_PASS = "secret";
+  const rebound = getAccessPolicy(request("192.168.1.50", { host: "rebound.local:7860" }));
+  assert.equal(rebound.authRequired, true, "an allowlisted device on such a name signs in");
+  assert.equal(rebound.ipAllowed, true, "it still passes the allowlist, so it gets the login, not 403");
+  assert.equal(rebound.rebindableHostWithheld, true);
+  assert.equal(rebound.reason, "password-required");
+  reset();
+
   // An IPv4 prefix above /32 is invalid, not an allow-everything entry.
   process.env.IP_ALLOWLIST = "0.0.0.0/33";
   assert.equal(getAccessPolicy(request("198.51.100.1")).ipAllowed, false);
@@ -206,6 +243,8 @@ try {
     true,
     "a Host name alone does not end direct Tailscale trust",
   );
+  assert.equal(tsPeer({ host: "100.100.10.20:7860" }).trustedPeer, true, "a tailnet address stays passwordless");
+  assert.equal(tsPeer({ host: "rebound.local:7860" }).trustedPeer, false, "a rebindable name needs the login");
   process.env.REQUIRE_AUTH_FOR_DOCKER_PROXY = "false";
   assert.equal(
     tsPeer({ "x-forwarded-for": "203.0.113.66" }).trustedInterface,

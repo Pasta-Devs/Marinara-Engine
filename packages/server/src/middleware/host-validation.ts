@@ -68,7 +68,8 @@ function hostnameFromOrigin(origin: string): string | null {
   }
 }
 
-function configuredTrustedHostnames(): Set<string> {
+/** Hostnames the operator named: HOST, TRUSTED_HOSTS, CSRF_TRUSTED_ORIGINS and CORS_ORIGINS. */
+export function configuredTrustedHostnames(): Set<string> {
   const trusted = new Set<string>();
   const addHost = (value: string | null | undefined) => {
     const hostname = parseRequestHostname(value);
@@ -96,27 +97,26 @@ function configuredTrustedHostnames(): Set<string> {
   return trusted;
 }
 
+/** A name in a local-network namespace: mDNS `.local`, `.home.arpa`, or a single label (LLMNR, NetBIOS). */
+export function isLocalNetworkName(hostname: string): boolean {
+  return hostname.endsWith(".local") || hostname.endsWith(".home.arpa") || !hostname.includes(".");
+}
+
 /**
  * IP literals remain trusted so phones, tablets, Tailscale peers, and other LAN
  * devices can keep connecting directly. Local-only DNS namespaces and
- * single-label machine/container names are also safe defaults. Public DNS
- * names must be explicitly configured, preventing an attacker-controlled name
- * from becoming a readable same-origin alias for loopback after DNS rebinding.
+ * single-label machine/container names are also accepted here; the access
+ * policy gives them no passwordless trust by address unless they name this
+ * machine or are configured. Public DNS names must be explicitly configured,
+ * preventing an attacker-controlled name from becoming a readable same-origin
+ * alias for loopback after DNS rebinding.
  */
 export function isRequestHostTrusted(request: FastifyRequest): boolean {
   const rawHost = firstHeader(request.headers.host) ?? firstHeader(request.headers[":authority"]);
   const hostname = parseRequestHostname(rawHost);
   if (!hostname) return false;
   if (isIP(hostname)) return true;
-  if (
-    hostname === "localhost" ||
-    hostname.endsWith(".localhost") ||
-    hostname.endsWith(".local") ||
-    hostname.endsWith(".home.arpa") ||
-    !hostname.includes(".")
-  ) {
-    return true;
-  }
+  if (hostname === "localhost" || hostname.endsWith(".localhost") || isLocalNetworkName(hostname)) return true;
   return configuredTrustedHostnames().has(hostname);
 }
 
