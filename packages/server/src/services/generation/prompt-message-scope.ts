@@ -589,8 +589,8 @@ function profileScopeInfo(id: string, profile: CharacterMacroProfile): Character
  * Removes, from one Individual turn, exactly the card text the prompt recorded for the other characters, the
  * responder's own `{{<ID>}}` card, which repeats the card it already has, and the `{{<ID>}}` cards only other
  * turns' text references (#9904, #9905). Lorebook entries, Author's Notes and preset blocks that mention another
- * character stay, and so does every text this turn keeps whole: the responder's own card, the referenced cards
- * it reads and empty template elements such as `<reply>`.
+ * character stay, and so does every text this turn keeps whole: the responder's own card and injections, the
+ * referenced cards it reads and empty template elements such as `<reply>`.
  * Every match is found in the message as it was, the longest first, so a short text inside a longer one never
  * splits it. A depth prompt or post-history instruction goes only as the whole message it was injected as.
  * A recorded card that no message holds any more was changed after it was built, so its character, member or
@@ -613,7 +613,13 @@ function scopeRecordedCardContents(
   const texts: RecordedText[] = [];
   const addText = (text: string, remove: boolean, checkedOwner: string | null) =>
     texts.push(...recordedText(text, remove, checkedOwner));
-  for (const text of cardTexts.cards.get(targetCharacterId) ?? []) addText(text, false, null);
+  // The responder's own card and injections stay whole, so a fallback never cuts them.
+  for (const text of [
+    ...(cardTexts.cards.get(targetCharacterId) ?? []),
+    ...(cardTexts.injections.get(targetCharacterId) ?? []),
+  ]) {
+    addText(text, false, null);
+  }
   const others = characters.filter((character) => character.id !== targetCharacterId);
   const checked = new Map(others.map((character) => [character.id, character]));
   for (const [id, references] of cardTexts.references) {

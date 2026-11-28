@@ -3626,11 +3626,13 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
       selector,
       ctx.characterReferences,
       ctx.characterReferenceProfiles,
+      // A bracketed group block in the field repeats for this card alone; `{{group}}` still reads the roster.
       (profile) => ({
         ...ctx,
         char: profile.name,
         charPhonetic: profile.phoneticName || profile.name,
         characterFields: { ...profile },
+        characterProfiles: [profile],
       }),
     );
     if (reference !== undefined) return reference;

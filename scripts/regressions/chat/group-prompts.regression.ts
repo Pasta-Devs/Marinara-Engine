@@ -398,6 +398,29 @@ const cases: RegressionCase[] = [
       assert.doesNotMatch(scoped, /lighthouse/u, "Carol's recorded card is dropped exactly");
       assert.match(scoped, /Carol owes Bob a favour\./u, "and a lorebook block about Carol stays");
 
+      // Bob's fallback leaves Alice's own depth prompt whole, though it repeats his description.
+      const aliceDepth = "Alice knows one secret.\nBob hides his debts from the guild.";
+      recordCardText(cardTexts.injections, "alice", aliceDepth);
+      const withDepth = scopeIndividualGroupMessagesForTarget(
+        [
+          {
+            role: "system",
+            content: [
+              "<Alice>\nAlice charts the northern coast.\n</Alice>",
+              "<Bob>\nBob hides his DEBTS from the guild.\n</Bob>",
+            ].join("\n"),
+            contextKind: "prompt",
+          },
+          { role: "system", content: aliceDepth, contextKind: "injection" },
+        ],
+        "alice",
+        characters,
+        undefined,
+        cardTexts,
+      );
+      assert.doesNotMatch(withDepth[0]!.content, /DEBTS/u, "Bob's changed card still goes");
+      assert.equal(withDepth.at(-1)?.content, aliceDepth, "Alice's depth prompt stays as it was");
+
       // A changed Markdown card ends where a card kept whole begins, here the responder's own.
       const markdownCard = (name: string, text: string) => wrapContent(text, name, "markdown", 1);
       const markdownTexts = createPromptCardTexts();

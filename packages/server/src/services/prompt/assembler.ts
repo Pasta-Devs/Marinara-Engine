@@ -572,8 +572,6 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
   const addActivatedLorebookCardReferences = async (result: LorebookScanResult) => {
     let discoveredReferences = false;
     const entries = result.activatedEntries;
-    // Read here only, so the scan a message stores keeps no second copy of the text.
-    result.activatedEntries = entries.map(({ referenceContent: _referenceContent, ...entry }) => entry);
     const entrySources = entries.map(entryReferenceText);
     // An entry limited to some characters is meant for their turns only (#9905).
     const entryReaders = await limitedEntryReaders(result, entries);
@@ -584,76 +582,75 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
       })),
     );
     const existingReferenceIds = Object.keys(macroCtx.characterReferences ?? {});
-    // Only added cards take a slot; a name alone does not. In an Individual group, a card added already can still
-    // gain the turns that read an entry.
+    // Only added cards take a slot; a name alone does not, so names resolve with no slot left. In an Individual
+    // group, a card added already can still gain the turns that read an entry.
     const remainingReferenceSlots = Math.max(0, MAX_REFERENCED_CHARACTERS - addedCharacterCardIds.size);
-    if (remainingReferenceSlots > 0 || entryCardTurns) {
-      const extraContext = await buildReferencedCharacterContext({
-        db: input.db,
-        activeCharacterIds: [...chatMemberIds, ...existingReferenceIds],
-        cardHolderIds: entryCardTurns ? [] : [...cardHolderIds, ...addedCharacterCardIds],
-        cardTurns: entryCardTurns,
-        sources: entrySources,
-        chatMessages: referenceScanMessages,
-        macroCtx,
-        wrapFormat,
-        chatId: input.chatId,
-        gameState: input.gameState,
-        generationTriggers: input.generationTriggers,
-        includeLorebooks: input.disableLorebooks !== true,
-        excludedLorebookIds: input.excludedLorebookIds,
-        excludedLorebookSourceAgentIds: input.excludedLorebookSourceAgentIds,
-        maxReferences: remainingReferenceSlots,
-      });
-      if (Object.keys(extraContext.references).length > 0) {
-        macroCtx.characterReferences = {
-          ...(macroCtx.characterReferences ?? {}),
-          ...extraContext.references,
-        };
-        macroCtx.characterReferenceProfiles = {
-          ...(macroCtx.characterReferenceProfiles ?? {}),
-          ...extraContext.profiles,
-        };
-        const content = recordReferencedCards(extraContext.blocks, addedCharacterCardIds, "referenced_characters");
-        if (content) referencedCardContextBlocks.push(content);
-        discoveredReferences = true;
-      }
+    const extraContext = await buildReferencedCharacterContext({
+      db: input.db,
+      activeCharacterIds: [...chatMemberIds, ...existingReferenceIds],
+      cardHolderIds: entryCardTurns ? [] : [...cardHolderIds, ...addedCharacterCardIds],
+      cardTurns: entryCardTurns,
+      sources: entrySources,
+      chatMessages: referenceScanMessages,
+      macroCtx,
+      wrapFormat,
+      chatId: input.chatId,
+      gameState: input.gameState,
+      generationTriggers: input.generationTriggers,
+      includeLorebooks: input.disableLorebooks !== true,
+      excludedLorebookIds: input.excludedLorebookIds,
+      excludedLorebookSourceAgentIds: input.excludedLorebookSourceAgentIds,
+      maxReferences: remainingReferenceSlots,
+    });
+    if (Object.keys(extraContext.references).length > 0) {
+      macroCtx.characterReferences = {
+        ...(macroCtx.characterReferences ?? {}),
+        ...extraContext.references,
+      };
+      macroCtx.characterReferenceProfiles = {
+        ...(macroCtx.characterReferenceProfiles ?? {}),
+        ...extraContext.profiles,
+      };
+      const content = recordReferencedCards(extraContext.blocks, addedCharacterCardIds, "referenced_characters");
+      if (content) referencedCardContextBlocks.push(content);
+      discoveredReferences = true;
     }
 
     const remainingPersonaReferenceSlots = Math.max(0, MAX_REFERENCED_PERSONAS - addedPersonaCardIds.size);
-    if (remainingPersonaReferenceSlots > 0 || entryCardTurns) {
-      const extraPersonaContext = await buildReferencedPersonaContext({
-        db: input.db,
-        activePersonaId: input.personaId,
-        sources: entrySources,
-        cardTurns: entryCardTurns,
-        chatMessages: referenceScanMessages,
-        macroCtx,
-        wrapFormat,
-        chatId: input.chatId,
-        gameState: input.gameState,
-        generationTriggers: input.generationTriggers,
-        includeLorebooks: input.disableLorebooks !== true,
-        excludedLorebookIds: input.excludedLorebookIds,
-        excludedLorebookSourceAgentIds: input.excludedLorebookSourceAgentIds,
-        knownPersonaIds: entryCardTurns ? [] : [...addedPersonaCardIds],
-        maxReferences: remainingPersonaReferenceSlots,
-      });
-      if (Object.keys(extraPersonaContext.references).length > 0) {
-        macroCtx.personaReferences = {
-          ...(macroCtx.personaReferences ?? {}),
-          ...extraPersonaContext.references,
-        };
-        macroCtx.personaReferenceProfiles = {
-          ...(macroCtx.personaReferenceProfiles ?? {}),
-          ...extraPersonaContext.profiles,
-        };
-        const content = recordReferencedCards(extraPersonaContext.blocks, addedPersonaCardIds, "referenced_personas");
-        if (content) referencedCardContextBlocks.push(content);
-        discoveredReferences = true;
-      }
+    const extraPersonaContext = await buildReferencedPersonaContext({
+      db: input.db,
+      activePersonaId: input.personaId,
+      sources: entrySources,
+      cardTurns: entryCardTurns,
+      chatMessages: referenceScanMessages,
+      macroCtx,
+      wrapFormat,
+      chatId: input.chatId,
+      gameState: input.gameState,
+      generationTriggers: input.generationTriggers,
+      includeLorebooks: input.disableLorebooks !== true,
+      excludedLorebookIds: input.excludedLorebookIds,
+      excludedLorebookSourceAgentIds: input.excludedLorebookSourceAgentIds,
+      knownPersonaIds: entryCardTurns ? [] : [...addedPersonaCardIds],
+      maxReferences: remainingPersonaReferenceSlots,
+    });
+    if (Object.keys(extraPersonaContext.references).length > 0) {
+      macroCtx.personaReferences = {
+        ...(macroCtx.personaReferences ?? {}),
+        ...extraPersonaContext.references,
+      };
+      macroCtx.personaReferenceProfiles = {
+        ...(macroCtx.personaReferenceProfiles ?? {}),
+        ...extraPersonaContext.profiles,
+      };
+      const content = recordReferencedCards(extraPersonaContext.blocks, addedPersonaCardIds, "referenced_personas");
+      if (content) referencedCardContextBlocks.push(content);
+      discoveredReferences = true;
     }
 
+    // Dropped once both lookups succeed, so a later marker that retries this scan still reads the card IDs, and the
+    // scan a message stores keeps no second copy of the text.
+    result.activatedEntries = entries.map(({ referenceContent: _referenceContent, ...entry }) => entry);
     if (!discoveredReferences) return;
 
     const resolveReferenceMacros = (value: string) => resolveMacrosForPreview(value, macroCtx, deferNameMacroOptions());

@@ -550,11 +550,8 @@ export async function buildReferencedPersonaContext(input: {
 
   const knownPersonaIds = new Set(input.knownPersonaIds ?? []);
   const mentions = collectReferenceMentions(sources, PERSONA_REFERENCE_ID_PATTERN);
-  // A persona whose card an earlier pass added takes no new slot when more turns get it.
-  let slots = Math.max(0, input.maxReferences ?? MAX_REFERENCED_PERSONAS);
-  const candidateIds = [...mentions.keys()]
-    .filter((id) => !knownPersonaIds.has(id))
-    .filter((id) => input.cardTurns?.added.has(id) || slots-- > 0);
+  // Every referenced persona gets its name and fields; the cap only limits which cards are added, as for characters.
+  const candidateIds = [...mentions.keys()].filter((id) => !knownPersonaIds.has(id));
   const referencedIds = candidateIds.filter((id) => id !== input.activePersonaId);
   const referencedRows = await Promise.all(referencedIds.map((id) => characters.getPersona(id, input.chatId)));
   const referenced = referencedIds.flatMap((id, index) => {
@@ -579,7 +576,11 @@ export async function buildReferencedPersonaContext(input: {
     ...referenced.map(({ id, persona }) => [id, referencedPersonaProfile(persona)] as const),
   ]);
   const plans = input.cardTurns ? planIndividualCards(input.cardTurns, PERSONA_REFERENCE_ID_PATTERN) : null;
-  const carded = referenced.filter(({ id }) => cardCopies(id, mentions, plans).length > 0);
+  // Only a new card takes a slot; more turns for a card an earlier pass added take none.
+  let slots = Math.max(0, input.maxReferences ?? MAX_REFERENCED_PERSONAS);
+  const carded = referenced.filter(
+    ({ id }) => cardCopies(id, mentions, plans).length > 0 && (input.cardTurns?.added.has(id) || slots-- > 0),
+  );
   if (carded.length === 0) return { content: "", references, profiles, blocks: [] };
 
   const macroCtx = {
