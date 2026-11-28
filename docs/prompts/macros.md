@@ -30,7 +30,7 @@ These macros pull in the names and card fields of the person speaking and the ch
 | `{{user}}` / `{{userName}}` | Your current display name (or persona name). Defaults to `User` when no persona is set. |
 | `{{userNamePhonetic}}` | Your persona's Phonetic name, or `{{user}}` when it is empty. |
 | `{{char}}` / `{{charName}}` | The current character's name. Defaults to `Character`. |
-| `{{21-character-card-ID}}` | Name of another character. Replace the placeholder text with that card's exact 21-character ID to pull the card into context. |
+| `{{21-character-card-ID}}` | Name of another character. Replace the placeholder text with that card's exact 21-character ID to pull the card into context. See [Reference another card by its ID](#reference-another-card-by-its-id). |
 | `{{persona-21-character-card-ID}}` | Name of another persona. Replace the placeholder text after `persona-` with that card's exact 21-character ID to pull the card into context. |
 | `{{charNamePhonetic}}` | The character's Phonetic name, or `{{char}}` when it is empty. |
 | `{{characters}}` | Every character in the chat, including inactive characters, joined by commas. This macro adds names only; it does not add inactive character cards to the prompt. |
@@ -63,9 +63,37 @@ In a chat with one character, these resolve against that character. In a group c
 
 The Phonetic name field has two jobs. It sets how the name is pronounced by text-to-speech. It also feeds `{{charNamePhonetic}}` and `{{userNamePhonetic}}`. You will find it in both the **Character Editor** and the **Persona Editor**.
 
-To reference a character who is not part of the current chat, copy that card's ID and place it directly inside double braces, such as `{{V1StGXR8_Z5jdHi6B-myT}}`. Do not include literal `<` or `>` characters. Marinara replaces the macro with the character's name. In Roleplay chats that use a prompt preset, it also adds the referenced card's Description, Personality, Appearance, Backstory, Scenario, and Example Dialogue to the system prompt; in other chats the macro only becomes the name. This works in chat messages and prompt fields, and in Roleplay chats with a preset also in activated lorebook entries. The referenced card's initial greetings are excluded. Enabled lorebooks attached to that card remain subject to their normal keyword, constant, filter, probability, and token-budget rules. If the character is already in the chat, the macro still turns into their name, and their card is not added a second time.
+### Reference another card by its ID
 
-To reference a persona other than the active one, prefix its copied ID with `persona-`, such as `{{persona-P1StGXR8_Z5jdHi6B-myT}}`. Marinara replaces the macro with the persona's name and adds that card's Description, Personality, Appearance, Backstory, and Scenario to the same ID Macro Cards context. Enabled lorebooks attached to that persona keep their normal activation rules.
+To reference another character, copy that card's ID and place it directly inside double braces, such as `{{V1StGXR8_Z5jdHi6B-myT}}`. Do not include literal `<` or `>` characters. Marinara replaces the macro with the character's name. In Roleplay chats that use a prompt preset, it also adds the referenced card to the system prompt, at the preset's **ID Macro Cards** marker when it has one. In other chats the macro only becomes the name. This works in chat messages, prompt fields, and **Author's Notes**, and in Roleplay chats with a preset also in activated lorebook entries.
+
+Add a dot and a word after the ID to choose what the macro gives:
+
+| Macro | Becomes | Card added |
+| --- | --- | --- |
+| `{{V1StGXR8_Z5jdHi6B-myT}}` | The name | Description, Personality, Backstory, Appearance, Scenario, and Example Dialogue |
+| `{{V1StGXR8_Z5jdHi6B-myT.name}}` | The name | None |
+| `{{V1StGXR8_Z5jdHi6B-myT.appearance}}` | The text of that one field | None |
+| `{{V1StGXR8_Z5jdHi6B-myT.all}}` | The name | Every field above, plus System Prompt, Post-History Instructions, Depth Prompt, About Me, Convo Behavior, Creator, Version, Tags, RPG attributes, and tracker defaults |
+
+The field words are `description`, `personality`, `backstory`, `appearance`, `scenario`, `publicFace`, and `example` (or `example_dialogue`). Uppercase and lowercase do not matter. Macros inside the field are filled in as that card, so `{{char}}` in the field becomes the referenced character's name. A word Marinara does not know, such as `{{V1StGXR8_Z5jdHi6B-myT.secrets}}`, stays exactly as you typed it.
+
+The referenced card's initial greetings are not added. Enabled lorebooks attached to that card are added with it and keep their normal keyword, constant, filter, probability, and token-budget rules. One prompt adds at most eight referenced character cards; further IDs still become names.
+
+If the character is already in the chat, the macro still turns into their name. In a chat with one character and in a Merged group, their card is already in the prompt, so it is not added a second time. In an Individual group, each character's turn has only its own card. A reference to a member adds that member's card to the other members' turns that read it, and the member's own turn gets no second copy. A member's ID in an impersonated reply only becomes the name.
+
+In an Individual group, a reference adds the card only to the turns that read the reference. This is the same for a member, a character outside the chat, and a persona:
+
+| Where the reference is | Turns that get the card |
+| --- | --- |
+| The preset's sections, the **Author's Notes**, or a lorebook entry for every character | Every turn |
+| A member's own character card | That member's turn |
+| A lorebook entry limited to certain characters or character tags | The turns of those characters |
+| A chat message | The turns of the characters who see the message |
+
+A character does not see a message that is hidden from them or that comes before their knowledge range starts. Each turn gets one copy of a card, however many references it reads.
+
+To reference a persona other than the active one, prefix its copied ID with `persona-`, such as `{{persona-P1StGXR8_Z5jdHi6B-myT}}`. Marinara replaces the macro with the persona's name and adds that card's Description, Personality, Backstory, Appearance, and Scenario to the same ID Macro Cards context. The same words work after a persona ID: `.name` and a field word add no card, and `.all` also adds Example Dialogue, Creator, Version, and About Me. Inside a persona's field, `{{user}}` becomes that persona's name. Enabled lorebooks attached to that persona keep their normal activation rules.
 
 ## Conversation mode macros
 

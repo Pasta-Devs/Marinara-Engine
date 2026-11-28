@@ -184,9 +184,14 @@ function escapeHtml(value: string): string {
   });
 }
 
+/** A request from the phone itself on an APK-managed install, where the Android session rules apply. */
+export function isAndroidDeviceRequest(request: Pick<FastifyRequest, "ip">): boolean {
+  return isAndroidAuthConfigured() && isDeviceLocalIp(request.ip);
+}
+
 /** Whether the request would pass androidLocalAuthHook without its public-path and package-route exemptions. */
 export function isAndroidLocalAuthSatisfied(request: FastifyRequest): boolean {
-  if (!isAndroidAuthConfigured() || !isDeviceLocalIp(request.ip)) return true;
+  if (!isAndroidDeviceRequest(request)) return true;
   const secret = androidSecret();
   return !!secret && (hasValidSession(request) || hasValidSecretHeader(request, secret));
 }
@@ -210,7 +215,7 @@ export function androidLocalAuthInjectHeaders(): Record<string, string> {
  * retain their existing behavior.
  */
 export function androidLocalAuthHook(request: FastifyRequest, reply: FastifyReply, done: () => void) {
-  if (!isAndroidAuthConfigured() || !isDeviceLocalIp(request.ip)) {
+  if (!isAndroidDeviceRequest(request)) {
     done();
     return;
   }

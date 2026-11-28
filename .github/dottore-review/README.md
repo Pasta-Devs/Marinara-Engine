@@ -180,15 +180,17 @@ runner's own account of the change, and ends with a `Dottore-Autofix` trailer th
 
 A repair runs in two jobs after the review job:
 
-- **`fix`** checks out the head, gives the open threads to Claude Code (`claude -p`) with only file tools (read, edit,
-  write, search; no shell), none of the head's own Claude Code settings, hooks or MCP servers, on the small model (see
-  Models), and no GitHub write token. A patch containing the small model's key is discarded. Then, without the key, it
-  runs `autofix.validate` from the base branch's `rules.json`, such as `pnpm install --frozen-lockfile && pnpm check`.
-- **`push`** commits a patch that passed, with a `Dottore-Autofix:` trailer, and pushes it with the Dottore GitHub
-  App's token, because a push made with `GITHUB_TOKEN` starts no CI and no review. That push starts the next review,
-  whose repair check resolves the threads the code confirms. A patch that changed nothing, failed the checks, met a
-  branch that moved meanwhile, or was rejected by the push (one editing a workflow file, which the App's token cannot
-  push, so the repair is told not to) is reported in a comment instead, and so is any other failure of the push job.
+- **`fix`** checks out the head, gives the open threads to Claude Code (`claude -p`) with only file tools that reach
+  nothing outside the checkout (read, edit, write, search; no shell), none of the head's own Claude Code settings, hooks
+  or MCP servers, on the small model (see Models), and no GitHub write token. A patch containing the small model's key
+  in plain text is discarded. The job runs no code from the head, not even its checks: every secret a job names is in
+  that job's runner for all of its steps, and a run dispatched on the base branch saves caches in that branch's scope.
+  The pull request's own CI checks the repair after the push.
+- **`push`** commits the patch with a `Dottore-Autofix:` trailer and pushes it with the Dottore GitHub App's token,
+  because a push made with `GITHUB_TOKEN` starts no CI and no review. That push starts the pull request's CI and the
+  next review, whose repair check resolves the threads the code confirms. A repair that changed nothing, met a branch
+  that moved meanwhile, or was rejected by the push (one editing a workflow file, which the App's token cannot push,
+  so the repair is told not to) is reported in a comment instead, and so is any other failure of the push job.
 
 The App needs **Contents: Read and write** on the repository, installed there, with its ID and private key in the
 `DOTTORE_APP_ID` and `DOTTORE_APP_PRIVATE_KEY` secrets. A calling workflow passes both.
@@ -367,7 +369,6 @@ pull request cannot change the rules that examine it, and a repository that call
 | `severity_policy` | What each grade means, `blocking` to `nitpick`, sent to the models with the path rules. The prompt sets the same scale; keep the two in step. A missing test is a Proof Gap under pre-merge checks, not a graded finding. |
 | `repo_concerns` | Repository-wide rules that count as defects wherever a change touches them. |
 | `path_instructions` | A list of rules, each with a `name`, the path `prefixes` it applies to, the `guidance` documents whose headings go into the bundle's guidance index when a changed file matches, and the `checks` the models judge matching files against. `AGENTS.md` is always in the index. |
-| `autofix.validate` | The shell command the repair job runs on a patch before it is pushed, with a 25-minute limit; empty runs none. |
 
 ## Role limits
 

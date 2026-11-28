@@ -4,6 +4,8 @@ A Roleplay chat shows a full-scene image behind your messages. You can let the *
 
 Image generation is not required. Without an image generation account, the backdrop is a solid color and the chat works as text.
 
+Pins and gallery places switch the picture on their own only when Marinara knows where the story is: from the **World State** agent's location, or from **World Maps**. Without either, the Background agent still sees gallery backgrounds by their places.
+
 ## Set a background for one chat
 
 Use this to keep one image behind the chat you have open, instead of letting the agent choose. It changes only that chat.
@@ -26,7 +28,17 @@ The **Background** agent is a helper that runs alongside replies. After each rep
 
 The backdrop now changes on its own as the story moves between places.
 
-If it did not work: with only one or two backgrounds, the agent keeps picking those. Add more to your library. See [Chat Backgrounds](../appearance/chat-backgrounds.md).
+The agent reads text, not pictures, so it chooses by what each picture is called:
+
+- **Library pictures** by their file name and tags, including ones in folders.
+- **Gallery backgrounds** of the chat's characters and persona by the places they are labelled with (such as `dorm kitchen`) and their description.
+- **Pinned places** in this chat, as names of the picture they pin.
+
+A library picture whose file name is only random letters and numbers (such as `70c60b32-6b8c-….jpg`) and that has no tags is left out, because nothing says which place it shows. Give it a place tag or a clear name to make it pickable. When nothing listed shows the scene's place, the agent keeps the current picture instead of guessing.
+
+**Chat Settings → Background** shows why the current picture was picked, under its preview. The line goes away when you pick a picture yourself.
+
+If it did not work: with only one or two backgrounds, the agent keeps picking those. Add more to your library. If it is slow, check the agent's connection: it waits for other agents (such as Lorebook Keeper) when that connection runs one request at a time.
 
 ## Reuse pictures you already have
 
@@ -126,6 +138,16 @@ Before you start: install the **Illustrator** agent and set an image generation 
 Manual generation uses the Illustrator agent's image account, then your default image generation account. It works in Roleplay and Game modes, not Conversation.
 
 If it did not work: the message "Choose an image generation connection for the Illustrator agent, or mark one as the default image connection." means Marinara found no image account. Set one, then try again. If the **Background** button is missing, Illustrator is not installed.
+
+## Make a weather or time of day version yourself
+
+Your picture shows the bedroom by day, but the story starts there at night in the rain. You don't have to wait for Illustrator:
+
+1. Open **Chat Settings** with the sliders button in the chat, and expand **Background**. The chat needs a background picked.
+2. Under **Make a version of this background**, pick a **Weather** and a **Time of day**. **As painted** keeps that part as the picture shows it.
+3. Click **Make version**.
+
+Illustrator's image account repaints the picture from the original (a gallery picture too), and the chat shows the new version. It is saved in your background library, so the story uses it later without making it again. If that version already exists, it is shown right away. The image account has to be able to start from a picture.
 
 ## Pin a background to a place
 

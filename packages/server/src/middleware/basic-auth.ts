@@ -75,6 +75,7 @@ import {
   hasLoginSetupCode,
   isLoginSetupCode,
   listSessions,
+  matchesAdminSecret,
   MIN_LOGIN_PASSWORD_LENGTH,
   normalizeCode,
   readableCode,
@@ -338,6 +339,44 @@ export function trySetupCode(request: FastifyRequest, code: unknown): "ok" | "wr
   return "wrong";
 }
 
+/**
+ * Wrong admin secrets count apart from wrong passwords, per client the way wrong passwords do. Visitors
+ * behind a proxy on this computer count apart from this computer itself: the owner there may need the
+ * secret too (MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK), and a visitor's guesses must not lock them out.
+ */
+function adminSecretBuckets(request: FastifyRequest): FailureBucket[] {
+  const via = isForwardedLoopbackRequest(request) ? "via|" : "";
+  return failureBuckets(request).map((bucket) => ({ ...bucket, key: `admin|${via}${bucket.key}` }));
+}
+
+/**
+ * Checks an X-Admin-Secret value. Different wrong values count per client like wrong passwords; after
+ * BASIC_AUTH_FAILURE_LIMIT of them a number gives the seconds to wait, and no value is compared until then.
+ */
+export function tryAdminSecret(request: FastifyRequest, value: string): boolean | number {
+  const buckets = adminSecretBuckets(request);
+  const retryAfter = lockoutSeconds(request, buckets);
+  if (retryAfter > 0) return retryAfter;
+  // A value checked without room to count it would be a free guess.
+  if (!hasRoomFor(buckets)) return 1;
+  if (matchesAdminSecret(value)) return true;
+  const guess = createHmac("sha256", HEADER_MAC_KEY).update(value).digest("base64url").slice(0, 16);
+  const before = activeRecord(buckets[0]!.key, Date.now())?.guesses.size ?? 0;
+  countGuess(request, `admin:${guess}`, buckets);
+  const size = failures.get(buckets[0]!.key)?.guesses.size ?? 0;
+  // The first wrong value, not a stale one resent on every request.
+  if (before === 0 && size === 1) logger.warn("[basic-auth] Wrong admin secret from %s", request.ip);
+  if (size === buckets[0]!.limit) {
+    logger.warn(
+      "[basic-auth] %d wrong admin secrets from %s; refusing admin access for %d minutes",
+      size,
+      request.ip,
+      Math.ceil(BASIC_AUTH_FAILURE_WINDOW_MS / 60_000),
+    );
+  }
+  return false;
+}
+
 /** Seconds this client must wait before trying a password again; 0 when it may try now. */
 function lockoutSeconds(request: FastifyRequest, buckets = failureBuckets(request)): number {
   const now = Date.now();
@@ -462,7 +501,7 @@ function clearOwnFailures(request: FastifyRequest) {
 }
 
 /** "Try again in N minutes." for a Retry-After in seconds. */
-function tryAgainIn(seconds: number): string {
+export function tryAgainIn(seconds: number): string {
   const minutes = Math.ceil(seconds / 60);
   return minutes === 1 ? "Try again in 1 minute." : `Try again in ${minutes} minutes.`;
 }

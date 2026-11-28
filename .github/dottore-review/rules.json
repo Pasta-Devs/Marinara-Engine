@@ -171,8 +171,5 @@
         "Once a clarification exists at one place, do not ask for it to be repeated or reworded elsewhere unless the current text is wrong. Group remaining prose nits into one nitpick per file."
       ]
     }
-  ],
-  "autofix": {
-    "validate": "pnpm install --frozen-lockfile && pnpm check"
-  }
+  ]
 }
