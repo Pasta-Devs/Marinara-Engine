@@ -408,7 +408,7 @@ function displayCommand(bin: string, args: string[]) {
 function runProcess(
   bin: string,
   args: string[],
-  options: { cwd: string; timeoutMs: number; env?: NodeJS.ProcessEnv },
+  options: { cwd: string; timeoutMs: number },
 ): Promise<ProcessRunResult> {
   const startedAt = Date.now();
   const command = displayCommand(bin, args);
@@ -435,7 +435,7 @@ function runProcess(
       useWindowsCommand ? ["/d", "/s", "/c", windowsCommand] : args,
       {
         cwd: options.cwd,
-        env: options.env ?? process.env,
+        env: process.env,
         windowsHide: true,
       },
     );
@@ -485,14 +485,13 @@ function runProcess(
 /**
  * Git also takes a folder holding HEAD, objects and refs as a bare repository and runs commands its config names, such
  * as core.fsmonitor on status. Professor Mari can write those files in her workspace, but never a .git, so git runs
- * only on the nearest real .git at or above cwd, named outright, and not at all when there is none.
+ * only from the folder holding the nearest .git at or above cwd, and not at all when there is none. There git finds
+ * that .git before it would look at the folder itself, and still refuses one another account owns (safe.directory),
+ * which it skips for a .git named through GIT_DIR.
  */
 function runGit(args: string[], cwd: string): Promise<ProcessRunResult> {
   for (let dir = resolve(cwd); ; dir = dirname(dir)) {
-    if (existsSync(join(dir, ".git"))) {
-      const env = { ...process.env, GIT_DIR: join(dir, ".git"), GIT_WORK_TREE: dir };
-      return runProcess("git", args, { cwd, timeoutMs: CODE_READ_TIMEOUT_MS, env });
-    }
+    if (existsSync(join(dir, ".git"))) return runProcess("git", args, { cwd: dir, timeoutMs: CODE_READ_TIMEOUT_MS });
     if (dir === dirname(dir)) break;
   }
   return Promise.resolve({

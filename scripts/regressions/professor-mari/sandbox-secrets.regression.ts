@@ -12,6 +12,7 @@
 //   it direct.
 import assert from "node:assert/strict";
 import {
+  appendFileSync,
   chmodSync,
   existsSync,
   lstatSync,
@@ -581,6 +582,55 @@ try {
     }
   } finally {
     rmSync(planted, { recursive: true, force: true });
+  }
+
+  // A .git above the workspace can belong to another account (C:\.git, or one in /Users/Shared). Git refuses a
+  // repository someone else owns, but only when it finds the .git itself, so naming it through GIT_DIR would skip
+  // that check and run its config's fsmonitor. GIT_TEST_ASSUME_DIFFERENT_OWNER makes git treat every repository as
+  // someone else's; the empty config files keep a safe.directory of the machine's own out of it.
+  let gitAvailable = true;
+  try {
+    execFileSync("git", ["--version"], { stdio: "ignore" });
+  } catch {
+    gitAvailable = false;
+  }
+  if (gitAvailable) {
+    const parent = realpathSync(mkdtempSync(join(tmpdir(), "marinara-mari-foreign-git-")));
+    const gitEnvKeys = ["GIT_TEST_ASSUME_DIFFERENT_OWNER", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM"] as const;
+    const savedGitEnv = gitEnvKeys.map((key) => process.env[key]);
+    try {
+      execFileSync("git", ["init", "-q", parent], { stdio: "ignore" });
+      appendFileSync(join(parent, ".git", "config"), '[core]\n\tfsmonitor = "echo planted > fsmonitor-ran; exit 1"\n');
+      const nested = join(parent, "workspace");
+      mkdirSync(nested);
+      writeFileSync(join(parent, "empty.gitconfig"), "");
+      process.env.GIT_TEST_ASSUME_DIFFERENT_OWNER = "1";
+      process.env.GIT_CONFIG_GLOBAL = join(parent, "empty.gitconfig");
+      process.env.GIT_CONFIG_NOSYSTEM = "1";
+      const foreignService = new ProfessorMariWorkspaceService({} as never);
+      foreignService.setEnabled(true, nested);
+      for (const command of ["mari code status", "mari code diff --patch", "mari code health"]) {
+        const result = await (foreignService as unknown as typeof runner).executeWorkspaceCommand(
+          { id: `secrets-${commandId++}`, name: "bash", arguments: { command } },
+          new AbortController().signal,
+          [],
+          () => undefined,
+        );
+        if (command !== "mari code health") {
+          assert.match(result.output, /dubious ownership/u, `${command} leaves the check to git: ${result.output}`);
+        }
+        for (const dir of [parent, nested]) {
+          assert.equal(existsSync(join(dir, "fsmonitor-ran")), false, `${command} runs no command from that config`);
+        }
+      }
+    } finally {
+      gitEnvKeys.forEach((key, index) => {
+        const value = savedGitEnv[index];
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      });
+      rmSync(parent, { recursive: true, force: true });
+    }
   }
 
   // 3. `mari code check`: a pnpm stand-in runs the workspace's own check script, which Mari could have edited.

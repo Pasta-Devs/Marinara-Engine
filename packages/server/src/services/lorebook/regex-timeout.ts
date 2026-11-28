@@ -21,8 +21,9 @@ export const DEFAULT_REGEX_TIMEOUT_MS = 50;
 
 const TEST_SCRIPT = new vm.Script("new RegExp(__pattern, __flags).test(__text)");
 const REPLACE_SCRIPT = new vm.Script("__text.replace(new RegExp(__pattern, __flags), '')");
+// The texts are read through a parameter: each lookup of a context global costs as much as a short test.
 const MATCHING_INDEXES_SCRIPT = new vm.Script(
-  "(() => { const re = new RegExp(__pattern, __flags); const hits = []; for (let i = 0; i < __text.length; i += 1) if (re.test(__text[i])) hits.push(i); return hits; })()",
+  "((texts, re) => { const hits = []; for (let i = 0; i < texts.length; i += 1) if (re.test(texts[i])) hits.push(i); return hits; })(__text, new RegExp(__pattern, __flags))",
 );
 let regexContext: vm.Context | undefined;
 

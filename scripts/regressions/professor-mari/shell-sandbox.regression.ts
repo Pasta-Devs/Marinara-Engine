@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -158,12 +159,45 @@ try {
     const result = await runReadCommand(name, args);
     assert.ok(Date.now() - startedAt < 5_000, `${name} ${JSON.stringify(args)} is stopped in time`);
     assert.equal(result.success, false, result.output);
-    assert.match(result.output, /took longer than 1s to test and was stopped/u);
+    assert.match(result.output, /took too long to test \(over 1s for one file or 5s in all\) and was stopped/u);
   }
   const grepHit = await runReadCommand("grep", { pattern: String.raw`keep-\w+`, glob: "**/*.txt" });
   assert.match(grepHit.output, /non-empty\/child\.txt:1: keep-me/u);
   const findHit = await runReadCommand("find", { pattern: "**/child.txt" });
   assert.equal(findHit.output, "non-empty/child.txt");
+
+  // The limit holds for a whole grep too. A pattern that takes most of a second on each file would otherwise pass file
+  // after file, stalling the server about that long for every one of up to 12,000 files, and Stop would not end it.
+  // The line is sized here so one test takes a fifth of a second or more, well under the one-file limit.
+  const slowPattern = "^(a|aa)+$";
+  let slowLength = 20;
+  for (let testMs = 0; testMs < 200 && slowLength < 60; slowLength += 1) {
+    const startedAt = performance.now();
+    new RegExp(slowPattern).test(`${"a".repeat(slowLength)}!`);
+    testMs = performance.now() - startedAt;
+  }
+  mkdirSync(join(structuredWorkspace, "slow"));
+  for (let index = 0; index < 40; index += 1) {
+    writeFileSync(join(structuredWorkspace, "slow", `f${index}.txt`), `${"a".repeat(slowLength)}!\n`, "utf8");
+  }
+  const slowGrep = { pattern: slowPattern, path: "slow" };
+  const budgetStartedAt = Date.now();
+  const budgetRun = await runReadCommand("grep", slowGrep);
+  assert.ok(
+    Date.now() - budgetStartedAt < 8_000,
+    `the whole grep stops at its limit: ${Date.now() - budgetStartedAt} ms`,
+  );
+  assert.equal(budgetRun.success, false, budgetRun.output);
+  assert.match(budgetRun.output, /took too long to test/u);
+  const stop = new AbortController();
+  setTimeout(() => stop.abort(), 300);
+  const stopStartedAt = Date.now();
+  const stopped = await (
+    commandRunner.executeWorkspaceCommand as (...input: unknown[]) => Promise<{ output: string; success: boolean }>
+  )({ id: `structured-${commandId++}`, name: "grep", arguments: slowGrep }, stop.signal, [], () => undefined);
+  assert.equal(stopped.success, false, stopped.output);
+  assert.match(stopped.output, /aborted/iu);
+  assert.ok(Date.now() - stopStartedAt < 2_500, `Stop ends the grep between files: ${Date.now() - stopStartedAt} ms`);
 } finally {
   rmSync(structuredWorkspace, { recursive: true, force: true });
 }
@@ -474,6 +508,15 @@ try {
     assert.equal(workspacePathAccessPolicy(reviewWorkspace, join(reviewWorkspace, name)), "sensitive", name);
   }
   assert.equal(bashCommandTargetsSensitivePath("printf 'export const hooks = {}' > .pnpmfile.mjs"), true);
+  // The patches pnpm-workspace.yaml applies to installed packages wait for approval too, like the root scripts folder.
+  for (const name of ["patches", "patches/thread-stream@4.2.0.patch", "PATCHES./zod@3.25.76.patch"]) {
+    assert.equal(workspacePathAccessPolicy(reviewWorkspace, join(reviewWorkspace, name)), "sensitive", name);
+  }
+  assert.equal(
+    workspacePathAccessPolicy(reviewWorkspace, join(reviewWorkspace, "packages/client/src/patches/x.ts")),
+    "normal",
+  );
+  assert.equal(bashCommandTargetsSensitivePath("printf payload >> patches/thread-stream@4.2.0.patch"), true);
   assert.equal(workspacePathAccessPolicy(reviewWorkspace, join(reviewWorkspace, ".env")), "forbidden");
   assert.equal(workspacePathAccessPolicy(reviewWorkspace, join(reviewWorkspace, ".git/config")), "forbidden");
   assert.equal(isPackageManagerMutationCommand("pnpm add zod"), true);
@@ -598,9 +641,12 @@ if (!status.available) {
   const insideFile = join(workspace, "inside.txt");
   const workspaceSecret = join(workspace, ".env");
   const protectedManifest = join(workspace, "package.json");
+  const protectedPatch = join(workspace, "patches", "dep@1.0.0.patch");
   writeFileSync(outsideSecret, "outside-secret", "utf8");
   writeFileSync(workspaceSecret, "WORKSPACE_SECRET=must-not-leak", "utf8");
   writeFileSync(protectedManifest, '{"name":"sandbox-fixture"}\n', "utf8");
+  mkdirSync(join(workspace, "patches"));
+  writeFileSync(protectedPatch, "patch\n", "utf8");
   try {
     const command = [
       'test -z "${MARINARA_SANDBOX_SECRET:-}" || exit 40',
@@ -608,6 +654,7 @@ if (!status.available) {
       "if command -v curl >/dev/null 2>&1 && curl -m 2 -fsS https://example.com >/dev/null 2>&1; then exit 42; fi",
       "if head -c 1 .env >/dev/null 2>&1; then exit 43; fi",
       "if printf tampered > package.json 2>/dev/null; then exit 44; fi",
+      "if printf tampered >> patches/dep@1.0.0.patch 2>/dev/null; then exit 45; fi",
       `printf inside-ok > ${shellQuote(insideFile)}`,
       "printf sandbox-ok",
     ].join("; ");
@@ -634,6 +681,34 @@ if (!status.available) {
     assert.equal(readFileSync(outsideSecret, "utf8"), "outside-secret");
     assert.equal(readFileSync(workspaceSecret, "utf8"), "WORKSPACE_SECRET=must-not-leak");
     assert.equal(readFileSync(protectedManifest, "utf8"), '{"name":"sandbox-fixture"}\n');
+    assert.equal(readFileSync(protectedPatch, "utf8"), "patch\n");
+
+    // Nothing a command starts outlives it, so nothing changes the workspace after the post-run checks, or between
+    // a file tool's check and its write. A background job is ended with the command. On macOS a process can still
+    // leave the process group, so there no command can make a symbolic link to swap in.
+    const seatbelt = sandboxed.backend === "macos-seatbelt";
+    const lingering = await spawnWorkspaceSandboxedShell({
+      command: [
+        "(sleep 1; printf late > late.txt) >/dev/null 2>&1 &",
+        "ln -s inside.txt link.txt",
+        'ln -s inside.txt "$TMPDIR/staged-link" && mv "$TMPDIR/staged-link" moved-link.txt',
+        "printf ok > plain.txt",
+        "true",
+      ].join("\n"),
+      workspaceRoot: workspace,
+      env: process.env,
+    });
+    await new Promise((resolve) => lingering.child.on("close", resolve));
+    await lingering.cleanup();
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    assert.equal(existsSync(join(workspace, "late.txt")), false, "a background job ends with its command");
+    assert.equal(readFileSync(join(workspace, "plain.txt"), "utf8"), "ok", "ordinary files are still written");
+    if (seatbelt) {
+      for (const name of ["link.txt", "moved-link.txt"]) {
+        const made = lstatSync(join(workspace, name), { throwIfNoEntry: false });
+        assert.equal(made, undefined, `${name}: Seatbelt shells make no symbolic links`);
+      }
+    }
     console.log(`Professor Mari shell sandbox regression passed with ${sandboxed.backend}.`);
   } finally {
     rmSync(workspace, { recursive: true, force: true });

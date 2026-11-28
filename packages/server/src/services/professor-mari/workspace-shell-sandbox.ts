@@ -853,6 +853,12 @@ export async function buildMacosWorkspaceShellProfile(
         ].join("\n")})`
       : "";
   const workspaceWriteRule = writableWorkspace ? `    (subpath ${sandboxLiteral(workspaceRoot)})\n` : "";
+  // No symbolic links, anywhere. Seatbelt cannot end a process that leaves the process group with setsid, so one can
+  // outlive the command, and Mari's file tools, the server's own readers and the post-run checks would then follow a
+  // link it swaps in between a check and the write or read after it, into the data dir, a secret or outside the
+  // workspace. Under bubblewrap the PID namespace ends every process with the command, and her file tools never run
+  // beside a command, so Linux keeps links.
+  const symlinkRule = "(deny file-write-create (vnode-type SYMLINK))";
   const processRules = allowChildProcesses
     ? `(allow process*)\n(allow signal)`
     : `(allow process-exec (literal ${sandboxLiteral(executable)}))\n(allow process-info* (target self))\n(allow signal (target self))`;
@@ -880,6 +886,7 @@ ${storageWriteRule}
 ${buildOutputRule}
 ${forbiddenRule}
 ${forbiddenWriteRule}
+${symlinkRule}
 (deny network*)
 `;
 }
@@ -1104,6 +1111,10 @@ export async function spawnWorkspaceSandboxedProcess(
     cleanup: async () => {
       if (cleaned) return;
       cleaned = true;
+      // A job the command started in the background, and left without its output, would outlive it on macOS and
+      // keep changing the workspace after the post-run checks. The command is done, so its process group goes too, as
+      // bubblewrap's PID namespace ends everything on Linux.
+      killSandboxedProcessTree(child, "SIGKILL");
       await rm(sandboxTemp, { recursive: true, force: true });
     },
   };
