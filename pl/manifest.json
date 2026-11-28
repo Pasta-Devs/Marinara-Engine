@@ -1,6 +1,6 @@
 {
   "language": "pl",
-  "sourceCommit": "f9fdcdb48dd1fc11f9971e1ad7a27d9a891afa70",
+  "sourceCommit": "3de51df2136302957096e32d861560135ffd3ec7",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -184,8 +184,8 @@
     },
     {
       "path": "chats/guided-and-impersonate.md",
-      "sha256": "676c01836b4b48df6e14cfdfa50b5965bac976b8592eeb82e285aada6f0ce54c",
-      "bytes": 8202
+      "sha256": "0e298ffc3b5a6ceb5b176a19ec6fe533ad47b461e6456f62cc729978d1fe77ce",
+      "bytes": 10722
     },
     {
       "path": "chats/managing-chats.md",
@@ -214,8 +214,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "33225a7a23c2b176f75c686fbb29a789725caca231489a34ad84767cd36d6d3e",
-      "bytes": 12265
+      "sha256": "59f125db1eb2c9e6053b9c5481c60c7597dde73b69834d2e88bd111a537ba879",
+      "bytes": 12794
     },
     {
       "path": "configuration/features.md",
@@ -489,8 +489,8 @@
     },
     {
       "path": "game/combat.md",
-      "sha256": "78d659772486efce230eb81267340e984a0cf501a91bd9b2655173fce140ff33",
-      "bytes": 22319
+      "sha256": "37d49eb04c25db577cd874ee7b7b3886e2ced554ef385a6b8abeb021877772bb",
+      "bytes": 23675
     },
     {
       "path": "game/dice-and-skill-checks.md",
@@ -659,8 +659,8 @@
     },
     {
       "path": "media/illustrator-agent.md",
-      "sha256": "afc5505f327a8d67d4a1af9d1d265dcd35eed8566a599103be99f4f658771f85",
-      "bytes": 19513
+      "sha256": "b8529811f398b46bc31f148432fa3b24462fa5a03c82f051a7e9145913873adc",
+      "bytes": 20439
     },
     {
       "path": "media/image-providers.md",
@@ -724,8 +724,8 @@
     },
     {
       "path": "roleplay/backgrounds.md",
-      "sha256": "1179a36fbf84daccdb86e95264b98c7c62aec817229d44ee34fb5d9491ea07c3",
-      "bytes": 8926
+      "sha256": "4ac11a12aacab92f01b97bbbeedf59eb14f46bcf0b3415694e3e911ea028749c",
+      "bytes": 19150
     },
     {
       "path": "roleplay/combat-encounters.md",

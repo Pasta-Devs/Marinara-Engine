@@ -4,6 +4,8 @@ Un chat de Roleplay muestra una imagen de escena completa detrás de tus mensaje
 
 La generación de imágenes no es obligatoria. Sin una cuenta de generación de imágenes, el fondo es un color sólido y el chat funciona como texto.
 
+Los lugares fijados y los de la galería cambian la imagen por su cuenta solo cuando Marinara sabe dónde transcurre la historia: por la ubicación del agente **World State** o por **World Maps**. Sin ninguno de los dos, el agente Background sigue viendo los fondos de la galería según sus lugares.
+
 ## Fijar un fondo para un solo chat
 
 Usa esto para mantener una imagen detrás del chat que tienes abierto, en lugar de dejar que el agente elija. Solo cambia ese chat.
@@ -26,15 +28,112 @@ El agente **Background** es un ayudante que se ejecuta junto con las respuestas.
 
 Ahora el fondo cambia por sí solo a medida que la historia se mueve entre lugares.
 
-Si no funcionó: con solo uno o dos fondos, el agente sigue eligiendo esos. Añade más a tu biblioteca. Consulta [Fondos del chat](../appearance/chat-backgrounds.md).
+El agente lee texto, no imágenes, así que elige según cómo se llama cada imagen:
+
+- **Imágenes de biblioteca**, por su nombre de archivo y etiquetas, incluidas las de carpetas.
+- **Fondos de galería** de los personajes y la persona del chat, por los lugares con los que están etiquetados (como `dorm kitchen`) y su descripción.
+- **Lugares fijados** en este chat, por los nombres de las imágenes que fijan.
+
+Se omiten las imágenes cuyo nombre solo tiene letras y números aleatorios (como `70c60b32-6b8c-….jpg`) y no tienen etiquetas, porque nada indica qué lugar muestran. Añade una etiqueta de lugar o un nombre claro para que puedan elegirse. Si nada de lo listado muestra el lugar de la escena, el agente conserva la imagen actual en lugar de adivinar.
+
+**Ajustes del chat → Fondo** explica debajo de la vista previa por qué se eligió la imagen actual. La línea desaparece si eliges una tú.
+
+Si no funcionó: con solo uno o dos fondos, el agente sigue eligiendo esos. Añade más a tu biblioteca. Si tarda, revisa su conexión: espera a otros agentes, como Lorebook Keeper, cuando esa conexión solo procesa una solicitud a la vez.
 
 ## Reutilizar imágenes que ya tienes
 
-Cuando Illustrator crea fondos por su cuenta y la historia se traslada a un lugar nuevo, primero comprueba si hay un fondo que fijaste a ese lugar (consulta [Fijar un fondo a un lugar](#pin-a-background-to-a-place)). En un lugar fijado no pinta nada. Si no, busca en tu biblioteca de fondos. Una imagen sirve para un lugar cuando su nombre de archivo, o una de sus etiquetas de dos o más palabras, aparece en la ubicación de World State. Por ejemplo, `john-bedroom.png` sirve para "Smith House, John's bedroom". Las mayúsculas, los acentos y "'s" no importan, y el nombre más específico tiene prioridad sobre un simple `bedroom.png`.
+Cuando Illustrator crea fondos por su cuenta y la historia llega a un lugar nuevo, primero busca un fondo que hayas fijado a ese lugar (consulta [Fijar un fondo a un lugar](#pin-a-background-to-a-place)). En un lugar fijado no pinta nada nuevo, solo versiones de la imagen fijada según el clima y la hora del día, si están activadas. Si no, busca en tu biblioteca de fondos. Una imagen sirve para un lugar cuando su nombre de archivo, o una de sus etiquetas de dos o más palabras, aparece en la ubicación de World State. Por ejemplo, `john-bedroom.png` sirve para "Smith House, John's bedroom". No importan las mayúsculas, los acentos ni "'s", y el nombre más específico tiene prioridad sobre un `bedroom.png` genérico.
 
 Sin una ubicación de World State, el nombre del lugar que Illustrator escribe para el fondo nuevo se compara de la misma manera. Si una imagen encaja, se muestra y no se pinta nada. Solo se crea una imagen nueva para un lugar sin coincidencias.
 
 Para asegurarte de que un lugar conserve su imagen, dale al archivo el nombre del lugar (`kitchen.png` para "Kitchen"). Una etiqueta también funciona cuando tiene dos o más palabras, como `smith house kitchen`; se ignoran las etiquetas de una sola palabra como `kitchen` o `night`, porque suelen describir el aspecto de una imagen.
+
+<a id="weather-versions-of-backgrounds"></a>
+
+## Versiones de fondos según el clima
+
+Con esta opción activada, el fondo sigue el clima de la historia. Cuando empieza a llover en la posada, Illustrator vuelve a dibujar su fondo con lluvia en las ventanas. En interiores, la lluvia animada cae solo detrás de los vidrios de las ventanas, nunca por toda la habitación.
+
+1. Abre **Chat Settings → Agents → Illustrator** (Ajustes del chat → Agentes → Illustrator).
+2. Activa **Versiones de fondos según el clima**.
+
+Necesita un modelo de imagen que pueda partir de una imagen. La mayoría puede, incluidos OpenAI, Gemini, NovelAI y ComfyUI con una entrada de imagen. Con uno que no pueda, la imagen se queda como está.
+
+Qué ocurre:
+
+- Cada imagen con cada clima se dibuja **una vez**. Cuando el clima vuelve a cambiar, o la historia regresa a la posada bajo la lluvia, se vuelve a mostrar la versión guardada sin costo.
+- La versión se guarda junto al original como `name--wx-rain.png`. Los otros tipos son `storm`, `snow`, `blizzard`, `hail`, `fog`, `sand`, `ash`, `embers`, `blossom` y `aurora`, además de `clear` para una copia sin precipitaciones de una imagen creada originalmente con mal clima. El clima inusual recibe una versión con las palabras de la propia historia: una lluvia de meteoros es `name--wx-meteor-shower.png`.
+- El tiempo despejado, soleado, nublado, ventoso y otras condiciones leves conservan la imagen normal.
+- Lee el clima del agente **World State**, o de una comprobación con un modelo de decisión (abajo).
+- Abarca todos los fondos de tu biblioteca, tanto si los elegiste tú como si los eligió el agente Background o los dibujó Illustrator, además de los lugares fijados y los fondos de galería que siguen a un personaje. El agente **Background** elige entre tus imágenes normales y se muestra la versión del clima correspondiente cuando existe.
+
+<a id="windows-where-the-moving-weather-falls"></a>
+
+### Ventanas: dónde caen los efectos climáticos animados
+
+La primera vez que una imagen de interior recibe una versión según el clima, Illustrator también le pregunta al modelo de imagen dónde están las ventanas. Guarda la respuesta como una pequeña máscara en blanco y negro que comparten todas las versiones de esa habitación según el clima. Los efectos climáticos animados (líneas de lluvia, copos de nieve, pétalos) se dibujan entonces solo sobre el vidrio.
+
+- Una habitación sin ventanas no recibe efectos climáticos animados, solo el color del clima y los destellos de los relámpagos.
+- Una aurora, una lluvia de meteoros y otros fenómenos sin elementos que caigan permanecen estáticos: la imagen los muestra y nada se mueve sobre ella.
+- Las máscaras se guardan en `backgrounds/weather-masks` dentro de tu carpeta de datos.
+
+<a id="remake-a-weather-picture-or-its-windows"></a>
+
+### Volver a crear una imagen del clima o sus ventanas
+
+Mientras el chat muestra una versión según el clima, **Chat Settings → Agents → Illustrator** tiene una fila debajo de **Versiones de fondos según el clima** con el nombre del clima, como **Esta imagen de rain**:
+
+- **Volver a crear imagen** (Volver a crear la imagen) dibuja de nuevo esta versión según el clima a partir de la imagen normal.
+- **Volver a crear ventanas** (Volver a crear las ventanas) vuelve a pedirle al modelo de imagen la máscara de las ventanas. Úsalo cuando la lluvia caiga sobre los cojines o no aparezca en una ventana.
+- **Sin clima animado** (Sin efectos climáticos animados) desactiva la máscara para esta habitación. Sus versiones según el clima muestran solo el color del clima y los relámpagos. **Volver a crear ventanas** la restaura.
+
+Si no funcionó: comprueba que World State del chat muestre un **Clima**, o que la comprobación del clima de abajo esté activada, y que **Illustrator** esté agregado al chat con un modelo de imagen.
+
+<a id="time-of-day-versions-of-backgrounds"></a>
+
+## Versiones de fondos según la hora del día
+
+Con esta opción, el fondo sigue el reloj de la historia. Cuando cae la noche en la posada, Illustrator repinta su fondo de noche: cielo oscuro fuera y lámparas y velas encendidas. El lugar, la distribución y la cámara siguen iguales; solo cambia la luz.
+
+1. Abre **Ajustes del chat → Agentes → Illustrator**.
+2. Activa **Versiones de fondos por hora del día**.
+
+Como las versiones de clima, necesita un modelo que pueda partir de una imagen.
+
+Qué ocurre:
+
+- Hay cuatro horas: **Amanecer**, **De día**, **Atardecer** y **Noche**. La hora de World State decide: tiene prioridad un reloj (`7:40 PM`, `21:15`); si no, palabras como «anochecer», «medianoche» o «temprano por la mañana». Antes de las 5 y desde las 20 es noche; de 5 a 7, amanecer; de 7 a 17, día; y de 17 a 20, atardecer.
+- Se considera que la imagen muestra la hora a la que se pintó. Illustrator recuerda ese dato para sus imágenes. Para otras, cuenta una palabra de hora en el nombre o una etiqueta (`tavern-night.png`, `#sunset`); el resto se considera de día. Así, una imagen diurna recibe una versión nocturna y una pintada de noche recibe una diurna, nunca otra nocturna.
+- Cada combinación de imagen y hora se pinta **una vez** y se vuelve a mostrar gratis. Las versiones se guardan junto al original como `name--tod-night.png` (también `--tod-dawn`, `--tod-day` y `--tod-sunset`).
+- Si también activas las versiones de clima, una imagen cubre ambas cosas: lluvia de noche es `name--wx-rain--tod-night.png`, pintada una vez desde la imagen simple. Si solo cambia el clima, se mantiene la hora, y viceversa.
+- La hora se comprueba después de cada respuesta, no solo en el intervalo de Illustrator, por lo que la imagen nocturna aparece en cuanto el reloj de World State llega a la noche. Esto solo ocurre con la hora: un lugar nuevo sigue esperando al turno de Illustrator o a la comprobación de lugar nuevo de abajo.
+- El tinte del cielo, el sol, la luna y las estrellas superpuestos pierden protagonismo sobre estas versiones, porque la imagen ya tiene su cielo.
+- Sin hora de World State, una comprobación del modelo de decisión puede detectarla (abajo).
+
+Mientras se muestra una versión de hora del día, aparece la misma fila que para el clima, como **Esta imagen de Noche**, con **Volver a crear imagen**.
+
+En el selector **Fondos**, las versiones aparecen debajo de su imagen original; la tarjeta indica cuántas hay. Pulsa **Versiones** junto al recuento de fondos para mostrar cada versión como una tarjeta independiente.
+
+<a id="check-every-reply-with-a-decision-model"></a>
+
+## Comprobar cada respuesta con un modelo de decisión
+
+Illustrator normalmente solo revisa la escena según su intervalo de ejecución, así que un lugar nuevo puede esperar varias respuestas hasta recibir su fondo. Un [modelo de decisión](../connections/decision-models.md), un modelo pequeño que responde sí o no, puede comprobar cada respuesta en su lugar.
+
+Antes de empezar: elige un modelo de decisión en **Conexiones** y activa **Generar fondos de escena**, **Versiones de fondos según el clima**, **Versiones de fondos por hora del día** o cualquier combinación.
+
+1. Abre **Chat Settings → Agents → Illustrator**.
+2. En **Comprobaciones del modelo de decisión**, elige una comprobación, como **La escena pasó a un lugar nuevo**, **Cambió el clima** o **Cambió la hora del día**, o todas las activadas, como **Nuevo lugar, cambios de clima y hora**. Solo aparecen comprobaciones de ajustes activados. De forma predeterminada está en **Desactivado**.
+
+Después de cada respuesta:
+
+- La comprobación de lugar nuevo pregunta si el mensaje más reciente traslada la escena a un lugar nuevo. Un sí hace que el lugar reciba un fondo, reutilizando uno que ya tengas cuando sea posible. El modelo de prompts solo escribe un fondo nuevo después de un sí.
+- La comprobación del clima pregunta si el clima cambia en el mensaje más reciente. Un sí muestra o dibuja la versión del fondo actual según el clima. Si World State no indica un clima, el modelo de decisión también elige el tipo de clima.
+- La comprobación de hora pregunta si cambia la hora del día en el último mensaje. Un sí muestra o pinta la versión correspondiente del fondo actual. Sin hora de World State, el modelo de decisión también elige amanecer, día, atardecer o noche.
+- Las comprobaciones solo agregan oportunidades para actuar. La ejecución propia de Illustrator y los cambios de ubicación de World State siguen contando.
+- Si no hay respuesta (por falta de modelo, tiempo de espera agotado o un error), se omite la comprobación.
+
+Si no funcionó: sin un modelo de decisión elegido, la lista aparece desactivada e indica dónde elegir uno.
 
 ## Generar un fondo a mano
 
@@ -49,6 +148,20 @@ Antes de empezar: instala el agente **Illustrator** y asígnale una cuenta de ge
 La generación manual usa la cuenta de imágenes del agente Illustrator y, después, tu cuenta de generación de imágenes predeterminada. Funciona en los modos Roleplay y Game, no en Conversation.
 
 Si no funcionó: el mensaje "Choose an image generation connection for the Illustrator agent, or mark one as the default image connection." (Elige una conexión de generación de imágenes para el agente Illustrator, o marca una como la conexión de imágenes predeterminada) significa que Marinara no encontró ninguna cuenta de imágenes. Configura una y vuelve a intentarlo. Si falta el botón **Background**, Illustrator no está instalado.
+
+<a id="make-a-weather-or-time-of-day-version-yourself"></a>
+
+## Crear tú mismo una versión de clima u hora del día
+
+Tu imagen muestra el dormitorio de día, pero la historia empieza allí de noche y con lluvia. No tienes que esperar a Illustrator:
+
+1. Abre **Ajustes del chat** con el botón de controles deslizantes del chat y despliega **Fondo**. El chat debe tener un fondo seleccionado.
+2. En **Crear una versión de este fondo**, elige **Clima** y **Hora del día**. **Tal como se pintó** conserva esa parte tal como aparece en la imagen.
+3. Haz clic en **Crear versión**.
+
+La cuenta de imágenes de Illustrator vuelve a pintar la imagen a partir de la original, también si es de la galería, y el chat muestra la nueva versión. Se guarda en tu biblioteca de fondos para que la historia la use después sin volver a crearla. Si esa versión ya existe, se muestra de inmediato. La cuenta de imágenes debe poder partir de una imagen.
+
+<a id="pin-a-background-to-a-place"></a>
 
 ## Fijar un fondo a un lugar
 

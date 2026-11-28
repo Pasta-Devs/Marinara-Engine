@@ -126,11 +126,24 @@ Un clip sin imagen propia describe a todos los que nombra, incluida tu persona. 
 
 Volver a ejecutar Illustrator desde el botón **Illustrate** de un mensaje también sigue **Illustrator makes** y **First frame**.
 
+<a id="backgrounds-and-weather"></a>
+
+## Fondos y clima
+
+Illustrator también pinta fondos. En la tarjeta de Illustrator en **Chat Settings → Agents** (Ajustes del chat → Agentes):
+
+- **Generar fondos de escena** pinta un fondo cuando la historia llega a un lugar nuevo, salvo que ya tengas una imagen para él.
+- **Versiones de fondos según el clima** (Versiones de los fondos según el clima) vuelve a pintar el fondo actual con el clima de la historia, con la lluvia o la nieve en movimiento dibujada solo en las ventanas de la habitación.
+- **Versiones de fondos por hora del día** repinta el fondo al amanecer, de día, al atardecer o de noche cuando cambia la hora de la historia.
+- **Comprobaciones del modelo de decisión** hace que un modelo de decisión compruebe cada respuesta por si cambia el lugar, el clima o la hora del día, para que los fondos no esperen al intervalo de ejecución.
+
+Todas están desactivadas por defecto. Consulta [Versiones de fondos según el clima](../roleplay/backgrounds.md#weather-versions-of-backgrounds).
+
 ## Comprobar imágenes con un modelo de decisión
 
 Con un [modelo de decisión integrado que lee imágenes](../connections/decision-models.md#features-that-look-at-pictures) (Liquid d1, Valen o Winnow), la tarjeta del Illustrator ofrece tres ajustes más. Todos están desactivados de forma predeterminada y aparecen en gris con un ⓘ si no hay un modelo así.
 
-- **Picture check** (Comprobación de imágenes) examina cada imagen nueva y selfie, y comprueba que muestre lo que se pidió. Una selfie también se compara con el avatar del personaje. **Make another if it doesn't match** (Crear otra si no coincide) dibuja una vez más si no coincide. **Always make two, keep the better** (Crear siempre dos y conservar la mejor) dibuja dos y conserva la mejor. Cada imagen adicional es otra generación de imagen.
+- **Comprobación de imágenes** examina cada imagen nueva, versión del clima y selfie, y comprueba que muestre lo que se pidió. Una selfie también se compara con el avatar del personaje. **Crear otra si no coincide** dibuja una vez más si no coincide. **Crear siempre dos y conservar la mejor** dibuja dos y conserva la mejor. Cada imagen adicional es otra generación de imágenes.
 - **Also check** (Comprobar también, en **Picture check**) agrega tus propias comprobaciones, una por línea, hasta 6, como `Kaelen has short red hair`. Empieza una línea con `not:` para algo que la imagen no deba mostrar, como `not: The picture has writing or a watermark`.
 - **Skip a picture the newest one already shows** (Omitir una imagen si la más reciente ya muestra lo mismo) compara la imagen más reciente del chat con lo que se va a dibujar y omite una repetición. Las imágenes que pides siempre se crean.
 - **Reuse a library background that looks like the place** (Reutilizar un fondo de la biblioteca que se parezca al lugar) ayuda a **Generate Scene Backgrounds** (Generar fondos de escena): cuando ningún fondo de la biblioteca tiene el nombre de un lugar nuevo, el modelo de decisión examina hasta 4 fondos de la biblioteca que comparten una palabra con el lugar y muestra uno que coincida en lugar de pintar uno nuevo.

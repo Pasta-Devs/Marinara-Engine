@@ -126,11 +126,24 @@ Illustrator 卡片上有一个 **Open Setup** 按钮，点开就是完整的设�
 
 从消息的 **Illustrate** 按钮重新运行 Illustrator，同样遵循 **Illustrator makes** 和 **First frame**。
 
+<a id="backgrounds-and-weather"></a>
+
+## 背景和天气
+
+Illustrator 也会绘制背景。在 **Chat Settings → Agents**(聊天设置 → 智能体) 里的 Illustrator 卡片上：
+
+- **生成场景背景** 会在故事进入新地点时绘制背景，除非你已经有了该地点的图片。
+- **背景的天气变体**(背景的天气版本) 会按故事里的天气重绘当前背景，动态雨雪只出现在房间的窗户上。
+- **背景时段版本** 会在故事时段变化时，把当前背景重绘为黎明、白天、日落或夜晚。
+- **决策模型检查** 让 Decision 模型在每条回复后检查新地点、新天气或新时段，使背景不必等到运行间隔到了才更新。
+
+这些设置默认全部关闭。见[背景的天气版本](../roleplay/backgrounds.md#weather-versions-of-backgrounds)。
+
 ## 用判定模型检查图片
 
 使用内置的[能读取图片的判定模型](../connections/decision-models.md#features-that-look-at-pictures)（Liquid d1、Valen 或 Winnow）时，Illustrator 卡片会多出三项设置。它们默认全部关闭，没有这类模型时会显示为灰色，旁边有一个 ⓘ。
 
-- **Picture check**(图片检查) 会查看每张新图片和自拍，检查是否画出了要求的内容。自拍还会与角色头像比较。**Make another if it doesn't match**(不符合要求时再生成一张) 会在不符合要求时再画一次。**Always make two, keep the better**(始终生成两张，保留较好的一张) 会画两张，再保留较好的一张。每多画一张，就多消耗一次图像生成。
+- **图片检查** 会查看每张新图片、天气版本和自拍，检查是否画出了要求的内容。自拍还会与角色头像比较。**不符合要求时再生成一张** 会在不符合时重画一次。**始终生成两张，保留较好的一张** 会画两张并保留更好的一张。每多画一张，就多一次图像生成。
 - **Also check**(额外检查)（在 **Picture check** 下）可以添加自己的检查项，每行一条，最多 6 条，例如 `Kaelen has short red hair`。图片中不应出现的内容，以 `not:` 开头，例如 `not: The picture has writing or a watermark`。
 - **Skip a picture the newest one already shows**(最新图片已展示的内容不再绘制) 会把聊天里最新的图片和准备绘制的内容比较，跳过重复内容。主动要求的图片始终会生成。
 - **Reuse a library background that looks like the place**(复用图库中看起来符合该地点的背景) 辅助 **Generate Scene Backgrounds**(生成场景背景)：如果图库里没有以新地点命名的背景，判定模型会查看最多 4 张名称中含有相同词语的图库背景，显示其中符合地点的一张，不再画新背景。

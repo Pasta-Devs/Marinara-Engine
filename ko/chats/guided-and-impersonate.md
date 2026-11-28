@@ -61,18 +61,51 @@ Impersonate는 내 다음 메시지를 모델이 페르소나의 말투로 대�
 
 짧은 별칭은 `/imp`입니다. Impersonate가 쓴 메시지에도 **Regenerate**가 작동하므로 다른 버전을 받을 수 있습니다.
 
+게시한 메시지는 내 턴으로 처리되므로 **에이전트 생략**이 켜져 있지 않으면 직접 입력한 메시지처럼 에이전트와 트래커가 실행됩니다. **CYOA를 지침으로 사용**이 켜진 상태에서 CYOA 선택지를 고르면 바로 이어서 캐릭터의 답변도 요청합니다. 그 전에 메시지를 읽고 수정하려면 Impersonate로 초안을 작성하세요.
+
+<a id="write-a-draft-first"></a>
+
+### 먼저 초안 작성하기
+
+초안은 채팅 대신 메시지 입력창에 들어갑니다. 저장되지 않으며, 보내기 전까지 아무것도 실행되지 않습니다. 캐릭터 답변, 에이전트, 트래커, 세계 상태 변경도 없습니다.
+
+1. Roleplay 채팅에서 **채팅 설정**을 열고 **Impersonate** 섹션을 찾으세요.
+2. **결과 위치**를 **메시지 초안**으로 설정하세요. 기본값은 **게시**입니다.
+3. `/impersonate`와 원하는 지시를 입력한 뒤 <kbd>Enter</kbd>를 누르세요.
+
+초안이 메시지 입력창에 실시간으로 표시됩니다. 작성 중에는 위에 **다음 메시지 작성 중…**이 표시됩니다. 그곳의 **중지**나 입력창의 중지 버튼을 누르면 지금까지 쓴 내용을 유지한 채 멈춥니다. 완료되면 텍스트를 수정하고 **전송**을 누르세요. 보내기 전까지 위쪽 줄에서 다음을 선택할 수 있습니다.
+
+| 버튼 | 기능 |
+| --- | --- |
+| **다시 작성** | 같은 지시로 초안을 다시 작성하여 입력창의 초안을 교체합니다. |
+| **되돌리기** | 초안을 버리고 입력창의 이전 내용을 복원합니다. |
+
+다른 채팅이나 탭으로 이동해도 작성은 계속됩니다. 돌아오면 해당 채팅의 입력창에 초안이 있습니다. 채팅마다 별도의 초안이 있습니다.
+
+설정을 바꾸지 않고 한 번만 선택하려면 다음 명령을 사용하세요.
+
+| 명령 | 기능 |
+| --- | --- |
+| `/impersonate_draft` | 초안을 작성합니다. `/impd`, `/imp_draft`도 가능합니다. |
+| `/impersonate_post` | 메시지를 게시합니다. `/impp`, `/imp_post`도 가능합니다. |
+
+**퀵 리플라이**가 켜져 있으면 **전송** 옆 메뉴에도 둘 다 있습니다. **Impersonate**는 설정을 따르고 두 번째 동작은 반대로 작동합니다. 입력창이 비어 있어도 초안을 시작할 수 있으며, 이때는 모델이 발언 내용을 고릅니다.
+
+**CYOA를 지침으로 사용**이 켜져 있고 **결과 위치**가 **메시지 초안**이면 CYOA 선택지를 누를 때 그 선택지를 지시로 삼아 초안을 작성합니다. 선택지는 보내기 전까지 화면에 남습니다.
+
 <a id="the-impersonate-settings"></a>
 
 ### Impersonate 설정
 
-이 설정은 모든 채팅의 모든 `/impersonate`에 적용됩니다. Roleplay 채팅에서 **Chat Settings**(채팅 설정)를 열고 **Impersonate** 섹션을 찾으세요. 패널을 여는 방법은 [채팅 설정](chat-settings.md)을 참고하세요.
+이 설정은 모든 창과 기기에서 모든 채팅의 `/impersonate`에 적용됩니다. Roleplay 채팅에서 **채팅 설정**을 열고 **Impersonate** 섹션을 찾으세요. 패널을 여는 방법은 [채팅 설정](chat-settings.md)을 참고하세요.
 
 | 컨트롤 | 하는 일 |
 | --- | --- |
+| **결과 위치** | **게시**는 메시지를 즉시 채팅에 추가합니다. **메시지 초안**은 입력창에 작성하여 직접 수정하고 보낼 수 있게 합니다. [먼저 초안 작성하기](#write-a-draft-first)를 참고하세요. 기본값: **게시**. |
 | **Prompt Template**(프롬프트 템플릿) | Impersonate를 실행할 때마다 보내는 선택적 지침입니다. 비워 두면 채팅 자체의 프롬프트나 내장 기본값을 사용합니다. Marinara가 실제 텍스트로 바꿔 넣는 자리 표시자인 `{{user}}`, `{{persona_description}}`, `{{impersonate_direction}}`을 쓸 수 있습니다. 기본값을 읽으려면 **Built-in default**(내장된 기본값)를, 사본으로 시작하려면 **Copy built-in default to edit**(내장된 기본값을 복사하여 편집)를, 이름을 붙인 템플릿으로 보관하려면 **Save as**(다른 이름으로 저장)를, 템플릿을 지우려면 **Delete template**(템플릿 삭제)을 고르세요. |
 | **Preset**(프리셋) | Impersonate 답변에만 쓰는 프롬프트 프리셋입니다. 기본값: **Use chat default**(채팅 기본값 사용). [Preset Editor와 프롬프트 관리](../prompts/presets.md)를 참고하세요. |
 | **Connection**(연결) | Impersonate 답변에 쓸 모델로, 더 저렴하거나 빠른 모델을 지정할 수 있습니다. 기본값: **Use chat default**. **Random**(무작위)도 고를 수 있습니다. [AI 제공자에 연결하기](../connections/connecting-to-a-provider.md)를 참고하세요. |
-| **Skip agents**(에이전트 생략) | Impersonate 중에는 에이전트(트래커, 로어북 라우터 같은 보조 기능)를 건너뜁니다. 그래서 Impersonate가 빠르고 세계 상태도 바뀌지 않습니다. 기본값은 꺼짐입니다. [에이전트](../agents/agents-overview.md)를 참고하세요. |
+| **에이전트 생략** | Impersonate 중 에이전트(트래커, 로어북 라우터 등)를 건너뜁니다. 속도를 높이고 세계 상태가 바뀌는 것을 막습니다. 기본적으로 꺼져 있습니다. 초안은 항상 건너뜁니다. [에이전트](../agents/agents-overview.md)를 참고하세요. |
 | **Send Public Faces** | Roleplay 채팅에서 **Public Face**가 있는 캐릭터는 이름과 Public Face만 Impersonate 프롬프트에 들어갑니다. 따라서 나의 답장은 내가 알 수 있는 정보만 바탕으로 작성됩니다. 그 밖에 카드에서 보내는 Description, Personality, Backstory, Appearance, Scenario, System Prompt, 대화 예시, RPG 속성, Post-History Instructions, Depth Prompt는 이 정보로 대체됩니다. Public Face가 비어 있으면 전체 카드를 유지합니다. Impersonate 프리셋이나 프롬프트 템플릿에 넣은 `{{description}}` 같은 매크로는 지정한 내용을 그대로 보냅니다. **Regenerate**(재생성)에서는 원래 메시지를 작성할 때의 설정을 적용합니다. 기본값은 꺼짐입니다. [Card 탭](../characters/creating-and-editing-characters.md#card-tab)을 참고하세요. |
 | **Use CYOA as direction**(CYOA를 지침으로 사용) | CYOA(choose your own adventure) 선택지를 클릭하면 그 내용을 올리지 않고 Impersonate 방향으로 씁니다. 기본값은 꺼짐입니다. **Settings → General → Input & Editing**에서 **Add CYOA choices to the message box instead of sending them**(CYOA 선택지를 전송하지 않고 메시지 입력란에 추가)이 켜져 있으면, 클릭해도 텍스트가 메시지 입력란에 추가되기만 하고 이 설정은 효과가 없습니다. |
 
@@ -99,6 +132,6 @@ Quick replies는 **Send** 대신 쓸 수 있는 원클릭 동작을 추가하므
 | --- | --- |
 | **Post only**(단순 작성) | 입력한 메시지를 답변 없이 채팅에 올립니다. `/send <message>` 명령도 같은 일을 합니다. |
 | **Guide reply**(지시 작성) | 입력한 글을 `/guided` 방향으로 보냅니다. |
-| **Impersonate** | 입력한 글을 방향으로 삼아 페르소나 관점의 답변을 생성합니다. Conversation 채팅에서는 숨겨집니다. |
+| **Impersonate** | 입력한 텍스트를 지시로 사용해 페르소나의 답변을 생성합니다. **결과 위치**를 따르며, Roleplay에서는 옆의 두 번째 동작이 반대로 작동합니다(**Impersonate 초안 작성** 또는 **Impersonate 후 게시**). Conversation 채팅에서는 숨겨집니다. |
 
 동작이 하나만 켜져 있으면 그 버튼이 **Send** 옆에 놓입니다. 둘 이상이면 메뉴를 여는 점 세 개 버튼(**Quick replies**) 하나로 묶입니다.

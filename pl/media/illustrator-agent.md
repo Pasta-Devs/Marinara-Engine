@@ -126,11 +126,24 @@ Klip bez własnego obrazu opisuje wszystkich, których wymienia, łącznie z two
 
 Ponowne uruchomienie agenta Illustrator przyciskiem **Illustrate** przy wiadomości także stosuje się do **Illustrator makes** i **First frame**.
 
+<a id="backgrounds-and-weather"></a>
+
+## Tła i pogoda
+
+Illustrator maluje też tła. Na karcie agenta Illustrator w **Ustawienia czatu → Agenci**:
+
+- **Generuj tła scen** maluje tło, gdy historia przenosi się w nowe miejsce, chyba że masz już jego obraz.
+- **Warianty pogodowe teł** (warianty teł z pogodą) przemalowuje bieżące tło zgodnie z pogodą w historii, z ruchomym deszczem lub śniegiem widocznym tylko w oknach pomieszczenia.
+- **Wersje tła według pory dnia** przemalowuje tło na świt, dzień, zachód słońca lub noc, gdy pora dnia w opowieści się zmienia.
+- **Kontrole modelu decyzyjnego** sprawdza modelem decyzyjnym każdą odpowiedź pod kątem nowego miejsca, pogody lub pory dnia, aby tła nie czekały na interwał uruchomień.
+
+Wszystkie te opcje są domyślnie wyłączone. Zobacz [Pogodowe wersje teł](../roleplay/backgrounds.md#weather-versions-of-backgrounds).
+
 ## Sprawdzanie obrazów modelem decyzyjnym
 
 Z wbudowanym [modelem decyzyjnym odczytującym obrazy](../connections/decision-models.md#features-that-look-at-pictures) (Liquid d1, Valen lub Winnow) sekcja Illustrator oferuje trzy dodatkowe ustawienia. Wszystkie są domyślnie wyłączone, a bez takiego modelu są wyszarzone i mają ikonę ⓘ.
 
-- **Sprawdzanie obrazów** ogląda każdy nowy obraz i selfie oraz sprawdza, czy przedstawia to, o co proszono. Selfie jest też porównywane z awatarem postaci. **Utwórz kolejny, jeśli nie pasuje** rysuje jeszcze raz po nietrafionym wyniku. **Zawsze twórz dwa i zachowuj lepszy** rysuje dwa obrazy i zachowuje lepszy. Każdy dodatkowy obraz to kolejne generowanie obrazu.
+- **Sprawdzanie obrazów** ogląda każdy nowy obraz, wersję pogodową i selfie oraz sprawdza, czy przedstawia to, o co proszono. Selfie jest też porównywane z awatarem postaci. **Utwórz kolejny, jeśli nie pasuje** rysuje jeszcze raz po nietrafionym wyniku. **Zawsze twórz dwa i zachowuj lepszy** rysuje dwa obrazy i zachowuje lepszy. Każdy dodatkowy obraz to kolejne generowanie obrazu.
 - **Sprawdź też** (w sekcji **Sprawdzanie obrazów**) dodaje własne warunki, po jednym w wierszu, najwyżej 6, na przykład `Kaelen has short red hair`. Zacznij wiersz od `not:`, jeśli opisujesz coś, czego obraz nie powinien przedstawiać, na przykład `not: The picture has writing or a watermark`.
 - **Pomiń obraz, jeśli najnowszy już to przedstawia** porównuje najnowszy obraz z czatu z tym, co ma zostać narysowane, i pomija powtórkę. Obrazy, o które prosisz, są tworzone zawsze.
 - **Użyj ponownie tła z biblioteki, które wygląda jak to miejsce** wspomaga opcję **Generuj tła scen**: gdy żadne tło w bibliotece nie ma nazwy nowego miejsca, model decyzyjny ogląda najwyżej 4 tła z biblioteki, których nazwy mają wspólne słowo z tym miejscem, i pokazuje pasujące zamiast rysować nowe.

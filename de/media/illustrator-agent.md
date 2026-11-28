@@ -126,11 +126,24 @@ Ein Clip ohne eigenes Bild beschreibt alle, die er nennt, einschließlich deiner
 
 Auch ein erneuter Illustrator-Lauf über die Schaltfläche **Illustrate** einer Nachricht folgt **Illustrator makes** und **First frame**.
 
+<a id="backgrounds-and-weather"></a>
+
+## Hintergründe und Wetter
+
+Illustrator zeichnet auch Hintergründe. Auf der Illustrator-Karte unter **Chat-Einstellungen → Agenten**:
+
+- **Szenenhintergründe generieren** zeichnet einen Hintergrund, wenn die Geschichte einen neuen Ort erreicht, sofern du noch kein Bild dafür hast.
+- **Wettervarianten für Hintergründe** zeichnet den aktuellen Hintergrund mit dem Wetter der Geschichte neu. Bewegter Regen oder Schnee erscheint dabei nur an den Fenstern des Raums.
+- **Tageszeitversionen von Hintergründen** malt den aktuellen Hintergrund bei Morgengrauen, Tag, Sonnenuntergang oder Nacht neu, wenn sich die Tageszeit der Geschichte ändert.
+- **Prüfungen durch das Decision-Modell** lässt ein Decision-Modell jede Antwort auf neue Orte, neues Wetter oder eine neue Tageszeit prüfen, damit Hintergründe nicht auf das Ausführungsintervall warten müssen.
+
+Alle sind standardmäßig aus. Siehe [Wetterversionen von Hintergründen](../roleplay/backgrounds.md#weather-versions-of-backgrounds).
+
 ## Bilder mit einem Decision-Modell prüfen
 
 Mit einem eingebauten [Decision-Modell, das Bilder liest](../connections/decision-models.md#features-that-look-at-pictures) (Liquid d1, Valen oder Winnow), bietet die Illustrator-Karte drei weitere Einstellungen. Alle sind standardmäßig aus und ohne ein solches Modell ausgegraut und mit einem ⓘ versehen.
 
-- **Bildprüfung** sieht sich jedes neue Bild und Selfie an und prüft, ob es zeigt, was angefragt wurde. Ein Selfie wird außerdem mit dem Avatar des Charakters verglichen. **Bei Abweichung ein weiteres erstellen** zeichnet nach einem Fehlschlag noch einmal. **Immer zwei erstellen und das bessere behalten** zeichnet zwei und behält das bessere. Jedes zusätzliche Bild ist eine weitere Bildgenerierung.
+- **Bildprüfung** sieht sich jedes neue Bild, jede Wetterversion und jedes Selfie an und prüft, ob es das Gewünschte zeigt. Ein Selfie wird auch mit dem Avatar des Charakters verglichen. **Bei Abweichung ein weiteres erstellen** zeichnet bei einem Fehlschlag noch einmal. **Immer zwei erstellen und das bessere behalten** zeichnet zwei Bilder und behält das bessere. Jedes zusätzliche Bild ist eine weitere Bildgenerierung.
 - **Zusätzlich prüfen** (unter **Bildprüfung**) ergänzt deine eigenen Prüfungen, eine pro Zeile, höchstens 6, etwa `Kaelen has short red hair`. Beginne eine Zeile mit `not:`, wenn das Bild etwas nicht zeigen soll, etwa `not: The picture has writing or a watermark`.
 - **Bild überspringen, wenn das Motiv schon im neuesten Bild zu sehen ist** vergleicht das neueste Bild im Chat mit dem geplanten Bild und überspringt Wiederholungen. Bilder, um die du bittest, werden immer erstellt.
 - **Einen zum Ort passenden Hintergrund aus der Bibliothek wiederverwenden** hilft bei **Szenenhintergründe generieren**: Ist kein Bibliothekshintergrund nach einem neuen Ort benannt, sieht sich das Decision-Modell bis zu 4 Bibliothekshintergründe an, deren Namen ein Wort mit dem Ort teilen. Passt einer, zeigt es ihn an, statt einen neuen zu zeichnen.
