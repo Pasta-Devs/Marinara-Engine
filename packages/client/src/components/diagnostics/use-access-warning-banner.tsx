@@ -10,7 +10,8 @@ import { api } from "../../lib/api-client";
 import { executeStateNavigation } from "../../lib/state-navigation";
 import type { AppBannerCandidate } from "../ui/AppBanner";
 
-export type PasswordlessPeer = "internet" | "privateNetwork" | "allowlist" | "tailscale" | "docker" | "proxy";
+export type PasswordlessPeer =
+  "internet" | "privateNetwork" | "allowlist" | "tailscale" | "docker" | "proxy" | "headerlessProxy";
 
 export type AccessStatus = {
   loopbackOnly: boolean;

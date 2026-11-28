@@ -856,26 +856,16 @@ export function getSpotifyRedirectUri() {
   return getSpotifyRedirectUriOverride() ?? getLoopbackFallbackRedirectUri();
 }
 
-export function getCorsConfig() {
-  const raw = normalizeEnvValue(process.env.CORS_ORIGINS);
-  if (!raw) {
-    return {
-      origin: ["http://localhost:5173", "http://127.0.0.1:5173"],
-      credentials: true,
-    };
-  }
-
-  const origins = raw
+/**
+ * Cross-origin browser frontends. None by default: Marinara's own pages are same-origin, and so is the
+ * Vite dev server, which proxies /api. A default origin would let any program that serves a page on it
+ * read replies with the browser's Marinara session.
+ */
+export function getCorsConfig(): { origin: string | string[]; credentials: boolean } {
+  const origins = (normalizeEnvValue(process.env.CORS_ORIGINS) ?? "")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
-
-  if (origins.length === 0) {
-    return {
-      origin: ["http://localhost:5173", "http://127.0.0.1:5173"],
-      credentials: true,
-    };
-  }
 
   if (origins.includes("*")) {
     return {
