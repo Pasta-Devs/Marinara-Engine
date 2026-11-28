@@ -9346,7 +9346,9 @@ html[data-marinara-reduced-effects="true"] .mari-window {
    applies to every matched row, so a streaming, hovered or focused row is rendered in full to keep
    its menus and overhanging controls unclipped. The last few rows are rendered in full because a
    row that mounts at the bottom (a finished reply) would otherwise render at its estimate first
-   and jump the scroll. */
+   and jump the scroll. A row also renders in full until useChatRowsMeasured has seen its height:
+   rows above the opening position never rendered, and in Linux WebKit one that scrolled into view
+   left its estimate a frame later, under the reader's tap or a message jump (#9842). */
 [data-message-id] {
   content-visibility: auto;
   contain-intrinsic-size: auto 6rem;
@@ -9355,7 +9357,7 @@ html[data-marinara-reduced-effects="true"] .mari-window {
 [data-message-id]:is(.mari-roleplay-message-row, .mari-message-narrator) {
   contain-intrinsic-size: auto 12rem;
 }
-[data-message-id]:is([aria-busy="true"], :hover, :focus-within),
+[data-message-id]:is([aria-busy="true"], :hover, :focus-within, :not([data-row-measured])),
 :nth-last-child(-n + 6) > [data-message-id] {
   content-visibility: visible;
 }
