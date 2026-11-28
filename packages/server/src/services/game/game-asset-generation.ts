@@ -54,6 +54,7 @@ import {
   backgroundVersionInstruction,
   backgroundVersionTags,
   isTagPromptImageService,
+  resolveImageEditCapabilities,
   backgroundVersionNameFits,
   backgroundVersionStem,
   backgroundWeatherVersion,
@@ -674,7 +675,7 @@ function joinPromptTags(parts: Array<string | null | undefined>): string {
     .map((part) =>
       (part ?? "")
         .trim()
-        .replace(/^(?:canonical npc profile|appearance|art style|style):\s*/iu, "")
+        .replace(/^(?:appearance|art style|style):\s*/iu, "")
         .replace(/[.!?]+(?=\s*,)/gu, "")
         .replace(/[.\s]+$/u, ""),
     )
@@ -1953,6 +1954,29 @@ type ChatBackgroundVersionRequest = ChatBackgroundGenRequest & {
   pictureCheck?: { mode: PictureCheckMode; backend: DecisionBackend | null; lines: PictureCheckLine[] };
 };
 
+/** How far img2img may repaint a weather or time-of-day version: enough for new light and weather, keeping the place. */
+const WEATHER_VERSION_IMG2IMG_STRENGTH = 0.62;
+
+/**
+ * How a weather or time-of-day version is given its original picture. A connection that edits a canvas (native
+ * NovelAI) repaints the picture itself with img2img: as a reference picture it is only a likeness there, and NovelAI
+ * painted a different place. Every other connection takes it as the canvas to keep.
+ */
+export function weatherVersionPictureInput(
+  req: Pick<ChatBackgroundVersionRequest, "imgSource" | "imgService" | "imgBaseUrl" | "imgModel">,
+  reference: string,
+): Pick<ImageGenRequest, "editMode" | "sourceImage" | "strength" | "referenceImage" | "referenceIsCanvas"> {
+  const canEditCanvas = resolveImageEditCapabilities({
+    source: req.imgSource || req.imgService || "",
+    baseUrl: req.imgBaseUrl,
+    serviceHint: req.imgService || req.imgSource || "",
+    model: req.imgModel,
+  }).img2img;
+  return canEditCanvas
+    ? { editMode: "img2img", sourceImage: reference, strength: WEATHER_VERSION_IMG2IMG_STRENGTH }
+    : { referenceImage: reference, referenceIsCanvas: true };
+}
+
 export function generateChatBackgroundWeatherVersion(req: ChatBackgroundVersionRequest): Promise<string | null> {
   // Two chats needing the same version of the same picture share one request.
   return onceInFlight(`version:${req.baseFilename}:${req.version}:${req.time ?? ""}`, () =>
@@ -1975,8 +1999,11 @@ async function makeChatBackgroundWeatherVersion(req: ChatBackgroundVersionReques
   const versionLabel = [req.version, time].filter(Boolean).join(", ");
   const scene = req.scenePrompt.trim() || req.sceneDescription.trim();
   // A tag model (NovelAI) gets the version as tags; every other model is told in sentences what to repaint.
-  const sceneDescription = isTagPromptImageService(req.imgDefaults?.service)
-    ? [backgroundVersionTags(req.version, time, req.shelter), scene].filter(Boolean).join(", ")
+  const tagModel = isTagPromptImageService(req.imgDefaults?.service);
+  // The route's "the same place" stands in for a missing scene: a sentence for a tag model, so it is left out.
+  const tagScene = /^the same place$/iu.test(scene) ? "" : scene;
+  const sceneDescription = tagModel
+    ? [backgroundVersionTags(req.version, time, req.shelter), tagScene].filter(Boolean).join(", ")
     : [backgroundVersionInstruction(req.version, time, req.shelter), scene ? `The place: ${scene}` : ""]
         .filter(Boolean)
         .join("\n\n");
@@ -2004,8 +2031,7 @@ async function makeChatBackgroundWeatherVersion(req: ChatBackgroundVersionReques
         quality: req.imgQuality,
         fallback: req.imgFallback,
         signal: req.signal,
-        referenceImage: reference,
-        referenceIsCanvas: true,
+        ...weatherVersionPictureInput(req, reference),
         preserveProviderOutput: true,
       });
     const { result } = await generateCheckedPicture({

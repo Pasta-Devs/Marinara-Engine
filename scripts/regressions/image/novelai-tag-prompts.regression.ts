@@ -21,6 +21,7 @@ import {
   buildBackgroundProviderPrompt,
   buildNpcPortraitProviderPrompt,
   buildSceneIllustrationProviderPrompt,
+  weatherVersionPictureInput,
 } from "../../../packages/server/src/services/game/game-asset-generation.js";
 
 const styleProfiles = createDefaultImageStyleProfileSettings();
@@ -211,6 +212,33 @@ const novelAiLocation = await buildBackgroundProviderPrompt({
 assert.equal(
   novelAiLocation.prompt,
   "no humans, scenery, landscape, wide shot, detailed background, river town with a bell tower in fog, fantasy, muted colors",
+);
+
+// "Make a version" repaints the original with img2img on native NovelAI (a reference picture is only a likeness
+// there, and a different place came back); other connections keep it as the canvas.
+assert.deepEqual(
+  weatherVersionPictureInput(
+    {
+      imgSource: "novelai",
+      imgService: "novelai",
+      imgBaseUrl: "https://image.novelai.net",
+      imgModel: "nai-diffusion-4-5-full",
+    },
+    "BASE64",
+  ),
+  { editMode: "img2img", sourceImage: "BASE64", strength: 0.62 },
+);
+assert.deepEqual(
+  weatherVersionPictureInput(
+    {
+      imgSource: "codex_chatgpt",
+      imgService: "codex_chatgpt",
+      imgBaseUrl: "https://chatgpt.com/backend-api/codex",
+      imgModel: "",
+    },
+    "BASE64",
+  ),
+  { referenceImage: "BASE64", referenceIsCanvas: true },
 );
 
 console.log("novelai tag prompts: ok");
