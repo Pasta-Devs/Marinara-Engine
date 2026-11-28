@@ -38,7 +38,16 @@ import { createChatsStorage, parseCharacterIds } from "../storage/chats.storage.
 import { createGameStateStorage } from "../storage/game-state.storage.js";
 import { wrapContent } from "./format-engine.js";
 import { sanitizePromptLeaf } from "./prompt-escaping.js";
-import { impersonatePublicFaceText, recordCardText, type PromptCardTexts } from "./card-text.js";
+import {
+  impersonatePublicFaceText,
+  joinReaders,
+  readersBeyond,
+  recordCardText,
+  referencedCardReaders,
+  type PromptCardTexts,
+  type PromptReaders,
+  type ReferencedCardText,
+} from "./card-text.js";
 import { logger } from "../../lib/logger.js";
 
 type PersonaFields = NonNullable<MacroContext["personaFields"]>;
@@ -224,6 +233,100 @@ function collectReferenceMentions(sources: readonly string[], pattern: RegExp): 
     }
   }
   return mentions;
+}
+
+/** A text whose `{{<ID>}}` macros add cards in an Individual group, with the responders whose turns read it. */
+export type CardSource = { text: string; readers: PromptReaders };
+
+/** How an Individual group's references add cards: each turn gets the cards its own text references (#9905). */
+export type IndividualCardTurns = {
+  /** The group's members, one turn each. */
+  turnIds: readonly string[];
+  sources: readonly CardSource[];
+  /** The cards added so far, so a turn one already reaches gets no second copy. */
+  added: ReadonlyMap<string, readonly ReferencedCardText[]>;
+};
+
+type CardCopy = { all: boolean; readers: PromptReaders };
+
+/**
+ * The copies of each referenced card that an Individual group's turns need: every field for the turns whose
+ * text asks for `.all`, the profile fields for the other turns whose text references the card, and none for a
+ * turn an added card already reaches or for a member's own turn, which has the card. A turn gets one copy at most.
+ * ponytail: a turn that has a card's profile fields from an earlier pass keeps them when a later lorebook entry
+ * asks for `.all`, as a Merged group does. Record each copy's fields and narrow its readers if that matters.
+ */
+function planIndividualCards(turns: IndividualCardTurns, pattern: RegExp): Map<string, CardCopy[]> {
+  const asked = new Map<string, { all?: PromptReaders; card?: PromptReaders }>();
+  for (const source of turns.sources) {
+    for (const [id, request] of collectReferenceMentions([source.text], pattern)) {
+      if (!request) continue;
+      const requests = asked.get(id) ?? {};
+      const previous = requests[request];
+      requests[request] = previous === undefined ? source.readers : joinReaders(previous, source.readers);
+      asked.set(id, requests);
+    }
+  }
+  const plans = new Map<string, CardCopy[]>();
+  for (const [id, { all = [], card = [] }] of asked) {
+    const covered = referencedCardReaders(turns.added, id);
+    const reach = (readers: PromptReaders) =>
+      readersBeyond(readers, covered, turns.turnIds)?.filter((reader) => reader !== id) ?? null;
+    const copies = [
+      { all: true, readers: reach(all) },
+      { all: false, readers: reach(readersBeyond(card, all, turns.turnIds)) },
+    ].filter((copy) => copy.readers === null || copy.readers.length > 0);
+    if (copies.length > 0) plans.set(id, copies);
+  }
+  return plans;
+}
+
+/** The copies of a referenced card to add: an Individual group's plan, or one copy every reader keeps. */
+function cardCopies(
+  id: string,
+  mentions: ReadonlyMap<string, ReferencedCardRequest>,
+  plans: ReadonlyMap<string, CardCopy[]> | null,
+): CardCopy[] {
+  if (plans) return plans.get(id) ?? [];
+  const request = mentions.get(id);
+  return request ? [{ all: request === "all", readers: null }] : [];
+}
+
+/** A `{{<ID>}}` card's block, with the Individual turns it is for. */
+export type ReferencedCardBlock = {
+  id: string;
+  content: string;
+  readers: PromptReaders;
+  profile: CharacterMacroProfile;
+};
+
+/** One block per text: copies that come out the same, such as a card with no `.all` fields, reach their turns as one. */
+function referencedCardBlocks(
+  id: string,
+  profile: CharacterMacroProfile,
+  copies: readonly CardCopy[],
+  build: (all: boolean) => string,
+): ReferencedCardBlock[] {
+  const blocks: ReferencedCardBlock[] = [];
+  for (const copy of copies) {
+    const content = build(copy.all);
+    const same = blocks.find((block) => block.content === content);
+    if (same) same.readers = joinReaders(same.readers, copy.readers);
+    else blocks.push({ id, content, readers: copy.readers, profile });
+  }
+  return blocks;
+}
+
+/** Each member's own card text, which only that member's Individual turn reads (#9905). */
+export async function memberCardSources(db: DB, memberIds: readonly string[], chatId: string): Promise<CardSource[]> {
+  const characters = createCharactersStorage(db);
+  const rows = await Promise.all(memberIds.map((id) => characters.getById(id, chatId)));
+  return memberIds.flatMap((id, index) => {
+    const data = parseCharacterData(rows[index]?.data);
+    if (!data) return [];
+    const texts = [...referencedCharacterSourceFields(data), ...Object.values(referencedCharacterProfile(data))];
+    return texts.filter((text) => text.includes("{{")).map((text) => ({ text, readers: [id] }));
+  });
 }
 
 export function extractPersonaReferenceIds(sources: readonly string[], excludeIds?: ReadonlySet<string>): string[] {
@@ -418,23 +521,25 @@ export async function buildReferencedPersonaContext(input: {
   excludedLorebookSourceAgentIds?: string[];
   knownPersonaIds?: string[];
   maxReferences?: number;
-  /** In an Individual group, the only texts whose references add a card; see buildReferencedCharacterContext. */
-  cardSources?: readonly string[];
+  /** In an Individual group, which texts add a card to which turns; see buildReferencedCharacterContext. */
+  cardTurns?: IndividualCardTurns;
 }): Promise<{
   content: string;
   references: Record<string, string>;
   profiles: Record<string, CharacterMacroProfile>;
   /** Each added card's own block, by persona ID. */
-  blocks: Array<{ id: string; content: string }>;
+  blocks: ReferencedCardBlock[];
 }> {
   const characters = createCharactersStorage(input.db);
   const sources = [...input.sources, ...input.chatMessages.map((message) => message.content)];
 
   const knownPersonaIds = new Set(input.knownPersonaIds ?? []);
   const mentions = collectReferenceMentions(sources, PERSONA_REFERENCE_ID_PATTERN);
+  // A persona whose card an earlier pass added takes no new slot when more turns get it.
+  let slots = Math.max(0, input.maxReferences ?? MAX_REFERENCED_PERSONAS);
   const candidateIds = [...mentions.keys()]
     .filter((id) => !knownPersonaIds.has(id))
-    .slice(0, Math.max(0, input.maxReferences ?? MAX_REFERENCED_PERSONAS));
+    .filter((id) => input.cardTurns?.added.has(id) || slots-- > 0);
   const referencedIds = candidateIds.filter((id) => id !== input.activePersonaId);
   const referencedRows = await Promise.all(referencedIds.map((id) => characters.getPersona(id, input.chatId)));
   const referenced = referencedIds.flatMap((id, index) => {
@@ -458,10 +563,8 @@ export async function buildReferencedPersonaContext(input: {
       : []),
     ...referenced.map(({ id, persona }) => [id, referencedPersonaProfile(persona)] as const),
   ]);
-  const cardMentions = input.cardSources
-    ? collectReferenceMentions(input.cardSources, PERSONA_REFERENCE_ID_PATTERN)
-    : mentions;
-  const carded = referenced.filter(({ id }) => cardMentions.get(id));
+  const plans = input.cardTurns ? planIndividualCards(input.cardTurns, PERSONA_REFERENCE_ID_PATTERN) : null;
+  const carded = referenced.filter(({ id }) => cardCopies(id, mentions, plans).length > 0);
   if (carded.length === 0) return { content: "", references, profiles, blocks: [] };
 
   const macroCtx = {
@@ -491,7 +594,7 @@ export async function buildReferencedPersonaContext(input: {
     ...message,
     content: resolveMacrosForPreview(message.content, macroCtx, { trimResult: false }),
   }));
-  const blocks: Array<{ id: string; content: string }> = [];
+  const blocks: ReferencedCardBlock[] = [];
 
   for (const { id, persona } of carded) {
     const attachedIds = new Set(
@@ -518,17 +621,11 @@ export async function buildReferencedPersonaContext(input: {
             },
           })
         : null;
-    blocks.push({
-      id,
-      content: buildReferencedPersonaFields(
-        id,
-        persona,
-        macroCtx,
-        input.wrapFormat,
-        lorebookScan,
-        cardMentions.get(id) === "all",
+    blocks.push(
+      ...referencedCardBlocks(id, referencedPersonaProfile(persona), cardCopies(id, mentions, plans), (all) =>
+        buildReferencedPersonaFields(id, persona, macroCtx, input.wrapFormat, lorebookScan, all),
       ),
-    });
+    );
   }
 
   return {
@@ -548,14 +645,13 @@ export async function buildReferencedCharacterContext(input: {
    */
   cardHolderIds?: readonly string[];
   /**
-   * In an Individual group, the texts every member's turn keeps (#9905). Only a reference in those texts adds a
-   * card and chooses its fields, a member's or an outside character's. A reference in a member's own card, a
-   * hidden message or a lorebook entry limited to some members only names the character, so no turn gets a card
-   * that only another turn's text asks for.
-   * ponytail: such a reference adds no card to the turns that do read it either. Record each card with the turns
-   * that read its source, and drop it from the rest, if those turns need it.
+   * In an Individual group, which texts add a card to which members' turns (#9905). A reference adds the card,
+   * a member's or an outside character's, to exactly the turns that read its text and chooses its fields there:
+   * a member's own card adds it to that member's turn, a lorebook entry limited to some characters to theirs, a
+   * message hidden from some characters to the others', and shared text to every turn. Each block names its
+   * readers, so scoping leaves it out of the other turns.
    */
-  cardSources?: readonly string[];
+  cardTurns?: IndividualCardTurns;
   sources: readonly string[];
   chatMessages: Array<{ role: string; content: string }>;
   macroCtx: MacroContext;
@@ -574,7 +670,7 @@ export async function buildReferencedCharacterContext(input: {
   references: Record<string, string>;
   profiles: Record<string, CharacterMacroProfile>;
   /** Each added card's own block, so a prompt can tell whose card it is. */
-  blocks: Array<{ id: string; content: string }>;
+  blocks: ReferencedCardBlock[];
 }> {
   const characters = createCharactersStorage(input.db);
   const activeIds = new Set(input.activeCharacterIds);
@@ -604,13 +700,14 @@ export async function buildReferencedCharacterContext(input: {
     const data = activeCards.get(id) ?? outsideCards.get(id);
     return data ? [{ id, data }] : [];
   });
-  const cardLimit = input.namesOnly ? 0 : Math.max(0, input.maxReferences ?? MAX_REFERENCED_CHARACTERS);
-  const cardMentions = input.cardSources
-    ? collectReferenceMentions(input.cardSources, CHARACTER_REFERENCE_ID_PATTERN)
-    : mentions;
-  const cardRequest = (id: string) => cardMentions.get(id) ?? null;
+  const plans = input.cardTurns ? planIndividualCards(input.cardTurns, CHARACTER_REFERENCE_ID_PATTERN) : null;
   // A character whose card is already in the prompt still resolves to its name, with no second copy (#6924).
-  const referenced = mentioned.filter(({ id }) => cardRequest(id) && !cardHolderIds.has(id)).slice(0, cardLimit);
+  const copiesOf = (id: string) => (cardHolderIds.has(id) ? [] : cardCopies(id, mentions, plans));
+  // Only a new card takes a slot; more turns for a card an earlier pass added take none.
+  let slots = input.namesOnly ? 0 : Math.max(0, input.maxReferences ?? MAX_REFERENCED_CHARACTERS);
+  const referenced = mentioned.filter(
+    ({ id }) => copiesOf(id).length > 0 && (input.cardTurns?.added.has(id) || slots-- > 0),
+  );
   const references = Object.fromEntries([
     ...mentioned.filter(({ id }) => activeCards.has(id)).map(({ id, data }) => [id, data.name || "Character"] as const),
     ...mentioned
@@ -650,7 +747,7 @@ export async function buildReferencedCharacterContext(input: {
     ...message,
     content: resolveMacrosForPreview(message.content, macroCtx, { trimResult: false }),
   }));
-  const blocks: Array<{ id: string; content: string }> = [];
+  const blocks: ReferencedCardBlock[] = [];
 
   for (const { id, data } of referenced) {
     const attachedIds = new Set(
@@ -676,17 +773,11 @@ export async function buildReferencedCharacterContext(input: {
             },
           })
         : null;
-    blocks.push({
-      id,
-      content: buildReferencedCharacterFields(
-        id,
-        data,
-        macroCtx,
-        input.wrapFormat,
-        lorebookScan,
-        cardRequest(id) === "all",
+    blocks.push(
+      ...referencedCardBlocks(id, referencedCharacterProfile(data), copiesOf(id), (all) =>
+        buildReferencedCharacterFields(id, data, macroCtx, input.wrapFormat, lorebookScan, all),
       ),
-    });
+    );
   }
 
   return {

@@ -1,4 +1,4 @@
-import { nameToXmlTag, normalizeTextForMatch } from "@marinara-engine/shared";
+import { nameToXmlTag, normalizeTextForMatch, type CharacterMacroProfile } from "@marinara-engine/shared";
 import type { PromptCardTexts } from "../prompt/card-text.js";
 import { pruneEmptyPromptWrappers } from "./runtime-agent-sections.js";
 
@@ -548,9 +548,10 @@ export function scopeLorebookPromptMessagesForCharacter(
   // A depth prompt or post-history instruction is matched as the whole message it was injected as, as card scoping does.
   const injections = new Set([...(cardTexts?.injections.values() ?? [])].flat().map(normalizeRecordedText));
   const texts = [
-    ...[...(cardTexts?.cards.values() ?? []), ...(cardTexts?.references.values() ?? [])]
-      .flat()
-      .flatMap((text) => recordedText(text, false, null)),
+    ...[
+      ...[...(cardTexts?.cards.values() ?? [])].flat(),
+      ...[...(cardTexts?.references.values() ?? [])].flat().map((reference) => reference.text),
+    ].flatMap((text) => recordedText(text, false, null)),
     ...scoped.activatedEntries.flatMap((entry) => recordedText(entry.content, false, null)),
     ...source.activatedEntries
       .filter((entry) => !scopedIds.has(entry.id))
@@ -567,15 +568,34 @@ export function scopeLorebookPromptMessagesForCharacter(
     .filter((message) => message.content.trim() || message.images?.length || message.files?.length);
 }
 
+/** A referenced card's name and fields, for the checks a turn falls back to when the card is no longer whole. */
+function profileScopeInfo(id: string, profile: CharacterMacroProfile): CharacterPromptScopeInfo {
+  const { name, description, personality, scenario, systemPrompt, backstory, appearance } = profile;
+  return {
+    id,
+    name,
+    description,
+    personality,
+    scenario,
+    systemPrompt,
+    backstory,
+    appearance,
+    mesExample: profile.example,
+    postHistoryInstructions: profile.postHistoryInstructions,
+  };
+}
+
 /**
- * Removes, from one Individual turn, exactly the card text the prompt recorded for the other characters and
- * the responder's own `{{<ID>}}` card, which repeats the card it already has (#9904, #9905). Lorebook entries,
- * Author's Notes and preset blocks that mention another character stay, and so does every text this turn
- * keeps whole: the responder's own card, the referenced cards and empty template elements such as `<reply>`.
+ * Removes, from one Individual turn, exactly the card text the prompt recorded for the other characters, the
+ * responder's own `{{<ID>}}` card, which repeats the card it already has, and the `{{<ID>}}` cards only other
+ * turns' text references (#9904, #9905). Lorebook entries, Author's Notes and preset blocks that mention another
+ * character stay, and so does every text this turn keeps whole: the responder's own card, the referenced cards
+ * it reads and empty template elements such as `<reply>`.
  * Every match is found in the message as it was, the longest first, so a short text inside a longer one never
  * splits it. A depth prompt or post-history instruction goes only as the whole message it was injected as.
- * A recorded card that no message holds any more was changed after it was built, so its character falls back
- * to the name and field checks, which never let a card through but never touch the texts kept whole.
+ * A recorded card that no message holds any more was changed after it was built, so its character, member or
+ * referenced, falls back to the name and field checks, which never let a card through but never touch the
+ * texts kept whole.
  * ponytail: a card block that a lorebook entry copies line for line goes from the entry too. Tag each emission
  * if that ever matters.
  */
@@ -594,10 +614,16 @@ function scopeRecordedCardContents(
   const addText = (text: string, remove: boolean, checkedOwner: string | null) =>
     texts.push(...recordedText(text, remove, checkedOwner));
   for (const text of cardTexts.cards.get(targetCharacterId) ?? []) addText(text, false, null);
-  for (const [id, references] of cardTexts.references) {
-    for (const text of references) addText(text, id === targetCharacterId, null);
-  }
   const others = characters.filter((character) => character.id !== targetCharacterId);
+  const checked = new Map(others.map((character) => [character.id, character]));
+  for (const [id, references] of cardTexts.references) {
+    for (const { text, readers, profile } of references) {
+      // A card only other turns' text references is theirs, and falls back like another member's card.
+      const elsewhere = id !== targetCharacterId && readers !== null && !readers.includes(targetCharacterId);
+      addText(text, elsewhere || id === targetCharacterId, elsewhere ? id : null);
+      if (elsewhere && profile && !checked.has(id)) checked.set(id, profileScopeInfo(id, profile));
+    }
+  }
   const injectionOwners = new Map<string, string[]>();
   for (const { id } of others) {
     // The same text on the responder's own card is the responder's too.
@@ -624,14 +650,18 @@ function scopeRecordedCardContents(
     return planRecordedSpans(message.content, texts, found);
   });
 
-  const unmatched = others.filter(
+  const unmatched = [...checked.values()].filter(
     ({ id }) =>
       texts.some((text) => text.checkedOwner === id && !found.has(text)) ||
       [...injectionOwners].some(([text, owners]) => owners.includes(id) && !foundInjections.has(text)),
   );
-  // The fallback never touches the texts kept whole, which are still placeholders when it runs.
+  // The fallback never touches the texts kept whole, which are still placeholders when it runs. Each character
+  // gets its own checks, so a named block found for one never skips another's field checks.
   const fallback =
-    unmatched.length > 0 ? (content: string) => removeOtherCharacterProfileContent(content, unmatched) : undefined;
+    unmatched.length > 0
+      ? (content: string) =>
+          unmatched.reduce((text, character) => removeOtherCharacterProfileContent(text, [character]), content)
+      : undefined;
   return plans.map((plan, index) => {
     if (plan === null) return null;
     if (plan === "drop") return "";

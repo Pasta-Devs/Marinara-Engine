@@ -1,4 +1,4 @@
-import { stripMacroComments } from "@marinara-engine/shared";
+import { stripMacroComments, type CharacterMacroProfile } from "@marinara-engine/shared";
 
 export function cardPromptText(value: unknown): string {
   return typeof value === "string" ? stripMacroComments(value).trim() : "";
@@ -28,9 +28,20 @@ export type PromptCardTexts = {
   injections: Map<string, string[]>;
   /**
    * Each `{{<ID>}}` card added to the prompt, by the referenced character's or persona's ID. A chat member's own
-   * turn leaves out its referenced card (#9905); every other turn keeps these whole.
+   * turn leaves out its referenced card (#9905), and so does every turn outside the card's readers.
    */
-  references: Map<string, string[]>;
+  references: Map<string, ReferencedCardText[]>;
+};
+
+/** The responders whose Individual group turns read a text, or null for every turn (#9905). */
+export type PromptReaders = readonly string[] | null;
+
+export type ReferencedCardText = {
+  text: string;
+  /** The turns whose own text references the card; the other turns leave it out. */
+  readers: PromptReaders;
+  /** The card's name and fields, which a turn that must leave the card out checks if it no longer finds it whole. */
+  profile?: CharacterMacroProfile;
 };
 
 export function createPromptCardTexts(): PromptCardTexts {
@@ -42,4 +53,49 @@ export function recordCardText(texts: Map<string, string[]> | undefined, charact
   const recorded = texts.get(characterId);
   if (recorded) recorded.push(text);
   else texts.set(characterId, [text]);
+}
+
+export function joinReaders(a: PromptReaders, b: PromptReaders): PromptReaders {
+  return a === null || b === null ? null : [...new Set([...a, ...b])];
+}
+
+/** The turns of `readers` that `covered` leaves out, with null standing for every one of `turnIds`. */
+export function readersBeyond(
+  readers: PromptReaders,
+  covered: PromptReaders | undefined,
+  turnIds: readonly string[],
+): PromptReaders {
+  if (covered === undefined || readers?.length === 0) return readers;
+  return covered === null ? [] : (readers ?? turnIds).filter((id) => !covered.includes(id));
+}
+
+/** The turns the recorded `{{<ID>}}` cards of one character or persona reach, or undefined when none was added. */
+export function referencedCardReaders(
+  references: ReadonlyMap<string, readonly ReferencedCardText[]>,
+  id: string,
+): PromptReaders | undefined {
+  return references.get(id)?.reduce<PromptReaders>((readers, card) => joinReaders(readers, card.readers), []);
+}
+
+/**
+ * Records a `{{<ID>}}` card. A copy with the same text as one already recorded only reaches more turns, so it
+ * returns false and the prompt keeps the one copy.
+ */
+export function recordReferencedCard(
+  references: Map<string, ReferencedCardText[]>,
+  id: string,
+  text: string,
+  readers: PromptReaders = null,
+  profile?: CharacterMacroProfile,
+): boolean {
+  if (!text.trim()) return false;
+  const recorded = references.get(id) ?? [];
+  const same = recorded.find((card) => card.text === text);
+  if (same) {
+    same.readers = joinReaders(same.readers, readers);
+    return false;
+  }
+  recorded.push({ text, readers, ...(profile ? { profile } : {}) });
+  references.set(id, recorded);
+  return true;
 }

@@ -21,6 +21,7 @@ import {
 import {
   createPromptCardTexts,
   recordCardText,
+  recordReferencedCard,
   type PromptCardTexts,
 } from "../../../packages/server/src/services/prompt/card-text.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
@@ -448,8 +449,8 @@ const cases: RegressionCase[] = [
       const cardTexts = createPromptCardTexts();
       recordCardText(cardTexts.cards, "alice", "<Alice>\nAlice charts the northern coast.\n</Alice>");
       recordCardText(cardTexts.cards, "bob", "<Bob>\nBob hides his debts from the guild.\n</Bob>");
-      recordCardText(cardTexts.references, "alice", aliceReference);
-      recordCardText(cardTexts.references, "bob", bobReference);
+      recordReferencedCard(cardTexts.references, "alice", aliceReference);
+      recordReferencedCard(cardTexts.references, "bob", bobReference);
       const messages = (references: string[]) => [
         {
           role: "system" as const,
@@ -582,7 +583,7 @@ const cases: RegressionCase[] = [
       const cardTexts = createPromptCardTexts();
       recordCardText(cardTexts.cards, "alice", "<Alice>\nAlice charts the northern coast.\n</Alice>");
       recordCardText(cardTexts.cards, "bob", "<Bob>\nBob hides his debts from the guild.\n</Bob>");
-      recordCardText(cardTexts.references, "bob", bobReference);
+      recordReferencedCard(cardTexts.references, "bob", bobReference);
       const [references, cast] = scopeIndividualGroupMessagesForTarget(
         [
           {
@@ -605,6 +606,56 @@ const cases: RegressionCase[] = [
       );
       assert.match(references!.content, /<description>\s*Bob hides his debts from the guild\.\s*<\/description>/u);
       assert.doesNotMatch(cast!.content, /Bob hides his debts/u, "the changed card still goes");
+    },
+  },
+  {
+    name: "a referenced card reaches only the turns whose text references it, and falls back when changed (#9905)",
+    run() {
+      const characters = [
+        { id: "alice", name: "Alice", description: "Alice charts the northern coast." },
+        { id: "bob", name: "Bob", description: "Bob hides his debts from the guild." },
+      ];
+      const zed = { name: "Zed", description: "ZED_CARD: Zed is the harbor's handler." };
+      const zedReference = wrapContent(
+        [wrapContent("zed", "character_id", "xml", 2), wrapContent(zed.description, "description", "xml", 2)].join(
+          "\n",
+        ),
+        "referenced_character",
+        "xml",
+        1,
+      );
+      const aliceCard = "<Alice>\nAlice charts the northern coast.\n</Alice>";
+      const cardTexts = createPromptCardTexts();
+      recordCardText(cardTexts.cards, "alice", aliceCard);
+      recordCardText(cardTexts.cards, "bob", "<Bob>\nBob hides his debts from the guild.\n</Bob>");
+      // Only Alice's own text references Zed.
+      recordReferencedCard(cardTexts.references, "zed", zedReference, ["alice"], zed);
+      const turn = (target: string, reference: string, cast = `${aliceCard}\n<Bob>\nBob hides his debts.\n</Bob>`) =>
+        scopeIndividualGroupMessagesForTarget(
+          [
+            {
+              role: "system",
+              content: wrapContent(reference, "referenced_characters", "xml"),
+              contextKind: "prompt",
+            },
+            { role: "system", content: cast, contextKind: "prompt" },
+          ],
+          target,
+          characters,
+          undefined,
+          cardTexts,
+        )
+          .map((message) => message.content)
+          .join("\n");
+      assert.match(turn("alice", zedReference), /ZED_CARD/u, "Alice's turn reads the reference, so it has the card");
+      assert.doesNotMatch(turn("bob", zedReference), /ZED_CARD|referenced_character/u, "Bob's turn never read it");
+      // A prompt regex changed Zed's card, and Alice's, after they were built; Alice's named block is found.
+      const changed = zedReference.replace(/character_id/gu, "card_id");
+      const changedCast = "<Alice>\nAlice charts the northern coast.\nShe hums.\n</Alice>";
+      const bob = turn("bob", changed, changedCast);
+      assert.doesNotMatch(bob, /ZED_CARD/u, "Zed's changed card falls back to his own name and field checks");
+      assert.doesNotMatch(bob, /Alice charts/u, "and Alice's to hers");
+      assert.match(turn("alice", changed), /ZED_CARD/u, "a turn that reads the reference keeps the changed card");
     },
   },
   {

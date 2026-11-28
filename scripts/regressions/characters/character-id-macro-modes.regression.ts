@@ -5,10 +5,10 @@
  *
  * In an Individual Roleplay group each turn sends only its own card, while lorebook
  * entries and the Author's Note about another member stay (#9904), and a member's
- * `{{<card ID>}}` adds that member's card to the other turns (#9905). Only text every
- * turn reads adds one, never a member's own card, a limited entry, a hidden message or
- * an impersonated turn, and the turns that keep it get it whole. The Author's Note is
- * such text, and an entry limited to some members reaches only their turns.
+ * `{{<card ID>}}` adds that member's card to the other turns (#9905). A reference adds a
+ * card to exactly the turns that read it: a member's own card to that member's, a limited
+ * entry or a hidden message to the turns that keep it, shared text such as the Author's
+ * Note to all. Each turn gets one whole copy, never in an impersonated turn.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -249,6 +249,27 @@ try {
   assert.equal(Object.keys(withCards.references).length, 9, "the card path names every referenced character too");
   assert.match(withCards.content, /Guest 8/u, "the first eight cards are added");
   assert.doesNotMatch(withCards.content, /Guest 9/u, "a ninth card is not added");
+  // In an Individual group a card for some turns takes a slot too, and more turns for a card added before take none.
+  const perTurn = await buildReferencedCharacterContext({
+    db,
+    activeCharacterIds: [],
+    sources: crowd.map((guest) => `{{${guest!.id}}}`),
+    chatMessages: [],
+    macroCtx: { user: "User", char: "Narrator" } as never,
+    wrapFormat: "none",
+    chatId: "",
+    maxReferences: 7,
+    cardTurns: {
+      turnIds: ["ann", "ben"],
+      sources: crowd.map((guest) => ({ text: `{{${guest!.id}}}`, readers: ["ben"] })),
+      added: new Map([[crowd[0]!.id, [{ text: "an earlier copy", readers: ["ann"] }]]]),
+    },
+  });
+  assert.deepEqual(
+    perTurn.blocks.map((block) => [block.id, block.readers]),
+    crowd.slice(0, 8).map((guest) => [guest!.id, ["ben"]]),
+    "the first guest gains Ben's turn without a slot, and seven new cards fill the rest",
+  );
 
   // An Individual Roleplay group with a preset builds one prompt for both turns, then scopes it per responder.
   const alice = await characters.create(
@@ -472,7 +493,9 @@ try {
     assert.match(annTurn!, /PRESET_RULE_A\s*Never speak for the user\.\s*PRESET_RULE_B/u);
     assert.doesNotMatch(annTurn!, /CARA_SECRET/u, "Cara's ID in her own card adds her card to no other turn");
     assert.match(caraTurn!, /CARA_SECRET: Cara alone knows Ann is the heir\./u, "member IDs in a card still name them");
-    assert.doesNotMatch(caraTurn!, /ANN_SECRET/u, "Ann's ID in Cara's card adds no card of Ann's");
+    assert.equal(count(caraTurn!, /ANN_SECRET/gu), 1, "Ann's ID in Cara's own card adds Ann's card to Cara's turn");
+    assert.doesNotMatch(caraTurn!, /ANN_RULES/u, "as the profile card, without Ann's instructions");
+    assert.equal(count(annTurn!, /ANN_SECRET/gu), 1, "Ann's own turn has her card once");
     assert.doesNotMatch(benTurn!, /ANN_SECRET|CARA_SECRET/u, "neither reaches Ben's turn");
     assert.equal(count(benTurn!, /BEN_CARD/gu), 1, "Ben has his own card and no referenced copy");
     assert.equal(count(benTurn!, rule), 2, "and keeps his depth prompt");
@@ -484,10 +507,18 @@ try {
     assert.equal(annPeek.statusCode, 200, annPeek.body);
     assert.equal(count(annPeek.body, rule), 2, "Peek Prompt shows the same lines");
     assert.equal(count(annPeek.body, /BEN_EXAMPLE/gu), 1, "and Ben's example dialogue once");
+    assert.doesNotMatch(annPeek.body, /CARA_SECRET/u, "and no card of Cara's");
+    const caraPeek = await app.inject({
+      method: "POST",
+      url: "/api/generate/dryRun",
+      payload: { chatId: trioChat.id, forCharacterId: cara.id, returnPrompt: true },
+    });
+    assert.equal(caraPeek.statusCode, 200, caraPeek.body);
+    assert.equal(count(caraPeek.body, /ANN_SECRET/gu), 1, "Cara's preview shows Ann's card once");
   }
 
-  // A lorebook entry limited to some members, or a message hidden from some, names a character but adds no card,
-  // a member's, an outside character's or a persona's, so no turn gets a card only another turn's text asks for.
+  // A lorebook entry limited to some members, or a message hidden from some, adds a card, a member's, an outside
+  // character's or a persona's, to the turns that read it and no other.
   await characters.update(cara.id, { description: "CARA_SECRET: Cara keeps the light." });
   const zed = await characters.create(
     characterDataSchema.parse({ name: "Zed", description: "ZED_CARD: Zed is Ann's handler." }),
@@ -508,10 +539,12 @@ try {
   {
     const [annTurn, caraTurn, benTurn] = await trioTurns();
     assert.match(annTurn!, /ANN_LORE: Cara keeps a ledger for Zed and Pia\./u, "an entry limited to Ann names them");
-    assert.doesNotMatch(annTurn!, /CARA_SECRET/u, "but adds no card of Cara's");
-    assert.doesNotMatch(benTurn!, /CARA_SECRET/u, "to any turn");
+    for (const card of [/CARA_SECRET/gu, /ZED_CARD/gu, /PIA_CARD/gu]) {
+      assert.equal(count(annTurn!, card), 1, `the entry adds ${card.source} to Ann's turn once`);
+    }
+    assert.equal(count(caraTurn!, /CARA_SECRET/gu), 1, "Cara keeps only her own card");
+    assert.doesNotMatch(benTurn!, /CARA_SECRET/u, "Ben gets no card of Cara's");
     for (const [label, turn] of [
-      ["Ann's turn", annTurn!],
       ["Cara's turn", caraTurn!],
       ["Ben's turn", benTurn!],
     ] as const) {
@@ -540,7 +573,8 @@ try {
     });
     assert.equal(annPeek.statusCode, 200, annPeek.body);
     assert.match(annPeek.body, /ANN_LORE: Cara keeps a ledger for Zed and Pia\./u, "Ann's preview names them");
-    assert.doesNotMatch(benPeek.body + annPeek.body, outsideCards, "and the previews add no outside card either");
+    assert.match(annPeek.body, /ZED_CARD[\s\S]*PIA_CARD/u, "and shows the cards Ann's turn sends");
+    assert.doesNotMatch(benPeek.body, outsideCards, "Ben's preview shows no outside card");
   }
   await lorebooks.updateEntry(limitedEntry!.id, { enabled: false });
   await chats.createMessage({
@@ -550,10 +584,20 @@ try {
     extra: { hiddenFromAICharacterIds: [ben.id] },
   });
   {
-    const [annTurn, , benTurn] = await trioTurns();
+    const [annTurn, caraTurn, benTurn] = await trioTurns();
     assert.match(annTurn!, /HIDDEN_NOTE: Cara keeps a ledger for Zed\./u, "a message hidden from Ben names them");
-    assert.doesNotMatch(annTurn!, /CARA_SECRET|ZED_CARD/u, "but adds no card of theirs");
-    assert.doesNotMatch(benTurn!, /CARA_SECRET|HIDDEN_NOTE|ZED_CARD/u, "to any turn");
+    assert.equal(count(annTurn!, /CARA_SECRET/gu), 1, "and adds Cara's card to Ann's turn");
+    assert.equal(count(annTurn!, /ZED_CARD/gu), 1, "and Zed's");
+    assert.equal(count(caraTurn!, /ZED_CARD/gu), 1, "Cara's turn reads the message too");
+    assert.equal(count(caraTurn!, /CARA_SECRET/gu), 1, "and keeps her own card once");
+    assert.doesNotMatch(benTurn!, /CARA_SECRET|HIDDEN_NOTE|ZED_CARD/u, "Ben's turn gets none of it");
+    const benPeek = await app.inject({
+      method: "POST",
+      url: "/api/generate/dryRun",
+      payload: { chatId: trioChat.id, forCharacterId: ben.id, returnPrompt: true },
+    });
+    assert.equal(benPeek.statusCode, 200, benPeek.body);
+    assert.doesNotMatch(benPeek.body, /CARA_SECRET|ZED_CARD/u, "nor does Ben's preview");
   }
 
   // The Author's Note is added after the preset is assembled, and its ID macros work as the preset's do.
@@ -587,6 +631,8 @@ try {
       );
     }
     assert.equal(count(caraTurn!, /CARA_SECRET/gu), 1, "and Cara's own turn has her card once");
+    assert.equal(count(annTurn!, /CARA_SECRET/gu), 1, "the note and the hidden message give Ann one copy");
+    assert.doesNotMatch(benTurn!, /ZED_CARD/u, "Zed's card still reaches only the hidden message's readers");
     const annPeek = await app.inject({
       method: "POST",
       url: "/api/generate/dryRun",
@@ -598,6 +644,49 @@ try {
     assert.match(annPeek.body, /CARA_SECRET/u, "and the member's card");
   }
   await chats.patchMetadata(trioChat.id, { authorNotes: "" });
+
+  // Cara's own card asks for every field of Zed, the message hidden from Ben for his card, and a shared entry
+  // found later for his card again: each turn gets one copy, at the fields its own text asks for.
+  await characters.update(zed.id, { system_prompt: "ZED_RULES: Zed speaks in riddles." });
+  await characters.update(cara.id, { description: `CARA_SECRET: Cara keeps the light for {{${zed.id}.all}}.` });
+  const dockEntry = await lorebooks.createEntry(
+    createLorebookEntrySchema.parse({
+      lorebookId: lore.id,
+      name: "The dock",
+      content: `DOCK_LORE: {{${zed.id}}} watches the dock.`,
+      constant: true,
+    }),
+  );
+  {
+    const [annTurn, caraTurn, benTurn] = await trioTurns();
+    for (const [label, turn] of [
+      ["Ann's turn", annTurn!],
+      ["Ben's turn", benTurn!],
+    ] as const) {
+      assert.match(turn, /DOCK_LORE: Zed watches the dock\./u, `${label}: the shared entry names Zed`);
+      assert.equal(count(turn, /ZED_CARD/gu), 1, `${label}: one copy of Zed's card`);
+      assert.doesNotMatch(turn, /ZED_RULES/u, `${label}: the profile card`);
+    }
+    assert.equal(count(caraTurn!, /ZED_CARD/gu), 1, "Cara's turn has one copy too");
+    assert.equal(count(caraTurn!, /ZED_RULES/gu), 1, "with every field, as her card asks");
+    const caraPeek = await app.inject({
+      method: "POST",
+      url: "/api/generate/dryRun",
+      payload: { chatId: trioChat.id, forCharacterId: cara.id, returnPrompt: true },
+    });
+    assert.equal(caraPeek.statusCode, 200, caraPeek.body);
+    assert.equal(count(caraPeek.body, /ZED_RULES/gu), 1, "Cara's preview shows the same card");
+    const benPeek = await app.inject({
+      method: "POST",
+      url: "/api/generate/dryRun",
+      payload: { chatId: trioChat.id, forCharacterId: ben.id, returnPrompt: true },
+    });
+    assert.equal(benPeek.statusCode, 200, benPeek.body);
+    assert.equal(count(benPeek.body, /ZED_CARD/gu), 1, "and so does Ben's");
+    assert.doesNotMatch(benPeek.body, /ZED_RULES/u);
+  }
+  await lorebooks.updateEntry(dockEntry!.id, { enabled: false });
+  await characters.update(cara.id, { description: "CARA_SECRET: Cara keeps the light." });
 
   // The "none" format has no labels, so a card's lines are the same lines its referenced card holds.
   await presets.update(trio.id, { wrapFormat: "none" });
