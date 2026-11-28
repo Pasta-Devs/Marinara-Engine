@@ -142,6 +142,10 @@ export function followTranscriptGrowth(
     if (scrollTo === "bottom") {
       scrollProfessorMariTranscriptToBottom(scroller);
       pin = { top: scroller.scrollTop, newest: newestInView() };
+    } else if (readerClicked && wasNearBottom) {
+      // The growth below fires no scroll event, so the pin would still match the position and the next picture
+      // would scroll the disclosure they opened away. They read it from here: the pin no longer marks the bottom.
+      pin = null;
     }
     // Slice 67: output that grew past the fold while the reader is not following gets the jump arrow,
     // not only after they scroll by hand - otherwise her answer can end hidden under the composer.

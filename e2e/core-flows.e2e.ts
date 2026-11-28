@@ -16797,8 +16797,10 @@ test("Conversation Chat Settings can attach and retain custom agents", async ({ 
     await addDialog.getByRole("button", { name: "Add agent", exact: true }).click();
     await expect.poll(readAgentState).toEqual({ enabled: true, active: true });
     // The server saves before the page hears back. The window closes after that and steps its history entry back,
-    // and a reload sent before that step is cancelled by it, so it never loads (#9842).
+    // and a reload sent before that step lands is cancelled by it, so it never loads (#9842). The step has landed once
+    // the current entry is no longer the one the window pushed for the back button (back-navigation.ts).
     await expect(addDialog.getByRole("heading", { name: `Add ${agentName}` })).toBeHidden();
+    await page.waitForFunction(() => (history.state as { marinaraOverlay?: unknown } | null)?.marinaraOverlay !== true);
 
     await page.reload();
     await page.getByRole("button", { name: "Chat Settings" }).click();

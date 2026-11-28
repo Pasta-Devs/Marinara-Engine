@@ -69,7 +69,8 @@ assert.equal(
 );
 // #9821: after she landed, a picture in one of her replies loads and grows the transcript by its whole height at
 // once. A following reader at the bottom stays on the newest line; one who scrolled away stays where they are, even
-// before their scroll event clears "following"; a disclosure the reader opens stays where they opened it; a click on
+// before their scroll event clears "following"; a disclosure the reader opens stays where they opened it, also when the
+// next picture loads after it; a click on
 // her reply text just before a picture loads does not stop the follow; neither does the pin's own scroll event when
 // it arrives after the next picture grew; a pin from just before a send does not make it follow her reply; and a pin
 // the transcript has scrolled off no longer counts.
@@ -198,6 +199,39 @@ assert.equal(
     assert.deepEqual(reports, [true], "a reader back where an old pin left them still gets the jump arrow");
     assert.equal(short.scrollTop, 1312);
     shortFollow.stop();
+    // A reader at the bottom opens a disclosure in her newest reply and does not scroll. The growth fires no scroll
+    // event, so the pin from before their click still matches the position, and it must not make the next picture
+    // scroll the disclosure away.
+    const opened = {
+      clientHeight: 600,
+      scrollHeight: 4000,
+      top: 3400,
+      get scrollTop() {
+        return Math.min(this.top, this.scrollHeight - this.clientHeight);
+      },
+      set scrollTop(value: number) {
+        this.top = Math.max(0, Math.min(value, this.scrollHeight - this.clientHeight));
+      },
+      ...scrollEvents,
+    };
+    following = true;
+    const openedFollow = followTranscriptGrowth(
+      opened as unknown as HTMLElement,
+      stack as unknown as HTMLElement,
+      () => following,
+    );
+    opened.scrollHeight = 4512; // a picture: the follow pins the newest line
+    grow();
+    assert.equal(opened.scrollTop, 3912);
+    click({ target: { closest: () => summary } }); // they open a 400px disclosure in her newest reply
+    nextFrame();
+    opened.scrollHeight = 4912;
+    grow();
+    nextFrame();
+    opened.scrollHeight = 5424; // another picture loads
+    grow();
+    assert.equal(opened.scrollTop, 3912, "a disclosure opened at the pin is not scrolled away by the next picture");
+    openedFollow.stop();
   } finally {
     globalThis.ResizeObserver = realResizeObserver;
     globalThis.requestAnimationFrame = realRequestAnimationFrame;
