@@ -148,6 +148,11 @@ export interface AssemblerInput {
   individualGroupTurns?: boolean;
   /** Collects the text each character's card adds; see AssemblerOutput.cardTexts. */
   cardTexts?: PromptCardTexts;
+  /**
+   * Text the caller adds to every turn after assembly, such as the Author's Note. Its `{{<ID>}}` macros add
+   * cards as the preset's sections do; resolve it with AssemblerOutput.referenceMacros.
+   */
+  sharedReferenceSources?: readonly string[];
   personaId?: string | null;
   personaName: string;
   personaPhoneticName?: string;
@@ -254,6 +259,11 @@ export interface AssemblerOutput {
   referencedCharacterIds: string[];
   /** The text each character's card added, for scoping an Individual group turn (#9904). */
   cardTexts: PromptCardTexts;
+  /** The names and card fields this prompt's `{{<ID>}}` macros resolve to, for text resolved after assembly. */
+  referenceMacros: Pick<
+    MacroContext,
+    "characterReferences" | "characterReferenceProfiles" | "personaReferences" | "personaReferenceProfiles"
+  >;
   /** Any lorebook depth entries that were queued (already injected into messages) */
   lorebookDepthEntriesCount: number;
   /** Updated per-chat entry state overrides after ephemeral processing. Caller should persist to chat metadata. */
@@ -411,6 +421,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     chatSummary ?? "",
     input.personaDescription,
     ...personaReferenceSources,
+    ...(input.sharedReferenceSources ?? []),
   ];
   const cardReferenceSources = [...sharedReferenceSources, ...activeCharacterReferenceSources];
   const referenceScanMessages = input.lorebookScanMessages ?? input.chatMessages;
@@ -958,6 +969,12 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     resolvedPersonaExamples: [...resolvedPersonaExamples],
     referencedCharacterIds: Object.keys(macroCtx.characterReferences ?? {}),
     cardTexts,
+    referenceMacros: {
+      characterReferences: macroCtx.characterReferences,
+      characterReferenceProfiles: macroCtx.characterReferenceProfiles,
+      personaReferences: macroCtx.personaReferences,
+      personaReferenceProfiles: macroCtx.personaReferenceProfiles,
+    },
     lorebookDepthEntriesCount,
     ...(markerCtx.updatedEntryStateOverrides
       ? { updatedEntryStateOverrides: markerCtx.updatedEntryStateOverrides }

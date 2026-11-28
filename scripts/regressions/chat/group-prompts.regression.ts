@@ -13,8 +13,11 @@ import {
   mergeAdjacentMessages,
   squashLeadingSystemMessages,
 } from "../../../packages/server/src/services/prompt/merger.js";
-import { wrapContent } from "../../../packages/server/src/services/prompt/format-engine.js";
-import { scopeIndividualGroupMessagesForTarget } from "../../../packages/server/src/services/generation/prompt-message-scope.js";
+import { wrapContent, wrapGroup } from "../../../packages/server/src/services/prompt/format-engine.js";
+import {
+  scopeIndividualGroupMessagesForTarget,
+  scopeLorebookPromptMessagesForCharacter,
+} from "../../../packages/server/src/services/generation/prompt-message-scope.js";
 import {
   createPromptCardTexts,
   recordCardText,
@@ -571,6 +574,42 @@ const cases: RegressionCase[] = [
       );
       assert.match(references!.content, /<description>\s*Bob hides his debts from the guild\.\s*<\/description>/u);
       assert.doesNotMatch(cast!.content, /Bob hides his debts/u, "the changed card still goes");
+    },
+  },
+  {
+    name: "an individual turn drops the lorebook entries its responder's scan leaves out, in every wrap format",
+    run() {
+      const shared = { id: "shared", content: "SHARED_LORE: the guild meets at dusk.\nAnn keeps the ledger." };
+      const limited = { id: "limited", content: "<Ann>\nANN_LORE: the ledger is forged.\nShe hides it.\n</Ann>" };
+      const quoted = { id: "quoted", content: "Ann keeps the ledger." };
+      const depth = { id: "depth", content: "DEPTH_LORE: Ann hums at night." };
+      const source = { activatedEntries: [shared, limited, quoted, depth] };
+      const template = "Reply using this template:\n<reply>\n</reply>";
+      for (const format of ["xml", "markdown", "none"] as const) {
+        // As the lore marker emits them: joined, wrapped in their section, then in the section's group.
+        const lore = wrapContent([shared.content, limited.content].join("\n\n"), "Lorebook", format);
+        const messages = () => [
+          {
+            role: "system" as const,
+            content: wrapGroup(`${lore}\n${template}`, "World", format),
+            contextKind: "prompt" as const,
+          },
+          { role: "system" as const, content: depth.content, contextKind: "injection" as const },
+          { role: "user" as const, content: "ANN_LORE: the ledger is forged.", contextKind: "history" as const },
+        ];
+        const scoped = scopeLorebookPromptMessagesForCharacter(messages(), source, {
+          activatedEntries: [shared],
+        });
+        assert.equal(scoped.length, 2, `${format}: the dropped depth entry's message goes`);
+        const [prompt, history] = scoped;
+        assert.match(prompt!.content, /SHARED_LORE: the guild meets at dusk\.\s*Ann keeps the ledger\./u, format);
+        assert.doesNotMatch(prompt!.content, /ANN_LORE|She hides it|<Ann>/u, `${format}: the limited entry goes whole`);
+        assert.match(prompt!.content, /<reply>\n[ \t]*<\/reply>/u, `${format}: the template's empty element stays`);
+        assert.equal(history!.content, "ANN_LORE: the ledger is forged.", `${format}: chat history is untouched`);
+
+        const kept = scopeLorebookPromptMessagesForCharacter(messages(), source, source);
+        assert.deepEqual(kept, messages(), `${format}: a responder that keeps every entry gets the prompt as it was`);
+      }
     },
   },
 ];

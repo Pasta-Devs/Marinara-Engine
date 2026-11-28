@@ -1922,6 +1922,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         // This preview is scoped to its responder below, as an Individual turn is.
         individualGroupTurns: deferGroupPromptRegex,
         cardTexts: promptCardTexts,
+        // Injected below, after assembly.
+        sharedReferenceSources: typeof chatMeta.authorNotes === "string" ? [chatMeta.authorNotes] : [],
         personaId,
         personaName,
         personaDescription,
@@ -1986,6 +1988,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
 
       const assembled = await assemblePrompt(assemblerInput);
       Object.assign(promptMacroContext.variables, assembled.macroVariables);
+      // The Author's Note is resolved after assembly, so its `{{<ID>}}` macros need the preset's references.
+      Object.assign(promptMacroContext, assembled.referenceMacros);
       // Values are in hand; deferred names resolve preset-first from here on,
       // and conditionals encoded during history resolution are settled now.
       delete promptMacroContext.deferredPresetVariableNames;

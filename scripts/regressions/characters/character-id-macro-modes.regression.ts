@@ -7,7 +7,8 @@
  * entries and the Author's Note about another member stay (#9904), and a member's
  * `{{<card ID>}}` adds that member's card to the other turns (#9905). Only text every
  * turn reads adds one, never a member's own card, a limited entry, a hidden message or
- * an impersonated turn, and the turns that keep it get it whole.
+ * an impersonated turn, and the turns that keep it get it whole. The Author's Note is
+ * such text, and an entry limited to some members reaches only their turns.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -498,10 +499,26 @@ try {
     }),
   );
   {
-    const [annTurn, , benTurn] = await trioTurns();
+    const [annTurn, caraTurn, benTurn] = await trioTurns();
     assert.match(annTurn!, /ANN_LORE: Cara keeps a ledger\./u, "an entry limited to Ann names Cara");
     assert.doesNotMatch(annTurn!, /CARA_SECRET/u, "but adds no card of Cara's");
     assert.doesNotMatch(benTurn!, /CARA_SECRET/u, "to any turn");
+    // The lore marker indents both active entries inside its wrapper; the limited one still reaches only Ann.
+    for (const [label, turn] of [
+      ["Cara's turn", caraTurn!],
+      ["Ben's turn", benTurn!],
+    ] as const) {
+      assert.doesNotMatch(turn, /ANN_LORE/u, `${label}: an entry limited to Ann stays out`);
+      assert.match(turn, /BOB_LORE: Bob owes the guild forty crowns\./u, `${label}: the shared entry stays`);
+    }
+    const benPeek = await app.inject({
+      method: "POST",
+      url: "/api/generate/dryRun",
+      payload: { chatId: trioChat.id, forCharacterId: ben.id, returnPrompt: true },
+    });
+    assert.equal(benPeek.statusCode, 200, benPeek.body);
+    assert.doesNotMatch(benPeek.body, /ANN_LORE/u, "Ben's preview leaves the entry out too");
+    assert.match(benPeek.body, /BOB_LORE/u);
   }
   await lorebooks.updateEntry(limitedEntry!.id, { enabled: false });
   await chats.createMessage({
@@ -516,6 +533,49 @@ try {
     assert.doesNotMatch(annTurn!, /CARA_SECRET/u, "but adds no card of Cara's");
     assert.doesNotMatch(benTurn!, /CARA_SECRET|HIDDEN_NOTE/u, "to any turn");
   }
+
+  // The Author's Note is added after the preset is assembled, and its ID macros work as the preset's do.
+  const dax = await characters.create(
+    characterDataSchema.parse({
+      name: "Dax",
+      description: "DAX_CARD: Dax rows the night boat.",
+      extensions: { appearance: "DAX_LOOK: a red scarf." },
+    }),
+  );
+  assert(dax);
+  await chats.patchMetadata(trioChat.id, {
+    authorNotes: `AUTHORS_NOTE: {{${dax.id}}} meets {{${cara.id}}} at the dock. Dax wears {{${dax.id}.appearance}}`,
+  });
+  const authorsNote = /AUTHORS_NOTE: Dax meets Cara at the dock\. Dax wears DAX_LOOK: a red scarf\./u;
+  {
+    const [annTurn, caraTurn, benTurn] = await trioTurns();
+    for (const [label, turn] of [
+      ["Ann's turn", annTurn!],
+      ["Cara's turn", caraTurn!],
+      ["Ben's turn", benTurn!],
+    ] as const) {
+      assert.match(turn, authorsNote, `${label}: the note's IDs become names and fields`);
+      assert.match(turn, /DAX_CARD: Dax rows the night boat\./u, `${label}: and add the outside character's card`);
+    }
+    for (const turn of [annTurn!, benTurn!]) {
+      assert.match(
+        turn,
+        /CARA_SECRET: Cara keeps the light\./u,
+        "a member's ID in the note adds her card to the others",
+      );
+    }
+    assert.equal(count(caraTurn!, /CARA_SECRET/gu), 1, "and Cara's own turn has her card once");
+    const annPeek = await app.inject({
+      method: "POST",
+      url: "/api/generate/dryRun",
+      payload: { chatId: trioChat.id, forCharacterId: ann.id, returnPrompt: true },
+    });
+    assert.equal(annPeek.statusCode, 200, annPeek.body);
+    assert.match(annPeek.body, authorsNote, "the preview resolves the note the same way");
+    assert.match(annPeek.body, /DAX_CARD/u, "with the outside character's card");
+    assert.match(annPeek.body, /CARA_SECRET/u, "and the member's card");
+  }
+  await chats.patchMetadata(trioChat.id, { authorNotes: "" });
 
   // The "none" format has no labels, so a card's lines are the same lines its referenced card holds.
   await presets.update(trio.id, { wrapFormat: "none" });

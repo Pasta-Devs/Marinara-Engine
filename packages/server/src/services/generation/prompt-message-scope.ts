@@ -452,6 +452,104 @@ function recordedSpans(content: string, pattern: RegExp, text: RecordedText | nu
   });
 }
 
+function recordedText(text: string, remove: boolean, checkedOwner: string | null): RecordedText[] {
+  const pattern = recordedTextPattern(text);
+  return pattern ? [{ pattern, remove, checkedOwner }] : [];
+}
+
+/**
+ * Where the recorded texts are in `content`, the longest first, so a short text inside a longer one never splits
+ * it. A kept text, or an empty element the preset wrote such as `<reply>`, shields what it holds; overlapping
+ * removals join into one. Adds each text found as itself to `found`.
+ */
+function planRecordedSpans(content: string, texts: readonly RecordedText[], found: Set<RecordedText>): RecordedSpan[] {
+  const spans = [
+    ...texts.flatMap((text) => recordedSpans(content, text.pattern, text)),
+    ...recordedSpans(content, EMPTY_XML_WRAPPER, null),
+  ].sort(
+    (a, b) => b.end - b.start - (a.end - a.start) || Number(a.text?.remove ?? false) - Number(b.text?.remove ?? false),
+  );
+  const accepted: RecordedSpan[] = [];
+  for (const span of spans) {
+    const overlapping = accepted.filter((other) => other.start < span.end && span.start < other.end);
+    const remove = span.text?.remove === true;
+    if (overlapping.some((other) => !remove || other.text?.remove !== true)) continue;
+    accepted.push(span);
+    // A text only inside another character's longer card was not found as itself.
+    const inside = overlapping.some(
+      (other) =>
+        other.start <= span.start &&
+        span.end <= other.end &&
+        other.end - other.start > span.end - span.start &&
+        other.text?.checkedOwner !== span.text?.checkedOwner,
+    );
+    if (span.text && !inside) found.add(span.text);
+  }
+  return accepted;
+}
+
+/**
+ * `content` without the removals in `plan` and the XML wrappers they left empty. Each removal goes with the
+ * line break before it. `between` sees the result while the kept texts are still placeholders.
+ */
+function applyRecordedSpans(content: string, plan: readonly RecordedSpan[], between?: (text: string) => string) {
+  const removes = plan.some((span) => span.text?.remove === true);
+  if (!removes && !between) return content;
+  const kept: string[] = [];
+  let result = "";
+  let cursor = 0;
+  for (const span of [...plan].sort((a, b) => a.start - b.start)) {
+    const remove = span.text?.remove === true;
+    const start = remove && span.start > 0 && content[span.start - 1] === "\n" ? span.start - 1 : span.start;
+    if (start < cursor) {
+      cursor = Math.max(cursor, span.end);
+      continue;
+    }
+    result += content.slice(cursor, start);
+    if (!remove) result += `\uE000${kept.push(content.slice(span.start, span.end)) - 1}\uE001`;
+    cursor = span.end;
+  }
+  result += content.slice(cursor);
+  if (removes)
+    result = removeEmptyXmlWrappers(result)
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  if (between) result = between(result);
+  return result.replace(PLACEHOLDER, (_, index: string) => kept[Number(index)] ?? "");
+}
+
+/**
+ * Leaves out of one Individual turn the lorebook entries the shared prompt holds but its responder's own scan
+ * does not, such as an entry limited to another character. Each entry is matched as whole lines, so it goes in
+ * every wrap format however many entries share its block, from the lore markers and from its depth message
+ * alike; an entry the responder keeps with the same text stays.
+ * ponytail: an entry a later step rewrote, such as a prompt regex, stays, and so does one an Outlet placed in the
+ * middle of a line; a line-for-line copy of a dropped entry elsewhere in the prompt goes too. Scan each
+ * responder's lorebooks before assembly if any of these matters.
+ */
+export function scopeLorebookPromptMessagesForCharacter(
+  messages: readonly GenerationPromptMessage[],
+  source: { activatedEntries: ReadonlyArray<{ id: string; content: string }> },
+  scoped: { activatedEntries: ReadonlyArray<{ id: string; content: string }> },
+): GenerationPromptMessage[] {
+  const scopedIds = new Set(scoped.activatedEntries.map((entry) => entry.id));
+  const texts = [
+    ...scoped.activatedEntries.flatMap((entry) => recordedText(entry.content, false, null)),
+    ...source.activatedEntries
+      .filter((entry) => !scopedIds.has(entry.id))
+      .flatMap((entry) => recordedText(entry.content, true, null)),
+  ];
+  if (!texts.some((text) => text.remove)) return [...messages];
+  const found = new Set<RecordedText>();
+  return messages
+    .map((message) => {
+      if (isScopedHistoryMessage(message)) return message;
+      const content = applyRecordedSpans(message.content, planRecordedSpans(message.content, texts, found));
+      return content === message.content ? message : { ...message, content };
+    })
+    .filter((message) => message.content.trim() || message.images?.length || message.files?.length);
+}
+
 /**
  * Removes, from one Individual turn, exactly the card text the prompt recorded for the other characters and
  * the responder's own `{{<ID>}}` card, which repeats the card it already has (#9904, #9905). Lorebook entries,
@@ -476,10 +574,8 @@ function scopeRecordedCardContents(
     ),
   );
   const texts: RecordedText[] = [];
-  const addText = (text: string, remove: boolean, checkedOwner: string | null) => {
-    const pattern = recordedTextPattern(text);
-    if (pattern) texts.push({ pattern, remove, checkedOwner });
-  };
+  const addText = (text: string, remove: boolean, checkedOwner: string | null) =>
+    texts.push(...recordedText(text, remove, checkedOwner));
   for (const text of cardTexts.cards.get(targetCharacterId) ?? []) addText(text, false, null);
   for (const [id, references] of cardTexts.references) {
     for (const text of references) addText(text, id === targetCharacterId, null);
@@ -508,31 +604,7 @@ function scopeRecordedCardContents(
       foundInjections.add(normalized);
       return "drop" as const;
     }
-    const spans = [
-      ...texts.flatMap((text) => recordedSpans(message.content, text.pattern, text)),
-      ...recordedSpans(message.content, EMPTY_XML_WRAPPER, null),
-    ].sort(
-      (a, b) =>
-        b.end - b.start - (a.end - a.start) || Number(a.text?.remove ?? false) - Number(b.text?.remove ?? false),
-    );
-    const accepted: RecordedSpan[] = [];
-    for (const span of spans) {
-      const overlapping = accepted.filter((other) => other.start < span.end && span.start < other.end);
-      const remove = span.text?.remove === true;
-      // A kept text shields what it holds; overlapping removals join into one.
-      if (overlapping.some((other) => !remove || other.text?.remove !== true)) continue;
-      accepted.push(span);
-      // A text only inside another character's longer card was not found as itself.
-      const inside = overlapping.some(
-        (other) =>
-          other.start <= span.start &&
-          span.end <= other.end &&
-          other.end - other.start > span.end - span.start &&
-          other.text?.checkedOwner !== span.text?.checkedOwner,
-      );
-      if (span.text && !inside) found.add(span.text);
-    }
-    return accepted;
+    return planRecordedSpans(message.content, texts, found);
   });
 
   const unmatched = others.filter(
@@ -540,35 +612,13 @@ function scopeRecordedCardContents(
       texts.some((text) => text.checkedOwner === id && !found.has(text)) ||
       [...injectionOwners].some(([text, owners]) => owners.includes(id) && !foundInjections.has(text)),
   );
+  // The fallback never touches the texts kept whole, which are still placeholders when it runs.
+  const fallback =
+    unmatched.length > 0 ? (content: string) => removeOtherCharacterProfileContent(content, unmatched) : undefined;
   return plans.map((plan, index) => {
     if (plan === null) return null;
     if (plan === "drop") return "";
-    const content = messages[index]!.content;
-    const removals = plan.filter((span) => span.text?.remove === true);
-    if (removals.length === 0 && unmatched.length === 0) return content;
-
-    // Removals go with the line break before them; kept texts become placeholders until the end.
-    const kept: string[] = [];
-    let result = "";
-    let cursor = 0;
-    for (const span of [...plan].sort((a, b) => a.start - b.start)) {
-      const remove = span.text?.remove === true;
-      const start = remove && span.start > 0 && content[span.start - 1] === "\n" ? span.start - 1 : span.start;
-      if (start < cursor) {
-        cursor = Math.max(cursor, span.end);
-        continue;
-      }
-      result += content.slice(cursor, start);
-      if (!remove) result += `\uE000${kept.push(content.slice(span.start, span.end)) - 1}\uE001`;
-      cursor = span.end;
-    }
-    result += content.slice(cursor);
-    if (removals.length > 0)
-      result = removeEmptyXmlWrappers(result)
-        .replace(/\n{3,}/g, "\n\n")
-        .trim();
-    if (unmatched.length > 0) result = removeOtherCharacterProfileContent(result, unmatched);
-    return result.replace(PLACEHOLDER, (_, index: string) => kept[Number(index)] ?? "");
+    return applyRecordedSpans(messages[index]!.content, plan, fallback);
   });
 }
 

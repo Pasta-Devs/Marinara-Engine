@@ -1020,6 +1020,7 @@ import {
   filterPromptMessagesForCharacterAudience,
   filterPromptHistoryByMessageIds,
   scopeIndividualGroupMessagesForTarget,
+  scopeLorebookPromptMessagesForCharacter,
   selectHistoryMessagesForRecall,
   type GenerationPromptMessage,
 } from "../services/generation/prompt-message-scope.js";
@@ -1121,37 +1122,6 @@ import {
   isAgentWriteApprovalEnvelope,
   stampLorebookWriteApprovalSource,
 } from "./generate/agent-write-approval.js";
-
-function scopeLorebookPromptMessagesForCharacter(
-  messages: GenerationPromptMessage[],
-  source: LorebookScanResult,
-  scoped: LorebookScanResult,
-): GenerationPromptMessage[] {
-  const worldInfoReplacements = [
-    [source.worldInfoBefore, scoped.worldInfoBefore],
-    [source.worldInfoAfter, scoped.worldInfoAfter],
-  ] as const;
-  const scopedDepthContents = new Set(scoped.depthEntries.map((entry) => entry.content));
-  const removedDepthContents = source.depthEntries
-    .map((entry) => entry.content)
-    .filter((content) => !scopedDepthContents.has(content));
-
-  return messages
-    .map((message) => {
-      if (message.contextKind === "history") return message;
-      let content = message.content;
-      for (const [currentValue, scopedValue] of worldInfoReplacements) {
-        if (currentValue && currentValue !== scopedValue) {
-          content = content.split(currentValue).join(scopedValue);
-        }
-      }
-      for (const removedContent of removedDepthContents) {
-        content = content.split(removedContent).join("");
-      }
-      return content === message.content ? message : { ...message, content };
-    })
-    .filter((message) => message.content.trim() || message.images?.length || message.files?.length);
-}
 
 const PROFESSOR_MARI_INTERNAL_CHAT_MARKER = "professor-mari";
 const INDIVIDUAL_CONVERSATION_LOREBOOK_TOKEN = "__MARINARA_INDIVIDUAL_CONVERSATION_LOREBOOK__";
@@ -4233,6 +4203,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             // impersonated turn writes as the persona and sees the cards as the Peek dry run does.
             individualGroupTurns: deferGroupPromptRegex,
             cardTexts: promptCardTexts,
+            // Injected below, after assembly.
+            sharedReferenceSources: typeof chatMeta.authorNotes === "string" ? [chatMeta.authorNotes] : [],
             personaId,
             personaName,
             personaPhoneticName,
@@ -4287,6 +4259,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
           const assembled = await assemblePrompt(assemblerInput);
           for (const id of assembled.referencedCharacterIds) referencedCharacterIds.add(id);
+          // The Author's Note is resolved after assembly, so its `{{<ID>}}` macros need the preset's references.
+          Object.assign(promptMacroContext, assembled.referenceMacros);
           Object.assign(promptMacroContext.variables, assembled.macroVariables);
           // Preset values are available now, so deferred names resolve normally
           // (and preset-first) in the provider-boundary pass. Conditionals were
