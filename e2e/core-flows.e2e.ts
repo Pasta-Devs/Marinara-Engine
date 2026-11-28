@@ -13741,7 +13741,8 @@ test("custom Agent character cards are created only after approval", async ({ pa
 
     const modal = page.getByRole("dialog");
     await expect(modal.getByText("Review Character Card", { exact: true })).toBeVisible();
-    expect(await modal.locator("textarea").inputValue()).toContain(name);
+    // The modal fills the proposal one render after its title shows, so wait for the text rather than read it once.
+    await expect(modal.getByRole("textbox", { name: "Proposed Text" })).toHaveValue(new RegExp(name, "u"));
     await modal.getByRole("button", { name: "Apply update", exact: true }).click();
     await expect(modal).toBeHidden();
 
