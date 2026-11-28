@@ -14,12 +14,13 @@
 //     http://localhost:7860 OR http://100.x.y.z:7860 (Tailscale) doesn't
 //     have to add either URL to CORS_ORIGINS — same-origin "just works."
 //     They only need CORS_ORIGINS for genuine cross-origin frontends (a
-//     dev Vite server on a different port, a separate hostname behind a
-//     reverse proxy that rewrites Host, etc.).
+//     separate hostname behind a reverse proxy that rewrites Host, etc.).
+//     The Vite dev server proxies /api, so its pages are same-origin too.
 
 import type { FastifyRequest } from "fastify";
 import { getCorsConfig, getServerProtocol } from "./runtime-config.js";
 import { logger } from "../lib/logger.js";
+import { isAndroidDeviceRequest } from "../middleware/android-local-auth.js";
 import { isRequestHostTrusted } from "../middleware/host-validation.js";
 
 // Bounded log throttle: same pattern as csrf-protection.ts. Each unique
@@ -83,8 +84,10 @@ export type CorsDelegateCallback = (
  * Per-request CORS resolver. Order:
  *   1. No Origin header → not a CORS request, no restrictions apply.
  *   2. Origin matches the request's own host (same-origin) → always allowed.
- *   3. Origin matches CORS_ORIGINS or "*" → allowed.
- *   4. Otherwise → rejected, log a one-shot diagnostic for the operator.
+ *   3. A page on the phone itself of an APK-managed install → rejected: another app can
+ *      serve one on 127.0.0.1 and open it in the browser that holds Marinara's session.
+ *   4. Origin matches CORS_ORIGINS or "*" → allowed.
+ *   5. Otherwise → rejected, log a one-shot diagnostic for the operator.
  */
 export function corsDelegate(req: FastifyRequest, callback: CorsDelegateCallback) {
   const origin = firstHeader(req.headers.origin);
@@ -100,6 +103,8 @@ export function corsDelegate(req: FastifyRequest, callback: CorsDelegateCallback
       exposedHeaders: EXPOSED_RESPONSE_HEADERS,
     });
   }
+
+  if (isAndroidDeviceRequest(req)) return callback(null, { origin: false });
 
   if (originIsAllowed(origin)) {
     const config = getCorsConfig();

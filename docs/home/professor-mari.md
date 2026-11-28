@@ -273,9 +273,9 @@ She can read and change Marinara's own program files and run sandboxed commands,
 
 - Her file tools stay inside the folder where Marinara is installed. Raw shell commands cannot read your other personal files, have no network access and do not inherit server secrets.
 - `.env`, the key file that protects your saved API keys, and Git's internal files are not available to her.
-- She cannot write straight into your data folder, where your characters and chats live. She uses the reviewable change flow above.
-- Dependency manifests, lockfiles, launchers, installers and CI workflows are staged for your approval first. Package install scripts stay off.
-- Commands stop on their own after a short time.
+- She cannot write straight into your data folder, where your characters, chats, images and installed agents live. She uses the reviewable change flow above. Her file tools and shell can only add fonts, stickers, emojis, notification sounds, avatar models, and images for prompts, agents and connections there.
+- Dependency manifests, lockfiles, dependency patches, launchers, installers and CI workflows are staged for your approval first. Package install scripts stay off.
+- Commands stop on their own after a short time. Background jobs that a command leaves running are stopped when it ends. On macOS, her commands cannot create symbolic links.
 - If Marinara cannot provide its macOS or Linux shell sandbox, raw shell commands and `mari code check` are off. She can still use the structured file and app-data tools.
 
 ### Held changes for files and libraries

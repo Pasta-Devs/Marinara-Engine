@@ -1,14 +1,19 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { getAdminSecretSource, matchesAdminSecret } from "../config/login-credential.js";
+import { getAdminSecretSource } from "../config/login-credential.js";
 import { isAdminSecretRequiredOnLoopback } from "../config/runtime-config.js";
-import { hasBrowserSession, isBasicAuthSatisfied } from "./basic-auth.js";
+import { hasBrowserSession, isBasicAuthSatisfied, tryAdminSecret, tryAgainIn } from "./basic-auth.js";
 import { getRequestAccess } from "./ip-allowlist.js";
 import { isRequestHostTrusted } from "./host-validation.js";
 
-export function isAdminAuthorized(request: FastifyRequest): boolean {
+/** The X-Admin-Secret header: right or wrong, null when none was sent, or the seconds to wait after too many wrong ones. */
+function checkAdminSecret(request: FastifyRequest): boolean | number | null {
   const provided = request.headers["x-admin-secret"];
   const value = Array.isArray(provided) ? provided[0] : provided;
-  return typeof value === "string" && matchesAdminSecret(value);
+  return typeof value === "string" && value.trim() ? tryAdminSecret(request, value) : null;
+}
+
+export function isAdminAuthorized(request: FastifyRequest): boolean {
+  return checkAdminSecret(request) === true;
 }
 
 /** This computer or the admin secret: owners who do not need the login password. */
@@ -83,7 +88,15 @@ export function requirePrivilegedAccess(
     return false;
   }
 
-  if (!isAdminAuthorized(request)) {
+  const adminSecret = checkAdminSecret(request);
+  if (typeof adminSecret === "number") {
+    reply.header("Retry-After", String(adminSecret));
+    reply
+      .status(429)
+      .send({ error: `Too many wrong admin secrets. ${tryAgainIn(adminSecret)}`, retryAfter: adminSecret });
+    return false;
+  }
+  if (adminSecret !== true) {
     reply.status(403).send({ error: "Invalid or missing X-Admin-Secret header" });
     return false;
   }

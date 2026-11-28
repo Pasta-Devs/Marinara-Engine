@@ -5,6 +5,8 @@ import { networkInterfaces, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
+import cors from "../../../packages/server/node_modules/@fastify/cors/index.js";
+import { corsDelegate } from "../../../packages/server/src/config/cors-config.js";
 import {
   androidLocalAuthHook,
   androidLocalAuthInjectHeaders,
@@ -21,6 +23,8 @@ import {
 
 const originalSecret = process.env.MARINARA_ANDROID_SECRET;
 const originalCsrfTrustedOrigins = process.env.CSRF_TRUSTED_ORIGINS;
+const originalCorsOrigins = process.env.CORS_ORIGINS;
+delete process.env.CORS_ORIGINS;
 const secret = "11".repeat(32);
 process.env.MARINARA_ANDROID_SECRET = secret;
 process.env.CSRF_TRUSTED_ORIGINS = "null";
@@ -53,6 +57,11 @@ const packageRoute = (id: string) =>
   );
 const releaseNoodle = await packageRoute("noodle");
 await packageRoute("slurp");
+// The same order as app.ts: CORS answers before the Android hook.
+const corsApp = Fastify();
+await corsApp.register(cors, () => corsDelegate);
+corsApp.addHook("onRequest", androidLocalAuthHook);
+corsApp.get("/api/private", async () => ({ private: true }));
 
 try {
   await app.ready();
@@ -165,6 +174,58 @@ try {
   assert.equal(signedInHealth.json().detailed, true, "the Android app's own diagnostics keep the health details");
   const remoteHealth = await app.inject({ method: "GET", url: "/api/health", remoteAddress: "192.0.2.77" });
   assert.equal(remoteHealth.json().detailed, true, "LAN callers are left to the normal sign-in rules");
+
+  // Another app on the phone can serve a page on 127.0.0.1 at any port and open it in the browser that
+  // holds this session cookie, which every port on 127.0.0.1 shares. Only Marinara's own page may read replies.
+  const otherPortPage = { host: "127.0.0.1:7860", origin: "http://127.0.0.1:5173", cookie: sessionCookie! };
+  for (const corsOrigins of [undefined, "http://127.0.0.1:5173"]) {
+    if (corsOrigins === undefined) delete process.env.CORS_ORIGINS;
+    else process.env.CORS_ORIGINS = corsOrigins;
+    const label = corsOrigins ? "even when CORS_ORIGINS lists it" : "by default";
+    const read = await corsApp.inject({ method: "GET", url: "/api/private", headers: otherPortPage });
+    assert.equal(read.headers["access-control-allow-origin"], undefined, `a page on another port cannot read ${label}`);
+    const preflight = await corsApp.inject({
+      method: "OPTIONS",
+      url: "/api/private",
+      headers: {
+        ...otherPortPage,
+        "access-control-request-method": "POST",
+        "access-control-request-headers": "x-marinara-csrf",
+      },
+    });
+    assert.equal(preflight.headers["access-control-allow-origin"], undefined, `its preflight fails ${label}`);
+    assert.equal(preflight.headers["access-control-allow-credentials"], undefined);
+  }
+  const ownPage = await corsApp.inject({
+    method: "GET",
+    url: "/api/private",
+    headers: { host: "127.0.0.1:7860", origin: "http://127.0.0.1:7860", cookie: sessionCookie! },
+  });
+  assert.equal(ownPage.statusCode, 200);
+  assert.equal(ownPage.headers["access-control-allow-origin"], "http://127.0.0.1:7860", "Marinara's own page reads");
+  const lanFrontend = (origin: string) =>
+    corsApp.inject({
+      method: "GET",
+      url: "/api/private",
+      remoteAddress: "192.0.2.77",
+      headers: { host: "192.0.2.5:7860", origin },
+    });
+  // Off the phone the Android guard steps aside, so this pins the empty CORS_ORIGINS default itself.
+  delete process.env.CORS_ORIGINS;
+  assert.equal(
+    (await lanFrontend("http://127.0.0.1:5173")).headers["access-control-allow-origin"],
+    undefined,
+    "no cross-origin frontend is allowed by default",
+  );
+  process.env.CORS_ORIGINS = "http://127.0.0.1:5173,http://192.0.2.10:8080";
+  for (const origin of ["http://127.0.0.1:5173", "http://192.0.2.10:8080"]) {
+    assert.equal(
+      (await lanFrontend(origin)).headers["access-control-allow-origin"],
+      origin,
+      `a frontend in CORS_ORIGINS still works: ${origin}`,
+    );
+  }
+  delete process.env.CORS_ORIGINS;
 
   const replay = await app.inject({
     method: "POST",
@@ -707,7 +768,10 @@ pkg() {
   else process.env.MARINARA_ANDROID_SECRET = originalSecret;
   if (originalCsrfTrustedOrigins === undefined) delete process.env.CSRF_TRUSTED_ORIGINS;
   else process.env.CSRF_TRUSTED_ORIGINS = originalCsrfTrustedOrigins;
+  if (originalCorsOrigins === undefined) delete process.env.CORS_ORIGINS;
+  else process.env.CORS_ORIGINS = originalCorsOrigins;
   await app.close();
+  await corsApp.close();
 }
 
 const androidMainActivitySource = readFileSync(

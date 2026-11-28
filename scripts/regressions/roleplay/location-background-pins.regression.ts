@@ -126,10 +126,35 @@ const shown = pinnedSceneBackground({
   ...who,
 });
 assert.equal(shown?.filename, "john.png");
-assert.deepEqual(pinnedBackgroundMetadataPatch(shown!), {
+const shownPatch = pinnedBackgroundMetadataPatch(shown!);
+const shownNote = shownPatch[shared.BACKGROUND_CHOICE_NOTE_KEY] as { at?: unknown } | undefined;
+assert.equal(typeof shownNote?.at, "string");
+// The whole patch, exactly: the background, the pin it came from, and the note (its time is "now").
+assert.deepEqual(shownPatch, {
   background: "john.png",
   [shared.LOCATION_BACKGROUND_PIN_SHOWN_KEY]: "john",
+  [shared.BACKGROUND_CHOICE_NOTE_KEY]: {
+    background: "john.png",
+    by: "pinned-place",
+    reason: "John's bedroom",
+    at: shownNote!.at,
+  },
 });
+// Chat settings shows why: "Shown for the pinned place "John's bedroom"."
+const note = shownNote as { background?: unknown; by?: unknown; reason?: unknown; at?: unknown };
+assert.equal(note.background, "john.png");
+assert.equal(note.by, "pinned-place");
+assert.equal(note.reason, "John's bedroom");
+assert.equal(typeof note.at, "string");
+assert.equal(
+  shared.readBackgroundChoiceNote(shownPatch[shared.BACKGROUND_CHOICE_NOTE_KEY], "john.png")?.reason,
+  "John's bedroom",
+);
+assert.equal(
+  shared.readBackgroundChoiceNote(shownPatch[shared.BACKGROUND_CHOICE_NOTE_KEY], "other.png"),
+  null,
+  "a pick by hand hides it",
+);
 assert.equal(
   pinnedSceneBackground({
     chatMode: "roleplay",
