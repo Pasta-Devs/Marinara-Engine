@@ -660,6 +660,43 @@ try {
   });
   assert.match(bracketedField, /Fielded wears a cloak\.\s*\]\s*Beside Alice, Bob\./u);
   assert.doesNotMatch(bracketedField, /(Alice|Bob) wears/u, "not once per group member");
+  // So does the card a bare reference adds, with its attached lorebook.
+  const bracketed = await characterStorage.create(
+    characterDataSchema.parse({
+      name: "Bracketed",
+      extensions: { appearance: "[\n{{char}} wears a cloak.\n]\nBeside {{group}}." },
+    }),
+  );
+  const bracketedLore = await lorebookStorage.create(
+    createLorebookSchema.parse({ name: "Bracketed lore", category: "character", characterIds: [bracketed.id] }),
+  );
+  await lorebookStorage.createEntry(
+    createLorebookEntrySchema.parse({
+      lorebookId: bracketedLore.id,
+      name: "Bracketed dagger",
+      content: "[\n{{char}} hides a dagger.\n]",
+      constant: true,
+    }),
+  );
+  const bracketedCard = (
+    await buildReferencedCharacterContext({
+      db,
+      activeCharacterIds: [],
+      sources: [`{{${bracketed.id}}}`],
+      chatMessages: [],
+      macroCtx: {
+        ...referenceMacroCtx,
+        char: "Alice",
+        characters: ["Alice", "Bob"],
+        characterProfiles: [{ name: "Alice" }, { name: "Bob" }],
+      },
+      wrapFormat: "xml",
+      chatId: "bracketed-reference",
+    })
+  ).content;
+  assert.match(bracketedCard, /Bracketed wears a cloak\.\s*\]\s*Beside Alice, Bob\./u);
+  assert.match(bracketedCard, /Bracketed hides a dagger\./u);
+  assert.doesNotMatch(bracketedCard, /(Alice|Bob) (wears|hides)/u, "the card's blocks are not once per group member");
   // Persona slots go to added cards only: eight `.name` mentions leave a ninth persona its card, and with no slot
   // left a persona still gets its name and fields.
   const namedPersonas = await Promise.all(

@@ -869,6 +869,83 @@ try {
     }
     assert.match(benTurn!, /BEN_CARD: Ben runs the ferry\./u, `${wrapFormat}: Ben keeps his own card`);
   }
+
+  // Outside an Individual group, an entry's bare ID still adds the card when the preset only named that card with
+  // `.name`, a character's or a persona's, in the sent prompt and its preview.
+  const quinn = await characters.create(
+    characterDataSchema.parse({ name: "Quinn", description: "QUINN_CARD: Quinn keeps the lighthouse." }),
+  );
+  const vera = await characters.createPersona("Vera", "VERA_CARD: Vera charts the reefs.");
+  assert(quinn && vera);
+  const namedOnly = await presets.create({ name: "Named only", parameters: {}, wrapFormat: "xml" });
+  assert(namedOnly);
+  await presets.createSection({
+    presetId: namedOnly.id,
+    identifier: "cast",
+    name: "Cast",
+    content: `CAST: {{${quinn.id}.name}} and {{persona-${vera.id}.name}} wait.`,
+  });
+  for (const [identifier, type] of [
+    ["character", "character"],
+    ["lore", "lorebook"],
+    ["history", "chat_history"],
+  ] as const) {
+    await presets.createSection({
+      presetId: namedOnly.id,
+      identifier,
+      name: identifier,
+      isMarker: true,
+      markerConfig: { type },
+    });
+  }
+  await lorebooks.createEntry(
+    createLorebookEntrySchema.parse({
+      lorebookId: lore.id,
+      name: "The beacon",
+      content: `BEACON_LORE: {{${quinn.id}}} lights the beacon for {{persona-${vera.id}}}.`,
+      constant: true,
+    }),
+  );
+  for (const [label, characterIds, groupChatMode] of [
+    ["one character", [alice.id], null],
+    ["a Merged group", [alice.id, bob.id], "merged"],
+  ] as const) {
+    const chat = await chats.create({
+      name: `Named only, ${label}`,
+      mode: "roleplay",
+      characterIds: [...characterIds],
+      connectionId: connection.id,
+      promptPresetId: namedOnly.id,
+    });
+    assert(chat);
+    await chats.patchMetadata(chat.id, {
+      enableAgents: false,
+      enableTools: false,
+      enableMemoryRecall: false,
+      ...(groupChatMode ? { groupChatMode, groupResponseOrder: "manual" } : {}),
+    });
+    await chats.createMessage({ chatId: chat.id, role: "user", content: "The fog rolls in." });
+    const before = sent.length;
+    const live = await app.inject({ method: "POST", url: "/api/generate/", payload: { chatId: chat.id } });
+    assert.equal(live.statusCode, 200, live.body);
+    assert(!live.body.includes('"type":"error"'), live.body);
+    assert.equal(sent.length, before + 1, `${label}: one model request`);
+    const preview = await app.inject({
+      method: "POST",
+      url: "/api/generate/dryRun",
+      payload: { chatId: chat.id, returnPrompt: true },
+    });
+    assert.equal(preview.statusCode, 200, preview.body);
+    for (const [where, prompt] of [
+      ["sent prompt", sent.at(-1)!],
+      ["preview", preview.body],
+    ] as const) {
+      assert.match(prompt, /CAST: Quinn and Vera wait\./u, `${label}, ${where}: the preset names them`);
+      assert.match(prompt, /BEACON_LORE: Quinn lights the beacon for Vera\./u, `${label}, ${where}: so does the entry`);
+      assert.equal(count(prompt, /QUINN_CARD/gu), 1, `${label}, ${where}: the entry's bare ID adds Quinn's card`);
+      assert.equal(count(prompt, /VERA_CARD/gu), 1, `${label}, ${where}: and the persona's`);
+    }
+  }
   console.log("Character ID macros resolve to names in Conversation and Game chats.");
 } finally {
   await app.close();

@@ -383,6 +383,15 @@ function referencedCharacterProfile(data: CharacterData): CharacterMacroProfile 
   };
 }
 
+/**
+ * A referenced card's macros read as that card, and a bracketed group block repeats for it alone, as for a field
+ * selector. `{{group}}` still lists the roster.
+ */
+function referencedCharacterMacroContext(macroCtx: MacroContext, data: CharacterData): MacroContext {
+  const profile = referencedCharacterProfile(data);
+  return { ...scopePromptMacroContextToCharacter(macroCtx, profile), characterProfiles: [profile] };
+}
+
 function clipReferencedText(value: string, limit: number): string {
   return value.length <= limit ? value : value.slice(0, limit);
 }
@@ -442,7 +451,7 @@ function buildReferencedCharacterFields(
   lorebookScan: LorebookScanResult | null,
   all: boolean,
 ): string {
-  const scopedContext = scopePromptMacroContextToCharacter(macroCtx, referencedCharacterProfile(data));
+  const scopedContext = referencedCharacterMacroContext(macroCtx, data);
   // A bare reference adds the profile fields the docs list; the rest are for running the card, not knowing it.
   const fields = [
     { label: "character_id", value: id },
@@ -772,7 +781,7 @@ export async function buildReferencedCharacterContext(input: {
     const excludedLorebookIds = allLorebooks
       .filter((book) => !attachedIds.has(book.id) || excludedByRequest.has(book.id))
       .map((book) => book.id);
-    const scopedContext = scopePromptMacroContextToCharacter(macroCtx, referencedCharacterProfile(data));
+    const scopedContext = referencedCharacterMacroContext(macroCtx, data);
     const lorebookScan =
       input.includeLorebooks !== false && attachedIds.size > 0
         ? await processLorebooks(input.db, scanMessages, input.gameState, {

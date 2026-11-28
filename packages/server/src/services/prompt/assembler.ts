@@ -711,16 +711,20 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     previewOnly: input.previewOnly === true,
     resolveLorebookContent: (value, lorebookEntryCounts) => {
       setLorebookEntryCounts(macroCtx, lorebookEntryCounts);
-      if (!input.individualGroupTurns || !value.includes("{{")) {
-        return resolveMacrosWithVariableSnapshot(value, macroCtx, deferNameMacroOptions());
-      }
-      // An Individual group adds an entry's cards to the turns that read it, so the entry resolves once with its
-      // card IDs as written, keeping the ones a {{random}} picked, and only then do the IDs already named become
-      // names. ponytail: a condition, variable or case macro around such an ID reads the macro, as one around an
+      if (!value.includes("{{")) return resolveMacrosWithVariableSnapshot(value, macroCtx, deferNameMacroOptions());
+      // The entry resolves once with the card IDs it may still add a card for as written, keeping the ones a
+      // {{random}} picked, so the card lookup reads them; only then do the IDs already named become names. In an
+      // Individual group that is every ID, as an entry adds its cards to the turns that read it. Elsewhere it is
+      // every ID whose card the prompt lacks, such as one the preset only named with `.name`.
+      // ponytail: a condition, variable or case macro around such an ID reads the macro, as one around an
       // ID no earlier pass named already does; have the macro engine report the IDs it names if that matters.
       const { characterReferences, personaReferences } = macroCtx;
-      macroCtx.characterReferences = {};
-      macroCtx.personaReferences = {};
+      const cardedOnly = (names: Record<string, string> | undefined, carded: Iterable<string | null | undefined>) => {
+        const kept = new Set(input.individualGroupTurns ? [] : carded);
+        return Object.fromEntries(Object.entries(names ?? {}).filter(([id]) => kept.has(id)));
+      };
+      macroCtx.characterReferences = cardedOnly(characterReferences, [...cardHolderIds, ...addedCharacterCardIds]);
+      macroCtx.personaReferences = cardedOnly(personaReferences, [input.personaId, ...addedPersonaCardIds]);
       let resolved: ReturnType<typeof resolveMacrosWithVariableSnapshot>;
       try {
         resolved = resolveMacrosWithVariableSnapshot(value, macroCtx, deferNameMacroOptions());
