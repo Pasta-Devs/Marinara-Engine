@@ -73,6 +73,7 @@ import { generateImage } from "../services/image/image-generation.js";
 import {
   resolveConnectionImageDefaults,
   resolveConnectionImageQuality,
+  resolveImageGenerationService,
   type ImageDefaultsConnection,
 } from "../services/image/image-generation-defaults.js";
 import { loadImageGenerationUserSettings } from "../services/image/image-generation-settings.js";
@@ -91,6 +92,7 @@ import { createConnectionsStorage } from "../services/storage/connections.storag
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { createPromptOverridesStorage } from "../services/storage/prompt-overrides.storage.js";
 import {
+  hasActivePromptOverride,
   loadPrompt,
   SPRITES_ANIMATED_PORTRAIT,
   SPRITES_EXPRESSION_SHEET,
@@ -109,6 +111,8 @@ import {
   VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN,
   VIDEO_DEFAULTS_STORAGE_KEY,
   VIDEO_GENERATION_SETTINGS_KEY,
+  imageSourceToDefaultsService,
+  isTagPromptImageService,
   type ImageGenerationDefaultsProfile,
   type ImageStyleProfileSettings,
 } from "@marinara-engine/shared";
@@ -237,6 +241,10 @@ type SpritePromptPlan = {
   /** NovelAI: the see-through request is written as its transparency tags. */
   transparencyTags: boolean;
   backgroundContract: string;
+  /** The background is removed (a matte or native transparency), so its negatives apply. */
+  removesBackground: boolean;
+  /** NovelAI: the prompt is Danbooru tags, so the sheet, background and face contracts are not added as sentences. */
+  tagPrompt: boolean;
   talkingHeadFaces: boolean;
   sheetWidth: number;
   sheetHeight: number;
@@ -416,6 +424,41 @@ export function compileSpritePrompt(
     prompt: compiled.prompt,
     negativePrompt: compiled.negativePrompt,
   };
+}
+
+/** True when the connection draws from Danbooru tags (NovelAI), so sprite prompts are written as tags. */
+export function spriteConnectionTakesTags(connection: SpriteTransparencyConnection | undefined): boolean {
+  return (
+    !!connection && isTagPromptImageService(imageSourceToDefaultsService(resolveImageGenerationService(connection)))
+  );
+}
+
+/**
+ * A sprite prompt as Danbooru tags, for NovelAI: a sheet lists one expression (or pose) tag per cell in reading
+ * order, a single sprite its one expression. The background stays "white background" so the matte or transparency
+ * replaces it as for every other prompt.
+ */
+export function buildSpriteTagPrompt(args: {
+  fullBody: boolean;
+  single: boolean;
+  labels: readonly string[];
+  appearance: string;
+}): string {
+  const lead = args.single
+    ? args.fullBody
+      ? "solo, full body, standing, looking at viewer"
+      : "solo, portrait, upper body, looking at viewer"
+    : args.fullBody
+      ? "character sheet, multiple views, full body, standing, same character, grid"
+      : "expression chart, character sheet, multiple views, portrait, upper body, same character, grid";
+  return [
+    lead,
+    args.appearance.trim().replace(/[.\s]+$/u, ""),
+    args.labels.map(formatSpriteLabelForPrompt).join(", "),
+    "white background, simple background",
+  ]
+    .filter(Boolean)
+    .join(", ");
 }
 
 function parseDefaultParametersRoot(raw: unknown): Record<string, unknown> {
@@ -621,6 +664,7 @@ function withSpriteSheetLayoutContract(
   if (plan.generateExpressionsIndividually || options.reviewedOverride) return prompt;
 
   const totalCells = plan.cols * plan.rows;
+  const tagPrompt = plan.tagPrompt === true;
   const expressionList = plan.expressions.map(formatSpriteLabelForPrompt).join(", ");
   const wrongNineCellGuard =
     totalCells === 9 ? "" : " Do not return a 3x3 grid, 9 cells, or fewer cells than requested.";
@@ -639,7 +683,8 @@ function withSpriteSheetLayoutContract(
     .join(", ");
 
   return {
-    prompt: `${prompt.prompt}\n\n${layoutContract}`,
+    // A tag model draws the contract's sentences as text ("MANDATORY SPRITE SHEET LAYOUT"); its negatives still apply.
+    prompt: tagPrompt ? prompt.prompt : `${prompt.prompt}\n\n${layoutContract}`,
     negativePrompt: negativeLayout,
   };
 }
@@ -657,7 +702,7 @@ export function spriteBackgroundNegatives(plan: Pick<SpritePromptPlan, "nativeTr
 }
 
 function withSpriteBackgroundContract(prompt: SpriteCompiledPrompt, plan: SpritePromptPlan): SpriteCompiledPrompt {
-  const tagged = plan.nativeTransparentPng && plan.transparencyTags;
+  const tagged = (plan.nativeTransparentPng && plan.transparencyTags) || (plan.tagPrompt && plan.removesBackground);
   if (!plan.backgroundContract && !tagged) return prompt;
 
   return {
@@ -716,7 +761,7 @@ export const TALKING_HEAD_FACE_LOOKS: Readonly<Record<AvatarEmotion | AvatarExtr
  *  label gets none. */
 export function withTalkingHeadFaceContract(
   prompt: SpriteCompiledPrompt,
-  plan: Pick<SpritePromptPlan, "talkingHeadFaces"> & { expressions?: readonly string[] },
+  plan: Pick<SpritePromptPlan, "talkingHeadFaces"> & { expressions?: readonly string[]; tagPrompt?: boolean },
   expressions: readonly string[] = plan.expressions ?? [],
 ): SpriteCompiledPrompt {
   if (!plan.talkingHeadFaces) return prompt;
@@ -730,9 +775,12 @@ export function withTalkingHeadFaceContract(
   });
 
   return {
-    prompt: [prompt.prompt, looks.length > 0 ? `${rule}\nDraw each face like this: ${looks.join("; ")}.` : rule].join(
-      "\n\n",
-    ),
+    // A tag model gets the rule as tags; the per-face looks are sentences, so it relies on the negatives below.
+    prompt: plan.tagPrompt
+      ? `${prompt.prompt}, open eyes, closed mouth`
+      : [prompt.prompt, looks.length > 0 ? `${rule}\nDraw each face like this: ${looks.join("; ")}.` : rule].join(
+          "\n\n",
+        ),
     negativePrompt: [
       prompt.negativePrompt,
       "closed eyes, eyes shut, closed-eye smile, ^_^, winking, squinting, open mouth, parted lips, laughing, gasping, shouting, gritted teeth, bared teeth, visible teeth, tongue out",
@@ -747,17 +795,24 @@ const TALKING_HEAD_SET_CELLS = ["face", "eyes-closed", "mouth-open"] as const;
 
 /** A talking head's set: the same face three times in one picture, so the blink and talk pictures match it.
  *  Added after the prompt is compiled, like the other contracts, so the tag compiler can't drop it. */
-export function withTalkingHeadSetContract(prompt: SpriteCompiledPrompt, face: string): SpriteCompiledPrompt {
+export function withTalkingHeadSetContract(
+  prompt: SpriteCompiledPrompt,
+  face: string,
+  options: { tags?: boolean } = {},
+): SpriteCompiledPrompt {
   const key = normalizeSpriteExpressionKey(face) as keyof typeof TALKING_HEAD_FACE_LOOKS;
   const look = Object.hasOwn(TALKING_HEAD_FACE_LOOKS, key) ? `, ${TALKING_HEAD_FACE_LOOKS[key]}` : "";
   return {
-    prompt: [
-      prompt.prompt,
-      `MANDATORY TALKING-HEAD SET: the three cells show the same character as the same picture: identical pose, head angle, framing, size, position in the cell, hair, outfit, lighting and colours. Only the eyes and the mouth differ.`,
-      `Cell 1: the ${formatSpriteLabelForPrompt(face)} face${look}, both eyes fully open, lips closed.`,
-      `Cell 2: exactly cell 1 with both eyes closed, relaxed eyelids as in a blink; the mouth and everything else unchanged.`,
-      `Cell 3: exactly cell 1 with the mouth open as if saying a clear "ah"; the eyes and everything else unchanged.`,
-    ].join("\n\n"),
+    // A tag model gets "same pose" tags: each cell's change is already in its expression tag ("eyes closed").
+    prompt: options.tags
+      ? `${prompt.prompt}, same character, same pose, same framing`
+      : [
+          prompt.prompt,
+          `MANDATORY TALKING-HEAD SET: the three cells show the same character as the same picture: identical pose, head angle, framing, size, position in the cell, hair, outfit, lighting and colours. Only the eyes and the mouth differ.`,
+          `Cell 1: the ${formatSpriteLabelForPrompt(face)} face${look}, both eyes fully open, lips closed.`,
+          `Cell 2: exactly cell 1 with both eyes closed, relaxed eyelids as in a blink; the mouth and everything else unchanged.`,
+          `Cell 3: exactly cell 1 with the mouth open as if saying a clear "ah"; the eyes and everything else unchanged.`,
+        ].join("\n\n"),
     negativePrompt: [
       prompt.negativePrompt,
       "different pose in each cell, different framing in each cell, different hair in each cell, different outfit in each cell, head turned, zoomed cell",
@@ -885,7 +940,7 @@ export async function talkingHeadSetPrompt(
     noBackground: true,
     nativeTransparentPng: false,
   };
-  const plan = await buildSpritePromptPlan(db, body, model);
+  const plan = await buildSpritePromptPlan(db, body, model, image.conn);
   const imageSettings = await loadImageGenerationUserSettings(db);
   const compiled = compileSpritePrompt(plan.prompt, {
     appearance: plan.appearance,
@@ -895,6 +950,7 @@ export async function talkingHeadSetPrompt(
   const prompt = withTalkingHeadSetContract(
     withSpriteBackgroundContract(withSpriteSheetLayoutContract(compiled, plan), plan),
     request.face,
+    { tags: plan.tagPrompt },
   );
   return { ...prompt, width: plan.sheetWidth, height: plan.sheetHeight };
 }
@@ -958,15 +1014,19 @@ export async function drawTalkingHeadSet(
 function withFullBodyCompositionContract(
   prompt: SpriteCompiledPrompt,
   spriteType: SpriteType | undefined,
+  /** A tag prompt (NovelAI) already asks for "full body"; the contract's sentences would be drawn as text. */
+  tags = false,
 ): SpriteCompiledPrompt {
   if (spriteType !== "full-body") return prompt;
 
   return {
-    prompt: [
-      prompt.prompt,
-      `MANDATORY FULL-BODY COMPOSITION: use tall, pulled-back long shots. In every requested image or sheet cell, show the complete character continuously from the top of the hair through both shoes and the soles of both feet. Keep every silhouette inside its frame with generous empty matte above the head, beside the body, and below the feet. Each character may occupy at most 76% of its image or cell height. A waist-up, knees-up, bust, portrait, close-up, cropped-leg, or missing-feet result is invalid.`,
-      `Portrait reference images define identity and facial expression only. Never copy their camera distance, crop, canvas proportions, or missing lower body.`,
-    ].join("\n\n"),
+    prompt: tags
+      ? prompt.prompt
+      : [
+          prompt.prompt,
+          `MANDATORY FULL-BODY COMPOSITION: use tall, pulled-back long shots. In every requested image or sheet cell, show the complete character continuously from the top of the hair through both shoes and the soles of both feet. Keep every silhouette inside its frame with generous empty matte above the head, beside the body, and below the feet. Each character may occupy at most 76% of its image or cell height. A waist-up, knees-up, bust, portrait, close-up, cropped-leg, or missing-feet result is invalid.`,
+          `Portrait reference images define identity and facial expression only. Never copy their camera distance, crop, canvas proportions, or missing lower body.`,
+        ].join("\n\n"),
     negativePrompt: [
       prompt.negativePrompt,
       "waist-up, bust portrait, close-up, medium shot, cowboy shot, knees-up crop, cropped legs, cropped feet, missing feet, cut-off shoes, body outside frame, oversized character",
@@ -1358,12 +1418,14 @@ async function buildSpritePromptPlan(
   const trimmedAppearance = body.appearance?.trim() || "";
   const nativeTransparentPng = resolveSpriteNativeTransparency(connection, body.nativeTransparentPng === true);
   const transparencyTags = nativeTransparentPng && resolveSpriteTransparencyTags(connection);
+  const tagPrompt = spriteConnectionTakesTags(connection);
   const matte = selectSpriteChromaMatte(trimmedAppearance);
   const backgroundOptions = {
     matte,
     nativeTransparentPng,
     removeBackground: body.noBackground === true,
     transparencyTags,
+    tags: tagPrompt,
   };
   const { sheetWidth, sheetHeight, cellWidth, cellHeight } = resolveSpriteSheetCanvas({
     cols,
@@ -1372,8 +1434,25 @@ async function buildSpritePromptPlan(
     model: imgModel,
   });
 
+  const templateKey = fullBodyExpressionMode
+    ? null
+    : singleFullBody
+      ? SPRITES_SINGLE_FULL_BODY
+      : body.spriteType === "full-body"
+        ? SPRITES_FULL_BODY_SHEET
+        : singlePortrait
+          ? SPRITES_SINGLE_PORTRAIT
+          : SPRITES_EXPRESSION_SHEET;
   let prompt = "";
-  if (fullBodyExpressionMode) {
+  if (tagPrompt && !(templateKey && (await hasActivePromptOverride(promptOverridesStorage, templateKey)))) {
+    // NovelAI: the built-in templates are sentences it draws as text. A template the user wrote is still used.
+    prompt = buildSpriteTagPrompt({
+      fullBody: body.spriteType === "full-body",
+      single: singlePortrait || singleFullBody,
+      labels: expressions,
+      appearance: trimmedAppearance,
+    });
+  } else if (fullBodyExpressionMode) {
     prompt = buildFullBodyExpressionSheetPrompt({
       cols,
       rows,
@@ -1435,6 +1514,8 @@ async function buildSpritePromptPlan(
     nativeTransparentPng,
     transparencyTags,
     backgroundContract: spriteBackgroundContract(backgroundOptions),
+    removesBackground: nativeTransparentPng || body.noBackground === true,
+    tagPrompt,
     talkingHeadFaces: body.talkingHeadFaces === true && body.spriteType !== "full-body",
     sheetWidth,
     sheetHeight,
@@ -1459,16 +1540,27 @@ async function buildIndividualFullBodyExpressionRequest({
   imageDefaults?: ImageGenerationDefaultsProfile | null;
 }): Promise<{ prompt: SpriteCompiledPrompt; references: string[] }> {
   const readableExpression = formatSpriteLabelForPrompt(expression);
-  let sourcePrompt = await loadPrompt(plan.promptOverridesStorage, SPRITES_SINGLE_FULL_BODY, {
-    appearance: plan.appearance,
-    pose: `relaxed neutral standing pose with a clearly visible ${readableExpression} facial expression`,
-  });
-  sourcePrompt = `${sourcePrompt} The face must match the requested ${readableExpression} expression while the body remains in the same relaxed neutral standing pose.`;
+  let sourcePrompt: string;
+  if (plan.tagPrompt && !(await hasActivePromptOverride(plan.promptOverridesStorage, SPRITES_SINGLE_FULL_BODY))) {
+    sourcePrompt = buildSpriteTagPrompt({
+      fullBody: true,
+      single: true,
+      labels: [expression],
+      appearance: plan.appearance,
+    });
+  } else {
+    sourcePrompt = await loadPrompt(plan.promptOverridesStorage, SPRITES_SINGLE_FULL_BODY, {
+      appearance: plan.appearance,
+      pose: `relaxed neutral standing pose with a clearly visible ${readableExpression} facial expression`,
+    });
+    sourcePrompt = `${sourcePrompt} The face must match the requested ${readableExpression} expression while the body remains in the same relaxed neutral standing pose.`;
+  }
   sourcePrompt = applySpriteBackgroundInstruction(sourcePrompt, {
     matte: plan.matte,
     nativeTransparentPng: plan.nativeTransparentPng,
     removeBackground: body.noBackground === true,
     transparencyTags: plan.transparencyTags,
+    tags: plan.tagPrompt,
   });
 
   const compiledPrompt = compileSpritePrompt(sourcePrompt, {
@@ -1486,12 +1578,16 @@ async function buildIndividualFullBodyExpressionRequest({
   const fullBodyPrompt = withFullBodyCompositionContract(
     withSpriteBackgroundContract(reviewedPrompt.value, plan),
     "full-body",
+    plan.tagPrompt,
   );
 
   return {
     prompt: {
       ...fullBodyPrompt,
-      prompt: referenceContract ? `${fullBodyPrompt.prompt}\n\n${referenceContract}` : fullBodyPrompt.prompt,
+      prompt:
+        referenceContract && !plan.tagPrompt
+          ? `${fullBodyPrompt.prompt}\n\n${referenceContract}`
+          : fullBodyPrompt.prompt,
     },
     references: references.images,
   };
@@ -2331,6 +2427,7 @@ export async function spritesRoutes(app: FastifyInstance) {
         plan,
       ),
       plan.spriteType,
+      plan.tagPrompt,
     );
     const previewSize = resolveImagePromptReviewSize({
       connection: conn,
@@ -2624,6 +2721,7 @@ export async function spritesRoutes(app: FastifyInstance) {
             plan,
           ),
           plan.spriteType,
+          plan.tagPrompt,
         );
 
     // Parse reference images to raw base64 (supports data URL, raw base64, or local avatar URL)

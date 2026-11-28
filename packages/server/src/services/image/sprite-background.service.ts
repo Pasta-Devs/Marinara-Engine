@@ -65,11 +65,19 @@ export function selectSpriteChromaMatte(appearance: string): SpriteChromaMatte {
   return matte;
 }
 
+/** The flat matte as Danbooru tags, for a tag prompt (NovelAI). */
+export function spriteChromaMatteTags(matte: SpriteChromaMatte): string {
+  return `${matte.id} background`;
+}
+
 export function spriteChromaMatteInstruction(matte: SpriteChromaMatte): string {
   return [
     `use one perfectly flat, uniform ${matte.label} ${matte.hex} background across the entire canvas and every sheet gutter`,
-    `this must be a real solid-color backdrop, never a painted transparency checkerboard or fake alpha preview`,
-    `no white background, off-white background, gray background, checkerboard pattern, transparency grid, scenery, floor line, texture, gradient, glow, lighting variation, cast shadow, contact shadow, grid border, panel border, or separator line`,
+    `this must be a real solid-color backdrop`,
+    // Each excluded item says "no" itself: a prompt compiler moves only a "no" item to the negative prompt, and
+    // a shared "no a, b, c" list left b and c asking for a gray background and a checkerboard.
+    `no painted transparency checkerboard, no fake alpha preview`,
+    `no white background, no off-white background, no gray background, no checkerboard pattern, no transparency grid, no scenery, no floor line, no texture, no gradient, no glow, no lighting variation, no cast shadow, no contact shadow, no grid border, no panel border, no separator line`,
     `keep the character fully separated from the canvas edges and do not reflect or spill the background color onto the character`,
   ].join(", ");
 }
@@ -82,11 +90,15 @@ export function applySpriteBackgroundInstruction(
     removeBackground: boolean;
     /** NovelAI: ask with its transparency tags, and no flat-colour fallback for it to paint. */
     transparencyTags?: boolean;
+    /** A tag prompt (NovelAI): the flat matte is asked for as tags, not the instruction's sentences. */
+    tags?: boolean;
   },
 ): string {
   if (!options.nativeTransparentPng && !options.removeBackground) return prompt;
 
-  const chromaFallback = spriteChromaMatteInstruction(options.matte);
+  const chromaFallback = options.tags
+    ? spriteChromaMatteTags(options.matte)
+    : spriteChromaMatteInstruction(options.matte);
   const replacement = !options.nativeTransparentPng
     ? chromaFallback
     : options.transparencyTags
@@ -106,8 +118,11 @@ export function spriteBackgroundContract(options: {
   nativeTransparentPng: boolean;
   removeBackground: boolean;
   transparencyTags?: boolean;
+  tags?: boolean;
 }): string {
   if (!options.nativeTransparentPng && !options.removeBackground) return "";
+  // A tag prompt already asks for its backdrop as tags; the contract is sentences.
+  if (options.tags) return "";
   // The tags already ask; the contract's colour fallback and its "transparency" negatives would undo them.
   if (options.nativeTransparentPng && options.transparencyTags) return "";
   const matteInstruction = spriteChromaMatteInstruction(options.matte);

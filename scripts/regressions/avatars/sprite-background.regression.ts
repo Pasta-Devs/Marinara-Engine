@@ -44,8 +44,13 @@ const chromaOnlyPrompt = applySpriteBackgroundInstruction("full-body character o
   removeBackground: true,
 });
 assert.match(chromaOnlyPrompt, /chroma green #00FF00/iu);
+assert.match(chromaOnlyPrompt, /no painted transparency checkerboard/iu);
+// Each excluded backdrop carries its own "no", so a compiler that moves "no" items to the negatives moves them all.
+assert.match(
+  chromaOnlyPrompt,
+  /no white background, no off-white background, no gray background, no checkerboard pattern/iu,
+);
 assert.doesNotMatch(chromaOnlyPrompt, /solid white background/iu);
-assert.match(chromaOnlyPrompt, /never a painted transparency checkerboard/iu);
 // NovelAI is asked with its transparency tags and no flat-colour fallback: a tag model paints "green background".
 const novelAiOptions = {
   matte: selectSpriteChromaMatte("black hair"),

@@ -58,12 +58,13 @@ export const SPRITES_EXPRESSION_SHEET: PromptOverrideKeyDef<SpritesExpressionShe
         : undefined,
       `solid white background, thin straight borders or clean gutters separating every cell,`,
       `same character in every cell, same outfit, same camera distance, same lighting, consistent art style,`,
-      `expressions left-to-right top-to-bottom, one cell per expression, no duplicates and none missing: ${ctx.expressionList},`,
+      `expressions in reading order, left-to-right then top-to-bottom, one cell per expression: ${ctx.expressionList},`,
+      `every listed expression exactly once,`,
       `${ctx.appearance},`,
       `each cell shows one head-and-shoulders portrait with the requested facial expression, centered with no cropping,`,
-      `do not make one large portrait, do not make a poster, comic page, collage, diagonal layout, or merged composition,`,
+      `no single large portrait, no poster, no comic page, no collage, no diagonal layout, no merged composition,`,
       `all cells same size, perfectly aligned, no overlapping, no merged cells, no blank cells,`,
-      `the final image must stop after row ${ctx.rows}; do not draw bonus rows, bonus expressions, or extra characters,`,
+      `the final image stops after row ${ctx.rows}, no bonus rows, no bonus expressions, no extra characters,`,
       `no text, no labels, no numbers, no captions, no watermark`,
     ]
       .filter((part): part is string => Boolean(part))
@@ -254,7 +255,8 @@ export const SPRITES_FULL_BODY_SHEET: PromptOverrideKeyDef<SpritesFullBodySheetC
       `all vertical grid cuts are evenly spaced every ${ctx.cellWidth} pixels and all horizontal grid cuts every ${ctx.cellHeight} pixels,`,
       `solid white background, thin straight borders or clean gutters separating every cell,`,
       `same character in every cell, same outfit, same proportions, same scale, consistent art style,`,
-      `first ${ctx.poseCount} cells left-to-right top-to-bottom must match these poses, one cell per pose, no duplicates and none missing: ${ctx.poseList},`,
+      `first ${ctx.poseCount} cells in reading order, left-to-right then top-to-bottom, one cell per pose: ${ctx.poseList},`,
+      `every listed pose exactly once,`,
       fillerCount > 0
         ? `fill the remaining ${fillerCount} cells with neutral idle full-body filler sprites; filler cells are ignored after slicing,`
         : undefined,
