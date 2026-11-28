@@ -308,10 +308,11 @@ function compileImagePromptPass(
 
   for (const part of positiveParts) {
     const reshapeSource = part.sourcePrompt && !preserveGeneratedPrompt;
-    // A scene is not a character profile: distilling keeps only short trait phrases and drops the place itself,
-    // so a background source is cut into its sentences and clauses instead.
-    const shouldDistill = reshapeSource && input.kind !== "background";
-    const value = reshapeSource && input.kind === "background" ? splitPromptSentences(part.value) : part.value;
+    // A scene is not a character profile: distilling keeps only short trait phrases and drops the scene itself,
+    // so a background or illustration source is cut into its sentences and clauses instead.
+    const sceneSource = input.kind === "background" || input.kind === "illustration";
+    const shouldDistill = reshapeSource && !sceneSource;
+    const value = reshapeSource && sceneSource ? splitPromptSentences(part.value) : part.value;
     for (const fragment of splitPromptFragments(value, fragmentMode, shouldDistill)) {
       const negative = extractNegativeFragment(fragment);
       if (negative) {
@@ -709,7 +710,13 @@ function splitPromptFragments(
 
   const prepared = sourcePrompt ? distillTaggedPromptSource(normalized) : normalized;
 
-  return splitPromptListItems(prepared).flatMap(splitNegativePromptSentence);
+  // "Avoid text, letters, UI." excludes every item: each becomes its own "avoid" fragment, so none is left positive.
+  return prepared
+    .split("\n")
+    .flatMap((line) =>
+      isStandaloneNegativeListInstruction(line) ? splitStandaloneNegativeInstruction(line) : splitPromptListItems(line),
+    )
+    .flatMap(splitNegativePromptSentence);
 }
 
 /** One sentence per line, so a tag grammar splits prose at sentence ends as well as at commas. */
@@ -740,6 +747,11 @@ function distillTaggedPromptSource(value: string): string {
   for (const raw of value.split(/\n+|(?<=[.!?])\s+/g)) {
     let sentence = raw.trim();
     if (!sentence) continue;
+    // "Avoid text, letters, UI." excludes every item, not just the first: the rest must not become positive tags.
+    if (isStandaloneNegativeListInstruction(sentence)) {
+      fragments.push(...splitStandaloneNegativeInstruction(sentence));
+      continue;
+    }
     const negative = extractNegativeFragment(sentence);
     if (negative) {
       for (const item of splitNegativePromptItems(negative)) {

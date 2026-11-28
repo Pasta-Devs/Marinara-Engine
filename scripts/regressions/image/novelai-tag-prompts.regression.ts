@@ -17,6 +17,11 @@ import {
   buildAvatarPortraitLeadPrompt,
   buildTaggedGalleryPicturePrompt,
 } from "../../../packages/server/src/services/image/avatar-generation-prompt.js";
+import {
+  buildBackgroundProviderPrompt,
+  buildNpcPortraitProviderPrompt,
+  buildSceneIllustrationProviderPrompt,
+} from "../../../packages/server/src/services/game/game-asset-generation.js";
 
 const styleProfiles = createDefaultImageStyleProfileSettings();
 const novelAiDefaults = normalizeImageGenerationProfile({}, "novelai").profile;
@@ -135,5 +140,77 @@ assert.equal(
 );
 assert.equal(backgroundVersionTags("acid-rain", "", "indoors"), "no humans, scenery, indoors, window, acid rain");
 assert.match(backgroundVersionInstruction("rain", "night", "outdoors"), /^Repaint the reference image/u);
+
+// Sticker and emoji sheets: tags with one expression tag per cell, on the green screen the client cuts them from.
+assert.equal(
+  buildTaggedGalleryPicturePrompt("sticker-sheet", "1girl, auburn hair", { expressions: ["Happy", "sad", " "] }),
+  "chibi, sticker, multiple views, variations, grid, white outline, solo, 1girl, auburn hair, happy, sad, green background, simple background, no text",
+);
+assert.match(
+  buildTaggedGalleryPicturePrompt("emoji-sheet", "1boy", {
+    expressions: ["angry"],
+    sheetBackground: "transparent background",
+  }),
+  /^chibi, emoji, .*1boy, angry, transparent background$/u,
+);
+
+// Game templates. NovelAI gets tags without the templates' sentences or request labels; others keep the templates.
+const gameRequest = {
+  chatId: "novelai-tags",
+  imgModel: "",
+  imgBaseUrl: "",
+  imgApiKey: "",
+  styleProfiles,
+  styleProfileId: "auto",
+};
+const wren = {
+  ...gameRequest,
+  npcName: "Wren",
+  appearance: "A barefoot eleven-year-old ferry girl who saw a knight's horse near the Bellspire, freckles, straw hat",
+};
+const novelAiNpc = await buildNpcPortraitProviderPrompt({ ...wren, imgDefaults: novelAiDefaults });
+assert.match(novelAiNpc.prompt, /\b1girl, solo, portrait, upper body\b/u, novelAiNpc.prompt);
+assert.doesNotMatch(
+  novelAiNpc.prompt,
+  /Required canonical|Unless the description|\badult\b|no humans/u,
+  novelAiNpc.prompt,
+);
+// The horse the girl saw is not her species, on any connection.
+const openAiNpc = await buildNpcPortraitProviderPrompt({ ...wren, imgDefaults: openAiDefaults });
+assert.doesNotMatch(openAiNpc.prompt, /Appearance: horse|non-human subject/u, openAiNpc.prompt);
+// "Avoid text, letters, UI, …" keeps every item out of the prompt and in the negative prompt.
+assert.doesNotMatch(openAiNpc.prompt, /\b(?:letters|watermarks|four-image grids)\b/u, openAiNpc.prompt);
+assert.match(openAiNpc.negativePrompt, /\bwatermarks\b.*\bfour-image grids\b/u, openAiNpc.negativePrompt);
+
+const illustration = {
+  ...gameRequest,
+  prompt:
+    "Create a cinematic game scene illustration for the current moment.\nNarration: A Hush Wraith drifts out of the reedbed mist, a Smiling Sleeper shambling behind it.",
+  title: "Manual scene illustration",
+  reason: "Manual Gallery Illustrate request",
+  characters: ["Marta"],
+  characterDescriptions: ["Marta's Appearance: 1girl, red hair, chainmail"],
+  artStyle: "painterly",
+};
+const novelAiScene = await buildSceneIllustrationProviderPrompt({ ...illustration, imgDefaults: novelAiDefaults });
+assert.match(novelAiScene.prompt, /A Hush Wraith drifts out of the reedbed mist/u, novelAiScene.prompt);
+assert.match(novelAiScene.prompt, /1girl, red hair, chainmail, painterly$/u, novelAiScene.prompt);
+assert.doesNotMatch(novelAiScene.prompt, /Create a cinematic|Narration:|Manual|Characters:|Appearance:/u);
+const openAiScene = await buildSceneIllustrationProviderPrompt({ ...illustration, imgDefaults: openAiDefaults });
+assert.match(openAiScene.prompt, /A Hush Wraith drifts out of the reedbed mist/u, openAiScene.prompt);
+assert.doesNotMatch(openAiScene.prompt, /Manual/u, openAiScene.prompt);
+
+const novelAiLocation = await buildBackgroundProviderPrompt({
+  ...gameRequest,
+  imgDefaults: novelAiDefaults,
+  locationSlug: "bell-town",
+  sceneDescription: "river town with a bell tower in fog",
+  genre: "fantasy",
+  imagePromptInstructions: "muted colors",
+});
+assert.equal(
+  novelAiLocation.prompt,
+  "no humans, scenery, landscape, wide shot, detailed background, river town with a bell tower in fog, fantasy, muted colors",
+);
 
 console.log("novelai tag prompts: ok");

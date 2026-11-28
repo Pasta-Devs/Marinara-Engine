@@ -71,6 +71,7 @@ import {
   CHARACTERS_LOREBOOK_COVER,
   CHARACTERS_REFERENCE_SHEET,
   CHARACTERS_STICKER_SHEET,
+  hasActivePromptOverride,
   loadPrompt,
 } from "../services/prompt-overrides/index.js";
 import {
@@ -750,6 +751,8 @@ const TAGGED_GALLERY_PICTURE_TEMPLATES: Record<TaggedGalleryPicturePurpose, { ke
   "character-sheet": CHARACTERS_REFERENCE_SHEET,
   background: CHARACTERS_GALLERY_BACKGROUND,
   cover: CHARACTERS_LOREBOOK_COVER,
+  "sticker-sheet": CHARACTERS_STICKER_SHEET,
+  "emoji-sheet": CHARACTERS_EMOJI_SHEET,
 };
 
 async function buildAvatarGenerationBasePrompt(
@@ -761,14 +764,24 @@ async function buildAvatarGenerationBasePrompt(
 ): Promise<string> {
   const name = body.name?.trim() || (body.purpose === "cover" ? "Lorebook" : "Character");
   const appearance = body.appearance?.trim() || name;
+  const isSheet = body.purpose === "sticker-sheet" || body.purpose === "emoji-sheet";
+  const parsedSheetNames = isSheet ? parseGallerySheetNames(body.stickers) : [];
+  const stickers = parsedSheetNames.length ? parsedSheetNames : DEFAULT_GALLERY_SHEET_NAMES;
   const taggedPurpose = TAGGED_GALLERY_PICTURE_TEMPLATES[body.purpose as TaggedGalleryPicturePurpose];
   if (
     taggedPurpose &&
     (profile.promptMode === "danbooru" || profile.promptMode === "tagged") &&
-    !(await promptOverridesStorage.get(taggedPurpose.key))?.enabled
+    !(await hasActivePromptOverride(promptOverridesStorage, taggedPurpose))
   ) {
     // The built-in templates are sentences; a tag grammar gets tags. A template the user wrote is still used.
-    return buildTaggedGalleryPicturePrompt(body.purpose as TaggedGalleryPicturePurpose, appearance);
+    return buildTaggedGalleryPicturePrompt(body.purpose as TaggedGalleryPicturePurpose, appearance, {
+      expressions: stickers,
+      sheetBackground: seeThrough
+        ? transparencyTags
+          ? `${NOVELAI_TRANSPARENCY_TAGS}, no background`
+          : "transparent background"
+        : undefined,
+    });
   }
   if (body.purpose === "cover") {
     return loadPrompt(promptOverridesStorage, CHARACTERS_LOREBOOK_COVER, { name, appearance });
@@ -779,9 +792,7 @@ async function buildAvatarGenerationBasePrompt(
   if (body.purpose === "background") {
     return loadPrompt(promptOverridesStorage, CHARACTERS_GALLERY_BACKGROUND, { name, appearance });
   }
-  if (body.purpose === "sticker-sheet" || body.purpose === "emoji-sheet") {
-    const parsed = parseGallerySheetNames(body.stickers);
-    const stickers = parsed.length ? parsed : DEFAULT_GALLERY_SHEET_NAMES;
+  if (isSheet) {
     const { cols, rows } = gallerySheetGrid(stickers.length);
     const sheetPrompt = await loadPrompt(
       promptOverridesStorage,

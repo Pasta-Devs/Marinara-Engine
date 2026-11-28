@@ -603,6 +603,7 @@ import {
 import {
   resolveConnectionImageDefaults,
   resolveConnectionImageQuality,
+  type ImageDefaultsConnection,
 } from "../services/image/image-generation-defaults.js";
 import { resolveImagePromptReviewSize } from "../services/image/image-prompt-review.js";
 import {
@@ -1589,6 +1590,8 @@ async function summarizeIllustrationFromNarration(args: {
   illustration: SceneIllustrationRequest;
   narration?: string | null;
   characterAppearanceContextBlock?: string | null;
+  /** The connection that draws the picture: a NovelAI one has the summarizer write tags. */
+  imageConnection?: ImageDefaultsConnection | null;
   debugLog?: (message: string, ...args: any[]) => void;
   signal?: AbortSignal;
 }): Promise<SceneIllustrationRequest> {
@@ -1625,8 +1628,10 @@ async function summarizeIllustrationFromNarration(args: {
       setting: (args.setupConfig?.setting as string | undefined) ?? null,
       worldOverview: (args.meta.gameWorldOverview as string | undefined) ?? null,
       artStyle: resolveGameSetupArtStylePrompt(args.setupConfig) || null,
-      imagePromptInstructions:
-        typeof args.meta.gameImagePromptInstructions === "string" ? args.meta.gameImagePromptInstructions : null,
+      imagePromptInstructions: resolveImagePromptWriterInstructions({
+        ...args.imageConnection,
+        imagePromptInstructions: args.meta.gameImagePromptInstructions,
+      }),
       characterAppearanceContextBlock: args.characterAppearanceContextBlock,
     });
 
@@ -15910,6 +15915,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           illustration,
           narration: input.illustrationNarration,
           characterAppearanceContextBlock,
+          imageConnection: imgConn,
         });
         // Narration can name characters the request did not; load just those as well.
         await loadNamedIllustrationCharacters(illustration.characters ?? []);
@@ -16361,6 +16367,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             illustration,
             narration: input.illustrationNarration,
             characterAppearanceContextBlock,
+            imageConnection: imgConn,
             debugLog: debugLogsEnabled ? debugLog : undefined,
             signal: assetAbortSignal,
           });

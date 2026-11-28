@@ -40,6 +40,7 @@ import {
 } from "../background-library-organization.js";
 import type { PromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
 import {
+  hasActivePromptOverride,
   loadPrompt,
   GAME_NPC_PORTRAIT,
   GAME_BACKGROUND,
@@ -430,6 +431,33 @@ function npcPortraitSlug(req: NpcPortraitRequest): string {
   });
 }
 
+/**
+ * The subject of an NPC description: its first clause, before what the NPC does, holds or saw. "A ferry girl who
+ * saw a knight's horse" is about a girl, not a horse.
+ */
+function npcDescriptionSubject(description: string): string {
+  return (
+    description
+      .trim()
+      .split(
+        /[.;:,!?\n(]|\s(?:who|that|which|whose|with|holding|riding|carrying|wearing|near|beside|by|from|of|and|but|saw|has|had|owns|keeps|rides|loves)\s/iu,
+      )[0] ?? ""
+  ).trim();
+}
+
+/**
+ * The NPC's species cue, from its name and the subject of its description only: an animal the description goes on to
+ * mention is not the NPC. A subject named as a person ("a ferry girl") is human whatever the name says.
+ */
+function deriveNpcNonHumanCue(npcName: string, description: string): string | null {
+  const subject = npcDescriptionSubject(description);
+  const personSubject =
+    /\b(?:girl|boy|man|woman|lady|gentleman|person|human|child|kid|teen(?:ager)?|knight|soldier|guard|merchant|farmer|priest(?:ess)?|king|queen|prince(?:ss)?)\b/i.test(
+      subject,
+    );
+  return deriveExplicitNonHumanCue(personSubject ? subject : `${npcName} ${subject}`);
+}
+
 function deriveExplicitNonHumanCue(value: string): string | null {
   const match = value.match(
     /\b(?:xenomorph|extraterrestrial|alien|biomechanical|insectoid|reptilian|avian|amphibian|android|robot|synth(?:etic)?|animal|cat|kitten|dog|puppy|wolf|fox|bird|raven|crow|owl|horse|deer|rabbit|rat|mouse|snake|lizard|dragon|beast|creature|monster|spirit|ghost|construct|golem|doll|object|statue|mascot|non[-\s]?human|anthropomorphic|feral|quadruped)\b/i,
@@ -452,6 +480,11 @@ function normalizeNpcGenderCue(gender: string | null | undefined, pronouns: stri
   if (/\b(?:she|her|hers|woman|female|girl|lady)\b/.test(lower)) return "female";
   if (/\b(?:he|him|his|man|male|boy|gentleman)\b/.test(lower)) return "male";
   return null;
+}
+
+/** The NPC's age as a tag: "adult" unless the description says otherwise, nothing when it gives an age in years. */
+function npcAgeTag(context: string): string {
+  return deriveNpcAgeCue(context) ?? (/\byears?[-\s]old\b/iu.test(context) ? "" : "adult");
 }
 
 function deriveNpcAgeCue(text: string): string | null {
@@ -521,7 +554,8 @@ function buildNpcAppearanceLine(req: NpcPortraitRequest, nonHumanCue: string | n
   if (nonHumanCue) {
     identityTags.push(nonHumanCue);
   } else {
-    identityTags.push(deriveNpcAgeCue(context) ?? "adult");
+    const ageCue = npcAgeTag(context);
+    if (ageCue) identityTags.push(ageCue);
     identityTags.push(normalizeNpcGenderCue(req.gender, req.pronouns, context) ?? "androgynous");
     identityTags.push("human or humanoid person");
   }
@@ -534,7 +568,7 @@ function buildNpcAppearanceLine(req: NpcPortraitRequest, nonHumanCue: string | n
 
 function npcPortraitVariables(req: NpcPortraitRequest) {
   const context = req.appearance.trim();
-  const nonHumanCue = deriveExplicitNonHumanCue(`${req.npcName} ${context}`);
+  const nonHumanCue = deriveNpcNonHumanCue(req.npcName, context);
   return {
     npcName: req.npcName,
     appearanceLine: buildNpcAppearanceLine(req, nonHumanCue),
@@ -623,7 +657,42 @@ export type GameDynamicImagePromptGenerator = ((
   failed?: boolean;
 };
 
+/** True when this request draws with a tag model (NovelAI) and the built-in template, not the user's, applies. */
+async function usesTagTemplate(
+  req: { imgDefaults?: ImageGenerationDefaultsProfile | null; promptOverridesStorage?: PromptOverridesStorage },
+  def: { key: string; legacyKeys?: readonly string[] },
+): Promise<boolean> {
+  return (
+    isTagPromptImageService(req.imgDefaults?.service) &&
+    !(await hasActivePromptOverride(req.promptOverridesStorage, def))
+  );
+}
+
+/** Join prompt parts as tags, dropping empty parts and sentence ends. */
+function joinPromptTags(parts: Array<string | null | undefined>): string {
+  return parts
+    .map((part) => (part ?? "").trim().replace(/[.\s]+$/u, ""))
+    .filter(Boolean)
+    .join(", ");
+}
+
+/** The NPC portrait as Danbooru tags, for NovelAI: the built-in template's rules are sentences. */
+function buildNpcPortraitTagPrompt(req: NpcPortraitRequest): string {
+  const context = req.appearance.trim();
+  const nonHumanCue = deriveNpcNonHumanCue(req.npcName, context);
+  const gender = nonHumanCue ? null : normalizeNpcGenderCue(req.gender, req.pronouns, context);
+  return joinPromptTags([
+    nonHumanCue ? `${nonHumanCue}, no humans` : gender === "female" ? "1girl" : gender === "male" ? "1boy" : "1other",
+    "solo, portrait, upper body, looking at viewer, centered composition",
+    nonHumanCue ? "" : npcAgeTag(context),
+    ...collectNpcVisualAttributeTags(context),
+    context,
+    req.artStyle,
+  ]);
+}
+
 async function buildNpcPortraitRawPrompt(req: NpcPortraitRequest): Promise<string> {
+  if (await usesTagTemplate(req, GAME_NPC_PORTRAIT)) return buildNpcPortraitTagPrompt(req);
   const vars = npcPortraitVariables(req);
   return req.promptOverridesStorage
     ? await loadPrompt(req.promptOverridesStorage, GAME_NPC_PORTRAIT, vars)
@@ -1017,6 +1086,9 @@ export interface SceneIllustrationGenRequest {
   signal?: AbortSignal;
 }
 
+/** What every NovelAI background starts with, in place of the built-in templates' sentences. */
+const BACKGROUND_TAGS = "no humans, scenery, landscape, wide shot, detailed background";
+
 async function buildBackgroundRawPrompt(req: BackgroundGenRequest): Promise<string> {
   if (req.mapsArtworkContext) {
     const context = req.mapsArtworkContext;
@@ -1035,6 +1107,15 @@ async function buildBackgroundRawPrompt(req: BackgroundGenRequest): Promise<stri
         ? `User image instructions: ${context.imageInstructions.trim()}`
         : "",
     };
+    if (await usesTagTemplate(req, MAPS_LOCATION_ARTWORK)) {
+      return joinPromptTags([
+        BACKGROUND_TAGS,
+        req.sceneDescription,
+        context.genre,
+        context.campaignArtStyle,
+        context.imageInstructions,
+      ]);
+    }
     return req.promptOverridesStorage
       ? await loadPrompt(req.promptOverridesStorage, MAPS_LOCATION_ARTWORK, variables)
       : MAPS_LOCATION_ARTWORK.defaultBuilder(variables);
@@ -1042,6 +1123,15 @@ async function buildBackgroundRawPrompt(req: BackgroundGenRequest): Promise<stri
   if (req.providerReadyPrompt) return req.sceneDescription.trim();
   const styleHint = [req.artStyle, req.genre, req.setting].filter(Boolean).join(", ");
   const worldContext = buildBackgroundWorldContext(req);
+  if (await usesTagTemplate(req, GAME_BACKGROUND)) {
+    return joinPromptTags([
+      BACKGROUND_TAGS,
+      req.sceneDescription,
+      worldContext,
+      styleHint,
+      req.imagePromptInstructions,
+    ]);
+  }
   const groundedSceneDescription = [worldContext, req.sceneDescription].filter(Boolean).join(". ");
   const backgroundVars = {
     sceneDescription: groundedSceneDescription,
@@ -1138,6 +1228,26 @@ export async function buildBackgroundImagePrompt(req: BackgroundGenRequest): Pro
   return (await buildBackgroundProviderPrompt(req)).prompt;
 }
 
+/**
+ * A scene prompt cut into comma-separated clauses for a tag model. Lines that only ask for a picture ("Create a
+ * cinematic game scene illustration for the current moment.") are dropped, and "Narration:"-style labels are removed
+ * so their text stays.
+ */
+function sceneIllustrationTagSource(prompt: string): string {
+  return prompt
+    .split(/\n+|(?<=[.!?])\s+/u)
+    .map((line) => line.trim().replace(/^[A-Z][A-Za-z ]{1,30}:\s*/u, ""))
+    .filter(
+      (line) =>
+        line &&
+        !/^(?:create|generate|make|draw|render|illustrate)\b[^,]*\b(?:illustration|image|picture|scene|portrait)\b/iu.test(
+          line,
+        ),
+    )
+    .map((line) => line.replace(/[.!?]+$/u, ""))
+    .join(", ");
+}
+
 function buildSceneIllustrationAppearanceNotes(characterDescriptions: string[] | undefined): string {
   const header = "Character appearance notes:\n";
   const lines = Array.from(
@@ -1189,6 +1299,22 @@ async function buildSceneIllustrationRawPrompt(req: SceneIllustrationGenRequest)
     .join("\n");
   const hasStoryboardImagePromptSelection =
     req.storyboardImagePromptTemplateId != null || req.storyboardImagePromptTemplates != null;
+  if (
+    useGamePromptTemplate &&
+    !hasStoryboardImagePromptSelection &&
+    (await usesTagTemplate(req, GAME_SCENE_ILLUSTRATION))
+  ) {
+    // NovelAI: the scene, the visible characters' looks and the style as tags. Titles, purposes and reference
+    // handling are request labels and instructions, which a tag model draws as text.
+    return joinPromptTags([
+      sceneIllustrationTagSource(directScenePrompt),
+      ...(req.characterDescriptions ?? []).map((description) =>
+        description.replace(/^[^:\n]{1,80}?'s Appearance:\s*/iu, ""),
+      ),
+      styleHint,
+      req.imagePromptInstructions,
+    ]);
+  }
   const rawIllustrationPrompt = !useGamePromptTemplate
     ? directPromptWithAppearance
     : hasStoryboardImagePromptSelection
@@ -1215,7 +1341,7 @@ async function buildSceneIllustrationRawPrompt(req: SceneIllustrationGenRequest)
 
 function sceneIllustrationContextTitle(req: SceneIllustrationGenRequest): string {
   const explicitTitle = cleanSceneIllustrationContext(req.title);
-  if (explicitTitle) return explicitTitle;
+  if (explicitTitle && !isGenericSceneMomentLabel(explicitTitle)) return explicitTitle;
 
   const visualReason = cleanSceneIllustrationContext(req.reason);
   if (visualReason && hasSceneSubjectCue(visualReason)) return visualReason;
@@ -1243,8 +1369,13 @@ function hasSceneSubjectCue(value: string): boolean {
 }
 
 function isGenericSceneMomentLabel(value: string): boolean {
-  return /^(?:major character moment|key emotional moment|major reveal|dramatic action scene|important scene|scene moment)$/i.test(
-    value,
+  return (
+    /^(?:major character moment|key emotional moment|major reveal|dramatic action scene|important scene|scene moment)$/i.test(
+      value,
+    ) ||
+    // Request labels such as "Manual scene illustration" or "Manual Gallery Illustrate request" name the request,
+    // not the picture; an image model draws them as text.
+    /^manual\b[\w\s]{0,40}\b(?:illustration|illustrate|request)\b[\w\s]{0,20}$/i.test(value)
   );
 }
 

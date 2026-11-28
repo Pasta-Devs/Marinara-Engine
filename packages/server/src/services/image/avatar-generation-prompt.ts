@@ -22,20 +22,43 @@ export function buildAvatarPortraitLeadPrompt(args: {
   return `Create a polished character avatar portrait for ${name}. Composition: centered face-and-shoulders portrait, readable expression, clear silhouette, suitable as a chat avatar.`;
 }
 
-export type TaggedGalleryPicturePurpose = "character-sheet" | "background" | "cover";
+export type TaggedGalleryPicturePurpose = "character-sheet" | "background" | "cover" | "sticker-sheet" | "emoji-sheet";
 
 const TAGGED_GALLERY_PICTURE_LEADS: Record<TaggedGalleryPicturePurpose, string> = {
   "character-sheet":
     "solo, character sheet, reference sheet, multiple views, turnaround, full body, front view, back view, close-up, color palette, simple background",
   background: "no humans, scenery, landscape, wide shot, detailed background",
   cover: "cover art, illustration, detailed background",
+  "sticker-sheet": "chibi, sticker, multiple views, variations, grid, white outline, solo",
+  "emoji-sheet": "chibi, emoji, portrait, multiple views, variations, grid, thick outlines, solo",
 };
 
+const TAGGED_SHEET_BACKGROUND = "green background, simple background, no text";
+
 /**
- * Tag-grammar prompt for the gallery's character sheet, background and cover pictures. Their built-in templates
- * are sentences, which a tag model such as NovelAI reads as noise; a tag profile, or any NovelAI connection,
- * gets these tags with the appearance or scene text after them instead.
+ * Tag-grammar prompt for the gallery's character sheet, background, cover, sticker and emoji pictures. Their
+ * built-in templates are sentences, which a tag model such as NovelAI reads as noise; a tag profile, or any NovelAI
+ * connection, gets these tags with the appearance or scene text after them instead. A sheet lists its cells as
+ * expression tags in grid order and keeps the green screen the client cuts it from, or `sheetBackground` (the
+ * transparency tags) for a see-through sheet.
  */
-export function buildTaggedGalleryPicturePrompt(purpose: TaggedGalleryPicturePurpose, appearance: string): string {
-  return [TAGGED_GALLERY_PICTURE_LEADS[purpose], appearance.trim().replace(/[.\s]+$/u, "")].filter(Boolean).join(", ");
+export function buildTaggedGalleryPicturePrompt(
+  purpose: TaggedGalleryPicturePurpose,
+  appearance: string,
+  sheet?: { expressions: readonly string[]; sheetBackground?: string },
+): string {
+  const isSheet = purpose === "sticker-sheet" || purpose === "emoji-sheet";
+  return [
+    TAGGED_GALLERY_PICTURE_LEADS[purpose],
+    appearance.trim().replace(/[.\s]+$/u, ""),
+    isSheet
+      ? (sheet?.expressions ?? [])
+          .map((expression) => expression.trim().toLowerCase())
+          .filter(Boolean)
+          .join(", ")
+      : "",
+    isSheet ? sheet?.sheetBackground?.trim() || TAGGED_SHEET_BACKGROUND : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
 }

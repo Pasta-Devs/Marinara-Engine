@@ -38,3 +38,23 @@ export async function loadPrompt<TCtx extends Record<string, string | number | u
   }
   return def.defaultBuilder(ctx);
 }
+
+/**
+ * True when loadPrompt would render the user's own template for this key instead of the built-in one. Callers that
+ * have a provider-specific form of a built-in template (NovelAI tags) use it only while this is false.
+ */
+export async function hasActivePromptOverride(
+  storage: PromptOverridesStorage | null | undefined,
+  def: Pick<PromptOverrideKeyDef<Record<string, string | number | undefined>>, "key" | "legacyKeys">,
+): Promise<boolean> {
+  if (!storage) return false;
+  try {
+    for (const key of [def.key, ...(def.legacyKeys ?? [])]) {
+      const row = await storage.get(key);
+      if (row) return row.enabled;
+    }
+  } catch (err) {
+    logger.warn(err, "[prompt-overrides] Failed to read %s", def.key);
+  }
+  return false;
+}
