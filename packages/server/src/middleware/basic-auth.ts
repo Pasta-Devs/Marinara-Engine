@@ -339,9 +339,14 @@ export function trySetupCode(request: FastifyRequest, code: unknown): "ok" | "wr
   return "wrong";
 }
 
-/** Wrong admin secrets count apart from wrong passwords, per client the way wrong passwords do. */
+/**
+ * Wrong admin secrets count apart from wrong passwords, per client the way wrong passwords do. Visitors
+ * behind a proxy on this computer count apart from this computer itself: the owner there may need the
+ * secret too (MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK), and a visitor's guesses must not lock them out.
+ */
 function adminSecretBuckets(request: FastifyRequest): FailureBucket[] {
-  return failureBuckets(request).map((bucket) => ({ ...bucket, key: `admin|${bucket.key}` }));
+  const via = isForwardedLoopbackRequest(request) ? "via|" : "";
+  return failureBuckets(request).map((bucket) => ({ ...bucket, key: `admin|${via}${bucket.key}` }));
 }
 
 /**

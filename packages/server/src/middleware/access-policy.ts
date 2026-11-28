@@ -85,7 +85,7 @@ export interface AccessPolicy {
   dockerProxyForwarded: boolean;
   /** A proxy on this computer relays this visitor without a forwarding header. */
   headerlessProxy: boolean;
-  /** A peer trusted by its address must sign in, because its Host is a rebindable local-network name. */
+  /** Trust by address or an opt-in was withheld, because the Host is a rebindable local-network name. */
   rebindableHostWithheld: boolean;
   reason: AccessReason;
 }
@@ -131,10 +131,13 @@ export function evaluateAccessPolicy(f: AccessFacts): AccessPolicy {
   // passes IP_ALLOWLIST: the proxy decides who gets in. It never makes a relayed visitor local.
   const trustedPeer =
     f.trustedAuthProxy || (!forwardedLoopback && (f.loopbackIp || allowlistTrusted || interfaceTrusted));
-  const openAccess =
+  // The opt-ins trust whoever can reach the port; a rebound page reaches it through a visitor's browser,
+  // from a network the opt-in never meant, so it gets the lockdown instead.
+  const optedIn =
     !trustedPeer &&
     !config.basicAuthConfigured &&
     ((f.privateNetworkIp && config.allowUnauthenticatedPrivateNetwork) || config.allowUnauthenticatedRemote);
+  const openAccess = optedIn && !f.rebindableHost;
   const lockedDown = !trustedPeer && !config.basicAuthConfigured && !openAccess;
 
   const reason: AccessReason = f.trustedAuthProxy
@@ -178,7 +181,7 @@ export function evaluateAccessPolicy(f: AccessFacts): AccessPolicy {
     dockerProxyForwarded,
     headerlessProxy: forwardedLoopback && !f.forwardingHeaders && !f.trustedAuthProxy,
     rebindableHostWithheld:
-      !f.loopbackIp && !f.trustedAuthProxy && f.rebindableHost && (f.allowlisted || trustedInterface),
+      !f.trustedAuthProxy && f.rebindableHost && ((!f.loopbackIp && (f.allowlisted || trustedInterface)) || optedIn),
     reason,
   };
 }

@@ -199,6 +199,23 @@ try {
   assert.equal(rebound.rebindableHostWithheld, true);
   assert.equal(rebound.reason, "password-required");
   reset();
+  // The open-network opt-ins trust whoever reaches the port; a rebound page reaches it through a visitor's tunnel.
+  for (const flag of ["ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK", "ALLOW_UNAUTHENTICATED_REMOTE"] as const) {
+    process.env[flag] = "true";
+    const reboundOptIn = getAccessPolicy(request("10.8.0.2", { host: "rebound.local:7860" }));
+    assert.equal(reboundOptIn.lockedDown, true, `${flag} gives a rebindable name no open access`);
+    assert.equal(reboundOptIn.rebindableHostWithheld, true, `${flag}: the log names the name`);
+    const ipOptIn = getAccessPolicy(request("10.8.0.2", { host: "10.8.0.1:7860" }));
+    assert.equal(ipOptIn.lockedDown, false, `${flag} still opens an IP address`);
+    assert.equal(ipOptIn.rebindableHostWithheld, false);
+    process.env.TRUSTED_HOSTS = "rebound.local";
+    assert.equal(
+      getAccessPolicy(request("10.8.0.2", { host: "rebound.local:7860" })).lockedDown,
+      false,
+      `${flag} keeps a name in TRUSTED_HOSTS open`,
+    );
+    reset();
+  }
 
   // An IPv4 prefix above /32 is invalid, not an allow-everything entry.
   process.env.IP_ALLOWLIST = "0.0.0.0/33";

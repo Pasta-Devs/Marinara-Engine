@@ -5,7 +5,8 @@
 // Basic Auth, IP allowlist, admin-secret and loopback-only checks as any other
 // remote client. Direct loopback traffic and the server's own internal calls
 // stay passwordless. A proxy that rewrites Host to loopback and adds no headers
-// is caught when a browser page names its public origin, and Settings names it.
+// is caught when a browser page names its public origin, over HTTPS or plain
+// HTTP, and Settings names it.
 import assert from "node:assert/strict";
 import os from "node:os";
 import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
@@ -194,6 +195,20 @@ try {
       "127.0.0.1",
       401,
     ],
+    // Browsers send no Sec-Fetch-Site to a plain-HTTP address that is not loopback, so there Origin speaks alone.
+    [
+      "nginx 1.29.7+ on plain HTTP, a change from its page",
+      { ...LOCAL_HOST, origin: "http://192.168.1.5:8080" },
+      "127.0.0.1",
+      401,
+    ],
+    ["nginx 1.29.7+ on plain HTTP by name", { ...LOCAL_HOST, origin: "http://nas.example:8080" }, "127.0.0.1", 401],
+    [
+      "an old browser's link from another site (Referer alone)",
+      { ...LOCAL_HOST, referer: "http://example.com/" },
+      "127.0.0.1",
+      200,
+    ],
     ["nginx 1.29.7+ default with no browser page (the documented limit)", LOCAL_HOST, "127.0.0.1", 200],
     [
       "a link from another site to this computer",
@@ -217,6 +232,13 @@ try {
     [
       "this machine's own name",
       { host: `${os.hostname()}:7860`, origin: `http://${os.hostname()}:7860`, "sec-fetch-site": "same-origin" },
+      "127.0.0.1",
+      200,
+    ],
+    // The machine's own name may resolve to 127.0.1.1, which is not loopback to a browser: no Sec-Fetch-Site.
+    [
+      "this machine's own name over plain HTTP",
+      { host: `${os.hostname()}:7860`, origin: `http://${os.hostname()}:7860` },
       "127.0.0.1",
       200,
     ],

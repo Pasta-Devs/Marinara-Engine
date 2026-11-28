@@ -10,7 +10,8 @@
 // new clients wait for room instead of pushing out a count that still runs, and
 // get the same reply for the right password as for a wrong one. The sign-in page
 // never compares a Basic header, since nothing would count it there. Wrong
-// X-Admin-Secret values count the same way, apart from wrong passwords.
+// X-Admin-Secret values count the same way, apart from wrong passwords, and a
+// visitor behind a local proxy cannot use them to lock out this computer.
 import assert from "node:assert/strict";
 import { createHmac, randomBytes } from "node:crypto";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
@@ -40,6 +41,7 @@ const ENV_KEYS = [
   "IP_ALLOWLIST",
   "IP_ALLOWLIST_ENABLED",
   "MARINARA_DOCKER",
+  "MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK",
   "REQUIRE_AUTH_FOR_LOOPBACK_PROXY",
   "TRUSTED_HOSTS",
   "TRUSTED_PRIVATE_NETWORKS",
@@ -322,8 +324,27 @@ try {
   Date.now = () => realNow() + BASIC_AUTH_FAILURE_WINDOW_MS + 1_000;
   assert.equal((await admin("192.168.1.20", "right-admin-secret")).statusCode, 200, "the lock ends with the window");
   Date.now = realNow;
-  delete process.env.ADMIN_SECRET;
   delete process.env.IP_ALLOWLIST;
+  // This computer may need the secret too; a signed-in visitor behind its proxy shares the address, not the count.
+  process.env.MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK = "true";
+  const viaLoopback = (headers: Record<string, string>, secret: string) =>
+    app.inject({
+      method: "GET",
+      url: "/api/admin/diagnostics",
+      remoteAddress: "127.0.0.1",
+      headers: { ...headers, "x-admin-secret": secret },
+    });
+  for (let index = 0; index < BASIC_AUTH_FAILURE_LIMIT; index += 1) {
+    assert.equal((await viaLoopback(owner, `proxied-admin-guess-${index}`)).statusCode, 403);
+  }
+  assert.equal((await viaLoopback(owner, "right-admin-secret")).statusCode, 429, "the proxied visitor is refused");
+  assert.equal(
+    (await viaLoopback(loopback, "right-admin-secret")).statusCode,
+    200,
+    "this computer keeps admin access while its proxy's visitors are refused",
+  );
+  delete process.env.MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK;
+  delete process.env.ADMIN_SECRET;
 
   // ── Behind a proxy, each browser that opened /login has its own count ──
   Date.now = () => realNow() + 2 * (BASIC_AUTH_FAILURE_WINDOW_MS + 1_000);

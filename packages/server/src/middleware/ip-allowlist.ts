@@ -629,6 +629,10 @@ function hasRelayedHost(request: Pick<FastifyRequest, "headers">): boolean {
  * shares this server's name. A name that is not local means the browser reached Marinara through a
  * proxy that rewrote the Host, even when the proxy adds no forwarding headers. Cross-site requests
  * name another site's page, so they say nothing about this server's name.
+ *
+ * Browsers send Sec-Fetch-Site only to HTTPS and loopback addresses, so a browser that reaches
+ * Marinara directly on loopback always sends it, and one behind a plain-HTTP proxy never does.
+ * Without it only Origin counts: a Referer may come from a link on another site.
  */
 // ponytail: a client that sends no such header (curl, a typed page load) through a proxy that rewrites
 // Host to loopback still looks like this computer. A Host port check would not close that, since such a
@@ -636,8 +640,13 @@ function hasRelayedHost(request: Pick<FastifyRequest, "headers">): boolean {
 // local proof from the launcher, like the Android secret, instead of trust in the loopback address.
 function hasRelayedOrigin(request: Pick<FastifyRequest, "headers">): boolean {
   const site = firstHeader(request.headers["sec-fetch-site"])?.toLowerCase();
-  if (site !== "same-origin" && site !== "same-site") return false;
-  return [request.headers.origin, request.headers.referer].some((value) => {
+  const sources =
+    site === undefined
+      ? [request.headers.origin]
+      : site === "same-origin" || site === "same-site"
+        ? [request.headers.origin, request.headers.referer]
+        : [];
+  return sources.some((value) => {
     const source = firstHeader(value);
     if (!source || source === "null") return false;
     try {
@@ -772,13 +781,13 @@ function noteHeaderlessProxy(): void {
 const MAX_ANNOUNCED_WITHHELD_HOSTS = 64;
 const announcedWithheldHosts = new Set<string>();
 
-/** Logs once per name that a peer trusted by its address must sign in because of the name it used. */
+/** Logs once per name that trust by address or an opt-in was withheld because of the name a peer used. */
 function announceWithheldHost(request: AccessRequest): void {
   const hostname = requestHostname(request) ?? "";
   if (announcedWithheldHosts.has(hostname) || announcedWithheldHosts.size >= MAX_ANNOUNCED_WITHHELD_HOSTS) return;
   announcedWithheldHosts.add(hostname);
   logger.warn(
-    "[access] %s is trusted by its address but opened Marinara as '%s'. Any device on the network can answer for that name, so it must sign in. Open Marinara by its IP address, or add the name to TRUSTED_HOSTS if it is yours.",
+    "[access] %s may skip the login by its address but opened Marinara as '%s'. Any device on the network can answer for that name, so it gets no passwordless access. Open Marinara by its IP address, or add the name to TRUSTED_HOSTS if it is yours.",
     request.ip,
     hostname,
   );

@@ -153,7 +153,7 @@ IP_ALLOWLIST_ENABLED=false
 
 ## Private-network bypass (reference)
 
-A few flags drop the lockdown for a trusted private network. They are for special setups. A login is the better choice. See [Access Control](CONFIGURATION.md#access-control) for the flags and their risks.
+A few flags drop the lockdown for a trusted private network. They are for special setups. A login is the better choice. Like the IP allowlist, they need an IP address, `localhost`, this computer's own name or a name in `TRUSTED_HOSTS` in the address bar (see [Option 2](#option-2-ip-allowlist)). See [Access Control](CONFIGURATION.md#access-control) for the flags and their risks.
 
 ## Tailscale and Docker bypass
 
@@ -334,7 +334,7 @@ When you use a public or reverse-proxy domain, also allow the hostname:
 TRUSTED_HOSTS=chat.example.com
 ```
 
-Direct LAN, Tailscale, IPv4, and IPv6 addresses do not need `TRUSTED_HOSTS`. Local `.local`/`.home.arpa` names and single-label machine names are accepted automatically. An exact hostname already listed in `CSRF_TRUSTED_ORIGINS` is accepted too. A device that skips the password because of its address needs `TRUSTED_HOSTS` for a local name that is not this computer's own (see [Option 2](#option-2-ip-allowlist)).
+Direct LAN, Tailscale, IPv4, and IPv6 addresses do not need `TRUSTED_HOSTS`. Local `.local`/`.home.arpa` names and single-label machine names are accepted automatically. An exact hostname already listed in `CSRF_TRUSTED_ORIGINS` is accepted too. A device that skips the password because of its address or a [private-network bypass](#private-network-bypass-reference) flag needs `TRUSTED_HOSTS` for a local name that is not this computer's own (see [Option 2](#option-2-ip-allowlist)).
 
 Loopback, normal LAN addresses, Tailscale (`100.64.0.0/10`), and Docker bridge (`172.16.0.0/12`) origins are trusted automatically. You only need to list public IP addresses and domain names. The change takes effect within a couple of seconds, no restart needed.
 
