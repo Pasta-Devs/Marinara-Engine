@@ -31,7 +31,7 @@ import {
   type LorebookScanResult,
 } from "../lorebook/index.js";
 import { COMMITTED_TRACKER_AGENT_TYPES } from "../generation/committed-tracker-context.js";
-import { cardPromptText, impersonatePublicFaceText } from "./card-text.js";
+import { cardPromptText, impersonatePublicFaceText, recordCardText, type PromptCardTexts } from "./card-text.js";
 import { wrapContent } from "./format-engine.js";
 import { advancedMemoryMarkerContent, type AdvancedMemoryPromptParts } from "./advanced-memory-prompt.js";
 import { sanitizeExampleDialoguePromptLeaf, sanitizePromptLeaf } from "./prompt-escaping.js";
@@ -134,6 +134,8 @@ export interface MarkerContext {
   includeExampleDialogueInCharacterMarker?: boolean;
   /** #9427: an impersonated turn with the Public Faces switch on, so cards with one send only it. */
   impersonatePublicFaces?: boolean;
+  /** Collects the text each character's card adds, for Individual group turns (#9904). */
+  cardTexts?: PromptCardTexts;
 }
 
 /** Expanded marker result. */
@@ -240,9 +242,14 @@ async function expandCharacter(
     if (publicFace) {
       const leaf = sanitizePromptLeaf(resolveMacros(publicFace, characterMacroContext), ctx.wrapFormat).trim();
       // "none" drops wrapper labels, so name each face as #9425's block does.
-      if (leaf && ctx.wrapFormat === "none") parts.push(`${data.name}: ${leaf}`);
-      else if (leaf)
-        parts.push(wrapContent(wrapContent(leaf, "public_face", ctx.wrapFormat, 2), data.name, ctx.wrapFormat, 1));
+      if (leaf) {
+        const faceBlock =
+          ctx.wrapFormat === "none"
+            ? `${data.name}: ${leaf}`
+            : wrapContent(wrapContent(leaf, "public_face", ctx.wrapFormat, 2), data.name, ctx.wrapFormat, 1);
+        parts.push(faceBlock);
+        recordCardText(ctx.cardTexts?.cards, charId, faceBlock);
+      }
       continue;
     }
 
@@ -295,7 +302,9 @@ async function expandCharacter(
     // Always wrap in a character-name parent tag
     const charBlock = charParts.filter(Boolean).join("\n");
     if (charBlock) {
-      parts.push(wrapContent(charBlock, data.name, ctx.wrapFormat, 1));
+      const wrapped = wrapContent(charBlock, data.name, ctx.wrapFormat, 1);
+      parts.push(wrapped);
+      recordCardText(ctx.cardTexts?.cards, charId, wrapped);
     }
   }
 
@@ -613,7 +622,9 @@ async function expandDialogueExamples(_config: MarkerConfig, ctx: MarkerContext)
         example,
         macroContextForCharacterProfile(ctx.macroCtx, characterMacroProfileFromData(data)),
       );
-      parts.push(sanitizeExampleDialoguePromptLeaf(resolved, ctx.wrapFormat));
+      const examples = sanitizeExampleDialoguePromptLeaf(resolved, ctx.wrapFormat);
+      parts.push(examples);
+      recordCardText(ctx.cardTexts?.cards, charId, examples);
     }
   }
 

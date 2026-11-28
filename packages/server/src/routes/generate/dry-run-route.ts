@@ -127,7 +127,12 @@ import {
 } from "../../services/prompt/index.js";
 import { getPresetGenerationParameters, parsePresetParameters } from "../../services/prompt/assembler.js";
 import { resolveReasoningMacroValue } from "../../services/generation/provider-generation-runtime.js";
-import { cardPromptText, impersonatePublicFaceText } from "../../services/prompt/card-text.js";
+import {
+  cardPromptText,
+  createPromptCardTexts,
+  impersonatePublicFaceText,
+  recordCardText,
+} from "../../services/prompt/card-text.js";
 import { resolveChatUserIdentity } from "../../services/chat-user-identity.js";
 import { wrapContent } from "../../services/prompt/format-engine.js";
 import {
@@ -986,6 +991,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       dryRunGroupChatMode === "individual" &&
       Boolean(promptTargetCharacterId) &&
       !impersonate;
+    // What each character's card adds to this preview, so scoping drops exactly the others' (#9904).
+    const promptCardTexts = createPromptCardTexts();
     const promptGroupResponseOrder = (chatMeta.groupResponseOrder as string) ?? "sequential";
     const deferCharacterMacros =
       characterIds.length > 1 &&
@@ -1588,7 +1595,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       const characterBlocks: string[] = [];
       if (includeCharacters && promptCharacterIds.length > 0) {
         const charRows = await Promise.all(promptCharacterIds.map((id) => chars.getById(id, chatId)));
-        for (const row of charRows) {
+        for (const [index, row] of charRows.entries()) {
+          const characterId = promptCharacterIds[index]!;
           if (!row?.data) continue;
           try {
             const data = JSON.parse(row.data) as Record<string, unknown>;
@@ -1630,6 +1638,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
                 wrapFormat,
               ).trim();
               if (faceBlock) characterBlocks.push(faceBlock);
+              recordCardText(promptCardTexts.cards, characterId, faceBlock);
               continue;
             }
 
@@ -1649,6 +1658,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
 
             const block = wrapContent(lines.join("\n\n"), name, wrapFormat).trim();
             if (block) characterBlocks.push(block);
+            recordCardText(promptCardTexts.cards, characterId, block);
           } catch {
             // ignore malformed character JSON
           }
@@ -1909,6 +1919,11 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         characterIds: promptCharacterIds,
         lorebookCharacterIds: withIdentityLorebookScope(promptCharacterIds),
         groupCharacterIds: characterIds,
+        // This preview is scoped to its responder below, as an Individual turn is.
+        individualGroupTurns: deferGroupPromptRegex,
+        cardTexts: promptCardTexts,
+        // Injected below, after assembly.
+        sharedReferenceSources: typeof chatMeta.authorNotes === "string" ? [chatMeta.authorNotes] : [],
         personaId,
         personaName,
         personaDescription,
@@ -1973,6 +1988,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
 
       const assembled = await assemblePrompt(assemblerInput);
       Object.assign(promptMacroContext.variables, assembled.macroVariables);
+      // The Author's Note is resolved after assembly, so its `{{<ID>}}` macros need the preset's references.
+      Object.assign(promptMacroContext, assembled.referenceMacros);
       // Values are in hand; deferred names resolve preset-first from here on,
       // and conditionals encoded during history resolution are settled now.
       delete promptMacroContext.deferredPresetVariableNames;
@@ -2175,6 +2192,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         wrapFormat,
         undefined,
         impersonatePublicFaces,
+        promptCardTexts,
       );
       if (characterAdvancedPromptEntries.length > 0) {
         finalMessages = injectAtDepth(finalMessages as any, characterAdvancedPromptEntries) as any;
@@ -2267,6 +2285,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
             });
           }
         },
+        promptCardTexts,
       );
       // #9425: the same block a generation adds for this responder, after scoping like there.
       if (promptTargetCharacterId && chatMeta.groupPublicFacesEnabled === true) {

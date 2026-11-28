@@ -961,7 +961,7 @@ import {
   type RuntimeAgentSectionType,
 } from "../services/generation/runtime-agent-sections.js";
 import { applySpotifyAgentPlaybackFallbacks } from "../services/generation/spotify-agent-runtime.js";
-import { cardPromptText } from "../services/prompt/card-text.js";
+import { cardPromptText, createPromptCardTexts } from "../services/prompt/card-text.js";
 import {
   getHiddenCompletionTokens,
   getVisibleCompletionTokens,
@@ -1047,6 +1047,7 @@ import {
   filterPromptMessagesForCharacterAudience,
   filterPromptHistoryByMessageIds,
   scopeIndividualGroupMessagesForTarget,
+  scopeLorebookPromptMessagesForCharacter,
   selectHistoryMessagesForRecall,
   type GenerationPromptMessage,
 } from "../services/generation/prompt-message-scope.js";
@@ -1148,37 +1149,6 @@ import {
   isAgentWriteApprovalEnvelope,
   stampLorebookWriteApprovalSource,
 } from "./generate/agent-write-approval.js";
-
-function scopeLorebookPromptMessagesForCharacter(
-  messages: GenerationPromptMessage[],
-  source: LorebookScanResult,
-  scoped: LorebookScanResult,
-): GenerationPromptMessage[] {
-  const worldInfoReplacements = [
-    [source.worldInfoBefore, scoped.worldInfoBefore],
-    [source.worldInfoAfter, scoped.worldInfoAfter],
-  ] as const;
-  const scopedDepthContents = new Set(scoped.depthEntries.map((entry) => entry.content));
-  const removedDepthContents = source.depthEntries
-    .map((entry) => entry.content)
-    .filter((content) => !scopedDepthContents.has(content));
-
-  return messages
-    .map((message) => {
-      if (message.contextKind === "history") return message;
-      let content = message.content;
-      for (const [currentValue, scopedValue] of worldInfoReplacements) {
-        if (currentValue && currentValue !== scopedValue) {
-          content = content.split(currentValue).join(scopedValue);
-        }
-      }
-      for (const removedContent of removedDepthContents) {
-        content = content.split(removedContent).join("");
-      }
-      return content === message.content ? message : { ...message, content };
-    })
-    .filter((message) => message.content.trim() || message.images?.length || message.files?.length);
-}
 
 const PROFESSOR_MARI_INTERNAL_CHAT_MARKER = "professor-mari";
 const INDIVIDUAL_CONVERSATION_LOREBOOK_TOKEN = "__MARINARA_INDIVIDUAL_CONVERSATION_LOREBOOK__";
@@ -3612,6 +3582,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         let presetHandledLorebooks = false;
         let characterAdvancedPromptsInjected = false;
         const resolvedCharacterPostHistory = new Map<string, string>();
+        // What each character's card adds to the shared prompt, so an Individual turn drops exactly the others' (#9904).
+        const promptCardTexts = createPromptCardTexts();
         const rememberCharacterPostHistory = (characterId: string, content: string) => {
           resolvedCharacterPostHistory.set(characterId, content);
         };
@@ -4139,6 +4111,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             wrapFormat,
             rememberCharacterPostHistory,
             impersonatePublicFaces,
+            promptCardTexts,
           );
           if (entries.length > 0) {
             finalMessages = injectAtDepth(finalMessages, entries);
@@ -4274,6 +4247,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             characterIds: promptCharacterIds,
             lorebookCharacterIds: withIdentityLorebookScope(promptCharacterIds),
             groupCharacterIds: characterIds,
+            // Each responder's turn is scoped to its own card (see scopeIndividualGroupMessagesForTarget). An
+            // impersonated turn writes as the persona and sees the cards as the Peek dry run does.
+            individualGroupTurns: deferGroupPromptRegex,
+            cardTexts: promptCardTexts,
+            // Injected below, after assembly.
+            sharedReferenceSources: typeof chatMeta.authorNotes === "string" ? [chatMeta.authorNotes] : [],
             personaId,
             personaName,
             personaPhoneticName,
@@ -4328,6 +4307,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
           const assembled = await assemblePrompt(assemblerInput);
           for (const id of assembled.referencedCharacterIds) referencedCharacterIds.add(id);
+          // The Author's Note is resolved after assembly, so its `{{<ID>}}` macros need the preset's references.
+          Object.assign(promptMacroContext, assembled.referenceMacros);
           Object.assign(promptMacroContext.variables, assembled.macroVariables);
           // Preset values are available now, so deferred names resolve normally
           // (and preset-first) in the provider-boundary pass. Conditionals were
@@ -5415,6 +5396,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             resolvePromptMacros,
             isConversation: chatMode === "conversation",
             impersonatePublicFaces,
+            cardTexts: promptCardTexts,
           });
         }
 
@@ -9367,6 +9349,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               gameAwareMessagesForGen,
               lorebookPromptScanResult,
               scopedLorebookScan,
+              promptCardTexts,
             );
           }
           const targetContextBlock = targetCharId
@@ -9414,6 +9397,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                         }
                       }
                     : undefined,
+                  // Roleplay records every card it sends. Conversation and Game prompts also share bios, behavior
+                  // directives and party cards, so they keep the name and field checks.
+                  chatMode === "roleplay" ? promptCardTexts : undefined,
                 )
               : gameAwareMessagesForGen;
           // Each responder owns its injections; never mutate the shared prompt array.

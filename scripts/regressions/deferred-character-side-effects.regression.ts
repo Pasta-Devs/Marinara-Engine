@@ -186,8 +186,10 @@ try {
       group === "individual" ? 2 : 1,
       "each responder makes its normal single provider request",
     );
-    for (const prompt of prompts) {
-      assert.match(prompt, /Memory: PROMISE\./u);
+    for (const [index, prompt] of prompts.entries()) {
+      // An Individual turn sends only its own card, so Witness's turn leaves out Hangover's instructions (#9904).
+      if (group === "individual" && index > 0) assert.doesNotMatch(prompt, /Memory:/u);
+      else assert.match(prompt, /Memory: PROMISE\./u);
       assert.doesNotMatch(prompt, /Memory: BEGINNING\.|MARINARA_DEFERRED/u);
     }
     assert.equal(agentPrompts.length, 1, "the activated agent reads the derived character profile");
