@@ -226,7 +226,10 @@ test("Jobs offer unstarred provider models below starred models", async ({ page 
   await expect(dialog.locator('[data-switcher-section="provider"] [aria-current="true"]')).toContainText(
     "Unstarred model",
   );
-  await page.evaluate(() => {
+  const searchSelector = '[role="dialog"] input[type="text"], [role="dialog"] input[type="search"]';
+  // Count only the sorts made while the search holds text: the overview sorts the catalog on every render, and the
+  // reopened picker's catalog request can answer after this is installed and render the overview once more.
+  await page.evaluate((searchSelector) => {
     const scope = window as typeof window & { jobsCatalogComparisons: number };
     scope.jobsCatalogComparisons = 0;
     const compare = String.prototype.localeCompare;
@@ -235,13 +238,17 @@ test("Jobs offer unstarred provider models below starred models", async ({ page 
       locales?: Intl.LocalesArgument,
       options?: Intl.CollatorOptions,
     ) {
-      if (String(this).startsWith("zz-bulk/") && String(other).startsWith("zz-bulk/")) {
+      if (
+        document.querySelector<HTMLInputElement>(searchSelector)?.value &&
+        String(this).startsWith("zz-bulk/") &&
+        String(other).startsWith("zz-bulk/")
+      ) {
         scope.jobsCatalogComparisons++;
       }
       return compare.call(this, other, locales, options);
     };
-  });
-  const search = dialog.locator('input[type="text"], input[type="search"]').first();
+  }, searchSelector);
+  const search = page.locator(searchSelector).first();
   await search.fill("no-match-qc");
   await expect(dialog.locator('[data-switcher-section="provider"]')).toHaveCount(0);
   await search.press("ArrowDown");

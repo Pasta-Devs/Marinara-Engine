@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef } from "react";
 
+/** Scroll offset that puts `target` 16px below the top of `root`. WebKit keeps whole-pixel scroll offsets and drops
+ *  a fraction (9017.73 lands on 9017, leaving the target up to 1px low), so round to the nearest pixel ourselves. */
+function anchorTop(root: HTMLElement, target: HTMLElement) {
+  return Math.round(root.scrollTop + target.getBoundingClientRect().top - root.getBoundingClientRect().top - 16);
+}
+
 /** The editor's existing topbar is a table of contents for one scrollable form. */
 export function useEditorSections<T extends string>(
   editorKey: string | null,
@@ -17,7 +23,7 @@ export function useEditorSections<T extends string>(
     navigationTargetRef.current = target;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     root.scrollTo({
-      top: root.scrollTop + target.getBoundingClientRect().top - root.getBoundingClientRect().top - 16,
+      top: anchorTop(root, target),
       behavior: smooth && !reducedMotion ? "smooth" : "auto",
     });
   }, []);
@@ -71,7 +77,7 @@ export function useEditorSections<T extends string>(
       const target = navigationTargetRef.current;
       if (target && root.contains(target)) {
         root.scrollTo({
-          top: root.scrollTop + target.getBoundingClientRect().top - root.getBoundingClientRect().top - 16,
+          top: anchorTop(root, target),
           behavior: "instant",
         });
       }
