@@ -324,6 +324,47 @@ const TIME_VERSION_WORDS: Record<BackgroundTimeOfDay, { light: string; indoors: 
   },
 };
 
+const WEATHER_VERSION_TAGS: Record<string, string> = {
+  clear: "clear sky",
+  rain: "rain, wet, puddle",
+  storm: "storm, thunderstorm, lightning, dark clouds, heavy rain",
+  snow: "snow, snowing",
+  blizzard: "blizzard, snowstorm, heavy snow",
+  hail: "hail, storm",
+  fog: "fog, mist",
+  sand: "sandstorm, dust",
+  ash: "volcanic ash, ash, smoke",
+  embers: "embers, smoke, fire",
+  blossom: "cherry blossoms, falling petals",
+  aurora: "aurora, night sky",
+};
+
+const TIME_VERSION_TAGS: Record<BackgroundTimeOfDay, string> = {
+  dawn: "dawn, sunrise",
+  day: "day, daylight",
+  sunset: "sunset, evening, orange sky",
+  night: "night, night sky, moonlight",
+};
+
+/**
+ * The weather or time-of-day version as Danbooru tags, for an image model prompted with tags (NovelAI), which reads
+ * the sentences of backgroundVersionInstruction as noise. Unusual weather is its slug read back as a tag.
+ */
+export function backgroundVersionTags(
+  version: BackgroundWeatherVersionKey | "",
+  time: BackgroundTimeOfDay | "",
+  shelter: SceneShelter,
+): string {
+  return [
+    "no humans, scenery",
+    shelter === "indoors" ? "indoors, window" : shelter === "outdoors" ? "outdoors" : "",
+    version ? (WEATHER_VERSION_TAGS[version] ?? version.replace(/-/gu, " ")) : "",
+    time ? TIME_VERSION_TAGS[time] : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
 /**
  * The instruction that turns a background into its weather version. Indoors the weather is only
  * seen through windows and openings; outdoors it falls across the scene.

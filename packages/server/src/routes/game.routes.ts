@@ -217,6 +217,7 @@ import { loadGameWorld, saveGameWorldSnapshot } from "../services/game/game-worl
 import { regionSpawnGame } from "../services/game/region-spawns.service.js";
 import { worldBandCells, worldSettlementBands } from "@marinara-engine/shared";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
+import { resolveImagePromptWriterInstructions } from "../services/generation/image-prompt-instructions.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
 import { buildFallbackGameCharacterCard } from "../services/game/game-party-cards.js";
 import { withCardTemperament } from "../services/game/party-temperament.service.js";
@@ -13963,10 +13964,15 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const latestSceneState = await createGameStateStorage(app.db)
       .getLatest(input.chatId)
       .catch(() => null);
-    const imagePromptInstructions =
-      typeof meta.gameImagePromptInstructions === "string"
-        ? compactImagePromptInstructions(meta.gameImagePromptInstructions)
-        : "";
+    // The scene model writes the illustration prompt, so it also gets the rule the image backend needs (NovelAI tags).
+    const sceneImageConnection = imgConnId ? await connections.getWithKey(imgConnId).catch(() => null) : null;
+    const imagePromptInstructions = compactImagePromptInstructions(
+      resolveImagePromptWriterInstructions(
+        sceneImageConnection
+          ? { ...sceneImageConnection, imagePromptInstructions: meta.gameImagePromptInstructions }
+          : { imagePromptInstructions: meta.gameImagePromptInstructions },
+      ),
+    );
 
     // Compute approximate turn number: count user messages + 1 (current turn)
     const allMsgs = await chats.listMessages(input.chatId);

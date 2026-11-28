@@ -5,6 +5,7 @@ import { join } from "path";
 import {
   DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT,
   findImageStyleProfile,
+  resolveImageStyleProfileForService,
   resolveTrackerPortraitRewriteSettings,
   type ImageGenRequest,
 } from "@marinara-engine/shared";
@@ -15,6 +16,7 @@ import { DATA_DIR } from "../../utils/data-dir.js";
 import { resolveInside } from "../../utils/security.js";
 import { npcAvatarSlug } from "../game/npc-avatar-utils.js";
 import { resolveImageConnectionFallback } from "../generation/media-connection-fallback.js";
+import { resolveImagePromptWriterInstructions } from "../generation/image-prompt-instructions.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { generateImage } from "./image-generation.js";
 import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "./image-generation-defaults.js";
@@ -143,9 +145,12 @@ export async function generateTrackerPortrait(args: {
     const model = connection.model || "";
     const imageDefaults = resolveConnectionImageDefaults(connection);
     const imageSettings = await loadImageGenerationUserSettings(args.db);
-    const resolvedStyleProfile = findImageStyleProfile(
-      imageSettings.styleProfiles,
-      args.styleProfileId || imageDefaults?.styleProfileId || imageSettings.styleProfiles.defaultProfileId,
+    const resolvedStyleProfile = resolveImageStyleProfileForService(
+      findImageStyleProfile(
+        imageSettings.styleProfiles,
+        args.styleProfileId || imageDefaults?.styleProfileId || imageSettings.styleProfiles.defaultProfileId,
+      ),
+      imageDefaults?.service,
     );
 
     let promptToCompile: string | null = null;
@@ -161,7 +166,7 @@ export async function generateTrackerPortrait(args: {
           includeOutfit: args.includeOutfit,
           promptMode: resolvedStyleProfile.promptMode,
           portraitTags: resolvedStyleProfile.subjectTags.portrait ?? "",
-          imagePromptInstructions: connection.imagePromptInstructions,
+          imagePromptInstructions: resolveImagePromptWriterInstructions(connection),
           debugMode: args.debugMode,
         });
         if (rewritten) {

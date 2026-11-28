@@ -51,6 +51,8 @@ import {
   backgroundTimeOfDay,
   backgroundTimeOfDayFromWords,
   backgroundVersionInstruction,
+  backgroundVersionTags,
+  isTagPromptImageService,
   backgroundVersionNameFits,
   backgroundVersionStem,
   backgroundWeatherVersion,
@@ -1833,14 +1835,15 @@ async function makeChatBackgroundWeatherVersion(req: ChatBackgroundVersionReques
     return null;
   }
   const stem = backgroundVersionStem(source.stem, req.version, time);
-  const instruction = backgroundVersionInstruction(req.version, time, req.shelter);
   const versionLabel = [req.version, time].filter(Boolean).join(", ");
   const scene = req.scenePrompt.trim() || req.sceneDescription.trim();
-  const compiled = await buildBackgroundProviderPrompt({
-    ...req,
-    sceneDescription: [instruction, scene ? `The place: ${scene}` : ""].filter(Boolean).join("\n\n"),
-    providerReadyPrompt: true,
-  });
+  // A tag model (NovelAI) gets the version as tags; every other model is told in sentences what to repaint.
+  const sceneDescription = isTagPromptImageService(req.imgDefaults?.service)
+    ? [backgroundVersionTags(req.version, time, req.shelter), scene].filter(Boolean).join(", ")
+    : [backgroundVersionInstruction(req.version, time, req.shelter), scene ? `The place: ${scene}` : ""]
+        .filter(Boolean)
+        .join("\n\n");
+  const compiled = await buildBackgroundProviderPrompt({ ...req, sceneDescription, providerReadyPrompt: true });
   const size = await weatherVersionSize(source.path, req.size);
   req.debugLog?.(
     "[debug/background-weather/image-generation] base=%s version=%s shelter=%s prompt:\n%s",

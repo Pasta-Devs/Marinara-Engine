@@ -1,4 +1,10 @@
-import { normalizeImagePromptInstructions } from "@marinara-engine/shared";
+import {
+  imageSourceToDefaultsService,
+  isTagPromptImageService,
+  normalizeImagePromptInstructions,
+  NOVELAI_TAG_PROMPT_INSTRUCTION,
+} from "@marinara-engine/shared";
+import { resolveImageGenerationService, type ImageDefaultsConnection } from "../image/image-generation-defaults.js";
 
 function appendPromptingInstructions(prompt: string, instructions: unknown, kind: "image" | "video"): string {
   const normalizedInstructions = normalizeImagePromptInstructions(instructions);
@@ -9,6 +15,23 @@ function appendPromptingInstructions(prompt: string, instructions: unknown, kind
 
 export function appendImagePromptInstructions(prompt: string, instructions: unknown): string {
   return appendPromptingInstructions(prompt, instructions, "image");
+}
+
+/**
+ * What a model that writes this image connection's prompts follows: NovelAI's tag rule (its models are trained on
+ * Danbooru tags), then the connection's own instructions. For prompt writers only; never paste it into a prompt.
+ */
+export function resolveImagePromptWriterInstructions(
+  connection: (ImageDefaultsConnection & { imagePromptInstructions?: unknown }) | null | undefined,
+): string | null {
+  const own = normalizeImagePromptInstructions(connection?.imagePromptInstructions);
+  if (
+    !connection ||
+    !isTagPromptImageService(imageSourceToDefaultsService(resolveImageGenerationService(connection)))
+  ) {
+    return own;
+  }
+  return [NOVELAI_TAG_PROMPT_INSTRUCTION, own].filter(Boolean).join("\n");
 }
 
 /** A video connection's instructions for the model that writes its video prompt. */

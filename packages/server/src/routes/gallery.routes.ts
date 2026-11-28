@@ -89,7 +89,10 @@ import { sidecarModelService } from "../services/sidecar/sidecar-model.service.j
 import type { ChatMessage } from "../services/llm/base-provider.js";
 import { resolveIllustratorImageConnectionId } from "../services/generation/illustrator-background-generation.js";
 import { resolveConversationSelfieSystemPrompt } from "../services/conversation/selfie-prompt.js";
-import { appendImagePromptInstructions } from "../services/generation/image-prompt-instructions.js";
+import {
+  appendImagePromptInstructions,
+  resolveImagePromptWriterInstructions,
+} from "../services/generation/image-prompt-instructions.js";
 import { imageConnectionTakesEntryPictures } from "../services/image/writer-reference-pictures.js";
 import {
   suppressesReferencePromptLine,
@@ -793,7 +796,7 @@ export async function reviseImagePromptDraft(
       "Use an empty string for any negative prompt that should be blank.",
       "Image prompt instructions apply to the strings inside this JSON format.",
     ].join("\n"),
-    imageConnection?.imagePromptInstructions,
+    resolveImagePromptWriterInstructions(imageConnection),
   );
   logDebugOverride(
     input.debugMode || isDebugAgentsEnabled(),
@@ -2017,7 +2020,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       : baseSelfieSystemPrompt;
     const selfieSystemPromptWithImageInstructions = appendImagePromptInstructions(
       selfieSystemPrompt,
-      imageConn.imagePromptInstructions,
+      resolveImagePromptWriterInstructions(imageConn),
     );
 
     const selfieAbortSignal = createResponseAbortSignal(reply, SCENE_VIDEO_GENERATION_TIMEOUT_MS, "Selfie generation");
@@ -2064,7 +2067,7 @@ export async function galleryRoutes(app: FastifyInstance) {
         // A sentence of the guidance the writer copied word for word is not image-model text (#7357).
         imagePrompt = removeCopiedPromptGuidance(
           (promptResult.content ?? "").trim(),
-          [styleGuidance, imageConn.imagePromptInstructions, characterImageInstructions],
+          [styleGuidance, resolveImagePromptWriterInstructions(imageConn), characterImageInstructions],
           { promptMode: findImageStyleProfile(imageSettings.styleProfiles, styleProfileId).promptMode },
         );
       } catch (err) {

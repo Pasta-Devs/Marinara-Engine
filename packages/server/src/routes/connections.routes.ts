@@ -75,6 +75,7 @@ import {
   normalizeVideoGenerationProfile,
   updateConnectionAccountSchema,
   speaksOpenAIChat,
+  isTagPromptImageService,
   type AtlasCloudVideoModelSchemaResponse,
   type ConnectionTestAuthErrorCode,
   proxyErrorFromReply,
@@ -2276,7 +2277,10 @@ export async function connectionsRoutes(app: FastifyInstance) {
     const imgServiceHint = conn.imageService || imgSource;
     const imageDefaults = resolveConnectionImageDefaults(conn);
 
-    const BASE_PROMPT = "plate of spaghetti with marinara sauce";
+    // NovelAI is prompted with Danbooru tags; every other backend gets the plain description.
+    const BASE_PROMPT = isTagPromptImageService(imageDefaults?.service)
+      ? "no humans, food, food focus, spaghetti, pasta, tomato sauce, plate, still life"
+      : "plate of spaghetti with marinara sauce";
 
     const start = Date.now();
     try {

@@ -54,6 +54,7 @@ import {
   readLorebookReferenceImages,
   type LorebookImageNotice,
 } from "../services/generation/lorebook-image-prompt.js";
+import { resolveImagePromptWriterInstructions } from "../services/generation/image-prompt-instructions.js";
 import {
   WRITER_REFERENCE_MEMORY_KEY,
   WRITER_REFERENCE_NAMES_MEMORY_KEY,
@@ -231,7 +232,6 @@ import {
   LOCAL_SIDECAR_CONNECTION_ID,
   modelReadsImages,
   normalizeCustomEmojiSelection,
-  normalizeImagePromptInstructions,
   normalizeVideoPromptInstructions,
   normalizeIllustratorVideoMode,
   normalizeTextForMatch,
@@ -8087,7 +8087,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 : "";
           let imageConnection = imageConnectionId ? await connections.getWithKey(imageConnectionId) : null;
           imageConnection ??= await connections.getDefaultForImageGeneration();
-          const imagePromptInstructions = normalizeImagePromptInstructions(imageConnection?.imagePromptInstructions);
+          const imagePromptInstructions = resolveImagePromptWriterInstructions(imageConnection);
           if (imagePromptInstructions) memory._imagePromptInstructions = imagePromptInstructions;
           // Offer the generateVideo/videoPrompt fields, guided by the video connection's instructions.
           delete memory._generatedVideos;
@@ -15800,7 +15800,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                         typeof agentContext.memory._illustratorImageStyleInstruction === "string"
                           ? agentContext.memory._illustratorImageStyleInstruction
                           : null,
-                        imgConnFull.imagePromptInstructions,
+                        resolveImagePromptWriterInstructions(imgConnFull),
                       ];
                       // A style that was only the copied Style text is dropped; the prompt keeps the subject.
                       const promptMode = findImageStyleProfile(

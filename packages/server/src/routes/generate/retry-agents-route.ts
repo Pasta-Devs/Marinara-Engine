@@ -1,5 +1,6 @@
 import { allowsDefaultChatModel } from "../../services/llm/local-context-limit.js";
 import { applyChatModelOverride, readChatModelOverride } from "../../services/generation/connection-resolution.js";
+import { resolveImagePromptWriterInstructions } from "../../services/generation/image-prompt-instructions.js";
 import type { FastifyInstance } from "fastify";
 import { randomUUID } from "crypto";
 import { logger, logDebugOverride } from "../../lib/logger.js";
@@ -18,7 +19,6 @@ import {
   isRetiredBuiltInAgentId,
   normalizeAgentPhaseValue,
   normalizeAgentPromptTemplateSelectionMap,
-  normalizeImagePromptInstructions,
   resolveMacros,
   resolveGameSetupArtStylePrompt,
   resolveAgentPromptTemplate,
@@ -711,7 +711,7 @@ async function executeManualIllustratorPromptRequest(args: {
         : args.agentContext,
       styleInstruction,
       characterPromptInstruction: manualCharacterPromptInstruction,
-      imagePromptInstructions: normalizeImagePromptInstructions(imageConnection?.imagePromptInstructions) ?? undefined,
+      imagePromptInstructions: resolveImagePromptWriterInstructions(imageConnection) ?? undefined,
       request: args.request,
       // Pictures and clips / Clips only: the planner may ask for a clip, as the Illustrator agent can.
       videoOffer:
@@ -2831,7 +2831,7 @@ async function resolveRetryImagePromptContext(args: {
         : "";
   let imageConnection = imageConnectionId ? await args.conns.getById(imageConnectionId).catch(() => null) : null;
   imageConnection ??= await args.conns.getDefaultForImageGeneration().catch(() => null);
-  const imagePromptInstructions = normalizeImagePromptInstructions(imageConnection?.imagePromptInstructions);
+  const imagePromptInstructions = resolveImagePromptWriterInstructions(imageConnection);
   if (imagePromptInstructions) memory._imagePromptInstructions = imagePromptInstructions;
   const writerReferences = await args.writerReferences?.(args.entry, imageConnection);
   if (writerReferences) memory[WRITER_REFERENCE_MEMORY_KEY] = writerReferences;
@@ -3924,7 +3924,7 @@ async function applyRetryResultEffects(args: {
               typeof agentContext.memory._illustratorImageStyleInstruction === "string"
                 ? agentContext.memory._illustratorImageStyleInstruction
                 : null,
-              imgConnFull.imagePromptInstructions,
+              resolveImagePromptWriterInstructions(imgConnFull),
             ];
             // A style that was only the copied Style text is dropped; the prompt keeps the subject.
             const promptMode = findImageStyleProfile(

@@ -24,6 +24,7 @@ import {
   PROFESSOR_MARI_ID,
   CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS,
   findImageStyleProfile,
+  resolveImageStyleProfileForService,
   type ImageStyleProfile,
   MAX_FILE_SIZES,
   findDuplicateCharacters,
@@ -87,7 +88,11 @@ import { compileImagePrompt } from "../services/image/image-prompt-compiler.js";
 import { readGalleryTagPayload } from "../services/image/gallery-tag-payload.js";
 import { resolveImagePromptReviewSize } from "../services/image/image-prompt-review.js";
 import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
-import { buildAvatarPortraitLeadPrompt } from "../services/image/avatar-generation-prompt.js";
+import {
+  buildAvatarPortraitLeadPrompt,
+  buildTaggedGalleryPicturePrompt,
+  type TaggedGalleryPicturePurpose,
+} from "../services/image/avatar-generation-prompt.js";
 import { downloadGreetingImage } from "../services/image/greeting-image-bake.js";
 import { GREETING_IMAGE_BAKE_RATE_LIMIT } from "../middleware/rate-limit.js";
 import {
@@ -741,6 +746,12 @@ function sentAvatarReferenceRoles(body: AvatarGenerationBody, limit: number, sen
   return roles.slice(0, Math.min(limit, sentPictures ?? limit));
 }
 
+const TAGGED_GALLERY_PICTURE_TEMPLATES: Record<TaggedGalleryPicturePurpose, { key: string }> = {
+  "character-sheet": CHARACTERS_REFERENCE_SHEET,
+  background: CHARACTERS_GALLERY_BACKGROUND,
+  cover: CHARACTERS_LOREBOOK_COVER,
+};
+
 async function buildAvatarGenerationBasePrompt(
   promptOverridesStorage: ReturnType<typeof createPromptOverridesStorage>,
   body: AvatarGenerationBody,
@@ -750,6 +761,15 @@ async function buildAvatarGenerationBasePrompt(
 ): Promise<string> {
   const name = body.name?.trim() || (body.purpose === "cover" ? "Lorebook" : "Character");
   const appearance = body.appearance?.trim() || name;
+  const taggedPurpose = TAGGED_GALLERY_PICTURE_TEMPLATES[body.purpose as TaggedGalleryPicturePurpose];
+  if (
+    taggedPurpose &&
+    (profile.promptMode === "danbooru" || profile.promptMode === "tagged") &&
+    !(await promptOverridesStorage.get(taggedPurpose.key))?.enabled
+  ) {
+    // The built-in templates are sentences; a tag grammar gets tags. A template the user wrote is still used.
+    return buildTaggedGalleryPicturePrompt(body.purpose as TaggedGalleryPicturePurpose, appearance);
+  }
   if (body.purpose === "cover") {
     return loadPrompt(promptOverridesStorage, CHARACTERS_LOREBOOK_COVER, { name, appearance });
   }
@@ -1825,9 +1845,12 @@ export async function charactersRoutes(app: FastifyInstance) {
     if ("error" in dimensions) return reply.status(400).send({ error: dimensions.error });
     const { width, height } = dimensions;
     const imageDefaults = resolveConnectionImageDefaults(resolved.conn);
-    const avatarStyleProfile = findImageStyleProfile(
-      imageSettings.styleProfiles,
-      body.styleProfileId || imageDefaults?.styleProfileId || imageSettings.styleProfiles.defaultProfileId,
+    const avatarStyleProfile = resolveImageStyleProfileForService(
+      findImageStyleProfile(
+        imageSettings.styleProfiles,
+        body.styleProfileId || imageDefaults?.styleProfileId || imageSettings.styleProfiles.defaultProfileId,
+      ),
+      imageDefaults?.service,
     );
     const referenceLimit = imageConnectionReferencePictureLimit(avatarImageService(resolved.conn));
     const compiled = compileImagePrompt({
@@ -1926,9 +1949,12 @@ export async function charactersRoutes(app: FastifyInstance) {
     const imgSource = conn.imageGenerationSource || imgModel;
     const imgServiceHint = conn.imageService || imgSource;
     const imageDefaults = resolveConnectionImageDefaults(conn);
-    const avatarStyleProfile = findImageStyleProfile(
-      imageSettings.styleProfiles,
-      body.styleProfileId || imageDefaults?.styleProfileId || imageSettings.styleProfiles.defaultProfileId,
+    const avatarStyleProfile = resolveImageStyleProfileForService(
+      findImageStyleProfile(
+        imageSettings.styleProfiles,
+        body.styleProfileId || imageDefaults?.styleProfileId || imageSettings.styleProfiles.defaultProfileId,
+      ),
+      imageDefaults?.service,
     );
     const imageFallback = await resolveImageConnectionFallback(connections, conn.id);
     const seeThrough = gallerySheetWantsTransparency(body.purpose, conn);

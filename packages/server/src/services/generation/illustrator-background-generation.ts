@@ -37,7 +37,7 @@ import { loadImageGenerationUserSettings } from "../image/image-generation-setti
 import { resolveImagePromptReviewSize } from "../image/image-prompt-review.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createPromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
-import { appendImagePromptInstructions } from "./image-prompt-instructions.js";
+import { appendImagePromptInstructions, resolveImagePromptWriterInstructions } from "./image-prompt-instructions.js";
 import { resolveImageConnectionFallback } from "./media-connection-fallback.js";
 import { isRecord } from "../../utils/large-json.js";
 
@@ -416,7 +416,7 @@ async function prepareIllustratorSceneBackground(
     imageSettings.styleProfiles,
   );
   // The background writer follows the image connection's instructions too (#7357).
-  const imagePromptInstructions = imageConnection.imagePromptInstructions;
+  const imagePromptInstructions = resolveImagePromptWriterInstructions(imageConnection);
   const plan =
     planOverride ?? (await writeIllustratorBackgroundPlan({ ...args, styleInstruction, imagePromptInstructions }));
   const request: ChatBackgroundGenRequest = {

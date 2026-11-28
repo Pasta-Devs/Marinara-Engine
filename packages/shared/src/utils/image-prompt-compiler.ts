@@ -1,6 +1,11 @@
 import { DEFAULT_IMAGE_STYLE_PROFILES, findImageStyleProfile } from "../constants/image-style-profiles.js";
 import type { ImageGenerationDefaultsProfile } from "../types/image-generation-defaults.js";
-import type { ImagePromptKind, ImageStyleProfile, ImageStyleProfileSettings } from "../types/image-style-profile.js";
+import type {
+  ImagePromptKind,
+  ImagePromptMode,
+  ImageStyleProfile,
+  ImageStyleProfileSettings,
+} from "../types/image-style-profile.js";
 
 export interface CompiledImagePrompt {
   prompt: string;
@@ -40,6 +45,31 @@ export interface CompileImagePromptInput {
    */
   omitProfileSubjectTags?: boolean;
 }
+
+/**
+ * NovelAI's image models are trained on Danbooru tags, so every NovelAI prompt is written in a tag grammar. A
+ * profile written for prose (Natural or Hybrid, the default Auto among them) is used as Danbooru on a NovelAI
+ * connection; Off still sends the text exactly as written, and tag profiles are kept as they are.
+ */
+export function resolveImagePromptModeForService(promptMode: ImagePromptMode, service: unknown): ImagePromptMode {
+  if (!isTagPromptImageService(service)) return promptMode;
+  return promptMode === "natural" || promptMode === "hybrid" ? "danbooru" : promptMode;
+}
+
+/** The profile as a connection on `service` uses it: see resolveImagePromptModeForService. */
+export function resolveImageStyleProfileForService(profile: ImageStyleProfile, service: unknown): ImageStyleProfile {
+  const promptMode = resolveImagePromptModeForService(profile.promptMode, service);
+  return promptMode === profile.promptMode ? profile : { ...profile, promptMode };
+}
+
+/** True for an image service whose models are prompted with Danbooru tags (NovelAI). */
+export function isTagPromptImageService(service: unknown): boolean {
+  return typeof service === "string" && service.trim().toLowerCase() === "novelai";
+}
+
+/** What an image prompt writer is told when its picture is drawn by NovelAI. */
+export const NOVELAI_TAG_PROMPT_INSTRUCTION =
+  "The image model is NovelAI, which is trained on Danbooru tags. Write every image prompt and negative prompt as lowercase, comma-separated Danbooru-style tags, never as sentences: the subject count (1girl, 2boys, no humans), then appearance, clothing, expression, pose and action, setting, lighting, and camera or composition tags.";
 
 /**
  * The active profile's Style text for a prompt writer to follow. Empty when the profile has
@@ -141,9 +171,12 @@ function isBuiltInAutoStyleInstruction(profile: ImageStyleProfile): boolean {
 }
 
 export function compileImagePrompt(input: CompileImagePromptInput): CompiledImagePrompt {
-  const profile = findImageStyleProfile(
-    input.styleProfiles,
-    input.styleProfileId || input.imageDefaults?.styleProfileId || input.styleProfiles.defaultProfileId,
+  const profile = resolveImageStyleProfileForService(
+    findImageStyleProfile(
+      input.styleProfiles,
+      input.styleProfileId || input.imageDefaults?.styleProfileId || input.styleProfiles.defaultProfileId,
+    ),
+    input.imageDefaults?.service,
   );
   if (profile.promptMode === "off") {
     // Assemble whole sources before any fragment parsing, cleanup, or duplicate comparison.
@@ -274,8 +307,12 @@ function compileImagePromptPass(
   const negativeFragments: string[] = [];
 
   for (const part of positiveParts) {
-    const shouldDistill = part.sourcePrompt && !preserveGeneratedPrompt;
-    for (const fragment of splitPromptFragments(part.value, fragmentMode, shouldDistill)) {
+    const reshapeSource = part.sourcePrompt && !preserveGeneratedPrompt;
+    // A scene is not a character profile: distilling keeps only short trait phrases and drops the place itself,
+    // so a background source is cut into its sentences and clauses instead.
+    const shouldDistill = reshapeSource && input.kind !== "background";
+    const value = reshapeSource && input.kind === "background" ? splitPromptSentences(part.value) : part.value;
+    for (const fragment of splitPromptFragments(value, fragmentMode, shouldDistill)) {
       const negative = extractNegativeFragment(fragment);
       if (negative) {
         negativeFragments.push(...splitNegativePromptItems(negative));
@@ -673,6 +710,11 @@ function splitPromptFragments(
   const prepared = sourcePrompt ? distillTaggedPromptSource(normalized) : normalized;
 
   return splitPromptListItems(prepared).flatMap(splitNegativePromptSentence);
+}
+
+/** One sentence per line, so a tag grammar splits prose at sentence ends as well as at commas. */
+function splitPromptSentences(value: string): string {
+  return value.replace(/(?<=[.!?])\s+/gu, "\n");
 }
 
 function splitNegativePromptSentence(value: string): string[] {

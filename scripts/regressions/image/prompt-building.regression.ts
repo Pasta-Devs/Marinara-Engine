@@ -402,12 +402,12 @@ const cases: RegressionCase[] = [
       assert.equal(retryRoute.match(/generatedStyle: writerSources\.generatedStyle,/gu)?.length, 2);
       assert.match(
         routeSource("routes/gallery.routes.ts"),
-        /removeCopiedPromptGuidance\(\s*\(promptResult\.content \?\? ""\)\.trim\(\),\s*\[styleGuidance, imageConn\.imagePromptInstructions, characterImageInstructions\],\s*\{ promptMode: findImageStyleProfile\(imageSettings\.styleProfiles, styleProfileId\)\.promptMode \},/u,
+        /removeCopiedPromptGuidance\(\s*\(promptResult\.content \?\? ""\)\.trim\(\),\s*\[styleGuidance, resolveImagePromptWriterInstructions\(imageConn\), characterImageInstructions\],\s*\{ promptMode: findImageStyleProfile\(imageSettings\.styleProfiles, styleProfileId\)\.promptMode \},/u,
       );
       // The Conversation selfie writer strips leading reasoning first, then the copied guidance.
       assert.match(
         routeSource("services/generation/conversation-selfie-command-runtime.ts"),
-        /removeCopiedPromptGuidance\(\s*answer,\s*\[styleGuidance, imgConnFull\.imagePromptInstructions, characterImageInstructions\],\s*\{ promptMode: findImageStyleProfile\(imageSettings\.styleProfiles, styleProfileId\)\.promptMode \},/u,
+        /removeCopiedPromptGuidance\(\s*answer,\s*\[styleGuidance, resolveImagePromptWriterInstructions\(imgConnFull\), characterImageInstructions\],\s*\{ promptMode: findImageStyleProfile\(imageSettings\.styleProfiles, styleProfileId\)\.promptMode \},/u,
       );
       assert.match(
         routeSource("services/generation/illustrator-background-generation.ts"),

@@ -36,7 +36,7 @@ import { resolveImagePromptReviewSize, resolveReviewedImagePromptSubmission } fr
 import { loadImageGenerationUserSettings } from "../image/image-generation-settings.js";
 import { generateIllustratorImageVariants } from "../image/illustrator-image-variants.js";
 import { resolveConversationSelfieSystemPrompt } from "../conversation/selfie-prompt.js";
-import { appendImagePromptInstructions } from "./image-prompt-instructions.js";
+import { appendImagePromptInstructions, resolveImagePromptWriterInstructions } from "./image-prompt-instructions.js";
 import type { CharacterCommand, SelfieCommand } from "../conversation/character-commands.js";
 import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createCharacterGalleryStorage } from "../storage/character-gallery.storage.js";
@@ -258,7 +258,7 @@ async function generateSelfie(
     : baseSelfieSystemPrompt;
   const selfieSystemPromptWithImageInstructions = appendImagePromptInstructions(
     selfieSystemPrompt,
-    imgConnFull.imagePromptInstructions,
+    resolveImagePromptWriterInstructions(imgConnFull),
   );
   const userPrompt = args.command.context
     ? `Context for the selfie: ${args.command.context}`
@@ -306,7 +306,7 @@ async function generateSelfie(
       ? ""
       : removeCopiedPromptGuidance(
           answer,
-          [styleGuidance, imgConnFull.imagePromptInstructions, characterImageInstructions],
+          [styleGuidance, resolveImagePromptWriterInstructions(imgConnFull), characterImageInstructions],
           { promptMode: findImageStyleProfile(imageSettings.styleProfiles, styleProfileId).promptMode },
         );
     // An empty prompt used to end the selfie without a word; say why instead.
