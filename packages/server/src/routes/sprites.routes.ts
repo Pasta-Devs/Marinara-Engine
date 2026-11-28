@@ -1405,11 +1405,13 @@ async function buildSpritePromptPlan(
 
   const singlePortrait = body.spriteType !== "full-body" && expressions.length === 1 && cols === 1 && rows === 1;
   const singleFullBody = body.spriteType === "full-body" && expressions.length === 1 && cols === 1 && rows === 1;
+  const tagPrompt = spriteConnectionTakesTags(connection);
+  // A tag model (NovelAI) can't be held to a grid by tags: asked for 6 faces it drew 18. Like GPT Image without
+  // custom sizes, it draws each face as its own picture.
   const generateExpressionsIndividually =
     body.spriteType !== "full-body" &&
     !singlePortrait &&
-    isOpenAIGptImageModel(imgModel) &&
-    !supportsOpenAIImageCustomSize(imgModel);
+    ((isOpenAIGptImageModel(imgModel) && !supportsOpenAIImageCustomSize(imgModel)) || tagPrompt);
   if (generateExpressionsIndividually && expressions.length > MAX_INDIVIDUAL_SPRITE_EXPRESSIONS) {
     expressions = expressions.slice(0, MAX_INDIVIDUAL_SPRITE_EXPRESSIONS);
   }
@@ -1418,7 +1420,6 @@ async function buildSpritePromptPlan(
   const trimmedAppearance = body.appearance?.trim() || "";
   const nativeTransparentPng = resolveSpriteNativeTransparency(connection, body.nativeTransparentPng === true);
   const transparencyTags = nativeTransparentPng && resolveSpriteTransparencyTags(connection);
-  const tagPrompt = spriteConnectionTakesTags(connection);
   const matte = selectSpriteChromaMatte(trimmedAppearance);
   const backgroundOptions = {
     matte,
@@ -1524,6 +1525,14 @@ async function buildSpritePromptPlan(
     promptOverrides: readSpritePromptOverrides(body.promptOverrides),
     promptOverridesStorage,
   };
+}
+
+/** One face drawn on its own: the single-portrait template, or its tags for a tag model when it isn't customised. */
+async function singlePortraitSourcePrompt(plan: SpritePromptPlan, expression: string): Promise<string> {
+  if (plan.tagPrompt && !(await hasActivePromptOverride(plan.promptOverridesStorage, SPRITES_SINGLE_PORTRAIT))) {
+    return buildSpriteTagPrompt({ fullBody: false, single: true, labels: [expression], appearance: plan.appearance });
+  }
+  return loadPrompt(plan.promptOverridesStorage, SPRITES_SINGLE_PORTRAIT, { appearance: plan.appearance, expression });
 }
 
 async function buildIndividualFullBodyExpressionRequest({
@@ -2358,15 +2367,13 @@ export async function spritesRoutes(app: FastifyInstance) {
     if (plan.generateExpressionsIndividually) {
       const items = await Promise.all(
         plan.expressions.map(async (expression) => {
-          let expressionPrompt = await loadPrompt(plan.promptOverridesStorage, SPRITES_SINGLE_PORTRAIT, {
-            appearance: body.appearance?.trim() || "",
-            expression,
-          });
+          let expressionPrompt = await singlePortraitSourcePrompt(plan, expression);
           expressionPrompt = applySpriteBackgroundInstruction(expressionPrompt, {
             matte: plan.matte,
             nativeTransparentPng: plan.nativeTransparentPng,
             removeBackground: body.noBackground === true,
             transparencyTags: plan.transparencyTags,
+            tags: plan.tagPrompt,
           });
           const compiledPrompt = compileSpritePrompt(expressionPrompt, {
             appearance: plan.appearance,
@@ -2822,15 +2829,13 @@ export async function spritesRoutes(app: FastifyInstance) {
 
             for (const expression of plan.expressions) {
               try {
-                let expressionPrompt = await loadPrompt(plan.promptOverridesStorage, SPRITES_SINGLE_PORTRAIT, {
-                  appearance: body.appearance?.trim() || "",
-                  expression,
-                });
+                let expressionPrompt = await singlePortraitSourcePrompt(plan, expression);
                 expressionPrompt = applySpriteBackgroundInstruction(expressionPrompt, {
                   matte: plan.matte,
                   nativeTransparentPng,
                   removeBackground: body.noBackground === true,
                   transparencyTags: plan.transparencyTags,
+                  tags: plan.tagPrompt,
                 });
                 const compiledExpressionPrompt = compileSpritePrompt(expressionPrompt, {
                   appearance: plan.appearance,
