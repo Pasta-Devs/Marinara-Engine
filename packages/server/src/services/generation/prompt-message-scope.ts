@@ -137,7 +137,8 @@ function removeExactPromptSnippet(content: string, snippet: string): string {
 
 /**
  * Matches a card text the prompt recorded, as whole lines that may be indented, re-wrapped with blank
- * lines, or merged into a longer message, the way prompt wrappers and role merging change it.
+ * lines, or merged into a longer message, the way prompt wrappers and role merging change it. Group 1 is
+ * the line break before it.
  */
 function recordedTextPattern(text: string): RegExp | null {
   const lines = text
@@ -150,13 +151,15 @@ function recordedTextPattern(text: string): RegExp | null {
   return new RegExp(`(^|\\n)[ \\t]*${lines.join("[ \\t]*(?:\\r?\\n[ \\t]*)+")}[ \\t]*(?=\\r?\\n|$)`, "g");
 }
 
-/** Drops XML wrappers a removed card left with nothing inside, such as an empty `<referenced_characters>`. */
+/** An XML element with nothing inside, such as an empty `<referenced_characters>`. Group 1 is the line break before it. */
+const EMPTY_XML_WRAPPER = /(^|\n)[ \t]*<(\p{L}[\p{L}\p{M}\p{N}_.-]*)>\s*<\/\2>[ \t]*(?=\r?\n|$)/gu;
+
+/** Drops the XML wrappers that removing a card left with nothing inside. */
 function removeEmptyXmlWrappers(content: string): string {
-  const emptyWrapper = /(^|\n)[ \t]*<(\p{L}[\p{L}\p{M}\p{N}_.-]*)>\s*<\/\2>[ \t]*(?=\r?\n|$)/gu;
   let previous: string;
   do {
     previous = content;
-    content = content.replace(emptyWrapper, "");
+    content = content.replace(EMPTY_XML_WRAPPER, "");
   } while (content !== previous);
   return content;
 }
@@ -428,54 +431,145 @@ function isScopedHistoryMessage(message: GenerationPromptMessage): boolean {
   );
 }
 
+type RecordedText = {
+  pattern: RegExp;
+  /** Removed from this turn, or kept whole and shielded from every other removal. */
+  remove: boolean;
+  /** Another character whose card this is, so a text the prompt no longer holds sends it to the fallback. */
+  checkedOwner: string | null;
+};
+
+type RecordedSpan = { start: number; end: number; text: RecordedText | null };
+
+const PLACEHOLDER = /\uE000(\d+)\uE001/g;
+const normalizeRecordedText = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/** Each place `pattern` matches in `content`, as the start and end of its lines. */
+function recordedSpans(content: string, pattern: RegExp, text: RecordedText | null): RecordedSpan[] {
+  return [...content.matchAll(pattern)].map((match) => {
+    const start = match.index + match[1]!.length;
+    return { start, end: match.index + match[0].length, text };
+  });
+}
+
 /**
- * Removes, from one Individual turn, exactly the card text the prompt recorded for the other characters
- * and the responder's own `{{<ID>}}` card, which repeats the card it already has (#9904, #9905). Lorebook
- * entries, Author's Notes and preset blocks that mention another character stay. A recorded card that no
- * prompt message holds any more was changed after it was built, so its character falls back to the
- * name and field heuristics, which never let a card through.
- * ponytail: a recorded text goes wherever it appears as whole lines, so a lorebook entry that copies another
- * member's whole card block or depth prompt loses that copy too. Tag the messages each card is emitted in
+ * Removes, from one Individual turn, exactly the card text the prompt recorded for the other characters and
+ * the responder's own `{{<ID>}}` card, which repeats the card it already has (#9904, #9905). Lorebook entries,
+ * Author's Notes and preset blocks that mention another character stay, and so does every text this turn
+ * keeps whole: the responder's own card, the referenced cards and empty template elements such as `<reply>`.
+ * Every match is found in the message as it was, the longest first, so a short text inside a longer one never
+ * splits it. A depth prompt or post-history instruction goes only as the whole message it was injected as.
+ * A recorded card that no message holds any more was changed after it was built, so its character falls back
+ * to the name and field checks, which never let a card through but never touch the texts kept whole.
+ * ponytail: a card block that a lorebook entry copies line for line goes from the entry too. Tag each emission
  * if that ever matters.
  */
-function removeRecordedCardTexts(
+function scopeRecordedCardContents(
   messages: readonly GenerationPromptMessage[],
   targetCharacterId: string,
   characters: CharacterPromptScopeInfo[],
   cardTexts: PromptCardTexts,
-): (content: string) => string {
-  const promptContents = messages.filter((message) => !isScopedHistoryMessage(message)).map((m) => m.content);
-  const normalize = (text: string) => text.replace(/\s+/g, " ").trim();
-  const ownTexts = new Set((cardTexts.cards.get(targetCharacterId) ?? []).map(normalize));
-  const patterns: RegExp[] = [];
-  const unmatched: CharacterPromptScopeInfo[] = [];
-  for (const character of characters) {
-    if (character.id === targetCharacterId) continue;
-    let missing = false;
-    for (const text of cardTexts.cards.get(character.id) ?? []) {
-      // The same text on the responder's own card is the responder's too.
-      const pattern = ownTexts.has(normalize(text)) ? null : recordedTextPattern(text);
-      if (!pattern) continue;
-      patterns.push(pattern);
-      if (!promptContents.some((content) => content.search(pattern) >= 0)) missing = true;
-    }
-    if (missing) unmatched.push(character);
-  }
-  for (const text of cardTexts.references.get(targetCharacterId) ?? []) {
+): Array<string | null> {
+  const ownTexts = new Set(
+    [...(cardTexts.cards.get(targetCharacterId) ?? []), ...(cardTexts.injections.get(targetCharacterId) ?? [])].map(
+      normalizeRecordedText,
+    ),
+  );
+  const texts: RecordedText[] = [];
+  const addText = (text: string, remove: boolean, checkedOwner: string | null) => {
     const pattern = recordedTextPattern(text);
-    if (pattern) patterns.push(pattern);
+    if (pattern) texts.push({ pattern, remove, checkedOwner });
+  };
+  for (const text of cardTexts.cards.get(targetCharacterId) ?? []) addText(text, false, null);
+  for (const [id, references] of cardTexts.references) {
+    for (const text of references) addText(text, id === targetCharacterId, null);
   }
-  if (patterns.length === 0 && unmatched.length === 0) return (content) => content;
-  return (content) => {
-    let result = content;
-    for (const pattern of patterns) result = result.replace(pattern, "");
-    if (result !== content) {
+  const others = characters.filter((character) => character.id !== targetCharacterId);
+  const injectionOwners = new Map<string, string[]>();
+  for (const { id } of others) {
+    // The same text on the responder's own card is the responder's too.
+    for (const text of cardTexts.cards.get(id) ?? []) {
+      if (!ownTexts.has(normalizeRecordedText(text))) addText(text, true, id);
+    }
+    for (const text of cardTexts.injections.get(id) ?? []) {
+      const normalized = normalizeRecordedText(text);
+      if (normalized && !ownTexts.has(normalized)) {
+        injectionOwners.set(normalized, [...(injectionOwners.get(normalized) ?? []), id]);
+      }
+    }
+  }
+
+  const found = new Set<RecordedText>();
+  const foundInjections = new Set<string>();
+  const plans = messages.map((message) => {
+    if (isScopedHistoryMessage(message)) return null;
+    const normalized = normalizeRecordedText(message.content);
+    if (injectionOwners.has(normalized)) {
+      foundInjections.add(normalized);
+      return "drop" as const;
+    }
+    const spans = [
+      ...texts.flatMap((text) => recordedSpans(message.content, text.pattern, text)),
+      ...recordedSpans(message.content, EMPTY_XML_WRAPPER, null),
+    ].sort(
+      (a, b) =>
+        b.end - b.start - (a.end - a.start) || Number(a.text?.remove ?? false) - Number(b.text?.remove ?? false),
+    );
+    const accepted: RecordedSpan[] = [];
+    for (const span of spans) {
+      const overlapping = accepted.filter((other) => other.start < span.end && span.start < other.end);
+      const remove = span.text?.remove === true;
+      // A kept text shields what it holds; overlapping removals join into one.
+      if (overlapping.some((other) => !remove || other.text?.remove !== true)) continue;
+      accepted.push(span);
+      // A text only inside another character's longer card was not found as itself.
+      const inside = overlapping.some(
+        (other) =>
+          other.start <= span.start &&
+          span.end <= other.end &&
+          other.end - other.start > span.end - span.start &&
+          other.text?.checkedOwner !== span.text?.checkedOwner,
+      );
+      if (span.text && !inside) found.add(span.text);
+    }
+    return accepted;
+  });
+
+  const unmatched = others.filter(
+    ({ id }) =>
+      texts.some((text) => text.checkedOwner === id && !found.has(text)) ||
+      [...injectionOwners].some(([text, owners]) => owners.includes(id) && !foundInjections.has(text)),
+  );
+  return plans.map((plan, index) => {
+    if (plan === null) return null;
+    if (plan === "drop") return "";
+    const content = messages[index]!.content;
+    const removals = plan.filter((span) => span.text?.remove === true);
+    if (removals.length === 0 && unmatched.length === 0) return content;
+
+    // Removals go with the line break before them; kept texts become placeholders until the end.
+    const kept: string[] = [];
+    let result = "";
+    let cursor = 0;
+    for (const span of [...plan].sort((a, b) => a.start - b.start)) {
+      const remove = span.text?.remove === true;
+      const start = remove && span.start > 0 && content[span.start - 1] === "\n" ? span.start - 1 : span.start;
+      if (start < cursor) {
+        cursor = Math.max(cursor, span.end);
+        continue;
+      }
+      result += content.slice(cursor, start);
+      if (!remove) result += `\uE000${kept.push(content.slice(span.start, span.end)) - 1}\uE001`;
+      cursor = span.end;
+    }
+    result += content.slice(cursor);
+    if (removals.length > 0)
       result = removeEmptyXmlWrappers(result)
         .replace(/\n{3,}/g, "\n\n")
         .trim();
-    }
-    return unmatched.length > 0 ? removeOtherCharacterProfileContent(result, unmatched) : result;
-  };
+    if (unmatched.length > 0) result = removeOtherCharacterProfileContent(result, unmatched);
+    return result.replace(PLACEHOLDER, (_, index: string) => kept[Number(index)] ?? "");
+  });
 }
 
 export function scopeIndividualGroupMessagesForTarget(
@@ -493,18 +587,21 @@ export function scopeIndividualGroupMessagesForTarget(
   const targetCharacter = characters.find((character) => character.id === targetCharacterId);
   if (!targetCharacter && !transformHistory) return messages;
   const otherCharacters = targetCharacter ? characters.filter((character) => character.id !== targetCharacterId) : [];
-  const scopePromptContent =
+  const recordedContents =
     targetCharacter && cardTexts
-      ? removeRecordedCardTexts(messages, targetCharacter.id, characters, cardTexts)
-      : (content: string) => removeOtherCharacterProfileContent(content, otherCharacters);
+      ? scopeRecordedCardContents(messages, targetCharacter.id, characters, cardTexts)
+      : null;
 
   const scoped = messages
-    .map((message) => {
+    .map((message, index) => {
       let next: GenerationPromptMessage = { ...message };
       const isHistoryMessage = isScopedHistoryMessage(next);
 
       if (!isHistoryMessage) {
-        next = { ...next, content: scopePromptContent(next.content) };
+        const content = recordedContents
+          ? recordedContents[index]!
+          : removeOtherCharacterProfileContent(next.content, otherCharacters);
+        next = { ...next, content };
       }
 
       if (isHistoryMessage && targetCharacterId) {

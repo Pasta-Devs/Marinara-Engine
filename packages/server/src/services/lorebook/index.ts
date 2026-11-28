@@ -59,12 +59,21 @@ export interface LorebookScanResult {
     activationSources: LorebookActivationSource[];
     matchType: LorebookMatchType;
     semanticScore?: number;
+    /** A character or character-tag filter can leave this entry out of some characters' turns. */
+    characterFiltered?: true;
   }>;
   budgetSkippedEntries: LorebookBudgetSkippedEntry[];
   /** Updated per-chat entry state overrides (ephemeral countdown). Caller should persist to chat metadata. */
   updatedEntryStateOverrides?: Record<string, { ephemeral?: number | null; enabled?: boolean }>;
   /** Updated per-chat timing states for sticky/cooldown/delay. Caller should persist to chat metadata. */
   updatedEntryTimingStates?: Record<string, LorebookEntryTimingState>;
+}
+
+function hasCharacterFilter(entry: LorebookEntry): boolean {
+  return (
+    ((entry.characterFilterMode ?? "any") !== "any" && (entry.characterFilterIds?.length ?? 0) > 0) ||
+    ((entry.characterTagFilterMode ?? "any") !== "any" && (entry.characterTagFilters?.length ?? 0) > 0)
+  );
 }
 
 export function scopeLorebookScanResultToCharacterContext(
@@ -1720,6 +1729,7 @@ export async function processLorebooks(
         matchedKeys: a.matchedKeys,
         matchType: getLorebookMatchType(a.matchedKeys),
         ...(semanticScore !== undefined ? { semanticScore } : {}),
+        ...(hasCharacterFilter(a.entry) ? { characterFiltered: true as const } : {}),
       };
     }),
     budgetSkippedEntries: budgetResult.budgetSkippedEntries.map((entry) => ({

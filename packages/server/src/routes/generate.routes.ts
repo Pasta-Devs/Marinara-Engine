@@ -4229,8 +4229,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             characterIds: promptCharacterIds,
             lorebookCharacterIds: withIdentityLorebookScope(promptCharacterIds),
             groupCharacterIds: characterIds,
-            // Each responder's turn is scoped to its own card (see scopeIndividualGroupMessagesForTarget).
-            individualGroupTurns: promptGroupChatMode === "individual" && allCharacterIds.length > 1,
+            // Each responder's turn is scoped to its own card (see scopeIndividualGroupMessagesForTarget). An
+            // impersonated turn writes as the persona and sees the cards as the Peek dry run does.
+            individualGroupTurns: deferGroupPromptRegex,
             cardTexts: promptCardTexts,
             personaId,
             personaName,

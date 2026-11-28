@@ -422,7 +422,8 @@ export async function buildReferencedPersonaContext(input: {
   content: string;
   references: Record<string, string>;
   profiles: Record<string, CharacterMacroProfile>;
-  cardIds: string[];
+  /** Each added card's own block, by persona ID. */
+  blocks: Array<{ id: string; content: string }>;
 }> {
   const characters = createCharactersStorage(input.db);
   const sources = [...input.sources, ...input.chatMessages.map((message) => message.content)];
@@ -456,7 +457,7 @@ export async function buildReferencedPersonaContext(input: {
     ...referenced.map(({ id, persona }) => [id, referencedPersonaProfile(persona)] as const),
   ]);
   const carded = referenced.filter(({ id }) => mentions.get(id));
-  if (carded.length === 0) return { content: "", references, profiles, cardIds: [] };
+  if (carded.length === 0) return { content: "", references, profiles, blocks: [] };
 
   const macroCtx = {
     ...input.macroCtx,
@@ -485,7 +486,7 @@ export async function buildReferencedPersonaContext(input: {
     ...message,
     content: resolveMacrosForPreview(message.content, macroCtx, { trimResult: false }),
   }));
-  const blocks: string[] = [];
+  const blocks: Array<{ id: string; content: string }> = [];
 
   for (const { id, persona } of carded) {
     const attachedIds = new Set(
@@ -512,16 +513,24 @@ export async function buildReferencedPersonaContext(input: {
             },
           })
         : null;
-    blocks.push(
-      buildReferencedPersonaFields(id, persona, macroCtx, input.wrapFormat, lorebookScan, mentions.get(id) === "all"),
-    );
+    blocks.push({
+      id,
+      content: buildReferencedPersonaFields(
+        id,
+        persona,
+        macroCtx,
+        input.wrapFormat,
+        lorebookScan,
+        mentions.get(id) === "all",
+      ),
+    });
   }
 
   return {
-    content: wrapContent(blocks.join("\n"), "referenced_personas", input.wrapFormat),
+    content: wrapContent(blocks.map((block) => block.content).join("\n"), "referenced_personas", input.wrapFormat),
     references,
     profiles,
-    cardIds: carded.map(({ id }) => id),
+    blocks,
   };
 }
 
@@ -533,6 +542,12 @@ export async function buildReferencedCharacterContext(input: {
    * Defaults to `activeCharacterIds`. An Individual group turn has only its own card, so it passes none (#9905).
    */
   cardHolderIds?: readonly string[];
+  /**
+   * An Individual group's members and the texts every member's turn keeps (#9905). Only a reference in those
+   * texts adds a member's card and chooses its fields. A reference in a member's own card, a hidden message or
+   * a lorebook entry limited to some members only names them, so their card never reaches the other turns.
+   */
+  memberCards?: { ids: readonly string[]; sources: readonly string[] };
   sources: readonly string[];
   chatMessages: Array<{ role: string; content: string }>;
   macroCtx: MacroContext;
@@ -582,8 +597,13 @@ export async function buildReferencedCharacterContext(input: {
     return data ? [{ id, data }] : [];
   });
   const cardLimit = input.namesOnly ? 0 : Math.max(0, input.maxReferences ?? MAX_REFERENCED_CHARACTERS);
+  const memberIds = new Set(input.memberCards?.ids ?? []);
+  const memberMentions = input.memberCards
+    ? collectReferenceMentions(input.memberCards.sources, CHARACTER_REFERENCE_ID_PATTERN)
+    : mentions;
+  const cardRequest = (id: string) => (memberIds.has(id) ? memberMentions : mentions).get(id) ?? null;
   // A character whose card is already in the prompt still resolves to its name, with no second copy (#6924).
-  const referenced = mentioned.filter(({ id }) => mentions.get(id) && !cardHolderIds.has(id)).slice(0, cardLimit);
+  const referenced = mentioned.filter(({ id }) => cardRequest(id) && !cardHolderIds.has(id)).slice(0, cardLimit);
   const references = Object.fromEntries([
     ...mentioned.filter(({ id }) => activeCards.has(id)).map(({ id, data }) => [id, data.name || "Character"] as const),
     ...mentioned
@@ -657,7 +677,7 @@ export async function buildReferencedCharacterContext(input: {
         macroCtx,
         input.wrapFormat,
         lorebookScan,
-        mentions.get(id) === "all",
+        cardRequest(id) === "all",
       ),
     });
   }
@@ -1127,7 +1147,7 @@ export async function collectCharacterDepthPromptEntries(
 
     if (content.trim()) {
       entries.push({ content, role: depthPrompt.role, depth: depthPrompt.depth });
-      recordCardText(cardTexts?.cards, id, content);
+      recordCardText(cardTexts?.injections, id, content);
     }
   }
 
@@ -1180,7 +1200,7 @@ export async function collectCharacterPostHistoryEntries(
         : "post-history instructions";
       const wrapped = wrapContent(sanitizePromptLeaf(content, wrapFormat), label, wrapFormat);
       entries.push({ content: wrapped, role: "user", depth: 0 });
-      recordCardText(cardTexts?.cards, id, wrapped);
+      recordCardText(cardTexts?.injections, id, wrapped);
     }
   }
 

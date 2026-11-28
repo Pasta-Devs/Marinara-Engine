@@ -404,31 +404,43 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
   const activeCharacterReferenceSources = (macroCtx.characterProfiles ?? []).flatMap((profile) =>
     Object.values(profile).filter((value): value is string => typeof value === "string"),
   );
-  const cardReferenceSources = [
+  // Text every reader of this prompt keeps: everything but the characters' own cards.
+  const sharedReferenceSources = [
     ...enabledSectionContents,
     ...Object.values(variableValues),
     chatSummary ?? "",
     input.personaDescription,
     ...personaReferenceSources,
-    ...activeCharacterReferenceSources,
   ];
+  const cardReferenceSources = [...sharedReferenceSources, ...activeCharacterReferenceSources];
+  const referenceScanMessages = input.lorebookScanMessages ?? input.chatMessages;
   const cardTexts = input.cardTexts ?? createPromptCardTexts();
   const chatMemberIds = input.groupCharacterIds ?? input.characterIds;
   // An Individual turn has only its own card, so a member's `{{<ID>}}` adds theirs; scoping drops a responder's own.
   const cardHolderIds = input.individualGroupTurns ? [] : chatMemberIds;
+  // Hidden messages, like the members' own cards, reach only some turns, so they add no member's card (#9905).
+  const hiddenMessageContents = new Set(
+    input.chatMessages.filter((message) => message.hiddenFromAICharacterIds?.length).map((message) => message.content),
+  );
+  const sharedChatContents = referenceScanMessages
+    .map((message) => message.content)
+    .filter((content) => !hiddenMessageContents.has(content));
+  const memberCards = (sources: readonly string[]) =>
+    input.individualGroupTurns ? { ids: chatMemberIds, sources: [...sources, ...sharedChatContents] } : undefined;
   const addedCharacterCardIds = new Set<string>();
   const recordReferencedCards = (blocks: Array<{ id: string; content: string }>) => {
     for (const block of blocks) {
       addedCharacterCardIds.add(block.id);
-      if (chatMemberIds.includes(block.id)) recordCardText(cardTexts.references, block.id, block.content);
+      recordCardText(cardTexts.references, block.id, block.content);
     }
   };
   const referencedCharacterContext = await buildReferencedCharacterContext({
     db: input.db,
     activeCharacterIds: chatMemberIds,
     cardHolderIds,
+    memberCards: memberCards(sharedReferenceSources),
     sources: cardReferenceSources,
-    chatMessages: input.lorebookScanMessages ?? input.chatMessages,
+    chatMessages: referenceScanMessages,
     macroCtx,
     wrapFormat,
     chatId: input.chatId,
@@ -445,7 +457,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     db: input.db,
     activePersonaId: input.personaId,
     sources: cardReferenceSources,
-    chatMessages: input.lorebookScanMessages ?? input.chatMessages,
+    chatMessages: referenceScanMessages,
     macroCtx,
     wrapFormat,
     chatId: input.chatId,
@@ -457,7 +469,14 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
   });
   macroCtx.personaReferences = referencedPersonaContext.references;
   macroCtx.personaReferenceProfiles = referencedPersonaContext.profiles;
-  const addedPersonaCardIds = new Set(referencedPersonaContext.cardIds);
+  const addedPersonaCardIds = new Set<string>();
+  const recordReferencedPersonaCards = (blocks: Array<{ id: string; content: string }>) => {
+    for (const block of blocks) {
+      addedPersonaCardIds.add(block.id);
+      recordCardText(cardTexts.references, block.id, block.content);
+    }
+  };
+  recordReferencedPersonaCards(referencedPersonaContext.blocks);
   const referencedCardContextBlocks = [referencedCharacterContext.content, referencedPersonaContext.content].filter(
     Boolean,
   );
@@ -477,8 +496,12 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
         db: input.db,
         activeCharacterIds: [...chatMemberIds, ...existingReferenceIds],
         cardHolderIds: [...cardHolderIds, ...addedCharacterCardIds],
+        // An entry limited to some characters is meant for their turns only (#9905).
+        memberCards: memberCards(
+          result.activatedEntries.filter((entry) => !entry.characterFiltered).map((entry) => entry.content),
+        ),
         sources: result.activatedEntries.map((entry) => entry.content),
-        chatMessages: input.lorebookScanMessages ?? input.chatMessages,
+        chatMessages: referenceScanMessages,
         macroCtx,
         wrapFormat,
         chatId: input.chatId,
@@ -510,7 +533,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
         db: input.db,
         activePersonaId: input.personaId,
         sources: result.activatedEntries.map((entry) => entry.content),
-        chatMessages: input.lorebookScanMessages ?? input.chatMessages,
+        chatMessages: referenceScanMessages,
         macroCtx,
         wrapFormat,
         chatId: input.chatId,
@@ -531,7 +554,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
           ...(macroCtx.personaReferenceProfiles ?? {}),
           ...extraPersonaContext.profiles,
         };
-        for (const id of extraPersonaContext.cardIds) addedPersonaCardIds.add(id);
+        recordReferencedPersonaCards(extraPersonaContext.blocks);
         if (extraPersonaContext.content) referencedCardContextBlocks.push(extraPersonaContext.content);
         discoveredReferences = true;
       }

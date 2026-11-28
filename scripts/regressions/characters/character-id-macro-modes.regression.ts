@@ -5,7 +5,9 @@
  *
  * In an Individual Roleplay group each turn sends only its own card, while lorebook
  * entries and the Author's Note about another member stay (#9904), and a member's
- * `{{<card ID>}}` adds that member's card to the other turns (#9905).
+ * `{{<card ID>}}` adds that member's card to the other turns (#9905). Only text every
+ * turn reads adds one, never a member's own card, a limited entry, a hidden message or
+ * an impersonated turn, and the turns that keep it get it whole.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -370,6 +372,191 @@ try {
   assert.equal(peekTurn.statusCode, 200, peekTurn.body);
   assert.match(peekTurn.body, /BOB_LORE: Bob owes the guild forty crowns\./u, "the preview keeps lore about Bob too");
   assert.match(peekTurn.body, /BOB_CARD: a smuggler/u, "and shows Bob's referenced card");
+
+  // Only text every member's turn keeps adds a member's card to an Individual group's shared prompt, and the
+  // referenced cards a turn keeps reach it whole. The preset references Ben; Cara's own card references her and Ann.
+  const ann = await characters.create(
+    characterDataSchema.parse({
+      name: "Ann",
+      description: "ANN_SECRET: Ann is the hidden heir.",
+      system_prompt: "ANN_RULES: write Ann tersely.\nNever speak for the user.",
+    }),
+  );
+  const cara = await characters.create(characterDataSchema.parse({ name: "Cara" }));
+  const ben = await characters.create(
+    characterDataSchema.parse({
+      name: "Ben",
+      description: "BEN_CARD: Ben runs the ferry.",
+      mes_example: "<START>\n{{char}}: BEN_EXAMPLE: all aboard.",
+      extensions: { depth_prompt: { prompt: "Never speak for the user.", depth: 1, role: "system" } },
+    }),
+  );
+  assert(ann && cara && ben);
+  await characters.update(cara.id, {
+    description: `CARA_SECRET: {{${cara.id}}} alone knows {{${ann.id}}} is the heir.`,
+  });
+  const trio = await presets.create({ name: "Individual trio", parameters: {}, wrapFormat: "xml" });
+  assert(trio);
+  await presets.createSection({
+    presetId: trio.id,
+    identifier: "rules",
+    name: "Rules",
+    content: "PRESET_RULE_A\nNever speak for the user.\nPRESET_RULE_B",
+  });
+  await presets.createSection({
+    presetId: trio.id,
+    identifier: "cast",
+    name: "Cast",
+    content: `CAST: {{${ben.id}}} sails tonight.`,
+  });
+  const trioMarkers: Record<string, string> = {};
+  for (const [identifier, type] of [
+    ["character", "character"],
+    ["examples", "dialogue_examples"],
+    ["lore", "lorebook"],
+    ["history", "chat_history"],
+  ] as const) {
+    const section = await presets.createSection({
+      presetId: trio.id,
+      identifier,
+      name: identifier,
+      isMarker: true,
+      markerConfig: { type },
+    });
+    trioMarkers[identifier] = section!.id;
+  }
+  const trioChat = await chats.create({
+    name: "Individual trio",
+    mode: "roleplay",
+    characterIds: [ann.id, cara.id, ben.id],
+    connectionId: connection.id,
+    promptPresetId: trio.id,
+  });
+  assert(trioChat);
+  await chats.patchMetadata(trioChat.id, {
+    enableAgents: false,
+    enableTools: false,
+    enableMemoryRecall: false,
+    groupChatMode: "individual",
+    groupResponseOrder: "sequential",
+  });
+  await chats.createMessage({ chatId: trioChat.id, role: "user", content: "The ferry waits." });
+  const trioTurns = async () => {
+    const start = sent.length;
+    const response = await app.inject({ method: "POST", url: "/api/generate/", payload: { chatId: trioChat.id } });
+    assert.equal(response.statusCode, 200, response.body);
+    assert(!response.body.includes('"type":"error"'), response.body);
+    assert.equal(sent.length, start + 3, "each member gets its own request");
+    return sent
+      .slice(-3)
+      .map((body) => (JSON.parse(body) as Array<{ content: string }>).map((message) => message.content).join("\n"));
+  };
+  const rule = /Never speak for the user\./gu;
+  {
+    const [annTurn, caraTurn, benTurn] = await trioTurns();
+    for (const [label, turn] of [
+      ["Ann's turn", annTurn!],
+      ["Cara's turn", caraTurn!],
+    ] as const) {
+      assert.equal(count(turn, /BEN_CARD/gu), 1, `${label}: Ben's referenced card, not his own`);
+      assert.match(
+        turn,
+        /<example_dialogue>[^<]*(?:<(?!\/example_dialogue>)[^<]*)*BEN_EXAMPLE/u,
+        `${label}: Ben's referenced card keeps the example dialogue his own examples repeat`,
+      );
+      assert.equal(count(turn, /BEN_EXAMPLE/gu), 1, `${label}: and his own examples are gone`);
+      assert.doesNotMatch(turn, /CARA_SECRET[^\n]*\n[\s\S]*CARA_SECRET/u);
+    }
+    assert.equal(count(annTurn!, rule), 2, "Ben's depth prompt goes, the same line in the preset and Ann's card stays");
+    assert.match(annTurn!, /PRESET_RULE_A\s*Never speak for the user\.\s*PRESET_RULE_B/u);
+    assert.doesNotMatch(annTurn!, /CARA_SECRET/u, "Cara's ID in her own card adds her card to no other turn");
+    assert.match(caraTurn!, /CARA_SECRET: Cara alone knows Ann is the heir\./u, "member IDs in a card still name them");
+    assert.doesNotMatch(caraTurn!, /ANN_SECRET/u, "Ann's ID in Cara's card adds no card of Ann's");
+    assert.doesNotMatch(benTurn!, /ANN_SECRET|CARA_SECRET/u, "neither reaches Ben's turn");
+    assert.equal(count(benTurn!, /BEN_CARD/gu), 1, "Ben has his own card and no referenced copy");
+    assert.equal(count(benTurn!, rule), 2, "and keeps his depth prompt");
+    const annPeek = await app.inject({
+      method: "POST",
+      url: "/api/generate/dryRun",
+      payload: { chatId: trioChat.id, forCharacterId: ann.id, returnPrompt: true },
+    });
+    assert.equal(annPeek.statusCode, 200, annPeek.body);
+    assert.equal(count(annPeek.body, rule), 2, "Peek Prompt shows the same lines");
+    assert.equal(count(annPeek.body, /BEN_EXAMPLE/gu), 1, "and Ben's example dialogue once");
+  }
+
+  // A lorebook entry limited to some members, or a message hidden from some, names a member but adds no card.
+  await characters.update(cara.id, { description: "CARA_SECRET: Cara keeps the light." });
+  const limitedEntry = await lorebooks.createEntry(
+    createLorebookEntrySchema.parse({
+      lorebookId: lore.id,
+      name: "Ann's ledger",
+      content: `ANN_LORE: {{${cara.id}}} keeps a ledger.`,
+      constant: true,
+      characterFilterMode: "include",
+      characterFilterIds: [ann.id],
+    }),
+  );
+  {
+    const [annTurn, , benTurn] = await trioTurns();
+    assert.match(annTurn!, /ANN_LORE: Cara keeps a ledger\./u, "an entry limited to Ann names Cara");
+    assert.doesNotMatch(annTurn!, /CARA_SECRET/u, "but adds no card of Cara's");
+    assert.doesNotMatch(benTurn!, /CARA_SECRET/u, "to any turn");
+  }
+  await lorebooks.updateEntry(limitedEntry!.id, { enabled: false });
+  await chats.createMessage({
+    chatId: trioChat.id,
+    role: "user",
+    content: `HIDDEN_NOTE: {{${cara.id}}} keeps a ledger.`,
+    extra: { hiddenFromAICharacterIds: [ben.id] },
+  });
+  {
+    const [annTurn, , benTurn] = await trioTurns();
+    assert.match(annTurn!, /HIDDEN_NOTE: Cara keeps a ledger\./u, "a message hidden from Ben names Cara");
+    assert.doesNotMatch(annTurn!, /CARA_SECRET/u, "but adds no card of Cara's");
+    assert.doesNotMatch(benTurn!, /CARA_SECRET|HIDDEN_NOTE/u, "to any turn");
+  }
+
+  // The "none" format has no labels, so a card's lines are the same lines its referenced card holds.
+  await presets.update(trio.id, { wrapFormat: "none" });
+  await presets.updateSection(trioMarkers.examples!, { enabled: false });
+  {
+    const [annTurn, caraTurn] = await trioTurns();
+    for (const turn of [annTurn!, caraTurn!]) {
+      assert.equal(count(turn, /BEN_CARD/gu), 1, "the none format keeps Ben's referenced card");
+      assert.equal(count(turn, /BEN_EXAMPLE/gu), 1, "with his example dialogue");
+    }
+  }
+  await presets.update(trio.id, { wrapFormat: "xml" });
+  await presets.updateSection(trioMarkers.examples!, { enabled: true });
+
+  // An impersonated turn writes as the persona: a member's ID adds no card, so a Public Face keeps the rest out.
+  await characters.update(ben.id, { extensions: { publicFace: "BEN_FACE: Ben waves everyone aboard." } });
+  await chats.patchMetadata(trioChat.id, { groupPublicFacesEnabled: true });
+  await lorebooks.createEntry(
+    createLorebookEntrySchema.parse({
+      lorebookId: lore.id,
+      name: "The baker",
+      content: `BAKER_LORE: the baker is {{${ben.id}}}.`,
+      constant: true,
+    }),
+  );
+  const impersonated = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: trioChat.id, impersonate: true, impersonatePublicFaces: true },
+  });
+  assert.equal(impersonated.statusCode, 200, impersonated.body);
+  assert(!impersonated.body.includes('"type":"error"'), impersonated.body);
+  assert.match(sent.at(-1)!, /BAKER_LORE: the baker is Ben\./u, "the impersonated turn names Ben");
+  assert.doesNotMatch(sent.at(-1)!, /BEN_CARD/u, "but sends no referenced card of his");
+  const impersonatedPeek = await app.inject({
+    method: "POST",
+    url: "/api/generate/dryRun",
+    payload: { chatId: trioChat.id, impersonate: true, impersonatePublicFaces: true, returnPrompt: true },
+  });
+  assert.equal(impersonatedPeek.statusCode, 200, impersonatedPeek.body);
+  assert.doesNotMatch(impersonatedPeek.body, /BEN_CARD/u, "and neither does its preview");
   console.log("Character ID macros resolve to names in Conversation and Game chats.");
 } finally {
   await app.close();

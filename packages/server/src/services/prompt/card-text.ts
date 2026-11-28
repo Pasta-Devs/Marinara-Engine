@@ -22,14 +22,19 @@ export function impersonatePublicFaceText(
  * blocks that mention them (#9904).
  */
 export type PromptCardTexts = {
-  /** A character's own card: its Character Info block, example dialogue, depth prompt and post-history instructions. */
+  /** A character's own card blocks: its Character Info block and example dialogue. */
   cards: Map<string, string[]>;
-  /** A chat member's `{{<ID>}}` card, added for the other members (#9905); the member's own turn leaves it out. */
+  /** A character's depth prompt and post-history instructions, each injected as a message of its own. */
+  injections: Map<string, string[]>;
+  /**
+   * Each `{{<ID>}}` card added to the prompt, by the referenced character's or persona's ID. A chat member's own
+   * turn leaves out its referenced card (#9905); every other turn keeps these whole.
+   */
   references: Map<string, string[]>;
 };
 
 export function createPromptCardTexts(): PromptCardTexts {
-  return { cards: new Map(), references: new Map() };
+  return { cards: new Map(), injections: new Map(), references: new Map() };
 }
 
 export function recordCardText(texts: Map<string, string[]> | undefined, characterId: string, text: string): void {
