@@ -336,6 +336,16 @@ const cases: RegressionCase[] = [
         .join("\n");
       assert.doesNotMatch(bob, /Alice charts the northern coast/u);
       assert.match(bob, /Bob answers every question/u, "a responder keeps its own depth prompt");
+
+      // An Author's Note with the same text as Bob's depth prompt is shared, so one copy stays in Alice's turn.
+      const withNote = [
+        ...messages(),
+        { role: "system" as const, content: bobDepthPrompt, contextKind: "injection" as const },
+      ];
+      const aliceWithNote = scopeIndividualGroupMessagesForTarget(withNote, "alice", characters, undefined, cardTexts)
+        .map((message) => message.content)
+        .join("\n");
+      assert.equal(aliceWithNote.match(/Bob answers every question/gu)?.length, 1, "the matching Author's Note stays");
     },
   },
   {

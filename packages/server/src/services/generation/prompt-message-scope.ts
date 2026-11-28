@@ -592,12 +592,14 @@ function profileScopeInfo(id: string, profile: CharacterMacroProfile): Character
  * character stay, and so does every text this turn keeps whole: the responder's own card and injections, the
  * referenced cards it reads and empty template elements such as `<reply>`.
  * Every match is found in the message as it was, the longest first, so a short text inside a longer one never
- * splits it. A depth prompt or post-history instruction goes only as the whole message it was injected as.
+ * splits it. A depth prompt or post-history instruction goes only as the whole message it was injected as, one
+ * message for each time it was injected.
  * A recorded card that no message holds any more was changed after it was built, so its character, member or
  * referenced, falls back to the name and field checks, which never let a card through but never touch the
  * texts kept whole.
- * ponytail: a card block that a lorebook entry copies line for line goes from the entry too. Tag each emission
- * if that ever matters.
+ * ponytail: a card block that a lorebook entry copies line for line goes from the entry too, and a fallback also
+ * takes another block named for that character, such as an entry in `<Bob>` tags. Tag each emission if either
+ * ever matters.
  */
 function scopeRecordedCardContents(
   messages: readonly GenerationPromptMessage[],
@@ -646,10 +648,15 @@ function scopeRecordedCardContents(
 
   const found = new Set<RecordedText>();
   const foundInjections = new Set<string>();
+  // Each recorded injection drops one message, so another with the same text, such as an Author's Note that
+  // repeats a depth prompt, stays.
+  const injectionsLeft = new Map([...injectionOwners].map(([text, owners]) => [text, owners.length]));
   const plans = messages.map((message) => {
     if (isScopedHistoryMessage(message)) return null;
     const normalized = normalizeRecordedText(message.content);
-    if (injectionOwners.has(normalized)) {
+    const left = injectionsLeft.get(normalized) ?? 0;
+    if (left > 0) {
+      injectionsLeft.set(normalized, left - 1);
       foundInjections.add(normalized);
       return "drop" as const;
     }
