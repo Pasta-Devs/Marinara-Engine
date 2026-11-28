@@ -436,8 +436,9 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
   const sharedChatContents = referenceScanMessages
     .map((message) => message.content)
     .filter((content) => !hiddenMessageContents.has(content));
-  const memberCards = (sources: readonly string[]) =>
-    input.individualGroupTurns ? { ids: chatMemberIds, sources: [...sources, ...sharedChatContents] } : undefined;
+  // An Individual group's shared prompt reaches every turn, so only text every turn reads adds a card to it (#9905).
+  const cardSources = (sources: readonly string[]) =>
+    input.individualGroupTurns ? [...sources, ...sharedChatContents] : undefined;
   const addedCharacterCardIds = new Set<string>();
   const recordReferencedCards = (blocks: Array<{ id: string; content: string }>) => {
     for (const block of blocks) {
@@ -449,7 +450,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     db: input.db,
     activeCharacterIds: chatMemberIds,
     cardHolderIds,
-    memberCards: memberCards(sharedReferenceSources),
+    cardSources: cardSources(sharedReferenceSources),
     sources: cardReferenceSources,
     chatMessages: referenceScanMessages,
     macroCtx,
@@ -468,6 +469,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     db: input.db,
     activePersonaId: input.personaId,
     sources: cardReferenceSources,
+    cardSources: cardSources(sharedReferenceSources),
     chatMessages: referenceScanMessages,
     macroCtx,
     wrapFormat,
@@ -499,6 +501,10 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
 
   const addActivatedLorebookCardReferences = async (result: LorebookScanResult) => {
     let discoveredReferences = false;
+    // An entry limited to some characters is meant for their turns only (#9905).
+    const sharedEntryCardSources = cardSources(
+      result.activatedEntries.filter((entry) => !entry.characterFiltered).map((entry) => entry.content),
+    );
     const existingReferenceIds = Object.keys(macroCtx.characterReferences ?? {});
     // Only added cards take a slot; a name alone does not.
     const remainingReferenceSlots = Math.max(0, MAX_REFERENCED_CHARACTERS - addedCharacterCardIds.size);
@@ -507,10 +513,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
         db: input.db,
         activeCharacterIds: [...chatMemberIds, ...existingReferenceIds],
         cardHolderIds: [...cardHolderIds, ...addedCharacterCardIds],
-        // An entry limited to some characters is meant for their turns only (#9905).
-        memberCards: memberCards(
-          result.activatedEntries.filter((entry) => !entry.characterFiltered).map((entry) => entry.content),
-        ),
+        cardSources: sharedEntryCardSources,
         sources: result.activatedEntries.map((entry) => entry.content),
         chatMessages: referenceScanMessages,
         macroCtx,
@@ -544,6 +547,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
         db: input.db,
         activePersonaId: input.personaId,
         sources: result.activatedEntries.map((entry) => entry.content),
+        cardSources: sharedEntryCardSources,
         chatMessages: referenceScanMessages,
         macroCtx,
         wrapFormat,

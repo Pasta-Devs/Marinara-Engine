@@ -396,6 +396,37 @@ const cases: RegressionCase[] = [
       assert.doesNotMatch(scoped, /DEBTS/u, "the changed card is still dropped");
       assert.doesNotMatch(scoped, /lighthouse/u, "Carol's recorded card is dropped exactly");
       assert.match(scoped, /Carol owes Bob a favour\./u, "and a lorebook block about Carol stays");
+
+      // A changed Markdown card ends where a card kept whole begins, here the responder's own.
+      const markdownCard = (name: string, text: string) => wrapContent(text, name, "markdown", 1);
+      const markdownTexts = createPromptCardTexts();
+      recordCardText(markdownTexts.cards, "alice", markdownCard("Alice", "Alice charts the northern coast."));
+      recordCardText(markdownTexts.cards, "bob", markdownCard("Bob", "Bob hides his debts from the guild."));
+      recordCardText(markdownTexts.cards, "carol", markdownCard("Carol", "Carol keeps the lighthouse lit."));
+      const [cast] = scopeIndividualGroupMessagesForTarget(
+        [
+          {
+            role: "system",
+            content: [
+              "## Characters",
+              markdownCard("Bob", "Bob hides his DEBTS from the guild."),
+              markdownCard("Carol", "Carol keeps the lighthouse lit."),
+              markdownCard("Alice", "Alice charts the northern coast."),
+              "## Lorebook\nCarol owes Bob a favour.",
+            ].join("\n"),
+            contextKind: "prompt",
+          },
+        ],
+        "alice",
+        characters,
+        undefined,
+        markdownTexts,
+      );
+      assert.equal(
+        cast!.content,
+        "## Characters\n### Alice\nAlice charts the northern coast.\n## Lorebook\nCarol owes Bob a favour.",
+        "Markdown: the changed card goes and the responder's card after it stays",
+      );
     },
   },
   {
@@ -609,6 +640,55 @@ const cases: RegressionCase[] = [
 
         const kept = scopeLorebookPromptMessagesForCharacter(messages(), source, source);
         assert.deepEqual(kept, messages(), `${format}: a responder that keeps every entry gets the prompt as it was`);
+      }
+    },
+  },
+  {
+    name: "a dropped lorebook entry leaves whole the cards that repeat its lines, so card scoping still finds them",
+    run() {
+      const annDepth = "ANN_DEPTH: she hunts at night.\nAnn is secretly a vampire.";
+      const characters = [
+        {
+          id: "ann",
+          name: "Ann",
+          description:
+            "ANN_SECRET_1: Ann is the hidden heir.\nAnn is secretly a vampire.\nANN_SECRET_3: she never sleeps.",
+        },
+        { id: "cara", name: "Cara", description: "Cara keeps the light." },
+        { id: "ben", name: "Ben", description: "BEN_CARD: Ben runs the ferry." },
+      ];
+      const shared = { id: "shared", content: "SHARED_LORE: the guild meets at dusk." };
+      const limited = { id: "limited", content: "Ann is secretly a vampire." };
+      for (const format of ["none", "markdown"] as const) {
+        const cards = characters.map(({ name, description }) =>
+          wrapContent(wrapContent(description, "description", format, 2), name, format, 1),
+        );
+        const cardTexts = createPromptCardTexts();
+        characters.forEach(({ id }, index) => recordCardText(cardTexts.cards, id, cards[index]!));
+        recordCardText(cardTexts.injections, "ann", annDepth);
+        const lore = wrapContent([shared.content, limited.content].join("\n\n"), "Lorebook", format);
+        const loreScoped = scopeLorebookPromptMessagesForCharacter(
+          [
+            {
+              role: "system",
+              content: wrapContent(cards.join("\n"), "Character Info", format),
+              contextKind: "prompt",
+            },
+            { role: "system", content: lore, contextKind: "prompt" },
+            { role: "system", content: annDepth, contextKind: "injection" },
+          ],
+          { activatedEntries: [shared, limited] },
+          { activatedEntries: [shared] },
+          cardTexts,
+        );
+        assert.equal(loreScoped[0]!.content, wrapContent(cards.join("\n"), "Character Info", format), format);
+        assert.equal(loreScoped[2]!.content, annDepth, `${format}: so is Ann's depth prompt`);
+        const ben = scopeIndividualGroupMessagesForTarget(loreScoped, "ben", characters, undefined, cardTexts)
+          .map((message) => message.content)
+          .join("\n");
+        assert.doesNotMatch(ben, /ANN_|secretly a vampire/u, `${format}: Ann's card, depth prompt and entry all go`);
+        assert.match(ben, /BEN_CARD: Ben runs the ferry\./u, `${format}: Ben keeps his own card`);
+        assert.match(ben, /SHARED_LORE: the guild meets at dusk\./u, `${format}: and the shared entry`);
       }
     },
   },

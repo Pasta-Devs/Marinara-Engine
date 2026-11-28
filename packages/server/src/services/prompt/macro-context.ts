@@ -418,6 +418,8 @@ export async function buildReferencedPersonaContext(input: {
   excludedLorebookSourceAgentIds?: string[];
   knownPersonaIds?: string[];
   maxReferences?: number;
+  /** In an Individual group, the only texts whose references add a card; see buildReferencedCharacterContext. */
+  cardSources?: readonly string[];
 }): Promise<{
   content: string;
   references: Record<string, string>;
@@ -456,7 +458,10 @@ export async function buildReferencedPersonaContext(input: {
       : []),
     ...referenced.map(({ id, persona }) => [id, referencedPersonaProfile(persona)] as const),
   ]);
-  const carded = referenced.filter(({ id }) => mentions.get(id));
+  const cardMentions = input.cardSources
+    ? collectReferenceMentions(input.cardSources, PERSONA_REFERENCE_ID_PATTERN)
+    : mentions;
+  const carded = referenced.filter(({ id }) => cardMentions.get(id));
   if (carded.length === 0) return { content: "", references, profiles, blocks: [] };
 
   const macroCtx = {
@@ -521,7 +526,7 @@ export async function buildReferencedPersonaContext(input: {
         macroCtx,
         input.wrapFormat,
         lorebookScan,
-        mentions.get(id) === "all",
+        cardMentions.get(id) === "all",
       ),
     });
   }
@@ -543,11 +548,14 @@ export async function buildReferencedCharacterContext(input: {
    */
   cardHolderIds?: readonly string[];
   /**
-   * An Individual group's members and the texts every member's turn keeps (#9905). Only a reference in those
-   * texts adds a member's card and chooses its fields. A reference in a member's own card, a hidden message or
-   * a lorebook entry limited to some members only names them, so their card never reaches the other turns.
+   * In an Individual group, the texts every member's turn keeps (#9905). Only a reference in those texts adds a
+   * card and chooses its fields, a member's or an outside character's. A reference in a member's own card, a
+   * hidden message or a lorebook entry limited to some members only names the character, so no turn gets a card
+   * that only another turn's text asks for.
+   * ponytail: such a reference adds no card to the turns that do read it either. Record each card with the turns
+   * that read its source, and drop it from the rest, if those turns need it.
    */
-  memberCards?: { ids: readonly string[]; sources: readonly string[] };
+  cardSources?: readonly string[];
   sources: readonly string[];
   chatMessages: Array<{ role: string; content: string }>;
   macroCtx: MacroContext;
@@ -597,11 +605,10 @@ export async function buildReferencedCharacterContext(input: {
     return data ? [{ id, data }] : [];
   });
   const cardLimit = input.namesOnly ? 0 : Math.max(0, input.maxReferences ?? MAX_REFERENCED_CHARACTERS);
-  const memberIds = new Set(input.memberCards?.ids ?? []);
-  const memberMentions = input.memberCards
-    ? collectReferenceMentions(input.memberCards.sources, CHARACTER_REFERENCE_ID_PATTERN)
+  const cardMentions = input.cardSources
+    ? collectReferenceMentions(input.cardSources, CHARACTER_REFERENCE_ID_PATTERN)
     : mentions;
-  const cardRequest = (id: string) => (memberIds.has(id) ? memberMentions : mentions).get(id) ?? null;
+  const cardRequest = (id: string) => cardMentions.get(id) ?? null;
   // A character whose card is already in the prompt still resolves to its name, with no second copy (#6924).
   const referenced = mentioned.filter(({ id }) => cardRequest(id) && !cardHolderIds.has(id)).slice(0, cardLimit);
   const references = Object.fromEntries([

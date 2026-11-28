@@ -9240,6 +9240,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               gameAwareMessagesForGen,
               lorebookPromptScanResult,
               scopedLorebookScan,
+              promptCardTexts,
             );
           }
           const targetContextBlock = targetCharId

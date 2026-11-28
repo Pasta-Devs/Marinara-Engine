@@ -34,6 +34,12 @@ type CharacterPromptScopeInfo = {
 const PROFILE_SNIPPET_MIN_LENGTH = 20;
 /** Body of the stand-in left for a whisper's recipient when its message is hidden from them. */
 export const WHISPER_ONLY_PLACEHOLDER = "[Private whisper]";
+/**
+ * Stands in, on lines of its own, for a text kept whole while removals run. A recorded text, such as the responder's
+ * own card, ends with KEPT_TEXT_END; an empty element the preset wrote, such as `<reply>`, ends with \uE002.
+ */
+const PLACEHOLDER = /\uE000(\d+)[\uE001\uE002]/g;
+const KEPT_TEXT_END = "\uE001";
 
 export function isStandaloneCharacterProfileBlock(content: string, characterName: string): boolean {
   const trimmed = content.trim();
@@ -96,8 +102,10 @@ function removeMarkdownCharacterBlocks(content: string, characterNames: string[]
     const level = match[1]!.length;
     index += 1;
     while (index < lines.length) {
-      const nextMatch = lines[index]!.match(/^(#{1,6})\s+/);
-      if (nextMatch && nextMatch[1]!.length <= level) {
+      const nextLine = lines[index]!;
+      const nextMatch = nextLine.match(/^(#{1,6})\s+/);
+      // A recorded text kept whole, such as the responder's own card, starts a block of its own.
+      if ((nextMatch && nextMatch[1]!.length <= level) || nextLine.includes(KEPT_TEXT_END)) {
         index -= 1;
         break;
       }
@@ -441,7 +449,6 @@ type RecordedText = {
 
 type RecordedSpan = { start: number; end: number; text: RecordedText | null };
 
-const PLACEHOLDER = /\uE000(\d+)\uE001/g;
 const normalizeRecordedText = (text: string) => text.replace(/\s+/g, " ").trim();
 
 /** Each place `pattern` matches in `content`, as the start and end of its lines. */
@@ -506,7 +513,10 @@ function applyRecordedSpans(content: string, plan: readonly RecordedSpan[], betw
       continue;
     }
     result += content.slice(cursor, start);
-    if (!remove) result += `\uE000${kept.push(content.slice(span.start, span.end)) - 1}\uE001`;
+    if (!remove) {
+      const index = kept.push(content.slice(span.start, span.end)) - 1;
+      result += `\uE000${index}${span.text ? KEPT_TEXT_END : "\uE002"}`;
+    }
     cursor = span.end;
   }
   result += content.slice(cursor);
@@ -522,7 +532,8 @@ function applyRecordedSpans(content: string, plan: readonly RecordedSpan[], betw
  * Leaves out of one Individual turn the lorebook entries the shared prompt holds but its responder's own scan
  * does not, such as an entry limited to another character. Each entry is matched as whole lines, so it goes in
  * every wrap format however many entries share its block, from the lore markers and from its depth message
- * alike; an entry the responder keeps with the same text stays.
+ * alike; an entry the responder keeps with the same text stays. The recorded cards stay whole, so a card line
+ * that repeats a dropped entry stays and the card scoping that follows still finds each card as it was built.
  * ponytail: an entry a later step rewrote, such as a prompt regex, stays, and so does one an Outlet placed in the
  * middle of a line; a line-for-line copy of a dropped entry elsewhere in the prompt goes too. Scan each
  * responder's lorebooks before assembly if any of these matters.
@@ -531,9 +542,15 @@ export function scopeLorebookPromptMessagesForCharacter(
   messages: readonly GenerationPromptMessage[],
   source: { activatedEntries: ReadonlyArray<{ id: string; content: string }> },
   scoped: { activatedEntries: ReadonlyArray<{ id: string; content: string }> },
+  cardTexts?: PromptCardTexts,
 ): GenerationPromptMessage[] {
   const scopedIds = new Set(scoped.activatedEntries.map((entry) => entry.id));
+  // A depth prompt or post-history instruction is matched as the whole message it was injected as, as card scoping does.
+  const injections = new Set([...(cardTexts?.injections.values() ?? [])].flat().map(normalizeRecordedText));
   const texts = [
+    ...[...(cardTexts?.cards.values() ?? []), ...(cardTexts?.references.values() ?? [])]
+      .flat()
+      .flatMap((text) => recordedText(text, false, null)),
     ...scoped.activatedEntries.flatMap((entry) => recordedText(entry.content, false, null)),
     ...source.activatedEntries
       .filter((entry) => !scopedIds.has(entry.id))
@@ -543,7 +560,7 @@ export function scopeLorebookPromptMessagesForCharacter(
   const found = new Set<RecordedText>();
   return messages
     .map((message) => {
-      if (isScopedHistoryMessage(message)) return message;
+      if (isScopedHistoryMessage(message) || injections.has(normalizeRecordedText(message.content))) return message;
       const content = applyRecordedSpans(message.content, planRecordedSpans(message.content, texts, found));
       return content === message.content ? message : { ...message, content };
     })

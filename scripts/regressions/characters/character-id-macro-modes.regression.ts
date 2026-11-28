@@ -486,13 +486,20 @@ try {
     assert.equal(count(annPeek.body, /BEN_EXAMPLE/gu), 1, "and Ben's example dialogue once");
   }
 
-  // A lorebook entry limited to some members, or a message hidden from some, names a member but adds no card.
+  // A lorebook entry limited to some members, or a message hidden from some, names a character but adds no card,
+  // a member's, an outside character's or a persona's, so no turn gets a card only another turn's text asks for.
   await characters.update(cara.id, { description: "CARA_SECRET: Cara keeps the light." });
+  const zed = await characters.create(
+    characterDataSchema.parse({ name: "Zed", description: "ZED_CARD: Zed is Ann's handler." }),
+  );
+  const pia = await characters.createPersona("Pia", "PIA_CARD: Pia forges the ledger.");
+  assert(zed && pia);
+  const outsideCards = /ZED_CARD|PIA_CARD/u;
   const limitedEntry = await lorebooks.createEntry(
     createLorebookEntrySchema.parse({
       lorebookId: lore.id,
       name: "Ann's ledger",
-      content: `ANN_LORE: {{${cara.id}}} keeps a ledger.`,
+      content: `ANN_LORE: {{${cara.id}}} keeps a ledger for {{${zed.id}}} and {{persona-${pia.id}}}.`,
       constant: true,
       characterFilterMode: "include",
       characterFilterIds: [ann.id],
@@ -500,9 +507,16 @@ try {
   );
   {
     const [annTurn, caraTurn, benTurn] = await trioTurns();
-    assert.match(annTurn!, /ANN_LORE: Cara keeps a ledger\./u, "an entry limited to Ann names Cara");
+    assert.match(annTurn!, /ANN_LORE: Cara keeps a ledger for Zed and Pia\./u, "an entry limited to Ann names them");
     assert.doesNotMatch(annTurn!, /CARA_SECRET/u, "but adds no card of Cara's");
     assert.doesNotMatch(benTurn!, /CARA_SECRET/u, "to any turn");
+    for (const [label, turn] of [
+      ["Ann's turn", annTurn!],
+      ["Cara's turn", caraTurn!],
+      ["Ben's turn", benTurn!],
+    ] as const) {
+      assert.doesNotMatch(turn, outsideCards, `${label}: nor a card of the outside character or persona`);
+    }
     // The lore marker indents both active entries inside its wrapper; the limited one still reaches only Ann.
     for (const [label, turn] of [
       ["Cara's turn", caraTurn!],
@@ -519,19 +533,27 @@ try {
     assert.equal(benPeek.statusCode, 200, benPeek.body);
     assert.doesNotMatch(benPeek.body, /ANN_LORE/u, "Ben's preview leaves the entry out too");
     assert.match(benPeek.body, /BOB_LORE/u);
+    const annPeek = await app.inject({
+      method: "POST",
+      url: "/api/generate/dryRun",
+      payload: { chatId: trioChat.id, forCharacterId: ann.id, returnPrompt: true },
+    });
+    assert.equal(annPeek.statusCode, 200, annPeek.body);
+    assert.match(annPeek.body, /ANN_LORE: Cara keeps a ledger for Zed and Pia\./u, "Ann's preview names them");
+    assert.doesNotMatch(benPeek.body + annPeek.body, outsideCards, "and the previews add no outside card either");
   }
   await lorebooks.updateEntry(limitedEntry!.id, { enabled: false });
   await chats.createMessage({
     chatId: trioChat.id,
     role: "user",
-    content: `HIDDEN_NOTE: {{${cara.id}}} keeps a ledger.`,
+    content: `HIDDEN_NOTE: {{${cara.id}}} keeps a ledger for {{${zed.id}}}.`,
     extra: { hiddenFromAICharacterIds: [ben.id] },
   });
   {
     const [annTurn, , benTurn] = await trioTurns();
-    assert.match(annTurn!, /HIDDEN_NOTE: Cara keeps a ledger\./u, "a message hidden from Ben names Cara");
-    assert.doesNotMatch(annTurn!, /CARA_SECRET/u, "but adds no card of Cara's");
-    assert.doesNotMatch(benTurn!, /CARA_SECRET|HIDDEN_NOTE/u, "to any turn");
+    assert.match(annTurn!, /HIDDEN_NOTE: Cara keeps a ledger for Zed\./u, "a message hidden from Ben names them");
+    assert.doesNotMatch(annTurn!, /CARA_SECRET|ZED_CARD/u, "but adds no card of theirs");
+    assert.doesNotMatch(benTurn!, /CARA_SECRET|HIDDEN_NOTE|ZED_CARD/u, "to any turn");
   }
 
   // The Author's Note is added after the preset is assembled, and its ID macros work as the preset's do.
@@ -617,6 +639,41 @@ try {
   });
   assert.equal(impersonatedPeek.statusCode, 200, impersonatedPeek.body);
   assert.doesNotMatch(impersonatedPeek.body, /BEN_CARD/u, "and neither does its preview");
+
+  // A limited entry that repeats lines of its member's card fields leaves those cards whole for the other turns.
+  await characters.update(ann.id, {
+    description: "ANN_SECRET_1: Ann is the hidden heir.\nAnn is secretly a vampire.\nANN_SECRET_3: she never sleeps.",
+    extensions: {
+      depth_prompt: { prompt: "ANN_DEPTH: she hunts at night.\nAnn is secretly a vampire.", depth: 2, role: "system" },
+    },
+  });
+  await lorebooks.createEntry(
+    createLorebookEntrySchema.parse({
+      lorebookId: lore.id,
+      name: "Ann's bite",
+      content: "Ann is secretly a vampire.",
+      constant: true,
+      characterFilterMode: "include",
+      characterFilterIds: [ann.id],
+    }),
+  );
+  for (const wrapFormat of ["none", "markdown"] as const) {
+    await presets.update(trio.id, { wrapFormat });
+    const [annTurn, caraTurn, benTurn] = await trioTurns();
+    assert.match(
+      annTurn!,
+      /ANN_SECRET_1[^\n]*\n\s*Ann is secretly a vampire\.\s*ANN_SECRET_3/u,
+      `${wrapFormat}: Ann's card`,
+    );
+    assert.match(annTurn!, /ANN_DEPTH: she hunts at night\.\s*Ann is secretly a vampire\./u, "and depth prompt");
+    for (const [label, turn] of [
+      ["Cara's turn", caraTurn!],
+      ["Ben's turn", benTurn!],
+    ] as const) {
+      assert.doesNotMatch(turn, /ANN_SECRET|ANN_DEPTH|secretly a vampire/u, `${wrapFormat}, ${label}: none of them`);
+    }
+    assert.match(benTurn!, /BEN_CARD: Ben runs the ferry\./u, `${wrapFormat}: Ben keeps his own card`);
+  }
   console.log("Character ID macros resolve to names in Conversation and Game chats.");
 } finally {
   await app.close();
