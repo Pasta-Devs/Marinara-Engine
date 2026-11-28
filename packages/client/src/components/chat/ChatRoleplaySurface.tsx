@@ -61,6 +61,7 @@ import {
   useSceneShelter,
 } from "../../hooks/use-scene-shelter";
 import { useChatComposerFocused, useChatKeyboardOpen } from "../../hooks/use-visual-viewport-chat-bottom";
+import { useChatRowsMeasured } from "../../hooks/use-chat-rows-measured";
 import { useActiveLorebookEntries, useLorebooks } from "../../hooks/use-lorebooks";
 import { usePresetFull, usePresets } from "../../hooks/use-presets";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
@@ -1363,6 +1364,7 @@ export function ChatRoleplaySurface({
     vnHistoryOpen,
     vnMediaTarget,
   ]);
+  useChatRowsMeasured(scrollRef);
 
   useEffect(() => {
     initialLoadSettledRef.current = false;
