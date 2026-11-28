@@ -173,10 +173,10 @@ export function useCreateConnection() {
   });
 }
 
-/** Model saves and pins share this prefix, so a window can tell that a pick is still being saved. */
-const CONNECTION_SAVE_MUTATION_KEY = [...connectionKeys.all, "save"] as const;
+/** Model saves, pins, Add models picks and job Model picks share this prefix, so a window can tell that a pick is still being saved. */
+export const CONNECTION_SAVE_MUTATION_KEY = [...connectionKeys.all, "save"] as const;
 
-/** True while a Model save or pin, including its refetches, is still running anywhere in the app. */
+/** True while a Model save, pin or job Model pick, including its refetches, is still running anywhere in the app. */
 export function useIsConnectionSaving() {
   return useIsMutating({ mutationKey: CONNECTION_SAVE_MUTATION_KEY }) > 0;
 }
