@@ -767,3 +767,14 @@ Precedents from the catch-up of 13 guides against Engine `f9fdcdb48d` (source `3
 - **Tracker portraits** (`roleplay/hud-and-trackers.md`): **Use expression sprites for tracker portraits**(トラッカーのポートレートに表情スプライトを使う) is shipped; coined: **Revert to card portrait**(カードのポートレートに戻す), **Rewrite portrait prompts with AI**(AIでポートレートのプロンプトを書き直す). A per-scene portrait is シーンごとのポートレート.
 
 These are translation choices, not a new native-reader review.
+
+## Security follow-ups (2026-11-28, #9918, #9920, #9924)
+
+Precedents from the sync of `REMOTE_ACCESS.md`, `CONFIGURATION.md`, `TROUBLESHOOTING.md`, `data/backup-and-restore.md`, `extending/custom-tools.md` and `home/professor-mari.md` against Engine `4aee33b507` (manifest source commit stays `f9fdcdb48d`):
+
+- The new heading is `### 転送用のヘッダーを付け加える`, a plain-form verb like `### .envで管理者用シークレットを設定する`, under `<a id="add-a-forwarding-header"></a>`; 転送用のヘッダー is the file's existing term. The English now links three translated headings by fragment, so `<a id="option-2-ip-allowlist"></a>`, `<a id="private-network-bypass-reference"></a>` and `<a id="set-the-admin-secret-in-env"></a>` were added above them.
+- *This computer's own name* is このコンピューター自身の名前; *single-label names* follow each file (ドットを含まない名前 in `REMOTE_ACCESS.md`, ラベルが1つだけの名前 in `CONFIGURATION.md` and `TROUBLESHOOTING.md`); *the address bar* is アドレスバー. EN's "tells its visitors from you" avoids a pronoun (§1): プロキシ経由の訪問者をこのコンピューター上の利用と区別します. The new `TROUBLESHOOTING.md` causes are plain-form symptom clauses: **ローカルの名前で開くとサインインを求められる。** and **管理者用シークレットを何度も間違えた。**. **These can open Marinara without a password:** and **429 Too Many Requests** stay unglossed.
+- Install-only settings reuse the shipped glosses; **Permissions mode** is (権限モード). The list items are fragments, so they drop EN's semicolons (§4 list mechanics).
+- *Dependency patches* are 依存関係のパッチ; *symbolic links* シンボリックリンク; *background jobs* バックグラウンドで動かしたままにしたジョブ; *stickers* スタンプ, as in `conversation/emoji-stickers-gifs.md`; a masked field shows ドット.
+
+These are translation choices, not a new native-reader review.

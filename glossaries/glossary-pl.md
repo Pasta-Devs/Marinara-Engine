@@ -1494,3 +1494,9 @@ Precedents from the catch-up against Engine `staging` `f9fdcdb48d`:
 - Found while scanning, not fixed: `roleplay/rulesets.md:5` "zrobiłeś" and `:41` "skończyłeś" are reader-gendered past forms that R-3 bans. English did not change there, so they await the separate sweep noted on 2026-11-02.
 
 These are documented choices for this catch-up, not a claim of independent native-reader review.
+
+## v2.5.3 security guides (2026-11-28, #9918, #9920, #9924)
+
+- `REMOTE_ACCESS.md` gains `### Dodawanie nagłówka przekazywania` under `<a id="add-a-forwarding-header"></a>`. English now links three older headings by fragment, so `<a id="option-2-ip-allowlist"></a>`, `<a id="private-network-bypass-reference"></a>` and `<a id="set-the-admin-secret-in-env"></a>` sit above them. *Forwarding header* is **nagłówek przekazywania**, *single-label name* **jednoczłonowa nazwa**, *this computer's own name* **własna nazwa tego komputera**.
+- Coined glosses: **These can open Marinara without a password:** (lista urządzeń wpuszczanych bez hasła), **Permissions mode** (tryb uprawnień) and **Too many wrong admin secrets** (zbyt wiele błędnych sekretów administratora), the last after **Too many wrong passwords** in `TROUBLESHOOTING.md`.
+- Professor Mari's limits: *dependency patches* **łatki zależności**, *background jobs* **zadania w tle**, *symbolic links* **dowiązania symboliczne**.

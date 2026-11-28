@@ -283,9 +283,9 @@ Elle peut lire et modifier les propres fichiers de programme de Marinara et exé
 
 - Ses outils de fichiers restent dans le dossier où Marinara est installé. Les commandes shell brutes ne peuvent pas lire tes autres fichiers personnels, n'ont aucun accès réseau et n'héritent pas des secrets du serveur.
 - `.env`, le fichier de clé qui protège tes clés API enregistrées et les fichiers internes de Git lui restent inaccessibles.
-- Elle ne peut pas écrire directement dans ton dossier de données, là où vivent tes personnages et tes chats. Elle passe par le circuit de modification révisable décrit plus haut.
-- Les manifestes de dépendances, les fichiers de verrouillage, les lanceurs, les installateurs et les workflows CI sont d'abord préparés pour ton approbation. Les scripts d'installation des paquets restent désactivés.
-- Les commandes s'arrêtent d'elles-mêmes au bout d'un court délai.
+- Elle ne peut pas écrire directement dans ton dossier de données, là où vivent tes personnages, tes chats, tes images et tes agents installés. Elle passe par le circuit de modification révisable décrit plus haut. Ses outils de fichiers et son shell ne peuvent y ajouter que des polices, des stickers, des emojis, des sons de notification, des modèles d'avatar et des images pour les prompts, les agents et les connexions.
+- Les manifestes de dépendances, les fichiers de verrouillage, les correctifs de dépendances, les lanceurs, les installateurs et les workflows CI sont d'abord préparés pour ton approbation. Les scripts d'installation des paquets restent désactivés.
+- Les commandes s'arrêtent d'elles-mêmes au bout d'un court délai. Les tâches qu'une commande laisse tourner en arrière-plan sont arrêtées quand elle se termine. Sur macOS, ses commandes ne peuvent pas créer de liens symboliques.
 - Si Marinara ne peut pas fournir son bac à sable shell macOS ou Linux, les commandes shell brutes et `mari code check` sont désactivées. Elle peut toujours utiliser les outils structurés pour les fichiers et les données de l'application.
 
 <a id="held-changes-for-files-and-libraries"></a>

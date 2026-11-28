@@ -62,7 +62,7 @@ Marinaraは、オンにしてまもなく最初のバックアップを作りま
 3. 形式を選びます。
 4. ブラウザーがファイルをダウンロードします。
 
-- **Marinara Native**は、キャラクター、ペルソナ、チャット、ロアブック、プリセット、エージェント、テーマ、Personal Extensionのコード、メディアを保持します。APIキー、Webhookのリンク、一部のチャット設定は復元されません([キーの再入力](#enter-your-keys-again)を参照)。Marinaraで復元できます。
+- **Marinara Native**は、キャラクター、ペルソナ、チャット、ロアブック、プリセット、エージェント、テーマ、Personal Extensionのコード、メディアを保持します。APIキー、Webhookのリンク、一部のチャット設定、1つのインストールに属する設定は復元されません([キーの再入力](#enter-your-keys-again)を参照)。Marinaraで復元できます。
 - **Compatible JSON**は、他のツール向けに、素のキャラクター、ペルソナ、ロアブックのファイルを集めた`.zip`を作ります。Marinaraでは復元できません。
 
 ネイティブ形式のプロファイルは、`marinara-profile.json`としてダウンロードされます。大きすぎる場合、MarinaraはZIPファイルを代わりに提案します。**Export ZIP**をクリックすると、`marinara-profile.zip`がダウンロードされます。
@@ -135,6 +135,13 @@ Marinaraは、オンにしてまもなく最初のバックアップを作りま
 3. Webhookのリンクを使うカスタムツールごとに、リンクを入力し直します。
 
 アドレスやキーを含む一部のチャット設定(Discord、DeepL、Intiface)も、空の状態で戻ります。各チャットの**Chat Settings**で入力し直してください。
+
+一部の設定は、それを設定したインストールに属します。プロファイルにはこれらの設定が含まれず、インポートしても、このインストールにすでにある設定がそのまま残ります。新しいコンピューターでは、次の設定をもう一度行ってください。
+
+- プッシュ通知([Notifications](../settings/settings-overview.md#notifications)を参照): **Send push notifications**(プッシュ通知を送信)、**ntfy server**(ntfyサーバー)、**Topic**(トピック)
+- Professor Mariの**Permissions mode**(権限モード)、**Runtime**(ランタイム)、**Read the handbook before the first write**(最初の書き込み前にハンドブックを読む)
+- **Allow custom Agent imports**(カスタムエージェントのインポートを許可)と**Allow third-party extension imports**(サードパーティー製拡張機能のインポートを許可)
+- 読み上げサービスと音声認識サーバーのアドレスとAPIキー。声やそのほかの音声の設定は、引き続きプロファイルに含まれます。
 
 インポートで、同じインストールにすでに設定したキーが空になることはありません。
 

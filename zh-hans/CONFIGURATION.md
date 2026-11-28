@@ -80,9 +80,9 @@ Marinara 运行期间会监视 `.env`。大部分设置几乎立即生效，无�
 | `BYPASS_AUTH_TAILSCALE` | 自动 | 留空：只有设备直连这台电脑的 Tailscale 地址时，才跳过登录。经 Tailscale Serve、Funnel 或其他代理的连接仍然需要登录。`true`：旧版行为，放行整个 `100.64.0.0/10`。`false`：执行正常访问控制。 |
 | `BYPASS_AUTH_DOCKER` | 自动 | 留空：只信任检测到的容器接口及其网关，而且只在没有设置登录、`IP_ALLOWLIST` 或 `TRUSTED_AUTH_PROXY` 时才信任。`true`：用于旧版或自定义网络。`false`：执行正常访问控制。 |
 | `REQUIRE_AUTH_FOR_DOCKER_PROXY` | `true` | 对代理转发的 Docker 流量要求登录或允许列表。只有在代理本身让每位访客登录时，才设为 `false`。 |
-| `REQUIRE_AUTH_FOR_LOOPBACK_PROXY` | `true` | 把同一台机器上的代理或隧道转发过来的请求当作远程请求处理，包括 nginx 默认 `proxy_pass` 这类 HTTP/1.0 请求。只有在代理本身让每位访客登录时，才设为 `false`。 |
+| `REQUIRE_AUTH_FOR_LOOPBACK_PROXY` | `true` | 把同一台机器上的代理或隧道转发过来的请求当作远程请求处理。代理必须添加转发请求头，例如 `X-Forwarded-For`；见[添加转发请求头](REMOTE_ACCESS.md#add-a-forwarding-header)。只有在代理本身让每位访客登录时，才设为 `false`。 |
 | `TRUSTED_AUTH_PROXY` | 空 | 让每位访客登录的转发认证代理（tinyauth、Authelia、Authentik、oauth2-proxy）的 IP 或 CIDR 段。来自它的请求会跳过登录和 `IP_ALLOWLIST`。它必须保护每一条路径，而且 Marinara 不能被绕过它访问到。 |
-| `TRUSTED_HOSTS` | 空 | Marinara 额外响应的公网或代理主机名，例如 `chat.example.com`。直连 IP、`localhost`、`.local`、`.home.arpa` 和单段局域网名称不用写进来也能用。`CSRF_TRUSTED_ORIGINS` 或 `CORS_ORIGINS` 里的名称同样会被接受。 |
+| `TRUSTED_HOSTS` | 空 | Marinara 额外响应的公网或代理主机名，例如 `chat.example.com`。直连 IP、`localhost`、`.local`、`.home.arpa` 和单段局域网名称不用写进来也能用。`CSRF_TRUSTED_ORIGINS` 或 `CORS_ORIGINS` 里的名称同样会被接受。在 `IP_ALLOWLIST` 里、通过 Tailscale 连接，或者由 `ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK` 或 `ALLOW_UNAUTHENTICATED_REMOTE` 放行的设备，如果使用的 `.local`、`.home.arpa` 或单段名称不是这台电脑自己的名称，就需要登录，除非这个名称列在这里。在 Docker 里，请列出你使用的局域网名称。 |
 | `SSL_CERT` | 空 | TLS 证书的路径。与 `SSL_KEY` 一起设置，即可直接提供 HTTPS 服务。 |
 | `SSL_KEY` | 空 | TLS 私钥的路径。 |
 | `CSRF_TRUSTED_ORIGINS` | 空 | 额外允许保存修改的浏览器源，用于公网域名或非常规端口。字面值 `null` 会被忽略，对 Android APK 也是如此。 |
@@ -171,7 +171,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | 变量 | 默认值 | 作用 |
 | --- | --- | --- |
 | `ADMIN_SECRET` | 空 | 远程设备执行高权限操作时使用的密钥。 |
-| `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | 设为 `true` 时，服务器本机也要求提供密钥。 |
+| `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | 设为 `true` 时，服务器本机也要求提供密钥。这台电脑上的反向代理或隧道公开 Marinara 时，请设为 `true`。 |
 | `UPDATES_APPLY_ENABLED` | `false` | 允许在浏览器里应用同一发布通道内的更新（**Apply Update**(应用更新)）。在服务器本机的浏览器里切换发布通道不需要它。仅适用于基于 Git 的安装。 |
 | `UPDATES_APPLY_DISABLED` | 未设置 | 拒绝所有服务端的更新应用，包括切换发布通道。优先级高于 `UPDATES_APPLY_ENABLED`。dev 和 e2e 启动脚本会设上它。 |
 | `UPDATES_ALLOW_REMOTE_APPLY` | `false` | 允许远程设备在提供有效密钥的前提下应用更新。 |
@@ -333,7 +333,7 @@ Fork 可以让 `MARINARA_NOTICES_URL` 指向自己的文件。
 | `MARINARA_SHARED_GPU_HOSTS` | 空 | 以逗号分隔的 `host:port` 列表，用于本地模型与本地图像或视频后端共享同一块 GPU 的情况，例如 llama-swap。发往列表中主机的文本和媒体请求会轮流执行，这样图片不会一直排在聊天回复后面。图片或片段最多等待 `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`。嵌入请求不会被阻塞。无需重启，对新请求生效。 |
 | `MARINARA_ENV_WATCH` | `1` | `.env` 的监视方式。默认：使用变更事件（约 250 ms 防抖），并以 30 秒检查作为后备。`poll`：始终使用 30 秒检查。`0`：关闭。见[重启还是热重载](#restart-or-hot-reload)。 |
 | `TZ` | 系统默认 | 服务器任务使用的宿主机后备时区，例如 `Europe/Warsaw`。不设或留空即使用宿主机时区。对日程而言，已保存的 Conversation **Schedule timezone**(日程时区) 优先。 |
-| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | 允许发起跨源请求的浏览器源。 |
+| `CORS_ORIGINS` | 空 | 允许发起跨源请求的、其他地址上的浏览器源。Marinara 自己的页面和 Vite 开发服务器不需要列出。在由 APK 管理的 Android 安装上，手机本身提供的页面永远不会被允许。 |
 | `AUTO_CREATE_DEFAULT_CONNECTION` | `true` | 遗留开关。当前版本不再内置任何入门密钥，所以它什么也不会创建。请在应用里自行添加账号。 |
 
 **Schedule timezone** 默认使用你设备的时区。你可以在 Conversation 的设置流程中、Conversation 的 Chat Settings(聊天设置) 里，或者角色日程编辑器里修改它。它是一项全局设置，所有 Conversation 聊天共用，并会同步到同一服务器上的其他客户端。

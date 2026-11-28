@@ -127,6 +127,8 @@ Basic Authを有効にしても、パスワードを求められないクライ�
 
 重要: Basic Authはパスワードをエンコードするだけで、暗号化はしません。暗号化されていない接続を覗いている相手には読み取れます。Marinaraをインターネットに公開する場合は、Basic AuthとHTTPSを組み合わせてください(後述)。
 
+<a id="option-2-ip-allowlist"></a>
+
 ## 方法2: IP許可リスト
 
 IP許可リストを使うと、指定したアドレスからはパスワードなしで入れます。デバイスのIPアドレスが安定している環境に向いています。アドレスや範囲をカンマ区切りで並べます。
@@ -142,6 +144,7 @@ IP_ALLOWLIST=192.168.1.0/24,203.0.113.42
 IP許可リストの動作は次のとおりです。
 
 - リストに無いアドレスは**403 Forbidden**で拒否します。信頼されたTailscaleとDockerのピア、および`TRUSTED_AUTH_PROXY`は、ループバックと同様に引き続き通過します。
+- リストに載ったデバイスがパスワードを省略できるのは、IPアドレス、`localhost`、このコンピューター自身の名前(`mypc`や`mypc.local`など)、または`TRUSTED_HOSTS`にある名前でMarinaraを開いた場合だけです。それ以外の`.local`、`.home.arpa`、ドットを含まない名前には、ネットワーク上のどのデバイスでも応答できるため、そうした名前で開いたデバイスはサインインすることになります。Dockerでは、コンテナーの名前はお使いのコンピューターの名前とは別なので、使っているLAN名を`TRUSTED_HOSTS`に追加してください。
 - ループバックは常に許可されるので、ローカルからのアクセスを自分で締め出す心配はありません。同じコンピューター上のリバースプロキシやトンネルが中継した訪問者はループバックではないため、許可リストによって遮断されます。プロキシの背後ではBasic Authを使ってください。
 - Docker Desktop、OrbStack、rootless Dockerでは、どのデバイスも同じゲートウェイのアドレスからコンテナーに接続するため、許可リストではデバイスを区別できません。これらの環境ではBasic Authを使ってください。
 - Tailscaleからの直接の通信も、リストを通らずに入れます。Dockerブリッジ/ゲートウェイからの通信がリストを通らずに入れるのは、ログイン、許可リスト、有効な`TRUSTED_AUTH_PROXY`のいずれも設定されていないあいだだけです([TailscaleとDockerのバイパス](#tailscale-and-docker-bypass)を参照)。
@@ -156,16 +159,18 @@ IP許可リストの動作は次のとおりです。
 IP_ALLOWLIST_ENABLED=false
 ```
 
+<a id="private-network-bypass-reference"></a>
+
 ## プライベートネットワークのバイパス(参考)
 
-いくつかのフラグを使うと、信頼できるプライベートネットワークに対する遮断を解除できます。これは特殊な構成向けです。ログインを使うほうが適切です。フラグとそのリスクについては、[アクセス制御](CONFIGURATION.md#access-control)を参照してください。
+いくつかのフラグを使うと、信頼できるプライベートネットワークに対する遮断を解除できます。これは特殊な構成向けです。ログインを使うほうが適切です。IP許可リストと同じく、アドレスバーにはIPアドレス、`localhost`、このコンピューター自身の名前、または`TRUSTED_HOSTS`にある名前が必要です([方法2](#option-2-ip-allowlist)を参照)。フラグとそのリスクについては、[アクセス制御](CONFIGURATION.md#access-control)を参照してください。
 
 
 <a id="tailscale-and-docker-bypass"></a>
 
 ## TailscaleとDockerのバイパス
 
-デフォルトでは、MarinaraはTailscaleネットワーク経由で直接接続したデバイスを信頼します。また、Dockerコンテナー自身のホストも信頼します。ログイン、IP許可リスト、`TRUSTED_AUTH_PROXY`のいずれかを設定すると、Dockerの自動的な信頼は止まり、すべてのデバイスにログインか許可リストへの登録が必要になります。これを変更するフラグについては、[アクセス制御](CONFIGURATION.md#access-control)を参照してください。
+デフォルトでは、MarinaraはTailscaleネットワーク経由で直接接続したデバイスを信頼します。また、Dockerコンテナー自身のホストも信頼します。IP許可リストと同じく、この信頼にも、アドレスバーにIPアドレス、`localhost`、このコンピューター自身の名前、または`TRUSTED_HOSTS`にある名前が必要です([方法2](#option-2-ip-allowlist)を参照)。ログイン、IP許可リスト、`TRUSTED_AUTH_PROXY`のいずれかを設定すると、Dockerの自動的な信頼は止まり、すべてのデバイスにログインか許可リストへの登録が必要になります。これを変更するフラグについては、[アクセス制御](CONFIGURATION.md#access-control)を参照してください。
 
 Docker Desktop、OrbStack、rootless Dockerでは、公開したポートを使うすべてのデバイスが、Dockerゲートウェイのアドレスから接続したように見えます。ポートをすべてのインターフェースで公開し(`-p 7860:7860`)、ログインを設定していない場合、ネットワーク上の誰でも入れます。ポートは`127.0.0.1`にとどめるか、先にログインを設定してください。サーバーログは起動時にこの点を警告します。
 
@@ -174,7 +179,7 @@ Docker Desktop、OrbStack、rootless Dockerでは、公開したポートを使�
 
 ## 同じコンピューター上のリバースプロキシとトンネル
 
-nginx、Caddy、Traefik、Cloudflare Tunnel、Tailscale ServeやFunnel、ngrokなど、Marinaraを動かしているコンピューター上のリバースプロキシやトンネルは、ループバックからMarinaraに接続します。Marinaraは、プロキシが付け加える転送用のヘッダーからこれを見分けます。対象は`Forwarded`、`X-Forwarded-For`、`X-Real-IP`、`X-Forwarded-Host`、`X-Forwarded-Proto`、`CF-Connecting-IP`、`True-Client-IP`、Tailscaleの身元を示すヘッダー、`Via`です。MarinaraはHTTP/1.0で届くリクエストも見分けます。ブラウザーはHTTP/1.0を使いませんが、デフォルトのnginxの`proxy_pass`は使うためです。Marinaraは、プロキシがヘッダーを追加しない場合でも、HostがドメインやLANアドレスなど別のコンピューターを指すリクエストを認識します。見分けたリクエストは、実際のとおりリモートからの訪問者として扱います。
+nginx、Caddy、Traefik、HAProxy、Cloudflare Tunnel、Tailscale ServeやFunnel、ngrokなど、Marinaraを動かしているコンピューター上のリバースプロキシやトンネルは、ループバックからMarinaraに接続します。Marinaraは、プロキシが付け加える転送用のヘッダーを見て、プロキシ経由の訪問者をこのコンピューター上の利用と区別します。対象は`Forwarded`、`X-Forwarded-For`、`X-Real-IP`、`X-Forwarded-Host`、`X-Forwarded-Proto`、`CF-Connecting-IP`、`True-Client-IP`、Tailscaleの身元を示すヘッダー、`Via`です。見分けたリクエストは、実際のとおりリモートからの訪問者として扱います。
 
 - ログインが適用されます([方法1](#option-1-login-recommended)を参照)。ログインがない場合、訪問者にはセットアップページが表示されます。このコンピューターの**Settings**か`.env`でログインを設定してください。
 - プロキシが訪問者の本当のアドレスを隠すため、転送されてきた訪問者は`IP_ALLOWLIST`によって遮断されます。
@@ -182,13 +187,36 @@ nginx、Caddy、Traefik、Cloudflare Tunnel、Tailscale ServeやFunnel、ngrok�
 
 そのコンピューター上で自分のブラウザーから`http://127.0.0.1:7860`または`http://localhost:7860`を開いた場合は、引き続きパスワードは不要です。
 
-Caddy、Traefik、Cloudflare Tunnel、Tailscale、ngrokは、デフォルトで転送用のヘッダーを付け加えます。nginxでは、`location`ブロックに次の行を入れておくことを引き続き推奨します。
+<a id="add-a-forwarding-header"></a>
+
+### 転送用のヘッダーを付け加える
+
+プロキシは転送用のヘッダーを付け加える必要があります。Caddy、Traefik、Cloudflare Tunnel、Tailscale、ngrokは、デフォルトで付け加えます。nginxとHAProxyは付け加えません。
+
+nginxでは、`location`ブロックに次の行を追加します。
 
 ```nginx
 proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 ```
 
-`socat`や`ssh -R`のように接続をそのまま転送するツールはヘッダーを付け加えないため、その通信はローカルからのものに見えます。Marinaraの公開にはこうしたツールを使わないでください。
+HAProxyでは、`defaults`または`backend`セクションに次の行を追加します。
+
+```text
+option forwardfor
+```
+
+転送用のヘッダーがない場合、Marinaraが訪問者をこのコンピューター上の利用と区別できる手がかりは、別のコンピューターを指すHost(ドメインやLANアドレス)、別のアドレスにあるブラウザーのページ、HTTP/1.0の3つだけです。HTTP/1.0は、1.29.7より前のnginxがデフォルトで使います。それ以外はすべてこのコンピューターからの接続と見なされ、ログインが不要になります。nginx 1.29.7以降はHTTP/1.1を使い、`Host: 127.0.0.1:7860`を送るため、プロキシを呼び出すスクリプトは自分のブラウザーと同じに見えます。訪問者のHostをそのまま渡すプロキシでは、訪問者が`Host: localhost`を送れてしまいます。転送用のヘッダーなしでプロキシが中継した訪問者を検出すると、サーバーログが警告し、**Settings → Advanced → Access**の**These can open Marinara without a password:**の下に、そのプロキシの訪問者が表示されます。
+
+`socat`や`ssh -R`のように接続をそのまま転送するツールはヘッダーを付け加えられないため、その通信はローカルからのものに見えます。Marinaraの公開にはこうしたツールを使わないでください。
+
+ほかの人がプロキシに接続できる場合は、`.env`で次の2つの設定も維持してください。
+
+```env
+REQUIRE_AUTH_FOR_LOOPBACK_PROXY=true
+MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true
+```
+
+`REQUIRE_AUTH_FOR_LOOPBACK_PROXY=true`はデフォルトの設定で、プロキシ経由の訪問者にはログインが必要です。`MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`にすると、このコンピューター上でも危険な操作に管理者用シークレットを求めるため、ヘッダーなしですり抜けたリクエストでも、それらの操作は使えません。先に`.env`で管理者用シークレットを設定してください([.envで管理者用シークレットを設定する](#set-the-admin-secret-in-env)を参照)。
 
 プロキシ自体が、転送する前にすべての訪問者にログインを求めている場合は、[ログイン用プロキシ(forward auth)](#login-proxies-forward-auth)を参照してください。
 
@@ -285,6 +313,8 @@ Dockerでは、ブラウザーはDockerのネットワークを通してMarinara
 
 シークレットを変更するには、**Replace admin secret**(管理者用シークレットを置き換え)をクリックします。古いシークレットは、すべてのデバイスで使えなくなります。オフにするには、**Remove admin secret**(管理者用シークレットを削除)をクリックします。Marinaraが保持するのはシークレットのフィンガープリントだけで、データフォルダー内の`.admin-secret.json`に保存されます。このファイルを削除することでも、シークレットを削除できます。
 
+<a id="set-the-admin-secret-in-env"></a>
+
 ### .envで管理者用シークレットを設定する
 
 1. `.env`に強力なランダムの値を設定して保存します。数秒で反映され、再起動は要りません。
@@ -304,6 +334,7 @@ ADMIN_SECRET=some-long-random-string
 - ブラウザーごとに、それぞれのコピーを保持します。デバイス間で同期はしません。
 - 入力欄を空にしたまま**Save**をクリックすると、値を消去して**Admin secret cleared**と表示します。
 - サーバーの管理者が`MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`を設定している場合は、ループバックのコンピューターでもシークレットが必要です。その場合、アプリでシークレットを作る、置き換える、削除するには現在のシークレットが必要になるため、最初のシークレットは`.env`で設定してください。
+- 15分以内に10回、異なる間違った管理者用シークレットが入力されると、Marinaraはそのアドレスからの管理者アクセスを、正しいシークレットであっても、15分が過ぎるまで**429 Too Many Requests**で拒否します。サーバーを再起動しても解除されます。
 - これはBasic Authとは別の仕組みで、両方を併用できます。Basic Authはアプリ全体を守り、管理者用シークレットは危険な操作を守ります。
 
 リモートのデバイスで特権が必要な操作に失敗すると、Marinaraは対処法を2つ添えたエラーメッセージを表示します。1つはlocalhost経由でアプリを開く方法、もう1つは上で説明したとおりに管理者用シークレットを設定する方法です。
@@ -331,7 +362,7 @@ CSRF_TRUSTED_ORIGINS=https://chat.example.com,http://203.0.113.10:7831
 TRUSTED_HOSTS=chat.example.com
 ```
 
-LAN、Tailscale、IPv4、IPv6のアドレスに直接つなぐ場合、`TRUSTED_HOSTS`は必要ありません。ローカルの`.local`/`.home.arpa`という名前や、ドットを含まないコンピューター名は自動的に受け付けます。`CSRF_TRUSTED_ORIGINS`にすでに載っているホスト名も、そのまま受け付けます。
+LAN、Tailscale、IPv4、IPv6のアドレスに直接つなぐ場合、`TRUSTED_HOSTS`は必要ありません。ローカルの`.local`/`.home.arpa`という名前や、ドットを含まないコンピューター名は自動的に受け付けます。`CSRF_TRUSTED_ORIGINS`にすでに載っているホスト名も、そのまま受け付けます。アドレスや[プライベートネットワークのバイパス](#private-network-bypass-reference)のフラグによってパスワードを省略しているデバイスが、このコンピューター自身の名前ではないローカルの名前を使う場合は、`TRUSTED_HOSTS`が必要です([方法2](#option-2-ip-allowlist)を参照)。
 
 ループバック、通常のLANのアドレス、Tailscale(`100.64.0.0/10`)、Dockerブリッジ(`172.16.0.0/12`)のオリジンは自動的に信頼します。書き出す必要があるのは、公開されたIPアドレスとドメイン名だけです。変更は数秒で反映され、再起動は要りません。
 

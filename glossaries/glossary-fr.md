@@ -625,3 +625,14 @@ Precedents from the 3e8a0f5687 → f9fdcdb48d sync (13 guides):
 - Character Tracker portraits (`roleplay/hud-and-trackers.md`): **Revert to card portrait** *(revenir au portrait de la fiche)*, **Rewrite portrait prompts with AI** *(réécrire les prompts de portrait avec l'IA)*; the new paragraph is now the first use of **Use expression sprites for tracker portraits**, so the gloss moved up from the settings table.
 
 These are translation choices, not a new native-reader review.
+
+## Security follow-ups (2026-11-28, #9918, #9920, #9924)
+
+Precedents from the sync of `REMOTE_ACCESS.md`, `CONFIGURATION.md`, `TROUBLESHOOTING.md`, `data/backup-and-restore.md`, `extending/custom-tools.md` and `home/professor-mari.md` against Engine `4aee33b507` (manifest source commit stays `f9fdcdb48d`):
+
+- The new heading is `### Ajouter un en-tête de transmission`, an infinitive like `### Définir le secret d'administration dans .env`, under `<a id="add-a-forwarding-header"></a>`; *forwarding header* stays **l'en-tête de transmission**, as the file already had it. The English now links three translated headings by fragment, so `<a id="option-2-ip-allowlist"></a>`, `<a id="private-network-bypass-reference"></a>` and `<a id="set-the-admin-secret-in-env"></a>` were added above them.
+- *This computer's own name* is **le nom propre de cet ordinateur**; *single-label names* are **les noms en un seul mot** in `REMOTE_ACCESS.md` and `TROUBLESHOOTING.md` and **à étiquette unique** in `CONFIGURATION.md`, each after its own file; *the address bar* is **la barre d'adresse**. The new Troubleshooting causes are French (**Connexion demandée sur un nom local.**, **Trop de secrets d'administration erronés.**). **These can open Marinara without a password:** and **429 Too Many Requests** stay bare (§5.8).
+- Install-only settings reuse the shipped glosses; **Permissions mode** is *(mode de permissions)*, the pack's majority form.
+- A *secret token* in a webhook address is **un jeton secret**: an auth token is one of `jeton`'s sanctioned senses (§3.1 token row), unlike an LLM token. *Dependency patches* are **correctifs de dépendances**; *symbolic links* **liens symboliques**; *background jobs* „les tâches qu'une commande laisse tourner en arrière-plan“.
+
+These are translation choices, not a new native-reader review.

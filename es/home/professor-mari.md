@@ -283,9 +283,9 @@ Puede leer y cambiar los propios archivos de programa de Marinara y ejecutar com
 
 - Sus herramientas de archivos permanecen dentro de la carpeta donde está instalado Marinara. Los comandos de shell sin procesar no pueden leer tus otros archivos personales, no tienen acceso a la red y no heredan los secretos del servidor.
 - `.env`, el archivo de clave que protege tus API keys (claves de API) guardadas y los archivos internos de Git no están disponibles para ella.
-- No puede escribir directamente en tu carpeta de datos, donde viven tus personajes y chats. Usa el flujo de cambios revisables descrito arriba.
-- Los manifiestos de dependencias, los archivos de bloqueo, los lanzadores, los instaladores y los flujos de CI se preparan primero para tu aprobación. Los scripts de instalación de paquetes permanecen desactivados.
-- Los comandos se detienen solos tras un corto tiempo.
+- No puede escribir directamente en tu carpeta de datos, donde viven tus personajes, chats, imágenes y agentes instalados. Usa el flujo de cambios revisables descrito arriba. Sus herramientas de archivos y su shell solo pueden añadir ahí fuentes, stickers, emojis, sonidos de notificación, modelos de avatar e imágenes para prompts, agentes y conexiones.
+- Los manifiestos de dependencias, los archivos de bloqueo, los parches de dependencias, los lanzadores, los instaladores y los flujos de CI se preparan primero para tu aprobación. Los scripts de instalación de paquetes permanecen desactivados.
+- Los comandos se detienen solos tras un corto tiempo. Los procesos en segundo plano que un comando deja en marcha se detienen cuando termina. En macOS, sus comandos no pueden crear enlaces simbólicos.
 - Si Marinara no puede proporcionar su entorno aislado de shell de macOS o Linux, los comandos de shell sin procesar y `mari code check` quedan desactivados. Ella todavía puede usar las herramientas estructuradas de archivos y de datos de la app.
 
 <a id="held-changes-for-files-and-libraries"></a>

@@ -1214,3 +1214,14 @@ Precedents from the catch-up against Engine `staging` `f9fdcdb48d`:
 - Tracker portraits (`roleplay/hud-and-trackers.md`): **Revert to card portrait** *(zum Kartenporträt zurückkehren)*, **Rewrite portrait prompts with AI** *(Porträt-Prompts mit KI umschreiben)*; **Use expression sprites for tracker portraits** stays bare, as in that file's settings table. In `media/scene-backgrounds.md` the existing translated delete labels (**Galeriebild löschen** …) are an unswept §3.1 residual (R4).
 
 These are translation choices, not a new native-reader review.
+
+## Security follow-ups (2026-11-28, #9918, #9920, #9924)
+
+Precedents from the sync of `REMOTE_ACCESS.md`, `CONFIGURATION.md`, `TROUBLESHOOTING.md`, `data/backup-and-restore.md`, `extending/custom-tools.md` and `home/professor-mari.md` against Engine `4aee33b507` (manifest source commit stays `f9fdcdb48d`):
+
+- The new heading is „### Einen Weiterleitungs-Header hinzufügen“ under `<a id="add-a-forwarding-header"></a>`; `CONFIGURATION.md` and `TROUBLESHOOTING.md` link it with that text. *Forwarding header* stays **der Weiterleitungs-Header**, as the file already had it. „### Das Admin-Secret in der .env setzen“ gains `<a id="set-the-admin-secret-in-env"></a>`, because the new section links it. „## Option 2: IP-Allowlist“ needs no anchor: the viewer's slug of that heading is already `option-2-ip-allowlist`.
+- *This computer's own name* is „der eigene Name dieses Computers“; *single-label names* stay „einteilige Namen“; *the address bar* is **die Adressleiste**. The plural *admin secrets* is „Admin-Secrets“. **These can open Marinara without a password:** stays bare (§3.3). The new Troubleshooting causes are German: „Anmeldung bei einem lokalen Namen verlangt.“ and „Zu viele falsche Admin-Secrets.“; the older **Too many wrong passwords.** stays English as shipped (R4).
+- Install-only settings: the labels take their existing glosses from `settings/settings-overview.md`, `home/professor-mari.md` and the import guides; **Permissions mode** is glossed *(Berechtigungsmodus)*, the word `home/professor-mari.md` already uses in prose.
+- *Dependency patches* are **Abhängigkeits-Patches**; *symbolic links* **symbolische Links**; *background jobs a command leaves running* is „Prozesse, die ein Befehl im Hintergrund weiterlaufen lässt“ (no closed `Hintergrund-` compound, §4). A *secret token* in a webhook address is „ein geheimes Token“ (das Token, §4).
+
+These are translation choices, not a new native-reader review.

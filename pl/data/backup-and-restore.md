@@ -62,7 +62,7 @@ Każde wykonanie wymaga wolnego miejsca na jeszcze jedno pełne archiwum, poniew
 3. Wybierz format.
 4. Przeglądarka pobierze plik.
 
-- **Marinara Native** (format natywny) zachowuje postacie, persony, czaty, lorebooki, presety, agentów, motywy, kod rozszerzeń Personal Extension i multimedia. Nie przywraca kluczy API, adresów webhooków ani niektórych ustawień czatu (zobacz [Ponowne wpisanie kluczy](#enter-your-keys-again)). Da się go przywrócić w aplikacji Marinara Engine.
+- **Marinara Native** (format natywny) zachowuje postacie, persony, czaty, lorebooki, presety, agentów, motywy, kod rozszerzeń Personal Extension i multimedia. Nie przywraca kluczy API, adresów webhooków, niektórych ustawień czatu ani ustawień należących do jednej instalacji (zobacz [Ponowne wpisanie kluczy](#enter-your-keys-again)). Da się go przywrócić w aplikacji Marinara Engine.
 - **Compatible JSON** (zgodny format JSON) tworzy plik `.zip` ze zwykłymi plikami postaci, person i lorebooków dla innych narzędzi. Nie da się go przywrócić w aplikacji Marinara Engine.
 
 Profil natywny pobiera się jako `marinara-profile.json`. Jeśli jest za duży, Marinara proponuje zamiast niego plik ZIP. Kliknij **Export ZIP** (eksport ZIP), aby pobrać `marinara-profile.zip`.
@@ -135,6 +135,13 @@ Kopia bezpieczeństwa zajmuje tyle miejsca co pełna kopia zapasowa. Aby zwolni�
 3. Wpisz ponownie adres webhooka w każdym własnym narzędziu, które go używa.
 
 Niektóre ustawienia czatu z adresami lub kluczami (Discord, DeepL, Intiface) też są puste po imporcie. Wpisz je ponownie w **Chat Settings** (ustawienia czatu) każdego czatu.
+
+Niektóre ustawienia należą do instalacji, w której je ustawiono. Profil je pomija, a import zachowuje te, które ta instalacja już ma. Na nowym komputerze ustaw je ponownie:
+
+- powiadomienia push: **Send push notifications** (wysyłaj powiadomienia push), **ntfy server** (serwer ntfy) i **Topic** (temat) (zobacz [Notifications](../settings/settings-overview.md#notifications));
+- ustawienia Professor Mari: **Permissions mode** (tryb uprawnień), **Runtime** (środowisko uruchomieniowe) i **Read the handbook before the first write** (przeczytanie podręcznika przed pierwszym zapisem);
+- **Allow custom Agent imports** (zezwolenie na import własnych agentów) i **Allow third-party extension imports** (zezwolenie na import rozszerzeń od osób trzecich);
+- adres i klucz API usługi syntezy mowy oraz serwera zamiany mowy na tekst. Głosy i pozostałe ustawienia mowy nadal przechodzą razem z profilem.
 
 Import nigdy nie usuwa kluczy już zapisanych w tej samej instalacji.
 

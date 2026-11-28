@@ -283,9 +283,9 @@ Asystentka może czytać i zmieniać pliki programu aplikacji Marinara Engine or
 
 - Jej narzędzia plikowe działają wyłącznie w folderze, w którym zainstalowana jest aplikacja Marinara Engine. Surowe polecenia powłoki nie mogą czytać twoich innych plików osobistych, nie mają dostępu do sieci i nie dziedziczą sekretów serwera.
 - `.env`, plik klucza, który chroni zapisane klucze API, oraz wewnętrzne pliki Git są dla niej niedostępne.
-- Nie może zapisywać niczego wprost w twoim folderze danych, gdzie leżą postacie i czaty. Korzysta z opisanego wyżej trybu zmian, które da się sprawdzić.
-- Zmiany w manifestach zależności, plikach blokad, programach uruchamiających, instalatorach i przepływach CI najpierw czekają na twoje zatwierdzenie. Skrypty instalacyjne pakietów pozostają wyłączone.
-- Polecenia same kończą się po krótkim czasie.
+- Nie może zapisywać niczego wprost w twoim folderze danych, gdzie leżą postacie, czaty, obrazy i zainstalowani agenci. Korzysta z opisanego wyżej trybu zmian, które da się sprawdzić. Jej narzędzia do plików i powłoka mogą tam tylko dodawać czcionki, naklejki, emoji, dźwięki powiadomień, modele awatarów oraz obrazy do promptów, agentów i połączeń.
+- Zmiany w manifestach zależności, plikach blokad, łatkach zależności, programach uruchamiających, instalatorach i przepływach CI najpierw czekają na twoje zatwierdzenie. Skrypty instalacyjne pakietów pozostają wyłączone.
+- Polecenia same kończą się po krótkim czasie. Zadania w tle, które polecenie zostawi uruchomione, są zatrzymywane, gdy polecenie dobiegnie końca. W systemie macOS jej polecenia nie mogą tworzyć dowiązań symbolicznych.
 - Jeśli aplikacja Marinara Engine nie może zapewnić piaskownicy powłoki dla systemu macOS albo Linux, surowe polecenia powłoki i `mari code check` są wyłączone. Asystentka nadal może korzystać z uporządkowanych narzędzi do plików i danych aplikacji.
 
 <a id="held-changes-for-files-and-libraries"></a>

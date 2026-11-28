@@ -111,6 +111,8 @@ Jedyne pole to **Webhook URL** (adres webhooka). Aplikacja wysyła żądanie POS
 
 Jeśli włączysz **Include hidden chat context** (dołączenie ukrytego kontekstu czatu), treść żądania zawiera też wartość `context`. Usługa odpowiada w formacie JSON albo zwykłym tekstem, a ta odpowiedź wraca do AI.
 
+Adres webhooka często zawiera tajny token, więc po zapisaniu pole **Webhook URL** pokazuje kropki zamiast adresu. Zostaw kropki, żeby zachować zapisany adres, albo zastąp je nowym adresem.
+
 Przykład: narzędzie o nazwie `check_weather` z jednym wymaganym parametrem tekstowym `city` i takim polem **Webhook URL**:
 
 ```text
@@ -210,6 +212,8 @@ Nadal trzeba włączyć **Enable Tool Use** w sekcji **Function Calling** czatu.
 - Żeby wyeksportować jedno narzędzie, otwórz je i kliknij **Export tool** (eksport narzędzia). Zapisuje się plik `.json`.
 - Żeby wyeksportować wszystkie narzędzia, kliknij **Export tools to ZIP**.
 - Żeby zaimportować, kliknij **Import tools from ZIP or JSON** i wskaż plik `.json` albo `.zip`. Komunikat podaje, ile narzędzi zaimportowano.
+
+Eksport pomija każdy zapisany **Webhook URL**. Po zaimportowaniu narzędzia typu webhook wpisz jego adres ponownie.
 
 Zaimportowane narzędzia typu Webhook i Script zapisują się zawsze wyłączone, z wyłączonym **Include hidden chat context**, nawet jeśli plik prosi o którekolwiek z tych ustawień. Marinara pokazuje wtedy typ, adres webhooka i uprawnienia, o które prosił plik. Otwórz każde zaimportowane narzędzie, sprawdź je i włącz tylko wtedy, gdy mu ufasz. Narzędzia statyczne zachowują stan włączenia zapisany w pliku importu.
 

@@ -283,9 +283,9 @@ Ela pode ler e alterar os próprios arquivos de programa do Marinara e rodar com
 
 - As ferramentas de arquivo dela ficam dentro da pasta onde Marinara está instalado. Os comandos de terminal diretos não conseguem ler os seus outros arquivos pessoais, não têm acesso à rede e não herdam segredos do servidor.
 - O `.env`, o arquivo de chave que protege as suas chaves de API salvas e os arquivos internos do Git ficam fora do alcance dela.
-- Ela não consegue escrever direto na sua pasta de dados, onde ficam os seus personagens e chats. Ela usa o fluxo de mudanças revisáveis descrito acima.
-- Manifestos de dependência, arquivos de lock, inicializadores, instaladores e fluxos de CI ficam separados, esperando antes a sua aprovação. Os scripts de instalação de pacotes continuam desativados.
-- Os comandos param sozinhos depois de pouco tempo.
+- Ela não consegue escrever direto na sua pasta de dados, onde ficam os seus personagens, chats, imagens e agentes instalados. Ela usa o fluxo de mudanças revisáveis descrito acima. As ferramentas de arquivo e o terminal dela só podem acrescentar ali fontes, stickers, emojis, sons de notificação, modelos de avatar e imagens para prompts, agentes e conexões.
+- Manifestos de dependência, arquivos de lock, patches de dependências, inicializadores, instaladores e fluxos de CI ficam separados, esperando antes a sua aprovação. Os scripts de instalação de pacotes continuam desativados.
+- Os comandos param sozinhos depois de pouco tempo. As tarefas em segundo plano que um comando deixa rodando são encerradas quando ele termina. No macOS, os comandos dela não conseguem criar links simbólicos.
 - Se Marinara não conseguir oferecer o ambiente isolado de terminal do macOS ou do Linux, os comandos de terminal diretos e o `mari code check` ficam desativados. Ela ainda pode usar as ferramentas estruturadas de arquivo e de dados do aplicativo.
 
 <a id="held-changes-for-files-and-libraries"></a>

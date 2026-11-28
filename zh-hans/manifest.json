@@ -4,8 +4,8 @@
   "files": [
     {
       "path": "CONFIGURATION.md",
-      "sha256": "3c64dac5dcc0d4ed745b3ba0e766756b9075372b5a8222f479622193bd2349a0",
-      "bytes": 44291
+      "sha256": "99958c67733f88d5105a4e23a3fd4fc6e6175c56f7eb537dc381e7c97a7f3b89",
+      "bytes": 44936
     },
     {
       "path": "FAQ.md",
@@ -19,13 +19,13 @@
     },
     {
       "path": "REMOTE_ACCESS.md",
-      "sha256": "f53cb6f6422cbf77da5f974e4ce992cd1534b3e44d10622680192d234407c25a",
-      "bytes": 30568
+      "sha256": "164b8a23b35fca39c3322bb55d34102ed3f091ab774f705e01caaf7d9ed73e30",
+      "bytes": 33423
     },
     {
       "path": "TROUBLESHOOTING.md",
-      "sha256": "acabe9086724c3b33a0564f889598f97ae309c771aa9cd38dd6b5d1f1fdf425d",
-      "bytes": 47540
+      "sha256": "72f258a8af5f705d94259ce4967b6dba9c4c5642d36ba48e91e8d3054a5d4b1e",
+      "bytes": 48539
     },
     {
       "path": "UPGRADING.md",
@@ -299,8 +299,8 @@
     },
     {
       "path": "data/backup-and-restore.md",
-      "sha256": "c5f23f250040b58f3dbcd1faa6ca63c9531c9477705de9fd9c90a861ff56e653",
-      "bytes": 12252
+      "sha256": "20b9a24e7f50b6a1e7fde6a214ec5bdeaaa0ea6dca89335eb5b573b622e33e22",
+      "bytes": 13105
     },
     {
       "path": "data/clearing-data.md",
@@ -419,8 +419,8 @@
     },
     {
       "path": "extending/custom-tools.md",
-      "sha256": "44dbefdff21aed0301e6b4322f4f72613b1cbdb79d95b351cd8ecfe6aa09110d",
-      "bytes": 14207
+      "sha256": "e18f39713999b26726fb6f0f61d397b8bf94dd4435f68dbd108b235e2c4321fe",
+      "bytes": 14521
     },
     {
       "path": "extending/personal-extensions.md",
@@ -559,8 +559,8 @@
     },
     {
       "path": "home/professor-mari.md",
-      "sha256": "342895444782c2ece67abadc3aabd64007e6d7a5a6a3a1bcf3f78aad29c3255e",
-      "bytes": 28492
+      "sha256": "4e91addbf0ae68061d9e240f5d8271e590c54432fef9325d87b06270286265db",
+      "bytes": 28824
     },
     {
       "path": "home/tutorial.md",

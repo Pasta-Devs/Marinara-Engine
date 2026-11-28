@@ -60,7 +60,7 @@ Cada execução precisa de espaço livre para mais um arquivo completo, porque o
 3. Escolha um formato.
 4. O seu navegador baixa o arquivo.
 
-- **Marinara Native** mantém os seus personagens, personas, chats, lorebooks, presets, agentes, temas, o código de Personal Extension e a mídia. Ele não restaura chaves de API, links de webhook nem algumas configurações de chat (veja [Informe as suas chaves de novo](#enter-your-keys-again)). Você pode restaurá-lo no Marinara.
+- **Marinara Native** mantém os seus personagens, personas, chats, lorebooks, presets, agentes, temas, o código de Personal Extension e a mídia. Ele não restaura chaves de API, links de webhook, algumas configurações de chat nem as configurações que pertencem a uma só instalação (veja [Informe as suas chaves de novo](#enter-your-keys-again)). Você pode restaurá-lo no Marinara.
 - **Compatible JSON** gera um `.zip` de arquivos simples de personagens, personas e lorebooks, para outras ferramentas. Você não pode restaurá-lo no Marinara.
 
 Um perfil nativo é baixado como `marinara-profile.json`. Se ele for grande demais, o Marinara oferece um arquivo ZIP no lugar. Clique em **Export ZIP** para baixar `marinara-profile.zip`.
@@ -133,6 +133,13 @@ A cópia de proteção ocupa tanto espaço quanto um backup completo. Para liber
 3. Informe o link de webhook em cada ferramenta personalizada que usa um.
 
 Algumas configurações de chat com endereços ou chaves (Discord, DeepL, Intiface) também voltam em branco. Informe-as de novo em **Chat Settings**, em cada chat.
+
+Algumas configurações pertencem à instalação em que você as definiu. Um perfil as deixa de fora, e uma importação mantém as que esta instalação já tem. Defina-as de novo em um computador novo:
+
+- notificações push: **Send push notifications** (enviar notificações push), o **ntfy server** (servidor ntfy) e o **Topic** (tópico) (veja [Notifications](../settings/settings-overview.md#notifications));
+- o **Permissions mode** (modo de permissões), o **Runtime** (ambiente de execução) e o **Read the handbook before the first write** (ler o guia antes da primeira alteração) da Professor Mari;
+- **Allow custom Agent imports** (permitir importações de agentes personalizados) e **Allow third-party extension imports** (permitir a importação de extensões de terceiros);
+- o endereço e a chave de API do seu serviço de conversão de texto em fala e do seu servidor de conversão de fala em texto. As vozes e as outras configurações de fala continuam vindo com o perfil.
 
 Importar nunca apaga chaves que você já tem na mesma instalação.
 

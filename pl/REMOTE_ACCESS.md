@@ -127,6 +127,8 @@ Część klientów pomija hasło nawet przy włączonym Basic Auth:
 
 Ważne: Basic Auth tylko koduje hasło, ale go nie szyfruje. Ktoś, kto podsłuchuje niezaszyfrowane połączenie, odczyta je bez trudu. Przy udostępnianiu aplikacji Marinara w publicznym internecie połącz Basic Auth z HTTPS (zobacz niżej).
 
+<a id="option-2-ip-allowlist"></a>
+
 ## Opcja 2: lista dozwolonych adresów IP
 
 Lista dozwolonych adresów IP wpuszcza wskazane adresy bez hasła. Sprawdza się wtedy, gdy urządzenia mają stałe adresy IP. Podaj listę adresów lub zakresów rozdzielonych przecinkami:
@@ -142,6 +144,7 @@ Szeroki publiczny zakres, na przykład `0.0.0.0/0`, może wpuścić klientów z 
 Jak działa lista dozwolonych adresów IP:
 
 - Każdy adres spoza listy dostaje odpowiedź **403 Forbidden**. Zaufane urządzenia Tailscale i Docker oraz `TRUSTED_AUTH_PROXY` nadal przechodzą, tak jak loopback.
+- Urządzenie z listy pomija hasło tylko wtedy, gdy otwiera aplikację Marinara przez adres IP, `localhost`, własną nazwę tego komputera (na przykład `mypc` albo `mypc.local`) lub nazwę z `TRUSTED_HOSTS`. Na inne nazwy `.local` i `.home.arpa` oraz jednoczłonowe nazwy może odpowiedzieć każde urządzenie w sieci, więc przy takiej nazwie urządzenie musi się zalogować. W kontenerze Docker nazwa kontenera nie jest nazwą twojego komputera, więc dopisz do `TRUSTED_HOSTS` nazwę w sieci LAN, której używasz.
 - Loopback jest zawsze dozwolony, więc dostępu lokalnego nie da się sobie zablokować. Goście przekazywani przez odwrotne proxy albo tunel na tym samym komputerze nie są ruchem loopback, więc lista ich blokuje. Za proxy używaj Basic Auth.
 - W środowiskach Docker Desktop, OrbStack i rootless Docker każde urządzenie dociera do kontenera z tego samego adresu bramy, więc lista nie potrafi ich odróżnić. Tam używaj Basic Auth.
 - Bezpośredni ruch z sieci Tailscale też pomija listę. Ruch z mostka lub bramy Docker pomija ją tylko dopóki nie ustawiono logowania, listy dozwolonych adresów ani ważnego `TRUSTED_AUTH_PROXY` (zobacz [Pominięcie dla sieci Tailscale i kontenerów Docker](#tailscale-and-docker-bypass)).
@@ -156,15 +159,17 @@ Egzekwowanie listy da się wyłączyć na chwilę, bez kasowania jej zawartości
 IP_ALLOWLIST_ENABLED=false
 ```
 
+<a id="private-network-bypass-reference"></a>
+
 ## Pominięcie ochrony w sieci prywatnej (opis)
 
-Kilka flag znosi blokadę dla zaufanej sieci prywatnej. Służą do specjalnych konfiguracji. Lepszym wyborem jest logowanie. Flagi i ich ryzyko opisuje [Kontrola dostępu](CONFIGURATION.md#access-control).
+Kilka flag znosi blokadę dla zaufanej sieci prywatnej. Służą do specjalnych konfiguracji. Lepszym wyborem jest logowanie. Podobnie jak lista dozwolonych adresów IP działają tylko wtedy, gdy w pasku adresu jest adres IP, `localhost`, własna nazwa tego komputera albo nazwa z `TRUSTED_HOSTS` (zobacz [Opcja 2](#option-2-ip-allowlist)). Flagi i ich ryzyko opisuje [Kontrola dostępu](CONFIGURATION.md#access-control).
 
 <a id="tailscale-and-docker-bypass"></a>
 
 ## Pominięcie dla sieci Tailscale i kontenerów Docker
 
-Domyślnie Marinara ufa urządzeniu, które łączy się bezpośrednio przez twoją sieć Tailscale. Ufa też własnemu hostowi kontenera Docker. Logowanie, lista dozwolonych adresów IP albo `TRUSTED_AUTH_PROXY` wyłącza automatyczne zaufanie do hosta kontenera Docker, więc każde urządzenie potrzebuje wtedy swojego logowania albo miejsca na liście. Flagi, które to zmieniają, opisuje [Kontrola dostępu](CONFIGURATION.md#access-control).
+Domyślnie Marinara ufa urządzeniu, które łączy się bezpośrednio przez twoją sieć Tailscale. Ufa też własnemu hostowi kontenera Docker. Podobnie jak lista dozwolonych adresów IP to zaufanie działa tylko wtedy, gdy w pasku adresu jest adres IP, `localhost`, własna nazwa tego komputera albo nazwa z `TRUSTED_HOSTS` (zobacz [Opcja 2](#option-2-ip-allowlist)). Logowanie, lista dozwolonych adresów IP albo `TRUSTED_AUTH_PROXY` wyłącza automatyczne zaufanie do hosta kontenera Docker, więc każde urządzenie potrzebuje wtedy swojego logowania albo miejsca na liście. Flagi, które to zmieniają, opisuje [Kontrola dostępu](CONFIGURATION.md#access-control).
 
 W środowiskach Docker Desktop, OrbStack i rootless Docker każde urządzenie korzystające z opublikowanego portu widać pod adresem bramy Docker. Jeśli opublikujesz port na wszystkich interfejsach (`-p 7860:7860`) i nie ustawisz logowania, wejdzie każdy w twojej sieci. Zostaw port na `127.0.0.1` albo najpierw ustaw logowanie. Dziennik serwera ostrzega o tym przy starcie.
 
@@ -172,7 +177,7 @@ W środowiskach Docker Desktop, OrbStack i rootless Docker każde urządzenie ko
 
 ## Odwrotne proxy i tunele na tym samym komputerze
 
-Odwrotne proxy albo tunel na komputerze, na którym działa Marinara, na przykład nginx, Caddy, Traefik, Cloudflare Tunnel, Tailscale Serve lub Funnel albo ngrok, łączy się z aplikacją Marinara Engine przez loopback. Marinara rozpoznaje to po nagłówkach przekazywania, które dodaje proxy: `Forwarded`, `X-Forwarded-For`, `X-Real-IP`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `CF-Connecting-IP`, `True-Client-IP`, nagłówkach tożsamości Tailscale albo `Via`. Marinara rozpoznaje także żądanie przychodzące przez HTTP/1.0, bo przeglądarki nigdy go nie używają, a domyślne `proxy_pass` w nginx tak. Marinara rozpoznaje także żądanie, którego nagłówek Host wskazuje inny komputer, na przykład domenę lub adres w sieci LAN, nawet gdy proxy nie dodaje nagłówków. Każde takie żądanie traktuje wtedy tak, jak należy, czyli jako żądanie zdalnego gościa:
+Odwrotne proxy albo tunel na komputerze, na którym działa Marinara, na przykład nginx, Caddy, Traefik, HAProxy, Cloudflare Tunnel, Tailscale Serve lub Funnel albo ngrok, łączy się z aplikacją Marinara Engine przez loopback. Marinara odróżnia gości proxy od ciebie po nagłówku przekazywania, który dodaje proxy. Może to być `Forwarded`, `X-Forwarded-For`, `X-Real-IP`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `CF-Connecting-IP`, `True-Client-IP`, jeden z nagłówków tożsamości Tailscale albo `Via`. Każde takie żądanie traktuje wtedy tak, jak należy, czyli jako żądanie zdalnego gościa:
 
 - Obowiązuje logowanie (zobacz [Opcja 1](#option-1-login-recommended)). Bez niego goście widzą stronę konfiguracyjną. Ustaw logowanie w **Settings** na tym komputerze albo w `.env`.
 - `IP_ALLOWLIST` blokuje przekazywanych gości, bo proxy ukrywa ich prawdziwe adresy.
@@ -180,13 +185,36 @@ Odwrotne proxy albo tunel na komputerze, na którym działa Marinara, na przykł
 
 Twoja własna przeglądarka na tym komputerze, otwarta pod adresem `http://127.0.0.1:7860` albo `http://localhost:7860`, nadal działa bez hasła.
 
-Caddy, Traefik, Cloudflare Tunnel, Tailscale i ngrok domyślnie dodają nagłówki przekazywania. W nginx nadal zalecana jest ta linia w bloku `location`:
+<a id="add-a-forwarding-header"></a>
+
+### Dodawanie nagłówka przekazywania
+
+Proxy musi dodawać nagłówek przekazywania. Caddy, Traefik, Cloudflare Tunnel, Tailscale i ngrok robią to domyślnie. nginx i HAProxy nie.
+
+W nginx dodaj tę linię do bloku `location`:
 
 ```nginx
 proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 ```
 
-Narzędzia przekazujące surowe połączenia, takie jak `socat` albo `ssh -R`, nie dodają żadnych nagłówków, więc ich ruch wygląda na lokalny. Nie publikuj nimi aplikacji Marinara Engine.
+W HAProxy dodaj tę linię do sekcji `defaults` albo `backend`:
+
+```text
+option forwardfor
+```
+
+Bez nagłówka przekazywania Marinara odróżni gościa od ciebie tylko po nagłówku Host, który wskazuje inny komputer (domenę albo adres w sieci LAN), po stronie w przeglądarce otwartej pod innym adresem albo po HTTP/1.0, którego nginx w wersjach starszych niż 1.29.7 używa domyślnie. Wszystko inne liczy się jako ten komputer i pomija logowanie. nginx 1.29.7 i nowsze wersje używają HTTP/1.1 i wysyłają `Host: 127.0.0.1:7860`, więc skrypt, który wywołuje proxy, wygląda jak twoja własna przeglądarka. Proxy, które przekazuje dalej nagłówek Host gościa, pozwala gościowi wysłać `Host: localhost`. Gdy Marinara zauważy gościa przekazanego przez proxy bez nagłówka przekazywania, dziennik serwera ostrzega o tym, a **Settings → Advanced → Access** pokazuje gości proxy pod nagłówkiem **These can open Marinara without a password:** (lista urządzeń wpuszczanych bez hasła).
+
+Narzędzia przekazujące surowe połączenia, takie jak `socat` albo `ssh -R`, nie mogą dodawać nagłówków, więc ich ruch wygląda na lokalny. Nie publikuj nimi aplikacji Marinara Engine.
+
+Gdy do proxy mają dostęp inne osoby, zachowaj też te dwa ustawienia w pliku `.env`:
+
+```env
+REQUIRE_AUTH_FOR_LOOPBACK_PROXY=true
+MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true
+```
+
+`REQUIRE_AUTH_FOR_LOOPBACK_PROXY=true` to wartość domyślna: goście proxy muszą się zalogować. `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true` sprawia, że ryzykowne działania wymagają sekretu administratora także na tym komputerze, więc żądanie, które prześlizgnie się bez nagłówka, i tak nie może z nich skorzystać. Najpierw ustaw sekret administratora w pliku `.env` (zobacz [Ustawianie sekretu administratora w pliku .env](#set-the-admin-secret-in-env)).
 
 Jeśli twoje proxy już wymusza logowanie każdego gościa, zanim cokolwiek przekaże, zobacz [Proxy logowania (forward auth)](#login-proxies-forward-auth).
 
@@ -283,6 +311,8 @@ Przy instalacji w kontenerze Docker przeglądarka łączy się z aplikacją Mari
 
 Aby zmienić sekret, kliknij **Replace admin secret** (zastąpienie sekretu administratora). Stary sekret przestaje działać na każdym urządzeniu. Aby go wyłączyć, kliknij **Remove admin secret** (usunięcie sekretu administratora). Marinara przechowuje tylko odcisk sekretu, w pliku `.admin-secret.json` w folderze danych. Usunięcie tego pliku również usuwa sekret.
 
+<a id="set-the-admin-secret-in-env"></a>
+
 ### Ustawianie sekretu administratora w pliku .env
 
 1. W pliku `.env` wpisz silną, losową wartość i zapisz plik. Zmiana działa w ciągu kilku sekund, bez restartu.
@@ -302,6 +332,7 @@ ADMIN_SECRET=some-long-random-string
 - Każda przeglądarka przechowuje własną kopię sekretu. Nie synchronizuje się ona między urządzeniami.
 - Kliknięcie przycisku **Save** przy pustym polu kasuje sekret i pokazuje komunikat **Admin secret cleared**.
 - Gdy osoba prowadząca serwer ustawi `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`, sekret jest potrzebny nawet na komputerze z serwerem. Wtedy do utworzenia, zastąpienia lub usunięcia sekretu w aplikacji potrzebujesz aktualnego sekretu, więc pierwszy sekret ustaw w pliku `.env`.
+- Po 10 różnych błędnych sekretach administratora w ciągu 15 minut Marinara odmawia dostępu administratora z tego adresu z kodem **429 Too Many Requests**, dopóki te 15 minut nie minie, nawet przy poprawnym sekrecie. Blokadę znosi też restart serwera.
 - To mechanizm niezależny od Basic Auth i oba da się stosować naraz. Basic Auth pilnuje wejścia do całej aplikacji, a sekret administratora pilnuje niebezpiecznych działań.
 
 Kiedy działanie uprzywilejowane nie uda się na zdalnym urządzeniu, Marinara pokazuje komunikat o błędzie z dwoma rozwiązaniami. Pierwsze: otworzyć aplikację przez localhost. Drugie: skonfigurować sekret administratora w sposób opisany wyżej.
@@ -329,7 +360,7 @@ Przy publicznej domenie albo domenie odwrotnego proxy dopuść też nazwę hosta
 TRUSTED_HOSTS=chat.example.com
 ```
 
-Bezpośrednie adresy w sieci LAN i Tailscale oraz adresy IPv4 i IPv6 nie wymagają `TRUSTED_HOSTS`. Lokalne nazwy `.local`/`.home.arpa` i jednoczłonowe nazwy komputerów są akceptowane automatycznie. Dokładna nazwa hosta wpisana już w `CSRF_TRUSTED_ORIGINS` również przechodzi.
+Bezpośrednie adresy w sieci LAN i Tailscale oraz adresy IPv4 i IPv6 nie wymagają `TRUSTED_HOSTS`. Lokalne nazwy `.local`/`.home.arpa` i jednoczłonowe nazwy komputerów są akceptowane automatycznie. Dokładna nazwa hosta wpisana już w `CSRF_TRUSTED_ORIGINS` również przechodzi. Urządzenie, które pomija hasło dzięki swojemu adresowi albo fladze [pominięcia ochrony w sieci prywatnej](#private-network-bypass-reference), potrzebuje `TRUSTED_HOSTS` dla lokalnej nazwy innej niż własna nazwa tego komputera (zobacz [Opcja 2](#option-2-ip-allowlist)).
 
 Loopback, zwykłe adresy w sieci LAN, Tailscale (`100.64.0.0/10`) i mostek Docker (`172.16.0.0/12`) są zaufane automatycznie. Wypisywać trzeba tylko publiczne adresy IP i nazwy domen. Zmiana działa w ciągu kilku sekund, bez restartu.
 

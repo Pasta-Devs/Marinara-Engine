@@ -110,6 +110,8 @@ Le seul champ est **Webhook URL** (URL du webhook). L'application envoie une req
 
 Si tu actives **Include hidden chat context** (inclure le contexte caché du chat), le corps contient aussi une valeur `context`. Le service répond en JSON ou en texte brut, et cette réponse est transmise à l'IA.
 
+Une adresse de webhook contient souvent un jeton secret : après l'enregistrement, **Webhook URL** affiche donc des points à la place de l'adresse. Laisse les points pour garder l'adresse enregistrée, ou remplace-les par une nouvelle.
+
 Exemple : un outil nommé `check_weather` avec un paramètre obligatoire de type chaîne, `city`, et cette **Webhook URL** :
 
 ```text
@@ -209,6 +211,8 @@ Tu dois quand même activer **Enable Tool Use** dans la section **Function Calli
 - Pour exporter un seul outil, ouvre-le et clique sur **Export tool** (exporter l'outil). Un fichier `.json` est enregistré.
 - Pour exporter tous les outils, clique sur **Export tools to ZIP** (exporter les outils vers un ZIP).
 - Pour importer, clique sur **Import tools from ZIP or JSON** (importer des outils depuis un ZIP ou un JSON) et choisis un fichier `.json` ou `.zip`. Un message indique combien d'outils ont été importés.
+
+Un export laisse de côté chaque **Webhook URL** enregistrée. Après avoir importé un outil webhook, saisis à nouveau son adresse.
 
 Les outils de type webhook et script importés sont toujours enregistrés désactivés, avec **Include hidden chat context** désactivé, même si le fichier demande l'un ou l'autre. Marinara affiche ensuite le type, l'adresse du webhook et les permissions demandées par le fichier. Ouvre chaque outil importé, examine-le, et ne l'active que si tu lui fais confiance. Les outils statiques conservent l'état marche/arrêt qu'ils avaient à l'import.
 

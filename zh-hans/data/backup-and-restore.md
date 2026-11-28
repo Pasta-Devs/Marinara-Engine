@@ -61,7 +61,7 @@ Marinara 可以在运行它的电脑上按计划自动创建完整备份。
 3. 选择一种格式。
 4. 浏览器会下载该文件。
 
-- **Marinara Native** 保留你的角色、用户角色、聊天、世界书、预设、智能体、主题、Personal Extension(个人扩展)代码和媒体文件。恢复时不会还原 API 密钥、webhook 链接以及部分聊天设置（见 [恢复之后：重新填写密钥](#enter-your-keys-again)）。这种档案可以在 Marinara 里恢复。
+- **Marinara Native** 保留你的角色、用户角色、聊天、世界书、预设、智能体、主题、Personal Extension(个人扩展)代码和媒体文件。恢复时不会还原 API 密钥、webhook 链接、部分聊天设置以及只属于某一个安装实例的设置（见 [恢复之后：重新填写密钥](#enter-your-keys-again)）。这种档案可以在 Marinara 里恢复。
 - **Compatible JSON** 会生成一个 `.zip`，里面是供其他工具使用的普通角色、用户角色和世界书文件。这种档案不能在 Marinara 里恢复。
 
 原生档案会下载为 `marinara-profile.json`。如果档案太大，Marinara 会改为提供 ZIP 文件。点击 **Export ZIP** 即可下载 `marinara-profile.zip`。
@@ -132,6 +132,13 @@ Marinara 可以在运行它的电脑上按计划自动创建完整备份。
 3. 在每个使用 webhook 链接的自定义工具上重新填写该链接。
 
 一些带有地址或密钥的聊天设置（Discord、DeepL、Intiface）也会变回空白。请在每个聊天的 **Chat Settings**(聊天设置) 里重新填写。
+
+有些设置属于你设置它们的那个安装实例。档案不会带上这些设置，导入时也会保留本安装实例已有的值。换到新电脑后，请重新设置：
+
+- 推送通知：**Send push notifications**(发送推送通知)、**ntfy server**(ntfy 服务器) 和 **Topic**(主题)（见 [Notifications](../settings/settings-overview.md#notifications)）；
+- Professor Mari 的 **Permissions mode**(权限模式)、**Runtime**(运行时) 和 **Read the handbook before the first write**(首次写入前阅读手册)；
+- **Allow custom Agent imports**(允许导入自定义智能体) 和 **Allow third-party extension imports**(允许导入第三方扩展)；
+- 语音合成服务和语音识别服务器的地址与 API 密钥。声音和其他语音设置仍会随档案一起迁移。
 
 导入不会清空同一安装实例中你已经设好的密钥。
 

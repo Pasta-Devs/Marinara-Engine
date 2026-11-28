@@ -614,3 +614,14 @@ Precedents from the catch-up of the English changes since `3e8a0f5687`:
 - Developer docs: a *catalog lane* is **el catálogo de cada canal** (§ 3 **canal**); *sidecars* generated beside the index are **archivos auxiliares**; *commit X* is **haz commit de X**.
 
 These are translation choices, not a new native-reader review.
+
+## Security follow-ups (2026-11-28, #9918, #9920, #9924)
+
+Precedents from the sync of `REMOTE_ACCESS.md`, `CONFIGURATION.md`, `TROUBLESHOOTING.md`, `data/backup-and-restore.md`, `extending/custom-tools.md` and `home/professor-mari.md` against Engine `4aee33b507` (manifest source commit stays `f9fdcdb48d`):
+
+- The new heading is `### Añadir un encabezado de reenvío`, infinitive like `### Configurar el secreto de admin en .env`, under `<a id="add-a-forwarding-header"></a>`; *forwarding header* stays **encabezado de reenvío**, as the file already had it. The English now links three translated headings by fragment, so `<a id="option-2-ip-allowlist"></a>`, `<a id="private-network-bypass-reference"></a>` and `<a id="set-the-admin-secret-in-env"></a>` were added above them.
+- *This computer's own name* is **el propio nombre de esta computadora**; *single-label names* stay **nombres de una sola etiqueta**; *the address bar* is **la barra de direcciones**. The new Troubleshooting causes are Spanish (**Marinara pide iniciar sesión con un nombre local.**, **Demasiados secretos de admin incorrectos.**); **429 Too Many Requests** keeps the file's gloss (429 Demasiadas solicitudes). **These can open Marinara without a password:** stays bare, like the file's other status strings without a gloss.
+- Install-only settings reuse the shipped glosses; **Permissions mode** is (Modo de permisos), after the pack's **modo de permisos**.
+- *Dependency patches* are **parches de dependencias**; *symbolic links* **enlaces simbólicos**; *background jobs* **procesos en segundo plano**; a *secret token* in a webhook address is **un token secreto**.
+
+These are translation choices, not a new native-reader review.
