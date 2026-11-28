@@ -889,3 +889,12 @@ Precedents from the #9063 sync of `characters/colors-and-stats.md`, **Три ц�
 - `REMOTE_ACCESS.md` gains `### Добавление заголовка пересылки` under `<a id="add-a-forwarding-header"></a>`. English now links three older headings by fragment, so `<a id="option-2-ip-allowlist"></a>`, `<a id="private-network-bypass-reference"></a>` and `<a id="set-the-admin-secret-in-env"></a>` sit above them. *Forwarding header* is **заголовок пересылки**, *single-label name* **однословное имя**, *this computer's own name* **собственное имя этого компьютера**.
 - **These can open Marinara without a password:** runs unglossed as a list heading the app shows (Pattern B). **Permissions mode** (режим разрешений) is coined. **Too many wrong admin secrets.** stays bare English, like **Too many wrong passwords.**
 - Professor Mari's limits: *dependency patches* **патчи зависимостей**, *background jobs* **фоновые задачи**, *symbolic links* **символические ссылки**.
+
+## Card ID macro selectors and Individual turns (2026-11-28, #9931)
+
+- `prompts/macros.md` gains `### Ссылка на другую карточку по ID` under `<a id="reference-another-card-by-its-id"></a>`, because the macro table and `chats/group-chats.md` link that fragment.
+- *Reference* is **ссылка / сослаться на**, as in the file's existing paragraphs. A *field word* is **слово поля**, and the *card added* column is **Что добавляется из карточки** with **Ничего**.
+- **ID Macro Cards** stays unglossed behind **маркер**, as in `prompts/presets.md`. **Author's Notes** (заметки автора) is glossed once, and the unbolded singular in `chats/group-chats.md` takes the carrier: **заметка Author's Note**.
+- *Tracker defaults* is **значения трекеров по умолчанию** and *RPG attributes* **атрибуты RPG**. Group modes: **в группе Merged**, **в группе Individual**, **в Roleplay в режиме Individual**. A *member* is **участник**, a *turn* **ход**, *knowledge range* **диапазон знаний**, and the `<Bob>` *tags* are **теги**.
+
+These are translation choices, not a new native-reader review.

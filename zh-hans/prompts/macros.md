@@ -32,7 +32,7 @@ Marinara 组装要发给 AI 的文字时，会把每个 `{{tag}}` 换成它当�
 | `{{user}}` / `{{userName}}` | 你当前的显示名称（或者用户角色名）。没有设置用户角色时默认是 `User`。 |
 | `{{userNamePhonetic}}` | 用户角色的 Phonetic 名称；留空时等同 `{{user}}`。 |
 | `{{char}}` / `{{charName}}` | 当前角色的名字。默认是 `Character`。 |
-| `{{21-character-card-ID}}` | 其他角色的姓名。将占位文字替换为该卡准确的 21 字符 ID，即可把卡片加入上下文。 |
+| `{{21-character-card-ID}}` | 其他角色的姓名。将占位文字替换为该卡准确的 21 字符 ID，即可把卡片加入上下文。见[通过 ID 引用其他卡片](#reference-another-card-by-its-id)。 |
 | `{{persona-21-character-card-ID}}` | 引用另一个用户角色名字的占位写法。把 `persona-` 后面的内容换成那张卡精确的 21 位 ID，即可带入卡片上下文。 |
 | `{{charNamePhonetic}}` | 角色的 Phonetic 名称；留空时等同 `{{char}}`。 |
 | `{{characters}}` | 聊天里的所有角色，包括禁用的角色，用逗号连接。这个宏只添加名称，不会把禁用角色的角色卡加入提示词。 |
@@ -65,9 +65,39 @@ Marinara 组装要发给 AI 的文字时，会把每个 `{{tag}}` 换成它当�
 
 Phonetic 名称字段有两个作用。一是决定语音合成怎么念这个名字，二是给 `{{charNamePhonetic}}` 和 `{{userNamePhonetic}}` 提供内容。**Character Editor** 和 **Persona Editor** 里都有这个字段。
 
-要引用不在当前聊天里的角色，复制卡片 ID，直接放进双大括号，例如 `{{V1StGXR8_Z5jdHi6B-myT}}`。不要包含字面的 `<` 或 `>` 字符。Marinara 将宏替换为角色姓名。在使用提示词预设的 Roleplay 聊天里，还会把卡片的 Description、Personality、Appearance、Backstory、Scenario 和 Example Dialogue 加入系统提示词；在其他聊天里，宏只会变成姓名。它适用于聊天消息和提示词字段；在使用预设的 Roleplay 聊天里，也适用于已激活的世界书条目。卡片的初始开场白会排除。关联的已启用世界书仍遵守通常的关键词、constant、筛选、概率和 Token 预算规则。如果角色已经在聊天里，宏照样替换为角色姓名，卡片则不会重复加入。
+<a id="reference-another-card-by-its-id"></a>
 
-想引用当前未启用的用户角色，请在复制的 ID 前加上 `persona-`，例如 `{{persona-P1StGXR8_Z5jdHi6B-myT}}`。Marinara 会把宏换成用户角色名，并把其 Description、Personality、Appearance、Backstory 和 Scenario 字段加入 ID Macro Cards。所附世界书仍按通常的激活规则运行。
+### 通过 ID 引用其他卡片
+
+要引用其他角色，复制卡片 ID，直接放进双大括号，例如 `{{V1StGXR8_Z5jdHi6B-myT}}`。不要包含字面的 `<` 或 `>` 字符。Marinara 将宏替换为角色姓名。在使用提示词预设的 Roleplay 聊天里，还会把被引用的卡片加入系统提示词；预设里有 **ID Macro Cards**(ID 宏卡片) 标记时，就放在这个标记处。在其他聊天里，宏只会变成姓名。它适用于聊天消息、提示词字段和 **Author's Notes**(作者注释)；在使用预设的 Roleplay 聊天里，也适用于已激活的世界书条目。
+
+在 ID 后面加一个点和一个词，就能选择宏给出什么内容：
+
+| 宏 | 展开结果 | 加入的卡片内容 |
+| --- | --- | --- |
+| `{{V1StGXR8_Z5jdHi6B-myT}}` | 姓名 | Description、Personality、Backstory、Appearance、Scenario 和 Example Dialogue |
+| `{{V1StGXR8_Z5jdHi6B-myT.name}}` | 姓名 | 无 |
+| `{{V1StGXR8_Z5jdHi6B-myT.appearance}}` | 这一个字段的文本 | 无 |
+| `{{V1StGXR8_Z5jdHi6B-myT.all}}` | 姓名 | 以上所有字段，外加 System Prompt、Post-History Instructions、Depth Prompt、About Me、Convo Behavior、Creator、Version、Tags、RPG 属性和追踪器默认值 |
+
+字段词有 `description`、`personality`、`backstory`、`appearance`、`scenario`、`publicFace` 和 `example`(或 `example_dialogue`)。不区分大小写。字段里的宏按那张卡片来填充，所以字段里的 `{{char}}` 会变成被引用角色的名字。Marinara 不认识的词，例如 `{{V1StGXR8_Z5jdHi6B-myT.secrets}}`，会原样保留。
+
+被引用卡片的初始开场白不会加入。关联到这张卡片的已启用世界书会随卡片一起加入，并仍遵守通常的关键词、constant、筛选、概率和 Token 预算规则。一个提示词最多加入八张被引用的角色卡；超出的 ID 仍会变成姓名。
+
+如果角色已经在聊天里，宏照样替换为角色姓名。在单角色聊天和 Merged 群聊里，这张卡片本来就在提示词里，所以不会重复加入。在 Individual 群聊里，每个角色的回合只有它自己的角色卡。引用某个成员时，会把该成员的卡片加入读到这条引用的其他成员的回合，该成员自己的回合不会再多一份。用 Impersonate 代写的回复里，成员的 ID 只会变成姓名。
+
+在 Individual 群聊里，引用只会把卡片加入读到这条引用的回合。成员、聊天外的角色和用户角色都是如此：
+
+| 引用所在位置 | 获得卡片的回合 |
+| --- | --- |
+| 预设的小节、**Author's Notes**，或适用于所有角色的世界书条目 | 每个回合 |
+| 成员自己的角色卡 | 该成员的回合 |
+| 限定了特定角色或角色标签的世界书条目 | 这些角色的回合 |
+| 聊天消息 | 能看到这条消息的角色的回合 |
+
+角色看不到对其隐藏的消息，也看不到在其知识范围起点之前的消息。无论读到多少条引用，每个回合都只获得一份卡片。
+
+想引用当前未启用的用户角色，请在复制的 ID 前加上 `persona-`，例如 `{{persona-P1StGXR8_Z5jdHi6B-myT}}`。Marinara 会把宏换成用户角色名，并把其 Description、Personality、Backstory、Appearance 和 Scenario 字段加入 ID Macro Cards。用户角色 ID 后面也可以用同样的词：`.name` 和字段词不加入卡片，`.all` 还会加入 Example Dialogue、Creator、Version 和 About Me。在用户角色的字段里，`{{user}}` 会变成该用户角色的名字。所附世界书仍按通常的激活规则运行。
 
 ## Conversation 模式相关的宏
 

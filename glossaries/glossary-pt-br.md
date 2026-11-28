@@ -828,3 +828,12 @@ These are translation choices, not a new native-reader review.
 - `REMOTE_ACCESS.md` gains `### Acrescentar um cabeçalho de encaminhamento` under `<a id="add-a-forwarding-header"></a>`. English now links three older headings by fragment, so `<a id="option-2-ip-allowlist"></a>`, `<a id="private-network-bypass-reference"></a>` and `<a id="set-the-admin-secret-in-env"></a>` sit above them. *Single-label name* is **nome de rótulo único** and *this computer's own name* **o próprio nome deste computador**.
 - **These can open Marinara without a password:** (estes podem abrir o Marinara sem senha) lowercases `settings.accessStatus.peersIntro`; **Permissions mode** (modo de permissões) is `ui.chat.homeprofessormarichat.permissionsMode`. The lead-in **Segredos de administrador errados demais.** is translated, like **Senhas erradas demais.**
 - Professor Mari's limits: **patches de dependências**, **tarefas em segundo plano**, **links simbólicos**.
+
+## Card ID macro selectors and Individual turns (2026-11-28, #9931)
+
+- `prompts/macros.md` gains `### Cite outro card pelo ID` under `<a id="reference-another-card-by-its-id"></a>`, because the macro table and `chats/group-chats.md` link that fragment.
+- The heading is imperative, like the English one and `### Acione uma resposta à mão`. *Reference* is **citar / a citação**, as in the file's existing paragraphs. A *field word* is **a palavra de campo**, and the *card added* column is **Card adicionado** with **Nenhum**.
+- **ID Macro Cards** stays unglossed behind **o marcador**, as in `prompts/presets.md`. **Author's Notes** (notas do autor) is feminine (`as **Author's Notes**`), and the unbolded singular in `chats/group-chats.md` is **a Author's Note (nota do autor)**. **Post-History Instructions** keeps the masculine article of `characters/creating-and-editing-characters.md` (`o Post-History Instructions`).
+- *Tracker defaults* is **os valores padrão dos trackers** and *RPG attributes* **atributos de RPG**. Group modes: **um grupo Merged**, **um grupo Individual**, **o modo Individual de Roleplay**. A *member* is **o membro**, a *turn* **o turno**, and *knowledge range* **o intervalo de conhecimento**.
+
+These are translation choices, not a new native-reader review.

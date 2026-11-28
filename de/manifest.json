@@ -179,8 +179,8 @@
     },
     {
       "path": "chats/group-chats.md",
-      "sha256": "33c86ce8766008516128de83f35a7a0abcb18fb65cbc641fa74d78b8643c9dd1",
-      "bytes": 14674
+      "sha256": "9a3290b2fbfd270630a551e493155b596ca1385c6cffd1bbe4dd8288fed177e2",
+      "bytes": 15630
     },
     {
       "path": "chats/guided-and-impersonate.md",
@@ -704,8 +704,8 @@
     },
     {
       "path": "prompts/macros.md",
-      "sha256": "2c1a8bbdd5597120a8f6f6c39a364a5910bd13f3115ffab019b30724c6edf575",
-      "bytes": 29318
+      "sha256": "cc59ef378d2c57193b3dac9b5f10a71a53742f54ee342484029d5bcb8b3e43d3",
+      "bytes": 32354
     },
     {
       "path": "prompts/preset-variables.md",

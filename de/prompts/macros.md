@@ -32,7 +32,7 @@ Diese Makros ziehen Namen und Kartenfelder der sprechenden Person und des antwor
 | `{{user}}` / `{{userName}}` | Deinen aktuellen Anzeigenamen (oder Persona-Namen). Ohne gesetzte Persona steht dort `User`. |
 | `{{userNamePhonetic}}` | Den Phonetic name deiner Persona, oder `{{user}}`, wenn er leer ist. |
 | `{{char}}` / `{{charName}}` | Den Namen des aktuellen Charakters. Standard ist `Character`. |
-| `{{21-character-card-ID}}` | Name eines anderen Charakters. Ersetze den Platzhaltertext durch die genaue 21-stellige ID dieser Karte, um die Karte in den Kontext zu holen. |
+| `{{21-character-card-ID}}` | Name eines anderen Charakters. Ersetze den Platzhaltertext durch die genaue 21-stellige ID dieser Karte, um die Karte in den Kontext zu holen. Siehe [Auf eine andere Karte per ID verweisen](#reference-another-card-by-its-id). |
 | `{{persona-21-character-card-ID}}` | Name einer anderen Persona. Ersetze den Platzhaltertext nach `persona-` durch die genaue 21-stellige ID dieser Karte, um die Karte in den Kontext zu holen. |
 | `{{charNamePhonetic}}` | Den Phonetic name des Charakters, oder `{{char}}`, wenn er leer ist. |
 | `{{characters}}` | Alle Charaktere im Chat, einschließlich inaktiver Charaktere, durch Kommas getrennt. Dieses Makro fügt nur Namen hinzu; Karten inaktiver Charaktere kommen dadurch nicht in den Prompt. |
@@ -65,9 +65,39 @@ In einem Chat mit einem einzelnen Charakter beziehen sie sich auf genau diesen. 
 
 Das Feld Phonetic name hat zwei Aufgaben. Es legt fest, wie die Sprachausgabe den Namen ausspricht. Außerdem speist es `{{charNamePhonetic}}` und `{{userNamePhonetic}}`. Du findest es sowohl im **Character Editor** als auch im **Persona Editor**.
 
-Willst du einen Charakter ansprechen, der nicht Teil des aktuellen Chats ist, kopiere die ID seiner Karte und setz sie direkt in doppelte geschweifte Klammern, zum Beispiel `{{V1StGXR8_Z5jdHi6B-myT}}`. Füge keine wörtlichen Zeichen `<` oder `>` ein. Marinara ersetzt das Makro durch den Namen des Charakters. In Roleplay-Chats mit einem Prompt-Preset ergänzt Marinara außerdem den System-Prompt um Description, Personality, Appearance, Backstory, Scenario und Example Dialogue der referenzierten Karte; in anderen Chats wird das Makro nur zum Namen. Das funktioniert in Chatnachrichten und Prompt-Feldern, in Roleplay-Chats mit Preset auch in aktivierten Lorebook-Einträgen. Die ersten Begrüßungen der referenzierten Karte bleiben außen vor. Aktivierte Lorebooks, die an dieser Karte hängen, unterliegen weiterhin ihren normalen Regeln für Schlüsselwörter, Constant-Einträge, Filter, Wahrscheinlichkeit und Token-Budget. Ist der Charakter bereits Teil des Chats, wird das Makro trotzdem zu seinem Namen, und seine Karte wird kein zweites Mal hinzugefügt.
+<a id="reference-another-card-by-its-id"></a>
 
-Um auf eine andere Persona als die aktive zu verweisen, stell ihrer kopierten ID `persona-` voran, zum Beispiel `{{persona-P1StGXR8_Z5jdHi6B-myT}}`. Marinara ersetzt das Makro durch den Namen der Persona und fügt Description, Personality, Appearance, Backstory und Scenario dieser Karte zum selben Kontext der ID Macro Cards hinzu. Aktivierte Lorebooks, die an dieser Persona hängen, behalten ihre normalen Aktivierungsregeln.
+### Auf eine andere Karte per ID verweisen
+
+Willst du auf einen anderen Charakter verweisen, kopiere die ID seiner Karte und setz sie direkt in doppelte geschweifte Klammern, zum Beispiel `{{V1StGXR8_Z5jdHi6B-myT}}`. Füge keine wörtlichen Zeichen `<` oder `>` ein. Marinara ersetzt das Makro durch den Namen des Charakters. In Roleplay-Chats mit einem Prompt-Preset fügt Marinara die referenzierte Karte außerdem in den System-Prompt ein, und zwar am Marker **ID Macro Cards** des Presets, wenn es einen hat. In anderen Chats wird das Makro nur zum Namen. Das funktioniert in Chatnachrichten, Prompt-Feldern und **Author's Notes** (Autorennotizen), in Roleplay-Chats mit Preset auch in aktivierten Lorebook-Einträgen.
+
+Mit einem Punkt und einem Wort hinter der ID legst du fest, was das Makro liefert:
+
+| Makro | Ergibt | Hinzugefügte Karte |
+| --- | --- | --- |
+| `{{V1StGXR8_Z5jdHi6B-myT}}` | Den Namen | Description, Personality, Backstory, Appearance, Scenario und Example Dialogue |
+| `{{V1StGXR8_Z5jdHi6B-myT.name}}` | Den Namen | Keine |
+| `{{V1StGXR8_Z5jdHi6B-myT.appearance}}` | Den Text genau dieses einen Felds | Keine |
+| `{{V1StGXR8_Z5jdHi6B-myT.all}}` | Den Namen | Alle Felder darüber, dazu System Prompt, Post-History Instructions, Depth Prompt, About Me, Convo Behavior, Creator, Version, Tags, die RPG-Attribute und die Standardwerte der Tracker |
+
+Die Feldwörter sind `description`, `personality`, `backstory`, `appearance`, `scenario`, `publicFace` und `example` (oder `example_dialogue`). Groß- und Kleinschreibung spielt keine Rolle. Makros im Feld werden so aufgelöst, als stünden sie in dieser Karte, sodass `{{char}}` im Feld zum Namen des referenzierten Charakters wird. Ein Wort, das Marinara nicht kennt, etwa `{{V1StGXR8_Z5jdHi6B-myT.secrets}}`, bleibt genau so stehen, wie du es geschrieben hast.
+
+Die ersten Begrüßungen der referenzierten Karte werden nicht hinzugefügt. Aktivierte Lorebooks, die an dieser Karte hängen, kommen mit ihr dazu und behalten ihre normalen Regeln für Schlüsselwörter, Constant-Einträge, Filter, Wahrscheinlichkeit und Token-Budget. Ein Prompt nimmt höchstens acht referenzierte Charakterkarten auf; weitere IDs werden trotzdem zu Namen.
+
+Ist der Charakter bereits Teil des Chats, wird das Makro trotzdem zu seinem Namen. In einem Chat mit einem einzelnen Charakter und in einer Gruppe im Modus Merged steht seine Karte schon im Prompt und wird deshalb kein zweites Mal hinzugefügt. In einer Gruppe im Modus Individual hat jeder Charakter in seinem Zug nur seine eigene Karte. Ein Verweis auf ein Mitglied fügt dessen Karte in die Züge der anderen Mitglieder ein, die den Verweis lesen, und der eigene Zug des Mitglieds bekommt keine zweite Kopie. Die ID eines Mitglieds in einer per Impersonate geschriebenen Antwort wird nur zum Namen.
+
+In einer Gruppe im Modus Individual fügt ein Verweis die Karte nur in die Züge ein, die den Verweis lesen. Das gilt gleichermaßen für ein Mitglied, für einen Charakter außerhalb des Chats und für eine Persona:
+
+| Wo der Verweis steht | Züge, die die Karte bekommen |
+| --- | --- |
+| In den Abschnitten des Presets, in den **Author's Notes** oder in einem Lorebook-Eintrag für alle Charaktere | Jeder Zug |
+| In der eigenen Charakterkarte eines Mitglieds | Der Zug dieses Mitglieds |
+| In einem Lorebook-Eintrag, der auf bestimmte Charaktere oder Charakter-Tags beschränkt ist | Die Züge dieser Charaktere |
+| In einer Chatnachricht | Die Züge der Charaktere, die die Nachricht sehen |
+
+Ein Charakter sieht keine Nachricht, die vor ihm verborgen ist oder die vor dem Beginn seines Wissensbereichs liegt. Jeder Zug bekommt nur eine Kopie einer Karte, egal wie viele Verweise er liest.
+
+Um auf eine andere Persona als die aktive zu verweisen, stell ihrer kopierten ID `persona-` voran, zum Beispiel `{{persona-P1StGXR8_Z5jdHi6B-myT}}`. Marinara ersetzt das Makro durch den Namen der Persona und fügt Description, Personality, Backstory, Appearance und Scenario dieser Karte zum selben Kontext der ID Macro Cards hinzu. Hinter einer Persona-ID funktionieren dieselben Wörter: `.name` und ein Feldwort fügen keine Karte hinzu, und `.all` fügt zusätzlich Example Dialogue, Creator, Version und About Me hinzu. In einem Feld der Persona wird `{{user}}` zum Namen dieser Persona. Aktivierte Lorebooks, die an dieser Persona hängen, behalten ihre normalen Aktivierungsregeln.
 
 ## Makros für den Conversation Mode
 

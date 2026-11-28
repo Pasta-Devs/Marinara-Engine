@@ -32,7 +32,7 @@ Marinara는 AI에 보낼 텍스트를 만들 때 각 `{{tag}}`를 현재 값으�
 | `{{user}}` / `{{userName}}` | 현재 표시 이름(또는 페르소나 이름). 페르소나를 설정하지 않았으면 기본값은 `User`입니다. |
 | `{{userNamePhonetic}}` | 페르소나의 Phonetic 이름. 비어 있으면 `{{user}}`입니다. |
 | `{{char}}` / `{{charName}}` | 현재 캐릭터의 이름. 기본값은 `Character`입니다. |
-| `{{21-character-card-ID}}` | 다른 캐릭터의 이름입니다. 자리 표시자 텍스트를 해당 카드의 정확한 21자 ID로 바꾸면 카드를 컨텍스트에 포함합니다. |
+| `{{21-character-card-ID}}` | 다른 캐릭터의 이름입니다. 자리 표시자 텍스트를 해당 카드의 정확한 21자 ID로 바꾸면 카드를 컨텍스트에 포함합니다. [ID로 다른 카드 참조하기](#reference-another-card-by-its-id)를 참고하세요. |
 | `{{persona-21-character-card-ID}}` | 다른 페르소나의 이름입니다. `persona-` 뒤의 자리 표시자 텍스트를 해당 카드의 정확한 21자 ID로 바꾸면 카드를 컨텍스트에 포함합니다. |
 | `{{charNamePhonetic}}` | 캐릭터의 Phonetic 이름. 비어 있으면 `{{char}}`입니다. |
 | `{{characters}}` | 비활성화한 캐릭터를 포함해 채팅에 있는 모든 캐릭터를 쉼표로 이어 붙입니다. 이 매크로는 이름만 추가하며, 비활성화한 캐릭터 카드를 프롬프트에 추가하지 않습니다. |
@@ -65,9 +65,39 @@ Marinara는 AI에 보낼 텍스트를 만들 때 각 `{{tag}}`를 현재 값으�
 
 Phonetic 이름 필드는 2가지 역할을 합니다. 음성 합성이 이름을 어떻게 발음할지 정하고, `{{charNamePhonetic}}`과 `{{userNamePhonetic}}`에도 값을 공급합니다. 이 필드는 **Character Editor**와 **Persona Editor** 양쪽에 있습니다.
 
-현재 채팅에 없는 캐릭터를 참조하려면 카드 ID를 복사해 `{{V1StGXR8_Z5jdHi6B-myT}}`처럼 중괄호 두 개 안에 직접 넣으세요. `<`나 `>` 문자는 넣지 마세요. Marinara는 매크로를 캐릭터 이름으로 바꿉니다. 프롬프트 프리셋을 쓰는 Roleplay 채팅에서는 참조한 카드의 Description, Personality, Appearance, Backstory, Scenario, Example Dialogue도 시스템 프롬프트에 추가하며, 그 밖의 채팅에서는 매크로가 이름으로만 바뀝니다. 채팅 메시지와 프롬프트 필드에서 동작하고, 프리셋을 쓰는 Roleplay 채팅에서는 활성화된 로어북 항목에서도 동작합니다. 참조한 카드의 첫 인사말은 제외됩니다. 그 카드에 연결된 활성 로어북에는 평소의 키워드, constant, 필터, 확률, 토큰 예산 규칙이 그대로 적용됩니다. 이미 채팅에 있는 캐릭터라면 매크로는 그대로 캐릭터 이름으로 바뀌고, 카드는 한 번 더 추가되지 않습니다.
+<a id="reference-another-card-by-its-id"></a>
 
-활성 페르소나가 아닌 다른 페르소나를 참조하려면 `{{persona-P1StGXR8_Z5jdHi6B-myT}}`처럼 복사한 ID 앞에 `persona-`를 붙이세요. Marinara는 매크로를 페르소나 이름으로 바꾸고, 그 카드의 Description, Personality, Appearance, Backstory, Scenario를 같은 ID Macro Cards 컨텍스트에 추가합니다. 그 페르소나에 연결된 활성 로어북은 평소의 활성화 규칙을 따릅니다.
+### ID로 다른 카드 참조하기
+
+다른 캐릭터를 참조하려면 카드 ID를 복사해 `{{V1StGXR8_Z5jdHi6B-myT}}`처럼 중괄호 두 개 안에 직접 넣으세요. `<`나 `>` 문자는 넣지 마세요. Marinara는 매크로를 캐릭터 이름으로 바꿉니다. 프롬프트 프리셋을 쓰는 Roleplay 채팅에서는 참조한 카드도 시스템 프롬프트에 추가하며, 프리셋에 **ID Macro Cards**(ID 매크로 카드) 마커가 있으면 그 자리에 넣습니다. 그 밖의 채팅에서는 매크로가 이름으로만 바뀝니다. 채팅 메시지, 프롬프트 필드, **Author's Notes**(작가노트)에서 동작하고, 프리셋을 쓰는 Roleplay 채팅에서는 활성화된 로어북 항목에서도 동작합니다.
+
+매크로가 내줄 내용을 고르려면 ID 뒤에 점과 단어 하나를 붙이세요.
+
+| 매크로 | 치환 결과 | 추가되는 카드 |
+| --- | --- | --- |
+| `{{V1StGXR8_Z5jdHi6B-myT}}` | 이름 | Description, Personality, Backstory, Appearance, Scenario, Example Dialogue |
+| `{{V1StGXR8_Z5jdHi6B-myT.name}}` | 이름 | 없음 |
+| `{{V1StGXR8_Z5jdHi6B-myT.appearance}}` | 그 필드 하나의 텍스트 | 없음 |
+| `{{V1StGXR8_Z5jdHi6B-myT.all}}` | 이름 | 위의 모든 필드와 System Prompt, Post-History Instructions, Depth Prompt, About Me, Convo Behavior, Creator, Version, Tags, RPG 속성, 트래커 기본값 |
+
+필드 단어는 `description`, `personality`, `backstory`, `appearance`, `scenario`, `publicFace`, `example`(또는 `example_dialogue`)입니다. 대소문자는 구분하지 않습니다. 필드 안의 매크로는 그 카드를 기준으로 채워지므로, 필드 안의 `{{char}}`는 참조한 캐릭터의 이름이 됩니다. `{{V1StGXR8_Z5jdHi6B-myT.secrets}}`처럼 Marinara가 모르는 단어는 입력한 그대로 남습니다.
+
+참조한 카드의 첫 인사말은 추가되지 않습니다. 그 카드에 연결된 활성 로어북은 카드와 함께 추가되며, 평소의 키워드, constant, 필터, 확률, 토큰 예산 규칙을 그대로 따릅니다. 프롬프트 하나에 추가되는 참조 캐릭터 카드는 최대 8개이며, 그 뒤의 ID도 이름으로는 바뀝니다.
+
+이미 채팅에 있는 캐릭터라면 매크로는 그대로 캐릭터 이름으로 바뀝니다. 캐릭터가 한 명인 채팅과 Merged 그룹에서는 그 캐릭터의 카드가 이미 프롬프트에 있으므로 한 번 더 추가되지 않습니다. Individual 그룹에서는 각 캐릭터의 턴에 자기 카드만 들어갑니다. 멤버를 참조하면 그 참조를 읽는 다른 멤버의 턴에 그 멤버의 카드가 추가되고, 그 멤버 자신의 턴에는 카드가 두 번 들어가지 않습니다. Impersonate로 쓴 답장 안의 멤버 ID는 이름으로만 바뀝니다.
+
+Individual 그룹에서 참조는 그 참조를 읽는 턴에만 카드를 추가합니다. 멤버, 채팅 밖의 캐릭터, 페르소나 모두 마찬가지입니다.
+
+| 참조가 있는 곳 | 카드를 받는 턴 |
+| --- | --- |
+| 프리셋의 섹션, **Author's Notes**, 모든 캐릭터에 적용되는 로어북 항목 | 모든 턴 |
+| 멤버 자신의 캐릭터 카드 | 그 멤버의 턴 |
+| 특정 캐릭터나 캐릭터 태그로 제한한 로어북 항목 | 해당 캐릭터들의 턴 |
+| 채팅 메시지 | 그 메시지를 볼 수 있는 캐릭터들의 턴 |
+
+캐릭터는 자신에게 숨겨진 메시지나 자신의 지식 범위가 시작되기 전의 메시지를 보지 못합니다. 참조를 몇 개 읽든 턴마다 같은 카드는 한 번만 들어갑니다.
+
+활성 페르소나가 아닌 다른 페르소나를 참조하려면 `{{persona-P1StGXR8_Z5jdHi6B-myT}}`처럼 복사한 ID 앞에 `persona-`를 붙이세요. Marinara는 매크로를 페르소나 이름으로 바꾸고, 그 카드의 Description, Personality, Backstory, Appearance, Scenario를 같은 ID Macro Cards 컨텍스트에 추가합니다. 페르소나 ID 뒤에도 같은 단어를 쓸 수 있습니다. `.name`과 필드 단어는 카드를 추가하지 않고, `.all`은 Example Dialogue, Creator, Version, About Me도 추가합니다. 페르소나의 필드 안에서는 `{{user}}`가 그 페르소나의 이름이 됩니다. 그 페르소나에 연결된 활성 로어북은 평소의 활성화 규칙을 따릅니다.
 
 ## Conversation 모드 매크로
 

@@ -906,3 +906,12 @@ These are translation choices, not a new native-reader review.
 - `REMOTE_ACCESS.md` gains `### 添加转发请求头` under `<a id="add-a-forwarding-header"></a>`. English now links three older headings by fragment, so `<a id="option-2-ip-allowlist"></a>`, `<a id="private-network-bypass-reference"></a>` and `<a id="set-the-admin-secret-in-env"></a>` sit above them. *Forwarding header* is 转发请求头, *single-label name* 单段名称, *this computer's own name* 这台电脑自己的名称; a device that can *answer for* a name 冒名应答.
 - **These can open Marinara without a password:**(以下对象可以免密码打开 Marinara：) equals `settings.accessStatus.peersIntro` and **Permissions mode**(权限模式) equals `ui.chat.homeprofessormarichat.permissionsMode`. **Read the handbook before the first write** keeps the pack's (首次写入前阅读手册), not the UI's 首次写入前先读手册 (§5.4). **Too many wrong admin secrets.** stays English, like **Too many wrong passwords.**
 - Professor Mari's limits: *dependency patches* 依赖补丁, *background jobs* 后台任务, *symbolic links* 符号链接; emoji stays 表情 and avatar models 虚拟形象模型, as elsewhere in the pack.
+
+## Card ID macro selectors and Individual turns (2026-11-28, #9931)
+
+- `prompts/macros.md` gains `### 通过 ID 引用其他卡片` under `<a id="reference-another-card-by-its-id"></a>`, because the macro table and `chats/group-chats.md` link that fragment.
+- *Reference* is 引用 (被引用的卡片). A *field word* is 字段词, and the *card added* column is 加入的卡片内容 with 无.
+- **ID Macro Cards**(ID 宏卡片) 标记 keeps the `prompts/presets.md` gloss. **Author's Notes**(作者注释) is the `ui/zh-Hans.json` string, glossed once, and the unbolded singular in `chats/group-chats.md` is Author's Note(作者注释).
+- *Tracker defaults* is 追踪器默认值 and *RPG attributes* RPG 属性. Group modes: Merged 群聊, Individual 群聊, Roleplay 的 Individual 模式. A *member* is 成员, a *turn* 回合, *knowledge range* 知识范围, an *impersonated reply* 用 Impersonate 代写的回复, and the `<Bob>` *tags* 标签. *At most eight* is 最多八张.
+
+These are translation choices, not a new native-reader review.
