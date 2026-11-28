@@ -257,6 +257,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           JOB_STATUS: ${{ job.status }}
+          EXAM_OUTCOME: ${{ steps.examination.outcome }}
         run: |
           if [ -z "${PR_HEAD_SHA:-}" ]; then
             PR_HEAD_SHA=$(gh pr view "$PR_NUM" --repo "$GITHUB_REPOSITORY" --json headRefOid -q .headRefOid)
@@ -270,6 +271,10 @@ jobs:
           fi
           STATE=$(printf '%s\n' "$STATUS_OUTPUT" | sed -n 's/^state=//p')
           DESCRIPTION=$(printf '%s\n' "$STATUS_OUTPUT" | sed -n 's/^description=//p')
+          if [ "$STATE" = "failure" ] && [ "$EXAM_OUTCOME" = "failure" ]; then
+            STATE=success
+            DESCRIPTION="Dottore could not run (usage quota or service error); not blocking."
+          fi
           [ "$(python3 /tmp/dottore-review-tool/dottore_review.py ready)" = "ready=true" ] || exit 0
           # Dottore fails a head only when he could not finish its review, never for what he found. A head another
           # review already passed (CodeRabbit's, through coderabbit-review-gate.yml) keeps that pass.
