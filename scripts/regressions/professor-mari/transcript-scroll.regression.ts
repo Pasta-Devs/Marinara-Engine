@@ -216,3 +216,73 @@ assert.equal(
   false,
   "a reader who scrolled away and moves down short of the bottom still does not follow",
 );
+// #9842: older turns above the view take their real height after a pin, and the browser's scroll anchoring moves the
+// position up with them, to a whole pixel, to keep the view still. Her error card lands below her newest line in the
+// same frame. The reader has not moved: her newest turn is where the pin left it in the view, so the follow keeps the
+// bottom in view, whether the anchoring's scroll event comes before the growth or after it, and when a turn above
+// moves without anchoring the position is still the pin's. A reader who scrolls is still left alone.
+{
+  let grow = () => {};
+  let scrolled = () => {};
+  let following = true;
+  const realResizeObserver = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    constructor(callback: () => void) {
+      grow = callback;
+    }
+    observe() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  try {
+    const scroller = {
+      clientHeight: 745,
+      scrollHeight: 3513,
+      top: 2768,
+      get scrollTop() {
+        return Math.min(this.top, this.scrollHeight - this.clientHeight);
+      },
+      set scrollTop(value: number) {
+        this.top = Math.max(0, Math.min(value, this.scrollHeight - this.clientHeight));
+      },
+      getBoundingClientRect: () => ({ top: 120 }),
+      addEventListener: (type: string, listener: () => void) => type === "scroll" && (scrolled = listener),
+      removeEventListener() {},
+    };
+    const newest = { offsetTop: 3000, getBoundingClientRect: () => ({ top: 120 + newest.offsetTop - scroller.top }) };
+    const stack = { lastElementChild: newest, addEventListener() {}, removeEventListener() {}, contains: () => false };
+    const { stop } = followTranscriptGrowth(
+      scroller as unknown as HTMLElement,
+      stack as unknown as HTMLElement,
+      () => following,
+    );
+    grow(); // the pin at the bottom
+    const shrinkAboveAndGrowBelow = (shrinkAbove: number, anchoring: number, growBelow: number) => {
+      newest.offsetTop -= shrinkAbove;
+      scroller.scrollHeight += growBelow - Math.round(shrinkAbove);
+      scroller.top -= anchoring;
+    };
+    shrinkAboveAndGrowBelow(147.6, 148, 94);
+    grow();
+    assert.equal(scroller.scrollTop, 2714, "anchoring under a growth does not leave her newest line below the fold");
+    scrolled();
+    shrinkAboveAndGrowBelow(63, 63, 94);
+    scrolled(); // the scroll handler finds the reader 94px above the new bottom and clears "following"
+    following = false;
+    grow();
+    assert.equal(scroller.scrollTop, 2745, "anchoring whose scroll event comes first does not stop the follow");
+    scrolled();
+    shrinkAboveAndGrowBelow(42, 0, 94); // no anchoring this time: the position stays where the pin left it
+    scrolled();
+    grow();
+    assert.equal(scroller.scrollTop, 2797, "a turn above that moves without anchoring does not stop the follow");
+    scrolled();
+    scroller.top -= 300; // the reader scrolled up to read
+    scrolled();
+    scroller.scrollHeight += 512;
+    grow();
+    assert.equal(scroller.scrollTop, 2497, "a reader who scrolled away is not pulled down");
+    stop();
+  } finally {
+    globalThis.ResizeObserver = realResizeObserver;
+  }
+}

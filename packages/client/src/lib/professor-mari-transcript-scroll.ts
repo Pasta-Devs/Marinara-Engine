@@ -104,24 +104,35 @@ export function followTranscriptGrowth(
   // it has not been moved by the reader, as in landProfessorMariTranscript. Any scroll to another position (the
   // reader, her landing, a send) ends that, whenever its event comes. A send stops following on purpose and calls
   // `unpin`: in an empty chat its question stays at the top, where the pin on Enter left it, so nothing scrolls.
-  let pinnedTop: number | null = null;
+  // #9842: nor has one whose newest turn is still where the pin left it in the view, within a few pixels. When older
+  // turns above the view take their real height, the browser's scroll anchoring moves the position with them to keep
+  // the view still, rounding each move to a whole pixel. A reader's scroll moves both the position and the turn.
+  let pin: { top: number; newest: number } | null = null;
+  const newestInView = () => {
+    const newest = stack.lastElementChild;
+    return newest ? newest.getBoundingClientRect().top - scroller.getBoundingClientRect().top : -scroller.scrollTop;
+  };
+  const atPin = () => pin !== null && (scroller.scrollTop === pin.top || Math.abs(newestInView() - pin.newest) <= 4);
   const notePinLeft = () => {
-    if (scroller.scrollTop !== pinnedTop) pinnedTop = null;
+    if (!atPin()) pin = null;
   };
   scroller.addEventListener("scroll", notePinLeft, { passive: true });
   const observer = new ResizeObserver(() => {
     const revealed = !shown && scroller.clientHeight > 0;
     shown = scroller.clientHeight > 0;
-    const following = isFollowing() || scroller.scrollTop === pinnedTop;
+    const stillPinned = atPin();
+    const following = isFollowing() || stillPinned;
     // #9821: a picture in one of her replies loads after she landed and grows the transcript by its whole
     // height at once, so the reader is never "near the bottom" of the new height. Where they were is measured
     // against the height before this growth, at the live scroll position, so a reader who scrolled away still
-    // stays where they are.
-    const wasNearBottom = isProfessorMariTranscriptNearBottom({
-      clientHeight: scroller.clientHeight,
-      scrollHeight: height,
-      scrollTop: scroller.scrollTop,
-    });
+    // stays where they are. A reader still at the last pin was at the bottom, wherever anchoring moved the position.
+    const wasNearBottom =
+      stillPinned ||
+      isProfessorMariTranscriptNearBottom({
+        clientHeight: scroller.clientHeight,
+        scrollHeight: height,
+        scrollTop: scroller.scrollTop,
+      });
     height = scroller.scrollHeight;
     const { scrollTo } = transcriptScrollAction({
       event: "grow",
@@ -130,7 +141,7 @@ export function followTranscriptGrowth(
     });
     if (scrollTo === "bottom") {
       scrollProfessorMariTranscriptToBottom(scroller);
-      pinnedTop = scroller.scrollTop;
+      pin = { top: scroller.scrollTop, newest: newestInView() };
     }
     // Slice 67: output that grew past the fold while the reader is not following gets the jump arrow,
     // not only after they scroll by hand - otherwise her answer can end hidden under the composer.
@@ -144,7 +155,7 @@ export function followTranscriptGrowth(
       scroller.removeEventListener("scroll", notePinLeft);
     },
     unpin: () => {
-      pinnedTop = null;
+      pin = null;
     },
   };
 }
