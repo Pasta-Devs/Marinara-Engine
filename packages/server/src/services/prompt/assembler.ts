@@ -61,6 +61,7 @@ import {
   memberCardSources,
   MAX_REFERENCED_CHARACTERS,
   MAX_REFERENCED_PERSONAS,
+  nameReferencedCards,
   type CardSource,
   type IndividualCardTurns,
   type ReferencedCardBlock,
@@ -546,15 +547,16 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     variableValues[key] = resolveMacros(variableValues[key]!, macroCtx, deferAllMacroOptions());
   }
 
-  // An entry's `{{<ID>}}` of a character an earlier pass named already becomes the name as the entry resolves,
-  // so an Individual group keeps each entry's references to add that card to the turns reading the entry.
-  const loreReferenceTexts = new Map<string, string>();
-  const entryReferenceText = (entry: { content: string }) => loreReferenceTexts.get(entry.content) ?? entry.content;
+  // An Individual group's entries keep the card IDs they resolved to (resolveLorebookContent), so each entry adds
+  // the cards its own text references to the turns that read it.
+  type ActivatedLoreEntry = LorebookScanResult["activatedEntries"][number];
+  const entryReferenceText = (entry: ActivatedLoreEntry) => entry.referenceContent ?? entry.content;
   // The members whose turns keep each limited entry that may reference a card, by the scoping each turn gives them.
-  const limitedEntryReaders = async (result: LorebookScanResult): Promise<Map<string, string[]>> => {
-    const limited = result.activatedEntries.filter(
-      (entry) => entry.characterFiltered && entryReferenceText(entry).includes("{{"),
-    );
+  const limitedEntryReaders = async (
+    result: LorebookScanResult,
+    entries: readonly ActivatedLoreEntry[],
+  ): Promise<Map<string, string[]>> => {
+    const limited = entries.filter((entry) => entry.characterFiltered && entryReferenceText(entry).includes("{{"));
     if (!input.individualGroupTurns || limited.length === 0) return new Map();
     const scans = await Promise.all(
       chatMemberIds.map((id) => scopeLorebookScanResultToCharacter(input.db, result, id, input.generationTriggers)),
@@ -569,10 +571,14 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
 
   const addActivatedLorebookCardReferences = async (result: LorebookScanResult) => {
     let discoveredReferences = false;
+    const entries = result.activatedEntries;
+    // Read here only, so the scan a message stores keeps no second copy of the text.
+    result.activatedEntries = entries.map(({ referenceContent: _referenceContent, ...entry }) => entry);
+    const entrySources = entries.map(entryReferenceText);
     // An entry limited to some characters is meant for their turns only (#9905).
-    const entryReaders = await limitedEntryReaders(result);
+    const entryReaders = await limitedEntryReaders(result, entries);
     const entryCardTurns = cardTurns(
-      result.activatedEntries.map((entry) => ({
+      entries.map((entry) => ({
         text: entryReferenceText(entry),
         readers: entry.characterFiltered ? (entryReaders.get(entry.id) ?? []) : null,
       })),
@@ -587,7 +593,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
         activeCharacterIds: [...chatMemberIds, ...existingReferenceIds],
         cardHolderIds: entryCardTurns ? [] : [...cardHolderIds, ...addedCharacterCardIds],
         cardTurns: entryCardTurns,
-        sources: result.activatedEntries.map(entryReferenceText),
+        sources: entrySources,
         chatMessages: referenceScanMessages,
         macroCtx,
         wrapFormat,
@@ -619,7 +625,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
       const extraPersonaContext = await buildReferencedPersonaContext({
         db: input.db,
         activePersonaId: input.personaId,
-        sources: result.activatedEntries.map(entryReferenceText),
+        sources: entrySources,
         cardTurns: entryCardTurns,
         chatMessages: referenceScanMessages,
         macroCtx,
@@ -708,18 +714,25 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     previewOnly: input.previewOnly === true,
     resolveLorebookContent: (value, lorebookEntryCounts) => {
       setLorebookEntryCounts(macroCtx, lorebookEntryCounts);
-      // The same text with every `{{<ID>}}` left as written, resolved first so it sees the same variables.
-      const referenceText =
-        input.individualGroupTurns && value.includes("{{")
-          ? resolveMacrosForPreview(
-              value,
-              { ...macroCtx, characterReferences: {}, personaReferences: {} },
-              input.deferCharacterMacros ? { deferCharacterMacros: "names" } : {},
-            )
-          : null;
-      const resolved = resolveMacrosWithVariableSnapshot(value, macroCtx, deferNameMacroOptions());
-      if (referenceText !== null) loreReferenceTexts.set(resolved.content, referenceText);
-      return resolved;
+      if (!input.individualGroupTurns || !value.includes("{{")) {
+        return resolveMacrosWithVariableSnapshot(value, macroCtx, deferNameMacroOptions());
+      }
+      // An Individual group adds an entry's cards to the turns that read it, so the entry resolves once with its
+      // card IDs as written, keeping the ones a {{random}} picked, and only then do the IDs already named become
+      // names. ponytail: a condition, variable or case macro around such an ID reads the macro, as one around an
+      // ID no earlier pass named already does; have the macro engine report the IDs it names if that matters.
+      const { characterReferences, personaReferences } = macroCtx;
+      macroCtx.characterReferences = {};
+      macroCtx.personaReferences = {};
+      let resolved: ReturnType<typeof resolveMacrosWithVariableSnapshot>;
+      try {
+        resolved = resolveMacrosWithVariableSnapshot(value, macroCtx, deferNameMacroOptions());
+      } finally {
+        macroCtx.characterReferences = characterReferences;
+        macroCtx.personaReferences = personaReferences;
+      }
+      const content = nameReferencedCards(resolved.content, macroCtx);
+      return content === resolved.content ? resolved : { ...resolved, content, referenceContent: resolved.content };
     },
     resolveLorebookDecisions: input.lorebookDecisions,
     onLorebookScan: addActivatedLorebookCardReferences,

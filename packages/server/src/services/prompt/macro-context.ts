@@ -216,6 +216,21 @@ export function resolveMacrosForPreview(
   return resolveMacros(template, cloneMacroContextForPreview(macroCtx), options);
 }
 
+/**
+ * `text` with each card ID macro that stands for a name (`{{<ID>}}`, `.name`, `.all`) replaced by the name
+ * `macroCtx` has for that card. Nothing else is resolved.
+ */
+export function nameReferencedCards(text: string, macroCtx: MacroContext): string {
+  const name = (names: Record<string, string> | undefined) => (match: string, id: string, selector?: string) => {
+    const parsed = parseReferenceSelector(selector);
+    const named = parsed === "card" || parsed === "name" || parsed === "all";
+    return named && names && Object.hasOwn(names, id) ? names[id]! : match;
+  };
+  return text
+    .replace(PERSONA_REFERENCE_ID_PATTERN, name(macroCtx.personaReferences))
+    .replace(CHARACTER_REFERENCE_ID_PATTERN, name(macroCtx.characterReferences));
+}
+
 /** What a card ID's macros ask a prompt to add (#9907): every field, the profile fields, or no card (`.name`, `.field`). */
 type ReferencedCardRequest = "all" | "card" | null;
 

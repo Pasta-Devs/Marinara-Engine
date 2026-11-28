@@ -688,6 +688,112 @@ try {
   await lorebooks.updateEntry(dockEntry!.id, { enabled: false });
   await characters.update(cara.id, { description: "CARA_SECRET: Cara keeps the light." });
 
+  const peek = async (characterId: string) => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/generate/dryRun",
+      payload: { chatId: trioChat.id, forCharacterId: characterId, returnPrompt: true },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return response.body;
+  };
+  // Each entry keeps its own references. Once the preset names Ann, an entry limited to Ben reads the same as one
+  // limited to Cara that references her, but adds Ann's card to no turn, and a later one takes none from Cara's.
+  const rollSection = await presets.createSection({
+    presetId: trio.id,
+    identifier: "roll",
+    name: "Roll",
+    content: `ROLL: {{${ann.id}.name}} keeps the roll.`,
+  });
+  const gate = (characterId: string, content: string, order: number) =>
+    lorebooks.createEntry(
+      createLorebookEntrySchema.parse({
+        lorebookId: lore.id,
+        name: `Gate ${order}`,
+        content,
+        constant: true,
+        order,
+        characterFilterMode: "include",
+        characterFilterIds: [characterId],
+      }),
+    );
+  const caraGate = await gate(cara.id, `GATE: {{${ann.id}}} guards the gate.`, 10);
+  const benGate = await gate(ben.id, "GATE: Ann guards the gate.", 20);
+  for (const benText of [null, `GATE: {{${ann.id}.name}} guards the gate.`]) {
+    if (benText) await lorebooks.updateEntry(benGate!.id, { content: benText });
+    const label = benText ? "a later entry naming Ann" : "an entry with Ann's name";
+    const [annTurn, caraTurn, benTurn] = await trioTurns();
+    for (const turn of [caraTurn!, benTurn!]) assert.match(turn, /GATE: Ann guards the gate\./u);
+    assert.equal(count(caraTurn!, /ANN_SECRET/gu), 1, `${label}: Cara's entry adds Ann's card to her turn`);
+    assert.doesNotMatch(benTurn!, /ANN_SECRET/u, `${label}: Ben's adds none to his`);
+    assert.equal(count(annTurn!, /ANN_SECRET/gu), 1, `${label}: Ann keeps her own card once`);
+    assert.equal(count(await peek(cara.id), /ANN_SECRET/gu), 1, `${label}: Cara's preview shows the card`);
+    assert.doesNotMatch(await peek(ben.id), /ANN_SECRET/u, `${label}: Ben's preview does not`);
+  }
+  await lorebooks.updateEntry(caraGate!.id, { enabled: false });
+  await lorebooks.updateEntry(benGate!.id, { enabled: false });
+  await presets.updateSection(rollSection!.id, { enabled: false });
+
+  // {{random}} over card IDs rolls once, so a turn gets the card of the character its text shows and no ID macro
+  // is left. Math.random alternates, so a second, separate roll of the same entry would pick the other card.
+  const yan = await characters.create(
+    characterDataSchema.parse({ name: "Yan", description: "YAN_CARD: Yan pours the drinks." }),
+  );
+  const rex = await characters.create(
+    characterDataSchema.parse({ name: "Rex", description: "REX_CARD: Rex sweeps the floor." }),
+  );
+  assert(yan && rex);
+  const patron = await lorebooks.createEntry(
+    createLorebookEntrySchema.parse({
+      lorebookId: lore.id,
+      name: "The patron",
+      content: `PATRON: {{random::{{${yan.id}}}::{{${rex.id}}}}} sits at the bar.`,
+      constant: true,
+    }),
+  );
+  const watch = await lorebooks.createEntry(
+    createLorebookEntrySchema.parse({
+      lorebookId: lore.id,
+      name: "The watch",
+      content: `WATCH: {{random::{{${ann.id}}}::{{${cara.id}}}}} keeps the watch.`,
+      constant: true,
+      characterFilterMode: "include",
+      characterFilterIds: [ben.id],
+    }),
+  );
+  const shows = (label: string, prompt: string, line: RegExp, cards: Record<string, RegExp>) => {
+    const shown = prompt.match(line)?.[1] ?? "";
+    assert(Object.hasOwn(cards, shown), `${label}: the line names one of them`);
+    for (const [name, card] of Object.entries(cards)) {
+      assert.equal(count(prompt, card), name === shown ? 1 : 0, `${label}: ${name}'s card follows the name shown`);
+    }
+    assert.doesNotMatch(prompt, /\{\{[A-Za-z0-9_-]{21}(?:\.\w+)?\}\}/u, `${label}: no ID macro is left`);
+  };
+  const realRandom = Math.random;
+  let rolls = 0;
+  Math.random = () => (rolls++ % 2 === 0 ? 0.25 : 0.75);
+  try {
+    const patrons = { Yan: /YAN_CARD/gu, Rex: /REX_CARD/gu };
+    const [annTurn, caraTurn, benTurn] = await trioTurns();
+    const benPeek = await peek(ben.id);
+    for (const [label, prompt] of [
+      ["Ann's turn", annTurn!],
+      ["Cara's turn", caraTurn!],
+      ["Ben's turn", benTurn!],
+      ["Ann's preview", await peek(ann.id)],
+      ["Ben's preview", benPeek],
+    ] as const) {
+      shows(label, prompt, /PATRON: (\w+) sits at the bar\./u, patrons);
+    }
+    const watchers = { Ann: /ANN_SECRET/gu, Cara: /CARA_SECRET/gu };
+    shows("Ben's turn", benTurn!, /WATCH: (\w+) keeps the watch\./u, watchers);
+    shows("Ben's preview", benPeek, /WATCH: (\w+) keeps the watch\./u, watchers);
+  } finally {
+    Math.random = realRandom;
+  }
+  await lorebooks.updateEntry(patron!.id, { enabled: false });
+  await lorebooks.updateEntry(watch!.id, { enabled: false });
+
   // The "none" format has no labels, so a card's lines are the same lines its referenced card holds.
   await presets.update(trio.id, { wrapFormat: "none" });
   await presets.updateSection(trioMarkers.examples!, { enabled: false });
