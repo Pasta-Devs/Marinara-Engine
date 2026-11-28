@@ -269,6 +269,19 @@ jobs:
           fi
           STATE=$(printf '%s\n' "$STATUS_OUTPUT" | sed -n 's/^state=//p')
           DESCRIPTION=$(printf '%s\n' "$STATUS_OUTPUT" | sed -n 's/^description=//p')
+          # A model quota or rate limit says nothing about the PR, so it must not fail the required check. The reviewer
+          # catches that error and writes a "Review Failed" control, so the step itself still succeeds; read the control.
+          if [ "$STATE" = "failure" ] && [ -f review.json ] && python3 - <<'PY'
+          import json, re, sys
+          checks = json.load(open("review.json")).get("pre_merge_checks") or []
+          detail = " ".join(str(c.get("detail", "")) for c in checks
+                            if str(c.get("name", "")).strip().lower() == "review failed")
+          sys.exit(0 if re.search(r"quota|rate.?limit|\b429\b", detail, re.I) else 1)
+          PY
+          then
+            STATE=success
+            DESCRIPTION="Dottore could not run (model quota or rate limit); not blocking. Rerun it later."
+          fi
           [ "$(python3 /tmp/dottore-review-tool/dottore_review.py ready)" = "ready=true" ] || exit 0
           # Dottore fails a head only when he could not finish its review, never for what he found. A head another
           # review already passed (CodeRabbit's, through coderabbit-review-gate.yml) keeps that pass.
