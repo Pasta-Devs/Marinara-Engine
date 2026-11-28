@@ -5890,6 +5890,9 @@ test("character schedules export the live draft and import safely", async ({ pag
     await section.getByRole("button").filter({ hasText: characterName }).click();
     const dialog = page.getByRole("dialog", { name: `Edit ${characterName} Schedule` });
     await expect(dialog).toBeVisible();
+    // A phone sheet waits below the screen until its slide starts, so it can pass the stable check there; a tap
+    // during the slide lands its mouseup on another row and the day never opens. Act once it has arrived.
+    await expect(dialog.locator(".mari-modal-panel")).toHaveCSS("transform", "none");
     return dialog;
   };
   const expandMonday = async (dialog: Locator) => {
