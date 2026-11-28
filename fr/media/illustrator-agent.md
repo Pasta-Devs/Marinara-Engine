@@ -126,11 +126,24 @@ Un clip sans image propre décrit toutes les personnes qu'il nomme, y compris to
 
 Relancer Illustrator depuis le bouton **Illustrate** d'un message suit aussi **Illustrator makes** et **First frame**.
 
+<a id="backgrounds-and-weather"></a>
+
+## Arrière-plans et météo
+
+Illustrator peint aussi des arrière-plans. Sur la carte Illustrator dans **Réglages du chat → Agents** :
+
+- **Générer les arrière-plans de scène** peint un arrière-plan quand l'histoire arrive dans un nouveau lieu, sauf si tu as déjà une image pour celui-ci.
+- **Variantes météo des arrière-plans** repeint l'arrière-plan actuel selon la météo de l'histoire, en ne dessinant la pluie ou la neige animée que sur les fenêtres de la pièce.
+- **Versions horaires des fonds** repeint l’arrière-plan à l’aube, de jour, au coucher du soleil ou de nuit lorsque l’heure de l’histoire change.
+- **Vérifications du modèle de décision** fait vérifier chaque réponse par un modèle de décision pour détecter un nouveau lieu, une nouvelle météo ou une nouvelle heure, sans attendre l’intervalle d’exécution.
+
+Toutes ces options sont désactivées par défaut. Voir [Variantes météo des arrière-plans](../roleplay/backgrounds.md#weather-versions-of-backgrounds).
+
 ## Vérifier les images avec un modèle de décision
 
 Avec un [modèle de décision intégré qui lit les images](../connections/decision-models.md#features-that-look-at-pictures) (Liquid d1, Valen ou Winnow), la carte Illustrator propose trois réglages supplémentaires. Tous sont désactivés par défaut, et grisés avec un ⓘ sans un tel modèle.
 
-- **Vérification des images** examine chaque nouvelle image et chaque nouveau selfie, et vérifie qu'ils montrent ce qui a été demandé. Un selfie est aussi comparé à l'avatar du personnage. **En créer une autre si elle ne correspond pas** dessine une nouvelle image après un échec. **Toujours en créer deux et garder la meilleure** dessine deux images et garde la meilleure. Chaque image supplémentaire représente une autre génération d'image.
+- **Vérification des images** examine chaque nouvelle image, version météo et selfie, et vérifie que l'image montre ce qui a été demandé. Un selfie est aussi comparé à l'avatar du personnage. **En créer une autre si elle ne correspond pas** crée une nouvelle image après un échec. **Toujours en créer deux et garder la meilleure** crée deux images et garde la meilleure. Chaque image supplémentaire est une génération d'image de plus.
 - **Vérifier aussi** (sous **Vérification des images**) ajoute tes propres vérifications, une par ligne, au plus 6, par exemple `Kaelen has short red hair`. Commence une ligne par `not:` pour indiquer ce que l'image ne doit pas montrer, par exemple `not: The picture has writing or a watermark`.
 - **Ne pas créer d'image si la dernière montre déjà la scène** compare la dernière image du chat à ce qui va être dessiné et évite une répétition. Les images que tu demandes sont toujours créées.
 - **Réutiliser un arrière-plan de la bibliothèque qui ressemble au lieu** aide **Générer les arrière-plans de scène** : quand aucun arrière-plan de la bibliothèque ne porte le nom d'un nouveau lieu, le modèle de décision examine au plus 4 arrière-plans de la bibliothèque dont le nom partage un mot avec le lieu et en affiche un qui convient au lieu d'en peindre un nouveau.

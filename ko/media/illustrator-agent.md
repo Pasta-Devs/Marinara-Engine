@@ -126,11 +126,24 @@ Roleplay 채팅의 **Chat Settings → Agents → Illustrator**에는 **Illustra
 
 메시지의 **Illustrate** 버튼으로 Illustrator를 다시 실행해도 **Illustrator makes**와 **First frame**을 따릅니다.
 
+<a id="backgrounds-and-weather"></a>
+
+## 배경과 날씨
+
+Illustrator는 배경도 그립니다. **Chat Settings → Agents**(채팅 설정 → 에이전트)의 Illustrator 카드에서 설정하세요.
+
+- **장면 배경 생성**은 이야기가 새로운 장소로 이동하면 배경을 그립니다. 그 장소의 그림이 이미 있으면 그리지 않습니다.
+- **배경의 날씨별 버전**은 현재 배경을 이야기 속 날씨에 맞춰 다시 그립니다. 움직이는 비나 눈은 방의 창문에만 표시합니다.
+- **배경 시간대 버전**은 이야기의 시간대가 바뀌면 배경을 새벽, 낮, 일몰, 밤으로 다시 그립니다.
+- **결정 모델 확인**은 답변마다 판단 모델로 새 장소, 날씨, 시간대를 확인하여 배경이 실행 주기를 기다리지 않게 합니다.
+
+모두 기본값은 꺼짐입니다. [배경의 날씨 버전](../roleplay/backgrounds.md#weather-versions-of-backgrounds)을 참고하세요.
+
 ## 판단 모델로 이미지 확인하기
 
 이미지를 읽는 내장 [판단 모델](../connections/decision-models.md#features-that-look-at-pictures)(Liquid d1, Valen 또는 Winnow)이 있으면 Illustrator 카드에 설정 세 가지가 더 생깁니다. 모두 기본적으로 꺼져 있으며, 이런 모델이 없으면 비활성화되고 ⓘ가 표시됩니다.
 
-- **Picture check**(이미지 확인)는 새 그림과 셀카를 하나씩 보고 요청한 내용이 담겼는지 확인합니다. 셀카는 캐릭터의 아바타와도 비교합니다. **Make another if it doesn't match**(일치하지 않으면 다시 생성)는 일치하지 않으면 한 번 더 그립니다. **Always make two, keep the better**(항상 2개를 만들고 더 나은 이미지 유지)는 두 개를 그려 더 나은 것을 남깁니다. 그림을 하나 더 만들 때마다 이미지 생성이 한 번 더 발생합니다.
+- **이미지 확인**은 새 그림, 날씨 버전, 셀카마다 요청한 내용이 그려졌는지 확인합니다. 셀카는 캐릭터의 아바타와도 비교합니다. **일치하지 않으면 다시 생성**은 맞지 않으면 한 번 더 그립니다. **항상 2개를 만들고 더 나은 이미지 유지**는 두 장을 그려 더 나은 그림을 남깁니다. 그림을 추가할 때마다 이미지 생성이 한 번 더 필요합니다.
 - **Also check**(추가 확인 사항)는 **Picture check** 아래에 있으며, `Kaelen has short red hair`처럼 직접 정한 확인 사항을 한 줄에 하나씩, 최대 6개 추가합니다. `not: The picture has writing or a watermark`처럼 그림에 나오면 안 되는 내용은 줄 앞에 `not:`를 붙이세요.
 - **Skip a picture the newest one already shows**(최신 이미지에 이미 나온 내용은 생성 건너뛰기)는 채팅의 최신 이미지와 그리려는 내용을 비교해 반복되는 그림을 건너뜁니다. 직접 요청한 그림은 항상 만듭니다.
 - **Reuse a library background that looks like the place**(장소와 비슷한 라이브러리 배경 재사용)는 **Generate Scene Backgrounds**(장면 배경 생성) 기능을 돕습니다. 라이브러리에 새 장소의 이름으로 된 배경이 없으면 판단 모델이 장소와 같은 단어가 들어간 라이브러리 배경을 최대 4개까지 보고, 일치하는 배경이 있으면 새로 그리는 대신 표시합니다.

@@ -61,18 +61,51 @@ Model publikuje wiadomość użytkownika jako twoja persona. Na przykład ta kom
 
 Krótki odpowiednik to `/imp`. **Regenerate** działa na wiadomości napisanej przez Impersonate, więc możesz dostać inną wersję.
 
+Opublikowana wiadomość liczy się jako twoja tura, więc agenci i trackery działają jak przy samodzielnie wpisanej wiadomości, chyba że **Pomijaj agentów** jest włączone. Wybranie opcji CYOA z włączonym **Używaj CYOA jako kierunku** od razu zamawia też odpowiedź postaci. Aby wcześniej przeczytać i poprawić wiadomość, zleć Impersonate napisanie szkicu.
+
+<a id="write-a-draft-first"></a>
+
+### Najpierw napisz szkic
+
+Szkic trafia do pola wiadomości zamiast do czatu. Nie jest zapisywany, a do chwili wysłania nic się nie uruchamia: ani odpowiedź postaci, ani agenci, ani trackery, ani zmiany stanu świata.
+
+1. Otwórz **Ustawienia czatu** w czacie Roleplay i znajdź sekcję **Impersonate**.
+2. Ustaw **Cel wyniku** na **Szkic wiadomości**. Domyślnie jest **Wyślij**.
+3. Wpisz `/impersonate` i ewentualną wskazówkę, a potem naciśnij <kbd>Enter</kbd>.
+
+Szkic pojawia się stopniowo w polu wiadomości. Podczas pisania nad polem widnieje **Pisanie następnej wiadomości…**. Kliknij tam **Zatrzymaj** lub przycisk zatrzymania w polu, aby zachować dotychczasowy tekst. Po zakończeniu popraw go i kliknij **Wyślij**. Do chwili wysłania wiersz nad polem oferuje:
+
+| Przycisk | Działanie |
+| --- | --- |
+| **Ponów** | Pisze szkic ponownie według tej samej wskazówki i zastępuje tekst w polu. |
+| **Cofnij** | Odrzuca szkic i przywraca poprzednią zawartość pola. |
+
+Pisanie trwa również po przejściu do innego czatu lub innej karty. Po powrocie szkic jest w polu wiadomości tego czatu. Każdy czat ma własny szkic.
+
+Aby wybrać jednorazowo, bez zmiany ustawienia:
+
+| Polecenie | Działanie |
+| --- | --- |
+| `/impersonate_draft` | Pisze szkic. Także `/impd` i `/imp_draft`. |
+| `/impersonate_post` | Publikuje wiadomość. Także `/impp` i `/imp_post`. |
+
+Gdy **Szybkie odpowiedzi** jest włączone, menu obok **Wyślij** też zawiera obie opcje: **Impersonate** stosuje ustawienie, a druga akcja robi odwrotnie. Szkic można zacząć przy pustym polu; wtedy model wybiera, co powiesz.
+
+Gdy **Używaj CYOA jako kierunku** jest włączone, a **Cel wyniku** ma wartość **Szkic wiadomości**, kliknięcie opcji CYOA tworzy szkic z tą opcją jako wskazówką. Opcje pozostają na ekranie do wysłania.
+
 <a id="the-impersonate-settings"></a>
 
 ### Ustawienia Impersonate
 
-Te ustawienia obowiązują przy każdym użyciu `/impersonate` na wszystkich twoich czatach. Otwórz panel **Chat Settings** (ustawienia czatu) na czacie w trybie Roleplay i znajdź sekcję **Impersonate**. Jak otworzyć ten panel, opisuje [Panel **Chat Settings** – przegląd](chat-settings.md).
+Te ustawienia dotyczą każdego `/impersonate` we wszystkich twoich czatach, oknach i urządzeniach. Otwórz **Ustawienia czatu** w czacie Roleplay i znajdź **Impersonate**. Sposób otwierania panelu opisują [Ustawienia czatu](chat-settings.md).
 
 | Kontrolka | Do czego służy |
 | --- | --- |
+| **Cel wyniku** | **Wyślij** dodaje wiadomość od razu do czatu. **Szkic wiadomości** wpisuje ją do pola wiadomości, aby można było ją poprawić i samodzielnie wysłać. Zobacz [Najpierw napisz szkic](#write-a-draft-first). Domyślnie: **Wyślij**. |
 | **Prompt Template** (szablon promptu) | Opcjonalna instrukcja wysyłana przy każdym użyciu Impersonate. Gdy pole jest puste, używany jest prompt samego czatu albo wbudowany prompt domyślny. Obsługuje `{{user}}`, `{{persona_description}}` i `{{impersonate_direction}}` – symbole zastępcze, które Marinara zamienia na prawdziwy tekst. Wybierz **Built-in default** (wbudowany domyślny), żeby przeczytać domyślną treść, **Copy built-in default to edit** (skopiowanie wbudowanego domyślnego do edycji), żeby zacząć od kopii, **Save as** (zapisanie jako), żeby zachować nazwany szablon, i **Delete template** (usunięcie szablonu), żeby go usunąć. |
 | **Preset** | Preset promptu tylko dla odpowiedzi z Impersonate. Domyślnie: **Use chat default** (użyj ustawienia czatu). Zobacz [Edytor presetów i menedżer promptów](../prompts/presets.md). |
 | **Connection** (połączenie) | Model dla odpowiedzi z Impersonate, na przykład tańszy albo szybszy. Domyślnie: **Use chat default**. Możesz też wybrać **Random** (losowo). Zobacz [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md). |
-| **Skip agents** (pomijanie agentów) | Pomija agentów (trackery, agentów kierujących lorebookami i podobnych pomocników) podczas Impersonate. Dzięki temu Impersonate działa szybko i nie zmienia stanu świata. Domyślnie wyłączone. Zobacz [Agenci](../agents/agents-overview.md). |
+| **Pomijaj agentów** | Pomija agentów (trackery, routery lorebooka i podobne narzędzia) podczas impersonate. Przyspiesza to działanie i zapobiega zmianom stanu świata. Domyślnie wyłączone. Szkic zawsze ich pomija. Zobacz [Agenci](../agents/agents-overview.md). |
 | **Send Public Faces** (wysyłanie publicznych wizerunków) | W czatach Roleplay postać z wypełnionym polem **Public Face** pojawia się w prompcie Impersonate tylko jako imię i publiczny wizerunek, więc odpowiedź korzysta wyłącznie z tego, co możesz wiedzieć. Zastępuje to wszystko inne z karty: Description, Personality, Backstory, Appearance, Scenario, System Prompt, przykładowe dialogi, atrybuty RPG, Post-History Instructions i Depth Prompt. Postać z pustym polem Public Face zachowuje pełną kartę. Makra z presetu lub szablonu promptu Impersonate, np. `{{description}}`, nadal wysyłają wskazane dane. **Regenerate** zachowuje ustawienie użyte do napisania wiadomości. Domyślnie wyłączone. Zobacz [Zakładka Card](../characters/creating-and-editing-characters.md#card-tab). |
 | **Use CYOA as direction** (użycie CYOA jako wskazówki) | Kliknięcie opcji CYOA (choose your own adventure, czyli "wybierz własną przygodę") używa jej jako wskazówki dla Impersonate zamiast publikować ją na czacie. Domyślnie wyłączone. Jeśli w **Settings → General → Input & Editing** włączono **Add CYOA choices to the message box instead of sending them** (dodawanie wyborów CYOA do pola wiadomości zamiast ich wysyłania), kliknięcie tylko dodaje tekst do pola wiadomości, a to ustawienie nic nie zmienia. |
 
@@ -99,6 +132,6 @@ Quick replies dodają obok **Send** alternatywy dostępne jednym kliknięciem, w
 | --- | --- |
 | **Post only** (tylko publikacja) | Dodaje wpisaną wiadomość na czat bez odpowiedzi. To samo robi komenda `/send <message>`. |
 | **Guide reply** (pokierowanie odpowiedzią) | Wysyła wpisany tekst jako wskazówkę `/guided`. |
-| **Impersonate** (pisanie za ciebie) | Generuje odpowiedź po stronie persony, używając wpisanego tekstu jako wskazówki. Na czatach Conversation ta akcja jest ukryta. |
+| **Impersonate** | Generuje odpowiedź persony, używając wpisanego tekstu jako wskazówki. Stosuje **Cel wyniku**, a w Roleplay druga akcja obok robi odwrotnie (**Impersonate jako szkic** lub **Impersonate i wyślij**). Ukryta w czatach Conversation. |
 
 Gdy włączona jest jedna akcja, jej przycisk stoi obok **Send**. Gdy jest ich więcej, zwijają się do przycisku z trzema kropkami (**Quick replies**), który otwiera menu.
