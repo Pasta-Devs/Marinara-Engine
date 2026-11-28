@@ -520,6 +520,129 @@ try {
   }
   assert.doesNotMatch(cappedReferenceText, /OVERFLOW_REFERENCE_CONTEXT_MUST_STAY_OUT/u);
   assert.doesNotMatch(cappedReferenceText, /Overflow reference must stay out/u);
+  // #9906: a bare ID adds the profile fields the docs list, `.all` every field. #9907: `.name` and a field add no card.
+  const fielded = await characterStorage.create(
+    characterDataSchema.parse({
+      name: "Fielded",
+      description: "FIELDED_DESCRIPTION",
+      personality: "FIELDED_PERSONALITY",
+      scenario: "FIELDED_SCENARIO",
+      mes_example: "FIELDED_EXAMPLE",
+      system_prompt: "FIELDED_SYSTEM_PROMPT",
+      post_history_instructions: "FIELDED_POST_HISTORY",
+      creator: "FIELDED_CREATOR",
+      tags: ["FIELDED_TAG"],
+      extensions: {
+        backstory: "FIELDED_BACKSTORY",
+        appearance: "{{char}} wears FIELDED_APPEARANCE.",
+        depth_prompt: { prompt: "FIELDED_DEPTH_PROMPT", depth: 4, role: "system" },
+        aboutMe: "FIELDED_ABOUT_ME",
+        convoBehavior: { instruction: "FIELDED_CONVO_BEHAVIOR" },
+      },
+    }),
+  );
+  const fieldedPersona = await characterStorage.createPersona(
+    "Fielded persona",
+    "PERSONA_FIELDED_DESCRIPTION",
+    undefined,
+    {
+      personality: "PERSONA_FIELDED_PERSONALITY",
+      backstory: "PERSONA_FIELDED_BACKSTORY",
+      appearance: "{{user}} wears PERSONA_FIELDED_APPEARANCE.",
+      scenario: "PERSONA_FIELDED_SCENARIO",
+      mes_example: "PERSONA_FIELDED_EXAMPLE",
+      creator: "PERSONA_FIELDED_CREATOR",
+      aboutMe: "PERSONA_FIELDED_ABOUT_ME",
+    },
+  );
+  assert.ok(fieldedPersona);
+  const instructionFields =
+    /FIELDED_(SYSTEM_PROMPT|POST_HISTORY|DEPTH_PROMPT|ABOUT_ME|CONVO_BEHAVIOR|CREATOR|TAG)|character_version/u;
+  const referenceMacroCtx = { user: "Mari", char: "Character", characters: [], variables: {} };
+  const referencedCard = (source: string) =>
+    buildReferencedCharacterContext({
+      db,
+      activeCharacterIds: [],
+      sources: [source],
+      chatMessages: [],
+      macroCtx: referenceMacroCtx,
+      wrapFormat: "xml",
+      chatId: "fielded-reference",
+      includeLorebooks: false,
+    });
+  const bareCard = await referencedCard(`{{${fielded.id}}}`);
+  for (const field of ["DESCRIPTION", "PERSONALITY", "BACKSTORY", "APPEARANCE", "SCENARIO", "EXAMPLE"]) {
+    assert.match(bareCard.content, new RegExp(`FIELDED_${field}`, "u"), `a bare reference adds ${field}`);
+  }
+  assert.doesNotMatch(bareCard.content, instructionFields, "a bare reference adds no instructions or metadata");
+  const allCard = await referencedCard(`{{${fielded.id}.all}}`);
+  assert.equal(allCard.references[fielded.id], "Fielded", "`.all` resolves to the name");
+  for (const field of [
+    "SYSTEM_PROMPT",
+    "POST_HISTORY",
+    "DEPTH_PROMPT",
+    "ABOUT_ME",
+    "CONVO_BEHAVIOR",
+    "CREATOR",
+    "TAG",
+  ]) {
+    assert.match(allCard.content, new RegExp(`FIELDED_${field}`, "u"), `\`.all\` adds ${field}`);
+  }
+  const allWins = await referencedCard(`{{${fielded.id}.name}} {{${fielded.id}}} {{${fielded.id}.all}}`);
+  assert.match(allWins.content, /FIELDED_SYSTEM_PROMPT/u, "one `.all` mention adds every field");
+  for (const selector of ["name", "description", "example_dialogue"]) {
+    const named = await referencedCard(`{{${fielded.id}.${selector}}}`);
+    assert.equal(named.references[fielded.id], "Fielded", `\`.${selector}\` still knows the name`);
+    assert.equal(named.content, "", `\`.${selector}\` adds no card`);
+  }
+  assert.deepEqual(
+    (await referencedCard(`{{${fielded.id}.secrets}}`)).references,
+    {},
+    "an unknown selector is no reference",
+  );
+  const referencedPersonaCard = (source: string) =>
+    buildReferencedPersonaContext({
+      db,
+      sources: [source],
+      chatMessages: [],
+      macroCtx: referenceMacroCtx,
+      wrapFormat: "xml",
+      chatId: "fielded-persona-reference",
+      includeLorebooks: false,
+    });
+  const barePersona = await referencedPersonaCard(`{{persona-${fieldedPersona.id}}}`);
+  for (const field of ["DESCRIPTION", "PERSONALITY", "BACKSTORY", "APPEARANCE", "SCENARIO"]) {
+    assert.match(barePersona.content, new RegExp(`PERSONA_FIELDED_${field}`, "u"), `a bare persona adds ${field}`);
+  }
+  assert.doesNotMatch(barePersona.content, /PERSONA_FIELDED_(EXAMPLE|CREATOR|ABOUT_ME)|persona_version/u);
+  const allPersona = await referencedPersonaCard(`{{persona-${fieldedPersona.id}.all}}`);
+  assert.match(
+    allPersona.content,
+    /PERSONA_FIELDED_EXAMPLE[\s\S]*PERSONA_FIELDED_CREATOR[\s\S]*PERSONA_FIELDED_ABOUT_ME/u,
+  );
+  const namedPersona = await referencedPersonaCard(`{{persona-${fieldedPersona.id}.name}}`);
+  assert.equal(namedPersona.references[fieldedPersona.id], "Fielded persona");
+  assert.equal(namedPersona.content, "", "`.name` adds no persona card");
+  const selectorPrompt = (
+    await assembleCharacterReferenceFixture(
+      "fielded-selector-regression",
+      [
+        `NAME: {{${fielded.id}.name}}.`,
+        `LOOK: {{${fielded.id}.appearance}}`,
+        `EXAMPLE: {{${fielded.id}.Example_Dialogue}}.`,
+        `UNKNOWN: {{${fielded.id}.secrets}}.`,
+        `PERSONA: {{persona-${fieldedPersona.id}.name}}; {{persona-${fieldedPersona.id}.appearance}}`,
+      ].join("\n"),
+    )
+  ).messages
+    .map((message) => message.content)
+    .join("\n");
+  assert.match(selectorPrompt, /NAME: Fielded\./u);
+  assert.match(selectorPrompt, /LOOK: Fielded wears FIELDED_APPEARANCE\./u, "a field's macros read as its own card");
+  assert.match(selectorPrompt, /EXAMPLE: FIELDED_EXAMPLE\./u, "selectors ignore case and take example_dialogue");
+  assert.ok(selectorPrompt.includes(`UNKNOWN: {{${fielded.id}.secrets}}.`), "an unknown selector stays as typed");
+  assert.match(selectorPrompt, /PERSONA: Fielded persona; Fielded persona wears PERSONA_FIELDED_APPEARANCE\./u);
+  assert.doesNotMatch(selectorPrompt, /FIELDED_DESCRIPTION/u, "selectors add no card");
   await lorebookStorage.update(hiddenCharacterLorebook.id, { hiddenFromLibrary: false });
   assert.equal(
     (await lorebookStorage.listPage({ limit: 100, offset: 0, search: "Susie's private memories" })).items.length,

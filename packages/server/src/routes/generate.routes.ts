@@ -934,7 +934,7 @@ import {
   type RuntimeAgentSectionType,
 } from "../services/generation/runtime-agent-sections.js";
 import { applySpotifyAgentPlaybackFallbacks } from "../services/generation/spotify-agent-runtime.js";
-import { cardPromptText } from "../services/prompt/card-text.js";
+import { cardPromptText, createPromptCardTexts } from "../services/prompt/card-text.js";
 import {
   getHiddenCompletionTokens,
   getVisibleCompletionTokens,
@@ -3566,6 +3566,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         let presetHandledLorebooks = false;
         let characterAdvancedPromptsInjected = false;
         const resolvedCharacterPostHistory = new Map<string, string>();
+        // What each character's card adds to the shared prompt, so an Individual turn drops exactly the others' (#9904).
+        const promptCardTexts = createPromptCardTexts();
         const rememberCharacterPostHistory = (characterId: string, content: string) => {
           resolvedCharacterPostHistory.set(characterId, content);
         };
@@ -4091,6 +4093,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             wrapFormat,
             rememberCharacterPostHistory,
             impersonatePublicFaces,
+            promptCardTexts,
           );
           if (entries.length > 0) {
             finalMessages = injectAtDepth(finalMessages, entries);
@@ -4226,6 +4229,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             characterIds: promptCharacterIds,
             lorebookCharacterIds: withIdentityLorebookScope(promptCharacterIds),
             groupCharacterIds: characterIds,
+            // Each responder's turn is scoped to its own card (see scopeIndividualGroupMessagesForTarget).
+            individualGroupTurns: promptGroupChatMode === "individual" && allCharacterIds.length > 1,
+            cardTexts: promptCardTexts,
             personaId,
             personaName,
             personaPhoneticName,
@@ -5367,6 +5373,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             resolvePromptMacros,
             isConversation: chatMode === "conversation",
             impersonatePublicFaces,
+            cardTexts: promptCardTexts,
           });
         }
 
@@ -9305,6 +9312,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                         }
                       }
                     : undefined,
+                  // Roleplay records every card it sends. Conversation and Game prompts also share bios, behavior
+                  // directives and party cards, so they keep the name and field checks.
+                  chatMode === "roleplay" ? promptCardTexts : undefined,
                 )
               : gameAwareMessagesForGen;
           // Each responder owns its injections; never mutate the shared prompt array.

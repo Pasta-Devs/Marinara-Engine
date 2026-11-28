@@ -15,6 +15,11 @@ import {
 } from "../../../packages/server/src/services/prompt/merger.js";
 import { wrapContent } from "../../../packages/server/src/services/prompt/format-engine.js";
 import { scopeIndividualGroupMessagesForTarget } from "../../../packages/server/src/services/generation/prompt-message-scope.js";
+import {
+  createPromptCardTexts,
+  recordCardText,
+  type PromptCardTexts,
+} from "../../../packages/server/src/services/prompt/card-text.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import "../fixtures/regression-agent-definitions.js";
 
@@ -268,6 +273,183 @@ const cases: RegressionCase[] = [
         assert.doesNotMatch(content, /Kim card only\./u, format);
         assert.doesNotMatch(content, /Ram card only\./u, format);
       }
+    },
+  },
+  {
+    name: "individual group turns drop only the other members' recorded cards (#9904)",
+    run() {
+      const characters = [
+        { id: "alice", name: "Alice", description: "Alice charts the northern coast." },
+        { id: "bob", name: "Bob", description: "Bob hides his debts from the guild." },
+      ];
+      const aliceCard = wrapContent(
+        wrapContent(characters[0]!.description, "description", "xml", 2),
+        "Alice",
+        "xml",
+        1,
+      );
+      const bobCard = wrapContent(wrapContent(characters[1]!.description, "description", "xml", 2), "Bob", "xml", 1);
+      const bobDepthPrompt = "Bob answers every question with a question.";
+      const cardTexts = createPromptCardTexts();
+      recordCardText(cardTexts.cards, "alice", aliceCard);
+      recordCardText(cardTexts.cards, "bob", bobCard);
+      recordCardText(cardTexts.cards, "bob", bobDepthPrompt);
+      const messages = () => [
+        {
+          role: "system" as const,
+          content: wrapContent([aliceCard, bobCard].join("\n"), "Character Info", "xml"),
+          contextKind: "prompt" as const,
+        },
+        {
+          role: "system" as const,
+          content: wrapContent("<Bob>\nBob owes the guild forty crowns.\n</Bob>", "Lorebook", "xml"),
+          contextKind: "prompt" as const,
+        },
+        {
+          role: "system" as const,
+          content: "Author's Note: remember that Bob hides his debts from the guild.",
+          contextKind: "injection" as const,
+        },
+        { role: "system" as const, content: bobDepthPrompt, contextKind: "injection" as const },
+      ];
+      const aliceMessages = scopeIndividualGroupMessagesForTarget(
+        messages(),
+        "alice",
+        characters,
+        undefined,
+        cardTexts,
+      );
+      const alice = aliceMessages.map((message) => message.content).join("\n");
+      assert.match(alice, /<Bob>\s*Bob owes the guild forty crowns\.\s*<\/Bob>/u, "a lorebook entry about Bob stays");
+      assert.match(alice, /Author's Note: remember that Bob hides his debts/u, "an Author's Note quoting him stays");
+      assert.match(alice, /<alice>\s*<description>\s*Alice charts the northern coast\./u);
+      assert.doesNotMatch(alice, /<bob>/u, "Bob's card is dropped from Alice's turn");
+      assert.doesNotMatch(alice, /Bob answers every question/u, "so is his depth prompt");
+      assert.doesNotMatch(aliceMessages[0]!.content, /\n[ \t]*\n/u, "no blank line is left where the card was");
+
+      const bob = scopeIndividualGroupMessagesForTarget(messages(), "bob", characters, undefined, cardTexts)
+        .map((message) => message.content)
+        .join("\n");
+      assert.doesNotMatch(bob, /Alice charts the northern coast/u);
+      assert.match(bob, /Bob answers every question/u, "a responder keeps its own depth prompt");
+    },
+  },
+  {
+    name: "an individual turn built for its responder alone is not scoped (#9904)",
+    run() {
+      const characters = [
+        { id: "alice", name: "Alice", description: "Alice charts the northern coast." },
+        { id: "bob", name: "Bob", description: "Bob hides his debts from the guild." },
+      ];
+      const cardTexts = createPromptCardTexts();
+      recordCardText(cardTexts.cards, "alice", "<Alice>\nAlice charts the northern coast.\n</Alice>");
+      const scoped = scopeIndividualGroupMessagesForTarget(
+        [
+          { role: "system", content: "<Alice>\nAlice charts the northern coast.\n</Alice>", contextKind: "prompt" },
+          { role: "system", content: "<Bob>\nBob hides his debts from the guild.\n</Bob>", contextKind: "prompt" },
+        ],
+        "alice",
+        characters,
+        undefined,
+        cardTexts,
+      );
+      assert.equal(scoped.length, 2);
+      assert.match(scoped[1]!.content, /Bob hides his debts from the guild\./u, "Bob's card was never assembled here");
+    },
+  },
+  {
+    name: "a recorded card the prompt no longer holds falls back to the name checks for that character only",
+    run() {
+      const characters = [
+        { id: "alice", name: "Alice", description: "Alice charts the northern coast." },
+        { id: "bob", name: "Bob", description: "Bob hides his debts from the guild." },
+        { id: "carol", name: "Carol", description: "Carol keeps the lighthouse lit." },
+      ];
+      const cardTexts: PromptCardTexts = createPromptCardTexts();
+      recordCardText(cardTexts.cards, "alice", "<Alice>\nAlice charts the northern coast.\n</Alice>");
+      recordCardText(cardTexts.cards, "bob", "<Bob>\nBob hides his debts from the guild.\n</Bob>");
+      recordCardText(cardTexts.cards, "carol", "<Carol>\nCarol keeps the lighthouse lit.\n</Carol>");
+      const scoped = scopeIndividualGroupMessagesForTarget(
+        [
+          {
+            role: "system",
+            content: [
+              "<Alice>\nAlice charts the northern coast.\n</Alice>",
+              // A prompt regex changed Bob's card after it was built.
+              "<Bob>\nBob hides his DEBTS from the guild.\n</Bob>",
+              "<Carol>\nCarol keeps the lighthouse lit.\n</Carol>",
+            ].join("\n"),
+            contextKind: "prompt",
+          },
+          { role: "system", content: "<Carol>\nCarol owes Bob a favour.\n</Carol>", contextKind: "prompt" },
+        ],
+        "alice",
+        characters,
+        undefined,
+        cardTexts,
+      )
+        .map((message) => message.content)
+        .join("\n");
+      assert.doesNotMatch(scoped, /DEBTS/u, "the changed card is still dropped");
+      assert.doesNotMatch(scoped, /lighthouse/u, "Carol's recorded card is dropped exactly");
+      assert.match(scoped, /Carol owes Bob a favour\./u, "and a lorebook block about Carol stays");
+    },
+  },
+  {
+    name: "an individual turn drops its own referenced card and keeps the other members' (#9905)",
+    run() {
+      const characters = [
+        { id: "alice", name: "Alice", description: "Alice charts the northern coast." },
+        { id: "bob", name: "Bob", description: "Bob hides his debts from the guild." },
+      ];
+      const referenced = (id: string, description: string) =>
+        wrapContent(
+          [wrapContent(id, "character_id", "xml", 2), wrapContent(description, "description", "xml", 2)].join("\n"),
+          "referenced_character",
+          "xml",
+          1,
+        );
+      const aliceReference = referenced("alice", characters[0]!.description);
+      const bobReference = referenced("bob", characters[1]!.description);
+      const cardTexts = createPromptCardTexts();
+      recordCardText(cardTexts.cards, "alice", "<Alice>\nAlice charts the northern coast.\n</Alice>");
+      recordCardText(cardTexts.cards, "bob", "<Bob>\nBob hides his debts from the guild.\n</Bob>");
+      recordCardText(cardTexts.references, "alice", aliceReference);
+      recordCardText(cardTexts.references, "bob", bobReference);
+      const messages = (references: string[]) => [
+        {
+          role: "system" as const,
+          content: wrapContent(references.join("\n"), "referenced_characters", "xml"),
+          contextKind: "prompt" as const,
+        },
+        {
+          role: "system" as const,
+          content:
+            "<Alice>\nAlice charts the northern coast.\n</Alice>\n<Bob>\nBob hides his debts from the guild.\n</Bob>",
+          contextKind: "prompt" as const,
+        },
+      ];
+      const alice = scopeIndividualGroupMessagesForTarget(
+        messages([aliceReference, bobReference]),
+        "alice",
+        characters,
+        undefined,
+        cardTexts,
+      );
+      assert.match(alice[0]!.content, /<character_id>\s*bob/u, "Alice reads Bob's referenced card");
+      assert.doesNotMatch(alice[0]!.content, /<character_id>\s*alice/u, "her own is a second copy of her card");
+      assert.match(alice[0]!.content, /Bob hides his debts from the guild\./u, "with his card text");
+      assert.equal(alice[1]!.content, "<Alice>\nAlice charts the northern coast.\n</Alice>");
+
+      const bob = scopeIndividualGroupMessagesForTarget(
+        messages([bobReference]),
+        "bob",
+        characters,
+        undefined,
+        cardTexts,
+      );
+      assert.equal(bob.length, 1, "a referenced-cards block with only Bob's own card is left out whole");
+      assert.equal(bob[0]!.content, "<Bob>\nBob hides his debts from the guild.\n</Bob>");
     },
   },
 ];

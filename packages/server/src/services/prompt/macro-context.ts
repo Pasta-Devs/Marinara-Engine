@@ -16,6 +16,7 @@ import {
   MAX_CHAT_VARIABLES,
   PERSONA_REFERENCE_ID_PATTERN,
   formatRpgStatsForPrompt,
+  parseReferenceSelector,
   markReaderVersions,
   resolveMacros,
   scopeCharacterSummary,
@@ -37,7 +38,7 @@ import { createChatsStorage, parseCharacterIds } from "../storage/chats.storage.
 import { createGameStateStorage } from "../storage/game-state.storage.js";
 import { wrapContent } from "./format-engine.js";
 import { sanitizePromptLeaf } from "./prompt-escaping.js";
-import { impersonatePublicFaceText } from "./card-text.js";
+import { impersonatePublicFaceText, recordCardText, type PromptCardTexts } from "./card-text.js";
 import { logger } from "../../lib/logger.js";
 
 type PersonaFields = NonNullable<MacroContext["personaFields"]>;
@@ -206,35 +207,29 @@ export function resolveMacrosForPreview(
   return resolveMacros(template, cloneMacroContextForPreview(macroCtx), options);
 }
 
-export function extractCharacterReferenceIds(sources: readonly string[], limit = MAX_REFERENCED_CHARACTERS): string[] {
-  const ids: string[] = [];
-  const seen = new Set<string>();
+/** What a card ID's macros ask a prompt to add (#9907): every field, the profile fields, or no card (`.name`, `.field`). */
+type ReferencedCardRequest = "all" | "card" | null;
+
+/** Each card ID referenced by `pattern`'s macros, in first-mention order. A selector Marinara does not know is no reference. */
+function collectReferenceMentions(sources: readonly string[], pattern: RegExp): Map<string, ReferencedCardRequest> {
+  const mentions = new Map<string, ReferencedCardRequest>();
   for (const source of sources) {
-    for (const match of source.matchAll(CHARACTER_REFERENCE_ID_PATTERN)) {
+    for (const match of source.matchAll(pattern)) {
+      const selector = parseReferenceSelector(match[2]);
+      if (selector === null) continue;
       const id = match[1]!;
-      if (seen.has(id)) continue;
-      seen.add(id);
-      ids.push(id);
-      if (ids.length >= limit) return ids;
+      const asked = selector === "all" || selector === "card" ? selector : null;
+      const previous = mentions.get(id) ?? null;
+      mentions.set(id, previous === "all" || asked === "all" ? "all" : (previous ?? asked));
     }
   }
-  return ids;
+  return mentions;
 }
 
 export function extractPersonaReferenceIds(sources: readonly string[], excludeIds?: ReadonlySet<string>): string[] {
-  const ids: string[] = [];
-  const seen = new Set<string>();
-  for (const source of sources) {
-    for (const match of source.matchAll(PERSONA_REFERENCE_ID_PATTERN)) {
-      const id = match[1]!;
-      if (seen.has(id)) continue;
-      seen.add(id);
-      if (excludeIds?.has(id)) continue;
-      ids.push(id);
-      if (ids.length >= MAX_REFERENCED_PERSONAS) return ids;
-    }
-  }
-  return ids;
+  return [...collectReferenceMentions(sources, PERSONA_REFERENCE_ID_PATTERN).keys()]
+    .filter((id) => !excludeIds?.has(id))
+    .slice(0, MAX_REFERENCED_PERSONAS);
 }
 
 function referencedCharacterSourceFields(data: CharacterData): string[] {
@@ -296,22 +291,41 @@ function resolveReferencedField(value: string, macroCtx: MacroContext, wrapForma
   return resolved ? sanitizePromptLeaf(resolved, wrapFormat) : "";
 }
 
-function buildReferencedCharacterFields(
-  id: string,
-  data: CharacterData,
-  macroCtx: MacroContext,
-  wrapFormat: WrapFormat,
-  lorebookScan: LorebookScanResult | null,
-): string {
-  const scopedContext = scopePromptMacroContextToCharacter(macroCtx, referencedCharacterProfile(data));
-  const stats = formatRpgStatsForPrompt(data.extensions?.rpgStats as RPGStatsConfig | undefined);
+/** The fields only `{{<ID>.all}}` adds: the card's instructions, Conversation fields and metadata (#9906). */
+function allReferencedCharacterFields(data: CharacterData): Array<{ label: string; value: string | undefined }> {
   const trackerDefaults = Array.isArray(data.extensions?.trackerCustomFieldDefaults)
     ? data.extensions.trackerCustomFieldDefaults
         .filter((field) => field?.name?.trim() && field?.value?.trim())
         .map((field) => `${field.name}: ${field.value}`)
         .join("\n")
     : "";
-  const convoBehavior = data.extensions?.convoBehavior?.instruction ?? "";
+  return [
+    { label: "creator", value: data.creator },
+    { label: "character_version", value: data.character_version },
+    { label: "system_prompt", value: data.system_prompt },
+    { label: "post_history_instructions", value: data.post_history_instructions },
+    { label: "depth_prompt", value: data.extensions?.depth_prompt?.prompt },
+    { label: "about_me", value: data.extensions?.aboutMe },
+    { label: "conversation_behavior", value: data.extensions?.convoBehavior?.instruction ?? "" },
+    { label: "tags", value: data.tags?.join(", ") },
+    {
+      label: "rpg_attributes",
+      value: formatRpgStatsForPrompt(data.extensions?.rpgStats as RPGStatsConfig | undefined),
+    },
+    { label: "tracker_defaults", value: trackerDefaults },
+  ];
+}
+
+function buildReferencedCharacterFields(
+  id: string,
+  data: CharacterData,
+  macroCtx: MacroContext,
+  wrapFormat: WrapFormat,
+  lorebookScan: LorebookScanResult | null,
+  all: boolean,
+): string {
+  const scopedContext = scopePromptMacroContextToCharacter(macroCtx, referencedCharacterProfile(data));
+  // A bare reference adds the profile fields the docs list; the rest are for running the card, not knowing it.
   const fields = [
     { label: "character_id", value: id },
     { label: "name", value: data.name },
@@ -321,16 +335,7 @@ function buildReferencedCharacterFields(
     { label: "appearance", value: data.extensions?.appearance },
     { label: "scenario", value: data.scenario },
     { label: "example_dialogue", value: data.mes_example },
-    { label: "creator", value: data.creator },
-    { label: "character_version", value: data.character_version },
-    { label: "system_prompt", value: data.system_prompt },
-    { label: "post_history_instructions", value: data.post_history_instructions },
-    { label: "depth_prompt", value: data.extensions?.depth_prompt?.prompt },
-    { label: "about_me", value: data.extensions?.aboutMe },
-    { label: "conversation_behavior", value: convoBehavior },
-    { label: "tags", value: data.tags?.join(", ") },
-    { label: "rpg_attributes", value: stats },
-    { label: "tracker_defaults", value: trackerDefaults },
+    ...(all ? allReferencedCharacterFields(data) : []),
   ].flatMap(({ label, value }) => {
     if (typeof value !== "string" || !value.trim()) return [];
     const content = resolveReferencedField(value, scopedContext, wrapFormat);
@@ -342,22 +347,23 @@ function buildReferencedCharacterFields(
   return wrapContent(fields.join("\n"), "referenced_character", wrapFormat, 1);
 }
 
-function referencedPersonaMacroContext(macroCtx: MacroContext, persona: PersonaStorageRow): MacroContext {
+function referencedPersonaProfile(persona: PersonaStorageRow): CharacterMacroProfile {
   return {
-    ...macroCtx,
-    user: persona.name || "User",
-    userPhonetic: persona.phoneticName || persona.name || "User",
-    personaFields: {
-      phoneticName: persona.phoneticName ?? "",
-      description: persona.description ?? "",
-      personality: persona.personality ?? "",
-      backstory: persona.backstory ?? "",
-      appearance: persona.appearance ?? "",
-      publicFace: persona.publicFace ?? "",
-      scenario: persona.scenario ?? "",
-      example: persona.mes_example ?? "",
-    },
+    name: persona.name || "User",
+    phoneticName: persona.phoneticName ?? "",
+    description: persona.description ?? "",
+    personality: persona.personality ?? "",
+    backstory: persona.backstory ?? "",
+    appearance: persona.appearance ?? "",
+    publicFace: persona.publicFace ?? "",
+    scenario: persona.scenario ?? "",
+    example: persona.mes_example ?? "",
   };
+}
+
+function referencedPersonaMacroContext(macroCtx: MacroContext, persona: PersonaStorageRow): MacroContext {
+  const { name, ...personaFields } = referencedPersonaProfile(persona);
+  return { ...macroCtx, user: name, userPhonetic: persona.phoneticName || name, personaFields };
 }
 
 function buildReferencedPersonaFields(
@@ -366,6 +372,7 @@ function buildReferencedPersonaFields(
   macroCtx: MacroContext,
   wrapFormat: WrapFormat,
   lorebookScan: LorebookScanResult | null,
+  all: boolean,
 ): string {
   const scopedContext = referencedPersonaMacroContext(macroCtx, persona);
   const fields = [
@@ -376,10 +383,15 @@ function buildReferencedPersonaFields(
     { label: "backstory", value: persona.backstory },
     { label: "appearance", value: persona.appearance },
     { label: "scenario", value: persona.scenario },
-    { label: "example_dialogue", value: persona.mes_example },
-    { label: "creator", value: persona.creator },
-    { label: "persona_version", value: persona.personaVersion },
-    { label: "about_me", value: persona.aboutMe },
+    // Only `{{persona-<ID>.all}}` adds these (#9906).
+    ...(all
+      ? [
+          { label: "example_dialogue", value: persona.mes_example },
+          { label: "creator", value: persona.creator },
+          { label: "persona_version", value: persona.personaVersion },
+          { label: "about_me", value: persona.aboutMe },
+        ]
+      : []),
   ].flatMap(({ label, value }) => {
     if (typeof value !== "string" || !value.trim()) return [];
     const content = resolveReferencedField(value, scopedContext, wrapFormat);
@@ -406,28 +418,45 @@ export async function buildReferencedPersonaContext(input: {
   excludedLorebookSourceAgentIds?: string[];
   knownPersonaIds?: string[];
   maxReferences?: number;
-}): Promise<{ content: string; references: Record<string, string> }> {
+}): Promise<{
+  content: string;
+  references: Record<string, string>;
+  profiles: Record<string, CharacterMacroProfile>;
+  cardIds: string[];
+}> {
   const characters = createCharactersStorage(input.db);
   const sources = [...input.sources, ...input.chatMessages.map((message) => message.content)];
 
   const knownPersonaIds = new Set(input.knownPersonaIds ?? []);
-  const candidateIds = extractPersonaReferenceIds(sources, knownPersonaIds).slice(
-    0,
-    Math.max(0, input.maxReferences ?? MAX_REFERENCED_PERSONAS),
-  );
+  const mentions = collectReferenceMentions(sources, PERSONA_REFERENCE_ID_PATTERN);
+  const candidateIds = [...mentions.keys()]
+    .filter((id) => !knownPersonaIds.has(id))
+    .slice(0, Math.max(0, input.maxReferences ?? MAX_REFERENCED_PERSONAS));
   const referencedIds = candidateIds.filter((id) => id !== input.activePersonaId);
   const referencedRows = await Promise.all(referencedIds.map((id) => characters.getPersona(id, input.chatId)));
   const referenced = referencedIds.flatMap((id, index) => {
     const persona = referencedRows[index];
     return persona ? [{ id, persona }] : [];
   });
+  const activeReferenced = !!input.activePersonaId && candidateIds.includes(input.activePersonaId);
   const references = Object.fromEntries([
-    ...(input.activePersonaId && candidateIds.includes(input.activePersonaId)
-      ? [[input.activePersonaId, input.macroCtx.user] as const]
-      : []),
+    ...(activeReferenced ? [[input.activePersonaId!, input.macroCtx.user] as const] : []),
     ...referenced.map(({ id, persona }) => [id, persona.name || "User"] as const),
   ]);
-  if (referenced.length === 0) return { content: "", references };
+  // `{{persona-<ID>.field}}` reads these; the active persona's are the ones this chat uses.
+  const profiles: Record<string, CharacterMacroProfile> = Object.fromEntries([
+    ...(activeReferenced
+      ? [
+          [
+            input.activePersonaId!,
+            { ...input.macroCtx.personaFields, name: input.macroCtx.user, phoneticName: input.macroCtx.userPhonetic },
+          ] as const,
+        ]
+      : []),
+    ...referenced.map(({ id, persona }) => [id, referencedPersonaProfile(persona)] as const),
+  ]);
+  const carded = referenced.filter(({ id }) => mentions.get(id));
+  if (carded.length === 0) return { content: "", references, profiles, cardIds: [] };
 
   const macroCtx = {
     ...input.macroCtx,
@@ -435,9 +464,10 @@ export async function buildReferencedPersonaContext(input: {
       ...(input.macroCtx.personaReferences ?? {}),
       ...references,
     },
+    personaReferenceProfiles: { ...(input.macroCtx.personaReferenceProfiles ?? {}), ...profiles },
   };
   const lorebooks = createLorebooksStorage(input.db);
-  if (referenced.some(({ persona }) => /\{\{\s*lorebooksize::/iu.test(JSON.stringify(persona) ?? ""))) {
+  if (carded.some(({ persona }) => /\{\{\s*lorebooksize::/iu.test(JSON.stringify(persona) ?? ""))) {
     try {
       setLorebookEntryCounts(macroCtx, await lorebooks.countAllEntriesByLorebook());
     } catch (err) {
@@ -457,7 +487,7 @@ export async function buildReferencedPersonaContext(input: {
   }));
   const blocks: string[] = [];
 
-  for (const { id, persona } of referenced) {
+  for (const { id, persona } of carded) {
     const attachedIds = new Set(
       allLorebooks.filter((book) => book.personaId === id || book.personaIds?.includes(id)).map((book) => book.id),
     );
@@ -482,18 +512,27 @@ export async function buildReferencedPersonaContext(input: {
             },
           })
         : null;
-    blocks.push(buildReferencedPersonaFields(id, persona, macroCtx, input.wrapFormat, lorebookScan));
+    blocks.push(
+      buildReferencedPersonaFields(id, persona, macroCtx, input.wrapFormat, lorebookScan, mentions.get(id) === "all"),
+    );
   }
 
   return {
     content: wrapContent(blocks.join("\n"), "referenced_personas", input.wrapFormat),
     references,
+    profiles,
+    cardIds: carded.map(({ id }) => id),
   };
 }
 
 export async function buildReferencedCharacterContext(input: {
   db: DB;
   activeCharacterIds: string[];
+  /**
+   * Characters whose card every reader of this prompt already has, so they get no second copy (#6924).
+   * Defaults to `activeCharacterIds`. An Individual group turn has only its own card, so it passes none (#9905).
+   */
+  cardHolderIds?: readonly string[];
   sources: readonly string[];
   chatMessages: Array<{ role: string; content: string }>;
   macroCtx: MacroContext;
@@ -507,39 +546,64 @@ export async function buildReferencedCharacterContext(input: {
   maxReferences?: number;
   /** Only the names: no card text and no lorebook scan. */
   namesOnly?: boolean;
-}): Promise<{ content: string; references: Record<string, string> }> {
+}): Promise<{
+  content: string;
+  references: Record<string, string>;
+  profiles: Record<string, CharacterMacroProfile>;
+  /** Each added card's own block, so a prompt can tell whose card it is. */
+  blocks: Array<{ id: string; content: string }>;
+}> {
   const characters = createCharactersStorage(input.db);
   const activeIds = new Set(input.activeCharacterIds);
+  const cardHolderIds = new Set(input.cardHolderIds ?? input.activeCharacterIds);
   const sources = [...input.sources, ...input.chatMessages.map((message) => message.content)];
 
-  const activeNames = new Map<string, string>();
+  const activeCards = new Map<string, CharacterData>();
   const activeRows = await Promise.all([...activeIds].map((id) => characters.getById(id, input.chatId)));
   [...activeIds].forEach((id, index) => {
     const data = parseCharacterData(activeRows[index]?.data);
     if (!data) return;
-    activeNames.set(id, data.name || "Character");
+    activeCards.set(id, data);
     sources.push(...referencedCharacterSourceFields(data));
   });
 
   // Every referenced ID gets a name in every mode; the cap only limits which cards are added (#6956).
-  const mentionedIds = extractCharacterReferenceIds(sources, Infinity);
-  const outsideIds = mentionedIds.filter((id) => !activeIds.has(id));
+  const mentions = collectReferenceMentions(sources, CHARACTER_REFERENCE_ID_PATTERN);
+  const outsideIds = [...mentions.keys()].filter((id) => !activeIds.has(id));
   const outsideRows = await Promise.all(outsideIds.map((id) => characters.getById(id, input.chatId)));
-  const outside = outsideIds.flatMap((id, index) => {
-    const data = parseCharacterData(outsideRows[index]?.data);
+  const outsideCards = new Map(
+    outsideIds.flatMap((id, index) => {
+      const data = parseCharacterData(outsideRows[index]?.data);
+      return data ? [[id, data] as const] : [];
+    }),
+  );
+  const mentioned = [...mentions.keys()].flatMap((id) => {
+    const data = activeCards.get(id) ?? outsideCards.get(id);
     return data ? [{ id, data }] : [];
   });
   const cardLimit = input.namesOnly ? 0 : Math.max(0, input.maxReferences ?? MAX_REFERENCED_CHARACTERS);
-  const referenced = outside.slice(0, cardLimit);
-  // A character already in the chat still resolves to its name; its card is
-  // already in the prompt, so it gets no second copy below (#6924).
+  // A character whose card is already in the prompt still resolves to its name, with no second copy (#6924).
+  const referenced = mentioned.filter(({ id }) => mentions.get(id) && !cardHolderIds.has(id)).slice(0, cardLimit);
   const references = Object.fromEntries([
-    ...mentionedIds.flatMap((id) => (activeNames.has(id) ? [[id, activeNames.get(id)!] as const] : [])),
-    ...outside.map(({ id, data }) => [id, data.name || "Character"] as const),
+    ...mentioned.filter(({ id }) => activeCards.has(id)).map(({ id, data }) => [id, data.name || "Character"] as const),
+    ...mentioned
+      .filter(({ id }) => !activeCards.has(id))
+      .map(({ id, data }) => [id, data.name || "Character"] as const),
   ]);
-  if (referenced.length === 0 || input.namesOnly) return { content: "", references };
+  const profiles = Object.fromEntries(mentioned.map(({ id, data }) => [id, referencedCharacterProfile(data)] as const));
+  if (referenced.length === 0 || input.namesOnly) return { content: "", references, profiles, blocks: [] };
 
-  const macroCtx = { ...input.macroCtx, characterReferences: { ...Object.fromEntries(activeNames), ...references } };
+  const macroCtx = {
+    ...input.macroCtx,
+    characterReferences: {
+      ...Object.fromEntries([...activeCards].map(([id, data]) => [id, data.name || "Character"])),
+      ...references,
+    },
+    characterReferenceProfiles: {
+      ...Object.fromEntries([...activeCards].map(([id, data]) => [id, referencedCharacterProfile(data)])),
+      ...profiles,
+    },
+  };
   const lorebooks = createLorebooksStorage(input.db);
   if (referenced.some(({ data }) => /\{\{\s*lorebooksize::/iu.test(JSON.stringify(data) ?? ""))) {
     try {
@@ -559,7 +623,7 @@ export async function buildReferencedCharacterContext(input: {
     ...message,
     content: resolveMacrosForPreview(message.content, macroCtx, { trimResult: false }),
   }));
-  const blocks: string[] = [];
+  const blocks: Array<{ id: string; content: string }> = [];
 
   for (const { id, data } of referenced) {
     const attachedIds = new Set(
@@ -585,12 +649,24 @@ export async function buildReferencedCharacterContext(input: {
             },
           })
         : null;
-    blocks.push(buildReferencedCharacterFields(id, data, macroCtx, input.wrapFormat, lorebookScan));
+    blocks.push({
+      id,
+      content: buildReferencedCharacterFields(
+        id,
+        data,
+        macroCtx,
+        input.wrapFormat,
+        lorebookScan,
+        mentions.get(id) === "all",
+      ),
+    });
   }
 
   return {
-    content: wrapContent(blocks.join("\n"), "referenced_characters", input.wrapFormat),
+    content: wrapContent(blocks.map((block) => block.content).join("\n"), "referenced_characters", input.wrapFormat),
     references,
+    profiles,
+    blocks,
   };
 }
 
@@ -883,18 +959,18 @@ export async function buildPromptMacroContext(input: BuildPromptMacroContextInpu
     },
   };
   if (input.nameCharacterReferences) {
-    macroCtx.characterReferences = (
-      await buildReferencedCharacterContext({
-        db: input.db,
-        activeCharacterIds: input.groupCharacterIds ?? input.characterIds,
-        sources: macroSources,
-        chatMessages: [],
-        macroCtx,
-        wrapFormat: "none",
-        chatId: input.chatId ?? "",
-        namesOnly: true,
-      })
-    ).references;
+    const named = await buildReferencedCharacterContext({
+      db: input.db,
+      activeCharacterIds: input.groupCharacterIds ?? input.characterIds,
+      sources: macroSources,
+      chatMessages: [],
+      macroCtx,
+      wrapFormat: "none",
+      chatId: input.chatId ?? "",
+      namesOnly: true,
+    });
+    macroCtx.characterReferences = named.references;
+    macroCtx.characterReferenceProfiles = named.profiles;
   }
   return macroCtx;
 }
@@ -1017,6 +1093,7 @@ export async function collectCharacterDepthPromptEntries(
   characterIds: string[],
   macroCtx: MacroContext,
   impersonatePublicFaces?: boolean,
+  cardTexts?: PromptCardTexts,
 ): Promise<PromptDepthEntry[]> {
   if (characterIds.length === 0) return [];
 
@@ -1050,6 +1127,7 @@ export async function collectCharacterDepthPromptEntries(
 
     if (content.trim()) {
       entries.push({ content, role: depthPrompt.role, depth: depthPrompt.depth });
+      recordCardText(cardTexts?.cards, id, content);
     }
   }
 
@@ -1063,6 +1141,7 @@ export async function collectCharacterPostHistoryEntries(
   wrapFormat: WrapFormat,
   onResolved?: (characterId: string, content: string) => void,
   impersonatePublicFaces?: boolean,
+  cardTexts?: PromptCardTexts,
 ): Promise<PromptDepthEntry[]> {
   if (characterIds.length === 0) return [];
 
@@ -1099,11 +1178,9 @@ export async function collectCharacterPostHistoryEntries(
       const label = multiCharacter
         ? `${data.name ?? "Character"} post-history instructions`
         : "post-history instructions";
-      entries.push({
-        content: wrapContent(sanitizePromptLeaf(content, wrapFormat), label, wrapFormat),
-        role: "user",
-        depth: 0,
-      });
+      const wrapped = wrapContent(sanitizePromptLeaf(content, wrapFormat), label, wrapFormat);
+      entries.push({ content: wrapped, role: "user", depth: 0 });
+      recordCardText(cardTexts?.cards, id, wrapped);
     }
   }
 
@@ -1118,9 +1195,10 @@ export async function collectCharacterAdvancedPromptEntries(
   onPostHistoryResolved?: (characterId: string, content: string) => void,
   /** #9427: leave out the depth prompt and post-history instructions of a card that sends its Public Face. */
   impersonatePublicFaces?: boolean,
+  cardTexts?: PromptCardTexts,
 ): Promise<PromptDepthEntry[]> {
   const [depthEntries, postHistoryEntries] = await Promise.all([
-    collectCharacterDepthPromptEntries(db, characterIds, macroCtx, impersonatePublicFaces),
+    collectCharacterDepthPromptEntries(db, characterIds, macroCtx, impersonatePublicFaces, cardTexts),
     collectCharacterPostHistoryEntries(
       db,
       characterIds,
@@ -1128,6 +1206,7 @@ export async function collectCharacterAdvancedPromptEntries(
       wrapFormat,
       onPostHistoryResolved,
       impersonatePublicFaces,
+      cardTexts,
     ),
   ]);
   return [...depthEntries, ...postHistoryEntries];

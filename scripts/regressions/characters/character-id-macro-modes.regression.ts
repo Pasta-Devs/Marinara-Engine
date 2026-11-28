@@ -2,6 +2,10 @@
  * Character ID macros in Conversation and Game chats (#6956): `{{<card ID>}}` becomes
  * the character's name in the sent prompt and in both previews, as in Roleplay. Only
  * the name: a card from outside the chat is not pulled into these modes.
+ *
+ * In an Individual Roleplay group each turn sends only its own card, while lorebook
+ * entries and the Author's Note about another member stay (#9904), and a member's
+ * `{{<card ID>}}` adds that member's card to the other turns (#9905).
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -22,10 +26,15 @@ const { getDB, closeDB } = await import("../../../packages/server/src/db/connect
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
-const { characterDataSchema } = await import("../../../packages/shared/dist/index.js");
-const { buildReferencedCharacterContext } = await import("../../../packages/server/src/services/prompt/macro-context.js");
+const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
+const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
+const { characterDataSchema, createLorebookEntrySchema, createLorebookSchema } =
+  await import("../../../packages/shared/dist/index.js");
+const { buildReferencedCharacterContext } =
+  await import("../../../packages/server/src/services/prompt/macro-context.js");
 
 const sent: string[] = [];
 const provider = createServer(async (request, response) => {
@@ -237,6 +246,130 @@ try {
   assert.equal(Object.keys(withCards.references).length, 9, "the card path names every referenced character too");
   assert.match(withCards.content, /Guest 8/u, "the first eight cards are added");
   assert.doesNotMatch(withCards.content, /Guest 9/u, "a ninth card is not added");
+
+  // An Individual Roleplay group with a preset builds one prompt for both turns, then scopes it per responder.
+  const alice = await characters.create(
+    characterDataSchema.parse({ name: "Alice", description: "ALICE_CARD: a cartographer from the coast." }),
+  );
+  const bob = await characters.create(
+    characterDataSchema.parse({
+      name: "Bob",
+      description: "BOB_CARD: a smuggler who hides his debts.",
+      system_prompt: "BOB_SYSTEM_PROMPT: write Bob in the first person.",
+      extensions: { appearance: "BOB_LOOK: a scar over one eye." },
+    }),
+  );
+  assert(alice && bob);
+  const presets = createPromptsStorage(db);
+  const preset = await presets.create({ name: "Individual cards", parameters: {}, wrapFormat: "xml" });
+  assert(preset);
+  await presets.createSection({
+    presetId: preset.id,
+    identifier: "cast",
+    name: "Cast",
+    content: `CAST_NOTE: {{${bob.id}}} works with {{${alice.id}}}. Bob looks like this: {{${bob.id}.appearance}}`,
+  });
+  for (const [identifier, type] of [
+    ["character", "character"],
+    ["lore", "lorebook"],
+    ["history", "chat_history"],
+  ] as const) {
+    await presets.createSection({
+      presetId: preset.id,
+      identifier,
+      name: identifier,
+      isMarker: true,
+      markerConfig: { type },
+    });
+  }
+  const lorebooks = createLorebooksStorage(db);
+  const lore = await lorebooks.create(createLorebookSchema.parse({ name: "Guild ledger", isGlobal: true }));
+  await lorebooks.createEntry(
+    createLorebookEntrySchema.parse({
+      lorebookId: lore.id,
+      name: "Bob's debts",
+      content: "<Bob>\nBOB_LORE: Bob owes the guild forty crowns.\n</Bob>",
+      constant: true,
+    }),
+  );
+  const individual = await chats.create({
+    name: "Individual cards",
+    mode: "roleplay",
+    characterIds: [alice.id, bob.id],
+    connectionId: connection.id,
+    promptPresetId: preset.id,
+  });
+  assert(individual);
+  await chats.patchMetadata(individual.id, {
+    enableAgents: false,
+    enableTools: false,
+    enableMemoryRecall: false,
+    groupChatMode: "individual",
+    groupResponseOrder: "sequential",
+    authorNotes: "AUTHORS_NOTE: remember that BOB_CARD: a smuggler who hides his debts.",
+  });
+  await chats.createMessage({ chatId: individual.id, role: "user", content: "The ship docks." });
+  const turnsBefore = sent.length;
+  const individualTurns = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: individual.id },
+  });
+  assert.equal(individualTurns.statusCode, 200, individualTurns.body);
+  assert(!individualTurns.body.includes('"type":"error"'), individualTurns.body);
+  assert.equal(sent.length, turnsBefore + 2, "each member gets its own request");
+  const [aliceTurn, bobTurn] = sent
+    .slice(-2)
+    .map((body) => (JSON.parse(body) as Array<{ content: string }>).map((message) => message.content).join("\n"));
+  const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0;
+  for (const [label, turn] of [
+    ["Alice's turn", aliceTurn!],
+    ["Bob's turn", bobTurn!],
+  ] as const) {
+    assert.match(turn, /BOB_LORE: Bob owes the guild forty crowns\./u, `${label}: a lorebook entry about Bob stays`);
+    assert.match(turn, /AUTHORS_NOTE: remember that BOB_CARD/u, `${label}: so does an Author's Note quoting his card`);
+    assert.match(turn, /CAST_NOTE: Bob works with Alice\./u, `${label}: member IDs still name them`);
+    assert.match(turn, /Bob looks like this: BOB_LOOK: a scar over one eye\./u, `${label}: a field selector`);
+  }
+  assert.equal(count(aliceTurn!, /ALICE_CARD/gu), 1, "Alice's own card, without a second copy from her ID");
+  assert.match(
+    aliceTurn!,
+    /<character_id>\s*\S+\s*<\/character_id>[\s\S]*BOB_CARD/u,
+    "Alice gets Bob's referenced card",
+  );
+  assert.equal(count(aliceTurn!, /BOB_CARD/gu), 2, "Bob's referenced card and the Author's Note, not his own card");
+  assert.doesNotMatch(
+    aliceTurn!,
+    /BOB_SYSTEM_PROMPT/u,
+    "neither Bob's card nor his referenced card sends his instructions",
+  );
+  assert.equal(count(bobTurn!, /BOB_CARD/gu), 2, "Bob's own card and the Author's Note, without his referenced card");
+  assert.match(bobTurn!, /BOB_SYSTEM_PROMPT/u, "Bob's own card keeps his instructions");
+  assert.equal(count(bobTurn!, /ALICE_CARD/gu), 1, "Bob gets Alice's referenced card");
+  assert.doesNotMatch(bobTurn!, /<Alice>/u, "but not her own card");
+
+  // A turn built for one responder holds no other card, so nothing is scoped away (Trigger Response, Regenerate).
+  const narrowedBefore = sent.length;
+  const narrowed = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: individual.id, forCharacterId: alice.id },
+  });
+  assert.equal(narrowed.statusCode, 200, narrowed.body);
+  assert(!narrowed.body.includes('"type":"error"'), narrowed.body);
+  assert.equal(sent.length, narrowedBefore + 1);
+  const narrowedTurn = (JSON.parse(sent.at(-1)!) as Array<{ content: string }>).map((m) => m.content).join("\n");
+  assert.match(narrowedTurn, /BOB_LORE: Bob owes the guild forty crowns\./u, "a narrowed turn keeps lore about Bob");
+  assert.match(narrowedTurn, /BOB_CARD: a smuggler/u, "and gets Bob's referenced card");
+  assert.doesNotMatch(narrowedTurn, /BOB_SYSTEM_PROMPT/u);
+  const peekTurn = await app.inject({
+    method: "POST",
+    url: "/api/generate/dryRun",
+    payload: { chatId: individual.id, forCharacterId: alice.id, returnPrompt: true },
+  });
+  assert.equal(peekTurn.statusCode, 200, peekTurn.body);
+  assert.match(peekTurn.body, /BOB_LORE: Bob owes the guild forty crowns\./u, "the preview keeps lore about Bob too");
+  assert.match(peekTurn.body, /BOB_CARD: a smuggler/u, "and shows Bob's referenced card");
   console.log("Character ID macros resolve to names in Conversation and Game chats.");
 } finally {
   await app.close();

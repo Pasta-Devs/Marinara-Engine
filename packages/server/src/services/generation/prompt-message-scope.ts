@@ -1,4 +1,5 @@
 import { nameToXmlTag, normalizeTextForMatch } from "@marinara-engine/shared";
+import type { PromptCardTexts } from "../prompt/card-text.js";
 import { pruneEmptyPromptWrappers } from "./runtime-agent-sections.js";
 
 export type GenerationPromptMessage = {
@@ -132,6 +133,32 @@ function removeExactPromptSnippet(content: string, snippet: string): string {
   const snippetPattern = escapedLines.join("[ \\t]*\\r?\\n[ \\t]*");
   const pattern = new RegExp(`\\n?[ \\t]*${snippetPattern}[ \\t]*(?=\\r?\\n|$)`, "g");
   return content.replace(pattern, "\n");
+}
+
+/**
+ * Matches a card text the prompt recorded, as whole lines that may be indented, re-wrapped with blank
+ * lines, or merged into a longer message, the way prompt wrappers and role merging change it.
+ */
+function recordedTextPattern(text: string): RegExp | null {
+  const lines = text
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map(escapeRegExp);
+  if (lines.length === 0) return null;
+  return new RegExp(`(^|\\n)[ \\t]*${lines.join("[ \\t]*(?:\\r?\\n[ \\t]*)+")}[ \\t]*(?=\\r?\\n|$)`, "g");
+}
+
+/** Drops XML wrappers a removed card left with nothing inside, such as an empty `<referenced_characters>`. */
+function removeEmptyXmlWrappers(content: string): string {
+  const emptyWrapper = /(^|\n)[ \t]*<(\p{L}[\p{L}\p{M}\p{N}_.-]*)>\s*<\/\2>[ \t]*(?=\r?\n|$)/gu;
+  let previous: string;
+  do {
+    previous = content;
+    content = content.replace(emptyWrapper, "");
+  } while (content !== previous);
+  return content;
 }
 
 function removeOtherCharacterProfileContent(content: string, otherCharacters: CharacterPromptScopeInfo[]): string {
@@ -394,26 +421,90 @@ export function filterPromptMessagesForCharacterAudience(
   return filtered;
 }
 
+function isScopedHistoryMessage(message: GenerationPromptMessage): boolean {
+  return (
+    message.contextKind === "history" ||
+    (message.contextKind === undefined && message.role !== "system" && message.characterId != null)
+  );
+}
+
+/**
+ * Removes, from one Individual turn, exactly the card text the prompt recorded for the other characters
+ * and the responder's own `{{<ID>}}` card, which repeats the card it already has (#9904, #9905). Lorebook
+ * entries, Author's Notes and preset blocks that mention another character stay. A recorded card that no
+ * prompt message holds any more was changed after it was built, so its character falls back to the
+ * name and field heuristics, which never let a card through.
+ * ponytail: a recorded text goes wherever it appears as whole lines, so a lorebook entry that copies another
+ * member's whole card block or depth prompt loses that copy too. Tag the messages each card is emitted in
+ * if that ever matters.
+ */
+function removeRecordedCardTexts(
+  messages: readonly GenerationPromptMessage[],
+  targetCharacterId: string,
+  characters: CharacterPromptScopeInfo[],
+  cardTexts: PromptCardTexts,
+): (content: string) => string {
+  const promptContents = messages.filter((message) => !isScopedHistoryMessage(message)).map((m) => m.content);
+  const normalize = (text: string) => text.replace(/\s+/g, " ").trim();
+  const ownTexts = new Set((cardTexts.cards.get(targetCharacterId) ?? []).map(normalize));
+  const patterns: RegExp[] = [];
+  const unmatched: CharacterPromptScopeInfo[] = [];
+  for (const character of characters) {
+    if (character.id === targetCharacterId) continue;
+    let missing = false;
+    for (const text of cardTexts.cards.get(character.id) ?? []) {
+      // The same text on the responder's own card is the responder's too.
+      const pattern = ownTexts.has(normalize(text)) ? null : recordedTextPattern(text);
+      if (!pattern) continue;
+      patterns.push(pattern);
+      if (!promptContents.some((content) => content.search(pattern) >= 0)) missing = true;
+    }
+    if (missing) unmatched.push(character);
+  }
+  for (const text of cardTexts.references.get(targetCharacterId) ?? []) {
+    const pattern = recordedTextPattern(text);
+    if (pattern) patterns.push(pattern);
+  }
+  if (patterns.length === 0 && unmatched.length === 0) return (content) => content;
+  return (content) => {
+    let result = content;
+    for (const pattern of patterns) result = result.replace(pattern, "");
+    if (result !== content) {
+      result = removeEmptyXmlWrappers(result)
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+    }
+    return unmatched.length > 0 ? removeOtherCharacterProfileContent(result, unmatched) : result;
+  };
+}
+
 export function scopeIndividualGroupMessagesForTarget(
   messages: GenerationPromptMessage[],
   targetCharacterId: string | null,
   characters: CharacterPromptScopeInfo[],
   transformHistory?: (messages: GenerationPromptMessage[]) => void,
+  /**
+   * What the prompt holds from each card. With it, only those texts are removed, and a character whose
+   * card the prompt never held is not scoped away at all. Without it, every other character's named
+   * blocks and card fields are removed wherever they appear.
+   */
+  cardTexts?: PromptCardTexts,
 ): GenerationPromptMessage[] {
   const targetCharacter = characters.find((character) => character.id === targetCharacterId);
   if (!targetCharacter && !transformHistory) return messages;
   const otherCharacters = targetCharacter ? characters.filter((character) => character.id !== targetCharacterId) : [];
+  const scopePromptContent =
+    targetCharacter && cardTexts
+      ? removeRecordedCardTexts(messages, targetCharacter.id, characters, cardTexts)
+      : (content: string) => removeOtherCharacterProfileContent(content, otherCharacters);
 
   const scoped = messages
     .map((message) => {
       let next: GenerationPromptMessage = { ...message };
-      const isHistoryMessage =
-        next.contextKind === "history" ||
-        (next.contextKind === undefined && next.role !== "system" && next.characterId != null);
+      const isHistoryMessage = isScopedHistoryMessage(next);
 
       if (!isHistoryMessage) {
-        const content = removeOtherCharacterProfileContent(next.content, otherCharacters);
-        next = { ...next, content };
+        next = { ...next, content: scopePromptContent(next.content) };
       }
 
       if (isHistoryMessage && targetCharacterId) {

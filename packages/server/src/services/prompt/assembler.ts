@@ -28,6 +28,7 @@ import {
 } from "@marinara-engine/shared";
 import { wrapContent, wrapGroup } from "./format-engine.js";
 import { sanitizePromptLeaf } from "./prompt-escaping.js";
+import { createPromptCardTexts, recordCardText, type PromptCardTexts } from "./card-text.js";
 import { ensureLorebookScan, expandMarker, type MarkerContext } from "./marker-expander.js";
 import { hasSamePromptAudience, mergeAdjacentMessages, squashLeadingSystemMessages } from "./merger.js";
 import { injectAtDepth } from "../lorebook/prompt-injector.js";
@@ -140,6 +141,13 @@ export interface AssemblerInput {
   lorebookCharacterIds?: string[];
   /** Full active roster when characterIds is narrowed to one generation target. */
   groupCharacterIds?: string[];
+  /**
+   * An Individual group chat: each responder's turn keeps only its own card, so a `{{<ID>}}` reference to
+   * another member adds that member's card (#9905).
+   */
+  individualGroupTurns?: boolean;
+  /** Collects the text each character's card adds; see AssemblerOutput.cardTexts. */
+  cardTexts?: PromptCardTexts;
   personaId?: string | null;
   personaName: string;
   personaPhoneticName?: string;
@@ -244,6 +252,8 @@ export interface AssemblerOutput {
   resolvedPersonaExamples: string[];
   /** Valid character cards discovered through exact ID macros, including activated lorebook entries. */
   referencedCharacterIds: string[];
+  /** The text each character's card added, for scoping an Individual group turn (#9904). */
+  cardTexts: PromptCardTexts;
   /** Any lorebook depth entries that were queued (already injected into messages) */
   lorebookDepthEntriesCount: number;
   /** Updated per-chat entry state overrides after ephemeral processing. Caller should persist to chat metadata. */
@@ -402,9 +412,21 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     ...personaReferenceSources,
     ...activeCharacterReferenceSources,
   ];
+  const cardTexts = input.cardTexts ?? createPromptCardTexts();
+  const chatMemberIds = input.groupCharacterIds ?? input.characterIds;
+  // An Individual turn has only its own card, so a member's `{{<ID>}}` adds theirs; scoping drops a responder's own.
+  const cardHolderIds = input.individualGroupTurns ? [] : chatMemberIds;
+  const addedCharacterCardIds = new Set<string>();
+  const recordReferencedCards = (blocks: Array<{ id: string; content: string }>) => {
+    for (const block of blocks) {
+      addedCharacterCardIds.add(block.id);
+      if (chatMemberIds.includes(block.id)) recordCardText(cardTexts.references, block.id, block.content);
+    }
+  };
   const referencedCharacterContext = await buildReferencedCharacterContext({
     db: input.db,
-    activeCharacterIds: input.groupCharacterIds ?? input.characterIds,
+    activeCharacterIds: chatMemberIds,
+    cardHolderIds,
     sources: cardReferenceSources,
     chatMessages: input.lorebookScanMessages ?? input.chatMessages,
     macroCtx,
@@ -417,6 +439,8 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     excludedLorebookSourceAgentIds: input.excludedLorebookSourceAgentIds,
   });
   macroCtx.characterReferences = referencedCharacterContext.references;
+  macroCtx.characterReferenceProfiles = referencedCharacterContext.profiles;
+  recordReferencedCards(referencedCharacterContext.blocks);
   const referencedPersonaContext = await buildReferencedPersonaContext({
     db: input.db,
     activePersonaId: input.personaId,
@@ -432,6 +456,8 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     excludedLorebookSourceAgentIds: input.excludedLorebookSourceAgentIds,
   });
   macroCtx.personaReferences = referencedPersonaContext.references;
+  macroCtx.personaReferenceProfiles = referencedPersonaContext.profiles;
+  const addedPersonaCardIds = new Set(referencedPersonaContext.cardIds);
   const referencedCardContextBlocks = [referencedCharacterContext.content, referencedPersonaContext.content].filter(
     Boolean,
   );
@@ -443,15 +469,14 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
 
   const addActivatedLorebookCardReferences = async (result: LorebookScanResult) => {
     let discoveredReferences = false;
-    const activeCharacterIds = input.groupCharacterIds ?? input.characterIds;
     const existingReferenceIds = Object.keys(macroCtx.characterReferences ?? {});
-    // Names of characters already in the chat take no slot: their cards are not added again.
-    const pulledReferenceCount = existingReferenceIds.filter((id) => !activeCharacterIds.includes(id)).length;
-    const remainingReferenceSlots = Math.max(0, MAX_REFERENCED_CHARACTERS - pulledReferenceCount);
+    // Only added cards take a slot; a name alone does not.
+    const remainingReferenceSlots = Math.max(0, MAX_REFERENCED_CHARACTERS - addedCharacterCardIds.size);
     if (remainingReferenceSlots > 0) {
       const extraContext = await buildReferencedCharacterContext({
         db: input.db,
-        activeCharacterIds: [...activeCharacterIds, ...existingReferenceIds],
+        activeCharacterIds: [...chatMemberIds, ...existingReferenceIds],
+        cardHolderIds: [...cardHolderIds, ...addedCharacterCardIds],
         sources: result.activatedEntries.map((entry) => entry.content),
         chatMessages: input.lorebookScanMessages ?? input.chatMessages,
         macroCtx,
@@ -469,13 +494,17 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
           ...(macroCtx.characterReferences ?? {}),
           ...extraContext.references,
         };
+        macroCtx.characterReferenceProfiles = {
+          ...(macroCtx.characterReferenceProfiles ?? {}),
+          ...extraContext.profiles,
+        };
+        recordReferencedCards(extraContext.blocks);
         if (extraContext.content) referencedCardContextBlocks.push(extraContext.content);
         discoveredReferences = true;
       }
     }
 
-    const existingPersonaReferenceIds = Object.keys(macroCtx.personaReferences ?? {});
-    const remainingPersonaReferenceSlots = Math.max(0, MAX_REFERENCED_PERSONAS - existingPersonaReferenceIds.length);
+    const remainingPersonaReferenceSlots = Math.max(0, MAX_REFERENCED_PERSONAS - addedPersonaCardIds.size);
     if (remainingPersonaReferenceSlots > 0) {
       const extraPersonaContext = await buildReferencedPersonaContext({
         db: input.db,
@@ -490,7 +519,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
         includeLorebooks: input.disableLorebooks !== true,
         excludedLorebookIds: input.excludedLorebookIds,
         excludedLorebookSourceAgentIds: input.excludedLorebookSourceAgentIds,
-        knownPersonaIds: existingPersonaReferenceIds,
+        knownPersonaIds: [...addedPersonaCardIds],
         maxReferences: remainingPersonaReferenceSlots,
       });
       if (Object.keys(extraPersonaContext.references).length > 0) {
@@ -498,6 +527,11 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
           ...(macroCtx.personaReferences ?? {}),
           ...extraPersonaContext.references,
         };
+        macroCtx.personaReferenceProfiles = {
+          ...(macroCtx.personaReferenceProfiles ?? {}),
+          ...extraPersonaContext.profiles,
+        };
+        for (const id of extraPersonaContext.cardIds) addedPersonaCardIds.add(id);
         if (extraPersonaContext.content) referencedCardContextBlocks.push(extraPersonaContext.content);
         discoveredReferences = true;
       }
@@ -570,6 +604,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     groupScenarioOverrideText: input.groupScenarioOverrideText ?? null,
     includeExampleDialogueInCharacterMarker: !hasDialogueExamplesMarker,
     impersonatePublicFaces: input.impersonate === true && input.impersonatePublicFaces === true,
+    cardTexts,
     macroCtx,
   };
 
@@ -819,6 +854,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     wrapFormat,
     input.onCharacterPostHistoryResolved,
     markerCtx.impersonatePublicFaces,
+    cardTexts,
   );
   if (characterAdvancedPromptEntries.length > 0) {
     allDepthEntries.push(characterAdvancedPromptEntries);
@@ -898,6 +934,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     macroAgentData: { ...(macroCtx.agentData ?? {}) },
     resolvedPersonaExamples: [...resolvedPersonaExamples],
     referencedCharacterIds: Object.keys(macroCtx.characterReferences ?? {}),
+    cardTexts,
     lorebookDepthEntriesCount,
     ...(markerCtx.updatedEntryStateOverrides
       ? { updatedEntryStateOverrides: markerCtx.updatedEntryStateOverrides }
