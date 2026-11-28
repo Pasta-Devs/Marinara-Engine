@@ -16796,6 +16796,9 @@ test("Conversation Chat Settings can attach and retain custom agents", async ({ 
     await expect(addDialog.getByRole("heading", { name: `Add ${agentName}` })).toBeVisible();
     await addDialog.getByRole("button", { name: "Add agent", exact: true }).click();
     await expect.poll(readAgentState).toEqual({ enabled: true, active: true });
+    // The server saves before the page hears back. The window closes after that and steps its history entry back,
+    // and a reload sent before that step is cancelled by it, so it never loads (#9842).
+    await expect(addDialog.getByRole("heading", { name: `Add ${agentName}` })).toBeHidden();
 
     await page.reload();
     await page.getByRole("button", { name: "Chat Settings" }).click();
