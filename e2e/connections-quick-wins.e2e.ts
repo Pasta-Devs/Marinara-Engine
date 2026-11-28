@@ -355,6 +355,29 @@ test("a job keeps its place while its picker is open, then moves and keeps focus
     const ownImages = jobs.locator('[data-jobs-section="own"] [data-defaults-tile="images"]');
     await expect(ownImages).toBeVisible();
     await expect(ownImages).toBeFocused();
+
+    // A pick whose save lands after its picker has gone still moves the job and keeps focus on it. An iOS tap never
+    // focuses the button it opens, so the closing picker gives focus back to nothing on the page.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(`**/api/connections/${imageId}`, async (route) => {
+      if (route.request().method() === "PATCH") await held;
+      await route.fallback();
+    });
+    await ownImages.evaluate((element: HTMLElement) => {
+      element.blur();
+      element.click();
+    });
+    await expect(picker.locator("[data-switcher-search]")).toBeVisible();
+    if (await picker.locator("[data-switcher-back]").isVisible()) await picker.locator("[data-switcher-back]").click();
+    await picker.getByRole("button", { name: /None/u }).click();
+    await expect(picker).toHaveCount(0);
+    // The closing picker gives focus back a frame after it closes; that frame has passed before the save lands.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    release();
+    const offTile = jobs.locator('[data-jobs-section="off"] [data-defaults-tile="images"]');
+    await expect(offTile).toBeVisible();
+    await expect(offTile).toBeFocused();
   } finally {
     if (imageId) await request.delete(`/api/connections/${imageId}`);
     await request.delete(`/api/connections/${created.connectionId}`);

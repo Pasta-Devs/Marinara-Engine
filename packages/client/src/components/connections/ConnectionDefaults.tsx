@@ -31,6 +31,7 @@ import {
 } from "@marinara-engine/shared";
 import {
   useConnections,
+  useIsConnectionSaving,
   useMayReadImages,
   useDefaultEmbeddingConnection,
   useModelLists,
@@ -1189,9 +1190,12 @@ export function ConnectionJobsPage({
     return buckets;
   }, [live]);
   const [placed, setPlaced] = useState(liveBuckets);
+  // A pick closes its window before its save and refetch are in; the jobs keep their places until then, so the
+  // re-sort below still knows whose window closed even when nothing on the page took focus back.
+  const saving = useIsConnectionSaving();
   const refocusRef = useRef<string | null>(null);
   useEffect(() => {
-    if (busy.size > 0) return;
+    if (busy.size > 0 || saving) return;
     // Used once: a later re-sort with nothing open never moves focus on its own.
     const closed = lastBusyRef.current;
     lastBusyRef.current = null;
@@ -1204,7 +1208,7 @@ export function ConnectionJobsPage({
         ? (active.closest("[data-defaults-role]")?.getAttribute("data-defaults-role") ?? null)
         : closed;
     setPlaced(liveBuckets);
-  }, [busy, liveBuckets, placed]);
+  }, [busy, liveBuckets, placed, saving]);
   useLayoutEffect(() => {
     const key = refocusRef.current;
     if (!key) return;

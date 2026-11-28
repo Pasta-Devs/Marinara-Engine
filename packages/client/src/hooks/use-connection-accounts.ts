@@ -195,6 +195,7 @@ export function useFeatureModels() {
 export function useSetFeatureModels() {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: [...CONNECTION_SAVE_MUTATION_KEY, "features"],
     mutationFn: (input: Partial<FeatureModelConnections>) =>
       api.put<FeatureModelConnections>(FEATURE_MODELS_PATH, input),
     onSuccess: (saved) => qc.setQueryData(connectionAccountKeys.featureModels(), saved),
