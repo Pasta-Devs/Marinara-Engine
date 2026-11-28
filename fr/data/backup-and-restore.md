@@ -62,7 +62,7 @@ Chaque exécution a besoin d'assez d'espace libre pour une archive complète de 
 3. Choisis un format.
 4. Ton navigateur télécharge le fichier.
 
-- **Marinara Native** garde tes personnages, personas, chats, lorebooks, presets, agents, thèmes, le code des Personal Extensions et les médias. Il ne restaure pas les clés API, les liens de webhook ni certains réglages de chat (voir [Saisis à nouveau tes clés](#enter-your-keys-again)). Tu peux le restaurer dans Marinara.
+- **Marinara Native** garde tes personnages, personas, chats, lorebooks, presets, agents, thèmes, le code des Personal Extensions et les médias. Il ne restaure pas les clés API, les liens de webhook, certains réglages de chat ni les réglages propres à une installation (voir [Saisis à nouveau tes clés](#enter-your-keys-again)). Tu peux le restaurer dans Marinara.
 - **Compatible JSON** crée un `.zip` de fichiers simples de personnages, de personas et de lorebooks pour d'autres outils. Tu ne peux pas le restaurer dans Marinara.
 
 Un profil natif se télécharge sous le nom `marinara-profile.json`. S'il est trop gros, Marinara propose une archive ZIP à la place. Clique sur **Export ZIP** pour télécharger `marinara-profile.zip`.
@@ -135,6 +135,13 @@ La copie de sécurité prend autant de place qu'une sauvegarde complète. Pour l
 3. Saisis à nouveau le lien de webhook sur chaque outil personnalisé qui en utilise un.
 
 Certains réglages de chat avec des adresses ou des clés (Discord, DeepL, Intiface) reviennent aussi vides. Saisis-les à nouveau dans les **Chat Settings** (réglages du chat) de chaque chat.
+
+Certains réglages appartiennent à l'installation où tu les as définis. Un profil les laisse de côté, et un import garde ceux que cette installation a déjà. Définis-les à nouveau sur un nouvel ordinateur :
+
+- les notifications push (voir [Notifications](../settings/settings-overview.md#notifications)) : **Send push notifications** (envoyer des notifications push), le **ntfy server** (serveur ntfy) et le **Topic** (sujet) ;
+- le **Permissions mode** (mode de permissions), le **Runtime** (environnement d'exécution) et **Read the handbook before the first write** (lire le manuel avant la première écriture) de Professor Mari ;
+- **Allow custom Agent imports** (autoriser l'import d'agents personnalisés) et **Allow third-party extension imports** (autoriser les imports d'extensions tierces) ;
+- l'adresse et la clé API de ton service de synthèse vocale et de ton serveur de reconnaissance vocale. Les voix et les autres réglages vocaux viennent toujours avec le profil.
 
 L'import ne vide jamais les clés que tu as déjà sur la même installation.
 

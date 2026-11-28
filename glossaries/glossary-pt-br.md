@@ -822,3 +822,9 @@ Precedents from the #9063 sync of `characters/colors-and-stats.md`, "As três co
 - **New packages** (`agents/built-in-agents.md`): Otome Hearth's **Lines & Veils** (linhas e véus) and **Remind Me** (lembre-me); character bibles are **bíblias dos personagens**, stamina timers **temporizadores de stamina**, and Starlight stays English. Saucelings is **um bichinho virtual** with a character as **cuidador**; its sections (**Nook**, **Journal**, **Album**, **Menagerie**, **Settings**) run bare. Wordle's word race is **a corrida diária de Wordle**.
 
 These are translation choices, not a new native-reader review.
+
+## v2.5.3 security guides (2026-11-28, #9918, #9920, #9924)
+
+- `REMOTE_ACCESS.md` gains `### Acrescentar um cabeçalho de encaminhamento` under `<a id="add-a-forwarding-header"></a>`. English now links three older headings by fragment, so `<a id="option-2-ip-allowlist"></a>`, `<a id="private-network-bypass-reference"></a>` and `<a id="set-the-admin-secret-in-env"></a>` sit above them. *Single-label name* is **nome de rótulo único** and *this computer's own name* **o próprio nome deste computador**.
+- **These can open Marinara without a password:** (estes podem abrir o Marinara sem senha) lowercases `settings.accessStatus.peersIntro`; **Permissions mode** (modo de permissões) is `ui.chat.homeprofessormarichat.permissionsMode`. The lead-in **Segredos de administrador errados demais.** is translated, like **Senhas erradas demais.**
+- Professor Mari's limits: **patches de dependências**, **tarefas em segundo plano**, **links simbólicos**.

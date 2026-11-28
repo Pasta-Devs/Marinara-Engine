@@ -127,6 +127,8 @@ Certains clients passent outre le mot de passe, même quand Basic Auth est activ
 
 Important : Basic Auth se contente d'encoder le mot de passe, il ne le chiffre pas. N'importe qui surveillant une connexion non chiffrée peut le lire. Si tu exposes Marinara sur Internet, associe Basic Auth au HTTPS (voir plus bas).
 
+<a id="option-2-ip-allowlist"></a>
+
 ## Option 2 : liste d'autorisation d'IP
 
 La liste d'autorisation d'IP laisse entrer certaines adresses sans mot de passe. Elle convient bien quand tes appareils ont des adresses IP stables. Indique une liste d'adresses ou de plages, séparées par des virgules :
@@ -142,6 +144,7 @@ Une large plage publique, comme `0.0.0.0/0`, peut laisser entrer des clients d'i
 Comment se comporte la liste d'autorisation d'IP :
 
 - Toute adresse absente de la liste est rejetée avec une erreur **403 Forbidden**. Les pairs Tailscale et Docker de confiance et un `TRUSTED_AUTH_PROXY` passent toujours, comme le loopback.
+- Un appareil listé n'évite le mot de passe que s'il ouvre Marinara par une adresse IP, `localhost`, le nom propre de cet ordinateur (comme `mypc` ou `mypc.local`) ou un nom présent dans `TRUSTED_HOSTS`. N'importe quel appareil du réseau peut répondre à la place des autres noms en `.local`, en `.home.arpa` ou en un seul mot : avec l'un de ces noms, l'appareil se connecte donc. Dans Docker, le nom du conteneur n'est pas celui de ton ordinateur : ajoute donc à `TRUSTED_HOSTS` le nom LAN que tu utilises.
 - Loopback est toujours autorisé : impossible de te couper toi-même l'accès local. Les visiteurs transmis par un reverse proxy ou un tunnel sur la même machine ne sont pas du loopback : la liste d'autorisation les bloque donc. Derrière un proxy, utilise une connexion.
 - Avec Docker Desktop, OrbStack et Docker sans root (rootless), tous les appareils atteignent le conteneur depuis la même adresse de passerelle : la liste d'autorisation ne peut donc pas les distinguer. Dans ce cas, utilise Basic Auth.
 - Le trafic Tailscale direct contourne aussi la liste. Le trafic Docker de pont ou de passerelle ne la contourne que tant qu'aucune connexion, liste d'autorisation ni `TRUSTED_AUTH_PROXY` valide n'est définie (voir [Contournement Tailscale et Docker](#tailscale-and-docker-bypass)).
@@ -156,15 +159,17 @@ L'application de la liste se désactive un moment, sans supprimer la liste elle-
 IP_ALLOWLIST_ENABLED=false
 ```
 
+<a id="private-network-bypass-reference"></a>
+
 ## Contournement du réseau privé (référence)
 
-Quelques indicateurs suppriment le verrouillage pour un réseau privé de confiance. Ils sont réservés à des configurations particulières. Une connexion est le meilleur choix. Voir [Contrôle d'accès](CONFIGURATION.md#access-control) pour les indicateurs et leurs risques.
+Quelques indicateurs suppriment le verrouillage pour un réseau privé de confiance. Ils sont réservés à des configurations particulières. Une connexion est le meilleur choix. Comme la liste d'autorisation d'IP, ils exigent dans la barre d'adresse une adresse IP, `localhost`, le nom propre de cet ordinateur ou un nom présent dans `TRUSTED_HOSTS` (voir l'[option 2](#option-2-ip-allowlist)). Voir [Contrôle d'accès](CONFIGURATION.md#access-control) pour les indicateurs et leurs risques.
 
 <a id="tailscale-and-docker-bypass"></a>
 
 ## Contournement Tailscale et Docker
 
-Par défaut, Marinara fait confiance à un appareil qui se connecte directement à ton réseau Tailscale. Il fait aussi confiance à l'hôte propre d'un conteneur Docker. Une connexion, une liste d'autorisation d'IP ou `TRUSTED_AUTH_PROXY` arrête la confiance automatique envers Docker : chaque appareil a alors besoin de sa connexion ou de sa place dans la liste d'autorisation. Pour les indicateurs qui changent cela, voir [Contrôle d'accès](CONFIGURATION.md#access-control).
+Par défaut, Marinara fait confiance à un appareil qui se connecte directement à ton réseau Tailscale. Il fait aussi confiance à l'hôte propre d'un conteneur Docker. Comme pour la liste d'autorisation d'IP, cette confiance exige dans la barre d'adresse une adresse IP, `localhost`, le nom propre de cet ordinateur ou un nom présent dans `TRUSTED_HOSTS` (voir l'[option 2](#option-2-ip-allowlist)). Une connexion, une liste d'autorisation d'IP ou `TRUSTED_AUTH_PROXY` arrête la confiance automatique envers Docker : chaque appareil a alors besoin de sa connexion ou de sa place dans la liste d'autorisation. Pour les indicateurs qui changent cela, voir [Contrôle d'accès](CONFIGURATION.md#access-control).
 
 Docker Desktop, OrbStack et Docker sans root (rootless) font apparaître chaque appareil qui utilise un port publié à l'adresse de la passerelle Docker. Si tu publies le port sur toutes les interfaces (`-p 7860:7860`) et que tu ne définis aucune connexion, n'importe qui sur ton réseau peut entrer. Garde le port sur `127.0.0.1` ou définis d'abord une connexion. Le journal du serveur avertit de ce risque au démarrage.
 
@@ -172,7 +177,7 @@ Docker Desktop, OrbStack et Docker sans root (rootless) font apparaître chaque 
 
 ## Reverse proxies et tunnels sur le même ordinateur
 
-Un reverse proxy ou un tunnel installé sur la machine qui exécute Marinara, comme nginx, Caddy, Traefik, Cloudflare Tunnel, Tailscale Serve ou Funnel, ou ngrok, se connecte à Marinara depuis loopback. Marinara le reconnaît grâce aux en-têtes de transmission que le proxy ajoute : `Forwarded`, `X-Forwarded-For`, `X-Real-IP`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `CF-Connecting-IP`, `True-Client-IP`, les en-têtes d'identité Tailscale ou `Via`. Marinara reconnaît aussi une requête qui arrive en HTTP/1.0, car les navigateurs ne l'utilisent jamais, mais un `proxy_pass` nginx par défaut si. Marinara reconnaît aussi une requête dont l'en-tête Host désigne un autre ordinateur, comme un domaine ou une adresse du réseau local, même lorsque le proxy n'ajoute aucun en-tête. Il traite alors chaque requête comme le visiteur distant qu'elle représente :
+Un reverse proxy ou un tunnel installé sur la machine qui exécute Marinara, comme nginx, Caddy, Traefik, HAProxy, Cloudflare Tunnel, Tailscale Serve ou Funnel, ou ngrok, se connecte à Marinara depuis loopback. Marinara distingue ses visiteurs de toi grâce à l'en-tête de transmission que le proxy ajoute : `Forwarded`, `X-Forwarded-For`, `X-Real-IP`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `CF-Connecting-IP`, `True-Client-IP`, les en-têtes d'identité Tailscale ou `Via`. Il traite alors chaque requête comme le visiteur distant qu'elle représente :
 
 - La connexion s'applique (voir l'[option 1](#option-1-login-recommended)). Sans elle, les visiteurs voient la page de configuration. Définis la connexion dans **Settings** sur cet ordinateur ou dans `.env`.
 - `IP_ALLOWLIST` bloque les visiteurs transmis, car le proxy masque leurs vraies adresses.
@@ -180,13 +185,36 @@ Un reverse proxy ou un tunnel installé sur la machine qui exécute Marinara, co
 
 Ton propre navigateur sur cette machine, ouvert sur `http://127.0.0.1:7860` ou `http://localhost:7860`, reste sans mot de passe.
 
-Caddy, Traefik, Cloudflare Tunnel, Tailscale et ngrok ajoutent des en-têtes de transmission par défaut. Pour nginx, cette ligne reste recommandée dans le bloc `location` :
+<a id="add-a-forwarding-header"></a>
+
+### Ajouter un en-tête de transmission
+
+Le proxy doit ajouter un en-tête de transmission. Caddy, Traefik, Cloudflare Tunnel, Tailscale et ngrok en ajoutent un par défaut. nginx et HAProxy, non.
+
+Pour nginx, ajoute cette ligne dans le bloc `location` :
 
 ```nginx
 proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 ```
 
-Les outils qui transmettent des connexions brutes, comme `socat` ou `ssh -R`, n'ajoutent aucun en-tête : leur trafic paraît donc local. Ne les utilise pas pour publier Marinara.
+Pour HAProxy, ajoute cette ligne dans la section `defaults` ou `backend` :
+
+```text
+option forwardfor
+```
+
+Sans en-tête de transmission, Marinara ne peut distinguer un visiteur de toi que par un en-tête Host qui désigne un autre ordinateur (un domaine ou une adresse du réseau local), par une page de navigateur sur une autre adresse, ou par HTTP/1.0, que nginx parle par défaut avant la version 1.29.7. Tout le reste compte comme cet ordinateur et évite la connexion. nginx 1.29.7 et les versions suivantes parlent HTTP/1.1 et envoient `Host: 127.0.0.1:7860` : un script qui appelle le proxy ressemble donc à ton propre navigateur. Un proxy qui transmet le Host du visiteur permet au visiteur d'envoyer `Host: localhost`. Quand Marinara voit un visiteur qu'un proxy a transmis sans en-tête de transmission, le journal du serveur l'avertit, et **Settings → Advanced → Access** liste les visiteurs du proxy sous **These can open Marinara without a password:**.
+
+Les outils qui transmettent des connexions brutes, comme `socat` ou `ssh -R`, ne peuvent pas ajouter d'en-têtes : leur trafic paraît donc local. Ne les utilise pas pour publier Marinara.
+
+Quand d'autres personnes peuvent atteindre le proxy, garde aussi ces deux réglages dans `.env` :
+
+```env
+REQUIRE_AUTH_FOR_LOOPBACK_PROXY=true
+MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true
+```
+
+`REQUIRE_AUTH_FOR_LOOPBACK_PROXY=true` est la valeur par défaut : les visiteurs du proxy ont besoin de la connexion. `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true` fait aussi demander le secret d'administration pour les actions sensibles sur cet ordinateur, si bien qu'une requête qui passe sans en-tête ne peut toujours pas s'en servir. Définis d'abord le secret d'administration dans `.env` (voir [Définir le secret d'administration dans .env](#set-the-admin-secret-in-env)).
 
 Si ton proxy oblige déjà chaque visiteur à se connecter avant de transmettre quoi que ce soit, lis [Proxys de connexion (forward auth)](#login-proxies-forward-auth).
 
@@ -283,6 +311,8 @@ Avec Docker, ton navigateur atteint Marinara par le réseau Docker : Marinara ne
 
 Pour changer le secret, clique sur **Replace admin secret** (remplacer le secret d'administration). L'ancien secret cesse de fonctionner sur tous les appareils. Pour le désactiver, clique sur **Remove admin secret** (supprimer le secret d'administration). Marinara ne garde qu'une empreinte du secret, dans le fichier `.admin-secret.json` du dossier de données. Supprimer ce fichier supprime aussi le secret.
 
+<a id="set-the-admin-secret-in-env"></a>
+
 ### Définir le secret d'administration dans .env
 
 1. Dans le fichier `.env`, définis une valeur aléatoire solide, puis enregistre. Elle prend effet en une poignée de secondes, sans redémarrage.
@@ -302,6 +332,7 @@ ADMIN_SECRET=some-long-random-string
 - Chaque navigateur garde sa propre copie. Elle ne se synchronise pas entre les appareils.
 - Cliquer sur **Save** avec le champ vide efface le secret et affiche **Admin secret cleared**.
 - Si l'opérateur du serveur définit `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`, même la machine loopback a besoin du secret. Il faut alors le secret actuel pour le créer, le remplacer ou le supprimer dans l'application : définis donc le premier dans `.env`.
+- Après 10 secrets d'administration erronés différents en 15 minutes, Marinara refuse l'accès administrateur depuis cette adresse avec **429 Too Many Requests**, jusqu'à la fin de ces 15 minutes, même avec le bon secret. Redémarrer le serveur lève aussi ce blocage.
 - C'est indépendant de Basic Auth, et les deux se combinent. Basic Auth protège toute l'application, le secret d'administration protège les actions dangereuses.
 
 Si une action privilégiée échoue sur un appareil distant, Marinara affiche un message d'erreur avec deux solutions. La première : ouvrir l'application via localhost. La seconde : configurer le secret d'administration comme décrit plus haut.
@@ -329,7 +360,7 @@ Avec un domaine public ou un domaine de reverse proxy, autorise aussi le nom d'h
 TRUSTED_HOSTS=chat.example.com
 ```
 
-Les adresses LAN directes, Tailscale, IPv4 et IPv6 n'ont pas besoin de la variable `TRUSTED_HOSTS`. Les noms locaux en `.local`/`.home.arpa` et les noms de machine en un seul mot sont acceptés automatiquement. Un nom d'hôte exact déjà présent dans `CSRF_TRUSTED_ORIGINS` est accepté lui aussi.
+Les adresses LAN directes, Tailscale, IPv4 et IPv6 n'ont pas besoin de la variable `TRUSTED_HOSTS`. Les noms locaux en `.local`/`.home.arpa` et les noms de machine en un seul mot sont acceptés automatiquement. Un nom d'hôte exact déjà présent dans `CSRF_TRUSTED_ORIGINS` est accepté lui aussi. Un appareil qui évite le mot de passe grâce à son adresse ou à un indicateur de [contournement du réseau privé](#private-network-bypass-reference) a besoin de `TRUSTED_HOSTS` pour un nom local qui n'est pas le nom propre de cet ordinateur (voir l'[option 2](#option-2-ip-allowlist)).
 
 Les origines loopback, les adresses LAN classiques, Tailscale (`100.64.0.0/10`) et le pont Docker (`172.16.0.0/12`) sont de confiance automatiquement. Tu n'as à lister que les adresses IP publiques et les noms de domaine. La modification prend effet en une poignée de secondes, sans redémarrage.
 

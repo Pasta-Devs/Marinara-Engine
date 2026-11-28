@@ -900,3 +900,9 @@ Precedents from the catch-up of the zh-hans pack from Engine `3e8a0f5687` to `f9
 | Edit an existing picture | `## 编辑已有图片`; whole-image edit 整图编辑, painted-mask edit 涂抹蒙版编辑, source canvas 源画布 | The labels take their `ui/zh-Hans.json` strings: **Edit image**(编辑图片), **Apply edit**(应用编辑), **Inpaint image**(局部重绘图片), **Strength**(强度), **Noise**(噪声), **Reuse original seed**(复用原始种子), **Edit avatar**(编辑头像), **Use as avatar**(用作头像). Native NovelAI is 原生 NovelAI. |
 
 These are translation choices, not a new native-reader review.
+
+## v2.5.3 security guides (2026-11-28, #9918, #9920, #9924)
+
+- `REMOTE_ACCESS.md` gains `### 添加转发请求头` under `<a id="add-a-forwarding-header"></a>`. English now links three older headings by fragment, so `<a id="option-2-ip-allowlist"></a>`, `<a id="private-network-bypass-reference"></a>` and `<a id="set-the-admin-secret-in-env"></a>` sit above them. *Forwarding header* is 转发请求头, *single-label name* 单段名称, *this computer's own name* 这台电脑自己的名称; a device that can *answer for* a name 冒名应答.
+- **These can open Marinara without a password:**(以下对象可以免密码打开 Marinara：) equals `settings.accessStatus.peersIntro` and **Permissions mode**(权限模式) equals `ui.chat.homeprofessormarichat.permissionsMode`. **Read the handbook before the first write** keeps the pack's (首次写入前阅读手册), not the UI's 首次写入前先读手册 (§5.4). **Too many wrong admin secrets.** stays English, like **Too many wrong passwords.**
+- Professor Mari's limits: *dependency patches* 依赖补丁, *background jobs* 后台任务, *symbolic links* 符号链接; emoji stays 表情 and avatar models 虚拟形象模型, as elsewhere in the pack.

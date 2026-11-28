@@ -815,3 +815,9 @@ Precedents from the #9063 sync of `characters/colors-and-stats.md`, "세 가지 
 - Labels added in this cycle with no `ui/ko.json` value run bare: **View source**, **Show older versions**, **Show fewer versions**, **Float Prof. Mari**, **Dock Prof. Mari back**, **Revert to card portrait**, **Rewrite portrait prompts with AI**, **Show ranks on the sheet as** and its five options. Re-check them once the keys ship.
 - Rank display (`extending/ruleset-sheets.md`, `appearance/custom-css-themes.md`): *check value* is 판정 값, *proficiency tier* 숙련 단계, *trained* 훈련된, *roll-under* 목표 이하 굴림 (as `development/ruleset-creators-guide.md`). A numeric range in prose uses `~` (`1,000~16,000`), not an en dash.
 - New headings that other pages link to get the English slug as an anchor above them: `<a id="storage"></a>` (CONFIGURATION.md) and `<a id="cannot-access-a-network-or-external-folder"></a>` (TROUBLESHOOTING.md).
+
+## v2.5.3 security guides (2026-11-28, #9918, #9920, #9924)
+
+- `REMOTE_ACCESS.md` gains `### 전달 헤더 추가하기` under `<a id="add-a-forwarding-header"></a>`. English now links three older headings by fragment, so `<a id="option-2-ip-allowlist"></a>`, `<a id="private-network-bypass-reference"></a>` and `<a id="set-the-admin-secret-in-env"></a>` sit above them. *Forwarding header* stays 전달 헤더, *single-label name* is 점이 없는 이름 (after the existing 점이 없는 LAN 이름), *this computer's own name* is 이 컴퓨터 자신의 이름.
+- `ui/ko.json` glosses: **These can open Marinara without a password:**(다음 대상은 비밀번호 없이 Marinara를 열 수 있습니다:) and **Permissions mode**(권한 모드). **Too many wrong admin secrets.** is a server error string and stays English, like **Too many wrong passwords.**
+- Professor Mari's limits (`home/professor-mari.md`): *dependency patches* 의존성 패치, *background jobs* 백그라운드 작업, *symbolic links* 심볼릭 링크 (new to the pack).

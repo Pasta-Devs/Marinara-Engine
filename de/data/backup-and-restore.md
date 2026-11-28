@@ -62,7 +62,7 @@ Für jeden Durchlauf muss Platz für ein weiteres vollständiges Archiv frei sei
 3. Wähle ein Format.
 4. Dein Browser lädt die Datei herunter.
 
-- **Marinara Native** behält Charaktere, Personas, Chats, Lorebooks, Presets, Agenten, Themes, den Code von Personal Extensions und Medien. API-Keys, Webhook-Links und manche Chat-Einstellungen werden nicht wiederhergestellt (siehe [Keys erneut eingeben](#enter-your-keys-again)). Du kannst das Profil in Marinara wiederherstellen.
+- **Marinara Native** behält Charaktere, Personas, Chats, Lorebooks, Presets, Agenten, Themes, den Code von Personal Extensions und Medien. API-Keys, Webhook-Links, manche Chat-Einstellungen und Einstellungen, die zu einer einzelnen Installation gehören, werden nicht wiederhergestellt (siehe [Keys erneut eingeben](#enter-your-keys-again)). Du kannst das Profil in Marinara wiederherstellen.
 - **Compatible JSON** erstellt eine `.zip` mit einfachen Charakter-, Persona- und Lorebook-Dateien für andere Tools. Du kannst sie nicht in Marinara wiederherstellen.
 
 Ein natives Profil wird als `marinara-profile.json` heruntergeladen. Ist es zu groß, bietet Marinara stattdessen eine ZIP-Datei an. Klick auf **Export ZIP**, um `marinara-profile.zip` herunterzuladen.
@@ -135,6 +135,13 @@ Die Sicherheitskopie belegt so viel Speicherplatz wie ein vollständiges Backup.
 3. Gib den Webhook-Link bei jedem eigenen Tool, das ihn verwendet, erneut ein.
 
 Auch manche Chat-Einstellungen mit Adressen oder Keys (Discord, DeepL, Intiface) bleiben leer. Gib sie in den **Chat Settings** jedes betroffenen Chats erneut ein.
+
+Manche Einstellungen gehören zu der Installation, in der du sie gesetzt hast. Ein Profil lässt sie weg, und ein Import behält die Werte, die diese Installation schon hat. Setz sie auf einem neuen Rechner erneut:
+
+- Push-Benachrichtigungen (siehe [Notifications](../settings/settings-overview.md#notifications)): **Send push notifications** (Push-Benachrichtigungen senden), der **ntfy server** (ntfy-Server) und das **Topic** (Thema);
+- Professor Maris **Permissions mode** (Berechtigungsmodus), **Runtime** (Laufzeit) und **Read the handbook before the first write** (Handbuch vor der ersten Änderung lesen);
+- **Allow custom Agent imports** (Import eigener Agenten erlauben) und **Allow third-party extension imports** (Importe von Fremdanbietern erlauben);
+- die Adresse und der API-Key deines Text-to-Speech-Dienstes und deines Speech-to-Text-Servers. Stimmen und die übrigen Spracheinstellungen kommen weiterhin mit dem Profil mit.
 
 Beim Import werden bereits gesetzte Keys derselben Installation nicht gelöscht.
 

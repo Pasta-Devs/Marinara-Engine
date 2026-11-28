@@ -80,9 +80,9 @@ Marinaraは実行中も`.env`を監視しています。ほとんどの設定は
 | `BYPASS_AUTH_TAILSCALE` | 自動 | 空の場合: このコンピューターのTailscaleアドレスへ直接接続したデバイスだけがログインを省略します。Tailscale Serve、Funnel、そのほかのプロキシを経由する場合は、引き続きログインが必要です。`true`: 以前の方式で、`100.64.0.0/10`全体をバイパスします。`false`: 通常のアクセス制御を使います。 |
 | `BYPASS_AUTH_DOCKER` | 自動 | 空の場合: 検出したコンテナーのインターフェイスとそのゲートウェイだけを、ログイン、`IP_ALLOWLIST`、`TRUSTED_AUTH_PROXY`のいずれも設定されていないあいだに限って信頼します。`true`: 以前の構成や独自のネットワーク向けです。`false`: 通常のアクセス制御を使います。 |
 | `REQUIRE_AUTH_FOR_DOCKER_PROXY` | `true` | プロキシが中継するDockerの通信にも、ログインまたは許可リストを求めます。プロキシ自体がすべての訪問者にログインを求める場合にだけ`false`にしてください。 |
-| `REQUIRE_AUTH_FOR_LOOPBACK_PROXY` | `true` | 同じコンピューター上のプロキシやトンネルが転送したリクエストを、nginxのデフォルトの`proxy_pass`のようなHTTP/1.0のリクエストも含めて、リモートとして扱います。プロキシ自体がすべての訪問者にログインを求める場合にだけ`false`にしてください。 |
+| `REQUIRE_AUTH_FOR_LOOPBACK_PROXY` | `true` | 同じコンピューター上のプロキシやトンネルが転送したリクエストを、リモートとして扱います。プロキシは`X-Forwarded-For`などの転送用のヘッダーを付け加える必要があります。[転送用のヘッダーを付け加える](REMOTE_ACCESS.md#add-a-forwarding-header)を参照してください。プロキシ自体がすべての訪問者にログインを求める場合にだけ`false`にしてください。 |
 | `TRUSTED_AUTH_PROXY` | 空 | すべての訪問者にログインを求めるforward authプロキシ(tinyauth、Authelia、Authentik、oauth2-proxy)のIPアドレスまたはCIDR範囲。そのリクエストは、ログインと`IP_ALLOWLIST`を通らずに入れます。プロキシはすべてのパスを保護する必要があり、プロキシを迂回してMarinaraに到達できてはいけません。 |
-| `TRUSTED_HOSTS` | 空 | Marinaraが応答する、`chat.example.com`のような公開ホスト名やプロキシのホスト名を追加します。IPアドレスの直接指定、`localhost`、`.local`、`.home.arpa`、ラベルが1つだけのLAN名は、この設定がなくても使えます。`CSRF_TRUSTED_ORIGINS`や`CORS_ORIGINS`にある名前も受け付けます。 |
+| `TRUSTED_HOSTS` | 空 | Marinaraが応答する、`chat.example.com`のような公開ホスト名やプロキシのホスト名を追加します。IPアドレスの直接指定、`localhost`、`.local`、`.home.arpa`、ラベルが1つだけのLAN名は、この設定がなくても使えます。`CSRF_TRUSTED_ORIGINS`や`CORS_ORIGINS`にある名前も受け付けます。`IP_ALLOWLIST`に載っているデバイス、Tailscale上のデバイス、`ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK`や`ALLOW_UNAUTHENTICATED_REMOTE`で通したデバイスが、このコンピューター自身の名前以外の`.local`、`.home.arpa`、ラベルが1つだけの名前を使う場合は、その名前をここに載せない限りログインが必要です。Dockerでは、使っているLAN名を載せてください。 |
 | `SSL_CERT` | 空 | TLS証明書のパス。`SSL_KEY`と合わせて設定すると、HTTPSを直接提供します。 |
 | `SSL_KEY` | 空 | TLSの秘密鍵のパス。 |
 | `CSRF_TRUSTED_ORIGINS` | 空 | 変更の保存を許可するブラウザーのオリジンを追加します。公開ドメインや通常と異なるポート向けです。リテラルの`null`は、Android APKの場合も含めて無視されます。 |
@@ -171,7 +171,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | 変数 | デフォルト | 説明 |
 | --- | --- | --- |
 | `ADMIN_SECRET` | 空 | リモートのデバイスから特権操作を行うための秘密の値。 |
-| `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | `true`にすると、サーバーのコンピューター上でも秘密の値を求めます。 |
+| `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | `true`にすると、サーバーのコンピューター上でも秘密の値を求めます。そのコンピューター上のリバースプロキシやトンネルでMarinaraを公開する場合に設定してください。 |
 | `UPDATES_APPLY_ENABLED` | `false` | 同じチャンネル内のアップデートを、ブラウザーの**Apply Update**(アップデートの適用)で適用できるようにします。サーバーのコンピューター上のブラウザーからリリースチャンネルを切り替える操作は、この設定がなくても行えます。Gitからのインストールのみ対象です。 |
 | `UPDATES_APPLY_DISABLED` | 未設定 | チャンネルの切り替えも含め、サーバー側でのアップデートの適用をすべて拒否します。`UPDATES_APPLY_ENABLED`より優先されます。開発用とe2e用のランチャーはこれを設定します。 |
 | `UPDATES_ALLOW_REMOTE_APPLY` | `false` | 有効な秘密の値があれば、リモートのデバイスからアップデートを適用できるようにします。 |
@@ -333,7 +333,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | `MARINARA_SHARED_GPU_HOSTS` | 空 | ローカルモデルとローカルの画像・動画バックエンドが1台のGPUを共有する場合(llama-swapなど)の、カンマ区切りの`host:port`一覧。一覧内のホストへのテキストとメディアのリクエストは交互に処理されるため、画像がチャットの返信の後ろでいつまでも待たされることはありません。画像やクリップが待つ時間は、最長で`MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`です。埋め込みは待機させません。再起動しなくても新しいリクエストに適用されます。 |
 | `MARINARA_ENV_WATCH` | `1` | `.env`の監視方法。デフォルト: 変更の通知を使い(約250 msの待ち合わせ)、予備として30秒ごとに確認します。`poll`: 常に30秒ごとの確認を使います。`0`: オフ。[再起動とホットリロード](#restart-or-hot-reload)を参照してください。 |
 | `TZ` | システムのデフォルト | サーバーの処理に使う、ホストの予備のタイムゾーン(例: `Europe/Warsaw`)。ホストのタイムゾーンを使うには、未設定のままにするか空にしてください。スケジュールでは、保存したConversationの**Schedule timezone**(スケジュールのタイムゾーン)が優先されます。 |
-| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | クロスオリジンのリクエストを許可するブラウザーのオリジン。 |
+| `CORS_ORIGINS` | 空 | クロスオリジンのリクエストを許可する、別のアドレスにあるブラウザーのオリジン。Marinara自身のページとViteの開発サーバーには、登録は要りません。APKが管理するAndroidインストールでは、スマートフォン自体で配信されるページは決して許可されません。 |
 | `AUTO_CREATE_DEFAULT_CONNECTION` | `true` | 古い形式のフラグ。現在のビルドには最初から使えるキーが同梱されていないため、何も作成しません。アプリで自分のアカウントを追加してください。 |
 
 **Schedule timezone**のデフォルトは、デバイスのタイムゾーンです。Conversationのセットアップ中、ConversationのChat Settings、キャラクターのスケジュール編集画面で変更できます。これはすべてのConversationのチャットで共有される1つのグローバルな設定で、同じサーバーのほかのクライアントにも同期されます。

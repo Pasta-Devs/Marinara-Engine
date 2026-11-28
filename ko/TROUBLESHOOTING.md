@@ -34,10 +34,12 @@
 
 다른 원인은 다음과 같습니다.
 
-- **같은 컴퓨터의 프록시나 터널.** 같은 컴퓨터의 리버스 프록시나 터널을 거치면 로그인이 필요합니다. Tailscale을 통한 직접 통신은 기본적으로 신뢰합니다. Tailscale Serve나 Funnel, nginx 기본 HTTP/1.0 `proxy_pass`는 중계된 통신으로 간주되어 로그인이 필요합니다. 같은 호스트의 Docker 브리지 트래픽은 로그인, `IP_ALLOWLIST`, `TRUSTED_AUTH_PROXY` 중 아무것도 설정하지 않은 동안에만 신뢰합니다.
+- **같은 컴퓨터의 프록시나 터널.** 같은 컴퓨터의 리버스 프록시나 터널을 거치면 로그인이 필요하며, 프록시는 `X-Forwarded-For` 같은 전달 헤더를 추가해야 합니다. nginx와 HAProxy는 기본적으로 전달 헤더를 추가하지 않습니다. [전달 헤더 추가하기](REMOTE_ACCESS.md#add-a-forwarding-header)를 참고하세요. Tailscale을 통한 직접 통신은 기본적으로 신뢰합니다. Tailscale Serve나 Funnel은 중계된 통신으로 간주되어 로그인이 필요합니다. 같은 호스트의 Docker 브리지 트래픽은 로그인, `IP_ALLOWLIST`, `TRUSTED_AUTH_PROXY` 중 아무것도 설정하지 않은 동안에만 신뢰합니다.
 - **이 컴퓨터의 사용자 지정 이름.** `/etc/hosts`에서 `127.0.0.1`로 연결한 이름은 중계된 접속으로 간주됩니다. 대신 `localhost`, `127.0.0.1`, 컴퓨터의 호스트 이름 또는 `*.localhost` 이름을 사용하세요.
 - **Too many wrong passwords.** 15분 기다린 다음 로그인하세요. 비밀번호를 잊었나요? Marinara를 실행하는 컴퓨터의 Marinara 폴더에서 `node scripts/reset-login.mjs`를 실행하세요. Docker에서는 `docker exec <container> node scripts/reset-login.mjs`를 실행하세요. 서버를 다시 시작해도 다시 시도할 수 있습니다.
 - **Untrusted request host.** 공개 도메인이나 리버스 프록시 도메인이라면 `.env`의 `TRUSTED_HOSTS`에 정확한 호스트 이름을 추가하세요. 직접 IP 주소는 계속 허용됩니다.
+- **로컬 이름에서 로그인을 요구할 때.** `IP_ALLOWLIST`에 있는 기기, Tailscale로 연결한 기기, [사설 네트워크 우회](REMOTE_ACCESS.md#private-network-bypass-reference) 플래그로 들여보낸 기기는 IP 주소, 이 컴퓨터 자신의 이름 또는 `TRUSTED_HOSTS`에 있는 이름으로 Marinara를 열 때만 비밀번호를 건너뜁니다. 그 밖의 `.local`, `.home.arpa` 이름과 점이 없는 이름에는 로그인이 필요합니다. IP 주소로 Marinara를 열거나 `.env`의 `TRUSTED_HOSTS`에 그 이름을 추가하세요. Docker에서는 사용하는 LAN 이름을 추가하세요. 서버 로그에 해당 기기와 이름이 표시됩니다.
+- **Too many wrong admin secrets.** 15분 안에 서로 다른 잘못된 관리자 시크릿을 10번 입력하면, 그 기기에서 하는 위험한 작업이 **429 Too Many Requests**로 실패합니다. 15분 기다리거나 서버를 재시작한 다음 **Admin Access**(관리자 접근)에 올바른 시크릿을 입력하세요.
 - **위험한 작업 차단.** 그 기기에서 백업, 데이터 삭제, 업데이트 같은 위험한 작업이 막힌다면 서버가 실행 중인 컴퓨터에서 **Settings → Advanced → Admin Access**(설정 → 고급 → 관리자 접근)를 열고 **Make admin secret**(관리자 시크릿 만들기)을 클릭하거나, 서버 `.env`에 `ADMIN_SECRET`을 설정하세요. 다른 기기의 **Admin Access**에 시크릿을 입력하고 **Save**(저장)를 클릭하세요.
 
 [원격 접근](REMOTE_ACCESS.md)과 [자주 묻는 질문](FAQ.md)을 참고하세요. 업데이트 후 접속이 막혔다면 [업데이트 후 접속이 막혔을 때](REMOTE_ACCESS.md#locked-out-after-updating)를 참고하세요.

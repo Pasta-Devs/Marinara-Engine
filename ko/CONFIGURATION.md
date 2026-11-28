@@ -80,9 +80,9 @@ Marinara는 실행 중에 `.env`를 지켜봅니다. 대부분의 설정은 재�
 | `BYPASS_AUTH_TAILSCALE` | 자동 | 비워 두면 기기가 이 컴퓨터의 Tailscale 주소로 직접 연결할 때만 로그인을 건너뜁니다. Tailscale Serve, Funnel 또는 다른 프록시를 거치면 여전히 로그인이 필요합니다. `true`이면 예전 방식대로 `100.64.0.0/10` 전체를 우회합니다. `false`이면 일반 접근 제어를 적용합니다. |
 | `BYPASS_AUTH_DOCKER` | 자동 | 비워 두면 감지된 컨테이너 인터페이스와 그 게이트웨이만 신뢰하며, 그것도 로그인, `IP_ALLOWLIST`, `TRUSTED_AUTH_PROXY`가 하나도 설정되지 않은 동안에만 신뢰합니다. `true`는 예전 구성이나 사용자 지정 네트워크용입니다. `false`이면 일반 접근 제어를 적용합니다. |
 | `REQUIRE_AUTH_FOR_DOCKER_PROXY` | `true` | 프록시가 전달하는 Docker 트래픽에 로그인이나 허용 목록 검사를 요구합니다. 프록시 자체가 모든 방문자를 로그인시킬 때만 `false`로 설정하세요. |
-| `REQUIRE_AUTH_FOR_LOOPBACK_PROXY` | `true` | 같은 컴퓨터의 프록시나 터널이 전달하는 요청을 원격으로 취급합니다. nginx의 기본 `proxy_pass` 같은 HTTP/1.0 요청도 포함됩니다. 프록시 자체가 모든 방문자를 로그인시킬 때만 `false`로 설정하세요. |
+| `REQUIRE_AUTH_FOR_LOOPBACK_PROXY` | `true` | 같은 컴퓨터의 프록시나 터널이 전달하는 요청을 원격으로 취급합니다. 프록시는 `X-Forwarded-For` 같은 전달 헤더를 추가해야 합니다. [전달 헤더 추가하기](REMOTE_ACCESS.md#add-a-forwarding-header)를 참고하세요. 프록시 자체가 모든 방문자를 로그인시킬 때만 `false`로 설정하세요. |
 | `TRUSTED_AUTH_PROXY` | 비어 있음 | 모든 방문자를 로그인시키는 forward-auth 프록시(tinyauth, Authelia, Authentik, oauth2-proxy)의 IP나 CIDR입니다. 이 프록시의 요청은 로그인과 `IP_ALLOWLIST`를 건너뜁니다. 프록시가 모든 경로를 보호해야 하며, 프록시를 우회해 Marinara에 닿을 수 없어야 합니다. |
-| `TRUSTED_HOSTS` | 비어 있음 | `chat.example.com`처럼 Marinara가 응답할 공개 호스트명이나 프록시 호스트명을 추가합니다. 직접 IP, `localhost`, `.local`, `.home.arpa`, 점이 없는 LAN 이름은 이 설정 없이도 동작합니다. `CSRF_TRUSTED_ORIGINS`나 `CORS_ORIGINS`에 있는 이름도 허용됩니다. |
+| `TRUSTED_HOSTS` | 비어 있음 | `chat.example.com`처럼 Marinara가 응답할 공개 호스트명이나 프록시 호스트명을 추가합니다. 직접 IP, `localhost`, `.local`, `.home.arpa`, 점이 없는 LAN 이름은 이 설정 없이도 동작합니다. `CSRF_TRUSTED_ORIGINS`나 `CORS_ORIGINS`에 있는 이름도 허용됩니다. `IP_ALLOWLIST`에 있는 기기, Tailscale로 연결한 기기, `ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK`나 `ALLOW_UNAUTHENTICATED_REMOTE`로 들여보낸 기기가 이 컴퓨터 자신의 이름이 아닌 `.local`, `.home.arpa` 또는 점이 없는 이름을 쓰면, 그 이름이 여기에 없는 한 로그인이 필요합니다. Docker에서는 사용하는 LAN 이름을 적으세요. |
 | `SSL_CERT` | 비어 있음 | TLS 인증서 경로입니다. `SSL_KEY`와 함께 설정하면 HTTPS를 직접 제공합니다. |
 | `SSL_KEY` | 비어 있음 | TLS 개인 키 경로입니다. |
 | `CSRF_TRUSTED_ORIGINS` | 비어 있음 | 변경 사항 저장을 허용할 브라우저 출처를 추가합니다. 공개 도메인이나 특이한 포트를 쓸 때 사용합니다. 리터럴 `null`은 Android APK의 경우를 포함해 무시됩니다. |
@@ -171,7 +171,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | 변수 | 기본값 | 설명 |
 | --- | --- | --- |
 | `ADMIN_SECRET` | 비어 있음 | 원격 기기에서 권한이 필요한 동작을 할 때 쓰는 시크릿입니다. |
-| `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | `true`로 두면 서버 컴퓨터에서도 시크릿을 요구합니다. |
+| `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | `true`로 두면 서버 컴퓨터에서도 시크릿을 요구합니다. 그 컴퓨터의 리버스 프록시나 터널이 Marinara를 공개할 때 설정하세요. |
 | `UPDATES_APPLY_ENABLED` | `false` | **Apply Update**(업데이트 적용)로 브라우저에서 같은 채널의 업데이트를 적용할 수 있게 합니다. 서버 컴퓨터의 브라우저에서 릴리스 채널을 바꾸는 경우에는 이 설정이 없어도 동작합니다. Git 설치에서만 쓸 수 있습니다. |
 | `UPDATES_APPLY_DISABLED` | 설정하지 않음 | 채널 전환을 포함해 서버 측 업데이트 적용을 모두 거부합니다. `UPDATES_APPLY_ENABLED`보다 우선합니다. 개발용 런처와 e2e 런처가 이 값을 설정합니다. |
 | `UPDATES_ALLOW_REMOTE_APPLY` | `false` | 유효한 시크릿이 있으면 원격 기기에서도 업데이트를 적용할 수 있게 합니다. |
@@ -333,7 +333,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | `MARINARA_SHARED_GPU_HOSTS` | 비어 있음 | 로컬 모델과 로컬 이미지/동영상 백엔드가 GPU 하나를 공유할 때(llama-swap 등) 쓰는 쉼표로 구분한 `host:port` 목록입니다. 목록에 있는 호스트로 가는 텍스트 요청과 미디어 요청은 번갈아 처리되므로, 이미지가 채팅 응답 뒤에서 끝없이 기다리지 않습니다. 이미지나 클립이 기다리는 시간은 최대 `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`입니다. 임베딩은 대기시키지 않습니다. 재시작 없이 새 요청에 적용됩니다. |
 | `MARINARA_ENV_WATCH` | `1` | `.env`를 감시하는 방식입니다. 기본값은 변경 이벤트(약 250 ms 디바운스)를 쓰고 30초 간격 확인을 대체 수단으로 둡니다. `poll`은 항상 30초 간격으로 확인합니다. `0`은 감시를 끕니다. [재시작과 즉시 반영](#restart-or-hot-reload)을 참고하세요. |
 | `TZ` | 시스템 기본값 | 서버 작업에 쓰는 호스트 대체 시간대입니다(예: `Europe/Warsaw`). 호스트 시간대를 쓰려면 설정하지 않거나 비워 두세요. 스케줄에는 저장된 Conversation **Schedule timezone**(스케줄 시간대)이 우선합니다. |
-| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | 교차 출처 요청을 보낼 수 있는 브라우저 출처입니다. |
+| `CORS_ORIGINS` | 비어 있음 | 교차 출처 요청을 보낼 수 있는, 다른 주소의 브라우저 출처입니다. Marinara 자신의 페이지와 Vite 개발 서버는 따로 적을 필요가 없습니다. APK로 관리하는 Android 설치에서는 휴대폰 자체에서 제공하는 페이지가 절대 허용되지 않습니다. |
 | `AUTO_CREATE_DEFAULT_CONNECTION` | `true` | 예전 방식의 플래그입니다. 현재 빌드에는 기본 제공 키가 없어서 아무것도 만들지 않습니다. 앱에서 직접 계정을 추가하세요. |
 
 **Schedule timezone**의 기본값은 기기의 시간대입니다. Conversation을 설정할 때, Conversation의 Chat Settings(채팅 설정)에서, 또는 캐릭터 스케줄 편집기에서 바꿀 수 있습니다. 모든 Conversation 채팅이 함께 쓰는 하나의 전역 설정이며, 같은 서버의 다른 클라이언트에도 동기화됩니다.

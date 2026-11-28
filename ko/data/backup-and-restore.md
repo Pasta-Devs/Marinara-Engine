@@ -62,7 +62,7 @@ Marinara는 이 기능을 켠 직후에 첫 백업을 만듭니다. 실행이 �
 3. 형식을 고르세요.
 4. 브라우저가 파일을 다운로드합니다.
 
-- **Marinara Native**는 캐릭터, 페르소나, 채팅, 로어북, 프리셋, 에이전트, 테마, Personal Extension 코드, 미디어를 유지합니다. API 키, 웹훅 주소, 일부 채팅 설정은 복원하지 않습니다([API 키 다시 입력하기](#enter-your-keys-again) 참고). Marinara에서 복원할 수 있습니다.
+- **Marinara Native**는 캐릭터, 페르소나, 채팅, 로어북, 프리셋, 에이전트, 테마, Personal Extension 코드, 미디어를 유지합니다. API 키, 웹훅 주소, 일부 채팅 설정, 한 설치에만 속하는 설정은 복원하지 않습니다([API 키 다시 입력하기](#enter-your-keys-again) 참고). Marinara에서 복원할 수 있습니다.
 - **Compatible JSON**은 다른 도구용으로 일반 캐릭터, 페르소나, 로어북 파일을 담은 `.zip`을 만듭니다. Marinara에서는 복원할 수 없습니다.
 
 네이티브 프로필은 `marinara-profile.json`으로 다운로드됩니다. 너무 크면 Marinara가 대신 ZIP 파일을 제안합니다. **Export ZIP**(ZIP 추출)을 클릭하면 `marinara-profile.zip`을 다운로드합니다.
@@ -135,6 +135,13 @@ Marinara는 이 기능을 켠 직후에 첫 백업을 만듭니다. 실행이 �
 3. 웹훅 주소를 쓰는 사용자 지정 도구마다 그 주소를 다시 입력하세요.
 
 주소나 키가 들어 있는 일부 채팅 설정(Discord, DeepL, Intiface)도 비워진 채로 들어옵니다. 각 채팅의 **Chat Settings**(채팅 설정)에서 다시 입력하세요.
+
+일부 설정은 그 설정을 정한 설치에 속합니다. 프로필은 이런 설정을 빼고 저장하며, 가져오기는 이 설치에 이미 있는 값을 그대로 둡니다. 새 컴퓨터에서는 다시 설정하세요.
+
+- 푸시 알림의 **Send push notifications**(푸시 알림 전송), **ntfy server**(ntfy 서버), **Topic**(주제). [Notifications](../settings/settings-overview.md#notifications)를 참고하세요.
+- Professor Mari의 **Permissions mode**(권한 모드), **Runtime**(런타임), **Read the handbook before the first write**(처음 쓰기 전에 핸드북 읽기)
+- **Allow custom Agent imports**(사용자 지정 에이전트 가져오기 허용)와 **Allow third-party extension imports**(서드파티 확장 가져오기 허용)
+- TTS 서비스와 음성 인식 서버의 주소와 API 키. 음성과 그 밖의 음성 설정은 계속 프로필에 포함됩니다.
 
 가져오기를 해도 같은 설치에 이미 설정해 둔 키는 지워지지 않습니다.
 

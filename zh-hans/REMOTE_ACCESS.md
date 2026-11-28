@@ -127,6 +127,8 @@ openssl rand -base64 24
 
 重要提醒：Basic Auth 只是把密码编码，并没有加密。任何人只要能监听未加密的连接就能读到它。如果要把 Marinara 暴露到公网，一定要给 Basic Auth 配上 HTTPS(见下文)。
 
+<a id="option-2-ip-allowlist"></a>
+
 ## 方案 2：IP 允许列表
 
 IP 允许列表让指定地址免密码进入，适合设备 IP 地址固定的情况。用逗号分隔写出地址或地址段：
@@ -142,6 +144,7 @@ IP_ALLOWLIST=192.168.1.0/24,203.0.113.42
 IP 允许列表的行为如下：
 
 - 不在列表里的地址一律以 **403 Forbidden** 拒绝。受信任的 Tailscale 和 Docker 对端以及 `TRUSTED_AUTH_PROXY` 仍然放行，和环回地址一样。
+- 列表里的设备只有在通过 IP 地址、`localhost`、这台电脑自己的名称（例如 `mypc` 或 `mypc.local`）或 `TRUSTED_HOSTS` 里的名称打开 Marinara 时，才能免密码进入。其他 `.local`、`.home.arpa` 名称和单段名称，网络上的任何设备都能冒名应答，所以用这类名称打开时，设备需要登录。在 Docker 里，容器的名称不是你电脑的名称，所以要把你使用的局域网名称加到 `TRUSTED_HOSTS` 里。
 - 环回地址始终放行，所以不会因为配错而把自己关在本机之外。同一台机器上的反向代理或隧道转发过来的访客不算环回，所以会被允许列表拦下。在代理后面请使用 Basic Auth。
 - 在 Docker Desktop、OrbStack 和 rootless Docker 上，每台设备都从同一个网关地址访问容器，允许列表无法区分它们。这种情况下请使用 Basic Auth。
 - 直连的 Tailscale 流量也会跳过这个列表，除非把它的放行开关关掉。Docker 网桥/网关流量只有在没有设置登录、允许列表或有效的 `TRUSTED_AUTH_PROXY` 时才会跳过（见 [Tailscale 与 Docker 放行](#tailscale-and-docker-bypass)）。
@@ -156,15 +159,17 @@ IP 允许列表的行为如下：
 IP_ALLOWLIST_ENABLED=false
 ```
 
+<a id="private-network-bypass-reference"></a>
+
 ## 私有网络放行（参考）
 
-有几个开关可以为可信的私有网络解除封锁。它们适用于特殊场景。登录是更好的选择。这些开关及其风险见[访问控制](CONFIGURATION.md#access-control)。
+有几个开关可以为可信的私有网络解除封锁。它们适用于特殊场景。登录是更好的选择。和 IP 允许列表一样，它们要求地址栏里是 IP 地址、`localhost`、这台电脑自己的名称或 `TRUSTED_HOSTS` 里的名称（见[方案 2](#option-2-ip-allowlist)）。这些开关及其风险见[访问控制](CONFIGURATION.md#access-control)。
 
 <a id="tailscale-and-docker-bypass"></a>
 
 ## Tailscale 与 Docker 放行
 
-默认情况下，Marinara 信任直连这台电脑的 Tailscale 网络的设备。它也信任 Docker 容器自己的主机。登录、IP 允许列表或 `TRUSTED_AUTH_PROXY` 会让自动的 Docker 信任失效，这样每台设备都需要自己的登录或在允许列表里的位置。想了解改变这一点的开关，见[访问控制](CONFIGURATION.md#access-control)。
+默认情况下，Marinara 信任直连这台电脑的 Tailscale 网络的设备。它也信任 Docker 容器自己的主机。和 IP 允许列表一样，这种信任也要求地址栏里是 IP 地址、`localhost`、这台电脑自己的名称或 `TRUSTED_HOSTS` 里的名称（见[方案 2](#option-2-ip-allowlist)）。登录、IP 允许列表或 `TRUSTED_AUTH_PROXY` 会让自动的 Docker 信任失效，这样每台设备都需要自己的登录或在允许列表里的位置。想了解改变这一点的开关，见[访问控制](CONFIGURATION.md#access-control)。
 
 Docker Desktop、OrbStack 和 rootless Docker 会让每台使用已发布端口的设备都显示为 Docker 网关地址。如果你把端口发布在所有接口上（`-p 7860:7860`）又没有设置登录，你网络里的任何人都能进来。请让端口只监听 `127.0.0.1`，或者先设置登录。服务器日志在启动时会就此给出警告。
 
@@ -172,7 +177,7 @@ Docker Desktop、OrbStack 和 rootless Docker 会让每台使用已发布端口�
 
 ## 同一台电脑上的反向代理和隧道
 
-运行 Marinara 的那台机器上的反向代理或隧道，例如 nginx、Caddy、Traefik、Cloudflare Tunnel、Tailscale Serve 或 Funnel、ngrok，是从环回地址连接 Marinara 的。Marinara 会根据代理添加的转发请求头识别出这种情况：`Forwarded`、`X-Forwarded-For`、`X-Real-IP`、`X-Forwarded-Host`、`X-Forwarded-Proto`、`CF-Connecting-IP`、`True-Client-IP`、Tailscale 的身份请求头，或者 `Via`。Marinara 也会识别以 HTTP/1.0 到达的请求，因为浏览器从不使用它，而 nginx 的默认 `proxy_pass` 会使用。即使代理没有添加任何请求头，Marinara 也会识别 Host 指向另一台计算机（例如域名或局域网地址）的请求。之后它会把每个请求当作真正的远程访客对待：
+运行 Marinara 的那台机器上的反向代理或隧道，例如 nginx、Caddy、Traefik、HAProxy、Cloudflare Tunnel、Tailscale Serve 或 Funnel、ngrok，是从环回地址连接 Marinara 的。Marinara 靠代理添加的转发请求头把代理的访客和你区分开：`Forwarded`、`X-Forwarded-For`、`X-Real-IP`、`X-Forwarded-Host`、`X-Forwarded-Proto`、`CF-Connecting-IP`、`True-Client-IP`、Tailscale 的身份请求头，或者 `Via`。之后它会把每个请求当作真正的远程访客对待：
 
 - 登录生效（见[方案 1](#option-1-login-recommended)）。没有登录时，访客看到的是设置页面。在这台电脑上的 **Settings** 里，或者在 `.env` 里设置登录。
 - `IP_ALLOWLIST` 会拦下转发过来的访客，因为代理隐藏了他们的真实地址。
@@ -180,13 +185,36 @@ Docker Desktop、OrbStack 和 rootless Docker 会让每台使用已发布端口�
 
 你自己在这台机器上用 `http://127.0.0.1:7860` 或 `http://localhost:7860` 打开的浏览器，仍然不需要密码。
 
-Caddy、Traefik、Cloudflare Tunnel、Tailscale 和 ngrok 默认会添加转发请求头。nginx 仍然建议在 `location` 块里加上这一行：
+<a id="add-a-forwarding-header"></a>
+
+### 添加转发请求头
+
+代理必须添加转发请求头。Caddy、Traefik、Cloudflare Tunnel、Tailscale 和 ngrok 默认会添加，nginx 和 HAProxy 不会。
+
+对于 nginx，在 `location` 块里加上这一行：
 
 ```nginx
 proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 ```
 
-转发原始连接的工具，例如 `socat` 或 `ssh -R`，不会添加任何请求头，所以它们的流量看起来就像本地流量。不要用它们来公开 Marinara。
+对于 HAProxy，在 `defaults` 或 `backend` 段里加上这一行：
+
+```text
+option forwardfor
+```
+
+没有转发请求头时，Marinara 只能靠这几点把访客和你区分开：指向另一台计算机（域名或局域网地址）的 Host、来自其他地址的浏览器页面，或者 1.29.7 之前的 nginx 默认使用的 HTTP/1.0。其他请求都算作来自这台电脑，会跳过登录。nginx 1.29.7 及更高版本使用 HTTP/1.1，并发送 `Host: 127.0.0.1:7860`，所以调用代理的脚本看起来就像你自己的浏览器。如果代理把访客的 Host 原样传过来，访客就可以发送 `Host: localhost`。当 Marinara 发现代理在没有转发请求头的情况下转来的访客时，服务器日志会发出警告，**Settings → Advanced → Access** 也会在 **These can open Marinara without a password:**(以下对象可以免密码打开 Marinara：) 下列出代理的访客。
+
+转发原始连接的工具，例如 `socat` 或 `ssh -R`，无法添加请求头，所以它们的流量看起来就像本地流量。不要用它们来公开 Marinara。
+
+如果其他人能访问到这个代理，还要在 `.env` 里保留这两项设置：
+
+```env
+REQUIRE_AUTH_FOR_LOOPBACK_PROXY=true
+MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true
+```
+
+`REQUIRE_AUTH_FOR_LOOPBACK_PROXY=true` 是默认值：代理的访客需要登录。`MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true` 让高风险操作在这台电脑上也要求管理员密钥，这样即使有请求没带请求头溜了进来，也用不了这些操作。请先在 `.env` 里设置管理员密钥（见[在 .env 里设置管理员密钥](#set-the-admin-secret-in-env)）。
 
 如果你的代理在转发之前已经要求每位访客登录，见[登录代理（转发认证）](#login-proxies-forward-auth)。
 
@@ -283,6 +311,8 @@ SSL_KEY=/path/to/key.pem
 
 要更换密钥，点击 **Replace admin secret**(更换管理员密钥)。旧密钥会在所有设备上失效。要关闭它，点击 **Remove admin secret**(移除管理员密钥)。Marinara 只保存密钥的指纹，放在数据文件夹里的 `.admin-secret.json` 中。删除这个文件也会移除密钥。
 
+<a id="set-the-admin-secret-in-env"></a>
+
 ### 在 .env 里设置管理员密钥
 
 1. 在 `.env` 里设一个足够强的随机值并保存。几秒内生效，不用重启。
@@ -302,6 +332,7 @@ ADMIN_SECRET=some-long-random-string
 - 每个浏览器各自保存一份，不会在设备之间同步。
 - 输入框留空时点击 **Save** 会清除它，并显示 **Admin secret cleared**。
 - 服务器管理者如果设了 `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`，那么在环回机器上也要输密钥。这时在应用里生成、更换或移除密钥都需要当前的密钥，所以第一个密钥要在 `.env` 里设置。
+- 如果 15 分钟内输错了 10 个不同的管理员密钥，Marinara 会以 **429 Too Many Requests** 拒绝来自该地址的管理员访问，直到这 15 分钟过去，即使输对密钥也一样。重启服务器同样会解除限制。
 - 它和 Basic Auth 是两回事，两者可以同时用。Basic Auth 守着整个应用，管理员密钥守着这些危险操作。
 
 远程设备上高权限操作失败时，Marinara 会给出一条错误提示，里面写着两种解决办法：一是改从 localhost 打开应用，二是按上面说的方法设置管理员密钥。
@@ -329,7 +360,7 @@ CSRF_TRUSTED_ORIGINS=https://chat.example.com,http://203.0.113.10:7831
 TRUSTED_HOSTS=chat.example.com
 ```
 
-直连的局域网、Tailscale、IPv4 和 IPv6 地址不需要 `TRUSTED_HOSTS`。本地的 `.local`/`.home.arpa` 名称和单段机器名会自动放行。已经写在 `CSRF_TRUSTED_ORIGINS` 里的完整主机名同样有效。
+直连的局域网、Tailscale、IPv4 和 IPv6 地址不需要 `TRUSTED_HOSTS`。本地的 `.local`/`.home.arpa` 名称和单段机器名会自动放行。已经写在 `CSRF_TRUSTED_ORIGINS` 里的完整主机名同样有效。因为地址或[私有网络放行](#private-network-bypass-reference)开关而免密码的设备，如果使用的本地名称不是这台电脑自己的名称，就需要把这个名称加到 `TRUSTED_HOSTS` 里（见[方案 2](#option-2-ip-allowlist)）。
 
 环回地址、普通局域网地址、Tailscale(`100.64.0.0/10`) 和 Docker 网桥（`172.16.0.0/12`）来源都自动受信任，只需要把公网 IP 地址和域名列出来。改动几秒内生效，不用重启。
 

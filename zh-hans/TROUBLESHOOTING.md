@@ -34,10 +34,12 @@
 
 更多原因：
 
-- **同一台机器上的代理或隧道。** 同一台机器上的反向代理或隧道需要登录。直连的 Tailscale 流量默认受信任。Tailscale Serve 或 Funnel，以及 nginx 默认的 HTTP/1.0 `proxy_pass`，都算作被转发的访问，需要登录。同主机的 Docker 网桥流量只在没有设置登录、`IP_ALLOWLIST` 或 `TRUSTED_AUTH_PROXY` 时才受信任。
+- **同一台机器上的代理或隧道。** 同一台机器上的反向代理或隧道需要登录，而且必须添加转发请求头，例如 `X-Forwarded-For`。nginx 和 HAProxy 默认不会添加；见[添加转发请求头](REMOTE_ACCESS.md#add-a-forwarding-header)。直连的 Tailscale 流量默认受信任。Tailscale Serve 或 Funnel 算作被转发的访问，需要登录。同主机的 Docker 网桥流量只在没有设置登录、`IP_ALLOWLIST` 或 `TRUSTED_AUTH_PROXY` 时才受信任。
 - **本机的自定义名称。** 在 `/etc/hosts` 里映射到 `127.0.0.1` 的名称会被算作被转发的访问。改用 `localhost`、`127.0.0.1`、本机的主机名或某个 `*.localhost` 名称。
 - **Too many wrong passwords.** 等 15 分钟再登录。忘了密码？在运行 Marinara 的那台电脑上，在 Marinara 文件夹里运行 `node scripts/reset-login.mjs`。在 Docker 里，运行 `docker exec <container> node scripts/reset-login.mjs`。重启服务器也能让它重新尝试。
 - **Untrusted request host.** 如果用的是公网域名或反向代理域名，把它准确的主机名加进 `.env` 的 `TRUSTED_HOSTS`。直连 IP 地址仍然会被接受。
+- **用本地名称打开时被要求登录。** 在 `IP_ALLOWLIST` 里、通过 Tailscale 连接，或者由[私有网络放行](REMOTE_ACCESS.md#private-network-bypass-reference)开关放行的设备，只有在通过 IP 地址、这台电脑自己的名称或 `TRUSTED_HOSTS` 里的名称打开 Marinara 时才能免密码进入。其他 `.local`、`.home.arpa` 名称和单段名称需要登录。用 IP 地址打开 Marinara，或者把这个名称加进 `.env` 的 `TRUSTED_HOSTS`。在 Docker 里，加上你使用的局域网名称。服务器日志会写明是哪台设备、哪个名称。
+- **Too many wrong admin secrets.** 15 分钟内输错 10 个不同的管理员密钥后，来自那台设备的高风险操作会以 **429 Too Many Requests** 失败。等 15 分钟或者重启服务器，然后在 **Admin Access**(管理员访问) 里输入正确的密钥。
 - **在那台设备上执行高风险操作被拦截**（备份、清除数据、更新）。在服务器所在的电脑上打开 **Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问)，点击 **Make admin secret**(生成管理员密钥)；或者在服务器的 `.env` 里设置 `ADMIN_SECRET`。在另一台设备的 **Admin Access** 里输入这个密钥，然后点击 **Save**(保存)。
 
 见[远程访问](REMOTE_ACCESS.md)和[常见问题](FAQ.md)。如果你在更新后被锁在外面，见[更新后被锁在外面](REMOTE_ACCESS.md#locked-out-after-updating)。

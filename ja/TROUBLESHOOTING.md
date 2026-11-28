@@ -34,10 +34,12 @@
 
 ほかにも、次の原因が考えられます。
 
-- **同じマシン上のプロキシやトンネル。** 同じマシン上のリバースプロキシやトンネルを経由する場合は、ログインが必要です。Tailscaleからの直接の通信は、デフォルトで信頼されます。Tailscale ServeやFunnel、nginxのデフォルトのHTTP/1.0の`proxy_pass`は、中継された通信と見なされ、ログインが必要です。同じホストのDockerブリッジからの通信が信頼されるのは、ログイン、`IP_ALLOWLIST`、`TRUSTED_AUTH_PROXY`のどれも設定されていないあいだだけです。
+- **同じマシン上のプロキシやトンネル。** 同じマシン上のリバースプロキシやトンネルを経由する場合は、ログインが必要です。また、プロキシは`X-Forwarded-For`などの転送用のヘッダーを付け加える必要があります。nginxとHAProxyは、デフォルトでは付け加えません。[転送用のヘッダーを付け加える](REMOTE_ACCESS.md#add-a-forwarding-header)を参照してください。Tailscaleからの直接の通信は、デフォルトで信頼されます。Tailscale ServeやFunnelは、中継された通信と見なされ、ログインが必要です。同じホストのDockerブリッジからの通信が信頼されるのは、ログイン、`IP_ALLOWLIST`、`TRUSTED_AUTH_PROXY`のどれも設定されていないあいだだけです。
 - **このコンピューターに付けた独自の名前。** `/etc/hosts`で`127.0.0.1`に対応付けた名前は、中継された通信と見なされます。代わりに`localhost`、`127.0.0.1`、マシンのホスト名、または`*.localhost`の名前を使ってください。
 - **Too many wrong passwords**と表示される。15分待ってから、サインインしてください。パスワードを忘れましたか?Marinaraを動かしているコンピューターで、Marinaraのフォルダーから`node scripts/reset-login.mjs`を実行します。Dockerでは、`docker exec <container> node scripts/reset-login.mjs`を実行します。サーバーを再起動しても、もう一度試せるようになります。
 - **Untrusted request host**と表示される。公開ドメインやリバースプロキシのドメインでは、`.env`の`TRUSTED_HOSTS`にそのホスト名を正確に追加してください。IPアドレスで直接アクセスする場合は、引き続き受け入れられます。
+- **ローカルの名前で開くとサインインを求められる。** `IP_ALLOWLIST`に載っているデバイス、Tailscale上のデバイス、[プライベートネットワークのバイパス](REMOTE_ACCESS.md#private-network-bypass-reference)のフラグで通したデバイスがパスワードを省略できるのは、IPアドレス、このコンピューター自身の名前、または`TRUSTED_HOSTS`にある名前でMarinaraを開いた場合だけです。それ以外の`.local`、`.home.arpa`、ラベルが1つだけの名前では、ログインが必要です。IPアドレスでMarinaraを開くか、`.env`の`TRUSTED_HOSTS`にその名前を追加してください。Dockerでは、使っているLAN名を追加してください。サーバーログには、そのデバイスと名前が記録されます。
+- **管理者用シークレットを何度も間違えた。** 15分以内に10回、異なる間違った管理者用シークレットが入力されると、そのデバイスからのリスクのある操作は**429 Too Many Requests**で失敗します。15分待つかサーバーを再起動してから、**Admin Access**に正しいシークレットを入力してください。
 - そのデバイスから**リスクのある操作がブロックされる**(バックアップ、データの消去、アップデート)。サーバーのコンピューター上で**Settings → Advanced → Admin Access**(設定 → 詳細設定 → 管理者アクセス)を開いて**Make admin secret**(管理者用シークレットを作成)をクリックするか、サーバーの`.env`に`ADMIN_SECRET`を設定します。もう一方のデバイスで、そのシークレットを**Admin Access**に入力し、**Save**(保存)をクリックします。
 
 [リモートアクセス](REMOTE_ACCESS.md)と[よくある質問](FAQ.md)を参照してください。アップデート後にサインインできなくなった場合は、[アップデート後にログインできなくなった場合](REMOTE_ACCESS.md#locked-out-after-updating)を参照してください。

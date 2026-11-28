@@ -283,9 +283,9 @@ Sie kann die Programmdateien von Marinara lesen und ändern und Befehle in einer
 
 - Ihre Datei-Tools bleiben in dem Ordner, in dem Marinara installiert ist. Reine Shell-Befehle können deine übrigen persönlichen Dateien nicht lesen, haben keinen Netzwerkzugriff und erben keine Server-Geheimnisse.
 - `.env`, die Schlüsseldatei, die deine gespeicherten API-Keys schützt, und die internen Dateien von Git stehen ihr nicht zur Verfügung.
-- In deinen Datenordner, in dem deine Charaktere und Chats liegen, kann sie nicht direkt schreiben. Sie nutzt den oben beschriebenen prüfbaren Änderungsablauf.
-- Abhängigkeits-Manifeste, Lockfiles, Launcher, Installer und CI-Workflows werden zuerst zur Freigabe vorgemerkt. Installationsskripte der Pakete bleiben abgeschaltet.
-- Befehle brechen nach kurzer Zeit von selbst ab.
+- In deinen Datenordner, in dem deine Charaktere, Chats, Bilder und installierten Agenten liegen, kann sie nicht direkt schreiben. Sie nutzt den oben beschriebenen prüfbaren Änderungsablauf. Ihre Datei-Tools und ihre Shell können dort nur Schriftarten, Sticker, Emojis, Benachrichtigungstöne, Avatar-Modelle sowie Bilder für Prompts, Agenten und Verbindungen hinzufügen.
+- Abhängigkeits-Manifeste, Lockfiles, Abhängigkeits-Patches, Launcher, Installer und CI-Workflows werden zuerst zur Freigabe vorgemerkt. Installationsskripte der Pakete bleiben abgeschaltet.
+- Befehle brechen nach kurzer Zeit von selbst ab. Prozesse, die ein Befehl im Hintergrund weiterlaufen lässt, werden beendet, sobald er endet. Unter macOS können ihre Befehle keine symbolischen Links anlegen.
 - Kann Marinara seine Shell-Sandbox unter macOS oder Linux nicht bereitstellen, sind reine Shell-Befehle und `mari code check` abgeschaltet. Die strukturierten Tools für Dateien und App-Daten kann sie weiterhin nutzen.
 
 <a id="held-changes-for-files-and-libraries"></a>
