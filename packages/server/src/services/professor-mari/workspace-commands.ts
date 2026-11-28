@@ -3,13 +3,14 @@
 // ──────────────────────────────────────────────
 import { constants, existsSync } from "node:fs";
 import { copyFile, link, mkdir, readdir, readFile, rmdir, stat, unlink, writeFile } from "node:fs/promises";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FastifyInstance } from "fastify";
 import { executeMariDecisionAction, withMariDecisionContext } from "./decision-authoring.js";
 import { getFileStorageDir, getMonorepoRoot, getPort, getServerProtocol } from "../../config/runtime-config.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { logger } from "../../lib/logger.js";
+import { matchingIndexesWithTimeout } from "../lorebook/regex-timeout.js";
 import {
   formatDocumentationRead,
   formatDocumentationSearch,
@@ -97,6 +98,9 @@ import {
 } from "./workspace-agent.service.js";
 import { isRecord } from "../../utils/large-json.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
+
+// The model writes grep and find patterns, and they run on the server's event loop, so each test stops at this limit.
+const PATTERN_TIMEOUT_MS = 1_000;
 
 export type WorkspaceRunScope = {
   permissionsMode: MariPermissionsMode;
@@ -595,15 +599,31 @@ export class WorkspaceCommands {
     return files;
   }
 
-  private matchesGlob(absolute: string, glob: string): boolean {
-    const rel = normalizeSlashPath(relative(this.workspaceRoot, absolute));
-    const base = normalizeSlashPath(relative(dirname(absolute), absolute));
+  /** The indexes of the texts a model-written pattern matches, or a clear error when it takes too long. */
+  private patternMatches(regex: RegExp, texts: readonly string[], what: string): number[] {
+    try {
+      return matchingIndexesWithTimeout(regex, texts, PATTERN_TIMEOUT_MS);
+    } catch (error) {
+      if (!String(error instanceof Error ? error.message : error).includes("timed out")) throw error;
+      throw new Error(
+        `The ${what} took longer than ${PATTERN_TIMEOUT_MS / 1000}s to test and was stopped. Use a simpler pattern, or literal:true for plain text.`,
+      );
+    }
+  }
+
+  /** The files whose workspace path or name matches the glob. */
+  private filterByGlob(files: string[], glob: string): string[] {
     const pattern = glob || "**/*";
     const patterns = pattern.startsWith("**/") ? [pattern, pattern.slice(3)] : [pattern];
-    return patterns.some((candidate) => {
-      const matcher = globToRegExp(candidate);
-      return matcher.test(rel) || matcher.test(base);
-    });
+    // Two texts per file: its path in the workspace, then its name.
+    const texts = files.flatMap((file) => [normalizeSlashPath(relative(this.workspaceRoot, file)), basename(file)]);
+    const matched = new Set<number>();
+    for (const candidate of patterns) {
+      for (const index of this.patternMatches(globToRegExp(candidate), texts, `glob ${glob}`)) {
+        matched.add(Math.floor(index / 2));
+      }
+    }
+    return files.filter((_, index) => matched.has(index));
   }
 
   private async commandFind(args: Record<string, unknown>): Promise<string> {
@@ -612,7 +632,7 @@ export class WorkspaceCommands {
     const pattern = stringArg(args, "pattern", "**/*");
     const limit = numberArg(args, "limit", 1000, 1, 2000);
     const files = stats.isFile() ? [root] : await this.walkFiles(root);
-    const matched = files.filter((file) => this.matchesGlob(file, pattern)).slice(0, limit);
+    const matched = this.filterByGlob(files, pattern).slice(0, limit);
     return matched.length
       ? matched.map((file) => this.displayPath(file)).join("\n")
       : `No files matched ${pattern} under ${this.displayPath(root)}.`;
@@ -630,7 +650,7 @@ export class WorkspaceCommands {
     const literal = booleanArg(args, "literal");
     const matcher = literal ? null : new RegExp(pattern, ignoreCase ? "i" : "");
     const literalNeedle = ignoreCase ? pattern.toLowerCase() : pattern;
-    const files = stats.isFile() ? [root] : (await this.walkFiles(root)).filter((file) => this.matchesGlob(file, glob));
+    const files = stats.isFile() ? [root] : this.filterByGlob(await this.walkFiles(root), glob);
     const output: string[] = [];
     for (const file of files) {
       if (output.length >= limit) break;
@@ -644,11 +664,13 @@ export class WorkspaceCommands {
       }
       if (text.includes("\u0000")) continue;
       const lines = text.split(/\r?\n/);
-      for (let index = 0; index < lines.length && output.length < limit; index += 1) {
-        const line = lines[index] ?? "";
-        const haystack = ignoreCase ? line.toLowerCase() : line;
-        const matched = literal ? haystack.includes(literalNeedle) : matcher!.test(line);
-        if (!matched) continue;
+      const hits = literal
+        ? lines.flatMap((line, index) =>
+            (ignoreCase ? line.toLowerCase() : line).includes(literalNeedle) ? [index] : [],
+          )
+        : this.patternMatches(matcher!, lines, `pattern ${pattern}`);
+      for (const index of hits) {
+        if (output.length >= limit) break;
         const start = Math.max(0, index - context);
         const end = Math.min(lines.length - 1, index + context);
         for (let lineIndex = start; lineIndex <= end && output.length < limit; lineIndex += 1) {

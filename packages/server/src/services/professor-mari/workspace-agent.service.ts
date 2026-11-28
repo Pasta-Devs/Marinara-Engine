@@ -48,7 +48,13 @@ import {
 } from "../generation/image-captioning-runtime.js";
 import { resolveBaseUrl } from "../generation/connection-base-url.js";
 import { MARI_ASK_SEQUENCES } from "./guided-sequences.js";
-import { getFileStorageDir, getPort, getServerProtocol, isDebugAgentsEnabled } from "../../config/runtime-config.js";
+import {
+  getDataDir,
+  getFileStorageDir,
+  getPort,
+  getServerProtocol,
+  isDebugAgentsEnabled,
+} from "../../config/runtime-config.js";
 import { apiConnections } from "../../db/schema/index.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import {
@@ -140,7 +146,9 @@ import { getWorkspaceShellSandboxStatus } from "./workspace-shell-sandbox.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import {
   BUILD_OUTPUT_WRITE_REFUSAL,
+  DATA_DIR_WRITE_REFUSAL,
   isBuildOutputPath,
+  isProtectedDataPath,
   workspacePathAccessPolicy,
 } from "./workspace-change-review.service.js";
 import { WorkspaceCommands } from "./workspace-commands.js";
@@ -3648,6 +3656,19 @@ export function workspaceMutationTargetForPath(
       isBuildOutputPath(canonicalRoot, effectiveTarget))
   ) {
     throw new Error(BUILD_OUTPUT_WRITE_REFUSAL);
+  }
+  // The data dir is refused the same way, outside the folders she adds files to: the server runs the Agent packages,
+  // runtimes and command shims kept there. Its real path counts too, for a DATA_DIR reached through a link.
+  if (!options.readOnly) {
+    const dataDirs = [resolve(getDataDir())];
+    if (existsSync(dataDirs[0]!)) dataDirs.push(realpathSync(dataDirs[0]!));
+    if (
+      [absolute, canonicalTarget, effectiveTarget].some((path) =>
+        dataDirs.some((dir) => isProtectedDataPath(dir, path)),
+      )
+    ) {
+      throw new Error(DATA_DIR_WRITE_REFUSAL);
+    }
   }
   if (
     options.requireOrdinaryMutationPath &&

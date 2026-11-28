@@ -136,6 +136,34 @@ try {
   const blockedDirectoryRemove = await runFileCommand("remove", { path: "non-empty" });
   assert.equal(blockedDirectoryRemove.success, false);
   assert.match(blockedDirectoryRemove.output, /not empty|ENOTEMPTY/iu);
+
+  // grep and find run the model's patterns on the server's event loop, so one that backtracks without end is stopped
+  // after a second with a clear error instead of freezing the server. Without the limit each case below takes about
+  // ten seconds or more, and each added character multiplies that. Ordinary patterns still match.
+  const runReadCommand = (name: "grep" | "find", args: Record<string, unknown>) =>
+    (commandRunner.executeWorkspaceCommand as (...input: unknown[]) => Promise<{ output: string; success: boolean }>)(
+      { id: `structured-${commandId++}`, name, arguments: args },
+      new AbortController().signal,
+      [],
+      () => undefined,
+    );
+  writeFileSync(join(structuredWorkspace, "words.txt"), `${"w".repeat(31)}"\n`, "utf8");
+  writeFileSync(join(structuredWorkspace, "a".repeat(55)), "", "utf8");
+  for (const [name, args] of [
+    ["grep", { pattern: String.raw`(\w+\s?)*$` }],
+    ["find", { pattern: `${"*".repeat(16)}Z` }],
+    ["grep", { pattern: "keep", glob: `${"*".repeat(16)}Z` }],
+  ] as const) {
+    const startedAt = Date.now();
+    const result = await runReadCommand(name, args);
+    assert.ok(Date.now() - startedAt < 5_000, `${name} ${JSON.stringify(args)} is stopped in time`);
+    assert.equal(result.success, false, result.output);
+    assert.match(result.output, /took longer than 1s to test and was stopped/u);
+  }
+  const grepHit = await runReadCommand("grep", { pattern: String.raw`keep-\w+`, glob: "**/*.txt" });
+  assert.match(grepHit.output, /non-empty\/child\.txt:1: keep-me/u);
+  const findHit = await runReadCommand("find", { pattern: "**/child.txt" });
+  assert.equal(findHit.output, "non-empty/child.txt");
 } finally {
   rmSync(structuredWorkspace, { recursive: true, force: true });
 }
@@ -441,6 +469,11 @@ try {
   assert.equal(workspacePathAccessPolicy(reviewWorkspace, join(reviewWorkspace, "src/app.ts")), "normal");
   assert.equal(workspacePathAccessPolicy(reviewWorkspace, manifestPath), "sensitive");
   assert.equal(workspacePathAccessPolicy(reviewWorkspace, launcherPath), "sensitive");
+  // pnpm 12 loads a project's .pnpmfile.mjs by itself, outside her sandbox, so it waits for approval like .pnpmfile.cjs.
+  for (const name of [".pnpmfile.cjs", ".pnpmfile.mjs", "packages/server/.PNPMFILE.MJS"]) {
+    assert.equal(workspacePathAccessPolicy(reviewWorkspace, join(reviewWorkspace, name)), "sensitive", name);
+  }
+  assert.equal(bashCommandTargetsSensitivePath("printf 'export const hooks = {}' > .pnpmfile.mjs"), true);
   assert.equal(workspacePathAccessPolicy(reviewWorkspace, join(reviewWorkspace, ".env")), "forbidden");
   assert.equal(workspacePathAccessPolicy(reviewWorkspace, join(reviewWorkspace, ".git/config")), "forbidden");
   assert.equal(isPackageManagerMutationCommand("pnpm add zod"), true);
