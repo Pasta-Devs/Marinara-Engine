@@ -779,6 +779,10 @@ function distillTaggedPromptSource(value: string): string {
         continue;
       }
       if (looksLikeNameOnly(cleanItem)) continue;
+      if (POSITIVE_NO_TAGS.test(cleanItem)) {
+        fragments.push(cleanItem);
+        continue;
+      }
       const distilledItem = distillVisualPhrases(cleanItem);
       if (distilledItem.length > 0) {
         fragments.push(...distilledItem);
@@ -1023,8 +1027,12 @@ function hasVisualCue(value: string): boolean {
   );
 }
 
+/** Danbooru tags that start like an exclusion but describe the picture ("no humans" is a scenery). */
+const POSITIVE_NO_TAGS = /^no\s+humans?$/i;
+
 function extractNegativeFragment(fragment: string): string | null {
   const clean = fragment.trim();
+  if (POSITIVE_NO_TAGS.test(splitPromptListItems(clean)[0] ?? "")) return null;
   const match = clean.match(/^(?:avoid|no|without|exclude|do not include|don't include)\s+(.+)/i);
   if (!match?.[1]) return null;
   const boundary = findTopLevelSentenceBoundary(match[1]);
@@ -1045,6 +1053,7 @@ function stripLeadingNegativeClause(fragment: string): string {
 }
 
 function hasAvoidInstructionPrefix(fragment: string): boolean {
+  if (POSITIVE_NO_TAGS.test(splitPromptListItems(fragment.trim())[0] ?? "")) return false;
   return /^(?:avoid|no|without|exclude|do not include|don't include)\b/i.test(fragment.trim());
 }
 

@@ -82,6 +82,21 @@ for (const imageDefaults of [novelAiDefaults, openAiDefaults]) {
   assert.match(background.negativePrompt, /\btext\b/u);
 }
 
+// "no humans" is a Danbooru scenery tag, not an exclusion: it stays in the prompt instead of putting "humans" in the
+// negative prompt. A real "no text" still moves.
+for (const applyPromptModeToSourcePrompt of [false, true]) {
+  const tagged = compileImagePrompt({
+    kind: "illustration",
+    prompt: "no humans, scenery, alley, no text",
+    styleProfiles,
+    imageDefaults: novelAiDefaults,
+    applyPromptModeToSourcePrompt,
+  });
+  assert.match(tagged.prompt, /\bno humans\b/u, tagged.prompt);
+  assert.doesNotMatch(tagged.negativePrompt, /\bhumans\b/u, tagged.negativePrompt);
+  assert.doesNotMatch(tagged.prompt, /no text/u, tagged.prompt);
+}
+
 // Prompt writers for a NovelAI connection are told to write tags, before the connection's own instructions.
 const novelAiConnection = {
   provider: "image_generation",
