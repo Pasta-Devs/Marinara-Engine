@@ -88,6 +88,10 @@ Użyj selektora **Trigger Response**, aby wybrać mówiącego. Na komputerze to 
 
 - **Others' Public Faces** (publiczny wizerunek innych postaci). Ta opcja (tylko Roleplay) jest domyślnie wyłączona. Każda postać dostaje tylko własną kartę, więc zna pozostałe jedynie z czatu. Włącz opcję, aby w turze każdej postaci dodać tekst **Public Face** pozostałych aktywnych postaci. Zawiera on tylko to, co każdy w scenie może o nich wiedzieć, bez sekretów. Pomija się postacie nieaktywne i te z pustym polem Public Face. Jak je wypełnić, opisuje [Zakładka Card](../characters/creating-and-editing-characters.md#card-tab).
 
+W grupie Roleplay w trybie Individual tura każdej postaci wysyła tylko jej własną kartę postaci, razem z polami Example Dialogue, Depth Prompt i Post-History Instructions. Wpisy lorebooka dotyczące tej postaci, Author's Note (notatka autora) i sekcje presetu zostają w całości, nawet gdy opisują inną postać, więc umieszczaj w nich to, co powinna wiedzieć każda postać. Aby dać postaciom kartę innego członka grupy, wstaw makro z ID jego karty do sekcji presetu. Wymaga to czatu z presetem promptu. Zobacz [Odwołanie do innej karty przez jej ID](../prompts/macros.md#reference-another-card-by-its-id).
+
+W grupie Conversation w trybie Individual każda tura pomija też tekst oznaczony jako należący do innej postaci, na przykład wpis lorebooka ujęty w tagi `<Bob>`, oraz kopie tekstu z karty innej postaci.
+
 ### **Scenario Override** (Roleplay)
 
 **Scenario Override** (nadpisanie scenariusza) daje całej grupie jeden wspólny scenariusz. Tekst w polu zastępuje w prompcie własny scenariusz każdej postaci. Puste pole zostawia scenariusze bez zmian. Nie ma przełącznika. Aby edytować w większym oknie, kliknij ikonę rozwijania (podpowiedź **Expand editor**, okno z tytułem **Group Scenario Override**). Ten tekst należy do jednego czatu i profile ustawień go nie obejmują.

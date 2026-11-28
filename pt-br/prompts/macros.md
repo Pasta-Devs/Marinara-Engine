@@ -32,7 +32,7 @@ Estas macros trazem os nomes e os campos do card de quem fala e do personagem qu
 | `{{user}}` / `{{userName}}` | O seu nome de exibição atual (ou o nome da persona). Sem persona definida, o padrão é `User`. |
 | `{{userNamePhonetic}}` | O nome Phonetic da persona, ou `{{user}}` quando esse campo está vazio. |
 | `{{char}}` / `{{charName}}` | O nome do personagem atual. O padrão é `Character`. |
-| `{{21-character-card-ID}}` | Nome de outro personagem. Troque o texto do marcador pelo ID exato de 21 caracteres do card para incluí-lo no contexto. |
+| `{{21-character-card-ID}}` | Nome de outro personagem. Troque o texto do marcador pelo ID exato de 21 caracteres do card para incluí-lo no contexto. Veja [Cite outro card pelo ID](#reference-another-card-by-its-id). |
 | `{{persona-21-character-card-ID}}` | Nome de outra persona. Troque o texto do marcador depois de `persona-` pelo ID exato de 21 caracteres do card para incluí-lo no contexto. |
 | `{{charNamePhonetic}}` | O nome Phonetic do personagem, ou `{{char}}` quando esse campo está vazio. |
 | `{{characters}}` | Todos os personagens do chat, incluindo os inativos, separados por vírgulas. Esta macro acrescenta apenas os nomes; ela não adiciona os cards dos personagens inativos ao prompt. |
@@ -65,9 +65,39 @@ A macro `{{group}}` acompanha o personagem que está respondendo no momento, inc
 
 O campo Phonetic tem duas funções. Ele define como o nome é pronunciado na conversão de texto em voz. E também alimenta as macros `{{charNamePhonetic}}` e `{{userNamePhonetic}}`. O campo aparece tanto no **Character Editor** quanto no **Persona Editor**.
 
-Para citar um personagem que não faz parte do chat atual, copie o ID do card e coloque-o diretamente entre chaves duplas, como `{{V1StGXR8_Z5jdHi6B-myT}}`. Não inclua os caracteres literais `<` ou `>`. Marinara troca a macro pelo nome do personagem. Nos chats de Roleplay que usam um preset de prompt, também adiciona Description, Personality, Appearance, Backstory, Scenario e Example Dialogue do card citado ao prompt de sistema; nos outros chats, a macro só vira o nome. Isso funciona em mensagens do chat e campos de prompt e, nos chats de Roleplay com preset, também em entradas de lorebook ativadas. As saudações iniciais do card citado ficam de fora. Os lorebooks ativados que estão vinculados a esse card continuam sujeitos às regras normais de palavras-chave, constant, filtros, probabilidade e orçamento de tokens. Se o personagem já estiver no chat, a macro ainda assim é trocada pelo nome dele, e o card não é adicionado uma segunda vez.
+<a id="reference-another-card-by-its-id"></a>
 
-Para citar uma persona diferente da ativa, acrescente `persona-` antes do ID copiado, como em `{{persona-P1StGXR8_Z5jdHi6B-myT}}`. Marinara troca a macro pelo nome da persona e adiciona os campos Description, Personality, Appearance, Backstory e Scenario desse card ao mesmo contexto de ID Macro Cards. Os lorebooks ativados que estão vinculados a essa persona mantêm as regras normais de ativação.
+### Cite outro card pelo ID
+
+Para citar outro personagem, copie o ID do card e coloque-o diretamente entre chaves duplas, como `{{V1StGXR8_Z5jdHi6B-myT}}`. Não inclua os caracteres literais `<` ou `>`. Marinara troca a macro pelo nome do personagem. Nos chats de Roleplay que usam um preset de prompt, também adiciona o card citado ao prompt de sistema, no marcador **ID Macro Cards** do preset, quando ele tem um. Nos outros chats, a macro só vira o nome. Isso funciona em mensagens do chat, campos de prompt e **Author's Notes** (notas do autor) e, nos chats de Roleplay com preset, também em entradas de lorebook ativadas.
+
+Acrescente um ponto e uma palavra depois do ID para escolher o que a macro entrega:
+
+| Macro | Resultado | Card adicionado |
+| --- | --- | --- |
+| `{{V1StGXR8_Z5jdHi6B-myT}}` | O nome | Description, Personality, Backstory, Appearance, Scenario e Example Dialogue |
+| `{{V1StGXR8_Z5jdHi6B-myT.name}}` | O nome | Nenhum |
+| `{{V1StGXR8_Z5jdHi6B-myT.appearance}}` | O texto desse único campo | Nenhum |
+| `{{V1StGXR8_Z5jdHi6B-myT.all}}` | O nome | Todos os campos acima, mais System Prompt, Post-History Instructions, Depth Prompt, About Me, Convo Behavior, Creator, Version, Tags, atributos de RPG e os valores padrão dos trackers |
+
+As palavras de campo são `description`, `personality`, `backstory`, `appearance`, `scenario`, `publicFace` e `example` (ou `example_dialogue`). Maiúsculas e minúsculas não fazem diferença. As macros dentro do campo são preenchidas como as daquele card, então `{{char}}` no campo vira o nome do personagem citado. Uma palavra que Marinara não conhece, como `{{V1StGXR8_Z5jdHi6B-myT.secrets}}`, fica exatamente como você digitou.
+
+As saudações iniciais do card citado não são adicionadas. Os lorebooks ativados que estão vinculados a esse card entram junto com ele e mantêm as regras normais de palavras-chave, constant, filtros, probabilidade e orçamento de tokens. Um prompt adiciona no máximo oito cards de personagem citados; os IDs a mais continuam virando nomes.
+
+Se o personagem já estiver no chat, a macro ainda assim vira o nome dele. Em um chat com um só personagem e em um grupo Merged, o card dele já está no prompt, então não é adicionado uma segunda vez. Em um grupo Individual, o turno de cada personagem tem só o próprio card. Citar um membro adiciona o card dele aos turnos dos outros membros que leem a citação, e o turno do próprio membro não recebe uma segunda cópia. O ID de um membro em uma resposta escrita pelo Impersonate só vira o nome.
+
+Em um grupo Individual, uma citação adiciona o card só aos turnos que leem essa citação. Vale o mesmo para um membro, um personagem de fora do chat e uma persona:
+
+| Onde está a citação | Turnos que recebem o card |
+| --- | --- |
+| As seções do preset, as **Author's Notes** ou uma entrada de lorebook para todos os personagens | Todos os turnos |
+| O próprio card de personagem de um membro | O turno desse membro |
+| Uma entrada de lorebook limitada a certos personagens ou tags de personagem | Os turnos desses personagens |
+| Uma mensagem do chat | Os turnos dos personagens que veem a mensagem |
+
+Um personagem não vê uma mensagem oculta para ele nem uma mensagem anterior ao início do intervalo de conhecimento dele. Cada turno recebe uma cópia de um card, não importa quantas citações leia.
+
+Para citar uma persona diferente da ativa, acrescente `persona-` antes do ID copiado, como em `{{persona-P1StGXR8_Z5jdHi6B-myT}}`. Marinara troca a macro pelo nome da persona e adiciona os campos Description, Personality, Backstory, Appearance e Scenario desse card ao mesmo contexto de ID Macro Cards. As mesmas palavras funcionam depois de um ID de persona: `.name` e uma palavra de campo não adicionam card, e `.all` também adiciona Example Dialogue, Creator, Version e About Me. Dentro de um campo da persona, `{{user}}` vira o nome dessa persona. Os lorebooks ativados que estão vinculados a essa persona mantêm as regras normais de ativação.
 
 ## Macros do Conversation Mode
 

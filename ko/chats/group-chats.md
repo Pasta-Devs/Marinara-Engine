@@ -88,6 +88,10 @@ Roleplay의 **Individual** 모드에서 순서가 **Smart**나 **Manual**이면 
 
 - **Name Prefix History**(이름 접두사 기록)는 Roleplay 전용이며 기본값이 꺼짐입니다. 지난 메시지에 발언자 이름을 붙이는 방식을 바꿉니다. 캐릭터가 누가 무슨 말을 했는지 계속 헷갈리는 경우가 아니면 꺼 두세요.
 
+Roleplay의 Individual 모드에서는 각 캐릭터의 턴에 그 캐릭터 자신의 캐릭터 카드만 Example Dialogue, Depth Prompt, Post-History Instructions와 함께 보냅니다. 그 캐릭터에 적용되는 로어북 항목, Author's Note(작가노트), 프리셋 섹션은 다른 캐릭터를 설명하더라도 잘리지 않고 그대로 들어가므로, 모든 캐릭터가 알아야 할 내용은 여기에 넣으세요. 다른 멤버의 카드를 캐릭터들에게 주려면 그 멤버의 카드 ID 매크로를 프리셋 섹션에 넣으세요. 이 방법은 프롬프트 프리셋을 쓰는 채팅에서만 동작합니다. [ID로 다른 카드 참조하기](../prompts/macros.md#reference-another-card-by-its-id)를 참고하세요.
+
+Conversation의 Individual 모드에서는 각 턴에서 `<Bob>` 태그로 감싼 로어북 항목처럼 다른 캐릭터의 것으로 표시된 텍스트와, 다른 캐릭터의 카드 텍스트 사본도 뺍니다.
+
 ### Scenario Override(Roleplay)
 
 **Scenario Override**(시나리오 재정의)는 그룹 전체가 시나리오 하나를 공유하게 합니다. 입력란의 글은 프롬프트에서 각 캐릭터의 시나리오를 대체합니다. 입력란을 비우면 각 시나리오가 그대로 남습니다. 켜고 끄는 스위치는 없습니다. 더 큰 창에서 편집하려면 확장 아이콘 **Expand editor**(편집기 펼치기)를 클릭하세요. 열리는 창의 제목은 **Group Scenario Override**(그룹 시나리오 재정의)입니다. 이 글은 해당 채팅 하나에만 남으며 설정 프로필에는 포함되지 않습니다.

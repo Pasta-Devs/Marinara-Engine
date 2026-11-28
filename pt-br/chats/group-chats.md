@@ -88,6 +88,10 @@ Use o seletor **Trigger Response** para escolher quem fala. No computador, ele �
 
 - **Others' Public Faces** (faces públicas dos demais personagens). A opção (somente Roleplay) vem desativada. Cada personagem recebe só o próprio card, então só conhece os outros pelo chat. Ative-a para acrescentar o texto **Public Face** dos outros personagens ativos a cada turno: o que qualquer pessoa na cena poderia saber sobre eles, sem os segredos. Personagens inativos ou com Public Face vazio ficam de fora. Para preencher o campo, veja [A aba Card](../characters/creating-and-editing-characters.md#card-tab).
 
+No modo Individual de Roleplay, o turno de cada personagem envia só o próprio card de personagem, com o Example Dialogue, o Depth Prompt e o Post-History Instructions dele. As entradas de lorebook que se aplicam a esse personagem, a Author's Note (nota do autor) e as seções do preset ficam inteiras, mesmo quando descrevem outro personagem, então use-as para o que todos os personagens devem saber. Para dar aos personagens o card de outro membro, coloque a macro de ID do card desse membro em uma seção do preset. Isso exige um chat com preset de prompt. Veja [Cite outro card pelo ID](../prompts/macros.md#reference-another-card-by-its-id).
+
+No modo Individual de Conversation, cada turno também deixa de fora o texto marcado como de outro personagem, como uma entrada de lorebook envolvida em tags `<Bob>`, e cópias do texto do card de outro personagem.
+
 ### Scenario Override (Roleplay)
 
 **Scenario Override** (substituição de cenário) dá a todo o grupo um cenário compartilhado. O texto da caixa substitui o cenário próprio de cada personagem no prompt. Uma caixa vazia deixa cada cenário como está. Não existe botão de ativar e desativar. Para editar em uma janela maior, clique no ícone de expandir (**Expand editor**, com o título **Group Scenario Override**). Esse texto fica com um único chat e fica de fora dos perfis de configurações.

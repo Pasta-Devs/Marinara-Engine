@@ -636,3 +636,13 @@ Precedents from the sync of `REMOTE_ACCESS.md`, `CONFIGURATION.md`, `TROUBLESHOO
 - A *secret token* in a webhook address is **un jeton secret**: an auth token is one of `jeton`'s sanctioned senses (§3.1 token row), unlike an LLM token. *Dependency patches* are **correctifs de dépendances**; *symbolic links* **liens symboliques**; *background jobs* „les tâches qu'une commande laisse tourner en arrière-plan“.
 
 These are translation choices, not a new native-reader review.
+
+## Card ID macro selectors and Individual turns (2026-11-28, #9931)
+
+Precedents from the sync of `prompts/macros.md` and `chats/group-chats.md` against Engine `ef8c52e6bd` (manifest source commit stays `f9fdcdb48d`):
+
+- The new heading is `### Faire référence à une autre fiche par son identifiant`, an infinitive, under `<a id="reference-another-card-by-its-id"></a>`; the macro table and `chats/group-chats.md` link it with that text. The file's prose keeps **l'identifiant** for a card ID, and *a reference* is **une référence**.
+- A *field word* is **un mot de champ**; the *card ID macro* is **la macro d'identifiant de fiche**. A *turn* in an Individual group is **le tour**; *knowledge range* is **la plage de connaissance** (`agents/memory.md`). *RPG attributes* are **les attributs RPG** (`characters/personas.md`) and *tracker defaults* **les valeurs par défaut des trackers**. *Character tags* are **tags de personnage** (§3.1) and the `<Bob>` wrapper takes **balises** (markup sense).
+- About Me, Convo Behavior, Creator, Version and Tags stay English, like the file's other card field names.
+
+These are translation choices, not a new native-reader review.

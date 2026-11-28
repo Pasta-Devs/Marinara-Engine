@@ -821,3 +821,12 @@ Precedents from the #9063 sync of `characters/colors-and-stats.md`, "세 가지 
 - `REMOTE_ACCESS.md` gains `### 전달 헤더 추가하기` under `<a id="add-a-forwarding-header"></a>`. English now links three older headings by fragment, so `<a id="option-2-ip-allowlist"></a>`, `<a id="private-network-bypass-reference"></a>` and `<a id="set-the-admin-secret-in-env"></a>` sit above them. *Forwarding header* stays 전달 헤더, *single-label name* is 점이 없는 이름 (after the existing 점이 없는 LAN 이름), *this computer's own name* is 이 컴퓨터 자신의 이름.
 - `ui/ko.json` glosses: **These can open Marinara without a password:**(다음 대상은 비밀번호 없이 Marinara를 열 수 있습니다:) and **Permissions mode**(권한 모드). **Too many wrong admin secrets.** is a server error string and stays English, like **Too many wrong passwords.**
 - Professor Mari's limits (`home/professor-mari.md`): *dependency patches* 의존성 패치, *background jobs* 백그라운드 작업, *symbolic links* 심볼릭 링크 (new to the pack).
+
+## Card ID macro selectors and Individual turns (2026-11-28, #9931)
+
+- `prompts/macros.md` gains `### ID로 다른 카드 참조하기` under `<a id="reference-another-card-by-its-id"></a>`, because the macro table and `chats/group-chats.md` link that fragment.
+- *Reference* is 참조 / 참조하다, as in the file's earlier paragraph. The suffixes after the ID are 단어, a *field word* is 필드 단어, and the *card added* column is 추가되는 카드 with 없음. Particles follow the Korean reading of the suffix: `.name`과, `.all`은.
+- **ID Macro Cards**(ID 매크로 카드) 마커 and **Author's Notes**(작가노트) take the `ui/ko.json` strings, glossed once in `prompts/macros.md`. The unbolded *Author's Note* in `chats/group-chats.md` is Author's Note(작가노트). *Tracker defaults* is 트래커 기본값 and *RPG attributes* RPG 속성, as in `chats/guided-and-impersonate.md`.
+- Group modes run bare in prose: Merged 그룹, Individual 그룹, Roleplay의 Individual 모드. A character's *turn* is 턴, a group *member* 멤버, an *impersonated reply* Impersonate로 쓴 답장, and *knowledge range* 지식 범위 (`agents/memory.md`).
+
+These are translation choices, not a new native-reader review.

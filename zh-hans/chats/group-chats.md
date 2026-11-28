@@ -88,6 +88,10 @@
 
 - **Others' Public Faces**(其他角色的公开形象)：这个选项仅适用于 Roleplay，默认关闭。每个角色只收到自己的角色卡，只能从聊天中了解其他角色。开启后，每个角色的回合会加入其他活跃角色的 **Public Face** 内容，也就是场景里任何人都可能知道的信息，不含秘密。未启用的角色或 Public Face 为空的角色都会被略过。填写方法见[Card 选项卡](../characters/creating-and-editing-characters.md#card-tab)。
 
+在 Roleplay 的 Individual 模式下，每个角色的回合只发送它自己的角色卡，以及它的 Example Dialogue、Depth Prompt 和 Post-History Instructions。适用于该角色的世界书条目、Author's Note(作者注释) 和预设小节会完整保留，即使其中描述的是其他角色，所以每个角色都该知道的内容就放在这些地方。想让角色们获得另一位成员的角色卡，就把该成员的卡片 ID 宏放进某个预设小节。这需要聊天使用提示词预设。见[通过 ID 引用其他卡片](../prompts/macros.md#reference-another-card-by-its-id)。
+
+在 Conversation 的 Individual 模式下，每个回合还会略去标为其他角色所有的文字，例如用 `<Bob>` 标签包起来的世界书条目，以及其他角色卡片文字的副本。
+
 ### Scenario Override(Roleplay)
 
 **Scenario Override**(场景覆盖) 给整个群组一个共用的场景。输入框里的文字会取代提示词中每个角色各自的场景。留空则各角色的场景保持原样。这里没有开关。想在更大的窗口里编辑，点击展开图标（**Expand editor**(展开编辑器)，窗口标题为 **Group Scenario Override**(群组场景覆盖)）。这段文字只属于一个聊天，不会存进设置方案。

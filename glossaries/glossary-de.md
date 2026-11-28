@@ -1225,3 +1225,13 @@ Precedents from the sync of `REMOTE_ACCESS.md`, `CONFIGURATION.md`, `TROUBLESHOO
 - *Dependency patches* are **Abhängigkeits-Patches**; *symbolic links* **symbolische Links**; *background jobs a command leaves running* is „Prozesse, die ein Befehl im Hintergrund weiterlaufen lässt“ (no closed `Hintergrund-` compound, §4). A *secret token* in a webhook address is „ein geheimes Token“ (das Token, §4).
 
 These are translation choices, not a new native-reader review.
+
+## Card ID macro selectors and Individual turns (2026-11-28, #9931)
+
+Precedents from the sync of `prompts/macros.md` and `chats/group-chats.md` against Engine `ef8c52e6bd` (manifest source commit stays `f9fdcdb48d`):
+
+- The new heading is „### Auf eine andere Karte per ID verweisen“ under `<a id="reference-another-card-by-its-id"></a>`; the macro table and `chats/group-chats.md` link it with that text. *To reference* a card is **verweisen auf**, as in the file's persona sentence, and *a reference* is **der Verweis**.
+- A *field word* (`.appearance` and the others) is **das Feldwort**; the *card ID macro* is **das Karten-ID-Makro** (§6). A *turn* in an Individual group is **der Zug**, as in the **Others' Public Faces** bullet; *knowledge range* is **der Wissensbereich** (`agents/memory.md`). *RPG attributes* are „RPG-Attribute“ (`characters/personas.md`) and *tracker defaults* „die Standardwerte der Tracker“.
+- About Me, Convo Behavior, Creator, Version and Tags stay English, like the file's other card field names.
+
+These are translation choices, not a new native-reader review.

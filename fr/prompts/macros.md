@@ -32,7 +32,7 @@ Ces macros récupèrent les noms et les champs de fiche de celui qui parle et du
 | `{{user}}` / `{{userName}}` | Ton nom affiché du moment (ou le nom du persona). Par défaut `User` si aucun persona n'est défini. |
 | `{{userNamePhonetic}}` | Le champ Phonetic name de ton persona, ou `{{user}}` s'il est vide. |
 | `{{char}}` / `{{charName}}` | Le nom du personnage en cours. Par défaut `Character`. |
-| `{{21-character-card-ID}}` | Nom d'un autre personnage. Remplace le texte indicatif par l'identifiant exact de 21 caractères de sa fiche pour l'inclure dans le contexte. |
+| `{{21-character-card-ID}}` | Nom d'un autre personnage. Remplace le texte indicatif par l'identifiant exact de 21 caractères de sa fiche pour l'inclure dans le contexte. Voir [Faire référence à une autre fiche par son identifiant](#reference-another-card-by-its-id). |
 | `{{persona-21-character-card-ID}}` | Nom d'un autre persona. Remplace le texte indicatif après `persona-` par l'identifiant exact de 21 caractères de sa fiche pour l'inclure dans le contexte. |
 | `{{charNamePhonetic}}` | Le champ Phonetic name du personnage, ou `{{char}}` s'il est vide. |
 | `{{characters}}` | Tous les personnages du chat, y compris les personnages inactifs, séparés par des virgules. Cette macro ajoute uniquement les noms ; elle n'ajoute pas les fiches des personnages inactifs au prompt. |
@@ -65,9 +65,39 @@ Dans un chat avec un seul personnage, elles se résolvent d'après ce personnage
 
 Le champ Phonetic name a deux rôles. Il fixe la prononciation du nom par la synthèse vocale (Text to Speech). Il alimente aussi `{{charNamePhonetic}}` et `{{userNamePhonetic}}`. Tu le trouves à la fois dans l'éditeur **Character Editor** et dans l'éditeur **Persona Editor**.
 
-Pour référencer un personnage absent du chat actuel, copie l'identifiant de sa fiche directement entre doubles accolades, comme `{{V1StGXR8_Z5jdHi6B-myT}}`. N'inclus pas les caractères littéraux `<` ou `>`. Marinara remplace la macro par le nom du personnage. Dans les chats Roleplay qui utilisent un preset de prompt, Marinara ajoute aussi les champs Description, Personality, Appearance, Backstory, Scenario et Example Dialogue de la fiche référencée au prompt système ; dans les autres chats, la macro est seulement remplacée par le nom. Cela fonctionne dans les messages et les champs de prompt, ainsi que dans les entrées de lorebook activées des chats Roleplay avec un preset. Les salutations initiales de la fiche référencée sont exclues. Les lorebooks activés rattachés à cette fiche restent soumis à leurs règles ordinaires de mots-clés, constant, filtres, probabilité et budget de tokens. Si le personnage fait déjà partie du chat, la macro est quand même remplacée par son nom, et sa fiche n'est pas ajoutée une seconde fois.
+<a id="reference-another-card-by-its-id"></a>
 
-Pour faire référence à un persona autre que le persona actif, ajoute `persona-` devant son identifiant copié, par exemple `{{persona-P1StGXR8_Z5jdHi6B-myT}}`. Marinara remplace la macro par le nom du persona et ajoute les champs Description, Personality, Appearance, Backstory et Scenario de cette fiche au même contexte ID Macro Cards. Les lorebooks activés rattachés à ce persona gardent leurs règles d'activation habituelles.
+### Faire référence à une autre fiche par son identifiant
+
+Pour faire référence à un autre personnage, copie l'identifiant de sa fiche directement entre doubles accolades, comme `{{V1StGXR8_Z5jdHi6B-myT}}`. N'inclus pas les caractères littéraux `<` ou `>`. Marinara remplace la macro par le nom du personnage. Dans les chats Roleplay qui utilisent un preset de prompt, Marinara ajoute aussi la fiche référencée au prompt système, au marqueur **ID Macro Cards** du preset s'il en a un. Dans les autres chats, la macro est seulement remplacée par le nom. Cela fonctionne dans les messages, les champs de prompt et les **Author's Notes** (notes de l'auteur), ainsi que dans les entrées de lorebook activées des chats Roleplay avec un preset.
+
+Ajoute un point et un mot après l'identifiant pour choisir ce que donne la macro :
+
+| Macro | Valeur obtenue | Fiche ajoutée |
+| --- | --- | --- |
+| `{{V1StGXR8_Z5jdHi6B-myT}}` | Le nom | Description, Personality, Backstory, Appearance, Scenario et Example Dialogue |
+| `{{V1StGXR8_Z5jdHi6B-myT.name}}` | Le nom | Aucune |
+| `{{V1StGXR8_Z5jdHi6B-myT.appearance}}` | Le texte de ce seul champ | Aucune |
+| `{{V1StGXR8_Z5jdHi6B-myT.all}}` | Le nom | Tous les champs ci-dessus, plus System Prompt, Post-History Instructions, Depth Prompt, About Me, Convo Behavior, Creator, Version, Tags, les attributs RPG et les valeurs par défaut des trackers |
+
+Les mots de champ sont `description`, `personality`, `backstory`, `appearance`, `scenario`, `publicFace` et `example` (ou `example_dialogue`). La casse n'a pas d'importance. Les macros du champ sont résolues comme si elles se trouvaient dans cette fiche : `{{char}}` dans le champ devient donc le nom du personnage référencé. Un mot que Marinara ne connaît pas, comme `{{V1StGXR8_Z5jdHi6B-myT.secrets}}`, reste exactement tel que tu l'as tapé.
+
+Les salutations initiales de la fiche référencée ne sont pas ajoutées. Les lorebooks activés rattachés à cette fiche sont ajoutés avec elle et restent soumis à leurs règles ordinaires de mots-clés, constant, filtres, probabilité et budget de tokens. Un prompt ajoute au plus huit fiches de personnage référencées ; les identifiants suivants deviennent quand même des noms.
+
+Si le personnage fait déjà partie du chat, la macro est quand même remplacée par son nom. Dans un chat avec un seul personnage et dans un groupe Merged, sa fiche est déjà dans le prompt, elle n'est donc pas ajoutée une seconde fois. Dans un groupe Individual, le tour de chaque personnage ne contient que sa propre fiche. Une référence à un membre ajoute la fiche de ce membre aux tours des autres membres qui la lisent, et le tour du membre lui-même ne reçoit pas de seconde copie. L'identifiant d'un membre dans une réponse écrite avec Impersonate devient seulement son nom.
+
+Dans un groupe Individual, une référence n'ajoute la fiche qu'aux tours qui lisent la référence. C'est la même chose pour un membre, pour un personnage absent du chat et pour un persona :
+
+| Où se trouve la référence | Tours qui reçoivent la fiche |
+| --- | --- |
+| Les sections du preset, les **Author's Notes** ou une entrée de lorebook pour tous les personnages | Tous les tours |
+| La fiche de personnage d'un membre | Le tour de ce membre |
+| Une entrée de lorebook limitée à certains personnages ou à certains tags de personnage | Les tours de ces personnages |
+| Un message du chat | Les tours des personnages qui voient le message |
+
+Un personnage ne voit pas un message qui lui est masqué ou qui précède le début de sa plage de connaissance. Chaque tour reçoit une seule copie d'une fiche, quel que soit le nombre de références qu'il lit.
+
+Pour faire référence à un persona autre que le persona actif, ajoute `persona-` devant son identifiant copié, par exemple `{{persona-P1StGXR8_Z5jdHi6B-myT}}`. Marinara remplace la macro par le nom du persona et ajoute les champs Description, Personality, Backstory, Appearance et Scenario de cette fiche au même contexte ID Macro Cards. Les mêmes mots fonctionnent après l'identifiant d'un persona : `.name` et un mot de champ n'ajoutent aucune fiche, et `.all` ajoute en plus Example Dialogue, Creator, Version et About Me. Dans un champ du persona, `{{user}}` devient le nom de ce persona. Les lorebooks activés rattachés à ce persona gardent leurs règles d'activation habituelles.
 
 ## Macros du mode Conversation
 

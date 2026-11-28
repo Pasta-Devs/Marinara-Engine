@@ -1500,3 +1500,12 @@ These are documented choices for this catch-up, not a claim of independent nativ
 - `REMOTE_ACCESS.md` gains `### Dodawanie nagłówka przekazywania` under `<a id="add-a-forwarding-header"></a>`. English now links three older headings by fragment, so `<a id="option-2-ip-allowlist"></a>`, `<a id="private-network-bypass-reference"></a>` and `<a id="set-the-admin-secret-in-env"></a>` sit above them. *Forwarding header* is **nagłówek przekazywania**, *single-label name* **jednoczłonowa nazwa**, *this computer's own name* **własna nazwa tego komputera**.
 - Coined glosses: **These can open Marinara without a password:** (lista urządzeń wpuszczanych bez hasła), **Permissions mode** (tryb uprawnień) and **Too many wrong admin secrets** (zbyt wiele błędnych sekretów administratora), the last after **Too many wrong passwords** in `TROUBLESHOOTING.md`.
 - Professor Mari's limits: *dependency patches* **łatki zależności**, *background jobs* **zadania w tle**, *symbolic links* **dowiązania symboliczne**.
+
+## Card ID macro selectors and Individual turns (2026-11-28, #9931)
+
+- `prompts/macros.md` gains `### Odwołanie do innej karty przez jej ID` under `<a id="reference-another-card-by-its-id"></a>`, because the macro table and `chats/group-chats.md` link that fragment.
+- *Reference* is **odwołanie** (odwołać się do), as in the file's persona paragraph. The suffixes after the ID are **słowa**, a *field word* is **słowo pola**, and the *card added* column is **Dodana karta** with **Brak**.
+- **ID Macro Cards** keeps the `prompts/presets.md` gloss (karty wstawiane makrem identyfikatora) behind the carrier **znacznik**. **Author's Notes** (notatki autora) takes the carrier **sekcja** after a preposition (R-15). The unbolded *Author's Note* in `chats/group-chats.md` is Author's Note (notatka autora).
+- *Tracker defaults* is **domyślne wartości trackerów** and *RPG attributes* **atrybuty RPG**. Group modes: **w grupie Merged**, **w grupie Individual**, **w grupie Roleplay w trybie Individual**. A *member* is **członek grupy**, a *turn* **tura**, *knowledge range* **zakres wiedzy**, and the `<Bob>` *tags* are **tagi**.
+
+These are translation choices, not a new native-reader review.

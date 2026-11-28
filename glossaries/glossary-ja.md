@@ -778,3 +778,13 @@ Precedents from the sync of `REMOTE_ACCESS.md`, `CONFIGURATION.md`, `TROUBLESHOO
 - *Dependency patches* are 依存関係のパッチ; *symbolic links* シンボリックリンク; *background jobs* バックグラウンドで動かしたままにしたジョブ; *stickers* スタンプ, as in `conversation/emoji-stickers-gifs.md`; a masked field shows ドット.
 
 These are translation choices, not a new native-reader review.
+
+## Card ID macro selectors and Individual turns (2026-11-28, #9931)
+
+Precedents from the sync of `prompts/macros.md` and `chats/group-chats.md` against Engine `ef8c52e6bd` (manifest source commit stays `f9fdcdb48d`):
+
+- The new heading is `### IDでほかのカードを参照する`, a plain-form verb, under `<a id="reference-another-card-by-its-id"></a>`; the macro table and `chats/group-chats.md` link it with that text. *To reference* stays the file's 参照する.
+- A *field word* is 欄を表す単語 (欄 as in the file's card fields); the *card ID macro* is カードIDマクロ. A *turn* in an Individual group is ターン; *knowledge range* is 知識範囲 (`agents/memory.md`). *RPG attributes* are RPGの能力値 (`characters/personas.md`) and *tracker defaults* トラッカーのデフォルト値. The macro table's second column reuses the file's 展開結果 header.
+- About Me, Convo Behavior, Creator, Version and Tags stay English, like the file's other card field names.
+
+These are translation choices, not a new native-reader review.
