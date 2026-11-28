@@ -1,6 +1,6 @@
 # Game Mode: Combat
 
-Combat in Game Mode comes in two kinds: **Classic** menu battles and **Tactical** grid battles. You choose between them with **Combat Preference** on the setup wizard's **World** step. To change it later, open **Chat Settings**, expand **Combat Style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. The Game Master (GM, the AI that runs the game) sets up the encounter and narrates the result. Marinara resolves the battle actions with fixed dice math, so the AI never decides who hits.
+Combat in Game Mode comes in two kinds: **Turn-Based** menu battles and **Tactical** grid battles. You choose between them with **Combat Preference** on the setup wizard's **World** step. To change it later, open **Chat Settings**, expand **Combat Style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. The Game Master (GM, the AI that runs the game) sets up the encounter and narrates the result. Marinara resolves the battle actions with fixed dice math, so the AI never decides who hits.
 
 ## Starting an encounter
 
@@ -8,11 +8,13 @@ You do not start combat yourself. The GM starts a fight when the story calls for
 
 The screen shows your party on one side and the enemies on the other. Each fighter has a health bar (HP, hit points) and, if they use skills, a magic bar (MP, magic points). The top shows **Next:** and the name of whoever acts next, and **Round** with the round number.
 
+How a fight is decided depends on the game's character system. Every new game plays on **MRPG** classes: each fighter fights with their class's stats, skills and gear (see [Battles in an MRPG game](#battles-in-an-mrpg-game)). A **Legacy** game, made before MRPG classes, uses the older Attack and Defense rules in [How combat math works](#how-combat-math-works). The screens and buttons below are the same for both.
+
 > **Note:** In a game on a ruleset that resolves its own fights, such as 5e (SRD 5.1), the fight follows the ruleset, not this page. See [Fights on a Ruleset](fighting-on-a-ruleset.md). A ruleset that only lends its sheet to battles keeps the combat here. See [What happens in battles](rulesets.md#what-happens-in-battles).
 
-## Play a Classic battle
+## Play a Turn-Based battle
 
-A Classic battle has no board. All party members take part. You choose the action for one character, the first living party member. The other companions act on their own.
+A Turn-Based battle has no board. All party members take part. You choose the action for one character, the first living party member. The other companions act on their own.
 
 On your turn, pick one action:
 
@@ -29,6 +31,28 @@ After you choose, the round plays out. Results appear as floating damage numbers
 
 In a game with a ruleset, **Items** does what the ruleset says for the ruleset's own items: how much they heal or harm and which conditions they add. An item with charges is offered while a use is left. An item that asks for a check first has it rolled, and if it fails the item is spent for nothing. An item the ruleset gives no use to is not offered. Other items do what the GM judged when the fight began, unless the ruleset turns off Game Mode's own items.
 
+## Battle narration
+
+In a Turn-Based battle, **Combat Log** tells each blow as a short line of prose, such as "Xerneas' antlers glow a brilliant silver before a blast of energy slams into Houndoom's side." The damage, healing and hit or miss always come from the game and appear in bold after the line. The model only describes how the blow looks.
+
+The plain line shows first and the prose replaces it a moment later. Marinara asks for the whole round in one request, not one request per blow. The lines come from the first of these that is available:
+
+1. The Built-in model, which runs on your own computer at no cost. See [Built-in Model Setup](../connections/local-model.md).
+2. The game's **Scene effects model**.
+3. Lines Marinara writes itself, at no cost.
+
+The model that runs the GM is never used for battle narration.
+
+To change how much is told, open **Chat Settings**, expand **Combat Style** and pick a **Battle narration** option:
+
+| Option | What it does |
+| --- | --- |
+| **Every blow** | Tells every blow in prose. This is the default. |
+| **Key moments: crits, knockouts, reactions** | Asks the model only for critical hits, knockouts, elemental reactions and super-effective hits. Other blows get Marinara's own lines. |
+| **Off: plain battle log** | Shows the plain battle log. |
+
+Tactical battles do not use battle narration.
+
 ## Play a Tactical battle
 
 Tactical combat places your party and the enemies on a grid battlefield. Each square is a tile, such as **Plains** or **Forest**.
@@ -42,6 +66,40 @@ Tactical combat places your party and the enemies on a grid battlefield. Each sq
 If the board shows **Resolving…**, wait a moment. **Restart** restarts the battle from the beginning on the same battlefield, after you confirm.
 
 Who acts when depends on **Turn order**. See [Turn order](#turn-order). Hand-made boards and terrain rules are in [Tactical battles and terrain](#tactical-battles-and-terrain).
+
+## Battles in an MRPG game
+
+In a game on MRPG classes, each party member fights with their active class: its stats, its skills and the gear on their sheet (see [MRPG Classes](mrpg-classes.md)). Opponents fight by tier: minion, standard, elite or boss. A panel beside the fight shows who acts next, each fighter's class, level, row and resources, and at the end what the party gained.
+
+### Turns, skills and resources
+
+- **Turn order.** There are no initiative rolls. Fighters act on a timeline, and each action pushes a fighter's next turn back by less the higher their Speed, so fast fighters act more often.
+- **Skills.** **Skills** lists the active class's skills and the carried ones, each with its cost and an estimate of what it would do. Magic skills cost **MP**, which does not come back during the fight. The rest cost **Stamina**, which comes back a little every turn.
+- **Defend.** Raises Defense by half until the fighter's next turn, and brings back more Stamina.
+- **Ammunition and elements.** A Marksman loads a type of ammunition, and a Channeler channels an element, from the panel beside the fight. Changing either is free. Left alone, the AI picks the best one for the target.
+
+### Hitting and damage
+
+- **Chance to hit** grows with the attacker's Skill and Luck and shrinks with the target's Speed and Luck. It never drops below 25%.
+- **Critical hits** come from the attacker's Skill against the target's Luck, and deal double damage.
+- **Damage.** A weapon attack deals Strength plus the attack's power, less the target's Defense. A spell, or a hit with a staff, wand or focus, uses Magic against Resistance instead. Power grows a little with level, as better gear would.
+- **Damage types.** Every hit has a type: slash, pierce or blunt for weapons, an element (fire, ice, lightning, wind, wood, earth, water or metal), or light or dark. A foe can be weak to a type (half as much again), resist it (half), be immune to it or absorb it. A weakness or resistance shows on the foe once a hit has found it, and the party remembers it for every foe of that kind. Foes' elemental weaknesses follow the five-phase cycle, where each element overcomes the next: wood parts earth, earth dams water, water quenches fire, fire melts metal and metal cuts wood.
+
+### Rows
+
+A Turn-Based battle has a front row and a back row on each side. A melee hit on the back row deals half damage, both ways, while ranged attacks and spells deal full damage to either row. When nobody stands in a side's front row, its back row becomes the front. Each class has a default row, and you can change a character's row on the **Status** tab of their sheet. Tactical battles have no rows: positions on the board decide who can reach whom.
+
+### Taunts, yielding and taming
+
+- **Provoke.** A Sentinel's Provoke makes every foe target the Sentinel for 2 turns. On a board, a foe that cannot reach them closes in as far as it can and readies itself instead.
+- **Yielding.** An intelligent foe that is losing may surrender or flee. When the only foes left have yielded, the fight asks **Spare them** or **Finish them**. Either way the party gets their loot and experience. A treasure-carrying foe that flees gets away with its prize.
+- **Taming.** A Tracker can tame a wild beast that is below 30% HP. It leaves the fight and becomes a companion, kept even if the fight is then lost.
+
+### After the fight
+
+A won fight pays experience to everyone who fought (see [Levels and experience](mrpg-classes.md#levels-and-experience)), and the end panel shows each level gained, the stats that rose and any promotion now open. A lost or fled fight pays nothing. With **Permadeath** on, a party member who is down when the fight ends is gone for good.
+
+In an MRPG game, **Difficulty** decides how many and how tough the foes are, rather than multiplying their damage. On **Brutal**, foes can stand several levels above the party.
 
 ## Interrupt the GM
 
@@ -68,7 +126,9 @@ On a phone, the action buttons stick to the bottom of the screen. Panels that do
 
 ## How combat math works
 
-Each round is decided by fixed dice math, not by the AI. This keeps combat fair and consistent. A d20 is a twenty-sided die (1 to 20). The initiative, attack and damage rules below are how Classic battles play. They are Marinara's own rules, not those of a ruleset. For Tactical battles, see [Turn order](#turn-order) and [Sight, cover and height](#sight-cover-and-height).
+The rules in this section are for **Legacy** games, and for games whose ruleset lends its sheet to Marinara's battles. A game on **MRPG** classes, which is every new game, fights by the rules in [Battles in an MRPG game](#battles-in-an-mrpg-game) instead.
+
+Each round is decided by fixed dice math, not by the AI. This keeps combat fair and consistent. A d20 is a twenty-sided die (1 to 20). For Tactical battles, see also [Turn order](#turn-order) and [Sight, cover and height](#sight-cover-and-height).
 
 **Initiative.** At the start of each round, every fighter rolls a d20 and adds a bonus from their Speed (Speed divided by 5, rounded down). Higher totals act first. A fighter skips the round if frozen, stunned or imprisoned, or if their Speed has dropped to 0.
 
@@ -83,7 +143,7 @@ Each round is decided by fixed dice math, not by the AI. This keeps combat fair 
 
 ### Difficulty scaling
 
-Next, damage is scaled by the **Difficulty** you set in the setup wizard. Weather and status-effect modifiers then apply after it. The multiplier applies only to attacks by enemies, so a harder game makes enemies hit harder while your party's damage stays the same.
+In a Legacy game, damage is next scaled by the **Difficulty** you set in the setup wizard. Weather and status-effect modifiers then apply after it. The multiplier applies only to attacks by enemies, so a harder game makes enemies hit harder while your party's damage stays the same.
 
 | Difficulty | Enemy damage multiplier |
 | --- | --- |
@@ -96,20 +156,17 @@ These multipliers belong to Marinara's own rules. A ruleset supplies its own dif
 
 ## Status effects and elemental reactions
 
+This section describes Legacy battles. An MRPG game has its own damage types (see [Hitting and damage](#hitting-and-damage)), and its skills' effects, such as Poisoned, Asleep or Slowed, are described on each skill.
+
 A status effect is a temporary change to a fighter's Attack, Defense, Speed or HP. Buffs help and debuffs hurt. A status lasts a set number of rounds, then wears off. Poison-style effects drain HP each round and regeneration-style effects restore it. Frozen, stunned and imprisoned make the fighter skip their turn.
 
 Some attacks and skills carry an element. The first element to hit a target leaves an aura, a lingering trace. A different element hitting the same target triggers an elemental reaction, which adds bonus damage and often a status effect. Reactions include Melt, Shatter, Overload, Superconduct, Toxic Blaze, Purification, Eclipse and Electrotoxin. They happen automatically, and you do not turn them on.
 
 ### Elements
 
-Which elements exist belongs to the setting:
+A game uses the classic six elements: fire, ice, lightning, poison, holy and shadow.
 
-- No setting kit, or a kit that names none: the classic six (fire, ice, lightning, poison, holy, shadow).
-- Wuxia: the five phases (wood, fire, earth, metal, water), each overcoming the next.
-- Cyberpunk and space opera: kinetic, thermal, EM, and chemical or plasma.
-- Modern day and 1920s: none.
-
-Rain and storms on open ground damp fire-like elements and feed lightning-like ones. In a tactical fight, an element hits harder against one it beats and softer against one that beats it. You can change a kit's elements and reactions under **Change its words**. See [Choosing a setting kit](getting-started.md#choosing-a-setting-kit).
+Rain and storms on open ground damp fire-like elements and feed lightning-like ones. In a tactical fight, an element hits harder against one it beats and softer against one that beats it.
 
 ## Boss mechanics and loot
 
@@ -117,7 +174,7 @@ Strong enemies can have boss mechanics, special rules the GM writes for that fig
 
 When you win, the enemies drop loot, which goes straight into the party's bags. Items have a rarity, from common to uncommon, rare, epic and legendary. Higher difficulty tilts drops toward rarer items and gives slightly more of them. A notification says what dropped, and the GM is told it is already in your bags.
 
-What drops belongs to your setting. A game with a setting kit drops the kit's own loot (a modern-day game drops a gift card or a first-aid kit, never an enchanted sword), and you can change those words under **Change its words**. A game without a kit drops what its genre usually has. A genre with no starter kit, such as Steampunk, drops plain things that belong to no setting. In a game whose ruleset has its own loot tables, enemies drop the ruleset's items instead, and a ruleset that turns Game Mode's own items off drops only its own.
+What drops belongs to your setting. In a game whose ruleset has its own loot tables, enemies drop the ruleset's items instead, and a ruleset that turns Game Mode's own items off drops only its own.
 
 ## Reference: tactical battles
 
@@ -128,14 +185,6 @@ There are no battlefield settings to fill in when you create a game. Each fight 
 Marinara checks the brief and the layout. It keeps the requested terrain while keeping the encounter reachable.
 
 If the constraints cannot fit together, the battle reports the problem. **Use generated terrain** then starts without the rejected terrain features. It never erases them quietly.
-
-A world can also have hand-made battlefields: boards painted tile by tile for one of its places with a world editor such as Pixelforge. When a fight starts at that place, or inside it, it uses one of those boards instead of a generated one.
-
-- The board is used exactly as painted. If the place has several, the fight's seed (a number that picks one) chooses.
-- The GM's terrain brief is not used there, but its formation still decides where each side starts. The GM is told the board was made for this place.
-- A hand-made board must follow three rules: it is one of the three board sizes, the two columns at each side are plains where the sides line up, and every tile a fighter can stand on connects to the rest. The maker refuses a board that breaks a rule and says why.
-
-These boards are kept with the world's hand edits, so they travel in world files, map packs and the library.
 
 | Terrain | Walking | Defense and evasion |
 | --- | --- | --- |
@@ -156,8 +205,8 @@ Both special modes use the current movement allowance and straight (not diagonal
 
 A Tactical battle takes turns in one of two ways:
 
-- **One at a time, by initiative**: every unit gets a place in a rolled order and only the unit whose turn it is can act. The board shows the order. New Overworld RPG games use this.
-- **Your whole party, then the enemies**: each party unit can act, then the enemy phase plays. Classic games use this.
+- **One at a time, by initiative**: every unit gets a place in a rolled order and only the unit whose turn it is can act. The board shows the order.
+- **Your whole party, then the enemies**: each party unit can act, then the enemy phase plays. VN games use this.
 
 To change it, open **Chat Settings**, expand **Combat Style** and pick a **Turn order**. It appears while the **Battle system** is Tactical, unless the game's ruleset runs its own fights. The change applies from the next battle. A battle in progress keeps its order.
 
@@ -165,11 +214,11 @@ To change it, open **Chat Settings**, expand **Combat Style** and pick a **Turn 
 
 - **Sight.** Walls and mountains block sight. A unit can attack, use a skill or use an item only on a target it can see.
 - **Cover.** Something between attacker and target protects the target. A forest or ruins tile in the way, or a wall or mountain blocking part of the view, gives half cover. A wall or mountain blocking most of the view gives three-quarter cover. Half cover takes 15 percentage points off the hit chance and three-quarter cover 30. A target's own tile bonus and its cover do not add up: the better one counts.
-- **Height.** On a board with mountains, a mountain stands two levels high and the ground around it one. Walking up one level costs one more movement point, and walking down costs nothing. A step of two levels or more is a cliff nobody can walk. Higher ground also blocks sight between two lower tiles. Attacking down from higher ground adds 10 to the hit chance, a ranged attack from higher ground reaches one tile farther, and low cover such as a forest does not hide a target from above. Hand-made battlefields can have cliffs of their own.
+- **Height.** On a board with mountains, a mountain stands two levels high and the ground around it one. Walking up one level costs one more movement point, and walking down costs nothing. A step of two levels or more is a cliff nobody can walk. Higher ground also blocks sight between two lower tiles. Attacking down from higher ground adds 10 to the hit chance, a ranged attack from higher ground reaches one tile farther, and low cover such as a forest does not hide a target from above.
 
 ### Battlefield scenes
 
-A tactical board is laid out like the kind of place the fight happens in: a forest has trees to hide among, a dungeon has walls and corridors, a city has streets. A game with a setting kit names its own scenes in its words, so a cyberpunk fight happens on a rooftop or in a megablock corridor and a wuxia fight in a bamboo forest or a teahouse. The board's tiles use the setting's words too (cover and debris rather than forest and ruins). You can change a kit's scenes and tile words under **Change its words**.
+A tactical board is laid out like the kind of place the fight happens in: a forest has trees to hide among, a dungeon has walls and corridors, a city has streets.
 
 ## Related guides
 

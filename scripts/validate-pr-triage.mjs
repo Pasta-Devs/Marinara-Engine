@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-function extractNamedStep(workflow, stepName) {
+export function extractNamedStep(workflow, stepName) {
   const marker = `      - name: ${stepName}\n`;
   const start = workflow.indexOf(marker);
   assert.notEqual(start, -1, `Missing workflow step: ${stepName}`);
@@ -17,7 +17,7 @@ function extractNamedStep(workflow, stepName) {
   return workflow.slice(start, end).trimEnd();
 }
 
-function extractJob(workflow, jobId) {
+export function extractJob(workflow, jobId) {
   const marker = `  ${jobId}:\n`;
   const start = workflow.indexOf(marker);
   assert.notEqual(start, -1, `Missing workflow job: ${jobId}`);
@@ -132,9 +132,23 @@ export function validatePullRequestTriage() {
     [...nightly.matchAll(/^\s+run: (.+)$/gmu)].map((match) => match[1]),
     ['gh api --method POST "repos/$GH_REPO/actions/workflows/playwright.yml/dispatches" -f ref=staging'],
   );
+  // The full-run report runs repository code with a read-only token; the job that files it has the only write token
+  // and runs no repository code or action, on staging alone. It reads the workflow's runs to skip an out-of-date report.
+  const nightlyReport = extractJob(browserWorkflow, "nightly-report");
+  assert.match(nightlyReport, /github\.event_name == 'workflow_dispatch'/u);
+  assert.doesNotMatch(nightlyReport, /^\s+[\w-]+: write\s*$/mu);
+  const nightlyIssue = extractJob(browserWorkflow, "nightly-issue");
+  assert.match(nightlyIssue, /needs: nightly-report\n/u);
+  assert.match(nightlyIssue, /needs\.nightly-report\.result == 'success' && github\.ref == 'refs\/heads\/staging'/u);
+  assert.deepEqual(
+    [...nightlyIssue.matchAll(/^\s+([\w-]+): (read|write)\s*$/gmu)].map((match) => `${match[1]}: ${match[2]}`),
+    ["actions: read", "issues: write"],
+  );
+  assert.doesNotMatch(nightlyIssue, /uses:|\b(?:node|pnpm|npx|bash \.|\.\/)/u);
   const browserRevision = extractJob(browserWorkflow, "revision");
   assert.match(browserRevision, /if: github\.event_name != 'schedule'/u);
-  assert.match(browserRevision, /permissions: \{\}/u);
+  // It reads only package.json, for the Playwright image version.
+  assert.match(browserRevision, /permissions:\n\s+contents: read\n\s+outputs:/u);
   assert.match(
     browserRevision,
     /full: \$\{\{ github\.event_name == 'workflow_dispatch' \|\| github\.base_ref == 'main' \}\}/u,
@@ -183,11 +197,27 @@ export function validatePullRequestTriage() {
   assert.match(verdict, /SHARDS_RESULT: \$\{\{ needs\.node-shards\.result \}\}/u);
 
   const prChecks = readFileSync(new URL("../.github/workflows/pull-request-checks.yml", import.meta.url), "utf8");
-  const requiredSmoke = extractNamedStep(extractJob(prChecks, "pnpm-validate"), "Run required Chromium smoke suite");
+  const requiredSmoke = extractNamedStep(extractJob(prChecks, "validate-smoke"), "Run required Chromium smoke suite");
   assert.match(requiredSmoke, /if: github\.base_ref == 'staging'/u);
   assert.match(requiredSmoke, /run: pnpm smoke:ui/u);
   assert.match(requiredSmoke, /PLAYWRIGHT_ONLY_PROJECT: desktop/u);
-  assert.doesNotMatch(extractJob(prChecks, "pnpm-validate"), /continue-on-error/u);
+  // pnpm-validate is the required check, so it must judge every worker, even after one fails or is skipped.
+  const workers = ["validate-check", "validate-guards", "validate-smoke"];
+  const prVerdict = extractJob(prChecks, "pnpm-validate");
+  assert.match(prVerdict, /^ {4}if: always\(\)$/mu, "pnpm-validate must run after a failed worker");
+  assert.match(
+    prVerdict,
+    /RESULTS: \$\{\{ join\(needs\.\*\.result, ' '\) \}\}/u,
+    "pnpm-validate must read every result",
+  );
+  assert.match(prVerdict, /if \[\[ "\$result" != "success" \]\]; then\s+exit 1/u, "pnpm-validate must fail a worker");
+  const verdictNeeds = prVerdict.match(/^\s+needs: \[([^\]]*)\]$/mu);
+  assert.ok(verdictNeeds, "pnpm-validate must declare needs");
+  const neededJobs = verdictNeeds[1].split(",").map((jobId) => jobId.trim());
+  for (const jobId of workers) assert.ok(neededJobs.includes(jobId), `pnpm-validate must need ${jobId}`);
+  for (const jobId of ["pnpm-validate", ...workers]) {
+    assert.doesNotMatch(extractJob(prChecks, jobId), /continue-on-error/u, `${jobId} must not continue on error`);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

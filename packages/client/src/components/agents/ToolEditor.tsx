@@ -13,8 +13,6 @@ import {
   type CustomToolRow,
 } from "../../hooks/use-custom-tools";
 import {
-  ArrowLeft,
-  Save,
   Wrench,
   Check,
   AlertCircle,
@@ -31,12 +29,14 @@ import {
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { formatFirstApiValidationIssue } from "../../lib/api-client";
-import { buildCustomToolPatch } from "../../lib/custom-tool-transfer";
+import { buildCustomToolPatch, exportableWebhookUrl } from "../../lib/custom-tool-transfer";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { Select } from "../ui/Select";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { createFolderEntry } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { EditorHeader, EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
 
 const EXEC_TYPES = [
   { value: "static", label: "Static Result", icon: FileText, description: "Returns a fixed string when called." },
@@ -245,9 +245,9 @@ export function ToolEditor() {
   ]);
 
   const handleExport = useCallback(async () => {
+    const webhookUrl = exportableWebhookUrl(localExecType, localWebhookUrl);
     if (
-      localExecType === "webhook" &&
-      Boolean(localWebhookUrl) &&
+      webhookUrl &&
       !(await showConfirmDialog({
         title: localizeUi("ui.panels.presetspanel.exportWebhookCredentials"),
         message: localizeUi("ui.panels.presetspanel.exportWebhookCredentialsWarning"),
@@ -263,7 +263,7 @@ export function ToolEditor() {
       description: localDesc,
       parametersSchema: buildParamsSchema(),
       executionType: localExecType,
-      webhookUrl: localExecType === "webhook" ? localWebhookUrl || null : null,
+      webhookUrl,
       staticResult: localExecType === "static" ? localStaticResult || null : null,
       scriptBody: localExecType === "script" ? localScriptBody || null : null,
       includeHiddenContext: localIncludeHiddenContext,
@@ -333,74 +333,60 @@ export function ToolEditor() {
   return (
     <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
       {/* ── Header ── */}
-      <div className="mari-editor-header">
-        <button
-          type="button"
-          onClick={handleClose}
-          aria-label={localizeUi("ui.agents.tooleditor.backToTools")}
-          className="mari-editor-action inline-flex"
-        >
-          <ArrowLeft size="1.125rem" />
-        </button>
-        <div className="mari-editor-icon-tile">
-          <Wrench size="1.125rem" className="max-md:!h-[0.875rem] max-md:!w-[0.875rem]" />
-        </div>
-        <input
-          value={localName}
-          onChange={(e) => {
-            setLocalName(e.target.value);
-            markDirty();
-          }}
-          className="mari-editor-title-input min-w-0 flex-1 font-mono placeholder:text-[var(--marinara-editor-muted)]"
-          placeholder={localizeUi("ui.agents.tooleditor.toolName")}
-        />
-        <div className="mari-editor-actions flex max-md:w-full max-md:justify-end max-md:border-t max-md:border-[var(--marinara-editor-divider)] max-md:pt-2">
-          {saveError && (
-            <span className="mari-editor-status mr-2 text-red-400">
-              <AlertCircle size="0.6875rem" /> {localizeUi("ui.agents.tooleditor.error")}
-            </span>
-          )}
-          {savedFlash && !dirty && (
-            <span className="mari-editor-status mr-2 text-emerald-400">
-              <Check size="0.6875rem" /> {localizeUi("chat.settings.inlineEditor.saved")}
-            </span>
-          )}
-          {dirty && !saveError && (
-            <span className="mari-editor-status mr-2 text-amber-400">
-              {localizeUi("ui.agents.agenteditor.unsaved")}
-            </span>
-          )}
-          <button
-            onClick={handleSave}
-            disabled={isPending}
-            className="mari-editor-action mari-editor-action--primary inline-flex disabled:opacity-50"
-            title={localizeUi("ui.agents.tooleditor.saveTool")}
-            aria-label={localizeUi("ui.agents.tooleditor.saveTool")}
-          >
-            <Save size="0.8125rem" /> <span className="max-md:hidden">{localizeUi("ui.noodle.noodlehome.save")}</span>
-          </button>
-          {dbTool && (
-            <button
-              onClick={handleExport}
-              className="mari-editor-action inline-flex"
-              title={localizeUi("ui.agents.tooleditor.exportFunction")}
-              aria-label={localizeUi("ui.agents.tooleditor.exportFunction")}
-            >
-              <Upload size="0.9375rem" />
-            </button>
-          )}
-          {dbTool && (
-            <button
-              onClick={handleDelete}
-              className="mari-editor-action inline-flex"
-              title={localizeUi("ui.agents.tooleditor.deleteFunction")}
-              aria-label={localizeUi("ui.agents.tooleditor.deleteFunction")}
-            >
-              <Trash2 size="0.9375rem" />
-            </button>
-          )}
-        </div>
-      </div>
+      <EditorHeader
+        onBack={handleClose}
+        icon={<Wrench size="1.125rem" className="max-md:!h-[0.875rem] max-md:!w-[0.875rem]" />}
+        title={
+          <input
+            value={localName}
+            onChange={(e) => {
+              setLocalName(e.target.value);
+              markDirty();
+            }}
+            className="mari-editor-title-input min-w-0 flex-1 font-mono placeholder:text-[var(--marinara-editor-muted)]"
+            placeholder={localizeUi("ui.agents.tooleditor.toolName")}
+          />
+        }
+        actions={
+          <>
+            {saveError && (
+              <span className="mari-editor-status mr-2 text-red-400">
+                <AlertCircle size="0.6875rem" /> {localizeUi("ui.agents.tooleditor.error")}
+              </span>
+            )}
+            {savedFlash && !dirty && (
+              <span className="mari-editor-status mr-2 text-emerald-400">
+                <Check size="0.6875rem" /> {localizeUi("chat.settings.inlineEditor.saved")}
+              </span>
+            )}
+            {dirty && !saveError && (
+              <span className="mari-editor-status mr-2 text-amber-400">
+                {localizeUi("ui.agents.agenteditor.unsaved")}
+              </span>
+            )}
+            <EditorSaveButton
+              label={localizeUi("ui.noodle.noodlehome.save")}
+              ariaLabel={localizeUi("ui.agents.tooleditor.saveTool")}
+              onClick={handleSave}
+              disabled={isPending}
+            />
+            {dbTool && (
+              <EditorHeaderAction
+                icon={<Upload size="0.9375rem" />}
+                label={localizeUi("ui.agents.tooleditor.exportFunction")}
+                onClick={handleExport}
+              />
+            )}
+            {dbTool && (
+              <EditorHeaderAction
+                icon={<Trash2 size="0.9375rem" />}
+                label={localizeUi("ui.agents.tooleditor.deleteFunction")}
+                onClick={handleDelete}
+              />
+            )}
+          </>
+        }
+      />
 
       {/* Unsaved warning */}
       {showUnsavedWarning && (
@@ -501,22 +487,24 @@ export function ToolEditor() {
                         placeholder={localizeUi("ui.agents.tooleditor.paramName")}
                         className="w-32 rounded-lg bg-[var(--secondary)] px-2 py-1.5 font-mono text-xs ring-1 ring-[var(--border)] focus:outline-none focus:ring-[var(--ring)]"
                       />
-                      <select
+                      <Select
+                        label={localizeUi("ui.agents.tooleditor.paramType")}
                         value={param.type}
-                        onChange={(e) => {
-                          const next = [...localParams];
-                          next[idx] = { ...next[idx], type: e.target.value, raw: undefined };
-                          setLocalParams(next);
+                        onChange={(next) => {
+                          const nextParams = [...localParams];
+                          nextParams[idx] = { ...nextParams[idx], type: next, raw: undefined };
+                          setLocalParams(nextParams);
                           markDirty();
                         }}
                         className="rounded-lg bg-[var(--secondary)] px-2 py-1.5 text-xs ring-1 ring-[var(--border)] focus:outline-none focus:ring-[var(--ring)]"
-                      >
-                        <option value="string">{localizeUi("ui.agents.tooleditor.string")}</option>
-                        <option value="number">{localizeUi("ui.agents.tooleditor.number")}</option>
-                        <option value="boolean">{localizeUi("ui.agents.tooleditor.boolean")}</option>
-                        <option value="array">{localizeUi("ui.agents.tooleditor.array")}</option>
-                        <option value="object">{localizeUi("ui.agents.tooleditor.object")}</option>
-                      </select>
+                        options={[
+                          { value: "string", label: localizeUi("ui.agents.tooleditor.string") },
+                          { value: "number", label: localizeUi("ui.agents.tooleditor.number") },
+                          { value: "boolean", label: localizeUi("ui.agents.tooleditor.boolean") },
+                          { value: "array", label: localizeUi("ui.agents.tooleditor.array") },
+                          { value: "object", label: localizeUi("ui.agents.tooleditor.object") },
+                        ]}
+                      />
                       <SettingsSwitch
                         label={localizeUi("ui.agents.tooleditor.required")}
                         checked={param.required}

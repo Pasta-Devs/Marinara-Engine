@@ -16,7 +16,7 @@ The Illustrator writes the prompt, but a separate image model draws the picture.
 
 Give it an image model one of two ways.
 
-1. Set the **Images** job under **Defaults** in the **Connections** panel.
+1. Set the **Images** job on the **Jobs** page in the **Connections** panel.
 2. Or give the Illustrator its own image model on its **Open Setup** screen.
 
 If no image model can be found, the picture fails and the app asks you to choose one.
@@ -51,6 +51,8 @@ The **Prompt Mode** picker (labeled **Prompt** on the card) sets the art style f
 
 The final look also depends on your style profile. See [Image Style Profiles](style-profiles.md).
 
+To draw one picture in another style without changing the chat's choice, type `/illustrate template=` and the style's name, such as `/illustrate template="Comic Page"`. See [Slash Commands](../chats/slash-commands.md#illustrate-and-make-artifacts).
+
 ## Choose the prompt model
 
 The **Prompt Model** is the text model that writes the image prompt. It does not draw. Pick it in the **Prompt Model** list on the card. The default is **Main chat model**, which reuses your chat's model. Choose another text model if you want a different one to write prompts.
@@ -68,9 +70,20 @@ Two settings on the card help characters look the same across pictures. Both sta
 - **Videos only**: a clip gets the appearance text of the characters it shows. This matters most for a **Prompt only** clip, which has no picture.
 - **Images and videos**: both.
 
-When it is on, a card or persona with **Image Appearance Override** turned on sends that override instead of its **Appearance** text. Use it when **Appearance** is written for the narrator but reads badly to an image model. Keep the full description in **Appearance** and put a shorter, tag-style version in the override. With the override off or empty, image prompts use **Appearance**. The narrator always sees the full **Appearance**. The switch is under **Appearance** in the Character and Persona editors.
+When it is on, a card or persona with **Image tags** in use sends those tags instead of its **Appearance** prose. Use them when the prose is written for the narrator but reads badly to an image model. Keep the full description on the **Prose** tab of **Appearance** and put a shorter, tag-style version on its **Image tags** tab, with **Use for image prompts** ticked. With the tags unticked or empty, image prompts use the prose. The narrator always sees the prose. An Appearance alternative active in the chat uses its own tags or prose.
 
 **Send Avatar References** sends character and persona avatars, or their sprites, to the image service as reference images, so the model can copy a face or outfit. Not every service accepts them. In a Roleplay chat it is a list like **Attach Card Appearance**. With videos included, a clip whose **First frame** is **Prompt only** starts from the character's avatar or sprite, and the choice reads **Prompt only (avatar from Send Avatar References)**.
+
+With **Send Avatar References** on for images, **Reference pictures go to** picks who gets them:
+
+- **Automatic** (default): the image model when its connection takes reference pictures, otherwise the prompt writer.
+- **Image model**: only the image model. A connection that can't take them gets none.
+- **Prompt writer**: only the Illustrator's prompt writer, which looks at them and describes what it sees in the image prompt.
+- **Both**: the image model and the prompt writer.
+
+The prompt writer is the way around image models that drop reference pictures, such as NovelAI V5. It needs a writer model that reads images. If the writer refuses them, its request is sent again without the pictures, and that writer gets none until the server restarts. A writer whose connection is marked as not reading images gets none. Sending pictures to the writer costs tokens on every run. Up to four pictures go: the cards named in `[illustrate: characters="…"]`, or else the chat's active characters and persona. **What to carry over from the pictures** says what the writer copies, such as only the look and not the art style. A Roleplay chat can set its own **Reference pictures go to** under **Send Avatar References**.
+
+In a Roleplay chat, the pictures in a lorebook entry's **Reference images** go to the image model too, when the entry is active for the reply. Use them for a costume, a prop or a room the picture should match. No setting turns them on. Only an image service that accepts reference pictures gets them. Stability AI, Arli AI, SD Web UI and Draw Things get none, because they would start the picture from the entry's picture. With **Send Avatar References** on, **Prompt writer** keeps them back too. They come after the [World Maps](../agents/hierarchical-maps.md) **Location reference image** and the avatars, with no more than six pictures in all. An entry with **Position** set to **Outlet** sends its pictures only when its Outlet is used, and never from the Gallery's **Illustrate** button.
 
 ## Control how often it draws
 
@@ -110,6 +123,30 @@ Clips use the video model under **Scene Videos**, and each clip is a video reque
 A clip with no picture of its own describes everyone it names, including your persona. The avatar first frame starts from whoever is named first.
 
 Re-running Illustrator from a message's **Illustrate** button follows **Illustrator makes** and **First frame** too.
+
+## Backgrounds and weather
+
+Illustrator also paints backgrounds. On the Illustrator card in **Chat Settings → Agents**:
+
+- **Generate Scene Backgrounds** paints a background when the story reaches a new place, unless you already have a picture for it.
+- **Weather Versions of Backgrounds** repaints the current background in the story's weather, with the moving rain or snow drawn only on the room's windows.
+- **Time of Day Versions of Backgrounds** repaints the current background at dawn, day, sunset or night when the story's time of day changes.
+- **Decision Model Checks** has a Decision model check every reply for a new place, new weather or a new time of day, so backgrounds don't wait for the run interval.
+
+All of them are off by default. See [Weather versions of backgrounds](../roleplay/backgrounds.md#weather-versions-of-backgrounds).
+
+## Check pictures with a decision model
+
+With a built-in [decision model that reads pictures](../connections/decision-models.md#features-that-look-at-pictures) (Liquid d1, Valen or Winnow), the Illustrator card offers three more settings. All are off by default, and greyed out with an ⓘ without such a model.
+
+- **Picture check** looks at each new picture, weather version and selfie, and checks that it shows what was asked. A selfie is also compared with the character's avatar. **Make another if it doesn't match** draws once more after a miss. **Always make two, keep the better** draws two and keeps the better one. Each extra picture is another image generation.
+- **Also check** (under **Picture check**) adds your own checks, one per line, up to 6, such as `Kaelen has short red hair`. Start a line with `not:` for something the picture must not show, such as `not: The picture has writing or a watermark`.
+- **Skip a picture the newest one already shows** compares the newest picture in the chat with what is about to be drawn, and skips a repeat. Pictures you ask for are always made.
+- **Reuse a library background that looks like the place** helps **Generate Scene Backgrounds**: when no library background is named after a new place, the decision model looks at up to 4 library backgrounds that share a word with the place and shows one that matches instead of painting a new one.
+
+In a Conversation chat, **Picture check** is on the Illustrator card for selfies.
+
+A check that cannot run counts as a pass, so the picture is kept.
 
 ## Multiple characters on NovelAI
 

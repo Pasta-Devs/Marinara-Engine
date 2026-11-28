@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Wand2 } from "lucide-react";
+import { Wand2 } from "lucide-react";
 import {
   CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS,
   type ConversationCallCharacterVideoClipKind,
@@ -7,9 +7,12 @@ import {
 import { useConnections } from "../../hooks/use-connections";
 import { type CharacterCallVideoGenerationInput } from "../../hooks/use-characters";
 import { cn } from "../../lib/utils";
+import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "./neutral-surface-styles";
 import { Modal } from "./Modal";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { Spinner } from "./Spinner";
+import { Checkbox } from "./Checkbox";
 
 type VideoGenerationConnectionOption = {
   id: string;
@@ -94,8 +97,39 @@ export function CallClipGenerationModal({
     <Modal
       open={open}
       onClose={onClose}
+      closeDisabled={generating}
+      closeButtonClassName="max-sm:hidden"
       title={localizeUi("ui.ui.callclipgenerationmodal.generateCallClips")}
       width="max-w-lg"
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={() =>
+              void onGenerate({
+                clipKinds: selectedKinds,
+                clipCount: selectedKinds.length,
+                connectionId: effectiveConnectionId,
+                includeAvatarReference,
+                customClip: customClipReady
+                  ? {
+                      label: customClipLabel.trim(),
+                      prompt: customClipPrompt.trim(),
+                    }
+                  : null,
+              })
+            }
+            disabled={!canGenerate}
+            className={SHEET_BUTTON_PRIMARY}
+          >
+            {generating ? <Spinner size="sm" /> : <Wand2 size="0.875rem" />}
+            {localizeUi("ui.ui.callclipgenerationmodal.generateCallClips")}
+          </button>
+          <button type="button" onClick={onClose} disabled={generating} className={SHEET_BUTTON_QUIET}>
+            {localizeUi("chat.delete.dialog.cancel")}
+          </button>
+        </>
+      }
     >
       <div className="space-y-4">
         <p className="text-sm leading-relaxed text-[var(--muted-foreground)]">
@@ -115,7 +149,7 @@ export function CallClipGenerationModal({
                 ? undefined
                 : localizeUi("ui.ui.callclipgenerationmodal.noVideoGenerationConnections")
             }
-            className="rounded-lg px-3 py-2 text-sm font-medium"
+            className="rounded-lg px-3 py-2 text-sm font-medium max-sm:min-h-11 max-sm:text-[13px]"
           />
         </label>
 
@@ -124,12 +158,11 @@ export function CallClipGenerationModal({
             <span className="block text-xs font-semibold text-[var(--foreground)]">
               {localizeUi("ui.ui.callclipgenerationmodal.useAvatarAsReference")}
             </span>
-            <span className="block text-[0.6875rem] text-[var(--muted-foreground)]">
+            <span className="block text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
               {localizeUi("ui.ui.callclipgenerationmodal.recommendedForFirstAndFinalFrameMatching")}
             </span>
           </span>
-          <input
-            type="checkbox"
+          <Checkbox
             checked={includeAvatarReference}
             onChange={(event) => setIncludeAvatarReference(event.target.checked)}
             className="h-4 w-4 accent-[var(--primary)]"
@@ -141,7 +174,7 @@ export function CallClipGenerationModal({
             <span className="text-xs font-semibold text-[var(--foreground)]">
               {localizeUi("ui.ui.callclipgenerationmodal.clipsToGenerate")}
             </span>
-            <span className="rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
+            <span className="rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-[0.6875rem] max-sm:text-[13px] font-medium text-[var(--muted-foreground)]">
               {selectedKinds.length} {localizeUi("ui.agents.agenteditor.selected")}
             </span>
           </div>
@@ -153,15 +186,14 @@ export function CallClipGenerationModal({
                 <label
                   key={kind}
                   className={cn(
-                    "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors",
+                    "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium max-sm:min-h-11 transition-colors",
                     selected
                       ? "border-[var(--primary)]/45 bg-[var(--primary)]/10 text-[var(--foreground)]"
                       : "border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
                     disableClearingLastKind && "cursor-not-allowed opacity-70",
                   )}
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={selected}
                     disabled={disableClearingLastKind}
                     onChange={() => toggleKind(kind)}
@@ -180,12 +212,11 @@ export function CallClipGenerationModal({
               <span className="block text-xs font-semibold text-[var(--foreground)]">
                 {localizeUi("ui.ui.callclipgenerationmodal.customClip")}
               </span>
-              <span className="block text-[0.6875rem] leading-snug text-[var(--muted-foreground)]">
+              <span className="block text-[0.6875rem] max-sm:text-[13px] leading-snug text-[var(--muted-foreground)]">
                 {localizeUi("ui.ui.callclipgenerationmodal.addANamedActionClipTheCharacterCanLater")}
               </span>
             </span>
-            <input
-              type="checkbox"
+            <Checkbox
               checked={customClipEnabled}
               onChange={(event) => setCustomClipEnabled(event.target.checked)}
               className="mt-0.5 h-4 w-4 accent-[var(--primary)]"
@@ -202,7 +233,7 @@ export function CallClipGenerationModal({
                   onChange={(event) => setCustomClipLabel(event.target.value)}
                   placeholder={localizeUi("ui.ui.callclipgenerationmodal.kissing")}
                   maxLength={80}
-                  className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm font-medium text-[var(--foreground)] outline-none focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
+                  className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm max-sm:text-base font-medium text-[var(--foreground)] outline-none focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
                 />
               </label>
               <label className="grid gap-1 text-xs font-semibold text-[var(--foreground)]">
@@ -213,49 +244,16 @@ export function CallClipGenerationModal({
                   placeholder={localizeUi("ui.ui.callclipgenerationmodal.blowAKissTowardTheScreenThenReturnTo")}
                   rows={3}
                   maxLength={800}
-                  className="resize-none rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm font-medium text-[var(--foreground)] outline-none focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
+                  className="resize-none rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm max-sm:text-base font-medium text-[var(--foreground)] outline-none focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
                 />
               </label>
               {selectedKinds.length === 0 ? (
-                <p className="text-[0.6875rem] leading-snug text-[var(--muted-foreground)]">
+                <p className="text-[0.6875rem] max-sm:text-[13px] leading-snug text-[var(--muted-foreground)]">
                   {localizeUi("ui.ui.callclipgenerationmodal.onlyTheCustomClipWillBeGenerated")}
                 </p>
               ) : null}
             </div>
           ) : null}
-        </div>
-
-        <div className="flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={generating}
-            className="rounded-lg px-3 py-2 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-50"
-          >
-            {localizeUi("chat.delete.dialog.cancel")}
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              void onGenerate({
-                clipKinds: selectedKinds,
-                clipCount: selectedKinds.length,
-                connectionId: effectiveConnectionId,
-                includeAvatarReference,
-                customClip: customClipReady
-                  ? {
-                      label: customClipLabel.trim(),
-                      prompt: customClipPrompt.trim(),
-                    }
-                  : null,
-              })
-            }
-            disabled={!canGenerate}
-            className="inline-flex items-center gap-2 rounded-lg bg-[var(--primary)] px-3 py-2 text-sm font-semibold text-[var(--primary-foreground)] transition-all hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {generating ? <Loader2 size="0.875rem" className="animate-spin" /> : <Wand2 size="0.875rem" />}
-            {localizeUi("ui.characters.characterclipcard.generate")}
-          </button>
         </div>
       </div>
     </Modal>

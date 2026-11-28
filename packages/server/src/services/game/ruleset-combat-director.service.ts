@@ -250,18 +250,11 @@ import {
   rulesetCombatantFlying,
   withRulesetSheetEvaluationCache,
   type RulesetSheetBuild,
+  RULESET_COMBAT_EVENT_LIMIT,
+  RULESET_COMBAT_REASON_LIMIT,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { combatDirectorView, type CombatDirectorState } from "./combat-director.service.js";
-
-/** How many events a session keeps. A screen prints the tail and asks for nothing older, so the
- *  ledger row stays small however long a fight runs.
- *  ponytail: a fixed window. A fight that needs its whole history on screen wants the events in
- *  their own paged store, which is the upgrade path. Enough for a long fight whole (laptop playtest
- *  2026-10-25: a ten-round fight kept only its last seven rounds at 200). */
-export const RULESET_COMBAT_EVENT_LIMIT = 600;
-/** How many of the AI's reasons a session keeps beside them, newest first. */
-export const RULESET_COMBAT_REASON_LIMIT = 60;
 
 /** How many lines the opponents' own build is allowed to leave behind. */
 const RULESET_ADJUSTMENT_LIMIT = 60;
@@ -7902,6 +7895,8 @@ function rulesetPickReasons(
     // Its own side's one is not one it wants down: the friend it picked is the one most in need
     // (laptop playtest 2026-10-23: "heals Isolde; Isolde is the one its side most wants down").
     if (why === "focus" && target && actor && !foe) return { why: "mostInNeed", ...(targetId ? { targetId } : {}) };
+    // Only Classic Marinara weighs it (a foe kept from striking); a ruleset candidate never carries it.
+    if (why === "prevented") return { why: "takesTurn", ...(targetId ? { targetId } : {}) };
     return { why, ...(targetId ? { targetId } : {}) };
   });
   // The help it gives, weighed both as help and as what it gains them, is said once.
@@ -11345,6 +11340,7 @@ function rulesetSuggestionReason(
     healing: () => `heals ${target || "a friend"}`,
     support: () => `helps ${target || "its side"}`,
     setup: () => `sets up what comes next (a condition, a broken concentration, a better position)`,
+    prevented: () => `keeps ${target || "a foe"} from striking its side`,
     risk: () => "puts itself in danger",
     cost: () =>
       `spends ${option.cost?.length ? option.cost.map((one) => `${one.amount} ${one.label}`).join(", ") : "a limited use"}`,

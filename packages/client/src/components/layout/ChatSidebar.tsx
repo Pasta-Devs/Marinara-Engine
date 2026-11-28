@@ -1,4 +1,5 @@
 import { insertLibraryItems } from "../../lib/library-order";
+import { librarySortOptions } from "../../lib/library-sort-options";
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useLibraryOrder } from "../../hooks/use-library-order";
 // ──────────────────────────────────────────────
@@ -33,7 +34,14 @@ import {
   Activity,
 } from "lucide-react";
 import { openActivityOverview, openGlobalSearch } from "../../lib/chat-insights";
-import { useBulkExportChats, useChats, useCreateChat, useDeleteChat, useDeleteChatGroup } from "../../hooks/use-chats";
+import {
+  useBulkExportChats,
+  useChats,
+  useCreateChat,
+  useDeleteChat,
+  useDeleteChatGroup,
+  usePrefetchChatMessages,
+} from "../../hooks/use-chats";
 import { useChatPresets, useApplyChatPreset } from "../../hooks/use-chat-presets";
 import { useConnections } from "../../hooks/use-connections";
 import {
@@ -57,7 +65,11 @@ import { Fragment, lazy, Suspense, useState, useCallback, useMemo, useRef, useEf
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { usePresenceClock } from "../../hooks/use-presence-clock";
 import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
+import { PanelVirtualList } from "../panels/PanelVirtualList";
 import { PanelErrorState, PanelListSkeleton } from "../ui/PanelStates";
+import { Select } from "../ui/Select";
+import { Tabs } from "../ui/Tabs";
+import { ACTION_BUTTON_LAYOUT, ActionContent, useActionIconsFit } from "../ui/LibraryToolbar";
 import { toast } from "sonner";
 import {
   BACKGROUND_THUMBNAIL_WIDTH,
@@ -72,6 +84,7 @@ import {
 } from "@marinara-engine/shared";
 import { resolveLiveConversationStatus } from "../../lib/conversation-presence-status";
 import { Modal } from "../ui/Modal";
+import { SHEET_CHOICE_GROUP_CLASS, SHEET_CHOICE_ROW_CLASS } from "../ui/neutral-surface-styles";
 import { Reorder } from "framer-motion";
 import { parseChatMetadata, getChatDisplayName } from "../../lib/chat-display";
 import { buildChatBranchRows, hasChatBranchLineage, type BranchTreeRow } from "../../lib/chat-branch-tree";
@@ -85,6 +98,7 @@ import { sortPanelFolders } from "../../lib/panel-sort";
 import { getCurrentGameGroupRepresentative } from "../../lib/game-session-resolution";
 import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
+import { describeChatImportNotes, type STChatImportNote } from "../../lib/st-import-report";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { HelpTooltip } from "../ui/HelpTooltip";
@@ -92,6 +106,8 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { PersonalExtensionContributionSlot } from "../extensions/PersonalExtensionContributionSlot";
 import { ChatModeIcon } from "../chat/ChatModeIcon";
+import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { Spinner } from "../ui/Spinner";
 
 // Opened from a menu only, so it loads on first use instead of weighing on the AppShell chunk.
 const CharacterScheduleManagerModal = lazy(async () => ({
@@ -106,8 +122,6 @@ type ChatListEntry = {
   branchCount: number;
   branchRows?: BranchTreeRow<Chat>[];
 };
-const CHAT_LIST_PAGE_SIZE = 100;
-
 const CONVERSATION_STATUS_PRIORITY: Record<ConversationPresenceStatus, number> = {
   online: 0,
   idle: 1,
@@ -249,6 +263,7 @@ export function ChatSidebar() {
   const { data: chats, isError: chatsError, isLoading, isFetching, refetch: refetchChats } = useChats();
   const { data: connections } = useConnections();
   const createChat = useCreateChat();
+  const prefetchChatMessages = usePrefetchChatMessages();
   const { data: chatPresetsData } = useChatPresets();
   const applyChatPreset = useApplyChatPreset();
   const deleteChat = useDeleteChat();
@@ -285,14 +300,15 @@ export function ChatSidebar() {
   const sidebarKeyboard = usePanelKeyboardFocus({
     open: sidebarIsOpen,
     containerRef: sidebarNavRef,
-    toggleSelector: '[data-component="TopBar"] [data-tour="sidebar-toggle"]',
+    // On a phone Chats is a row of the top bar's More menu, so focus goes back to More.
+    toggleSelector: '[data-component="TopBar"] [data-tour="sidebar-toggle"], [data-topbar-more]',
     onClose: closeSidebarFromKeyboard,
   });
   const chatModeShortcutRequest = useUIStore((s) => s.chatModeShortcutRequest);
   const setPendingNewChatMode = useChatStore((s) => s.setPendingNewChatMode);
 
   // Folder hooks
-  const { data: folders } = useChatFolders();
+  const { data: folders, isPending: foldersPending } = useChatFolders();
   const createFolderMut = useCreateFolder();
   const updateFolderMut = useUpdateFolder();
   // Stable across renders, unlike the mutation object itself — safe as an effect dep.
@@ -309,7 +325,6 @@ export function ChatSidebar() {
   const [tagsExpanded, setTagsExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<"conversation" | "roleplay" | "game">("conversation");
   const [scheduleManagerOpen, setScheduleManagerOpen] = useState(false);
-  const [visibleChatLimit, setVisibleChatLimit] = useState(CHAT_LIST_PAGE_SIZE);
   const [deleteTarget, setDeleteTarget] = useState<{
     chatId: string;
     chatName: string;
@@ -325,6 +340,7 @@ export function ChatSidebar() {
   const [draggedChatId, setDraggedChatId] = useState<string | null>(null);
   const [isRootDropTarget, setIsRootDropTarget] = useState(false);
   const chatImportInputRef = useRef<HTMLInputElement>(null);
+  const chatActionsRef = useRef<HTMLDivElement>(null);
   const suppressTouchDragClickRef = useRef(false);
 
   // Multi-select state
@@ -361,10 +377,6 @@ export function ChatSidebar() {
     setActiveTag(null);
     setTagsExpanded(false);
   }, [activeTab, exitMultiSelect]);
-
-  useEffect(() => {
-    setVisibleChatLimit(CHAT_LIST_PAGE_SIZE);
-  }, [activeTab, searchQuery, activeTag, sort]);
 
   const modeChats = useMemo(
     () =>
@@ -548,20 +560,6 @@ export function ChatSidebar() {
     autoExpandedBranchChatRef.current = activeChatId;
     setExpandedBranchGroups((previous) => (previous.has(groupId) ? previous : new Set(previous).add(groupId)));
   }, [activeChatId, activeChat?.groupId, branchTreesByGroup]);
-  const activeDisplayChatIndex = useMemo(
-    () =>
-      displayChats.findIndex(
-        (entry) => activeChatId === entry.chat.id || (activeGroupId != null && entry.chat.groupId === activeGroupId),
-      ),
-    [activeChatId, activeGroupId, displayChats],
-  );
-  const effectiveVisibleChatLimit =
-    activeDisplayChatIndex >= 0 ? Math.max(visibleChatLimit, activeDisplayChatIndex + 1) : visibleChatLimit;
-  const visibleDisplayChats = useMemo(
-    () => displayChats.slice(0, effectiveVisibleChatLimit),
-    [displayChats, effectiveVisibleChatLimit],
-  );
-  const hasMoreDisplayChats = visibleDisplayChats.length < displayChats.length;
 
   // ── Folder grouping ──
   const modeFolders = useMemo(() => {
@@ -579,11 +577,11 @@ export function ChatSidebar() {
   }, [folders, activeTab, sort, modeChats]);
 
   const { unfiledChats, folderChatsMap } = useMemo(() => {
-    if (!visibleDisplayChats.length)
-      return { unfiledChats: visibleDisplayChats, folderChatsMap: new Map<string, typeof displayChats>() };
+    if (!displayChats.length)
+      return { unfiledChats: displayChats, folderChatsMap: new Map<string, typeof displayChats>() };
     const unfiled: typeof displayChats = [];
     const map = new Map<string, typeof displayChats>();
-    for (const entry of visibleDisplayChats) {
+    for (const entry of displayChats) {
       const fid = entry.chat.folderId;
       if (!fid) {
         unfiled.push(entry);
@@ -593,7 +591,7 @@ export function ChatSidebar() {
       map.get(fid)!.push(entry);
     }
     return { unfiledChats: unfiled, folderChatsMap: map };
-  }, [visibleDisplayChats]);
+  }, [displayChats]);
   const folderChatCounts = useMemo(() => {
     const map = new Map<string, Set<string>>();
     for (const chat of modeChats) {
@@ -712,7 +710,8 @@ export function ChatSidebar() {
     //    re-runs after the query delivers the expanded state.
     if (!s.folderSynced) {
       if (!chat.folderId) {
-        s.folderSynced = true;
+        // The folders sit above the unfiled chats: scrolled before they arrive, the row ends up below the view.
+        if (!foldersPending) s.folderSynced = true;
       } else if (folders) {
         const folder = folders.find((f) => f.id === chat.folderId);
         if (folder?.collapsed) {
@@ -743,7 +742,7 @@ export function ChatSidebar() {
       }, 200);
       return () => clearTimeout(timer);
     }
-  }, [activeChatId, chats, folders, mutateFolder]);
+  }, [activeChatId, chats, folders, foldersPending, mutateFolder]);
 
   const handleNewChat = useCallback(
     (mode: ChatMode) => {
@@ -817,12 +816,14 @@ export function ChatSidebar() {
       try {
         const formData = new FormData();
         formData.append("file", file);
-        formData.append("mode", activeTab);
+        // No mode: the server uses the file's own type, else Roleplay, and the list switches to that tab.
         const data = await api.upload<{
           success?: boolean;
           chatId?: string;
+          mode?: "conversation" | "roleplay" | "game";
           error?: string;
           messagesImported?: number;
+          importNotes?: STChatImportNote[];
         }>("/import/st-chat", formData);
         if (data.success === false || data.error) {
           toast.error(
@@ -833,10 +834,15 @@ export function ChatSidebar() {
           return;
         }
 
+        // What came along (Author's Note, persona) and what didn't, so nothing is lost silently.
+        const notes = describeChatImportNotes(data.importNotes, localizeUi);
         toast.success(
           localizeUi("ui.layout.chatsidebar.importedValue1Messages", { value1: data.messagesImported ?? 0 }),
+          notes.length > 0 ? { description: notes.join(" "), duration: 8000 } : undefined,
         );
         await refetchChats();
+        // Show the tab the chat landed in, so it is in the list.
+        if (data.mode) setActiveTab(data.mode);
         if (data.chatId) setActiveChatId(data.chatId);
       } catch (error) {
         toast.error(
@@ -848,10 +854,18 @@ export function ChatSidebar() {
         setIsImportingChat(false);
       }
     },
-    [activeTab, refetchChats, setActiveChatId, localizeUi],
+    [refetchChats, setActiveChatId, localizeUi],
   );
 
   const activeModeConfig = MODE_CONFIG[activeTab] ?? MODE_CONFIG.conversation;
+  const chatActionIcons = useActionIconsFit(
+    chatActionsRef,
+    [
+      localizeUi("ui.librarytoolbar.add"),
+      localizeUi("ui.librarytoolbar.import"),
+      localizeUi("ui.librarytoolbar.select"),
+    ].join("\n"),
+  );
   const activeModeHasChats = modeChats.length > 0;
 
   // ── Folder handlers ──
@@ -877,9 +891,9 @@ export function ChatSidebar() {
   const handleDeleteFolder = useCallback(
     async (folder: ChatFolder, chatCount: number) => {
       const ok = await confirmNonEmptyFolderDelete(chatCount, {
-        title: "Delete Folder",
+        title: "Delete folder?",
         message: `Delete "${folder.name}"? Its ${chatCount} chat${chatCount === 1 ? "" : "s"} will move to the top level.`,
-        confirmLabel: "Delete",
+        confirmLabel: "Delete folder",
         tone: "destructive",
       });
       if (ok) {
@@ -1183,6 +1197,7 @@ export function ChatSidebar() {
             });
           }}
           onMouseDown={(event) => startMouseDrag(event, chat.id)}
+          onPointerDown={() => prefetchChatMessages(chat.id)}
           draggable
           onDragStart={(event) => {
             const chatIds = getDragChatIds(chat.id);
@@ -1328,7 +1343,7 @@ export function ChatSidebar() {
                   <div className="relative h-7 w-7 flex-shrink-0 transition-transform group-active:scale-90">
                     <span className="relative block h-7 w-7 overflow-hidden rounded-lg">
                       <img
-                        src={a.avatarUrl}
+                        src={avatarPreviewSrc(a.avatarUrl)}
                         alt={a.name}
                         className="h-full w-full object-cover"
                         style={getAvatarCropStyle(a.avatarCrop)}
@@ -1359,7 +1374,7 @@ export function ChatSidebar() {
                         )}
                       >
                         <img
-                          src={a.avatarUrl}
+                          src={avatarPreviewSrc(a.avatarUrl)}
                           alt={a.name}
                           className="h-full w-full object-cover"
                           style={getAvatarCropStyle(a.avatarCrop)}
@@ -1546,7 +1561,7 @@ export function ChatSidebar() {
           <PersonalExtensionContributionSlot surface="chats" position="header" className="max-w-28" />
           <button
             onClick={() => setSidebarOpen(false)}
-            className="mari-chrome-control mari-chrome-control--small mari-accent-animated p-1.5 active:scale-90 md:hidden max-md:h-9 max-md:w-9 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
+            className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90 max-md:h-9 max-md:w-9 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
             title={localize("Close")}
             aria-label={localize("Close chats")}
           >
@@ -1563,40 +1578,35 @@ export function ChatSidebar() {
 
       {/* Tabs */}
       <div className="px-3 pt-3">
-        <div className="mari-chrome-segmented">
-          {(["conversation", "roleplay", "game"] as const).map((tab) => {
+        {/* Icon before the label, so the row keeps the height of the other panels' Download | Open Library. */}
+        <Tabs
+          variant="pill"
+          inlineIcons
+          label={t("navigation.chatSidebar.mode")}
+          value={activeTab}
+          onChange={setActiveTab}
+          items={(["conversation", "roleplay", "game"] as const).map((tab) => {
             const cfg = MODE_CONFIG[tab];
-            const isActive = activeTab === tab;
             const tabUnread =
               chats?.filter((c) => c.mode === tab).reduce((sum, c) => sum + (unreadCounts.get(c.id) || 0), 0) ?? 0;
-            return (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                aria-pressed={isActive}
-                data-chat-mode-tab={tab}
-                data-tour={`chat-mode-${tab}`}
-                className={cn(
-                  "mari-chrome-segmented__button gap-1 overflow-visible px-1.5 py-2 text-[0.625rem] leading-normal",
-                  isActive && "mari-chrome-segmented__button--selected",
-                )}
-              >
-                <span className="shrink-0 leading-none">{cfg.icon}</span>
-                <span className="inline-flex min-h-[1rem] items-center whitespace-nowrap pb-px leading-normal">
-                  {localize(cfg.shortLabel)}
-                </span>
-                {tabUnread > 0 && !isActive && (
-                  <span className="absolute -top-1 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-md bg-red-500 px-0.5 text-[0.5rem] font-bold leading-none text-white">
+            return {
+              id: tab,
+              label: localize(cfg.shortLabel),
+              icon: cfg.icon,
+              badge:
+                tabUnread > 0 && activeTab !== tab ? (
+                  <span className="absolute -right-0.5 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-md bg-red-500 px-0.5 text-[0.5rem] font-bold leading-none text-white">
                     {tabUnread > 99 ? "99+" : tabUnread}
                   </span>
-                )}
-              </button>
-            );
+                ) : undefined,
+              buttonProps: { "data-chat-mode-tab": tab, "data-tour": `chat-mode-${tab}` },
+            };
           })}
-        </div>
+        />
       </div>
 
-      <div className="flex gap-2 px-3 pt-2">
+      {/* New, Import and Select, labelled as in the other sidebars (LibraryToolbar's action row). */}
+      <div ref={chatActionsRef} className="flex gap-2 px-3 pt-2">
         <input
           ref={chatImportInputRef}
           type="file"
@@ -1608,34 +1618,41 @@ export function ChatSidebar() {
           onClick={handleNewChatFromTab}
           disabled={createChat.isPending}
           className={cn(
-            "mari-chrome-control mari-chrome-control--primary mari-chat-mode-action flex-1 text-xs",
+            "mari-chrome-control mari-chrome-control--primary mari-chat-mode-action",
+            ACTION_BUTTON_LAYOUT,
             activeModeConfig.logoModeClass,
           )}
           title={t(`navigation.chatSidebar.new.${activeTab}`)}
           aria-label={t(`navigation.chatSidebar.new.${activeTab}`)}
         >
-          <Plus size="0.8125rem" className="mari-rgb-static-icon" />
+          <ActionContent
+            icon={Plus}
+            label={localizeUi("ui.librarytoolbar.add")}
+            showIcon={chatActionIcons}
+            iconClassName="mari-rgb-static-icon"
+          />
         </button>
         <button
           onClick={() => chatImportInputRef.current?.click()}
           disabled={isImportingChat}
-          className="mari-chrome-control mari-chrome-control--primary flex-1 text-xs"
+          className={cn("mari-chrome-control mari-chrome-control--primary", ACTION_BUTTON_LAYOUT)}
           title={localize(isImportingChat ? "Importing chat" : "Import SillyTavern or Marinara chat JSONL")}
           aria-label={localize(isImportingChat ? "Importing chat" : "Import SillyTavern or Marinara chat JSONL")}
         >
-          <Download size="0.8125rem" />
+          <ActionContent icon={Download} label={localizeUi("ui.librarytoolbar.import")} showIcon={chatActionIcons} />
         </button>
         <button
           onClick={() => (multiSelectMode ? exitMultiSelect() : setMultiSelectMode(true))}
           disabled={displayChats.length === 0}
           className={cn(
-            "mari-chrome-control mari-chrome-control--primary flex-1 text-xs",
+            "mari-chrome-control mari-chrome-control--primary",
+            ACTION_BUTTON_LAYOUT,
             multiSelectMode && "mari-chrome-control--selected",
           )}
           title={localize(multiSelectMode ? "Cancel selection" : "Select chats")}
           aria-label={localize(multiSelectMode ? "Cancel selection" : "Select chats")}
         >
-          <Check size="0.8125rem" />
+          <ActionContent icon={Check} label={localizeUi("ui.librarytoolbar.select")} showIcon={chatActionIcons} />
         </button>
       </div>
 
@@ -1661,26 +1678,33 @@ export function ChatSidebar() {
               className="mari-chrome-field h-10 w-full py-0 pl-8 pr-3 text-xs md:h-9"
             />
           </div>
-          <div className="relative">
-            <select
+          <div className="relative" title={localize("Sort chats")}>
+            {/* The sort icon below stands in for the Select's own chevron, so that one is hidden. */}
+            <Select<"manual" | ChatSortOption>
               value={manualOrderActive ? "manual" : sort}
-              onChange={(e) => {
-                manualOrder.setActive(e.target.value === "manual");
-                if (e.target.value !== "manual") setSort(e.target.value as ChatSortOption);
+              options={[
+                { value: "custom", label: localizeUi("ui.layout.chatsidebar.customOrder") },
+                {
+                  value: "manual",
+                  label: localizeUi("dragDrop.manualOrder"),
+                  description: localizeUi("dragDrop.manualOrderHelp"),
+                },
+                { value: "recent", label: localizeUi("ui.layout.chatsidebar.recent") },
+                ...librarySortOptions<ChatSortOption>(localizeUi, {
+                  newest: "newest",
+                  oldest: "oldest",
+                  az: "name-asc",
+                  za: "name-desc",
+                }),
+              ]}
+              searchable={false}
+              onChange={(value) => {
+                manualOrder.setActive(value === "manual");
+                if (value !== "manual") setSort(value);
               }}
-              className="mari-chrome-field mari-chrome-sort-field mari-accent-animated h-10 appearance-none py-0 pl-2.5 pr-7 text-[0.6875rem] md:h-9"
-              title={localize("Sort chats")}
-            >
-              <option value="custom">{localizeUi("ui.layout.chatsidebar.customOrder")}</option>
-              <option value="manual" title={localizeUi("dragDrop.manualOrderHelp")}>
-                {localizeUi("dragDrop.manualOrder")}
-              </option>
-              <option value="recent">{localizeUi("ui.layout.chatsidebar.recent")}</option>
-              <option value="newest">{localize("Newest")}</option>
-              <option value="oldest">{localize("Oldest")}</option>
-              <option value="name-asc">{localizeUi("ui.panels.backgroundpicker.aZ")}</option>
-              <option value="name-desc">{localizeUi("ui.panels.backgroundpicker.zA")}</option>
-            </select>
+              className="mari-chrome-field mari-chrome-sort-field mari-accent-animated h-10 py-0 pl-2.5 pr-7 text-[0.6875rem] md:h-9 [&>svg]:hidden"
+              label={localize("Sort chats")}
+            />
             <ArrowUpDown
               size="0.625rem"
               className="mari-chrome-field-icon mari-chrome-sort-icon mari-accent-animated pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"
@@ -1881,6 +1905,8 @@ export function ChatSidebar() {
                       onRename={handleRenameFolder}
                       onDelete={handleDeleteFolder}
                       draggedChatId={draggedChatId}
+                      activeChatId={activeChatId}
+                      activeGroupId={activeGroupId}
                       onDropChat={handleDropChatsToFolder}
                     />
                   );
@@ -1889,17 +1915,24 @@ export function ChatSidebar() {
           )}
 
           {/* Unfiled chats */}
-          {unfiledChats.map(renderChatRow)}
-
-          {hasMoreDisplayChats && (
-            <button
-              type="button"
-              onClick={() => setVisibleChatLimit((limit) => limit + CHAT_LIST_PAGE_SIZE)}
-              className="mari-chrome-control mari-chrome-control--primary justify-center text-xs"
-            >
-              {t("navigation.chatSidebar.loadMore", { count: visibleDisplayChats.length })}
-            </button>
-          )}
+          <PanelVirtualList
+            listKey={`chat-sidebar:${activeTab}:unfiled`}
+            count={unfiledChats.length}
+            getItemKey={(i) => unfiledChats[i]!.chat.groupId ?? unfiledChats[i]!.chat.id}
+            renderRow={(i) => renderChatRow(unfiledChats[i]!)}
+            estimateSize={52}
+            gap={2}
+            pinnedIndex={unfiledChats.findIndex((entry) => entry.chat.id === draggedChatId)}
+            scrollToIndex={(() => {
+              // Waits for the folders above: arriving after this scroll, they push the open chat below the view.
+              if (foldersPending) return undefined;
+              const i = unfiledChats.findIndex(
+                (entry) =>
+                  entry.chat.id === activeChatId || (activeGroupId != null && entry.chat.groupId === activeGroupId),
+              );
+              return i >= 0 ? i : undefined;
+            })()}
+          />
         </div>
       </div>
 
@@ -1939,6 +1972,7 @@ export function ChatSidebar() {
         onClose={() => setDeleteTarget(null)}
         title={localizeUi("ui.layout.chatsidebar.deleteChat")}
         width="max-w-sm"
+        pullToClose={false}
       >
         {deleteTarget && (
           <div className="flex flex-col gap-4">
@@ -1953,14 +1987,14 @@ export function ChatSidebar() {
                 })}
               </p>
             </div>
-            <div className="flex flex-col gap-2">
+            <div className={SHEET_CHOICE_GROUP_CLASS}>
               <button
                 onClick={() => {
                   deleteChat.mutate({ id: deleteTarget.chatId, force: true });
                   if (activeChatId === deleteTarget.chatId) setActiveChatId(null);
                   setDeleteTarget(null);
                 }}
-                className="mari-chrome-control mari-chrome-control--primary w-full text-xs"
+                className={`${SHEET_CHOICE_ROW_CLASS} text-[var(--destructive)]`}
               >
                 <Trash2 size="0.8125rem" />
                 {localizeUi("ui.layout.chatsidebar.deleteThisBranchOnly")}
@@ -1973,7 +2007,7 @@ export function ChatSidebar() {
                   }
                   setDeleteTarget(null);
                 }}
-                className="mari-chrome-control mari-chrome-control--primary w-full text-xs"
+                className={`${SHEET_CHOICE_ROW_CLASS} font-semibold text-[var(--destructive)]`}
               >
                 <Trash2 size="0.8125rem" />
                 {localizeUi("ui.characters.spritestab.deleteAll")} {deleteTarget.branchCount}{" "}
@@ -2073,7 +2107,7 @@ function BranchRow({
       >
         {name}
       </span>
-      {isBusy && <Loader2 className="h-2.5 w-2.5 shrink-0 animate-spin text-[var(--muted-foreground)]" />}
+      {isBusy && <Spinner size="sm" className="shrink-0 text-[var(--muted-foreground)]" />}
       {!isActive && !multiSelectMode && unread > 0 && (
         <span className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-md bg-red-500 px-1 text-[0.5625rem] font-bold leading-none text-white">
           {unread > 99 ? "99+" : unread}
@@ -2111,6 +2145,8 @@ function FolderRow({
   onRename,
   onDelete,
   draggedChatId,
+  activeChatId,
+  activeGroupId,
   onDropChat,
 }: {
   folderDragBindings: ReturnType<ReturnType<typeof useLibraryFolderDrag>["bind"]>;
@@ -2123,6 +2159,8 @@ function FolderRow({
   onRename: (id: string, name: string) => void;
   onDelete: (folder: ChatFolder, chatCount: number) => void;
   draggedChatId: string | null;
+  activeChatId: string | null;
+  activeGroupId: string | null;
   onDropChat: (chatIds: string[], folderId: string | null) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
@@ -2146,6 +2184,8 @@ function FolderRow({
     <Reorder.Item
       {...folderDragBindings}
       value={folder.id}
+      // framer-motion 14.6+ makes each item a tab stop with its own keys; the folder header is the stop here.
+      tabIndex={-1}
       layout="position"
       data-chat-folder-id={folder.id}
       dragListener={false}
@@ -2273,7 +2313,22 @@ function FolderRow({
         className="ml-4 border-l border-[var(--border)]/20 pl-1"
         innerClassName="flex flex-col gap-0.5"
       >
-        {entries.map(renderChatRow)}
+        <PanelVirtualList
+          listKey={`chat-sidebar:folder:${folder.id}`}
+          count={entries.length}
+          getItemKey={(i) => entries[i]!.chat.groupId ?? entries[i]!.chat.id}
+          renderRow={(i) => renderChatRow(entries[i]!)}
+          estimateSize={52}
+          gap={2}
+          pinnedIndex={entries.findIndex((entry) => entry.chat.id === draggedChatId)}
+          scrollToIndex={(() => {
+            const i = entries.findIndex(
+              (entry) =>
+                entry.chat.id === activeChatId || (activeGroupId != null && entry.chat.groupId === activeGroupId),
+            );
+            return i >= 0 ? i : undefined;
+          })()}
+        />
       </SmoothFolderContent>
     </Reorder.Item>
   );
@@ -2462,7 +2517,7 @@ function UserStatusFooter({
             aria-label={localizeUi("ui.layout.chatsidebar.characterScheduleManager")}
             className="mari-chrome-control mari-chrome-control--small ml-1 h-7 w-7 shrink-0 justify-center p-0! max-md:h-9 max-md:min-h-9 max-md:w-9"
           >
-            <CalendarClock className="shrink-0" size="1.25rem" strokeWidth={2.25} />
+            <CalendarClock className="shrink-0" size="1rem" strokeWidth={2.25} />
           </button>
         )}
       </div>

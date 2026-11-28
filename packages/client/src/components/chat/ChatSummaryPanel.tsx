@@ -2,6 +2,7 @@
 // Chat Summary — view / edit / generate chat summaries
 // Shown as the Chat Summary drawer in Chat Settings (Roleplay).
 // ──────────────────────────────────────────────
+import { useShallow } from "zustand/react/shallow";
 import {
   useState,
   useEffect,
@@ -40,7 +41,6 @@ import {
   ChevronRight,
   Copy,
   Info,
-  Loader2,
   PenLine,
   Plus,
   RefreshCw,
@@ -96,6 +96,13 @@ import {
   type ChatSummaryBatchRangeError,
   type ChatSummaryBatchEntryRange,
 } from "../../lib/chat-summary-batch";
+import { Spinner } from "../ui/Spinner";
+import { Checkbox } from "../ui/Checkbox";
+import { Select } from "../ui/Select";
+import { Tabs } from "../ui/Tabs";
+
+/** The Select value for the built-in default prompt, which the settings store as no template. */
+const DEFAULT_SUMMARY_TEMPLATE = "__builtin-default__";
 
 interface ChatSummaryPanelProps {
   chatId: string;
@@ -368,7 +375,6 @@ export function ChatSummaryPanel({
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [draftEntry, setDraftEntry] = useState<ChatSummaryEntry | null>(null);
   const [templateEditorOpen, setTemplateEditorOpen] = useState(false);
-  const [templateSelectOpen, setTemplateSelectOpen] = useState(false);
   const [summaryPromptView, setSummaryPromptView] = useState<SummaryPromptView>("summary");
   const [combinePromptEditorOpen, setCombinePromptEditorOpen] = useState(false);
   const [showInactiveSummaries, setShowInactiveSummaries] = useState(false);
@@ -439,7 +445,16 @@ export function ChatSummaryPanel({
   const [summaryDropIndex, setSummaryDropIndex] = useState<number | null>(null);
 
   const { startBackfill, stopBackfill } = useRollingSummaryBackfill();
-  const backfillState = useRollingBackfillStore();
+  const backfillState = useRollingBackfillStore(
+    useShallow(({ chatId, completedBatches, currentRangeEnd, currentRangeStart, status, totalBatches }) => ({
+      chatId,
+      completedBatches,
+      currentRangeEnd,
+      currentRangeStart,
+      status,
+      totalBatches,
+    })),
+  );
 
   // Per-chat preference, default off — no global fallback, so one chat never
   // inherits another's setting.
@@ -1534,7 +1549,6 @@ export function ChatSummaryPanel({
       const currentSettings = readCurrentPromptSettings();
       const saved = await persistPromptTemplates(currentSettings.templates, templateId);
       if (!saved) return;
-      setTemplateSelectOpen(false);
     },
     [persistPromptTemplates, readCurrentPromptSettings],
   );
@@ -1601,7 +1615,6 @@ export function ChatSummaryPanel({
   const visiblePromptEditorOpen = summaryPromptView === "combine" ? combinePromptEditorOpen : templateEditorOpen;
   const handleToggleVisiblePromptEditor = useCallback(async () => {
     if (!visiblePromptEditorOpen) {
-      setTemplateSelectOpen(false);
       handleEditVisiblePrompt();
       return;
     }
@@ -1610,7 +1623,6 @@ export function ChatSummaryPanel({
       if (saved) setCombinePromptEditorOpen(false);
       return;
     }
-    setTemplateSelectOpen(false);
     setTemplateEditorOpen(false);
   }, [commitCombinePromptDraft, handleEditVisiblePrompt, summaryPromptView, visiblePromptEditorOpen]);
 
@@ -1900,7 +1912,7 @@ export function ChatSummaryPanel({
                       onClick={stopBackfill}
                       className="flex items-center gap-1.5 rounded-md bg-[var(--destructive)]/10 px-2.5 py-1.5 text-[0.6875rem] font-medium text-[var(--destructive)] ring-1 ring-[var(--destructive)]/30 transition-colors hover:bg-[var(--destructive)]/20"
                     >
-                      <Loader2 size="0.75rem" className="animate-spin" />
+                      <Spinner size="sm" />
                       {localizeUi("ui.chat.summarypopover.stop")}
                     </button>
                   ) : (
@@ -1948,105 +1960,47 @@ export function ChatSummaryPanel({
                 </button>
               </div>
 
-              <div
-                role="tablist"
-                aria-label={localizeUi("ui.chat.summarypopover.summaryPromptView")}
-                className="grid grid-cols-2 rounded-md bg-[var(--background)]/30 p-0.5 ring-1 ring-[var(--border)]"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={summaryPromptView === "summary"}
-                  onClick={() => setSummaryPromptView("summary")}
-                  className={cn(
-                    "rounded px-2 py-1 text-[0.625rem] font-semibold transition-colors",
-                    summaryPromptView === "summary"
-                      ? "bg-[var(--card)] text-[var(--foreground)] shadow-sm"
-                      : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
-                  )}
-                >
-                  {localizeUi("ui.chat.summarypopover.chatSummaryPrompt")}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={summaryPromptView === "combine"}
-                  onClick={() => setSummaryPromptView("combine")}
-                  className={cn(
-                    "rounded px-2 py-1 text-[0.625rem] font-semibold transition-colors",
-                    summaryPromptView === "combine"
-                      ? "bg-[var(--card)] text-[var(--foreground)] shadow-sm"
-                      : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
-                  )}
-                >
-                  {localizeUi("ui.chat.summarypopover.combinePrompt")}
-                </button>
-              </div>
+              <Tabs
+                items={[
+                  { id: "summary", label: localizeUi("ui.chat.summarypopover.chatSummaryPrompt") },
+                  { id: "combine", label: localizeUi("ui.chat.summarypopover.combinePrompt") },
+                ]}
+                value={summaryPromptView}
+                onChange={setSummaryPromptView}
+                variant="pill"
+                label={localizeUi("ui.chat.summarypopover.summaryPromptView")}
+              />
 
               {summaryPromptView === "summary" ? (
                 <div className="h-48 space-y-2 overflow-y-auto pr-0.5">
                   <div className="grid grid-cols-1 gap-1">
-                    <div
-                      className="relative min-w-0"
-                      onKeyDown={(event) => {
-                        if (event.key !== "Escape" || !templateSelectOpen) return;
-                        event.preventDefault();
-                        event.stopPropagation();
-                        setTemplateSelectOpen(false);
-                        event.currentTarget
-                          .querySelector<HTMLButtonElement>('button[aria-haspopup="listbox"]')
-                          ?.focus();
-                      }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setTemplateSelectOpen((open) => !open)}
-                        disabled={!globalPromptSettingsReady || promptSettingsSaveLocked}
-                        className="flex w-full min-w-0 items-center justify-between gap-2 rounded-md bg-[var(--card)] py-1 pl-2 pr-2 text-left truncate text-xs font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
-                        aria-haspopup="listbox"
-                        aria-expanded={templateSelectOpen}
-                        aria-label={localizeUi("ui.chat.summarypopover.summaryPromptTemplate")}
-                      >
-                        <span className="min-w-0 truncate">{promptTemplateSummary}</span>
-                        <ChevronRight
-                          size="0.75rem"
-                          className={cn(
-                            "shrink-0 text-[var(--muted-foreground)] transition-transform",
-                            templateSelectOpen && "rotate-90",
-                          )}
-                        />
-                      </button>
-                      {templateSelectOpen && (
-                        <div
-                          role="listbox"
-                          className="mt-1 max-h-40 overflow-y-auto rounded-md border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-xl shadow-black/25"
-                        >
-                          <SummaryPromptSelectOption
-                            active={!normalizedActivePromptTemplateId}
-                            label={localizeUi("ui.chat.summarypopover.builtInDefault")}
-                            disabled={promptSettingsSaveLocked}
-                            onSelect={() => void handleSelectPromptTemplate(null)}
-                          />
-                          {longTermMemorySummaryPromptAvailable && (
-                            <SummaryPromptSelectOption
-                              active={isLongTermMemoryPromptSelected}
-                              label={localizeUi("chat.summary.template.longTermMemory")}
-                              disabled={promptSettingsSaveLocked}
-                              onSelect={() => void handleSelectPromptTemplate(LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID)}
-                            />
-                          )}
-                          {cleanedPromptTemplates.map((template) => (
-                            <SummaryPromptSelectOption
-                              key={template.id}
-                              active={normalizedActivePromptTemplateId === template.id}
-                              label={template.name}
-                              disabled={promptSettingsSaveLocked}
-                              onSelect={() => void handleSelectPromptTemplate(template.id)}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                    {/* The shared Select (#9468): its picker window, not a list drawn inside the panel. */}
+                    <Select
+                      label={localizeUi("ui.chat.summarypopover.summaryPromptTemplate")}
+                      // A template that no longer exists reads as the built-in default, as the old button's text did.
+                      value={
+                        isLongTermMemoryPromptSelected
+                          ? LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID
+                          : (activePromptTemplate?.id ?? DEFAULT_SUMMARY_TEMPLATE)
+                      }
+                      options={[
+                        { value: DEFAULT_SUMMARY_TEMPLATE, label: localizeUi("ui.chat.summarypopover.builtInDefault") },
+                        ...(longTermMemorySummaryPromptAvailable || isLongTermMemoryPromptSelected
+                          ? [
+                              {
+                                value: LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID,
+                                label: localizeUi("chat.summary.template.longTermMemory"),
+                              },
+                            ]
+                          : []),
+                        ...cleanedPromptTemplates.map((template) => ({ value: template.id, label: template.name })),
+                      ]}
+                      onChange={(next) =>
+                        void handleSelectPromptTemplate(next === DEFAULT_SUMMARY_TEMPLATE ? null : next)
+                      }
+                      disabled={!globalPromptSettingsReady || promptSettingsSaveLocked}
+                      className="w-full rounded-md bg-[var(--card)] py-1 pl-2 pr-2 text-xs font-semibold ring-1 ring-[var(--border)]"
+                    />
                   </div>
 
                   {!templateEditorOpen && (
@@ -2277,11 +2231,7 @@ export function ChatSummaryPanel({
                       disabled={combiningEntries || generateSummary.isPending || isBatchGenerating || bulkTogglePending}
                       className="inline-flex items-center gap-1 rounded-md bg-[var(--primary)]/12 px-2 py-1 text-[0.625rem] font-semibold text-[var(--primary)] transition-colors hover:bg-[var(--primary)]/20 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {combiningEntries ? (
-                        <Loader2 size="0.6875rem" className="animate-spin" />
-                      ) : (
-                        <Sparkles size="0.6875rem" />
-                      )}
+                      {combiningEntries ? <Spinner size="sm" /> : <Sparkles size="0.6875rem" />}
                       {combiningEntries
                         ? localizeUi("ui.chat.summarypopover.combiningSummaries")
                         : localizeUi("ui.chat.summarypopover.combineSelectedSummaries", {
@@ -2636,11 +2586,7 @@ export function ChatSummaryPanel({
                               </div>
                             )}
                             {range.status === "running" && (
-                              <Loader2
-                                size="0.8125rem"
-                                className="h-4 w-4 shrink-0 animate-spin text-[var(--primary)]"
-                                aria-label={statusMessage}
-                              />
+                              <Spinner size="md" className="text-[var(--primary)]" label={statusMessage} />
                             )}
                           </div>
                           <button
@@ -2820,7 +2766,7 @@ export function ChatSummaryPanel({
               )}
               title={localizeUi("ui.chat.summarypopover.generateSummaryWithAi")}
             >
-              {isGenerating ? <Loader2 size="0.8125rem" className="animate-spin" /> : <Sparkles size="0.8125rem" />}
+              {isGenerating ? <Spinner size="sm" /> : <Sparkles size="0.8125rem" />}
               {isGenerating
                 ? localizeUi("ui.chat.summarypopover.generating")
                 : localizeUi("ui.characters.characterclipcard.generate")}
@@ -2842,8 +2788,7 @@ function SummarySettingsToggle({ label, checked, onChange }: SummarySettingsTogg
   return (
     <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md px-1.5 py-1.5 text-[0.6875rem] text-[var(--popover-foreground)] transition-colors hover:bg-[var(--accent)]/50">
       <span className="min-w-0 truncate">{label}</span>
-      <input
-        type="checkbox"
+      <Checkbox
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
         className="h-3.5 w-3.5 shrink-0 accent-[var(--muted-foreground)]"
@@ -2983,8 +2928,7 @@ function SummaryEntryRow({
           </div>
         </div>
         <label className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-md focus-within:ring-2 focus-within:ring-[var(--ring)] sm:min-h-0 sm:min-w-0">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={selected}
             onChange={(event) => onToggleSelected((event.nativeEvent as MouseEvent).shiftKey === true)}
             disabled={editing || mutationPending || !reorderable}
@@ -3015,7 +2959,7 @@ function SummaryEntryRow({
           aria-pressed={entry.enabled}
         >
           {togglePending ? (
-            <Loader2 size="0.6875rem" className="animate-spin" />
+            <Spinner size="sm" />
           ) : (
             <Check size="0.6875rem" className={cn(!entry.enabled && "opacity-0")} />
           )}
@@ -3253,34 +3197,6 @@ function SummaryReadableSection({ section, sectionIndex }: SummaryReadableSectio
         })}
       </div>
     </section>
-  );
-}
-
-interface SummaryPromptSelectOptionProps {
-  active: boolean;
-  label: string;
-  disabled?: boolean;
-  onSelect: () => void;
-}
-
-function SummaryPromptSelectOption({ active, label, disabled, onSelect }: SummaryPromptSelectOptionProps) {
-  return (
-    <button
-      type="button"
-      role="option"
-      aria-selected={active}
-      disabled={disabled}
-      onClick={onSelect}
-      className={cn(
-        "flex w-full min-w-0 items-center gap-1.5 rounded px-2 py-1.5 text-left text-[0.6875rem] transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-        active
-          ? "bg-[var(--accent)] text-[var(--popover-foreground)] ring-1 ring-[var(--border)]"
-          : "text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
-      )}
-    >
-      <Check size="0.625rem" className={cn("shrink-0", active ? "opacity-100" : "opacity-0")} />
-      <span className="min-w-0 truncate">{label}</span>
-    </button>
   );
 }
 

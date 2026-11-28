@@ -15,11 +15,11 @@ If it did not work: with no model set for the chat, the reply fails at once with
 
 ### Send on Enter
 
-Find it in **Settings → General → Input & Editing**. There is one toggle per chat mode.
+Find it in **Settings → General → Input & Editing**. There is one toggle per chat mode, saved on the device you set it on, so a phone and a computer can differ.
 
 | Chat mode | Default | When off |
 | --- | --- | --- |
-| Roleplay | Off | <kbd>Enter</kbd> adds a new line. Click **Send**. |
+| Roleplay | Off | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on Mac) sends. |
 | Conversations | On | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on Mac) sends. |
 | Game | On | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on Mac) sends. |
 

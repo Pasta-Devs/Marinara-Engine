@@ -12,6 +12,7 @@ import {
   MAX_PINNED_MODELS,
   parsePinnedModels,
   type ConnectionBilling,
+  type GenerationParameterKey,
   type ModelParameterCapabilities,
   type PlanUsage,
 } from "@marinara-engine/shared";
@@ -20,6 +21,7 @@ import { queryOptions, useIsMutating, useQueries, useQuery, useMutation, useQuer
 import { useEffect, useRef } from "react";
 import { ApiError, api, isRequestTimeoutError, requestTimeoutSignal } from "../lib/api-client";
 import { useUIStore } from "../stores/ui.store";
+import type { LocalServer } from "../lib/local-servers";
 import { translate } from "../localization/i18n";
 import { useDebouncedValue } from "./use-debounced-value";
 import { chatKeys } from "./use-chats";
@@ -149,6 +151,7 @@ export type CreateConnectionPayload = {
   promptPresetId?: string | null;
   maxTokensOverride?: number | null;
   imageInput?: "reads" | "text" | null;
+  imageTransparency?: "supported" | "unsupported" | null;
   maxParallelJobs?: number;
   maxRequestsPerMinute?: number | null;
   treatAsLocalEndpoint?: boolean;
@@ -170,10 +173,10 @@ export function useCreateConnection() {
   });
 }
 
-/** Model saves and pins share this prefix, so a window can tell that a pick is still being saved. */
-const CONNECTION_SAVE_MUTATION_KEY = [...connectionKeys.all, "save"] as const;
+/** Model saves, pins, Add models picks and job Model picks share this prefix, so a window can tell that a pick is still being saved. */
+export const CONNECTION_SAVE_MUTATION_KEY = [...connectionKeys.all, "save"] as const;
 
-/** True while a Model save or pin, including its refetches, is still running anywhere in the app. */
+/** True while a Model save, pin or job Model pick, including its refetches, is still running anywhere in the app. */
 export function useIsConnectionSaving() {
   return useIsMutating({ mutationKey: CONNECTION_SAVE_MUTATION_KEY }) > 0;
 }
@@ -475,7 +478,7 @@ export type ConnectionModelList = {
 /** What the cached catalogs say about one model: its cost badge and price, whether it is retiring, what it reads. */
 export type CachedModelFacts = Pick<
   RemoteConnectionModel,
-  "cost" | "pricing" | "deprecated" | "retiresAt" | "inputModalities" | "capabilities"
+  "cost" | "pricing" | "deprecated" | "retiresAt" | "inputModalities" | "outputModalities" | "capabilities"
 >;
 
 export type CachedCatalogFacts = {
@@ -514,6 +517,7 @@ function indexCatalog(list: ConnectionModelList): CatalogIndex {
       model.deprecated ||
       model.retiresAt ||
       model.inputModalities?.length ||
+      model.outputModalities?.length ||
       model.capabilities?.logprobs
     ) {
       index.byId.set(model.id, {
@@ -522,6 +526,7 @@ function indexCatalog(list: ConnectionModelList): CatalogIndex {
         deprecated: model.deprecated,
         retiresAt: model.retiresAt,
         inputModalities: model.inputModalities,
+        outputModalities: model.outputModalities,
         capabilities: model.capabilities,
       });
     }
@@ -682,6 +687,20 @@ export function useConnectionModels(id: string | null | undefined, enabled = tru
   });
 }
 
+/** The saved model lists of these catalog rows, for counts; the server asks the provider only when none is saved. */
+export function useModelLists(ids: readonly string[]) {
+  return useQueries({
+    queries: ids.map((id) => ({
+      queryKey: connectionKeys.models(id),
+      queryFn: () => api.get<ConnectionModelList>(connectionModelsPath(id)),
+      staleTime: MODEL_LIST_TTL,
+      gcTime: MODEL_LIST_TTL,
+      retry: false,
+      retryOnMount: false,
+    })),
+  });
+}
+
 /** How many models a provider offers, read once right after it is added. */
 export function useCountConnectionModels() {
   const qc = useQueryClient();
@@ -760,8 +779,47 @@ export function useModelParameterCapabilities(
   const provider = connection?.provider ?? "";
   const enabled = !!id && id !== "random" && LIVE_CAPABILITY_PROVIDERS.has(provider);
   const { data } = useConnectionModels(id, enabled);
-  if (!enabled || !connection?.model) return null;
-  return data?.models?.find((model) => model.id === connection.model)?.capabilities ?? null;
+  const refused = useRefusedParameters(connection);
+  const listed =
+    enabled && connection?.model
+      ? (data?.models?.find((model) => model.id === connection.model)?.capabilities ?? null)
+      : null;
+  if (!refused?.length) return listed;
+  return { ...(listed ?? {}), refusedParameters: refused };
+}
+
+/** Providers whose requests can learn refused settings (the OpenAI-compatible request path). */
+const NO_REFUSAL_MEMORY_PROVIDERS = new Set([
+  "anthropic",
+  "claude_subscription",
+  "google",
+  "google_vertex",
+  "grok_subscription",
+  "openai_chatgpt",
+  "local_sidecar",
+]);
+
+/**
+ * Settings this Model's service refused for the model: the Engine resent the request without them and now leaves them
+ * out, so the panel hides them too. Rechecked whenever the panel opens, since a refusal can happen in any chat.
+ */
+function useRefusedParameters(
+  connection: { id?: string | null; provider?: string | null; model?: string | null } | null | undefined,
+): GenerationParameterKey[] | null {
+  const id = connection?.id ?? "";
+  const model = connection?.model ?? "";
+  const enabled = !!id && id !== "random" && !!model && !NO_REFUSAL_MEMORY_PROVIDERS.has(connection?.provider ?? "");
+  const { data } = useQuery({
+    queryKey: [...connectionKeys.all, "refused-parameters", id, model] as const,
+    queryFn: () =>
+      api.get<{ parameters?: GenerationParameterKey[] }>(
+        `/connections/${encodeURIComponent(id)}/refused-parameters?model=${encodeURIComponent(model)}`,
+      ),
+    enabled,
+    staleTime: 30_000,
+    retry: false,
+  });
+  return enabled ? (data?.parameters ?? null) : null;
 }
 
 /** The editor's Fetch Models button: always asks the provider, and the result replaces the saved list. */
@@ -841,5 +899,16 @@ export function useUploadConnectionAccountImage() {
     mutationFn: ({ id, image }: { id: string; image: string }) =>
       api.post<Record<string, unknown>>(`/connection-accounts/${id}/image`, { image }),
     onSuccess: () => qc.invalidateQueries({ queryKey: connectionAccountKeys.all }),
+  });
+}
+
+/** Model servers on the Marinara server's machine: asked once each time the panel opens, never polled. */
+export function useLocalServers() {
+  return useQuery({
+    queryKey: ["local-servers"],
+    queryFn: () => api.get<{ servers: LocalServer[] }>("/connections/local-servers"),
+    select: (data) => data.servers,
+    retry: false,
+    refetchOnWindowFocus: false,
   });
 }

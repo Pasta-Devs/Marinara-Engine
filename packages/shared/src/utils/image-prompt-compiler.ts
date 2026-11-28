@@ -68,8 +68,9 @@ export function resolveImageStyleGuidanceText(
 export function removeCopiedPromptGuidance(
   text: string,
   guidance: ReadonlyArray<string | null | undefined>,
-  { allowEmpty = false }: { allowEmpty?: boolean } = {},
+  { allowEmpty = false, promptMode }: { allowEmpty?: boolean; promptMode?: ImageStyleProfile["promptMode"] } = {},
 ): string {
+  if (promptMode === "off") return text;
   const tokens = Array.from(text.matchAll(/[\p{L}\p{N}]+/gu), (match) => ({
     word: match[0].toLowerCase(),
     start: match.index,
@@ -140,7 +141,46 @@ function isBuiltInAutoStyleInstruction(profile: ImageStyleProfile): boolean {
 }
 
 export function compileImagePrompt(input: CompileImagePromptInput): CompiledImagePrompt {
-  const initial = compileImagePromptPass(input, false, false);
+  const profile = findImageStyleProfile(
+    input.styleProfiles,
+    input.styleProfileId || input.imageDefaults?.styleProfileId || input.styleProfiles.defaultProfileId,
+  );
+  if (profile.promptMode === "off") {
+    // Assemble whole sources before any fragment parsing, cleanup, or duplicate comparison.
+    const profileStyleText =
+      input.omitProfileStyleText || input.generatedStyle || isBuiltInAutoStyleInstruction(profile)
+        ? ""
+        : profile.styleText;
+    return {
+      prompt: [
+        imagePromptPrefixFromDefaults(input.imageDefaults),
+        profile.positiveTags,
+        input.omitProfileSubjectTags ? "" : profile.subjectTags[input.kind],
+        profileStyleText,
+        input.generatedStyle,
+        input.prompt,
+        input.userPositive,
+      ]
+        .filter(Boolean)
+        .join(", "),
+      negativePrompt: [
+        imageNegativePromptPrefixFromDefaults(input.imageDefaults),
+        profile.negativeTags,
+        input.negativePrompt,
+        input.userNegative,
+        input.hardNegative,
+      ]
+        .filter(Boolean)
+        .join(", "),
+      profile,
+      diagnostics: {
+        removedPositiveDuplicates: [],
+        removedNegativeDuplicates: [],
+        movedNegativeFragments: [],
+      },
+    };
+  }
+  const initial = compileImagePromptPass(input, profile, false, false);
   const generatedStyle = input.generatedStyle?.trim() ?? "";
   const userPositive = input.userPositive?.trim() ?? "";
   if (!generatedStyle && !userPositive) return initial;
@@ -156,18 +196,15 @@ export function compileImagePrompt(input: CompileImagePromptInput): CompiledImag
     Boolean(userPositive) && !promptContainsPositiveNormalizedValue(providerVisiblePrompt, userPositive, fragmentMode);
   if (!protectGeneratedStyle && !protectUserPositive) return initial;
 
-  return compileImagePromptPass(input, protectGeneratedStyle, protectUserPositive);
+  return compileImagePromptPass(input, profile, protectGeneratedStyle, protectUserPositive);
 }
 
 function compileImagePromptPass(
   input: CompileImagePromptInput,
+  profile: ImageStyleProfile,
   protectGeneratedStyle: boolean,
   protectUserPositive: boolean,
 ): CompiledImagePrompt {
-  const profile = findImageStyleProfile(
-    input.styleProfiles,
-    input.styleProfileId || input.imageDefaults?.styleProfileId || input.styleProfiles.defaultProfileId,
-  );
   const promptMode = profile.promptMode;
   const positiveDiagnostics: string[] = [];
   const negativeDiagnostics: string[] = [];
@@ -654,6 +691,8 @@ function splitNegativePromptItems(value: string): string[] {
   return splitPromptListItems(value);
 }
 
+const LABELED_PROMPT_LINE = /^([A-Za-z][A-Za-z ]{1,32}):\s*(.+)$/;
+
 function distillTaggedPromptSource(value: string): string {
   const fragments: string[] = [];
   for (const raw of value.split(/\n+|(?<=[.!?])\s+/g)) {
@@ -670,7 +709,7 @@ function distillTaggedPromptSource(value: string): string {
     }
     if (hasAvoidInstructionPrefix(sentence)) continue;
 
-    const labeled = sentence.match(/^([A-Za-z][A-Za-z ]{1,32}):\s*(.+)$/);
+    const labeled = sentence.match(LABELED_PROMPT_LINE);
     if (labeled?.[1] && labeled[2]) {
       fragments.push(...distillLabeledPromptValue(labeled[1], labeled[2]));
       continue;
@@ -706,8 +745,11 @@ function distillTaggedPromptSource(value: string): string {
       }
     }
   }
-  if (fragments.length === 0) {
-    fragments.push(...fallbackTaggedSourceFragments(value));
+  // A "no X" clause leaves an "avoid X" fragment behind, which must not stand in for the subject: fall back to the
+  // source's own wording whenever no positive fragment survived. Label lines were already weighed above, so a
+  // fallback that only rescues the subject next to a "no" clause leaves them out (`Name: Kael` stays dropped).
+  if (!fragments.some((fragment) => !hasAvoidInstructionPrefix(fragment))) {
+    fragments.push(...fallbackTaggedSourceFragments(value, { skipLabeledLines: fragments.length > 0 }));
   }
   return fragments.join(", ");
 }
@@ -777,9 +819,10 @@ function countPattern(value: string, pattern: RegExp): number {
   return value.match(pattern)?.length ?? 0;
 }
 
-function fallbackTaggedSourceFragments(value: string): string[] {
+function fallbackTaggedSourceFragments(value: string, options: { skipLabeledLines?: boolean } = {}): string[] {
   return value
     .split(/\n+|(?<=[.!?])\s+/g)
+    .filter((fragment) => !options.skipLabeledLines || !LABELED_PROMPT_LINE.test(fragment.trim()))
     .map((fragment) => cleanPromptFragment(fragment, "tagged"))
     .filter((fragment) => {
       if (!fragment || looksLikeNameOnly(fragment)) return false;

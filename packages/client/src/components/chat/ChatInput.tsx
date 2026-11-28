@@ -10,19 +10,29 @@ import {
   Smile,
   Users,
   UserCheck,
+  PencilLine,
   Languages,
-  Loader2,
   FileText,
   Sparkles,
   WandSparkles,
   Swords,
 } from "lucide-react";
-import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { updateCurrentInputSnapshot, useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { useAgentStore } from "../../stores/agent.store";
+import {
+  forgetImpersonateDraft,
+  getImpersonateDraft,
+  restoreImpersonateDraft,
+  redoImpersonateDraft,
+  startImpersonateDraft,
+  stopImpersonateDraft,
+  undoImpersonateDraft,
+  useImpersonateDraftStore,
+} from "../../stores/impersonate-draft.store";
+import { ImpersonateDraftStrip } from "./ImpersonateDraftStrip";
 import { useUIStore } from "../../stores/ui.store";
 import { useSidecarStore } from "../../stores/sidecar.store";
 import { useGenerate } from "../../hooks/use-generate";
@@ -30,6 +40,7 @@ import { useCommitSpatialOwnerTurn } from "../../hooks/use-spatial-context";
 import { useApplyRegex } from "../../hooks/use-apply-regex";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { useCreateMessage, useDeleteMessage, useUpdateMessageExtra, chatKeys } from "../../hooks/use-chats";
+import { useDismiss } from "../../hooks/use-dismiss";
 import { isConnectionFlagTrue } from "../../lib/connection-filters";
 import { useConnections } from "../../hooks/use-connections";
 import { characterKeys, ensureCharacterAndPersonaLists } from "../../hooks/use-characters";
@@ -46,6 +57,7 @@ import {
   matchSlashCommand,
   shouldExecuteQuickPostAsCommand,
   getSlashCompletions,
+  getSlashCommandDescription,
   getSlashCommandUsage,
   withComposerReplyAndAttachments,
   type SlashCommand,
@@ -57,17 +69,19 @@ import type { AvatarCrop } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { applyTextareaQuoteFormat } from "../../lib/textarea-quotes";
 import { translateDraftText } from "../../lib/draft-translation";
-import { prepareImageAttachment } from "../../lib/chat-attachment-images";
+import { prepareImageAttachment, readBlobAsDataUrl } from "../../lib/chat-attachment-images";
 import { CARD_ASSET_INSERT_EVENT, type CardAssetInsertDetail } from "../../lib/card-asset-links";
 import { isFileDrag } from "../../lib/chat-resource-drag";
 import { isGenerationSendBlocked, isIosWebKitBrowser } from "../../lib/generation-stream-policy";
 import { requestChatScrollToBottom } from "../../lib/chat-scroll-events";
 import { EmojiPicker } from "../ui/EmojiPicker";
 import { SpeechToTextButton } from "../ui/SpeechToTextButton";
+import { Popover } from "../ui/Popover";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
 import { QuickPersonaSwitcher } from "./QuickPersonaSwitcher";
 import { QuickSwitcherMobile } from "./QuickSwitcherMobile";
 import { SlashCommandFeedback } from "./SlashCommandFeedback";
+import { createSubmittedDraftHold, runHeldSlashCommand } from "./slash-draft-hold";
 import { MessageReplyPreview } from "./MessageReplyPreview";
 import { QuickReplyMenu, type QuickReplyAction } from "./QuickReplyMenu";
 import { getChatInputShellClass } from "./chat-input-styles";
@@ -76,6 +90,7 @@ import { resolveChatContextBudget } from "../../lib/professor-mari-context-budge
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import type { PendingSpatialTransitionDraft } from "../../stores/chat.store";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
+import { Spinner } from "../ui/Spinner";
 
 interface Attachment {
   type: string; // MIME type
@@ -105,6 +120,18 @@ const TEXT_ATTACHMENT_EXTENSIONS = new Set([
 const PDF_ATTACHMENT_MIME_TYPE = "application/pdf";
 const ROLEPLAY_INPUT_RESIZE_IDLE_MS = 150;
 const ROLEPLAY_INPUT_DELETE_RESIZE_IDLE_MS = 450;
+
+/**
+ * The impersonate draft text each chat's message box last took, so reopening a chat (or this box remounting)
+ * does not write a finished draft over the user's edits.
+ */
+const appliedImpersonateDrafts = new Map<string, string>();
+
+const submittedDrafts = createSubmittedDraftHold({
+  get: (chatId) => useChatStore.getState().inputDrafts.get(chatId),
+  set: (chatId, text) => useChatStore.getState().setInputDraft(chatId, text),
+  clear: (chatId) => useChatStore.getState().clearInputDraft(chatId),
+});
 
 function getFileExtension(fileName: string): string {
   const match = fileName.toLowerCase().match(/\.([a-z0-9]+)$/);
@@ -178,15 +205,6 @@ function useIsMobileComposerViewport() {
   return isMobileViewport;
 }
 
-function readFileAsDataUrl(file: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error ?? new Error("Failed to read file"));
-    reader.readAsDataURL(file);
-  });
-}
-
 interface ChatInputProps {
   mode?: "conversation" | "roleplay";
   characterNames?: string[];
@@ -203,7 +221,7 @@ interface ChatInputProps {
     options?: { immediate?: boolean },
   ) => void | Promise<void>;
   onPeekPrompt?: () => void;
-  onIllustrate?: (prompt?: string, messageRange?: [string, string]) => void | Promise<void>;
+  onIllustrate?: (prompt?: string, messageRange?: [string, string], promptTemplateId?: string) => void | Promise<void>;
   onHtml?: (prompt?: string) => void | Promise<void>;
   onRoleplayVideo?: (description?: string) => void | Promise<void>;
   combatAgentEnabled?: boolean;
@@ -244,7 +262,6 @@ export const ChatInput = memo(function ChatInput({
   const [isDragging, setIsDragging] = useState(false);
   const [charPickerOpen, setCharPickerOpen] = useState(false);
   const charPickerBtnRef = useRef<HTMLButtonElement>(null);
-  const charPickerMenuRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const emojiButtonRef = useRef<HTMLButtonElement>(null);
   const inputBarRef = useRef<HTMLDivElement>(null);
@@ -272,11 +289,19 @@ export const ChatInput = memo(function ChatInput({
   );
   const hasActiveStream = isStreamingGlobal && streamingChatId === activeChatId;
   const isStreaming = hasActiveStream && !isBackgroundIllustration;
-  const isInputBusy = isGenerationSendBlocked({
-    streamActive: hasActiveStream,
-    agentsProcessing: mode === "roleplay" ? false : interactionsLocked,
-    backgroundIllustration: isBackgroundIllustration,
-  });
+  // Impersonate writing a draft into this chat's message box (not a chat reply).
+  const impersonateDraft =
+    useImpersonateDraftStore((s) => (activeChatId && mode === "roleplay" ? s.drafts[activeChatId] : undefined)) ?? null;
+  const impersonateDraftWriting = impersonateDraft?.status === "writing";
+  const showStopButton = isStreaming || impersonateDraftWriting;
+  /** The typed text of the slash command now running, which an impersonate draft's Undo gives back. */
+  const slashSubmittedTextRef = useRef("");
+  const isInputBusy =
+    isGenerationSendBlocked({
+      streamActive: hasActiveStream,
+      agentsProcessing: mode === "roleplay" ? false : interactionsLocked,
+      backgroundIllustration: isBackgroundIllustration,
+    }) || impersonateDraftWriting;
   const responseQueue = useChatStore((s) =>
     activeChatId ? (s.responseQueues.get(activeChatId) ?? EMPTY_RESPONSE_QUEUE) : EMPTY_RESPONSE_QUEUE,
   );
@@ -343,6 +368,7 @@ export const ChatInput = memo(function ChatInput({
   const showQuickReplyPostOnly = useUIStore((s) => s.showQuickReplyPostOnly);
   const showQuickReplyGuide = useUIStore((s) => s.showQuickReplyGuide);
   const showQuickReplyImpersonate = useUIStore((s) => s.showQuickReplyImpersonate);
+  const impersonateResult = useUIStore((s) => s.impersonateResult);
   const customQuickReplies = useUIStore((s) => s.customQuickReplies);
   const speechToTextEnabled = useUIStore((s) => s.speechToTextEnabled);
   const quoteFormat = useUIStore((s) => s.quoteFormat);
@@ -510,7 +536,7 @@ export const ChatInput = memo(function ChatInput({
         if (prevText.trim()) {
           setInputDraft(prevChatIdRef.current, prevText);
         } else {
-          clearInputDraft(prevChatIdRef.current);
+          submittedDrafts.storeEmpty(prevChatIdRef.current);
         }
         const prevAttachments = attachmentsRef.current;
         if (prevAttachments.length > 0) {
@@ -523,7 +549,8 @@ export const ChatInput = memo(function ChatInput({
     }
     // Restore draft for the new active chat
     if (activeChatId && textareaRef.current) {
-      const draft = useChatStore.getState().inputDrafts.get(activeChatId) ?? "";
+      const storedDraft = useChatStore.getState().inputDrafts.get(activeChatId) ?? "";
+      const draft = submittedDrafts.shownDraft(activeChatId, storedDraft);
       textareaRef.current.value = draft;
       syncInputState(draft);
       // Resize textarea to fit content
@@ -535,6 +562,45 @@ export const ChatInput = memo(function ChatInput({
       replaceAttachments([]);
     }
   }, [activeChatId, setInputDraft, clearInputDraft, syncInputState, replaceAttachments]);
+
+  // An impersonate draft writes into the box as it streams, and lands there when done. A finished draft is put in
+  // once; after that the box is the user's to edit.
+  const impersonateDraftText = impersonateDraft?.text ?? null;
+  const impersonateDraftStatus = impersonateDraft?.status ?? null;
+  useEffect(() => {
+    if (!activeChatId) return;
+    if (!impersonateDraftStatus || impersonateDraftText === null) {
+      const wasWriting = appliedImpersonateDrafts.get(activeChatId)?.startsWith("writing\u0000") ?? false;
+      appliedImpersonateDrafts.delete(activeChatId);
+      // It ended with nothing written (a failure before the first word): the box gets back what it had.
+      const el = textareaRef.current;
+      if (wasWriting && el) {
+        const restored = useChatStore.getState().inputDrafts.get(activeChatId) ?? "";
+        if (el.value !== restored) {
+          el.value = restored;
+          resizeChatInputTextarea(el);
+          syncInputState(restored);
+        }
+      }
+      return;
+    }
+    const key = `${impersonateDraftStatus}\u0000${impersonateDraftText}`;
+    if (appliedImpersonateDrafts.get(activeChatId) === key) return;
+    appliedImpersonateDrafts.set(activeChatId, key);
+    const el = textareaRef.current;
+    if (!el) return;
+    if (draftTimerRef.current) {
+      clearTimeout(draftTimerRef.current);
+      draftTimerRef.current = null;
+    }
+    if (el.value !== impersonateDraftText) {
+      el.value = impersonateDraftText;
+      resizeChatInputTextarea(el);
+      syncInputState(impersonateDraftText);
+    }
+    // Follow the text as it is written.
+    if (impersonateDraftStatus === "writing") el.scrollTop = el.scrollHeight;
+  }, [activeChatId, impersonateDraftStatus, impersonateDraftText, syncInputState]);
 
   // Save draft when component unmounts (e.g. navigating to editor)
   useEffect(() => {
@@ -554,7 +620,7 @@ export const ChatInput = memo(function ChatInput({
         if (text.trim()) {
           useChatStore.getState().setInputDraft(chatId, text);
         } else {
-          useChatStore.getState().clearInputDraft(chatId);
+          submittedDrafts.storeEmpty(chatId);
         }
       }
     };
@@ -570,7 +636,7 @@ export const ChatInput = memo(function ChatInput({
       if (text.trim()) {
         useChatStore.getState().setInputDraft(chatId, text);
       } else {
-        useChatStore.getState().clearInputDraft(chatId);
+        submittedDrafts.storeEmpty(chatId);
       }
     };
     window.addEventListener("pagehide", flushDraft);
@@ -682,7 +748,7 @@ export const ChatInput = memo(function ChatInput({
   const hasPendingAttachments = isReadingAttachments || attachments.length > 0;
   const requiresManualGuideTarget = groupResponseOrder === "manual" && activeCharacterNames.length > 1;
   const inputBusyReason = isInputBusy
-    ? isStreaming
+    ? isStreaming || impersonateDraftWriting
       ? "Wait for the current stream to finish."
       : "Wait for agents to finish."
     : null;
@@ -729,7 +795,7 @@ export const ChatInput = memo(function ChatInput({
         }
 
         try {
-          const data = await readFileAsDataUrl(file);
+          const data = await readBlobAsDataUrl(file);
           appendAttachmentForChat(originChatId, { type: inferAttachmentType(file), data, name: displayName });
         } catch {
           toast.error(localizeUi("ui.chat.chatinput.failedToReadValue1", { value1: displayName }));
@@ -825,6 +891,17 @@ export const ChatInput = memo(function ChatInput({
             ? { pendingSpatialTransition: pendingSpatialTransition.transition }
             : {}),
         }),
+      ...(mode === "roleplay"
+        ? {
+            impersonateDraft: (direction: string) => {
+              // A refused start (busy chat) writes no draft, so the typed command comes back like a failed run.
+              const previous = getImpersonateDraft(activeChatId);
+              void startImpersonateDraft({ chatId: activeChatId, direction, before: slashSubmittedTextRef.current });
+              const started = getImpersonateDraft(activeChatId);
+              return started !== null && started !== previous;
+            },
+          }
+        : {}),
       createMessage: async (data) => {
         await createMessage.mutateAsync(data);
         requestChatScrollToBottom({ chatId: activeChatId, behavior: "auto" });
@@ -900,23 +977,7 @@ export const ChatInput = memo(function ChatInput({
   );
 
   // Dismiss the Push Story mode selector on outside click or Escape.
-  useEffect(() => {
-    if (!pushStoryMenuOpen) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (target && pushStoryMenuRef.current?.contains(target)) return;
-      setPushStoryMenuOpen(false);
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setPushStoryMenuOpen(false);
-    };
-    window.addEventListener("pointerdown", handlePointerDown, true);
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("pointerdown", handlePointerDown, true);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [pushStoryMenuOpen]);
+  useDismiss(pushStoryMenuRef, pushStoryMenuOpen, () => setPushStoryMenuOpen(false));
 
   const handleSend = useCallback(async () => {
     const raw = getValue();
@@ -989,8 +1050,11 @@ export const ChatInput = memo(function ChatInput({
     if (match) {
       const ctx = buildContext();
       if (!ctx) return;
+      // A command typed over a draft replaces it.
+      forgetImpersonateDraft(activeChatId);
 
       const submittedDraft = textareaRef.current?.value ?? "";
+      slashSubmittedTextRef.current = submittedDraft;
       const submittedHeight = textareaRef.current?.style.height ?? "auto";
       const submittedAttachments = attachments;
       const submittedCompletions = completions;
@@ -1001,17 +1065,8 @@ export const ChatInput = memo(function ChatInput({
       syncInputState("");
       setCompletions([]);
       replaceAttachments([]);
-      clearInputDraft(activeChatId);
 
-      try {
-        const result = await match.command.execute(
-          match.args,
-          withComposerReplyAndAttachments(ctx, { replyTo: replyDraft, attachments: submittedAttachments }),
-        );
-        if (result.feedback) {
-          setFeedback(result.feedback);
-        }
-      } catch (error) {
+      const restoreSubmittedDraft = () => {
         const activeChatIdAfterFailure = useChatStore.getState().activeChatId;
         const currentValue = textareaRef.current?.value ?? "";
         const canRestoreVisibleDraft = activeChatIdAfterFailure === activeChatId && currentValue.length === 0;
@@ -1031,6 +1086,25 @@ export const ChatInput = memo(function ChatInput({
         if (submittedDraft && (canRestoreVisibleDraft || activeChatIdAfterFailure !== activeChatId)) {
           setInputDraft(activeChatId, submittedDraft);
         }
+      };
+
+      try {
+        const result = await runHeldSlashCommand({
+          drafts: submittedDrafts,
+          chatId: activeChatId,
+          text: submittedDraft,
+          ctx,
+          execute: (trackedCtx) =>
+            match.command.execute(
+              match.args,
+              withComposerReplyAndAttachments(trackedCtx, { replyTo: replyDraft, attachments: submittedAttachments }),
+            ),
+          restore: restoreSubmittedDraft,
+        });
+        if (result.feedback) {
+          setFeedback(result.feedback);
+        }
+      } catch (error) {
         const msg = error instanceof Error ? error.message : "Command failed";
         toast.error(msg);
       }
@@ -1050,22 +1124,30 @@ export const ChatInput = memo(function ChatInput({
       toast.error(localizeUi("ui.chat.chatinput.itLooksLikeYouHavenTConnectedAnyModel"));
       return;
     }
-
-    const message = await prepareUserMessage(normalized, () =>
-      toast.error(localizeUi("ui.chat.chatinput.failedToTranslateMessageSendingOriginal")),
-    );
+    // A sent impersonate draft is the user's own message now; a Send that fails gives Redo and Undo back.
+    const sentImpersonateDraft = getImpersonateDraft(activeChatId);
+    forgetImpersonateDraft(activeChatId);
 
     const submittingChatId = activeChatId;
     const submittedDraft = textareaRef.current?.value ?? "";
     const submittedHeight = textareaRef.current?.style.height ?? "auto";
     const submittedAttachments = attachments;
     const submittedCompletions = completions;
+
+    const message = await prepareUserMessage(normalized, () =>
+      toast.error(localizeUi("ui.chat.chatinput.failedToTranslateMessageSendingOriginal")),
+    );
+    // A draft started while the message was being prepared owns the box now; it is left in place.
+    const composerTakenByNewerDraft = getImpersonateDraft(submittingChatId) !== null;
     const restoreSubmittedDraft = () => {
       if (replyDraft && !useChatStore.getState().replyDrafts.has(submittingChatId))
         setReplyDraft(submittingChatId, replyDraft);
       const activeChatIdAfterFailure = useChatStore.getState().activeChatId;
       const currentValue = textareaRef.current?.value ?? "";
-      const canRestoreVisibleDraft = activeChatIdAfterFailure === submittingChatId && currentValue.length === 0;
+      // A newer impersonate draft started while this was sending owns the box; it is not overwritten.
+      const replacedByNewerDraft = getImpersonateDraft(submittingChatId) !== null;
+      const canRestoreVisibleDraft =
+        activeChatIdAfterFailure === submittingChatId && currentValue.length === 0 && !replacedByNewerDraft;
       if (canRestoreVisibleDraft && textareaRef.current) {
         textareaRef.current.value = submittedDraft;
         textareaRef.current.style.height = submittedHeight;
@@ -1079,20 +1161,29 @@ export const ChatInput = memo(function ChatInput({
           pendingAttachmentDraftsRef.current.set(submittingChatId, submittedAttachments);
         }
       }
-      if (submittedDraft && (canRestoreVisibleDraft || activeChatIdAfterFailure !== submittingChatId)) {
+      if (
+        submittedDraft &&
+        !replacedByNewerDraft &&
+        (canRestoreVisibleDraft || activeChatIdAfterFailure !== submittingChatId)
+      ) {
         setInputDraft(submittingChatId, submittedDraft);
+        // The box holds what was sent, edits included, so that is the draft's text now.
+        if (sentImpersonateDraft?.status === "ready")
+          restoreImpersonateDraft(submittingChatId, { ...sentImpersonateDraft, text: submittedDraft });
       }
     };
 
-    if (textareaRef.current) {
-      textareaRef.current.value = "";
-      textareaRef.current.style.height = "auto";
+    if (!composerTakenByNewerDraft) {
+      if (textareaRef.current) {
+        textareaRef.current.value = "";
+        textareaRef.current.style.height = "auto";
+      }
+      syncInputState("");
+      setCompletions([]);
     }
-    syncInputState("");
-    setCompletions([]);
     const pendingAttachments = attachments.map((a) => ({ type: a.type, data: a.data, filename: a.name, name: a.name }));
     replaceAttachments([]);
-    clearInputDraft(activeChatId);
+    if (!composerTakenByNewerDraft) clearInputDraft(activeChatId);
     clearResponseQueue(activeChatId);
     setReplyDraft(activeChatId, null);
 
@@ -1192,19 +1283,11 @@ export const ChatInput = memo(function ChatInput({
       if (!activeChatId) return;
       const submittingChatId = activeChatId;
       const match = matchSlashCommand(commandLine, { mode, availableCapabilityIds });
-      const baseCtx = buildContext();
-      if (!match || !baseCtx) return;
-      const generationStatus: { succeeded?: boolean } = {};
-      const ctx: SlashCommandContext = {
-        ...baseCtx,
-        generate: async (params) => {
-          const succeeded = await baseCtx.generate(params);
-          if (succeeded !== undefined) generationStatus.succeeded = succeeded;
-          return succeeded;
-        },
-      };
+      const ctx = buildContext();
+      if (!match || !ctx) return;
 
       const previousDraft = textareaRef.current?.value ?? "";
+      slashSubmittedTextRef.current = previousDraft;
       const previousHeight = textareaRef.current?.style.height ?? "auto";
       const previousCompletions = completions;
       const restoreSubmittedDraft = () => {
@@ -1231,44 +1314,51 @@ export const ChatInput = memo(function ChatInput({
       }
       syncInputState("");
       setCompletions([]);
-      clearInputDraft(submittingChatId);
 
       try {
-        const result = await match.command.execute(match.args, ctx);
+        const result = await runHeldSlashCommand({
+          drafts: submittedDrafts,
+          chatId: submittingChatId,
+          text: previousDraft,
+          ctx,
+          execute: (trackedCtx) => match.command.execute(match.args, trackedCtx),
+          restore: restoreSubmittedDraft,
+        });
         if (result.feedback) {
           setFeedback(result.feedback);
         }
-        if (generationStatus.succeeded === false) {
-          restoreSubmittedDraft();
-        }
       } catch (error) {
-        restoreSubmittedDraft();
         const msg = error instanceof Error ? error.message : fallbackError;
         toast.error(msg);
       }
     },
-    [
-      activeChatId,
-      availableCapabilityIds,
-      buildContext,
-      clearInputDraft,
-      completions,
-      mode,
-      setInputDraft,
-      syncInputState,
-    ],
+    [activeChatId, availableCapabilityIds, buildContext, completions, mode, setInputDraft, syncInputState],
   );
 
-  const handleImpersonateQuickButton = useCallback(async () => {
-    if (!activeChatId || isInputBusy) return;
-    if (hasPendingAttachments) {
-      toast.info(localizeUi("ui.chat.chatinput.clearOrSendAttachmentsBeforeUsingQuickImpersonate"));
-      return;
-    }
-    const text = textareaRef.current?.value?.trim() ?? "";
-    if (!text) return;
-    await runQuickSlashCommand(`/impersonate ${text}`, "Impersonate failed");
-  }, [activeChatId, isInputBusy, hasPendingAttachments, runQuickSlashCommand, localizeUi]);
+  const handleImpersonateQuickButton = useCallback(
+    async (result: "post" | "draft") => {
+      if (!activeChatId || isInputBusy) return;
+      if (hasPendingAttachments) {
+        toast.info(localizeUi("ui.chat.chatinput.clearOrSendAttachmentsBeforeUsingQuickImpersonate"));
+        return;
+      }
+      const typed = textareaRef.current?.value ?? "";
+      const text = typed.trim();
+      if (result === "draft") {
+        // The typed text is the direction; an empty box lets the model choose.
+        if (draftTimerRef.current) {
+          clearTimeout(draftTimerRef.current);
+          draftTimerRef.current = null;
+        }
+        setCompletions([]);
+        await startImpersonateDraft({ chatId: activeChatId, direction: text, before: typed });
+        return;
+      }
+      if (!text) return;
+      await runQuickSlashCommand(`/impersonate_post ${text}`, localizeUi("ui.chat.impersonateDraft.failed"));
+    },
+    [activeChatId, isInputBusy, hasPendingAttachments, runQuickSlashCommand, localizeUi],
+  );
 
   const handlePostOnlyButton = useCallback(async () => {
     if (!activeChatId || isInputBusy) return;
@@ -1293,9 +1383,13 @@ export const ChatInput = memo(function ChatInput({
       draftTimerRef.current = null;
     }
 
+    // Only the draft being posted is forgotten when the post succeeds; a newer one keeps its Redo and Undo.
+    const postedImpersonateDraft = getImpersonateDraft(submittingChatId);
     const message = await prepareUserMessage(normalized, () =>
       toast.error(localizeUi("ui.chat.chatinput.failedToTranslateMessagePostingOriginal")),
     );
+    const draftAfterPrepare = getImpersonateDraft(submittingChatId);
+    const composerTakenByNewerDraft = draftAfterPrepare !== null && draftAfterPrepare !== postedImpersonateDraft;
     const submittedDraft = raw;
     const submittedHeight = textareaRef.current?.style.height ?? "auto";
     const submittedAttachments = attachments;
@@ -1307,14 +1401,16 @@ export const ChatInput = memo(function ChatInput({
       name: a.name,
     }));
 
-    if (textareaRef.current) {
-      textareaRef.current.value = "";
-      textareaRef.current.style.height = "auto";
+    if (!composerTakenByNewerDraft) {
+      if (textareaRef.current) {
+        textareaRef.current.value = "";
+        textareaRef.current.style.height = "auto";
+      }
+      syncInputState("");
+      setCompletions([]);
     }
-    syncInputState("");
-    setCompletions([]);
     replaceAttachments([]);
-    clearInputDraft(submittingChatId);
+    if (!composerTakenByNewerDraft) clearInputDraft(submittingChatId);
     clearResponseQueue(submittingChatId);
     setReplyDraft(submittingChatId, null);
 
@@ -1333,6 +1429,8 @@ export const ChatInput = memo(function ChatInput({
           extra: { attachments: pendingAttachments },
         });
       }
+      // A posted impersonate draft is done; a failed post keeps its Redo and Undo.
+      if (getImpersonateDraft(submittingChatId) === postedImpersonateDraft) forgetImpersonateDraft(submittingChatId);
     } catch (error) {
       if (replyDraft && !useChatStore.getState().replyDrafts.has(submittingChatId))
         setReplyDraft(submittingChatId, replyDraft);
@@ -1346,7 +1444,11 @@ export const ChatInput = memo(function ChatInput({
       }
       const activeChatIdAfterFailure = useChatStore.getState().activeChatId;
       const currentValue = textareaRef.current?.value ?? "";
-      const canRestoreVisibleDraft = activeChatIdAfterFailure === submittingChatId && currentValue.length === 0;
+      // A newer draft written while this was posting owns the box and its saved text; it is not overwritten.
+      const draftAfterFailure = getImpersonateDraft(submittingChatId);
+      const replacedByNewerDraft = draftAfterFailure !== null && draftAfterFailure !== postedImpersonateDraft;
+      const canRestoreVisibleDraft =
+        activeChatIdAfterFailure === submittingChatId && currentValue.length === 0 && !replacedByNewerDraft;
       if (canRestoreVisibleDraft && textareaRef.current) {
         textareaRef.current.value = submittedDraft;
         textareaRef.current.style.height = submittedHeight;
@@ -1360,7 +1462,11 @@ export const ChatInput = memo(function ChatInput({
           pendingAttachmentDraftsRef.current.set(submittingChatId, submittedAttachments);
         }
       }
-      if (submittedDraft && (canRestoreVisibleDraft || activeChatIdAfterFailure !== submittingChatId)) {
+      if (
+        submittedDraft &&
+        !replacedByNewerDraft &&
+        (canRestoreVisibleDraft || activeChatIdAfterFailure !== submittingChatId)
+      ) {
         setInputDraft(submittingChatId, submittedDraft);
       }
       const msg = error instanceof Error ? error.message : "Failed to post message";
@@ -1470,15 +1576,42 @@ export const ChatInput = memo(function ChatInput({
       });
     }
     if (showQuickReplyImpersonate) {
-      actions.push({
-        id: "impersonate",
-        label: "Impersonate",
-        description: "Generate as your persona",
-        icon: <UserCheck size="0.875rem" />,
-        disabled: !activeChatId || isInputBusy || !hasInput || hasPendingAttachments,
-        disabledReason: getImpersonateDisabledReason(),
-        onSelect: handleImpersonateQuickButton,
-      });
+      // Impersonate follows Chat Settings > Impersonate > Result goes to; the second action is the other result,
+      // for one time.
+      const defaultResult = impersonateResult === "draft" ? "draft" : "post";
+      const otherResult = defaultResult === "draft" ? "post" : "draft";
+      const impersonateAction = (result: "post" | "draft", primary: boolean) => {
+        // A draft may start from an empty box; a posted impersonate needs a direction, as before.
+        const needsText = result === "post";
+        const disabledReason = needsText
+          ? getImpersonateDisabledReason()
+          : !activeChatId
+            ? localizeUi("ui.chat.impersonateDraft.noChat")
+            : (inputBusyReason ??
+              (hasPendingAttachments ? localizeUi("ui.chat.impersonateDraft.clearAttachments") : undefined));
+        return {
+          id: primary ? "impersonate" : `impersonate-${result}`,
+          label: primary
+            ? localizeUi("ui.chat.impersonateDraft.quickImpersonate")
+            : result === "draft"
+              ? localizeUi("ui.chat.impersonateDraft.quickDraft")
+              : localizeUi("ui.chat.impersonateDraft.quickPost"),
+          description: primary
+            ? result === "draft"
+              ? localizeUi("ui.chat.impersonateDraft.quickDraftDescription")
+              : localizeUi("ui.chat.impersonateDraft.quickImpersonateDescription")
+            : result === "draft"
+              ? localizeUi("ui.chat.impersonateDraft.quickDraftDescription")
+              : localizeUi("ui.chat.impersonateDraft.quickPostDescription"),
+          // The draft action reads as writing, so the two Impersonate buttons tell apart at a glance.
+          icon: result === "draft" ? <PencilLine size="0.875rem" /> : <UserCheck size="0.875rem" />,
+          disabled: !activeChatId || isInputBusy || (needsText && !hasInput) || hasPendingAttachments,
+          disabledReason,
+          onSelect: () => handleImpersonateQuickButton(result),
+        };
+      };
+      actions.push(impersonateAction(defaultResult, true));
+      if (mode === "roleplay") actions.push(impersonateAction(otherResult, false));
     }
     for (const entry of customQuickReplies) {
       const label = entry.label.trim() || entry.content.trim().slice(0, 24) || "Quick reply";
@@ -1516,6 +1649,9 @@ export const ChatInput = memo(function ChatInput({
     showQuickReplyPostOnly,
     showQuickReplyGuide,
     showQuickReplyImpersonate,
+    impersonateResult,
+    mode,
+    localizeUi,
     customQuickReplies,
     sendCustomQuickReply,
     handlePostOnlyButton,
@@ -1531,11 +1667,11 @@ export const ChatInput = memo(function ChatInput({
         if (text.trim()) {
           setInputDraft(chatId, text);
         } else {
-          clearInputDraft(chatId);
+          submittedDrafts.storeEmpty(chatId);
         }
       }, 300);
     },
-    [clearInputDraft, setInputDraft],
+    [setInputDraft],
   );
 
   const scheduleTextareaResize = useCallback((el: HTMLTextAreaElement, delay: number) => {
@@ -1624,7 +1760,7 @@ export const ChatInput = memo(function ChatInput({
     }
 
     if (e.key === "Enter") {
-      if (enterToSend && !e.shiftKey) {
+      if (enterToSend ? !e.shiftKey : e.metaKey || e.ctrlKey) {
         e.preventDefault();
         handleSend();
       } else {
@@ -1650,6 +1786,8 @@ export const ChatInput = memo(function ChatInput({
     const shouldDeferDeleteWork = mode === "roleplay" && isDeleting && heldDeleteKeyRef.current;
     const fixed = applyTextareaQuoteFormat(el, quoteFormat, inputEvent);
     syncInputState(fixed);
+    // Emptying the box ends a finished impersonate draft.
+    if (activeChatId && !/\S/u.test(fixed)) forgetImpersonateDraft(activeChatId);
     if (!isDeleting) {
       // Resize once before Firefox's next paint so newly wrapped text remains
       // visible without competing with a second, delayed height measurement.
@@ -1718,7 +1856,6 @@ export const ChatInput = memo(function ChatInput({
     async (characterId?: string) => {
       if (!activeChatId || isInputBusy) return;
       setCharPickerOpen(false);
-      setCharPickerPos(null);
       if (characterId && responseQueue.includes(characterId)) {
         removeFromResponseQueue(activeChatId, characterId);
       }
@@ -1751,42 +1888,6 @@ export const ChatInput = memo(function ChatInput({
       removeFromResponseQueue,
     ],
   );
-
-  // Close character picker on outside click
-  useEffect(() => {
-    if (!charPickerOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (
-        charPickerMenuRef.current &&
-        !charPickerMenuRef.current.contains(e.target as Node) &&
-        charPickerBtnRef.current &&
-        !charPickerBtnRef.current.contains(e.target as Node)
-      ) {
-        setCharPickerOpen(false);
-        setCharPickerPos(null);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [charPickerOpen]);
-
-  // Position character picker above button
-  const [charPickerPos, setCharPickerPos] = useState<{ left: number; top: number } | null>(null);
-  useEffect(() => {
-    if (!charPickerOpen || !charPickerBtnRef.current) return;
-    const rect = charPickerBtnRef.current.getBoundingClientRect();
-    const inputBox = charPickerBtnRef.current.closest(".rounded-2xl") as HTMLElement | null;
-    const anchorTop = inputBox ? inputBox.getBoundingClientRect().top : rect.top;
-    requestAnimationFrame(() => {
-      const menuEl = charPickerMenuRef.current;
-      const menuHeight = menuEl?.offsetHeight || 300;
-      const menuWidth = menuEl?.offsetWidth || 220;
-      // Right-align the dropdown with the right edge of the button
-      let left = rect.right - menuWidth;
-      if (left < 8) left = 8;
-      setCharPickerPos({ left, top: Math.max(8, anchorTop - menuHeight - 4) });
-    });
-  }, [charPickerOpen]);
 
   const showCharPicker =
     !!chatCharacters && chatCharacters.length > 1 && !!activeChatCharacters?.length && !!groupResponseOrder;
@@ -1882,7 +1983,7 @@ export const ChatInput = memo(function ChatInput({
                 {getSlashCommandUsage(cmd, localizeUi)}
               </span>
               <span className="min-w-0 text-xs leading-snug opacity-60 [overflow-wrap:anywhere]">
-                {cmd.description}
+                {getSlashCommandDescription(cmd, localizeUi)}
               </span>
             </button>
           ))}
@@ -1891,6 +1992,30 @@ export const ChatInput = memo(function ChatInput({
 
       {/* Feedback toast */}
       {feedback && <SlashCommandFeedback feedback={feedback} onDismiss={() => setFeedback(null)} className="mb-2" />}
+
+      {impersonateDraft && activeChatId ? (
+        <ImpersonateDraftStrip
+          draft={impersonateDraft}
+          className="mb-2"
+          onStop={() => stopImpersonateDraft(activeChatId)}
+          onRedo={() => redoImpersonateDraft(activeChatId)}
+          onUndo={() => {
+            // An edit still waiting to be saved would put the thrown-away draft back.
+            if (draftTimerRef.current) {
+              clearTimeout(draftTimerRef.current);
+              draftTimerRef.current = null;
+            }
+            heldDeleteDraftRef.current = null;
+            const before = undoImpersonateDraft(activeChatId);
+            const el = textareaRef.current;
+            if (!el) return;
+            el.value = before;
+            resizeChatInputTextarea(el);
+            syncInputState(before);
+            el.focus();
+          }}
+        />
+      ) : null}
 
       {hierarchicalMapsActive && activeChatId ? (
         <CapabilityElement
@@ -2033,7 +2158,7 @@ export const ChatInput = memo(function ChatInput({
           ))}
           {isReadingAttachments && (
             <div className="flex items-center gap-1.5 rounded-lg bg-foreground/10 px-2 py-1 text-xs text-foreground/60 ring-1 ring-foreground/10">
-              <Loader2 size="0.875rem" className="animate-spin" />
+              <Spinner size="sm" />
               {localizeUi("ui.chat.chatinput.readingFile")}
             </div>
           )}
@@ -2124,6 +2249,8 @@ export const ChatInput = memo(function ChatInput({
           onBlur={releaseHeldDeleteWork}
           placeholder={inputPlaceholder}
           disabled={!activeChatId}
+          readOnly={impersonateDraftWriting}
+          aria-busy={impersonateDraftWriting || undefined}
           rows={1}
           spellCheck
           autoCorrect="on"
@@ -2196,7 +2323,7 @@ export const ChatInput = memo(function ChatInput({
             )}
             title={t("chat.input.translateDraft")}
           >
-            {isTranslatingDraft ? <Loader2 size="0.9375rem" className="animate-spin" /> : <Languages size="1rem" />}
+            {isTranslatingDraft ? <Spinner size="md" /> : <Languages size="1rem" />}
           </button>
         )}
 
@@ -2213,21 +2340,34 @@ export const ChatInput = memo(function ChatInput({
 
         <button
           type="button"
-          onClick={isStreaming ? () => useChatStore.getState().stopGeneration(activeChatId ?? undefined) : handleSend}
+          onClick={
+            impersonateDraftWriting && !isStreaming
+              ? () => {
+                  if (activeChatId) stopImpersonateDraft(activeChatId);
+                }
+              : isStreaming
+                ? () => useChatStore.getState().stopGeneration(activeChatId ?? undefined)
+                : handleSend
+          }
           disabled={
-            (!isStreaming && (isInputBusy || isReadingAttachments)) ||
-            (!hasInput && !attachments.length && !canSubmitSpatialMove && !isStreaming && !canRetry && !canContinue) ||
+            (!showStopButton && (isInputBusy || isReadingAttachments)) ||
+            (!hasInput &&
+              !attachments.length &&
+              !canSubmitSpatialMove &&
+              !showStopButton &&
+              !canRetry &&
+              !canContinue) ||
             !activeChatId
           }
           aria-label={
-            isStreaming
+            showStopButton
               ? t("chat.input.stopGenerating")
               : isInputBusy
                 ? t("chat.input.waitForAgents")
                 : t("chat.input.send")
           }
           title={
-            isStreaming
+            showStopButton
               ? t("chat.input.stopGenerating")
               : isInputBusy
                 ? t("chat.input.waitForAgents")
@@ -2235,7 +2375,7 @@ export const ChatInput = memo(function ChatInput({
           }
           className={cn(
             "mari-chat-send-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-all duration-200 sm:h-8 sm:w-8",
-            isInputBusy
+            isInputBusy || showStopButton
               ? "text-foreground/75 hover:bg-foreground/10 hover:text-foreground/90"
               : (hasInput || attachments.length || canSubmitSpatialMove || canRetry || canContinue) &&
                   activeChatId &&
@@ -2245,10 +2385,10 @@ export const ChatInput = memo(function ChatInput({
                 : "text-foreground/20",
           )}
         >
-          {isStreaming ? (
+          {showStopButton ? (
             <StopCircle size="1rem" />
           ) : isInputBusy ? (
-            <Loader2 size="1rem" className="animate-spin" />
+            <Spinner size="md" />
           ) : (
             <Send size="0.9375rem" className={cn(hasInput && "translate-x-[1px]")} />
           )}
@@ -2256,67 +2396,65 @@ export const ChatInput = memo(function ChatInput({
       </div>
 
       {/* Character picker dropdown (portal) */}
-      {charPickerOpen &&
-        showCharPicker &&
-        createPortal(
-          <div
-            ref={charPickerMenuRef}
-            data-chat-input-popup="character"
-            className="mari-chat-style-surface mari-chat-input-popup fixed z-[9999] flex min-w-[220px] max-w-[280px] max-h-[320px] flex-col overflow-hidden rounded-xl border border-foreground/10 bg-[var(--card)] shadow-2xl"
-            style={
-              charPickerPos ? { left: charPickerPos.left, top: charPickerPos.top } : { visibility: "hidden" as const }
-            }
-          >
-            <div className="flex items-center justify-center border-b border-foreground/10 px-3 py-2 text-[0.6875rem] font-semibold">
-              {localizeUi("ui.chat.chatinput.triggerResponse")}
-            </div>
-            <div className="overflow-y-auto p-1">
-              {mode === "roleplay" && (groupResponseOrder === "smart" || groupResponseOrder === "manual") && (
+      {showCharPicker && (
+        <Popover
+          open={charPickerOpen}
+          onClose={() => setCharPickerOpen(false)}
+          anchorRef={charPickerBtnRef}
+          side="top"
+          align="end"
+          gap={4}
+          className="mari-chat-style-surface mari-chat-input-popup flex min-w-[220px] max-w-[280px] max-h-[320px] flex-col overflow-hidden rounded-xl border-foreground/10 shadow-2xl"
+        >
+          <div className="flex items-center justify-center border-b border-foreground/10 px-3 py-2 text-[0.6875rem] font-semibold">
+            {localizeUi("ui.chat.chatinput.triggerResponse")}
+          </div>
+          <div className="overflow-y-auto p-1">
+            {mode === "roleplay" && (groupResponseOrder === "smart" || groupResponseOrder === "manual") && (
+              <button
+                onClick={() => handleCharacterResponse()}
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left transition-all hover:bg-foreground/10"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center text-[var(--primary)]">
+                  <Users size="1rem" aria-hidden="true" />
+                </span>
+                <span className="text-sm">{localizeUi("ui.chat.chatinput.smartResponse")}</span>
+              </button>
+            )}
+            {activeChatCharacters!.map((char) => {
+              const queuedOrder = queuedResponseOrder.get(char.id);
+              return (
                 <button
-                  onClick={() => handleCharacterResponse()}
+                  key={char.id}
+                  onClick={() => handleCharacterResponse(char.id)}
                   className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left transition-all hover:bg-foreground/10"
                 >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center text-[var(--primary)]">
-                    <Users size="1rem" aria-hidden="true" />
-                  </span>
-                  <span className="text-sm">{localizeUi("ui.chat.chatinput.smartResponse")}</span>
+                  {char.avatarUrl ? (
+                    <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full">
+                      <img
+                        src={char.avatarUrl}
+                        alt={char.name}
+                        className="h-full w-full object-cover"
+                        style={getAvatarCropStyle(char.avatarCrop)}
+                      />
+                    </span>
+                  ) : (
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-[0.6875rem] font-semibold text-foreground/45">
+                      {(char.name || "?")[0].toUpperCase()}
+                    </div>
+                  )}
+                  <span className="min-w-0 flex-1 truncate text-xs">{char.name}</span>
+                  {queuedOrder && (
+                    <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-foreground/15 bg-foreground/10 px-1 text-[0.625rem] font-semibold text-foreground/70">
+                      {queuedOrder}
+                    </span>
+                  )}
                 </button>
-              )}
-              {activeChatCharacters!.map((char) => {
-                const queuedOrder = queuedResponseOrder.get(char.id);
-                return (
-                  <button
-                    key={char.id}
-                    onClick={() => handleCharacterResponse(char.id)}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left transition-all hover:bg-foreground/10"
-                  >
-                    {char.avatarUrl ? (
-                      <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full">
-                        <img
-                          src={char.avatarUrl}
-                          alt={char.name}
-                          className="h-full w-full object-cover"
-                          style={getAvatarCropStyle(char.avatarCrop)}
-                        />
-                      </span>
-                    ) : (
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-[0.6875rem] font-semibold text-foreground/45">
-                        {(char.name || "?")[0].toUpperCase()}
-                      </div>
-                    )}
-                    <span className="min-w-0 flex-1 truncate text-xs">{char.name}</span>
-                    {queuedOrder && (
-                      <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-foreground/15 bg-foreground/10 px-1 text-[0.625rem] font-semibold text-foreground/70">
-                        {queuedOrder}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>,
-          document.body,
-        )}
+              );
+            })}
+          </div>
+        </Popover>
+      )}
     </div>
   );
 });

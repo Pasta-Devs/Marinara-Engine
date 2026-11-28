@@ -1,6 +1,6 @@
 import { promises as dns } from "node:dns";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { basename, extname, relative, resolve, sep, win32 } from "node:path";
+import { basename, extname, join, relative, resolve, sep, win32 } from "node:path";
 import { brotliDecompressSync, gunzipSync, zstdDecompressSync } from "node:zlib";
 import { Agent, Dispatcher1Wrapper, EnvHttpProxyAgent, type Dispatcher } from "undici";
 import { isLoopbackIp, isNonRoutableNetworkIp, isPrivateNetworkIp } from "../middleware/ip-allowlist.js";
@@ -61,8 +61,21 @@ export interface SafeFetchOptions extends Omit<RequestInit, "dispatcher"> {
   allowMissingContentType?: boolean;
   bufferResponse?: boolean;
   decodeCompressedResponse?: boolean;
+  /**
+   * Return the first `maxResponseBytes` of an oversized body instead of failing the request.
+   * Buffered responses only. Use it when the caller reads a prefix of the body anyway, such as a
+   * page's readable text, and a truncated document is still useful.
+   */
+  truncateResponseBody?: boolean;
+  /** Called when `truncateResponseBody` cut the body short, so the caller can say so. */
+  onResponseTruncated?: () => void;
   /** Observe nonempty raw response chunks before buffering or decoding. */
   onResponseData?: () => void;
+  /**
+   * Called once with the address that produced the returned response, after any redirects. A
+   * buffered Response is rebuilt from the body, so its own `url` is empty and cannot report this.
+   */
+  onFinalUrl?: (url: string) => void;
   agentOptions?: Omit<AgentOptions, "connect">;
   /** Start TCP keepalive probes after this many idle milliseconds without exposing custom DNS/connect hooks. */
   keepAliveInitialDelayMs?: number;
@@ -89,11 +102,46 @@ export function assertInsideDir(rootDir: string, candidatePath: string): string 
   throw new Error("Path escapes the allowed directory");
 }
 
+/** `join(root, ...segments)`, or a throw when the result leaves `root`. */
+export function resolveInside(root: string, ...segments: string[]): string {
+  return assertInsideDir(root, join(root, ...segments));
+}
+
+/** A download/export file name without characters Windows, macOS or Linux reject. */
+export function toSafeExportName(name: string, fallback: string): string {
+  const sanitized = name
+    .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return sanitized || fallback;
+}
+
 export function safeBasename(value: string, fallback = "file"): string {
   const name = basename(value)
     .replace(/[\u0000-\u001f<>:"|?*]/g, "")
     .trim();
   return name || fallback;
+}
+
+const IMAGE_DATA_URL_MIME_RE = /^image\/(?:png|jpe?g|webp|gif|avif|bmp)$/;
+
+/**
+ * A `data:` URL's image type and encoded body, or null when it is not one. The header is sliced, never matched over
+ * the whole URL: V8's regexp interpreter recurses once per subject character, so a multi-megabyte inline image
+ * exhausted the stack with "Maximum call stack size exceeded" in a server that had stopped tiering the pattern up
+ * (#9060).
+ */
+export function parseImageDataUrl(value: string): { mimeType: string; encoded: string } | null {
+  const trimmed = value.trim();
+  const separator = trimmed.indexOf(",");
+  if (separator < 0 || trimmed.slice(0, "data:".length).toLowerCase() !== "data:") return null;
+  const header = trimmed.slice("data:".length, separator);
+  if (!header.toLowerCase().endsWith(";base64")) return null;
+  const mimeType = header.slice(0, -";base64".length).toLowerCase();
+  if (!IMAGE_DATA_URL_MIME_RE.test(mimeType)) return null;
+  const encoded = trimmed.slice(separator + 1);
+  // No body is not an image, as the `([\s\S]+)` each parser used before required.
+  return encoded ? { mimeType: mimeType.replace("image/jpg", "image/jpeg"), encoded } : null;
 }
 
 export function isAllowedImageBuffer(buffer: Buffer, _expectedExt?: string): { ext: string; mimeType: string } | null {
@@ -444,7 +492,14 @@ function usesEnvProxy(): boolean {
   );
 }
 
-function createDispatcher(hostname: string, options: AgentOptions): Dispatcher {
+/**
+ * An Agent for `hostname`, or an EnvHttpProxyAgent when Node's env proxy is on (see usesEnvProxy). `proxyTls` is used
+ * only for the connection to the proxy. Throws when the env proxy URL is malformed.
+ */
+export function createDispatcher(
+  hostname: string,
+  options: AgentOptions & Pick<EnvHttpProxyAgent.Options, "proxyTls">,
+): Dispatcher {
   if (!usesEnvProxy() || isLoopbackHostname(hostname)) return new Agent(options);
   // A proxied request tunnels through the proxy, which looks up the name itself, so `connect` only reaches NO_PROXY
   // hosts. The address check still runs first, but cannot pin what the proxy connects to (the same as Node's own
@@ -455,7 +510,7 @@ function createDispatcher(hostname: string, options: AgentOptions): Dispatcher {
     ...options,
     // Preserve CONNECT tunnels for HTTP providers rather than Undici 8's forward-proxy default.
     proxyTunnel: true,
-    ...(keepAliveInitialDelay ? { proxyTls: { keepAliveInitialDelay } } : {}),
+    ...(keepAliveInitialDelay ? { proxyTls: { ...options.proxyTls, keepAliveInitialDelay } } : {}),
   });
 }
 
@@ -571,6 +626,8 @@ async function readCappedResponse(
   dispatcher?: Dispatcher,
   decodeCompressedResponse = false,
   onResponseData?: () => void,
+  truncate = false,
+  onTruncated?: () => void,
 ): Promise<Response> {
   if (!response.body) {
     await dispatcher?.close().catch(() => undefined);
@@ -584,11 +641,20 @@ async function readCappedResponse(
       const { done, value } = await reader.read();
       if (done) break;
       if (value.byteLength) onResponseData?.();
-      total += value.byteLength;
-      if (total > maxBytes) {
+      const nextTotal = total + value.byteLength;
+      if (nextTotal > maxBytes) {
+        if (!truncate) {
+          await reader.cancel().catch(() => undefined);
+          throw new Error(`Outbound response exceeded ${maxBytes} bytes`);
+        }
+        const room = maxBytes - total;
+        if (room > 0) chunks.push(value.subarray(0, room));
+        total = maxBytes;
+        onTruncated?.();
         await reader.cancel().catch(() => undefined);
-        throw new Error(`Outbound response exceeded ${maxBytes} bytes`);
+        break;
       }
+      total = nextTotal;
       chunks.push(value);
     }
   } finally {
@@ -793,7 +859,10 @@ export async function safeFetch(url: string | URL, options: SafeFetchOptions = {
     allowMissingContentType = false,
     bufferResponse = true,
     decodeCompressedResponse = false,
+    truncateResponseBody = false,
+    onResponseTruncated,
     onResponseData,
+    onFinalUrl,
     agentOptions,
     keepAliveInitialDelayMs,
     dispatcher,
@@ -881,8 +950,17 @@ export async function safeFetch(url: string | URL, options: SafeFetchOptions = {
       }
     }
 
+    onFinalUrl?.(current.url.toString());
     return bufferResponse
-      ? readCappedResponse(response, maxResponseBytes, internalDispatcher, decodeCompressedResponse, onResponseData)
+      ? readCappedResponse(
+          response,
+          maxResponseBytes,
+          internalDispatcher,
+          decodeCompressedResponse,
+          onResponseData,
+          truncateResponseBody,
+          onResponseTruncated,
+        )
       : capStreamingResponse(response, maxResponseBytes, internalDispatcher, onResponseData);
   }
 

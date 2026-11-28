@@ -24,6 +24,8 @@ import { normalizeAvatarCrop } from "@marinara-engine/shared";
 import { resolveMessageMacros } from "../../lib/chat-macros";
 import { readChatVariables } from "../../lib/state-editor/chat-variables-editor-source";
 import { useTranslate } from "../../hooks/use-translate";
+import { useMessageSpeech } from "../../hooks/use-message-speech";
+import { useTTSConfig } from "../../hooks/use-tts";
 import { useApplyRegex } from "../../hooks/use-apply-regex";
 import { api } from "../../lib/api-client";
 import { chatKeys } from "../../hooks/use-chats";
@@ -115,7 +117,7 @@ interface ConversationMessageProps {
   replyCheckup?: ReactNode;
   onSetActiveSwipe?: (messageId: string, index: number) => void;
   onToggleHiddenFromAI?: (messageId: string, current: boolean) => void;
-  onPeekPrompt?: () => void;
+  onPeekPrompt?: (messageId: string) => void;
   onBranch?: (messageId: string) => void;
   isLastAssistantMessage?: boolean;
   characterMap?: CharacterMap;
@@ -398,6 +400,29 @@ export const ConversationMessage = memo(function ConversationMessage({
       scopedCharacterMap,
     ],
   );
+
+  // Speak reads the message with its macros resolved like the display, so {{user}} is spoken as the name.
+  const { data: ttsConfig } = useTTSConfig();
+  const ttsEnabled = ttsConfig?.enabled ?? false;
+  const spokenContent = useMemo(
+    () =>
+      ttsEnabled
+        ? resolveMessageMacros(message.content, macroContext, {
+            randomSeed: `${message.id}:${message.activeSwipeIndex ?? 0}`,
+          })
+        : message.content,
+    [macroContext, message.activeSwipeIndex, message.content, message.id, ttsEnabled],
+  );
+  const speech = useMessageSpeech(message, characterMap, personaInfo, spokenContent);
+  const speechAction = speech.enabled
+    ? {
+        speaking: speech.speaking,
+        loading: speech.loading,
+        hasContent: speech.hasContent,
+        disabled: !speech.hasContent || speech.busyElsewhere,
+        onToggle: speech.toggle,
+      }
+    : undefined;
 
   // #3164: seed display randomness by message identity — this site previously
   // passed no seed, so every {{random}}/{{roll}} re-rolled (Math.random) on
@@ -764,11 +789,15 @@ export const ConversationMessage = memo(function ConversationMessage({
   }, [message.id, onEdit, handleStartEdit]);
 
   // ── Copy / translate ──
-  const handleCopy = useCallback(() => {
-    copyToClipboard(displayedContent);
+  const handleCopy = useCallback(async () => {
+    // Show "Copied" only once it really is: the clipboard can refuse (no focus, insecure page).
+    if (!(await copyToClipboard(displayedContent))) {
+      toast.error(localizeUi("markdown.copyFailed"));
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
-  }, [displayedContent]);
+  }, [displayedContent, localizeUi]);
 
   const handleTranslate = useCallback(
     () => translate(message.id, renderedContent, message.chatId, [message.content]),
@@ -965,7 +994,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     onSetActiveSwipe: handleSetActiveSwipe,
     onRegenerate,
     onToggleHiddenFromAI,
-    onPeekPrompt,
+    onPeekPrompt: onPeekPrompt ? () => onPeekPrompt(message.id) : undefined,
     onDelete,
     onShowGenerationReplay: () => setShowGenerationReplay(true),
     onShowThinking: () => setShowThinking(true),
@@ -1172,7 +1201,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   if (groupedLayoutActive) {
     return (
       <>
-        <ConversationMessageGrouped ctx={ctx} msgRef={msgRef} reactionRow={reactionRow} />
+        <ConversationMessageGrouped ctx={ctx} msgRef={msgRef} reactionRow={reactionRow} speech={speechAction} />
         <GenerationFallbackMarker fallback={fallback} className="flex w-fit px-4" />
         {replyCheckup && <div className="px-4">{replyCheckup}</div>}
         {sceneInvitation}
@@ -1189,6 +1218,7 @@ export const ConversationMessage = memo(function ConversationMessage({
         className={cn("min-w-0", !noHoverGroup && "group")}
         tabIndex={0}
         data-message-id={message.id}
+        aria-busy={isStreaming || undefined}
         data-message-role={message.role}
         onClick={handleMobileTap}
       >
@@ -1270,11 +1300,12 @@ export const ConversationMessage = memo(function ConversationMessage({
               onToggleHiddenFromAI={
                 onToggleHiddenFromAI ? () => onToggleHiddenFromAI(message.id, isHiddenFromAI) : undefined
               }
-              onPeekPrompt={onPeekPrompt}
+              onPeekPrompt={onPeekPrompt ? () => onPeekPrompt(message.id) : undefined}
               onDelete={onDelete ? () => onDelete(message.id) : undefined}
               onShowGenerationReplay={() => setShowGenerationReplay(true)}
               onShowThinking={() => setShowThinking(true)}
               onPickReaction={handleToggleReaction}
+              speech={speechAction}
             />
           )}
         </div>

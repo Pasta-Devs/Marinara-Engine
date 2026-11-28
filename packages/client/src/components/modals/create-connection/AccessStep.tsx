@@ -1,17 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { AlertCircle, Check, ChevronRight, Eye, EyeOff, ExternalLink } from "lucide-react";
 import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
-import { PROVIDERS, type APIProvider } from "@marinara-engine/shared";
-import { ModelDownloadModal } from "../ModelDownloadModal";
-import { LocalWhisper } from "../../connections/DeviceDetail";
-import { DecisionModelModal } from "../DecisionModelModal";
-import { SpeechToTextCard } from "../../panels/settings/SpeechToTextCard";
-import { TTSConfigCard } from "../../panels/settings/TTSConfigCard";
+import { type APIProvider, type ProviderDefinition } from "@marinara-engine/shared";
 import { cn } from "../../../lib/utils";
 import { SECTION_HEADING_CLASS } from "../../connections/ConnectionBalance";
 import { CheckIcon, CheckLine, checkBorderClass, type FieldCheck } from "../../connections/AccessCheck";
 import {
-  type DeviceService,
   type MediaBackend,
   type ServiceId,
   type TestResult,
@@ -19,21 +13,16 @@ import {
   LOGIN_COMMANDS,
   MEDIA_KEY_URLS,
   SELF_HOSTED,
-  LINKAPI,
-  LINKAPI_SERVICE,
-  DECISION_BUILTIN,
   failureReason,
+  hostedServiceOf,
   hostOf,
   inputClass,
   labelClass,
 } from "./shared";
 
-type ProviderDefinition = (typeof PROVIDERS)[APIProvider];
-
 export interface AccessStepProps {
   provider: APIProvider | null;
   service: ServiceId | null;
-  device: DeviceService | null;
   selectedMedia: MediaBackend | null;
   def: ProviderDefinition | null;
   closeBlocked: boolean;
@@ -59,8 +48,6 @@ export interface AccessStepProps {
   serviceName: (service: ServiceId) => string;
   modelCount?: number;
   keyRef: RefObject<HTMLInputElement | null>;
-  /** Built-in model: its window has its own footer; this closes it. */
-  onBuiltInDone: () => void;
 }
 
 export function AccessStep(props: AccessStepProps) {
@@ -69,11 +56,12 @@ export function AccessStep(props: AccessStepProps) {
     props.tested && !props.tested.success && props.provider
       ? failureReason(props.provider, props.tested.message ?? "", props.tested.errorCode)
       : null;
+  const hosted = hostedServiceOf(props.service);
   const keyUrl = props.selectedMedia
     ? MEDIA_KEY_URLS[props.selectedMedia.source]
-    : props.service === LINKAPI_SERVICE
-      ? LINKAPI.keyUrl
-      : props.def?.keyUrl;
+    : (hosted?.keyUrl ?? props.def?.keyUrl);
+  // The field still holds the anonymous key the service tile filled in.
+  const anonymousKey = !!hosted?.anonymousKey && props.apiKey.trim() === hosted.anonymousKey;
 
   useEffect(() => {
     if (failure === "key") document.getElementById("add-connection-key")?.focus();
@@ -152,6 +140,11 @@ export function AccessStep(props: AccessStepProps) {
         </button>
       </div>
       <CheckLine id="add-connection-key-check" check={props.check.key} onRecheck={props.onRecheck} />
+      {anonymousKey && !optional && (
+        <p id="add-connection-key-help" className="text-[0.6875rem] text-[var(--muted-foreground)]">
+          {t("connections.add.anonymousKey")}
+        </p>
+      )}
       {keyUrl && !optional && (
         <p className="flex flex-wrap items-center gap-x-1.5 text-[0.6875rem]">
           <a
@@ -169,32 +162,6 @@ export function AccessStep(props: AccessStepProps) {
       )}
     </div>
   );
-
-  if (props.device === "local_model")
-    return (
-      <section className="flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain">
-        <ModelDownloadModal embedded open onClose={props.onBuiltInDone} />
-      </section>
-    );
-  if (props.service === DECISION_BUILTIN)
-    return (
-      <section className="h-full min-h-0 overflow-y-auto overscroll-contain">
-        <DecisionModelModal embedded open onClose={props.onBuiltInDone} />
-      </section>
-    );
-  if (props.device) {
-    return (
-      <section className="h-full min-h-0 overflow-y-auto overscroll-contain">
-        <div className="max-w-xl">
-          <div className="flex flex-col gap-4 px-3 py-4">
-            {props.device === "tts" && <TTSConfigCard defaultExpanded />}
-            {props.device === "stt" && <SpeechToTextCard defaultExpanded />}
-            {props.device === "stt" && import.meta.env.VITE_MARINARA_LITE !== "true" && <LocalWhisper />}
-          </div>
-        </div>
-      </section>
-    );
-  }
 
   if (!props.provider) return null;
 

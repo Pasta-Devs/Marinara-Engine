@@ -11,6 +11,7 @@ import {
   MARI_AUTHORIZATION_ACCEPT_CHIP,
 } from "@marinara-engine/shared";
 import { useChats } from "../../../hooks/use-chats";
+import { usePresets } from "../../../hooks/use-presets";
 import { type CharacterPreviewModel } from "../../../lib/character-preview";
 import { type LorebookPreviewModel } from "../../../lib/lorebook-preview";
 import { type MariStoryState } from "../../../lib/mari-work-animations";
@@ -25,6 +26,7 @@ import { useLocalizedUiText } from "../../../localization/use-localized-ui-text"
 import { MariChangeReceipt, type MariReceiptControls } from "../MariChangeReceipt";
 
 import { TranscriptRow } from "../MariTranscriptRow";
+import { MariImageOpener, type MariReplacedMessage } from "./MariImageLightbox";
 import { cn, copyToClipboard } from "../../../lib/utils";
 import {
   mariReferenceFact,
@@ -86,6 +88,7 @@ function QuickAnswerHandoff({
       {long ? (
         <button
           type="button"
+          aria-expanded={expanded}
           onClick={() => setExpanded((value) => !value)}
           className="self-start font-semibold underline-offset-2 hover:underline"
         >
@@ -408,9 +411,14 @@ export function MariWorkTimelineOutcome({
   const whyPoints = splitMariAnswerWhy(stripProfessorMariSpeakerPrefix(content)).why;
   // Slice 74: the receipt's Why is her reason, else her first Why point (which then leaves the list).
   const receiptWhy = receiptResults.some((result) => result.reason) ? undefined : whyPoints[0];
+  // A section-only edit carries no preset row, so its record has no label: the preset list names it.
+  const presets = usePresets().data;
   const receiptName = (result: MariWorkspaceActionResult) =>
     (result.resource.kind === "character" ? characterPreviews.get(result.resource.id)?.name : undefined) ??
     (result.resource.kind === "lorebook" ? lorebookPreviews.get(result.resource.id)?.name : undefined) ??
+    (result.resource.kind === "preset" && !result.resource.label
+      ? presets?.find((preset) => preset.id === result.resource.id)?.name
+      : undefined) ??
     result.resource.label ??
     result.summary;
   return (
@@ -468,6 +476,7 @@ export const CompactMariMessage = memo(function CompactMariMessage({
   onRegenerate,
   canRegenerate = false,
   onRemoveAttachment,
+  onImageReplaced,
   onOpenActionResult,
   onOpenResource,
   characterSubject,
@@ -490,6 +499,8 @@ export const CompactMariMessage = memo(function CompactMariMessage({
   onRegenerate?: (messageId: string) => void;
   canRegenerate?: boolean;
   onRemoveAttachment?: (messageId: string, attachmentIndex: number) => void;
+  /** The lightbox regenerated a picture in this reply and the server swapped it (#9387). */
+  onImageReplaced?: (message: MariReplacedMessage) => void;
   onOpenActionResult: (result: MariWorkspaceActionResult) => void;
   onOpenResource: (resource: MariReferencedResource) => void;
   characterSubject?: CharacterPreviewModel | null;
@@ -630,44 +641,46 @@ export const CompactMariMessage = memo(function CompactMariMessage({
   if (workspaceTrace) {
     const traceItems = timelineItemsFromTrace(workspaceTrace, message);
     return (
-      <div className="group">
-        <MariWorkTimeline
-          items={traceItems}
-          character={characterSubject}
-          lorebook={lorebookSubject}
-          active={false}
-          restStory={restStory}
-          pullTarget={pullTarget}
-          goal={goal}
-          runFailed={Boolean(getMessageRunError(message, { includeDismissed: true }))}
-          // ponytail: a retry that reused your saved message counts from your first send; a per-attempt
-          // start would need the server to stamp each run. Add it if long retries make this misleading.
-          startedAtMs={runStartedAtMs}
-          endedAtMs={getMessageRunTime(message, "mariRunFinishedAt") || Date.parse(message.createdAt) || null}
-          characterPreviews={characterPreviews}
-          lorebookPreviews={lorebookPreviews}
-          actionResults={actionResults}
-          onOpenResource={onOpenResource}
-          held={typeof message.extra === "object" && message.extra?.mariDeferredMutations === true}
-        >
-          <MariWorkTimelineOutcome
-            content={content}
-            actionResults={actionResults}
+      <MariImageOpener chatId={message.chatId} messageId={message.id} onImageReplaced={onImageReplaced}>
+        <div className="group">
+          <MariWorkTimeline
+            items={traceItems}
+            character={characterSubject}
+            lorebook={lorebookSubject}
+            active={false}
+            restStory={restStory}
+            pullTarget={pullTarget}
+            goal={goal}
+            runFailed={Boolean(getMessageRunError(message, { includeDismissed: true }))}
+            // ponytail: a retry that reused your saved message counts from your first send; a per-attempt
+            // start would need the server to stamp each run. Add it if long retries make this misleading.
+            startedAtMs={runStartedAtMs}
+            endedAtMs={getMessageRunTime(message, "mariRunFinishedAt") || Date.parse(message.createdAt) || null}
             characterPreviews={characterPreviews}
             lorebookPreviews={lorebookPreviews}
-            onOpenActionResult={onOpenActionResult}
-            onRegenerate={onRegenerate && canRegenerate ? () => onRegenerate(message.id) : undefined}
-            onDelete={onDelete ? () => onDelete(message.id) : undefined}
-            reviews={reviews}
-            nothingChanged={toMessageExtra(message)?.mariNothingChanged === true}
-          />
-        </MariWorkTimeline>
-      </div>
+            actionResults={actionResults}
+            onOpenResource={onOpenResource}
+            held={typeof message.extra === "object" && message.extra?.mariDeferredMutations === true}
+          >
+            <MariWorkTimelineOutcome
+              content={content}
+              actionResults={actionResults}
+              characterPreviews={characterPreviews}
+              lorebookPreviews={lorebookPreviews}
+              onOpenActionResult={onOpenActionResult}
+              onRegenerate={onRegenerate && canRegenerate ? () => onRegenerate(message.id) : undefined}
+              onDelete={onDelete ? () => onDelete(message.id) : undefined}
+              reviews={reviews}
+              nothingChanged={toMessageExtra(message)?.mariNothingChanged === true}
+            />
+          </MariWorkTimeline>
+        </div>
+      </MariImageOpener>
     );
   }
 
   return (
-    <>
+    <MariImageOpener chatId={message.chatId} messageId={message.id} onImageReplaced={onImageReplaced}>
       <TranscriptRow layout="document" className="group" marker={null}>
         <MariResourceSubject character={characterSubject} lorebook={lorebookSubject} className="mb-2" />
         {goal}
@@ -699,6 +712,6 @@ export const CompactMariMessage = memo(function CompactMariMessage({
           <MariReasoningPanel thinking={thinking} />
         </TranscriptRow>
       )}
-    </>
+    </MariImageOpener>
   );
 });

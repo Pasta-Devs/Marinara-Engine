@@ -40,6 +40,7 @@ import {
   fitLorebookEntryToBudget,
   processActivatedEntries,
 } from "./prompt-injector.js";
+import { parseJsonOrNull } from "../../utils/large-json.js";
 
 export interface LorebookScanResult {
   worldInfoBefore: string;
@@ -58,12 +59,23 @@ export interface LorebookScanResult {
     activationSources: LorebookActivationSource[];
     matchType: LorebookMatchType;
     semanticScore?: number;
+    /** A character or character-tag filter can leave this entry out of some characters' turns. */
+    characterFiltered?: true;
+    /** The content with its card ID macros as written, when the resolver keeps them (see ActivatedEntry). */
+    referenceContent?: string;
   }>;
   budgetSkippedEntries: LorebookBudgetSkippedEntry[];
   /** Updated per-chat entry state overrides (ephemeral countdown). Caller should persist to chat metadata. */
   updatedEntryStateOverrides?: Record<string, { ephemeral?: number | null; enabled?: boolean }>;
   /** Updated per-chat timing states for sticky/cooldown/delay. Caller should persist to chat metadata. */
   updatedEntryTimingStates?: Record<string, LorebookEntryTimingState>;
+}
+
+function hasCharacterFilter(entry: LorebookEntry): boolean {
+  return (
+    ((entry.characterFilterMode ?? "any") !== "any" && (entry.characterFilterIds?.length ?? 0) > 0) ||
+    ((entry.characterTagFilterMode ?? "any") !== "any" && (entry.characterTagFilters?.length ?? 0) > 0)
+  );
 }
 
 export function scopeLorebookScanResultToCharacterContext(
@@ -155,7 +167,16 @@ export type LorebookMatchType = "keyword" | "semantic" | "constant" | "sticky" |
 
 /** Answers entries' decision statements (#6570); see `resolveDecisions` on `processLorebooks`. */
 export interface LorebookDecisionResolver {
-  (requests: Array<{ entryId: string; statement: string }>): Promise<ReadonlyMap<string, boolean>>;
+  (
+    requests: Array<{
+      entryId: string;
+      statement: string;
+      /** Newest chat pictures read with the statement, for a decision model that reads pictures. */
+      pictures?: number;
+      /** Ask only when a picture or clip is in the newest N messages. */
+      mediaWithin?: number;
+    }>,
+  ): Promise<ReadonlyMap<string, boolean>>;
   /**
    * Asks the `{{#if decision}}` statements in the text of entries about to activate,
    * so they have answers before that text is resolved. Only activating entries are
@@ -369,15 +390,6 @@ export function filterRelevantLorebooks(lorebooks: RelevantLorebook[], filters?:
   });
 }
 
-function parseJsonValue(value: unknown): unknown {
-  if (typeof value !== "string") return value;
-  try {
-    return JSON.parse(value);
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Every lorebook and entry `{{include::...}}` can read (#6912). With a chat, the short
  * form looks for names in the lorebooks that chat uses: its own and the ones added to it,
@@ -388,9 +400,9 @@ export async function loadLorebookIncludes(db: DB, chatId?: string): Promise<Lor
   const books = (await storage.list()) as unknown as RelevantLorebook[];
   const entries = (await storage.listEntriesByLorebooks(books.map((book) => book.id))) as unknown as LorebookEntry[];
   const chat = chatId ? await createChatsStorage(db).getById(chatId) : null;
-  const metadata = parseJsonValue(chat?.metadata);
+  const metadata = parseJsonOrNull(chat?.metadata);
   const meta = metadata && typeof metadata === "object" ? (metadata as Record<string, unknown>) : {};
-  const characterIds = parseJsonValue(chat?.characterIds);
+  const characterIds = parseJsonOrNull(chat?.characterIds);
   const chatBooks = chat
     ? filterRelevantLorebooks(books, {
         chatId: chat.id,
@@ -513,6 +525,8 @@ export function applyPerLorebookTokenBudgets(
 
 export interface LorebookContentResolution {
   content: string;
+  /** The same resolution with its card ID macros as written, for a prompt that adds the cards it references. */
+  referenceContent?: string;
   commit?: () => void;
   rollback?: () => void;
 }
@@ -619,6 +633,7 @@ function resolveLorebookResolutionPass(
     entries.push({
       ...candidate,
       rawContent: candidate.rawContent ?? candidate.entry.content,
+      referenceContent: resolved.referenceContent,
       entry: {
         ...candidate.entry,
         content: resolved.content,
@@ -1508,7 +1523,7 @@ export async function processLorebooks(
   };
 
   if ((usesDecisions && resolver) || contentDecisions) {
-    const statementsById = new Map(allEntries.map((entry) => [entry.id, entry.decisionStatement]));
+    const entriesById = new Map(allEntries.map((entry) => [entry.id, entry]));
     // Recursion reads each activated entry's macro-resolved text, so discovery does
     // too. With a planning resolver, only branches already settled are followed, so an
     // entry reached through an undecided branch waits for a later round and is never
@@ -1569,7 +1584,15 @@ export async function processLorebooks(
       if (toAsk.length > 0) {
         asked = true;
         const answers = await resolver!(
-          toAsk.map((entryId) => ({ entryId, statement: statementsById.get(entryId) ?? "" })),
+          toAsk.map((entryId) => {
+            const entry = entriesById.get(entryId);
+            return {
+              entryId,
+              statement: entry?.decisionStatement ?? "",
+              ...(entry?.decisionPictures ? { pictures: entry.decisionPictures } : {}),
+              ...(entry?.decisionMediaWithin ? { mediaWithin: entry.decisionMediaWithin } : {}),
+            };
+          }),
         );
         for (const entryId of toAsk) decisionAnswers.set(entryId, answers.get(entryId) === true);
       }
@@ -1711,6 +1734,8 @@ export async function processLorebooks(
         matchedKeys: a.matchedKeys,
         matchType: getLorebookMatchType(a.matchedKeys),
         ...(semanticScore !== undefined ? { semanticScore } : {}),
+        ...(hasCharacterFilter(a.entry) ? { characterFiltered: true as const } : {}),
+        ...(a.referenceContent !== undefined ? { referenceContent: a.referenceContent } : {}),
       };
     }),
     budgetSkippedEntries: budgetResult.budgetSkippedEntries.map((entry) => ({

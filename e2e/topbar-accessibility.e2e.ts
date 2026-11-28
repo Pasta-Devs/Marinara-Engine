@@ -26,14 +26,13 @@ test("phone More keeps core navigation visible and retains extension actions", a
 
   const topbar = page.locator('[data-component="TopBar"]');
   const home = topbar.getByTitle("Home");
-  const chats = topbar.getByTitle("Chats");
   const moreButton = page.getByRole("button", { name: "More", exact: true });
   await expect(home).toBeVisible();
-  await expect(chats).toBeVisible();
+  // #9375: on a phone Chats leaves the bar for the first row of the More menu, beside the other sidebars.
+  await expect(topbar.getByTitle("Chats")).toBeHidden();
   await expect(topbar.getByTitle("Characters")).toBeHidden();
   await expect(topbar.getByTitle("Settings")).toBeHidden();
   expect(await home.evaluate((element) => element.getBoundingClientRect().width)).toBeGreaterThanOrEqual(36);
-  expect(await chats.evaluate((element) => element.getBoundingClientRect().width)).toBeGreaterThanOrEqual(36);
 
   await page.evaluate(async () => {
     const { registerPersonalExtensionContribution, setPersonalExtensionContributionDispatcher } = await import(
@@ -64,6 +63,7 @@ test("phone More keeps core navigation visible and retains extension actions", a
   await moreButton.click();
   const menu = page.getByRole("menu", { name: "More destinations" });
   await expect(menu).toBeVisible();
+  await expect(menu.getByRole("menuitem").first()).toHaveAttribute("data-topbar-panel", "chats");
   await expect(menu.getByRole("menuitem", { name: "Characters", exact: true })).toBeVisible();
   await expect(menu.getByRole("menuitem", { name: "Settings", exact: true })).toBeVisible();
   const extensionAction = menu.getByRole("menuitem", { name: /Fixture action.*Fixture Extension/ });
@@ -137,10 +137,10 @@ test("phone More keeps core navigation visible and retains extension actions", a
   await moreButton.click();
   await expect(page.getByRole("menuitem", { name: "Settings", exact: true })).toHaveAttribute("aria-current", "true");
   await expect(home).toBeVisible();
-  await expect(chats).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Chats", exact: true })).toBeVisible();
 });
 
-test("stacked dialogs keep focus in the top dialog and IME Escape does not dismiss it", async ({ page }) => {
+test("stacked dialogs keep focus in the top dialog and IME Escape does not dismiss it", async ({ page }, testInfo) => {
   await openCleanHome(page);
   await page.locator('[data-component="TopBar"]').getByTitle("Home").focus();
 
@@ -161,9 +161,12 @@ test("stacked dialogs keep focus in the top dialog and IME Escape does not dismi
 
   const child = page.getByRole("dialog", { name: "Fixture confirmation" });
   await expect(child).toBeVisible();
-  const close = child.getByRole("button", { name: /Close/ });
+  // The main action comes first and a phone sheet has no Close beside Cancel, so the first control is Close on a
+  // computer and Confirm on a phone, and Cancel is the last one.
   const confirm = child.getByRole("button", { name: "Confirm", exact: true });
-  await close.focus();
+  const cancel = child.getByRole("button", { name: "Cancel", exact: true });
+  const first = testInfo.project.name.includes("mobile") ? confirm : child.getByRole("button", { name: /Close/ });
+  await first.focus();
   await page.evaluate(() => {
     Object.assign(window, { __fixtureFocusOwners: [] as Array<string | null> });
     document.addEventListener("focusin", (event) => {
@@ -172,8 +175,8 @@ test("stacked dialogs keep focus in the top dialog and IME Escape does not dismi
       (window as unknown as Window & { __fixtureFocusOwners: Array<string | null> }).__fixtureFocusOwners.push(owner);
     });
   });
-  await close.press("Shift+Tab");
-  await expect(confirm).toBeFocused();
+  await first.press("Shift+Tab");
+  await expect(cancel).toBeFocused();
   const focusOwners = await page.evaluate(
     () => (window as unknown as Window & { __fixtureFocusOwners: Array<string | null> }).__fixtureFocusOwners,
   );
@@ -185,7 +188,7 @@ test("stacked dialogs keep focus in the top dialog and IME Escape does not dismi
   });
   await expect(parent).not.toBeVisible();
   await expect(child).toBeVisible();
-  await expect(confirm).toBeFocused();
+  await expect(cancel).toBeFocused();
 
   await page.evaluate(() => {
     const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });

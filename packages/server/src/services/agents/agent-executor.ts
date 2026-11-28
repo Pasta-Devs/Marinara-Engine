@@ -18,6 +18,13 @@ import {
   type LLMToolCall,
   type LLMUsage,
 } from "../llm/base-provider.js";
+import {
+  attachWriterReferencePictures,
+  logWriterReferenceAttach,
+  readWriterReferencePayload,
+  withWriterReferenceFallback,
+  writerVisionKey,
+} from "../image/writer-reference-pictures.js";
 import { withThinkingHeadroom, type AgentGenerationParameters } from "../generation/agent-generation-parameters.js";
 import type {
   AgentResult,
@@ -25,24 +32,19 @@ import type {
   AgentResultType,
   AgentCallDebugEvent,
   MacroContext,
-  PresentCharacter,
-  TrackerHiddenFields,
   WrapFormat,
   GenerationParameterSendMap,
 } from "@marinara-engine/shared";
 import {
   AGENT_RESULT_TYPE_VALUES,
-  characterTrackerLockKey,
-  compactQuestProgressForContext,
   customAgentHasCapability,
   DEFAULT_AGENT_CONTEXT_SIZE,
   DEFAULT_AGENT_MAX_TOKENS,
   DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES,
-  isTrackerFieldHidden,
   isTrackerRowsUpdate,
   MIN_AGENT_MAX_TOKENS,
-  normalizeTrackerHiddenFields,
   normalizeCustomAgentCapabilities,
+  getAgentCardContextMode,
   getAgentContextSources,
   previousAgentOutputText,
   publicAgentOutput,
@@ -63,6 +65,7 @@ import {
   isDebugAgentsEnabled,
 } from "../../config/runtime-config.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
+import { messageTextWithImagesForLog } from "../../lib/log-redaction.js";
 import { failureLevel } from "../../lib/log-context.js";
 import { repairJsonText } from "../../lib/json-repair.js";
 import { LOCAL_SIDECAR_MODEL } from "../llm/local-sidecar.js";
@@ -90,6 +93,20 @@ import {
   type BeholderPassLane,
 } from "./beholder-state.js";
 import { formatOptionalVideoOffer } from "../generation/image-prompt-instructions.js";
+import { isRecord } from "../../utils/large-json.js";
+import {
+  buildAgentTrackerKeysLine,
+  buildCommittedTrackerSummary,
+  buildCurrentGameStateJson,
+  compactCharacterTrackerHistoryForContext,
+  resolveAgentTrackerSections,
+  trackerSectionsForAgents,
+  trackerSectionsForAgentTypes,
+  type TrackerContextSections,
+} from "./agent-tracker-context.js";
+
+// Kept exported from here: regressions and older callers import it from the executor.
+export { compactGameStateForAgentContext } from "./agent-tracker-context.js";
 
 const MAX_AGENT_CONTEXT_MESSAGES = 200;
 const EXPRESSION_AGENT_RECENT_CONTEXT_MESSAGES = 2;
@@ -269,12 +286,17 @@ function renderAgentMacroValue(value: string | null | undefined, options: { esca
 
 export function buildAgentPromptMacroContext(
   context: AgentContext,
-  options: { escapeValues?: boolean } = {},
+  /** `agentType` is the agent whose template this is: its own type reads only its Previous Agent Output. */
+  options: { escapeValues?: boolean; agentType?: string } = {},
 ): MacroContext {
   const characters = context.characters.map((character) => character.name.trim()).filter(Boolean);
   const firstCharacter = context.characters[0] ?? null;
   const latestUserMessage = findLatestUserMessage(context);
   const value = (entry: string | null | undefined) => renderAgentMacroValue(entry, options);
+  // Saved tracker state goes in as the block a preset inserts, unescaped like there (#9658).
+  const agentData = { ...context.trackerMacroData };
+  if (options.agentType) delete agentData[options.agentType];
+  if (context.previousOutput) agentData[context.previousOutput.agentType] = value(context.previousOutput.text);
 
   return {
     user: value(context.persona?.name?.trim() || "User"),
@@ -289,7 +311,7 @@ export function buildAgentPromptMacroContext(
         .filter(Boolean) ?? characters
     ).map(value),
     variables: {},
-    agentData: context.previousOutput ? { [context.previousOutput.agentType]: value(context.previousOutput.text) } : {},
+    agentData,
     worldState: context.gameState
       ? {
           date: value(context.gameState.date),
@@ -308,6 +330,7 @@ export function buildAgentPromptMacroContext(
       personality: value(character.personality),
       backstory: value(character.backstory),
       appearance: value(character.appearance),
+      publicFace: value(character.publicFace),
       scenario: value(character.scenario),
       example: value(character.mesExample),
       systemPrompt: value(character.systemPrompt),
@@ -319,6 +342,7 @@ export function buildAgentPromptMacroContext(
           personality: value(firstCharacter.personality),
           backstory: value(firstCharacter.backstory),
           appearance: value(firstCharacter.appearance),
+          publicFace: value(firstCharacter.publicFace),
           scenario: value(firstCharacter.scenario),
           example: value(firstCharacter.mesExample),
           systemPrompt: value(firstCharacter.systemPrompt),
@@ -332,6 +356,7 @@ export function buildAgentPromptMacroContext(
           backstory: value(context.persona.backstory),
           appearance: value(context.persona.appearance),
           scenario: value(context.persona.scenario),
+          publicFace: value(context.persona.publicFace),
         }
       : undefined,
     lorebookEntryCounts: context.lorebookEntryCounts,
@@ -344,7 +369,7 @@ export function renderAgentPromptTemplate(
   template: string,
   settings: Record<string, unknown>,
   context: AgentContext,
-  options: { escapeValues?: boolean } = {},
+  options: { escapeValues?: boolean; agentType?: string } = {},
 ): string {
   const withSettingMacros = renderAgentSettingsMacros(template, settings, options);
   return resolveMacros(withSettingMacros, buildAgentPromptMacroContext(context, options), { trimResult: false });
@@ -377,113 +402,6 @@ function redactSensitiveValue(value: unknown): unknown {
   return redacted;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
-function shouldIncludeQuestContext(agentTypes: string[]): boolean {
-  return agentTypes.includes("quest");
-}
-
-function compactQuestPlayerStatsForContext(playerStats: unknown, agentTypes: string[]): unknown {
-  if (!isRecord(playerStats) || playerStats.activeQuests === undefined) {
-    return playerStats;
-  }
-
-  if (!shouldIncludeQuestContext(agentTypes)) {
-    return Object.fromEntries(Object.entries(playerStats).filter(([key]) => key !== "activeQuests"));
-  }
-
-  return {
-    ...playerStats,
-    activeQuests: compactQuestProgressForContext(playerStats.activeQuests),
-  };
-}
-
-function omitQuestFieldLocksForContext(fieldLocks: unknown): unknown {
-  if (!isRecord(fieldLocks)) return fieldLocks;
-
-  let changed = false;
-  const nextEntries = Object.entries(fieldLocks).filter(([key]) => {
-    const keep = !key.startsWith("quests.");
-    if (!keep) changed = true;
-    return keep;
-  });
-
-  return changed ? Object.fromEntries(nextEntries) : fieldLocks;
-}
-
-const HIDEABLE_CHARACTER_TRACKER_FIELDS = ["mood", "appearance", "outfit", "thoughts"] as const;
-
-function compactPresentCharactersForHiddenFields(
-  presentCharacters: unknown,
-  hiddenFields: TrackerHiddenFields,
-): unknown {
-  if (!Array.isArray(presentCharacters) || Object.keys(hiddenFields).length === 0) return presentCharacters;
-
-  let changed = false;
-  const compacted = presentCharacters.map((character, index) => {
-    if (!isRecord(character)) return character;
-    let next: Record<string, unknown> | null = null;
-
-    for (const field of HIDEABLE_CHARACTER_TRACKER_FIELDS) {
-      const key = characterTrackerLockKey(character as Pick<PresentCharacter, "characterId" | "name">, index, field);
-      if (field in character && isTrackerFieldHidden(hiddenFields, key)) {
-        next ??= { ...character };
-        delete next[field];
-        changed = true;
-      }
-    }
-
-    return next ?? character;
-  });
-
-  return changed ? compacted : presentCharacters;
-}
-
-function omitHiddenFieldLocksForContext(fieldLocks: unknown, hiddenFields: TrackerHiddenFields): unknown {
-  if (!isRecord(fieldLocks) || Object.keys(hiddenFields).length === 0) return fieldLocks;
-
-  let changed = false;
-  const nextEntries = Object.entries(fieldLocks).filter(([key]) => {
-    const keep = !isTrackerFieldHidden(hiddenFields, key);
-    if (!keep) changed = true;
-    return keep;
-  });
-
-  return changed ? Object.fromEntries(nextEntries) : fieldLocks;
-}
-
-export function compactGameStateForAgentContext(gameState: unknown, agentTypes: string[]): unknown {
-  if (!isRecord(gameState)) {
-    return gameState;
-  }
-
-  const hiddenFields = normalizeTrackerHiddenFields(gameState.hiddenTrackerFields);
-  const presentCharacters = compactPresentCharactersForHiddenFields(gameState.presentCharacters, hiddenFields);
-  const playerStats = compactQuestPlayerStatsForContext(gameState.playerStats, agentTypes);
-  const visibleFieldLocks = omitHiddenFieldLocksForContext(gameState.fieldLocks, hiddenFields);
-  const fieldLocks = shouldIncludeQuestContext(agentTypes)
-    ? visibleFieldLocks
-    : omitQuestFieldLocksForContext(visibleFieldLocks);
-
-  if (
-    presentCharacters === gameState.presentCharacters &&
-    playerStats === gameState.playerStats &&
-    fieldLocks === gameState.fieldLocks &&
-    gameState.hiddenTrackerFields === undefined
-  ) {
-    return gameState;
-  }
-
-  const next = { ...gameState };
-  delete next.hiddenTrackerFields;
-  if (presentCharacters !== gameState.presentCharacters) next.presentCharacters = presentCharacters;
-  if (playerStats !== gameState.playerStats) next.playerStats = playerStats;
-  if (fieldLocks !== gameState.fieldLocks) next.fieldLocks = fieldLocks;
-  return next;
-}
-
 type RenderedAgentTemplateMap = Map<string, string>;
 
 function renderAgentTemplatesForOutput(
@@ -496,12 +414,10 @@ function renderAgentTemplatesForOutput(
   for (const config of configs) {
     templates.set(
       config.type,
-      renderAgentPromptTemplate(
-        config.promptTemplate || getDefaultPromptForAgent(config),
-        config.settings,
-        context,
-        renderOptions,
-      ),
+      renderAgentPromptTemplate(config.promptTemplate || getDefaultPromptForAgent(config), config.settings, context, {
+        ...renderOptions,
+        agentType: config.type,
+      }),
     );
   }
   return templates;
@@ -516,6 +432,7 @@ function getAgentOutputTemplate(
     renderedTemplates?.get(config.type) ??
     renderAgentPromptTemplate(config.promptTemplate || getDefaultPromptForAgent(config), config.settings, context, {
       escapeValues: normalizeAgentContextWrapFormat(context.wrapFormat) === "xml",
+      agentType: config.type,
     })
   );
 }
@@ -650,7 +567,8 @@ type AgentRequestOptions = Pick<
 
 /**
  * The connection-derived options every agent call sends (#7131). A reasoning level or Off chosen on the connection
- * wins; without one, a JSON reply keeps asking for reasoning off and other calls leave the provider default alone.
+ * wins, and so does medium on a model that cannot turn thinking off (Gemini 4 Argon and Carbon) with none saved;
+ * without one, a JSON reply keeps asking for reasoning off and other calls leave the provider default alone.
  */
 export function agentRequestOptions(config: AgentExecConfig, jsonResponse: boolean): AgentRequestOptions {
   const generation = config.generation ?? {};
@@ -743,7 +661,7 @@ function debugMessages(messages: ChatMessage[]): AgentCallDebugEvent["messages"]
   return messages.map((message) => {
     const next: NonNullable<AgentCallDebugEvent["messages"]>[number] = {
       role: message.role,
-      content: message.content,
+      content: messageTextWithImagesForLog(message.content, message.images),
     };
     const name = (message as { name?: unknown }).name;
     if (typeof name === "string" && name.trim()) next.name = name;
@@ -859,13 +777,13 @@ export async function executeAgent(
       config.promptTemplate || getDefaultPromptForAgent(config),
       config.settings,
       context,
-      { escapeValues: normalizeAgentContextWrapFormat(context.wrapFormat) === "xml" },
+      { escapeValues: normalizeAgentContextWrapFormat(context.wrapFormat) === "xml", agentType: config.type },
     );
     if (!template) {
       return makeError(config, "No prompt template configured", startTime);
     }
 
-    const messages = prepareAgentProviderMessages(
+    let messages = prepareAgentProviderMessages(
       config.type === "expression"
         ? buildExpressionAgentMessages(config, template, context)
         : config.type === "knowledge-retrieval"
@@ -876,6 +794,13 @@ export async function executeAgent(
               ? buildBeholderMessages(config, template, context)
               : buildStandardAgentMessages(config, template, context),
     );
+    // Writer reference pictures (V-102 Fallback A): the image connection drops them, so the writer sees them.
+    const writerReferences = config.type === "illustrator" ? readWriterReferencePayload(context.memory) : null;
+    if (writerReferences) {
+      messages = attachWriterReferencePictures(messages, writerReferences);
+      provider = withWriterReferenceFallback(provider, writerReferences, writerVisionKey(config.connectionId, model));
+      logWriterReferenceAttach("Illustrator", writerReferences);
+    }
 
     const temperature = resolveAgentTemperature(config);
     const maxTokens = resolveAgentCallMaxTokens(provider, config, normalizeAgentMaxTokens(config.settings.maxTokens), {
@@ -930,7 +855,7 @@ export async function executeAgent(
     // Call LLM (streaming to avoid proxy timeouts, no tools)
     logger.info(`[agent] ${config.type} (${config.name}) — ${model}`);
     for (const msg of messages) {
-      logger.debug(`[agent] [${msg.role}] ${msg.content}`);
+      logger.debug(`[agent] [${msg.role}] ${messageTextWithImagesForLog(msg.content, msg.images)}`);
     }
     logger.debug(
       `[agent] ═══ END PROMPT — temperature=${temperature} maxTokens=${maxTokens} reasoning=${requestOptions.reasoningEffort ?? "default"} ═══\n`,
@@ -1576,6 +1501,7 @@ export async function executeAgentBatch(
         configs.map((config) => config.type),
         {
           includeTrackerData: batchContextSources.trackerData,
+          trackerSections: trackerSectionsForAgents(configs),
           outputFormatBlock: buildAgentOutputFormatBlock(configs, context, renderedTemplates),
         },
       ),
@@ -1746,6 +1672,11 @@ function buildBatchSystemPrompt(
 ): string {
   const parts: string[] = [];
   const contextSources = getBatchContextSources(configs);
+  // Label lines only when the shared block will actually be in the prompt.
+  const hasSharedGameState =
+    configs.length > 1 &&
+    contextSources.trackerData &&
+    buildCurrentGameStateJson(context.gameState, trackerSectionsForAgents(configs)) !== null;
 
   // ── Role ──
   parts.push(`<role>`);
@@ -1770,6 +1701,9 @@ function buildBatchSystemPrompt(
     parts.push(``);
     parts.push(`<agent_task id="${escapeXmlAttribute(config.type)}" name="${escapeXmlAttribute(config.name)}">`);
     parts.push(template);
+    // The batch shares one <current_game_state>; say which keys in it are this agent's.
+    const trackerKeysLine = hasSharedGameState ? buildAgentTrackerKeysLine(config) : null;
+    if (trackerKeysLine) parts.push(trackerKeysLine);
     const attachedLorebook = buildCustomAgentTriggeredLorebookBlock(config, context);
     if (attachedLorebook) parts.push(attachedLorebook);
     parts.push(`</agent_task>`);
@@ -1783,6 +1717,11 @@ function buildBatchSystemPrompt(
     contextSources,
     anyAgentProducesImagePrompt(configs),
     configs.some((config) => agentAttachesCardAppearance(config, context)),
+    {
+      trackerSections: trackerSectionsForAgents(configs),
+      cyoaChoices: configs.some((config) => resolveAgentResultType(config) === "cyoa_choices"),
+      changesBackgrounds: configs.some(agentChangesBackgrounds),
+    },
   );
   if (extras) {
     parts.push(``);
@@ -2324,6 +2263,11 @@ function buildStandardAgentMessages(config: AgentExecConfig, template: string, c
     contextSources,
     agentProducesImagePrompt(config),
     agentAttachesCardAppearance(config, context),
+    {
+      trackerSections: resolveAgentTrackerSections(config),
+      cyoaChoices: resolveAgentResultType(config) === "cyoa_choices",
+      changesBackgrounds: agentChangesBackgrounds(config),
+    },
   );
   if (extras) {
     systemParts.push(``);
@@ -2355,6 +2299,7 @@ function buildStandardAgentMessages(config: AgentExecConfig, template: string, c
   return buildAgentMessages(systemParts.join("\n"), context, config.type, agentContextSize, [config.type], {
     includeMessageIds: normalizeCustomAgentCapabilities(config.settings).edit_messages === true,
     includeTrackerData: contextSources.trackerData,
+    trackerSections: resolveAgentTrackerSections(config),
     preserveAssistantResponseMarkup: resultType === "text_rewrite",
     outputFormatBlock: buildAgentOutputFormatBlock([config], context, renderedTemplates),
     includeImagePromptInstructions:
@@ -2767,29 +2712,11 @@ function escapeXmlAttribute(value: string): string {
 
 function buildCommittedTrackerStateContext(
   msg: AgentContext["recentMessages"][number],
-  contextAgentTypes: string[],
+  trackerSections: TrackerContextSections,
   options: { includeMessageIds?: boolean },
 ): string | null {
-  const gs = msg.gameState
-    ? (compactGameStateForAgentContext(msg.gameState, contextAgentTypes) as typeof msg.gameState)
-    : null;
-  if (!gs) return null;
-
-  const trackerSummary: Record<string, unknown> = {};
-  if (gs.date || gs.time || gs.location || gs.weather || gs.temperature) {
-    trackerSummary.scene = {
-      ...(gs.date ? { date: gs.date } : {}),
-      ...(gs.time ? { time: gs.time } : {}),
-      ...(gs.location ? { location: gs.location } : {}),
-      ...(gs.weather ? { weather: gs.weather } : {}),
-      ...(gs.temperature ? { temperature: gs.temperature } : {}),
-    };
-  }
-  if (gs.presentCharacters?.length) trackerSummary.presentCharacters = gs.presentCharacters;
-  if (gs.recentEvents?.length) trackerSummary.recentEvents = gs.recentEvents;
-  if (gs.playerStats) trackerSummary.playerStats = compactQuestPlayerStatsForContext(gs.playerStats, contextAgentTypes);
-  if (gs.personaStats?.length) trackerSummary.personaStats = gs.personaStats;
-  if (Object.keys(trackerSummary).length === 0) return null;
+  const trackerSummary = buildCommittedTrackerSummary(msg.gameState, trackerSections);
+  if (!trackerSummary) return null;
 
   const messageIdAttr = options.includeMessageIds && msg.id ? ` message_id="${escapeXmlAttribute(msg.id)}"` : "";
   return [
@@ -2858,6 +2785,8 @@ function buildAgentMessages(
   options: {
     includeMessageIds?: boolean;
     includeTrackerData?: boolean;
+    /** The agents' resolved Tracker Data sections; defaults to the built-in map for `contextAgentTypes`. */
+    trackerSections?: TrackerContextSections;
     preserveAssistantResponseMarkup?: boolean;
     outputFormatBlock?: string;
     includeImagePromptInstructions?: boolean;
@@ -2903,7 +2832,11 @@ function buildAgentMessages(
       // user-role context block so text rewrite agents can use it without
       // accidentally treating tracker JSON as response text to preserve or edit.
       if (options.includeTrackerData !== false && msg.gameState && trackerEligible.has(msgIdx)) {
-        const trackerContext = buildCommittedTrackerStateContext(msg, contextAgentTypes, options);
+        const trackerContext = buildCommittedTrackerStateContext(
+          msg,
+          options.trackerSections ?? trackerSectionsForAgentTypes(contextAgentTypes),
+          options,
+        );
         if (trackerContext) {
           const lastAfterHistory = messages[messages.length - 1]!;
           if (lastAfterHistory.role === "user") {
@@ -3036,10 +2969,17 @@ function buildLoreBlock(context: AgentContext, sources: CustomAgentContextSource
   const parts: string[] = [];
   parts.push(`<lore>`);
 
-  if (sources.characters && context.characters.length > 0) {
+  // Public Face sends the name and that field only. An empty one sends the name alone, never the card.
+  const charactersMode = getAgentCardContextMode(sources, "characters");
+  if (charactersMode !== "off" && context.characters.length > 0) {
     parts.push(`<characters>`);
     for (const char of context.characters) {
       parts.push(`<character id="${char.id}" name="${char.name}">`);
+      if (charactersMode === "publicFace") {
+        pushLoreField(parts, "Public Face", char.publicFace);
+        parts.push(`</character>`);
+        continue;
+      }
       pushLoreField(parts, "Description", char.description);
       pushLoreField(parts, "Personality", char.personality);
       pushLoreField(parts, "Backstory", char.backstory);
@@ -3065,7 +3005,13 @@ function buildLoreBlock(context: AgentContext, sources: CustomAgentContextSource
     parts.push(`</characters>`);
   }
 
-  if (sources.persona && context.persona) {
+  const personaMode = getAgentCardContextMode(sources, "persona");
+  if (personaMode === "publicFace" && context.persona) {
+    parts.push(`<user_persona>`);
+    parts.push(`Name: ${context.persona.name}`);
+    pushLoreField(parts, "Public Face", context.persona.publicFace);
+    parts.push(`</user_persona>`);
+  } else if (personaMode === "full" && context.persona) {
     parts.push(`<user_persona>`);
     parts.push(`Name: ${context.persona.name}`);
     if (context.persona.description) parts.push(`Description: ${context.persona.description}`);
@@ -3216,12 +3162,25 @@ function anyAgentProducesImagePrompt(configs: readonly AgentExecConfig[]): boole
  * Build agent-specific context blocks (sprites, backgrounds, source material, etc.)
  * that go into the system message after lore.
  */
+/** A custom agent allowed to change backgrounds sees the same list and rules as the Background agent. */
+function agentChangesBackgrounds(config: { type: string; settings?: Record<string, unknown> | null }): boolean {
+  return config.type === "background" || customAgentHasCapability(config.settings ?? {}, "change_backgrounds");
+}
+
 function buildAgentExtras(
   context: AgentContext,
   agentTypes: string[] = [],
   sources: CustomAgentContextSources = ALL_AGENT_CONTEXT_SOURCES,
   imageCapable = agentTypes.includes("illustrator"),
   attachCardAppearance = false,
+  options: {
+    /** The agents' resolved Tracker Data sections; defaults to the built-in map for `agentTypes`. */
+    trackerSections?: TrackerContextSections;
+    /** Whether an agent in the request writes CYOA choices (built-in or custom result type). */
+    cyoaChoices?: boolean;
+    /** Whether an agent in the request picks backgrounds (Background, or a custom agent allowed to). */
+    changesBackgrounds?: boolean;
+  } = {},
 ): string {
   const parts: string[] = [];
   const wrapFormat = normalizeAgentContextWrapFormat(context.wrapFormat);
@@ -3295,9 +3254,12 @@ function buildAgentExtras(
     parts.push(formatBeholderRequestContext(context.memory._beholderState, context.persona?.name ?? "User"));
   }
 
-  if (sources.trackerData && context.gameState) {
+  const currentGameState = sources.trackerData
+    ? buildCurrentGameStateJson(context.gameState, options.trackerSections ?? trackerSectionsForAgentTypes(agentTypes))
+    : null;
+  if (currentGameState) {
     parts.push(`<current_game_state>`);
-    parts.push(JSON.stringify(compactGameStateForAgentContext(context.gameState, agentTypes)));
+    parts.push(currentGameState);
     parts.push(`</current_game_state>`);
   }
 
@@ -3370,7 +3332,11 @@ function buildAgentExtras(
     parts.push(
       "Latest known state for recurring characters, including characters currently absent. Use it for continuity when someone returns; this list does not mean everyone is present now.",
     );
-    parts.push(JSON.stringify(context.characterTrackerHistory));
+    // The same row allowlist as <current_game_state>: the merge still reads the full history rows
+    // (avatars, crops, aliases), only the prompt copy is stripped.
+    parts.push(
+      JSON.stringify(compactCharacterTrackerHistoryForContext(context.characterTrackerHistory, context.gameState)),
+    );
     parts.push(`</character_tracker_history>`);
   }
 
@@ -3420,8 +3386,9 @@ function buildAgentExtras(
     parts.push(
       `Prefer a changed location in current or committed tracker state. When tracker location is unavailable, infer conservatively from recent scene context. Keep generateBackground false for movement within the same place, camera changes, mood, weather, lighting, or time-of-day changes alone.`,
     );
-    if (typeof context.memory._currentBackground === "string" && context.memory._currentBackground.trim()) {
-      parts.push(`Currently active background: ${escapeXml(context.memory._currentBackground.trim())}`);
+    const illustratorCurrentBackground = context.memory._illustratorCurrentBackground;
+    if (typeof illustratorCurrentBackground === "string" && illustratorCurrentBackground.trim()) {
+      parts.push(`Currently active background: ${escapeXml(illustratorCurrentBackground.trim())}`);
     } else {
       parts.push(`Currently active background: none`);
     }
@@ -3436,23 +3403,52 @@ function buildAgentExtras(
     if (availableSpritesBlock) parts.push(availableSpritesBlock);
   }
 
-  if (agentTypes.includes("background") && context.memory._availableBackgrounds) {
+  if ((agentTypes.includes("background") || options.changesBackgrounds) && context.memory._availableBackgrounds) {
     const bgs = context.memory._availableBackgrounds as Array<{
       filename: string;
       tags: string[];
-      source?: "user" | "game_asset";
+      source?: "user" | "game_asset" | "gallery";
+      places?: string[];
+      owner?: string;
+      description?: string;
     }>;
     parts.push(`<available_backgrounds>`);
     for (const bg of bgs) {
       const label = escapeXml(bg.filename);
-      const source = bg.source === "game_asset" ? " [source: game asset]" : "";
+      const source =
+        bg.source === "game_asset"
+          ? " [source: game asset]"
+          : bg.source === "gallery"
+            ? ` [source: ${escapeXml(bg.owner ?? "a character")}'s gallery]`
+            : "";
+      const places = bg.places?.length ? ` [shows the place: ${escapeXml(bg.places.join("; "))}]` : "";
       const tagStr = bg.tags.length > 0 ? ` [tags: ${escapeXml(bg.tags.join(", "))}]` : "";
-      parts.push(`- ${label}${source}${tagStr}`);
+      const description = bg.description ? ` [looks like: ${escapeXml(bg.description)}]` : "";
+      parts.push(`- ${label}${source}${places}${tagStr}${description}`);
     }
     parts.push(`</available_backgrounds>`);
     if (context.memory._currentBackground) {
-      parts.push(`<current_background>${context.memory._currentBackground}</current_background>`);
+      parts.push(`<current_background>${escapeXml(String(context.memory._currentBackground))}</current_background>`);
     }
+    // Host rules: they override any "closest match" wording in the agent's own prompt.
+    parts.push(`<background_selection_rules>`);
+    parts.push(
+      `Read each picture by its "shows the place" names, tags, "looks like" description and file name. A file name made of random letters and numbers says nothing.`,
+    );
+    parts.push(
+      `When the scene is in a place a listed picture shows (same place, or the same kind of room or spot, such as a kitchen for a kitchen), choose that picture over any other.`,
+    );
+    parts.push(
+      `If no listed picture shows the scene's place, return {"chosen": null}: keeping the current background is better than showing the wrong place. This overrides any instruction to pick the closest match.`,
+    );
+    const leftOut = Number(context.memory._unlabelledBackgroundsLeftOut ?? 0);
+    if (leftOut > 0) {
+      parts.push(`${leftOut} library picture(s) with no tags and an unreadable file name are not listed.`);
+    }
+    parts.push(
+      `Also give "reason": a few words saying which place in the scene the picture matches (or why nothing fits).`,
+    );
+    parts.push(`</background_selection_rules>`);
   }
 
   if (agentTypes.includes("spotify") && context.memory._spotifyDjConstraints) {
@@ -3581,8 +3577,14 @@ function buildAgentExtras(
     parts.push(`</haptic_settings>`);
   }
 
-  if (context.memory._lastCyoaChoices) {
-    const lastChoices = context.memory._lastCyoaChoices as Array<{ label: string; text: string }>;
+  // Only the agent that writes choices needs its last ones, and never as an empty block.
+  const lastCyoaChoices = context.memory._lastCyoaChoices;
+  if (
+    (options.cyoaChoices ?? agentTypes.includes("cyoa")) &&
+    Array.isArray(lastCyoaChoices) &&
+    lastCyoaChoices.length > 0
+  ) {
+    const lastChoices = lastCyoaChoices as Array<{ label: string; text: string }>;
     parts.push(`<previous_cyoa_choices>`);
     parts.push(
       `These are the choices you generated last time. Do NOT repeat them — provide fresh, meaningfully different options.`,

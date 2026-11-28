@@ -89,6 +89,8 @@ These controls decide where an activated entry lands in the prompt. On a wide sc
 | **Depth** | Shown only for **@ Depth**. How many messages back from the latest the entry sits. Default 4. |
 | **Order** | The sequence when several entries activate. A lower number comes first and survives trimming when the budget is tight. Default 100. |
 
+**Before character definitions** and **After character definitions** go where the preset puts its lorebook markers. A **Lorebook Marker (All)** places whichever of them an earlier marker has not already placed, so on its own it places both together. The built-in **Marinara's Universal Preset** has one before the chat history. See [Sections and markers](../prompts/presets.md#sections-and-markers).
+
 **Role** is in the expanded entry panel, not in the quick controls. It labels the injected text **System**, **User** or **Assistant**, matters only for **@ Depth**, and defaults to **System**.
 
 Leave these at their defaults unless an entry needs more. Use **@ Depth** sparingly. The text lands between recent messages like an interruption, so keep it for a rule the model keeps forgetting or a fact that changed a moment ago. For example, "The tavern is now on fire." at **@ Depth** 1.
@@ -148,6 +150,15 @@ More details:
 - **Peek Prompt** never asks. It shows the answers the turn already has.
 - Decision activation applies to chat turns only. Game setup and the scans that agents run for themselves read decision entries as no.
 - A `{{#if decision:"..."}}` inside the entry's content is different. It trims the text of an entry that already activated.
+
+### Let the decision model see pictures
+
+With a built-in decision model that reads pictures (Liquid d1, Valen or Winnow), the statement can be about the chat's pictures, such as `The newest picture shows a dragon`. Under the **Decision** field, **Show the decision model** has two lists:
+
+- **Pictures**: **No pictures** (the default), or the newest 1 to 3 pictures in the chat. Each picture makes the statement slower.
+- **Ask only when a picture is in**: **Any message (ask every time)**, or the newest 1 to 20 messages. Without a picture there, the statement reads as no and is not asked.
+
+Without a model that reads pictures, these are greyed out, with an ⓘ that says why, and the statement gets the text alone. When several entries share one statement, it is asked once with the most pictures any of them wants. See [What a decision model can answer](../connections/decision-models.md#pictures-and-clips).
 
 ## Groups, filters and other options
 

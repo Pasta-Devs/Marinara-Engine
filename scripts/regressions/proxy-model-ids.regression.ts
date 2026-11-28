@@ -6,7 +6,7 @@ import {
   findKnownModel,
   impliesProxyThinking,
   isClaudeOpus55Model,
-  isGeminiArgonModel,
+  isGeminiArgonOrCarbonModel,
   isXaiConfigurableReasoningModel,
   isZaiMaxReasoningEffortModel,
   resolveProviderReasoningEffort,
@@ -176,7 +176,9 @@ try {
     assert.equal(isClaudeOpus55Model("[SP]claude-opus-5-5-r"), true);
     assert.equal(isClaudeOpus55Model("claude-opus-5-5[1m]"), true);
     assert.equal(isClaudeOpus55Model("claude-opus-5-5@thinking:on"), true);
-    assert.equal(isGeminiArgonModel("[次]gemini-4-argon"), true);
+    assert.equal(isGeminiArgonOrCarbonModel("[次]gemini-4-argon"), true);
+    assert.equal(isGeminiArgonOrCarbonModel("[次]gemini-4-carbon"), true);
+    assert.equal(isGeminiArgonOrCarbonModel("gemini-4-carbonate"), false);
     assert.equal(isXaiConfigurableReasoningModel("[次]grok-4.7"), true);
     assert.equal(isZaiMaxReasoningEffortModel("[次]glm-5.3"), true);
     assert.equal(
@@ -230,7 +232,9 @@ try {
     assert.equal(body.model, model);
     assert.deepEqual(body.thinking, { type: "adaptive", display: "summarized" });
     assert.equal(body.output_config.effort, "high");
-    assert.equal(body.max_tokens, 32_000, "Opus 4.6 output limit applies");
+    // Opus 4.6 writes up to 128K tokens, so the 100K reply plus thinking headroom fits under its limit.
+    // https://platform.claude.com/docs/en/about-claude/models/overview
+    assert.ok(body.max_tokens > 100_000 && body.max_tokens <= 128_000, "Opus 4.6 output limit applies");
     for (const sampler of ["temperature", "top_k", "top_p"]) assert.equal(sampler in body, false, sampler);
 
     // Effort off: the proxy still thinks, so sampling and forced tool choice stay out.

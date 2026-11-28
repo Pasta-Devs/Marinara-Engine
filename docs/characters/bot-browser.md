@@ -11,6 +11,8 @@ A character card is a file that holds one character's name, personality, greetin
 
 The Card Browser fills the whole content area, with the title **Browse character cards online**. To leave, click the back arrow at the top left.
 
+The **Download** button in the **Lorebooks** panel opens the same browser on downloadable lorebooks instead. See [Download a lorebook from Chub](../lorebooks/import-export.md#download-a-lorebook-from-chub).
+
 If you close it and open it again, your last search, filters and selected character are still there. Reloading the app resets them.
 
 ## Choose a source
@@ -100,6 +102,12 @@ Before you start: to chat with the character you will need a working text connec
 8. Open **Characters** (or **Personas**) to find it.
 
 If it did not work: read the error message in the toast. For **JannyAI**, a Cloudflare block is the most common cause (see Troubleshooting below).
+
+### Update a character you already have
+
+If the card you import is already in your library (downloaded from the same page before, or with the same name and creator), the import pauses on **Already in your library**. Choose **Update "Name"** to update your copy in place, **Add as a new character** to keep both, or **Skip this card**. To link the card to a character that came another way, click **Update a character you already have…** in the **Import Card** window and pick it from the list. See [Update a character you already have](import-export.md#update-a-character-you-already-have).
+
+To look for a newer version of a card you downloaded here, open the character, click **⋯** next to **Save** and choose **Check for update**. The Card Browser opens on that card.
 
 ### Download as PNG
 

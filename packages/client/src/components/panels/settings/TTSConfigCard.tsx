@@ -1,28 +1,12 @@
 // ──────────────────────────────────────────────
 // TTS Configuration Card (Connections Panel)
 // ──────────────────────────────────────────────
-import { useCallback, useState, useEffect, useId, useLayoutEffect, useMemo, useRef } from "react";
-import { createPortal } from "react-dom";
-import {
-  Volume2,
-  Key,
-  Globe,
-  Check,
-  Loader2,
-  RefreshCw,
-  Play,
-  Square,
-  ChevronDown,
-  Plus,
-  X,
-  Download,
-  Search,
-  UserRound,
-  AlertTriangle,
-} from "lucide-react";
+import { saveBlobToDevice } from "../../../lib/file-download";
+import { useState, useEffect, useId, useMemo, useRef } from "react";
+import { Volume2, Check, RefreshCw, Play, Square, Plus, X, Download, UserRound, AlertTriangle } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { toast } from "sonner";
-import { useTTSConfig, useUpdateTTSConfig, useTTSModels, useTTSVoices } from "../../../hooks/use-tts";
+import { useTTSConfig, useUpdateTTSConfig, useTTSModels, useTTSVoices, useVoiceJobMoved } from "../../../hooks/use-tts";
 import { useCharacters, usePersonas } from "../../../hooks/use-characters";
 import { useConnections } from "../../../hooks/use-connections";
 import { ConnectionSelect } from "../../connections/ConnectionSelect";
@@ -38,7 +22,6 @@ import type {
   TTSConfig,
   TTSConnectionProfile,
   TTSSource,
-  TTSSourceProfile,
   TTSSourceProfiles,
   TTSVoiceAssignment,
   TTSVoiceMode,
@@ -54,15 +37,17 @@ import {
   TTS_DIALOGUE_PAUSE_MAX_SECONDS,
   TTS_DIALOGUE_PAUSE_MIN_SECONDS,
   TTS_REQUEST_TIMEOUT_MS,
-  ttsConnectionProfileFromConfig,
-  ttsSourceProfileFromConfig,
   isChatProvider,
 } from "@marinara-engine/shared";
 import { DraftNumberInput } from "../../ui/DraftNumberInput";
 import { HelpTooltip } from "../../ui/HelpTooltip";
-import { SettingsCheckbox, ToggleSetting } from "./SettingControls";
+import { Select } from "../../ui/Select";
+import { SettingsCheckbox } from "./SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ApiError } from "../../../lib/api-client";
+import { useUIStore } from "../../../stores/ui.store";
+import { Spinner } from "../../ui/Spinner";
+import { Checkbox } from "../../ui/Checkbox";
 
 // ── Sub-components ───────────────────────────────
 
@@ -118,55 +103,16 @@ const TTS_SOURCE_DEFAULTS: Record<TTSSource, { label: string; baseUrl: string; m
     model: "grok-tts",
     voice: "eve",
   },
+  builtin: {
+    label: "Built-in model (TTS)",
+    baseUrl: "",
+    model: "kokoro-82m",
+    voice: "af_heart",
+  },
 };
 
-const TTS_SOURCE_OPTIONS: Array<{ value: TTSSource; label: string }> = [
-  { value: "openai", label: "OpenAI-compatible" },
-  { value: "elevenlabs", label: "ElevenLabs" },
-  { value: "pockettts", label: "PocketTTS" },
-  { value: "xai", label: "xAI Voice" },
-];
-
-function defaultSourceProfile(source: TTSSource): TTSSourceProfile {
-  const defaults = TTS_SOURCE_DEFAULTS[source];
-  return {
-    baseUrl: defaults.baseUrl,
-    apiKey: "",
-    voice: defaults.voice,
-    model: defaults.model,
-    speed: 1,
-    elevenLabsStability: 0.5,
-    elevenLabsLanguageCode: "",
-    elevenLabsGameSoundEffects: false,
-    elevenLabsGameMusic: false,
-    voiceMode: "single",
-    voiceAssignments: [],
-    narratorVoiceEnabled: false,
-    narratorVoice: defaults.voice,
-    npcDefaultVoicesEnabled: false,
-    npcDefaultMaleVoices: [],
-    npcDefaultFemaleVoices: [],
-    audioFormat: "mp3",
-  };
-}
-
 /** A new Audio connection profile starts from the connection's own default voice. */
-function defaultConnectionProfile(source: TTSSource, connectionVoice: string): TTSConnectionProfile {
-  const {
-    baseUrl: _baseUrl,
-    apiKey: _apiKey,
-    model: _model,
-    elevenLabsGameSoundEffects: _soundEffects,
-    elevenLabsGameMusic: _music,
-    ...profile
-  } = defaultSourceProfile(source);
-  const voice = connectionVoice || profile.voice;
-  return { ...profile, voice, narratorVoice: voice };
-}
-
 /** The Source list's value for an Audio connection; the four sources keep their own names. */
-const CONNECTION_SOURCE_PREFIX = "connection:";
-
 type TTSAudioConnectionOption = {
   id: string;
   name: string;
@@ -198,15 +144,6 @@ function readTTSAudioConnectionOptions(connections: unknown[] | undefined): TTSA
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
-
-const ELEVENLABS_TTS_MODELS = [
-  "eleven_v4",
-  "eleven_v3",
-  "eleven_multilingual_v2",
-  "eleven_flash_v2_5",
-  "eleven_turbo_v2_5",
-  "eleven_flash_v2",
-];
 
 const ELEVENLABS_DEFAULT_VOICE_OPTIONS: VoiceOption[] = [
   { id: "21m00Tcm4TlvDq8ikWAM", name: "Rachel", category: "ElevenLabs default" },
@@ -334,15 +271,11 @@ function safeTTSFileStem(value: string): string {
   );
 }
 
-function downloadTTSClip(entry: CachedTTSAudioExportEntry, index: number): void {
-  const url = URL.createObjectURL(entry.blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = `${String(index + 1).padStart(3, "0")}-${safeTTSFileStem(entry.key)}.${extensionForTTSBlob(entry.blob)}`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+function downloadTTSClip(entry: CachedTTSAudioExportEntry, index: number): Promise<void> {
+  return saveBlobToDevice(
+    entry.blob,
+    `${String(index + 1).padStart(3, "0")}-${safeTTSFileStem(entry.key)}.${extensionForTTSBlob(entry.blob)}`,
+  );
 }
 
 const ELEVENLABS_DEFAULT_MALE_VOICE_NAMES = new Set([
@@ -465,22 +398,17 @@ function sameStringSet(left: string[], right: string[]): boolean {
   return left.every((value) => rightSet.has(value));
 }
 
-function ToggleRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return <SettingsCheckbox label={label} checked={checked} onChange={onChange} align="between" />;
+/** A heading between the groups of the Voice job's settings. */
+function TtsSectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <h3 className="pt-2 text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+      {children}
+    </h3>
+  );
 }
 
-function TtsDropdownIcon({ compact = false }: { compact?: boolean }) {
-  return (
-    <span
-      className={cn(
-        "mari-chrome-control mari-chrome-control--small pointer-events-none absolute right-1.5 top-1/2 flex min-w-0 -translate-y-1/2 items-center justify-center p-0",
-        compact ? "h-6 w-6" : "h-7 w-7",
-      )}
-      aria-hidden="true"
-    >
-      <ChevronDown size={compact ? "0.6875rem" : "0.75rem"} />
-    </span>
-  );
+function ToggleRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return <SettingsCheckbox label={label} checked={checked} onChange={onChange} align="between" />;
 }
 
 type TtsSearchableSelectOption = {
@@ -490,16 +418,17 @@ type TtsSearchableSelectOption = {
   disabled?: boolean;
 };
 
+// The "none" row: the field's placeholder, picked to clear the value.
+const TTS_NONE = "__none__";
+
+/** The card's voice and speaker lists: the shared Select (#9468), searchable once they run long. */
 function TtsSearchableSelect({
   value,
   options,
   disabled,
   placeholder,
   ariaLabel,
-  searchPlaceholder,
-  emptyText,
   optionKind,
-  testId,
   compact = false,
   onChange,
 }: {
@@ -508,282 +437,39 @@ function TtsSearchableSelect({
   disabled: boolean;
   placeholder: string;
   ariaLabel: string;
-  searchPlaceholder: string;
-  emptyText: string;
   optionKind: "character" | "voice";
-  testId: string;
   compact?: boolean;
   onChange: (value: string) => void;
 }) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const listboxId = useId();
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const [position, setPosition] = useState<{ left: number; top: number; width: number; maxHeight: number } | null>(
-    null,
-  );
-  const selected = options.find((option) => option.id === value);
-  const normalizedSearch = search.trim().toLowerCase();
-  const filteredOptions = normalizedSearch
-    ? options.filter((option) => option.searchText.toLowerCase().includes(normalizedSearch))
-    : options;
-  const restoreFrameRef = useRef(0);
-  const restoreFocusToTrigger = useCallback(() => {
-    // Deferred one frame: focusing synchronously races the panel unmount and
-    // any concurrent re-render of the trigger row — the focus call can land
-    // on a node that detaches a beat later, dropping focus to <body> (#5633).
-    // Retried across frames: focus() on a disabled button is a silent no-op,
-    // and the trigger is transiently disabled whenever a voices refetch flips
-    // `fetchingVoices` — a single-frame restore landing in that window
-    // stranded keyboard focus on <body> for good (#5642). Bounded so an
-    // indefinitely disabled trigger cannot leak a perpetual rAF loop.
-    const startedAt = performance.now();
-    cancelAnimationFrame(restoreFrameRef.current);
-    const attempt = () => {
-      const trigger = triggerRef.current;
-      // If focus has legitimately landed somewhere else in the meantime
-      // (the user tabbed on), the restore is stale — never steal from them.
-      const active = document.activeElement;
-      if (active && active !== document.body && active !== trigger && !panelRef.current?.contains(active)) return;
-      if (trigger && !trigger.disabled) {
-        trigger.focus();
-        if (document.activeElement === trigger) return;
-      }
-      if (performance.now() - startedAt > 2000) return;
-      restoreFrameRef.current = requestAnimationFrame(attempt);
-    };
-    restoreFrameRef.current = requestAnimationFrame(attempt);
-  }, []);
-
-  useEffect(() => () => cancelAnimationFrame(restoreFrameRef.current), []);
-
-  const closePanel = useCallback(
-    (restoreFocus = true) => {
-      setOpen(false);
-      setSearch("");
-      if (restoreFocus) restoreFocusToTrigger();
-    },
-    [restoreFocusToTrigger],
-  );
-
-  useEffect(() => {
-    if (!open) return;
-    const closeOnOutsidePointer = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (!rootRef.current?.contains(target) && !panelRef.current?.contains(target)) {
-        closePanel(false);
-      }
-    };
-    // Escape closes only the open list. Heard first (capture) and stopped, it never reaches the Escape of a dialog
-    // this card sits in, such as the Add window, which would close with it.
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.isComposing) return;
-      event.stopPropagation();
-      closePanel();
-    };
-    document.addEventListener("pointerdown", closeOnOutsidePointer);
-    document.addEventListener("keydown", closeOnEscape, true);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsidePointer);
-      document.removeEventListener("keydown", closeOnEscape, true);
-    };
-  }, [closePanel, open]);
-
-  useLayoutEffect(() => {
-    if (!open) {
-      setPosition(null);
-      return;
-    }
-
-    const updatePosition = () => {
-      const trigger = rootRef.current;
-      if (!trigger) return;
-      const triggerRect = trigger.getBoundingClientRect();
-      const viewportPadding = 12;
-      const gap = 6;
-      const preferredWidth = compact ? 352 : 384;
-      const width = Math.min(
-        Math.max(triggerRect.width, preferredWidth),
-        Math.max(0, window.innerWidth - viewportPadding * 2),
-      );
-      const left = Math.min(
-        Math.max(triggerRect.left, viewportPadding),
-        Math.max(viewportPadding, window.innerWidth - width - viewportPadding),
-      );
-      const availableBelow = window.innerHeight - triggerRect.bottom - viewportPadding - gap;
-      const availableAbove = triggerRect.top - viewportPadding - gap;
-      const desiredHeight = Math.min(panelRef.current?.offsetHeight ?? 320, 320);
-      const openAbove = availableBelow < Math.min(220, desiredHeight) && availableAbove > availableBelow;
-      const maxHeight = Math.max(160, Math.min(320, openAbove ? availableAbove : availableBelow));
-      const panelHeight = Math.min(panelRef.current?.offsetHeight ?? desiredHeight, maxHeight);
-      const top = openAbove
-        ? Math.max(viewportPadding, triggerRect.top - panelHeight - gap)
-        : Math.min(triggerRect.bottom + gap, window.innerHeight - panelHeight - viewportPadding);
-
-      setPosition({ left, top, width, maxHeight });
-    };
-
-    let frame = 0;
-    const schedulePositionUpdate = () => {
-      if (frame) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        updatePosition();
-      });
-    };
-
-    updatePosition();
-    schedulePositionUpdate();
-    window.addEventListener("resize", schedulePositionUpdate);
-    window.addEventListener("scroll", schedulePositionUpdate, true);
-    return () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      window.removeEventListener("resize", schedulePositionUpdate);
-      window.removeEventListener("scroll", schedulePositionUpdate, true);
-    };
-  }, [compact, open]);
-
-  useEffect(() => {
-    if (!disabled || !open) return;
-    // Force-closing because the control became disabled unmounts the panel —
-    // and with it the autofocused search input — so without a restore,
-    // keyboard focus silently falls to <body> (#5642). Only restore when the
-    // user's focus was actually inside this control. Focus already sitting on
-    // <body> counts as inside: with few options no search input renders, so
-    // focus stays on the trigger, and the browser drops it to <body>
-    // synchronously when the trigger's disabled attribute lands — before this
-    // effect can observe it. An outside pointerdown closes the panel through
-    // closePanel(false) before focus could legitimately be elsewhere, and the
-    // restore's own guard aborts if any real element takes focus meanwhile.
-    const active = document.activeElement;
-    const focusWasInside =
-      !active ||
-      active === document.body ||
-      active === triggerRef.current ||
-      panelRef.current?.contains(active) === true;
-    setOpen(false);
-    setSearch("");
-    if (focusWasInside) restoreFocusToTrigger();
-  }, [disabled, open, restoreFocusToTrigger]);
-
+  const { t: localizeUi } = useUiTranslation();
+  const icon = optionKind === "character" ? <UserRound size="0.75rem" /> : <Volume2 size="0.75rem" />;
   return (
-    <div ref={rootRef} className="relative min-w-0 flex-1">
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-label={ariaLabel}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={open ? listboxId : undefined}
+    <div className="min-w-0 flex-1">
+      <Select
+        label={ariaLabel}
+        value={value || TTS_NONE}
+        options={[
+          { value: TTS_NONE, label: placeholder, icon },
+          ...options.map((option) => ({
+            value: option.id,
+            label: option.label,
+            searchText: option.searchText,
+            icon,
+            disabledReason: option.disabled ? localizeUi("tts.assignments.alreadyHasVoice") : undefined,
+          })),
+          // A saved value the list no longer offers (a deleted character, a list still loading) still shows as itself,
+          // as a saved voice does, instead of reading as unassigned.
+          ...(value && !options.some((option) => option.id === value) ? [{ value, label: value, icon }] : []),
+        ]}
+        onChange={(next) => onChange(next === TTS_NONE ? "" : next)}
         disabled={disabled}
-        onClick={() => setOpen((current) => !current)}
+        searchable={options.length > 8}
         className={cn(
           INPUT_CLS,
-          "relative flex min-w-0 cursor-pointer items-center text-left disabled:cursor-not-allowed disabled:opacity-50",
-          compact ? "py-2 pr-3 text-xs" : "pr-10",
+          "min-w-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
+          compact && "py-2 pr-3 text-xs",
         )}
-      >
-        <span className={cn("truncate", !value && "text-[var(--muted-foreground)]")}>
-          {(selected?.label ?? value) || placeholder}
-        </span>
-        {!compact && <TtsDropdownIcon />}
-      </button>
-      {open &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <div
-            ref={panelRef}
-            className="fixed z-[10001] flex overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--background)] p-1.5 shadow-2xl shadow-black/40"
-            style={{
-              left: position?.left ?? -9999,
-              top: position?.top ?? -9999,
-              width: position?.width ?? 0,
-              maxHeight: position?.maxHeight ?? 320,
-              opacity: position ? 1 : 0,
-            }}
-          >
-            <div className="flex min-h-0 w-full flex-col">
-              {options.length > 8 && (
-                <label className="relative mb-1.5 block shrink-0">
-                  <Search
-                    size="0.75rem"
-                    className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--primary)]"
-                  />
-                  {/* A combobox for the open list, so Escape here closes only the picker, not its panel. */}
-                  <input
-                    autoFocus
-                    role="combobox"
-                    aria-expanded
-                    aria-controls={listboxId}
-                    aria-autocomplete="list"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder={searchPlaceholder}
-                    className={cn(INPUT_CLS, "py-2 pl-8 text-xs")}
-                  />
-                </label>
-              )}
-              <div
-                id={listboxId}
-                role="listbox"
-                aria-label={ariaLabel}
-                data-testid={testId}
-                className="min-h-0 overflow-x-hidden overflow-y-scroll pr-1 [scrollbar-color:var(--primary)_var(--secondary)] [scrollbar-gutter:stable] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--primary)] [&::-webkit-scrollbar-track]:bg-[var(--secondary)] [&::-webkit-scrollbar]:w-2"
-              >
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={!value}
-                  onClick={() => {
-                    onChange("");
-                    closePanel();
-                  }}
-                  className={cn(
-                    "flex w-full min-w-0 items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-[var(--secondary)]",
-                    !value && "bg-[var(--primary)]/10 text-[var(--primary)]",
-                  )}
-                >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--secondary)] text-[var(--primary)]">
-                    {optionKind === "character" ? <UserRound size="0.75rem" /> : <Volume2 size="0.75rem" />}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate">{placeholder}</span>
-                  {!value && <Check size="0.75rem" className="shrink-0" />}
-                </button>
-                {filteredOptions.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    role="option"
-                    aria-selected={option.id === value}
-                    aria-disabled={option.disabled || undefined}
-                    disabled={option.disabled}
-                    title={option.label}
-                    onClick={() => {
-                      onChange(option.id);
-                      closePanel();
-                    }}
-                    className={cn(
-                      "flex w-full min-w-0 items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-[var(--secondary)] disabled:cursor-not-allowed disabled:opacity-40",
-                      option.id === value && "bg-[var(--primary)]/10 text-[var(--primary)]",
-                    )}
-                  >
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--secondary)] text-[var(--primary)]">
-                      {optionKind === "character" ? <UserRound size="0.75rem" /> : <Volume2 size="0.75rem" />}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                    {option.id === value && <Check size="0.75rem" className="shrink-0" />}
-                  </button>
-                ))}
-                {filteredOptions.length === 0 && (
-                  <p className="px-2.5 py-3 text-center text-xs text-[var(--muted-foreground)]">{emptyText}</p>
-                )}
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )}
+      />
     </div>
   );
 }
@@ -805,7 +491,6 @@ export function VoiceSelect({
   compact?: boolean;
   onChange: (value: string) => void;
 }) {
-  const { t: localizeUi } = useUiTranslation();
   return (
     <TtsSearchableSelect
       value={value}
@@ -817,10 +502,7 @@ export function VoiceSelect({
       disabled={disabled}
       placeholder={placeholder}
       ariaLabel={ariaLabel}
-      searchPlaceholder={localizeUi("ui.panels.ttsconfigcard.searchVoices")}
-      emptyText={localizeUi("ui.panels.ttsconfigcard.noMatchingVoices")}
       optionKind="voice"
-      testId="tts-voice-options"
       compact={compact}
       onChange={onChange}
     />
@@ -893,10 +575,7 @@ function CharacterSelect({
       disabled={options.length === 0}
       placeholder={localizeUi("tts.assignments.selectSpeaker")}
       ariaLabel={localizeUi("tts.assignments.selectSpeaker")}
-      searchPlaceholder={localizeUi("tts.assignments.searchSpeakers")}
-      emptyText={localizeUi("tts.assignments.noMatchingSpeakers")}
       optionKind="character"
-      testId="tts-character-options"
       compact
       onChange={onChange}
     />
@@ -924,27 +603,19 @@ function PocketTTSVoiceControl({
   return (
     <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
       <div className="relative">
-        <select
-          aria-label={selectLabel}
-          value={selectedServerVoice}
-          onChange={(event) => {
-            if (event.target.value) onChange(event.target.value);
-          }}
-          disabled={fetching || options.length === 0}
-          className={cn(INPUT_CLS, "cursor-pointer appearance-none pr-10")}
-        >
-          <option value="">
-            {fetching
+        <Select
+          label={selectLabel}
+          value={selectedServerVoice || null}
+          options={options.map((option) => ({ value: option.id, label: formatVoiceOptionLabel(option) }))}
+          onChange={onChange}
+          placeholder={
+            fetching
               ? localizeUi("ui.panels.pocketttsvoicecontrol.loadingServerVoices")
-              : localizeUi("ui.panels.pocketttsvoicecontrol.chooseServerVoice")}
-          </option>
-          {options.map((option) => (
-            <option key={option.id} value={option.id}>
-              {formatVoiceOptionLabel(option)}
-            </option>
-          ))}
-        </select>
-        <TtsDropdownIcon />
+              : localizeUi("ui.panels.pocketttsvoicecontrol.chooseServerVoice")
+          }
+          disabled={fetching || options.length === 0}
+          className={cn(INPUT_CLS, "cursor-pointer")}
+        />
       </div>
       <input
         aria-label={inputLabel}
@@ -986,8 +657,7 @@ function NpcDefaultVoicePool({
               key={option.id}
               className="flex min-w-0 cursor-pointer items-center gap-2 rounded-lg bg-black/10 px-2 py-1.5 text-xs transition-colors hover:bg-black/20"
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={selected.includes(option.id)}
                 onChange={(e) => onToggle(option.id, e.target.checked)}
                 className="h-3 w-3 shrink-0 rounded border-[var(--border)] accent-[var(--primary)]"
@@ -1012,6 +682,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const { t: localizeUi } = useUiTranslation();
   const { data: savedConfig, isLoading } = useTTSConfig();
   const updateConfig = useUpdateTTSConfig();
+  const openModal = useUIStore((s) => s.openModal);
   const { data: characters } = useCharacters();
   const { data: personas } = usePersonas();
   const { data: connections } = useConnections();
@@ -1065,6 +736,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   // Saves not answered yet. A refetch that lands meanwhile can be older than the draft.
   const savesInFlightRef = useRef(0);
   const { mutateAsync: putConfig } = updateConfig;
+  const voiceJobMoved = useVoiceJobMoved();
   const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sourceProfilesRef = useRef<TTSSourceProfiles>({});
   const connectionProfilesRef = useRef<Record<string, TTSConnectionProfile>>({});
@@ -1095,11 +767,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     (savedConfig?.enabled ?? false) && savedChoiceUsable,
     savedConnectionId,
   );
-  const {
-    data: modelsData,
-    isFetching: fetchingModels,
-    refetch: refetchModels,
-  } = useTTSModels(
+  const { refetch: refetchModels } = useTTSModels(
     savedSource,
     savedConfig?.baseUrl ?? TTS_SOURCE_DEFAULTS[savedSource].baseUrl,
     // A connection's model is set on the connection, so the card lists models only for its own sources.
@@ -1110,6 +778,12 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   // Populate draft from server on load. The refetch after an earlier save must not take back a newer edit that
   // is still waiting or being saved, such as the speaker picked right after "Add voice" saved its new row.
   useEffect(() => {
+    // The Voice job moved (on/off, source or row): an unsaved edit belongs to the old choice, so it is dropped, not saved here.
+    if (savedConfig && pendingSaveRef.current && voiceJobMoved(pendingSaveRef.current)) {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+      pendingSaveRef.current = null;
+    }
     if (!savedConfig || pendingSaveRef.current || savesInFlightRef.current > 0) return;
     setEnabled(savedConfig.enabled);
     setSource(savedConfig.source ?? "openai");
@@ -1153,7 +827,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     sourceProfilesRef.current = savedConfig.sourceProfiles ?? {};
     connectionProfilesRef.current = savedConfig.connectionProfiles ?? {};
     setSaveStatus("idle");
-  }, [savedConfig]);
+  }, [savedConfig, voiceJobMoved]);
 
   // The chosen connection can change in its own editor; show the adapter, address and model it has now.
   useEffect(() => {
@@ -1180,10 +854,10 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     () => () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       const pending = pendingSaveRef.current;
-      if (pending) void putConfig(pending).catch(() => undefined);
+      if (pending && !voiceJobMoved(pending)) void putConfig(pending).catch(() => undefined);
       if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
     },
-    [putConfig],
+    [putConfig, voiceJobMoved],
   );
 
   useEffect(() => {
@@ -1255,6 +929,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
       saveTimerRef.current = null;
     }
     pendingSaveRef.current = null;
+    if (voiceJobMoved(payload)) return;
     setSaveStatus("saving");
     savesInFlightRef.current += 1;
     try {
@@ -1286,67 +961,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     }, 600);
   };
 
-  const sourceValue = connectionId ? `${CONNECTION_SOURCE_PREFIX}${connectionId}` : source;
-
-  const handleSourceChange = (nextValue: string) => {
-    if (nextValue === sourceValue) return;
-    // Keep the current choice's settings, under its source or under its Audio connection's ID.
-    const current = buildPayload();
-    if (connectionId) {
-      connectionProfilesRef.current = {
-        ...connectionProfilesRef.current,
-        [connectionId]: ttsConnectionProfileFromConfig(current),
-      };
-    } else {
-      sourceProfilesRef.current = { ...sourceProfilesRef.current, [source]: ttsSourceProfileFromConfig(current) };
-    }
-    const sourceProfiles = sourceProfilesRef.current;
-    const connectionProfiles = connectionProfilesRef.current;
-
-    const nextConnection = nextValue.startsWith(CONNECTION_SOURCE_PREFIX)
-      ? audioConnectionOptions.find((option) => option.id === nextValue.slice(CONNECTION_SOURCE_PREFIX.length))
-      : undefined;
-    // The connection keeps its address, key and model; the source settings' own stay as saved.
-    const nextSource = nextConnection ? nextConnection.source : (nextValue as TTSSource);
-    const nextProfile: TTSConnectionProfile & Partial<TTSSourceProfile> = nextConnection
-      ? (connectionProfiles[nextConnection.id] ?? defaultConnectionProfile(nextSource, nextConnection.voice))
-      : (sourceProfiles[nextSource] ?? defaultSourceProfile(nextSource));
-    const identity = nextConnection
-      ? { baseUrl: nextConnection.baseUrl, apiKey, model: nextConnection.model }
-      : { baseUrl: nextProfile.baseUrl ?? "", apiKey: nextProfile.apiKey ?? "", model: nextProfile.model ?? "" };
-    const nextConnectionId = nextConnection?.id ?? "";
-
-    setConnectionId(nextConnectionId);
-    setSource(nextSource);
-    setBaseUrl(identity.baseUrl);
-    setApiKey(identity.apiKey);
-    setModel(identity.model);
-    setVoice(nextProfile.voice);
-    setVoiceMode(nextProfile.voiceMode);
-    setVoiceAssignments(nextProfile.voiceAssignments);
-    setNarratorVoiceEnabled(nextProfile.narratorVoiceEnabled);
-    setNarratorVoice(nextProfile.narratorVoice);
-    setNpcDefaultVoicesEnabled(nextProfile.npcDefaultVoicesEnabled);
-    setNpcDefaultMaleVoices(nextProfile.npcDefaultMaleVoices);
-    setNpcDefaultFemaleVoices(nextProfile.npcDefaultFemaleVoices);
-    setSpeed(nextProfile.speed);
-    setElevenLabsStability(nextProfile.elevenLabsStability);
-    setElevenLabsLanguageCode(nextProfile.elevenLabsLanguageCode);
-    if (!nextConnection) {
-      setElevenLabsGameSoundEffects(nextProfile.elevenLabsGameSoundEffects ?? false);
-      setElevenLabsGameMusic(nextProfile.elevenLabsGameMusic ?? false);
-    }
-    setAudioFormat(nextProfile.audioFormat);
-    mark({
-      source: nextSource,
-      ...nextProfile,
-      ...identity,
-      connectionId: nextConnectionId,
-      sourceProfiles,
-      connectionProfiles,
-    });
-  };
-
   const handlePreview = () => {
     if (ttsState === "playing" || ttsState === "loading" || ttsState === "blocked") {
       ttsService.stop();
@@ -1356,9 +970,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     void (async () => {
       const payload = buildPayload();
       const previewVoice =
-        payload.voiceMode === "per-character"
-          ? (payload.voiceAssignments.find((assignment) => assignment.voice)?.voice ?? payload.voice)
-          : payload.voice;
+        payload.voice || payload.voiceAssignments.find((assignment) => assignment.voice)?.voice || "";
       if (payload.source === "elevenlabs" && !previewVoice) {
         toast.error(localizeUi("ui.panels.ttsconfigcard.selectAnElevenlabsVoiceBeforePreviewing"));
         return;
@@ -1398,7 +1010,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
         return;
       }
 
-      entries.forEach((entry, index) => downloadTTSClip(entry, index));
+      await Promise.all(entries.map((entry, index) => downloadTTSClip(entry, index)));
       setTtsCacheSummary({
         count: entries.length,
         bytes: entries.reduce((total, entry) => total + Math.max(0, entry.size || entry.blob.size), 0),
@@ -1433,7 +1045,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     }
   };
 
-  const voices = voicesData?.voices ?? [];
   const voiceOptions = useMemo(
     () =>
       buildTTSVoiceOptions(voicesData, source, [
@@ -1445,7 +1056,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
       ]),
     [narratorVoice, npcDefaultFemaleVoices, npcDefaultMaleVoices, source, voice, voiceAssignments, voicesData],
   );
-  const voicesFromProvider = voicesData?.fromProvider ?? false;
   const voicesErrorMessage = voicesError
     ? getTtsRequestErrorMessage(voicesRequestError, localizeUi("ui.panels.ttsconfigcard.couldNotRefreshVoices"))
     : null;
@@ -1474,12 +1084,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     voiceMode,
     voicesData,
   ]);
-  const modelOptions = useMemo(() => {
-    const providerModels = modelsData?.source === "elevenlabs" ? modelsData.models : [];
-    const choices = providerModels.length > 0 ? providerModels : ELEVENLABS_TTS_MODELS.map((id) => ({ id, name: id }));
-    if (!model || choices.some((option) => option.id === model)) return choices;
-    return [{ id: model, name: model }, ...choices];
-  }, [model, modelsData]);
   const canRefreshVoices = connectionId
     ? !selectedConnectionMissing
     : Boolean(baseUrl.trim()) && (source !== "elevenlabs" || Boolean(apiKey.trim()));
@@ -1566,11 +1170,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const allCharactersAssigned =
     characterOptions.length > 0 && characterOptions.every((option) => assignedCharacterIds.has(option.id));
   const selectedSource = TTS_SOURCE_DEFAULTS[source];
-  const previewVoice =
-    voiceMode === "per-character" ? (voiceAssignments.find((assignment) => assignment.voice)?.voice ?? voice) : voice;
-  const selectedLanguage =
-    ELEVENLABS_TTS_LANGUAGE_OPTIONS.find((option) => option.code === elevenLabsLanguageCode) ??
-    ELEVENLABS_TTS_LANGUAGE_OPTIONS[0];
+  const previewVoice = voice || voiceAssignments.find((assignment) => assignment.voice)?.voice || "";
   const speedMin = source === "elevenlabs" || source === "xai" ? 0.7 : 0.25;
   const speedMax = source === "elevenlabs" ? 1.2 : source === "xai" ? 1.5 : 4.0;
   const speedUnavailable = source === "elevenlabs" && !elevenLabsModelSupportsSpeed(model);
@@ -1687,413 +1287,156 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
 
   return (
     <div data-component="TTSConfigCard" className="space-y-4">
-      <ToggleSetting
-        label={localizeUi("connections.device.ttsEnabled")}
-        help={localizeUi("connections.device.ttsEnabledHelp")}
-        checked={enabled}
-        onChange={(checked) => {
-          setEnabled(checked);
-          mark({ enabled: checked });
-        }}
-      />
-      {/* Source */}
+      <TtsSectionTitle>{localizeUi("connections.jobSettings.whoSpeaks")}</TtsSectionTitle>
       <FieldRow
-        label={localizeUi("ui.panels.ttsconfigcard.source")}
-        help={localizeUi("ui.panels.ttsconfigcard.chooseTheProviderUsedByTheServerSideTts")}
+        label={localizeUi("ui.panels.ttsconfigcard.allCharactersVoice")}
+        help={
+          source === "elevenlabs"
+            ? localizeUi("ui.panels.ttsconfigcard.elevenlabsVoicesAreFetchedByNameAndSavedBy")
+            : source === "pockettts"
+              ? localizeUi("ui.panels.ttsconfigcard.pocketttsBuiltInOrCustomVoiceFromYourServer")
+              : source === "xai"
+                ? localizeUi("ui.panels.ttsconfigcard.xaiVoiceIdBuiltInsIncludeEveAraRex")
+                : localizeUi(
+                    "ui.panels.ttsconfigcard.chooseAProviderVoiceOrEnterACustomOpenaiCompatibleValueSuchAsAKokoroMix",
+                  )
+        }
       >
-        <select
-          aria-label={localizeUi("ui.panels.ttsconfigcard.source")}
-          value={sourceValue}
-          onChange={(e) => handleSourceChange(e.target.value)}
-          className={cn(INPUT_CLS, "cursor-pointer appearance-none")}
-        >
-          {TTS_SOURCE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-          {(audioConnectionOptions.length > 0 || connectionId) && (
-            <optgroup label={localizeUi("tts.connection.group")}>
-              {connectionId && !selectedConnection && (
-                <option value={sourceValue}>
-                  {selectedConnectionMissing
-                    ? localizeUi("tts.connection.missingOption")
-                    : localizeUi("ui.panels.ttsconfigcard.loading")}
-                </option>
-              )}
-              {audioConnectionOptions.map((connection) => (
-                <option key={connection.id} value={`${CONNECTION_SOURCE_PREFIX}${connection.id}`}>
-                  {localizeUi("ui.panels.ttsconfigcard.value1Value2", {
-                    value1: connection.name,
-                    value2: TTS_SOURCE_DEFAULTS[connection.source].label,
-                  })}
-                </option>
-              ))}
-            </optgroup>
-          )}
-        </select>
-        {selectedConnectionMissing ? (
-          <TtsNotice>{localizeUi("tts.connection.missing")}</TtsNotice>
-        ) : (
-          connectionId && (
-            <p className="text-[0.625rem] text-[var(--muted-foreground)]">{localizeUi("tts.connection.hint")}</p>
-          )
-        )}
-      </FieldRow>
-
-      {/* Address, key, model and time limit: an Audio connection keeps its own. */}
-      {!connectionId && (
-        <>
-          {/* Base URL */}
-          <FieldRow
-            label={localizeUi("ui.panels.ttsconfigcard.baseUrl")}
-            help={
-              source === "elevenlabs"
-                ? localizeUi("ui.panels.ttsconfigcard.theElevenlabsApiRootUseTheDefaultUnlessYou")
-                : source === "pockettts"
-                  ? localizeUi("ui.panels.ttsconfigcard.thePocketttsOpenaiCompatibleServerRootItsDefaultIs")
-                  : source === "xai"
-                    ? localizeUi("ui.panels.ttsconfigcard.theXaiVoiceApiRootUseHttpsApiX")
-                    : localizeUi("ui.panels.ttsconfigcard.theOpenaiCompatibleTtsApiEndpointUseTheDefault")
-            }
-          >
-            <div className="relative">
-              <Globe
-                size="0.875rem"
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
-              />
-              <input
-                value={baseUrl}
-                onChange={(e) => {
-                  setBaseUrl(e.target.value);
-                  mark({ baseUrl: e.target.value });
-                }}
-                className={cn(INPUT_CLS, "pl-8 font-mono")}
-                placeholder={selectedSource.baseUrl}
-              />
-            </div>
-          </FieldRow>
-
-          {/* API Key */}
-          <FieldRow
-            label={localizeUi("ui.panels.ttsconfigcard.apiKey")}
-            help={localizeUi("ui.panels.ttsconfigcard.yourApiKeyForTheTtsProviderEncryptedAt")}
-          >
-            <div className="relative">
-              <Key
-                size="0.875rem"
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
-              />
-              <input
-                value={apiKey}
-                onChange={(e) => {
-                  setApiKey(e.target.value);
-                  mark({ apiKey: e.target.value === TTS_API_KEY_MASK ? TTS_API_KEY_MASK : e.target.value });
-                }}
-                type="password"
-                className={cn(INPUT_CLS, "pl-8")}
-                placeholder={localizeUi("ui.panels.ttsconfigcard.enterApiKeyOrClearToRemove")}
-              />
-            </div>
-            <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.panels.ttsconfigcard.encryptedAtRestKeepTheMaskedValueToPreserve")}
-            </p>
-          </FieldRow>
-
-          {/* Model */}
-          <FieldRow
-            label={localizeUi("ui.panels.ttsconfigcard.model")}
-            help={
-              source === "elevenlabs"
-                ? localizeUi("ui.panels.ttsconfigcard.elevenlabsModelIdHelp")
-                : source === "pockettts"
-                  ? localizeUi("ui.panels.ttsconfigcard.pocketttsSelectsItsLanguageModelWhenYouStartThe")
-                  : source === "xai"
-                    ? localizeUi("ui.panels.ttsconfigcard.xaiVoiceCurrentlyUsesTheTtsEndpointThisIs")
-                    : localizeUi("ui.panels.ttsconfigcard.ttsModelToUseEGTts1Tts")
-            }
-          >
-            {source === "elevenlabs" ? (
-              <div className="relative">
-                <select
-                  aria-label={localizeUi("ui.panels.ttsconfigcard.model")}
-                  value={model}
-                  onChange={(e) => {
-                    setModel(e.target.value);
-                    mark({ model: e.target.value });
-                  }}
-                  className={cn(INPUT_CLS, "cursor-pointer appearance-none pr-10")}
-                >
-                  {modelOptions.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.name === option.id
-                        ? option.id
-                        : localizeUi("ui.panels.ttsconfigcard.value1Value2", {
-                            value1: option.name,
-                            value2: option.id,
-                          })}
-                    </option>
-                  ))}
-                </select>
-                <TtsDropdownIcon />
-              </div>
-            ) : (
-              <input
-                value={model}
-                onChange={(e) => {
-                  setModel(e.target.value);
-                  mark({ model: e.target.value });
-                }}
-                className={INPUT_CLS}
-                placeholder={selectedSource.model}
-              />
-            )}
-            {source === "elevenlabs" && (
-              <>
-                {fetchingModels && (
-                  <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-                    {localizeUi("ui.panels.ttsconfigcard.loadingModels")}
-                  </p>
-                )}
-                <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-                  {localizeUi("ui.panels.ttsconfigcard.elevenV4SpeechUses")}{" "}
-                  {localizeUi("ui.panels.ttsconfigcard.elevenV3SpeechUses")}{" "}
-                  <code className="font-mono">{"eleven_v3"}</code>
-                  {localizeUi("ui.panels.ttsconfigcard.idsContaining")} <code className="font-mono">{"ttv"}</code>{" "}
-                  {localizeUi("ui.panels.ttsconfigcard.areTextToVoiceVoiceDesignModelsNanogptProxies")}{" "}
-                  <code className="font-mono">{"Elevenlabs-V3"}</code>.
-                </p>
-              </>
-            )}
-          </FieldRow>
-
-          <FieldRow label={localizeUi("tts.requestTimeout")} help={localizeUi("tts.requestTimeoutHelp")}>
-            <DraftNumberInput
-              ariaLabel={localizeUi("tts.requestTimeout")}
-              min={TTS_REQUEST_TIMEOUT_MS.min / 1000}
-              max={TTS_REQUEST_TIMEOUT_MS.max / 1000}
-              value={requestTimeoutMs / 1000}
-              onCommit={(seconds) => {
-                setRequestTimeoutMs(seconds * 1000);
-                mark({ requestTimeoutMs: seconds * 1000 });
+        <div className="flex gap-2">
+          {source === "pockettts" ? (
+            <PocketTTSVoiceControl
+              value={voice}
+              options={voiceOptions}
+              fetching={fetchingVoices}
+              selectLabel="PocketTTS server voice"
+              inputLabel="PocketTTS voice ID, URL, or path"
+              onChange={(nextVoice) => {
+                setVoice(nextVoice);
+                mark({ voice: nextVoice });
               }}
-              className={INPUT_CLS}
             />
-          </FieldRow>
-        </>
-      )}
-
-      {/* Voice assignment mode */}
-      <FieldRow
-        label={localizeUi("ui.panels.ttsconfigcard.voiceOption")}
-        help={localizeUi("ui.panels.ttsconfigcard.useOneVoiceForEveryCharacterOrAssignSpecific")}
-      >
-        <select
-          aria-label={localizeUi("ui.panels.ttsconfigcard.voiceOption")}
-          value={voiceMode}
-          onChange={(e) => {
-            const nextMode = e.target.value as TTSVoiceMode;
-            setVoiceMode(nextMode);
-            mark({ voiceMode: nextMode });
-          }}
-          className={cn(INPUT_CLS, "cursor-pointer appearance-none")}
-        >
-          <option value="single">{localizeUi("ui.panels.ttsconfigcard.oneVoiceForAllCharacters")}</option>
-          <option value="per-character">{localizeUi("ui.panels.ttsconfigcard.selectedPerCharacter")}</option>
-        </select>
+          ) : source === "openai" ? (
+            <CustomizableVoiceInput
+              value={voice}
+              options={voiceOptions}
+              placeholder={localizeUi("ui.panels.ttsconfigcard.customVoiceOrKokoroMix")}
+              ariaLabel={localizeUi("ui.panels.ttsconfigcard.allCharactersVoice")}
+              testId="tts-custom-voice-input-global"
+              onChange={(nextVoice) => {
+                setVoice(nextVoice);
+                mark({ voice: nextVoice });
+              }}
+            />
+          ) : (
+            <VoiceSelect
+              value={voice}
+              options={voiceOptions}
+              disabled={fetchingVoices || voiceOptions.length === 0}
+              placeholder={
+                fetchingVoices
+                  ? localizeUi("ui.panels.ttsconfigcard.loadingVoices")
+                  : voicesError
+                    ? localizeUi("ui.panels.ttsconfigcard.couldNotLoadVoices")
+                    : source === "elevenlabs"
+                      ? localizeUi("ui.panels.ttsconfigcard.selectAnElevenlabsVoice")
+                      : localizeUi("ui.panels.ttsconfigcard.selectVoice")
+              }
+              ariaLabel={localizeUi("ui.panels.ttsconfigcard.allCharactersVoice")}
+              onChange={(nextVoice) => {
+                setVoice(nextVoice);
+                mark({ voice: nextVoice });
+              }}
+            />
+          )}
+          <button
+            onClick={() => void handleRefreshVoices()}
+            disabled={fetchingVoices || !canRefreshVoices}
+            className="mari-chrome-control mari-chrome-control--small shrink-0 text-xs"
+            title={localizeUi("ui.panels.ttsconfigcard.refreshVoicesFromProvider")}
+          >
+            <RefreshCw size="0.75rem" className={cn(fetchingVoices && "animate-spin")} />
+          </button>
+        </div>
       </FieldRow>
 
-      {voiceMode === "single" && (
-        <FieldRow
-          label={localizeUi("ui.panels.ttsconfigcard.allCharactersVoice")}
-          help={
-            source === "elevenlabs"
-              ? localizeUi("ui.panels.ttsconfigcard.elevenlabsVoicesAreFetchedByNameAndSavedBy")
-              : source === "pockettts"
-                ? localizeUi("ui.panels.ttsconfigcard.pocketttsBuiltInOrCustomVoiceFromYourServer")
-                : source === "xai"
-                  ? localizeUi("ui.panels.ttsconfigcard.xaiVoiceIdBuiltInsIncludeEveAraRex")
-                  : localizeUi(
-                      "ui.panels.ttsconfigcard.chooseAProviderVoiceOrEnterACustomOpenaiCompatibleValueSuchAsAKokoroMix",
-                    )
-          }
-        >
-          <div className="flex gap-2">
-            {source === "pockettts" ? (
-              <PocketTTSVoiceControl
-                value={voice}
-                options={voiceOptions}
-                fetching={fetchingVoices}
-                selectLabel="PocketTTS server voice"
-                inputLabel="PocketTTS voice ID, URL, or path"
-                onChange={(nextVoice) => {
-                  setVoice(nextVoice);
-                  mark({ voice: nextVoice });
-                }}
-              />
-            ) : source === "openai" ? (
-              <CustomizableVoiceInput
-                value={voice}
-                options={voiceOptions}
-                placeholder={localizeUi("ui.panels.ttsconfigcard.customVoiceOrKokoroMix")}
-                ariaLabel={localizeUi("ui.panels.ttsconfigcard.allCharactersVoice")}
-                testId="tts-custom-voice-input-global"
-                onChange={(nextVoice) => {
-                  setVoice(nextVoice);
-                  mark({ voice: nextVoice });
-                }}
-              />
-            ) : (
-              <VoiceSelect
-                value={voice}
-                options={voiceOptions}
-                disabled={fetchingVoices || voiceOptions.length === 0}
-                placeholder={
-                  fetchingVoices
-                    ? localizeUi("ui.panels.ttsconfigcard.loadingVoices")
-                    : voicesError
-                      ? localizeUi("ui.panels.ttsconfigcard.couldNotLoadVoices")
-                      : source === "elevenlabs"
-                        ? localizeUi("ui.panels.ttsconfigcard.selectAnElevenlabsVoice")
-                        : localizeUi("ui.panels.ttsconfigcard.selectVoice")
-                }
-                ariaLabel={localizeUi("ui.panels.ttsconfigcard.allCharactersVoice")}
-                onChange={(nextVoice) => {
-                  setVoice(nextVoice);
-                  mark({ voice: nextVoice });
-                }}
-              />
-            )}
+      <FieldRow
+        label={localizeUi("ui.panels.ttsconfigcard.characterVoices")}
+        help={localizeUi("ui.panels.ttsconfigcard.assignVoicesToSpecificCharactersFromYourCharactersTab")}
+      >
+        <div className="space-y-2 rounded-lg border border-[var(--border)] p-2">
+          <div className="flex justify-end">
             <button
+              type="button"
               onClick={() => void handleRefreshVoices()}
               disabled={fetchingVoices || !canRefreshVoices}
               className="mari-chrome-control mari-chrome-control--small shrink-0 text-xs"
               title={localizeUi("ui.panels.ttsconfigcard.refreshVoicesFromProvider")}
             >
               <RefreshCw size="0.75rem" className={cn(fetchingVoices && "animate-spin")} />
+              <span>{localizeUi("ui.panels.ttsconfigcard.refresh")}</span>
             </button>
           </div>
-          {!voicesFromProvider && source === "openai" && voices.length > 0 && (
-            <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.panels.ttsconfigcard.showingOpenaiBuiltInVoicesSaveEnableToLoad")}
-            </p>
-          )}
-          {!voicesFromProvider && source === "elevenlabs" && !fetchingVoices && !voicesError && (
-            <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.panels.ttsconfigcard.elevenlabsVoicesLoadAfterTheConnectionIsSavedWith")}
-            </p>
-          )}
-          {!voicesFromProvider && source === "pockettts" && voices.length > 0 && (
-            <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.panels.ttsconfigcard.showingPocketttsBuiltInFallbacksSaveAndRefreshTo")}
-            </p>
-          )}
-          {voicesFromProvider && source === "pockettts" && (
-            <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-              {localizeUi("connections.device.pocketVoicesLoaded", { count: voices.length })}
-            </p>
-          )}
-          {voicesFromProvider && source === "elevenlabs" && (
-            <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.panels.ttsconfigcard.loadedVoiceCount", { count: voices.length })}
-            </p>
-          )}
-          {!voicesFromProvider && source === "xai" && voices.length > 0 && (
-            <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.panels.ttsconfigcard.showingXaiBuiltInVoicesSaveWithAnApi")}
-            </p>
-          )}
-        </FieldRow>
-      )}
-
-      {voiceMode === "per-character" && (
-        <FieldRow
-          label={localizeUi("ui.panels.ttsconfigcard.characterVoices")}
-          help={localizeUi("ui.panels.ttsconfigcard.assignVoicesToSpecificCharactersFromYourCharactersTab")}
-        >
-          <div className="space-y-2 rounded-lg border border-[var(--border)] p-2">
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => void handleRefreshVoices()}
-                disabled={fetchingVoices || !canRefreshVoices}
-                className="mari-chrome-control mari-chrome-control--small shrink-0 text-xs"
-                title={localizeUi("ui.panels.ttsconfigcard.refreshVoicesFromProvider")}
-              >
-                <RefreshCw size="0.75rem" className={cn(fetchingVoices && "animate-spin")} />
-                <span>{localizeUi("ui.panels.ttsconfigcard.refresh")}</span>
-              </button>
-            </div>
-            {voiceAssignments.length === 0 && (
-              <p className="rounded-lg border border-dashed border-[var(--border)] px-2.5 py-2 text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
-                {localizeUi("ui.panels.ttsconfigcard.addACharacterVoiceToRouteTtsBySpeaker")}
-              </p>
-            )}
-            {voiceAssignments.map((assignment, index) => (
-              <div
-                key={`voice-assignment-${index}`}
-                className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--background)]/35 p-2"
-              >
-                <CharacterSelect
-                  value={assignment.characterId}
-                  options={characterOptions}
-                  assignedCharacterIds={assignedCharacterIds}
-                  onChange={(characterId) => handleVoiceAssignmentCharacterChange(index, characterId)}
-                />
-                <div className="flex min-w-0 gap-2">
-                  {source === "openai" ? (
-                    <CustomizableVoiceInput
-                      value={assignment.voice}
-                      onChange={(nextVoice) => handleVoiceAssignmentVoiceChange(index, nextVoice)}
-                      options={voiceOptions}
-                      placeholder={localizeUi("ui.panels.ttsconfigcard.customVoiceOrKokoroMix")}
-                      ariaLabel={localizeUi("ui.panels.ttsconfigcard.characterVoiceFor", {
-                        name: assignment.characterName || localizeUi("ui.panels.appearancesettings.character"),
-                      })}
-                      testId={`tts-custom-voice-input-character-${assignment.characterId || index}`}
-                      compact
-                    />
-                  ) : (
-                    <VoiceSelect
-                      value={assignment.voice}
-                      onChange={(nextVoice) => handleVoiceAssignmentVoiceChange(index, nextVoice)}
-                      disabled={fetchingVoices || voiceOptions.length === 0}
-                      options={voiceOptions}
-                      placeholder={localizeUi("ui.panels.ttsconfigcard.selectVoice")}
-                      ariaLabel={localizeUi("ui.panels.ttsconfigcard.characterVoiceFor", {
-                        name: assignment.characterName || localizeUi("ui.panels.appearancesettings.character"),
-                      })}
-                      compact
-                    />
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveVoiceAssignment(index)}
-                    className="mari-chrome-control mari-chrome-control--small h-9 min-h-0 w-9 shrink-0 p-0"
-                    title={localizeUi("ui.panels.ttsconfigcard.removeCharacterVoice")}
-                  >
-                    <X size="0.75rem" />
-                  </button>
-                </div>
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={handleAddVoiceAssignment}
-              disabled={characterOptions.length === 0 || allCharactersAssigned}
-              className="mari-chrome-control w-full text-xs"
+          {voiceAssignments.map((assignment, index) => (
+            <div
+              key={`voice-assignment-${index}`}
+              className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--background)]/35 p-2"
             >
-              <Plus size="0.75rem" />
-              {localizeUi("ui.panels.ttsconfigcard.addCharacterVoice")}
-            </button>
-            {characterOptions.length === 0 && (
-              <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.panels.ttsconfigcard.addCharactersInTheCharactersTabBeforeAssigningCharacter")}
-              </p>
-            )}
-          </div>
-        </FieldRow>
-      )}
+              <CharacterSelect
+                value={assignment.characterId}
+                options={characterOptions}
+                assignedCharacterIds={assignedCharacterIds}
+                onChange={(characterId) => handleVoiceAssignmentCharacterChange(index, characterId)}
+              />
+              <div className="flex min-w-0 gap-2">
+                {source === "openai" ? (
+                  <CustomizableVoiceInput
+                    value={assignment.voice}
+                    onChange={(nextVoice) => handleVoiceAssignmentVoiceChange(index, nextVoice)}
+                    options={voiceOptions}
+                    placeholder={localizeUi("ui.panels.ttsconfigcard.customVoiceOrKokoroMix")}
+                    ariaLabel={localizeUi("ui.panels.ttsconfigcard.characterVoiceFor", {
+                      name: assignment.characterName || localizeUi("ui.panels.appearancesettings.character"),
+                    })}
+                    testId={`tts-custom-voice-input-character-${assignment.characterId || index}`}
+                    compact
+                  />
+                ) : (
+                  <VoiceSelect
+                    value={assignment.voice}
+                    onChange={(nextVoice) => handleVoiceAssignmentVoiceChange(index, nextVoice)}
+                    disabled={fetchingVoices || voiceOptions.length === 0}
+                    options={voiceOptions}
+                    placeholder={localizeUi("ui.panels.ttsconfigcard.selectVoice")}
+                    ariaLabel={localizeUi("ui.panels.ttsconfigcard.characterVoiceFor", {
+                      name: assignment.characterName || localizeUi("ui.panels.appearancesettings.character"),
+                    })}
+                    compact
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleRemoveVoiceAssignment(index)}
+                  className="mari-chrome-control mari-chrome-control--small h-9 min-h-0 w-9 shrink-0 p-0"
+                  title={localizeUi("ui.panels.ttsconfigcard.removeCharacterVoice")}
+                >
+                  <X size="0.75rem" />
+                </button>
+              </div>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={characterOptions.length === 0 ? () => openModal("create-character") : handleAddVoiceAssignment}
+            disabled={allCharactersAssigned}
+            className="mari-chrome-control w-full text-xs"
+          >
+            <Plus size="0.75rem" />
+            {characterOptions.length === 0
+              ? localizeUi("ui.modals.createcharactermodal.createCharacter")
+              : localizeUi("ui.panels.ttsconfigcard.addCharacterVoice")}
+          </button>
+        </div>
+      </FieldRow>
 
       {voicesError && (
         <p className="rounded-lg border border-[var(--destructive)]/20 bg-[var(--destructive)]/10 px-2.5 py-2 text-[0.6875rem] leading-relaxed text-[var(--destructive)]">
@@ -2166,27 +1509,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
         </div>
       </FieldRow>
 
-      {source !== "elevenlabs" && (
-        <FieldRow
-          label={localizeUi("ui.panels.ttsconfigcard.audioFormat")}
-          help={localizeUi("ui.panels.ttsconfigcard.outputAudioFormatWavAreUsefulForLocalSelf")}
-        >
-          <select
-            value={audioFormat}
-            onChange={(e) => {
-              const next = e.target.value as TTSAudioFormat;
-              setAudioFormat(next);
-              mark({ audioFormat: next });
-            }}
-            className={cn(INPUT_CLS, "cursor-pointer appearance-none")}
-          >
-            <option value="mp3">{localizeUi("ui.panels.ttsconfigcard.mp3")}</option>
-            <option value="wav">{localizeUi("ui.panels.ttsconfigcard.wav")}</option>
-            <option value="pcm">{localizeUi("ui.panels.ttsconfigcard.pcm")}</option>
-          </select>
-        </FieldRow>
-      )}
-
       <FieldRow
         label={localizeUi("ui.panels.ttsconfigcard.randomNpcVoices")}
         help={localizeUi("ui.panels.ttsconfigcard.whenEnabledTrackedGameNpcsWithoutACharacterSpecific")}
@@ -2213,19 +1535,33 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                 onToggle={(voiceId, checked) => toggleNpcDefaultVoice("female", voiceId, checked)}
                 note={femaleNpcVoiceFallbackNote}
               />
-              <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-                {localizeUi("ui.panels.ttsconfigcard.npcsWithUnclearGenderUseAStablePickFrom")}
-              </p>
-              {!voicesFromProvider && (
-                <p className="text-[0.625rem] leading-relaxed text-amber-300/80">
-                  {localizeUi("ui.panels.ttsconfigcard.saveAndEnableThisTtsProviderThenRefreshVoices")}
-                </p>
-              )}
             </div>
           )}
         </div>
       </FieldRow>
 
+      <TtsSectionTitle>{localizeUi("connections.jobSettings.playback")}</TtsSectionTitle>
+      {source !== "elevenlabs" && (
+        <FieldRow
+          label={localizeUi("ui.panels.ttsconfigcard.audioFormat")}
+          help={localizeUi("ui.panels.ttsconfigcard.outputAudioFormatWavAreUsefulForLocalSelf")}
+        >
+          <Select
+            value={audioFormat}
+            options={[
+              { value: "mp3", label: localizeUi("ui.panels.ttsconfigcard.mp3") },
+              { value: "wav", label: localizeUi("ui.panels.ttsconfigcard.wav") },
+              { value: "pcm", label: localizeUi("ui.panels.ttsconfigcard.pcm") },
+            ]}
+            onChange={(next: TTSAudioFormat) => {
+              setAudioFormat(next);
+              mark({ audioFormat: next });
+            }}
+            label={localizeUi("ui.panels.ttsconfigcard.audioFormat")}
+            className={cn(INPUT_CLS, "cursor-pointer")}
+          />
+        </FieldRow>
+      )}
       {/* Speed */}
       <FieldRow label={speedLabel} help={speedHelp}>
         <input
@@ -2253,31 +1589,24 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           label={localizeUi("settings.application.language.label")}
           help={localizeUi("ui.panels.ttsconfigcard.optionalElevenlabsLanguageCodeAutoLetsElevenlabsDetectThe")}
         >
-          <select
+          <Select
             value={elevenLabsLanguageCode}
-            onChange={(e) => {
-              setElevenLabsLanguageCode(e.target.value);
-              mark({ elevenLabsLanguageCode: e.target.value });
+            options={ELEVENLABS_TTS_LANGUAGE_OPTIONS.map((option) => ({
+              value: option.code,
+              label: option.code
+                ? localizeUi("ui.panels.ttsconfigcard.value1Value2", {
+                    value1: option.label,
+                    value2: option.code,
+                  })
+                : option.label,
+            }))}
+            onChange={(code) => {
+              setElevenLabsLanguageCode(code);
+              mark({ elevenLabsLanguageCode: code });
             }}
-            className={cn(INPUT_CLS, "cursor-pointer appearance-none")}
-          >
-            {ELEVENLABS_TTS_LANGUAGE_OPTIONS.map((option) => (
-              <option key={option.code || "auto"} value={option.code}>
-                {option.code
-                  ? localizeUi("ui.panels.ttsconfigcard.value1Value2", {
-                      value1: option.label,
-                      value2: option.code,
-                    })
-                  : option.label}
-              </option>
-            ))}
-          </select>
-          {elevenLabsLanguageCode && (
-            <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-              {localizeUi("ui.panels.ttsconfigcard.forcing")} {selectedLanguage.label}
-              {localizeUi("ui.panels.ttsconfigcard.elevenlabsMayRejectThisIfTheSelectedModelDoes")}
-            </p>
-          )}
+            label={localizeUi("settings.application.language.label")}
+            className={cn(INPUT_CLS, "cursor-pointer")}
+          />
         </FieldRow>
       )}
 
@@ -2308,10 +1637,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           </div>
         </FieldRow>
       )}
-
-      <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">
-        {localizeUi("connections.audioGeneration.speechSettingsHelp")}
-      </p>
 
       {/* Auto-play */}
       <div className="space-y-1">
@@ -2369,9 +1694,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                 mark({ roleplaySpeakerExtractorEmotionsEnabled: value });
               }}
             />
-            <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-              {localizeUi("ui.panels.ttsconfigcard.roleplaySpeakerExtractorHelp")}
-            </p>
           </div>
         )}
         <ToggleRow
@@ -2467,6 +1789,23 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
         />
       </div>
 
+      <TtsSectionTitle>{localizeUi("connections.jobSettings.more")}</TtsSectionTitle>
+      {/* An Audio connection has its own time limit. */}
+      {!connectionId && (
+        <FieldRow label={localizeUi("tts.requestTimeout")} help={localizeUi("tts.requestTimeoutHelp")}>
+          <DraftNumberInput
+            ariaLabel={localizeUi("tts.requestTimeout")}
+            min={TTS_REQUEST_TIMEOUT_MS.min / 1000}
+            max={TTS_REQUEST_TIMEOUT_MS.max / 1000}
+            value={requestTimeoutMs / 1000}
+            onCommit={(seconds) => {
+              setRequestTimeoutMs(seconds * 1000);
+              mark({ requestTimeoutMs: seconds * 1000 });
+            }}
+            className={INPUT_CLS}
+          />
+        </FieldRow>
+      )}
       <div className="flex items-center gap-2 rounded-lg border border-[var(--border)] px-2.5 py-2">
         <div className="min-w-0 flex-1">
           <div className="text-xs font-medium">{localizeUi("ui.panels.ttsconfigcard.cachedClips")}</div>
@@ -2483,7 +1822,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           className="mari-chrome-control mari-chrome-control--small shrink-0 text-xs"
           title={localizeUi("ui.panels.ttsconfigcard.exportCachedTtsClips")}
         >
-          {exportingTtsCache ? <Loader2 size="0.75rem" className="animate-spin" /> : <Download size="0.75rem" />}
+          {exportingTtsCache ? <Spinner size="sm" /> : <Download size="0.75rem" />}
         </button>
       </div>
 
@@ -2503,7 +1842,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           title={previewTitle}
         >
           {ttsState === "loading" ? (
-            <Loader2 size="0.75rem" className="animate-spin" />
+            <Spinner size="sm" />
           ) : ttsState === "playing" || ttsState === "blocked" ? (
             <Square size="0.75rem" />
           ) : (
@@ -2521,7 +1860,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
         {/* Auto-save status */}
         {saveStatus === "saving" && (
           <span className="flex items-center gap-1 text-[0.6875rem] text-[var(--muted-foreground)]">
-            <Loader2 size="0.625rem" className="animate-spin" />
+            <Spinner size="sm" />
             {localizeUi("chat.settings.inlineEditor.saving")}
           </span>
         )}

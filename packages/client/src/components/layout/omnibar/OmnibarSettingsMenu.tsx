@@ -13,9 +13,11 @@ import { useTranslation } from "react-i18next";
 import { Check, ChevronLeft, Lock, Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import {
+  DEFAULT_MARI_CONTEXT_DEPTH,
   DEFAULT_MARI_PERMISSIONS_MODE,
   DEFAULT_MARI_RUNTIME,
   LOCAL_SIDECAR_CONNECTION_ID,
+  MAX_MARI_CONTEXT_DEPTH,
   MARI_PERMISSIONS_MODE_LABELS,
   MARI_PERMISSIONS_MODES,
   MARI_RUNTIMES,
@@ -27,10 +29,6 @@ import {
 import { useInDialogFocusScope } from "../../../hooks/use-in-dialog-focus-scope";
 import { useSidecarStore } from "../../../stores/sidecar.store";
 import {
-  MARI_WINDOW_HEIGHT_MIN_REM,
-  MARI_WINDOW_HEIGHT_MAX_REM,
-  MARI_WINDOW_WIDTH_MIN_REM,
-  MARI_WINDOW_WIDTH_MAX_REM,
   OMNIBAR_WINDOW_HEIGHT_MIN_REM,
   OMNIBAR_WINDOW_HEIGHT_MAX_REM,
   OMNIBAR_WINDOW_WIDTH_MIN_REM,
@@ -54,6 +52,8 @@ import { MARI_QUICK_CONNECTION, OMNIBAR_ASIDE_DELAY_CHOICES_MS } from "../../../
 import { useLocalizedUiText } from "../../../localization/use-localized-ui-text";
 import { cn } from "../../../lib/utils";
 import { ConnectionSelect } from "../../connections/ConnectionSelect";
+import { Switch } from "../../ui/Switch";
+import { Select } from "../../ui/Select";
 
 /** The anchor a search row, the Settings panel or one of Mari's links scrolls to. */
 function anchorId(controlId: string) {
@@ -161,7 +161,7 @@ function SettingRow({
   return (
     <label id={anchorId(controlId)} className="omnibar-settings-menu__row">
       <SettingText label={label} description={description} />
-      <input type="checkbox" role="switch" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <Switch checked={checked} onCheckedChange={onChange} />
     </label>
   );
 }
@@ -215,24 +215,24 @@ function PermissionsModeRow() {
       id={anchorId("mari-permissions-mode")}
       className="omnibar-settings-menu__row omnibar-settings-menu__row--stacked"
     >
-      <label htmlFor={selectId} className="min-w-0">
+      <div className="min-w-0">
         <span className="omnibar-settings-menu__label">{t("ui.chat.homeprofessormarichat.permissionsMode")}</span>
-        <span className="omnibar-settings-menu__description">
+        <span id={`${selectId}-description`} className="omnibar-settings-menu__description">
           {localize(MARI_PERMISSIONS_MODE_LABELS[currentMode].description)}
         </span>
-      </label>
-      <select
+      </div>
+      <Select<MariPermissionsMode>
         id={selectId}
+        label={t("ui.chat.homeprofessormarichat.permissionsMode")}
+        aria-describedby={`${selectId}-description`}
         className="mari-chrome-field omnibar-settings-sheet__select"
         value={currentMode}
-        onChange={(event) => void change(event.target.value as MariPermissionsMode)}
-      >
-        {MARI_PERMISSIONS_MODES.map((value) => (
-          <option key={value} value={value}>
-            {localize(MARI_PERMISSIONS_MODE_LABELS[value].label)}
-          </option>
-        ))}
-      </select>
+        options={MARI_PERMISSIONS_MODES.map((value) => ({
+          value,
+          label: localize(MARI_PERMISSIONS_MODE_LABELS[value].label),
+        }))}
+        onChange={(value) => void change(value)}
+      />
     </div>
   );
 }
@@ -287,6 +287,80 @@ function SkillGateRow() {
   );
 }
 
+// Where her per-turn context (the time, attached chats, @ links, notes from earlier turns) goes: that many
+// messages before the end of the chat. Server-authoritative like the rows around it; read fresh on each run.
+function ContextDepthRow() {
+  const { t } = useTranslation();
+  const selectId = useId();
+  const helpId = useId();
+  const [depth, setDepth] = useState(DEFAULT_MARI_CONTEXT_DEPTH);
+  const writeSeqRef = useRef(0);
+  // What the server holds: a failed write goes back to it, not to a choice that was never saved.
+  const savedDepthRef = useRef(DEFAULT_MARI_CONTEXT_DEPTH);
+  // Counts successful saves, so a read that answers after a save cannot replace the value that save stored.
+  const savedSeqRef = useRef(0);
+  useEffect(() => {
+    let cancelled = false;
+    const seqAtStart = writeSeqRef.current;
+    const savedSeqAtStart = savedSeqRef.current;
+    api
+      .get<{ depth: number }>("/professor-mari/workspace/context-depth")
+      .then((response) => {
+        if (cancelled) return;
+        if (savedSeqRef.current === savedSeqAtStart) savedDepthRef.current = response.depth;
+        if (writeSeqRef.current === seqAtStart) setDepth(response.depth);
+      })
+      .catch(() => {
+        // The select keeps the default; a failed read is not worth a toast in a settings view.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const change = async (next: number) => {
+    const writeSeq = ++writeSeqRef.current;
+    setDepth(next);
+    try {
+      await enqueueMariPermissionsModeWrite(() => api.put("/professor-mari/workspace/context-depth", { depth: next }));
+      savedDepthRef.current = next;
+      savedSeqRef.current += 1;
+    } catch {
+      if (writeSeqRef.current !== writeSeq) return;
+      setDepth(savedDepthRef.current);
+      toast.error(t("omnibar.settings.mariContextDepth.couldNotChange"));
+    }
+  };
+  const optionLabel = (value: number) => {
+    const label =
+      value === 0
+        ? t("omnibar.settings.mariContextDepth.option.end")
+        : t("omnibar.settings.mariContextDepth.option.back", { count: value });
+    return value === DEFAULT_MARI_CONTEXT_DEPTH
+      ? t("omnibar.settings.mariContextDepth.option.default", { label })
+      : label;
+  };
+  return (
+    <div id={anchorId("mari-context-depth")} className="omnibar-settings-menu__row omnibar-settings-menu__row--stacked">
+      <div className="omnibar-settings-menu__label">{t("omnibar.settings.mariContextDepth.label")}</div>
+      <Select<string>
+        id={selectId}
+        label={t("omnibar.settings.mariContextDepth.label")}
+        aria-describedby={helpId}
+        className="mari-chrome-field omnibar-settings-sheet__select"
+        value={String(depth)}
+        options={Array.from({ length: MAX_MARI_CONTEXT_DEPTH + 1 }, (_, value) => ({
+          value: String(value),
+          label: optionLabel(value),
+        }))}
+        onChange={(value) => void change(Number(value))}
+      />
+      <span id={helpId} className="omnibar-settings-menu__description">
+        {t("omnibar.settings.mariContextDepth.help")}
+      </span>
+    </div>
+  );
+}
+
 // Professor Mari's runtime ("classic" or "pi"), the same server-authoritative pattern as the
 // Permissions Mode row above. The workspace status answers for her connection, so it also says
 // when "pi" is selected but the next run falls back to "classic" there.
@@ -337,22 +411,16 @@ function RuntimeRow() {
   };
   return (
     <div id={anchorId("mari-runtime")} className="omnibar-settings-menu__row omnibar-settings-menu__row--stacked">
-      <label htmlFor={selectId} className="omnibar-settings-menu__label">
-        {t("omnibar.settings.mariRuntime.label")}
-      </label>
-      <select
+      <div className="omnibar-settings-menu__label">{t("omnibar.settings.mariRuntime.label")}</div>
+      <Select<MariRuntime>
         id={selectId}
+        label={t("omnibar.settings.mariRuntime.label")}
+        aria-describedby={helpId}
         className="mari-chrome-field omnibar-settings-sheet__select"
         value={selected}
-        aria-describedby={helpId}
-        onChange={(event) => void change(event.target.value as MariRuntime)}
-      >
-        {MARI_RUNTIMES.map((value) => (
-          <option key={value} value={value}>
-            {t(MARI_RUNTIME_LABEL_KEYS[value])}
-          </option>
-        ))}
-      </select>
+        options={MARI_RUNTIMES.map((value) => ({ value, label: t(MARI_RUNTIME_LABEL_KEYS[value]) }))}
+        onChange={(value) => void change(value)}
+      />
       <span id={helpId} aria-live="polite" className="omnibar-settings-menu__description">
         {t("omnibar.settings.mariRuntime.help")}
         {fellBack ? (
@@ -517,18 +585,15 @@ export function OmnibarSettingsSheet({
   const { t } = useTranslation();
   const cardRef = useRef<HTMLDivElement>(null);
   const connectionSelectId = useId();
-  const windowHeightRem = useUIStore((state) => state.mariWindowHeightRem);
-  const setWindowHeightRem = useUIStore((state) => state.setMariWindowHeightRem);
-  const windowWidthRem = useUIStore((state) => state.mariWindowWidthRem);
-  const setWindowWidthRem = useUIStore((state) => state.setMariWindowWidthRem);
   const searchWindowHeightRem = useUIStore((state) => state.omnibarWindowHeightRem);
   const setSearchWindowHeightRem = useUIStore((state) => state.setOmnibarWindowHeightRem);
   const searchWindowWidthRem = useUIStore((state) => state.omnibarWindowWidthRem);
   const setSearchWindowWidthRem = useUIStore((state) => state.setOmnibarWindowWidthRem);
-  // Which window's sliders have focus. While one does, the sheet shrinks to that slider and the window resizes behind it.
-  const [sizingGroup, setSizingGroup] = useState<"search" | "mari" | null>(null);
+  // While the search window's sliders have focus, the sheet shrinks to them and the window resizes behind it.
+  // (Prof. Mari's pair went with #9818: she is sized by dragging her floating window.)
+  const [sizingGroup, setSizingGroup] = useState<"search" | null>(null);
   // Focus can move between a group's sliders and its Automatic button; the group stays active until focus leaves it.
-  const sizingFocus = (group: "search" | "mari") => ({
+  const sizingFocus = (group: "search") => ({
     onFocus: () => setSizingGroup(group),
     onBlur: (event: FocusEvent<HTMLDivElement>) => {
       if (!event.currentTarget.contains(event.relatedTarget)) setSizingGroup(null);
@@ -759,32 +824,10 @@ export function OmnibarSettingsSheet({
           </div>
         </Section>
 
-        <Section title={t("omnibar.settings.mariWindow.heading", "Professor Mari window")} className="hidden sm:block">
-          <div className="omnibar-settings-size-row" data-size-group="mari" {...sizingFocus("mari")}>
-            <WindowSizeSlider
-              anchor={anchorId("mari-window-height")}
-              label={t("omnibar.settings.windowHeight.label", "Professor Mari window height")}
-              visibleLabel={t("omnibar.settings.windowSize.height", "Height")}
-              min={MARI_WINDOW_HEIGHT_MIN_REM}
-              max={MARI_WINDOW_HEIGHT_MAX_REM}
-              value={windowHeightRem}
-              onChange={setWindowHeightRem}
-            />
-            <WindowSizeSlider
-              anchor={anchorId("mari-window-width")}
-              label={t("omnibar.settings.windowWidth.label", "Professor Mari window width")}
-              visibleLabel={t("omnibar.settings.windowSize.width", "Width")}
-              min={MARI_WINDOW_WIDTH_MIN_REM}
-              max={MARI_WINDOW_WIDTH_MAX_REM}
-              value={windowWidthRem}
-              onChange={setWindowWidthRem}
-            />
-          </div>
-        </Section>
-
         <Section title={t("omnibar.settings.mari.heading", "Professor Mari")}>
           <PermissionsModeRow />
           <RuntimeRow />
+          <ContextDepthRow />
           <SkillGateRow />
           <SettingRow
             controlId="professor-mari-suggestions"
@@ -818,7 +861,7 @@ export function OmnibarSettingsSheet({
             label={t("omnibar.settings.sendOnEnter.label", "Enter sends to Professor Mari")}
             description={t(
               "omnibar.settings.sendOnEnter.description",
-              "When off, Enter adds a new line and Ctrl/Command+Enter sends.",
+              "When off, Enter adds a new line and Ctrl/Command+Enter sends. Saved on this device only.",
             )}
             checked={enterToSendMari}
             onChange={setEnterToSendMari}

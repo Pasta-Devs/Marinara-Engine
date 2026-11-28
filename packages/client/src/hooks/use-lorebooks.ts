@@ -1,7 +1,14 @@
 // ──────────────────────────────────────────────
 // React Query: Lorebook hooks
 // ──────────────────────────────────────────────
-import { useInfiniteQuery, useQuery, useQueries, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  useQueries,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { api, ApiError } from "../lib/api-client";
 import type {
   BulkUpdateLorebookEntriesInput,
@@ -26,7 +33,8 @@ import {
 export const lorebookKeys = {
   all: ["lorebooks"] as const,
   list: () => [...lorebookKeys.all, "list"] as const,
-  byCategory: (cat: string) => [...lorebookKeys.all, "category", cat] as const,
+  categories: () => [...lorebookKeys.all, "category"] as const,
+  byCategory: (cat: string) => [...lorebookKeys.categories(), cat] as const,
   page: (category: string, search: string, sort: string, activeKey: string) =>
     [...lorebookKeys.list(), "page", category, search, sort, activeKey] as const,
   detail: (id: string) => [...lorebookKeys.all, "detail", id] as const,
@@ -58,6 +66,7 @@ export function useLorebooks(category?: string, options: { includeHidden?: boole
 }
 
 export function useLorebookPages(options: {
+  enabled?: boolean;
   category?: string;
   search?: string;
   sort?: string;
@@ -99,12 +108,16 @@ export function useLorebookPages(options: {
         if (options.active.personaId) params.set("personaId", options.active.personaId);
         if (options.active.chatId) params.set("chatId", options.active.chatId);
       }
-      return api.get<PaginatedList<LorebookListItem>>(`/lorebooks?${params.toString()}`);
+      return api.get<LorebookPage>(`/lorebooks?${params.toString()}`);
     },
     getNextPageParam: getNextPageOffset,
     staleTime: 5 * 60_000,
+    enabled: options.enabled ?? true,
   });
 }
+
+/** A lorebook list page; under a size sort it also carries each folder's total over matching books. */
+export type LorebookPage = PaginatedList<LorebookListItem> & { folderTokenTotals?: Record<string, number> };
 
 export function flattenLorebookPages(data: { pages?: Array<PaginatedList<LorebookListItem>> } | undefined) {
   return flattenPaginatedItems(data?.pages);
@@ -199,7 +212,7 @@ export function useUpdateLorebook() {
       // pre-save snapshot for one frame and remounts conditional sections.
       qc.setQueryData(lorebookKeys.detail(variables.id), data);
       qc.invalidateQueries({ queryKey: lorebookKeys.list() });
-      qc.invalidateQueries({ queryKey: [...lorebookKeys.all, "category"] });
+      qc.invalidateQueries({ queryKey: lorebookKeys.categories() });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
     },
   });
@@ -212,11 +225,12 @@ export function useSetLorebooksEnabled() {
     mutationFn: (input: { ids: string[]; enabled: boolean }) =>
       api.post<SetLorebooksEnabledResult>("/lorebooks/bulk-enabled", input),
     onSuccess: (result) => {
+      // Refetch the lists even when nothing changed: a caller showing a stale state learns the real one.
+      qc.invalidateQueries({ queryKey: lorebookKeys.list() });
+      qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      qc.invalidateQueries({ queryKey: lorebookKeys.categories() });
       if (result.changedIds.length === 0) return;
       for (const id of result.changedIds) qc.invalidateQueries({ queryKey: lorebookKeys.detail(id) });
-      qc.invalidateQueries({ queryKey: lorebookKeys.list() });
-      qc.invalidateQueries({ queryKey: [...lorebookKeys.all, "category"] });
-      qc.invalidateQueries({ queryKey: lorebookKeys.active() });
     },
   });
 }
@@ -259,8 +273,9 @@ export function useDeleteLorebook() {
       // missing this lets the character editor keep rendering stale
       // entries and a broken "Edit Embedded Lorebook" button.
       qc.invalidateQueries({ queryKey: characterKeys.all });
-      // The server also drops the deleted book from library folders.
+      // The server also drops the deleted book from library folders and saved lorebook sets.
       qc.invalidateQueries({ queryKey: libraryFolderKeys.list("lorebooks") });
+      qc.invalidateQueries({ queryKey: libraryFolderKeys.list("lorebook-sets") });
     },
   });
 }
@@ -282,6 +297,27 @@ export function useLorebookEntrySearch(query: string, enabled: boolean, limit = 
     queryFn: ({ signal }) =>
       api.get<LorebookEntry[]>(`/lorebooks/search/entries?q=${encodeURIComponent(query)}&limit=${limit}`, { signal }),
     enabled: enabled && query.length > 0,
+    staleTime: 30_000,
+  });
+}
+
+/** A picked entry as the eligible-entries lookup returns it: just enough to list and check it. */
+export type EligibleLorebookEntry = Pick<
+  LorebookEntry,
+  "id" | "lorebookId" | "name" | "enabled" | "constant" | "order"
+>;
+
+/**
+ * Entries picked by id, each only if play would read it (on, in an on folder and book), read without
+ * loading every book they might be in (#9645). Keeps the last answer while a changed pick is checked.
+ */
+export function useEligibleLorebookEntries(entryIds: string[]) {
+  const ids = Array.from(new Set(entryIds)).sort();
+  return useQuery({
+    queryKey: [...lorebookKeys.all, "eligible-entries", ids] as const,
+    queryFn: () => api.post<EligibleLorebookEntry[]>("/lorebooks/entries/eligible", { ids }),
+    enabled: ids.length > 0,
+    placeholderData: keepPreviousData,
     staleTime: 30_000,
   });
 }

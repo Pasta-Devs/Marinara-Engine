@@ -3,6 +3,7 @@
 // Multi-provider: ChubAI, JannyAI, Pygmalion, Wyvern, DataCat, PlotLight (CharacterTavern is listed as unavailable)
 // With a login modal for Pygmalion NSFW, PNG download for all providers
 // ──────────────────────────────────────────────
+import { saveBlobToDevice } from "../../lib/file-download";
 import { useState, useCallback, useEffect, useId, useLayoutEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -11,7 +12,6 @@ import {
   MessageSquare,
   Hash,
   Download,
-  Loader2,
   ChevronDown,
   X,
   CheckCircle,
@@ -41,9 +41,9 @@ import {
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { DescriptionSplitDialog } from "../characters/DescriptionSplitDialog";
 import { requestMariDescriptionSplit } from "../../lib/description-split-mari";
-import { characterKeys } from "../../hooks/use-characters";
-import { lorebookKeys } from "../../hooks/use-lorebooks";
-import { api } from "../../lib/api-client";
+import { useBackDismiss } from "../../hooks/use-back-dismiss";
+import { characterKeys, fetchAllCharacterPages } from "../../hooks/use-characters";
+import { fetchAllLorebookPages, lorebookKeys } from "../../hooks/use-lorebooks";
 import { parsePngCharacterCard } from "../../lib/png-parser";
 import { useUIStore } from "../../stores/ui.store";
 import { toast } from "sonner";
@@ -72,6 +72,22 @@ import {
 import { translate } from "../../localization/i18n";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Modal } from "../ui/Modal";
+import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
+import { SurfaceBackButton } from "../ui/SurfaceBackButton";
+import { SurfaceCloseButton, selectShowsSurfaceClose } from "../ui/SurfaceCloseButton";
+import { Select } from "../ui/Select";
+import { Spinner } from "../ui/Spinner";
+import { Checkbox } from "../ui/Checkbox";
+import {
+  CardUpdateChoices,
+  defaultCardUpdateDecision,
+  findCardUpdateMatches,
+  isCardUpdate,
+  isCardUpdatePending,
+  type CardUpdateDecision,
+  type CardUpdateRow,
+  type CreatorNotesUpdate,
+} from "../characters/CardUpdateChoices";
 
 // ════════════════════════════════════════════════
 // Types
@@ -153,6 +169,8 @@ interface BrowseCard {
   stat3Label: string;
   stat3Icon: "star" | "download" | "heart" | "eye" | "message" | "hash";
   nsfw: boolean;
+  /** Lorebooks: Chub's NSFW marks are coarse, so a marked cover is blurred, never hidden, while NSFW is off. */
+  blurCover?: boolean;
   externalUrl: string;
   _raw: unknown;
 }
@@ -172,6 +190,8 @@ interface FilterFeature {
 
 interface ProviderConfig {
   id: string;
+  /** What the source lists; character/persona cards when absent. The browser shows the sources of one kind at a time. */
+  kind?: "lorebooks";
   name: string;
   /** Localized display name, when the name is more than a site's brand. */
   nameKey?: string;
@@ -228,6 +248,14 @@ interface CardDetail {
   embeddedLorebook?: unknown;
   extensions?: Record<string, unknown>;
   extra?: { title: string; content: string }[];
+  /** Lorebook sources: the entries, previewed on the detail page. */
+  lorebookEntries?: LorebookEntryPreview[];
+}
+
+interface LorebookEntryPreview {
+  title: string;
+  keys: string[];
+  content: string;
 }
 
 type BrowserCardImportTarget = "character" | "persona";
@@ -242,7 +270,20 @@ interface PendingBrowserCardImport {
   card: BrowseCard;
   target?: BrowserCardImportTarget;
   prepared?: PreparedBrowserCardImport;
+  /** A card you may already have: the choice to update that character, add a new one or skip. */
+  update?: {
+    row: CardUpdateRow;
+    decision: CardUpdateDecision;
+    useCardPicture: boolean;
+    creatorNotes: CreatorNotesUpdate;
+    /** Continue was pressed; the embedded-lorebook question may follow. */
+    confirmed: boolean;
+    /** The library check failed, so it is not known whether this card is already there. */
+    lookupFailed?: boolean;
+  };
 }
+
+type BrowserCardUpdate = { characterId: string; useCardPicture: boolean; creatorNotes: CreatorNotesUpdate };
 
 function hasJannyCharacterDefinition(detail: CardDetail | null | undefined): boolean {
   return Boolean(
@@ -349,11 +390,22 @@ async function readImageDataUrl(url: string): Promise<string | undefined> {
   }
 }
 
+async function filterLorebookImportTags(sourceTags: string[], mode: TagImportMode): Promise<string[]> {
+  if (mode === "all" || sourceTags.length === 0) return sourceTags;
+  if (mode === "none") return [];
+  const lorebooks = await fetchAllLorebookPages();
+  const existingTagKeys = new Set(
+    lorebooks.flatMap((lorebook) => lorebook.tags ?? []).map((tag) => tag.toLocaleLowerCase()),
+  );
+  return sourceTags.filter((tag) => existingTagKeys.has(tag.toLocaleLowerCase()));
+}
+
 async function filterPersonaImportTags(sourceTags: string[], mode: TagImportMode): Promise<string[]> {
   if (mode === "all" || sourceTags.length === 0) return sourceTags;
   if (mode === "none") return [];
 
-  const characters = await api.get<Array<{ data?: unknown }>>("/characters");
+  // #9114: one page per request; the whole library is drained for the tag comparison.
+  const characters = await fetchAllCharacterPages<{ data?: unknown }>();
   const existingTagKeys = new Set(
     characters
       .flatMap((character) => readCardTags(optionalRecord(character.data)?.tags))
@@ -1579,6 +1631,109 @@ function createPlotlightProvider(type: PlotLightContentType): ProviderConfig {
 }
 
 // ════════════════════════════════════════════════
+// Provider: Chub lorebooks
+// ════════════════════════════════════════════════
+
+function readLorebookEntryPreviews(lorebook: unknown): LorebookEntryPreview[] {
+  const entries = (lorebook as { entries?: unknown } | null)?.entries;
+  const list = Array.isArray(entries) ? entries : entries && typeof entries === "object" ? Object.values(entries) : [];
+  return list.flatMap((raw) => {
+    if (!raw || typeof raw !== "object") return [];
+    const entry = raw as Record<string, unknown>;
+    const keys = optionalStringArray(entry.keys) ?? optionalStringArray(entry.key) ?? [];
+    const title = optionalString(entry.name) ?? optionalString(entry.comment) ?? keys[0] ?? "";
+    return [{ title, keys, content: optionalString(entry.content) ?? "" }];
+  });
+}
+
+/**
+ * Chub lists lorebooks in their own namespace. Its NSFW filters do nothing there (identical results either way), so
+ * this source has no NSFW toggle; cards still carry the NSFW badge from their topics.
+ */
+const chubLorebookProvider: ProviderConfig = {
+  id: "chub-lorebooks",
+  kind: "lorebooks",
+  name: "ChubAI",
+  icon: "✦",
+  siteName: "Chub",
+  defaultSort: "popular_all",
+  pageSize: 48,
+  sortOptions: chubProvider.sortOptions,
+  features: [],
+  hasSortDirection: true,
+  hasTokenFilters: false,
+  extraToggles: [],
+  nsfwAvailable: true,
+  nsfwMode: "free",
+  search: async (p) => {
+    const preset = CHUB_SORT_PRESETS.find((pr) => pr.value === p.sort) ?? CHUB_SORT_PRESETS[0];
+    const params = new URLSearchParams({ q: p.query, page: String(p.page) });
+    if (p.query.trim().length > 0) {
+      if (preset.sort !== "default") params.set("sort", preset.sort);
+    } else {
+      params.set("sort", preset.sort);
+      if (preset.days > 0) params.set("max_days_ago", String(preset.days));
+      if (preset.special_mode) params.set("special_mode", preset.special_mode);
+    }
+    if (p.sortAsc) params.set("asc", "true");
+    if (p.includeTags.length > 0) params.set("tags", p.includeTags.join(","));
+    if (p.excludeTags.length > 0) params.set("excludeTags", p.excludeTags.join(","));
+    const res = await fetch(`/api/bot-browser/chub/lorebooks/search?${params}`);
+    if (!res.ok) throw new Error("Search failed");
+    const raw = await res.json();
+    const data = raw?.data ?? raw;
+    const nodes = Array.isArray(data?.nodes) ? data.nodes : [];
+    const count = Number(data?.count);
+    return {
+      cards: nodes.map((n: any) => {
+        const fullPath = String(n.fullPath ?? "");
+        const topics: string[] = Array.isArray(n.topics) ? n.topics.map(String) : [];
+        // Chub has no NSFW flag on lorebooks and almost never sets its NSFW-image mark, so any author tag
+        // mentioning NSFW counts ("SFW <-> NSFW" too). It only blurs the cover, so a wrong guess costs a click.
+        const markedNsfw = n.nsfw_image === true || topics.some((topic) => topic.toLowerCase().includes("nsfw"));
+        return {
+          id: fullPath,
+          name: String(n.name ?? "").trim() || "Unnamed",
+          // fullPath is `lorebooks/<creator>/<slug>`.
+          creator: fullPath.split("/")[1] || "",
+          tagline: n.tagline || "",
+          tags: topics,
+          avatarUrl: `/api/bot-browser/chub/avatar/${encodeProxyPath(fullPath)}`,
+          stat1: n.starCount || 0,
+          stat1Label: "Downloads",
+          stat1Icon: "download" as const,
+          stat2: n.n_favorites || 0,
+          stat2Label: "Favorites",
+          stat2Icon: "heart" as const,
+          stat3: n.nTokens || 0,
+          stat3Label: "Tokens",
+          stat3Icon: "hash" as const,
+          nsfw: markedNsfw,
+          blurCover: markedNsfw && !p.nsfw,
+          externalUrl: `https://chub.ai/${fullPath}`,
+          _raw: n,
+        };
+      }),
+      totalCount: Number.isFinite(count) && count > 0 ? count : (p.page - 1) * 48 + nodes.length,
+    };
+  },
+  fetchDetail: async (card) => {
+    const res = await fetch(`/api/bot-browser/chub/lorebook/${card.id}`);
+    if (!res.ok) return null;
+    const raw = await res.json();
+    const node = raw?.node ?? raw?.data?.node;
+    if (!node) return null;
+    const embeddedLorebook = node.definition?.embedded_lorebook;
+    return {
+      // Chub's description is the author's page text, as it is for characters.
+      creatorNotes: optionalString(node.description) ?? optionalString(node.definition?.description),
+      embeddedLorebook,
+      lorebookEntries: readLorebookEntryPreviews(embeddedLorebook),
+    };
+  },
+};
+
+// ════════════════════════════════════════════════
 // Provider Registry
 // ════════════════════════════════════════════════
 
@@ -1591,7 +1746,18 @@ const ALL_PROVIDERS: ProviderConfig[] = [
   datacatProvider,
   createPlotlightProvider("cards"),
   createPlotlightProvider("personas"),
+  chubLorebookProvider,
 ];
+
+type BrowserKind = "cards" | "lorebooks";
+
+function providerKind(provider: ProviderConfig): BrowserKind {
+  return provider.kind ?? "cards";
+}
+
+function defaultProviderId(kind: BrowserKind): string {
+  return kind === "lorebooks" ? chubLorebookProvider.id : chubProvider.id;
+}
 
 function getProvider(id: string): ProviderConfig {
   return ALL_PROVIDERS.find((p) => p.id === id) ?? chubProvider;
@@ -1605,10 +1771,11 @@ export function BotBrowserView() {
   const { t: localizeUi } = useUiTranslation();
   const qc = useQueryClient();
   const botBrowserOpen = useUIStore((s) => s.botBrowserOpen);
-  const closeBotBrowser = useUIStore((s) => s.closeBotBrowser);
+  const browserKind = useUIStore((s) => s.botBrowserKind);
+  const showsClose = useUIStore(selectShowsSurfaceClose);
 
   const browserRootRef = useRef<HTMLDivElement | null>(null);
-  const [sourceId, setSourceId] = useState("chub");
+  const [sourceId, setSourceId] = useState(() => defaultProviderId(useUIStore.getState().botBrowserKind));
   const [sourceOpen, setSourceOpen] = useState(false);
   const sourceButtonRef = useRef<HTMLButtonElement | null>(null);
   const [sourceMenuPosition, setSourceMenuPosition] = useState<{
@@ -1670,7 +1837,7 @@ export function BotBrowserView() {
   const [sort, setSort] = useState(provider.defaultSort);
   const [sortAsc, setSortAsc] = useState(false);
   const [page, setPage] = useState(1);
-  const [nsfw, setNsfwRaw] = useState(() => getPersistNsfw("chub"));
+  const [nsfw, setNsfwRaw] = useState(() => getPersistNsfw(sourceId));
   const sourceIdRef = useRef(sourceId);
   sourceIdRef.current = sourceId;
   // Only the newest search may write results, errors or the loading state.
@@ -1712,6 +1879,8 @@ export function BotBrowserView() {
   const resultsScrollTopRef = useRef(0);
   const restoreResultsScrollRef = useRef(false);
   const openDetailScrollRef = useRef(false);
+  // Each detail fetch gets a number; a reply for an older one (another card opened since, or closed) is dropped.
+  const detailRequestRef = useRef(0);
 
   // ── Auth state ──
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -1754,6 +1923,7 @@ export function BotBrowserView() {
   const performSwitch = useCallback((newId: string) => {
     const newProv = getProvider(newId);
     searchSeqRef.current += 1;
+    detailRequestRef.current += 1;
     setLoading(false);
     setSourceId(newId);
     setSourceOpen(false);
@@ -1793,6 +1963,11 @@ export function BotBrowserView() {
     },
     [datacatNsfwAcked, performSwitch],
   );
+
+  // The view stays mounted between visits: opening it for the other kind switches to that kind's default source.
+  useEffect(() => {
+    if (providerKind(getProvider(sourceIdRef.current)) !== browserKind) performSwitch(defaultProviderId(browserKind));
+  }, [browserKind, performSwitch]);
 
   const expirePygmalionSession = useCallback(() => {
     setPygLoggedIn(false);
@@ -1910,16 +2085,29 @@ export function BotBrowserView() {
     }
   }, [selectedCard]);
 
+  // One step-back for the button, a failed detail load and hardware Back.
+  const closeDetail = () => {
+    restoreResultsScrollRef.current = true;
+    detailRequestRef.current += 1;
+    setSelectedCard(null);
+    setDetail(null);
+  };
+  // The browser stays mounted while closed, so only a visible character page owns a Back layer.
+  useBackDismiss(botBrowserOpen && !!selectedCard, closeDetail);
+
   const openDetail = async (card: BrowseCard) => {
     resultsScrollTopRef.current = mainScrollRef.current?.scrollTop ?? 0;
     openDetailScrollRef.current = true;
     setSelectedCard(card);
     setDetail(null);
     setDetailLoading(true);
+    const requestId = ++detailRequestRef.current;
     try {
       const d = await provider.fetchDetail(card);
+      if (requestId !== detailRequestRef.current) return;
       setDetail(d);
     } catch (err) {
+      if (requestId !== detailRequestRef.current) return;
       if (err instanceof BrowserSourceError) {
         // Keep the page open: its picture, creator and site link come from the listing.
         toast.error(err.message);
@@ -1927,10 +2115,9 @@ export function BotBrowserView() {
       }
       if (err instanceof PygmalionSessionExpiredError) expirePygmalionSession();
       else toast.error(localizeUi("ui.botBrowser.botbrowserview.failedToLoadCharacterDetails"));
-      restoreResultsScrollRef.current = true;
-      setSelectedCard(null);
+      closeDetail();
     } finally {
-      setDetailLoading(false);
+      if (requestId === detailRequestRef.current) setDetailLoading(false);
     }
   };
 
@@ -2052,6 +2239,7 @@ export function BotBrowserView() {
     prepared: PreparedBrowserCardImport,
     target: BrowserCardImportTarget,
     importEmbeddedLorebook: boolean,
+    update?: BrowserCardUpdate,
   ) => {
     if (target === "character") {
       const response = await fetch("/api/import/st-character", {
@@ -2062,6 +2250,13 @@ export function BotBrowserView() {
           importEmbeddedLorebook,
           tagImportMode,
           splitDescription,
+          ...(update
+            ? {
+                updateCharacterId: update.characterId,
+                useCardPicture: update.useCardPicture,
+                creatorNotes: update.creatorNotes,
+              }
+            : {}),
         }),
       });
       const data = (await response.json()) as {
@@ -2069,24 +2264,33 @@ export function BotBrowserView() {
         characterId?: string;
         name?: string;
         error?: string;
+        updated?: boolean;
+        lorebookError?: string;
         lorebook?: unknown;
         descriptionSplit?: DescriptionSplitResult;
       };
       if (!response.ok || !data.success)
         throw new Error(data.error ?? localizeUi("ui.botBrowser.botbrowserview.importFailed"));
 
-      toast.success(
-        localizeUi("ui.botBrowser.botbrowserview.importedValue1Successfully", {
-          value1: data.name ?? prepared.card.name,
-        }),
-      );
+      if (data.updated) {
+        const name = data.name ?? prepared.card.name;
+        if (data.lorebookError)
+          toast.warning(localizeUi("ui.cardUpdate.updatedLorebookFailed", { name, error: data.lorebookError }));
+        else toast.success(localizeUi("ui.cardUpdate.updatedName", { name }));
+      } else
+        toast.success(
+          localizeUi("ui.botBrowser.botbrowserview.importedValue1Successfully", {
+            value1: data.name ?? prepared.card.name,
+          }),
+        );
       if (data.descriptionSplit) {
         showSplitSummary({
           result: data.descriptionSplit,
           character: data.characterId ? { id: data.characterId, name: data.name ?? prepared.card.name } : undefined,
         });
       }
-      void qc.invalidateQueries({ queryKey: characterKeys.list() });
+      // An update changes an existing character's card, versions and lorebook link, not only the list.
+      void qc.invalidateQueries({ queryKey: data.updated ? characterKeys.all : characterKeys.list() });
       if (data.lorebook) void qc.invalidateQueries({ queryKey: lorebookKeys.all });
       return;
     }
@@ -2189,18 +2393,163 @@ export function BotBrowserView() {
     void qc.invalidateQueries({ queryKey: characterKeys.personas });
   };
 
+  /** A lorebook has one destination, so it imports straight away: entries first, then its cover. */
+  const importLorebook = async (card: BrowseCard) => {
+    setImporting(true);
+    try {
+      const lorebookDetail = (selectedCard?.id === card.id ? detail : null) ?? (await provider.fetchDetail(card));
+      // fetchDetail answers null when Chub could not be read; that is a failed import, not an empty book.
+      if (!lorebookDetail) throw new Error(localizeUi("ui.botBrowser.botbrowserview.importFailed"));
+      const embedded = lorebookDetail.embeddedLorebook as Record<string, unknown> | undefined;
+      if (!hasLorebookEntries(embedded))
+        throw new Error(localizeUi("ui.botBrowser.botbrowserview.lorebookHasNoEntries"));
+      const response = await fetch("/api/import/st-lorebook", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...embedded,
+          name: card.name,
+          description: optionalString(embedded?.description) ?? card.tagline,
+          tags: await filterLorebookImportTags(card.tags, tagImportMode),
+          __filename: card.name,
+        }),
+      });
+      const imported = (await response.json()) as { success?: boolean; lorebookId?: string; error?: string };
+      if (!response.ok || !imported.success || !imported.lorebookId) {
+        throw new Error(imported.error ?? localizeUi("ui.botBrowser.botbrowserview.importFailed"));
+      }
+      const imageDataUrl = await readImageDataUrl(card.avatarUrl);
+      if (imageDataUrl) {
+        // The lorebook exists by now, so a failed cover is a warning, never a failed import.
+        const imageSaved = await fetch(`/api/lorebooks/${imported.lorebookId}/image`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: imageDataUrl }),
+        }).then(
+          (imageResponse) => imageResponse.ok,
+          () => false,
+        );
+        if (!imageSaved) toast.warning(localizeUi("ui.botBrowser.botbrowserview.lorebookImportedWithoutImage"));
+      }
+      toast.success(localizeUi("ui.botBrowser.botbrowserview.importedValue1Successfully", { value1: card.name }));
+      void qc.invalidateQueries({ queryKey: lorebookKeys.all });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : localizeUi("ui.botBrowser.botbrowserview.importFailed"));
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  // "Check for update" in a character's editor: switch to its source, search its name, and open its page when the
+  // source can open a card by id (Chub). Import then finds the character by this page and offers to update it.
+  const cardLookup = useUIStore((s) => s.botBrowserCardLookup);
+  const [lookupCard, setLookupCard] = useState<BrowseCard | null>(null);
+  useEffect(() => {
+    if (!cardLookup || !botBrowserOpen) return;
+    useUIStore.getState().clearBotBrowserCardLookup();
+    const target = ALL_PROVIDERS.find((entry) => entry.id === cardLookup.source);
+    if (!target || providerKind(target) !== "cards") return;
+    if (target.id !== sourceIdRef.current) performSwitch(target.id);
+    setQuery(cardLookup.name);
+    if (target.id !== chubProvider.id) return;
+    setLookupCard({
+      id: cardLookup.id,
+      name: cardLookup.name,
+      creator: cardLookup.id.split("/")[0] ?? "",
+      tagline: "",
+      tags: [],
+      avatarUrl: `/api/bot-browser/chub/avatar/${encodeProxyPath(cardLookup.id)}`,
+      stat1: 0,
+      stat1Label: "Downloads",
+      stat1Icon: "download",
+      stat2: 0,
+      stat2Label: "Chats",
+      stat2Icon: "message",
+      stat3: 0,
+      stat3Label: "Tokens",
+      stat3Icon: "hash",
+      nsfw: false,
+      externalUrl: `https://chub.ai/characters/${cardLookup.id}`,
+      _raw: null,
+    });
+  }, [cardLookup, botBrowserOpen, performSwitch]);
+  useEffect(() => {
+    if (!lookupCard || provider.id !== chubProvider.id) return;
+    setLookupCard(null);
+    void openDetail(lookupCard);
+    // openDetail reads the current provider, which this waits for.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookupCard, provider]);
+
   const handleImport = (card: BrowseCard) => {
     setSourceOpen(false);
+    if (providerKind(provider) === "lorebooks") {
+      void importLorebook(card);
+      return;
+    }
     setPendingImport({ card });
   };
 
-  const chooseImportTarget = async (target: BrowserCardImportTarget) => {
+  // The update the person chose for this card, or undefined to add it as a new character.
+  const chosenUpdate = (pending: PendingBrowserCardImport): BrowserCardUpdate | undefined =>
+    pending.update && isCardUpdate(pending.update.decision)
+      ? {
+          characterId: pending.update.decision,
+          useCardPicture: pending.update.useCardPicture,
+          creatorNotes: pending.update.creatorNotes,
+        }
+      : undefined;
+
+  const chooseImportTarget = async (target: BrowserCardImportTarget, options: { pickOther?: boolean } = {}) => {
     if (!pendingImport) return;
     const { card } = pendingImport;
     setPendingImport({ card, target });
     setImporting(true);
     try {
       const prepared = await prepareCardImport(card);
+      if (target === "character") {
+        // A newer release of a card you have (same page, or same name and creator) can update that character.
+        const cardData = readCharacterCardData(prepared.payload);
+        const botBrowserSource = String(prepared.payload._botBrowserSource ?? "");
+        // If the library check fails, ask anyway rather than quietly adding a second copy.
+        let lookupFailed = false;
+        const matches = await findCardUpdateMatches({
+          name: cardData.name ?? card.name,
+          creator: cardData.creator ?? card.creator,
+          botBrowserSource,
+        }).catch(() => {
+          lookupFailed = true;
+          return [];
+        });
+        if (matches.length > 0 || options.pickOther || lookupFailed) {
+          const row: CardUpdateRow = {
+            key: botBrowserSource || card.id,
+            name: optionalString(cardData.name) ?? card.name,
+            version: optionalString(cardData.character_version),
+            matches,
+            pickOther: options.pickOther && matches.length === 0,
+          };
+          const decision: CardUpdateDecision = row.pickOther
+            ? "pick"
+            : lookupFailed
+              ? "new"
+              : defaultCardUpdateDecision(matches);
+          setPendingImport({
+            card,
+            target,
+            prepared,
+            update: {
+              row,
+              decision,
+              lookupFailed,
+              useCardPicture: true,
+              creatorNotes: "merge",
+              confirmed: false,
+            },
+          });
+          return;
+        }
+      }
       if (hasLorebookEntries(prepared.embeddedLorebook)) {
         setPendingImport({ card, target, prepared });
         return;
@@ -2217,11 +2566,30 @@ export function BotBrowserView() {
     }
   };
 
+  const confirmCardUpdate = async () => {
+    if (!pendingImport?.target || !pendingImport.prepared || !pendingImport.update) return;
+    if (isCardUpdatePending(pendingImport.update.decision)) return;
+    if (pendingImport.update.decision === "skip") {
+      setPendingImport(null);
+      return;
+    }
+    if (hasLorebookEntries(pendingImport.prepared.embeddedLorebook)) {
+      setPendingImport({ ...pendingImport, update: { ...pendingImport.update, confirmed: true } });
+      return;
+    }
+    await finishImport(false);
+  };
+
   const finishImport = async (importEmbeddedLorebook: boolean) => {
     if (!pendingImport?.target || !pendingImport.prepared) return;
     setImporting(true);
     try {
-      await importPreparedCard(pendingImport.prepared, pendingImport.target, importEmbeddedLorebook);
+      await importPreparedCard(
+        pendingImport.prepared,
+        pendingImport.target,
+        importEmbeddedLorebook,
+        chosenUpdate(pendingImport),
+      );
       setPendingImport(null);
     } catch (error) {
       if (error instanceof PygmalionSessionExpiredError) expirePygmalionSession();
@@ -2357,31 +2725,32 @@ export function BotBrowserView() {
     >
       {/* ═══ Header ═══ */}
       <header className="relative z-10 flex shrink-0 flex-col gap-2 border-b border-[var(--marinara-chat-chrome-panel-divider)] bg-[var(--card)]/85 px-3 py-2 backdrop-blur-xl md:px-6 md:py-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 items-center gap-3">
-          <button
-            type="button"
-            onClick={closeBotBrowser}
+        <div className={cn("flex min-w-0 items-center gap-3", showsClose && "max-lg:pr-12")}>
+          <SurfaceBackButton
             className="mari-chrome-control h-9 w-9 shrink-0 rounded-2xl p-0 md:h-10 md:w-10"
-            title={localizeUi("ui.characters.characterlibraryview.closeLibrary")}
-            aria-label={localizeUi("ui.characters.characterlibraryview.closeLibrary")}
-          >
-            <ArrowLeft size="0.95rem" />
-          </button>
+            iconSize="0.95rem"
+          />
           <div className="min-w-0">
             <p className="text-[0.625rem] font-semibold uppercase tracking-[0.28em] text-[var(--marinara-chat-chrome-panel-muted)]">
-              {localizeUi("ui.botBrowser.botbrowserview.cardsLibrary")}
+              {browserKind === "lorebooks"
+                ? localizeUi("ui.botBrowser.botbrowserview.lorebookDownloads")
+                : localizeUi("ui.botBrowser.botbrowserview.cardsLibrary")}
             </p>
             <h1 className="truncate text-base font-semibold text-[var(--marinara-chat-chrome-panel-title)] md:text-2xl">
-              {localizeUi("ui.botBrowser.botbrowserview.browseCharacterCardsOnline")}
+              {browserKind === "lorebooks"
+                ? localizeUi("ui.botBrowser.botbrowserview.browseLorebooksOnline")
+                : localizeUi("ui.botBrowser.botbrowserview.browseCharacterCardsOnline")}
             </h1>
             <p className="truncate text-xs text-[var(--marinara-chat-chrome-panel-muted)] md:text-sm">
               {provider.unavailable
                 ? activeProviderName
                 : totalCount > 0
-                  ? localizeUi("ui.botBrowser.botbrowserview.value1CardsFromValue2", {
-                      value1: totalCount.toLocaleString(),
-                      value2: activeProviderName,
-                    })
+                  ? localizeUi(
+                      browserKind === "lorebooks"
+                        ? "ui.botBrowser.botbrowserview.value1LorebooksFromValue2"
+                        : "ui.botBrowser.botbrowserview.value1CardsFromValue2",
+                      { value1: totalCount.toLocaleString(), value2: activeProviderName },
+                    )
                   : localizeUi("ui.botBrowser.botbrowserview.browsingValue1", { value1: activeProviderName })}
             </p>
           </div>
@@ -2418,7 +2787,7 @@ export function BotBrowserView() {
                     maxHeight: sourceMenuPosition.maxHeight,
                   }}
                 >
-                  {ALL_PROVIDERS.map((p) => (
+                  {ALL_PROVIDERS.filter((p) => providerKind(p) === browserKind).map((p) => (
                     <button
                       key={p.id}
                       onClick={() => switchProvider(p.id)}
@@ -2455,6 +2824,12 @@ export function BotBrowserView() {
             </span>
           )}
         </div>
+        <SurfaceCloseButton
+          className="absolute right-3 top-2 md:right-6 md:top-3 lg:static lg:self-start"
+          buttonClassName="mari-chrome-control h-9 w-9 shrink-0 rounded-2xl p-0 md:h-10 md:w-10"
+          iconSize="0.95rem"
+          dividerClassName="max-lg:hidden"
+        />
       </header>
 
       <div className="flex flex-1 overflow-hidden">
@@ -2606,11 +2981,7 @@ export function BotBrowserView() {
               loading={detailLoading}
               importing={importing}
               provider={provider}
-              onBack={() => {
-                restoreResultsScrollRef.current = true;
-                setSelectedCard(null);
-                setDetail(null);
-              }}
+              onBack={closeDetail}
               onImport={handleImport}
               tagImportMode={tagImportMode}
               onTagImportModeChange={setTagImportMode}
@@ -2633,7 +3004,11 @@ export function BotBrowserView() {
                       setQuery(e.target.value);
                       setPage(1);
                     }}
-                    placeholder={localizeUi("ui.botBrowser.botbrowserview.searchCharacters")}
+                    placeholder={localizeUi(
+                      browserKind === "lorebooks"
+                        ? "search.panels.lorebooks"
+                        : "ui.botBrowser.botbrowserview.searchCharacters",
+                    )}
                     className="mari-chrome-field h-10 w-full py-0 pl-9 pr-8 text-sm md:h-9"
                   />
                   {query && (
@@ -2646,32 +3021,23 @@ export function BotBrowserView() {
                   )}
                 </div>
 
-                <select
+                <Select
                   value={sort}
-                  onChange={(e) => {
-                    setSort(e.target.value);
+                  onChange={(next) => {
+                    setSort(next);
                     setPage(1);
                   }}
+                  label={localizeUi("ui.botBrowser.botbrowserview.sortBy")}
+                  searchable={false}
                   className="mari-chrome-field h-10 px-3 py-0 text-xs md:h-9"
-                >
-                  {sortGroups.map((group) =>
-                    group.label ? (
-                      <optgroup key={group.label} label={group.label}>
-                        {group.options.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.labelKey ? localizeUi(opt.labelKey) : opt.label}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ) : (
-                      group.options.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.labelKey ? localizeUi(opt.labelKey) : opt.label}
-                        </option>
-                      ))
-                    ),
+                  options={sortGroups.flatMap((group) =>
+                    group.options.map((opt) => ({
+                      value: opt.value,
+                      label: (opt.labelKey ? localizeUi(opt.labelKey) : opt.label) ?? "",
+                      group: group.label || undefined,
+                    })),
                   )}
-                </select>
+                />
 
                 <button
                   onClick={() => setShowTagPanel((v) => !v)}
@@ -2710,7 +3076,7 @@ export function BotBrowserView() {
                   </button>
                 )}
 
-                {/* NSFW toggle */}
+                {/* NSFW toggle; for lorebooks it unblurs covers Chub marks NSFW instead of filtering */}
                 {(() => {
                   const isLoginProvider = provider.nsfwMode === "login";
                   const isLoggedInForProvider = sourceId === "pygmalion" && pygLoggedIn;
@@ -2729,7 +3095,9 @@ export function BotBrowserView() {
                         nsfwGreyedOut
                           ? localizeUi("ui.botBrowser.botbrowserview.nsfwDependsOnYourAccountSettings")
                           : effectiveNsfwAvailable
-                            ? localizeUi("ui.botBrowser.botbrowserview.toggleNsfwContent")
+                            ? providerKind(provider) === "lorebooks"
+                              ? localizeUi("ui.botBrowser.botbrowserview.unblurNsfwLorebookCovers")
+                              : localizeUi("ui.botBrowser.botbrowserview.toggleNsfwContent")
                             : provider.nsfwHintKey
                               ? localizeUi(provider.nsfwHintKey)
                               : sourceId === "wyvern"
@@ -2742,8 +3110,7 @@ export function BotBrowserView() {
                       }
                       onClick={nsfwGreyedOut ? (e: React.MouseEvent) => e.preventDefault() : handleNsfwClick}
                     >
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={nsfwGreyedOut ? true : nsfw}
                         disabled={nsfwGreyedOut || !effectiveNsfwAvailable}
                         onChange={(e) => {
@@ -2818,8 +3185,7 @@ export function BotBrowserView() {
                       </span>
                       {provider.features.map((f) => (
                         <label key={f.key} className="flex cursor-pointer items-center gap-2 text-xs">
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={!!features[f.key]}
                             onChange={() => toggleFeature(f.key)}
                             className="accent-[var(--primary)]"
@@ -2831,8 +3197,7 @@ export function BotBrowserView() {
                       ))}
                       {provider.extraToggles.map((t) => (
                         <label key={t.key} className="flex cursor-pointer items-center gap-2 text-xs">
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={!!extraToggles[t.key]}
                             onChange={() => toggleExtra(t.key)}
                             className="accent-[var(--primary)]"
@@ -2854,17 +3219,20 @@ export function BotBrowserView() {
                           <label className="mari-chrome-text-muted w-24 text-xs">
                             {localizeUi("ui.botBrowser.botbrowserview.sortDirection")}
                           </label>
-                          <select
+                          <Select
                             value={sortAsc ? "asc" : "desc"}
-                            onChange={(e) => {
-                              setSortAsc(e.target.value === "asc");
+                            onChange={(next) => {
+                              setSortAsc(next === "asc");
                               setPage(1);
                             }}
+                            label={localizeUi("ui.botBrowser.botbrowserview.sortDirection")}
+                            searchable={false}
                             className="mari-chrome-field mari-chrome-field--compact px-2 py-1 text-xs"
-                          >
-                            <option value="desc">{localizeUi("ui.botBrowser.botbrowserview.descending")}</option>
-                            <option value="asc">{localizeUi("ui.botBrowser.botbrowserview.ascending")}</option>
-                          </select>
+                            options={[
+                              { value: "desc", label: localizeUi("ui.botBrowser.botbrowserview.descending") },
+                              { value: "asc", label: localizeUi("ui.botBrowser.botbrowserview.ascending") },
+                            ]}
+                          />
                         </div>
                       )}
                       {provider.hasTokenFilters && (
@@ -2909,7 +3277,7 @@ export function BotBrowserView() {
               {/* ═══ Results ═══ */}
               {loading ? (
                 <div className="flex flex-1 items-center justify-center py-12">
-                  <Loader2 size="1.5rem" className="animate-spin text-[var(--muted-foreground)]" />
+                  <Spinner size="lg" className="text-[var(--muted-foreground)]" />
                 </div>
               ) : error ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-12">
@@ -2945,22 +3313,20 @@ export function BotBrowserView() {
                         {localizeUi("ui.botBrowser.botbrowserview.previous")}
                       </button>
                       {hasMore === undefined && totalPages > 1 && totalPages < 9000 ? (
-                        <label className="flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
+                        <div className="flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
                           {localizeUi("ui.botBrowser.botbrowserview.page")}
-                          <select
-                            aria-label={localizeUi("ui.botBrowser.botbrowserview.page")}
-                            value={page}
-                            onChange={(event) => setPage(Number(event.target.value))}
+                          <Select
+                            label={localizeUi("ui.botBrowser.botbrowserview.page")}
+                            value={String(page)}
+                            onChange={(next) => setPage(Number(next))}
                             className="mari-chrome-field mari-chrome-field--compact px-2 py-1 text-xs"
-                          >
-                            {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => (
-                              <option key={pageNumber} value={pageNumber}>
-                                {pageNumber}
-                              </option>
-                            ))}
-                          </select>
+                            options={Array.from({ length: totalPages }, (_, index) => ({
+                              value: String(index + 1),
+                              label: String(index + 1),
+                            }))}
+                          />
                           {localizeUi("ui.botBrowser.botbrowserview.ofValue1", { value1: totalPages })}
-                        </label>
+                        </div>
                       ) : (
                         <span className="text-xs text-[var(--muted-foreground)]">
                           {localizeUi("ui.botBrowser.botbrowserview.page")} {page}
@@ -2990,6 +3356,60 @@ export function BotBrowserView() {
         title={localizeUi("ui.botBrowser.importDialog.importCard")}
         width="max-w-lg"
         closeDisabled={importing}
+        footer={
+          pendingImport?.target && pendingImport.prepared && pendingImport.update && !pendingImport.update.confirmed ? (
+            <>
+              <button
+                type="button"
+                disabled={importing || isCardUpdatePending(pendingImport.update.decision)}
+                data-card-update-continue
+                onClick={() => void confirmCardUpdate()}
+                className={SHEET_BUTTON_PRIMARY}
+              >
+                {importing ? <Spinner size="sm" /> : <RefreshCw size="0.75rem" />}
+                {localizeUi("ui.cardUpdate.continue")}
+              </button>
+              <button
+                type="button"
+                disabled={importing}
+                onClick={() => setPendingImport({ card: pendingImport.card })}
+                className={SHEET_BUTTON_QUIET}
+              >
+                <ArrowLeft size="0.75rem" />
+                {localizeUi("ui.botBrowser.importDialog.back")}
+              </button>
+            </>
+          ) : pendingImport?.target && pendingImport.prepared ? (
+            <>
+              <button
+                type="button"
+                disabled={importing}
+                onClick={() => void finishImport(true)}
+                className={SHEET_BUTTON_PRIMARY}
+              >
+                {importing ? <Spinner size="sm" /> : <BookOpen size="0.75rem" />}
+                {localizeUi("ui.modals.importcharactermodal.importLorebook")}
+              </button>
+              <button
+                type="button"
+                disabled={importing}
+                onClick={() => void finishImport(false)}
+                className={SHEET_BUTTON_SECONDARY}
+              >
+                {localizeUi("ui.modals.importcharactermodal.noImport")}
+              </button>
+              <button
+                type="button"
+                disabled={importing}
+                onClick={() => setPendingImport({ card: pendingImport.card })}
+                className={SHEET_BUTTON_QUIET}
+              >
+                <ArrowLeft size="0.75rem" />
+                {localizeUi("ui.botBrowser.importDialog.back")}
+              </button>
+            </>
+          ) : undefined
+        }
       >
         {pendingImport && (
           <div className="flex flex-col gap-4" data-component="BotBrowserImportDialog">
@@ -3063,9 +3483,17 @@ export function BotBrowserView() {
                     </span>
                   </button>
                 </div>
+                <button
+                  type="button"
+                  data-import-target="update"
+                  onClick={() => void chooseImportTarget("character", { pickOther: true })}
+                  className="inline-flex items-center gap-1.5 self-start text-xs font-medium text-[var(--marinara-chat-chrome-accent)] hover:underline"
+                >
+                  <RefreshCw size="0.75rem" aria-hidden="true" />
+                  {localizeUi("ui.cardUpdate.updateExisting")}
+                </button>
                 <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-3">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={splitDescription}
                     onChange={(e) => setSplitDescription(e.target.checked)}
                     className="h-4 w-4 shrink-0 accent-[var(--primary)]"
@@ -3080,9 +3508,39 @@ export function BotBrowserView() {
                   </span>
                 </label>
               </>
+            ) : pendingImport.prepared && pendingImport.update && !pendingImport.update.confirmed ? (
+              <div data-browser-card-update>
+                <p className="mb-2 text-sm font-semibold text-[var(--marinara-chat-chrome-panel-title)]">
+                  {localizeUi(
+                    pendingImport.update.row.matches.length > 0 ? "ui.cardUpdate.title" : "ui.cardUpdate.linkTitle",
+                  )}
+                </p>
+                <CardUpdateChoices
+                  rows={[pendingImport.update.row]}
+                  notice={pendingImport.update.lookupFailed ? localizeUi("ui.cardUpdate.lookupFailed") : undefined}
+                  decisions={{ [pendingImport.update.row.key]: pendingImport.update.decision }}
+                  onDecisionChange={(_key, decision) =>
+                    setPendingImport((current) =>
+                      current?.update ? { ...current, update: { ...current.update, decision } } : current,
+                    )
+                  }
+                  useCardPicture={pendingImport.update.useCardPicture}
+                  onUseCardPictureChange={(value) =>
+                    setPendingImport((current) =>
+                      current?.update ? { ...current, update: { ...current.update, useCardPicture: value } } : current,
+                    )
+                  }
+                  creatorNotes={pendingImport.update.creatorNotes}
+                  onCreatorNotesChange={(value) =>
+                    setPendingImport((current) =>
+                      current?.update ? { ...current, update: { ...current.update, creatorNotes: value } } : current,
+                    )
+                  }
+                />
+              </div>
             ) : !pendingImport.prepared ? (
               <div className="flex min-h-28 items-center justify-center gap-2 text-sm text-[var(--marinara-chat-chrome-panel-muted)]">
-                <Loader2 size="1rem" className="animate-spin text-[var(--marinara-chat-chrome-accent)]" />
+                <Spinner size="md" className="text-[var(--marinara-chat-chrome-accent)]" />
                 {localizeUi("ui.botBrowser.importDialog.preparingCard")}
               </div>
             ) : (
@@ -3100,36 +3558,6 @@ export function BotBrowserView() {
                         })}
                       </p>
                     </div>
-                  </div>
-                </div>
-                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <button
-                    type="button"
-                    disabled={importing}
-                    onClick={() => setPendingImport({ card: pendingImport.card })}
-                    className="mari-chrome-control px-3 py-2 text-xs"
-                  >
-                    <ArrowLeft size="0.75rem" />
-                    {localizeUi("ui.botBrowser.importDialog.back")}
-                  </button>
-                  <div className="flex flex-col-reverse gap-2 sm:flex-row">
-                    <button
-                      type="button"
-                      disabled={importing}
-                      onClick={() => void finishImport(false)}
-                      className="mari-chrome-control px-3 py-2 text-xs"
-                    >
-                      {localizeUi("ui.modals.importcharactermodal.noImport")}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={importing}
-                      onClick={() => void finishImport(true)}
-                      className="mari-panel-gradient-button mari-panel-gradient--lorebooks px-3 py-2 text-xs"
-                    >
-                      {importing ? <Loader2 size="0.75rem" className="animate-spin" /> : <BookOpen size="0.75rem" />}
-                      {localizeUi("ui.modals.importcharactermodal.importLorebook")}
-                    </button>
                   </div>
                 </div>
               </div>
@@ -3367,7 +3795,7 @@ function LoginModal({
                     disabled={loginLoading || !pygTokenInput.trim()}
                     className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-500 disabled:opacity-50"
                   >
-                    {loginLoading ? <Loader2 size="0.75rem" className="animate-spin" /> : <KeyRound size="0.75rem" />}{" "}
+                    {loginLoading ? <Spinner size="sm" /> : <KeyRound size="0.75rem" />}{" "}
                     {localizeUi("ui.botBrowser.loginmodal.saveConnect")}
                   </button>
                 ) : (
@@ -3464,7 +3892,10 @@ function CardTile({ card, onClick }: { card: BrowseCard; onClick: () => void }) 
             src={card.avatarUrl}
             alt={card.name}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform group-hover:scale-105"
+            className={cn(
+              "h-full w-full object-cover transition-transform group-hover:scale-105",
+              card.blurCover && "scale-110 blur-xl group-hover:scale-110",
+            )}
             onError={() => setImgError(true)}
           />
         )}
@@ -3540,6 +3971,7 @@ function DetailView({
   const [imgError, setImgError] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const displayDetail = detail;
+  const isLorebook = providerKind(provider) === "lorebooks";
   const handleDownloadPng = async () => {
     setDownloading(true);
     try {
@@ -3572,15 +4004,7 @@ function DetailView({
 
       const blob = await buildCharacterCardPng(card.avatarUrl, charData);
 
-      // Trigger download
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${(card.name || "character").replace(/[^a-zA-Z0-9_-]/g, "_")}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      await saveBlobToDevice(blob, `${(card.name || "character").replace(/[^a-zA-Z0-9_-]/g, "_")}.png`);
       toast.success(localizeUi("ui.botBrowser.detailview.downloadedValue1AsPngCharacterCard", { value1: card.name }));
     } catch (err) {
       if (err instanceof PygmalionSessionExpiredError) onPygmalionSessionExpired?.();
@@ -3592,15 +4016,15 @@ function DetailView({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2">
+      <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center gap-2 bg-[var(--background)] px-4 py-2">
         <button
           type="button"
           onClick={onBack}
           className="mari-editor-action inline-flex shrink-0"
           title={localizeUi("ui.botBrowser.detailview.backToResults")}
-          aria-label={localizeUi("ui.botBrowser.detailview.backToResults")}
         >
           <ArrowLeft size="1.125rem" />
+          {localizeUi("ui.botBrowser.detailview.backToResults")}
         </button>
         <div className="flex-1" />
         <a
@@ -3614,7 +4038,7 @@ function DetailView({
       </div>
       {loading ? (
         <div className="flex items-center justify-center py-16">
-          <Loader2 size="1.5rem" className="animate-spin text-[var(--muted-foreground)]" />
+          <Spinner size="lg" className="text-[var(--muted-foreground)]" />
         </div>
       ) : (
         <div className="flex gap-5 max-md:flex-col">
@@ -3627,15 +4051,30 @@ function DetailView({
               ) : (
                 <button
                   type="button"
-                  onClick={() => setZoomed(true)}
-                  className="block h-full w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-                  title={localizeUi("ui.botBrowser.detailview.enlargeImage")}
-                  aria-label={localizeUi("ui.botBrowser.detailview.enlargeImage")}
+                  // A blurred cover stays veiled: only the NSFW toggle reveals it, so it does not enlarge.
+                  onClick={() => {
+                    if (!card.blurCover) setZoomed(true);
+                  }}
+                  aria-disabled={card.blurCover || undefined}
+                  className={cn(
+                    "block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]",
+                    card.blurCover ? "cursor-default" : "cursor-zoom-in",
+                  )}
+                  title={localizeUi(
+                    card.blurCover
+                      ? "ui.botBrowser.botbrowserview.unblurNsfwLorebookCovers"
+                      : "ui.botBrowser.detailview.enlargeImage",
+                  )}
+                  aria-label={localizeUi(
+                    card.blurCover
+                      ? "ui.botBrowser.botbrowserview.unblurNsfwLorebookCovers"
+                      : "ui.botBrowser.detailview.enlargeImage",
+                  )}
                 >
                   <img
                     src={card.avatarUrl}
                     alt={card.name}
-                    className="h-full w-full object-cover"
+                    className={cn("h-full w-full object-cover", card.blurCover && "scale-110 blur-xl")}
                     onError={() => setImgError(true)}
                   />
                 </button>
@@ -3685,7 +4124,7 @@ function DetailView({
                 disabled={importing}
                 className="mari-panel-gradient-button mari-panel-gradient--browser px-4 py-2.5 text-xs"
               >
-                {importing ? <Loader2 size="0.875rem" className="animate-spin" /> : <Download size="0.875rem" />}
+                {importing ? <Spinner size="sm" /> : <Download size="0.875rem" />}
                 {/* Keep translated text inside a stable element while the loading icon changes. */}
                 <span>
                   {importing
@@ -3693,18 +4132,20 @@ function DetailView({
                     : localizeUi("ui.chat.chatbranchselector.import")}
                 </span>
               </button>
-              <button
-                onClick={handleDownloadPng}
-                disabled={downloading}
-                className="mari-chrome-control px-4 py-2 text-xs"
-              >
-                {downloading ? <Loader2 size="0.75rem" className="animate-spin" /> : <Download size="0.75rem" />}
-                <span>
-                  {downloading
-                    ? localizeUi("ui.botBrowser.detailview.buildingPng")
-                    : localizeUi("ui.botBrowser.detailview.downloadAsPng")}
-                </span>
-              </button>
+              {!isLorebook && (
+                <button
+                  onClick={handleDownloadPng}
+                  disabled={downloading}
+                  className="mari-chrome-control px-4 py-2 text-xs"
+                >
+                  {downloading ? <Spinner size="sm" /> : <Download size="0.75rem" />}
+                  <span>
+                    {downloading
+                      ? localizeUi("ui.botBrowser.detailview.buildingPng")
+                      : localizeUi("ui.botBrowser.detailview.downloadAsPng")}
+                  </span>
+                </button>
+              )}
               <div className="mari-chrome-text-muted flex flex-col gap-1 rounded-lg bg-[var(--secondary)] p-2.5 text-xs">
                 {card.stat1 > 0 && card.stat1Label && (
                   <span className="flex items-center gap-1.5">
@@ -3824,6 +4265,7 @@ function DetailView({
                 {displayDetail.extra?.map((section, i) => (
                   <DefSection key={i} title={section.title} content={section.content} />
                 ))}
+                {displayDetail.lorebookEntries && <LorebookEntriesPreview entries={displayDetail.lorebookEntries} />}
               </div>
             ) : (
               <div className="py-4 text-xs italic text-[var(--muted-foreground)]">
@@ -3833,6 +4275,43 @@ function DetailView({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** The first entries of a lorebook, so its contents can be judged before importing. */
+const LOREBOOK_PREVIEW_LIMIT = 30;
+
+function LorebookEntriesPreview({ entries }: { entries: LorebookEntryPreview[] }) {
+  const { t: localizeUi } = useUiTranslation();
+  if (entries.length === 0) return null;
+  return (
+    <div>
+      <h4 className="mb-1 text-xs font-semibold text-[var(--foreground)]">
+        {localizeUi("chat.settings.inlineLorebook.entryCount", { count: entries.length })}
+      </h4>
+      <div className="flex flex-col gap-1.5">
+        {entries.slice(0, LOREBOOK_PREVIEW_LIMIT).map((entry, i) => (
+          <details key={i} className="rounded-lg bg-[var(--secondary)] p-2.5 text-xs">
+            <summary className="cursor-pointer font-medium text-[var(--foreground)]">
+              {entry.title || localizeUi("ui.botBrowser.detailview.untitledEntry")}
+              {entry.keys.length > 0 && (
+                <span className="ml-2 font-normal text-[var(--muted-foreground)]">{entry.keys.join(", ")}</span>
+              )}
+            </summary>
+            <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap text-[var(--muted-foreground)]">
+              {entry.content}
+            </p>
+          </details>
+        ))}
+        {entries.length > LOREBOOK_PREVIEW_LIMIT && (
+          <p className="text-[0.6875rem] italic text-[var(--muted-foreground)]">
+            {localizeUi("ui.botBrowser.detailview.moreLorebookEntries", {
+              count: entries.length - LOREBOOK_PREVIEW_LIMIT,
+            })}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

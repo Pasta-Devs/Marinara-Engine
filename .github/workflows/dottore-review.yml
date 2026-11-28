@@ -1,4 +1,6 @@
 name: Dottore Review
+# The pull request in the run's title lets coderabbit-review-gate.yml see a review already running for it.
+run-name: "Dottore Review: PR #${{ inputs.pr_number }} (${{ inputs.review_mode }})"
 
 on:
   workflow_dispatch:
@@ -132,8 +134,7 @@ jobs:
           mkdir -p /tmp/dottore-review-tool
           cp .dottore-tooling/.github/dottore-review/{dottore_review.py,requirements.txt,reviewer-prompt.md} /tmp/dottore-review-tool/
           # Caller-specific rules are trusted base content, never PR-head content. A repository without the file
-          # reviews with the defaults; one whose file cannot be read fails here, since an empty policy would let a
-          # repair through without its checks.
+          # reviews with the defaults; one whose file cannot be read fails here instead of reviewing without its policy.
           if git cat-file -e "origin/$BASE:.github/dottore-review/rules.json" 2>/dev/null; then
             git show "origin/$BASE:.github/dottore-review/rules.json" > /tmp/dottore-review-tool/rules.json
           else
@@ -238,7 +239,7 @@ jobs:
         run: |
           python /tmp/dottore-review-tool/dottore_review.py autofix-prompt --trigger "$TRIGGER" >> "$GITHUB_OUTPUT"
           if [ -f /tmp/dottore-autofix/meta.json ]; then
-            cp /tmp/dottore-review-tool/{rules.json,dottore_review.py} /tmp/dottore-autofix/
+            cp /tmp/dottore-review-tool/dottore_review.py /tmp/dottore-autofix/
             jq -r '"head_sha=\(.head_sha)", "head_ref=\(.head_ref)", "head_repo=\(.head_repo)"' /tmp/dottore-autofix/meta.json >> "$GITHUB_OUTPUT"
           fi
 
@@ -268,7 +269,27 @@ jobs:
           fi
           STATE=$(printf '%s\n' "$STATUS_OUTPUT" | sed -n 's/^state=//p')
           DESCRIPTION=$(printf '%s\n' "$STATUS_OUTPUT" | sed -n 's/^description=//p')
+          # A model quota or rate limit says nothing about the PR, so it must not fail the required check. The reviewer
+          # catches that error and writes a "Review Failed" control, so the step itself still succeeds; read the control.
+          if [ "$STATE" = "failure" ] && [ -f review.json ] && python3 - <<'PY'
+          import json, re, sys
+          checks = json.load(open("review.json")).get("pre_merge_checks") or []
+          detail = " ".join(str(c.get("detail", "")) for c in checks
+                            if str(c.get("name", "")).strip().lower() == "review failed")
+          sys.exit(0 if re.search(r"quota|rate.?limit|\b429\b", detail, re.I) else 1)
+          PY
+          then
+            STATE=success
+            DESCRIPTION="Dottore could not run (model quota or rate limit); not blocking. Rerun it later."
+          fi
           [ "$(python3 /tmp/dottore-review-tool/dottore_review.py ready)" = "ready=true" ] || exit 0
+          # Dottore fails a head only when he could not finish its review, never for what he found. A head another
+          # review already passed (CodeRabbit's, through coderabbit-review-gate.yml) keeps that pass.
+          if [ "$STATE" != success ] && [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$PR_HEAD_SHA/status?per_page=100" \
+            --jq '[.statuses[] | select(.context == "Dottore Review") | .state][0] // ""')" = success ]; then
+            echo "::warning::Dottore could not finish, but $PR_HEAD_SHA already passed review; its status stands."
+            exit 0
+          fi
           gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$PR_HEAD_SHA" \
             -f state="$STATE" -f context="Dottore Review" \
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
@@ -335,8 +356,10 @@ jobs:
           [[ "$PR_NUM" =~ ^[1-9][0-9]*$ ]] || exit 1
           python3 .dottore-tooling/.github/dottore-review/dottore_review.py approve --trigger "$TRIGGER"
 
-  # The repair: Claude Code edits the PR's files with the model key and no GitHub write token, and cannot run commands.
-  # The repository's own checks (rules.json autofix.validate) then run on the patch in a later step, without the key.
+  # The repair: Claude Code edits the PR's files with the model key and no GitHub write token, cannot run commands, and
+  # cannot read or write outside the checkout.
+  # This job runs no code from the head: every secret it names reaches the whole job, and a dispatch on the base branch
+  # writes caches in that branch's scope. The head's checks run in the pull request's own CI after the push.
   fix:
     name: Dottore repair
     needs: review
@@ -347,7 +370,7 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      result: ${{ steps.check.outputs.result }}
+      result: ${{ steps.repair.outputs.result }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -362,6 +385,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+          # The head's package.json would otherwise turn on an npm cache saved in the base branch's scope.
+          package-manager-cache: false
 
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code@2.1.295
@@ -374,6 +399,7 @@ jobs:
         run: python3 /tmp/dottore-autofix/dottore_review.py ready >> "$GITHUB_OUTPUT"
 
       - name: Repair the open findings
+        id: repair
         if: steps.readiness.outputs.ready == 'true'
         env:
           # The small model repairs; the repair decision checked that it speaks Claude's Messages format.
@@ -386,41 +412,27 @@ jobs:
         run: |
           mkdir -p /tmp/dottore-fix
           # The checkout is the PR's: Claude Code takes no agent configuration from it (settings, hooks, MCP servers)
-          # and has only the file tools. The patch below leaves the removal out.
+          # and has only the file tools. acceptEdits lets them read and edit inside the checkout and nothing is allowed
+          # beyond it, so a file outside (the runner's command files, the actions later steps run) stays unread and
+          # unchanged; /proc, where this process's environment shows the key, is denied outright. The patch below
+          # leaves the removal out.
           rm -rf .claude .mcp.json
           claude -p "$(cat /tmp/dottore-autofix/prompt.md)" --model "$AUTOFIX_MODEL" ${AUTOFIX_EFFORT:+--effort "$AUTOFIX_EFFORT"} --max-turns 40 \
-            --setting-sources user --strict-mcp-config --settings '{"disableAllHooks":true}' --tools "Read,Edit,Write,Grep,Glob" \
-            --allowedTools "Read,Edit,Write,Grep,Glob" --permission-mode acceptEdits --output-format json \
+            --setting-sources user --strict-mcp-config --settings '{"disableAllHooks":true,"permissions":{"deny":["Read(//proc/**)"]}}' \
+            --tools "Read,Edit,Write,Grep,Glob" --permission-mode acceptEdits --output-format json \
             > /tmp/dottore-fix/claude.json || echo "::warning::Claude Code exited with an error."
           jq -r '"Autofix: \(.subtype) turns=\(.num_turns) seconds=\(.duration_ms / 1000) list_usd=\(.total_cost_usd)"' \
             /tmp/dottore-fix/claude.json || true
           jq -r '.result // ""' /tmp/dottore-fix/claude.json > /tmp/dottore-fix/summary.md 2>/dev/null || true
           git add -A -- . ':!.claude' ':!.mcp.json' && git diff --cached --binary > /tmp/dottore-fix/patch.diff
-          # The patch is pushed in public: refuse one that carries this step's key (a file read from the process).
+          # The patch is pushed in public: refuse one that carries this step's key in plain text.
           if [ -n "$ANTHROPIC_API_KEY" ] && grep -qF -- "$ANTHROPIC_API_KEY" /tmp/dottore-fix/patch.diff /tmp/dottore-fix/summary.md; then
             echo "::error::The repair contains a secret; discarding it."
             : > /tmp/dottore-fix/patch.diff
             echo "The repair was discarded because it contained a secret." > /tmp/dottore-fix/summary.md
           fi
           rm -f /tmp/dottore-fix/claude.json
-
-      - name: Run the repository's checks on the repair
-        id: check
-        if: steps.readiness.outputs.ready == 'true'
-        run: |
-          if [ ! -s /tmp/dottore-fix/patch.diff ]; then
-            echo "result=unchanged" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          VALIDATE=$(jq -r '.autofix.validate // empty' /tmp/dottore-autofix/rules.json)
-          corepack enable
-          if [ -z "$VALIDATE" ] || timeout 25m bash -c "$VALIDATE" > /tmp/dottore-fix/validate.log 2>&1; then
-            echo "result=valid" >> "$GITHUB_OUTPUT"
-          else
-            echo "result=failed" >> "$GITHUB_OUTPUT"
-          fi
-          tail -c 3000 /tmp/dottore-fix/validate.log > /tmp/dottore-fix/validate-tail.txt 2>/dev/null || true
-          rm -f /tmp/dottore-fix/validate.log
+          if [ -s /tmp/dottore-fix/patch.diff ]; then echo "result=changed"; else echo "result=unchanged"; fi >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.readiness.outputs.ready == 'true'
@@ -429,7 +441,7 @@ jobs:
           path: /tmp/dottore-fix
           retention-days: 1
 
-  # Pushes the checked repair with the Dottore App's token, because a push made with GITHUB_TOKEN starts no CI and no
+  # Pushes the repair with the Dottore App's token, because a push made with GITHUB_TOKEN starts no CI and no
   # review. It runs no PR code: it applies the patch, commits and pushes; the push starts Dottore's next review, whose
   # repair check resolves the threads the code confirms. A fork's branch accepts the push when its author allowed edits
   # by maintainers (the repair decision refuses the others). A calling workflow passes DOTTORE_APP_ID/_PRIVATE_KEY.
@@ -466,7 +478,7 @@ jobs:
         run: python3 /tmp/dottore-autofix/dottore_review.py ready >> "$GITHUB_OUTPUT"
 
       - name: Report a repair Dottore could not push
-        if: steps.readiness.outputs.ready == 'true' && env.RESULT != 'valid'
+        if: steps.readiness.outputs.ready == 'true' && env.RESULT != 'changed'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -474,37 +486,31 @@ jobs:
           {
             case "$RESULT" in
               unchanged) echo "🩺 Dottore examined the open findings but changed nothing." ;;
-              failed) echo "🩺 Dottore's repair failed this repository's checks, so it was not pushed." ;;
               *) echo "🩺 Dottore's repair run did not finish ([run]($RUN_URL))." ;;
             esac
             if [ -s /tmp/dottore-fix/summary.md ]; then echo; head -c 1500 /tmp/dottore-fix/summary.md | sed 's/^/> /'; fi
-            if [ "$RESULT" = failed ] && [ -s /tmp/dottore-fix/validate-tail.txt ]; then
-              printf '\n<details><summary>Check output</summary>\n\n```text\n'
-              cat /tmp/dottore-fix/validate-tail.txt
-              printf '\n```\n</details>\n'
-            fi
           } > /tmp/report.md
           [ "$(python3 /tmp/dottore-autofix/dottore_review.py ready)" = "ready=true" ] || exit 0
           gh pr comment "$PR_NUM" --repo "$GITHUB_REPOSITORY" --body-file /tmp/report.md
 
       - name: Create the Dottore App token
         id: app
-        if: steps.readiness.outputs.ready == 'true' && env.RESULT == 'valid'
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        if: steps.readiness.outputs.ready == 'true' && env.RESULT == 'changed'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ secrets.DOTTORE_APP_ID }}
           private-key: ${{ secrets.DOTTORE_APP_PRIVATE_KEY }}
           permission-contents: write
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.readiness.outputs.ready == 'true' && env.RESULT == 'valid'
+        if: steps.readiness.outputs.ready == 'true' && env.RESULT == 'changed'
         with:
           repository: ${{ needs.review.outputs.head_repo }}
           ref: ${{ needs.review.outputs.head_ref }}
           token: ${{ steps.app.outputs.token }}
 
       - name: Push the repair
-        if: steps.readiness.outputs.ready == 'true' && env.RESULT == 'valid'
+        if: steps.readiness.outputs.ready == 'true' && env.RESULT == 'changed'
         env:
           # The App token (contents only) pushes through the checkout's credentials; gh comments with GITHUB_TOKEN.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -556,10 +562,10 @@ jobs:
             exit 1
           fi
 
-      # Any other failure once the patch passed (a fork or branch gone before the checkout, a failed commit) says so on
+      # Any other failure once there is a patch (a fork or branch gone before the checkout, a failed commit) says so on
       # the pull request too, instead of ending as a red job with no word there.
       - name: Report a repair push that failed
-        if: failure() && steps.readiness.outputs.ready == 'true' && env.RESULT == 'valid'
+        if: failure() && steps.readiness.outputs.ready == 'true' && env.RESULT == 'changed'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

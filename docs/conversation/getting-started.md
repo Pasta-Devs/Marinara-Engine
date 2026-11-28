@@ -6,7 +6,7 @@ Conversation Mode is the messenger-style chat mode: one or more characters, an i
 
 Before you start: add an account in **Connections** (see [Connecting to an AI Provider](../connections/connecting-to-a-provider.md)) and have at least one character. A persona, the character card that stands for you, is optional (see [User Personas](../characters/personas.md)).
 
-1. In the chat sidebar, open the **CONVO** tab and click **New Conversation**. A setup wizard with four pages opens.
+1. Click **Chats** in the top bar, open the **CONVO** tab and click **New Conversation**. A setup wizard with four pages opens.
 2. On the first page, **Name & Connection**, name the chat and pick the account that writes the replies.
 3. On the second page, **Prompt Preset**, pick the preset for the Conversation prompt, or keep the default.
 4. On the third page, **Persona & Characters**, pick your persona and one or more characters.
@@ -55,12 +55,13 @@ Each family has its own switch. All start on except **Videos**, which you must t
 | **8-Ball Pool** | Rack up a game of pool. | 8-Ball Pool |
 | **Tic-Tac-Toe** | Accept a tic-tac-toe challenge. | Tic-Tac-Toe |
 | **Rock-Paper-Scissors** | Accept a match. | Rock-Paper-Scissors |
+| Other games, named after the game | Start or accept that game. | That game, such as Blackjack or Wordle |
 
 For **Influence** and **Notes**, see [Connected Chats](../chats/connected-chats.md). The last column names the agent to install from **Agent Organizer**.
 
 ## Your presence status
 
-Your presence is a colored pill in the sidebar footer. It is the same in every chat. Click it to choose:
+Your presence is a colored pill at the bottom of **Chats**. It is the same in every chat. Click it to choose:
 
 | Status | Meaning |
 | --- | --- |

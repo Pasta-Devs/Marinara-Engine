@@ -37,6 +37,7 @@ import {
   rulesetItemAccess,
   workOutRulesetListRow,
   listRulesetLivePools,
+  rulesetTierRank,
 } from "@marinara-engine/shared";
 import { RulesetCatalogPicker } from "./RulesetCatalogPicker";
 import { RulesetSheetBuilder } from "./RulesetSheetBuilder";
@@ -50,6 +51,8 @@ import { useRulesetDefinitionText } from "../../hooks/use-ruleset-text";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { clamp, inputClass, labelClass, rulesetPickCount, TypedInput, type Scalar } from "./RulesetTypedInput";
 import { RollCellButton } from "./RulesetRollCellButton";
+import { Tabs } from "../ui/Tabs";
+import { Select } from "../ui/Select";
 
 type ListRow = Record<string, Scalar>;
 
@@ -120,6 +123,7 @@ function SectionedEntries<T extends { id: string; section?: string }>({
 }
 
 function TrainedRows({
+  kind,
   title,
   entries,
   tiers,
@@ -131,6 +135,8 @@ function TrainedRows({
   onTier,
   onBonus,
 }: {
+  /** Which the rows are, for the theme hooks (`data-skill` or `data-save`). */
+  kind: "skill" | "save";
   title: string;
   entries: RulesetDefinition["sheet"]["skills"];
   tiers: RulesetDefinition["resolution"]["proficiencyTiers"];
@@ -161,7 +167,10 @@ function TrainedRows({
             {group.map((entry) => (
               <div
                 key={entry.id}
-                className="grid grid-cols-[minmax(0,1fr)_minmax(0,7rem)_3.25rem_2.25rem] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1"
+                className="mari-ruleset-sheet-editor__rank grid grid-cols-[minmax(0,1fr)_minmax(0,7rem)_3.25rem_2.25rem] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1"
+                {...{ [`data-${kind}`]: entry.id }}
+                data-tier={chosen[entry.id] ?? untrainedTier}
+                data-rank={rulesetTierRank(definition, chosen[entry.id], kind)}
               >
                 <span className="min-w-0 truncate text-xs text-[var(--foreground)]" title={rt(entry.label)}>
                   {rt(entry.label)}
@@ -169,25 +178,20 @@ function TrainedRows({
                     <span className="ml-1 text-[var(--muted-foreground)]">{abilityShort(entry.ability)}</span>
                   ) : null}
                 </span>
-                <select
+                <Select
                   value={chosen[entry.id] ?? tiers[0]!.id}
-                  onChange={(event) => onTier(entry.id, event.target.value)}
-                  aria-label={t("ui.rulesets.sheet.trainingFor", { name: rt(entry.label) })}
+                  onChange={(next) => onTier(entry.id, next)}
+                  label={t("ui.rulesets.sheet.trainingFor", { name: rt(entry.label) })}
                   className={inputClass}
-                >
-                  {[
+                  options={[
                     ...tiers,
                     // A stored tier the editor no longer offers still shows as what it is.
                     ...definition.resolution.proficiencyTiers.filter(
                       (tier) =>
                         tier.id === chosen[entry.id] && !tiers.some((offeredTier) => offeredTier.id === tier.id),
                     ),
-                  ].map((tier) => (
-                    <option key={tier.id} value={tier.id}>
-                      {rt(tier.label)}
-                    </option>
-                  ))}
-                </select>
+                  ].map((tier) => ({ value: tier.id, label: rt(tier.label) }))}
+                />
                 <DraftNumberInput
                   value={bonuses[entry.id] ?? 0}
                   onCommit={(next) => onBonus(entry.id, clamp(next, bonusRange.min, bonusRange.max))}
@@ -503,34 +507,17 @@ function SheetEditor({ definition, layerOptions, envelope, onChange, live, items
     });
 
   const tabs = sheet.builder ? (
-    <div role="tablist" aria-label={t("ui.rulesets.builder.views")} className="flex gap-1.5">
-      {(["guided", "all"] as const).map((each) => (
-        <button
-          key={each}
-          type="button"
-          role="tab"
-          id={`${viewBaseId}-${each}`}
-          aria-selected={view === each}
-          aria-controls={`${viewBaseId}-panel`}
-          tabIndex={view === each ? 0 : -1}
-          onKeyDown={(event) => {
-            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-            event.preventDefault();
-            const other = each === "guided" ? "all" : "guided";
-            setView(other);
-            document.getElementById(`${viewBaseId}-${other}`)?.focus();
-          }}
-          onClick={() => setView(each)}
-          className={`rounded-lg border px-2 py-1 text-[0.6875rem] ${
-            view === each
-              ? "border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--foreground)]"
-              : "border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--accent)]"
-          }`}
-        >
-          {t(each === "guided" ? "ui.rulesets.builder.guided" : "ui.rulesets.builder.allFields")}
-        </button>
-      ))}
-    </div>
+    <Tabs
+      items={(["guided", "all"] as const).map((each) => ({
+        id: each,
+        label: t(each === "guided" ? "ui.rulesets.builder.guided" : "ui.rulesets.builder.allFields"),
+        buttonProps: { id: `${viewBaseId}-${each}`, "aria-controls": `${viewBaseId}-panel` },
+      }))}
+      value={view}
+      onChange={setView}
+      variant="pill"
+      label={t("ui.rulesets.builder.views")}
+    />
   ) : null;
 
   if (sheet.builder && view === "guided") {
@@ -863,6 +850,7 @@ function SheetEditor({ definition, layerOptions, envelope, onChange, live, items
         ))}
 
         <TrainedRows
+          kind="skill"
           title={t("ui.rulesets.sheet.skills")}
           entries={sheet.skills}
           tiers={offered(sheet.skillTiers)}
@@ -875,6 +863,7 @@ function SheetEditor({ definition, layerOptions, envelope, onChange, live, items
           onBonus={(id, bonus) => commit({ bonuses: { ...build.bonuses, [id]: bonus } })}
         />
         <TrainedRows
+          kind="save"
           title={t("ui.rulesets.sheet.saves")}
           entries={sheet.saves}
           tiers={offered(sheet.saveTiers)}

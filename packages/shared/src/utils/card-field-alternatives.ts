@@ -41,6 +41,23 @@ export function unassignCardFieldAlternatives(value: unknown): CardFieldAlternat
   return cardFieldAlternativesSchema.parse(alternatives.map((alternative) => ({ ...alternative, chatIds: [] })));
 }
 
+/**
+ * Makes `alternativeId` (or the original, for null) the one `field` alternative used in `chatId`.
+ * Every other alternative for that field gives the chat up, so the one-per-field rule holds.
+ */
+export function assignCardFieldAlternative(
+  alternatives: CardFieldAlternative[],
+  field: CardFieldKey,
+  chatId: string,
+  alternativeId: string | null,
+): CardFieldAlternative[] {
+  return alternatives.map((alternative) => {
+    if (alternative.field !== field) return alternative;
+    const chatIds = alternative.chatIds.filter((id) => id !== chatId);
+    return { ...alternative, chatIds: alternative.id === alternativeId ? [...chatIds, chatId] : chatIds };
+  });
+}
+
 /** The same membership rule is used by the picker API and prompt reads. */
 export function cardEntityBelongsToChat(chatValue: unknown, kind: "character" | "persona", entityId: string): boolean {
   const chat = record(chatValue);
@@ -80,6 +97,26 @@ export function cardFieldAlternativeValues(
   );
 }
 
+/**
+ * The image tags that go with a chat's Appearance alternative. An alternative without its own
+ * ticked tags turns the override off, so image prompts fall back to the alternative's prose,
+ * never to the main card's tags (which describe a different look).
+ */
+function appearanceAlternativeImageTags(
+  value: unknown,
+  chatId: string | undefined,
+): { imageAppearance: string; imageAppearanceEnabled: boolean } | null {
+  if (!chatId) return null;
+  const alternative = normalizeCardFieldAlternatives(value).find(
+    (entry) => entry.field === "appearance" && entry.chatIds.includes(chatId),
+  );
+  if (!alternative) return null;
+  return {
+    imageAppearance: alternative.imageAppearance ?? "",
+    imageAppearanceEnabled: alternative.imageAppearanceEnabled === true,
+  };
+}
+
 /** Pure projection: the authored card and its extension bag are never mutated. */
 export function applyCharacterCardFieldAlternatives<T extends Record<string, unknown>>(
   data: T,
@@ -90,20 +127,34 @@ export function applyCharacterCardFieldAlternatives<T extends Record<string, unk
   if (Object.keys(values).length === 0) return data;
   const projected: Record<string, unknown> = { ...data, extensions: { ...extensions } };
   for (const [field, value] of Object.entries(values)) {
-    if (field === "backstory" || field === "appearance") {
+    if (field === "backstory" || field === "appearance" || field === "publicFace") {
       (projected.extensions as Record<string, unknown>)[field] = value;
       // Legacy imports also carry these at the top level. Empty replacements
       // must not fall through to an authored legacy value in older consumers.
       if (Object.hasOwn(projected, field)) projected[field] = value;
     } else projected[field] = value;
   }
+  const imageTags = appearanceAlternativeImageTags(extensions.cardFieldAlternatives, chatId);
+  if (imageTags) Object.assign(projected.extensions as Record<string, unknown>, imageTags);
   return projected as T;
 }
 
-export function applyPersonaCardFieldAlternatives<T extends { cardFieldAlternatives?: unknown }>(
-  persona: T,
-  chatId: string | undefined,
-): T {
+export function applyPersonaCardFieldAlternatives<
+  T extends { cardFieldAlternatives?: unknown; imageAppearanceEnabled?: unknown },
+>(persona: T, chatId: string | undefined): T {
   const values = cardFieldAlternativeValues(persona.cardFieldAlternatives, chatId);
-  return Object.keys(values).length ? { ...persona, ...values } : persona;
+  if (!Object.keys(values).length) return persona;
+  const imageTags = appearanceAlternativeImageTags(persona.cardFieldAlternatives, chatId);
+  if (!imageTags) return { ...persona, ...values };
+  // Stored persona rows keep the flag as "true"/"false"; a persona already parsed to a boolean keeps a boolean.
+  const enabled =
+    typeof persona.imageAppearanceEnabled === "boolean"
+      ? imageTags.imageAppearanceEnabled
+      : String(imageTags.imageAppearanceEnabled);
+  return {
+    ...persona,
+    ...values,
+    imageAppearance: imageTags.imageAppearance,
+    imageAppearanceEnabled: enabled,
+  };
 }

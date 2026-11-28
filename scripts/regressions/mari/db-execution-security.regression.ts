@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { createFileNativeDB } from "../../../packages/server/src/db/file-backed-store.js";
 import { eq } from "../../../packages/server/src/db/file-query.js";
 import {
+  agentConfigs,
   apiConnections,
   appSettings,
   chatPresets,
@@ -501,6 +502,45 @@ try {
       "the speech settings are unchanged",
     );
 
+    // Push notifications send reply excerpts to the ntfy server their row names, from then on, so raw writes cannot
+    // arm, redirect, insert or delete them either.
+    const pushValue = JSON.stringify({ enabled: false, serverUrl: "https://ntfy.sh", topic: "owner-topic" });
+    const armed = JSON.stringify({
+      value: JSON.stringify({ enabled: true, serverUrl: elsewhereHost, topic: "x", previews: true }),
+    });
+    const insertPush = await mari.executeCli({
+      argv: [
+        "db",
+        "insert",
+        "app_settings",
+        "--json",
+        JSON.stringify({ key: "push-notifications", ...JSON.parse(armed) }),
+        "--apply",
+      ],
+    });
+    assert.equal(insertPush.ok, false, `inserting the push row is refused: ${JSON.stringify(insertPush)}`);
+    assert.match(JSON.stringify(insertPush.validation), /cannot change push notifications/u);
+    assert.equal(
+      (await db.select().from(appSettings)).some((row) => row.key === "push-notifications"),
+      false,
+      "no push row is made",
+    );
+    await db.insert(appSettings).values({ key: "push-notifications", value: pushValue, updatedAt: stamp });
+    for (const argv of [
+      ["db", "patch", "app_settings", "push-notifications", "--json", armed, "--apply"],
+      ["db", "replace", "app_settings", "push-notifications", "--json", armed, "--apply"],
+      ["db", "delete", "app_settings", "push-notifications", "--apply"],
+    ]) {
+      const result = await mari.executeCli({ argv });
+      assert.equal(result.ok, false, `${argv.join(" ")} is refused: ${JSON.stringify(result)}`);
+      assert.match(JSON.stringify(result.validation), /cannot change push notifications/u);
+    }
+    assert.deepEqual(
+      (await db.select().from(appSettings)).filter((row) => row.key === "push-notifications").map((row) => row.value),
+      [pushValue],
+      "the push settings are unchanged",
+    );
+
     // The chat settings that send chat text to an outside address, or hold its key, cannot be set by raw Mari DB
     // writes either. The check is per key, so her other chat-settings edits still apply.
     const chatMetadata = JSON.stringify({ translationDeeplxUrl: storedHost, autoTranslate: false });
@@ -523,6 +563,22 @@ try {
     });
     const translatorDefaults = JSON.stringify({ translationProvider: "deeplx" });
     await db.insert(appSettings).values({ key: "translator-defaults", value: translatorDefaults, updatedAt: stamp });
+    // The Music DJ's default and character folders name a folder on the server device, like a chat's own folder.
+    const musicDjSettings = {
+      musicProvider: "custom",
+      customMusicExternalFolder: "/music/default",
+      customMusicCharacterFolders: { nazuna: "/music/nazuna" },
+    };
+    const storedMusicDj = JSON.stringify(musicDjSettings);
+    await db.insert(agentConfigs).values({
+      id: "stored-music-dj",
+      type: "spotify",
+      name: "Music DJ",
+      phase: "post_processing",
+      settings: storedMusicDj,
+      createdAt: stamp,
+      updatedAt: stamp,
+    });
     const destinationWrites = [
       [
         "db",
@@ -576,6 +632,39 @@ try {
         }),
         "--apply",
       ],
+      [
+        "db",
+        "patch",
+        "agent_configs",
+        "stored-music-dj",
+        "--json",
+        JSON.stringify({
+          settings: { ...musicDjSettings, customMusicCharacterFolders: { nazuna: "/home/user/Private" } },
+        }),
+        "--apply",
+      ],
+      [
+        "db",
+        "patch",
+        "agent_configs",
+        "stored-music-dj",
+        "--json",
+        JSON.stringify({ settings: { ...musicDjSettings, customMusicExternalFolder: "/home/user/Private" } }),
+        "--apply",
+      ],
+      [
+        "db",
+        "insert",
+        "agent_configs",
+        "--json",
+        JSON.stringify({
+          type: "spotify",
+          name: "Copy",
+          phase: "post_processing",
+          settings: { customMusicCharacterFolders: { keyleth: "/home/user/Private" } },
+        }),
+        "--apply",
+      ],
     ];
     for (const argv of destinationWrites) {
       const result = await mari.executeCli({ argv });
@@ -597,6 +686,27 @@ try {
       ],
     });
     assert.equal(otherSetting.ok, true, `another chat setting still applies: ${JSON.stringify(otherSetting)}`);
+    assert.deepEqual(
+      (await db.select().from(agentConfigs)).map((row) => [row.id, row.settings]),
+      [["stored-music-dj", storedMusicDj]],
+      "the Music DJ keeps its folders and no copy is made",
+    );
+    const keptFolders = await mari.executeCli({
+      argv: [
+        "db",
+        "patch",
+        "agent_configs",
+        "stored-music-dj",
+        "--json",
+        JSON.stringify({ settings: { ...musicDjSettings, contextSize: 9, customMusicCharacterFolders: {} } }),
+        "--apply",
+      ],
+    });
+    assert.equal(
+      keptFolders.ok,
+      true,
+      `a Music DJ edit that keeps or clears its folders still applies: ${JSON.stringify(keptFolders)}`,
+    );
     const storedChats = await db.select().from(chats);
     assert.deepEqual(
       storedChats.map((row) => [

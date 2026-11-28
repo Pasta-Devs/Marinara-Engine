@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MARINARA_ARCHETYPES, MARINARA_STATS } from "../features/marinara-classes.js";
 
 export const MULTIPLAYER_PROTOCOL_VERSION = 1 as const;
 export const MULTIPLAYER_LIMITS = {
@@ -20,7 +21,23 @@ const mode = z.enum(["conversation", "roleplay", "game"]);
 
 /** Reviewed text only. Never accept card extensions, image URLs or library records. */
 export const multiplayerPersonaSchema = z
-  .object({ name, description: z.string().max(MULTIPLAYER_LIMITS.description) })
+  .object({
+    name,
+    description: z.string().max(MULTIPLAYER_LIMITS.description),
+    /** The persona's MRPG picks from its Game Mode section (owner 2026-11-06: a guest builds their
+     *  character as any player would): starting tree, up to two strong stats and one weak one. */
+    classic: z
+      .object({
+        tree: z.enum(MARINARA_ARCHETYPES).optional(),
+        strong: z.array(z.enum(MARINARA_STATS)).max(2).optional(),
+        weak: z.enum(MARINARA_STATS).optional(),
+        built: z.literal(true).optional(),
+      })
+      .strict()
+      .optional(),
+    /** The player's character concept for the Game Master, to fit them into the story. */
+    concept: z.string().max(MULTIPLAYER_LIMITS.description).optional(),
+  })
   .strict();
 
 export const multiplayerCharacterProposalSchema = z
@@ -425,3 +442,52 @@ export const multiplayerPeerResponseSchema = z.discriminatedUnion("type", [
 
 export type MultiplayerPeerRequest = z.infer<typeof multiplayerPeerRequestSchema>;
 export type MultiplayerPeerResponse = z.infer<typeof multiplayerPeerResponseSchema>;
+
+// Request bodies of the host's own authenticated controls (server: multiplayer.routes.ts).
+export const multiplayerIdSchema = id;
+const multiplayerIdentityShape = {
+  displayName: z.string().trim().min(1).max(80),
+  persona: multiplayerPersonaSchema,
+};
+const multiplayerInvitationShape = { inviteCode: z.string().max(2052) };
+const multiplayerPasswordSchema = z
+  .string()
+  .min(12)
+  .max(128)
+  .refine((value) => value.trim().length >= 12);
+
+export const multiplayerSettingsBodySchema = z.object({ enabled: z.boolean(), consent: z.literal(true) }).strict();
+
+export const multiplayerPrepareBodySchema = z.union([
+  z.object({ chatId: id }).strict(),
+  z
+    .object({
+      mode: z.enum(["conversation", "roleplay", "game"]),
+      name: z.string().trim().min(1).max(80),
+    })
+    .strict(),
+]);
+
+export const multiplayerHostBodySchema = z
+  .object({
+    chatId: id,
+    publicOrigin: multiplayerInviteSchema.shape.origin,
+    password: multiplayerPasswordSchema,
+    ...multiplayerIdentityShape,
+    consent: z.literal(true),
+  })
+  .strict();
+
+export const multiplayerPreviewBodySchema = z.object(multiplayerInvitationShape).strict();
+
+export const multiplayerJoinBodySchema = z
+  .object({
+    ...multiplayerInvitationShape,
+    password: multiplayerPasswordSchema,
+    ...multiplayerIdentityShape,
+    consent: z.literal(true),
+  })
+  .strict();
+
+export const multiplayerLeaveGuestQuerySchema = z.object({ chatId: id.optional() }).strict();
+export type MultiplayerPreviewBody = z.input<typeof multiplayerPreviewBodySchema>;

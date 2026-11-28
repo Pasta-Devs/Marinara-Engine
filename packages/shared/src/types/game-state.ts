@@ -61,6 +61,11 @@ export interface GameState {
 /** A character present in the current scene. */
 export interface PresentCharacter {
   characterId: string;
+  /**
+   * Other ids the Character Tracker model used for this NPC, newest first (at most 5). The server owns NPC ids, so a
+   * model that keeps writing its own id (say from its previous output) still finds the same row (#9541).
+   */
+  idAliases?: string[];
   name: string;
   emoji: string;
   mood: string;
@@ -74,6 +79,8 @@ export interface PresentCharacter {
   avatarPath?: string | null;
   /** Optional avatar crop JSON carried from the character card. */
   avatarCrop?: unknown;
+  /** Generated or uploaded per-scene portrait URL for card rows, shown instead of the card avatar when set. */
+  scenePortraitPath?: string | null;
   /** Featured tracker portrait focus, 0 = left, 100 = right. */
   portraitFocusX?: number;
   /** Featured tracker portrait focus, 0 = top, 100 = bottom; expression sprites may exceed 100 to dip below the frame. */

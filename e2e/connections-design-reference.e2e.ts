@@ -204,8 +204,9 @@ test("connections concept A reference renders without overflow", async ({ browse
         "Use letters",
         "Reset to default",
       ]);
-      // An outside press closes the menu (Escape would also close a narrow panel).
-      await panel.getByRole("searchbox").click();
+      // An outside press closes the menu (Escape would also close a narrow panel): the panel's top corner.
+      const corner = (await panel.boundingBox())!;
+      await page.mouse.click(corner.x + 2, corner.y + 2);
       await expect(menu).toHaveCount(0);
     }
 
@@ -220,11 +221,14 @@ test("connections concept A reference renders without overflow", async ({ browse
     if (size.name !== "panel-512x768") await page.screenshot({ path: `${base}-full.png` });
     if (size.width === 320) {
       const standalone = connection("c-standalone", "Standalone fixture", "custom", "local/fixture", null);
-      await page.route("**/api/connections", (route) => route.fulfill({ json: [...connections, standalone] }));
+      // A second Model with no account brings the list to 8, where the search box shows.
+      const spare = connection("c-standalone-2", "Second standalone", "custom", "local/fixture-2", null);
+      await page.route("**/api/connections", (route) => route.fulfill({ json: [...connections, standalone, spare] }));
       await page.reload();
       const search = panel.getByRole("searchbox", { name: "Search models and accounts" });
-      await search.fill("Standalone fixture");
       const row = panel.locator('[data-connection-id="c-standalone"]');
+      // A search lists a Model with no account in place.
+      await search.fill("Standalone fixture");
       await expect(row).toBeVisible();
       expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       await search.fill("");
@@ -349,7 +353,9 @@ for (const [size, theme] of [
       .evaluate((el) => el.getBoundingClientRect().top);
     const nameBottom = await nanoHeading.evaluate((el) => el.getBoundingClientRect().bottom);
     expect(countTop).toBeGreaterThanOrEqual(nameBottom - 1);
-    await expect(claude.locator("[data-connection-group-heading]")).toContainText("1 starred · Plan");
+    // The plan word lives on the account's page now; the heading keeps the count.
+    await expect(claude.locator("[data-connection-group-heading]")).toContainText("1 starred");
+    await expect(claude.locator("[data-connection-group-heading]")).not.toContainText("Plan");
 
     // The usage meter: two windows, the limit reads as the problem; still there with the card folded.
     const claudeMeter = claude.locator("[data-connection-usage-meter]");
@@ -366,6 +372,50 @@ for (const [size, theme] of [
     // One request per Connection: the meter shares the widget's query.
     expect(usageRequests).toBe(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+    // The Jobs box is the same box every connection card is, and the rows sit on the panel's own paint: no blue tint
+    // and no navy app background (the maintainer's, 2026-11-10). Since #9053 that box has no fill of its own, only a
+    // thin accent edge (the chrome panel border), so the rows still read as one group.
+    const fills = await panel.evaluate((element) => {
+      const paint = (css: string) => {
+        const probe = document.createElement("span");
+        probe.style.backgroundColor = css;
+        element.append(probe);
+        const value = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return value;
+      };
+      const background = (selector: string) =>
+        [...element.querySelectorAll(selector)].map((node) => getComputedStyle(node).backgroundColor);
+      return {
+        jobs: background(".mari-connection-defaults-box"),
+        cards: background(".mari-connection-group:not(.mari-connection-defaults-box)"),
+        edges: [
+          ...new Set(
+            [...element.querySelectorAll(".mari-connection-group")].map((node) => {
+              const style = getComputedStyle(node);
+              return `${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor}`;
+            }),
+          ),
+        ],
+        edge: (() => {
+          const probe = document.createElement("span");
+          probe.style.borderTop = "1px solid var(--marinara-chat-chrome-panel-border)";
+          element.append(probe);
+          const value = getComputedStyle(probe);
+          const edge = `${value.borderTopWidth} ${value.borderTopStyle} ${value.borderTopColor}`;
+          probe.remove();
+          return edge;
+        })(),
+        wells: [...new Set(background(".mari-connection-model-well"))],
+        sidebar: paint("var(--sidebar)"),
+      };
+    });
+    expect(fills.jobs).toHaveLength(1);
+    expect(fills.cards.length).toBeGreaterThan(0);
+    expect(fills.jobs[0]).toBe(fills.cards[0]);
+    expect(fills.cards[0]).toBe("rgba(0, 0, 0, 0)");
+    expect(fills.edges).toEqual([fills.edge]);
+    expect(fills.wells).toEqual([fills.sidebar]);
     await page.screenshot({ path: `${out}/panel-${size.name}-${theme}.png` });
 
     // Escape closes a ⋯ menu or the picture menu, never the panel under it.

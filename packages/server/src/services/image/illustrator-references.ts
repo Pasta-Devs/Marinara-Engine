@@ -1,10 +1,11 @@
-import { readImageAppearanceOverride, stripMacroComments } from "@marinara-engine/shared";
+import { readImageAppearanceOverride, stripMacroComments, type ImagePromptMode } from "@marinara-engine/shared";
 import { readPreferredFullBodySpriteBase64 } from "../game/sprite.service.js";
 import { readAvatarBase64 } from "../game/game-asset-generation.js";
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import { resolveStoredGalleryFile } from "./gallery-file-lifecycle.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
+import { readLorebookImageDataUrl } from "../lorebook/lorebook-images.js";
 
 type CharacterRowLike = {
   id: string;
@@ -185,12 +186,38 @@ export function illustratorPromptRequestsRenderedText(prompt: string): boolean {
   return ILLUSTRATOR_RENDERED_TEXT_REQUEST_PATTERNS.some((pattern) => pattern.test(prompt));
 }
 
+export function buildIllustratorPromptSources(args: {
+  gameArtStylePrompt?: string;
+  generatedStyle: string;
+  imagePrompt: string;
+  imagePositivePrompt: string;
+  promptMode: ImagePromptMode;
+}): { prompt: string; generatedStyle: string } {
+  const imagePrompt = args.promptMode === "off" ? args.imagePrompt : args.imagePrompt.trim();
+  const gameArtStyle = (args.gameArtStylePrompt ?? "").trim();
+  const gameArtStylePattern = new RegExp(
+    `(?<![\\p{L}\\p{N}_])${gameArtStyle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_])`,
+    "iu",
+  );
+  // Campaign style is a fallback instruction; the writer's own fields stay untouched in Off.
+  const gameStylePrefix =
+    !gameArtStyle || gameArtStylePattern.test(imagePrompt) || gameArtStylePattern.test(args.generatedStyle)
+      ? ""
+      : gameArtStyle;
+  return {
+    prompt: [gameStylePrefix, imagePrompt, args.imagePositivePrompt].filter(Boolean).join(", "),
+    // The compiler owns this source; embedding it in prompt would emit the field twice in Off.
+    generatedStyle: args.generatedStyle,
+  };
+}
+
 /**
  * Dedicated comic/manga prompt templates own their framing and must not inherit
  * the generic Illustration composition. Ordinary Illustration templates should
- * still receive the selected profile's per-image tags.
+ * still receive the selected profile's per-image tags. Off always keeps those tags.
  */
-export function illustratorPromptTemplateOwnsComposition(promptTemplate: string): boolean {
+export function illustratorPromptTemplateOwnsComposition(promptTemplate: string, promptMode: ImagePromptMode): boolean {
+  if (promptMode === "off") return false;
   return (
     illustratorPromptRequestsRenderedText(promptTemplate) ||
     /\b(?:comic page|manga (?:illustration|page|scene|beat)|panel(?:led|s?\b|-inspired| layout| composition| flow| language))\b/iu.test(
@@ -203,13 +230,16 @@ export function illustratorPromptTemplateOwnsComposition(promptTemplate: string)
  * Preserve the default ban on accidental image text for ordinary illustrations,
  * but do not contradict comic pages or other prompts that explicitly request
  * lettering. User- and agent-authored negative prompts remain intact.
+ * Off bypasses this pass and keeps the compiled negative prompt as supplied.
  */
 export function mergeIllustratorNegativePrompt(
+  promptMode: ImagePromptMode,
   prompt: string,
   negativePrompt?: string | null,
   authoredNegativePrompt?: string | null,
   provider?: ReferencePromptImageProvider | null,
 ): string {
+  if (promptMode === "off") return negativePrompt ?? "";
   if (provider && isNovelAiImageConnection(provider)) {
     const seen = new Set<string>();
     return (negativePrompt ?? "")
@@ -470,14 +500,16 @@ export async function readPreferredPersonaReferenceImage(args: {
 
 /**
  * Re-read the reference images a regenerated chat image was originally sent with (#7767),
- * from the characters/persona it recorded, using their current sheet/avatar/sprite.
- * Sources that no longer exist or have no picture are skipped.
+ * from the characters/persona it recorded, using their current sheet/avatar/sprite, then
+ * the lorebook entry pictures it recorded. Sources that no longer exist or have no picture are skipped.
  */
 export async function readRecordedReferenceImages(args: {
   characterIds: readonly string[];
   personaId: string | null;
   /** The persona picture first sent; "sprite" skips the avatar like Game mode's lookup does. */
   personaSource?: "character-sheet" | "avatar" | "sprite" | null;
+  /** Leave out for an image connection that would draw over them (see imageConnectionTakesEntryPictures). */
+  lorebookImagePaths?: readonly string[];
   charactersStore: {
     getById: (id: string) => Promise<CharacterRowLike | null>;
     getPersona: (id: string) => Promise<{
@@ -530,11 +562,43 @@ export async function readRecordedReferenceImages(args: {
         : null;
     if (image) images.push(image.base64);
   }
+  for (const path of args.lorebookImagePaths ?? []) {
+    const dataUrl = await readLorebookImageDataUrl(path);
+    if (dataUrl) images.push(dataUrl.slice(dataUrl.indexOf(",") + 1));
+  }
   return images;
+}
+
+/** The library rows with the chat's own characters swapped for their chat-scoped rows (a failed read keeps the row). */
+async function projectChatRows(
+  rows: CharacterRowLike[],
+  chatIds: ReadonlySet<string>,
+  projection: { chatId: string; getById: (id: string, chatId: string) => Promise<CharacterRowLike | null> } | undefined,
+): Promise<CharacterRowLike[]> {
+  if (!projection) return rows;
+  return Promise.all(
+    rows.map(async (row) =>
+      chatIds.has(row.id) ? ((await projection.getById(row.id, projection.chatId).catch(() => null)) ?? row) : row,
+    ),
+  );
 }
 
 export async function resolveIllustratorCharacterReferences(args: {
   charactersStore: { list: () => Promise<CharacterRowLike[]> };
+  chatScope?: {
+    chatId: string;
+    characterIds: readonly string[];
+    getById: (id: string, chatId: string) => Promise<CharacterRowLike | null>;
+  };
+  /**
+   * Without `chatScope`: re-read the chat's own characters as they are in this chat, so an Appearance alternative's
+   * image tags (or, unticked, its prose) win over the main card's tags (#9605). Any library character can still be
+   * named, unlike `chatScope`.
+   */
+  chatProjection?: {
+    chatId: string;
+    getById: (id: string, chatId: string) => Promise<CharacterRowLike | null>;
+  };
   chatCharacters: IllustratorChatCharacterReference[];
   persona?: IllustratorPersonaReference | null;
   requestedNames: string[];
@@ -547,9 +611,17 @@ export async function resolveIllustratorCharacterReferences(args: {
   personaGallery?: PersonaGalleryReferenceStore;
 }): Promise<IllustratorReferenceResolution> {
   const maxReferences = Math.max(1, Math.min(args.maxReferences ?? MAX_ILLUSTRATOR_REFERENCE_IMAGES, 12));
-  const allRows = await args.charactersStore.list().catch(() => []);
+  const { charactersStore, chatScope } = args;
+  const chatIds = new Set(args.chatCharacters.map((character) => character.id));
+  const allRows = chatScope
+    ? await Promise.all(
+        [...new Set([...chatIds, ...chatScope.characterIds])].map((id) =>
+          chatScope.getById(id, chatScope.chatId).catch(() => null),
+        ),
+      )
+    : await projectChatRows(await charactersStore.list().catch(() => []), chatIds, args.chatProjection);
   const allSources = allRows
-    .map((row, index) => characterRowToSource(row, index + args.chatCharacters.length))
+    .map((row, index) => (row ? characterRowToSource(row, index + args.chatCharacters.length) : null))
     .filter((source): source is CharacterReferenceSource => Boolean(source));
   const allSourcesById = new Map(allSources.map((source) => [source.id, source]));
 
@@ -580,12 +652,18 @@ export async function resolveIllustratorCharacterReferences(args: {
   }
 
   const sources = [...sourcesById.values()];
-  const chatIds = new Set(args.chatCharacters.map((character) => character.id));
-  const chatSources = sources.filter((source) => chatIds.has(source.id));
-  const globalSources = sources.filter((source) => !chatIds.has(source.id));
+  const chatSources = chatScope ? sources : sources.filter((source) => chatIds.has(source.id));
+  const globalSources = chatScope ? [] : sources.filter((source) => !chatIds.has(source.id));
   const normalizedPromptText = normalizeReferenceName(args.promptText);
   const requestedNames = args.requestedNames.map((name) => normalizeReferenceName(name)).filter(Boolean);
   const selected = new Map<string, CharacterReferenceSource>();
+  const selectUniqueMatchPreferringCast = (
+    matches: CharacterReferenceSource[],
+  ): CharacterReferenceSource | undefined => {
+    if (matches.length <= 1) return matches[0];
+    const castMatches = matches.filter((source) => chatIds.has(source.id));
+    return castMatches.length === 1 ? castMatches[0] : undefined;
+  };
 
   for (const requestedName of requestedNames) {
     const exactChatMatches = chatSources.filter((source) => normalizeReferenceName(source.name) === requestedName);
@@ -598,11 +676,13 @@ export async function resolveIllustratorCharacterReferences(args: {
               source.aliases.some((alias) => textContainsAlias(alias, requestedName)),
           );
     // Chat aliases are useful for nicknames; outside the chat, require a unique full name.
-    const matches =
+    const match =
       chatMatches.length > 0
-        ? chatMatches
-        : globalSources.filter((source) => normalizeReferenceName(source.name) === requestedName);
-    if (matches.length === 1) selected.set(matches[0]!.id, matches[0]!);
+        ? selectUniqueMatchPreferringCast(chatMatches)
+        : selectUniqueMatchPreferringCast(
+            globalSources.filter((source) => normalizeReferenceName(source.name) === requestedName),
+          );
+    if (match) selected.set(match.id, match);
   }
 
   for (const source of chatSources) {
@@ -611,7 +691,8 @@ export async function resolveIllustratorCharacterReferences(args: {
       source.promptAliases.some(
         (alias) =>
           textContainsAlias(normalizedPromptText, alias) &&
-          chatSources.filter((candidate) => candidate.promptAliases.includes(alias)).length === 1,
+          selectUniqueMatchPreferringCast(chatSources.filter((candidate) => candidate.promptAliases.includes(alias)))
+            ?.id === source.id,
       )
     ) {
       selected.set(source.id, source);

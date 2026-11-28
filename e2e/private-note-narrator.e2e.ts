@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { chooseOption } from "./select-field.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -71,13 +72,13 @@ test("a message's private note can be shown to one chosen Roleplay character", a
     await expect.poll(async () => (await savedExtra()).privateNote).toBe(NOTE);
     expect(await promptFor(request, chat.id, narrator.id)).not.toContain(NOTE);
 
-    const share = menu.getByRole("checkbox", { name: /^Show the note to the narrator character/ });
+    const share = menu.getByRole("switch", { name: /^Show the note to the narrator character/ });
     // The switch's native input is visually hidden; people toggle it through its label.
     const shareLabel = menu.getByText("Show the note to the narrator character", { exact: true });
     await shareLabel.click();
     await expect(share).toBeChecked();
     const recipient = menu.getByRole("combobox", { name: "Narrator character" });
-    await expect(recipient).toHaveValue(narrator.id);
+    await expect(recipient).toHaveAttribute("data-value", narrator.id);
     await expect(noteBox).toHaveAttribute("placeholder", "Only you and the selected character can see this.");
     await expect.poll(async () => (await savedExtra()).privateNoteRecipientId).toBe(narrator.id);
     await menu.screenshot({ path: testInfo.outputPath("note-shared.png") });
@@ -85,8 +86,16 @@ test("a message's private note can be shown to one chosen Roleplay character", a
     expect(await promptFor(request, chat.id, narrator.id)).toContain(NOTE);
     expect(await promptFor(request, chat.id, bard.id)).not.toContain(NOTE);
 
-    await recipient.selectOption(bard.id);
+    await chooseOption(page, recipient, "Tam Bard");
     await expect.poll(async () => (await savedExtra()).privateNoteRecipientId).toBe(bard.id);
+    // Escape with focus back on the field closes only the picker; the note menu stays open.
+    await recipient.click();
+    const recipientPicker = page.getByRole("dialog", { name: "Narrator character", exact: true });
+    await expect(recipientPicker).toBeVisible();
+    await recipient.focus();
+    await page.keyboard.press("Escape");
+    await expect(recipientPicker).toHaveCount(0);
+    await expect(menu).toBeVisible();
     expect(await promptFor(request, chat.id, bard.id)).toContain(NOTE);
     expect(await promptFor(request, chat.id, narrator.id)).not.toContain(NOTE);
 

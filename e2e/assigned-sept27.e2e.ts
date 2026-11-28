@@ -50,7 +50,7 @@ test("Conversation Tools translates an unsent draft without enabling the shortcu
     await composer.fill("Hello, Mari.");
     await page.getByRole("button", { name: "Emoji, GIFs, stickers & tools", exact: true }).click();
     const picker = page.locator("[data-conversation-media-picker]:visible");
-    await picker.getByRole("button", { name: "Tools", exact: true }).click();
+    await picker.getByRole("tab", { name: "Tools", exact: true }).click();
     const translate = picker.getByRole("button", { name: "Translate draft", exact: true });
     await expect(translate).toBeVisible();
     await page.screenshot({ path: info.outputPath("conversation-translate-tools.png") });
@@ -92,19 +92,26 @@ test("regex bulk deletion confirms once and keeps failed and unselected scripts"
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openRightPanel("presets");
     });
+    const tabs = page.getByRole("group", { name: "Presets", exact: true });
+    const presetsTab = tabs.getByRole("button", { name: "Prompts", exact: true });
+    const regexTab = tabs.getByRole("button", { name: "Regexes", exact: true });
     const selectPresets = page.getByRole("button", { name: "Select presets", exact: true });
     const selectRegex = page.getByRole("button", { name: "Select regex scripts", exact: true });
     await selectPresets.click();
     await expect(page.getByRole("button", { name: "Exit preset selection mode", exact: true })).toBeVisible();
+    await regexTab.click();
     await selectRegex.click();
-    await expect(selectPresets).toBeVisible();
+    await expect(selectPresets).toBeHidden();
     await page.getByRole("checkbox", { name: "Select Old pack first", exact: true }).check();
     await expect(page.locator(".mari-selection-action-bar")).toHaveCount(1);
+    await presetsTab.click();
     await selectPresets.click();
-    await expect(selectRegex).toBeVisible();
+    await expect(selectRegex).toBeHidden();
     await expect(page.locator(".mari-selection-action-bar")).toHaveCount(1);
+    await regexTab.click();
     await selectRegex.click();
-    await expect(page.getByRole("checkbox", { name: "Select Old pack first", exact: true })).toBeChecked();
+    // Preset selection took selection mode over, so the regex checks were dropped (#9194).
+    await expect(page.getByRole("checkbox", { name: "Select Old pack first", exact: true })).not.toBeChecked();
     const all = page.getByRole("checkbox", { name: "Select all regex scripts", exact: true });
     await all.check();
     await expect(page.getByRole("checkbox", { name: "Select Keep this regex", exact: true })).toBeChecked();
@@ -131,8 +138,15 @@ test("regex bulk deletion confirms once and keeps failed and unselected scripts"
     await bulk.getByRole("button", { name: "Delete", exact: true }).click();
     await dialog.getByRole("button", { name: "Delete", exact: true }).click();
     await expect.poll(() => deletionRequested).toBe(true);
+    await presetsTab.click();
     await selectPresets.click();
     releaseDeletion();
+    await page
+      .getByRole("listitem")
+      .filter({ hasText: "Could not delete 1 regex script" })
+      .getByRole("button", { name: "Close toast", exact: true })
+      .click();
+    await regexTab.click();
     await expect(selectRegex).toBeEnabled();
     await selectRegex.click();
     await expect(page.getByRole("checkbox", { name: "Select Old pack first", exact: true })).toHaveCount(0);
@@ -191,7 +205,7 @@ test("gallery auto-save setting defaults on and persists off across reload", asy
         useUIStore.getState().openRightPanel("settings");
       });
     await openSettings();
-    const toggle = page.getByRole("checkbox", {
+    const toggle = page.getByRole("switch", {
       name: "Automatically save generated images to character galleries",
       exact: true,
     });

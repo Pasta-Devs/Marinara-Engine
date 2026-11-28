@@ -19,7 +19,17 @@ const nonEmptyLibraryFolderItemIdsSchema = z
     }
   });
 
-export const libraryFolderScopeSchema = z.enum(["lorebooks", "presets", "agents"]);
+// "lorebook-sets" rows are saved lorebook sets (#9672): named lists of lorebook ids. Unlike a folder, a lorebook can
+// sit in any number of sets, so nothing moves ids between them.
+export const libraryFolderScopeSchema = z.enum([
+  "lorebooks",
+  "presets",
+  "agents",
+  "regex",
+  "functions",
+  "profiles",
+  "lorebook-sets",
+]);
 
 export const libraryFolderScopeParamsSchema = z.object({
   scope: libraryFolderScopeSchema,
@@ -36,8 +46,12 @@ export const createLibraryFolderSchema = z.object({
 export const updateLibraryFolderSchema = z.object({
   name: z.string().trim().min(1).max(200).optional(),
   collapsed: z.boolean().optional(),
+  paused: z.boolean().optional(),
   sortOrder: z.number().int().nonnegative().optional(),
   itemIds: libraryFolderItemIdsSchema.optional(),
+  // Changes to the stored list, so a client holding an older copy can't drop ids added elsewhere.
+  addItemIds: libraryFolderItemIdsSchema.optional(),
+  removeItemIds: libraryFolderItemIdsSchema.optional(),
 });
 
 export const moveLibraryItemsSchema = z.object({
@@ -49,6 +63,7 @@ export const migrateLibraryFolderSchema = z.object({
   id: libraryFolderIdSchema,
   name: z.string().trim().min(1).max(200),
   collapsed: z.boolean().optional().default(false),
+  paused: z.boolean().optional(),
   sortOrder: z.number().int().nonnegative(),
   itemIds: libraryFolderItemIdsSchema,
 });

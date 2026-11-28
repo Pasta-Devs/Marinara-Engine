@@ -1,14 +1,4 @@
-import {
-  Loader2,
-  Lightbulb,
-  Sparkles,
-  Compass,
-  Clock3,
-  SlidersHorizontal,
-  LayoutGrid,
-  ArrowRight,
-  Search,
-} from "lucide-react";
+import { Lightbulb, Sparkles, Compass, Clock3, SlidersHorizontal, LayoutGrid, ArrowRight, Search } from "lucide-react";
 import type { MouseEvent, ReactNode, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { type RankedOmnibarResult, resultMetadata } from "./omnibar-result-view";
@@ -24,8 +14,11 @@ import { type OmnibarRowVisualContext, resolveOmnibarRowVisual } from "../../../
 import { readChoiceOptionId } from "../../../lib/omnibar-choice-rows";
 import type { CommandCenterPresentation, CommandCenterResultGroupId } from "../../../lib/command-center";
 import { formatShortcutKey } from "../../../lib/keyboard-shortcuts";
+import { Spinner } from "../../ui/Spinner";
 
 type OmnibarResultListProps = {
+  /** Kept in place but invisible while the suggestions' lists are still arriving (no rows popping in). */
+  held?: boolean;
   listRef: RefObject<HTMLDivElement | null>;
   query: string;
   loading: boolean;
@@ -51,6 +44,7 @@ type OmnibarResultListProps = {
 
 /** The search result list: grouped rows, each with its preview, inline control and Enter hint. */
 export function OmnibarResultList({
+  held = false,
   listRef,
   query,
   loading,
@@ -90,11 +84,13 @@ export function OmnibarResultList({
         id="global-omnibar-results"
         aria-label={t("omnibar.results", "Search results")}
         data-component="GlobalOmnibar.Results"
+        aria-busy={held || undefined}
+        style={held ? { visibility: "hidden" } : undefined}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-[max(0.5rem,var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] pt-2"
       >
         {query.trim() && loading && results.length === 0 ? (
           <div className="flex min-h-24 items-center justify-center text-sm text-[var(--muted-foreground)]">
-            <Loader2 className="mr-2 animate-spin" size={16} />
+            <Spinner size="md" className="mr-2" />
             {t("omnibar.loading", "Loading results")}
           </div>
         ) : null}
@@ -135,7 +131,9 @@ export function OmnibarResultList({
                 >
                   {groupLabels[group.id]}
                 </h3>
-                <span className="text-[0.625rem] text-[var(--muted-foreground)]/70">{group.results.length}</span>
+                <span className="text-[0.625rem] text-[var(--muted-foreground)]/70">
+                  {group.total ?? group.results.length}
+                </span>
               </div>
               <ul
                 className={cn(

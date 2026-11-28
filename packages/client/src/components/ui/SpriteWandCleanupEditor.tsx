@@ -15,7 +15,6 @@ import {
   Crosshair,
   Eraser,
   Hand,
-  Loader2,
   Minus,
   Pipette,
   Plus,
@@ -40,7 +39,11 @@ import {
   type WandResult,
 } from "../../lib/sprite-cleanup-tools";
 import { Modal } from "./Modal";
+import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "./neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { Spinner } from "./Spinner";
+import { Checkbox } from "./Checkbox";
+import { ColorField } from "./ColorPicker";
 
 interface SpriteWandCleanupEditorProps {
   imageUrl: string;
@@ -333,8 +336,7 @@ function ToggleControl({ label, checked, disabled, onChange, title }: ToggleCont
       className="flex min-w-fit items-center gap-2 whitespace-nowrap rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs font-medium text-[var(--foreground)]"
       title={title}
     >
-      <input
-        type="checkbox"
+      <Checkbox
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
         disabled={disabled}
@@ -892,13 +894,31 @@ export function SpriteWandCleanupEditor({
 
   return (
     <Modal
+      pullToClose={false}
       open
       onClose={onClose}
       title={localizeUi("ui.ui.spritewandcleanupeditor.cleanValue1", { value1: label })}
       width="max-w-6xl"
       closeDisabled={applying}
+      closeButtonClassName="max-sm:hidden"
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={() => void handleApply()}
+            disabled={loading || applying || !hasChanges}
+            className={SHEET_BUTTON_PRIMARY}
+          >
+            {applying ? <Spinner size="sm" /> : <Eraser size="0.875rem" />}
+            {localizeUi("ui.ui.spritewandcleanupeditor.applyCleanup")}
+          </button>
+          <button type="button" onClick={onClose} disabled={applying} className={SHEET_BUTTON_QUIET}>
+            {localizeUi("chat.delete.dialog.cancel")}
+          </button>
+        </>
+      }
     >
-      <div className="flex h-[calc(100dvh-7rem)] min-h-0 flex-col gap-3 overflow-x-hidden overflow-y-auto sm:h-[min(44rem,calc(90dvh-6rem))]">
+      <div className="flex h-[calc(100dvh-15rem)] min-h-0 flex-col gap-3 overflow-x-hidden overflow-y-auto sm:h-[min(44rem,calc(90dvh-10rem))]">
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {cleanupToolOptions.map(({ tool: optionTool, label: optionLabel, title, Icon }) => (
             <button
@@ -1107,16 +1127,14 @@ export function SpriteWandCleanupEditor({
                     <span className="shrink-0 whitespace-nowrap font-medium text-[var(--foreground)]">
                       {localizeUi("ui.ui.spritewandcleanupeditor.color")}
                     </span>
-                    <input
-                      type="color"
+                    <ColorField
                       value={brushColor}
-                      onChange={(event) => {
-                        setBrushColor(event.target.value);
+                      onChange={(color) => {
+                        setBrushColor(color);
                         setPickingBrushColor(false);
                       }}
                       disabled={loading || applying}
-                      className="h-7 w-9 cursor-pointer rounded-md border border-[var(--border)] bg-transparent p-0.5 disabled:opacity-45"
-                      aria-label={localizeUi("ui.ui.spritewandcleanupeditor.brushColor")}
+                      label={localizeUi("ui.ui.spritewandcleanupeditor.brushColor")}
                     />
                     <span className="font-mono text-[0.6875rem] uppercase text-[var(--muted-foreground)]">
                       {brushColor}
@@ -1208,7 +1226,7 @@ export function SpriteWandCleanupEditor({
           >
             {loading && (
               <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--background)]/60">
-                <Loader2 size="1.5rem" className="animate-spin text-[var(--primary)]" />
+                <Spinner size="lg" className="text-[var(--primary)]" />
               </div>
             )}
             <div
@@ -1268,23 +1286,6 @@ export function SpriteWandCleanupEditor({
           >
             <RotateCcw size="0.875rem" />
             {localizeUi("ui.characters.charactercliptrimmodal.reset")}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={applying}
-            className="rounded-lg px-3 py-2 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-50"
-          >
-            {localizeUi("chat.delete.dialog.cancel")}
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleApply()}
-            disabled={loading || applying || !hasChanges}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 py-2 text-sm font-medium text-[var(--primary-foreground)] transition-colors hover:opacity-90 disabled:opacity-50"
-          >
-            {applying ? <Loader2 size="0.875rem" className="animate-spin" /> : <Eraser size="0.875rem" />}
-            {localizeUi("ui.ui.spritewandcleanupeditor.applyCleanup")}
           </button>
         </div>
       </div>

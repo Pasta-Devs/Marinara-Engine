@@ -70,13 +70,24 @@ export function activeToken(text: string, caret: number): ActiveComposerToken | 
     return { trigger: "@", query, start: i, end: close === -1 ? caret : close + 1, quoted: true };
   }
 
+  // The non-whitespace run the caret sits in.
+  let wordStart = caret;
+  while (wordStart > 0 && !isWhitespace(text[wordStart - 1])) wordStart--;
+
+  // `/` at the start of a word (line start or after whitespace), so one message can run several commands. It is
+  // checked before the bare `@` below, whose name may hold spaces: `Ask @Alice /skills` lists commands. The query
+  // holds no further slash, which keeps `and/or`, `1/2`, URLs and paths like `/usr/bin` out.
+  if (caret > wordStart && text[wordStart] === "/" && !text.slice(wordStart + 1, caret).includes("/")) {
+    let end = caret;
+    while (end < text.length && !isWhitespace(text[end])) end++;
+    return { trigger: "/", query: text.slice(wordStart + 1, caret), start: wordStart, end, quoted: false };
+  }
+
   // Unquoted `@` at the end of the draft: the name may hold spaces, so it needs no quotes.
   const bare = openBareReference(text, caret);
   if (bare) return bare;
 
-  // Unquoted `@` mid-text: look inside the non-whitespace run the caret sits in.
-  let wordStart = caret;
-  while (wordStart > 0 && !isWhitespace(text[wordStart - 1])) wordStart--;
+  // Unquoted `@` mid-text: look inside the word.
   for (let i = wordStart; i < caret; i++) {
     if (text[i] !== "@" || !canOpenAt(text, i)) continue;
     if (text[i + 1] === '"') return null; // a quoted token that already closed
@@ -85,15 +96,36 @@ export function activeToken(text: string, caret: number): ActiveComposerToken | 
     return { trigger: "@", query: text.slice(i + 1, caret), start: i, end, quoted: false };
   }
 
-  // `/` only at the start of a line, with no further slash or whitespace in the query.
-  const lineStart = text.lastIndexOf("\n", caret - 1) + 1;
-  const slash = /^([ \t]*)\/([^\s/]*)$/.exec(text.slice(lineStart, caret));
-  if (slash) {
-    let end = caret;
-    while (end < text.length && !isWhitespace(text[end])) end++;
-    return { trigger: "/", query: slash[2]!, start: lineStart + slash[1]!.length, end, quoted: false };
-  }
   return null;
+}
+
+/**
+ * The live token, minus an `@` already linked to a reference once the caret has moved past its name: the
+ * words after a linked `@Alice` (`@Alice and then`) are prose, not more of the name. Inside the name the
+ * token stays live, so it can still be edited or picked again.
+ */
+export function unlinkedActiveToken(
+  text: string,
+  caret: number,
+  linked: readonly { start: number; end: number }[],
+): { token: ActiveComposerToken | null; linked: boolean } {
+  const token = activeToken(text, caret);
+  const mark = token ? linked.find((spot) => spot.start === token.start) : undefined;
+  if (!mark) return { token, linked: false };
+  return { token: caret > mark.end ? null : token, linked: true };
+}
+
+/**
+ * Whether a name guess (`guessStart`: where the guessed fragment starts, at its `@`) may show: only inside an
+ * unlinked `@` token that ends the draft, and only when it continues the whole token, not a later word in it.
+ */
+export function showsReferenceGuess(
+  text: string,
+  token: ActiveComposerToken | null,
+  linked: boolean,
+  guessStart: number,
+): boolean {
+  return token?.trigger === "@" && token.end === text.length && !linked && guessStart === token.start;
 }
 
 /** `@Alice`, or `@Alice in Wonderland`: a bare token may hold spaces, so no quotes are ever needed. */

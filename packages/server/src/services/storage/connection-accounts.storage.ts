@@ -18,6 +18,7 @@ import type { DB } from "../../db/connection.js";
 import { apiConnections, connectionAccounts } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { encryptApiKey, decryptApiKey } from "../../utils/crypto.js";
+import { allowsDefaultChatModel } from "../llm/local-context-limit.js";
 import {
   DECISION_SOURCE_BASE_URLS,
   IMAGE_GENERATION_SOURCES,
@@ -30,6 +31,8 @@ import {
   inferVideoSource,
   isChatProvider,
   isLocalAuthProvider,
+  isLocalServerAddress,
+  LOCAL_SERVER_DEFAULT_PARALLEL,
   localAuthProviderBaseUrl,
   supportsSubscriptionUsageWidget,
   takesBalanceToken,
@@ -42,7 +45,13 @@ import { setConnectionBudgetScope, setAccountRateLimit } from "../llm/connection
 import { setAccountParallelLimit } from "../llm/account-budget.js";
 import { logger } from "../../lib/logger.js";
 // A cycle with connections.storage, safe: the functions are only called at request time.
-import { catalogOf, readAccountCatalogs, readSavedModelList, withAccountCatalog } from "./connections.storage.js";
+import {
+  catalogOf,
+  readAccountCatalogs,
+  readSavedModelList,
+  sameOriginUrl,
+  withAccountCatalog,
+} from "./connections.storage.js";
 
 export type ConnectionRow = typeof apiConnections.$inferSelect;
 export type ConnectionAccountRow = typeof connectionAccounts.$inferSelect;
@@ -297,6 +306,21 @@ export async function withoutBlockedRows<T extends { accountId?: string | null }
   return rows.filter((row) => !row.accountId || !blocked.has(row.accountId));
 }
 
+/**
+ * How many requests an account takes at once (null = no limit). A Custom account on this computer
+ * or the home network (Ollama, LM Studio...), or one marked self-hosted, takes two at a time unless
+ * it says otherwise, so its requests go in task order (account-budget.ts). A named service on a local
+ * address is a proxy to that service, which takes many requests at once.
+ */
+export function accountParallelLimit(
+  account: Pick<ConnectionAccountRow, "provider" | "baseUrl" | "treatAsLocalEndpoint" | "maxParallelJobs">,
+): number | null {
+  if (account.maxParallelJobs) return account.maxParallelJobs;
+  const selfHosted =
+    account.treatAsLocalEndpoint === "true" || (account.provider === "custom" && isLocalServerAddress(account.baseUrl));
+  return selfHosted ? LOCAL_SERVER_DEFAULT_PARALLEL : null;
+}
+
 /** Keep the outbound budget registry in sync with the row's account, right before the row is used. */
 export async function syncAccountBudget(db: DB, row: { id: string; accountId?: string | null }): Promise<void> {
   const account = row.accountId ? await getConnectionAccount(db, row.accountId) : null;
@@ -304,9 +328,10 @@ export async function syncAccountBudget(db: DB, row: { id: string; accountId?: s
     setConnectionBudgetScope(row.id, null);
     return;
   }
+  const parallel = accountParallelLimit(account);
   setAccountRateLimit(account.id, account.maxRequestsPerMinute);
-  setAccountParallelLimit(account.id, account.maxParallelJobs);
-  setConnectionBudgetScope(row.id, account.maxRequestsPerMinute || account.maxParallelJobs ? account.id : null);
+  setAccountParallelLimit(account.id, parallel);
+  setConnectionBudgetScope(row.id, account.maxRequestsPerMinute || parallel ? account.id : null);
 }
 
 /** Copy a value onto the other rows of the same account and provider (pins, saved model list). */
@@ -359,6 +384,20 @@ export function withoutUsageKeyTokens(value: unknown): string | null {
 
 // ── Listing ─────────────────────────────────────
 
+/** Whether this Connection's chat Models may leave the model empty, so the server answers with its loaded model. */
+export function accountAllowsLoadedModel(
+  account: Pick<ConnectionAccountRow, "provider" | "baseUrl" | "treatAsLocalEndpoint">,
+): boolean {
+  return (
+    isChatProvider(account.provider) &&
+    allowsDefaultChatModel({
+      provider: account.provider,
+      baseUrl: account.baseUrl,
+      treatAsLocalEndpoint: account.treatAsLocalEndpoint,
+    })
+  );
+}
+
 export function toAccountListItem(account: ConnectionAccountRow, modelCount: number): ConnectionAccountListItem {
   const key = decryptApiKey(account.apiKeyEncrypted);
   const review = account.profileImportReviewRequired === "true";
@@ -377,6 +416,7 @@ export function toAccountListItem(account: ConnectionAccountRow, modelCount: num
     showUsageFiveHour: account.showUsageFiveHour !== "false",
     showUsageWeekly: account.showUsageWeekly !== "false",
     treatAsLocalEndpoint: account.treatAsLocalEndpoint === "true",
+    loadedModel: accountAllowsLoadedModel(account),
     enabled,
     maxRequestsPerMinute: account.maxRequestsPerMinute ?? null,
     maxParallelJobs: account.maxParallelJobs ?? null,
@@ -752,6 +792,9 @@ export function createConnectionAccountsStorage(db: DB) {
             if (input.showUsageWeekly !== undefined) rowSet.showUsageWeekly = updated.showUsageWeekly;
             if (input.treatAsLocalEndpoint !== undefined) rowSet.treatAsLocalEndpoint = updated.treatAsLocalEndpoint;
             if (takesBaseUrl) rowSet.baseUrl = updated.baseUrl;
+            // A Model's own address only counts on its Connection's server; one the address left behind is dropped.
+            const ownAddress = row.modelBaseUrl?.trim();
+            if (takesBaseUrl && ownAddress && !sameOriginUrl(ownAddress, updated.baseUrl)) rowSet.modelBaseUrl = "";
             // A different key or address can serve a different model list.
             if (keyChanged || (takesBaseUrl && baseUrlChanged)) rowSet.savedModels = null;
             // A row with a second endpoint on another origin stays under review.

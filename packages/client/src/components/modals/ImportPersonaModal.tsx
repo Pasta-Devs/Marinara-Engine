@@ -4,12 +4,14 @@
 import { useState, useRef } from "react";
 import { createDecisionImportTracker } from "../../lib/decision-import-notice";
 import { Modal } from "../ui/Modal";
-import { Download, FileJson, CheckCircle, XCircle, Loader2 } from "lucide-react";
+import { SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
+import { Download, FileJson, CheckCircle, XCircle } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { characterKeys } from "../../hooks/use-characters";
 import { api, formatFirstApiValidationIssue } from "../../lib/api-client";
 import { isOversizedMarinaraJson } from "../../lib/character-import";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { Spinner } from "../ui/Spinner";
 
 interface Props {
   open: boolean;
@@ -131,12 +133,25 @@ export function ImportPersonaModal({ open, onClose }: Props) {
 
   return (
     <Modal
+      closeButtonClassName="max-sm:hidden"
       open={open}
       onClose={() => {
         reset();
         onClose();
       }}
       title={localizeUi("ui.modals.importpersonamodal.importPersona")}
+      footer={
+        <button
+          type="button"
+          onClick={() => {
+            reset();
+            onClose();
+          }}
+          className={SHEET_BUTTON_SECONDARY}
+        >
+          {localizeUi("capabilities.actions.close")}
+        </button>
+      }
     >
       <div className="flex flex-col gap-4">
         {/* Drop zone */}
@@ -191,7 +206,7 @@ export function ImportPersonaModal({ open, onClose }: Props) {
         {/* Status */}
         {status === "loading" && (
           <div className="flex items-center gap-2 rounded-lg bg-[var(--secondary)] p-3 text-xs">
-            <Loader2 size="0.875rem" className="animate-spin text-[var(--primary)]" />
+            <Spinner size="sm" className="text-[var(--primary)]" />
             {localizeUi("ui.modals.importconnectionmodal.importing")}
           </div>
         )}
@@ -231,18 +246,6 @@ export function ImportPersonaModal({ open, onClose }: Props) {
         )}
 
         {/* Footer */}
-        <div className="flex justify-end border-t border-[var(--border)] pt-3">
-          <button
-            type="button"
-            onClick={() => {
-              reset();
-              onClose();
-            }}
-            className="rounded-lg px-4 py-2 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)]"
-          >
-            {localizeUi("capabilities.actions.close")}
-          </button>
-        </div>
       </div>
     </Modal>
   );

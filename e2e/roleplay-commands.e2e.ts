@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { createRequire } from "node:module";
 import { chooseConnection } from "./connection-picker.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
+import { chooseOption } from "./select-field.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { TONE_ACCENT } from "../packages/client/src/components/dice/dice-tone.js";
 
@@ -203,6 +204,36 @@ for (const mode of ["roleplay", "conversation"] as const) {
       await request.delete(`/api/chats/${chat.id}`);
     }
   });
+
+  test(`With Send on Enter off, Enter adds a line and Ctrl/Cmd+Enter sends in ${mode}`, async ({ page, request }) => {
+    const response = await request.post("/api/chats", { data: { name: "Send keys", mode } });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    const chat = (await response.json()) as { id: string };
+    try {
+      await openChat(page, chat.id, {
+        chatHelpSeenModes: ["roleplay", "conversation"],
+        enterToSendRP: false,
+        enterToSendConvo: false,
+      });
+      const stored = async () =>
+        ((await (await request.get(`/api/chats/${chat.id}/messages`)).json()) as any[])
+          .filter((message) => message.role === "user")
+          .map((message) => message.content as string);
+      const composer = page.locator("textarea[data-chat-composer]");
+      await composer.fill("/send By Ctrl.");
+      await composer.press("Enter");
+      await expect(composer).toHaveValue("/send By Ctrl.\n");
+      await composer.fill("/send By Ctrl.");
+      await composer.press("Control+Enter");
+      await expect.poll(stored).toEqual(["By Ctrl."]);
+      await expect(composer).toHaveValue("");
+      await composer.fill("/send By Cmd.");
+      await composer.press("Meta+Enter");
+      await expect.poll(stored).toEqual(["By Ctrl.", "By Cmd."]);
+    } finally {
+      await request.delete(`/api/chats/${chat.id}`);
+    }
+  });
 }
 
 test("Roleplay interruptions trim the latest message and restore its original safely", async ({
@@ -249,7 +280,7 @@ test("Roleplay interruptions trim the latest message and restore its original sa
     if ((await header.getAttribute("aria-expanded")) === "false") await header.click();
     const commands = page.locator("[data-roleplay-commands]");
     await commands.getByRole("button", { name: "Expand Commands", exact: true }).click();
-    const toggle = commands.getByRole("checkbox", { name: /^Interruptions\b/u });
+    const toggle = commands.getByRole("switch", { name: /^Interruptions\b/u });
     await expect(toggle).not.toBeChecked();
     await toggle.scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("interrupt-settings-disabled.png"), animations: "disabled" });
@@ -660,7 +691,7 @@ for (const presentation of ["classic", "visual-novel"] as const) {
         .locator("label")
         .filter({ hasText: /^Commands$/u })
         .click();
-      const toggle = commands.getByRole("checkbox", { name: /^Whisper\b/u });
+      const toggle = commands.getByRole("switch", { name: /^Whisper\b/u });
       await expect(toggle).not.toBeChecked();
       await toggle.scrollIntoViewIfNeeded();
       await page.screenshot({ path: info.outputPath("whisper-default-off.png"), animations: "disabled" });
@@ -668,8 +699,8 @@ for (const presentation of ["classic", "visual-novel"] as const) {
         .locator("label")
         .filter({ hasText: /^Whisper$/u })
         .click();
-      await commands.getByRole("combobox", { name: "Who can whisper" }).selectOption("narrator");
-      await commands.getByRole("combobox", { name: /^Narrator character/u }).selectOption(narrator.id);
+      await chooseOption(page, commands.getByRole("combobox", { name: "Who can whisper" }), "Narrator");
+      await chooseOption(page, commands.getByRole("combobox", { name: /^Narrator character/u }), "Narrator");
       await expect
         .poll(async () => extra((await (await request.get(`/api/chats/${chat.id}`)).json()).metadata))
         .toMatchObject({
@@ -1211,7 +1242,7 @@ test("Roleplay command settings stay interactive during slow saves and preserve 
     };
     const started = Date.now();
     await toggle("Commands");
-    const documents = commands.getByRole("checkbox", { name: /^Documents\b/u });
+    const documents = commands.getByRole("switch", { name: /^Documents\b/u });
     await expect(documents).toBeVisible();
     await expect.poll(() => patches.length).toBe(1);
     await testInfo.attach("pending-save-controls", {
@@ -1228,13 +1259,13 @@ test("Roleplay command settings stay interactive during slow saves and preserve 
       await toggle(label);
     }
     const audience = commands.getByRole("combobox", { name: "Who can create documents", exact: true });
-    await expect(audience).toHaveValue("all");
-    await audience.selectOption("narrator");
+    await expect(audience).toHaveAttribute("data-value", "all");
+    await chooseOption(page, audience, "Narrator");
     await expect(audience).toHaveAccessibleDescription("Choose a Narrator character below to allow this command.");
-    await commands.getByRole("combobox", { name: /^Narrator character/u }).selectOption(characters[1]!.id);
+    await chooseOption(page, commands.getByRole("combobox", { name: /^Narrator character/u }), "Narrator");
     await expect(audience).not.toHaveAttribute("aria-describedby");
     await expect(documents).toBeChecked();
-    await expect(commands.getByRole("checkbox", { name: /^Personal Notes\b/u })).toBeChecked();
+    await expect(commands.getByRole("switch", { name: /^Personal Notes\b/u })).toBeChecked();
     expect(patches).toHaveLength(1);
     for (const theme of ["dark", "light"] as const) {
       await page.evaluate(async (theme) => {
@@ -1272,13 +1303,13 @@ test("Roleplay command settings stay interactive during slow saves and preserve 
       await toggle("Personal Notes");
       await expect.poll(() => failedSaves).toBe(1);
       await toggle("Documents");
-      await commands.getByRole("combobox", { name: "Who can roll dice", exact: true }).selectOption("narrator");
+      await chooseOption(page, commands.getByRole("combobox", { name: "Who can roll dice", exact: true }), "Narrator");
     } finally {
       releaseFailure();
     }
     await expect.poll(() => failedSaves).toBe(2);
     await expect(documents).toBeChecked();
-    await expect(commands.getByRole("checkbox", { name: /^Personal Notes\b/u })).toBeChecked();
+    await expect(commands.getByRole("switch", { name: /^Personal Notes\b/u })).toBeChecked();
     await expect.poll(stored).toMatchObject({
       roleplayRollAudience: "narrator",
       roleplayCommandToggles: { document: true, notes: true, roll: true },
@@ -1365,7 +1396,7 @@ test("Roleplay commands default off, scope private notes, and follow swipes and 
     if ((await header.getAttribute("aria-expanded")) === "false") await header.click();
     const commands = page.locator("[data-roleplay-commands]");
     await commands.getByRole("button", { name: "Expand Commands", exact: true }).click();
-    await expect(commands.getByRole("checkbox", { name: /^Commands\b/u })).not.toBeChecked();
+    await expect(commands.getByRole("switch", { name: /^Commands\b/u })).not.toBeChecked();
     await commands
       .locator("label")
       .filter({ hasText: /^Commands$/u })
@@ -1381,18 +1412,18 @@ test("Roleplay commands default off, scope private notes, and follow swipes and 
       "Combat",
       "Direct Messages",
     ]) {
-      await expect(commands.getByRole("checkbox", { name: new RegExp(`^${label}\\b`, "u") })).not.toBeChecked();
+      await expect(commands.getByRole("switch", { name: new RegExp(`^${label}\\b`, "u") })).not.toBeChecked();
     }
     for (const label of ["Personal Notes", "Reminders", "Documents"]) {
-      await expect(commands.getByRole("checkbox", { name: new RegExp(`^${label}\\b`, "u") })).toBeEnabled();
+      await expect(commands.getByRole("switch", { name: new RegExp(`^${label}\\b`, "u") })).toBeEnabled();
       await commands
         .locator("label")
         .filter({ hasText: new RegExp(`^${label}$`, "u") })
         .click();
-      await expect(commands.getByRole("checkbox", { name: new RegExp(`^${label}\\b`, "u") })).toBeChecked();
+      await expect(commands.getByRole("switch", { name: new RegExp(`^${label}\\b`, "u") })).toBeChecked();
     }
     const narratorSelect = commands.getByRole("combobox", { name: /^Narrator character/u });
-    await narratorSelect.selectOption(narrator);
+    await chooseOption(page, narratorSelect, "Narrator");
     await expect
       .poll(
         async () =>
@@ -1400,24 +1431,24 @@ test("Roleplay commands default off, scope private notes, and follow swipes and 
       )
       .toBe(narrator);
     await expect(commands).not.toContainText("Scene Break");
-    await expect(commands.getByRole("checkbox", { name: /^Combat\b/u })).toBeDisabled();
-    await expect(commands.getByRole("checkbox", { name: /^Illustrations\b/u })).toBeDisabled();
+    await expect(commands.getByRole("switch", { name: /^Combat\b/u })).toBeDisabled();
+    await expect(commands.getByRole("switch", { name: /^Illustrations\b/u })).toBeDisabled();
     await commands
       .locator("label")
       .filter({ hasText: /^Rolls$/u })
       .click();
     const rollAudience = commands.getByRole("combobox", { name: "Who can roll dice", exact: true });
-    await expect(rollAudience).toHaveValue("all");
-    await rollAudience.selectOption("narrator");
+    await expect(rollAudience).toHaveAttribute("data-value", "all");
+    await chooseOption(page, rollAudience, "Narrator");
     await expect
       .poll(
         async () => extra((await (await request.get(`/api/chats/${chat.id}`)).json()).metadata).roleplayRollAudience,
       )
       .toBe("narrator");
-    await narratorSelect.selectOption("");
+    await chooseOption(page, narratorSelect, "None");
     await expect(rollAudience).toHaveAccessibleName("Who can roll dice");
     await expect(rollAudience).toHaveAccessibleDescription("Choose a Narrator character below to allow this command.");
-    await narratorSelect.selectOption(narrator);
+    await chooseOption(page, narratorSelect, "Narrator");
     await expect(rollAudience).not.toHaveAttribute("aria-describedby");
     expect(await preview(alice)).not.toContain("roll_dice");
     expect(await preview(alice)).not.toContain("[roll:");
@@ -2356,10 +2387,10 @@ test("Roleplay commands require attached agents, enforce combat audience, and fo
     await expect(commands).toContainText(
       "Let characters request extra Illustrator images. Automatic runs still follow the agent's Run Interval.",
     );
-    await expect(commands.getByRole("checkbox", { name: /^Combat\b/u })).toBeChecked();
-    await expect(commands.getByRole("checkbox", { name: /^Illustrations\b/u })).toBeChecked();
+    await expect(commands.getByRole("switch", { name: /^Combat\b/u })).toBeChecked();
+    await expect(commands.getByRole("switch", { name: /^Illustrations\b/u })).toBeChecked();
     const combatAudience = commands.getByRole("combobox", { name: "Who can start combat", exact: true });
-    await combatAudience.selectOption("narrator");
+    await chooseOption(page, combatAudience, "Narrator");
     for (const theme of ["dark", "light"] as const) {
       await page.evaluate(async (theme) => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
@@ -2553,7 +2584,10 @@ test("Render in-line shows each illustrate command's images where the command wa
         .nth(index)
         .getByRole("button", { name: /^Open /u })
         .click();
-      await expect(page.getByText(expected).first()).toBeVisible();
+      // The preview's prompt reader starts collapsed (#9621).
+      const viewer = page.getByRole("dialog", { name: "Image preview", exact: true });
+      await viewer.getByRole("button", { name: "Expand panel", exact: true }).click();
+      await expect(viewer.getByText(expected).first()).toBeVisible();
     }
     await testInfo.attach(`roleplay-inline-illustration-lightbox-${testInfo.project.name}.png`, {
       body: await page.screenshot({
@@ -2585,7 +2619,7 @@ test("Render in-line shows each illustrate command's images where the command wa
     if ((await header.getAttribute("aria-expanded")) === "false") await header.click();
     const commands = page.locator("[data-roleplay-commands]");
     await commands.getByRole("button", { name: "Expand Commands", exact: true }).click();
-    const toggle = commands.getByRole("checkbox", { name: /^Render in-line\b/u });
+    const toggle = commands.getByRole("switch", { name: /^Render in-line\b/u });
     await expect(toggle).toBeChecked();
     await toggle.scrollIntoViewIfNeeded();
     await testInfo.attach(`roleplay-inline-illustration-setting-${testInfo.project.name}.png`, {
@@ -2744,7 +2778,7 @@ test("Roleplay gates Soundtrack and Documents and uses the selected Music DJ sou
       await page.reload();
       await openCommands();
       const commands = page.locator("[data-roleplay-commands]");
-      const soundtrack = commands.getByRole("checkbox", { name: /^Soundtrack\b/u });
+      const soundtrack = commands.getByRole("switch", { name: /^Soundtrack\b/u });
       if (enabled && activeAgentIds.length) await expect(soundtrack).toBeChecked();
       else {
         await expect(soundtrack).toBeDisabled();
@@ -2839,7 +2873,13 @@ for (const theme of ["dark", "light"] as const) {
       await terminal.scrollIntoViewIfNeeded();
       await page.screenshot({ path: info.outputPath(`document-terminal-${theme}.png`), animations: "disabled" });
 
-      const notice = page.locator('[data-roleplay-command="document"]').filter({ has: letter });
+      // #9649 renders a message's documents above its command notices, not inside them, so the letter's notice is
+      // found by its place: the second (activity index 1) in the letter's message.
+      const notice = page
+        .locator("[data-roleplay-command-results]")
+        .filter({ has: letter })
+        .locator('[data-roleplay-command="document"]')
+        .nth(1);
       await notice.getByRole("button", { name: "Alice used document command!", exact: true }).click();
       await notice.getByRole("button", { name: "Edit", exact: true }).click();
       const editor = page.locator('[data-component="ExpandedTextarea"]');

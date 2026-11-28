@@ -94,15 +94,45 @@ The tag button now shows the name. The same size limits apply, and an image that
 
 Marinara tells the responding character which custom emojis and stickers it may use. To change how it picks them, click the gear **Selection preferences** at the top of the **Custom emojis** or **Stickers** tab. Both open the same setting, saved per chat.
 
-- **Semantic** (default): offers the ones that best fit the recent conversation. It uses a small model on your own computer. If that is not available, it picks at random.
+- **Semantic** (default): offers the ones that best fit the recent conversation. It uses a small model on your own computer. If that is not available, it picks at random. When one character replies, its own emojis and stickers and the shared ones are ranked together, and its own win a close call.
 - **Random**: offers a random set each reply.
 - **Tool-call**: a model picks the fitting ones each reply. Choose a model in **Select a model…**. If none is set or it fails, it uses semantic. It is skipped when several characters reply in one group turn.
 
 **Max offered (each)** is how many emoji names and how many sticker names are offered per turn. The default is 20, from 1 to 100.
 
+If a character writes a sticker's name like an emoji, such as `:hug:` instead of `sticker:hug:`, the reply shows the sticker. This happens only when no custom emoji has that name.
+
+### Describe emojis and stickers
+
+A description says what an emoji or sticker shows and the feeling it gives, for example "cat peeking over a pillow; shy, embarrassed". It helps when a name does not say what the picture means.
+
+- To write one, click **Edit** on the **Custom emojis** or **Stickers** tab, then click the small description button in a tile's corner. For a gallery-tagged one, click its tag button and choose **Add description**.
+- To have AI write them, click **Edit**, then **Describe with AI**. The **Image reading** model looks at each picture and writes a short description. If some already have one, choose **Describe only the … without** (only the ones with none) or **Describe all … again**.
+
+Before you start: AI descriptions need a model that can read images. Marinara uses the **Image reading** model if you set one on the **Jobs** page in **Connections**, and otherwise your agents' model.
+
+Two settings in **Selection preferences** use them:
+
+- **Use descriptions** (on by default): ranks by the description as well as the name when choosing which ones to offer, in **Semantic** and **Tool-call**. It adds nothing to the prompt.
+- **Show descriptions to the model** (off by default): also lists each offered one's description next to its name, so the model knows what it means. It adds roughly 1,000 to 1,800 input tokens a reply with the default of 20 offered.
+
+Descriptions that only choose which ones are offered do not teach the model what a name means. If a name says the opposite of its feeling, such as a sarcastic `:fine:`, turn on **Show descriptions to the model** or **Show them to the model**.
+
+### Show them to the model
+
+Normally the model sees only the names of your custom emojis and stickers. If the chat's model can read images, **Show them to the model** in the same panel sends it pictures too, so it knows what each one looks like. This helps most with names that do not describe the picture.
+
+- **Off** (default): names only.
+- **Last message**: shows the custom emojis and stickers in the newest message.
+- **Recent**: shows the ones in the last few messages. **Messages to look at** sets how many, from 2 to 20. The default is 6.
+
+**Offered ones on the sheet** adds that many of the offered emojis and that many of the offered stickers to the pictures, from 0 to 30. The default is 6. A sheet holds up to 30 emojis and 12 stickers; the ones from the chat come first, so the offered ones fill whatever room is left.
+
+The model gets one picture of numbered emojis and one of numbered stickers each reply, with the exact names in text. This costs extra input tokens each reply (tokens are the small pieces of text and images a service charges for), roughly 1,000 with the defaults. It does nothing when the chat's model cannot read images or **Image captioning** is on. If the model refuses images, Marinara sends the names only.
+
 ## Reactions use only your main custom emojis
 
-You can react to a message with a custom emoji, but only from the emojis you uploaded on the **Custom emojis** tab. Gallery-tagged emojis, stickers and GIFs are not available as reactions. See [React and get notified](getting-started.md#react-and-get-notified).
+You can react to a message with a custom emoji, but only from the emojis you uploaded on the **Custom emojis** tab. Gallery-tagged emojis, stickers and GIFs are not available as reactions. When a character reacts with a sticker's name, the reaction shows that sticker. See [React and get notified](getting-started.md#react-and-get-notified).
 
 ## Related guides
 

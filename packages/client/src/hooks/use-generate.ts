@@ -95,6 +95,8 @@ type RetryAgentsOptions = {
   /** Told the Gallery id of each picture the Illustrator draws in this run. */
   onIllustration?: (galleryImageId: string) => void;
   illustratorMessageRange?: [string, string];
+  /** Scene guidance from /illustrate template=…, for that Prompt Mode's prompt writer. */
+  illustratorRequest?: string;
   /** Force image generation for the retried custom image agents' results (snapshot button, #4682). */
   forceImageGeneration?: boolean;
 };
@@ -158,12 +160,12 @@ function setAgentFailureError(failures: AgentFailure[], force = false) {
 function showAgentFailuresError(failures: AgentFailure[], onRetry?: () => void, code?: unknown) {
   const hasIllustratorFailure = failures.some((failure) => failure.agentType === "illustrator");
   setAgentFailureError(failures);
-  // A missing image Model fails again on retry, so the toast opens the Connections sidebar, whose Jobs box sets Images.
+  // A missing image Model fails again on retry, so the toast opens the Connections Jobs page, where Images is set.
   const action =
     code === "image_connection_missing"
       ? {
           label: translate("connections.defaults.setUp"),
-          onClick: () => useUIStore.getState().openRightPanel("connections"),
+          onClick: () => useUIStore.getState().openConnectionsPanelPage("jobs"),
         }
       : hasIllustratorFailure && onRetry
         ? { label: "Try again", onClick: () => onRetry() }
@@ -210,12 +212,16 @@ function showAgentWarning(raw: unknown, chatId: string) {
   toast.warning(message, { duration: 20000 });
 }
 
+let agentBackgroundChoiceSeq = 0;
 function applyAgentBackgroundChoice(chosen: string | null | undefined) {
   const url = chatBackgroundMetadataToUrl(chosen);
   if (!url) return;
+  // A later choice wins even if its check answers first (a pinned place corrects the agent's pick).
+  const seq = ++agentBackgroundChoiceSeq;
 
   fetch(url, { method: "HEAD" })
     .then((res) => {
+      if (seq !== agentBackgroundChoiceSeq) return;
       if (res.ok) {
         useUIStore.getState().setChatBackground(url);
       } else {
@@ -527,7 +533,7 @@ async function buildPendingCardUpdates(
     try {
       characters = await qc.fetchQuery({
         queryKey: characterKeys.list(),
-        queryFn: () => api.get<Array<{ id: string; data?: unknown; name?: string }>>("/characters"),
+        queryFn: () => fetchAllCharacterPages<{ id: string; data?: unknown; name?: string }>(),
       });
     } catch {
       characters = undefined;
@@ -670,7 +676,7 @@ function createGenerationSubmissionId(): string {
 }
 import { useChatStore } from "../stores/chat.store";
 import { useAgentStore } from "../stores/agent.store";
-import { agentResultMatchesVisibleSwipe } from "../lib/agent-result-ownership";
+import { agentResultMatchesVisibleSwipe, shouldQueueAgentWriteApproval } from "../lib/agent-result-ownership";
 import { isDiceRollResult } from "../lib/dice-roll-result";
 import { useGameModeStore } from "../stores/game-mode.store";
 import { useGameStateStore } from "../stores/game-state.store";
@@ -678,15 +684,19 @@ import { useUIStore } from "../stores/ui.store";
 import {
   applyRecentMessageContentEditsToData,
   chatKeys,
+  conversationStatusKeys,
   forgetRecentMessageContentEdit,
   forgetUnchangedMessageContentEdit,
+  getHiddenMessageIds,
+  getShownCachedMessages,
   preserveRecentMessageContentEdit,
   rememberRecentMessageContentEdit,
 } from "./use-chats";
-import { characterKeys } from "./use-characters";
+import { characterKeys, fetchAllCharacterPages } from "./use-characters";
 import { connectionKeys } from "./use-connections";
 import { lorebookKeys } from "./use-lorebooks";
 import { presetKeys } from "./use-presets";
+import { personaCacheKeys } from "../lib/persona-cache";
 import { playConfiguredNotificationPing } from "../lib/notification-sound";
 import { showLocalMessageNotification, showNativeMessageNotification } from "../lib/local-notifications";
 import {
@@ -706,7 +716,14 @@ function sortMessagesByCreatedAt(messages: Message[]): Message[] {
   });
 }
 
-export function upsertPersistedMessages(qc: QueryClient, chatId: string, incoming: Message[]) {
+/** Saved copies, minus messages deleted since: a copy saved before its delete must not bring it back. */
+function withoutDeletedMessages(qc: QueryClient, chatId: string, messages: Message[]) {
+  const hidden = getHiddenMessageIds(qc, chatId);
+  return hidden.size ? messages.filter((message) => !hidden.has(message.id)) : messages;
+}
+
+export function upsertPersistedMessages(qc: QueryClient, chatId: string, saved: Message[]) {
+  const incoming = withoutDeletedMessages(qc, chatId, saved);
   if (incoming.length === 0) return;
 
   const sortedIncoming = sortMessagesByCreatedAt(
@@ -718,7 +735,8 @@ export function upsertPersistedMessages(qc: QueryClient, chatId: string, incomin
   );
 }
 
-function appendMissingPersistedMessages(qc: QueryClient, chatId: string, incoming: Message[]) {
+function appendMissingPersistedMessages(qc: QueryClient, chatId: string, saved: Message[]) {
+  const incoming = withoutDeletedMessages(qc, chatId, saved);
   if (incoming.length === 0) return;
 
   const sortedIncoming = sortMessagesByCreatedAt(
@@ -1212,7 +1230,12 @@ function applyGameStatePatchToStore(
   const current = useGameStateStore.getState().current;
 
   if (current?.chatId === chatId) {
-    const lockedPatch = applyTrackerFieldLocksToGameStatePatch(patch, current);
+    // A handover to a card (#9556) sends the locks under their new keys; merge with those, not the old ones.
+    const patchLocks =
+      patch.fieldLocks && typeof patch.fieldLocks === "object"
+        ? (patch.fieldLocks as Record<string, boolean>)
+        : undefined;
+    const lockedPatch = applyTrackerFieldLocksToGameStatePatch(patch, current, patchLocks ?? current.fieldLocks);
     const merged = { ...current, ...lockedPatch, chatId, ...(anchor ?? {}) };
     if (lockedPatch.playerStats && typeof lockedPatch.playerStats === "object" && current.playerStats) {
       const mergedPS = { ...current.playerStats, ...(lockedPatch.playerStats as object) };
@@ -1307,6 +1330,7 @@ export function useGenerate() {
       impersonatePresetId?: string;
       impersonateConnectionId?: string;
       impersonateBlockAgents?: boolean;
+      impersonatePublicFaces?: boolean;
       impersonatePromptTemplate?: string;
       /** When true, this generation drives the active turn-game's bot seats instead of a chat reply. */
       turnGameBots?: boolean;
@@ -1590,11 +1614,12 @@ export function useGenerate() {
         pendingSplitPartIds.includes(id) || [...splitPartIdsBefore.values()].some((ids) => ids.includes(id));
       // A reply held for a rewrite is shown by the live stream and joins the message list only after its
       // agent results, so while this stream is live they check the held reply (#7592). Any other reply
-      // the list does not show, such as one the user deleted, still turns its results away.
+      // the list does not show, such as one the user deleted, still turns its results away. Deletes are hidden
+      // on read while the cache keeps them, so the check reads the list as shown.
       const heldUnlistedReplies = new Map<string, Message>();
       const agentResultOwnsVisibleSwipe = (result: AgentResultEventPayload) =>
         agentResultMatchesVisibleSwipe(
-          getCachedMessages(qc, params.chatId),
+          getShownCachedMessages(qc, params.chatId),
           result,
           useChatStore.getState().abortControllers.get(params.chatId) === abortController
             ? heldUnlistedReplies
@@ -2356,6 +2381,8 @@ export function useGenerate() {
                 const bg = result.data as { chosen?: string | null; generated?: boolean };
                 if (bg.chosen) {
                   applyAgentBackgroundChoice(bg.chosen);
+                  // A pinned place saves its "why" note without a metadata_patch event.
+                  void qc.invalidateQueries({ queryKey: chatKeys.detail(params.chatId) });
                 }
                 if (bg.generated) {
                   qc.invalidateQueries({ queryKey: ["backgrounds"] });
@@ -2916,7 +2943,7 @@ export function useGenerate() {
             case "schedule_updated": {
               // The server has already refreshed this chat's presence cache.
               void qc.invalidateQueries({ queryKey: chatKeys.detail(params.chatId) });
-              void qc.invalidateQueries({ queryKey: ["conversation-status", params.chatId] });
+              void qc.invalidateQueries({ queryKey: conversationStatusKeys.detail(params.chatId) });
               break;
             }
 
@@ -2929,8 +2956,8 @@ export function useGenerate() {
               };
               toast(`Message redirected to ${cpData.targetChatName}`, { icon: "↗️" });
               // Invalidate both chats: target got a new message, source had it removed
-              qc.invalidateQueries({ queryKey: ["chats", "messages", cpData.targetChatId] });
-              qc.invalidateQueries({ queryKey: ["chats", "messages", cpData.sourceChatId] });
+              qc.invalidateQueries({ queryKey: chatKeys.messages(cpData.targetChatId) });
+              qc.invalidateQueries({ queryKey: chatKeys.messages(cpData.sourceChatId) });
               break;
             }
 
@@ -3184,7 +3211,7 @@ export function useGenerate() {
               };
               toast(`${sceneData.initiatorCharName} started a scene: ${sceneData.sceneChatName}`, { icon: "🎬" });
               // Invalidate chat list so the new scene chat appears
-              qc.invalidateQueries({ queryKey: ["chats"] });
+              qc.invalidateQueries({ queryKey: chatKeys.all });
               // Apply background if the scene chose one
               if (sceneData.background) {
                 useUIStore
@@ -3219,10 +3246,10 @@ export function useGenerate() {
               const actionData = event.data as { action: string; [key: string]: unknown };
               if (actionData.action === "persona_created") {
                 toast(`Created persona: ${actionData.name}`, { icon: "🎭" });
-                qc.invalidateQueries({ queryKey: ["personas"] });
+                qc.invalidateQueries({ queryKey: personaCacheKeys.list });
               } else if (actionData.action === "persona_updated") {
                 toast(`Updated persona: ${actionData.name}`, { icon: "🎭" });
-                qc.invalidateQueries({ queryKey: ["personas"] });
+                qc.invalidateQueries({ queryKey: personaCacheKeys.list });
               } else if (actionData.action === "character_created") {
                 toast(`Created character: ${actionData.name}`, { icon: "✨" });
                 qc.invalidateQueries({ queryKey: characterKeys.list() });
@@ -3247,7 +3274,7 @@ export function useGenerate() {
                 qc.invalidateQueries({ queryKey: presetKeys.all });
               } else if (actionData.action === "chat_created") {
                 toast(`Started ${actionData.mode} chat with ${actionData.characterName}`, { icon: "💬" });
-                qc.invalidateQueries({ queryKey: ["chats"] });
+                qc.invalidateQueries({ queryKey: chatKeys.all });
                 if (typeof actionData.chatId === "string") {
                   if (actionData.chatId === params.chatId) {
                     invalidateCurrentMessagesIfSafe();
@@ -3257,7 +3284,7 @@ export function useGenerate() {
                 }
               } else if (actionData.action === "dm_posted") {
                 if (typeof actionData.chatId === "string") {
-                  qc.invalidateQueries({ queryKey: ["chats"] });
+                  qc.invalidateQueries({ queryKey: chatKeys.all });
                   if (actionData.chatId === params.chatId) {
                     invalidateCurrentMessagesIfSafe();
                   } else {
@@ -3492,14 +3519,13 @@ export function useGenerate() {
                 "Generation is still finishing in the background. Refresh the chat in a moment if it has not appeared.",
               );
             } else if (
-              isGameGeneration &&
-              !params.impersonate &&
-              assistantMessagesBeforeGeneration.cacheWasLoaded &&
+              expectedMessagesBeforeGeneration.cacheWasLoaded &&
               recoveryRefetchSucceeded &&
               !recoveredReply()
             ) {
-              // A game turn always ends in a Game Master message, so a run that settled without one failed: say so
-              // and offer Retry rather than leave the player with nothing, and hand an unsaved turn back to the input.
+              // The server finished without saving this run's reply (an assistant row, or the impersonated user turn),
+              // so the run failed: say so and offer Retry rather than leave the user with nothing, and report an
+              // unsaved turn so the input hands back what was typed.
               replyErrorSeen = true;
               setGenerateReplyError(showError(translate("generation.stoppedWithoutReply")), params.chatId, qc);
               window.dispatchEvent(new CustomEvent("marinara:generation-error", { detail: { chatId: params.chatId } }));
@@ -3696,10 +3722,14 @@ export function useGenerate() {
         }
         const partialContent = normalizeLineBreakSpacing(fullBuffer + pendingText).trim();
         let unpersistedPartialMessage: Message | null = null;
+        // The sent user turn is already in persistedMessages; only a saved reply means the server kept the text.
+        const replySaved = Array.from(persistedMessages.values()).some((m) => m.role === expectedPersistedRole);
         if (
           receivedContent &&
-          persistedMessages.size === 0 &&
+          !replySaved &&
           partialContent &&
+          // A user Stop keeps the text; an errored reply only when nothing was stored (staging behaviour). Game turns stay out.
+          (persistedMessages.size === 0 || (abortController.signal.aborted && !isGameGeneration)) &&
           // A failed game turn has its own retry; saving what streamed before the failure left a half-turn
           // (often the GM's lead-in to a tool call) in the story, and a second reply right after it.
           !(replyErrorSeen && isGameGeneration) &&
@@ -3724,13 +3754,31 @@ export function useGenerate() {
             }
           } else {
             try {
-              const created = await api.post<Message>(`/chats/${params.chatId}/messages`, {
-                role: partialRole,
-                characterId: partialCharacterId,
-                content: partialContent,
-                createdAt,
-                updatedAt: createdAt,
-              });
+              // Stop aborts the stream before the server's message_saved may arrive: reuse a reply it already stored.
+              // A normal send keeps running on the server after the stream closes, so let it write first (5 s cap).
+              await waitForServerGenerationToSettle(params.chatId, AbortSignal.timeout(5_000));
+              if (
+                !(await refreshMessagesAuthoritatively(qc, params.chatId, persistedMessages.values(), {
+                  fetchEvenIfInactive: true,
+                }))
+              ) {
+                await Promise.reject(new Error("history refetch failed")); // unknown history: use the cache-only fallback below
+              }
+              const stored = latestNewMessageByRole(
+                qc,
+                params.chatId,
+                expectedPersistedRole,
+                expectedMessagesBeforeGeneration,
+              );
+              const created =
+                stored ??
+                (await api.post<Message>(`/chats/${params.chatId}/messages`, {
+                  role: partialRole,
+                  characterId: partialCharacterId,
+                  content: partialContent,
+                  createdAt,
+                  updatedAt: createdAt,
+                }));
               unpersistedPartialMessage = created;
               persistedMessages.set(created.id, created);
             } catch (error) {
@@ -3962,6 +4010,7 @@ export function useGenerate() {
             ...(options?.illustratorRetryTargets ? { illustratorRetryTargets: options.illustratorRetryTargets } : {}),
             ...(options?.illustratorStillOnly ? { illustratorStillOnly: true } : {}),
             ...(options?.illustratorMessageRange ? { illustratorMessageRange: options.illustratorMessageRange } : {}),
+            ...(options?.illustratorRequest ? { illustratorRequest: options.illustratorRequest } : {}),
             ...(options?.forceImageGeneration ? { forceImageGeneration: true } : {}),
             musicPlayerEnabled: useUIStore.getState().musicPlayerEnabled,
             musicPlayerSource: useUIStore.getState().musicPlayerSource,
@@ -3990,7 +4039,7 @@ export function useGenerate() {
                 if (retryAgentEventGenerationId && retryAgentEventGenerationId !== result.generationId) break;
                 retryAgentEventGenerationId ??= result.generationId;
               }
-              const ownsVisibleSwipe = agentResultMatchesVisibleSwipe(getCachedMessages(qc, chatId), result);
+              const ownsVisibleSwipe = agentResultMatchesVisibleSwipe(getShownCachedMessages(qc, chatId), result);
               if (!ownsVisibleSwipe) {
                 console.debug(
                   `[Retry Agent] Skipped ${result.agentName} (${result.agentType}): reply ${result.messageId} swipe ${result.swipeIndex} is not on screen`,
@@ -4048,7 +4097,14 @@ export function useGenerate() {
                     result.resultType,
                   )
                 : null;
-              if (writeApproval && shouldApplyVisibleResult) {
+              if (
+                writeApproval &&
+                shouldQueueAgentWriteApproval({
+                  isActiveChat: isActiveChat(),
+                  ownsVisibleSwipe,
+                  backfill: options?.customLorebookBackfill === true || options?.lorebookKeeperBackfill === true,
+                })
+              ) {
                 enqueuePendingAgentWriteApproval(createPendingAgentWriteApproval(writeApproval));
                 useUIStore.getState().openModal("agent-write-approval");
               }
@@ -4059,7 +4115,10 @@ export function useGenerate() {
                       for (const pending of pendingEntries) {
                         enqueuePendingCardUpdate(pending);
                       }
-                      if (isActiveChat() && agentResultMatchesVisibleSwipe(getCachedMessages(qc, chatId), result)) {
+                      if (
+                        isActiveChat() &&
+                        agentResultMatchesVisibleSwipe(getShownCachedMessages(qc, chatId), result)
+                      ) {
                         useUIStore.getState().openModal("character-card-update");
                       }
                     }
@@ -4121,6 +4180,8 @@ export function useGenerate() {
                   const bg = result.data as { chosen?: string | null; generated?: boolean };
                   if (bg.chosen) {
                     applyAgentBackgroundChoice(bg.chosen);
+                    // The retry route saved the pick and its "why" note without a metadata_patch event.
+                    void qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
                   }
                   if (bg.generated) {
                     qc.invalidateQueries({ queryKey: ["backgrounds"] });

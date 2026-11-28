@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -22,12 +21,10 @@ writeFileSync(
 );
 
 const bodies: Array<Record<string, any>> = [];
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-  bodies.push(JSON.parse(Buffer.concat(chunks).toString("utf8")));
-  response.writeHead(200, { "content-type": "text/event-stream" });
-  response.end(
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async (_url, init) => {
+  bodies.push(JSON.parse(String(init?.body)));
+  return new Response(
     [
       `data: ${JSON.stringify({ type: "response.output_text.delta", delta: "ok" })}`,
       "",
@@ -35,8 +32,9 @@ const server = createServer(async (request, response) => {
       "",
       "",
     ].join("\n"),
+    { headers: { "content-type": "text/event-stream" } },
   );
-});
+};
 
 try {
   const { OpenAIProvider } = await import("../../packages/server/src/services/llm/providers/openai.provider.js");
@@ -52,9 +50,7 @@ try {
   const { reasoningEffortChoices, relevantGenerationParameters } =
     await import("../../packages/shared/src/constants/generation-parameter-relevance.js");
   const { MODEL_LISTS } = await import("../../packages/shared/src/constants/model-lists.js");
-
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  const base = "http://127.0.0.1:7860";
   // The same request builder and transport the Codex wrapper delegates to, pointed at the stub instead of chatgpt.com.
   const codex = new OpenAIProvider(base, "codex-token", undefined, null, null, "openai-chatgpt");
   type Options = Parameters<typeof codex.chat>[1];
@@ -70,6 +66,8 @@ try {
 
   // Each level the Codex catalog lists for these models goes out as reasoning.effort, unchanged.
   const accepted: Record<string, Array<NonNullable<Options["reasoningEffort"]>>> = {
+    "gpt-6.2-sol": ["low", "medium", "high", "xhigh", "max"],
+    "gpt-6.2-astra": ["low", "medium", "high", "xhigh", "max"],
     "gpt-6.1-sol": ["low", "medium", "high", "xhigh", "max"],
     "gpt-5.6-sol": ["low", "medium", "high", "xhigh", "max"],
     "gpt-5.5": ["low", "medium", "high", "xhigh"],
@@ -90,8 +88,11 @@ try {
   // Unset, "none" (Codex has no off level), a switched-off parameter, a model that does not reason, and a model the
   // catalog does not know all leave the field out, so Codex uses the model's default.
   for (const [label, options] of [
-    ["unset", { model: "gpt-6.1-sol" }],
-    ["none", { model: "gpt-6.1-sol", reasoningEffort: "none" }],
+    ["unset", { model: "gpt-5.5" }],
+    ["none", { model: "gpt-5.5", reasoningEffort: "none" }],
+    // GPT-6.1 has no Off on the API, where Off sends low; Codex still keeps its own level.
+    ["unset GPT-6.1", { model: "gpt-6.1-sol" }],
+    ["none GPT-6.1", { model: "gpt-6.1-sol", reasoningEffort: "none" }],
     [
       "send switch off",
       { model: "gpt-6.1-sol", reasoningEffort: "high", enabledParameters: { reasoningEffort: false } },
@@ -152,7 +153,7 @@ try {
     assert.equal(
       "reasoning" in (await viaFallback({ model, defaultParameters: null }, "max")),
       false,
-      `a ${model} fallback with no saved level keeps Codex's default`,
+      `a ${model} fallback with no saved level keeps its default`,
     );
   }
 
@@ -270,9 +271,25 @@ try {
   // Adding the GPT-6 and GPT-5.6 models does not change the model a new Codex connection starts with.
   assert.equal(MODEL_LISTS.openai_chatgpt?.[0]?.id, "gpt-5.5");
 
+  // Native tools reach Codex (Professor Mari runs on them; before, Codex logins silently got none).
+  {
+    const tool = {
+      type: "function" as const,
+      function: { name: "app_data", description: "Read app data", parameters: { type: "object", properties: {} } },
+    };
+    const body = await send({ model: "gpt-6.1-sol", tools: [tool] as Options["tools"] });
+    assert.equal(body.tools?.[0]?.name, "app_data", "Codex requests carry the tools");
+    assert.equal(body.tool_choice, "auto");
+    const textual = await send({
+      model: "gpt-6.1-sol",
+      tools: [tool] as Options["tools"],
+      forceTextualToolCalls: true,
+    });
+    assert.equal(textual.tools, undefined, "textual tool calls still send no native tools");
+  }
   console.log("codex-reasoning-effort regression passed");
 } finally {
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  globalThis.fetch = originalFetch;
   if (previousCodexHome === undefined) delete process.env.CODEX_HOME;
   else process.env.CODEX_HOME = previousCodexHome;
   rmSync(codexHome, { recursive: true, force: true });

@@ -74,9 +74,9 @@ With no login set, the server accepts only trusted sources: loopback, addresses 
 | `BYPASS_AUTH_TAILSCALE` | automatic | Empty: a device skips the login only when it connects straight to this computer's Tailscale address. Tailscale Serve, Funnel or another proxy still need a login. `true`: legacy bypass of all `100.64.0.0/10`. `false`: normal access control. |
 | `BYPASS_AUTH_DOCKER` | automatic | Empty: trusts only a detected container interface and its gateway, and only while no login, `IP_ALLOWLIST` or `TRUSTED_AUTH_PROXY` is set. `true`: legacy or custom networks. `false`: normal access control. |
 | `REQUIRE_AUTH_FOR_DOCKER_PROXY` | `true` | Requires the login or allowlist for Docker traffic a proxy relays. Set `false` only when the proxy itself logs in every visitor. |
-| `REQUIRE_AUTH_FOR_LOOPBACK_PROXY` | `true` | Treats requests forwarded by a proxy or tunnel on the same machine as remote, including HTTP/1.0 such as nginx's default `proxy_pass`. Set `false` only when the proxy itself logs in every visitor. |
+| `REQUIRE_AUTH_FOR_LOOPBACK_PROXY` | `true` | Treats requests forwarded by a proxy or tunnel on the same machine as remote. The proxy must add a forwarding header such as `X-Forwarded-For`; see [Add a forwarding header](REMOTE_ACCESS.md#add-a-forwarding-header). Set `false` only when the proxy itself logs in every visitor. |
 | `TRUSTED_AUTH_PROXY` | empty | IPs or CIDRs of a forward-auth proxy (tinyauth, Authelia, Authentik, oauth2-proxy) that logs in every visitor. Its requests skip the login and `IP_ALLOWLIST`. It must protect every path, and Marinara must not be reachable around it. |
-| `TRUSTED_HOSTS` | empty | Extra public or proxy hostnames Marinara answers, such as `chat.example.com`. Direct IPs, `localhost`, `.local`, `.home.arpa` and single-label LAN names work without it. Names in `CSRF_TRUSTED_ORIGINS` or `CORS_ORIGINS` are also accepted. |
+| `TRUSTED_HOSTS` | empty | Extra public or proxy hostnames Marinara answers, such as `chat.example.com`. Direct IPs, `localhost`, `.local`, `.home.arpa` and single-label LAN names work without it. Names in `CSRF_TRUSTED_ORIGINS` or `CORS_ORIGINS` are also accepted. A device in `IP_ALLOWLIST`, on Tailscale or let in by `ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK` or `ALLOW_UNAUTHENTICATED_REMOTE` that uses a `.local`, `.home.arpa` or single-label name other than this computer's own name needs the login, unless the name is listed here. In Docker, list the LAN name you use. |
 | `SSL_CERT` | empty | Path to a TLS certificate. Set with `SSL_KEY` to serve HTTPS directly. |
 | `SSL_KEY` | empty | Path to the TLS private key. |
 | `CSRF_TRUSTED_ORIGINS` | empty | Extra browser origins allowed to save changes, for a public domain or unusual port. The literal `null` is ignored, including for the Android APK. |
@@ -90,7 +90,8 @@ With no login set, the server accepts only trusted sources: loopback, addresses 
 | `DATA_DIR` | `packages/server/data` | Root folder for all user data. Docker images set `/app/data`. |
 | `FILE_STORAGE_DIR` | `storage` inside `DATA_DIR` | Overrides the file-storage folder. |
 | `ENCRYPTION_KEY` | empty | Key that encrypts saved API keys. |
-| `MARINARA_MAX_RESIDENT_CHATS` | `0` (unlimited); `8` on SteamOS and Termux | Most chats kept in memory at once. Past the cap, the least recently used chat with no unsaved changes leaves memory (never disk) after each save. Invalid text falls back to the platform default. Positive values below `2` become `2`. `0` turns eviction off. |
+| `MARINARA_MAX_RESIDENT_CHATS` | `32`; `8` on SteamOS and Termux | Most chats kept in memory at once. Past the cap, the least recently used chat with no unsaved changes leaves memory (never disk) a moment later. A backup or a search across every chat gives the whole library back after five idle minutes. Invalid text falls back to the platform default. Positive values below `2` become `2`. `0` turns eviction off and keeps everything loaded until restart. |
+| `MARINARA_NODE_HEAP_MB` | half of RAM, at most `4096`, where Node allows less | Memory limit for the server in MiB, read by the launchers from the environment or `.env`. An explicit `--max-old-space-size` in `NODE_OPTIONS` wins. If the server still runs out of memory, the launcher says so in plain words and starts it again, except when it ran out within a minute of starting or already restarted three times that hour; then start it again yourself. |
 | `MARINARA_EAGER_STORAGE` | off | `1` loads every chat at startup, as before 2.4.5. Uses much more memory on large profiles. Needs a restart. |
 
 Generate an encryption key and paste it into `ENCRYPTION_KEY`:
@@ -100,6 +101,8 @@ openssl rand -hex 32
 ```
 
 Marinara keeps your data as plain JSON files, so you can copy and read backups. For what each folder holds, see [Where Your Data Is Stored](data/where-data-is-stored.md).
+
+To keep your data on a network share, point `DATA_DIR` at a folder on it and make sure the share is connected before Marinara starts. See [Cannot access a network or external folder](TROUBLESHOOTING.md#cannot-access-a-network-or-external-folder).
 
 ## Logging levels
 
@@ -117,6 +120,7 @@ Marinara keeps your data as plain JSON files, so you can copy and read backups. 
 | `LOG_LEVEL` | `warn` | The level above. |
 | `LOG_PRESET` | `default` | `prompt-connections` shows the same prompt and model detail as `debug` but hides routine request lines such as `GET /api/chats`. |
 | `LOG_DISABLE_REQUEST_LOGGING` | `false` | `true` hides routine request lines and keeps your level. Needs a restart. |
+| `LOG_INLINE_MEDIA` | `short` | `short` prints images and other base64 files in debug output as a short marker with their type and size. `full` prints them whole, which can be several MB per prompt. |
 | `LOG_FORMAT` | automatic | `pretty` prints readable lines everywhere, for example to read **Debug mode** prompts in `docker logs`. `json` prints one JSON object per line. Needs a restart. |
 
 In a terminal, the server prints readable lines. Elsewhere, such as Docker logs, a production server prints JSON lines. The Termux launcher asks for readable lines. Browser logging is separate and not controlled by `LOG_LEVEL`.
@@ -157,7 +161,7 @@ On the server's own computer, these actions usually work without the secret. A r
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `ADMIN_SECRET` | empty | Secret for privileged actions from remote devices. |
-| `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | `true` requires the secret on the server's own computer too. |
+| `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | `true` requires the secret on the server's own computer too. Set it when a reverse proxy or tunnel on that computer publishes Marinara. |
 | `UPDATES_APPLY_ENABLED` | `false` | Lets the browser apply same-channel updates (**Apply Update**). A release-channel switch from a browser on the server's computer works without it. Git installs only. |
 | `UPDATES_APPLY_DISABLED` | unset | Refuses all server-side update apply, including the channel switch. Wins over `UPDATES_APPLY_ENABLED`. The dev and e2e launchers set it. |
 | `UPDATES_ALLOW_REMOTE_APPLY` | `false` | Lets a remote device apply updates, with a valid secret. |
@@ -165,7 +169,6 @@ On the server's own computer, these actions usually work without the secret. A r
 | `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | Turns on custom script tools. Keep off for untrusted or imported tools. |
 | `MARI_DB_ALLOW_UNSAFE_TRANSFORMS` | `false` | Lets Professor Mari's database transform scripts run on hosts with no OS sandbox (macOS Seatbelt or Linux Bubblewrap, used when present). Keep off unless you reviewed the script. |
 | `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Turns on manual GitHub agent-repository preview and sync in Agent Organizer. See [Custom agent repositories](#custom-agent-repositories). |
-| `MARINARA_OVERWORLD_GAMES` | `false` | Lets players make Overworld games (a setting kit and a generated world) and turn a legacy game into one. Off, the wizard offers Classic games only. |
 | `ENABLE_EXTERNAL_EXTENSIONS` | `false` | First of two gates for third-party extension imports. See [External Extensions](#external-extensions). |
 | `IMPORT_ALLOWED_ROOTS` | empty | Folders bulk import may read without a picker token. |
 | `PROFILE_EXPORT_JSON_LIMIT_BYTES` | `268435456` (256 MiB) | Largest single JSON profile export the server builds. |
@@ -204,6 +207,8 @@ To turn notices off, set `MARINARA_NOTICES_ENABLED=false`.
 > **Warning:** With notices off, Marinara cannot tell you about security fixes or required steps. Watch the [GitHub releases](https://github.com/Pasta-Devs/Marinara-Engine/releases) yourself.
 
 Forks can point `MARINARA_NOTICES_URL` at their own file.
+
+To find the notices server, and the proxy when an [outbound proxy](#outbound-http-proxy) is on, Marinara reads the hosts file and asks the DNS servers directly. Names that only your local network knows, such as `.local` names or short names without a domain other than `localhost`, do not work. On Termux, the DNS servers are the ones in `$PREFIX/etc/resolv.conf`: Google's `8.8.8.8` and `8.8.4.4` unless you edit that file.
 
 ## Optional multiplayer
 
@@ -301,14 +306,14 @@ The tables above cover access control, storage, logging, timeouts, privileged ac
 | `AUTO_OPEN_BROWSER` | `true` | Whether the launchers open the app URL. `false` stops it. APK-managed setup turns it off. |
 | `AUTO_UPDATE_ENABLED` | `true` | Whether Git-based launchers fetch and apply updates before startup. `false` opts out from the next launch. The launcher still checks read-only for newer releases and prints a reminder. `--skip-update` skips both checks for one start. |
 | `MARINARA_NOTICES_ENABLED` | `true` | Whether the server fetches maintainer notices. See [Marinara notices](#marinara-notices). |
-| `MARINARA_NOTICES_URL` | `notices.json` on the `notices` branch | Notices file override for forks and mirrors. It is validated the same way, and links outside `https://github.com/Pasta-Devs/` are dropped. |
+| `MARINARA_NOTICES_URL` | `notices.json` on the `notices` branch | Notices file override for forks and mirrors. It is validated the same way, and links outside `https://github.com/Pasta-Devs/` are dropped. Its host must be in the hosts file or DNS. See [Marinara notices](#marinara-notices). |
 | `MARINARA_ENV_FILE` | project-root `.env` | Path override for the `.env` file. Set before startup. |
 | `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Most image or video requests at once, across the whole server. Lower it to 1-2 if a local ComfyUI or SwarmUI runs out of VRAM. `0` removes the ceiling. Invalid values are ignored with a warning. Batch work never takes the last slot. Works on top of **Queue media generation requests** (**Settings → Generations → Overall Generations**, on by default), which queues image and video jobs per account. |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000` (10 min) | How long a request waits for a free slot before it fails. `0` waits forever. |
 | `MARINARA_SHARED_GPU_HOSTS` | empty | Comma-separated `host:port` list for one GPU shared by a local model and a local image or video backend, such as llama-swap. Text and media requests to a listed host take turns, so a picture cannot wait forever behind chat replies. A picture or clip waits at most `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`. Embeddings are not held. Applies to new requests without a restart. |
 | `MARINARA_ENV_WATCH` | `1` | How `.env` is watched. Default: change events (about 250 ms debounce) with a 30-second check as fallback. `poll`: always the 30-second check. `0`: off. See [Restart or hot reload](#restart-or-hot-reload). |
 | `TZ` | system default | Host fallback timezone for server jobs, such as `Europe/Warsaw`. Leave it unset or empty to use the host timezone. A saved Conversation **Schedule timezone** takes priority for schedules. |
-| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Browser origins allowed to make cross-origin requests. |
+| `CORS_ORIGINS` | empty | Browser origins on another address allowed to make cross-origin requests. Marinara's own pages and the Vite dev server need no entry. On an APK-managed Android install, pages served on the phone itself are never allowed. |
 | `AUTO_CREATE_DEFAULT_CONNECTION` | `true` | Legacy flag. Current builds bundle no starter key, so it creates nothing. Add your own account in the app. |
 
 **Schedule timezone** defaults to your device's timezone. You can change it during Conversation setup, in Conversation Chat Settings or in the character schedule editor. It is one global setting shared by every Conversation chat and synced to other clients on the same server.
@@ -339,11 +344,12 @@ Video accounts are set up in the app. These settings only tune the jobs. Values 
 
 ### Lorebooks
 
-Both are off by default and apply on the next generation after a `.env` change. When `LOREBOOK_STABLE_GROUP_WINNERS` is set, it wins over the **Stable lorebook picks** switch in **Settings → Advanced → Features**. Otherwise the switch decides. See [Feature Switches](configuration/features.md).
+All are off by default. `LOREBOOK_STABLE_GROUP_WINNERS` and `LOREBOOK_COMPACT_STORED_SCANS` apply on the next generation after a `.env` change, and `LOREBOOK_NEW_BOOK_VECTORS` on the next lorebook created. When `LOREBOOK_STABLE_GROUP_WINNERS` or `LOREBOOK_NEW_BOOK_VECTORS` is set, it wins over its switch (**Stable lorebook picks** or **Vectors on for new lorebooks**) in **Settings → Advanced → Features**. Otherwise the switch decides. See [Feature Switches](configuration/features.md).
 
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `LOREBOOK_STABLE_GROUP_WINNERS` | `false` | Keeps the same inclusion-group winner per chat while the candidates stay the same, instead of re-rolling each generation. Keeps the prompt start stable for provider prompt caching. |
+| `LOREBOOK_NEW_BOOK_VECTORS` | `false` | Starts new lorebooks with **Vectors** on, so their entries can be vectorized and found by meaning straight away. Applies to lorebooks created in the app, imported without their own setting, or made by Game Mode and the Lorebook Keeper. Lorebooks Professor Mari creates already start with **Vectors** on. Existing lorebooks keep their own setting. |
 | `LOREBOOK_COMPACT_STORED_SCANS` | `false` | Stores the full text of activated entries only on the newest assistant or narrator message. Older messages keep entry ids, keys and scores. Makes chats with large lorebooks much smaller. If newer messages are deleted, Active Context and agent retries show the entry's current text for the message that is newest again. |
 
 `scripts/compact-lorebook-scans.mjs` applies the same rule to older chats. Stop the server first. It is a dry run unless you pass `--apply`, and it backs up both message tables before it writes.

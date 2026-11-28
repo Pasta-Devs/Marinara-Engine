@@ -31,15 +31,40 @@ export type APIProvider =
  * server the user already runs (Ollama, LM Studio, llama.cpp), asked for one yes/no
  * token and read from its log-probabilities, the way the local slots are.
  */
-export const DECISION_SOURCES = ["typesafe", "openrouter", "custom", "openai_compatible"] as const;
+export const DECISION_SOURCES = ["typesafe", "openrouter", "custom", "openai_compatible", "nanogpt", "google"] as const;
 export type DecisionSource = (typeof DECISION_SOURCES)[number];
 
+/**
+ * `nanogpt` is a decision model in NanoGPT's own list (`/api/v1/decision-models`), asked at its
+ * Decisions API (`/api/v1/decisions`), which takes the System One body. It lives under a NanoGPT
+ * account and uses that account's key (#9310). `google` is Gemini's `gemini-decision-1`, asked at its Decisions API
+ * (`/v1beta/decisions`) with the account's key; it too lives only under a Google account.
+ */
 export const DECISION_SOURCE_BASE_URLS = {
   typesafe: "https://api.typesafe.ai",
   openrouter: "https://openrouter.ai/api",
   custom: "",
   openai_compatible: "",
+  nanogpt: "https://nano-gpt.com/api",
+  google: "https://generativelanguage.googleapis.com/v1beta",
 } as const;
+
+/**
+ * Account vendors whose catalog lists decision models of their own (output `decisions`), and the decision source
+ * those Models use. Such a model is asked at that source's System One endpoint with the account's key, not as a
+ * chat model read through log-probabilities.
+ */
+export const NATIVE_DECISION_SOURCES: Partial<Record<APIProvider, DecisionSource>> = {
+  nanogpt: "nanogpt",
+  openrouter: "openrouter",
+  google: "google",
+};
+
+/** The path a System One source is asked at, after its base URL. */
+export function decisionSourcePath(source: string | null | undefined): string {
+  if (source === "google") return "/decisions";
+  return source === "nanogpt" ? "/v1/decisions" : "/v1/systemone";
+}
 
 /**
  * Sources that run on a server the user names: the base URL is required, the key is
@@ -204,9 +229,9 @@ export interface APIConnection {
   fallbackForAgents: boolean;
   /** Whether provider-native prompt caching is enabled */
   enableCaching: boolean;
-  /** Anthropic and Claude Subscription: request a 1-hour prompt-cache TTL. */
+  /** Anthropic, Claude Subscription and Claude on OpenRouter: request a 1-hour prompt-cache TTL. */
   anthropicExtendedCacheTtl: boolean;
-  /** Conversation message depth for Anthropic cache breakpoints */
+  /** Conversation message depth for Anthropic cache breakpoints, also used for Claude and Qwen on OpenRouter */
   cachingAtDepth: number;
   /** Model to use for embedding generation (e.g. "text-embedding-3-small") */
   embeddingModel: string | null;
@@ -254,6 +279,8 @@ export interface APIConnection {
   decisionTimeoutMs?: number | null;
   /** Whether this chat Model reads images; null (Automatic) lets its catalog decide. */
   imageInput?: "reads" | "text" | null;
+  /** Whether this image Model draws see-through pictures; null (Automatic) lets the known models decide. */
+  imageTransparency?: "supported" | "unsupported" | null;
   /** Default voice id/name for speech synthesis on this audio connection. */
   audioVoice: string | null;
   /** How long a speech request on this audio connection may take, in milliseconds; null is the default. */

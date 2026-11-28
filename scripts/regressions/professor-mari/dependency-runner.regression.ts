@@ -32,6 +32,8 @@ assert.equal(process.env.npm_config_ignore_scripts, 'true');
 assert.equal(process.env.npm_config_registry, 'https://registry.npmjs.org/');
 if (args[0] === 'add') {
   assert.ok(args.includes('--ignore-scripts'));
+  // pnpm 12 runs a workspace .pnpmfile.mjs on add, fetch and install, --ignore-scripts or not.
+  assert.ok(args.includes('--ignore-pnpmfile'));
   assert.ok(args.includes('--lockfile-only'));
   assert.ok(args.includes('--save-exact'));
   assert.ok(args.includes('is-number@7.0.0'));
@@ -40,9 +42,9 @@ if (args[0] === 'add') {
   fs.writeFileSync('package.json', JSON.stringify(manifest));
   fs.writeFileSync('pnpm-lock.yaml', 'integrity: ${integrity}\\n');
 } else if (args[0] === 'fetch') {
-  assert.deepEqual(args, ['fetch', '--registry=https://registry.npmjs.org/']);
+  assert.deepEqual(args, ['fetch', '--ignore-pnpmfile', '--registry=https://registry.npmjs.org/']);
 } else {
-  assert.deepEqual(args, ['install', '--offline', '--frozen-lockfile', '--ignore-scripts']);
+  assert.deepEqual(args, ['install', '--offline', '--frozen-lockfile', '--ignore-scripts', '--ignore-pnpmfile']);
 }
 `,
 );

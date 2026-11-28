@@ -29,7 +29,10 @@ import {
 } from "../../packages/client/src/lib/tts-autoplay.js";
 import { shouldUsePersistentTTSAudioCache } from "../../packages/client/src/lib/tts-audio-cache.js";
 import { getAgentBatchLane, type ResolvedAgent } from "../../packages/server/src/services/agents/agent-pipeline.js";
-import { mergePairedBuiltInRewriteAgents } from "../../packages/server/src/services/generation/prose-guardian-settings.js";
+import {
+  explicitlyRequestsTextRewrite,
+  mergePairedBuiltInRewriteAgents,
+} from "../../packages/server/src/services/generation/prose-guardian-settings.js";
 import { estimateAgentLoadCost } from "../../packages/shared/src/utils/agent-cost.js";
 import {
   DEFAULT_ECHO_CHAMBER_MESSAGE_DELAY_SECONDS,
@@ -468,8 +471,14 @@ const personalExtensionsHookSource = readSourceText(
   new URL("../../packages/client/src/hooks/use-personal-extensions.ts", import.meta.url),
   "utf8",
 );
-const chatSettingsDrawerSource = readSourceText(
-  new URL("../../packages/client/src/components/chat/ChatSettingsDrawer.tsx", import.meta.url),
+// Roleplay/Game Agents and the agent-card renderers it uses moved out of ChatSettingsDrawer.tsx.
+const roleplayAgentsSectionSource = ["RoleplayAgentsSection.tsx", "GameAgentsSection.tsx", "agents-section-parts.tsx"]
+  .map((name) =>
+    readSourceText(new URL(`../../packages/client/src/features/chat-settings/agents/${name}`, import.meta.url), "utf8"),
+  )
+  .join("\n");
+const agentSettingsRenderersSource = readSourceText(
+  new URL("../../packages/client/src/features/chat-settings/agents/agent-settings-renderers.tsx", import.meta.url),
   "utf8",
 );
 const reducedAmbientEffectsHookSource = readSourceText(
@@ -488,7 +497,7 @@ const professorMariHelpersSource = readSourceText(
 const professorMariTokenBranch =
   professorMariRunSource.match(/if \(event\.type === "token"[\s\S]*?continue;/u)?.[0] ?? "";
 const roleplayTrackerSettingsBranch =
-  chatSettingsDrawerSource.match(
+  roleplayAgentsSectionSource.match(
     /activeInCat\.map\(\(agent\) => \{[\s\S]*?\{\/\* Available agents to add \*\//u,
   )?.[0] ?? "";
 assert.match(professorMariHomeSource, /rafThrottle<void>\(appendPendingWorkspaceText\)/u);
@@ -497,10 +506,17 @@ assert.doesNotMatch(professorMariTokenBranch, /setWorkspaceTimeline/u);
 assert.match(professorMariHomeSource, /void refreshAfterWorkspaceRun\(chat\.id, runId\)/u);
 assert.match(professorMariHelpersSource, /WORKSPACE_SETTLE_REQUEST_TIMEOUT_MS/u);
 assert.doesNotMatch(personalExtensionsHookSource, /refetchInterval/u);
-assert.match(chatSettingsDrawerSource, /active && agent\.id !== "illustrator"[\s\S]*?<AgentPromptTemplateSelect/u);
+assert.match(
+  agentSettingsRenderersSource,
+  /const renderAgentPromptTemplateSelect = \(agentId: string\) => \(\s*<AgentPromptTemplateSelect/u,
+);
+assert.match(
+  roleplayAgentsSectionSource,
+  /active && agent\.id !== "illustrator" && renderAgentPromptTemplateSelect\(agent\.id\)/u,
+);
 assert.match(
   roleplayTrackerSettingsBranch,
-  /cat\.key === "tracker"[\s\S]*?<AgentPromptTemplateSelect/u,
+  /cat\.key === "tracker" && renderAgentPromptTemplateSelect\(agent\.id\)/u,
   "active Roleplay tracker agents should expose their saved prompt templates",
 );
 assert.match(reducedAmbientEffectsHookSource, /manualPreference \|\| systemPreference/u);
@@ -682,8 +698,8 @@ assert.match(
 );
 assert.match(
   appShellSource,
-  /right: rightPanelOpen \? liveRightPanelWidth : 0/u,
-  "the right-side Trackers Panel should stay outside the open settings panel",
+  /side === "left" \? \{ left: chatUiInsetLeft \} : \{ right: chatUiInsetRight \}/u,
+  "the Trackers Panel should stay outside the open sidebar on its side",
 );
 assert.doesNotMatch(
   peekPromptModalSource.match(/<div\s+className="fixed inset-0 z-\[100\][^\n]*/u)?.[0] ?? "",
@@ -2014,5 +2030,58 @@ assert.equal(
   previousTTSMessage.id,
   "the generation baseline should ignore the user's newest input",
 );
+
+// #4114-#4119: a finished reply's stream is cleared before the next one shows, a user's recent edit survives generation
+// refreshes and is not reverted, Roleplay editors keep a stable key, and only an explicit rewrite request counts as one.
+{
+  const generateHookSource = readFileSync(
+    new URL("../../packages/client/src/hooks/use-generate.ts", import.meta.url),
+    "utf8",
+  );
+  const clearStreamIndex = generateHookSource.indexOf("clearStreamBuffer(params.chatId);");
+  const exposeStreamingIndex = generateHookSource.indexOf("setStreaming(true, params.chatId);", clearStreamIndex);
+  assert.ok(
+    clearStreamIndex >= 0 && exposeStreamingIndex > clearStreamIndex,
+    "A completed response must be cleared before the next streaming state is exposed",
+  );
+
+  const chatsHookSource = readFileSync(
+    new URL("../../packages/client/src/hooks/use-chats.ts", import.meta.url),
+    "utf8",
+  );
+  // Every path that replaces cached messages keeps a recent edit: the transcript fetch, the rows a generation brings
+  // in, and the cache after a generation's refresh. Check the calls, not the helper's own definition.
+  assert.match(
+    chatsHookSource,
+    /\.then\(\(messages\) => messages\.map\(\(message\) => preserveRecentMessageContentEdit\(chatId, message\)\)\)/u,
+    "A transcript fetch must keep the user's recent edits",
+  );
+  assert.equal(
+    generateHookSource.match(/incoming\.map\(\(message\) => preserveRecentMessageContentEdit\(chatId, message\)\)/gu)
+      ?.length,
+    2,
+    "Messages a generation brings in must keep the user's recent edits",
+  );
+  assert.match(
+    generateHookSource,
+    /^\s+preserveRecentMessageContentEditsInCache\(qc, chatId\);$/mu,
+    "Recent user edits must survive authoritative generation refreshes",
+  );
+  assert.match(
+    chatsHookSource,
+    /cancelQueries\([\s\S]{0,180}revert:\s*false/u,
+    "Saving a message edit must not revert the immediately painted cache value",
+  );
+  const roleplaySurfaceSource = readFileSync(
+    new URL("../../packages/client/src/components/chat/ChatRoleplaySurface.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(roleplaySurfaceSource, /key=\{msg\.id\}/u, "Roleplay message editors must keep a stable message key");
+
+  assert.equal(explicitlyRequestsTextRewrite(true), true);
+  assert.equal(explicitlyRequestsTextRewrite(" TRUE "), true);
+  assert.equal(explicitlyRequestsTextRewrite("false"), false);
+  assert.equal(explicitlyRequestsTextRewrite(undefined), false);
+}
 
 process.stdout.write("Roleplay streaming regression passed.\n");

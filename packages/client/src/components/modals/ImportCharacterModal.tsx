@@ -4,21 +4,34 @@
 import { useState, useRef } from "react";
 import { createDecisionImportTracker } from "../../lib/decision-import-notice";
 import { Modal } from "../ui/Modal";
-import { Download, FileJson, Image, CheckCircle, XCircle, Loader2, BookOpen, Scissors } from "lucide-react";
+import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
+import { Download, FileJson, Image, CheckCircle, XCircle, BookOpen, Scissors, RefreshCw } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { characterKeys } from "../../hooks/use-characters";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { api } from "../../lib/api-client";
 import {
-  inspectCharacterFilesForEmbeddedLorebooks,
+  inspectCharacterFiles,
   isOversizedMarinaraJson,
+  type CharacterFileInspection,
   type EmbeddedLorebookImportPreview,
 } from "../../lib/character-import";
+import {
+  CardUpdateChoices,
+  defaultCardUpdateDecision,
+  isCardUpdate,
+  isCardUpdatePending,
+  type CardUpdateDecision,
+  type CardUpdateRow,
+  type CreatorNotesUpdate,
+} from "../characters/CardUpdateChoices";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { DescriptionSplitResult } from "@marinara-engine/shared";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { DescriptionSplitDialog } from "../characters/DescriptionSplitDialog";
 import { requestMariDescriptionSplit } from "../../lib/description-split-mari";
+import { Spinner } from "../ui/Spinner";
+import { Checkbox } from "../ui/Checkbox";
 
 interface Props {
   open: boolean;
@@ -35,6 +48,15 @@ type ImportResultRow = {
 };
 
 type TagImportMode = "all" | "none" | "existing";
+
+/** Per-file choices for cards that look like newer releases of characters you have, keyed by file position. */
+type CardUpdatePlan = {
+  decisions: Record<string, CardUpdateDecision>;
+  useCardPicture: boolean;
+  creatorNotes: CreatorNotesUpdate;
+};
+
+const fileKey = (file: File, index: number) => `${index}:${file.name}`;
 
 const TAG_IMPORT_OPTIONS: Array<{ value: TagImportMode; label: string; description: string }> = [
   {
@@ -78,7 +100,17 @@ export function ImportCharacterModal({ open, onClose }: Props) {
   const [pendingLorebookChoice, setPendingLorebookChoice] = useState<{
     files: File[];
     previews: EmbeddedLorebookImportPreview[];
+    updatePlan?: CardUpdatePlan;
+    inspections?: CharacterFileInspection[];
   } | null>(null);
+  const [pendingUpdateChoice, setPendingUpdateChoice] = useState<{
+    files: File[];
+    rows: CardUpdateRow[];
+    inspections: CharacterFileInspection[];
+  } | null>(null);
+  const [updateDecisions, setUpdateDecisions] = useState<Record<string, CardUpdateDecision>>({});
+  const [useCardPicture, setUseCardPicture] = useState(true);
+  const [creatorNotes, setCreatorNotes] = useState<CreatorNotesUpdate>("merge");
   const [tagImportMode, setTagImportMode] = useState<TagImportMode>("all");
   const [regexScriptScope, setRegexScriptScope] = useState<RegexScriptScope>("character");
   const [splitDescription, setSplitDescription] = useState(false);
@@ -98,11 +130,17 @@ export function ImportCharacterModal({ open, onClose }: Props) {
     return head[0] === 0x50 && head[1] === 0x4b;
   };
 
-  const handleFiles = async (files: File[], importEmbeddedLorebook?: boolean) => {
+  const handleFiles = async (
+    files: File[],
+    importEmbeddedLorebook?: boolean,
+    updatePlan?: CardUpdatePlan,
+    knownInspections?: CharacterFileInspection[],
+  ) => {
     if (files.length === 0) return;
     setStatus("loading");
     setResults([]);
     setPendingLorebookChoice(null);
+    setPendingUpdateChoice(null);
 
     try {
       const decisionImports = createDecisionImportTracker();
@@ -138,27 +176,89 @@ export function ImportCharacterModal({ open, onClose }: Props) {
         }
       }
 
-      if (stCharacterFiles.length > 0 && importEmbeddedLorebook === undefined) {
-        const previews = await inspectCharacterFilesForEmbeddedLorebooks(stCharacterFiles);
-        if (previews.length > 0) {
-          setPendingLorebookChoice({ files, previews });
+      // Card files are inspected once: cards you may already have (newer releases) are asked about first, then
+      // embedded lorebooks. The files keep their positions, so a choice stays with its file.
+      const stKeys = new Map(stCharacterFiles.map((file) => [file, fileKey(file, files.indexOf(file))] as const));
+      let inspections = knownInspections;
+      if (stCharacterFiles.length > 0 && (updatePlan === undefined || importEmbeddedLorebook === undefined)) {
+        inspections ??= await inspectCharacterFiles(stCharacterFiles);
+      }
+      if (inspections && updatePlan === undefined) {
+        const rows: CardUpdateRow[] = stCharacterFiles.flatMap((file, index) => {
+          const inspection = inspections![index];
+          if (!inspection?.success || !inspection.matches?.length) return [];
+          return [
+            {
+              key: stKeys.get(file)!,
+              name: inspection.name ?? file.name,
+              version: inspection.version,
+              matches: inspection.matches,
+            },
+          ];
+        });
+        if (rows.length > 0) {
+          setUpdateDecisions(Object.fromEntries(rows.map((row) => [row.key, defaultCardUpdateDecision(row.matches)])));
+          setUseCardPicture(true);
+          setCreatorNotes("merge");
+          setPendingUpdateChoice({ files, rows, inspections });
           setStatus("idle");
           return;
         }
       }
+      const decisionFor = (file: File) => updatePlan?.decisions[stKeys.get(file) ?? ""];
+      if (inspections && importEmbeddedLorebook === undefined) {
+        const previews = stCharacterFiles.flatMap((file, index) => {
+          const inspection = inspections![index];
+          return inspection?.success && inspection.hasEmbeddedLorebook && decisionFor(file) !== "skip"
+            ? [{ ...inspection, filename: file.name }]
+            : [];
+        });
+        if (previews.length > 0) {
+          setPendingLorebookChoice({
+            files,
+            previews,
+            updatePlan: updatePlan ?? { decisions: {}, useCardPicture: true, creatorNotes: "merge" },
+            inspections,
+          });
+          setStatus("idle");
+          return;
+        }
+      }
+      const skippedFiles = stCharacterFiles.filter((file) => decisionFor(file) === "skip");
+      const filesToImport = stCharacterFiles.filter((file) => decisionFor(file) !== "skip");
+      // `index` is the file's place in the upload, so two files with the same name keep their own choice.
+      const updateTargets = filesToImport.flatMap((file, index) => {
+        const decision = decisionFor(file);
+        return isCardUpdate(decision)
+          ? [
+              {
+                index,
+                name: file.name,
+                characterId: decision,
+                useCardPicture: updatePlan?.useCardPicture !== false,
+                creatorNotes: updatePlan?.creatorNotes ?? "merge",
+              },
+            ]
+          : [];
+      });
 
-      const nextResults: ImportResultRow[] = [];
+      const nextResults: ImportResultRow[] = skippedFiles.map((file) => ({
+        filename: file.name,
+        success: true,
+        message: localizeUi("ui.cardUpdate.skipped"),
+      }));
       let importedLorebook = false;
 
-      if (stCharacterFiles.length > 0) {
+      if (filesToImport.length > 0) {
         const form = new FormData();
-        for (const file of stCharacterFiles) {
+        for (const file of filesToImport) {
           form.append("files", file);
         }
+        if (updateTargets.length > 0) form.append("updateTargets", JSON.stringify(updateTargets));
         form.append(
           "fileTimestamps",
           JSON.stringify(
-            stCharacterFiles.map((file) => ({
+            filesToImport.map((file) => ({
               name: file.name,
               lastModified: file.lastModified,
             })),
@@ -177,6 +277,8 @@ export function ImportCharacterModal({ open, onClose }: Props) {
             characterId?: string;
             name?: string;
             error?: string;
+            updated?: boolean;
+            lorebookError?: string;
             lorebook?: { lorebookId?: string };
             embeddedLorebook?: { hasEmbeddedLorebook?: boolean; skipped?: boolean; entries?: number };
             usesDecisions?: boolean;
@@ -191,14 +293,19 @@ export function ImportCharacterModal({ open, onClose }: Props) {
             filename: result.filename,
             success: result.success,
             message: result.success
-              ? localizeUi(
-                  result.embeddedLorebook?.skipped
-                    ? "ui.modals.importcharactermodal.importedNameWithoutLorebook"
-                    : result.lorebook?.lorebookId
-                      ? "ui.modals.importcharactermodal.importedNameWithLorebook"
-                      : "ui.modals.importcharactermodal.importedName",
-                  { name: result.name ?? result.filename },
-                )
+              ? result.updated
+                ? localizeUi(
+                    result.lorebookError ? "ui.cardUpdate.updatedLorebookFailed" : "ui.cardUpdate.updatedName",
+                    { name: result.name ?? result.filename, error: result.lorebookError },
+                  )
+                : localizeUi(
+                    result.embeddedLorebook?.skipped
+                      ? "ui.modals.importcharactermodal.importedNameWithoutLorebook"
+                      : result.lorebook?.lorebookId
+                        ? "ui.modals.importcharactermodal.importedNameWithLorebook"
+                        : "ui.modals.importcharactermodal.importedName",
+                    { name: result.name ?? result.filename },
+                  )
               : (result.error ?? localizeUi("ui.modals.importcharactermodal.importFailed")),
             characterId: result.characterId,
             name: result.name,
@@ -277,7 +384,8 @@ export function ImportCharacterModal({ open, onClose }: Props) {
       if (splitRows.length === 1) showSplitSummary(splitRows[0]!);
 
       if (nextResults.some((result) => result.success)) {
-        qc.invalidateQueries({ queryKey: characterKeys.list() });
+        // An update changes an existing character's card, versions and lorebook link, not only the list.
+        qc.invalidateQueries({ queryKey: updateTargets.length > 0 ? characterKeys.all : characterKeys.list() });
       }
       if (importedLorebook) {
         qc.invalidateQueries({ queryKey: lorebookKeys.all });
@@ -328,6 +436,10 @@ export function ImportCharacterModal({ open, onClose }: Props) {
     setSplitSummary(null);
     setSplitSummaryOpen(false);
     setPendingLorebookChoice(null);
+    setPendingUpdateChoice(null);
+    setUpdateDecisions({});
+    setUseCardPicture(true);
+    setCreatorNotes("merge");
     setTagImportMode("all");
     setRegexScriptScope("character");
     setSplitDescription(false);
@@ -335,14 +447,79 @@ export function ImportCharacterModal({ open, onClose }: Props) {
 
   return (
     <Modal
+      closeButtonClassName="max-sm:hidden"
       open={open}
       onClose={() => {
         reset();
         onClose();
       }}
       title={localizeUi("ui.modals.importcharactermodal.importCharacter")}
+      footer={
+        <button
+          onClick={() => {
+            reset();
+            onClose();
+          }}
+          className={SHEET_BUTTON_SECONDARY}
+        >
+          {localizeUi("capabilities.actions.close")}
+        </button>
+      }
     >
       <div className="flex flex-col gap-4">
+        {pendingUpdateChoice && (
+          <div
+            className="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-4"
+            data-import-card-update
+          >
+            <div className="flex items-start gap-3">
+              <RefreshCw className="mt-0.5 shrink-0 text-[var(--primary)]" size="1.125rem" />
+              <div className="min-w-0 flex-1">
+                <p className="mb-2 text-sm font-semibold text-[var(--foreground)]">
+                  {localizeUi("ui.cardUpdate.title")}
+                </p>
+                <CardUpdateChoices
+                  rows={pendingUpdateChoice.rows}
+                  decisions={updateDecisions}
+                  onDecisionChange={(key, decision) =>
+                    setUpdateDecisions((current) => ({ ...current, [key]: decision }))
+                  }
+                  useCardPicture={useCardPicture}
+                  onUseCardPictureChange={setUseCardPicture}
+                  creatorNotes={creatorNotes}
+                  onCreatorNotesChange={setCreatorNotes}
+                />
+                <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                  <button type="button" onClick={() => setPendingUpdateChoice(null)} className={SHEET_BUTTON_SECONDARY}>
+                    {localizeUi("ui.cardUpdate.cancel")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pendingUpdateChoice.rows.some((row) =>
+                      isCardUpdatePending(updateDecisions[row.key] ?? defaultCardUpdateDecision(row.matches)),
+                    )}
+                    data-card-update-continue
+                    onClick={() =>
+                      void handleFiles(
+                        pendingUpdateChoice.files,
+                        undefined,
+                        {
+                          decisions: updateDecisions,
+                          useCardPicture,
+                          creatorNotes,
+                        },
+                        pendingUpdateChoice.inspections,
+                      )
+                    }
+                    className={SHEET_BUTTON_PRIMARY}
+                  >
+                    {localizeUi("ui.cardUpdate.continue")}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
         {pendingLorebookChoice && (
           <div className="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-4">
             <div className="flex items-start gap-3">
@@ -373,15 +550,29 @@ export function ImportCharacterModal({ open, onClose }: Props) {
                 <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                   <button
                     type="button"
-                    onClick={() => void handleFiles(pendingLorebookChoice.files, false)}
-                    className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
+                    onClick={() =>
+                      void handleFiles(
+                        pendingLorebookChoice.files,
+                        false,
+                        pendingLorebookChoice.updatePlan,
+                        pendingLorebookChoice.inspections,
+                      )
+                    }
+                    className={SHEET_BUTTON_SECONDARY}
                   >
                     {localizeUi("ui.modals.importcharactermodal.noImport")}
                   </button>
                   <button
                     type="button"
-                    onClick={() => void handleFiles(pendingLorebookChoice.files, true)}
-                    className="rounded-lg bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90"
+                    onClick={() =>
+                      void handleFiles(
+                        pendingLorebookChoice.files,
+                        true,
+                        pendingLorebookChoice.updatePlan,
+                        pendingLorebookChoice.inspections,
+                      )
+                    }
+                    className={SHEET_BUTTON_PRIMARY}
                   >
                     {localizeUi("ui.modals.importcharactermodal.importLorebook")}
                   </button>
@@ -397,7 +588,7 @@ export function ImportCharacterModal({ open, onClose }: Props) {
               <p className="text-xs font-semibold text-[var(--foreground)]">
                 {localizeUi("ui.modals.importcharactermodal.importedCardTags")}
               </p>
-              <p className="mt-0.5 text-[0.6875rem] text-[var(--muted-foreground)]">
+              <p className="mt-0.5 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                 {localizeUi("ui.modals.importcharactermodal.chooseHowSourceSiteTagsAreAppliedToCharacter")}
               </p>
             </div>
@@ -421,7 +612,7 @@ export function ImportCharacterModal({ open, onClose }: Props) {
                   className="sr-only"
                 />
                 <span className="block text-xs font-medium text-[var(--foreground)]">{localizeUi(option.label)}</span>
-                <span className="mt-1 block text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
+                <span className="mt-1 block text-[0.625rem] max-sm:text-[13px] leading-snug text-[var(--muted-foreground)]">
                   {localizeUi(option.description)}
                 </span>
               </label>
@@ -434,7 +625,7 @@ export function ImportCharacterModal({ open, onClose }: Props) {
             <p className="text-xs font-semibold text-[var(--foreground)]">
               {localizeUi("ui.modals.importcharactermodal.importedRegexScripts")}
             </p>
-            <p className="mt-0.5 text-[0.6875rem] text-[var(--muted-foreground)]">
+            <p className="mt-0.5 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
               {localizeUi("ui.modals.importcharactermodal.keepABotSEmbeddedFindReplaceScriptsScoped")}
             </p>
           </div>
@@ -457,7 +648,7 @@ export function ImportCharacterModal({ open, onClose }: Props) {
                   className="sr-only"
                 />
                 <span className="block text-xs font-medium text-[var(--foreground)]">{localizeUi(option.label)}</span>
-                <span className="mt-1 block text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
+                <span className="mt-1 block text-[0.625rem] max-sm:text-[13px] leading-snug text-[var(--muted-foreground)]">
                   {localizeUi(option.description)}
                 </span>
               </label>
@@ -466,8 +657,7 @@ export function ImportCharacterModal({ open, onClose }: Props) {
         </div>
 
         <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-3">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={splitDescription}
             onChange={(e) => setSplitDescription(e.target.checked)}
             className="h-4 w-4 shrink-0 accent-[var(--primary)]"
@@ -475,6 +665,7 @@ export function ImportCharacterModal({ open, onClose }: Props) {
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--foreground)]">
             {localizeUi("ui.modals.importcharactermodal.splitDescriptionIntoFields")}
             <HelpTooltip
+              buttonClassName="relative max-sm:after:absolute max-sm:after:-inset-4 max-sm:after:content-['']"
               text={localizeUi("ui.modals.importcharactermodal.moveLabelledPersonalityAppearanceBackstory")}
               ariaLabel={localizeUi("ui.modals.importcharactermodal.aboutSplitDescription")}
               wide
@@ -540,7 +731,7 @@ export function ImportCharacterModal({ open, onClose }: Props) {
         {/* Status */}
         {status === "loading" && (
           <div className="flex items-center gap-2 rounded-lg bg-[var(--secondary)] p-3 text-xs">
-            <Loader2 size="0.875rem" className="animate-spin text-[var(--primary)]" />
+            <Spinner size="sm" className="text-[var(--primary)]" />
             {localizeUi("ui.modals.importcharactermodal.importingFiles")}
           </div>
         )}
@@ -585,7 +776,7 @@ export function ImportCharacterModal({ open, onClose }: Props) {
                     <div className="truncate font-medium">{result.filename}</div>
                     <div className="text-[var(--muted-foreground)]">{result.message}</div>
                     {result.descriptionSplit && (
-                      <div className="mt-1 flex items-center gap-1.5 text-[0.6875rem] text-[var(--muted-foreground)]">
+                      <div className="mt-1 flex items-center gap-1.5 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                         <Scissors size="0.6875rem" className="shrink-0" />
                         <span className="min-w-0 flex-1">{describeSplit(result.descriptionSplit)}</span>
                         <button
@@ -603,19 +794,6 @@ export function ImportCharacterModal({ open, onClose }: Props) {
             </div>
           </div>
         )}
-
-        {/* Footer */}
-        <div className="flex justify-end border-t border-[var(--border)] pt-3">
-          <button
-            onClick={() => {
-              reset();
-              onClose();
-            }}
-            className="rounded-lg px-4 py-2 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)]"
-          >
-            {localizeUi("capabilities.actions.close")}
-          </button>
-        </div>
       </div>
       <DescriptionSplitDialog
         open={splitSummaryOpen}

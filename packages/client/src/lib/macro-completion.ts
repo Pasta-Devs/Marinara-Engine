@@ -29,7 +29,7 @@ function candidatesFromSyntax(syntax: string): string[] {
       candidates.push(separator[0]);
       continue;
     }
-    if (/^[A-Z_]+$/.test(token) || /-ID$/.test(token)) continue;
+    if (/^[A-Z_]+$/.test(token) || /-ID(?:\.\w+)?$/.test(token)) continue;
     candidates.push(`${token}}}`);
   }
   return candidates;

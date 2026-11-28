@@ -1,9 +1,15 @@
-import type { AgentWriteApprovalEnvelope, AgentWriteApprovalProposal, SourceMessageRef } from "@marinara-engine/shared";
+import type {
+  AgentWriteApprovalEnvelope,
+  AgentWriteApprovalProposal,
+  LorebookWriterOrder,
+  SourceMessageRef,
+} from "@marinara-engine/shared";
 import {
   mergeLorebookKeeperUpdateContent,
   readKeeperUpdateName as readUpdateName,
   readLorebookKeeperUpdateOrder,
 } from "./lorebook-keeper-utils.js";
+import { isRecord } from "../../utils/large-json.js";
 
 const LOREBOOK_APPROVAL_ENTRY_DELIMITER = "<!-- marinara:lorebook-entry:v1 -->";
 
@@ -51,10 +57,6 @@ function scanApprovalHeadings(value: string): ApprovalHeading[] {
   // Keeping that boundary lets users remove either or both metadata lines while
   // avoiding reinterpretation of arbitrary prose that merely contains a heading.
   return legacy[0]?.index === 0 ? legacy : [];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function readNestedEntry(update: Record<string, unknown>): Record<string, unknown> {
@@ -125,7 +127,10 @@ function buildExistingContentByName(
 
 export function formatLorebookWriteApprovalText(
   updates: Array<Record<string, unknown>>,
-  options: { existingEntries?: Array<{ name?: string | null; content?: string | null }> } = {},
+  options: {
+    existingEntries?: Array<{ name?: string | null; content?: string | null }>;
+    writerOrder?: LorebookWriterOrder;
+  } = {},
 ): string {
   const existingContentByName = buildExistingContentByName(options.existingEntries);
   return updates
@@ -135,7 +140,7 @@ export function formatLorebookWriteApprovalText(
       const tag = readUpdateTag(update);
       const targetLorebook =
         typeof update.targetLorebook === "string" && update.targetLorebook.trim() ? update.targetLorebook.trim() : null;
-      const order = readLorebookKeeperUpdateOrder(update);
+      const order = options.writerOrder === undefined ? readLorebookKeeperUpdateOrder(update) : undefined;
       const content = mergeLorebookKeeperUpdateContent({
         existingContent: existingContentByName.get(normalizeEntryName(name)) ?? "",
         replacementContent: readUpdateReplacementContent(update),
@@ -247,6 +252,7 @@ export function buildLorebookWriteApprovalProposal(args: {
   agentName: string;
   updates: Array<Record<string, unknown>>;
   preferredTargetLorebookId: string | null;
+  writerOrder?: LorebookWriterOrder;
   writableLorebookIds: string[] | null;
   allowTargetRouting?: boolean;
   writableLorebooks?: Array<{ id: string; name: string }>;
@@ -263,9 +269,13 @@ export function buildLorebookWriteApprovalProposal(args: {
     agentType: args.agentType,
     agentName: args.agentName,
     title: `${args.agentName} Lorebook Proposal`,
-    text: formatLorebookWriteApprovalText(args.updates, { existingEntries: args.existingEntries }),
+    text: formatLorebookWriteApprovalText(args.updates, {
+      existingEntries: args.existingEntries,
+      writerOrder: args.writerOrder,
+    }),
     payload: {
       preferredTargetLorebookId: args.preferredTargetLorebookId,
+      writerOrder: args.writerOrder,
       writableLorebookIds: args.writableLorebookIds,
       allowTargetRouting: args.allowTargetRouting,
       writableLorebooks: args.writableLorebooks,

@@ -31,6 +31,8 @@ export interface Persona {
   scenario: string;
   backstory: string;
   appearance: string;
+  /** The card minus its private parts, for prompts about others. Never in the persona's own card. */
+  publicFace?: string;
   /** Marinara Engine: use `imageAppearance` instead of `appearance` in image prompts. */
   imageAppearanceEnabled?: boolean;
   /** Marinara Engine: appearance text used for image prompts when the override is enabled. */
@@ -61,6 +63,8 @@ export interface Persona {
   tags: string[];
   /** Saved Conversation mode activity/status text options for this persona */
   savedStatusOptions: string[];
+  /** Other names the persona answers to; they get the persona's name color in chat prose. */
+  nameAliases: string[];
   /** Conversation mode ONLY: display name shown as the user's sender label in Convo. */
   convoDisplayName?: string;
   /** Conversation mode ONLY: public "about me" profile (cross-chat default). */
@@ -135,4 +139,6 @@ export interface PersonaStatsConfig {
   combatIcon?: CombatIconChoice;
   /** Starting builds for Game Mode rulesets, keyed by ruleset id. A game copies the one it needs. */
   rulesetSheets?: Record<string, unknown>;
+  /** Classic games: the starting tree and the stats they are strong and weak in (MarinaraCardClassic). */
+  classic?: { tree?: string; strong?: string[]; weak?: string };
 }

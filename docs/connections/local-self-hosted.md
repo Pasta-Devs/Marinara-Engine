@@ -22,6 +22,17 @@ If it did not work:
 - **Marinara could not reach** the address. Check that the server is running and that the address and port match. **Continue anyway** saves the account without a passing test.
 - The address is on another computer. See [Reach a server on another computer](#reach-a-server-on-another-computer).
 
+## Use whatever model the server has loaded
+
+A local or self-hosted server can answer with the model it has loaded, so its account can hold a **Default** model. Default sends no model name. It always uses the model you have loaded in Ollama, LM Studio, KoboldCpp, or llama.cpp, even after you switch models there.
+
+- A new account for a server on your computer or network starts with a **Default** model.
+- To add one later, click **⋯** on the account and choose **Add model**. **Default** is the first row.
+- Use **Default** like any other model: give it a job such as **Main** on the **Jobs** page, or pick it in **Model for this chat**.
+- Click **Default** in the panel to give it its own settings, such as its parameters and prompt preset, as you would for a named model.
+
+**Default** shows for a server on your computer or your network, and for the Grok CLI, which has its own default (see [Subscription CLIs](subscription-clis.md)). A hosted API service needs a model name.
+
 ## Addresses of common local servers
 
 A port is the numbered channel a server uses on your computer. `localhost` means this same computer, so these addresses work as written when Marinara and the server run on one computer.
@@ -67,7 +78,13 @@ On Android, this setting is on by default when you do not set it.
 
 ## Use the model for decisions
 
-The same model can answer decision questions, such as agent activation checks, without loading a second copy. Click **⋯** on the model in the panel and choose **Use this model for decisions**. It shows for an OpenAI-compatible model that has a model name. See [Decision Models](decision-models.md#on-a-server-you-already-run).
+The same model can answer decision questions, such as agent activation checks, without loading a second copy. Click **⋯** on the model in the panel and choose **Use for…** → **Decision**. It shows for an OpenAI-compatible model that has a model name. See [Decision Models](decision-models.md#on-a-server-you-already-run).
+
+## Requests go in task order
+
+A Custom connection to a server on your own computer or home network gets two requests at a time from Marinara, in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. One of the two is kept free for the reply, so a tracker or a memory helper never makes the reply wait behind it.
+
+If your server runs a different number of requests at once (for example `OLLAMA_NUM_PARALLEL` in Ollama, or the parallel setting in LM Studio or KoboldCpp), open **Edit account** → **More options** and set **Parallel requests** to the same number. With two or more, trackers and background work leave one free for the reply. With 1, everything goes strictly one at a time, so a reply can wait for a running tracker to finish.
 
 ## Treat as local/custom endpoint
 

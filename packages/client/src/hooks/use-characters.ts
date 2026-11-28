@@ -6,6 +6,7 @@ import {
   useQueries,
   useQuery,
   useMutation,
+  useMutationState,
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
@@ -13,6 +14,7 @@ import { useMemo } from "react";
 import { api } from "../lib/api-client";
 import { isSpriteImageFile } from "../lib/sprite-folder-import";
 import { chatKeys } from "./use-chats";
+import { applyGroupEdits, type CachedGroup, type GroupEdit } from "../lib/character-group-cache";
 import {
   spriteCatalogSchema,
   normalizeSpriteExpressionLabel,
@@ -32,10 +34,10 @@ import { cleanTrackerCardColorConfig } from "../lib/tracker-card-colors";
 import { personaCacheKeys, syncCachedPersona } from "../lib/persona-cache";
 import {
   GREETING_IMAGE_BAKE_MAX_PER_REQUEST,
-  PROFESSOR_MARI_ID,
   type CharacterData,
-  type CharacterCatalogEntry,
   type CharacterCatalogPage,
+  type CharacterCatalogSummaryEntry,
+  type CharacterCatalogSummaryPage,
   type CharacterCardVersion,
   type Persona,
   type PersonaCardVersion,
@@ -43,7 +45,10 @@ import {
   type PersonaUpdateInput,
   type TrackerCardColorConfig,
 } from "@marinara-engine/shared";
-import type { CustomKind, CustomTagPatch } from "../lib/custom-emoji";
+import type { CustomTagPatch } from "../lib/custom-emoji";
+import type { GalleryTagKind } from "@marinara-engine/shared";
+import { galleryImageUploadForm, type GalleryImageUploadInput } from "../lib/gallery-image-upload";
+export type { GalleryImageUploadInput, GalleryImageUploadMetadata } from "../lib/gallery-image-upload";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -61,13 +66,20 @@ export const characterKeys = {
   all: ["characters"] as const,
   list: () => [...characterKeys.all, "list"] as const,
   listWithBuiltIns: () => [...characterKeys.all, "list", "with-built-ins"] as const,
-  page: (includeBuiltIn: boolean, search: string, sort: string, favoriteFilter: string) =>
-    [...characterKeys.list(), "page", includeBuiltIn, search, sort, favoriteFilter] as const,
+  page: (
+    includeBuiltIn: boolean,
+    search: string,
+    sort: string,
+    favoriteFilter: string,
+    filters: { tags?: string[]; excludeTags?: string[]; folder?: string } = {},
+  ) => [...characterKeys.list(), "page", includeBuiltIn, search, sort, favoriteFilter, filters] as const,
   summariesRoot: () => [...characterKeys.all, "summaries"] as const,
   summaries: (idsKey: string) => [...characterKeys.all, "summaries", idsKey] as const,
   detail: (id: string) => [...characterKeys.all, "detail", id] as const,
   versions: (id: string) => [...characterKeys.detail(id), "versions"] as const,
   gallery: (id: string) => [...characterKeys.all, "gallery", id] as const,
+  /** Every character's pictures labeled "background" (the background library's All characters). */
+  galleryBackgrounds: () => [...characterKeys.all, "gallery-backgrounds"] as const,
   galleryClips: (id: string) => [...characterKeys.all, "gallery", id, "clips"] as const,
   personaGallery: (id: string) => ["persona-gallery", id] as const,
   personaGalleryClips: (id: string) => ["persona-gallery", id, "clips"] as const,
@@ -101,13 +113,9 @@ type UseCharactersOptions =
 function characterListQuery(includeBuiltIn: boolean) {
   return {
     queryKey: includeBuiltIn ? characterKeys.listWithBuiltIns() : characterKeys.list(),
-    queryFn: async () => {
-      const characters = await api.get<Array<{ id?: unknown }>>(
-        includeBuiltIn ? "/characters?includeBuiltIn=true" : "/characters",
-      );
-      if (includeBuiltIn) return characters;
-      return characters.filter((character) => character.id !== PROFESSOR_MARI_ID);
-    },
+    // #9114: the route answers one page at a time (a single response of the whole library passed V8's string
+    // ceiling on a large library), so the list is drained page by page. The callers see the same full array.
+    queryFn: () => fetchAllCharacterPages({ includeBuiltIn }),
     staleTime: 5 * 60_000,
   };
 }
@@ -125,6 +133,11 @@ export function useCharacterPages(options: {
   search?: string;
   sort?: string;
   favoriteFilter?: string;
+  /** Any of these tags. Sent to the server so filters cover cards that are not loaded yet. */
+  tags?: string[];
+  excludeTags?: string[];
+  /** A folder id, or "none" for cards that are in no folder. */
+  folder?: string;
 }) {
   const enabled = options.enabled ?? true;
   const includeBuiltIn = options.includeBuiltIn === true;
@@ -133,7 +146,11 @@ export function useCharacterPages(options: {
   const favoriteFilter = options.favoriteFilter ?? "";
 
   return useInfiniteQuery({
-    queryKey: characterKeys.page(includeBuiltIn, search, sort, favoriteFilter),
+    queryKey: characterKeys.page(includeBuiltIn, search, sort, favoriteFilter, {
+      tags: options.tags,
+      excludeTags: options.excludeTags,
+      folder: options.folder,
+    }),
     initialPageParam: 0,
     queryFn: ({ pageParam, signal }) => {
       const params = new URLSearchParams({
@@ -144,6 +161,9 @@ export function useCharacterPages(options: {
       if (search) params.set("search", search);
       if (sort) params.set("sort", sort);
       if (favoriteFilter) params.set("favoriteFilter", favoriteFilter);
+      for (const tag of options.tags ?? []) params.append("tag", tag);
+      for (const tag of options.excludeTags ?? []) params.append("excludeTag", tag);
+      if (options.folder) params.set("folder", options.folder);
       return api.get<CharacterCatalogPage>(`/characters/catalog?${params.toString()}`, { signal });
     },
     getNextPageParam: getNextPageOffset,
@@ -153,29 +173,102 @@ export function useCharacterPages(options: {
   });
 }
 
+/** One slim response for the virtualized Characters panel, independent of full library pages. */
+export function useCharacterPanelCatalog(options: {
+  search: string;
+  sort: string;
+  favoriteFilter: string;
+  tags: string[];
+  excludeTags: string[];
+  folder: string;
+  enabled?: boolean;
+}) {
+  return useQuery({
+    queryKey: [...characterKeys.list(), "catalog", "summary", options] as const,
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({ view: "summary", folder: options.folder });
+      if (options.search) params.set("search", options.search);
+      if (options.sort) params.set("sort", options.sort);
+      if (options.favoriteFilter) params.set("favoriteFilter", options.favoriteFilter);
+      for (const tag of options.tags) params.append("tag", tag);
+      for (const tag of options.excludeTags) params.append("excludeTag", tag);
+      return api.get<CharacterCatalogSummaryPage>(`/characters/catalog?${params.toString()}`, { signal });
+    },
+    enabled: options.enabled ?? true,
+    placeholderData: (previousData, previousQuery) =>
+      (previousQuery?.queryKey[4] as typeof options | undefined)?.folder === options.folder ? previousData : undefined,
+    staleTime: 5 * 60_000,
+  });
+}
+
 /** Compact character rows for surfaces that need search and navigation only. */
 export function useAllCharacterCatalog(enabled = true) {
   return useQuery({
     queryKey: [...characterKeys.list(), "catalog", "all"] as const,
-    queryFn: async ({ signal }) => {
-      const items: CharacterCatalogEntry[] = [];
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        items.length = 0;
-        let offset = 0;
-        let generation: number | undefined;
-        while (true) {
-          const params = new URLSearchParams({ limit: String(LIBRARY_PAGE_SIZE), offset: String(offset) });
-          const page = await api.get<CharacterCatalogPage>(`/characters/catalog?${params.toString()}`, { signal });
-          generation ??= page.catalogGeneration;
-          if (page.catalogGeneration !== generation) break;
-          items.push(...page.items);
-          if (!page.hasMore) return items;
-          offset += page.limit;
-        }
-      }
-      throw new Error("Character catalog changed repeatedly while loading.");
-    },
+    queryFn: async ({ signal }) =>
+      (await api.get<CharacterCatalogSummaryPage>("/characters/catalog?view=summary", { signal })).items,
     enabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** Shown by the catalog when a card has no summary, creator notes or description. */
+const CATALOG_EMPTY_SUMMARY = "No creator notes yet.";
+
+/** A summary catalog entry in the shape of a full character row, holding only what lists read. */
+function catalogEntryToCharacterRow(entry: CharacterCatalogSummaryEntry) {
+  const extensions: Record<string, unknown> = { fav: entry.favorite, nameAliases: entry.nameAliases };
+  if (entry.nameColor) extensions.nameColor = entry.nameColor;
+  if (entry.avatarCrop) extensions.avatarCrop = entry.avatarCrop;
+  return {
+    id: entry.id,
+    comment: entry.comment,
+    avatarPath: entry.avatarPath,
+    createdAt: entry.createdAt,
+    updatedAt: entry.updatedAt,
+    data: {
+      name: entry.name,
+      summary: entry.summary === CATALOG_EMPTY_SUMMARY ? "" : entry.summary,
+      tags: entry.tags,
+      creator: entry.creator,
+      character_version: entry.version,
+      extensions,
+    },
+  };
+}
+
+/**
+ * Every character as light rows (name, short summary, tags, picture), shaped like `useCharacters()` rows. For
+ * search, pickers and name lookups: `useCharacters()` downloads every card's whole text page by page (several MB
+ * for a large library, seconds on a tablet), and these surfaces never read it. Never use it to read card text.
+ */
+export function useCharacterListRows(options: { enabled?: boolean; includeBuiltIn?: boolean } = {}) {
+  const includeBuiltIn = options.includeBuiltIn === true;
+  return useQuery({
+    queryKey: [...characterKeys.list(), "catalog", "rows", includeBuiltIn] as const,
+    // Drains every catalog page: one page holds at most LIBRARY_PAGE_SIZE characters.
+    queryFn: async ({ signal }) =>
+      (
+        await collectAllPaginatedItems<CharacterCatalogSummaryEntry>((offset) => {
+          const params = new URLSearchParams({
+            view: "summary",
+            limit: String(LIBRARY_PAGE_SIZE),
+            offset: String(offset),
+          });
+          if (includeBuiltIn) params.set("includeBuiltIn", "true");
+          return api.get<CharacterCatalogSummaryPage>(`/characters/catalog?${params.toString()}`, { signal });
+        })
+      ).map(catalogEntryToCharacterRow),
+    enabled: options.enabled ?? true,
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** Every tag in the library, so filter chips do not depend on loaded pages. */
+export function useCharacterCatalogTags() {
+  return useQuery({
+    queryKey: [...characterKeys.list(), "catalog", "tags"] as const,
+    queryFn: ({ signal }) => api.get<string[]>("/characters/catalog/tags", { signal }),
     staleTime: 5 * 60_000,
   });
 }
@@ -184,7 +277,8 @@ export function flattenCharacterPages(data: { pages?: Array<PaginatedList<Record
   return flattenPaginatedItems(data?.pages);
 }
 
-export function fetchAllCharacterPages(
+/** Every character, page by page (#9114: the route answers one page at a time). */
+export function fetchAllCharacterPages<T = Record<string, unknown>>(
   options: {
     includeBuiltIn?: boolean;
     search?: string;
@@ -195,7 +289,10 @@ export function fetchAllCharacterPages(
   const search = (options.search ?? "").trim();
   const sort = options.sort ?? "";
 
-  return collectAllPaginatedItems<Record<string, unknown>>((offset) => {
+  // ponytail: the drain walks by offset, so a card deleted or restamped while it runs can shift the pages under it.
+  // A repeat cannot happen (the ids are deduplicated below); a card skipped by a shift is picked up by the next
+  // refetch. The ceiling is that one mid-load write, and the upgrade path is a keyset cursor on updatedAt + id.
+  return collectAllPaginatedItems<T>((offset) => {
     const params = new URLSearchParams({
       limit: String(LIBRARY_PAGE_SIZE),
       offset: String(offset),
@@ -203,7 +300,13 @@ export function fetchAllCharacterPages(
     if (includeBuiltIn) params.set("includeBuiltIn", "true");
     if (search) params.set("search", search);
     if (sort) params.set("sort", sort);
-    return api.get<PaginatedList<Record<string, unknown>>>(`/characters?${params.toString()}`);
+    return api.get<PaginatedList<T>>(`/characters?${params.toString()}`);
+  }).then((rows) => {
+    const seen = new Set<unknown>();
+    return rows.filter((row) => {
+      const id = (row as { id?: unknown }).id;
+      return seen.has(id) ? false : (seen.add(id), true);
+    });
   });
 }
 
@@ -497,16 +600,23 @@ export interface SpriteCleanupRestoreResult {
 export interface CharacterGalleryImage {
   id: string;
   characterId: string;
+  sourceChatImageId?: string | null;
+  variantGroupId?: string | null;
+  variantSelected?: number;
+  generation?: string | null;
   filePath: string;
   prompt: string;
   provider: string;
   model: string;
   width: number | null;
   height: number | null;
-  customKind: CustomKind | null;
+  customKind: GalleryTagKind | null;
   customName: string | null;
+  description?: string | null;
   createdAt: string;
   url: string;
+  /** Clean up kept the picture this image had before, so "Undo clean up" can put it back. */
+  hasCleanUpOriginal?: boolean;
 }
 
 export interface CharacterGalleryClip {
@@ -1028,11 +1138,12 @@ export function useUploadCharacterGalleryVideo(characterId: string) {
 export function useUploadCharacterGalleryImage(characterId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (files: File[]) => {
+    mutationFn: async (input: GalleryImageUploadInput) => {
+      const files = Array.isArray(input) ? input : input.files;
+      const metadata = Array.isArray(input) ? undefined : input;
       const uploads = await Promise.allSettled(
         files.map((file) => {
-          const formData = new FormData();
-          formData.append("file", file);
+          const formData = galleryImageUploadForm(file, metadata);
           return api.upload<CharacterGalleryImage>(`/characters/${characterId}/gallery/upload`, formData);
         }),
       );
@@ -1054,6 +1165,7 @@ export function useUploadCharacterGalleryImage(characterId: string) {
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: characterKeys.gallery(characterId) });
+      qc.invalidateQueries({ queryKey: characterKeys.galleryBackgrounds() });
     },
   });
 }
@@ -1094,6 +1206,7 @@ export function useBakeCharacterGalleryImages(characterId: string) {
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: characterKeys.gallery(characterId) });
+      qc.invalidateQueries({ queryKey: characterKeys.galleryBackgrounds() });
     },
   });
 }
@@ -1104,6 +1217,7 @@ export function useDeleteCharacterGalleryImage(characterId: string) {
     mutationFn: (imageId: string) => api.delete(`/characters/${characterId}/gallery/${imageId}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: characterKeys.gallery(characterId) });
+      qc.invalidateQueries({ queryKey: characterKeys.galleryBackgrounds() });
     },
   });
 }
@@ -1127,6 +1241,7 @@ export function useTagCharacterGalleryImage(characterId: string) {
       api.patch<CharacterGalleryImage>(`/characters/${characterId}/gallery/${imageId}/tag`, patch),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: characterKeys.gallery(characterId) });
+      qc.invalidateQueries({ queryKey: characterKeys.galleryBackgrounds() });
     },
   });
 }
@@ -1136,14 +1251,19 @@ export function useTagCharacterGalleryImage(characterId: string) {
 export interface PersonaGalleryImage {
   id: string;
   personaId: string;
+  sourceChatImageId?: string | null;
+  variantGroupId?: string | null;
+  variantSelected?: number;
+  generation?: string | null;
   filePath: string;
   prompt: string;
   provider: string;
   model: string;
   width: number | null;
   height: number | null;
-  customKind: CustomKind | null;
+  customKind: GalleryTagKind | null;
   customName: string | null;
+  description?: string | null;
   createdAt: string;
   url: string;
 }
@@ -1215,11 +1335,12 @@ export function useUploadPersonaGalleryVideo(personaId: string) {
 export function useUploadPersonaGalleryImage(personaId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (files: File[]) => {
+    mutationFn: async (input: GalleryImageUploadInput) => {
+      const files = Array.isArray(input) ? input : input.files;
+      const metadata = Array.isArray(input) ? undefined : input;
       const uploads = await Promise.allSettled(
         files.map((file) => {
-          const formData = new FormData();
-          formData.append("file", file);
+          const formData = galleryImageUploadForm(file, metadata);
           return api.upload<PersonaGalleryImage>(`/characters/personas/${personaId}/gallery/upload`, formData);
         }),
       );
@@ -1283,6 +1404,8 @@ export function useTagPersonaGalleryImage(personaId: string) {
 type PersonaSheetUpdateFields = {
   characterSheetImageId?: string | null;
   useCharacterSheetAsReference?: boolean;
+  /** Chat assignment edits are not authored revisions. */
+  skipVersionSnapshot?: boolean;
 };
 
 type PersonaTrackerPortrait = {
@@ -1535,10 +1658,33 @@ export function useRemovePersonaAvatar() {
 // ── Character Groups ──
 
 export function useCharacterGroups() {
+  const pendingEdits = useMutationState({
+    filters: { mutationKey: characterGroupEditKey, status: "pending" },
+    select: (mutation) => mutation.state.variables as GroupEdit,
+  });
   return useQuery({
     queryKey: characterKeys.groups,
     queryFn: () => api.get<unknown[]>("/characters/groups/list"),
+    // Pending folder edits show at once on top of the server list; a failed one just stops showing.
+    select: (groups) => (pendingEdits.length ? applyGroupEdits(groups as CachedGroup[], pendingEdits) : groups),
   });
+}
+
+// The root list hides folder members and pages carry folder counts, so folder edits refresh both.
+
+/** Mutation key shared by folder updates and deletes, so useCharacterGroups can show them while pending. */
+const characterGroupEditKey = ["character-group-edit"] as const;
+
+/** The server accepted the edit: write it into the cache so the folder does not flash back before the refetch. */
+function commitGroupEdit(qc: ReturnType<typeof useQueryClient>, edit: GroupEdit) {
+  qc.setQueryData<CachedGroup[]>(characterKeys.groups, (old) => (old ? applyGroupEdits(old, [edit]) : old));
+}
+
+function invalidateGroupsAndCatalog(qc: ReturnType<typeof useQueryClient>) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: characterKeys.groups }),
+    qc.invalidateQueries({ queryKey: characterKeys.list() }),
+  ]);
 }
 
 export function useCreateGroup() {
@@ -1546,7 +1692,7 @@ export function useCreateGroup() {
   return useMutation({
     mutationFn: (data: { name: string; description?: string; characterIds?: string[] }) =>
       api.post("/characters/groups", data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: characterKeys.groups }),
+    onSuccess: () => invalidateGroupsAndCatalog(qc),
   });
 }
 
@@ -1555,7 +1701,13 @@ export function useUpdateGroup() {
   return useMutation({
     mutationFn: ({ id, ...data }: { id: string; name?: string; description?: string; characterIds?: string[] }) =>
       api.patch(`/characters/groups/${id}`, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: characterKeys.groups }),
+    mutationKey: characterGroupEditKey,
+    // A refused edit just stops showing; refetch so the list matches the server.
+    onError: () => invalidateGroupsAndCatalog(qc),
+    onSuccess: (_data, edit) => {
+      commitGroupEdit(qc, edit);
+      return invalidateGroupsAndCatalog(qc);
+    },
   });
 }
 
@@ -1563,7 +1715,13 @@ export function useDeleteGroup() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.delete(`/characters/groups/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: characterKeys.groups }),
+    mutationKey: characterGroupEditKey,
+    // A refused edit just stops showing; refetch so the list matches the server.
+    onError: () => invalidateGroupsAndCatalog(qc),
+    onSuccess: (_data, id) => {
+      commitGroupEdit(qc, id);
+      return invalidateGroupsAndCatalog(qc);
+    },
   });
 }
 

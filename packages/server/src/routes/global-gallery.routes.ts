@@ -4,7 +4,7 @@
 import type { FastifyInstance } from "fastify";
 import { existsSync, mkdirSync, unlinkSync } from "fs";
 import { writeFile } from "fs/promises";
-import { join, extname } from "path";
+import { basename, join, extname } from "path";
 import { createGlobalGalleryStorage } from "../services/storage/global-gallery.storage.js";
 import { newId } from "../utils/id-generator.js";
 import { DATA_DIR } from "../utils/data-dir.js";
@@ -12,10 +12,13 @@ import { assertInsideDir, isAllowedImageBuffer } from "../utils/security.js";
 import { logger } from "../lib/logger.js";
 import { resolveFlatMediaFile, sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
 import { findGlobalGalleryCapabilityReferences } from "../services/image/global-gallery-capability-references.js";
+import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
+import { GLOBAL_GALLERY_FILE_RATE_LIMIT } from "../middleware/rate-limit.js";
 import {
   unlinkGalleryFileIfUnreferenced,
   withGlobalGalleryImageLifecycleLocks,
 } from "../services/image/gallery-file-lifecycle.js";
+import { notFound } from "../utils/not-found.js";
 
 const GLOBAL_GALLERY_ROOT = join(DATA_DIR, "gallery", "global");
 const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
@@ -64,7 +67,7 @@ export async function globalGalleryRoutes(app: FastifyInstance) {
 
   app.patch<{ Params: { id: string }; Body: { name?: string } }>("/folders/:id", async (req, reply) => {
     const existing = await storage.getFolderById(req.params.id);
-    if (!existing) return reply.status(404).send({ error: "Folder not found" });
+    if (!existing) return notFound(reply, "Folder not found");
     const name = req.body?.name?.trim();
     if (!name) return reply.status(400).send({ error: "Name is required" });
     return storage.renameFolder(req.params.id, name);
@@ -73,7 +76,7 @@ export async function globalGalleryRoutes(app: FastifyInstance) {
   // Deleting a folder re-files its images to root (handled in storage).
   app.delete<{ Params: { id: string } }>("/folders/:id", async (req, reply) => {
     const existing = await storage.getFolderById(req.params.id);
-    if (!existing) return reply.status(404).send({ error: "Folder not found" });
+    if (!existing) return notFound(reply, "Folder not found");
     await storage.removeFolder(req.params.id);
     return { success: true };
   });
@@ -172,27 +175,49 @@ export async function globalGalleryRoutes(app: FastifyInstance) {
     }
   });
 
-  app.get<{ Params: { filename: string } }>("/file/:filename", async (req, reply) => {
-    const { filename } = req.params;
-    if (filename.includes("..") || filename.includes("/") || filename.includes("\\")) {
-      return reply.status(400).send({ error: "Invalid path" });
-    }
+  app.get<{ Params: { filename: string }; Querystring: { w?: string } }>(
+    "/file/:filename",
+    { config: { rateLimit: GLOBAL_GALLERY_FILE_RATE_LIMIT } },
+    async (req, reply) => {
+      const { filename } = req.params;
+      if (filename.includes("..") || filename.includes("/") || filename.includes("\\")) {
+        return reply.status(400).send({ error: "Invalid path" });
+      }
 
-    const filePath = resolveFlatMediaFile(GLOBAL_GALLERY_ROOT, filename);
-    if (!filePath || !existsSync(filePath)) {
-      return reply.status(404).send({ error: "Not found" });
-    }
+      const filePath = resolveFlatMediaFile(GLOBAL_GALLERY_ROOT, filename);
+      if (!filePath || !existsSync(filePath)) {
+        return notFound(reply, "Not found");
+      }
 
-    const image = await validateImageAssetFile(filePath, filename);
-    if (!image) return reply.status(404).send({ error: "Not found" });
+      const image = await validateImageAssetFile(filePath, filename);
+      if (!image) return notFound(reply, "Not found");
 
-    return sendValidatedMediaFile(reply, image, { method: req.method, rangeHeader: req.headers.range });
-  });
+      // ?w= asks for a downscaled WebP preview; any miss (other width, animation, no sharp) serves the original.
+      const width = parseThumbnailWidth(req.query.w);
+      const thumbPath = width ? await resolveThumbPath(filePath, width) : null;
+      const preview = thumbPath ? await validateImageAssetFile(thumbPath, basename(thumbPath)) : null;
+      if (preview) await image.handle.close().catch(() => undefined);
+
+      // Upload names every file with a fresh id and nothing rewrites it (a profile restore brings back the same bytes),
+      // so a URL is cached for good; a preview is keyed by the original's path and mtime, so it is as stable.
+      // Private: personal art can sit behind optional login or a proxy.
+      // ponytail: a later change to the preview recipe (its v3- cache key) does not reach previews a browser already
+      // holds; add a version to the ?w= URL if a recipe change ever needs to replace them.
+      // A ?w= URL answered with the original (a failed write, a width this Engine lacks) revalidates instead, so the
+      // preview replaces it once it can be made rather than the full painting sticking for a year.
+      const standIn = req.query.w !== undefined && !preview;
+      return sendValidatedMediaFile(reply, preview ?? image, {
+        method: req.method,
+        rangeHeader: req.headers.range,
+        cacheControl: standIn ? "private, no-cache" : "private, max-age=31536000, immutable",
+      });
+    },
+  );
 
   // Move an image into (or out of) a folder. folderId null = root.
   app.patch<{ Params: { id: string }; Body: { folderId?: string | null } }>("/:id", async (req, reply) => {
     const image = await storage.getImageById(req.params.id);
-    if (!image) return reply.status(404).send({ error: "Not found" });
+    if (!image) return notFound(reply, "Not found");
 
     const rawFolderId = req.body?.folderId;
     const folderId =
@@ -201,7 +226,7 @@ export async function globalGalleryRoutes(app: FastifyInstance) {
         : rawFolderId;
     if (folderId) {
       const folder = await storage.getFolderById(folderId);
-      if (!folder) return reply.status(404).send({ error: "Folder not found" });
+      if (!folder) return notFound(reply, "Folder not found");
     }
 
     return storage.moveImage(req.params.id, folderId);
@@ -213,7 +238,7 @@ export async function globalGalleryRoutes(app: FastifyInstance) {
     Body: { customKind?: string | null; customName?: string | null; width?: number; height?: number };
   }>("/:id/tag", async (req, reply) => {
     const image = await storage.getImageById(req.params.id);
-    if (!image) return reply.status(404).send({ error: "Not found" });
+    if (!image) return notFound(reply, "Not found");
     const kind = req.body?.customKind ?? null;
     if (kind !== null && kind !== "emoji" && kind !== "sticker") {
       return reply.status(400).send({ error: "Invalid customKind" });
@@ -254,7 +279,7 @@ export async function globalGalleryRoutes(app: FastifyInstance) {
     );
 
     if (deletion.status === "missing") {
-      return reply.status(404).send({ error: "Not found" });
+      return notFound(reply, "Not found");
     }
     if (deletion.status === "referenced") {
       return reply.status(409).send({

@@ -148,7 +148,7 @@ On the **3D Avatars** page, pick the character or persona. Under **Get a 3D mode
 4. Export the model as VRM (1.0 or 0.0). Fill in the model's details and terms when asked.
 5. Open **3D Avatars** in **Agents**, pick the character or persona, and select **Import VRM** under **VRM model**. A VRoid Studio model already has every face, mouth shape and blink filled in.
 
-The prompt describes the character for tools that make a picture or 3D model from text: a full-body anime-style character in a T-pose, seen from the front on a plain background. The look comes from the **Appearance** field, from the **Image Appearance Override** tags when those are on, or from the description when there is no appearance. It holds the name and look only, nothing else from the card and nothing from your chats. It is in English. Change it as you like.
+The prompt describes the character for tools that make a picture or 3D model from text: a full-body anime-style character in a T-pose, seen from the front on a plain background. The look comes from the **Appearance** field, from the **Image tags** of **Appearance** when **Use for image prompts** is ticked, or from the description when there is no appearance. It holds the name and look only, nothing else from the card and nothing from your chats. It is in English. Change it as you like.
 
 A VRM from another tool may have fewer or no expressions. **Faces and mouth shapes** shows which it has. Some websites say they make a VRM with face expressions from a picture, but none could be confirmed in October 2026, so this guide does not recommend one. A model made earlier with the removed Tripo generator still loads and moves its body, but its face does not move.
 
@@ -211,16 +211,20 @@ On the **2D Avatars** page, choose a character or persona, then use **Make an av
 
 **Make faces from the avatar** makes faces without a background, also for a character or persona with no sprites yet. It needs an avatar and an image generation account. It opens the same sprite generation as the character and persona editors, with the avatar as the reference.
 
-1. Choose **All faces** (all 29 feelings), **Main faces** (the six) or pick faces yourself. Each extra feeling sits in its main face's row until it has its own face.
-2. Faces are drawn in batches, main faces first. Older GPT Image models draw one face per picture. A picture that fails is tried once more. If it fails again, the run stops with **Retry picture**. **Cancel** keeps the faces already made.
+1. Choose **All faces** (all 29 feelings), **Main faces** (the six), **Missing faces** (the ones not saved yet) or pick faces yourself. Each extra feeling sits in its main face's row until it has its own face.
+2. Faces are drawn in batches, main faces first. Older GPT Image models draw one face per picture. A picture that fails is tried once more. If it fails again, the run stops with **Retry picture**. **Review prompt** shows that picture's prompt and why it failed. Edit it and click **Retry picture** to try again with your edit, which changes only that picture. **Cancel** keeps the faces already made.
 3. With **Expose media prompts before sending** on, you review every prompt at once before the first is sent. Every face is drawn with open eyes and a closed mouth, so blink and talk pictures have something to close and open.
 4. Marinara draws the faces on a plain color, removes it, and saves them as the character's or persona's sprites. A new sprite replaces one with the same name, so rename it in the last step to keep the old one.
+
+Under **Make faces from the avatar**, a line such as `Faces saved: 24 of 29. Missing: Love, Relief, Confusion, Fear, Realization.` counts the faces from your saved sprites, so it is right when you come back later. A face counts when a sprite has its name, in any folder, such as `happy`, `Happy` or `happy_2`. A face under another name, such as `joy` for happy, leaves happy missing. If a run stopped early, select **Make missing faces** to open the face maker with only the missing faces chosen. **Missing faces** never chooses a face you already saved.
 
 When the avatar is already saved, each new face becomes the face of the feeling it was drawn for, even if renamed. Other sprites stay. A face made again starts without blink and talk pictures, because the old ones would not match. Make new ones under [Blink and talk pictures](#blink-and-talk-pictures). A PNGTuber Plus import keeps its own faces.
 
 ### Blink and talk pictures
 
 Each face the avatar shows for a feeling is one row, with its **Eyes closed** and **Mouth open** pictures next to the **Face**. These are pictures you saved, `_blink` and `_talk` sprites you added, or new ones. With portrait sprites, only those are used, because an avatar never mixes portrait and full-body faces. A face that is not one of your sprites, such as from a PNGTuber Plus import, shows its pictures but cannot get new ones.
+
+The line under the title counts every picture, such as `Pictures saved: 40 of 58. Still to make: 8. Waiting for a missing face: 10.` A face that is not made yet has no row, because its pictures are drawn from it. A face whose sprite was deleted has nothing to draw from either, so its pictures wait too. A feeling shown by its own face under another name, such as `scared` for fear, uses that face's pictures and is not counted as waiting. The last card names the faces to make, with **Make missing faces**. Saving them adds their rows and keeps the pictures already saved.
 
 1. Check **Image model** (your default image account is picked for you).
 2. Click **Make** for one missing picture, or the **Make N pictures** button for all. Each picture is one image request. With **Expose media prompts before sending** on (in Settings), you see and edit each prompt first.
@@ -248,7 +252,7 @@ A character or persona can use its expression sprites as a PNGTuber avatar with 
 
 | What you want | Tool | What you get |
 | --- | --- | --- |
-| PNGTuber sprites | Any drawing app, then the character's **Sprites** tab | The sprites |
+| PNGTuber sprites | Any drawing app, then the character's **Images → Sprites** | The sprites |
 | PNGTuber sprites with layers and costumes | [PNGTuber Plus](https://github.com/kaiakairos/PNGTuber-Plus) | A `.save` file |
 | A mesh avatar | [Mesh Avatar Studio](https://github.com/shinshin86/mesh-avatar-studio) | A `.mavatar` file |
 | A 3D model | [VRoid Studio](https://vroid.com/en/studio), or Blender with the [VRM Add-on for Blender](https://vrm-addon-for-blender.info/en-us/) | A `.vrm` file, optionally a `.vrma` idle animation |
@@ -257,7 +261,7 @@ A character or persona can use its expression sprites as a PNGTuber avatar with 
 
 1. Draw one picture per feeling, all the same size, with the character in the same place. Name each after its feeling: `neutral`, `happy`, `angry`, `sad`, `relaxed`, `surprised`. Names containing a feeling word work too, such as `smile`, `cry`, `calm` or `shock`. For the optional [more feelings](#pngtuber-sprites), name pictures such as `amusement`, `fear` or `gratitude`.
 2. For a moving mouth, draw the same picture with the mouth open and add `_talk`, for example `happy_talk`. For blinking, close the eyes and add `_blink`. With both, add `_blink_talk`.
-3. Add the pictures on the **Sprites** tab, under **Facial Expressions**. Each file name becomes its sprite's name. See [Character Sprites](../characters/sprites.md#upload-your-own-sprites).
+3. Add the pictures under **Images → Sprites**, in **Facial Expressions**. Each file name becomes its sprite's name. See [Character Sprites](../characters/sprites.md#upload-your-own-sprites).
 4. Open **2D Avatars** in **Agents**, choose the character or persona, and turn on **Show this avatar in chats**.
 
 ### PNGTuber Plus

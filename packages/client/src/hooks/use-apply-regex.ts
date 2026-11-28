@@ -4,13 +4,14 @@
 import { useCallback, useMemo } from "react";
 import { useRegexScripts, type RegexScriptRow } from "./use-regex-scripts";
 import {
-  applyRegexReplacement,
+  applyRegexScriptReplacement,
   formatTextQuotes,
   isPatternSafe,
   resolveRegexPatternLiteralMacros,
   resolveScopedRegexMode,
   type RegexPlacement,
   type ScopedRegexMode,
+  type RegexApplyMode,
 } from "@marinara-engine/shared";
 import { useUIStore } from "../stores/ui.store";
 import { useChatStore } from "../stores/chat.store";
@@ -18,8 +19,6 @@ import { usePresets } from "./use-presets";
 
 /** How character-scoped regex scripts apply at display time (mirrors card CSS modes). */
 export type { ScopedRegexMode } from "@marinara-engine/shared";
-type RegexApplyMode = "prompt" | "display" | "both";
-
 function getApplyMode(row: RegexScriptRow): RegexApplyMode {
   return row.applyMode === "prompt" || row.applyMode === "display" || row.applyMode === "both"
     ? row.applyMode
@@ -69,7 +68,7 @@ function parseScript(row: RegexScriptRow) {
   })();
   return {
     ...row,
-    enabledBool: row.enabled === "true",
+    enabledBool: row.enabled === "true" && (!row.pausedByFolder || targetCharacterIds.length > 0),
     applyMode: getApplyMode(row),
     placements,
     trimStrings,
@@ -170,14 +169,11 @@ function applyScripts(
       if (!re) continue;
       // A shared sticky pattern resumes from its last match, so every use starts at the beginning.
       re.lastIndex = 0;
-      result = applyRegexReplacement(result, re, script.replaceString, (value) =>
-        options?.resolveMacros ? options.resolveMacros(value) : value,
-      );
-      // Apply trim strings
-      for (const trim of script.trimStrings) {
-        const resolvedTrim = options?.resolveMacros ? options.resolveMacros(trim) : trim;
-        if (resolvedTrim) result = result.split(resolvedTrim).join("");
-      }
+      result = applyRegexScriptReplacement(result, re, script.replaceString, {
+        trimStrings: script.trimStrings,
+        trimScope: script.trimScope,
+        resolve: options?.resolveMacros,
+      });
     } catch {
       // Invalid regex — skip silently
     }

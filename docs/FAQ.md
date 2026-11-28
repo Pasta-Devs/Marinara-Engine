@@ -56,7 +56,7 @@ Marinara supports OpenAI, Anthropic, Google Gemini, OpenRouter and many more ser
 
 ## Do I have to pay to use Marinara?
 
-Marinara is free. You pay what your AI service charges. Some options cost nothing to try: **Pollinations** images need no key, **Stable Horde** is free, and the **Built-in model** runs on your computer. The subscription options use a paid plan you may already have.
+Marinara is free. You pay what your AI service charges. Some options cost nothing to try: **Pollinations** images need no key, **Stable Horde** images are free, **AI Horde** and **BeaverNet** run chat models for free (see [AI Horde](connections/providers-reference.md#ai-horde)), and the **Built-in model** runs on your computer. The subscription options use a paid plan you may already have.
 
 ## Are my API keys safe?
 
@@ -118,7 +118,7 @@ It turns finished story text into images. Install **Storyboard** from **Agents â
 
 ## Can characters talk out loud in a call?
 
-Yes, in Conversation mode. You need **Text to Speech** set up in **Connections**. See [Calls](conversation/calls.md) for the steps, including speech recognition for your microphone.
+Yes, in Conversation mode. You need a model on the **Voice** job in **Connections**. See [Calls](conversation/calls.md) for the steps, including speech recognition for your microphone.
 
 ## Can Marinara generate images?
 

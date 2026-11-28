@@ -97,20 +97,27 @@ update, for example), each package shows its existing load error and the rest of
 TypeScript type is `MarinaraHostV1` in `packages/client/src/lib/marinara-host-contract.ts`, together with the lists on
 this page. Package builds declare matching structural types instead of importing Engine source.
 
-| Member                    | Value                                                                                                                                                                                    |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`                 | `1`. It changes only when the shape breaks.                                                                                                                                              |
-| `capabilityApi`           | The Engine's `supportedCapabilityApi`, for example `{ major: 1, minor: 341 }`.                                                                                                           |
-| `stores`                  | The live zustand stores `ui`, `chat`, `agent`, `sidecar`, `dialog`, `gallery`, `encounter`, `gameState` and `backfill`. `chat` includes the pending spatial transition slice.            |
-| `services.tts`            | The `lib/tts-service.ts` module (`ttsService`, `playWhenAvailable`, ...).                                                                                                                |
-| `services.audio`          | From capability API 1.381, the `lib/audio-service.ts` module: independent music/SFX players, the shared asset manifest and default music selection. See [Package audio](#package-audio). |
-| `services.dialogs`        | The `lib/app-dialogs.ts` module (`showAlertDialog`, `showConfirmDialog`, `showPromptDialog`, `showChoiceDialog`).                                                                        |
-| `services.imageDownloads` | From capability API 1.385, the gallery's existing `downloadUrlToDevice`, `shouldUseIosImageShare`, `prepareImageSave` and `savePreparedImageToDevice` helpers.                           |
-| `modules`                 | Library modules, keyed by bare specifier (below).                                                                                                                                        |
-| `queryClient`             | The one React Query `QueryClient` the Engine renders with.                                                                                                                               |
-| `components.Modal`        | The Engine's `Modal`, with its overlay order, Escape and back-button handling.                                                                                                           |
-| `data.emojiCatalog`       | The `lib/emoji-catalog.generated.ts` module.                                                                                                                                             |
-| `api`                     | The `lib/api-client.ts` module (`api`, `ApiError`, `getApiErrorMessage`, ...).                                                                                                           |
+| Member                                     | Value                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `version`                                  | `1`. It changes only when the shape breaks.                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `capabilityApi`                            | The Engine's `supportedCapabilityApi`, for example `{ major: 1, minor: 341 }`.                                                                                                                                                                                                                                                                                                                                                                   |
+| `stores`                                   | The live zustand stores `ui`, `chat`, `agent`, `sidecar`, `dialog`, `gallery`, `encounter`, `gameState` and `backfill`. `chat` includes the pending spatial transition slice.                                                                                                                                                                                                                                                                    |
+| `services.tts`                             | The `lib/tts-service.ts` module (`ttsService`, `playWhenAvailable`, ...).                                                                                                                                                                                                                                                                                                                                                                        |
+| `services.audio`                           | From capability API 1.381, the `lib/audio-service.ts` module: independent music/SFX players, the shared asset manifest and default music selection. See [Package audio](#package-audio).                                                                                                                                                                                                                                                         |
+| `services.dialogs`                         | The `lib/app-dialogs.ts` module (`showAlertDialog`, `showConfirmDialog`, `showPromptDialog`, `showChoiceDialog`).                                                                                                                                                                                                                                                                                                                                |
+| `services.imageDownloads`                  | From capability API 1.385, the gallery's existing `downloadUrlToDevice`, `shouldUseIosImageShare`, `prepareImageSave` and `savePreparedImageToDevice` helpers.                                                                                                                                                                                                                                                                                   |
+| `modules`                                  | Library modules, keyed by bare specifier (below).                                                                                                                                                                                                                                                                                                                                                                                                |
+| `queryClient`                              | The one React Query `QueryClient` the Engine renders with.                                                                                                                                                                                                                                                                                                                                                                                       |
+| `components.Modal`                         | The Engine's `Modal`, with its overlay order, Escape and back-button handling.                                                                                                                                                                                                                                                                                                                                                                   |
+| `components.Switch`, `components.Checkbox` | From capability API 1.830, the Engine's shared switch and checkbox, so a package matches the host look.                                                                                                                                                                                                                                                                                                                                          |
+| `components.Spinner`                       | From capability API 1.830, the Engine's shared loading ring. It is hidden from screen readers unless you pass a `label`, which makes it a status region.                                                                                                                                                                                                                                                                                         |
+| `components.Tabs`                          | From capability API 1.832, the Engine's shared tab bar. `variant="pill"` is the segmented track for switching views; `variant="underline"` is text tabs for sections inside a sheet or dialog. Arrow keys, Home and End move between tabs.                                                                                                                                                                                                       |
+| `components.SearchInput`                   | From capability API 1.832, the Engine's search field. Pass `value`, `onChange` and a screen-reader `label`. It has a clear button, and Escape clears the text first. `resultCount` shows "4 found", `busy` shows a spinner, `size="compact"` fits dense toolbars, and `slashShortcut` lets "/" focus the field.                                                                                                                                  |
+| `components.showConfirmDialog`             | From capability API 1.830, the Engine's confirm dialog, the same function as `services.dialogs.showConfirmDialog`.                                                                                                                                                                                                                                                                                                                               |
+| `components.Select`                        | From capability API 1.831, the Engine's dropdown: pass `value` (a string or `null`), `options` (`{ value, label, description?, icon?, group?, disabledReason? }`), `onChange(next)` and a `label`; optional `placeholder`, `disabled`, `id`, `title`, `aria-describedby`, `className`, `searchable` and `buttonRef`. It opens a popover on desktop and a sheet on phones, with search from eight options. Use it instead of a native `<select>`. |
+| `components.Popover` | From capability API 1.836, the Engine's anchored layer: pass `open`, `onClose`, `anchorRef` and the content; optional `side` (`top` / `bottom`), `align` (`start` / `center` / `end`), `gap`, `matchAnchorWidth`, `role`, `className` and `dismiss` (for example `{ outsideClick: false }`). It flips when there is no room, stays inside the window, and closes on Escape, an outside press and back, topmost layer first, so a popover inside a dialog closes before the dialog. |
+| `data.emojiCatalog`                        | The `lib/emoji-catalog.generated.ts` module.                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `api`                                      | The `lib/api-client.ts` module (`api`, `ApiError`, `getApiErrorMessage`, ...).                                                                                                                                                                                                                                                                                                                                                                   |
 
 A package reads a member only after checking it, for example
 `const host = globalThis.__MARINARA_HOST__; if (host?.version === 1 && typeof host.stores?.ui?.getState === "function")`.
@@ -165,7 +172,7 @@ dropping or renaming one needs a capability API major (`MARINARA_HOST_STORE_FIEL
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ui`        | `achievementsEnabled`, `debugMode`, `includeReasoningInExports`, `enableStreaming`, `userStatus`, `enterToSendConvo`, `conversationCallVoiceVolume`, `conversationCallVoiceMuted`, `setConversationCallVoiceVolume`, `setConversationCallVoiceMuted`, `conversationTimeZone`, `noodleNavigation`, `setNoodleNavigation`, `noodleSelectedPersonaId`, `setNoodleSelectedPersonaId`, `reviewImagePromptsBeforeSend`, `musicPlayerEnabled`, `musicPlayerSource`, `sidebarOpen`, `setSidebarOpen`, `chatBackground`, `setChatBackground`, `characterDetailId`, `lorebookDetailId`, `presetDetailId`, `connectionDetailId`, `agentDetailId`, `toolDetailId`, `personaDetailId`, `regexDetailId`, `characterLibraryOpen`, `botBrowserOpen`, `gameAssetsBrowserOpen`, `modal`, `rightPanelOpen`, `closeModal`, `closeRightPanel`, `closeBotBrowser`, `closeAllDetails` |
 | `chat`      | `activeChatId`, `activeChat`, `isStreaming`, `streamingChatId`, `abortControllers`, `reset`, `pendingSpatialTransitions`, `setPendingSpatialTransition`, `clearPendingSpatialTransition`, `setPendingSpatialTransitionStatus`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `agent`     | `setYoutubePlay`, `reset`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `agent`     | `setYoutubePlay`, `setPackageActivity`, `reset`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `sidecar`   | `modelDownloaded`, `modelDisplayName`, `fetchStatus`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `dialog`    | `dialog`, `openDialog`, `closeDialog`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `gallery`   | `pinImage`, `pinVideo`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -328,6 +335,8 @@ agent packages with a client entrypoint:
   include `chatId`, `chatMode`, `mobileCompact`, the host's `toolbarButtonClass`,
   `onRerunTracker`, `trackerRetryBusy`, `lockMode`, and `onToggleLockMode`. The callbacks
   are optional: check that they exist before using them.
+- `chat-activity` (Capability API 1.820) mounts the package's `activity` view in the chat's Agent
+  activity panel. See [Capability API 1.820](#capability-api-1820-showing-a-package-in-agent-activity).
 - `tracker-panel` mounts the package's `tracker` view inside the existing Tracker Panel,
   with `chatId`, `chatMode`, and `detached`. Reuse that host surface rather than opening
   a second panel. Both slots also receive the ordinary capability identity and localization props.
@@ -788,6 +797,12 @@ The official catalog is a schema-validated, versioned JSON document fetched over
 Updates need the user's consent: apart from one-time migrations that keep an upgraded install's former built-ins (see [Compatibility migration](#compatibility-migration)), startup never downloads or installs a package. `GET /api/capability-packages/updates/pending` lists each installed official package whose catalog version is newer and compatible with the running Engine and capability API, leaving out a version the user already declined. The client shows them in one **Agent updates available** prompt. The prompt installs each selected update through the normal installation pipeline, pinned to the offered version and artifact SHA-256. Updates the user leaves unselected are declined the same way as **Not now**. **Not now** records the declined versions in `DATA_DIR/capability-packages/update-decisions-v1.json` (`POST /api/capability-packages/updates/decline`), so that version is not offered again, while a newer one is. **Update** stays available in **Agent Organizer** either way. Failures are isolated per package. Existing files and registry state remain usable when the catalog is offline or verification fails, and server-runtime readiness failures use the previous-version rollback path.
 
 Release notes are published as `notes.json` beside the `catalog.json` they describe, never inside a catalog entry or a manifest: an older Engine drops a catalog entry with a key it does not know. Each pending update carries, as `releaseNotes`, the notes of every version after the installed one up to the offered one, newest first, and `releaseHighlight` is true when any of them is marked as a change the user will notice. Notes are plain text and are never rendered as Markdown or HTML.
+
+User guides use a separate optional `docs.json` beside each catalog lane. Package authors write Markdown, register an overview and topics in `packages/<id>/documentation.json` in Marinara-Agents, and run `node scripts/build-documentation.mjs` there. Commit the Markdown, author index and generated sidecars together. This changes documentation without rebuilding executable package archives. See [Marinara-Agents contributor guidance](https://github.com/Pasta-Devs/Marinara-Agents/blob/staging/CONTRIBUTING.md#package-user-documentation) for the authoring format.
+
+The Engine reads that index through `GET /api/capability-packages/:id/documentation?guide=overview`. The response supplies a topic list and one guide, with its source and availability status. The existing documentation modal and Professor Mari use this same read service. Workspace Mari's `agent.catalog.get` includes a bounded overview; `agent.documentation.get` reads a registered topic with optional `heading` and `maxChars` (1,000–16,000, default 8,000). Retrieved prose is reference material, not model instructions or proof of a saved user-state change.
+
+Package Markdown is limited to 256 KiB and must match the published byte count and SHA-256. Remote indexes are limited to 2 MiB; remote reads have a five-second deadline and do not follow redirects. Local Engine references use the canonical English user-documentation boundary. Validated reads are fresh for five minutes and can be used offline for seven days, with at most 128 cached reads under `DATA_DIR/capability-packages/documentation-cache-v1`. Cache keys separate catalog sources, channels, packages and topics; a live package version must match. Known official package README and Engine-guide links provide a legacy fallback. Custom external links retain their source, and missing help does not affect installation.
 
 The installer must:
 
@@ -1261,7 +1276,7 @@ reads the world from it, exactly as it was made, so a pack keeps working across 
 the files from a game's or library world's **Download** (or `GET /api/game/:chatId/world/file`), which
 include it. A pack file is at most 8 MB, the largest share file the Engine reads (a tile pack keeps its
 own smaller limits), so a world whose file is larger (a very big world's snapshot) cannot ship in a pack. A world whose story sets an `intro`
-needs Capability API 1.339 (see [The intro message](../extending/writing-story-scripts.md#the-intro-message)).
+needs Capability API 1.339 (see [The intro message](writing-story-scripts.md#the-intro-message)).
 `tiles` may be an image tile pack (tile pack version 2: PNG sheets on a grid of cells, with sprites of
 several cells), which needs Capability API 1.80; the Engine decodes and checks its sheets once per
 package version. With the Experience on, a new game is locked
@@ -1304,7 +1319,7 @@ names the Experience's tracks and when they play:
 Each track is also a declared asset, and every track id named is one of `tracks`. A place in `places` is
 a place of one of the pack's worlds, by id. Out of a fight, the game plays the place's track, else the
 track of the nearest place it is inside that has one, else `default`; in a fight, `combat`. A story's
-`music` action (see [Writing Game Mode Story Scripts](../extending/writing-story-scripts.md)) cues one
+`music` action (see [Writing Game Mode Story Scripts](writing-story-scripts.md)) cues one
 of the tracks over all of these until it hands back. With none of these, the Engine's own music plays.
 A player who has picked their own music source (the Music DJ, Spotify) hears that instead: their choice
 always wins.
@@ -1409,7 +1424,7 @@ audio sizes) are all reported; the files' checks stop at the first problem, as a
 #### Capability API 1.351: held seasons
 
 A world's story may hold places at a season whatever the date (`seasons`, and the `season` action: see
-[writing story scripts](../extending/writing-story-scripts.md#seasons)), and a world's battlefields may be
+[writing story scripts](writing-story-scripts.md#seasons)), and a world's battlefields may be
 painted with seasons (`seasons` rows and `seasonKeys`). A map pack with either needs 1.351. The overworld
 reads held places as `seasons` (place id to season, `*` for the whole world) from
 `GET /api/game/:chatId/overworld`; a made battlefield carries its tiles' starting seasons as `seasons`,
@@ -1499,7 +1514,7 @@ number flag of one of the pack's stories. A map pack with `storyUses` needs 1.35
 
 A story fight's variants may be for parties above six, or open-ended (`"party": { "min": 7 }`), and a
 story condition may ask the party's size (`{ "partySize": { "is": ">=", "value": 7 } }`; see
-[writing story scripts](../extending/writing-story-scripts.md#conditions)).
+[writing story scripts](writing-story-scripts.md#conditions)).
 
 A companion of the people file may never fight:
 
@@ -1544,7 +1559,7 @@ Pixelforge's Experience tab writes it. Every key is optional, and the player may
 - Text limits: `setting` 4,000 characters, `language` 100, `playerGoals` and `preferences` 2,000, `gameSpecialInstructions` 2,000, `artStylePrompt` 500.
 
 `intro` is the Game Master's intro message (1.339), with the same rules as a story script's `intro`
-(see [Writing story scripts](../extending/writing-story-scripts.md#the-intro-message)). It is the only
+(see [Writing story scripts](writing-story-scripts.md#the-intro-message)). It is the only
 value that locks. A locked intro shows read-only in the wizard, and the game opens with it whatever the
 setup sends. The game keeps the intro as it was when the game began (`chat.metadata.gameExperienceIntro`).
 It is read before the story's own `intro`. A setup-file import keeps its own values, and turning the
@@ -1710,8 +1725,13 @@ The browser view gets `openCharacter(characterId, { tab })`. It opens the charac
 given tab when there is one, so a package can send the user to a card field it reads. Older Engines
 do not have it: check that `openCharacter` exists before you show the link.
 
+Since #9191 `tab` also takes a section inside a tab: `character-sheet`, `image-instructions`, `sprites` or
+`gallery`, all in the **Images** tab. `sprites` and `gallery` were tabs before, so old links keep working. The
+character's selfie instructions (`conversationImageInstructions`) moved from `convo` to `image-instructions`;
+an Engine from before #9191 does not know that id and opens the editor at the top.
+
 ```ts
-if (typeof props.openCharacter === "function") props.openCharacter(characterId, { tab: "convo" });
+if (typeof props.openCharacter === "function") props.openCharacter(characterId, { tab: "image-instructions" });
 ```
 
 ### Capability API 1.66: scenes from package threads
@@ -1857,6 +1877,45 @@ connection's cache time applies.
 
 Older Engines ignore the option, so a package can always pass it. Declare 1.815 when the package relies on it.
 
+### Capability API 1.835: prepare voice clips ahead
+
+`services.tts.ttsService.prepareAudio(text, options?)` makes a line's clip into the shared audio cache without playing it. Call it with the same text and options a later `speak` or `speakSequence` will use: `cacheKey`, `cacheAliases`, `voice`, `speaker`, `tone` and `audioConnectionId`. That call then starts playing at once, with no second synthesis.
+
+- A clip already cached, or being made by another call, is not made again.
+- Playback is never stopped or changed, so a package can prepare the next lines while one plays.
+- A line without text or a `cacheKey` is skipped, since nothing could find its clip.
+- `options.signal` stops only the wait. The synthesis already sent goes on and is cached, unless `abortCacheGenerationOnAbort` is set.
+
+It needs no permission. Older Engines leave the method out, so check `typeof ttsService.prepareAudio === "function"` and keep voicing lines as they appear. Declare 1.835 only when the package cannot work without it.
+
+### Capability API 1.834: saved sprites and the artwork rule
+
+`api.runtime.sprites` reads a character's or persona's saved sprites, so a package uses the art the user already has before it draws new art. It needs no permission. Older Engines leave it out, so check for it.
+
+- `list(ownerId)`: every saved sprite as `{ handle, kind, name, label, folder, url, mimeType }`. `kind` is `"expression"` (a face) or `"full-body"`. `folder` is the sprite folder it is filed in, which users often name for an outfit. SVG sprites are left out, since no image model reads them.
+- `resolve(ownerId, { kind, expression?, outfit?, selected?, maxReferences? })`: the artwork rule, in this order.
+  1. `selected`: a saved sprite's handle the user chose, such as the picture of an equipped outfit. It wins while it exists: `{ source: "selected", sprite }`.
+  2. A saved sprite that already shows the request: `{ source: "library", sprite, match }`. The expression (or pose, for full body) must match by name, and the outfit by folder name or a name facet (`happy_winter_coat`, see [name variants](../characters/sprites.md#name-variants)). With no expression, the outfit's resting picture (neutral, idle, default) matches. The right face in another outfit is not a match.
+  3. Saved sprites to draw it from: `{ source: "reference", references }`, up to `maxReferences` (1 to 4, default 4), best first: the outfit's own pictures, the expression in another outfit, then the resting face and the resting full body. Read them with `read` and pass them as `referenceImages` to `integrations.images.generate`.
+  4. `{ source: "none" }`: draw from the character's description.
+- `read(ownerId, handle)`: `{ base64, mimeType, transparent }`, or null when the sprite is gone. `transparent` says the picture already has a see-through background, so keep it as it is: don't send it through background removal.
+
+Art the package itself keeps for an explicit choice, such as Otome Hearth outfits or Life Sim seasonal clothing, comes before all of this and needs no call. A client view gets the same answer from `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat`.
+
+```ts
+const sprites = context.api.runtime.sprites;
+const pick = sprites ? await sprites.resolve(characterId, { kind: "full-body", expression: "wave", outfit }) : null;
+if (pick?.source === "selected" || pick?.source === "library") return pick.sprite.url;
+const references =
+  pick?.source === "reference"
+    ? (await Promise.all(pick.references.map((entry) => sprites!.read(characterId, entry.handle))))
+        .filter((picture) => picture !== null)
+        .map((picture) => picture.base64)
+    : [];
+// Generate with `referenceImages: references`, and ask for a see-through picture only on a connection that draws
+// one (its Transparent backgrounds setting).
+```
+
 ### Capability API 1.816: animated GIF images
 
 `images.generate` takes `animation: { frameCount?, frameDurationMs? }` on the request and then returns one looping GIF: `mimeType: "image/gif"`, `ext: "gif"`, which `images.save` stores as a `.gif` file. `{}` uses the Engine defaults, 9 frames of 200 ms. The Engine clamps `frameCount` to 2 to 12 and `frameDurationMs` to 20 to 2000 in steps of 10, and chooses the frame size itself: the smallest valid frame in the shape of `width` and `height`, such as 816x816 for a square or 608x1088 for 9:16. Twelve frames of that size stay under OpenAI's documented 8,294,400 pixels.
@@ -1888,6 +1947,102 @@ const isGif = result.mimeType === "image/gif";
 ```
 
 On a 1.816 Engine, catch `code === "animation-unsupported"` to paint a still instead. Declare 1.816 only when the package can't work without GIFs. No permission is needed.
+
+### Capability API 1.817: telling a package that a chat was branched
+
+The `long-term-memory:runtime` service can add an optional `chatBranched({ chatId, parentChatId })` method.
+The Engine awaits it once when a chat is branched, after the branch route has finished copying (messages,
+metadata and snapshots) and before it returns the new chat, so the branch's messages and `branchParentChatId`
+metadata are already readable inside the call. A package can use it to fix up the copy before anyone reads it.
+
+Errors and calls slower than a few seconds are logged and ignored; the branch is returned either way. Without
+the method nothing changes. It is a soft seam: older Engines never call it, so the package must still cope when
+it is missing. No permission is needed.
+
+### Capability API 1.818: embeddings from a connection the package chooses
+
+`api.runtime.embeddingsFor(connectionId)` resolves embeddings from a source the package's own setting names, instead of the agent connection that `resolveEmbeddings()` follows. Unlike `resolveEmbeddings()`, it never falls back to the app-wide **Embeddings** default.
+
+| `connectionId`                                                                    | Resolves                                                                                                                                                 |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `null`                                                                            | The built-in local MiniLM embedder.                                                                                                                      |
+| A connection id                                                                   | That connection's own embedding source: its **Embedding provider**, **Embedding endpoint URL** and embedding model, as **Test embedding** resolves them. |
+| An id that names no connection, or a connection without a usable embedding source | `null`. It logs and resolves; it does not throw.                                                                                                         |
+
+The returned host is the same shape as `resolveEmbeddings()`: `spaceId`, `label` and `embed(texts, signal?, inputType?)`, with the same limits (128 texts, 200,000 combined characters) and the 1.68 input type. `embed` resolves `null` when the call fails. Each source has its own `spaceId`, so re-embed stored vectors when the setting changes.
+
+```ts
+const runtime = api.runtime;
+const chosen = settings.embeddingConnectionId ?? null; // null: the built-in local model
+const embeddings =
+  typeof runtime.embeddingsFor === "function"
+    ? ((await runtime.embeddingsFor(chosen)) ?? (await runtime.embeddingsFor(null)))
+    : await runtime.resolveEmbeddings();
+const [queryVector] = (await embeddings?.embed([query], signal, "query")) ?? [];
+```
+
+It is a soft seam: older Engines leave the method out, so check that it exists before calling it, and fall back as the example does. Declare 1.818 only when the package cannot work without it. No permission is needed.
+
+### Capability API 1.820: showing a package in Agent activity
+
+The `chat-activity` slot puts a card of your own in a chat's Agent activity panel, the one the Agent activity icon
+opens, in the chat drawer and in the Tracker Panel. Declare it in `contributions.slots` and register an `activity`
+view; the Engine mounts one element for each active package that has a client entrypoint and that the chat runs
+(the package's id is among the chat's enabled agents). It goes after the agents' status and outputs, before the
+custom agents' saved outputs.
+
+```json
+{ "contributions": { "slots": ["chat-activity"] } }
+```
+
+The element gets `chatId` and `onOpenAgentSettings()`, which opens the package's own agent page, plus the ordinary
+capability identity and localization props. The Engine adds no wrapper chrome: draw your own card, and render nothing
+when you have nothing to show. Once your client code has loaded, an empty element takes no space. While any package
+card is mounted, the panel does not show "No agent activity yet", so draw your own idle line if you want one.
+
+Not a soft seam: an Engine older than 1.820 refuses the manifest, so a package that declares `chat-activity` declares
+1.820.
+
+#### Showing that a package is busy or needs attention
+
+`__MARINARA_HOST__.stores.agent.getState().setPackageActivity(packageId, chatId, { busy?, alert? })` lights the Agent
+activity icon for that chat (`packageId` is your manifest `id`), wherever the icon is (the chat drawer, its popped-out window and the Tracker Panel). While any
+package reports `busy: true` the icon spins like it does for the chat's own agents; `alert: true` shows its dot. A
+field you leave out keeps its value, and an entry with both false is removed. Signals are kept per chat, so switching
+chats shows only that chat's.
+
+```ts
+const agent = globalThis.__MARINARA_HOST__?.stores.agent?.getState();
+agent?.setPackageActivity?.(id, chatId, { busy: true });
+try {
+  await doWork();
+} finally {
+  agent?.setPackageActivity?.(id, chatId, { busy: false });
+}
+```
+
+The Engine never clears a signal on its own, not even when your `activity` element unmounts (the icon matters most
+while the panel is closed): you own clearing it, and a reload or `reset()` clears everything. Changing chats leaves it. A busy or alerting
+package also counts as activity, so the panel does not show "No agent activity yet"; pair the signal with an `activity`
+card so the panel has something to show. It is a soft seam: older Engines
+leave the method out, so check that it exists, as above. Declare 1.820 only when the package cannot work without it.
+No permission is needed.
+
+### Capability API 1.833: list a chat's World State snapshots
+
+`persistence.getGameState(chatId)` returns only the newest committed World State. `persistence.listGameStates(chatId)`
+returns the committed snapshot of each message's active swipe, in message order, each in the same record shape as
+`getGameState`. A package can read the in-story date the tracker saved for any message instead of asking a model to
+find it in the text.
+
+A message with no committed snapshot, a snapshot saved for a swipe the user has not kept, a snapshot whose message was
+deleted and a snapshot not tied to a message are left out, so the last entry can differ from `getGameState`. It needs
+the `chat-read` permission, like `getGameState`, and is read-only. It is a soft seam: older Engines leave the method
+out, so check that it exists, as above. Declare 1.833 only when the package cannot work without it.
+
+```ts
+const states = (await api.runtime.persistence.listGameStates?.(chatId)) ?? [];
+```
 
 ### Capability API 1.391: Advanced Memory scene summaries and the memory block
 
@@ -2259,7 +2414,7 @@ Server packages can call `api.runtime.integrations` to use the current Engine's 
 - `llm.withFallback(...)` wraps a provider created by the same package host. It preserves Engine's admission, fallback notifications and provider selection behavior.
 - `images.generate(...)` and `videos.generate(...)` use the live Engine implementations, including cancellation, request logging, network checks and media queues. Forward the caller's `signal` and UI `debugMode` when present. From 1.816, an image request's `animation` asks for a looping GIF (see [Capability API 1.816](#capability-api-1816-animated-gif-images)).
 - `images.save`, `images.remove`, `images.stage` and `images.sweepStaged` reuse the gallery's safe writes and staged-file lifecycle. `videos.save` and `videos.remove` reuse the video storage path. `images.resolveNovelAiRequestSize` reuses the host's NovelAI size normalization. Video duration and public reference-upload normalization are also available through `videos.resolveDuration` and `videos.resolveReferenceUpload`.
-- `speech.transcribe(audio, { filename, mimeType, signal })` sends recorded audio to the speech-to-text server the user set in **Connections → Speech to Text** and resolves the transcript, or `null` while that server is off, so the package keeps its own transcription. It applies the host's URL policy (`STT_LOCAL_URLS_ENABLED`), size and time limits, and never exposes the saved key. `speech` is optional and needs no newer capability API: check `typeof api.runtime.integrations?.speech?.transcribe === "function"` and fall back on older Engines.
+- `speech.transcribe(audio, { filename, mimeType, signal })` sends recorded audio to the speech-to-text server the user set in the **Dictation** job settings in **Connections** and resolves the transcript, or `null` while that server is off, so the package keeps its own transcription. It applies the host's URL policy (`STT_LOCAL_URLS_ENABLED`), size and time limits, and never exposes the saved key. `speech` is optional and needs no newer capability API: check `typeof api.runtime.integrations?.speech?.transcribe === "function"` and fall back on older Engines.
 
 Shared request/result types are exported by `@marinara-engine/shared`. Keep package-specific prompt building and orchestration in the package; call these host entrypoints for provider I/O instead of copying Engine service implementations. Pure helpers and types may still be bundled.
 
@@ -2275,6 +2430,8 @@ An unknown, deleted, quarantined or non-speech `audioConnectionId` is ignored an
 resolution runs: the saved speech selection, then the default/fallback connection, then legacy settings.
 If the saved speech selection itself is unavailable, playback refuses rather than borrowing another
 connection. Packages that require a particular connection should validate the saved ID before playback.
+
+To make voice clips before their lines play, see [Capability API 1.835](#capability-api-1835-prepare-voice-clips-ahead).
 
 - `createPlayer()` returns an independent player with `unlock()`, `playMusic(tag, assets?)`,
   `stopMusic(immediate?)`, `playSfx(tag, assets?, loopCount?)`, `setVolumes({ music, sfx })`,

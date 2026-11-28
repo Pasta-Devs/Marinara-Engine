@@ -1,5 +1,10 @@
 import { resolveDecisionConnection, type DecisionConnectionRow } from "../services/decision/decision-connection.js";
 import {
+  decryptCustomHeaders,
+  maskConnectionHeaderSecrets,
+  resolveConnectionHeaderPlaceholders,
+} from "../utils/stored-secrets.js";
+import {
   fetchProviderModels,
   resolveAudioConfig,
   TTS_CONNECTION_UNAVAILABLE,
@@ -53,13 +58,17 @@ import {
   hasPlanUsageWindows,
   isLocalAuthProvider,
   isChatProvider,
+  isGeminiArgonOrCarbonModel,
+  isGeminiHydrogenOrNeonModel,
   isMistralAdjustableReasoningModel,
   isMistralGlm53Model,
   isOpenAIGpt6Model,
+  BUILTIN_EMBEDDING_CONNECTION_ID,
   LOCAL_SIDECAR_CONNECTION_ID,
   localAuthProviderBaseUrl,
   supportsSubscriptionUsageWidget,
   modelCost,
+  normalizeCustomRequestHeaders,
   OUTSIDE_READS_SETTINGS_KEY,
   rankModelMoveCandidates,
   normalizeVideoGenerationProfile,
@@ -71,6 +80,7 @@ import {
 import {
   connectionSavesModelList,
   createConnectionsStorage,
+  ownModelBaseUrl,
   withoutSavedModels,
 } from "../services/storage/connections.storage.js";
 import { accountBlocksRows, createConnectionAccountsStorage } from "../services/storage/connection-accounts.storage.js";
@@ -92,6 +102,8 @@ import {
 } from "../services/memory-recall-embedding.js";
 import { withLongTermMemoryEmbeddingChange } from "../services/generation/long-term-memory-runtime.js";
 import { createLLMProvider } from "../services/llm/provider-registry.js";
+import { parameterRefusalService, refusedGenerationParameters } from "../services/llm/parameter-refusals.js";
+import { resolveBaseUrl } from "../services/generation/connection-base-url.js";
 import { resolveStoredChatOptions, resolveStoredMaxTokens } from "../services/generation/generation-parameters.js";
 import { describeEmptyModelResponse, sentOutputBudget } from "../services/generation/empty-response-reason.js";
 import { isGlm53MandatoryReasoningModel } from "../services/llm/providers/glm-request-compat.js";
@@ -107,17 +119,18 @@ import {
   resolveConnectionImageDefaults,
   resolveConnectionImageQuality,
 } from "../services/image/image-generation-defaults.js";
+import { resolveLocalBackendHeaders } from "../services/image/image-generation.js";
 import { buildVeniceApiUrl, normalizeVeniceImageModels } from "../services/image/venice-image.js";
 import { buildFalImageUrl } from "../services/image/fal-image.js";
 import { buildSpicyApiUrl, normalizeSpicyApiImageModels } from "../services/image/spicyapi-image.js";
 import { isImageLocalUrlsEnabled, isProviderLocalUrlsEnabled } from "../config/runtime-config.js";
 import { logger, logDebugOverride } from "../lib/logger.js";
 import {
-  assertInsideDir,
   extensionFromImageMime,
   isAllowedImageBuffer,
   normalizeLoopbackUrl,
   requestHeadersWithDefaultUserAgent,
+  resolveInside,
   safeFetch,
 } from "../utils/security.js";
 import { DATA_DIR } from "../utils/data-dir.js";
@@ -146,11 +159,14 @@ import {
   fetchNanoGptVideoModels,
   normalizeVideoService,
 } from "../services/video/video-generation.js";
+import { notFound } from "../utils/not-found.js";
+import { isRecord } from "../utils/large-json.js";
 
 const CONNECTION_TEST_ERROR_PREVIEW_CHARS = 2000;
 const CONNECTION_IMAGES_DIR = join(DATA_DIR, "connections", "images");
 
 /** Store an uploaded picture (`{ image: dataUrl }`) of a Model or Connection; returns its served path. */
+
 export async function saveConnectionImage(
   _id: string,
   body: unknown,
@@ -165,7 +181,7 @@ export async function saveConnectionImage(
   const ext = extensionFromImageMime(imageInfo.mimeType);
   await mkdir(CONNECTION_IMAGES_DIR, { recursive: true });
   const filename = `connection-${randomUUID()}.${ext}`;
-  const filepath = assertInsideDir(CONNECTION_IMAGES_DIR, join(CONNECTION_IMAGES_DIR, filename));
+  const filepath = resolveInside(CONNECTION_IMAGES_DIR, filename);
   await writeFile(filepath, buffer);
   return { imagePath: `/api/connections/images/file/${filename}` };
 }
@@ -204,10 +220,6 @@ async function generativeAudioConnectionError(connection: {
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function readDebugMode(body: unknown): boolean {
@@ -354,6 +366,40 @@ export function parseComfyLoaderModelNames(info: unknown, nodeName: string, inpu
   return options.filter((option): option is string => typeof option === "string");
 }
 
+export interface ComfyUiLoaderModelsResult {
+  ok: boolean;
+  status: number;
+  names: string[] | null;
+}
+
+/**
+ * Read one ComfyUI loader node's model list through object_info, with the
+ * connection's auth/custom headers. HTTP statuses never throw; a non-JSON
+ * answer reads as missing metadata instead of a JSON SyntaxError.
+ */
+export async function fetchComfyUiLoaderModelNames(
+  baseUrl: string,
+  nodeName: string,
+  inputName: string,
+  extraHeaders: Record<string, string>,
+  policy: ReturnType<typeof localUrlPolicyForProvider>,
+): Promise<ComfyUiLoaderModelsResult> {
+  const res = await safeFetch(`${baseUrl.replace(/\/+$/, "")}/object_info/${nodeName}`, {
+    headers: extraHeaders,
+    policy,
+    maxResponseBytes: 5 * 1024 * 1024,
+    decodeCompressedResponse: true,
+  });
+  if (!res.ok) return { ok: false, status: res.status, names: null };
+  let info: unknown;
+  try {
+    info = await res.json();
+  } catch {
+    return { ok: true, status: res.status, names: null };
+  }
+  return { ok: true, status: res.status, names: parseComfyLoaderModelNames(info, nodeName, inputName) };
+}
+
 /** Atlas Cloud's live catalog, or the curated starter list when the catalog cannot be read. */
 async function listAtlasCloudModels(
   baseUrl: string,
@@ -398,10 +444,16 @@ function swarmUiHeaders(apiKey: string): Record<string, string> {
   return headers;
 }
 
-async function postSwarmUiJson(baseUrl: string, apiKey: string, route: string, body: Record<string, unknown>) {
+export async function postSwarmUiJson(
+  baseUrl: string,
+  apiKey: string,
+  route: string,
+  body: Record<string, unknown>,
+  extraHeaders: Record<string, string> = {},
+) {
   const response = await safeFetch(`${baseUrl.replace(/\/+$/, "")}/API/${route}`, {
     method: "POST",
-    headers: swarmUiHeaders(apiKey),
+    headers: { ...extraHeaders, ...swarmUiHeaders(apiKey) },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(SWARMUI_CONTROL_REQUEST_TIMEOUT_MS),
     policy: localUrlPolicyForProvider("image_generation", "swarmui"),
@@ -430,8 +482,12 @@ async function postSwarmUiJson(baseUrl: string, apiKey: string, route: string, b
   return result;
 }
 
-async function createSwarmUiSession(baseUrl: string, apiKey: string): Promise<string> {
-  const result = await postSwarmUiJson(baseUrl, apiKey, "GetNewSession", {});
+async function createSwarmUiSession(
+  baseUrl: string,
+  apiKey: string,
+  extraHeaders: Record<string, string> = {},
+): Promise<string> {
+  const result = await postSwarmUiJson(baseUrl, apiKey, "GetNewSession", {}, extraHeaders);
   const sessionId = isRecord(result) && typeof result.session_id === "string" ? result.session_id.trim() : "";
   if (!sessionId) throw new Error("SwarmUI did not return a session_id");
   return sessionId;
@@ -510,6 +566,27 @@ function getStoredVideoDefaults(raw: unknown) {
   return normalizeVideoGenerationProfile(root[VIDEO_DEFAULTS_STORAGE_KEY]).profile;
 }
 
+/** Auth + custom headers for a user-run local backend, read from the stored connection row. */
+export function localBackendDiscoveryHeaders(conn: {
+  apiKey?: string | null;
+  provider?: string | null;
+  defaultParameters?: string | Record<string, unknown> | null;
+}): Record<string, string> {
+  // Read the stored profile directly instead of resolving the defaults service:
+  // service inference needs baseUrl/model hints that a proxied connection may not
+  // carry, and a null service would drop the headers along with the profile.
+  // Callers already limited this to ComfyUI/SwarmUI/AUTOMATIC1111 connections.
+  // A row switched between image and video can keep the other kind's profile,
+  // so the provider picks which one applies.
+  const root = parseDefaultParametersRoot(conn.defaultParameters);
+  const rawProfile =
+    conn.provider === "video_generation" ? root[VIDEO_DEFAULTS_STORAGE_KEY] : root[IMAGE_DEFAULTS_STORAGE_KEY];
+  const customHeaders = normalizeCustomRequestHeaders(
+    isRecord(rawProfile) ? decryptCustomHeaders(rawProfile.customHeaders as Record<string, string>) : undefined,
+  );
+  return resolveLocalBackendHeaders(conn.apiKey || "", customHeaders);
+}
+
 function parseDefaultParametersRoot(raw: unknown): Record<string, unknown> {
   if (!raw) return {};
   let parsed: unknown = raw;
@@ -541,7 +618,7 @@ function parseImageUpload(image: string): { buffer: Buffer; hintedExt: string } 
 function getSafeConnectionImagePath(filename: string): string | null {
   if (!filename || filename.includes("..") || filename.includes("/") || filename.includes("\\")) return null;
   try {
-    return assertInsideDir(CONNECTION_IMAGES_DIR, join(CONNECTION_IMAGES_DIR, filename));
+    return resolveInside(CONNECTION_IMAGES_DIR, filename);
   } catch {
     return null;
   }
@@ -617,7 +694,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
   const unusableConnection = async (id: string, reply: FastifyReply) =>
     (await storage.getById(id))
       ? reply.status(400).send({ error: "This connection is off, under review, or needs an API key." })
-      : reply.status(404).send({ error: "Connection not found" });
+      : notFound(reply, "Connection not found");
   const migrateLegacyAudio = async (provider?: string) => {
     if (provider !== "audio") return;
     try {
@@ -634,6 +711,13 @@ export async function connectionsRoutes(app: FastifyInstance) {
           ...withoutSavedModels(conn),
           apiKeyEncrypted: conn.apiKeyEncrypted ? "••••••••" : "",
           managementTokenEncrypted: conn.managementTokenEncrypted ? "••••••••" : "",
+          ...("defaultParameters" in conn
+            ? {
+                defaultParameters: maskConnectionHeaderSecrets(
+                  (conn as { defaultParameters?: unknown }).defaultParameters,
+                ),
+              }
+            : {}),
         } as unknown as T)
       : conn;
 
@@ -665,11 +749,11 @@ export async function connectionsRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { filename: string } }>("/images/file/:filename", async (req, reply) => {
     const filepath = getSafeConnectionImagePath(req.params.filename);
-    if (!filepath || !existsSync(filepath)) return reply.status(404).send({ error: "Image not found" });
+    if (!filepath || !existsSync(filepath)) return notFound(reply, "Image not found");
 
     const buffer = await readFile(filepath);
     const imageInfo = isAllowedImageBuffer(buffer, extname(filepath));
-    if (!imageInfo) return reply.status(404).send({ error: "Image not found" });
+    if (!imageInfo) return notFound(reply, "Image not found");
 
     return reply
       .header("Content-Type", imageInfo.mimeType)
@@ -679,10 +763,24 @@ export async function connectionsRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const conn = await storage.getById(req.params.id);
-    if (!conn) return reply.status(404).send({ error: "Connection not found" });
+    if (!conn) return notFound(reply, "Connection not found");
     // Mask key in response
     return maskConnection(conn);
   });
+
+  /** Settings the Model's service refused for a model (see parameter-refusals.ts), for Advanced Parameters to hide. */
+  app.get<{ Params: { id: string }; Querystring: { model?: string } }>(
+    "/:id/refused-parameters",
+    async (req, reply) => {
+      const conn = await storage.getById(req.params.id);
+      if (!conn) return notFound(reply, "Connection not found");
+      const model = (typeof req.query.model === "string" ? req.query.model : (conn.model ?? "")).trim();
+      const providerKind = PARAMETER_REFUSAL_PROVIDER_KINDS.has(conn.provider) ? conn.provider : "custom";
+      return {
+        parameters: refusedGenerationParameters(parameterRefusalService(providerKind, resolveBaseUrl(conn)), model),
+      };
+    },
+  );
 
   app.post("/", async (req, reply) => {
     const body = req.body as Record<string, unknown> | null;
@@ -709,10 +807,11 @@ export async function connectionsRoutes(app: FastifyInstance) {
   app.patch<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const data = partialInput(createConnectionSchema).parse(req.body);
     const current = await storage.getById(req.params.id);
-    if (!current) return reply.status(404).send({ error: "Connection not found" });
+    if (!current) return notFound(reply, "Connection not found");
     const merged = { ...current, ...data };
     const validationError = nanoGptVideoConnectionError(merged) || (await generativeAudioConnectionError(merged));
     if (validationError) return reply.status(400).send({ error: validationError });
+    // A Model's own address on another server than the row's is refused by storage.update (400).
     return withLongTermMemoryEmbeddingChange(app.db, reply, async () => {
       const updated = await storage.update(req.params.id, data);
       await migrateLegacyAudio(updated?.provider);
@@ -723,20 +822,20 @@ export async function connectionsRoutes(app: FastifyInstance) {
 
   app.post<{ Params: { id: string } }>("/:id/image", async (req, reply) => {
     const connection = await storage.getById(req.params.id);
-    if (!connection) return reply.status(404).send({ error: "Connection not found" });
+    if (!connection) return notFound(reply, "Connection not found");
 
     const saved = await saveConnectionImage(req.params.id, req.body);
     if ("error" in saved) return reply.status(400).send(saved);
 
     const updated = await storage.update(req.params.id, { imagePath: saved.imagePath, icon: null });
-    if (!updated) return reply.status(404).send({ error: "Connection not found" });
+    if (!updated) return notFound(reply, "Connection not found");
     return maskConnection(updated);
   });
 
   // Save default generation parameters for a connection
   app.put<{ Params: { id: string } }>("/:id/default-parameters", async (req, reply) => {
     const conn = await storage.getById(req.params.id);
-    if (!conn) return reply.status(404).send({ error: "Connection not found" });
+    if (!conn) return notFound(reply, "Connection not found");
     const raw = req.body;
     if (raw !== null && (typeof raw !== "object" || Array.isArray(raw))) {
       return reply.status(400).send({ error: "Body must be a JSON object or null" });
@@ -770,6 +869,8 @@ export async function connectionsRoutes(app: FastifyInstance) {
         params[VIDEO_DEFAULTS_STORAGE_KEY] = rawRecord[VIDEO_DEFAULTS_STORAGE_KEY];
       }
     }
+    // Custom headers sent back masked keep their saved values; the storage encrypts them on write.
+    if (params) params = resolveConnectionHeaderPlaceholders(params, conn.defaultParameters);
     return withLongTermMemoryEmbeddingChange(app.db, reply, async () => {
       await storage.updateDefaultParameters(req.params.id, params);
       resetMemoryRecallVectorizerCache();
@@ -780,7 +881,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
   // What uses a Model, so the delete dialog can say what changes.
   app.get<{ Params: { id: string } }>("/:id/usage", async (req, reply) => {
     const row = await storage.getById(req.params.id);
-    if (!row) return reply.status(404).send({ error: "Connection not found" });
+    if (!row) return notFound(reply, "Connection not found");
     return modelUsage(app.db, row);
   });
 
@@ -795,7 +896,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
   // Duplicate a connection (copies everything including the encrypted API key)
   app.post<{ Params: { id: string } }>("/:id/duplicate", async (req, reply) => {
     const result = await storage.duplicate(req.params.id);
-    if (!result) return reply.status(404).send({ error: "Connection not found" });
+    if (!result) return notFound(reply, "Connection not found");
     return maskConnection(result);
   });
 
@@ -1030,7 +1131,8 @@ export async function connectionsRoutes(app: FastifyInstance) {
           // ComfyUI: ping the system stats endpoint
           testUrl = `${baseUrl}/system_stats`;
         } else if (conn.provider === "image_generation" && imageSource === "swarmui") {
-          await createSwarmUiSession(baseUrl, conn.apiKey || "");
+          const extraHeaders = localBackendDiscoveryHeaders(conn);
+          await createSwarmUiSession(baseUrl, conn.apiKey || "", extraHeaders);
           return {
             success: true,
             message: "Connection successful",
@@ -1064,7 +1166,10 @@ export async function connectionsRoutes(app: FastifyInstance) {
             ? hordeHeaders(conn.apiKey)
             : conn.provider === "audio"
               ? ttsCatalogHeaders(conn.audioSource ?? "elevenlabs", conn.apiKey)
-              : headers;
+              : conn.provider === "image_generation" &&
+                  (imageSource === "comfyui" || imageSource === "swarmui" || imageSource === "automatic1111")
+                ? { ...headers, ...localBackendDiscoveryHeaders(conn) }
+                : headers;
         debugLog("[connections/test] provider=%s model=%s catalogUrl=%s", conn.provider, conn.model ?? "", testUrl);
         const keyCheck = buildKeyCheck(conn.provider, baseUrl);
         const res = await safeFetch(keyCheck?.url ?? testUrl, {
@@ -1145,7 +1250,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
    */
   app.get<{ Params: { id: string } }>("/:id/subscription-usage", async (req, reply) => {
     const conn = await storage.getById(req.params.id);
-    if (!conn) return reply.status(404).send({ error: "Connection not found" });
+    if (!conn) return notFound(reply, "Connection not found");
     if (!supportsSubscriptionUsageWidget(conn.provider)) {
       return reply.status(400).send({
         error:
@@ -1401,8 +1506,15 @@ export async function connectionsRoutes(app: FastifyInstance) {
       }
 
       if ((conn.provider === "image_generation" || conn.provider === "video_generation") && mediaSource === "swarmui") {
-        const sessionId = await createSwarmUiSession(baseUrl, conn.apiKey || "");
-        const result = await postSwarmUiJson(baseUrl, conn.apiKey || "", "ListT2IParams", { session_id: sessionId });
+        const extraHeaders = localBackendDiscoveryHeaders(conn);
+        const sessionId = await createSwarmUiSession(baseUrl, conn.apiKey || "", extraHeaders);
+        const result = await postSwarmUiJson(
+          baseUrl,
+          conn.apiKey || "",
+          "ListT2IParams",
+          { session_id: sessionId },
+          extraHeaders,
+        );
         const modelGroups = isRecord(result) && isRecord(result.models) ? result.models : {};
         const modelNames = Array.isArray(modelGroups["Stable-Diffusion"])
           ? modelGroups["Stable-Diffusion"].filter((model): model is string => typeof model === "string")
@@ -1418,21 +1530,15 @@ export async function connectionsRoutes(app: FastifyInstance) {
 
       // ComfyUI: fetch checkpoints and diffusion models from object_info
       if ((conn.provider === "image_generation" || conn.provider === "video_generation") && mediaSource === "comfyui") {
-        const fetchComfyLoaderModelNames = async (nodeName: string, inputName: string) => {
-          const res = await safeFetch(`${baseUrl}/object_info/${nodeName}`, {
-            policy: localUrlPolicyForProvider(conn.provider, mediaSource),
-            maxResponseBytes: 5 * 1024 * 1024,
-            decodeCompressedResponse: true,
-          });
-          if (!res.ok) return { ok: false, status: res.status, names: null };
-          return {
-            ok: true,
-            status: res.status,
-            names: parseComfyLoaderModelNames(await res.json(), nodeName, inputName),
-          };
-        };
-
-        const checkpoints = await fetchComfyLoaderModelNames("CheckpointLoaderSimple", "ckpt_name");
+        const extraHeaders = localBackendDiscoveryHeaders(conn);
+        const policy = localUrlPolicyForProvider(conn.provider, mediaSource);
+        const checkpoints = await fetchComfyUiLoaderModelNames(
+          baseUrl,
+          "CheckpointLoaderSimple",
+          "ckpt_name",
+          extraHeaders,
+          policy,
+        );
         if (!checkpoints.names) {
           return reply.status(502).send({
             error: checkpoints.ok
@@ -1443,11 +1549,23 @@ export async function connectionsRoutes(app: FastifyInstance) {
         // Models in ComfyUI's diffusion_models folder (e.g. Anima, zImage) load
         // through UNETLoader, not CheckpointLoaderSimple. Listing failures here
         // must not hide the checkpoints on ComfyUI builds without that node.
-        const diffusionModels = await fetchComfyLoaderModelNames("UNETLoader", "unet_name").catch(() => ({
+        const diffusionModels = await fetchComfyUiLoaderModelNames(
+          baseUrl,
+          "UNETLoader",
+          "unet_name",
+          extraHeaders,
+          policy,
+        ).catch(() => ({
           status: 0,
           names: null,
         }));
-        const loraModels = await fetchComfyLoaderModelNames("LoraLoader", "lora_name").catch(() => ({
+        const loraModels = await fetchComfyUiLoaderModelNames(
+          baseUrl,
+          "LoraLoader",
+          "lora_name",
+          extraHeaders,
+          policy,
+        ).catch(() => ({
           status: 0,
           names: null,
         }));
@@ -1485,6 +1603,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
       // AUTOMATIC1111 / SD Web UI: fetch models from /sdapi/v1/sd-models
       if (conn.provider === "image_generation" && imageSource === "automatic1111") {
         const res = await safeFetch(`${baseUrl}/sdapi/v1/sd-models`, {
+          headers: localBackendDiscoveryHeaders(conn),
           policy: localUrlPolicyForProvider(conn.provider, imageSource),
           maxResponseBytes: 5 * 1024 * 1024,
           decodeCompressedResponse: true,
@@ -1798,7 +1917,9 @@ export async function connectionsRoutes(app: FastifyInstance) {
       if (cfg.connectionUnavailable) return reply.status(409).send({ error: TTS_CONNECTION_UNAVAILABLE });
       if (cfg.source === "elevenlabs") return fetchProviderModels(cfg);
     }
-    const savesList = connectionSavesModelList(conn.provider);
+    // A Model with its own address lists that address live; the Connection's saved catalog is another address's.
+    const savesList =
+      connectionSavesModelList(conn.provider) && !ownModelBaseUrl((await storage.getById(conn.id)) ?? {});
     if (savesList && req.query.refresh !== "true") {
       const saved = await storage.readCatalog(conn);
       if (saved) return withCosts(conn, saved);
@@ -1849,6 +1970,33 @@ export async function connectionsRoutes(app: FastifyInstance) {
     return { ok: true as const, ...(discovered as Exclude<typeof discovered, FastifyReply>) };
   };
 
+  // The usual local model servers on this machine, for the This device card. Loopback only, fixed ports, one
+  // read-only GET each; off when local addresses are off, as such an account could not be added then.
+  app.get("/local-servers", async () => {
+    if (!isProviderLocalUrlsEnabled()) return { servers: [] };
+    const probes = [
+      { name: "Ollama", port: 11434 },
+      { name: "LM Studio", port: 1234 },
+      { name: "KoboldCpp", port: 5001 },
+      { name: "llama.cpp", port: 8080 },
+      { name: "vLLM", port: 8000 },
+    ];
+    const found = await Promise.all(
+      probes.map(async ({ name, port }) => {
+        const baseUrl = `http://127.0.0.1:${port}/v1`;
+        try {
+          const res = await fetch(`${baseUrl}/models`, { signal: AbortSignal.timeout(800), redirect: "error" });
+          if (!res.ok) return null;
+          const body = (await res.json()) as { data?: unknown };
+          return Array.isArray(body.data) ? { name, baseUrl, models: body.data.length } : null;
+        } catch {
+          return null;
+        }
+      }),
+    );
+    return { servers: found.filter((server) => server !== null) };
+  });
+
   // Live check while the user types an address or pastes a key, before anything is saved: does the
   // server answer, and does the key work. Edit sends `accountId` so the saved key is used when no new one is typed.
   const accounts = createConnectionAccountsStorage(app.db);
@@ -1856,7 +2004,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
     const parsed = accessCheckSchema.safeParse(req.body);
     if (!parsed.success) return reply.status(400).send({ error: "Invalid check" });
     const account = parsed.data.accountId ? await accounts.getById(parsed.data.accountId) : null;
-    if (parsed.data.accountId && !account) return reply.status(404).send({ error: "Connection not found" });
+    if (parsed.data.accountId && !account) return notFound(reply, "Connection not found");
     const provider = account?.provider ?? parsed.data.provider;
     if (!Object.hasOwn(PROVIDERS, provider) || UNCHECKED_ACCESS_PROVIDERS.has(provider)) return { supported: false };
     const typedKey = parsed.data.apiKey?.trim();
@@ -1993,8 +2141,8 @@ export async function connectionsRoutes(app: FastifyInstance) {
       const accountId = typeof req.query.accountId === "string" ? req.query.accountId.trim() : "";
       if (!accountId) return reply.status(400).send({ error: "Send the Connection to move the Model to." });
       const plan = await storage.planMove(req.params.id, accountId);
-      if (plan === "not_found") return reply.status(404).send({ error: "Model not found" });
-      if (plan === "account_not_found") return reply.status(404).send({ error: "Connection not found" });
+      if (plan === "not_found") return notFound(reply, "Model not found");
+      if (plan === "account_not_found") return notFound(reply, "Connection not found");
       const billing = connectionBilling(plan.account);
       const planActive = await readPlanActive(plan.account.provider, plan.account.id);
       const { catalog, error: catalogError } = await ensureMoveCatalog(plan);
@@ -2032,8 +2180,8 @@ export async function connectionsRoutes(app: FastifyInstance) {
       if (error) return reply.status(502).send({ error: `Couldn't load that Connection's models: ${error}` });
     }
     const result = await storage.moveToAccount(req.params.id, parsed.data.accountId, parsed.data.model);
-    if (result === "not_found") return reply.status(404).send({ error: "Model not found" });
-    if (result === "account_not_found") return reply.status(404).send({ error: "Connection not found" });
+    if (result === "not_found") return notFound(reply, "Model not found");
+    if (result === "account_not_found") return notFound(reply, "Connection not found");
     if (result === "review") {
       return reply.status(409).send({ error: "Review this imported Model before you move it." });
     }
@@ -2054,7 +2202,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
     const parsed = connectionModelPinSchema.safeParse(req.body);
     if (!parsed.success) return reply.status(400).send({ error: "Send a model ID and whether it is pinned." });
     const result = await storage.setModelPinned(req.params.id, parsed.data.model, parsed.data.pinned);
-    if (result === "not_found") return reply.status(404).send({ error: "Connection not found" });
+    if (result === "not_found") return notFound(reply, "Connection not found");
     if (result === "limit") {
       return reply.status(400).send({ error: `You can pin up to ${MAX_PINNED_MODELS} models per connection.` });
     }
@@ -2122,15 +2270,20 @@ export async function connectionsRoutes(app: FastifyInstance) {
     const source = await resolveConnectionTestEmbeddingSource(app.db, conn);
     if (!source) {
       const via = conn.embeddingConnectionId;
-      const lender = via && via !== LOCAL_SIDECAR_CONNECTION_ID ? await storage.getWithKey(via) : null;
+      const lender =
+        via && via !== LOCAL_SIDECAR_CONNECTION_ID && via !== BUILTIN_EMBEDDING_CONNECTION_ID
+          ? await storage.getWithKey(via)
+          : null;
       // A model with no address to send it to is a missing endpoint, not a missing model.
       const hasModel = !!(conn.embeddingModel?.trim() || lender?.embeddingModel?.trim());
       const message =
         via === LOCAL_SIDECAR_CONNECTION_ID
           ? "The built-in model makes embeddings only with an enabled llama.cpp model."
-          : hasModel
-            ? "No embedding endpoint set. Add an Embedding endpoint URL or a Base URL."
-            : "No embedding model set.";
+          : via === BUILTIN_EMBEDDING_CONNECTION_ID
+            ? "Download the built-in embedding model first (Connections, On this device)."
+            : hasModel
+              ? "No embedding endpoint set. Add an Embedding endpoint URL or a Base URL."
+              : "No embedding model set.";
       return { success: false, message, latencyMs: 0 };
     }
     const { model, endpoint } = source;
@@ -2274,6 +2427,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
                       : undefined,
         comfyWorkflow: conn.comfyuiWorkflow || undefined,
         comfyLoras: isComfyUiVideo ? defaults.comfyui.loras : [],
+        customHeaders: decryptCustomHeaders(defaults.customHeaders),
         atlasModelOptions: isAtlasVideo ? defaults.atlas.modelOptions[videoModel.trim()] : undefined,
         fps: isComfyUiVideo ? defaults.comfyui.fps : undefined,
       });
@@ -2450,11 +2604,15 @@ export async function connectionsRoutes(app: FastifyInstance) {
       );
 
       const storedOptions = resolveStoredChatOptions(conn.defaultParameters, conn.provider, model);
-      // Reasoning models (GLM 5.3, Mistral reasoning models) spend one output budget on
-      // thinking and on text. At 200 tokens the whole budget is thinking and the test reports
-      // success with nothing to show, so give them room for a one-line answer.
+      // Reasoning models (GLM 5.3, Mistral reasoning models, Gemini 4 Argon and Carbon, which
+      // think at medium with no level saved, and Hydrogen and Neon, at high) spend one output budget on thinking and on
+      // text.
+      // At 200 tokens the whole budget is thinking and the test reports success with nothing to
+      // show, so give them room for a one-line answer.
       const reasoningTest =
         isGlm53MandatoryReasoningModel(model) ||
+        isGeminiArgonOrCarbonModel(model) ||
+        isGeminiHydrogenOrNeonModel(model) ||
         (conn.provider === "mistral" && (isMistralAdjustableReasoningModel(model) || isMistralGlm53Model(model)));
       const maxTokens = resolveStoredMaxTokens(conn.defaultParameters, reasoningTest ? 1024 : 200);
       let fullResponse = "";
@@ -2521,6 +2679,19 @@ interface RemoteModel extends CatalogModelMetadata {
   /** How many input tokens this model consumes per token of quota. */
   inputTokenMultiplier?: number;
 }
+
+/** Providers sent through OpenAIProvider under their own kind (provider-registry.ts); any other text provider is custom. */
+const PARAMETER_REFUSAL_PROVIDER_KINDS = new Set([
+  "openai",
+  "openrouter",
+  "nanogpt",
+  "xai",
+  "mistral",
+  "arli",
+  "zai",
+  "deepseek",
+  "cohere",
+]);
 
 /** OpenRouter names each model's accepted request fields; map the ones the parameter panel controls. */
 const OPENROUTER_PARAMETER_FIELDS: Record<string, GenerationParameterKey> = {
@@ -2597,7 +2768,7 @@ function readOpenAICompatibleModelLimits(model: Record<string, unknown>): Pick<R
   };
 }
 
-function normalizeModelsResponse(provider: string, json: Record<string, unknown>): RemoteModel[] {
+export function normalizeModelsResponse(provider: string, json: Record<string, unknown>): RemoteModel[] {
   switch (provider) {
     case "google": {
       // Google returns { models: [{ name: "models/gemini-...", displayName: "..." }] }
@@ -2608,12 +2779,17 @@ function normalizeModelsResponse(provider: string, json: Record<string, unknown>
         inputTokenLimit?: number;
         outputTokenLimit?: number;
       }>;
+      // Gemini's own decision models (`createDecision`) are kept as decision models: output `decisions`, like
+      // NanoGPT's and OpenRouter's, so the Decision picker lists them and chat lists skip them.
+      const isDecision = (m: { supportedGenerationMethods?: string[] }) =>
+        !!m.supportedGenerationMethods?.includes("createDecision");
       return models
         .filter(
           // Keep chat-capable models. Some catalog entries only advertise the
           // streaming method, and a missing field should not hide a model.
           (m) =>
             !m.supportedGenerationMethods ||
+            isDecision(m) ||
             m.supportedGenerationMethods.includes("generateContent") ||
             m.supportedGenerationMethods.includes("streamGenerateContent"),
         )
@@ -2621,6 +2797,7 @@ function normalizeModelsResponse(provider: string, json: Record<string, unknown>
           id: (m.name ?? "").replace(/^models\//, ""),
           name: m.displayName ?? (m.name ?? "").replace(/^models\//, ""),
           ...readOpenAICompatibleModelLimits(m as Record<string, unknown>),
+          ...(isDecision(m) ? { outputModalities: ["decisions"] } : {}),
         }))
         .filter((m) => m.id);
     }

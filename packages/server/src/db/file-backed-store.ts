@@ -4,6 +4,7 @@
 //
 // Marinara stores user data as JSON table snapshots under DATA_DIR/storage.
 // This in-memory table store persists dirty tables back to those files.
+import { sleep } from "../utils/sleep.js";
 import {
   chmodSync,
   copyFileSync,
@@ -38,6 +39,7 @@ import { logger } from "../lib/logger.js";
 import {
   getFileStorageDir,
   getMaxResidentChatUnits,
+  residentChatEvictionDisabledByConfig,
   getWindowsBootIdCachePath,
   isStorageSkipUnchangedWritesEnabled,
   isStorageYieldingSerializeEnabled,
@@ -50,6 +52,7 @@ import { inArray, isFileCondition, isFileOrdering, type FileCondition, type File
 import { migrateLegacyNoodleAccountRow } from "./noodle-platform-migration.js";
 import { migrateLegacyNoodlePostAccessRow } from "./noodle-access-migration.js";
 import { migrateRetiredChatModeRow, RETIRED_CHAT_MODE_TABLES } from "./retired-chat-mode-migration.js";
+import { migrateLegacyPersonaRow, personaRowNeedsCardMigration } from "./persona-card-migration.js";
 import {
   getFileTableConfig,
   FileUniqueConstraintError,
@@ -59,6 +62,7 @@ import {
   type AnyFileTable,
   type FileColumnValue,
 } from "./file-schema.js";
+import { parseJsonRecord } from "../utils/large-json.js";
 
 type Row = any;
 type Table = AnyFileTable;
@@ -213,6 +217,25 @@ export type FileNativeStoreController = {
   /** Chat units currently resident under lazy loading (#5592) — diagnostics and regression introspection. */
   getResidentChatUnits: () => ReadonlySet<string>;
   /**
+   * Flushes, then keeps at most `keep` clean chat units resident (least recently used go first).
+   * For long write-only runs such as a bulk import, which otherwise keep every chat they wrote in
+   * memory until the process exits. A no-op for tables already fully resident.
+   */
+  trimResidentChatUnits: (keep: number) => Promise<void>;
+  /**
+   * Reads every row of the given lazy tables a few chats at a time, letting each batch leave memory
+   * before the next loads, so a backup no longer needs the whole library in memory at once. Rows
+   * arrive exactly as an unprojected select returns them. Returns the tables it covered; any other
+   * table (not lazy, already fully resident, or an install with misfiled rows) is the caller's to
+   * read with a plain select. An empty result after rows were visited means the scan could not be
+   * trusted (misfiled rows found while loading, or a write moved a row to another chat): discard
+   * what was visited and read every table with a plain select.
+   */
+  scanLazyTablesByChat: (
+    tables: readonly string[],
+    visit: (rowsByTable: ReadonlyMap<string, Record<string, unknown>[]>) => Promise<void>,
+  ) => Promise<ReadonlySet<string>>;
+  /**
    * Lazy tables that an unscopable query permanently converted to fully resident
    * (#5611) — diagnostics and regression introspection. Empty is the healthy state.
    */
@@ -358,8 +381,14 @@ type Executable<T> = PromiseLike<T> & {
   finally: Promise<T>["finally"];
 };
 
-type InsertValuesBuilder = Executable<void> & {
-  onConflictDoUpdate: (config: { target: unknown; set: Row }) => Executable<void>;
+/** Every insert resolves to the number of rows it added; a row a conflict updated isn't counted. */
+type InsertValuesBuilder = Executable<number> & {
+  onConflictDoUpdate: (config: { target: unknown; set: Row }) => Executable<number>;
+  /**
+   * Skips a row that clashes with an existing one on `target` or on any unique constraint, leaving
+   * the existing row as it is. Resolves to the number of rows inserted.
+   */
+  onConflictDoNothing: (config: { target: unknown }) => Executable<number>;
 };
 
 // Exported so regressions can pin behavior against the CURRENT version
@@ -371,7 +400,9 @@ type InsertValuesBuilder = Executable<void> & {
 // accountId, icon and imageInput when rewriting model rows; no row conversion is needed.
 // Format 10 protects GLB and FBX avatar configurations: format-9 builds reject the new kind and could
 // overwrite that owner's avatar.json. Existing rows and avatar files need no conversion.
-export const STORAGE_VERSION = 10;
+// Format 11 moves persona authored fields into a CharacterData card in `data` (like characters);
+// older builds would read personas as empty. Rows are converted on load; shards copied to .pre-v11.
+export const STORAGE_VERSION = 11;
 export const STORAGE_WRITER_LEASE_FILENAME = ".writer-lease";
 export const STORAGE_WRITER_OWNER_FILENAME = "owner.json";
 export const STORAGE_WRITER_LIVENESS_FILENAME = "live.sock";
@@ -608,6 +639,13 @@ const LAZY_UNIT_TABLES: ReadonlySet<string> =
  */
 const LAZY_UNIT_LOAD_ORDER: readonly string[] = [...LAZY_UNIT_TABLES];
 
+/** How long a whole-table lease may sit unused before releaseIdleTableLeases gives it back. */
+const TABLE_LEASE_IDLE_RELEASE_MS = 5 * 60_000;
+/** Chats per batch when a backup reads the lazy tables chat by chat. */
+const LAZY_SCAN_BATCH_UNITS = 16;
+/** Delay before a read that pushed residency past the cap gets its eviction sweep. */
+const RESIDENCY_TRIM_DELAY_MS = 2_000;
+
 /**
  * Whether a table is in the lazy per-chat residency TIER in this process
  * (false for every table under MARINARA_EAGER_STORAGE). This is static tier
@@ -718,6 +756,7 @@ function migrateFileBackedRow(table: string, row: Row): Row {
   if (table === "noodle_accounts") return migrateLegacyNoodleAccountRow(row);
   if (table === "noodle_posts") return migrateLegacyNoodlePostAccessRow(row);
   if ((RETIRED_CHAT_MODE_TABLES as readonly string[]).includes(table)) return migrateRetiredChatModeRow(row);
+  if (table === "personas") return migrateLegacyPersonaRow(row);
   return row;
 }
 
@@ -727,6 +766,7 @@ function fileBackedRowNeedsMigration(table: string, row: Row): boolean {
   if (table === "noodle_posts") {
     return (row.access !== "public" && row.access !== "locked") || "ppvPrice" in row || "ppv_price" in row;
   }
+  if (table === "personas") return personaRowNeedsCardMigration(row);
   return false;
 }
 
@@ -1238,6 +1278,29 @@ async function unlinkIgnoringMissing(path: string) {
   } catch (err) {
     if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") throw err;
   }
+}
+
+/**
+ * Copy a shard's primary and .bak byte-for-byte to `.pre-v11` before the format-11 rewrite.
+ * Never clobbers: an identical copy (a crash before the first flush) is skipped, a different
+ * one gets a timestamped name. Returns the copies made.
+ */
+async function preservePreV11Copies(path: string): Promise<string[]> {
+  const preserved: string[] = [];
+  for (const source of [path, `${path}.bak`]) {
+    if (!existsSync(source)) continue;
+    const preferred = `${source}.pre-v11`;
+    let target = preferred;
+    if (existsSync(preferred)) {
+      if (readFileSync(preferred).equals(readFileSync(source))) continue;
+      target = `${preferred}-${corruptionTimestamp()}`;
+    }
+    await copyFile(source, target);
+    await chmod(target, PRIVATE_FILE_MODE).catch(() => undefined);
+    await flushFile(target);
+    preserved.push(target);
+  }
+  return preserved;
 }
 
 async function preserveMalformedRowSource(path: string, table: string): Promise<QuarantinedFile[]> {
@@ -1825,52 +1888,97 @@ export function linuxProcessStartTimeMs(startTicks: number, bootTimeSeconds: num
   return bootTimeSeconds * 1_000 + (startTicks / ticksPerSecond) * 1_000;
 }
 
-function pidWasReused(record: StorageWriterLeaseRecord) {
+/** Program names a Marinara writer runs as on Windows: node.exe, or whatever runs this server. */
+const WINDOWS_WRITER_PROGRAMS = new Set(
+  ["node.exe", process.execPath.split(/[\\/]/u).pop() ?? ""].map((name) => name.toLowerCase()).filter(Boolean),
+);
+
+/**
+ * Windows answer for "is the process now holding this PID still the writer?". Windows hands freed
+ * PIDs out again quickly, often to a service. Get-Process cannot read a service's StartTime
+ * without admin rights and throws, so a crashed writer whose PID went to a service kept its lease
+ * until a reboot: every launch said "Another Marinara Engine process (PID ...) may be using" with
+ * nothing of ours running. Win32_Process gives any process's name and creation time to a normal
+ * user. "other-program": the PID now runs something that cannot be a Marinara server. "newer":
+ * it started after the lease. "gone": it exited between the two checks.
+ */
+function probeWindowsPidOwner(record: StorageWriterLeaseRecord, leaseTime: number) {
+  const executable = process.env.SystemRoot
+    ? join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+    : "powershell.exe";
+  const run = (command: string) =>
+    execFileSync(executable, ["-NoProfile", "-NonInteractive", "-Command", command], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      // Only reached when a lease exists and its PID is alive, so a slow cold PowerShell start
+      // (common right after a crash, while antivirus is busy) is worth waiting for.
+      timeout: 10_000,
+      maxBuffer: 8 * 1024,
+      windowsHide: true,
+    }).trim();
+  try {
+    const output = run(
+      `$p = Get-CimInstance Win32_Process -Filter "ProcessId=${record.pid}" -ErrorAction Stop; ` +
+        `if ($p) { $p.Name + '|' + $p.CreationDate.ToUniversalTime().ToString('o') }`,
+    );
+    if (!output) return "gone" as const;
+    const separator = output.lastIndexOf("|");
+    const name = output.slice(0, separator).trim().toLowerCase();
+    const processTime = Date.parse(output.slice(separator + 1));
+    if (separator > 0 && name && !WINDOWS_WRITER_PROGRAMS.has(name)) return "other-program" as const;
+    if (Number.isFinite(leaseTime) && Number.isFinite(processTime) && processTime > leaseTime + 1_000)
+      return "newer" as const;
+    return null;
+  } catch {
+    // CIM unavailable: fall back to the older probe, which still works for our own processes.
+  }
+  try {
+    const processTime = Date.parse(
+      run(`(Get-Process -Id ${record.pid} -ErrorAction Stop).StartTime.ToUniversalTime().ToString('o')`),
+    );
+    return Number.isFinite(leaseTime) && Number.isFinite(processTime) && processTime > leaseTime + 1_000
+      ? ("newer" as const)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Returns why the lease's PID no longer belongs to its writer, or null when that can't be shown.
+ * An unreadable acquiredAt only rules out the start-time comparison: the Windows program-name
+ * check doesn't depend on it.
+ */
+function pidWasReused(
+  record: StorageWriterLeaseRecord,
+  options: { programOnly?: boolean } = {},
+): "newer" | "other-program" | "gone" | null {
   const leaseTime = Date.parse(record.acquiredAt);
-  if (!Number.isFinite(leaseTime)) return false;
 
   if (process.platform === "win32") {
-    try {
-      const executable = process.env.SystemRoot
-        ? join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
-        : "powershell.exe";
-      const output = execFileSync(
-        executable,
-        [
-          "-NoProfile",
-          "-NonInteractive",
-          "-Command",
-          `(Get-Process -Id ${record.pid} -ErrorAction Stop).StartTime.ToUniversalTime().ToString('o')`,
-        ],
-        {
-          encoding: "utf8",
-          stdio: ["ignore", "pipe", "ignore"],
-          timeout: 2_000,
-          maxBuffer: 8 * 1024,
-          windowsHide: true,
-        },
-      );
-      const processTime = Date.parse(output.trim());
-      return Number.isFinite(processTime) && processTime > leaseTime + 1_000;
-    } catch {
-      return false;
-    }
+    const owner = probeWindowsPidOwner(record, leaseTime);
+    // The program check holds even under the weaker Windows storage proof: a PID now running some
+    // other program is not a Marinara writer, whatever else is uncertain.
+    if (options.programOnly) return owner === "other-program" || owner === "gone" ? owner : null;
+    return owner;
   }
+  // The program check is Windows-only; elsewhere programOnly callers keep the lease.
+  if (options.programOnly || !Number.isFinite(leaseTime)) return null;
 
   if (process.platform === "linux" || process.platform === "android") {
     try {
       const stat = readFileSync(`/proc/${record.pid}/stat`, "utf8");
       const startTicks = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19]);
       const bootTime = Number(readFileSync("/proc/stat", "utf8").match(/^btime (\d+)$/m)?.[1]);
-      if (!CURRENT_CLOCK_TICKS_PER_SECOND) return false;
+      if (!CURRENT_CLOCK_TICKS_PER_SECOND) return null;
       const processTime = linuxProcessStartTimeMs(startTicks, bootTime, CURRENT_CLOCK_TICKS_PER_SECOND);
-      return processTime !== null && processTime > leaseTime + 1_000;
+      return processTime !== null && processTime > leaseTime + 1_000 ? "newer" : null;
     } catch {
-      return false;
+      return null;
     }
   }
 
-  return false;
+  return null;
 }
 
 function isTermuxPrivateHomeStorage(rootDir: string) {
@@ -2229,6 +2337,125 @@ function assertUniqueRow(meta: TableMeta, rows: Row[], row: Row, excludedIndex =
   if (violation) throw new FileUniqueConstraintError(meta.name, violation.keys);
 }
 
+/**
+ * Hash index over a table's unique keys, so a batch insert checks each new row in O(1) instead of
+ * scanning every resident row. The linear scan made bulk imports quadratic: a SillyTavern import of
+ * a few thousand chats spent nearly all of its time comparing each new message against every
+ * message already in memory, and looked hung.
+ *
+ * An index belongs to one table array. Every mutation installs a new array, so a cached index is
+ * looked up by array identity and is moved to the next array only by the insert that built it.
+ * The length and end-row checks below catch the rare in-place refill of an array (load merges into
+ * a transaction snapshot), and a miss simply rebuilds.
+ */
+type UniqueRowIndex = {
+  constraints: Array<{ keys: string[]; when?: (row: Row) => boolean; seen: Set<string> }>;
+  length: number;
+  first: Row | undefined;
+  last: Row | undefined;
+};
+
+const uniqueRowIndexes = new WeakMap<Row[], UniqueRowIndex>();
+
+/** Primitive values only, matching the === comparison of the linear scan. Null for anything else. */
+function uniqueRowKey(row: Row, keys: string[]): string | null {
+  let key = "";
+  for (const column of keys) {
+    const value = row[column];
+    if (value !== null && (typeof value === "object" || typeof value === "function")) return null;
+    if (typeof value === "number" && Number.isNaN(value)) return null;
+    key += `${typeof value}:${String(value)}\u0001`;
+  }
+  return key;
+}
+
+function buildUniqueRowIndex(meta: TableMeta, rows: Row[]): UniqueRowIndex | null {
+  const constraints: UniqueRowIndex["constraints"] = [];
+  for (const constraint of declaredUniqueConstraints(meta)) {
+    const seen = new Set<string>();
+    for (const row of rows) {
+      if (constraint.when && !constraint.when(row)) continue;
+      const key = uniqueRowKey(row, constraint.keys);
+      if (key === null) return null;
+      seen.add(key);
+    }
+    constraints.push({ keys: constraint.keys, when: constraint.when, seen });
+  }
+  return { constraints, length: rows.length, first: rows[0], last: rows[rows.length - 1] };
+}
+
+/** Takes the cached index for `rows` (removing it from the cache), or builds one. */
+function takeUniqueRowIndex(meta: TableMeta, rows: Row[]): UniqueRowIndex | null {
+  const cached = uniqueRowIndexes.get(rows);
+  uniqueRowIndexes.delete(rows);
+  if (cached && cached.length === rows.length && cached.first === rows[0] && cached.last === rows[rows.length - 1]) {
+    return cached;
+  }
+  return buildUniqueRowIndex(meta, rows);
+}
+
+/** Adds a row's keys, or throws without adding anything when one is already taken. False: not indexable. */
+function addToUniqueRowIndex(meta: TableMeta, index: UniqueRowIndex, row: Row): boolean {
+  const keys: Array<string | null> = [];
+  for (const constraint of index.constraints) {
+    if (constraint.when && !constraint.when(row)) {
+      keys.push(null);
+      continue;
+    }
+    const key = uniqueRowKey(row, constraint.keys);
+    if (key === null) return false;
+    if (constraint.seen.has(key)) throw new FileUniqueConstraintError(meta.name, constraint.keys);
+    keys.push(key);
+  }
+  index.constraints.forEach((constraint, position) => {
+    const key = keys[position];
+    if (key != null) constraint.seen.add(key);
+  });
+  return true;
+}
+
+function cacheUniqueRowIndex(rows: Row[], index: UniqueRowIndex) {
+  index.length = rows.length;
+  index.first = rows[0];
+  index.last = rows[rows.length - 1];
+  uniqueRowIndexes.set(rows, index);
+}
+
+/**
+ * Update-path check for many changed rows at once: one counting pass instead of a scan per row.
+ * A changed row violates a constraint when its key occurs more than once in the new array (itself
+ * plus another), which is exactly what the per-row scan with excludedIndex finds.
+ */
+function assertUniqueChangedRows(meta: TableMeta, rows: Row[], changedIndexes: number[]) {
+  if (changedIndexes.length < 16) {
+    for (const index of changedIndexes) assertUniqueRow(meta, rows, rows[index]!, index);
+    return;
+  }
+  for (const constraint of declaredUniqueConstraints(meta)) {
+    const counts = new Map<string, number>();
+    let indexable = true;
+    for (const row of rows) {
+      if (constraint.when && !constraint.when(row)) continue;
+      const key = uniqueRowKey(row, constraint.keys);
+      if (key === null) {
+        indexable = false;
+        break;
+      }
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    if (!indexable) {
+      for (const index of changedIndexes) assertUniqueRow(meta, rows, rows[index]!, index);
+      return;
+    }
+    for (const index of changedIndexes) {
+      const row = rows[index]!;
+      if (constraint.when && !constraint.when(row)) continue;
+      const key = uniqueRowKey(row, constraint.keys);
+      if (key !== null && (counts.get(key) ?? 0) > 1) throw new FileUniqueConstraintError(meta.name, constraint.keys);
+    }
+  }
+}
+
 function cloneRow(row: Row) {
   return { ...row };
 }
@@ -2247,6 +2474,55 @@ function cloneRow(row: Row) {
  */
 function compareRowOrder(a: Row, b: Row) {
   return String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? ""));
+}
+
+/**
+ * Where `row` goes in rows kept in compareRowOrder: after every row that sorts at or before it.
+ * Newest-last is the usual case and costs one comparison. Otherwise a binary search: the old scan
+ * walked back from the end, which made importing old chats (SillyTavern history with past dates)
+ * compare each new message against nearly every message already loaded.
+ */
+function upperBoundInRowOrder(rows: Row[], row: Row, low = 0): number {
+  let high = rows.length;
+  if (high === low || compareRowOrder(rows[high - 1]!, row) <= 0) return high;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (compareRowOrder(rows[middle]!, row) <= 0) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+/**
+ * The same order as inserting `added` one at a time with upperBoundInRowOrder (ties keep existing
+ * rows first, then `added` in its own order), in one pass: one binary search per new row and one
+ * copy of the array, instead of a splice that moves the whole tail for every row.
+ */
+function mergeInCanonicalOrder(rows: Row[], added: Row[]): Row[] {
+  const sorted = added
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => compareRowOrder(a.row, b.row) || a.index - b.index)
+    .map((entry) => entry.row);
+  const last = rows[rows.length - 1];
+  if (last === undefined || compareRowOrder(last, sorted[0]!) <= 0) {
+    for (const row of sorted) rows.push(row);
+    return rows;
+  }
+  const segments: Row[][] = [];
+  let start = 0;
+  for (const row of sorted) {
+    const position = upperBoundInRowOrder(rows, row, start);
+    if (position > start) segments.push(rows.slice(start, position));
+    segments.push([row]);
+    start = position;
+  }
+  if (start < rows.length) segments.push(rows.slice(start));
+  // concat takes the segments as call arguments; keep each call well under the argument limit.
+  let merged: Row[] = [];
+  for (let index = 0; index < segments.length; index += 10_000) {
+    merged = merged.concat(...segments.slice(index, index + 10_000));
+  }
+  return merged;
 }
 
 function getMeta(table: Table | string) {
@@ -2343,17 +2619,6 @@ function matchesLike(value: unknown, pattern: unknown) {
     .replace(/%/g, "[\\s\\S]*")
     .replace(/_/g, "[\\s\\S]");
   return new RegExp(`^${escaped}$`, "i").test(String(value ?? ""));
-}
-
-function parseJsonRecord(value: unknown): Record<string, unknown> {
-  if (value && typeof value === "object" && !Array.isArray(value)) return value as Record<string, unknown>;
-  if (typeof value !== "string") return {};
-  try {
-    const parsed = JSON.parse(value);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
 }
 
 /**
@@ -2649,6 +2914,14 @@ class FileTableStore {
   private pinnedUnits = new Set<string>([UNASSIGNED_SHARD_KEY]);
   /** Monotonic access clock for LRU eviction (#5592 PR-B). */
   private unitTouchCounter = 0;
+  /** Last time an unbounded query needed a whole lazy table resident (see releaseIdleTableLeases). */
+  private lastUnboundedLeaseUse = 0;
+  /** One pending deferred flush that lets read-only loads and idle leases shrink memory too. */
+  private residencyTrimTimer: ReturnType<typeof setTimeout> | null = null;
+  private residencyTrimDue = 0;
+  /** Running scanLazyTablesByChat calls, and whether a write moved a lazy row to another chat meanwhile. */
+  private activeLazyScans = 0;
+  private lazyScanRowMoved = false;
   private unitLastTouch = new Map<string, number>();
   /**
    * messageIds of swipes currently resolving to the unassigned shard. When
@@ -2662,6 +2935,8 @@ class FileTableStore {
   private preMigrationManifestVersion: number | null = null;
   /** Tables migrated monolith -> shards THIS boot; feeds the #4756 notice. */
   private migratedTables: string[] = [];
+  /** Tables whose rows were rewritten into a new row format THIS boot (format 11: personas). */
+  private convertedTables: string[] = [];
   private shardDirsCreated = new Set<string>();
   /** Monotonic per-table write counters (#4705); bumped in markDirty, never rolled back. */
   private tableWriteGenerations = new Map<string, number>();
@@ -2790,7 +3065,7 @@ class FileTableStore {
       } catch (err) {
         if (err instanceof WriterLeasePendingError) {
           if (attempt < 9) {
-            await new Promise((resolve) => setTimeout(resolve, WRITER_LEASE_RETRY_DELAY_MS));
+            await sleep(WRITER_LEASE_RETRY_DELAY_MS);
             continue;
           }
           throw invalidWriterLeaseError(path, err);
@@ -2799,6 +3074,7 @@ class FileTableStore {
       }
 
       let staleReason: "boot" | "liveness" | "pid" | "pid-reused" | null = null;
+      let pidOwner: ReturnType<typeof pidWasReused> = null;
       // Same-host proof, in order of strength: the recorded machine ID matches
       // ours; the storage is Termux's app-private HOME; or one side could not
       // identify its machine (the writer left hostId null, #5744, or this
@@ -2859,8 +3135,11 @@ class FileTableStore {
       } else if (sameHost && pidProofUsable) {
         if (pidDefinitelyExited(existing.record.pid)) staleReason = "pid";
         // On the Windows storage proof a live PID keeps the lease even if it
-        // may have been reused: only an exited PID frees it (#7801).
-        else if (hostProof !== "windows-local-storage" && pidWasReused(existing.record)) staleReason = "pid-reused";
+        // may have been reused (#7801), unless it now runs a different program.
+        else {
+          pidOwner = pidWasReused(existing.record, { programOnly: hostProof === "windows-local-storage" });
+          if (pidOwner) staleReason = "pid-reused";
+        }
       }
       if (!staleReason) {
         throw new StorageWriterLeaseError(
@@ -2891,14 +3170,16 @@ class FileTableStore {
       }
       rmSync(stalePath, { recursive: true });
       logger.warn(
-        { previousPid: existing.record.pid, path, staleReason, hostProof },
+        { previousPid: existing.record.pid, path, staleReason, pidOwner, hostProof },
         staleReason === "boot"
           ? "[file-storage] Reclaimed the writer lease after detecting that the previous owner belonged to an earlier boot."
           : staleReason === "liveness"
             ? "[file-storage] Reclaimed the writer lease after confirming the previous owner was no longer listening."
-            : staleReason === "pid-reused"
+            : pidOwner === "newer"
               ? "[file-storage] Reclaimed the writer lease after confirming its recorded PID belongs to a newer process."
-              : "[file-storage] Reclaimed the writer lease after confirming its same-host PID exited.",
+              : pidOwner === "other-program"
+                ? "[file-storage] Reclaimed the writer lease after confirming its recorded PID now runs a different program."
+                : "[file-storage] Reclaimed the writer lease after confirming its same-host PID exited.",
       );
     }
     throw new StorageWriterLeaseError(`The storage writer lease at ${path} changed repeatedly; retry startup.`);
@@ -3259,6 +3540,17 @@ class FileTableStore {
       if (bucket) bucket.push(row);
       else rowsByShard.set(key, [row]);
     }
+    // Persona rows were converted to the format-11 card above. As on the sharded path, raise the
+    // manifest first so a crash before the flush can't leave them under a manifest an older build
+    // accepts. The untouched monolith becomes `.pre-shard` below, so no `.pre-v11` copy is needed.
+    if (table === "personas" && normalized.length > 0) await this.raiseManifestVersionBeforeRewrite();
+    if (
+      table === "personas" &&
+      source.some((row) => fileBackedRowNeedsMigration(table, row)) &&
+      !this.convertedTables.includes(table)
+    ) {
+      this.convertedTables.push(table);
+    }
     for (const [key, shardRows] of rowsByShard) {
       await atomicWriteFile(
         shardFilePath(this.rootDir, table, encodeShardKey(key)),
@@ -3556,7 +3848,8 @@ class FileTableStore {
     const meta = getMeta(table);
     return {
       values: (rows) => {
-        const runInsert = (onConflict?: { target: unknown; set: Row }) =>
+        // Without `set`, a conflicting row is skipped and the existing row kept.
+        const runInsert = (onConflict?: { target: unknown; set?: Row }) =>
           executable(async () => {
             await this.waitForWritableTurn();
             this.assertWritable();
@@ -3596,13 +3889,37 @@ class FileTableStore {
             // row — so sharing them between the old and new arrays is safe,
             // and the old O(rows) object-clone per insert was the largest
             // remaining per-write allocation spike on big tables (#4730).
-            const nextRows = target.slice();
+            let nextRows = target.slice();
             const affectedRows: Row[] = [];
+            let inserted = 0;
+            // Lazy-table rows waiting to be merged into canonical order in one pass (see
+            // mergeInCanonicalOrder). Only used while the hash index answers uniqueness, since the
+            // scan fallback and conflict matching must see every row already placed.
+            const isLazyTable = LAZY_UNIT_TABLES.has(meta.name);
+            let pendingLazyRows: Row[] = [];
+            const placePendingLazyRows = () => {
+              if (pendingLazyRows.length === 0) return;
+              nextRows = mergeInCanonicalOrder(nextRows, pendingLazyRows);
+              pendingLazyRows = [];
+            };
+            // Plain inserts check uniqueness through the hash index; upserts keep the scan, since a
+            // conflict update rewrites an existing row's keys in place.
+            let uniqueIndex = onConflict ? null : takeUniqueRowIndex(meta, target);
             for (const row of preparedRows) {
               const conflictKeys =
                 conflictColumns.length > 0 ? conflictColumns : meta.primaryKey ? [meta.primaryKey] : [];
               const duplicateIndex = onConflict ? findMatchingRowIndex(nextRows, row, conflictKeys) : -1;
+              // Like SQL's ON CONFLICT DO NOTHING without a target: a row that clashes with an
+              // existing one on its key or any unique constraint is skipped, not an error.
+              if (
+                onConflict &&
+                !onConflict.set &&
+                (duplicateIndex !== -1 || findUniqueViolation(meta, nextRows, row))
+              ) {
+                continue;
+              }
               if (onConflict && duplicateIndex !== -1) {
+                if (!onConflict.set) continue;
                 const existing = nextRows[duplicateIndex]!;
                 const ctx = this.contextForRow(meta, existing);
                 const candidate = cloneRow(existing);
@@ -3615,28 +3932,35 @@ class FileTableStore {
                 // rewrites arbitrary columns) — dirty BOTH the old and new
                 // shard or the old file keeps a stale duplicate (#4708).
                 affectedRows.push(existing, candidate);
+                this.noteLazyRowMove(meta.name, existing, candidate);
                 nextRows[duplicateIndex] = candidate;
               } else {
-                assertUniqueRow(meta, nextRows, row);
+                if (!uniqueIndex || !addToUniqueRowIndex(meta, uniqueIndex, row)) {
+                  uniqueIndex = null;
+                  placePendingLazyRows();
+                  assertUniqueRow(meta, nextRows, row);
+                }
                 affectedRows.push(row);
-                if (LAZY_UNIT_TABLES.has(meta.name)) {
+                inserted += 1;
+                if (isLazyTable && uniqueIndex) {
+                  pendingLazyRows.push(row);
+                } else if (isLazyTable) {
                   // Keep lazy tables in canonical order at insert time — an
                   // appended row would re-sort on the next unit reload, and
                   // orderBy-less queries must not change results with
-                  // residency history (#5592 PR-B). Scan from the end: new
-                  // rows are usually newest, making this O(1) in practice.
-                  let position = nextRows.length;
-                  while (position > 0 && compareRowOrder(nextRows[position - 1]!, row) > 0) {
-                    position -= 1;
-                  }
-                  nextRows.splice(position, 0, row);
+                  // residency history (#5592 PR-B).
+                  nextRows.splice(upperBoundInRowOrder(nextRows, row), 0, row);
                 } else {
                   nextRows.push(row);
                 }
               }
             }
+            placePendingLazyRows();
+            // Every row was skipped: nothing changed, so nothing to dirty.
+            if (affectedRows.length === 0 && preparedRows.length > 0) return 0;
             this.recordTxMutation(meta.name);
             this.tables.set(meta.name, nextRows);
+            if (uniqueIndex) cacheUniqueRowIndex(nextRows, uniqueIndex);
             if (SHARDED_TABLE_SET.has(meta.name)) {
               const shardKeys = this.shardKeysForRows(meta.name, affectedRows);
               // A conflict update can MOVE a row's shard key (profile import
@@ -3652,9 +3976,11 @@ class FileTableStore {
             } else {
               this.markDirty(meta.name);
             }
+            return inserted;
           });
         const builder = runInsert() as InsertValuesBuilder;
         builder.onConflictDoUpdate = (config) => runInsert(config);
+        builder.onConflictDoNothing = (config) => runInsert({ target: config.target });
         return builder;
       },
     };
@@ -3683,15 +4009,14 @@ class FileTableStore {
               return candidate;
             });
             if (changedIndexes.length > 0) {
-              for (const index of changedIndexes) {
-                assertUniqueRow(meta, nextRows, nextRows[index]!, index);
-              }
+              assertUniqueChangedRows(meta, nextRows, changedIndexes);
               this.recordTxMutation(meta.name);
               this.tables.set(meta.name, nextRows);
               if (SHARDED_TABLE_SET.has(meta.name)) {
                 const affectedRows: Row[] = [];
                 for (const index of changedIndexes) {
                   affectedRows.push(target[index]!, nextRows[index]!);
+                  this.noteLazyRowMove(meta.name, target[index]!, nextRows[index]!);
                 }
                 const shardKeys = this.shardKeysForRows(meta.name, affectedRows);
                 // An update that rewrites the shard column moves rows into a
@@ -3824,7 +4149,10 @@ class FileTableStore {
     }
     // Eviction runs only here — the tail of the flush that actually wrote —
     // see maybeEvictUnits for why this is the one safe trigger point.
-    if (!this.lastFlushError) this.maybeEvictUnits();
+    if (!this.lastFlushError) {
+      this.releaseIdleTableLeases();
+      this.maybeEvictUnits();
+    }
     if (throwOnError && this.lastFlushError) throw this.lastFlushError;
   }
 
@@ -3836,6 +4164,10 @@ class FileTableStore {
   }
 
   private async finishClose() {
+    if (this.residencyTrimTimer) {
+      clearTimeout(this.residencyTrimTimer);
+      this.residencyTrimTimer = null;
+    }
     if (this.debounceTimer) {
       clearTimeout(this.debounceTimer);
       this.debounceTimer = null;
@@ -4133,6 +4465,74 @@ class FileTableStore {
     };
   }
 
+  async scanLazyTablesByChat(
+    tables: readonly string[],
+    visit: (rowsByTable: ReadonlyMap<string, Row[]>) => Promise<void>,
+  ): Promise<ReadonlySet<string>> {
+    const scanned = new Set(
+      tables.filter((table) => LAZY_UNIT_TABLES.has(table) && !this.fullyResidentTables.has(table)),
+    );
+    if (scanned.size === 0 || this.lazyScanUnsafe()) return new Set();
+    await this.flush(true, true);
+    const units = new Set<string>([...this.loadedUnits, ...this.pinnedUnits]);
+    for (const table of LAZY_UNIT_LOAD_ORDER) {
+      for (const encoded of this.lazyDiscoveredShards.get(table) ?? []) {
+        const key = decodeShardKey(encoded);
+        // A hashed file name (a very long chat id) cannot name its chat: read those tables whole.
+        if (key === null) return new Set();
+        units.add(key);
+      }
+    }
+    const strategies = new Map(
+      [...scanned].map((table) => [table, getFileTableShardStrategy(table as FileBackedTable)] as const),
+    );
+    const ordered = [...units];
+    this.activeLazyScans += 1;
+    if (this.activeLazyScans === 1) this.lazyScanRowMoved = false;
+    try {
+      for (let start = 0; start < ordered.length; start += LAZY_SCAN_BATCH_UNITS) {
+        const batch = new Set(ordered.slice(start, start + LAZY_SCAN_BATCH_UNITS));
+        this.ensureUnitsLoaded(batch);
+        // Loading can uncover misfiled rows (they pin units), and a write between batches can move
+        // a row to another chat. Either way batches could miss or repeat rows: the caller then
+        // discards what it got and reads those tables whole.
+        if (this.lazyScanUnsafe() || this.lazyScanRowMoved) return new Set();
+        const rowsByTable = new Map<string, Row[]>();
+        for (const table of scanned) {
+          // A lease taken by another request mid-scan holds the whole table, so read only this batch.
+          const strategy = strategies.get(table)!;
+          rowsByTable.set(
+            table,
+            (this.tables.get(table) ?? [])
+              .filter((row) => batch.has(this.unitKeyOfRowForEviction(strategy, row)))
+              .map((row) => unpackVectorColumns(table, cloneRow(row))),
+          );
+        }
+        await visit(rowsByTable);
+        await this.trimResidentChatUnits(Number.MAX_SAFE_INTEGER);
+      }
+      return this.lazyScanRowMoved ? new Set() : scanned;
+    } finally {
+      this.activeLazyScans -= 1;
+    }
+  }
+
+  /** Corruption-healing state (misfiled rows, pinned units) that per-chat reading cannot account for. */
+  private lazyScanUnsafe() {
+    if (this.pinnedUnits.size > 1 || this.messageStrayFilesByUnit.size > 0) return true;
+    for (const ids of this.strayResidentIds.values()) if (ids.size > 0) return true;
+    return false;
+  }
+
+  /** Flags a running chat-by-chat scan when a write moves a lazy row from one chat to another. */
+  private noteLazyRowMove(table: string, before: Row, after: Row) {
+    if (this.activeLazyScans === 0 || !LAZY_UNIT_TABLES.has(table)) return;
+    const strategy = getFileTableShardStrategy(table as FileBackedTable);
+    if (this.unitKeyOfRowForEviction(strategy, before) !== this.unitKeyOfRowForEviction(strategy, after)) {
+      this.lazyScanRowMoved = true;
+    }
+  }
+
   getResidentLazyRows(table: string): ReadonlyArray<Row> {
     // Every row of the table currently in memory, whatever unit it belongs to
     // (#5613): the condition language can only address rows by column values,
@@ -4224,6 +4624,7 @@ class FileTableStore {
       const canonical = row.chatId || UNASSIGNED_SHARD_KEY;
       const adoptsOrphans = previous === undefined && this.orphanSwipeMessageIds.delete(row.id);
       if ((previous !== undefined && previous !== canonical) || adoptsOrphans) {
+        if (this.activeLazyScans > 0) this.lazyScanRowMoved = true;
         movedSwipeShards.add(previous ?? UNASSIGNED_SHARD_KEY);
         movedSwipeShards.add(canonical);
       }
@@ -4420,7 +4821,13 @@ class FileTableStore {
    * the table is scanned. Unbounded conditions lease the whole table.
    */
   ensureQueryScopeLoaded(meta: TableMeta, condition: Condition) {
-    if (!LAZY_UNIT_TABLES.has(meta.name) || this.fullyResidentTables.has(meta.name)) return;
+    if (!LAZY_UNIT_TABLES.has(meta.name)) return;
+    if (this.fullyResidentTables.has(meta.name)) {
+      // A whole-table read keeps its lease warm. Scoped reads are not checked here: resolving their
+      // scope can mark orphans, and after a release they simply load their own chat again.
+      if (!condition) this.lastUnboundedLeaseUse = Date.now();
+      return;
+    }
     const scope = this.unitScopeForCondition(meta, condition);
     if (scope === null) {
       this.ensureTableLoaded(meta.name);
@@ -4482,6 +4889,37 @@ class FileTableStore {
         }
       }
     }
+    // Eviction only runs at the tail of a flush, and a read-only sweep (row previews, a chat list
+    // with message glimpses) never flushes, so it could leave every chat it touched resident.
+    const cap = getMaxResidentChatUnits();
+    if (cap > 0 && this.loadedUnits.size > cap) this.scheduleResidencyTrim(RESIDENCY_TRIM_DELAY_MS);
+  }
+
+  /**
+   * Runs one forced flush later, so the flush tail's eviction sweep and idle-lease release also
+   * cover memory that reads (not writes) brought in. The flush itself is the existing safe trigger
+   * point; nothing is evicted from here directly.
+   */
+  private scheduleResidencyTrim(delayMs: number) {
+    if (this.writesClosed || LAZY_UNIT_TABLES.size === 0) return;
+    const due = Date.now() + delayMs;
+    // An earlier request replaces a later one (a lease timer must not hold back an over-cap trim);
+    // the flush tail re-arms the lease check if the lease is still too young to release.
+    if (this.residencyTrimTimer) {
+      if (this.residencyTrimDue <= due) return;
+      clearTimeout(this.residencyTrimTimer);
+    }
+    this.residencyTrimDue = due;
+    // Outside any transaction's async context: a timer inherits it, and a flush that thinks it runs
+    // inside a transaction neither evicts nor releases.
+    this.residencyTrimTimer = this.txContext.exit(() =>
+      setTimeout(() => {
+        this.residencyTrimTimer = null;
+        if (this.writesClosed) return;
+        void this.flush(true).catch(() => {});
+      }, delayMs),
+    );
+    this.residencyTrimTimer.unref?.();
   }
 
   /**
@@ -4499,13 +4937,17 @@ class FileTableStore {
       // it also covers files pulled in transitively (stray holders), which
       // an encoding of loadedUnits would miss.
       const alreadyRead = this.loadedShardEncodings.get(meta.name);
+      const shards: Array<{ rows: Row[]; encoded: string }> = [];
       for (const encoded of [...discovered]) {
         if (alreadyRead?.has(encoded)) continue;
         const rows = this.loadShardFileSync(meta.name, encoded);
-        if (rows.length > 0) this.mergeLoadedRows(meta.name, rows, encoded);
+        if (rows.length > 0) shards.push({ rows, encoded });
       }
+      if (shards.length > 0) this.mergeLoadedShards(meta.name, shards);
     }
     this.fullyResidentTables.add(meta.name);
+    this.lastUnboundedLeaseUse = Date.now();
+    this.scheduleResidencyTrim(TABLE_LEASE_IDLE_RELEASE_MS + 1_000);
     logger.info("[file-storage] Lazy table %s is now fully resident (unbounded access)", meta.name);
   }
 
@@ -4622,6 +5064,16 @@ class FileTableStore {
    * in transitively.
    */
   private mergeLoadedRows(table: string, incoming: Row[], sourceEncoded: string): Set<string> {
+    return this.mergeLoadedShards(table, [{ rows: incoming, encoded: sourceEncoded }]);
+  }
+
+  /**
+   * mergeLoadedRows for several shard files of one table at once, with the same per-file rules,
+   * but one id set, one sort and one install at the end. Leasing a whole table (a backup, a
+   * search across every chat) merged file by file used to rebuild the id set and re-sort every
+   * resident row once per file, which grew with the square of the library size.
+   */
+  private mergeLoadedShards(table: string, shards: Array<{ rows: Row[]; encoded: string }>): Set<string> {
     const meta = getMeta(table);
     const resident = this.tables.get(table) ?? [];
     const primaryKey = meta.primaryKey;
@@ -4629,84 +5081,92 @@ class FileTableStore {
       ? new Set(resident.map((row) => row[primaryKey]).filter((id) => typeof id === "string"))
       : null;
     let strayIds = this.strayResidentIds.get(table);
-    let strayFoundThisMerge = false;
     const added: Row[] = [];
     const replacements = new Map<string, Row>();
-    let duplicateCount = 0;
-    for (const row of incoming) {
-      const id = primaryKey && typeof row[primaryKey] === "string" ? (row[primaryKey] as string) : null;
-      const isCanonical = encodeShardKey(this.shardKeyForRow(table, row)) === sourceEncoded;
-      if (id && residentIds) {
-        if (residentIds.has(id)) {
-          if (isCanonical && strayIds?.has(id)) {
-            // The resident copy is a stray from a foreign file; the canonical
-            // file's copy wins, mirroring the eager loader's dedup rule.
-            replacements.set(id, row);
-            strayIds.delete(id);
-          } else {
-            duplicateCount += 1;
+    const allKeys = new Set<string>();
+    for (const { rows: incoming, encoded: sourceEncoded } of shards) {
+      let strayFoundThisMerge = false;
+      let replacedThisMerge = 0;
+      let duplicateCount = 0;
+      for (const row of incoming) {
+        const id = primaryKey && typeof row[primaryKey] === "string" ? (row[primaryKey] as string) : null;
+        const isCanonical = encodeShardKey(this.shardKeyForRow(table, row)) === sourceEncoded;
+        if (id && residentIds) {
+          if (residentIds.has(id)) {
+            if (isCanonical && strayIds?.has(id)) {
+              // The resident copy is a stray from a foreign file; the canonical
+              // file's copy wins, mirroring the eager loader's dedup rule.
+              replacements.set(id, row);
+              replacedThisMerge += 1;
+              strayIds.delete(id);
+            } else {
+              duplicateCount += 1;
+            }
+            continue;
           }
-          continue;
+          residentIds.add(id);
+          if (!isCanonical) {
+            strayFoundThisMerge = true;
+            // One Set per table, reused across the whole merge: allocating a
+            // fresh Set per stray row would overwrite the map entry and forget
+            // every stray id but the last, letting a stale stray copy beat its
+            // canonical row when the canonical file loads.
+            strayIds ??= new Set<string>();
+            strayIds.add(id);
+            this.strayResidentIds.set(table, strayIds);
+          }
         }
-        residentIds.add(id);
-        if (!isCanonical) {
-          strayFoundThisMerge = true;
-          // One Set per table, reused across the whole merge: allocating a
-          // fresh Set per stray row would overwrite the map entry and forget
-          // every stray id but the last, letting a stale stray copy beat its
-          // canonical row when the canonical file loads.
-          strayIds ??= new Set<string>();
-          strayIds.add(id);
-          this.strayResidentIds.set(table, strayIds);
+        added.push(row);
+      }
+      if (duplicateCount > 0) {
+        // The dropped copies live in THIS file; rewrite it from memory so they
+        // do not resurface on the next boot.
+        logger.warn(
+          { table, shard: sourceEncoded, duplicateCount },
+          "[file-storage] Dropped duplicate %s rows already resident in memory; the shard file will be rewritten.",
+          table,
+        );
+        this.dirty = true;
+        this.dirtyTables.add(table);
+        this.recordLoadHealMarks(table);
+        const stale = this.staleShardFiles.get(table) ?? new Set<string>();
+        stale.add(sourceEncoded);
+        this.staleShardFiles.set(table, stale);
+      }
+      if (replacedThisMerge > 0 && duplicateCount === 0) {
+        this.tableWriteGenerations.set(table, (this.tableWriteGenerations.get(table) ?? 0) + 1);
+      }
+      const keys = this.shardKeysForRows(table, incoming);
+      for (const key of keys) allKeys.add(key);
+      // A merge that saw any corruption-healing event (dropped duplicates,
+      // canonical replacements, stray rows) pins every involved unit against
+      // eviction (#5592 PR-B): these states interweave per-file read-once
+      // bookkeeping across units, and they only occur on corrupt installs.
+      // Pin on events observed in THIS merge only: testing the accumulated
+      // table-wide stray set here would let a single misfiled row pin every
+      // unit loaded afterwards, silently disabling the eviction cap on the
+      // corrupt installs it most needs to protect.
+      if (duplicateCount > 0 || replacedThisMerge > 0 || strayFoundThisMerge) {
+        for (const key of keys) {
+          if (!this.pinnedUnits.has(key)) {
+            this.pinnedUnits.add(key);
+            logger.warn(
+              { table, unit: key },
+              "[file-storage] Unit pinned non-evictable after a corruption-healing merge; it stays resident for this process.",
+            );
+          }
         }
       }
-      added.push(row);
     }
-    if (duplicateCount > 0) {
-      // The dropped copies live in THIS file; rewrite it from memory so they
-      // do not resurface on the next boot.
-      logger.warn(
-        { table, shard: sourceEncoded, duplicateCount },
-        "[file-storage] Dropped duplicate %s rows already resident in memory; the shard file will be rewritten.",
-        table,
-      );
-      this.dirty = true;
-      this.dirtyTables.add(table);
-      this.recordLoadHealMarks(table);
-      const stale = this.staleShardFiles.get(table) ?? new Set<string>();
-      stale.add(sourceEncoded);
-      this.staleShardFiles.set(table, stale);
-    }
-    if (replacements.size > 0 && duplicateCount === 0) {
-      this.tableWriteGenerations.set(table, (this.tableWriteGenerations.get(table) ?? 0) + 1);
-    }
-    const keys = this.shardKeysForRows(table, incoming);
-    // A merge that saw any corruption-healing event (dropped duplicates,
-    // canonical replacements, stray rows) pins every involved unit against
-    // eviction (#5592 PR-B): these states interweave per-file read-once
-    // bookkeeping across units, and they only occur on corrupt installs.
-    // Pin on events observed in THIS merge only: testing the accumulated
-    // table-wide stray set here would let a single misfiled row pin every
-    // unit loaded afterwards, silently disabling the eviction cap on the
-    // corrupt installs it most needs to protect.
-    if (duplicateCount > 0 || replacements.size > 0 || strayFoundThisMerge) {
-      for (const key of keys) {
-        if (!this.pinnedUnits.has(key)) {
-          this.pinnedUnits.add(key);
-          logger.warn(
-            { table, unit: key },
-            "[file-storage] Unit pinned non-evictable after a corruption-healing merge; it stays resident for this process.",
-          );
-        }
-      }
-    }
-    if (added.length === 0 && replacements.size === 0) return keys;
+    if (added.length === 0 && replacements.size === 0) return allKeys;
     const compareRows = compareRowOrder;
     const swapReplaced = (row: Row) => {
       const id = primaryKey && typeof row[primaryKey] === "string" ? (row[primaryKey] as string) : null;
       return (id && replacements.get(id)) || row;
     };
-    const merged = resident.map(swapReplaced).concat(added).sort(compareRows);
+    // A stray added from one file can be replaced by its canonical copy from a later file in the same batch.
+    const addedRows = replacements.size > 0 ? added.map(swapReplaced) : added;
+    const merged = resident.map(swapReplaced).concat(addedRows).sort(compareRows);
     this.tables.set(table, merged);
     const ctx = this.loadEffectTransactionContext();
     const snapshot = ctx?.snapshots.get(table);
@@ -4717,15 +5177,27 @@ class FileTableStore {
       // call argument, which overflows the call stack past ~100k rows — and
       // that throw landed AFTER the length = 0 truncation, leaving an empty
       // rollback snapshot that a later rollback installed as the live table.
-      const mirrored = snapshot.map(swapReplaced).concat(added).sort(compareRows);
+      const mirrored = snapshot.map(swapReplaced).concat(addedRows).sort(compareRows);
       snapshot.length = 0;
       for (const row of mirrored) snapshot.push(row);
     }
-    if (table === "messages") this.reindexMovedMessages(added.concat([...replacements.values()]));
-    return keys;
+    if (table === "messages") this.reindexMovedMessages(addedRows.concat([...replacements.values()]));
+    return allKeys;
   }
 
   // ── Unit eviction (#5592 Phase 2 PR-B) ────────────────────────────────
+
+  /**
+   * Same safety argument as the flush-tail sweep: it runs right after a successful flush, and the
+   * sweep itself still skips units with pending marks and bails while a flush or transaction is
+   * active. A configured cap below `keep` wins, and MARINARA_MAX_RESIDENT_CHATS=0 turns it off.
+   */
+  async trimResidentChatUnits(keep: number) {
+    await this.flush(true, true);
+    if (residentChatEvictionDisabledByConfig()) return;
+    const configured = getMaxResidentChatUnits();
+    this.maybeEvictUnits(Math.max(2, configured > 0 ? Math.min(configured, keep) : keep));
+  }
 
   /**
    * Unit key of a row WITHOUT shardKeyForRow's orphan-marker side effect —
@@ -4753,6 +5225,57 @@ class FileTableStore {
   }
 
   /**
+   * Gives back a whole-table lease (a backup, an export, a search across every chat) once nothing
+   * has needed the whole table for TABLE_LEASE_IDLE_RELEASE_MS. A lease used to last until restart,
+   * so one backup kept the entire library in memory for the rest of the session and the next big
+   * allocation ran Node out of heap. Rows of chats that are loaded stay; every other chat goes back
+   * to loading on first touch, exactly as after boot. Runs only from the flush tail (same safety
+   * argument as maybeEvictUnits) and skips a table that still has unsaved marks. Installs with
+   * corruption-healing state (strays, pinned units) keep their leases: those interact with the
+   * read-once file set in ways this release does not reason about.
+   */
+  private releaseIdleTableLeases() {
+    if (LAZY_UNIT_TABLES.size === 0 || this.writesClosed) return;
+    if (this.activeFlush || this.activeTransactionCount > 0 || this.txContext.getStore()) return;
+    if (getMaxResidentChatUnits() === 0) return; // MARINARA_MAX_RESIDENT_CHATS=0: load and keep
+    const leased = LAZY_UNIT_LOAD_ORDER.filter((table) => this.fullyResidentTables.has(table));
+    if (leased.length === 0) return;
+    const idleMs = Date.now() - this.lastUnboundedLeaseUse;
+    if (idleMs < TABLE_LEASE_IDLE_RELEASE_MS) {
+      this.scheduleResidencyTrim(TABLE_LEASE_IDLE_RELEASE_MS - idleMs + 1_000);
+      return;
+    }
+    if (this.pinnedUnits.size > 1 || this.messageStrayFilesByUnit.size > 0) return;
+    const keepUnits = new Set([...this.loadedUnits, ...this.pinnedUnits]);
+    const keepEncodings = new Set([...keepUnits].map((key) => encodeShardKey(key)));
+    let released = 0;
+    for (const table of leased) {
+      if (this.dirtyTables.has(table) || (this.dirtyShards.get(table)?.size ?? 0) > 0) continue;
+      if ((this.staleShardFiles.get(table)?.size ?? 0) > 0) continue;
+      if ((this.strayResidentIds.get(table)?.size ?? 0) > 0) continue;
+      const strategy = getFileTableShardStrategy(table as FileBackedTable);
+      const kept = (this.tables.get(table) ?? []).filter((row) =>
+        keepUnits.has(this.unitKeyOfRowForEviction(strategy, row)),
+      );
+      // Out of the fully-resident set BEFORE rows drop: the shard-deletion gate relies on it.
+      this.fullyResidentTables.delete(table);
+      this.tables.set(table, kept);
+      const read = this.loadedShardEncodings.get(table);
+      if (read) {
+        for (const encoded of [...read]) if (!keepEncodings.has(encoded)) read.delete(encoded);
+      }
+      released += 1;
+    }
+    if (released > 0) {
+      logger.info(
+        "[file-storage] Released %d idle full-table lease(s); %d chat(s) stay in memory",
+        released,
+        this.loadedUnits.size,
+      );
+    }
+  }
+
+  /**
    * LRU sweep over resident chat units, run ONLY from the tail of a
    * successful flush. That trigger point carries the safety argument:
    * (a) no flush is in flight, so no captured mark batch is invisible to the
@@ -4764,9 +5287,8 @@ class FileTableStore {
    * steps — that degrades to a reload (their write conditions carry a
    * scope-resolvable conjunct), never to data loss.
    */
-  private maybeEvictUnits() {
+  private maybeEvictUnits(cap = getMaxResidentChatUnits()) {
     if (LAZY_UNIT_TABLES.size === 0 || this.writesClosed) return;
-    const cap = getMaxResidentChatUnits();
     if (cap === 0) return;
     if (this.activeFlush || this.activeTransactionCount > 0 || this.txContext.getStore()) return;
     const evictable = [...this.loadedUnits].filter((key) => !this.pinnedUnits.has(key));
@@ -4967,26 +5489,29 @@ class FileTableStore {
    * migrate nothing and never write one.
    */
   private recordMigrationNotice() {
-    if (this.migratedTables.length === 0) return;
+    if (this.migratedTables.length === 0 && this.convertedTables.length === 0) return;
     const rows = this.tables.get("app_settings") ?? [];
     const existing = rows.find((row) => row.key === STORAGE_MIGRATION_NOTICE_SETTINGS_KEY);
     let fromFormat = this.preMigrationManifestVersion;
     let tables = [...this.migratedTables];
+    let converted = [...this.convertedTables];
+    const mergeStrings = (prior: unknown, current: string[]) =>
+      Array.isArray(prior)
+        ? [...new Set([...prior.filter((entry): entry is string => typeof entry === "string"), ...current])]
+        : current;
     if (existing && typeof existing.value === "string" && existing.value) {
       try {
-        const prior = JSON.parse(existing.value) as { fromFormat?: unknown; migratedTables?: unknown };
+        const prior = JSON.parse(existing.value) as {
+          fromFormat?: unknown;
+          migratedTables?: unknown;
+          convertedTables?: unknown;
+        };
         // The ORIGINAL fromFormat wins the merge — including an explicit null
         // (no manifest existed); only an absent/invalid property falls back
         // to this boot's value.
         if (prior.fromFormat === null || typeof prior.fromFormat === "number") fromFormat = prior.fromFormat;
-        if (Array.isArray(prior.migratedTables)) {
-          tables = [
-            ...new Set([
-              ...prior.migratedTables.filter((entry): entry is string => typeof entry === "string"),
-              ...tables,
-            ]),
-          ];
-        }
+        tables = mergeStrings(prior.migratedTables, tables);
+        converted = mergeStrings(prior.convertedTables, converted);
       } catch {
         /* unparseable prior value -> replace it */
       }
@@ -4995,6 +5520,7 @@ class FileTableStore {
       fromFormat,
       toFormat: STORAGE_VERSION,
       migratedTables: tables,
+      convertedTables: converted,
       migratedAt: new Date().toISOString(),
     };
     const value = JSON.stringify(notice);
@@ -5019,6 +5545,23 @@ class FileTableStore {
    * through to the existing recovery paths — loadFileSnapshots re-checks the
    * version with full .bak recovery.
    */
+  /**
+   * Format 11 rewrites persona shards that a format-10 build reads as empty. The manifest is
+   * written last in a flush, so a flush failing after the persona shards would leave format-11
+   * rows under a format-10 manifest that the downgrade guards approve. Raise the version first;
+   * every other manifest field is left for the flush to rewrite.
+   */
+  private async raiseManifestVersionBeforeRewrite() {
+    const path = manifestPath(this.rootDir);
+    // A crash can leave only manifest.json.bak, and the format guards read the version from it.
+    // parseJsonFile recovers it the same way, and the raised version lands in a fresh primary.
+    if (!existsSync(path) && !existsSync(`${path}.bak`)) return;
+    const { value } = parseJsonFile<TableSnapshotManifest | null>(path, null);
+    if (!value || typeof value !== "object") return;
+    if (typeof value.version === "number" && value.version >= STORAGE_VERSION) return;
+    await atomicWriteFile(path, JSON.stringify({ ...value, version: STORAGE_VERSION }, null, 2));
+  }
+
   private assertStorageFormatSupported() {
     const path = manifestPath(this.rootDir);
     // A crash can leave only manifest.json.bak — parseJsonFile recovers the
@@ -5296,6 +5839,17 @@ class FileTableStore {
           this.backupRecoveredPaths.add(path);
         }
         const needsRowMigration = source.some((row) => fileBackedRowNeedsMigration(table, row));
+        if (needsRowMigration && table === "personas") {
+          // The rewrite is semantic, so keep the pre-format-11 bytes for manual recovery.
+          const copies = await preservePreV11Copies(path);
+          if (!this.convertedTables.includes(table)) {
+            this.convertedTables.push(table);
+            await this.raiseManifestVersionBeforeRewrite();
+          }
+          if (copies.length > 0) {
+            logger.info({ table, shard: encoded, copies }, "[file-storage] Preserved pre-format-11 persona shard");
+          }
+        }
         const normalized = source.map((row) => normalizeRow(meta, migrateFileBackedRow(table, row)));
         combined.push(...normalized);
         for (const row of normalized) rowSource.set(row, encoded);
@@ -5873,6 +6427,8 @@ export async function createFileNativeDB(testHooks?: FileNativeStoreTestHooks): 
     getTableWriteGeneration: (table) => store.getTableWriteGeneration(table),
     registerTables: (tables) => store.registerTables(tables),
     getResidentChatUnits: () => store.getResidentChatUnits(),
+    trimResidentChatUnits: (keep) => store.trimResidentChatUnits(keep),
+    scanLazyTablesByChat: (tables, visit) => store.scanLazyTablesByChat(tables, visit),
     getFullyResidentLazyTables: () => store.getFullyResidentLazyTables(),
     getResidentLazyRows: (table) => store.getResidentLazyRows(table),
     getStorageStats: () => store.getStorageStats(),

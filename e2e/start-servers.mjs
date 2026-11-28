@@ -79,6 +79,8 @@ function startProject(name, clientPort, serverPort) {
       MARINARA_ENV_FILE: resolve(dataDir, ".env"),
       PORT: String(serverPort),
       VITE_PORT: String(clientPort),
+      // Each pair's own Vite cache: Vite 8.4.0 refuses a second dev server on a shared one.
+      VITE_CACHE_DIR: resolve(repoRoot, "packages/client/node_modules", `.vite-e2e-${name}`),
     },
     playwrightProjectStdio,
   );
@@ -120,7 +122,10 @@ const onlyProject = ["desktop", "mobile"].includes(process.env.PLAYWRIGHT_ONLY_P
 
 try {
   resetPlaywrightData();
-  await runPnpm(["--filter", "@marinara-engine/shared", "build:preserve"]);
+  // CI sets this when the job has already built the shared package.
+  if (process.env.PLAYWRIGHT_SKIP_SHARED_BUILD !== "true") {
+    await runPnpm(["--filter", "@marinara-engine/shared", "build:preserve"]);
+  }
   if (onlyProject !== "desktop") {
     startProject("mobile", mobileClientPort, mobileServerPort);
     await waitForUrl(`http://127.0.0.1:${mobileClientPort}`);

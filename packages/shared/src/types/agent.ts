@@ -405,6 +405,8 @@ export interface AgentContext {
   characters: Array<{
     id: string;
     name: string;
+    /** Other names the card goes by (`extensions.nameAliases`). */
+    nameAliases?: string[];
     /** Persisted character-card world name, when configured. */
     world?: string;
     description: string;
@@ -413,6 +415,8 @@ export interface AgentContext {
     systemPrompt?: string;
     backstory?: string;
     appearance?: string;
+    /** Sent instead of the card when the agent's Characters source is set to Public Face. */
+    publicFace?: string;
     mesExample?: string;
     firstMes?: string;
     postHistoryInstructions?: string;
@@ -436,6 +440,8 @@ export interface AgentContext {
     backstory?: string;
     appearance?: string;
     scenario?: string;
+    /** Sent instead of the card when the agent's Persona source is set to Public Face. */
+    publicFace?: string;
     personaStats?: { enabled: boolean; bars: Array<{ name: string; value: number; max: number; color: string }> };
     rpgStats?: {
       enabled: boolean;
@@ -449,6 +455,11 @@ export interface AgentContext {
   /** Host resolves only this agent's output on the visible message history. */
   loadPreviousOutput?: (agentConfigId: string) => Promise<unknown>;
   previousOutput?: { agentType: string; text: string };
+  /**
+   * Each active tracker's saved state, by agent type: a preset's Agent Data text without the narrator's
+   * Markdown note. `{{agent::TYPE}}` in agent prompts reads it; the executor drops the agent's own type (#9658).
+   */
+  trackerMacroData?: Record<string, string>;
   /** All lorebook IDs the agent can write to */
   writableLorebookIds: string[] | null;
   /** Chat summary text (if any) — helps agents avoid duplicating summarized info */
@@ -597,6 +608,19 @@ function toBuiltInAgentMeta(agent: BuiltInAgentManifest): BuiltInAgentMeta {
 
 export const BUILT_IN_AGENTS: BuiltInAgentMeta[] = [];
 
+/** Built-ins whose runs the Engine already gates with its own logic. */
+const SELF_GATED_AGENT_TYPES: ReadonlySet<string> = new Set(["illustrator", "knowledge-retrieval", "knowledge-router"]);
+
+/**
+ * Whether the generic activation keywords and activation question apply to this agent.
+ * Custom agents always qualify; built-ins qualify unless a dedicated workflow runs them.
+ */
+export function agentSupportsActivationGate(agentType: string): boolean {
+  if (SELF_GATED_AGENT_TYPES.has(agentType)) return false;
+  const builtIn = BUILT_IN_AGENTS.find((agent) => agent.id === agentType);
+  return !builtIn || (builtIn.execution !== "host" && builtIn.execution !== "feature");
+}
+
 export const DEFAULT_AGENT_CONTEXT_SIZE = 5;
 export const DEFAULT_AGENT_MAX_TOKENS = 4096;
 export const MIN_AGENT_MAX_TOKENS = 128;
@@ -633,6 +657,10 @@ export const CUSTOM_AGENT_CONTEXT_SOURCE_IDS = [
   "trackerData",
   "recalledMemories",
   "previousOutput",
+  // Public Face choice for Characters and Persona (#9426). Kept apart from `characters` and
+  // `persona`, which stay false in this state, so code that only knows those sends less.
+  "charactersPublicFace",
+  "personaPublicFace",
 ] as const;
 
 export type CustomAgentContextSource = (typeof CUSTOM_AGENT_CONTEXT_SOURCE_IDS)[number];
@@ -648,7 +676,70 @@ export const DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES: CustomAgentContextSources = {
   trackerData: false,
   recalledMemories: false,
   previousOutput: false,
+  charactersPublicFace: false,
+  personaPublicFace: false,
 };
+
+/**
+ * Sections of the Tracker Data source an agent can pick (#9745). Stored apart from `contextSources`
+ * (booleans only) as `settings.trackerDataSections`; absent or empty means All sections.
+ * Built-in trackers ignore it and keep their own section.
+ */
+export const AGENT_TRACKER_DATA_SECTIONS = [
+  "scene",
+  "world",
+  "characters",
+  "persona",
+  "quests",
+  "customFields",
+  "inventory",
+] as const;
+export type AgentTrackerDataSection = (typeof AGENT_TRACKER_DATA_SECTIONS)[number];
+export const AGENT_TRACKER_DATA_SECTIONS_SETTING = "trackerDataSections";
+
+/** Built-in trackers: each reads its own section plus the scene line, whatever is picked. */
+export const BUILT_IN_TRACKER_AGENT_TYPES: readonly string[] = [
+  "world-state",
+  "character-tracker",
+  "persona-stats",
+  "quest",
+  "custom-tracker",
+  "inventory-tracker",
+];
+
+/** The picked sections in canonical order, or null for All sections. */
+export function getAgentTrackerDataSections(settings: unknown): AgentTrackerDataSection[] | null {
+  const stored = parseAgentSettingsRecord(settings)[AGENT_TRACKER_DATA_SECTIONS_SETTING];
+  if (!Array.isArray(stored)) return null;
+  const picked = AGENT_TRACKER_DATA_SECTIONS.filter((section) => stored.includes(section));
+  return picked.length > 0 ? picked : null;
+}
+
+/** How much of a character or persona card an agent's Characters or Persona source sends. */
+export type AgentCardContextMode = "off" | "full" | "publicFace";
+export type AgentCardContextSource = "characters" | "persona";
+
+const PUBLIC_FACE_CONTEXT_SOURCE = {
+  characters: "charactersPublicFace",
+  persona: "personaPublicFace",
+} as const satisfies Record<AgentCardContextSource, CustomAgentContextSource>;
+
+/** Full card wins over Public Face, so a batch that merges sources sends the widest choice. */
+export function getAgentCardContextMode(
+  sources: CustomAgentContextSources,
+  source: AgentCardContextSource,
+): AgentCardContextMode {
+  if (sources[source]) return "full";
+  return sources[PUBLIC_FACE_CONTEXT_SOURCE[source]] ? "publicFace" : "off";
+}
+
+export function setAgentCardContextMode(
+  sources: CustomAgentContextSources,
+  source: AgentCardContextSource,
+  mode: AgentCardContextMode,
+): CustomAgentContextSources {
+  return { ...sources, [source]: mode === "full", [PUBLIC_FACE_CONTEXT_SOURCE[source]]: mode === "publicFace" };
+}
 
 export function normalizeCustomAgentContextSources(settings: unknown): CustomAgentContextSources {
   const stored = parseAgentSettingsRecord(settings).contextSources;
@@ -678,6 +769,8 @@ export function getAgentContextSources(config: {
     trackerData: true,
     recalledMemories: true,
     previousOutput: false,
+    charactersPublicFace: false,
+    personaPublicFace: false,
   };
 }
 
@@ -765,6 +858,15 @@ export function normalizeCustomAgentCapabilities(
   }
 
   return capabilities;
+}
+
+export const DEFAULT_LOREBOOK_WRITER_ORDER = 100;
+
+export type LorebookWriterOrder = number | "growing";
+
+export function parseLorebookWriterOrder(value: unknown): LorebookWriterOrder | undefined {
+  if (value === "growing") return value;
+  return typeof value === "number" && Number.isSafeInteger(value) ? value : undefined;
 }
 
 export function customAgentHasCapability(

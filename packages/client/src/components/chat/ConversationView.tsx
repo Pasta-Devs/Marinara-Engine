@@ -16,7 +16,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
-import { Loader2, ChevronUp, Puzzle } from "lucide-react";
+import { ChevronUp, Puzzle } from "lucide-react";
 import { ConversationMessage } from "./ConversationMessage";
 import { ConversationInput } from "./ConversationInput";
 import { ConversationGamesPicker } from "./ConversationGamesPicker";
@@ -62,11 +62,13 @@ import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { TURN_GAME_BOT_REQUEST_EVENT } from "../../lib/capability-turn-game-events";
 import { useGenerate } from "../../hooks/use-generate";
 import { useChatOpeningScroll } from "../../hooks/use-chat-opening-scroll";
+import { useChatRowsMeasured } from "../../hooks/use-chat-rows-measured";
 import {
   useChatComposerFocused,
   useChatKeyboardOpen,
   useKeepLatestChatMessageVisible,
 } from "../../hooks/use-visual-viewport-chat-bottom";
+import { Spinner } from "../ui/Spinner";
 
 const ConversationAutonomousEffects = lazy(async () => {
   const module = await import("./ConversationAutonomousEffects");
@@ -619,6 +621,7 @@ export function ConversationView({
   );
 
   useKeepLatestChatMessageVisible(scrollRef, scrollToMessagesBottom);
+  useChatRowsMeasured(scrollRef);
   const followOpeningScroll = useChatOpeningScroll(
     gotoRequest?.chatId === chatId ? null : chatId,
     scrollRef,
@@ -1306,7 +1309,7 @@ export function ConversationView({
         {hasNextPage && (
           <div className="mari-chat-load-more flex justify-center py-3">
             <button onClick={handleLoadMore} disabled={isFetchingNextPage} className={HISTORY_PAGER_BUTTON_CLASS}>
-              {isFetchingNextPage ? <Loader2 size="0.75rem" className="animate-spin" /> : <ChevronUp size="0.75rem" />}
+              {isFetchingNextPage ? <Spinner size="sm" /> : <ChevronUp size="0.75rem" />}
               {localizeUi("ui.chat.chatroleplaysurface.loadMore")}
             </button>
           </div>
@@ -1320,7 +1323,7 @@ export function ConversationView({
 
         {isLoading && (
           <div className="flex flex-col items-center gap-3 py-12">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--muted-foreground)]/20 border-t-[var(--muted-foreground)]/60" />
+            <Spinner size="lg" className="h-8 w-8 text-[var(--muted-foreground)]/60" />
           </div>
         )}
 
@@ -1419,7 +1422,7 @@ export function ConversationView({
                 replyCheckup={msg.id === replyCheckupMessageId ? replyCheckup : undefined}
                 onSetActiveSwipe={onSetActiveSwipe}
                 onToggleHiddenFromAI={onToggleHiddenFromAI}
-                onPeekPrompt={() => onPeekPrompt(msg.id)}
+                onPeekPrompt={onPeekPrompt}
                 isLastAssistantMessage={msg.id === lastAssistantMessageId}
                 characterMap={characterMap}
                 personaInfo={personaInfo as any}
@@ -1454,7 +1457,7 @@ export function ConversationView({
                   onEdit={onEdit}
                   onSetActiveSwipe={onSetActiveSwipe}
                   onToggleHiddenFromAI={onToggleHiddenFromAI}
-                  onPeekPrompt={() => onPeekPrompt(regenerationDraftMessage.id)}
+                  onPeekPrompt={onPeekPrompt}
                   isLastAssistantMessage={false}
                   characterMap={characterMap}
                   personaInfo={personaInfo as any}
@@ -1486,7 +1489,7 @@ export function ConversationView({
             onEdit={onEdit}
             onSetActiveSwipe={onSetActiveSwipe}
             onToggleHiddenFromAI={onToggleHiddenFromAI}
-            onPeekPrompt={() => onPeekPrompt(liveStreamMessage.id)}
+            onPeekPrompt={onPeekPrompt}
             isLastAssistantMessage={false}
             characterMap={characterMap}
             personaInfo={personaInfo as any}

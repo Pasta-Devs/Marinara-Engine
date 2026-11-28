@@ -1,4 +1,5 @@
 import { logger } from "../../lib/logger.js";
+import { parseJsonOrNull, isRecord } from "../../utils/large-json.js";
 
 export const BEHOLDER_BODY_SLOTS = [
   "head",
@@ -89,19 +90,6 @@ type BeholderAgentsStore = {
     options?: { excludeMessageId?: string | null },
   ): Promise<{ resultData?: unknown } | null>;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
-function parseMaybeJson(value: unknown): unknown {
-  if (typeof value !== "string") return value;
-  try {
-    return JSON.parse(value);
-  } catch {
-    return null;
-  }
-}
 
 function cleanText(value: unknown, maxLength = 320): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -296,14 +284,21 @@ export function parseBeholderLanePrompts(template: unknown): Record<BeholderPass
  * all-lanes-failed guard.
  */
 export function isBeholderLaneResponse(value: unknown): boolean {
-  const parsed = parseMaybeJson(value);
+  const parsed = parseJsonOrNull(value);
   if (!isRecord(parsed)) return false;
   if (parsed.changed === false) return true;
   return parsed.changed === true && isRecord(parsed.delta);
 }
 
+// JSON.parse keeps a "__proto__" key as plain data, but reading or writing that key
+// on a plain object reaches the object's prototype. Lane replies are model text, so
+// the merges below never use it as a key. Other inherited names (constructor,
+// toString) read as functions, fail isRecord, and get a fresh own object instead.
+const PROTO_KEY = "__proto__";
+
 function mergeLaneSlot(target: Record<string, unknown>, incoming: Record<string, unknown>): void {
   for (const [field, value] of Object.entries(incoming)) {
+    if (field === PROTO_KEY) continue;
     if (field === "worn_remove" && Array.isArray(target.worn_remove) && Array.isArray(value)) {
       target.worn_remove = [...target.worn_remove, ...value];
       continue;
@@ -326,11 +321,11 @@ export function mergeBeholderLaneDeltas(responses: readonly unknown[]): {
   let changed = false;
 
   for (const response of responses) {
-    const parsed = parseMaybeJson(response);
+    const parsed = parseJsonOrNull(response);
     if (!isRecord(parsed) || parsed.changed !== true || !isRecord(parsed.delta)) continue;
 
     for (const [charName, rawCharacter] of Object.entries(parsed.delta)) {
-      if (!isRecord(rawCharacter)) continue;
+      if (charName === PROTO_KEY || !isRecord(rawCharacter)) continue;
       const character = (isRecord(delta[charName]) ? delta[charName] : {}) as Record<string, unknown>;
 
       if (typeof rawCharacter.species === "string" && rawCharacter.species.trim()) {
@@ -341,7 +336,9 @@ export function mergeBeholderLaneDeltas(responses: readonly unknown[]): {
       if (isRecord(rawCharacter.body)) {
         const body = (isRecord(character.body) ? character.body : {}) as Record<string, unknown>;
         for (const [slotName, rawSlot] of Object.entries(rawCharacter.body)) {
-          if (!isRecord(rawSlot)) continue;
+          // Unknown slot names still merge: the resolver drops them and reports a delta
+          // that named nothing real as unusable, as the single-prompt path does.
+          if (slotName === PROTO_KEY || !isRecord(rawSlot)) continue;
           const slot = (isRecord(body[slotName]) ? body[slotName] : {}) as Record<string, unknown>;
           mergeLaneSlot(slot, rawSlot);
           body[slotName] = slot;
@@ -465,7 +462,7 @@ function mergeSlotDelta(
 
 /** Normalize untrusted Agent output before it is displayed or reused as prompt context. */
 export function normalizeBeholderState(value: unknown): BeholderState | null {
-  const parsed = parseMaybeJson(value);
+  const parsed = parseJsonOrNull(value);
   if (!isRecord(parsed) || !Array.isArray(parsed.characters)) return null;
 
   const characters: BeholderCharacterState[] = [];
@@ -686,9 +683,9 @@ export function beholderDeltaLacksRemoval(delta: unknown): boolean {
 export function mergeBeholderWornRemovals(delta: Record<string, unknown>, repair: unknown): Record<string, unknown> {
   if (!isRecord(repair)) return delta;
   for (const [name, characterDelta] of Object.entries(repair)) {
-    if (!isRecord(characterDelta) || !isRecord(characterDelta.body)) continue;
+    if (name === PROTO_KEY || !isRecord(characterDelta) || !isRecord(characterDelta.body)) continue;
     for (const [slotName, slotState] of Object.entries(characterDelta.body)) {
-      if (!isRecord(slotState)) continue;
+      if (!BODY_SLOT_SET.has(slotName) || !isRecord(slotState)) continue;
       const removals = slotState.worn_remove;
       if (!Array.isArray(removals) || removals.length === 0) continue;
       const target = (isRecord(delta[name]) ? delta[name] : (delta[name] = {})) as Record<string, unknown>;
@@ -707,7 +704,7 @@ export function resolveBeholderStateResponse(
   personaName: string | null | undefined,
 ): BeholderStateResolution {
   const prior = normalizedPriorState(priorValue);
-  const parsed = parseMaybeJson(value);
+  const parsed = parseJsonOrNull(value);
   if (!isRecord(parsed)) {
     return { state: prior, valid: false, error: "Beholder returned an invalid state object." };
   }

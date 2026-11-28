@@ -3,26 +3,39 @@
 // ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { execFile } from "child_process";
+import { randomUUID } from "node:crypto";
 import { inflateSync } from "node:zlib";
 import { platform, homedir } from "os";
+import { realpathSync } from "fs";
 import { readdir, stat } from "fs/promises";
 import { resolve as pathResolve } from "path";
 import { containsDecisionStatements, normalizeTextForMatch, type ChatMode } from "@marinara-engine/shared";
-import { importSTChat } from "../services/import/st-chat.importer.js";
+import { importSTChat, stChatFileFingerprint, stChatNameFromFileName } from "../services/import/st-chat.importer.js";
 import {
   importSTCharacter,
   importCharX,
   inspectSTCharacter,
   inspectCharX,
   getExistingCharacterTagKeys,
+  findMatchingCharacters,
+  loadCharacterMatchCandidates,
+  type CharacterMatchCandidates,
   IMPORT_BODY_LIMIT_BYTES,
+  type CharacterImportMatch,
+  type CreatorNotesUpdate,
   type STCharacterImportPreview,
   type STCharacterTagImportMode,
 } from "../services/import/st-character.importer.js";
 import { importSTPreset } from "../services/import/st-prompt.importer.js";
 import { importSTLorebook } from "../services/import/st-lorebook.importer.js";
 import { importMarinara } from "../services/import/marinara.importer.js";
-import { scanSTFolder, runSTBulkImport, type STBulkImportOptions } from "../services/import/st-bulk.importer.js";
+import {
+  scanSTFolder,
+  runSTBulkImport,
+  type ImportProgress as STBulkImportProgress,
+  type STBulkImportOptions,
+  type STBulkImportResult,
+} from "../services/import/st-bulk.importer.js";
 import { characters as charactersTable } from "../db/schema/index.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { newId } from "../utils/id-generator.js";
@@ -33,6 +46,7 @@ import { assertInsideDir, safeCompareString, tokenForPath } from "../utils/secur
 import { logger } from "../lib/logger.js";
 import { openZipArchive, type ZipArchive } from "../lib/zip-reader.js";
 import { parseJsonBytes } from "../utils/large-json.js";
+import { STATUS_POLL_RATE_LIMIT } from "../middleware/rate-limit.js";
 
 const PICK_FOLDER_TIMEOUT_MS = 60_000; // 60s — prevents infinite hang on headless servers
 const FOLDER_TOKEN_TTL_MS = 15 * 60_000;
@@ -40,7 +54,9 @@ const NATIVE_PACKAGE_UPLOAD_LIMIT_BYTES = 1024 * 1024 * 1024;
 const MAX_BATCH_IMPORT_FILES = 128;
 const NATIVE_PACKAGE_ENTRY_LIMIT_BYTES = 256 * 1024 * 1024;
 
-const folderTokens = new Map<string, { path: string; expiresAt: number }>();
+/** "picker": chosen in this computer's own folder window. "browse": reached through /list-directory. */
+type FolderTokenSource = "picker" | "browse";
+const folderTokens = new Map<string, { path: string; expiresAt: number; source: FolderTokenSource }>();
 
 function cleanupFolderTokens() {
   const now = Date.now();
@@ -49,11 +65,11 @@ function cleanupFolderTokens() {
   }
 }
 
-function issueFolderToken(pathValue: string) {
+function issueFolderToken(pathValue: string, source: FolderTokenSource) {
   cleanupFolderTokens();
-  const resolved = pathResolve(pathValue);
+  const resolved = realPathOrSelf(pathResolve(pathValue));
   const token = tokenForPath(`${resolved}:${Date.now()}:${Math.random()}`);
-  folderTokens.set(token, { path: resolved, expiresAt: Date.now() + FOLDER_TOKEN_TTL_MS });
+  folderTokens.set(token, { path: resolved, expiresAt: Date.now() + FOLDER_TOKEN_TTL_MS, source });
   return token;
 }
 
@@ -66,17 +82,15 @@ function isUnderRoot(pathValue: string, root: string): boolean {
   }
 }
 
+/** Whether a folder is inside IMPORT_ALLOWED_ROOTS once links are followed. */
 function isAllowedImportRoot(pathValue: string) {
-  return getImportAllowedRoots().some((root) => isUnderRoot(pathValue, root));
+  const real = realPathOrSelf(pathResolve(pathValue));
+  return getImportAllowedRoots().some((root) => isUnderRoot(real, realPathOrSelf(pathResolve(root))));
 }
 
+/** Whether a folder is inside the home folder once links are followed (Browse's limit). */
 function isHomeContained(pathValue: string) {
-  try {
-    assertInsideDir(homedir(), pathResolve(pathValue));
-    return true;
-  } catch {
-    return false;
-  }
+  return isUnderRoot(realPathOrSelf(pathResolve(pathValue)), realPathOrSelf(homedir()));
 }
 
 function resolveImportFolder(body: {
@@ -90,27 +104,43 @@ function resolveImportFolder(body: {
   if (token) {
     const entry = folderTokens.get(token);
     if (!entry) return { ok: false, error: "Folder token is missing or expired" };
-    if (rawPath && !safeCompareString(pathResolve(rawPath), entry.path)) {
+    if (rawPath && !safeCompareString(realPathOrSelf(pathResolve(rawPath)), entry.path)) {
       return { ok: false, error: "Folder token does not match folderPath" };
     }
-    if (getImportAllowedRoots().length > 0 && !isAllowedImportRoot(entry.path)) {
-      return {
-        ok: false,
-        error: "folderPath is not allowed. Use the folder picker/browser or set IMPORT_ALLOWED_ROOTS.",
-      };
+    // Follow links again at use: the folder may have been swapped for a link since its token was issued.
+    const real = realPathOrSelf(entry.path);
+    if (
+      (getImportAllowedRoots().length > 0 && !isAllowedImportRoot(real)) ||
+      (entry.source === "browse" && !isHomeContained(real))
+    ) {
+      return { ok: false, error: describeImportFolderLimit() };
     }
-    return { ok: true, path: entry.path };
+    return { ok: true, path: real };
   }
 
   if (!rawPath) return { ok: false, error: "folderPath or folderToken is required" };
   const resolved = pathResolve(rawPath);
-  if (!isAllowedImportRoot(resolved)) {
-    return {
-      ok: false,
-      error: "folderPath is not allowed. Use the folder picker/browser or set IMPORT_ALLOWED_ROOTS.",
-    };
+  // A typed path gets what Browse already reaches: the home folder, unless IMPORT_ALLOWED_ROOTS names others.
+  // Links are followed first, so a link inside the home folder can't lead the import outside it.
+  const real = realPathOrSelf(resolved);
+  const roots = getImportAllowedRoots().length > 0 ? getImportAllowedRoots() : [homedir()];
+  const allowed = roots.some((root) => isUnderRoot(real, realPathOrSelf(pathResolve(root))));
+  if (!allowed) return { ok: false, error: describeImportFolderLimit() };
+  return { ok: true, path: real };
+}
+
+function realPathOrSelf(pathValue: string): string {
+  try {
+    return realpathSync(pathValue);
+  } catch {
+    return pathValue;
   }
-  return { ok: true, path: resolved };
+}
+
+function describeImportFolderLimit() {
+  return getImportAllowedRoots().length > 0
+    ? "Marinara can only read folders inside the import folders this server allows (IMPORT_ALLOWED_ROOTS). Move the SillyTavern folder into one of them, or ask whoever runs the server to allow its location."
+    : `Marinara can only read folders inside your home folder (${homedir()}). Move the SillyTavern folder there, or ask whoever runs the server to allow its location (IMPORT_ALLOWED_ROOTS).`;
 }
 
 /**
@@ -437,6 +467,62 @@ function flagDecisionStatements<T extends { success?: boolean }>(result: T, pars
   return result.success && containsDecisionStatements(parsed) ? { ...result, usesDecisions: true } : result;
 }
 
+/** Which existing character a card updates, when the person picked "Update" for a newer release of a card. */
+type CharacterUpdateTarget = { characterId: string; useCardPicture?: boolean; creatorNotes?: CreatorNotesUpdate };
+
+function readCreatorNotesUpdate(value: unknown): CreatorNotesUpdate {
+  return value === "card" || value === "mine" ? value : "merge";
+}
+
+type CharacterUpdateTargets = {
+  byIndex: Map<number, CharacterUpdateTarget>;
+  byName: Map<string, CharacterUpdateTarget[]>;
+};
+
+/**
+ * Parse the `updateTargets` field: `[{ index, name: filename, characterId, useCardPicture, creatorNotes }]`, one per
+ * file to update. `index` is the file's position in the upload; entries without one are matched by filename.
+ */
+function readCharacterUpdateTargets(value: unknown): CharacterUpdateTargets {
+  const targets: CharacterUpdateTargets = { byIndex: new Map(), byName: new Map() };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(String(value ?? "[]"));
+  } catch {
+    return targets;
+  }
+  if (!Array.isArray(parsed)) return targets;
+  for (const entry of parsed) {
+    if (!entry || typeof entry !== "object") continue;
+    const { index, name, characterId, useCardPicture, creatorNotes } = entry as Record<string, unknown>;
+    if (typeof characterId !== "string" || !characterId) continue;
+    const target: CharacterUpdateTarget = {
+      characterId,
+      useCardPicture: useCardPicture !== false,
+      creatorNotes: readCreatorNotesUpdate(creatorNotes),
+    };
+    if (typeof index === "number" && Number.isInteger(index) && index >= 0) {
+      targets.byIndex.set(index, target);
+      continue;
+    }
+    if (typeof name !== "string") continue;
+    const queue = targets.byName.get(name) ?? [];
+    queue.push(target);
+    targets.byName.set(name, queue);
+  }
+  return targets;
+}
+
+function takeCharacterUpdateTarget(targets: CharacterUpdateTargets, index: number, filename: string) {
+  return targets.byIndex.get(index) ?? targets.byName.get(filename)?.shift();
+}
+
+/**
+ * The group picked for a chat that imports are being added to (/st-chat-into-group), kept only while at least one of
+ * those imports is still running, so a failed import doesn't leave its pick behind.
+ */
+const pendingChatGroupIds = new Map<string, { groupId: string; imports: number }>();
+
 async function importCharacterBuffer(
   fileName: string,
   buffer: Buffer,
@@ -447,7 +533,15 @@ async function importCharacterBuffer(
   existingTagKeys?: ReadonlySet<string>,
   regexScriptScope?: "character" | "global",
   splitDescription?: boolean,
+  update?: CharacterUpdateTarget,
 ) {
+  const updateOptions = update
+    ? {
+        updateCharacterId: update.characterId,
+        useCardPicture: update.useCardPicture !== false,
+        creatorNotes: update.creatorNotes ?? "merge",
+      }
+    : {};
   if (fileName.toLowerCase().endsWith(".png")) {
     const charData = extractCharaFromPng(buffer);
     if (!charData) {
@@ -468,6 +562,7 @@ async function importCharacterBuffer(
           existingTagKeys,
           regexScriptScope,
           splitDescription,
+          ...updateOptions,
         }),
         charData,
       );
@@ -477,14 +572,19 @@ async function importCharacterBuffer(
   }
 
   if (fileName.toLowerCase().endsWith(".charx")) {
-    return importCharX(buffer, db, {
-      timestampOverrides,
-      importEmbeddedLorebook,
-      tagImportMode,
-      existingTagKeys,
-      regexScriptScope,
-      splitDescription,
-    });
+    try {
+      return await importCharX(buffer, db, {
+        timestampOverrides,
+        importEmbeddedLorebook,
+        tagImportMode,
+        existingTagKeys,
+        regexScriptScope,
+        splitDescription,
+        ...updateOptions,
+      });
+    } catch (err) {
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
+    }
   }
 
   let json: Record<string, unknown>;
@@ -506,6 +606,7 @@ async function importCharacterBuffer(
         existingTagKeys,
         regexScriptScope,
         splitDescription,
+        ...updateOptions,
       }),
       json,
     );
@@ -546,6 +647,22 @@ async function inspectCharacterBuffer(fileName: string, buffer: Buffer) {
   }
 }
 
+type STBulkImportJob = {
+  id: string;
+  running: boolean;
+  startedAt: string;
+  finishedAt?: string;
+  progress: STBulkImportProgress | null;
+  result: STBulkImportResult | null;
+};
+
+/** One SillyTavern import at a time; a second start would import everything twice. */
+let stBulkImportJob: STBulkImportJob | null = null;
+
+function emptyImportCounts(): STBulkImportResult["imported"] {
+  return { characters: 0, chats: 0, groupChats: 0, presets: 0, lorebooks: 0, backgrounds: 0, personas: 0 };
+}
+
 export async function importRoutes(app: FastifyInstance) {
   /** Import a SillyTavern JSONL chat file. */
   app.post("/st-chat", async (req) => {
@@ -559,12 +676,7 @@ export async function importRoutes(app: FastifyInstance) {
     if (rawMode !== undefined && mode === undefined) return invalidChatModeResponse();
 
     // Use the uploaded filename (minus extension) as chat name if available
-    const rawName = data.filename ?? "";
-    const chatName =
-      rawName
-        .replace(/\.jsonl$/i, "")
-        .replace(/_/g, " ")
-        .trim() || undefined;
+    const chatName = stChatNameFromFileName(data.filename);
 
     // Try to link the chat to a character by matching the JSONL header's character_name
     let characterId: string | null = null;
@@ -601,8 +713,11 @@ export async function importRoutes(app: FastifyInstance) {
     return importSTChat(text, app.db, {
       ...(chatName ? { chatName } : {}),
       ...(characterId ? { characterId } : {}),
-      ...(mode ? { mode } : {}),
+      // The file's own mode wins; the picked one applies to a plain SillyTavern log.
+      ...(mode ? { modeFallback: mode } : {}),
       ...(timestampOverrides ? { timestampOverrides } : {}),
+      // So a later folder import knows this file is already here.
+      sourceFingerprint: stChatFileFingerprint(text),
     });
   });
 
@@ -631,66 +746,107 @@ export async function importRoutes(app: FastifyInstance) {
     // Auto-create a groupId on the target chat if it isn't already in one, so
     // the imported transcript can sit alongside it as a branch (mirrors the
     // behavior of POST /chats/:id/branch).
-    let groupId = (targetChat.groupId as string | null) ?? null;
-    if (!groupId) {
-      groupId = newId();
-      await storage.update(targetChatId, { groupId });
-    }
-
-    // Inherit the existing chat's character roster instead of trying to match
-    // characters out of the JSONL header — that path creates new characters
-    // when no match is found, which is exactly what we want to avoid here.
-    let inheritedCharacterIds: string[] = [];
+    // The chat joins the group only once the file has come in, so a file that isn't a chat changes nothing. Two
+    // imports at once into a chat with no group share the one group the first of them picked.
+    const targetHadGroup = !!targetChat.groupId;
+    const pending = targetHadGroup ? undefined : pendingChatGroupIds.get(targetChatId);
+    const groupId = (targetChat.groupId as string | null) || pending?.groupId || newId();
+    if (!targetHadGroup) pendingChatGroupIds.set(targetChatId, { groupId, imports: (pending?.imports ?? 0) + 1 });
     try {
-      const parsed = JSON.parse(targetChat.characterIds as string);
-      if (Array.isArray(parsed)) inheritedCharacterIds = parsed.filter((cid): cid is string => typeof cid === "string");
-    } catch {
-      inheritedCharacterIds = [];
-    }
+      // Inherit the existing chat's character roster instead of trying to match
+      // characters out of the JSONL header — that path creates new characters
+      // when no match is found, which is exactly what we want to avoid here.
+      let inheritedCharacterIds: string[] = [];
+      try {
+        const parsed = JSON.parse(targetChat.characterIds as string);
+        if (Array.isArray(parsed))
+          inheritedCharacterIds = parsed.filter((cid): cid is string => typeof cid === "string");
+      } catch {
+        inheritedCharacterIds = [];
+      }
 
-    // For multi-character chats, map each speaker name in the JSONL to one of
-    // the existing characters so per-message attribution survives the import.
-    let speakerMap: Record<string, string> | undefined;
-    if (inheritedCharacterIds.length > 1) {
-      speakerMap = {};
-      const allChars = await app.db.select().from(charactersTable);
-      const byId = new Map(allChars.map((ch) => [ch.id, ch] as const));
-      for (const cid of inheritedCharacterIds) {
-        const ch = byId.get(cid);
-        if (!ch) continue;
-        try {
-          const charData = JSON.parse(ch.data);
-          const charName = typeof charData?.name === "string" ? charData.name.trim() : "";
-          if (charName) speakerMap[charName] = cid;
-        } catch {
-          // skip
+      // For multi-character chats, map each speaker name in the JSONL to one of
+      // the existing characters so per-message attribution survives the import.
+      let speakerMap: Record<string, string> | undefined;
+      if (inheritedCharacterIds.length > 1) {
+        speakerMap = {};
+        const allChars = await app.db.select().from(charactersTable);
+        const byId = new Map(allChars.map((ch) => [ch.id, ch] as const));
+        for (const cid of inheritedCharacterIds) {
+          const ch = byId.get(cid);
+          if (!ch) continue;
+          try {
+            const charData = JSON.parse(ch.data);
+            const charName = typeof charData?.name === "string" ? charData.name.trim() : "";
+            if (charName) speakerMap[charName] = cid;
+          } catch {
+            // skip
+          }
         }
       }
+
+      // A group chat that already has a mode keeps it for the imported branch.
+      let targetMetadata: Record<string, unknown> = {};
+      try {
+        const parsed: unknown =
+          typeof targetChat.metadata === "string" ? JSON.parse(targetChat.metadata) : targetChat.metadata;
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+          targetMetadata = parsed as Record<string, unknown>;
+      } catch {
+        targetMetadata = {};
+      }
+      const targetGroupChatMode =
+        targetMetadata.groupChatMode === "individual" || targetMetadata.groupChatMode === "merged"
+          ? targetMetadata.groupChatMode
+          : undefined;
+
+      const rawName = file.filename ?? "";
+      const branchName =
+        rawName
+          .replace(/\.jsonl$/i, "")
+          .replace(/_/g, " ")
+          .trim() || "Imported";
+
+      const result = await importSTChat(text, app.db, {
+        groupId,
+        chatName: targetChat.name,
+        branchName,
+        mode: targetChat.mode as any,
+        ...(inheritedCharacterIds.length === 1 ? { characterId: inheritedCharacterIds[0] } : {}),
+        ...(inheritedCharacterIds.length > 0 ? { characterIds: inheritedCharacterIds } : {}),
+        ...(speakerMap ? { speakerMap } : {}),
+        ...(targetGroupChatMode ? { groupChatMode: targetGroupChatMode } : {}),
+        personaId: targetChat.personaId ?? null,
+        personaCharacterId: targetChat.personaCharacterId ?? null,
+        connectionId: targetChat.connectionId ?? null,
+        promptPresetId: targetChat.promptPresetId ?? null,
+        ...(timestampOverrides ? { timestampOverrides } : {}),
+        sourceFingerprint: stChatFileFingerprint(text),
+      });
+
+      if ("error" in result && result.error) return { ...result, groupId: targetChat.groupId ?? null };
+      if (!targetHadGroup) {
+        try {
+          await storage.update(targetChatId, { groupId });
+        } catch (err) {
+          // The branch must not stay in a group its chat isn't in: take this request's import back out.
+          const importedChatId = "chatId" in result ? result.chatId : undefined;
+          if (importedChatId) {
+            await storage
+              .remove(importedChatId)
+              .catch((cleanupErr) =>
+                logger.warn(cleanupErr, "Could not remove the imported branch %s", importedChatId),
+              );
+          }
+          throw err;
+        }
+      }
+      return { ...result, groupId };
+    } finally {
+      const entry = pendingChatGroupIds.get(targetChatId);
+      if (!targetHadGroup && entry?.groupId === groupId && --entry.imports <= 0)
+        pendingChatGroupIds.delete(targetChatId);
     }
-
-    const rawName = file.filename ?? "";
-    const branchName =
-      rawName
-        .replace(/\.jsonl$/i, "")
-        .replace(/_/g, " ")
-        .trim() || "Imported";
-
-    const result = await importSTChat(text, app.db, {
-      groupId,
-      chatName: targetChat.name,
-      branchName,
-      mode: targetChat.mode as any,
-      ...(inheritedCharacterIds.length === 1 ? { characterId: inheritedCharacterIds[0] } : {}),
-      ...(inheritedCharacterIds.length > 0 ? { characterIds: inheritedCharacterIds } : {}),
-      ...(speakerMap ? { speakerMap } : {}),
-      personaId: targetChat.personaId ?? null,
-      personaCharacterId: targetChat.personaCharacterId ?? null,
-      connectionId: targetChat.connectionId ?? null,
-      promptPresetId: targetChat.promptPresetId ?? null,
-      ...(timestampOverrides ? { timestampOverrides } : {}),
-    });
-
-    return { ...result, groupId };
   });
 
   /** Import a Marinara Engine export (.marinara.json). */
@@ -859,10 +1015,16 @@ export async function importRoutes(app: FastifyInstance) {
     const regexScriptScope = readRegexScriptScope(rawRegexScriptScope);
     if (rawRegexScriptScope !== undefined && regexScriptScope === undefined) return invalidRegexScriptScopeResponse();
     const splitDescription = readBooleanOption(body.splitDescription);
+    const updateCharacterId = typeof body.updateCharacterId === "string" ? body.updateCharacterId : undefined;
+    const useCardPicture = body.useCardPicture !== false;
+    const creatorNotes = readCreatorNotesUpdate(body.creatorNotes);
     delete body.importEmbeddedLorebook;
     delete body.tagImportMode;
     delete body.regexScriptScope;
     delete body.splitDescription;
+    delete body.updateCharacterId;
+    delete body.useCardPicture;
+    delete body.creatorNotes;
     try {
       return await importSTCharacter(body, app.db, {
         timestampOverrides: readTimestampOverridesFromBody(body),
@@ -870,19 +1032,36 @@ export async function importRoutes(app: FastifyInstance) {
         tagImportMode,
         regexScriptScope,
         splitDescription,
+        ...(updateCharacterId ? { updateCharacterId, useCardPicture, creatorNotes } : {}),
       });
     } catch (err) {
       return { success: false, error: err instanceof Error ? err.message : String(err) };
     }
   });
 
-  /** Inspect character cards before importing, so clients can ask about embedded lorebooks. */
+  /** Characters a card from the Card Browser may be a newer release of (same page, or same name and creator). */
+  app.post("/st-character/matches", async (req) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const text = (value: unknown) => (typeof value === "string" ? value.slice(0, 500) : "");
+    return {
+      matches: await findMatchingCharacters(app.db, {
+        name: text(body.name),
+        creator: text(body.creator),
+        botBrowserSource: text(body.botBrowserSource),
+        characterId: text(body.characterId),
+      }),
+    };
+  });
+
+  /** Inspect character cards before importing, so clients can ask about embedded lorebooks and cards you already have. */
   app.post("/st-character/inspect", { bodyLimit: IMPORT_BODY_LIMIT_BYTES }, async (req, reply) => {
     const parts = req.parts({
       limits: { files: MAX_BATCH_IMPORT_FILES, parts: MAX_BATCH_IMPORT_FILES + 8, fileSize: IMPORT_BODY_LIMIT_BYTES },
     });
     let totalBytes = 0;
-    const results: Array<{ filename: string } & STCharacterImportPreview> = [];
+    const results: Array<{ filename: string; matches?: CharacterImportMatch[] } & STCharacterImportPreview> = [];
+    // The library is read once for every file in the request.
+    let candidates: CharacterMatchCandidates | null = null;
 
     for await (const part of parts) {
       if (part.type !== "file") continue;
@@ -897,7 +1076,12 @@ export async function importRoutes(app: FastifyInstance) {
       }
       try {
         const result = await inspectCharacterBuffer(part.filename ?? "character", buffer);
-        results.push({ filename: part.filename ?? "character", ...result });
+        let matches: CharacterImportMatch[] = [];
+        if (result.success) {
+          candidates ??= await loadCharacterMatchCandidates(app.db);
+          matches = await findMatchingCharacters(app.db, result, candidates);
+        }
+        results.push({ filename: part.filename ?? "character", ...result, matches });
       } catch (error) {
         results.push({
           filename: part.filename ?? "character",
@@ -929,6 +1113,7 @@ export async function importRoutes(app: FastifyInstance) {
     let regexScriptScope: "character" | "global" | undefined;
     let invalidRegexScriptScope = false;
     let splitDescription: boolean | undefined;
+    let updateTargets: CharacterUpdateTargets = { byIndex: new Map(), byName: new Map() };
 
     for await (const part of parts) {
       if (part.type === "file") {
@@ -952,7 +1137,13 @@ export async function importRoutes(app: FastifyInstance) {
         try {
           const parsed = JSON.parse(String(part.value ?? "[]"));
           if (Array.isArray(parsed)) {
-            timestampEntries.push(...parsed);
+            // Only well-formed entries; a null or a string in the list is dropped instead of failing the upload.
+            timestampEntries.push(
+              ...parsed.filter(
+                (entry): entry is { name?: string; lastModified?: number | string } =>
+                  !!entry && typeof entry === "object" && !Array.isArray(entry),
+              ),
+            );
           }
         } catch {
           // ignore malformed metadata and continue importing
@@ -976,6 +1167,10 @@ export async function importRoutes(app: FastifyInstance) {
       if (part.fieldname === "splitDescription") {
         splitDescription = readBooleanOption(part.value);
       }
+
+      if (part.fieldname === "updateTargets") {
+        updateTargets = readCharacterUpdateTargets(part.value);
+      }
     }
 
     if (invalidTagImportMode) return { ...invalidTagImportModeResponse(), results: [] };
@@ -987,7 +1182,7 @@ export async function importRoutes(app: FastifyInstance) {
 
     const timestampsByName = new Map<string, Array<{ lastModified?: number | string }>>();
     for (const entry of timestampEntries) {
-      if (!entry.name) continue;
+      if (typeof entry.name !== "string" || !entry.name) continue;
       const queue = timestampsByName.get(entry.name) ?? [];
       queue.push(entry);
       timestampsByName.set(entry.name, queue);
@@ -996,7 +1191,7 @@ export async function importRoutes(app: FastifyInstance) {
     const results = [];
     const existingTagKeys =
       tagImportMode === "existing" && files.length > 0 ? await getExistingCharacterTagKeys(app.db) : undefined;
-    for (const file of files) {
+    for (const [fileIndex, file] of files.entries()) {
       const timestampEntry = timestampsByName.get(file.filename)?.shift();
       const timestampOverrides = normalizeTimestampOverrides({
         createdAt: timestampEntry?.lastModified,
@@ -1013,6 +1208,7 @@ export async function importRoutes(app: FastifyInstance) {
           existingTagKeys,
           regexScriptScope,
           splitDescription,
+          takeCharacterUpdateTarget(updateTargets, fileIndex, file.filename),
         );
         results.push({ filename: file.filename, ...result });
       } catch (error) {
@@ -1062,11 +1258,14 @@ export async function importRoutes(app: FastifyInstance) {
   /** Run a bulk import from a SillyTavern installation folder (SSE stream with progress). */
   app.post("/st-bulk/run", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "SillyTavern bulk import" })) return;
-    const { options } = req.body as {
+    const { options } = (req.body ?? {}) as {
       folderPath?: string;
       folderToken?: string;
-      options: STBulkImportOptions;
+      options?: STBulkImportOptions;
     };
+    if (!options || typeof options !== "object" || Array.isArray(options)) {
+      return reply.status(400).send({ success: false, error: "Missing import options" });
+    }
     const resolved = resolveImportFolder(req.body as { folderPath?: unknown; folderToken?: unknown });
     if (!resolved.ok) return reply.send({ success: false, error: resolved.error });
     const rawCharacterTagImportMode = (req.body as { options?: { characterTagImportMode?: unknown } }).options
@@ -1084,26 +1283,76 @@ export async function importRoutes(app: FastifyInstance) {
     }
     if (bulkRegexScriptScope) options.regexScriptScope = bulkRegexScriptScope;
 
-    // Set up SSE headers
-    reply.raw.writeHead(200, {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-      Connection: "keep-alive",
-    });
+    if (stBulkImportJob?.running) {
+      return reply.status(409).send({
+        success: false,
+        code: "import-running",
+        error: "A SillyTavern import is already running. Its progress is shown here until it finishes.",
+      });
+    }
+    const job: STBulkImportJob = {
+      id: randomUUID(),
+      running: true,
+      startedAt: new Date().toISOString(),
+      progress: null,
+      result: null,
+    };
+    stBulkImportJob = job;
 
+    // Set up SSE headers. The stream is written by hand, so the headers Fastify's hooks already set (CORS and the
+    // like) are copied over; and if the stream can't start, the job is not left marked as running forever.
+    reply.hijack();
+    try {
+      reply.raw.writeHead(200, {
+        ...(reply.getHeaders() as Record<string, string | string[] | number>),
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        Connection: "keep-alive",
+      });
+    } catch (err) {
+      job.running = false;
+      job.finishedAt = new Date().toISOString();
+      job.result = { success: false, error: (err as Error).message, imported: emptyImportCounts(), errors: [] };
+      reply.raw.destroy();
+      return;
+    }
+
+    // The import keeps going when the page goes away (tab closed, laptop asleep, dropped
+    // connection): it is the server's work, and stopping halfway would leave half a library.
+    // GET /st-bulk/status lets a reopened page pick the progress back up.
     const sendEvent = (event: string, data: unknown) => {
+      if (reply.raw.destroyed || reply.raw.writableEnded) return;
       reply.raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     };
+    // A heartbeat keeps proxies and browsers from closing a quiet stream during one long item.
+    const heartbeat = setInterval(() => {
+      if (!reply.raw.destroyed && !reply.raw.writableEnded) reply.raw.write(": keep-alive\n\n");
+    }, 15_000);
+    heartbeat.unref();
 
     try {
       const result = await runSTBulkImport(resolved.path, options, app.db, (progress) => {
+        job.progress = progress;
         sendEvent("progress", progress);
       });
+      job.result = result;
       sendEvent("done", result);
     } catch (err) {
-      sendEvent("done", { success: false, error: (err as Error).message, imported: {}, errors: [] });
+      job.result = { success: false, error: (err as Error).message, imported: emptyImportCounts(), errors: [] };
+      sendEvent("done", job.result);
+    } finally {
+      clearInterval(heartbeat);
+      job.running = false;
+      job.finishedAt = new Date().toISOString();
     }
-    reply.raw.end();
+    if (!reply.raw.destroyed && !reply.raw.writableEnded) reply.raw.end();
+  });
+
+  /** The running or last SillyTavern import, for a page that lost or never had its progress stream. */
+  app.get("/st-bulk/status", { config: { rateLimit: STATUS_POLL_RATE_LIMIT } }, async (req, reply) => {
+    if (!requirePrivilegedAccess(req, reply, { feature: "SillyTavern bulk import" })) return;
+    reply.header("Cache-Control", "no-store");
+    return { job: stBulkImportJob };
   });
 
   /** Open a native OS folder picker dialog and return the selected path. */
@@ -1111,7 +1360,7 @@ export async function importRoutes(app: FastifyInstance) {
     if (!requirePrivilegedAccess(req, reply, { feature: "Folder picker" })) return;
     const selected = await pickFolder();
     if (!selected) return { success: false, error: "No folder selected" };
-    return { success: true, path: selected, folderToken: issueFolderToken(selected) };
+    return { success: true, path: selected, folderToken: issueFolderToken(selected, "picker") };
   });
 
   /** List directories at a given path (for remote/headless folder browsing).
@@ -1122,9 +1371,10 @@ export async function importRoutes(app: FastifyInstance) {
     const home = homedir();
     const requestedPath = (req.body?.path || "").trim();
     const dirPath = requestedPath || home;
-    const resolved = pathResolve(dirPath);
+    // Follow links once: the check, the read and the token all use this same folder.
+    const resolved = realPathOrSelf(pathResolve(dirPath));
 
-    // Restrict browsing to the home directory tree
+    // Restrict browsing to the home directory tree, after following links.
     if (!isHomeContained(resolved)) {
       return { success: false, error: "Access denied: path outside home directory" };
     }
@@ -1134,12 +1384,16 @@ export async function importRoutes(app: FastifyInstance) {
       if (!info.isDirectory()) return { success: false, error: "Not a directory" };
 
       const entries = await readdir(resolved, { withFileTypes: true });
+      // ponytail: Node can't read a directory through a held handle, so a folder swapped for a link
+      // during the read is caught by resolving it again here. A swap and swap back inside the read
+      // stays possible; its token is still checked again when used.
+      if (realPathOrSelf(resolved) !== resolved) return { success: false, error: "Cannot read directory" };
       const folders = entries
         .filter((e) => e.isDirectory() && !e.name.startsWith("."))
         .map((e) => e.name)
         .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
 
-      return { success: true, path: resolved, folderToken: issueFolderToken(resolved), folders };
+      return { success: true, path: resolved, folderToken: issueFolderToken(resolved, "browse"), folders };
     } catch {
       return { success: false, error: "Cannot read directory" };
     }

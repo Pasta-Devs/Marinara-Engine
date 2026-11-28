@@ -1,8 +1,9 @@
 import { useCallback, useId, useMemo, useRef, useState } from "react";
-import { Check, Clock3, Loader2, LocateFixed } from "lucide-react";
+import { Check, Clock3, LocateFixed } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "../../lib/api-client";
+import { conversationStatusKeys } from "../../hooks/use-chats";
 import {
   detectConversationTimeZone,
   formatConversationTimeZone,
@@ -11,6 +12,8 @@ import {
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { Select } from "../ui/Select";
+import { Spinner } from "../ui/Spinner";
 
 type ConversationTimeZoneSelectProps = {
   className?: string;
@@ -48,7 +51,7 @@ export function ConversationTimeZoneSelect({
             predicate: (query) =>
               query.queryKey[0] === "chats" && (query.queryKey[1] === "list" || query.queryKey[1] === "detail"),
           }),
-          queryClient.invalidateQueries({ queryKey: ["conversation-status"] }),
+          queryClient.invalidateQueries({ queryKey: conversationStatusKeys.all }),
         ]);
       } catch (error) {
         if (requestId === requestIdRef.current) {
@@ -80,8 +83,8 @@ export function ConversationTimeZoneSelect({
           <Clock3 size="0.75rem" className="text-[var(--muted-foreground)]" />
           {localizeUi("ui.chat.conversationtimezoneselect.scheduleTimezone")}
         </label>
-        <span className="inline-flex items-center gap-1 text-[0.59375rem] text-[var(--muted-foreground)]">
-          {isSaving ? <Loader2 size="0.625rem" className="animate-spin" /> : <Check size="0.625rem" />}
+        <span className="inline-flex items-center gap-1 text-[0.59375rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
+          {isSaving ? <Spinner size="sm" /> : <Check size="0.625rem" />}
           {isSaving
             ? localizeUi("ui.noodle.noodlehome.saving")
             : localizeUi("ui.chat.conversationtimezoneselect.allConversations")}
@@ -95,36 +98,32 @@ export function ConversationTimeZoneSelect({
             (containerQueries ? "@lg:grid-cols-[minmax(0,1fr)_auto]" : "sm:grid-cols-[minmax(0,1fr)_auto]"),
         )}
       >
-        <select
+        <Select
           id={selectId}
+          label={localizeUi("ui.chat.conversationtimezoneselect.scheduleTimezone")}
           value={conversationTimeZone}
           disabled={isSaving}
-          onChange={(event) => selectTimeZone(event.target.value)}
+          options={timeZoneOptions.map(({ timeZone, label }) => ({ value: timeZone, label }))}
+          onChange={selectTimeZone}
           className={cn(
-            "min-h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 text-[0.6875rem] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/60 focus:ring-2 focus:ring-[var(--primary)]/20 disabled:cursor-wait disabled:opacity-60",
+            "min-h-10 max-sm:min-h-11 max-sm:text-base w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 text-[0.6875rem] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/60 focus:ring-2 focus:ring-[var(--primary)]/20 disabled:cursor-wait disabled:opacity-60",
             compact && "min-h-9 bg-[var(--background)]",
           )}
-        >
-          {timeZoneOptions.map(({ timeZone, label }) => (
-            <option key={timeZone} value={timeZone}>
-              {label}
-            </option>
-          ))}
-        </select>
+        />
 
         {conversationTimeZone !== detectedTimeZone && (
           <button
             type="button"
             disabled={isSaving}
             onClick={() => selectTimeZone(detectedTimeZone)}
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-[0.6875rem] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-wait disabled:opacity-60"
+            className="inline-flex min-h-10 max-sm:min-h-11 max-sm:text-[13px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-[0.6875rem] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-wait disabled:opacity-60"
           >
             <LocateFixed size="0.75rem" /> {localizeUi("ui.chat.conversationtimezoneselect.useDevice")}
           </button>
         )}
       </div>
 
-      <p className="text-[0.59375rem] leading-4 text-[var(--muted-foreground)]/80">
+      <p className="text-[0.59375rem] max-sm:text-[13px] leading-4 text-[var(--muted-foreground)]/80">
         {localizeUi("ui.chat.conversationtimezoneselect.availabilityAndAutonomousMessagesFollowThisTimezoneYourDevice")}{" "}
         {detectedTimeZone}.
       </p>

@@ -3,7 +3,13 @@
 // ──────────────────────────────────────────────
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
-import type { GeneratedSceneVideo, SceneIllustrationCharacterPrompt } from "@marinara-engine/shared";
+import type {
+  GalleryTagKind,
+  GeneratedSceneVideo,
+  NovelAiEditMode,
+  SceneIllustrationCharacterPrompt,
+} from "@marinara-engine/shared";
+import type { CustomTagPatch } from "../lib/custom-emoji";
 
 export interface ChatImage {
   id: string;
@@ -16,6 +22,13 @@ export interface ChatImage {
   height: number | null;
   /** JSON ChatImageGenerationRecord (#7767); null for images saved before records existed. */
   generation?: string | null;
+  variantGroupId?: string | null;
+  variantSelected?: number | null;
+  /** Gallery label (emoji, sticker or background); assigning the picture carries it along. */
+  customKind?: GalleryTagKind | null;
+  customName?: string | null;
+  /** What the picture shows, written by hand or by the Image reading model. */
+  description?: string | null;
   createdAt: string;
   url: string;
 }
@@ -27,6 +40,11 @@ export interface RegenerateChatImageInput {
   characterPrompts?: SceneIllustrationCharacterPrompt[];
   connectionId?: string;
   messageId?: string;
+  editMode?: NovelAiEditMode;
+  maskImage?: string;
+  strength?: number;
+  noise?: number;
+  reuseSeed?: boolean;
   debugMode?: boolean;
 }
 
@@ -184,6 +202,11 @@ export function useDeleteGalleryImage(chatId: string) {
       if (context?.previousAssets) qc.setQueryData(galleryKeys.assets(chatId), context.previousAssets);
     },
     onSettled: (_data, _error, variables) => {
+      // Version deletion can also change the image shown in messages and storyboards.
+      qc.invalidateQueries({ queryKey: ["chats"] });
+      qc.invalidateQueries({ queryKey: ["game", "storyboards"] });
+      qc.invalidateQueries({ queryKey: ["characters", "gallery"] });
+      qc.invalidateQueries({ queryKey: ["persona-gallery"] });
       qc.invalidateQueries({ queryKey: galleryKeys.chat(chatId) });
       qc.invalidateQueries({ queryKey: galleryKeys.assets(chatId) });
       // A Game-mode gallery can delete a sibling session's image; that
@@ -192,6 +215,46 @@ export function useDeleteGalleryImage(chatId: string) {
         qc.invalidateQueries({ queryKey: galleryKeys.chat(variables.chatId) });
         qc.invalidateQueries({ queryKey: galleryKeys.assets(variables.chatId) });
       }
+    },
+  });
+}
+
+/** Label a chat picture (background + places, for now) so assigning it carries the label. */
+export function useTagGalleryImage(chatId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    // The picture's own chat (a Game gallery also lists sibling sessions' pictures).
+    mutationFn: ({ image, patch }: { image: Pick<ChatImage, "id" | "chatId">; patch: CustomTagPatch }) =>
+      api.patch<ChatImage>(`/gallery/${image.chatId || chatId}/images/${image.id}/tag`, patch),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: galleryKeys.chat(chatId) });
+    },
+  });
+}
+
+export type GalleryAssignTarget = { type: "character" | "persona"; id: string; name: string };
+
+/** Add a chat picture to a character's or persona's gallery (same file, label included). */
+export function useAssignGalleryImage(chatId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ image, target }: { image: Pick<ChatImage, "id" | "chatId">; target: GalleryAssignTarget }) =>
+      api.post<{ alreadyThere: boolean; labelUpdated: boolean }>(
+        `/gallery/${image.chatId || chatId}/images/${image.id}/assign`,
+        {
+          targetType: target.type,
+          targetId: target.id,
+        },
+      ),
+    onSuccess: (_result, { target }) => {
+      qc.invalidateQueries({
+        queryKey:
+          // Same keys as characterKeys.gallery / personaGallery (use-characters is not imported: it pulls the
+          // whole client into the e2e type check).
+          target.type === "character" ? ["characters", "gallery", target.id] : ["persona-gallery", target.id],
+      });
+      // characterKeys.galleryBackgrounds(): the background library's list of every character's backgrounds.
+      if (target.type === "character") qc.invalidateQueries({ queryKey: ["characters", "gallery-backgrounds"] });
     },
   });
 }

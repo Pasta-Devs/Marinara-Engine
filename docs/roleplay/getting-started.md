@@ -6,10 +6,10 @@ Pick Roleplay for a story scene. Pick [Conversation](../conversation/getting-sta
 
 ## Start a roleplay
 
-Before you start: add an account in the **Connections** panel on the right side of the app. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+Before you start: add an account in the **Connections** panel. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
-1. In the chat sidebar, click the **RP** tab.
-2. Click the **+** button near the top of the sidebar. Its tooltip reads **New Roleplay**.
+1. Click **Chats** in the top bar, then click the **RP** tab.
+2. Click the **+** button near the top of the chat list. Its tooltip reads **New Roleplay**.
 
 The chat opens with **Chat Settings** and a setup wizard of five steps. Only the account is required. You can change everything later.
 
@@ -81,6 +81,7 @@ For all agents, see [Agents: AI Helpers for Your Chats](../agents/agents-overvie
 - Roleplay has a light combat layer. Add the Combat agent, then click **Encounter** above the chat box. See [Combat Encounters (Roleplay)](combat-encounters.md).
 - A scene is a side branch for a flashback or side location. See [Scenes: Branching a Roleplay](scenes.md).
 - To steer the plot, see [Narrative Director and Secret Plot](narrative-director.md).
+- To play by tabletop rules, with dice checks and character sheets, see [Roleplay: Playing by a Ruleset](rulesets.md).
 
 ## Choosing models
 
@@ -195,6 +196,7 @@ For more help, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 - [Roleplay HUD and Trackers](hud-and-trackers.md)
 - [Combat Encounters (Roleplay)](combat-encounters.md)
 - [Narrative Director and Secret Plot](narrative-director.md)
+- [Roleplay: Playing by a Ruleset](rulesets.md)
 - [Scenes: Branching a Roleplay](scenes.md)
 - [Character Sprites](../characters/sprites.md)
 - [Connecting a Conversation to a Roleplay or Game](../chats/connected-chats.md)

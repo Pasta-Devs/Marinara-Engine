@@ -1,21 +1,26 @@
 // ──────────────────────────────────────────────
 // Regex Scripts — Prompt Application
 // ──────────────────────────────────────────────
-import { applyRegexReplacement, isPatternSafe, resolveRegexPatternLiteralMacros } from "@marinara-engine/shared";
+import {
+  applyRegexScriptReplacement,
+  isPatternSafe,
+  resolveRegexPatternLiteralMacros,
+  type RegexApplyMode,
+} from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { vmRegexReplaceGuard } from "../lorebook/regex-timeout.js";
 
 type RegexPlacement = "ai_output" | "user_input";
-type RegexApplyMode = "prompt" | "display" | "both";
-
 type RegexScriptLike = {
   id?: unknown;
   name?: unknown;
   enabled?: unknown;
+  pausedByFolder?: boolean;
   findRegex?: unknown;
   flags?: unknown;
   replaceString?: unknown;
   trimStrings?: unknown;
+  trimScope?: unknown;
   placement?: unknown;
   promptOnly?: unknown;
   applyMode?: unknown;
@@ -145,6 +150,7 @@ export function applyRegexScriptsToPromptText(
     if (!placements.includes(placement)) continue;
 
     const targetCharacterIds = parseStringArray(script.targetCharacterIds);
+    if (script.pausedByFolder && targetCharacterIds.length === 0) continue;
     if (options?.targetedOnly && targetCharacterIds.length === 0) continue;
     if (targetCharacterIds.length > 0) {
       const targetCharacterId = options?.targetCharacterId;
@@ -172,11 +178,11 @@ export function applyRegexScriptsToPromptText(
       const re = new RegExp(findRegex, flags);
       const replacement = typeof script.replaceString === "string" ? script.replaceString : "";
       if (!vmRegexReplaceGuard(re, result)) continue;
-      result = applyRegexReplacement(result, re, replacement, (value) => resolveScriptString(value, options));
-      for (const trim of parseTrimStrings(script.trimStrings)) {
-        const resolvedTrim = resolveScriptString(trim, options);
-        if (resolvedTrim) result = result.split(resolvedTrim).join("");
-      }
+      result = applyRegexScriptReplacement(result, re, replacement, {
+        trimStrings: parseTrimStrings(script.trimStrings),
+        trimScope: script.trimScope,
+        resolve: (value) => resolveScriptString(value, options),
+      });
     } catch {
       /* invalid regex — skip */
     }

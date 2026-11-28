@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
-import { openConnectionsPanel } from "./connections-panel.js";
+import { openConnectionsPanel, panelSearch } from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -63,27 +63,21 @@ test("a Custom connection's chat model becomes a Decision connection in one clic
     await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, theme: "dark" });
     await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), version);
     await page.goto("/");
-    await page.evaluate(async (id) => {
-      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-      useUIStore.getState().openConnectionDetail(id);
-    }, id);
     const capture = async (label: string) => {
       const path = testInfo.outputPath(`${label}.png`);
       await page.screenshot({ path, animations: "disabled" });
       await testInfo.attach(label, { path, contentType: "image/png" });
     };
 
-    // The shortcut lives in the Model's row menu; variant D lists the Model in the panel search.
+    // The shortcut lives in the Model's row menu; variant D lists the Model in the panel search when it shows (from
+    // 8 Models; with fewer the row is already in the list).
     await openConnectionsPanel(page);
-    await page
-      .locator("[data-connections-panel]")
-      .filter({ visible: true })
-      .getByRole("searchbox", { name: "Search models and accounts" })
-      .fill(name);
+    await (await panelSearch(page.locator("[data-connections-panel]").filter({ visible: true })))?.fill(name);
     const actions = page.getByRole("button", { name: `Actions for ${name}`, exact: true });
     await actions.scrollIntoViewIfNeeded();
     await actions.click();
-    const shortcut = page.getByRole("menuitem", { name: "Use this model for decisions", exact: true });
+    await page.getByRole("menuitem", { name: "Use for…", exact: true }).click();
+    const shortcut = page.getByRole("menuitemradio", { name: "Decision", exact: true });
     await capture("decision-chat-shortcut");
     await shortcut.click();
 

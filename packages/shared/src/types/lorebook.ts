@@ -1,6 +1,7 @@
 // ──────────────────────────────────────────────
 // Lorebook / World Info Types
 // ──────────────────────────────────────────────
+import type { AvatarCrop } from "./avatar-crop.js";
 
 /** Top-level lorebook categories. */
 export type LorebookCategory = "world" | "character" | "npc" | "spellbook" | "uncategorized";
@@ -53,6 +54,8 @@ export interface Lorebook {
   category: LorebookCategory;
   /** Optional picture displayed for this lorebook in the library UI */
   imagePath: string | null;
+  /** Crop of the picture for square and round icons; null shows it uncropped */
+  imageCrop: AvatarCrop | null;
   /** Default scan depth for entries that don't override */
   scanDepth: number;
   /** Max output tokens allocated to this lorebook */
@@ -97,6 +100,8 @@ export interface Lorebook {
   sourceAgentId: string | null;
   /** Number of entries in this lorebook. Populated by list/hydrate responses; may be absent on partial rows. */
   entryCount?: number;
+  /** Estimated tokens across all of this lorebook's entries, enabled or not. Populated by list/hydrate responses. */
+  tokenEstimate?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -254,6 +259,10 @@ export interface LorebookEntry {
   decisionStatement: string;
   /** How `decisionStatement` acts on activation; `off` ignores it. */
   decisionMode: LorebookDecisionMode;
+  /** Newest chat pictures read with the statement (0 to 3), for a decision model that reads pictures. */
+  decisionPictures: number;
+  /** Ask the statement only when a picture is in the newest N messages; null asks every time. */
+  decisionMediaWithin: number | null;
   /** Images sent to the model whenever the entry activates. Always an array from the server; legacy rows read as []. */
   images?: LorebookEntryImage[];
 

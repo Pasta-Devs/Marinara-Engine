@@ -90,8 +90,15 @@ import { logger } from "../../lib/logger.js";
 import { openZipArchive, type ZipArchive, type ZipEntry, type ZipEntryBudget } from "../../lib/zip-reader.js";
 import { getBuildBranch } from "../../config/build-info.js";
 import { sidecarSpeechService } from "../sidecar/sidecar-speech.service.js";
+import { writeFileAtomic } from "../../utils/atomic-write.js";
+import { getMonorepoRoot } from "../../config/runtime-config.js";
+import { createPackageDocumentationReader } from "./package-documentation.service.js";
 
 const ROOT = join(DATA_DIR, "capability-packages");
+const readPackageDocumentation = createPackageDocumentationReader({
+  workspaceRoot: getMonorepoRoot(),
+  cacheRoot: join(ROOT, "documentation-cache-v1"),
+});
 const VERSIONS = join(ROOT, "versions");
 const REGISTRY = join(ROOT, "installed.json");
 const UPDATE_DECISIONS = join(ROOT, "update-decisions-v1.json");
@@ -263,6 +270,7 @@ const RELEASE_NOTES_TTL_MS = 5 * 60 * 1000;
 const STORE_URL = resolveCapabilityReleaseNotesUrl(CATALOG_URL, "store.json");
 
 const PREVIEW_CATALOG_URL = resolvePreviewCatalogUrl();
+let documentationCatalog: { at: number; packages: StampedCapabilityCatalogPackage[] } | undefined;
 const MAX_ARTIFACT_BYTES = 100 * 1024 * 1024;
 const MAX_EXPANDED_BYTES = 250 * 1024 * 1024;
 const MAX_ARCHIVE_ENTRIES = 8_192;
@@ -431,11 +439,11 @@ async function writeRegistry(packages: InstalledCapabilityPackage[]) {
       !installedCapabilityPackageSchema.strict().safeParse(entry).success &&
       !(entry && typeof entry === "object" && "id" in entry && typeof entry.id === "string" && ids.has(entry.id)),
   );
-  const temporary = `${REGISTRY}.tmp-${process.pid}-${Date.now()}`;
-  await writeFile(temporary, JSON.stringify({ schemaVersion: 1, packages: [...packages, ...unsupported] }, null, 2), {
-    mode: 0o600,
-  });
-  await rename(temporary, REGISTRY);
+  await writeFileAtomic(
+    REGISTRY,
+    JSON.stringify({ schemaVersion: 1, packages: [...packages, ...unsupported] }, null, 2),
+    { mode: 0o600 },
+  );
 }
 
 interface CapabilityPackageUpdateDecisions {
@@ -473,9 +481,7 @@ async function readUpdateDecisions(): Promise<CapabilityPackageUpdateDecisions> 
 
 async function writeUpdateDecisions(decisions: CapabilityPackageUpdateDecisions) {
   await mkdir(ROOT, { recursive: true });
-  const temporary = `${UPDATE_DECISIONS}.tmp-${process.pid}-${Date.now()}`;
-  await writeFile(temporary, JSON.stringify(decisions, null, 2), { mode: 0o600 });
-  await rename(temporary, UPDATE_DECISIONS);
+  await writeFileAtomic(UPDATE_DECISIONS, JSON.stringify(decisions, null, 2), { mode: 0o600 });
 }
 
 async function clearDeclinedUpdate(packageId: string) {
@@ -487,15 +493,11 @@ async function clearDeclinedUpdate(packageId: string) {
 
 async function writeAvailabilityMigration(kind: "fresh" | "legacy") {
   await mkdir(ROOT, { recursive: true });
-  const temporary = `${AVAILABILITY_MIGRATION}.tmp-${process.pid}-${Date.now()}`;
-  await writeFile(
-    temporary,
+  await writeFileAtomic(
+    AVAILABILITY_MIGRATION,
     JSON.stringify({ schemaVersion: 1, kind, completedAt: new Date().toISOString() }, null, 2),
-    {
-      mode: 0o600,
-    },
+    { mode: 0o600 },
   );
-  await rename(temporary, AVAILABILITY_MIGRATION);
 }
 
 function hasValidCompletionTimestamp(value: unknown): value is string {
@@ -530,22 +532,20 @@ async function readNoodleExtractionMigrationKind(): Promise<"fresh" | "legacy" |
 
 async function writeNoodleExtractionMigration(kind: "fresh" | "legacy") {
   await mkdir(ROOT, { recursive: true });
-  const temporary = `${NOODLE_EXTRACTION_MIGRATION}.tmp-${process.pid}-${Date.now()}`;
-  await writeFile(
-    temporary,
+  await writeFileAtomic(
+    NOODLE_EXTRACTION_MIGRATION,
     JSON.stringify({ schemaVersion: 1, kind, completedAt: new Date().toISOString() }, null, 2),
     { mode: 0o600 },
   );
-  await rename(temporary, NOODLE_EXTRACTION_MIGRATION);
 }
 
 async function writeHierarchicalMapsSelectionCorrection() {
   await mkdir(ROOT, { recursive: true });
-  const temporary = `${HIERARCHICAL_MAPS_SELECTION_CORRECTION}.tmp-${process.pid}-${Date.now()}`;
-  await writeFile(temporary, JSON.stringify({ schemaVersion: 1, completedAt: new Date().toISOString() }, null, 2), {
-    mode: 0o600,
-  });
-  await rename(temporary, HIERARCHICAL_MAPS_SELECTION_CORRECTION);
+  await writeFileAtomic(
+    HIERARCHICAL_MAPS_SELECTION_CORRECTION,
+    JSON.stringify({ schemaVersion: 1, completedAt: new Date().toISOString() }, null, 2),
+    { mode: 0o600 },
+  );
 }
 
 async function readHierarchicalMapsSelectionCorrectionComplete(): Promise<boolean> {
@@ -9368,6 +9368,55 @@ function capabilityPackageInstallIssueFor(
   if (!declaresApi(150) && diceSettings.some((setting) => setting?.allowOwnUpgrade !== undefined)) {
     return "A ruleset that declares own dice upgrades requires schemaVersion 2 and capabilityApi 1.150 or newer";
   }
+  // Two named dice, 1.821: a strict key, including per-check overrides.
+  if (!declaresApi(821) && diceSettings.some((setting) => setting?.duality !== undefined)) {
+    return "A ruleset that throws two named dice requires schemaVersion 2 and capabilityApi 1.821 or newer";
+  }
+  // A plot die, 1.822: a strict key, including per-check overrides.
+  if (!declaresApi(822) && diceSettings.some((setting) => setting?.plotDie !== undefined)) {
+    return "A ruleset with a plot die requires schemaVersion 2 and capabilityApi 1.822 or newer";
+  }
+  // A natural total and a moved band, 1.823: strict keys, including per-check overrides.
+  if (
+    !declaresApi(823) &&
+    diceSettings.some((setting) => setting?.naturalTotal !== undefined || setting?.tierShift !== undefined)
+  ) {
+    return "A ruleset with a natural total or a band shift requires schemaVersion 2 and capabilityApi 1.823 or newer";
+  }
+  // Special dice and paired faces in a pool, 1.824: strict keys, including per-check overrides.
+  if (
+    !declaresApi(824) &&
+    diceSettings.some((setting) => setting?.hunger !== undefined || setting?.pairs !== undefined)
+  ) {
+    return "A ruleset whose pool has special dice or paired faces requires schemaVersion 2 and capabilityApi 1.824 or newer";
+  }
+  // A check with no dice, 1.825: a summed check's dice.count of 0.
+  if (!declaresApi(825) && diceSettings.some((setting) => plainRecord(setting?.dice)?.count === 0)) {
+    return "A ruleset whose check has no dice requires schemaVersion 2 and capabilityApi 1.825 or newer";
+  }
+  // Dice groups and a push in a pool, 1.826: strict keys, including per-check overrides.
+  if (
+    !declaresApi(826) &&
+    diceSettings.some((setting) => setting?.groups !== undefined || setting?.push !== undefined)
+  ) {
+    return "A ruleset whose pool is told apart by groups or may be pushed requires schemaVersion 2 and capabilityApi 1.826 or newer";
+  }
+  // How a pool or track is drawn, 1.828: a strict key on the sheet's and the party's pools and tracks.
+  if (!declaresApi(828)) {
+    const drawn = (rows: unknown) => Array.isArray(rows) && rows.some((row) => plainRecord(row)?.display !== undefined);
+    const sheetLive = plainRecord(plainRecord(ruleset?.sheet)?.live);
+    if (drawn(sheetLive?.pools) || drawn(sheetLive?.tracks) || drawn(plainRecord(ruleset?.party)?.pools)) {
+      return "A ruleset that chooses how a pool or track is drawn requires schemaVersion 2 and capabilityApi 1.828 or newer";
+    }
+  }
+  // A practice meter on skills, 1.829: a strict key on the sheet.
+  if (!declaresApi(829) && plainRecord(ruleset?.sheet)?.progress !== undefined) {
+    return "A ruleset whose skills keep practice progress requires schemaVersion 2 and capabilityApi 1.829 or newer";
+  }
+  // How the sheet shows a skill's or save's rank, 1.837: a strict key on the sheet.
+  if (!declaresApi(837) && plainRecord(ruleset?.sheet)?.rankDisplay !== undefined) {
+    return "A ruleset that chooses how its sheet shows ranks requires schemaVersion 2 and capabilityApi 1.837 or newer";
+  }
   if (
     !declaresApi(153) &&
     (ratingBuilder?.pools !== undefined ||
@@ -14023,6 +14072,15 @@ export function resolveCapabilityPackageArtifactUrl(entry: CapabilityCatalogPack
   return `${officialArtifactRoot(branch)}/${officialArtifactName(entry, branch) ?? officialArtifactNames(entry)[0]}`;
 }
 
+export function resolveCapabilityPackageDocumentationUrl(documentationUrl: string, catalogUrl = CATALOG_URL): string {
+  const branch = getOfficialAgentBranchFromCatalogUrl(catalogUrl);
+  if (!branch) return documentationUrl;
+  return documentationUrl.replace(
+    /^(https:\/\/github\.com\/Pasta-Devs\/Marinara-(?:Agents|Engine)\/blob\/)(?:main|staging)\//u,
+    `$1${branch}/`,
+  );
+}
+
 /** Each language pack's URL (1.811), on the catalog's own branch as the artifact's is. */
 function resolveCapabilityPackageLocaleUrls(
   entry: CapabilityCatalogPackage,
@@ -14048,6 +14106,30 @@ export function resolveCapabilityPackageIconUrl(
   const branch = getOfficialAgentBranchFromCatalogUrl(catalogUrl);
   if (!branch || !entry.iconUrl) return entry.iconUrl;
   return `${officialArtworkRoot(branch)}/${entry.manifest.id}.png`;
+}
+
+/** What Agents shows for a package whose agent files can't be read (#9195). */
+const PACKAGE_FILES_UNREADABLE = "Its files are missing or changed on disk. Reinstall it to use it again.";
+
+/**
+ * Sets (or clears) a package's files-unreadable mark (#9195). The registry is read again first and written only while
+ * the package is still at `version`, so a reinstall that landed meanwhile is never stamped from an older read. Never
+ * throws: the agents it is about are skipped or loaded either way.
+ */
+async function markPackageFilesUnreadable(id: string, version: string, unreadable: boolean): Promise<void> {
+  try {
+    const registry = await readRegistry();
+    const index = registry.packages.findIndex((item) => item.id === id);
+    const record = registry.packages[index];
+    if (!record || record.version !== version) return;
+    if ((record.readinessError === PACKAGE_FILES_UNREADABLE) === unreadable) return;
+    registry.packages[index] = unreadable
+      ? { ...record, readiness: "error", readinessError: PACKAGE_FILES_UNREADABLE }
+      : { ...record, readiness: "ready", readinessError: null };
+    await writeRegistry(registry.packages);
+  } catch (error) {
+    logger.warn(error, "[capability] Could not update package %s's files check", id);
+  }
 }
 
 async function readInstalledAgentDefinitions(installed: InstalledCapabilityPackage) {
@@ -14283,9 +14365,7 @@ async function readRulesetLanguage(): Promise<string> {
 
 async function writeRulesetLanguage(language: string) {
   await mkdir(ROOT, { recursive: true });
-  const temporary = `${RULESET_LANGUAGE}.tmp-${process.pid}-${Date.now()}`;
-  await writeFile(temporary, JSON.stringify({ schemaVersion: 1, language }), { mode: 0o600 });
-  await rename(temporary, RULESET_LANGUAGE);
+  await writeFileAtomic(RULESET_LANGUAGE, JSON.stringify({ schemaVersion: 1, language }), { mode: 0o600 });
 }
 
 function rulesetLocalePackFile(packageId: string, version: string, locale: string): string {
@@ -14385,9 +14465,7 @@ async function syncRulesetLocalePack(
           try {
             const data = await download(pack.url, Math.min(pack.bytes + 1, RULESET_LOCALE_MAX_BYTES + 1));
             verifyRulesetLocalePack(data, pack, locale, name);
-            const temporary = `${file}.tmp-${process.pid}-${Date.now()}`;
-            await writeFile(temporary, data, { mode: 0o600 });
-            await rename(temporary, file);
+            await writeFileAtomic(file, data, { mode: 0o600 });
             keep = file;
             outcome = "stored";
           } catch (error) {
@@ -15060,12 +15138,18 @@ export const capabilityPackageManager = {
   async catalog(
     fetchCatalog: typeof safeFetch = safeFetch,
     previewCatalogUrl: string | null = PREVIEW_CATALOG_URL,
+    includeStore = true,
   ): Promise<StampedCapabilityCatalog> {
     // Started first so a slow sidecar overlaps the catalog fetch; readStoreListings never rejects.
-    const storesPromise = Promise.all([
-      readStoreListings(STORE_URL, fetchCatalog),
-      readStoreListings(resolveCapabilityReleaseNotesUrl(previewCatalogUrl, "store.json"), fetchCatalog),
-    ]);
+    const storesPromise = includeStore
+      ? Promise.all([
+          readStoreListings(STORE_URL, fetchCatalog),
+          readStoreListings(resolveCapabilityReleaseNotesUrl(previewCatalogUrl, "store.json"), fetchCatalog),
+        ])
+      : Promise.resolve([
+          { listings: new Map(), kits: [] },
+          { listings: new Map(), kits: [] },
+        ]);
     const response = await fetchCatalogDocument(CATALOG_URL, fetchCatalog);
     if (!response.ok) throw new Error(`Catalog request failed with HTTP ${response.status}`);
     // Per-entry tolerant: a catalog entry built for a NEWER Engine (unknown
@@ -15116,6 +15200,9 @@ export const capabilityPackageManager = {
         url: resolveCapabilityPackageArtifactUrl(entry, sourceUrl),
       },
       ...(entry.locales ? { locales: resolveCapabilityPackageLocaleUrls(entry, sourceUrl) } : {}),
+      ...(entry.documentationUrl
+        ? { documentationUrl: resolveCapabilityPackageDocumentationUrl(entry.documentationUrl, sourceUrl) }
+        : {}),
     });
 
     // Re-sorted because the two documents are each sorted only within
@@ -15131,6 +15218,11 @@ export const capabilityPackageManager = {
           CATALOG_SORT_COLLATOR.compare(left.manifest.id, right.manifest.id),
       );
     const listedIds = new Set(packages.map((entry) => entry.manifest.id));
+    // Guide requests commonly follow the Organizer's catalog read. Reuse that
+    // selection instead of making another network round trip for every topic.
+    if (fetchCatalog === safeFetch && previewCatalogUrl === PREVIEW_CATALOG_URL) {
+      documentationCatalog = { at: Date.now(), packages };
+    }
     // Kits only name packages this catalog lists, so Install all never asks for an unknown id.
     const kits = publishedStore.kits
       .map((kit) => ({ ...kit, packages: kit.packages.filter((id) => listedIds.has(id)) }))
@@ -15178,11 +15270,37 @@ export const capabilityPackageManager = {
     const definitions = [];
     const ids = new Set<string>();
     for (const installed of registry.packages) {
-      // A restart-required update still has its previous package runtime active. Keep
-      // its agent definitions visible until restart, just like the active client module.
-      const servable = await resolveServableInstalledPackage(installed);
-      if (!servable) continue;
-      const parsed = await readInstalledAgentDefinitions(servable);
+      // One package whose files went missing or changed on disk (an install cut off when a phone died, #9195) must
+      // not stop the Engine from starting: its agents are left out, and the package says it needs a check, so
+      // Agents shows it with Update or reinstall. The mark goes once its files read again (or a reinstall). Only
+      // the installed version of a package with no server entrypoint is marked: one with a runtime has its
+      // readiness set by that runtime's start, and a previous version's files say nothing about the new one.
+      const marksOwnReadiness = !installed.manifest.entrypoints.server;
+      let servable: InstalledCapabilityPackage | null = null;
+      let parsed: Awaited<ReturnType<typeof readInstalledAgentDefinitions>>;
+      try {
+        // A restart-required update still has its previous package runtime active. Keep
+        // its agent definitions visible until restart, just like the active client module.
+        servable = await resolveServableInstalledPackage(installed);
+        if (!servable) continue;
+        parsed = await readInstalledAgentDefinitions(servable);
+      } catch (error) {
+        logger.warn(error, "[capability] Skipping the agents of package %s %s", installed.id, servable?.version);
+        // The helper writes only when the mark changes; this check spares it a registry read on every refresh.
+        if (
+          marksOwnReadiness &&
+          servable?.version === installed.version &&
+          installed.readinessError !== PACKAGE_FILES_UNREADABLE
+        )
+          await markPackageFilesUnreadable(installed.id, installed.version, true);
+        continue;
+      }
+      if (
+        marksOwnReadiness &&
+        servable.version === installed.version &&
+        installed.readinessError === PACKAGE_FILES_UNREADABLE
+      )
+        await markPackageFilesUnreadable(installed.id, installed.version, false);
       for (const definition of parsed) {
         if (ids.has(definition.id)) throw new Error(`Agent ${definition.id} is provided by more than one package`);
         ids.add(definition.id);
@@ -15898,6 +16016,51 @@ export const capabilityPackageManager = {
     return [...(notes?.packages[packageId]?.versions ?? [])].sort((left, right) =>
       compareCapabilityPackageVersions(right.version, left.version),
     );
+  },
+
+  async documentation(packageId: string, guideId = "overview", knownEntry?: StampedCapabilityCatalogPackage) {
+    const readOffline = async () => {
+      const cached = await readPackageDocumentation({ catalogUrl: CATALOG_URL, packageId }, guideId);
+      if (cached.status !== "unavailable" || !PREVIEW_CATALOG_URL) return cached;
+      return readPackageDocumentation({ catalogUrl: PREVIEW_CATALOG_URL, packageId }, guideId);
+    };
+    let entry =
+      knownEntry ??
+      (documentationCatalog && Date.now() - documentationCatalog.at < 5 * 60_000
+        ? documentationCatalog.packages.find((candidate) => candidate.manifest.id === packageId)
+        : undefined);
+    if (!entry) {
+      // Refresh metadata in parallel, but let a validated disk read survive a
+      // restart without spending Mari's entire deadline on a stalled catalog.
+      const catalogPromise = this.catalog(safeFetch, PREVIEW_CATALOG_URL, false).catch(() => null);
+      const cached = await readOffline();
+      if (cached.status !== "unavailable") return cached;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const catalog = await Promise.race([
+          catalogPromise,
+          new Promise<null>((resolve) => {
+            timer = setTimeout(() => resolve(null), 2_000);
+          }),
+        ]);
+        entry = catalog?.packages.find((candidate) => candidate.manifest.id === packageId);
+      } catch {
+        /* An offline catalog must not hide a previously validated guide. */
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    if (entry)
+      return readPackageDocumentation(
+        {
+          catalogUrl: entry.preview && PREVIEW_CATALOG_URL ? PREVIEW_CATALOG_URL : CATALOG_URL,
+          packageId,
+          version: entry.manifest.version,
+          documentationUrl: entry.documentationUrl,
+        },
+        guideId,
+      );
+    return readOffline();
   },
 
   async declineUpdate(packageId: string, version: string) {

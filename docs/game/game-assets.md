@@ -133,16 +133,6 @@ A Game Mode chat can use only some of your asset folders, for example to keep yo
 
 A bar shows "All folders included" or how many are excluded. **Reset to all** includes everything again. The choice is saved for that chat only. It changes which folders Game Mode may pick from, and does not delete or hide any file.
 
-### A setting's own art and music
-
-A game started with a setting kit has an art family, shown under **Art and music** when you change the kit's words: `fantasy`, `scifi`, `modern`, `wuxia`, `jazz_age`, `wasteland`, or one of the kit's own. The game uses folders named for its family and every folder not named for a family, and leaves out other families' folders. A cyberpunk game never plays fantasy battle music or shows the enchanted forest. When nothing of its family or the shared folders fits, nothing plays rather than another family's track. A game without a setting kit uses every folder.
-
-- **Music**: put the setting's tracks in `music/<state>/<family>/<intensity>`, such as `combat/wuxia/intense`. They play ahead of shared tracks.
-- **Backgrounds**: `backgrounds/<family>`. Backgrounds generated in a game with a setting kit are saved there too.
-- **Combat sounds**: a sound in `sfx/combat/<family>` with the same name as a bundled one, such as `sword-swing`, replaces it in games of that family. The bundled combat sounds are fantasy, so other families' fights are quiet until you add their own.
-
-The bundled starter backgrounds count as shared, except the fantasy ones (`ancient_library`, `castle_cliff`, `enchanted_forest`) and the modern `city_night`. A setting kit saved before art families existed keeps working: one made from a starter kit uses that starter's family, and any other uses every folder until you pick a family under **Art and music**. The selection bar above names the open game's family.
-
 ## Generated sound effects and music
 
 Game Mode can generate sound effects and music through a **Music & Sound Effects** account. Choose ElevenLabs, SunoAPI or a custom compatible server. Each new sound or track uses that service account. Bundled audio stays available without generation.
@@ -171,12 +161,12 @@ Generated sounds and tracks are saved with your game assets, so the same sound i
 
 ## Custom music folder for Music DJ
 
-**Music DJ** is a helper agent that can play music during a game. In its Custom mode it plays tracks from a folder you choose. When you enable **Music DJ** for a chat, the setup form follows the source saved on the agent. **Game Assets** shows a path inside your game assets, such as `music` or `music/combat`. **Folder on this device** shows the saved server-device path and a **Choose Folder** button.
+**Music DJ** is a helper agent that can play music during a game. In its Custom mode it plays tracks from a folder you choose. When you enable **Music DJ** for a chat, its settings show **Apply to**. It saves the folder for this chat, for the chat's only character or for all chats. **In use:** shows the folder the chat plays. With **All chats (default)**, the **Game Assets** source takes a path inside your game assets, such as `music` or `music/combat`. To give a chat or character its own folder, see [Use a different folder for a chat or character](../media/music.md#use-a-different-folder-for-a-chat-or-character).
 
 The full **Music DJ** editor has a **Custom Music Library** section. **Use Game Assets music folder** picks between two modes:
 
 - On: the **Game Assets music folder** field reads a folder inside your game assets. **Open Folder** opens it on the server computer.
-- Off: **Music folder on this device** plays music from any folder on the computer that runs the server. Click **Select Folder**, or paste the path.
+- Off: **Default music folder on this device** plays music from any folder on the computer that runs the server. Click **Select Folder**, or paste the path.
 
 Picking a folder outside the app needs privileged access. On the same computer as the server it works with no extra setup. From another device or over remote access, set up admin access first. See [Remote Access](../REMOTE_ACCESS.md). For the rest of the music player, see [Music DJ](../media/music.md).
 

@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef } from "react";
 
+/** Scroll offset that puts `target` 16px below the top of `root`. WebKit keeps whole-pixel scroll offsets and drops
+ *  a fraction (9017.73 lands on 9017, leaving the target up to 1px low), so round to the nearest pixel ourselves. */
+function anchorTop(root: HTMLElement, target: HTMLElement) {
+  return Math.round(root.scrollTop + target.getBoundingClientRect().top - root.getBoundingClientRect().top - 16);
+}
+
 /** The editor's existing topbar is a table of contents for one scrollable form. */
 export function useEditorSections<T extends string>(
   editorKey: string | null,
@@ -17,16 +23,24 @@ export function useEditorSections<T extends string>(
     navigationTargetRef.current = target;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     root.scrollTo({
-      top: root.scrollTop + target.getBoundingClientRect().top - root.getBoundingClientRect().top - 16,
+      top: anchorTop(root, target),
       behavior: smooth && !reducedMotion ? "smooth" : "auto",
     });
   }, []);
 
+  /** Accepts a tab id or a sub-section id (`data-editor-subsection`): a sub-section lights up the tab that holds
+   *  it, so old tab ids that became sub-sections (Sprites, Gallery → Images) still land in the right place. */
   const scrollToSection = useCallback(
-    (section: T, smooth = true) => {
-      const target = contentRef.current?.querySelector<HTMLElement>(`[data-editor-section="${section}"]`);
+    (section: string, smooth = true) => {
+      const root = contentRef.current;
+      // Ids can come from packages (Capability API `openCharacter(id, { tab })`), so escape them.
+      const id = CSS.escape(section);
+      const target =
+        root?.querySelector<HTMLElement>(`[data-editor-section="${id}"]`) ??
+        root?.querySelector<HTMLElement>(`[data-editor-subsection="${id}"]`);
       if (!target) return;
-      onSectionChange(section);
+      const tab = target.closest<HTMLElement>("[data-editor-section]")?.dataset.editorSection;
+      if (tab) onSectionChange(tab as T);
       scrollToElement(target, smooth);
     },
     [onSectionChange, scrollToElement],
@@ -63,7 +77,7 @@ export function useEditorSections<T extends string>(
       const target = navigationTargetRef.current;
       if (target && root.contains(target)) {
         root.scrollTo({
-          top: root.scrollTop + target.getBoundingClientRect().top - root.getBoundingClientRect().top - 16,
+          top: anchorTop(root, target),
           behavior: "instant",
         });
       }

@@ -10,7 +10,7 @@ import { parseConnectionIcon } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { ContextMenu } from "../ui/ContextMenu";
 import { Modal } from "../ui/Modal";
-import { ListSearch } from "./ListFrame";
+import { SearchInput } from "../ui/SearchInput";
 import { BRAND_MARKS, brandMarkProps } from "./ProviderIcon";
 import {
   useUpdateConnection,
@@ -187,7 +187,7 @@ function BrandGrid({ selected, onPick }: { selected: string | null; onPick: (key
   const keys = Object.keys(BRAND_MARKS).filter((key) => key.includes(q));
   return (
     <>
-      <ListSearch
+      <SearchInput
         autoFocus
         className="mb-2"
         value={query}
@@ -243,7 +243,7 @@ function LettersForm({ initial, onSave }: { initial: string; onSave: (text: stri
         onChange={(event) => setText(event.target.value)}
         maxLength={16}
         aria-invalid={!valid}
-        className="mari-chrome-field h-9 w-14 px-2 text-center text-sm font-semibold"
+        className="mari-chrome-field h-9 w-14 px-2 text-center text-sm max-sm:text-base font-semibold"
       />
       <button type="submit" disabled={!valid} className="mari-chrome-control mari-chrome-control--primary">
         {t("connections.picture.saveLetters")}

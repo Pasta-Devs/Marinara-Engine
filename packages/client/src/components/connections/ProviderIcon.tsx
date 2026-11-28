@@ -11,7 +11,10 @@ import {
   ImageIcon,
   Mic,
   Scale,
+  ScanSearch,
   Server,
+  Smile,
+  Speech,
   Volume2,
   type LucideIcon,
 } from "lucide-react";
@@ -116,6 +119,7 @@ const HINTS: Array<[RegExp, string]> = [
   [/infermatic/, "infermatic"],
   [/chutes/, "chutes"],
   [/arliai/, "arliai"],
+  [/horde/, "horde"],
   [/comfy/, "comfyui"],
   [/anthropic|claude/, "anthropic"],
   [/^openai$|openai\.com/, "openai"],
@@ -224,6 +228,9 @@ const SERVICE_ICONS: Partial<Record<string, LucideIcon>> = {
   audio: AudioLines,
   audio_generation: Music,
   decision: Scale,
+  "builtin-embedding": ScanSearch,
+  "builtin-tts": Speech,
+  emotions: Smile,
 };
 
 // The small tiles keep a fixed radius: a theme's large --radius turns them into blobs.

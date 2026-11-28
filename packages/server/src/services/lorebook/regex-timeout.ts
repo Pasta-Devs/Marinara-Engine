@@ -21,6 +21,10 @@ export const DEFAULT_REGEX_TIMEOUT_MS = 50;
 
 const TEST_SCRIPT = new vm.Script("new RegExp(__pattern, __flags).test(__text)");
 const REPLACE_SCRIPT = new vm.Script("__text.replace(new RegExp(__pattern, __flags), '')");
+// The texts are read through a parameter: each lookup of a context global costs as much as a short test.
+const MATCHING_INDEXES_SCRIPT = new vm.Script(
+  "((texts, re) => { const hits = []; for (let i = 0; i < texts.length; i += 1) if (re.test(texts[i])) hits.push(i); return hits; })(__text, new RegExp(__pattern, __flags))",
+);
 let regexContext: vm.Context | undefined;
 
 /**
@@ -28,7 +32,12 @@ let regexContext: vm.Context | undefined;
  * context costs about 0.7 ms; reusing one costs about 0.14 ms, which lets every prompt
  * message go through the guard.
  */
-function runRegexWithTimeout(script: vm.Script, regex: RegExp, text: string, timeoutMs: number): unknown {
+function runRegexWithTimeout(
+  script: vm.Script,
+  regex: RegExp,
+  text: string | readonly string[],
+  timeoutMs: number,
+): unknown {
   regexContext ??= vm.createContext({});
   const inputs = regexContext as Record<string, unknown>;
   inputs.__pattern = regex.source;
@@ -99,3 +108,11 @@ export function createTimeoutRegexReplaceGuard(timeoutMs: number = DEFAULT_REGEX
 
 /** Default replacement guard used by regex-application.ts. */
 export const vmRegexReplaceGuard = createTimeoutRegexReplaceGuard();
+
+/**
+ * The indexes of the texts `regex` matches, all tested in one vm call under a hard timeout, so a pattern that
+ * backtracks without end stops instead of stalling the event loop. Throws "Script execution timed out" when it runs out.
+ */
+export function matchingIndexesWithTimeout(regex: RegExp, texts: readonly string[], timeoutMs: number): number[] {
+  return [...(runRegexWithTimeout(MATCHING_INDEXES_SCRIPT, regex, texts, timeoutMs) as number[])];
+}

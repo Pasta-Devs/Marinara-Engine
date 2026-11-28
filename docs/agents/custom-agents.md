@@ -102,6 +102,8 @@ By default an agent runs on its normal cadence (how often it runs). **Activation
 
 The agent then runs only when a keyword appears in those messages. Leave the box empty to turn the filter off. Cadence and any activation question still apply.
 
+Downloadable agents have the same section. See [Activation Keywords and questions](built-in-agents.md#activation-keywords-and-questions).
+
 ## Attach tools
 
 An agent can call tools: functions the AI runs to fetch or change something, then reads back. This is also called function calling.
@@ -128,6 +130,7 @@ When someone adds the agent to a chat, a **Prompt Mode** dropdown lists your opt
 - **Model override**: use a different model for this agent, for example a cheaper one. Leave it empty to use the chat's model. The agent sends the generation parameters saved on that connection. See [Parameters for agents](../prompts/generation-parameters.md#parameters-for-agents).
 - **Agent Budget**: **Context Size** is how many recent messages the agent reads (default 5). **Max Output Tokens** is the output room reserved (default 4096, from 128 to 32768).
 - **Add as Prompt Section**: exposes the agent's latest output as a section you can place in a prompt preset.
+- **Context Sources**: what the agent reads besides its instructions. **Characters** and **Persona** each have three choices: **Off**, **Full card** or **Public Face**. **Public Face** sends only the name and the card's **Public Face** field. If that field is empty, only the name is sent. To write one, see [Card tab](../characters/creating-and-editing-characters.md#card-tab). When several agents share one request, each source uses the widest choice among them: **Full card**, then **Public Face**, then **Off**.
 
 Macros such as `{{user}}` and `{{char}}` work in the **Prompt Template**. See [Macros](../prompts/macros.md).
 
@@ -178,8 +181,9 @@ An activation question asks whether the recent scene needs your agent. It catche
 
 1. Open the custom agent.
 2. Type a **Question** of up to 500 characters. The macros `{{user}}` and `{{char}}` work in it.
-3. Set **Run when probability is at least** to the threshold for this agent. The agent runs when the chance of "yes" meets it, so higher values skip more runs. The editor shows a recommended value for your model: 0.5 for local chat models and Decision accounts, or 0.1 for the built-in Open-Jev models. Check it against your own chats after you switch models. See [Thresholds](../connections/decision-models.md#thresholds).
-4. Optional: set **Bypass the question after this many messages without a successful run**. After that many messages, the question is skipped, so a model that keeps answering "no" cannot silence the agent for good. Keywords and cadence still apply.
+3. Set **Run when probability is at least** to the threshold for this agent. The agent runs when the chance of "yes" meets it, so higher values skip more runs. The editor shows a recommended value for your model: 0.5 for local chat models and Decision accounts, 0.3 or 0.5 for most built-in decision models, or 0.1 for the built-in Open-Jev models. Check it against your own chats after you switch models. See [Thresholds](../connections/decision-models.md#thresholds).
+4. Optional: under **Show the decision model**, pick **Pictures** (the newest 1 to 3) or **Clips** for the question to look at, and **Ask only when a picture or clip is in** the newest few messages. This needs a built-in decision model that reads them (Liquid d1, Valen or Winnow, and Valen's full release for clips); otherwise it is greyed out. With a window set, the agent is skipped on turns without a picture or clip there. Each picture or clip makes the question slower. See [Pictures and clips](../connections/decision-models.md#pictures-and-clips).
+5. Optional: set **Bypass the question after this many messages without a successful run**. After that many messages, the question is skipped, so a model that keeps answering "no" cannot silence the agent for good. Keywords and cadence still apply.
 
 Write the question as a statement about the latest message, such as `The latest message moves the scene to a new place.` A small model answered this more reliably than `Did the scene change?` See [Writing statements](../prompts/conditional-prompts.md#writing-statements).
 
@@ -191,7 +195,7 @@ How it runs:
 - A timeout, an unavailable model or an invalid answer lets the agent run normally. The time limit depends on the model type and on whether the model has to think first. See [Time limits](../connections/decision-models.md#time-limits).
 - Imported agents with an activation question or decision statements show a notice linking to the Decision Models guide. Without a Decision model, the agent runs whenever keywords and **Trigger Cadence** allow, and prompt statements read as no.
 
-Activation questions apply to custom agents only.
+Activation questions work the same way for downloadable agents, except the ones listed in [Activation Keywords and questions](built-in-agents.md#activation-keywords-and-questions).
 
 ## Decision statements in the agent's prompt
 

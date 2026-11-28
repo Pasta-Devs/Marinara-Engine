@@ -1,15 +1,24 @@
 import { withLorebookImageCompatibility } from "../../services/llm/lorebook-image-provider.js";
 import {
+  labelInjectedParts,
+  worldInfoPeekBlocks,
+  type PeekInjectedBlock,
+} from "../../services/prompt/peek-injected-parts.js";
+import {
   appendLorebookImageMessages,
   type LorebookImageEntry,
 } from "../../services/generation/lorebook-image-prompt.js";
 import { withLatestMessageReply } from "../../services/generation/message-reply.js";
+import {
+  buildOtherPublicFacesBlock,
+  insertAfterFirstSystemMessage,
+} from "../../services/generation/character-prompt-context.js";
 import type { FastifyInstance } from "fastify";
 import {
   DECISION_PROMPT_QUESTION_LIMIT_SETTINGS_KEY,
   parseDecisionPromptQuestionLimit,
   LOCAL_SIDECAR_CONNECTION_ID,
-  isClaudeAdaptiveOnlyNoSamplingModel,
+  isClaudeNoSamplingModel,
   isStockMarinaraUniversalPreset,
   resolveProviderReasoningEffort,
   resolveMacros,
@@ -118,7 +127,12 @@ import {
 } from "../../services/prompt/index.js";
 import { getPresetGenerationParameters, parsePresetParameters } from "../../services/prompt/assembler.js";
 import { resolveReasoningMacroValue } from "../../services/generation/provider-generation-runtime.js";
-import { cardPromptText } from "../../services/prompt/card-text.js";
+import {
+  cardPromptText,
+  createPromptCardTexts,
+  impersonatePublicFaceText,
+  recordCardText,
+} from "../../services/prompt/card-text.js";
 import { resolveChatUserIdentity } from "../../services/chat-user-identity.js";
 import { wrapContent } from "../../services/prompt/format-engine.js";
 import {
@@ -206,6 +220,7 @@ import { loadPriorBeholderState } from "../../services/agents/beholder-state.js"
 import { logger } from "../../lib/logger.js";
 import {
   applyChatModelOverride,
+  readChatDeletedModel,
   readChatFollowsMain,
   readChatModelOverride,
   resolveChatConnectionOrFallback,
@@ -224,6 +239,8 @@ import { resolveGameGmPromptTemplate } from "../../services/generation/game-gm-p
 
 import { injectCapabilityContexts } from "../../services/generation/capability-prompt-runtime.js";
 import { getCapabilityPromptContextPackageIds } from "../../services/capability-packages/capability-prompt-context.service.js";
+import { notFound } from "../../utils/not-found.js";
+import { isRecord } from "../../utils/large-json.js";
 
 type WrapFormat = "xml" | "markdown" | "none";
 type DryRunPromptMessage = {
@@ -523,10 +540,6 @@ function parsePresetChoices(value: unknown): Record<string, string | string[]> |
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 export async function registerDryRunRoute(app: FastifyInstance) {
   const chats = createChatsStorage(app.db);
   const connections = createConnectionsStorage(app.db);
@@ -587,7 +600,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     if (!chatId) return reply.status(400).send({ error: "chatId is required" });
 
     const chat = await chats.getById(chatId);
-    if (!chat) return reply.status(404).send({ error: "Chat not found" });
+    if (!chat) return notFound(reply, "Chat not found");
 
     const impersonate = body.impersonate === true;
     const streaming = body.streaming === true;
@@ -656,6 +669,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         createReplyFallbackNotifier(reply),
         null,
         !connId && readChatFollowsMain(chat),
+        readChatDeletedModel(chat),
       );
       if (conn) connId = conn.id;
     }
@@ -724,6 +738,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
 
     // Pull existing messages, apply the same conversation-start + context limit filtering
     const chatMode = (chat.mode as string) ?? "roleplay";
+    // #9427: as in POST /api/generate, Roleplay only and only while impersonating.
+    const impersonatePublicFaces = chatMode === "roleplay" && impersonate && body.impersonatePublicFaces === true;
     const allCharacterIds: string[] = (() => {
       try {
         return JSON.parse((chat as any).characterIds as string);
@@ -769,7 +785,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       ? allChatMessages.findIndex((message) => message.id === regenerateMessageId)
       : -1;
     if (advancedMemoryEnabled && regenerateMessageId && advancedRegenerationIndex < 0) {
-      return reply.status(404).send({ error: "Regenerated message not found" });
+      return notFound(reply, "Regenerated message not found");
     }
     const advancedMemorySourceMessages =
       advancedRegenerationIndex >= 0 ? allChatMessages.slice(0, advancedRegenerationIndex) : allChatMessages;
@@ -943,6 +959,11 @@ export async function registerDryRunRoute(app: FastifyInstance) {
 
     // Build prompt messages
     let finalMessages: DryRunPromptMessage[] = [];
+    // Blocks injected at a depth (World Info @depth, the Author's Note). Post-processing can merge them into a
+    // nearby user message; Peek prompt uses these to name them inside it. Never sent to the provider.
+    const injectedBlocks: PeekInjectedBlock[] = [];
+    const noteDepthEntries = (entries: Array<{ content: string; depth: number }>) =>
+      injectedBlocks.push(...worldInfoPeekBlocks(entries));
     let lorebookImageEntries: LorebookImageEntry[] = [];
     const trackerSectionTokens = new Map<string, RuntimeAgentSectionTokens>();
     const runtimeAgentSectionTypes = new Set<string>();
@@ -970,6 +991,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       dryRunGroupChatMode === "individual" &&
       Boolean(promptTargetCharacterId) &&
       !impersonate;
+    // What each character's card adds to this preview, so scoping drops exactly the others' (#9904).
+    const promptCardTexts = createPromptCardTexts();
     const promptGroupResponseOrder = (chatMeta.groupResponseOrder as string) ?? "sequential";
     const deferCharacterMacros =
       characterIds.length > 1 &&
@@ -1096,6 +1119,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           scenario: cardPromptText(identity.scenario),
           backstory: cardPromptText(identity.backstory),
           appearance: cardPromptText(identity.appearance),
+          publicFace: cardPromptText(identity.publicFace),
         };
       }
     } catch {
@@ -1571,7 +1595,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       const characterBlocks: string[] = [];
       if (includeCharacters && promptCharacterIds.length > 0) {
         const charRows = await Promise.all(promptCharacterIds.map((id) => chars.getById(id, chatId)));
-        for (const row of charRows) {
+        for (const [index, row] of charRows.entries()) {
+          const characterId = promptCharacterIds[index]!;
           if (!row?.data) continue;
           try {
             const data = JSON.parse(row.data) as Record<string, unknown>;
@@ -1594,6 +1619,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
                 personality,
                 backstory: cardPromptText(extensions.backstory),
                 appearance: cardPromptText(extensions.appearance),
+                publicFace: cardPromptText(extensions.publicFace),
                 scenario,
                 example: mesExample,
                 systemPrompt,
@@ -1601,6 +1627,20 @@ export async function registerDryRunRoute(app: FastifyInstance) {
               },
             };
             const resolveCharacterMacros = (value: string) => resolveMacros(value, characterMacroContext);
+
+            const publicFace = impersonatePublicFaceText({ extensions }, impersonatePublicFaces);
+            if (publicFace) {
+              const face = resolveCharacterMacros(publicFace).trim();
+              // "none" drops the name wrapper, so name the face in its own line.
+              const faceBlock = wrapContent(
+                `${wrapFormat === "none" ? name : "Public Face"}: ${face}`,
+                name,
+                wrapFormat,
+              ).trim();
+              if (faceBlock) characterBlocks.push(faceBlock);
+              recordCardText(promptCardTexts.cards, characterId, faceBlock);
+              continue;
+            }
 
             const lines: string[] = [];
             const resolvedDesc = resolveCharacterMacros(desc);
@@ -1618,6 +1658,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
 
             const block = wrapContent(lines.join("\n\n"), name, wrapFormat).trim();
             if (block) characterBlocks.push(block);
+            recordCardText(promptCardTexts.cards, characterId, block);
           } catch {
             // ignore malformed character JSON
           }
@@ -1816,6 +1857,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
             finalMessages.some((m) => m.role === "user" || m.role === "assistant")
           ) {
             finalMessages = injectAtDepth(finalMessages as any, lorebookPayload.depthEntries) as any;
+            noteDepthEntries(lorebookPayload.depthEntries);
           }
           continue;
         }
@@ -1877,6 +1919,11 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         characterIds: promptCharacterIds,
         lorebookCharacterIds: withIdentityLorebookScope(promptCharacterIds),
         groupCharacterIds: characterIds,
+        // This preview is scoped to its responder below, as an Individual turn is.
+        individualGroupTurns: deferGroupPromptRegex,
+        cardTexts: promptCardTexts,
+        // Injected below, after assembly.
+        sharedReferenceSources: typeof chatMeta.authorNotes === "string" ? [chatMeta.authorNotes] : [],
         personaId,
         personaName,
         personaDescription,
@@ -1933,6 +1980,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         idleDuration: promptIdleDuration,
         impersonate,
         preserveImpersonatePresetSections: impersonate && effectivePresetSource === "impersonate",
+        impersonatePublicFaces,
         deferCharacterMacros,
         decisions: promptMacroContext.decisions,
         lorebookDecisions,
@@ -1940,6 +1988,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
 
       const assembled = await assemblePrompt(assemblerInput);
       Object.assign(promptMacroContext.variables, assembled.macroVariables);
+      // The Author's Note is resolved after assembly, so its `{{<ID>}}` macros need the preset's references.
+      Object.assign(promptMacroContext, assembled.referenceMacros);
       // Values are in hand; deferred names resolve preset-first from here on,
       // and conditionals encoded during history resolution are settled now.
       delete promptMacroContext.deferredPresetVariableNames;
@@ -1950,6 +2000,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       };
       finalMessages = assembled.messages;
       lorebookImageEntries = assembled.lorebookScanResult?.imageEntries ?? [];
+      // The assembler injects the preset's World Info @depth entries itself.
+      noteDepthEntries(assembled.lorebookScanResult?.depthEntries ?? []);
       advancedMemoryPlacements = assembled.advancedMemoryPlacements ?? [];
       if (!isStockMarinaraUniversalPreset(effectivePreset)) {
         temperature = assembled.parameters.temperature;
@@ -2127,6 +2179,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       }
       if (lorebookResult.depthEntries.length > 0) {
         finalMessages = injectAtDepth(finalMessages as any, lorebookResult.depthEntries) as any;
+        noteDepthEntries(lorebookResult.depthEntries);
       }
     }
 
@@ -2137,6 +2190,9 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         characterAdvancedPromptIds,
         promptMacroContext,
         wrapFormat,
+        undefined,
+        impersonatePublicFaces,
+        promptCardTexts,
       );
       if (characterAdvancedPromptEntries.length > 0) {
         finalMessages = injectAtDepth(finalMessages as any, characterAdvancedPromptEntries) as any;
@@ -2159,6 +2215,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       finalMessages = injectAtDepth(finalMessages as any, [
         { content: authorNotes, role: "system", depth: authorNotesDepth },
       ]) as any;
+      injectedBlocks.push({ label: "authorsNote", depth: authorNotesDepth, content: authorNotes });
     }
 
     // Optional injection: tracker context (read-only snapshot)
@@ -2228,7 +2285,21 @@ export async function registerDryRunRoute(app: FastifyInstance) {
             });
           }
         },
+        promptCardTexts,
       );
+      // #9425: the same block a generation adds for this responder, after scoping like there.
+      if (promptTargetCharacterId && chatMeta.groupPublicFacesEnabled === true) {
+        insertAfterFirstSystemMessage(
+          finalMessages,
+          buildOtherPublicFacesBlock({
+            profilesById: historyMacroProfilesById,
+            activeCharacterIds: characterIds,
+            targetCharacterId: promptTargetCharacterId,
+            promptMacroContext,
+            wrapFormat,
+          }),
+        );
+      }
     }
 
     // ── Impersonate: same instruction block as POST /api/generate (no DB writes) ──
@@ -2367,7 +2438,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     const modelLc = (conn.model ?? "").toLowerCase();
 
     // Claude adaptive-only models: ALL sampling params removed except max_tokens (provider returns 400 otherwise).
-    const isClaudeNoSampling = isClaudeAdaptiveOnlyNoSamplingModel(modelLc);
+    const isClaudeNoSampling = isClaudeNoSamplingModel(modelLc);
     if (isClaudeNoSampling) {
       temperature = undefined;
       topP = undefined;
@@ -2380,9 +2451,9 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     const isClaudeTemperatureOnly =
       !isClaudeNoSampling &&
       (/claude-(opus|sonnet)-4-[56]/.test(modelLc) || /claude-(opus|sonnet)-4\.[56]/.test(modelLc));
+    // Claude Opus/Sonnet 4.5 and 4.6 reject temperature and top_p together, so top_p goes; top_k is still accepted.
     if (isClaudeTemperatureOnly) {
       topP = undefined;
-      topK = 0;
       frequencyPenalty = 0;
       presencePenalty = 0;
     }
@@ -2560,9 +2631,10 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       return reply.send({
         prompt: {
           ...(decisionDebug ? { decisionDebug } : {}),
-          messages: providerMessages.map((message) => ({
+          messages: labelInjectedParts(providerMessages, injectedBlocks).map(({ message, parts }) => ({
             role: message.role,
             content: message.content,
+            ...(parts.length > 0 ? { parts } : {}),
             ...(message.images?.length ? { images: message.images } : {}),
             ...(message.files?.length ? { files: message.files } : {}),
             ...(message.providerMetadata ? { providerMetadata: message.providerMetadata } : {}),

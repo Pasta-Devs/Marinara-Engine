@@ -1,8 +1,9 @@
 import { CombatWeatherSummary } from "./CombatWeatherSummary";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { ApiError } from "../../lib/api-client";
 import type {
   CombatDecisionOption,
+  MarinaraDamageType,
   RulesetDefinition,
   TacticalBattlefieldBrief,
   TacticalTerrain,
@@ -21,7 +22,10 @@ import { rulesetSpendCarry, runRulesetSpendCarry, type RulesetSpendCarried } fro
 import type { RulesetCellChoice } from "../../lib/ruleset-combat-board";
 import { TacticalCombatUI } from "./TacticalCombatUI";
 import { CombatAiControls } from "./CombatAiControls";
+import { MarinaraFightPanel } from "./MarinaraFightPanel";
+import { RulesetNarrationContext, useRulesetFightNarration } from "../../lib/ruleset-combat-narration";
 import { cn } from "../../lib/utils";
+import { useUIStore } from "../../stores/ui.store";
 import { GAME_SECTION_CLASS } from "../../lib/chat-widget-colors";
 
 type Props = ComponentProps<typeof GameCombatUI> & {
@@ -44,6 +48,8 @@ type Props = ComponentProps<typeof GameCombatUI> & {
 };
 export function DirectedCombatUI(props: Props) {
   const { t, i18n } = useTranslation();
+  // The AI's reasons for its Classic Marinara picks are shown only with Debug on.
+  const debugMode = useUIStore((state) => state.debugMode);
   const {
     session: s,
     error,
@@ -84,6 +90,11 @@ export function DirectedCombatUI(props: Props) {
   const shown = useMemo(
     () => (s?.ruleset ? translateRulesetView(s.ruleset, rulesetText) : undefined),
     [s?.ruleset, rulesetText],
+  );
+  // Each blow of a ruleset fight told as prose above its roll, held here so the log's tab can close.
+  const rulesetNarration = useRulesetFightNarration(
+    definition ? shown : undefined,
+    s ? (s.instanceId ?? s.id) : undefined,
   );
   // The kinds a zone strikes, named in the menu as it is cast (1.753), sent with that option once.
   // Every hook comes before the loading return, so the screen asks for the same hooks every time.
@@ -168,6 +179,19 @@ export function DirectedCombatUI(props: Props) {
     } else send({ type: "flee" });
   };
   const canAct = s.stage === "action" && !s.window && !busy;
+  const logLine = (e: (typeof s.log)[number]) =>
+    `${e.message ? t(e.message.key, { ...e.message.params, defaultValue: e.text }) : e.text}${
+      e.message?.suffixKey ? ` ${t(e.message.suffixKey)}` : ""
+    }${e.source === "fallback" ? ` (${t("game.combat.director.fallbackUsed")})` : ""}`;
+  const classicLog = s.log
+    .filter((e) => e.kind !== "marinara:reasoning")
+    .map((e) => ({
+      id: e.id,
+      // A Classic Marinara blow is told like any other attack line.
+      kind: e.blow ? "action" : e.kind,
+      text: logLine(e),
+      params: e.message?.params ?? e.blow,
+    }));
   // A ruleset fight only reads as one when the rules it was started on can still be read here, which
   // is exactly when the server sends its view. Without either, the shell is the Classic one.
   const fight = s.style === "ruleset" && definition ? shown : undefined;
@@ -221,7 +245,7 @@ export function DirectedCombatUI(props: Props) {
   // nothing of the bottom strip the other styles keep.
   if (board && definition) {
     return (
-      <RulesetKindsContext.Provider value={nameKinds}>
+      <RulesetFightContexts kinds={nameKinds} narration={rulesetNarration}>
         <RulesetTextContext.Provider value={rulesetText}>
           <RulesetCombatScreen
             definition={definition}
@@ -283,11 +307,11 @@ export function DirectedCombatUI(props: Props) {
             ended={!!s.outcome}
           />
         </RulesetTextContext.Provider>
-      </RulesetKindsContext.Provider>
+      </RulesetFightContexts>
     );
   }
   return (
-    <RulesetKindsContext.Provider value={nameKinds}>
+    <RulesetFightContexts kinds={nameKinds} narration={rulesetNarration}>
       <RulesetTextContext.Provider value={rulesetText}>
         <div className="flex h-full min-h-0 flex-col">
           <div className="relative min-h-0 flex-1 overflow-hidden">
@@ -328,12 +352,16 @@ export function DirectedCombatUI(props: Props) {
                 inventoryItems={s.inventory}
                 onCombatEnd={finish}
                 directed={{
+                  instanceId: s.instanceId ?? s.id,
                   actorId: s.actorId,
                   canAct,
                   round: s.round,
+                  paused: !!s.mercy,
                   outcome: s.outcome,
                   onAction: (action) => send(action.type === "flee" ? { type: "flee" } : { type: "classic", action }),
                   onControl: (unitId, controller) => send({ type: "control", unitId, controller }),
+                  // A Classic fight's log is its combat log; a ruleset fight keeps its own beside the menu.
+                  ...(fight ? {} : { log: classicLog }),
                   onOrders: (unitId, orders) => send({ type: "orders", unitId, orders }),
                   ...(fight
                     ? {
@@ -402,7 +430,51 @@ export function DirectedCombatUI(props: Props) {
               </div>
             )}
             {fight && definition && <RulesetCombatStatus definition={definition} view={fight} />}
-            {s.stage === "select" && s.style === "classic" && (
+            {!fight && (
+              <MarinaraFightPanel
+                party={s.party}
+                enemies={s.enemies}
+                actorId={s.actorId}
+                growth={s.summary?.marinara}
+                loot={s.summary?.loot}
+                over={!!s.outcome || !!s.mercy}
+                busy={busy}
+                onLoadAmmo={(unitId, type) => send({ type: "loadAmmo", unitId, ammo: type as MarinaraDamageType })}
+                onChannel={(unitId, element) =>
+                  send({ type: "channelElement", unitId, element: element as MarinaraDamageType })
+                }
+              />
+            )}
+            {/* Only foes who yielded are left: the party spares them or finishes them (Alyssa 2026-11-01);
+                both pay loot and XP. */}
+            {s.mercy && !s.outcome && (
+              <div className="mt-2" role="group" aria-live="polite" data-testid="combat-mercy">
+                <p className="font-medium">
+                  {t("game.combat.director.mercy.ask", {
+                    names: s.mercy.foeIds.map((id) => name(id)).join(", "),
+                    count: s.mercy.foeIds.length,
+                  })}
+                </p>
+                <p className="text-xs text-[var(--muted-foreground)]">{t("game.combat.director.mercy.help")}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button
+                    disabled={busy}
+                    className="min-h-11 rounded-md bg-[var(--primary)] px-4 text-[var(--primary-foreground)] disabled:opacity-50"
+                    onClick={() => send({ type: "mercy", choice: "spare" })}
+                  >
+                    {t("game.combat.director.mercy.spare")}
+                  </button>
+                  <button
+                    disabled={busy}
+                    className="min-h-11 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-4 disabled:opacity-50"
+                    onClick={() => send({ type: "mercy", choice: "finish" })}
+                  >
+                    {t("game.combat.director.mercy.finish")}
+                  </button>
+                </div>
+              </div>
+            )}
+            {s.stage === "select" && s.style === "classic" && !s.mercy && (
               <button
                 disabled={busy}
                 className="mt-2 min-h-11 rounded-md bg-[var(--secondary)] px-3"
@@ -411,7 +483,7 @@ export function DirectedCombatUI(props: Props) {
                 {t("game.combat.director.waitRound")}
               </button>
             )}
-            {s.stage === "select" && s.style === "tactical" && !busy && (
+            {s.stage === "select" && s.style === "tactical" && !busy && !s.mercy && (
               <div className="mt-2 flex flex-wrap gap-2">
                 <p className="w-full text-xs text-[var(--muted-foreground)]">{t("game.combat.director.beginHint")}</p>
                 {s.party
@@ -491,13 +563,12 @@ export function DirectedCombatUI(props: Props) {
               <details className="mt-2">
                 <summary className="cursor-pointer py-1">{t("game.combat.director.events")}</summary>
                 <ol className="mt-1 space-y-1 text-xs text-[var(--muted-foreground)]">
-                  {s.log.slice(-12).map((e) => (
-                    <li key={e.id}>
-                      {e.message ? t(e.message.key, { ...e.message.params, defaultValue: e.text }) : e.text}
-                      {e.message?.suffixKey && ` ${t(e.message.suffixKey)}`}
-                      {e.source === "fallback" && ` (${t("game.combat.director.fallbackUsed")})`}
-                    </li>
-                  ))}
+                  {s.log
+                    .filter((e) => debugMode || e.kind !== "marinara:reasoning")
+                    .slice(debugMode ? -24 : -12)
+                    .map((e) => (
+                      <li key={e.id}>{logLine(e)}</li>
+                    ))}
                 </ol>
               </details>
             )}
@@ -512,6 +583,23 @@ export function DirectedCombatUI(props: Props) {
           </section>
         </div>
       </RulesetTextContext.Provider>
-    </RulesetKindsContext.Provider>
+    </RulesetFightContexts>
+  );
+}
+
+/** The contexts a fight's screens read: the kinds a zone strikes, and each blow's prose. */
+function RulesetFightContexts({
+  kinds,
+  narration,
+  children,
+}: {
+  kinds: (optionId: string, kinds: string[]) => void;
+  narration: ReadonlyMap<number, string>;
+  children: ReactNode;
+}) {
+  return (
+    <RulesetNarrationContext.Provider value={narration}>
+      <RulesetKindsContext.Provider value={kinds}>{children}</RulesetKindsContext.Provider>
+    </RulesetNarrationContext.Provider>
   );
 }

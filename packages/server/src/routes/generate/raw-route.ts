@@ -3,8 +3,9 @@ import type { FastifyInstance } from "fastify";
 import { randomUUID } from "crypto";
 import { z } from "zod";
 import {
+  BUILTIN_EMBEDDING_CONNECTION_ID,
   LOCAL_SIDECAR_CONNECTION_ID,
-  isClaudeAdaptiveOnlyNoSamplingModel,
+  isClaudeNoSamplingModel,
   resolveProviderReasoningEffort,
   type ChatMLMessage,
   type GenerationParameterSendMap,
@@ -26,7 +27,10 @@ import {
   resolveModelAccessPolicy,
   resolveStoredModelContextLimit,
 } from "../../services/generation/model-access-policy.js";
-import { resolveMemoryRecallEmbeddingSource } from "../../services/memory-recall-embedding.js";
+import {
+  resolveMemoryRecallEmbeddingSource,
+  resolvePseudoEmbeddingSource,
+} from "../../services/memory-recall-embedding.js";
 import {
   resolveVisionCaptioningRuntime,
   withImageCaptionFallback,
@@ -45,6 +49,7 @@ import {
   resolveBaseUrl,
   resolveProviderTopK,
 } from "./generate-route-utils.js";
+import { notFound } from "../../utils/not-found.js";
 
 const rawMessageSchema = z
   .object({
@@ -146,7 +151,7 @@ export async function registerRawRoute(app: FastifyInstance) {
       body.connectionId === LOCAL_SIDECAR_CONNECTION_ID
         ? createLocalSidecarGenerationConnection()
         : await connections.getWithKey(body.connectionId);
-    if (!conn) return reply.status(404).send({ error: "Connection not found" });
+    if (!conn) return notFound(reply, "Connection not found");
     if (!conn.model && !allowsDefaultChatModel(conn))
       return reply.status(400).send({ error: "Connection does not have a chat model configured" });
 
@@ -223,7 +228,7 @@ export async function registerRawRoute(app: FastifyInstance) {
           : (resolvedEffort ?? undefined);
 
     const modelLower = conn.model.toLowerCase();
-    const isClaudeNoSampling = isClaudeAdaptiveOnlyNoSamplingModel(modelLower);
+    const isClaudeNoSampling = isClaudeNoSamplingModel(modelLower);
     if (isClaudeNoSampling) {
       temperature = undefined;
       topP = undefined;
@@ -235,9 +240,9 @@ export async function registerRawRoute(app: FastifyInstance) {
     const isClaudeTemperatureOnly =
       !isClaudeNoSampling &&
       (/claude-(opus|sonnet)-4-[56]/.test(modelLower) || /claude-(opus|sonnet)-4\.[56]/.test(modelLower));
+    // Claude Opus/Sonnet 4.5 and 4.6 reject temperature and top_p together, so top_p goes; top_k is still accepted.
     if (isClaudeTemperatureOnly) {
       topP = undefined;
-      topK = 0;
       frequencyPenalty = 0;
       presencePenalty = 0;
     }
@@ -457,22 +462,31 @@ export async function registerRawRoute(app: FastifyInstance) {
       const embeddings =
         body.connectionId === LOCAL_SIDECAR_CONNECTION_ID
           ? await getLocalSidecarProvider().embed(texts, LOCAL_SIDECAR_MODEL, abortController.signal)
-          : await (async () => {
-              const activeConnection = await connections.getWithKey(body.connectionId);
-              if (!activeConnection) {
-                throw new Error("Connection not found");
-              }
-              const source = await resolveMemoryRecallEmbeddingSource(app.db, {
-                connectionId: body.connectionId,
-                activeConnection,
-              });
-              if (!source) {
-                throw new Error("Connection does not have an embedding model/source configured");
-              }
-              const vectors = await source.embed(texts, abortController.signal);
-              if (!vectors) throw new Error("Embedding source failed");
-              return vectors;
-            })();
+          : body.connectionId === BUILTIN_EMBEDDING_CONNECTION_ID
+            ? await (async () => {
+                // Through the embedding source, so the texts get the model's document prefix like every other caller's.
+                const source = resolvePseudoEmbeddingSource(BUILTIN_EMBEDDING_CONNECTION_ID, true);
+                if (!source) throw new Error("Download the built-in embedding model first");
+                const vectors = await source.embed(texts, abortController.signal, "document");
+                if (!vectors) throw new Error("The built-in embedding model returned no embeddings");
+                return vectors;
+              })()
+            : await (async () => {
+                const activeConnection = await connections.getWithKey(body.connectionId);
+                if (!activeConnection) {
+                  throw new Error("Connection not found");
+                }
+                const source = await resolveMemoryRecallEmbeddingSource(app.db, {
+                  connectionId: body.connectionId,
+                  activeConnection,
+                });
+                if (!source) {
+                  throw new Error("Connection does not have an embedding model/source configured");
+                }
+                const vectors = await source.embed(texts, abortController.signal);
+                if (!vectors) throw new Error("Embedding source failed");
+                return vectors;
+              })();
 
       if (embeddings.length !== texts.length || embeddings.some((embedding) => embedding.length === 0)) {
         return reply.status(502).send({

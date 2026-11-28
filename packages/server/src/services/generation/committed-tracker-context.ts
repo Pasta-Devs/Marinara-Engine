@@ -1,6 +1,7 @@
 import { compactQuestProgressForContext, formatCustomTrackerFieldForPrompt } from "@marinara-engine/shared";
 import { formatBeholderStateForPrompt, normalizeBeholderState } from "../agents/beholder-state.js";
 import { wrapContent } from "../prompt/format-engine.js";
+import { parseJsonOrNull } from "../../utils/large-json.js";
 
 type WrapFormat = "xml" | "markdown" | "none";
 
@@ -44,15 +45,6 @@ const CHARACTER_RESERVED_CUSTOM_FIELD_NAMES = new Set([
   "thoughts",
   "stats",
 ]);
-
-function parseMaybeJson(value: unknown): unknown {
-  if (typeof value !== "string") return value;
-  try {
-    return JSON.parse(value);
-  } catch {
-    return null;
-  }
-}
 
 function asText(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
@@ -163,6 +155,8 @@ export function buildCommittedTrackerContextBlock(args: {
   chatMetadata: Record<string, unknown>;
   wrapFormat: WrapFormat;
   excludeAgentIds?: ReadonlySet<string>;
+  /** Leave out the Markdown line telling the narrator not to re-describe this state. */
+  omitNarratorNote?: boolean;
 }): string | null {
   if (!args.chatEnableAgents || args.activeAgentIds.length === 0) return null;
 
@@ -188,7 +182,7 @@ export function buildCommittedTrackerContextBlock(args: {
     if (snap.location) wsParts.push(`Location: ${snap.location}`);
     if (snap.weather) wsParts.push(`Weather: ${snap.weather}`);
     if (snap.temperature) wsParts.push(`Temperature: ${snap.temperature}`);
-    const worldCustomFields = parseMaybeJson(snap.worldCustomFields);
+    const worldCustomFields = parseJsonOrNull(snap.worldCustomFields);
     if (Array.isArray(worldCustomFields)) {
       const customLines: string[] = [];
       for (const field of worldCustomFields) {
@@ -203,7 +197,7 @@ export function buildCommittedTrackerContextBlock(args: {
   }
 
   if (hasCharTracker) {
-    const presentChars = parseMaybeJson(snap.presentCharacters);
+    const presentChars = parseJsonOrNull(snap.presentCharacters);
     if (Array.isArray(presentChars) && presentChars.length > 0) {
       const charLines = presentChars.map(formatCharacterLine).filter(isNonEmptyLine);
       if (charLines.length > 0)
@@ -212,7 +206,7 @@ export function buildCommittedTrackerContextBlock(args: {
   }
 
   if (hasPersonaStats && snap.personaStats) {
-    const psBars = parseMaybeJson(snap.personaStats);
+    const psBars = parseJsonOrNull(snap.personaStats);
     if (Array.isArray(psBars) && psBars.length > 0) {
       const barLines = psBars.map(formatStatLine).filter(isNonEmptyLine);
       if (barLines.length > 0) trackerParts.push(wrapContent(barLines.join("\n"), "Persona Stats", args.wrapFormat));
@@ -220,7 +214,7 @@ export function buildCommittedTrackerContextBlock(args: {
   }
 
   if (snap.playerStats) {
-    const stats = parseMaybeJson(snap.playerStats) as any;
+    const stats = parseJsonOrNull(snap.playerStats) as any;
     if (stats) {
       if (hasPersonaStats && stats.status) {
         trackerParts.push(wrapContent(`Status: ${stats.status}`, "Status", args.wrapFormat));
@@ -287,7 +281,33 @@ export function buildCommittedTrackerContextBlock(args: {
     ? `Context:\n${trackerParts.join("\n\n")}`
     : args.wrapFormat === "xml"
       ? `<context>\n${trackerParts.map((part) => "    " + part.replace(/\n/g, "\n    ")).join("\n")}\n</context>`
-      : `# Context\n*(Established state as of the last message. Do not re-describe — advance from here.)*\n${trackerParts.join("\n")}`;
+      : `# Context\n${args.omitNarratorNote ? "" : "*(Established state as of the last message. Do not re-describe — advance from here.)*\n"}${trackerParts.join("\n")}`;
+}
+
+/**
+ * Each active tracker's saved state, by agent type, as its preset Agent Data section shows it.
+ * Agents read it without the narrator's Markdown note; preset sections pass `omitNarratorNote: false`.
+ */
+export function buildCommittedTrackerSections(args: {
+  chatEnableAgents: boolean;
+  activeAgentIds: Iterable<string>;
+  latestGameState: GameStateSnapshotLike | null | undefined;
+  beholderState?: unknown;
+  wrapFormat: WrapFormat;
+  omitNarratorNote?: boolean;
+}): Record<string, string> {
+  const sections: Record<string, string> = {};
+  for (const agentType of new Set(args.activeAgentIds)) {
+    const content = buildCommittedTrackerContextBlock({
+      ...args,
+      activeAgentIds: [agentType],
+      // Player notes belong to the shared context, never to an individual tracker.
+      chatMetadata: {},
+      omitNarratorNote: args.omitNarratorNote ?? true,
+    });
+    if (content) sections[agentType] = content;
+  }
+  return sections;
 }
 
 export function injectCommittedTrackerContext(args: {
@@ -304,15 +324,10 @@ export function injectCommittedTrackerContext(args: {
   findTrackerContextInsertIndex(messages: PromptMessage[]): number;
 }): void {
   const placedAgentIds = new Set<string>();
-  if (args.placeSection && args.chatEnableAgents) {
-    for (const agentType of new Set(args.activeAgentIds)) {
-      const sectionContent = buildCommittedTrackerContextBlock({
-        ...args,
-        activeAgentIds: [agentType],
-        // Player notes belong to the shared context, never to an individual tracker.
-        chatMetadata: {},
-      });
-      if (sectionContent && args.placeSection(agentType, sectionContent)) placedAgentIds.add(agentType);
+  if (args.placeSection) {
+    const sections = buildCommittedTrackerSections({ ...args, omitNarratorNote: false });
+    for (const [agentType, sectionContent] of Object.entries(sections)) {
+      if (args.placeSection(agentType, sectionContent)) placedAgentIds.add(agentType);
     }
   }
   const contextBlock = buildCommittedTrackerContextBlock({

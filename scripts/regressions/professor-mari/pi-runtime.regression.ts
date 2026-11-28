@@ -45,6 +45,7 @@ try {
     MAX_REPEATED_COMMAND_FAILURES,
     workspaceTextClaimsHeldChange,
     draftVisibleText,
+    capRunImages,
   } = await import("../../../packages/server/src/services/professor-mari/workspace-agent.service.js");
   const { assertClosedToolSet, describeCutReply, outputLimitRepairPrompt, MAX_OUTPUT_LIMIT_REPAIRS } =
     await import("../../../packages/server/src/services/professor-mari/pi-runtime.js");
@@ -341,7 +342,7 @@ try {
       statusTexts(events).some((text) => /Tool round limit reached/u.test(text)),
       atLimit,
     );
-    assert.ok(!statusTexts(events).some((text) => /unsupported completion claim/u.test(text)));
+    assert.ok(!statusTexts(events).some((text) => /withheld the completion claim/u.test(text)));
   }
 
   // #7879 investigation proof: real Pi tool execution against the real store,
@@ -836,20 +837,41 @@ try {
       assert.ok(!history.includes(notice), `${runtime}: the notice is not`);
 
       // Narration beside a real command is still repaired as a step claim.
+      const blockedText = "I've created entry A. Now let me check entry B.";
       const midRun = await start(
         `mid-run claim ${runtime}`,
         [
-          answer(runtime, "I've created entry A. Now let me check entry B.", [
-            { id: `claim-read-${runtime}`, name: "read", args: { path: "hello.txt" } },
-          ]),
+          answer(runtime, blockedText, [{ id: `claim-read-${runtime}`, name: "read", args: { path: "hello.txt" } }]),
           answer(runtime, "Entry A is not there yet."),
         ],
         runtime,
       );
       await midRun.done;
       assert.equal(requests.length, 2, `${runtime}: the step claim is repaired`);
-      assert.match(lastUserText(1), /You claimed a step was completed/u);
-      assert.equal((await lastAssistant(midRun.chat.id))?.content, "Entry A is not there yet.");
+      assert.equal(lastUserText(0), "Do the thing.");
+      assert.match(
+        lastUserText(1),
+        /^\[Guardrail\] Automated instruction from Marinara\. User approval must come from the user\. You claimed a step was completed/u,
+      );
+      const blocked = { type: "blocked_draft", content: blockedText };
+      assert.deepEqual(
+        midRun.events.filter((event) => event.type === "blocked_draft"),
+        [{ type: "blocked_draft", data: blockedText }],
+      );
+      const savedMidRun = await lastAssistant(midRun.chat.id);
+      assert.equal(savedMidRun?.content, "Entry A is not there yet.");
+      const savedTrace = savedMidRun?.extra.mariWorkspaceTimeline as Array<{ type: string }>;
+      assert.deepEqual(
+        savedTrace.filter((item) => item.type === "blocked_draft"),
+        [blocked],
+      );
+      assert.ok(
+        !midRun.events
+          .filter((event) => event.type === "token")
+          .map((event) => event.data)
+          .join("")
+          .includes(blockedText),
+      );
 
       // A shell command or a failed change was tried: a false closing claim is repaired, with no flag.
       for (const call of [
@@ -871,7 +893,7 @@ try {
         );
         await tried.done;
         assert.equal(requests.length, 3, `${runtime} ${call.name}: the claim is repaired`);
-        assert.match(lastUserText(2), /no mutating command succeeded/u);
+        assert.match(lastUserText(2), /^\[Guardrail\].*no mutating command succeeded/u);
         const saved = await lastAssistant(tried.chat.id);
         assert.equal(saved?.content, "Nothing changed yet.");
         assert.equal(saved?.extra.mariNothingChanged, undefined);
@@ -894,6 +916,23 @@ try {
       if (runtime === "classic") {
         assert.equal(requests.length, 2, "classic: a claim beside a held change is repaired");
         assert.match(lastUserText(1), /no mutating command succeeded/u);
+        const draftOnly = await start(
+          "classic blocked draft with no final answer",
+          [
+            answer(runtime, "Done! I updated the file.", [heldWrite]),
+            reply(JSON.stringify({ say: "", stop: true, suggestions: [{ label: "Continue", prompt: "Continue" }] })),
+          ],
+          runtime,
+        );
+        await draftOnly.done;
+        const savedDraftOnly = await lastAssistant(draftOnly.chat.id);
+        assert.match(savedDraftOnly?.content ?? "", /blocked draft is saved/u);
+        assert.doesNotMatch(savedDraftOnly?.content ?? "", /finished workspace steps/u);
+        const draftTrace = savedDraftOnly?.extra.mariWorkspaceTimeline as Array<{ type: string; content?: string }>;
+        assert.ok(
+          draftTrace.some((item) => item.type === "blocked_draft" && item.content === "Done! I updated the file."),
+        );
+        assert.ok(!draftTrace.some((item) => item.type === "tool"));
       } else {
         assert.equal(requests.length, 1);
         assert.match((await lastAssistant(held.chat.id))?.content ?? "", /^I have changes ready\./u);
@@ -1525,7 +1564,7 @@ try {
     await cut.done;
     assert.equal(requests.length, 3, "two recoveries, then the finished answer");
     assert.equal(existsSync(join(workspaceDir, "cut.txt")), false, "a cut-off call never runs");
-    assert.match(lastPrompt(1), /^\[Engine note, not from the user\]/u);
+    assert.match(lastPrompt(1), /^\[Guardrail\]/u);
     assert.match(lastPrompt(1), /`app_data` with action `character\.onboarding\.update`/u);
     assert.match(lastPrompt(1), /about 8192 tokens/u, "the connection's output limit is quoted");
     assert.match(lastPrompt(2), /cut off again/u);
@@ -1580,7 +1619,7 @@ try {
     assert.match(lastPrompt(2), /was a dry run/u, "control: the uncut claim draws the dry-run repair");
     const dryCut = await start("pi dry-run cut claim", dryRunThenClaim("length"));
     await dryCut.done;
-    assert.match(lastPrompt(2), /^\[Engine note, not from the user\]/u);
+    assert.match(lastPrompt(2), /^\[Guardrail\]/u);
     assert.doesNotMatch(lastPrompt(2), /dry run/u, "a cut claim is not sent the dry-run repair");
 
     // A failed stream is not a limit cut: its words still face the claim audit, and it keeps the old stop. The change
@@ -1800,18 +1839,27 @@ try {
     assert.match(system, /peek-prompt/u);
     assert.match(system, /named subject/u);
     assert.doesNotMatch(system, /workspace_command_protocol/u);
-    // #8375: the per-turn lines (currentTime, this turn's message id) come after every stable block, so a new chat
-    // or a new turn re-sends only them uncached.
-    const contextAt = system.indexOf("<workspace_context>");
-    assert.ok(contextAt > system.indexOf("</workspace_tools>"), "workspace_context follows the tool rules");
-    assert.ok(
-      contextAt > system.indexOf("</professor_mari_custom_skills>"),
-      "workspace_context follows the skill index",
+    // #8375: the per-turn lines (currentTime, this turn's decisions) are not in the system prompt: they go into the
+    // history at the context depth (default 2: above her last reply and this run's message), so the system prompt and
+    // the history before them stay a cached start from turn to turn, and the user's task still comes last.
+    assert.doesNotMatch(system, /<workspace_context>/u, "the system prompt is the same every turn");
+    const order = requests[0]!.messages.map((message) =>
+      message.role === "system"
+        ? message.content.startsWith("<workspace_context>")
+          ? "CONTEXT"
+          : "system"
+        : message.content,
     );
+    const contextAt = order.indexOf("CONTEXT");
+    assert.deepEqual(order.slice(contextAt - 1, contextAt + 3), [
+      "Earlier question",
+      "CONTEXT",
+      "Earlier answer",
+      "Do the thing.",
+    ]);
     assert.match(
-      system.slice(contextAt),
-      /<\/workspace_context>(?:\n\n<cwd>\n[^\n]*\n<\/cwd>)?$/u,
-      "only pi's own <cwd> line comes after workspace_context",
+      requests[0]!.messages[contextAt]!.content,
+      /^<workspace_context>\nworkspaceRoot: [\s\S]*currentTime: /u,
     );
     const history = requests[0]!.messages.filter((message) => message.role !== "system");
     assert.deepEqual(
@@ -1834,13 +1882,15 @@ try {
     extraInjection = null;
     provider = "custom";
     const textualSystem = requests[0]!.messages.find((message) => message.role === "system")?.content ?? "";
-    assert.match(
-      textualSystem,
-      /<\/text_tool_calls>\n\n<workspace_context>\nworkspaceRoot: /u,
-      "text_tool_calls sits right before the real workspace_context",
-    );
-    assert.ok(textualSystem.includes(quoted), "the quoted tag in the injection is left whole");
+    assert.match(textualSystem, /<\/text_tool_calls>/u, "the text tool block is part of the cached system prompt");
+    assert.doesNotMatch(textualSystem, /<workspace_context>/u);
     assert.equal(textualSystem.split("<text_tool_calls>").length, 2, "one text tool block");
+    const lateSystem = requests[0]!.messages
+      .slice(1)
+      .filter((message) => message.role === "system")
+      .map((message) => message.content);
+    assert.ok(lateSystem.includes(quoted), "the injection, quoted tag and all, goes with this turn's context");
+    assert.ok(lateSystem.some((content) => content.startsWith("<workspace_context>\nworkspaceRoot: ")));
   }
 
   // `ask` ends the turn and saves its card, on both runtimes.
@@ -2073,6 +2123,180 @@ try {
     assert.equal(requests.length, 2, "an invalid ask gets another round");
     assert.match(toolMessages(requests[1]!.messages)[0]?.content ?? "", /No valid questions/u);
     assert.equal((await lastAssistant(invalid.chat.id))?.extra.mariQuestions, undefined);
+  }
+
+  // #9342: a run carries at most 8 looked-at pictures; the oldest looks lose theirs first and keep their text, and
+  // the user's own attachments never count or get trimmed.
+  {
+    const run: ChatMessage[] = [
+      { role: "user", content: "mine", images: ["u1", "u2", "u3"] },
+      { role: "user", content: "a", images: ["a1", "a2", "a3", "a4"], fromImageLook: true },
+      { role: "assistant", content: "x" },
+      { role: "user", content: "b", images: ["b1", "b2", "b3"], fromImageLook: true },
+      { role: "user", content: "c", images: ["c1", "c2"], fromImageLook: true },
+    ];
+    capRunImages(run);
+    assert.deepEqual(
+      run.map((message) => message.images ?? null),
+      [["u1", "u2", "u3"], ["a2", "a3", "a4"], null, ["b1", "b2", "b3"], ["c1", "c2"]],
+    );
+    capRunImages(run, 2);
+    assert.deepEqual(
+      run.map((message) => message.images ?? null),
+      [["u1", "u2", "u3"], null, null, null, ["c1", "c2"]],
+    );
+    assert.equal(run[1]!.content, "a", "the look's text stays");
+  }
+  // #9342: `mari images look` pictures reach her next request in every runtime, stay for the rest of the run, and
+  // never reach the saved chat (the next turn starts with text only).
+  {
+    const { getSharp } = await import("../../../packages/server/src/services/image/sharp-runtime.js");
+    const sharp = await getSharp();
+    writeFileSync(
+      join(workspaceDir, "pic.png"),
+      await sharp({ create: { width: 40, height: 20, channels: 3, background: "#3366aa" } })
+        .png()
+        .toBuffer(),
+    );
+    mode = "auto";
+    const lookCall = { id: "look-1", name: "bash", args: { command: "mari images look pic.png" } };
+    const readCall = { id: "read-1", name: "read", args: { path: "hello.txt" } };
+    const pictures = (message: ChatMessage | undefined) => message?.images ?? [];
+    const withPictures = (messages: ChatMessage[]) => messages.filter((message) => pictures(message).length > 0);
+
+    // pi, native tools: the picture follows the tool results on a user message, never between two tool messages.
+    provider = "custom";
+    const native = await start("look native", [
+      reply("", [lookCall, readCall]),
+      reply("", [{ ...readCall, id: "read-2" }]),
+      reply("A blue rectangle."),
+    ]);
+    await native.done;
+    assert.equal(requests.length, 3);
+    const nativeSecond = requests[1]!.messages;
+    const pictureAt = nativeSecond.findIndex((message) => pictures(message).length > 0);
+    assert.ok(pictureAt > 0, JSON.stringify(nativeSecond.map((message) => message.role)));
+    assert.deepEqual(
+      nativeSecond.slice(pictureAt - 2, pictureAt + 1).map((message) => message.role),
+      ["tool", "tool", "user"],
+      "both tool results first, then the pictures",
+    );
+    assert.equal(pictures(nativeSecond[pictureAt]).length, 1);
+    assert.match(pictures(nativeSecond[pictureAt])[0]!, /^data:image\/jpeg;base64,/);
+    assert.match(nativeSecond[pictureAt]!.content, /mari images look/);
+    const lookResult = toolMessages(nativeSecond).find((message) => message.tool_call_id === "look-1")!;
+    assert.match(lookResult.content, /"sent": "40x20"/);
+    assert.ok(!lookResult.content.includes("base64,"), "the tool result text never carries pixels");
+    assert.equal(withPictures(requests[2]!.messages).length, 1, "the picture stays for the rest of the run");
+    const nativeNext = await start("unused", [reply("Still blue.")], "pi", service, native.chat.id, "And now?");
+    await nativeNext.done;
+    assert.equal(withPictures(requests[0]!.messages).length, 0, "the next turn keeps text only");
+    assert.ok(!JSON.stringify(await chats.listMessages(native.chat.id)).includes("base64,"), "no pixels saved");
+
+    // pi, textual tools: the picture rides on the result's user message.
+    provider = "claude_subscription";
+    const call = (name: string, args: Record<string, unknown>) =>
+      `<tool_call>${JSON.stringify({ name, arguments: args })}</tool_call>`;
+    const textual = await start("look textual", [
+      reply(`Looking.\n${call("bash", lookCall.args)}`),
+      reply("A blue rectangle."),
+    ]);
+    await textual.done;
+    const textualPictures = withPictures(requests[1]!.messages);
+    assert.equal(textualPictures.length, 1);
+    assert.match(textualPictures[0]!.content, /workspace_command_result name="bash" success="true"/u);
+    provider = "custom";
+
+    // Classic: the picture rides on the command-result message.
+    const classic = await start(
+      "look classic",
+      [
+        reply(JSON.stringify({ say: "", commands: [{ name: "bash", arguments: lookCall.args }], stop: false })),
+        reply(JSON.stringify({ say: "A blue rectangle.", commands: [], stop: true })),
+      ],
+      "classic",
+    );
+    await classic.done;
+    const classicPictures = withPictures(requests[1]!.messages);
+    assert.equal(classicPictures.length, 1, JSON.stringify(requests[1]!.messages.map((message) => message.role)));
+    assert.match(classicPictures[0]!.content, /workspace_command_result name="bash"/u);
+
+    // Two looks must stay bounded all the way through NanoGPT wire formatting, even at eight retained pictures.
+    const noise = Buffer.alloc(832 * 1216 * 3);
+    let seed = 19;
+    for (let index = 0; index < noise.length; index++) {
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      noise[index] = seed & 255;
+    }
+    const detailed = await sharp(noise, { raw: { width: 832, height: 1216, channels: 3 } })
+      .ensureAlpha()
+      .png()
+      .toBuffer();
+    writeFileSync(join(workspaceDir, "detailed-a.png"), detailed);
+    writeFileSync(join(workspaceDir, "detailed-b.png"), detailed);
+    const { OpenAIProvider } = await import("../../../packages/server/src/services/llm/providers/openai.provider.js");
+    const adapter = new OpenAIProvider("http://127.0.0.1:1/v1", "", 1_000_000, null, null, "nanogpt");
+    for (const kind of ["native sequential", "native together", "textual", "classic"] as const) {
+      provider = kind === "textual" ? "claude_subscription" : "custom";
+      const calls = ["a", "b"].map((suffix) => ({
+        id: `bounded-${suffix}`,
+        name: "bash",
+        args: { command: `mari images look ${Array(4).fill(`detailed-${suffix}.png`).join(" ")}` },
+      }));
+      const scripted =
+        kind === "native together"
+          ? [reply("", calls), reply("Done.")]
+          : kind === "classic"
+            ? [
+                ...calls.map((entry) =>
+                  reply(
+                    JSON.stringify({ say: "", commands: [{ name: entry.name, arguments: entry.args }], stop: false }),
+                  ),
+                ),
+                reply(JSON.stringify({ say: "Done.", commands: [], stop: true })),
+              ]
+            : kind === "textual"
+              ? [...calls.map((entry) => reply(call(entry.name, entry.args))), reply("Done.")]
+              : [...calls.map((entry) => reply("", [entry])), reply("Done.")];
+      const bounded = await start(`bounded looks ${kind}`, scripted, kind === "classic" ? "classic" : "pi");
+      await bounded.done;
+      const final = requests.at(-1)!;
+      assert.equal(final.messages.flatMap((message) => message.images ?? []).length, 8, kind);
+      assert.ok(
+        final.messages
+          .filter((message) => message.role === "tool")
+          .every((message) => !message.content.includes("base64,")),
+      );
+      const originalFetch = globalThis.fetch;
+      let captured = false;
+      globalThis.fetch = async (_url, init) => {
+        captured = true;
+        const bodyText = String(init?.body);
+        const body = JSON.parse(bodyText);
+        const imageParts = body.messages.flatMap((message: { content: unknown }) =>
+          Array.isArray(message.content)
+            ? message.content.filter((part: { type?: string }) => part.type === "image_url")
+            : [],
+        );
+        assert.equal(imageParts.length, 8, "each looked-at image appears exactly once on the wire");
+        assert.ok(
+          imageParts.every((part: { image_url: { url: string } }) =>
+            part.image_url.url.startsWith("data:image/jpeg;base64,"),
+          ),
+        );
+        assert.ok(Buffer.byteLength(bodyText) < 3_000_000, `${kind}: ${Buffer.byteLength(bodyText)} wire bytes`);
+        return Response.json({ choices: [{ message: { content: "Seen." }, finish_reason: "stop" }] });
+      };
+      try {
+        await adapter.chatComplete(final.messages, { model: "deepseek-v4.1-flash", stream: false });
+        assert.equal(captured, true);
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    }
+    provider = "custom";
   }
 
   console.log("Professor Mari pi runtime regression passed.");

@@ -10,10 +10,12 @@ import { gameAssetFileUrl } from "../../lib/game-asset-urls";
 import { resolveSpriteExpression } from "../../lib/sprite-expression-match";
 import { HOME_CHAT_MODE_ACCENTS } from "../../lib/home-chat-mode-style";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { usePrefetchChatMessages } from "../../hooks/use-chats";
 import { useChatStore } from "../../stores/chat.store";
 import { useTranslation } from "react-i18next";
 import { ChatModeIcon } from "./ChatModeIcon";
 import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
+import { avatarPreviewSrc } from "../../lib/avatar-preview";
 
 const MODE_BADGE = {
   conversation: {
@@ -84,6 +86,7 @@ export function RecentChats() {
   const feed = useHomeFeed();
   const gameAssets = useGameAssetManifest();
   const setActiveChatId = useChatStore((state) => state.setActiveChatId);
+  const prefetchChatMessages = usePrefetchChatMessages();
   const recentChats = useMemo(() => feed.data?.recentChats ?? [], [feed.data?.recentChats]);
   const characterIds = useMemo(
     () => Array.from(new Set(recentChats.flatMap(({ chat }) => chat.characterIds))),
@@ -238,6 +241,7 @@ export function RecentChats() {
             key={chat.id}
             type="button"
             onClick={() => setActiveChatId(chat.id)}
+            onPointerDown={() => prefetchChatMessages(chat.id)}
             style={style}
             data-chat-mode={chatMode}
             data-recent-chat-index={index}
@@ -279,7 +283,7 @@ export function RecentChats() {
             ) : character?.avatarUrl ? (
               <span className="absolute bottom-2 right-2 h-14 w-14 overflow-hidden rounded-full border-2 border-[var(--recent-chat-accent)]/60 bg-[var(--card)] shadow-lg shadow-black/30 md:bottom-3 md:right-3 md:h-20 md:w-20">
                 <img
-                  src={character.avatarUrl}
+                  src={avatarPreviewSrc(character.avatarUrl)}
                   alt=""
                   className="h-full w-full object-cover"
                   style={getAvatarCropStyle(character.avatarCrop)}

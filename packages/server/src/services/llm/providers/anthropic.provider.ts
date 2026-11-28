@@ -14,12 +14,16 @@ import {
   type LLMToolCall,
   type LLMToolDefinition,
   type LLMUsage,
+  readSseData,
 } from "../base-provider.js";
 import {
   capabilityModelId,
+  rejectsClaudeAssistantPrefill,
+  resolveProviderReasoningEffort,
   findKnownModel,
   impliesProxyThinking,
   isClaudeAdaptiveOnlyNoSamplingModel,
+  isClaudeNoSamplingModel,
   isClaudeOpus55Model,
   isClaudeSonnet55Model,
   isClaudeStrictRequestModel,
@@ -28,12 +32,14 @@ import {
 import { debugJson, logger, logDebugOverride } from "../../../lib/logger.js";
 import { isDebugAgentsEnabled } from "../../../config/runtime-config.js";
 import { resolveThinkingHeadroom } from "../../generation/output-token-limits.js";
+import { isRecord } from "../../../utils/large-json.js";
 
 const DEFAULT_CACHING_AT_DEPTH = 5;
 
 type AnthropicCacheControl = { type: "ephemeral"; ttl?: "1h" };
 
-function normalizeCachingAtDepth(value: unknown): number {
+/** A connection's **Cache depth**: how many messages back from the newest the history breakpoint goes (5 when unset). */
+export function normalizeCachingAtDepth(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return DEFAULT_CACHING_AT_DEPTH;
   return Math.floor(value);
 }
@@ -92,8 +98,15 @@ function clampAnthropicTemperature(value: number): number {
 }
 
 export function resolveAnthropicAdaptiveEffort(options: Pick<ChatOptions, "model" | "reasoningEffort">): string {
-  if (options.reasoningEffort === "none") return "low";
-  return options.reasoningEffort ?? (isClaudeOpus55Model(options.model) ? "medium" : "high");
+  if (options.reasoningEffort === undefined)
+    return isClaudeOpus55Model(options.model) || /claude-haiku-5[.-]5(?:$|-)/u.test(options.model) ? "medium" : "high";
+  return (
+    resolveProviderReasoningEffort({
+      provider: "anthropic",
+      model: options.model,
+      reasoningEffort: options.reasoningEffort,
+    }) ?? (options.reasoningEffort === "none" ? "low" : "high")
+  );
 }
 
 function resolveAdaptiveThinkingHeadroom(options: ChatOptions, visibleMaxTokens: number): number {
@@ -153,7 +166,9 @@ function normalizeStrictClaudeParameters(
   if (!isClaudeStrictRequestModel(model)) return;
   // Saved/custom settings from earlier models must not disable mandatory thinking.
   stripAnthropicSamplingParameters(body);
-  if (isRecord(body.output_config) && body.output_config.effort === "none") body.output_config.effort = "low";
+  if (isRecord(body.output_config) && body.output_config.effort === "none") {
+    body.output_config = { ...body.output_config, effort: "low" };
+  }
   if (isRecord(body.thinking)) {
     const effort = isRecord(body.output_config) ? body.output_config.effort : undefined;
     // Sonnet 5.5 rejects "disabled"; "between_tools" skips up-front thinking, takes no other
@@ -166,13 +181,17 @@ function normalizeStrictClaudeParameters(
     if (skipsUpFrontThinking) {
       body.thinking = { type: "between_tools" };
     } else {
-      body.thinking.type = "adaptive";
-      delete body.thinking.budget_tokens;
+      const thinking = { ...body.thinking };
+      thinking.type = "adaptive";
+      delete thinking.budget_tokens;
+      body.thinking = thinking;
     }
   }
   if (isRecord(body.tool_choice) && (body.tool_choice.type === "any" || body.tool_choice.type === "tool")) {
-    body.tool_choice.type = "auto";
-    delete body.tool_choice.name;
+    const toolChoice = { ...body.tool_choice };
+    toolChoice.type = "auto";
+    delete toolChoice.name;
+    body.tool_choice = toolChoice;
   }
   if (maxTokensOverride && typeof body.max_tokens === "number") {
     body.max_tokens = Math.min(body.max_tokens, maxTokensOverride);
@@ -210,10 +229,6 @@ function normalizeAnthropicFinishReason(reason: string | null | undefined): stri
   return reason ?? "stop";
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function formatAnthropicStreamError(error: unknown): string {
   if (isRecord(error)) {
     const type = typeof error.type === "string" && error.type.trim() ? error.type.trim() : null;
@@ -243,7 +258,7 @@ function formatAnthropicTools(tools: LLMToolDefinition[] | undefined): Array<Rec
   }));
 }
 
-function splitAnthropicSystemMessages(messages: ChatMessage[], model: string) {
+function splitAnthropicSystemMessages(messages: ChatMessage[], model: string, thinking = false) {
   const firstHistoryIndex = messages.findIndex((message) => message.role !== "system");
   const prefixEnd = firstHistoryIndex < 0 ? messages.length : firstHistoryIndex;
   const kept: ChatMessage[] = [];
@@ -294,7 +309,11 @@ function splitAnthropicSystemMessages(messages: ChatMessage[], model: string) {
   // Opus 5.5 and Sonnet 5.5 reject assistant prefill. Preserve the partial reply as history and
   // ask for only its continuation, which the caller appends to the same message.
   const lastMessage = chatMessages.at(-1);
-  if (isClaudeStrictRequestModel(model) && lastMessage?.role === "assistant" && !lastMessage.tool_calls?.length) {
+  if (
+    (rejectsClaudeAssistantPrefill(model) || thinking) &&
+    lastMessage?.role === "assistant" &&
+    !lastMessage.tool_calls?.length
+  ) {
     chatMessages.push({
       role: "user",
       content: ASSISTANT_CONTINUATION_PROMPT,
@@ -532,7 +551,11 @@ export class AnthropicProvider extends BaseLLMProvider {
 
     // Internal streaming also keeps quiet tool rounds alive without a UI token sink.
     const useStream = options.stream ?? !!options.onToken;
-    const { systemMessages, chatMessages } = splitAnthropicSystemMessages(messages, options.model);
+    const { systemMessages, chatMessages } = splitAnthropicSystemMessages(
+      messages,
+      options.model,
+      options.enableThinking || impliesProxyThinking(options.model),
+    );
     // Marked messages replace the connection's own breakpoints, and cache even with its switch off.
     const marked = hasCacheBreakpoints([...systemMessages, ...chatMessages]);
     const enableCaching = (options.enableCaching ?? false) && !marked;
@@ -562,24 +585,34 @@ export class AnthropicProvider extends BaseLLMProvider {
     };
 
     const modelLower = options.model.toLowerCase();
-    const isAdaptiveOnly = isClaudeAdaptiveOnlyNoSamplingModel(options.model);
+    const isAdaptiveOnly =
+      isClaudeAdaptiveOnlyNoSamplingModel(options.model) || /claude-haiku-5[.-]5(?:$|-)/u.test(options.model);
     const shouldDisableThinking =
       this.shouldSendParameter(options, "reasoningEffort") &&
       options.reasoningEffort === "none" &&
       supportsAnthropicThinkingDisable(options.model);
-    if (isAdaptiveOnly || impliesProxyThinking(options.model)) stripAnthropicSamplingParameters(body);
+    if (isAdaptiveOnly || isClaudeNoSamplingModel(options.model) || impliesProxyThinking(options.model))
+      stripAnthropicSamplingParameters(body);
 
     if (shouldDisableThinking) {
       // Sonnet 5.5 rejects "disabled"; normalizeStrictClaudeParameters sends it as "between_tools".
       body.thinking = { type: "disabled" };
     } else if (
       this.shouldSendParameter(options, "reasoningEffort") &&
-      (options.enableThinking || (isAdaptiveOnly && options.captureReasoning) || isClaudeOpus55Model(options.model))
+      (options.enableThinking ||
+        isClaudeOpus55Model(options.model) ||
+        (isAdaptiveOnly &&
+          (options.captureReasoning ||
+            !!resolveProviderReasoningEffort({
+              provider: "anthropic",
+              model: options.model,
+              reasoningEffort: options.reasoningEffort,
+            }))))
     ) {
       if (isAdaptiveOnly) {
         applyAdaptiveThinkingConfig(body, options, maxTokens);
       } else {
-        const supportsAdaptive = /claude-(opus|sonnet)-4-[56]/.test(modelLower);
+        const supportsAdaptive = /claude-(opus|sonnet)-4[.-]6/.test(modelLower);
         if (supportsAdaptive) {
           applyAdaptiveThinkingConfig(body, options, maxTokens);
           stripAnthropicSamplingParameters(body);
@@ -680,20 +713,10 @@ export class AnthropicProvider extends BaseLLMProvider {
     }
 
     // ── SSE streaming path (tools attached) ──
-    const reader = response.body?.getReader();
-    if (!reader) throw new Error("No response body");
-
-    const onAbort = () => reader.cancel().catch(() => {});
-    if (options.signal) {
-      if (options.signal.aborted) {
-        await reader.cancel().catch(() => {});
-        return { content: null, toolCalls: [], finishReason: "abort", usage: undefined };
-      }
-      options.signal.addEventListener("abort", onAbort, { once: true });
+    if (options.signal?.aborted) {
+      await response.body?.cancel().catch(() => {});
+      return { content: null, toolCalls: [], finishReason: "abort", usage: undefined };
     }
-
-    const decoder = new TextDecoder();
-    let buffer = "";
     let currentBlockType = "text"; // track whether we're in a thinking or text block
     let content = "";
     let inputTokens = 0;
@@ -702,7 +725,6 @@ export class AnthropicProvider extends BaseLLMProvider {
     let cacheWriteTokens = 0;
     let finishReason = "stop";
     let sawStopReason = false;
-    let finished = false;
 
     // tool_use blocks are keyed by their content-block index, not by a single current-block
     // slot: parallel tool calls are legal (the engine never sets disable_parallel_tool_use),
@@ -712,105 +734,85 @@ export class AnthropicProvider extends BaseLLMProvider {
     // Thinking blocks are replayed before this round's tool_use blocks on the next round, signature included.
     const thinkingBlocks = new Map<number, AnthropicContentBlock>();
 
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
-        const lines = buffer.split(/\r?\n/);
-        buffer = done ? "" : (lines.pop() ?? "");
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith("data:")) continue;
-          const data = trimmed.slice(5).trimStart();
-
-          let event: {
-            type: string;
-            error?: unknown;
-            index?: number;
-            message?: { usage?: AnthropicUsage };
-            content_block?: { type: string; id?: string; name?: string; data?: string };
-            delta?: {
-              type: string;
-              text?: string;
-              thinking?: string;
-              signature?: string;
-              partial_json?: string;
-              stop_reason?: string | null;
-            };
-            usage?: { output_tokens?: number };
-          };
-          try {
-            event = JSON.parse(data) as typeof event;
-          } catch {
-            // Skip malformed lines
-            continue;
-          }
-
-          if (event.type === "error") {
-            throw new Error(`Anthropic stream error: ${formatAnthropicStreamError(event.error)}`);
-          }
-          if (event.type === "message_start" && event.message?.usage) {
-            inputTokens = event.message.usage.input_tokens ?? 0;
-            outputTokens = event.message.usage.output_tokens ?? 0;
-            cachedTokens = event.message.usage.cache_read_input_tokens ?? 0;
-            cacheWriteTokens = event.message.usage.cache_creation_input_tokens ?? 0;
-          }
-          if (event.type === "message_delta" && event.usage?.output_tokens != null) {
-            outputTokens = event.usage.output_tokens;
-          }
-          if (event.type === "message_delta" && typeof event.delta?.stop_reason === "string") {
-            finishReason = normalizeAnthropicFinishReason(event.delta.stop_reason);
-            sawStopReason = true;
-          }
-          if (event.type === "content_block_start" && event.content_block) {
-            currentBlockType = event.content_block.type;
-            if (event.content_block.type === "tool_use") {
-              lastToolBlockIndex = typeof event.index === "number" ? event.index : toolBlocks.size;
-              toolBlocks.set(lastToolBlockIndex, {
-                id: typeof event.content_block.id === "string" ? event.content_block.id : "",
-                name: typeof event.content_block.name === "string" ? event.content_block.name : "",
-                partialJson: "",
-              });
-            } else if (event.content_block.type === "thinking") {
-              thinkingBlocks.set(event.index ?? thinkingBlocks.size, { type: "thinking", thinking: "", signature: "" });
-            } else if (event.content_block.type === "redacted_thinking") {
-              thinkingBlocks.set(event.index ?? thinkingBlocks.size, {
-                type: "redacted_thinking",
-                data: event.content_block.data ?? "",
-              });
-            }
-          }
-          if (event.type === "content_block_delta") {
-            const thinkingBlock = typeof event.index === "number" ? thinkingBlocks.get(event.index) : undefined;
-            if (thinkingBlock && event.delta?.type === "signature_delta") {
-              thinkingBlock.signature = event.delta.signature ?? "";
-            } else if (thinkingBlock && event.delta?.type === "thinking_delta") {
-              thinkingBlock.thinking = `${thinkingBlock.thinking ?? ""}${event.delta.thinking ?? ""}`;
-            }
-            if (event.delta?.type === "input_json_delta") {
-              const index = typeof event.index === "number" ? event.index : lastToolBlockIndex;
-              const block = toolBlocks.get(index);
-              if (block && typeof event.delta.partial_json === "string") block.partialJson += event.delta.partial_json;
-            } else if (currentBlockType === "thinking" && event.delta?.thinking) {
-              options.onThinking?.(event.delta.thinking);
-            } else if (event.delta?.text) {
-              content += event.delta.text;
-              if (options.onToken) await options.onToken(event.delta.text);
-            }
-          }
-          if (event.type === "message_stop") {
-            finished = true;
-            break;
-          }
-        }
-        if (done || finished) break;
+    for await (const { data } of readSseData(response, options.signal)) {
+      let event: {
+        type: string;
+        error?: unknown;
+        index?: number;
+        message?: { usage?: AnthropicUsage };
+        content_block?: { type: string; id?: string; name?: string; data?: string };
+        delta?: {
+          type: string;
+          text?: string;
+          thinking?: string;
+          signature?: string;
+          partial_json?: string;
+          stop_reason?: string | null;
+        };
+        usage?: { output_tokens?: number };
+      };
+      try {
+        event = JSON.parse(data) as typeof event;
+      } catch {
+        // Skip malformed lines
+        continue;
       }
-    } finally {
-      if (options.signal) options.signal.removeEventListener("abort", onAbort);
-      // Release the upstream socket on early completion, provider errors, and
-      // rejected token callbacks, not only when the body reaches its end.
-      await reader.cancel().catch(() => {});
+
+      if (event.type === "error") {
+        throw new Error(`Anthropic stream error: ${formatAnthropicStreamError(event.error)}`);
+      }
+      if (event.type === "message_start" && event.message?.usage) {
+        inputTokens = event.message.usage.input_tokens ?? 0;
+        outputTokens = event.message.usage.output_tokens ?? 0;
+        cachedTokens = event.message.usage.cache_read_input_tokens ?? 0;
+        cacheWriteTokens = event.message.usage.cache_creation_input_tokens ?? 0;
+      }
+      if (event.type === "message_delta" && event.usage?.output_tokens != null) {
+        outputTokens = event.usage.output_tokens;
+      }
+      if (event.type === "message_delta" && typeof event.delta?.stop_reason === "string") {
+        finishReason = normalizeAnthropicFinishReason(event.delta.stop_reason);
+        sawStopReason = true;
+      }
+      if (event.type === "content_block_start" && event.content_block) {
+        currentBlockType = event.content_block.type;
+        if (event.content_block.type === "tool_use") {
+          lastToolBlockIndex = typeof event.index === "number" ? event.index : toolBlocks.size;
+          toolBlocks.set(lastToolBlockIndex, {
+            id: typeof event.content_block.id === "string" ? event.content_block.id : "",
+            name: typeof event.content_block.name === "string" ? event.content_block.name : "",
+            partialJson: "",
+          });
+        } else if (event.content_block.type === "thinking") {
+          thinkingBlocks.set(event.index ?? thinkingBlocks.size, { type: "thinking", thinking: "", signature: "" });
+        } else if (event.content_block.type === "redacted_thinking") {
+          thinkingBlocks.set(event.index ?? thinkingBlocks.size, {
+            type: "redacted_thinking",
+            data: event.content_block.data ?? "",
+          });
+        }
+      }
+      if (event.type === "content_block_delta") {
+        const thinkingBlock = typeof event.index === "number" ? thinkingBlocks.get(event.index) : undefined;
+        if (thinkingBlock && event.delta?.type === "signature_delta") {
+          thinkingBlock.signature = event.delta.signature ?? "";
+        } else if (thinkingBlock && event.delta?.type === "thinking_delta") {
+          thinkingBlock.thinking = `${thinkingBlock.thinking ?? ""}${event.delta.thinking ?? ""}`;
+        }
+        if (event.delta?.type === "input_json_delta") {
+          const index = typeof event.index === "number" ? event.index : lastToolBlockIndex;
+          const block = toolBlocks.get(index);
+          if (block && typeof event.delta.partial_json === "string") block.partialJson += event.delta.partial_json;
+        } else if (currentBlockType === "thinking" && event.delta?.thinking) {
+          options.onThinking?.(event.delta.thinking);
+        } else if (event.delta?.text) {
+          content += event.delta.text;
+          if (options.onToken) await options.onToken(event.delta.text);
+        }
+      }
+      if (event.type === "message_stop") {
+        break;
+      }
     }
 
     const toolCalls: LLMToolCall[] = [];
@@ -866,7 +868,11 @@ export class AnthropicProvider extends BaseLLMProvider {
 
     const url = `${this.baseUrl}/messages`;
 
-    const { systemMessages, chatMessages } = splitAnthropicSystemMessages(messages, options.model);
+    const { systemMessages, chatMessages } = splitAnthropicSystemMessages(
+      messages,
+      options.model,
+      options.enableThinking || impliesProxyThinking(options.model),
+    );
 
     // Ensure alternating user/assistant pattern (Claude requirement), then
     // strip any trailing whitespace from the final assistant turn (Claude 400s
@@ -931,13 +937,17 @@ export class AnthropicProvider extends BaseLLMProvider {
     // Claude adaptive-only models reject sampling parameters (400 error).
     // Strip temperature, top_k, top_p regardless of thinking mode.
     const modelLower = options.model.toLowerCase();
-    const isAdaptiveOnly = isClaudeAdaptiveOnlyNoSamplingModel(options.model);
+    const isAdaptiveOnly =
+      isClaudeAdaptiveOnlyNoSamplingModel(options.model) || /claude-haiku-5[.-]5(?:$|-)/u.test(options.model);
     const shouldDisableThinking =
       !suppressModelParameters &&
       this.shouldSendParameter(options, "reasoningEffort") &&
       options.reasoningEffort === "none" &&
       supportsAnthropicThinkingDisable(options.model);
-    if ((isAdaptiveOnly || impliesProxyThinking(options.model)) && !suppressModelParameters) {
+    if (
+      (isAdaptiveOnly || isClaudeNoSamplingModel(options.model) || impliesProxyThinking(options.model)) &&
+      !suppressModelParameters
+    ) {
       stripAnthropicSamplingParameters(body);
     }
 
@@ -948,7 +958,15 @@ export class AnthropicProvider extends BaseLLMProvider {
     } else if (
       !suppressModelParameters &&
       this.shouldSendParameter(options, "reasoningEffort") &&
-      (options.enableThinking || (isAdaptiveOnly && options.captureReasoning) || isClaudeOpus55Model(options.model))
+      (options.enableThinking ||
+        isClaudeOpus55Model(options.model) ||
+        (isAdaptiveOnly &&
+          (options.captureReasoning ||
+            !!resolveProviderReasoningEffort({
+              provider: "anthropic",
+              model: options.model,
+              reasoningEffort: options.reasoningEffort,
+            }))))
     ) {
       const outputMaxTokens = maxTokens ?? 4096;
       if (isAdaptiveOnly) {
@@ -957,8 +975,8 @@ export class AnthropicProvider extends BaseLLMProvider {
         // can safely capture and render in View Thoughts.
         applyAdaptiveThinkingConfig(body, options, outputMaxTokens);
       } else {
-        // Opus/Sonnet 4.5 and 4.6: prefer adaptive thinking (budget_tokens deprecated).
-        const supportsAdaptive = /claude-(opus|sonnet)-4-[56]/.test(modelLower);
+        // Only Opus/Sonnet 4.6 take adaptive thinking; 4.5 uses a manual budget.
+        const supportsAdaptive = /claude-(opus|sonnet)-4[.-]6/.test(modelLower);
         if (supportsAdaptive) {
           applyAdaptiveThinkingConfig(body, options, outputMaxTokens);
           // Extended thinking rejects temperature and top_k
@@ -1043,20 +1061,10 @@ export class AnthropicProvider extends BaseLLMProvider {
     }
 
     // Stream SSE
-    const reader = response.body?.getReader();
-    if (!reader) throw new Error("No response body");
-
-    const onAbort = () => reader.cancel().catch(() => {});
-    if (options.signal) {
-      if (options.signal.aborted) {
-        await reader.cancel().catch(() => {});
-        return;
-      }
-      options.signal.addEventListener("abort", onAbort, { once: true });
+    if (options.signal?.aborted) {
+      await response.body?.cancel().catch(() => {});
+      return;
     }
-
-    const decoder = new TextDecoder();
-    let buffer = "";
     let currentBlockType = "text"; // track whether we're in a thinking or text block
     let inputTokens = 0;
     let outputTokens = 0;
@@ -1066,84 +1074,68 @@ export class AnthropicProvider extends BaseLLMProvider {
     let sawStopReason = false;
     let emittedText = false;
 
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
-        const lines = buffer.split(/\r?\n/);
-        buffer = done ? "" : (lines.pop() ?? "");
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith("data:")) continue;
-          const data = trimmed.slice(5).trimStart();
-
-          let event: {
-            type: string;
-            error?: unknown;
-            message?: { usage?: AnthropicUsage };
-            content_block?: { type: string };
-            delta?: { type: string; text?: string; thinking?: string; stop_reason?: string | null };
-            usage?: { output_tokens?: number };
-          };
-          try {
-            event = JSON.parse(data) as typeof event;
-          } catch {
-            // Skip malformed lines
-            continue;
-          }
-
-          if (event.type === "error") {
-            throw new Error(`Anthropic stream error: ${formatAnthropicStreamError(event.error)}`);
-          }
-          // Capture input token count from message_start
-          if (event.type === "message_start" && event.message?.usage) {
-            inputTokens = event.message.usage.input_tokens ?? 0;
-            outputTokens = event.message.usage.output_tokens ?? 0;
-            cachedTokens = event.message.usage.cache_read_input_tokens ?? 0;
-            cacheWriteTokens = event.message.usage.cache_creation_input_tokens ?? 0;
-          }
-          // Capture final output token count from message_delta
-          if (event.type === "message_delta" && event.usage?.output_tokens != null) {
-            outputTokens = event.usage.output_tokens;
-          }
-          if (event.type === "message_delta" && typeof event.delta?.stop_reason === "string") {
-            finishReason = normalizeAnthropicFinishReason(event.delta.stop_reason);
-            sawStopReason = true;
-          }
-          // Track block type (thinking vs text)
-          if (event.type === "content_block_start" && event.content_block) {
-            currentBlockType = event.content_block.type;
-          }
-          if (event.type === "content_block_delta") {
-            if (currentBlockType === "thinking" && event.delta?.thinking && options.onThinking) {
-              options.onThinking(event.delta.thinking);
-            } else if (event.delta?.text) {
-              emittedText = true;
-              yield event.delta.text;
-            }
-          }
-          if (event.type === "message_stop") {
-            if (!emittedText && !sawStopReason && !options.signal?.aborted) {
-              throw new Error(`Anthropic stream completed without text (finish reason: ${finishReason})`);
-            }
-            if (inputTokens || outputTokens || cachedTokens || cacheWriteTokens) {
-              return {
-                promptTokens: inputTokens,
-                completionTokens: outputTokens,
-                totalTokens: inputTokens + outputTokens,
-                ...(cachedTokens ? { cachedPromptTokens: cachedTokens } : {}),
-                ...(cacheWriteTokens ? { cacheWritePromptTokens: cacheWriteTokens } : {}),
-                finishReason,
-              };
-            }
-            return;
-          }
-        }
-        if (done) break;
+    for await (const { data } of readSseData(response, options.signal)) {
+      let event: {
+        type: string;
+        error?: unknown;
+        message?: { usage?: AnthropicUsage };
+        content_block?: { type: string };
+        delta?: { type: string; text?: string; thinking?: string; stop_reason?: string | null };
+        usage?: { output_tokens?: number };
+      };
+      try {
+        event = JSON.parse(data) as typeof event;
+      } catch {
+        // Skip malformed lines
+        continue;
       }
-    } finally {
-      if (options.signal) options.signal.removeEventListener("abort", onAbort);
+
+      if (event.type === "error") {
+        throw new Error(`Anthropic stream error: ${formatAnthropicStreamError(event.error)}`);
+      }
+      // Capture input token count from message_start
+      if (event.type === "message_start" && event.message?.usage) {
+        inputTokens = event.message.usage.input_tokens ?? 0;
+        outputTokens = event.message.usage.output_tokens ?? 0;
+        cachedTokens = event.message.usage.cache_read_input_tokens ?? 0;
+        cacheWriteTokens = event.message.usage.cache_creation_input_tokens ?? 0;
+      }
+      // Capture final output token count from message_delta
+      if (event.type === "message_delta" && event.usage?.output_tokens != null) {
+        outputTokens = event.usage.output_tokens;
+      }
+      if (event.type === "message_delta" && typeof event.delta?.stop_reason === "string") {
+        finishReason = normalizeAnthropicFinishReason(event.delta.stop_reason);
+        sawStopReason = true;
+      }
+      // Track block type (thinking vs text)
+      if (event.type === "content_block_start" && event.content_block) {
+        currentBlockType = event.content_block.type;
+      }
+      if (event.type === "content_block_delta") {
+        if (currentBlockType === "thinking" && event.delta?.thinking && options.onThinking) {
+          options.onThinking(event.delta.thinking);
+        } else if (event.delta?.text) {
+          emittedText = true;
+          yield event.delta.text;
+        }
+      }
+      if (event.type === "message_stop") {
+        if (!emittedText && !sawStopReason && !options.signal?.aborted) {
+          throw new Error(`Anthropic stream completed without text (finish reason: ${finishReason})`);
+        }
+        if (inputTokens || outputTokens || cachedTokens || cacheWriteTokens) {
+          return {
+            promptTokens: inputTokens,
+            completionTokens: outputTokens,
+            totalTokens: inputTokens + outputTokens,
+            ...(cachedTokens ? { cachedPromptTokens: cachedTokens } : {}),
+            ...(cacheWriteTokens ? { cacheWritePromptTokens: cacheWriteTokens } : {}),
+            finishReason,
+          };
+        }
+        return;
+      }
     }
     if (!emittedText && !sawStopReason && !options.signal?.aborted) {
       throw new Error(`Anthropic stream completed without text (finish reason: ${finishReason})`);

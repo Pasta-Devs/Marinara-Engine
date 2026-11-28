@@ -24,17 +24,23 @@ import {
   type GameTtsEmotion,
   type TTSSource,
   type TTSConfig,
+  type TTSConfigResponse,
   type TTSRoleplaySpeakerExtractorResponse,
   type TTSSourceProfiles,
   type TTSModelsResponse,
   type TTSVoicesResponse,
+  TTS_SOURCE_DEFAULTS,
+  TTS_SOURCES,
+  BUILTIN_TTS_DEFAULT_VOICE,
 } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
+import { builtinTtsService } from "../services/sidecar/builtin-tts.service.js";
 import { TTS_EMOTION_CUE_GUIDANCE } from "../services/tts-emotion-guidance.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { encryptApiKey, decryptApiKey } from "../utils/crypto.js";
 import { getChatGenerationTimeoutMs, isTtsLocalUrlsEnabled } from "../config/runtime-config.js";
 import { safeFetch } from "../utils/security.js";
+import { isLocalInferenceBaseUrl } from "../middleware/ip-allowlist.js";
 import { detectTTSAudioMimeType, resolveTTSAudioResponseContentType } from "../services/audio/audio-content-type.js";
 export {
   isAllowedTTSAudioContentType,
@@ -47,6 +53,7 @@ import { createLLMProvider } from "../services/llm/provider-registry.js";
 import { resolveBaseUrl } from "../services/generation/connection-base-url.js";
 import { resolveStoredChatOptions, resolveStoredMaxTokens } from "../services/generation/generation-parameters.js";
 import { clampGenerationMaxOutputTokens } from "../services/generation/output-token-limits.js";
+import { withAlwaysOnThinkingHeadroom } from "../services/generation/agent-generation-parameters.js";
 
 import { AudioGenerationConfigurationError, generateAudioAsset } from "../services/audio/generative-audio.service.js";
 
@@ -72,26 +79,6 @@ const ELEVENLABS_FALLBACK_MODELS = [
   "eleven_turbo_v2_5",
   "eleven_flash_v2",
 ];
-
-const TTS_SOURCE_DEFAULTS: Record<TTSSource, { baseUrl: string; model: string }> = {
-  openai: {
-    baseUrl: "https://api.openai.com/v1",
-    model: "tts-1",
-  },
-  elevenlabs: {
-    baseUrl: "https://api.elevenlabs.io",
-    model: "eleven_multilingual_v2",
-  },
-  pockettts: {
-    baseUrl: "http://localhost:8000",
-    model: "pocket-tts",
-  },
-  xai: {
-    baseUrl: "https://api.x.ai/v1",
-    model: "grok-tts",
-  },
-};
-const TTS_SOURCES: readonly TTSSource[] = ["openai", "elevenlabs", "pockettts", "xai"];
 
 const ELEVENLABS_NON_TTS_MODELS = new Set(["eleven_ttv_v3", "eleven_multilingual_ttv_v2"]);
 const NANOGPT_TTS_MODEL_ALIASES: Record<string, string> = {
@@ -593,7 +580,40 @@ function responseFromVoiceOptions(
   };
 }
 
+/** The built-in voice model in use: its voices and saved blends, with language and gender for the pickers. */
+function builtinVoices(): TTSVoicesResponse {
+  const status = builtinTtsService.getStatus();
+  const model = status.activeModelId ?? "kokoro-82m";
+  const language: Record<string, string> = {
+    any: "Every language",
+    "en-us": "English (US)",
+    "en-gb": "English (UK)",
+    es: "Español",
+    fr: "Français",
+    hi: "हिन्दी",
+    "pt-br": "Português (Brasil)",
+  };
+  return responseFromVoiceOptions(
+    "builtin",
+    [
+      ...status.blends
+        .filter((blend) => blend.model === model)
+        .map((blend) => ({ id: blend.id, name: blend.name, category: "Blends" })),
+      ...status.voices
+        .filter((voice) => voice.model === model)
+        .map((voice) => ({
+          id: voice.id,
+          name: voice.name,
+          category: language[voice.language] ?? voice.language,
+          labels: { gender: voice.gender, language: voice.language },
+        })),
+    ],
+    true,
+  );
+}
+
 function fallbackVoices(source: TTSSource): TTSVoicesResponse {
+  if (source === "builtin") return builtinVoices();
   if (source === "elevenlabs") {
     return responseFromVoiceOptions(source, ELEVENLABS_DEFAULT_VOICES, false);
   }
@@ -649,9 +669,17 @@ function fallbackVoices(source: TTSSource): TTSVoicesResponse {
   );
 }
 
-function configuredBaseUrl(cfg: TTSConfig) {
+function configuredBaseUrl(cfg: Pick<TTSConfig, "source" | "baseUrl">) {
   const fallbackBase = TTS_SOURCE_DEFAULTS[cfg.source].baseUrl;
   return (cfg.baseUrl || fallbackBase).replace(/\/+$/, "");
+}
+
+/**
+ * A voice server the user hosts (#8921): PocketTTS, or any source at an address chat connections count as local
+ * (loopback, private network, LAN or container host). Connections lists it On this device; a cloud voice it does not.
+ */
+export function ttsRunsLocally(cfg: Pick<TTSConfig, "source" | "baseUrl">): boolean {
+  return cfg.source === "builtin" || cfg.source === "pockettts" || isLocalInferenceBaseUrl(configuredBaseUrl(cfg));
 }
 
 function allowLocalTtsUrl(cfg: TTSConfig) {
@@ -1146,6 +1174,7 @@ export async function fetchProviderModels(cfg: TTSConfig): Promise<TTSModelsResp
 }
 
 async function fetchProviderVoices(cfg: TTSConfig): Promise<TTSVoicesResponse> {
+  if (cfg.source === "builtin") return builtinVoices();
   const base = configuredBaseUrl(cfg);
 
   if (cfg.source === "pockettts") {
@@ -1240,7 +1269,8 @@ export async function ttsRoutes(app: FastifyInstance) {
     const cfg = parseStoredConfig(raw);
     // With an Audio connection chosen, every reader sees the adapter, address and model it speaks with.
     const identity = await readChosenConnectionIdentity(connections, cfg.connectionId.trim());
-    return { ...maskTTSConfigForResponse(cfg), ...identity };
+    const view = { ...maskTTSConfigForResponse(cfg), ...identity };
+    return { ...view, local: ttsRunsLocally(view) } satisfies TTSConfigResponse;
   });
 
   /**
@@ -1393,10 +1423,16 @@ export async function ttsRoutes(app: FastifyInstance) {
     logDebugOverride(input.debugMode, "[debug/tts/speaker-extractor] user prompt:\n%s", userPrompt);
 
     const storedOptions = resolveStoredChatOptions(connection.defaultParameters, connection.provider, connection.model);
-    const maxTokens = clampGenerationMaxOutputTokens({
+    const maxTokens = withAlwaysOnThinkingHeadroom({
       provider: connection.provider,
       model: connection.model,
-      maxTokens: resolveStoredMaxTokens(connection.defaultParameters, 8192),
+      maxTokens: clampGenerationMaxOutputTokens({
+        provider: connection.provider,
+        model: connection.model,
+        maxTokens: resolveStoredMaxTokens(connection.defaultParameters, 8192),
+        maxTokensOverride: connection.maxTokensOverride,
+      }),
+      reasoningEffort: storedOptions.reasoningEffort,
       maxTokensOverride: connection.maxTokensOverride,
     });
     const provider = createLLMProvider(
@@ -1521,6 +1557,22 @@ export async function ttsRoutes(app: FastifyInstance) {
     }
 
     const requestVoice = resolveTTSRequestVoice(cfg.voice, voice);
+
+    // The built-in voice model runs inside Marinara: no address, key or request to a server.
+    if (cfg.source === "builtin") {
+      try {
+        const audio = await builtinTtsService.speak(
+          text,
+          requestVoice || BUILTIN_TTS_DEFAULT_VOICE[builtinTtsService.getActiveModel() ?? "kokoro-82m"],
+          cfg.speed,
+        );
+        reply.header("Content-Type", "audio/wav");
+        reply.header("Content-Length", String(audio.byteLength));
+        return reply.send(audio);
+      } catch (error) {
+        return reply.status(502).send({ error: error instanceof Error ? error.message : String(error) });
+      }
+    }
 
     if (cfg.source === "elevenlabs" && !requestVoice) {
       return reply.status(400).send({ error: "ElevenLabs voice is not selected" });

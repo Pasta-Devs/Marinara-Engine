@@ -12,13 +12,11 @@
 // container's full area. Square-in-source-pixels crops survive any source aspect
 // ratio without distortion.
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { Crop, X } from "lucide-react";
+import { Crop } from "lucide-react";
 import type { AvatarCrop, SourceRectAvatarCrop } from "@marinara-engine/shared";
 import { getAvatarCropStyle, isLegacyAvatarCrop } from "../../lib/utils";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { useDialogFocusScope } from "../../hooks/use-dialog-focus-scope";
-import { useBackDismiss } from "../../hooks/use-back-dismiss";
+import { ImageViewer } from "./ImageViewer";
 
 interface CropPx {
   x: number;
@@ -40,6 +38,8 @@ export interface AvatarCropWidgetProps {
   onChange: (next: SourceRectAvatarCrop) => void;
   onRemove?: () => void;
   removing?: boolean;
+  /** Wording: "avatar" (characters, personas) or "image" (a lorebook picture). */
+  kind?: "avatar" | "image";
 }
 
 const MIN_CROP_PX = 24;
@@ -54,7 +54,15 @@ const STAGE_GUTTER_PX = 12;
 const MAX_DISPLAY_W = 360 - 2 * STAGE_GUTTER_PX;
 const MAX_DISPLAY_H = 360 - 2 * STAGE_GUTTER_PX;
 
-export function AvatarCropWidget({ src, alt, crop, onChange, onRemove, removing = false }: AvatarCropWidgetProps) {
+export function AvatarCropWidget({
+  src,
+  alt,
+  crop,
+  onChange,
+  onRemove,
+  removing = false,
+  kind = "avatar",
+}: AvatarCropWidgetProps) {
   const { t: localizeUi } = useUiTranslation();
   const imgRef = useRef<HTMLImageElement>(null);
   const [imgRect, setImgRect] = useState<{ w: number; h: number } | null>(null);
@@ -230,7 +238,8 @@ export function AvatarCropWidget({ src, alt, crop, onChange, onRemove, removing 
     <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-4">
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--muted-foreground)]">
-          <Crop size="0.75rem" /> {localizeUi("ui.ui.avatarcropwidget.avatarCrop")}
+          <Crop size="0.75rem" />{" "}
+          {localizeUi(kind === "image" ? "ui.ui.avatarcropwidget.imageCrop" : "ui.ui.avatarcropwidget.avatarCrop")}
         </span>
         <div className="flex items-center gap-1.5">
           <button
@@ -258,7 +267,9 @@ export function AvatarCropWidget({ src, alt, crop, onChange, onRemove, removing 
               onClick={onRemove}
               disabled={removing}
               className="mari-editor-action mari-editor-action--compact mari-editor-action--accent inline-flex whitespace-nowrap gap-1 rounded-lg px-2 py-1 text-[0.625rem]"
-              title={localizeUi("ui.ui.avatarcropwidget.removeAvatar")}
+              title={localizeUi(
+                kind === "image" ? "ui.ui.avatarcropwidget.removeImage" : "ui.ui.avatarcropwidget.removeAvatar",
+              )}
             >
               {removing
                 ? localizeUi("ui.ui.avatarcropwidget.removing")
@@ -268,7 +279,11 @@ export function AvatarCropWidget({ src, alt, crop, onChange, onRemove, removing 
         </div>
       </div>
       <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-        {localizeUi("ui.ui.avatarcropwidget.dragTheSquareToPanTheCornersToResize")}
+        {localizeUi(
+          kind === "image"
+            ? "ui.ui.avatarcropwidget.dragTheSquareToPanTheCornersToResizeImage"
+            : "ui.ui.avatarcropwidget.dragTheSquareToPanTheCornersToResize",
+        )}
       </p>
 
       <div className="flex gap-4 max-md:flex-col max-md:items-center">
@@ -380,36 +395,12 @@ export function AvatarCropWidget({ src, alt, crop, onChange, onRemove, removing 
 
 export function FullImageView({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
   const { t: localizeUi } = useUiTranslation();
-  const containerRef = useRef<HTMLDivElement>(null);
-  useDialogFocusScope(true, containerRef);
-  useBackDismiss(true, onClose);
-
-  return createPortal(
-    <div
-      ref={containerRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label={localizeUi("ui.chat.chatimagelightbox.imagePreview")}
-      tabIndex={-1}
-      className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/80"
-      onClick={onClose}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.stopPropagation();
-          onClose();
-        }
-      }}
-    >
-      <img src={src} alt={alt} className="max-h-[85vh] max-w-[90vw] rounded-lg object-contain shadow-2xl" />
-      <button
-        type="button"
-        aria-label={localizeUi("ui.chat.chatimagelightbox.closeImage")}
-        className="absolute right-[max(0.75rem,var(--mari-safe-area-inset-right))] top-3 rounded-lg bg-black/60 p-2 text-white transition-colors hover:bg-black/80"
-      >
-        <X size="1rem" />
-      </button>
-    </div>,
-    document.body,
+  return (
+    <ImageViewer
+      title={localizeUi("ui.chat.chatimagelightbox.imagePreview")}
+      onClose={onClose}
+      media={<img src={src} alt={alt} className="max-h-[85vh] max-w-[90vw] rounded-lg object-contain shadow-2xl" />}
+    />
   );
 }
 

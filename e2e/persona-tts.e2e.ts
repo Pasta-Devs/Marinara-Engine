@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
-import { openDefaultsTile, ttsConfigCard } from "./connections-panel.js";
+import { openJobSettings, ttsConfigCard } from "./connections-panel.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 const silentAudio = Buffer.from(
@@ -64,7 +64,7 @@ test("personas share the existing voice selector and assignment shape", async ({
     await preparePage(page);
     await page.goto("/");
     // #8456 took the Text to Speech card out of the Connections panel; its settings open in the Add window.
-    await openDefaultsTile(page, "voice");
+    await openJobSettings(page, "voice");
     const card = ttsConfigCard(page);
     const addVoice = card.getByRole("button", { name: "Add voice", exact: true });
     await expect(addVoice).toBeVisible();
@@ -75,10 +75,10 @@ test("personas share the existing voice selector and assignment shape", async ({
     const rowSaved = page.waitForRequest((r) => r.method() === "PUT" && r.url().endsWith("/api/tts/config"));
     await addVoice.click();
     await rowSaved;
-    await card.getByRole("button", { name: "Select character or persona", exact: true }).click();
-    const choices = page.getByTestId("tts-character-options");
-    await expect(choices.getByRole("option", { name, exact: true })).toBeVisible();
-    await choices.getByRole("option", { name: `${name} (Persona)`, exact: true }).click();
+    await card.getByRole("combobox", { name: "Select character or persona", exact: true }).click();
+    const choices = page.getByRole("dialog", { name: "Select character or persona", exact: true });
+    await expect(choices.locator(`[data-pick-row][title="${name}"]`)).toBeVisible();
+    await choices.locator(`[data-pick-row][title="${name} (Persona)"]`).click();
     releaseRefetch();
     const voice = card.getByTestId(`tts-custom-voice-input-character-${persona.id}`);
     await voice.fill("persona-voice");
@@ -86,7 +86,7 @@ test("personas share the existing voice selector and assignment shape", async ({
       .poll(() => config.voiceAssignments)
       .toEqual([{ characterId: persona.id, characterName: name, voice: "persona-voice" }]);
     await page.reload();
-    await openDefaultsTile(page, "voice");
+    await openJobSettings(page, "voice");
     await expect(voice).toHaveValue("persona-voice");
     for (const theme of ["dark", "light"] as const) {
       await page.evaluate(async (theme) => {

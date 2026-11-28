@@ -6,11 +6,11 @@ import type { SceneIllustrationCharacterPrompt } from "../types/sidecar.js";
  * image can be regenerated faithfully (#7767). Provider, model and size live on the
  * gallery row itself.
  *
- * This is always the primary connection's request, even when a fallback connection drew
- * the image: a regeneration re-sends it and the fallback still applies if it fails.
+ * The record identifies the connection and request saved by the generation flow.
+ * When that flow records a fallback result, regeneration starts from that fallback request.
  *
  * Reference images are not copied: the record names their sources, and a
- * regeneration re-reads the current avatars and location image.
+ * regeneration re-reads the current avatars, location image and lorebook entry pictures.
  */
 export interface ChatImageGenerationRecord {
   version: 1;
@@ -31,12 +31,16 @@ export interface ChatImageGenerationRecord {
     personaSource: ChatImageReferenceSource | null;
     /** Maps location reference id (chat gallery id or `global-gallery:<id>`). */
     locationImageId: string | null;
+    /** Activated lorebook entries' pictures sent after the others (#9698); absent when none were. */
+    lorebookImagePaths?: string[];
   };
   /**
    * Set for a looping GIF (`ImageGenRequest.animation`). A GIF is drawn from the prompt alone, so it names no references.
    * Nothing writes it yet: the first feature that saves a GIF to a chat also makes Regenerate forward it (#8870).
    */
   animation?: ImageAnimation;
+  /** Provider seed sent to generate the image when known (e.g. native NovelAI). */
+  seed?: number;
 }
 
 export type ChatImageReferenceSource = "character-sheet" | "avatar" | "sprite";
@@ -50,7 +54,9 @@ export type ChatImageGenerationRecordInput = {
   referencePersonaId?: string | null;
   referencePersonaSource?: ChatImageReferenceSource | null;
   locationImageId?: string | null;
+  lorebookImagePaths?: readonly string[] | null;
   animation?: ImageAnimation | null;
+  seed?: number | null;
 };
 
 function readReferenceSource(value: unknown): ChatImageReferenceSource | null {
@@ -100,9 +106,15 @@ function readIds(value: unknown): string[] {
   return [...new Set(value.map(readTrimmed).filter((id): id is string => id !== null))];
 }
 
+function readSeed(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 0xffffffff ? value : undefined;
+}
+
 /** Build the record a gallery row stores for a freshly generated image. */
 export function buildChatImageGenerationRecord(input: ChatImageGenerationRecordInput): ChatImageGenerationRecord {
   const animation = readAnimation(input.animation);
+  const seed = readSeed(input.seed);
+  const lorebookImagePaths = readIds(input.lorebookImagePaths);
   return {
     version: 1,
     prompt: readTrimmed(input.prompt),
@@ -118,8 +130,10 @@ export function buildChatImageGenerationRecord(input: ChatImageGenerationRecordI
             ? readReferenceSource(input.referencePersonaSource)
             : null,
           locationImageId: readTrimmed(input.locationImageId),
+          ...(lorebookImagePaths.length ? { lorebookImagePaths } : {}),
         },
     ...(animation ? { animation } : {}),
+    ...(seed !== undefined ? { seed } : {}),
   };
 }
 
@@ -152,6 +166,8 @@ export function parseChatImageGenerationRecord(value: unknown): ChatImageGenerat
     referencePersonaId: typeof references.personaId === "string" ? references.personaId : null,
     referencePersonaSource: readReferenceSource(references.personaSource),
     locationImageId: typeof references.locationImageId === "string" ? references.locationImageId : null,
+    lorebookImagePaths: Array.isArray(references.lorebookImagePaths) ? (references.lorebookImagePaths as string[]) : [],
     animation: readAnimation(record.animation),
+    seed: readSeed(record.seed),
   });
 }

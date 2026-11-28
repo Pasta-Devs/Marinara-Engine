@@ -29,7 +29,7 @@ type OmnibarKeyHandlerInput = {
   choose: (result: OmnibarResult) => void;
   chooseChoiceOption: (result: RankedOmnibarResult) => boolean;
   flipToggleControl: (result: RankedOmnibarResult, nextValue: boolean) => void;
-  navigate: (target: ProfessorMariNavigationTarget) => boolean;
+  navigate: (target: ProfessorMariNavigationTarget) => Promise<boolean>;
   recordUse: (id: string) => void;
   askMariAbout: (result: RankedOmnibarResult | null) => void;
   escalateAside: (question?: string) => void;
@@ -92,7 +92,9 @@ export function createOmnibarKeyHandlers({
     // An IME (Chinese, Japanese, ...) confirms its candidate with Enter, and
     // arrows move its candidate list, and Escape cancels the composition; none
     // of them belong to the result list or the dialog's own Escape handling.
-    if (event.nativeEvent.isComposing) {
+    // Safari sends the Enter that confirms a candidate after the composition ends: isComposing is already
+    // false then, but keyCode is 229.
+    if (event.nativeEvent.isComposing || event.keyCode === 229) {
       event.stopPropagation();
       return;
     }
@@ -155,10 +157,11 @@ export function createOmnibarKeyHandlers({
       // Enter flips a bound toggle in place (K5); Shift+Enter keeps the pre-K5
       // path of navigating to the control's spot in Settings instead.
       event.preventDefault();
-      if (navigate(activeResult.target)) {
+      void navigate(activeResult.target).then((ok) => {
+        if (!ok) return;
         recordUse(activeResult.id);
         onClose();
-      }
+      });
     } else if (pane === "results" && event.key === "Enter" && activeResult) {
       event.preventDefault();
       if (chooseChoiceOption(activeResult)) return;
@@ -204,6 +207,8 @@ export function createOmnibarKeyHandlers({
     // it must not reach their document/window listeners and close them too.
     if (event.key === "Escape" && panelRef.current?.contains(event.target as Node)) event.stopPropagation();
     if (event.defaultPrevented) return;
+    // An IME cancels its composition with Escape (Mari's composer lets it through): not the dialog's Escape.
+    if (event.key === "Escape" && (event.nativeEvent.isComposing || event.keyCode === 229)) return;
     if (event.key === "Escape") {
       event.preventDefault();
       handleEscape();

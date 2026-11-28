@@ -331,6 +331,12 @@ html[data-marinara-effects-paused="true"] .mari-workspace-glow-band::after {
   white-space: nowrap;
 }
 
+/* The mirrored top bar (desktop sidebar on the left): Home's side is on the right, so the pill keeps to the panel
+   side and the gap opens between it and the players, as it does on the other side. */
+.mari-topbar[data-sidebar-side="left"] .mari-topbar-status {
+  margin-inline: 0 auto;
+}
+
 .mari-topbar-status[data-state="working"] {
   --mari-pill-a: var(--mari-logo-cyan);
   --mari-pill-b: oklch(0.68 0.16 280);
@@ -1174,7 +1180,8 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
 .mari-pending-queue .mari-list__item {
   border: 1px solid var(--mari-hairline);
   border-radius: 0.75rem;
-  background: linear-gradient(var(--marinara-home-page-wash), var(--marinara-home-page-wash)) var(--background);
+  background: linear-gradient(var(--marinara-home-page-wash), var(--marinara-home-page-wash))
+    var(--marinara-app-background-color, var(--background));
 }
 
 /* Each row is its own card here, so the list divider between rows has nothing to divide. */
@@ -1249,7 +1256,8 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   --mari-workspace-gold: oklch(0.82 0.11 79);
   --mari-workspace-hoodie: oklch(0.62 0.1 252);
   --mari-workspace-blush: oklch(0.76 0.14 344);
-  background: linear-gradient(var(--marinara-home-page-wash), var(--marinara-home-page-wash)) var(--background);
+  background: linear-gradient(var(--marinara-home-page-wash), var(--marinara-home-page-wash))
+    var(--marinara-app-background-color, var(--background));
   border-color: color-mix(in srgb, var(--mari-workspace-blush) 24%, var(--border));
 }
 
@@ -2173,16 +2181,16 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
 
 /* R53: a split at 44rem gives each side 20rem, which is too narrow for a diff.
    The shell already animates its height when she takes over; this is the same
-   motion on the other axis, and it needs no state passed up from the panel.
-   The user's window width can only widen this split, never narrow it. */
+   motion on the other axis, and it needs no state passed up from the panel. */
 @media (min-width: 40rem) {
   .mari-workspace-shell:has([data-mari-panel="open"]) {
-    max-width: max(68rem, min(var(--mari-window-width, 68rem), 92vw));
+    max-width: 68rem;
   }
 }
 
 .mari-workspace-canvas {
-  background: linear-gradient(var(--marinara-home-page-wash), var(--marinara-home-page-wash)) var(--background);
+  background: linear-gradient(var(--marinara-home-page-wash), var(--marinara-home-page-wash))
+    var(--marinara-app-background-color, var(--background));
 }
 
 /* M6: Chats, Skills, Memories and Aware of share one surface - the canvas, one hairline on the
@@ -3052,17 +3060,6 @@ html[data-mari-pull-landing] .mari-arrival-content * {
   gap: 0.5rem;
 }
 
-.mari-stream-word {
-  animation: mari-word-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes mari-word-in {
-  from {
-    opacity: 0;
-    filter: blur(4px);
-  }
-}
-
 /* A small glowing dot leads her words while she writes. */
 .mari-stream-caret {
   display: inline-block;
@@ -3114,19 +3111,9 @@ html[data-mari-pull-landing] .mari-arrival-content * {
 
 /* Her words while she writes them: provisional, so muted, and capped to three lines that keep the newest
    words in view (older ones are clipped at the top). The real answer replaces it once checked. */
+/* Her words while she writes them: the reply's own column and type, so the answer lands where they were. */
 .mari-work-timeline__draft {
-  display: flex;
-  max-height: calc(0.875rem * 1.45 * 3);
-  flex-direction: column;
-  justify-content: flex-end;
-  overflow: hidden;
-  margin: 0;
-  padding-inline: 0.5rem;
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
-  line-height: 1.45;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 /* A finished run: where the live line was, "Worked for Ns · N steps" folds the work away. Older turns
@@ -3208,6 +3195,13 @@ html[data-mari-pull-landing] .mari-arrival-content * {
 /* Thoughts and steps between her words: quiet one-line disclosures, no frame. */
 .mari-work-timeline__rail {
   display: grid;
+  min-width: 0;
+}
+
+/* #9394: both are grid items. Left at min-width: auto, a one-step phase's single nowrap line (a whole image
+   prompt) widened the run's column, and her answer shares that column, so it stopped wrapping too. */
+.mari-run,
+.mari-phase {
   min-width: 0;
 }
 
@@ -3531,11 +3525,11 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   }
 }
 
+/* No blur: a blur filter animating on every letter crashes the page in Linux WebKit's compositor (#9842). */
 @keyframes mari-char-in {
   from {
     opacity: 0;
     transform: translateY(0.5rem) rotate(4deg);
-    filter: blur(4px);
   }
 }
 
@@ -3648,6 +3642,13 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* #9394: opening a step shows its whole line (a full image prompt), wrapped instead of cut at the ellipsis. */
+.mari-phase[open] > summary .mari-live-work__step-label,
+.mari-live-work__step-details[open] > summary .mari-live-work__step-label {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .mari-live-work__step-subject {
@@ -3892,9 +3893,80 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
 .mari-receipt__field--folded .mari-receipt__box,
 .mari-receipt__field--folded .mari-receipt__entries {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* Clipping happens at the padding edge, so a clamped box's bottom padding showed the top of its next line.
+   A transparent border is outside that edge: the same space, painted with the box's background, never text. */
+.mari-receipt__field--folded .mari-receipt__box {
+  padding-bottom: 0;
+  border-bottom: 0.45rem solid transparent;
+}
+
+/* "Changes / Full text" over a long text change: two small toggles, the pressed one filled. */
+.mari-receipt__views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.mari-receipt__view {
+  min-height: 2rem;
+  border-radius: 999px;
+  padding: 0 0.7rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+.mari-receipt__view:hover {
+  background: var(--mari-hover);
+  color: var(--foreground);
+}
+
+.mari-receipt__view[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  color: var(--foreground);
+}
+
+.mari-receipt__view:focus-visible,
+.mari-receipt__gap:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* A folded unchanged stretch: a quiet pill in the text's flow; pressing it shows the words in place. */
+.mari-receipt__gap {
+  display: inline;
+  margin: 0 0.15em;
+  border-radius: 999px;
+  padding: 0.05rem 0.5rem;
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.mari-receipt__gap:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+  color: var(--foreground);
+}
+
+.mari-receipt__gap:disabled {
+  cursor: inherit;
+}
+
+.mari-receipt__entry-diff {
+  display: grid;
+  min-width: 0;
+  gap: 0.3rem;
+}
+
+.mari-receipt__entry-diff .mari-receipt__box {
+  background: color-mix(in srgb, var(--foreground) 3%, transparent);
 }
 
 .mari-receipt__box {
@@ -4155,6 +4227,8 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
 .mari-receipt__entry-text {
   color: color-mix(in srgb, var(--foreground) 88%, transparent);
   line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* Folded: an entry's text is one line; opening the card shows the whole entry list. */
@@ -4563,7 +4637,6 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   .mari-work-timeline__timer > span,
   .mari-reasoning-panel__ticker > span,
   .mari-live-work__sprite[data-role="working"] > span::before,
-  .mari-stream-word,
   .mari-stream-caret,
   .mari-reasoning-panel__star--live,
   .mari-inline-review {
@@ -4889,8 +4962,9 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   cursor: not-allowed;
 }
 
-/* Lines above the visible ones fade out at the top edge once the field scrolls. */
-.mari-workspace-composer__input[data-scrolled] {
+/* Lines above the visible ones fade out at the top edge once the field scrolls, and their marks with them. */
+.mari-workspace-composer__input[data-scrolled],
+.mari-workspace-composer__text:has(+ .mari-workspace-composer__input[data-scrolled]) {
   mask-image: linear-gradient(to bottom, transparent 0, #000 1.25rem);
 }
 
@@ -5042,7 +5116,9 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   left: 0;
   display: flex;
   width: min(18rem, calc(100vw - 1.5rem));
-  max-height: min(28rem, calc(100dvh - 8rem));
+  /* --mari-menu-room: the space between the composer and the top of her pane (MariComposer), so a tall draft
+     never pushes the menu under the header. */
+  max-height: min(28rem, calc(100dvh - 8rem), var(--mari-menu-room, 100dvh));
   flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -5104,7 +5180,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   right: 0;
   left: 0;
   width: auto;
-  max-height: min(18rem, calc(100dvh - 12rem));
+  max-height: min(18rem, calc(100dvh - 12rem), var(--mari-menu-room, 100dvh));
 }
 
 .mari-reference-picker .mari-composer-menu__head {
@@ -5446,6 +5522,149 @@ html[data-marinara-effects-paused="true"] .mari-workspace-portrait img {
   }
 }
 
+/* #9818: Prof. Mari floating (desktop). Same solid panel as the companion, placed by use-mari-float. No backdrop:
+   the overlay around her lets presses through to the app. */
+[data-component="GlobalOmnibar"][data-pane="mari"][data-mari-float] > .mari-float-panel {
+  position: fixed;
+  left: var(--mari-float-left, 12px);
+  top: var(--mari-float-top, 12px);
+  width: var(--mari-float-width, 44rem);
+  height: var(--mari-float-height, 48rem);
+  max-width: none;
+  max-height: none;
+  border-radius: 1rem;
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 1.5rem 3.75rem -0.75rem rgb(0 0 0 / 0.55);
+  pointer-events: auto;
+}
+
+/* The header is her grip; its buttons and tabs keep their own cursors. */
+[data-mari-float] > .mari-float-panel > header {
+  cursor: grab;
+  user-select: none;
+  /* A touch screen at desktop width must move her, not pan the page and cancel the drag. */
+  touch-action: none;
+}
+
+[data-mari-float-dragging] > .mari-float-panel > header,
+[data-mari-float-dragging] {
+  cursor: grabbing;
+}
+
+/* While she is moved or resized, her content must not catch the pointer or select text. */
+[data-mari-float-dragging] > .mari-float-panel > * {
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Docked at a side she is a sidebar: flush with the screen edge, square, one divider toward the app, and only her
+   inner edge resizes her, along her whole height. */
+[data-component="GlobalOmnibar"][data-pane="mari"]:is([data-mari-float="left"], [data-mari-float="right"])
+  > .mari-float-panel {
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-mari-float="left"] > .mari-float-panel {
+  border-right: 1px solid var(--border);
+}
+[data-mari-float="right"] > .mari-float-panel {
+  border-left: 1px solid var(--border);
+}
+[data-mari-float="left"] > .mari-float-frame > .mari-window__resize-handle:not([data-edge="e"]),
+[data-mari-float="right"] > .mari-float-frame > .mari-window__resize-handle:not([data-edge="w"]) {
+  display: none;
+}
+:is([data-mari-float="left"], [data-mari-float="right"]) > .mari-float-frame > .mari-window__resize-handle {
+  top: 0;
+  bottom: 0;
+}
+
+/* Beside an editor, a firm pull on her header tears her off into a floating window (use-mari-float). */
+[data-mari-companion="panel"] > .mari-companion-panel > header {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+/* A dropped window glides into its zone or spot (use-mari-float sets data-float-settling for one glide). */
+[data-mari-float][data-float-settling] > :is(.mari-float-panel, .mari-float-frame) {
+  transition:
+    left 200ms ease-out,
+    top 200ms ease-out,
+    width 200ms ease-out,
+    height 200ms ease-out;
+}
+
+/* Her resize handles: the chat windows' ones (.mari-window__resize-handle, globals.css), in a frame over her
+   panel so they sit on its border like theirs; the panel clips its rounded corners. Above her, under nothing. */
+[data-mari-float] > .mari-float-frame {
+  position: fixed;
+  left: var(--mari-float-left, 12px);
+  top: var(--mari-float-top, 12px);
+  width: var(--mari-float-width, 44rem);
+  height: var(--mari-float-height, 48rem);
+  pointer-events: none;
+}
+.mari-float-frame > .mari-window__resize-handle {
+  pointer-events: auto;
+}
+/* Like a chat window: the bottom-right grip shows while the pointer is in her window. */
+[data-mari-float]:has(> .mari-float-panel:hover) .mari-window__resize-grip[data-corner="se"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Where a drop at this edge would snap her: it grows out of her window into the zone, like Windows Snap.
+   Fill and outline follow the chat chrome accent. */
+.mari-float-zone-preview {
+  position: fixed;
+  /* Under her window, which comes first in the overlay. */
+  z-index: -1;
+  left: var(--mari-float-left, 0);
+  top: var(--mari-float-top, 0);
+  width: var(--mari-float-width, 0);
+  height: var(--mari-float-height, 0);
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--marinara-chat-chrome-accent) 14%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  /* Hidden, it only fades: it rides along with her without moving visibly (use-mari-float). */
+  transition: opacity 120ms ease-out;
+}
+.mari-float-zone-preview[data-shown="true"] {
+  transition:
+    left 180ms ease-out,
+    top 180ms ease-out,
+    width 180ms ease-out,
+    height 180ms ease-out,
+    opacity 150ms ease-out;
+}
+.mari-float-zone-preview::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  /* The solid accent: it follows the theme and the accent pulse. The accent-gradient token is a fixed
+     rainbow when the pulse is off, which ignored the theme. */
+  background: var(--marinara-chat-chrome-accent);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.mari-float-zone-preview[data-shown="true"] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-mari-float][data-float-settling] > :is(.mari-float-panel, .mari-float-frame),
+  .mari-float-zone-preview,
+  .mari-float-zone-preview[data-shown="true"] {
+    transition: none;
+  }
+}
+
 /* Slice 6: below 1024px, with an editor open, Prof. Mari is a bottom sheet under it:
    peek (title + status), half, full. Her chat stays mounted in every shape. */
 [data-component="GlobalOmnibar"][data-pane="mari"][data-mari-companion="sheet"] > .mari-companion-panel {
@@ -5470,20 +5689,20 @@ html[data-marinara-effects-paused="true"] .mari-workspace-portrait img {
 [data-component="GlobalOmnibar"][data-pane="mari"][data-mari-companion="sheet"][data-mari-sheet-snap="peek"]
   > .mari-companion-panel,
 html[data-mari-software-keyboard-open]
-  [data-component="GlobalOmnibar"][data-pane="mari"][data-mari-companion="sheet"]
-  > .mari-companion-panel:not(:has(.mari-workspace-composer__input:focus)) {
+  [data-component="GlobalOmnibar"][data-pane="mari"][data-mari-companion="sheet"]:not([data-mari-composer-focused])
+  > .mari-companion-panel {
   height: auto;
 }
 
 [data-mari-companion="sheet"][data-mari-sheet-snap="peek"] > .mari-companion-panel > :not(.mari-sheet-handle, header),
 [data-mari-companion="sheet"][data-mari-sheet-snap="peek"] > .mari-companion-panel .mari-omnibar-header-row,
 html[data-mari-software-keyboard-open]
-  [data-component="GlobalOmnibar"][data-pane="mari"][data-mari-companion="sheet"]
-  > .mari-companion-panel:not(:has(.mari-workspace-composer__input:focus))
+  [data-component="GlobalOmnibar"][data-pane="mari"][data-mari-companion="sheet"]:not([data-mari-composer-focused])
+  > .mari-companion-panel
   > :not(.mari-sheet-handle, header),
 html[data-mari-software-keyboard-open]
-  [data-component="GlobalOmnibar"][data-pane="mari"][data-mari-companion="sheet"]
-  > .mari-companion-panel:not(:has(.mari-workspace-composer__input:focus))
+  [data-component="GlobalOmnibar"][data-pane="mari"][data-mari-companion="sheet"]:not([data-mari-composer-focused])
+  > .mari-companion-panel
   .mari-omnibar-header-row {
   display: none;
 }
@@ -5494,8 +5713,8 @@ html[data-mari-software-keyboard-open]
 
 /* Composer only while she has the keyboard: it rides right above it. */
 html[data-mari-software-keyboard-open]
-  [data-mari-companion="sheet"]
-  > .mari-companion-panel:has(.mari-workspace-composer__input:focus) {
+  [data-component="GlobalOmnibar"][data-mari-companion="sheet"][data-mari-composer-focused]
+  > .mari-companion-panel {
   top: calc(var(--mari-visual-viewport-offset-top, 0px) + var(--mari-visual-viewport-height, 100dvh));
   bottom: auto;
   height: auto;
@@ -5504,22 +5723,22 @@ html[data-mari-software-keyboard-open]
 }
 
 html[data-mari-software-keyboard-open]
-  [data-mari-companion="sheet"]
-  > .mari-companion-panel:has(.mari-workspace-composer__input:focus)
+  [data-component="GlobalOmnibar"][data-mari-companion="sheet"][data-mari-composer-focused]
+  > .mari-companion-panel
   :is(.mari-omnibar-header-row, [data-component="HomeProfessorMariChat.Transcript"], .mari-workspace-glow-band) {
   display: none;
 }
 
 html[data-mari-software-keyboard-open]
-  [data-mari-companion="sheet"]
-  > .mari-companion-panel:has(.mari-workspace-composer__input:focus)
+  [data-component="GlobalOmnibar"][data-mari-companion="sheet"][data-mari-composer-focused]
+  > .mari-companion-panel
   > header {
   display: none;
 }
 
 html[data-mari-software-keyboard-open]
-  [data-mari-companion="sheet"]
-  > .mari-companion-panel:has(.mari-workspace-composer__input:focus)
+  [data-component="GlobalOmnibar"][data-mari-companion="sheet"][data-mari-composer-focused]
+  > .mari-companion-panel
   .mari-workspace-composer-dock {
   position: static;
 }
@@ -5580,5 +5799,63 @@ html[data-mari-software-keyboard-open]
   from {
     opacity: 0;
     transform: translateY(1.5rem);
+  }
+}
+
+/* Her Changes page: two groups of rows, each row's Undo and Keep at its end. */
+.mari-changes__group + .mari-changes__group {
+  margin-top: 1rem;
+}
+
+.mari-changes__heading {
+  margin: 0.25rem 0 0.4rem;
+  padding: 0 0.25rem;
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mari-changes__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.mari-changes__actions svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-right: 0.25rem;
+}
+
+[dir="rtl"] .mari-changes__actions svg {
+  margin-right: 0;
+  margin-left: 0.25rem;
+}
+
+.mari-changes__show {
+  flex: none;
+}
+
+.mari-changes__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+}
+
+/* A phone row is too narrow for its text and two buttons side by side: the buttons go under the text. */
+@container (width < 26rem) {
+  [data-component="MariChangesPanel"] .mari-row {
+    flex-wrap: wrap;
+  }
+
+  [data-component="MariChangesPanel"] .mari-changes__actions,
+  [data-component="MariChangesPanel"] .mari-changes__show {
+    width: 100%;
+    justify-content: flex-end;
   }
 }

@@ -18,6 +18,7 @@ import type { SpotifySourceType } from "./spotify.js";
 import type {
   RoleplayCommandActivity,
   RoleplayCommandAudience,
+  RoleplayCommandNoticeDisplay,
   RoleplayCommandToggles,
   RoleplayDocument,
   RoleplayPrivateCommand,
@@ -101,13 +102,30 @@ export const CONVERSATION_COMMAND_KEYS = [
 
 export type ConversationCommandKey = (typeof CONVERSATION_COMMAND_KEYS)[number];
 
-export type ConversationCommandToggles = Partial<Record<ConversationCommandKey, boolean>>;
+/**
+ * Which Conversation commands are on, by key: the built-in commands above, or the command type of a turn game an
+ * installed package registers (Capability API 1.827), such as `wordle`.
+ */
+export type ConversationCommandToggles = Partial<Record<string, boolean>>;
+
+/** The command type grammar a package command is registered under, so its toggle key always reads back. */
+const CONVERSATION_COMMAND_TOGGLE_KEY = /^[a-z][a-z0-9_-]*$/;
+
+/**
+ * Reads stored Conversation command toggles. Every well-formed key is kept, not only the built-in ones, so a
+ * package game's toggle survives while that package is not installed and is not lost when another toggle is saved.
+ */
+export function readConversationCommandToggles(value: unknown): ConversationCommandToggles {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const toggles: ConversationCommandToggles = {};
+  for (const [key, enabled] of Object.entries(value)) {
+    if (typeof enabled === "boolean" && CONVERSATION_COMMAND_TOGGLE_KEY.test(key)) toggles[key] = enabled;
+  }
+  return toggles;
+}
 
 /** Whether a Conversation command is on. Videos is opt-in, unlike the other commands: each video message is a video request. */
-export function isConversationCommandToggleOn(
-  toggles: ConversationCommandToggles,
-  command: ConversationCommandKey,
-): boolean {
+export function isConversationCommandToggleOn(toggles: ConversationCommandToggles, command: string): boolean {
   return command === "video" ? toggles.video === true : toggles[command] !== false;
 }
 
@@ -406,6 +424,8 @@ export interface ChatMetadata {
   illustratorIncludeCharacterAppearance?: boolean;
   /** Whether Illustrator should send matching character/persona avatar references to image providers. */
   illustratorUseAvatarReferences?: boolean;
+  /** Where image avatar references go: the image model, the prompt writer, both, or automatic. Missing = the agent's. */
+  illustratorReferencePictureTarget?: "auto" | "image" | "writer" | "both";
   /** Whether Roleplay video prompts get matched character appearance lines, like images with the setting above. */
   illustratorVideoIncludeCharacterAppearance?: boolean;
   /** Send Avatar References for Roleplay videos: a Prompt only clip starts from the character's avatar or sprite. */
@@ -436,6 +456,34 @@ export interface ChatMetadata {
   illustratorVideoMode?: IllustratorVideoMode | null;
   /** Whether Roleplay Illustrator may generate and activate a reusable background after a scene-location change. */
   illustratorAutoBackgroundsEnabled?: boolean;
+  /** Whether Illustrator repaints the active library background in the story's weather (made once per picture and weather, then reused). */
+  illustratorWeatherBackgroundsEnabled?: boolean;
+  /** Decision model reads every Roleplay reply for "the scene moves to a new place" (needs auto backgrounds). */
+  illustratorDecisionLocationCheck?: boolean;
+  /** Decision model reads every Roleplay reply for "the weather changes" (needs weather versions). */
+  illustratorDecisionWeatherCheck?: boolean;
+  /** The weather the Decision model last picked, for chats without a World State weather. */
+  illustratorDecisionWeather?: string | null;
+  /** Whether Illustrator repaints the active library background for the story's time of day (dawn, day, sunset, night; made once per picture and time, then reused). */
+  illustratorTimeBackgroundsEnabled?: boolean;
+  /** Decision model reads every Roleplay reply for "the time of day changes" (needs time of day versions). */
+  illustratorDecisionTimeCheck?: boolean;
+  /** The time of day the Decision model last picked, for chats without a World State time. */
+  illustratorDecisionTime?: string | null;
+  /**
+   * A decision model that reads pictures checks each Illustrator picture, selfie and weather version:
+   * "retry" makes another when it does not match, "best_of_two" always makes two and keeps the better.
+   */
+  pictureCheck?: "off" | "retry" | "best_of_two" | null;
+  /** Extra statements the picture check asks, one per line; a line starting "not:" should be false. */
+  pictureCheckLines?: string | null;
+  /** Illustrator skips a picture the chat's newest picture already shows (decision model that reads pictures). */
+  illustratorSkipShownScene?: boolean;
+  /**
+   * Before painting a new place whose name matches no library background, a decision model that reads
+   * pictures looks at a few library backgrounds with words in common and reuses one that shows the place.
+   */
+  illustratorReuseByLooking?: boolean;
   /** Whether Conversation selfie commands should send the matching character avatar as a reference image. */
   selfieUseAvatarReferences?: boolean;
   /** Whether Conversation selfie commands should append matched character card appearance text to image prompts. */
@@ -491,6 +539,8 @@ export interface ChatMetadata {
   groupSpeakerColors?: boolean;
   /** Group individual mode: prefix chat history turns with the speaker name before prompt merging. */
   groupSpeakerNamesInHistory?: boolean;
+  /** Roleplay individual mode: add the other active characters' Public Faces to each responder's prompt (#9425). */
+  groupPublicFacesEnabled?: boolean;
   /** Group individual mode response order: "sequential" or "smart" (agent-decided) */
   groupResponseOrder?: GroupResponseOrder;
   /** When true/omitted, individual group turns append a responding-character instruction to the prompt. */
@@ -521,6 +571,12 @@ export interface ChatMetadata {
    * Roleplay chat's messages. Unset falls back to the retired global setting.
    */
   colorInlineNames?: boolean;
+  /**
+   * Color the chat persona's name, display name and other names in its name color inside this
+   * Roleplay chat's messages. Unset follows `colorInlineNames`. A character with the same name
+   * keeps its own color.
+   */
+  colorPersonaInlineNames?: boolean;
   /**
    * How character-scoped regex scripts (those with target characters) apply at
    * display time in this chat: "exclusive" (a scoped script only transforms its
@@ -565,6 +621,11 @@ export interface ChatMetadata {
   manualTrackerAgentTypes?: Record<string, boolean>;
   /** Whether to recall memories from this chat during generation. Default: true for conversation/scenes, false for roleplay. */
   enableMemoryRecall?: boolean;
+  /**
+   * Memory Recall searches the whole chat, also messages the prompt still sends. Default false: it recalls only
+   * messages that no longer fit, so it adds nothing while the whole chat fits.
+   */
+  enableMemoryRecallWholeChat?: boolean;
   /** Discord webhook URL to mirror messages to a Discord channel. */
   discordWebhookUrl?: string;
   /** When true, Noodle timeline refreshes may include this chat's recent messages as generation context. */
@@ -607,6 +668,8 @@ export interface ChatMetadata {
   roleplayDmCommandsEnabled?: boolean;
   /** Hidden character commands are opt-in, independently of automatic agents. */
   roleplayCommandsEnabled?: boolean;
+  /** How roleplay command activity notices are shown under messages. Missing means "show". */
+  roleplayCommandNoticeDisplay?: RoleplayCommandNoticeDisplay;
   roleplayCommandToggles?: RoleplayCommandToggles;
   /** An actual group participant, used only for individual Roleplay generations. */
   roleplayCommandNarratorId?: string | null;
@@ -633,6 +696,16 @@ export interface ChatMetadata {
   spotifyPlaylistName?: string | null;
   /** Spotify artist name used when spotifySourceType is "artist". */
   spotifyArtist?: string | null;
+  /**
+   * Music DJ folder on the server device for this chat only (#8901). Missing, null or empty follows the
+   * chat's one character, then the default folder.
+   */
+  customMusicExternalFolder?: string | null;
+  /**
+   * Music DJ Game Assets music subfolder for this chat only (#8916). Missing, null or empty uses the default
+   * subfolder. An older `customMusicFolder` key in chat metadata only copied the default and is not read.
+   */
+  customMusicGameAssetsFolder?: string | null;
   /** Recent Spotify track URIs played by the roleplay/conversation Music DJ. */
   spotifyRecentTracks?: string[];
   /** Durable count of autonomous messages the user has not viewed yet. */
@@ -730,6 +803,8 @@ export interface ChatMetadata {
   gameCombatState?: import("./game.js").GameCombatStateSnapshot | null;
   /** Runtime override for combat presentation style (Pattern B). Takes effect next battle. */
   gameCombatStyle?: import("./game.js").GameCombatStyle;
+  /** How much of a battle is told in prose (battle narration). Absent means every blow. */
+  gameCombatNarration?: import("../features/combat-narration.js").CombatNarrationMode;
   /** Live tactical (grid) battle snapshot — restored on page refresh while a tactical fight is in progress. */
   gameTacticalCombatSnapshot?: import("../features/tactical-combat/types.js").TacticalCombatState | null;
   /** The ruleset this game was created on, pinned for the game's lifetime. Absent means
@@ -1144,6 +1219,7 @@ export interface MessageExtra {
     impersonatePresetId?: string | null;
     impersonateConnectionId?: string | null;
     impersonateBlockAgents?: boolean;
+    impersonatePublicFaces?: boolean;
     impersonatePromptTemplate?: string | null;
   } | null;
   /** Internal trigger intent captured from the request that generated this message or swipe. */

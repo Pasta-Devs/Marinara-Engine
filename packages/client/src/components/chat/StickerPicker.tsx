@@ -5,7 +5,7 @@
 // stickers (read-only here). Renders as a popover beside the sticker button, or
 // inline (embedded) inside the mobile composer sheet.
 // ──────────────────────────────────────────────
-import { useState, useRef, useEffect, useCallback, useLayoutEffect, type ChangeEvent } from "react";
+import { useState, useRef, useCallback, useLayoutEffect, type ChangeEvent } from "react";
 import { createPortal } from "react-dom";
 import { ImagePlus, Settings, Trash2 } from "lucide-react";
 import {
@@ -24,7 +24,10 @@ import { showPromptDialog, showConfirmDialog } from "../../lib/app-dialogs";
 import { downloadJsonFile } from "../../lib/download-json";
 import { api } from "../../lib/api-client";
 import { CustomEmojiSelectionSettings } from "./CustomEmojiSelectionSettings";
+import { GalleryDescribeButton } from "../ui/GalleryDescribeButton";
+import { PoolDescriptionButton } from "../ui/PoolDescriptionButton";
 import { cn } from "../../lib/utils";
+import { useDismiss } from "../../hooks/use-dismiss";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { rememberRecentMedia, useRecentMedia } from "../../hooks/use-recent-media";
 
@@ -118,30 +121,7 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
   }, [embedded, open, updatePosition]);
 
   // Close on outside click / Escape (popover only; embedded dismissal is owned by the sheet).
-  useEffect(() => {
-    if (!open || embedded) return;
-    const handler = (e: MouseEvent) => {
-      if (
-        panelRef.current &&
-        !panelRef.current.contains(e.target as Node) &&
-        anchorRef?.current &&
-        !anchorRef.current.contains(e.target as Node)
-      ) {
-        onClose();
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [open, onClose, anchorRef, embedded]);
-
-  useEffect(() => {
-    if (!open || embedded) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [open, onClose, embedded]);
+  useDismiss(panelRef, open && !embedded, onClose, { openerRef: anchorRef });
 
   const handleFiles = useCallback(
     async (event: ChangeEvent<HTMLInputElement>) => {
@@ -326,6 +306,14 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
                   {localizeUi("ui.characters.spritestab.export")}
                 </button>
               )}
+              {globalList.length > 0 && (
+                <GalleryDescribeButton
+                  images={globalList}
+                  target={{ scope: "sticker" }}
+                  queryKey={["custom-stickers"]}
+                  className="inline-flex items-center gap-1 rounded-md bg-foreground/5 px-2 py-1 text-xs text-foreground/70 ring-1 ring-foreground/10 transition-colors hover:bg-foreground/10 hover:text-foreground/90 disabled:cursor-wait disabled:opacity-60"
+                />
+              )}
             </>
           )}
         </div>
@@ -446,6 +434,7 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
                           <Trash2 size="0.625rem" />
                         </button>
                       )}
+                      {editing && <PoolDescriptionButton kind="sticker" item={sticker} />}
                     </div>
                   ))}
                 </div>
@@ -502,6 +491,6 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
     >
       {content}
     </div>,
-    document.body,
+    anchorRef?.current?.ownerDocument.body ?? document.body,
   );
 }

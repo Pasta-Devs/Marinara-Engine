@@ -1,6 +1,8 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { isCapabilityInternalRouteRequest } from "../services/capability-packages/capability-route-registration.service.js";
+import { notFound } from "../utils/not-found.js";
 
 const ANDROID_AUTH_PREFIX = "/api/android-auth";
 const ANDROID_LOGIN_PATH = "/android-login";
@@ -182,9 +184,14 @@ function escapeHtml(value: string): string {
   });
 }
 
-/** Whether the request would pass androidLocalAuthHook without its public-path exemptions. */
+/** A request from the phone itself on an APK-managed install, where the Android session rules apply. */
+export function isAndroidDeviceRequest(request: Pick<FastifyRequest, "ip">): boolean {
+  return isAndroidAuthConfigured() && isDeviceLocalIp(request.ip);
+}
+
+/** Whether the request would pass androidLocalAuthHook without its public-path and package-route exemptions. */
 export function isAndroidLocalAuthSatisfied(request: FastifyRequest): boolean {
-  if (!isAndroidAuthConfigured() || !isDeviceLocalIp(request.ip)) return true;
+  if (!isAndroidDeviceRequest(request)) return true;
   const secret = androidSecret();
   return !!secret && (hasValidSession(request) || hasValidSecretHeader(request, secret));
 }
@@ -202,11 +209,13 @@ export function androidLocalAuthInjectHeaders(): Record<string, string> {
 /**
  * APK-managed Termux installations set a per-install secret. When present,
  * requests originating on the Android device need either an authenticated
- * browser session or the secret header used by the local `mari` CLI. LAN peers
- * and installs without the Android wrapper retain their existing behavior.
+ * browser session or the secret header used by the local `mari` CLI. A package's
+ * own runInternalRoute call passes with that route's internal-route token
+ * instead of the secret. LAN peers and installs without the Android wrapper
+ * retain their existing behavior.
  */
 export function androidLocalAuthHook(request: FastifyRequest, reply: FastifyReply, done: () => void) {
-  if (!isAndroidAuthConfigured() || !isDeviceLocalIp(request.ip)) {
+  if (!isAndroidDeviceRequest(request)) {
     done();
     return;
   }
@@ -223,7 +232,8 @@ export function androidLocalAuthHook(request: FastifyRequest, reply: FastifyRepl
     isPublicAuthPath(request.url) ||
     isStateBoundOAuthCallback(request) ||
     hasValidSession(request) ||
-    hasValidSecretHeader(request, secret)
+    hasValidSecretHeader(request, secret) ||
+    isCapabilityInternalRouteRequest(request)
   ) {
     done();
     return;
@@ -252,7 +262,7 @@ export async function androidLocalAuthRoutes(app: FastifyInstance) {
     const secret = androidSecret();
     const clientNonce = typeof request.body?.clientNonce === "string" ? request.body.clientNonce.toLowerCase() : "";
     if (!secret || !isDeviceLocalIp(request.ip) || !HEX_256.test(clientNonce)) {
-      return reply.status(404).send({ error: "Android authentication is unavailable" });
+      return notFound(reply, "Android authentication is unavailable");
     }
 
     pruneExpired();
@@ -331,7 +341,7 @@ export async function androidLocalAuthRoutes(app: FastifyInstance) {
 export async function androidLocalLoginRoute(app: FastifyInstance) {
   app.get(ANDROID_LOGIN_PATH, async (request, reply) => {
     noStore(reply);
-    if (!androidSecret() || !isDeviceLocalIp(request.ip)) return reply.status(404).send({ error: "Not found" });
+    if (!androidSecret() || !isDeviceLocalIp(request.ip)) return notFound(reply, "Not found");
     // The fragment carries a one-use ticket, never the persistent install secret.
     // Handle it before redirecting an already authenticated browser.
     const nonce = randomBytes(16).toString("base64");

@@ -3,15 +3,17 @@
 // ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { existsSync, mkdirSync, readFileSync, unlinkSync } from "fs";
-import { writeFile } from "fs/promises";
+import { readFile, writeFile } from "fs/promises";
 import { basename, extname, join } from "path";
 import { z } from "zod";
 import {
   buildChatImageGenerationRecord,
   findImageStyleProfile,
+  imageEditValidationError,
   parseChatImageGenerationRecord,
   LOCAL_SIDECAR_CONNECTION_ID,
   readImageAppearanceOverride,
+  resolveImageBackend,
   resolveGameSetupArtStylePrompt,
   VIDEO_GENERATION_SETTINGS_KEY,
   normalizeVideoGenerationUserSettings,
@@ -31,7 +33,13 @@ import { createAppSettingsStorage } from "../services/storage/app-settings.stora
 import { loadGameVideoPrompt } from "../services/video/game-video-prompt.js";
 import { removeSavedVideoFromDisk, type VideoReferenceImage } from "../services/video/video-generation.js";
 import { resolveGameVideoRuntime } from "../services/video/game-video-runtime.js";
-import { generateImage, removeSavedImageFromDisk, saveImageToDisk } from "../services/image/image-generation.js";
+import {
+  NovelAiEditInputError,
+  generateImage,
+  readNovelAiPngSeed,
+  removeSavedImageFromDisk,
+  saveImageToDisk,
+} from "../services/image/image-generation.js";
 import { resolveGalleryImagePath } from "../services/image/gallery-image-path.js";
 import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
 import {
@@ -39,6 +47,12 @@ import {
   resolveConnectionImageQuality,
 } from "../services/image/image-generation-defaults.js";
 import { loadImageGenerationUserSettings } from "../services/image/image-generation-settings.js";
+import {
+  NOVELAI_CHARACTER_PROMPT_RULES,
+  NOVELAI_V5_MAX_CHARACTER_PROMPTS,
+  resolveNovelAiCharacterPromptLimit,
+  supportsNovelAiCharacterPrompts,
+} from "../services/image/character-prompts.js";
 import {
   compileImagePrompt,
   formatImageStylePromptGuidance,
@@ -51,8 +65,15 @@ import {
 } from "../services/image/image-prompt-review.js";
 import { buildBackgroundProviderPrompt } from "../services/game/game-asset-generation.js";
 import { generateIllustratorImageVariants } from "../services/image/illustrator-image-variants.js";
+import { persistChatImageVersionToEntityGalleries } from "../services/image/entity-image-variants.js";
 import { persistGeneratedImageToEntityGalleries } from "../services/image/generated-image-entity-gallery.js";
-import { deleteChatGalleryImageEverywhere } from "../services/image/chat-gallery-cascade-deletion.js";
+import {
+  deleteChatImageVersions,
+  selectChatImageVersion,
+  withChatImageVariantLock,
+} from "../services/image/chat-image-variants.js";
+import { readGalleryTagPayload } from "../services/image/gallery-tag-payload.js";
+import { assignChatPictureToGallery } from "../services/image/assign-chat-gallery-image.js";
 import {
   findGalleryRowByFilename,
   resolveStoredGalleryFile,
@@ -60,9 +81,14 @@ import {
 } from "../services/image/gallery-file-lifecycle.js";
 import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
 import { resolveIllustratorPromptRuntime } from "../services/generation/illustrator-prompt-runtime.js";
+import { normalizeAgentMaxTokens } from "../services/generation/generation-parameters.js";
+import { resolveAgentsDefaultConnectionId } from "../services/generation/agent-resolution.js";
+import { sidecarModelService } from "../services/sidecar/sidecar-model.service.js";
+import type { ChatMessage } from "../services/llm/base-provider.js";
 import { resolveIllustratorImageConnectionId } from "../services/generation/illustrator-background-generation.js";
 import { resolveConversationSelfieSystemPrompt } from "../services/conversation/selfie-prompt.js";
 import { appendImagePromptInstructions } from "../services/generation/image-prompt-instructions.js";
+import { imageConnectionTakesEntryPictures } from "../services/image/writer-reference-pictures.js";
 import {
   suppressesReferencePromptLine,
   readRecordedReferenceImages,
@@ -72,8 +98,17 @@ import {
   mergeSpatialLocationReferenceImages,
   readSpatialLocationReferenceImageById,
 } from "../services/image/spatial-location-reference.js";
-import { createGameStoryboardsStorage } from "../services/storage/game-storyboards.storage.js";
 import { resolveBaseUrl } from "./generate/generate-route-utils.js";
+import {
+  MARI_PREVIEW_CHAT_ID,
+  MariImageValidationError,
+  findMariPreviewFile,
+  getMariImagesService,
+  getMariPreviewAsset,
+  isMariPreviewAssetRegenerable,
+  readMariPreviewAssetSeed,
+  swapMariPreviewAssetInMessage,
+} from "../services/mari-db/mari-images.service.js";
 import {
   compactVideoPromptText,
   excerptIllustrationPromptForVideo,
@@ -116,13 +151,17 @@ import {
 import { isDebugAgentsEnabled } from "../config/runtime-config.js";
 import { newId } from "../utils/id-generator.js";
 import { DATA_DIR } from "../utils/data-dir.js";
-import { assertInsideDir, isAllowedImageBuffer } from "../utils/security.js";
+import { assertInsideDir, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
 import {
   sendValidatedMediaFile,
   validateImageAssetFile,
   validateVideoAssetFile,
 } from "../utils/media-file-security.js";
 import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
+import { tryParseJsonRecord } from "../lib/json-repair.js";
+import { notFound } from "../utils/not-found.js";
+import { parseJsonRecord, isRecord } from "../utils/large-json.js";
+import { GALLERY_IMAGE_REGENERATE_RATE_LIMIT } from "../middleware/rate-limit.js";
 
 const GALLERY_DIR = join(DATA_DIR, "gallery");
 const SPRITES_DIR = join(DATA_DIR, "sprites");
@@ -131,6 +170,7 @@ const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]
 const GALLERY_UPLOAD_MAX_BYTES = 20 * 1024 * 1024;
 const SCENE_VIDEO_FILENAME_RE = /^[A-Za-z0-9_-]+\.mp4$/;
 const SCENE_VIDEO_GENERATION_TIMEOUT_MS = 31 * 60 * 1000;
+const IMAGE_PROMPT_REWRITE_TIMEOUT_MS = 3 * 60 * 1000;
 
 type ChatGalleryImageRow = NonNullable<Awaited<ReturnType<ReturnType<typeof createGalleryStorage>["getById"]>>>;
 type ChatRow = NonNullable<Awaited<ReturnType<ReturnType<typeof createChatsStorage>["getById"]>>>;
@@ -216,27 +256,81 @@ const generateGalleryImageSchema = z.object({
   debugMode: z.boolean().optional().default(false),
 });
 
+const galleryCharacterPromptSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  prompt: z.string().trim().min(1).max(20_000),
+  negativePrompt: z.string().max(20_000).optional(),
+  position: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional(),
+});
+
+const extractedGalleryCharacterPromptSchema = galleryCharacterPromptSchema
+  .extend({ position: galleryCharacterPromptSchema.shape.position.catch(undefined) })
+  .strict();
+
 /** Re-send an existing image's final request, possibly edited (#7767). */
-const regenerateGalleryImageSchema = z.object({
+export const regenerateGalleryImageSchema = z.object({
   prompt: z.string().trim().min(1).max(200_000),
   negativePrompt: z.string().max(200_000).optional(),
-  characterPrompts: z
-    .array(
-      z.object({
-        name: z.string().trim().min(1).max(200),
-        prompt: z.string().trim().min(1).max(20_000),
-        negativePrompt: z.string().max(20_000).optional(),
-        position: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional(),
-      }),
-    )
-    .max(6)
-    .optional(),
+  characterPrompts: z.array(galleryCharacterPromptSchema).max(NOVELAI_V5_MAX_CHARACTER_PROMPTS).optional(),
   /** Another image connection to try; defaults to the one that made the image. */
   connectionId: z.string().trim().min(1).max(200).optional(),
   /** Message the image was opened from, so its attachment is swapped without scanning swipes. */
   messageId: z.string().trim().min(1).max(200).optional(),
+  editMode: z.enum(["img2img", "infill"]).optional(),
+  maskImage: z.string().trim().min(1).max(16_000_000).optional(),
+  strength: z.number().finite().min(0.01).max(1).optional(),
+  noise: z.number().finite().min(0).max(0.99).optional(),
+  reuseSeed: z.boolean().optional(),
   debugMode: z.boolean().optional().default(false),
 });
+
+export const rewriteGalleryImagePromptSchema = regenerateGalleryImageSchema
+  .omit({
+    messageId: true,
+    editMode: true,
+    maskImage: true,
+    strength: true,
+    noise: true,
+    reuseSeed: true,
+  })
+  .required({ negativePrompt: true, characterPrompts: true })
+  .extend({ guidance: z.string().trim().max(4_000).optional() });
+
+// #9387: Professor Mari's preview assets; chatId names her chat. Character prompts are the ones she sent with
+// --character-prompts on a NovelAI connection.
+const regenerateMariImageSchema = regenerateGalleryImageSchema.extend({
+  chatId: z.string().trim().min(1).max(200).optional(),
+});
+
+const reviseMariImagePromptSchema = rewriteGalleryImagePromptSchema.extend({
+  chatId: z.string().trim().min(1).max(200),
+});
+
+const rewrittenGalleryBasePromptSchema = regenerateGalleryImageSchema
+  .pick({ prompt: true, negativePrompt: true })
+  .required({ negativePrompt: true });
+
+const extractedGalleryImagePromptSchema = rewrittenGalleryBasePromptSchema
+  .extend({ characterPrompts: z.array(extractedGalleryCharacterPromptSchema).max(NOVELAI_V5_MAX_CHARACTER_PROMPTS) })
+  .strict();
+
+const rewrittenGalleryImagePromptSchema = rewrittenGalleryBasePromptSchema
+  .extend({
+    characterPrompts: z
+      .array(
+        z
+          .object({
+            id: z.number().int().nonnegative(),
+            name: galleryCharacterPromptSchema.shape.name.optional(),
+            prompt: z.string().trim().min(1).max(20_000),
+            negativePrompt: z.string().max(20_000),
+            position: extractedGalleryCharacterPromptSchema.shape.position,
+          })
+          .strict(),
+      )
+      .max(NOVELAI_V5_MAX_CHARACTER_PROMPTS),
+  })
+  .strict();
 
 const previewGalleryImagesSchema = z.object({
   items: z
@@ -305,23 +399,6 @@ function buildGalleryImageUrl(image: { chatId?: string; filePath: string }, fall
 
 function expectedImageExt(ext: string): string {
   return ext === ".jpeg" ? "jpg" : ext.slice(1);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
-function parseJsonRecord(raw: unknown): Record<string, unknown> {
-  if (!raw) return {};
-  if (typeof raw === "string") {
-    try {
-      const parsed = JSON.parse(raw);
-      return isRecord(parsed) ? parsed : {};
-    } catch {
-      return {};
-    }
-  }
-  return isRecord(raw) ? raw : {};
 }
 
 function parseStringArray(raw: unknown): string[] {
@@ -394,6 +471,60 @@ async function resolveGalleryImageConnection(
   return { connection, connections };
 }
 
+export function resolveGalleryImageTarget(connection: {
+  model: string | null;
+  baseUrl: string | null;
+  imageGenerationSource?: string | null;
+  imageService?: string | null;
+}) {
+  const imageModel = connection.model || "";
+  const imageSource = connection.imageGenerationSource || imageModel;
+  return {
+    imageModel,
+    imageBaseUrl: connection.baseUrl || "https://image.pollinations.ai",
+    imageSource,
+    imageServiceHint: connection.imageService || imageSource,
+  };
+}
+
+export function resolveGalleryCaptionLimit({
+  imageModel,
+  imageBaseUrl,
+  imageSource,
+  imageServiceHint,
+}: ReturnType<typeof resolveGalleryImageTarget>): number {
+  return supportsNovelAiCharacterPrompts({ baseUrl: imageBaseUrl, model: imageModel }) &&
+    resolveImageBackend(imageSource, imageBaseUrl, imageServiceHint, imageModel) === "novelai"
+    ? resolveNovelAiCharacterPromptLimit(imageModel)
+    : 0;
+}
+
+export function galleryCaptionLimitError(limit: number, count: number): string | null {
+  return limit > 0 && count > limit
+    ? `This NovelAI model accepts up to ${limit} character prompts. Clear the extra character prompts or select another image model.`
+    : null;
+}
+
+export async function resolveRegenerationImageConnection(
+  app: FastifyInstance,
+  connections: ReturnType<typeof createConnectionsStorage>,
+  chatMode: string,
+  metadata: Record<string, unknown>,
+  selectedId: string | undefined,
+  recordedId: string | null | undefined,
+) {
+  const preferredId = selectedId ?? recordedId;
+  const preferred = preferredId ? await connections.getWithKey(preferredId) : null;
+  if (preferred?.provider === "image_generation") return preferred;
+  if (selectedId) return null;
+
+  // Conversation selfies use the image connection configured for the chat.
+  const conversationId = chatMode === "conversation" ? readTrimmedString(metadata.imageGenConnectionId) : null;
+  const conversation = conversationId ? await connections.getWithKey(conversationId) : null;
+  if (conversation?.provider === "image_generation") return conversation;
+  return (await resolveGalleryImageConnection(app, chatMode, metadata)).connection;
+}
+
 function readStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0);
@@ -457,7 +588,7 @@ function buildRoleplayVideoSettingLine(chat: ChatRow, meta: Record<string, unkno
   return setting.length ? setting.join("; ") : "Current roleplay scene";
 }
 
-function createResponseAbortSignal(reply: FastifyReply, timeoutMs: number, label: string): AbortSignal {
+export function createResponseAbortSignal(reply: FastifyReply, timeoutMs: number, label: string): AbortSignal {
   const controller = new AbortController();
   let finished = false;
   const timeout = setTimeout(() => {
@@ -485,6 +616,7 @@ function createResponseAbortSignal(reply: FastifyReply, timeoutMs: number, label
 
   reply.raw.once("finish", onFinish);
   reply.raw.once("close", onClose);
+  if (reply.raw.destroyed && !reply.raw.writableFinished) onClose();
   return controller.signal;
 }
 
@@ -546,6 +678,222 @@ function spriteMatchesTarget(
   );
 }
 
+export async function reviseImagePromptDraft(
+  app: FastifyInstance,
+  reply: FastifyReply,
+  chat: { id: string; mode: string; metadata: unknown; connectionId: string | null },
+  input: z.infer<typeof rewriteGalleryImagePromptSchema>,
+  recordedConnectionId: string | null | undefined,
+) {
+  const signal = createResponseAbortSignal(reply, IMAGE_PROMPT_REWRITE_TIMEOUT_MS, "Gallery prompt rewriting");
+  const chatId = chat.id;
+  const metadata = parseChatMetadata(chat.metadata);
+  const connections = createConnectionsStorage(app.db);
+  const imageConnection = await resolveRegenerationImageConnection(
+    app,
+    connections,
+    chat.mode,
+    metadata,
+    input.connectionId,
+    recordedConnectionId,
+  );
+  if (input.connectionId && !imageConnection) {
+    return reply.status(400).send({ error: "That image connection no longer exists." });
+  }
+
+  const imageTarget = imageConnection ? resolveGalleryImageTarget(imageConnection) : null;
+  const captionLimit = imageTarget ? resolveGalleryCaptionLimit(imageTarget) : 0;
+  const captionLimitError = galleryCaptionLimitError(captionLimit, input.characterPrompts.length);
+  if (captionLimitError) return reply.status(400).send({ error: captionLimitError });
+  const hasDraftCaptions = input.characterPrompts.length > 0;
+  const userPrompt = JSON.stringify({
+    prompt: input.prompt,
+    negativePrompt: input.negativePrompt,
+    // Without native captions, generation appends them to the prompt, so the model revises them too.
+    ...(captionLimit > 0 || hasDraftCaptions
+      ? { characterPrompts: input.characterPrompts.map((character, id) => ({ ...character, id })) }
+      : {}),
+    guidance: input.guidance ?? "",
+  });
+  if (userPrompt.length > 24_000) {
+    return reply
+      .status(400)
+      .send({ error: "This prompt draft is too long for AI rewriting. Shorten the draft and try again." });
+  }
+
+  let runtime;
+  let visibleMaxTokens;
+  try {
+    const illustrator = await createAgentsStorage(app.db).getByType("illustrator");
+    visibleMaxTokens = normalizeAgentMaxTokens(parseJsonRecord(illustrator?.settings).maxTokens);
+    const promptConnectionId =
+      readTrimmedString(metadata.illustratorPromptConnectionId) ??
+      readTrimmedString(illustrator?.connectionId) ??
+      resolveAgentsDefaultConnectionId({
+        useLocalSidecarAsAgentsDefault: sidecarModelService.getConfig().useAsAgentsDefault,
+        localSidecarAvailable: sidecarModelService.getConfiguredModelRef() !== null,
+        rowDefaultConnectionId: (await connections.getDefaultForAgents())?.id ?? null,
+      }) ??
+      chat.connectionId;
+    runtime = await resolveIllustratorPromptRuntime({
+      chatMetadata: metadata,
+      defaultConnection: null,
+      defaultConnectionId: promptConnectionId,
+      connections,
+      resolveBaseUrl,
+    });
+  } catch {
+    logger.warn("[gallery/regenerate/prompt] Prompt Model unavailable for chat %s", chatId);
+    return reply
+      .status(400)
+      .send({ error: "The Prompt Model is unavailable. Check the Illustrator and Agents model settings." });
+  }
+
+  const systemPrompt = appendImagePromptInstructions(
+    [
+      "Revise this existing image-generation draft according to the guidance field.",
+      "Preserve the draft's subject, details, style and prompt syntax except where the guidance requests changes.",
+      "If guidance is empty, offer alternate wording that faithfully describes the same image.",
+      ...(captionLimit > 0
+        ? [
+            "This image connection supports native NovelAI character prompts. Apply changes to the main, negative and character prompts where relevant. Keep the main scene and individual character captions separate.",
+            ...(hasDraftCaptions
+              ? [
+                  'Return only JSON in the format {"prompt":"…","negativePrompt":"…","characterPrompts":[{"id":0,"prompt":"…","negativePrompt":"…"}]}.',
+                  "Return one entry for each input character with the same id. Add entries only for new characters requested in the guidance. For each new character, include a short name and assign the next unused id starting at the number of input characters. Update the main prompt's character counts and shared actions as needed.",
+                  `Return at most ${captionLimit} captions in total.`,
+                  "Omit position to keep an existing character's placement or leave a new character's placement automatic. If the guidance requests placement, include position as an object with numeric x and y between 0 and 1, where x runs left to right and y runs top to bottom.",
+                ]
+              : [
+                  'Return only JSON in the format {"prompt":"…","negativePrompt":"…","characterPrompts":[{"name":"…","prompt":"…","negativePrompt":"…"}]}.',
+                  "When a separate caption helps fulfill the guidance, move character-specific details from the draft into one caption per visible subject, including solo subjects. Use a short descriptive name if the draft gives no name. Keep counts, shared actions, composition and setting in the main prompt.",
+                  `Return at most ${captionLimit} captions. Use an empty array when no separate caption is needed. Preserve the draft's characters.`,
+                  ...NOVELAI_CHARACTER_PROMPT_RULES,
+                  'Omit "position" unless the layout is clear and you can give both x and y as numbers.',
+                ]),
+          ]
+        : hasDraftCaptions
+          ? [
+              'This image model has no native character prompts. Each character caption is appended to the main prompt as "name: prompt", so apply changes to the main, negative and character prompts where relevant, and keep them consistent.',
+              'Return only JSON in the format {"prompt":"…","negativePrompt":"…","characterPrompts":[{"id":0,"prompt":"…","negativePrompt":"…"}]}.',
+              "Return one entry for each input character with the same id. Do not add or remove characters; describe any new character in the main prompt.",
+            ]
+          : [
+              "Apply changes to the main and negative prompts where relevant. Keep character descriptions in the main prompt.",
+              'Return only JSON in the format {"prompt":"…","negativePrompt":"…"}.',
+            ]),
+      "Use an empty string for any negative prompt that should be blank.",
+      "Image prompt instructions apply to the strings inside this JSON format.",
+    ].join("\n"),
+    imageConnection?.imagePromptInstructions,
+  );
+  logDebugOverride(
+    input.debugMode || isDebugAgentsEnabled(),
+    "[debug/gallery/regenerate/prompt] system:\n%s\nuser:\n%s",
+    systemPrompt,
+    userPrompt,
+  );
+  const rejectRewrite = (error: string) => {
+    logger.warn("[gallery/regenerate/prompt] Rewrite failed for chat %s: %s", chatId, error);
+    return reply.status(502).send({ error });
+  };
+  const messages: ChatMessage[] = [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: userPrompt },
+  ];
+  let result;
+  try {
+    signal.throwIfAborted();
+    result = await runtime.provider.chatComplete(messages, {
+      model: runtime.model,
+      ...(runtime.suppressModelParameters ? {} : runtime.resolveAgentPromptOptions(visibleMaxTokens, messages, 0.55)),
+      suppressModelParameters: runtime.suppressModelParameters,
+      preserveContext: true,
+      enableCaching: runtime.enableCaching,
+      anthropicExtendedCacheTtl: runtime.anthropicExtendedCacheTtl,
+      signal,
+    });
+  } catch {
+    return rejectRewrite("The Prompt Model request failed. Try again or check its connection.");
+  }
+  if (result.finishReason === "length") {
+    return rejectRewrite(
+      "The Prompt Model reached its output limit. Increase the limit or shorten the draft and try again.",
+    );
+  }
+  const raw = (result.content ?? "").replace(/^\s*<think>[\s\S]*?<\/think>/i, "").trim();
+  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(raw)?.[1] ?? raw;
+  // Repair syntax only when the model supplied an object with a closing brace.
+  const json = fenced.match(/\{[\s\S]*\}/)?.[0];
+  const parsed = json ? tryParseJsonRecord(json) : null;
+  if (!parsed) return rejectRewrite("The Prompt Model did not return a valid JSON object. Try revising again.");
+
+  const invalidFields = "The Prompt Model returned missing or invalid prompt fields. Try revising again.";
+  if (captionLimit === 0 && !hasDraftCaptions) {
+    const base = rewrittenGalleryBasePromptSchema.safeParse(parsed);
+    if (!base.success) return rejectRewrite(invalidFields);
+    return { ...base.data, characterPrompts: [] };
+  }
+  if (captionLimit === 0) {
+    // Revised in place: names and positions stay, so the captions still work if the user switches back to NovelAI.
+    const revision = rewrittenGalleryImagePromptSchema.safeParse(parsed);
+    if (!revision.success) return rejectRewrite(invalidFields);
+    const byId = new Map(revision.data.characterPrompts.map((character) => [character.id, character]));
+    if (
+      byId.size !== input.characterPrompts.length ||
+      revision.data.characterPrompts.length !== byId.size ||
+      input.characterPrompts.some((_, id) => !byId.has(id))
+    ) {
+      return rejectRewrite("The Prompt Model returned missing, duplicate, or extra character IDs. Try revising again.");
+    }
+    return {
+      prompt: revision.data.prompt,
+      negativePrompt: revision.data.negativePrompt,
+      characterPrompts: input.characterPrompts.map((original, id) => {
+        const { prompt, negativePrompt } = byId.get(id)!;
+        return { ...original, prompt, negativePrompt };
+      }),
+    };
+  }
+  if (Array.isArray(parsed.characterPrompts) && parsed.characterPrompts.length > captionLimit) {
+    return rejectRewrite(
+      `The Prompt Model returned ${parsed.characterPrompts.length} character prompts, but this NovelAI model accepts up to ${captionLimit}. Ask for fewer characters or select another image model.`,
+    );
+  }
+  if (!hasDraftCaptions) {
+    const extracted = extractedGalleryImagePromptSchema.safeParse(parsed);
+    if (!extracted.success) return rejectRewrite(invalidFields);
+    return extracted.data;
+  }
+  const revision = rewrittenGalleryImagePromptSchema.safeParse(parsed);
+  if (!revision.success) return rejectRewrite(invalidFields);
+  const revised = revision.data;
+  const byId = new Map(revised.characterPrompts.map((character) => [character.id, character]));
+  if (
+    byId.size < input.characterPrompts.length ||
+    byId.size !== revised.characterPrompts.length ||
+    revised.characterPrompts.some((_, id) => !byId.has(id))
+  ) {
+    return rejectRewrite(
+      "The Prompt Model returned missing, duplicate, or out-of-sequence character IDs. Try revising again.",
+    );
+  }
+  return {
+    prompt: revised.prompt,
+    negativePrompt: revised.negativePrompt,
+    characterPrompts: Array.from({ length: byId.size }, (_, id) => {
+      const original = input.characterPrompts[id];
+      const { name, prompt, negativePrompt, position } = byId.get(id)!;
+      return {
+        name: original?.name ?? name ?? `Character ${id + 1}`,
+        prompt,
+        negativePrompt,
+        position: position ?? original?.position,
+      };
+    }),
+  };
+}
+
 export async function galleryRoutes(app: FastifyInstance) {
   const storage = createGalleryStorage(app.db);
   const chats = createChatsStorage(app.db);
@@ -593,10 +941,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     const setting = readTrimmedString(setupConfig.setting);
     const worldOverview = readTrimmedString(metadata.gameWorldOverview);
     const imagePromptInstructions = readTrimmedString(metadata.gameImagePromptInstructions);
-    const imageModel = imageConnection.model || "";
-    const imageBaseUrl = imageConnection.baseUrl || "https://image.pollinations.ai";
-    const imageSource = imageConnection.imageGenerationSource || imageModel;
-    const imageServiceHint = imageConnection.imageService || imageSource;
+    const imageTarget = resolveGalleryImageTarget(imageConnection);
     const imageFallback = await resolveImageConnectionFallback(connections, imageConnection.id);
 
     return {
@@ -611,10 +956,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       setting,
       worldOverview,
       imagePromptInstructions,
-      imageModel,
-      imageBaseUrl,
-      imageSource,
-      imageServiceHint,
+      ...imageTarget,
       imageFallback,
       debugLog,
       promptOverridesStorage: createPromptOverridesStorage(app.db),
@@ -764,6 +1106,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     const mentioned = namesMentionedByPart(withoutQuotedSpeech(promptText), members);
     const cast = await resolveIllustratorCharacterReferences({
       charactersStore: characters,
+      chatProjection: { chatId: chat.id, getById: characters.getById },
       chatCharacters,
       persona,
       requestedNames: members.filter(({ id }) => mentioned.has(id)).map(({ name }) => name),
@@ -989,7 +1332,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     if (!isValidChatId(chatId)) return reply.status(400).send({ error: "Invalid chatId" });
 
     const chat = await chats.getById(chatId);
-    if (!chat) return reply.status(404).send({ error: "Chat not found" });
+    if (!chat) return notFound(reply, "Chat not found");
 
     const parts = req.params["*"].split("/").filter(Boolean);
     if (parts[0] === "gallery" && parts[1] && isSafeAssetSegment(parts[1])) {
@@ -1000,10 +1343,10 @@ export async function galleryRoutes(app: FastifyInstance) {
       const image = findGalleryRowByFilename(await storage.listByChatId(chatId), filename);
       const storedFile = image ? resolveStoredGalleryFile(image.filePath, GALLERY_DIR) : null;
       if (!storedFile || !existsSync(storedFile.absolutePath)) {
-        return reply.status(404).send({ error: "Not found" });
+        return notFound(reply, "Not found");
       }
       const validatedImage = await validateImageAssetFile(storedFile.absolutePath, storedFile.filename);
-      if (!validatedImage) return reply.status(404).send({ error: "Not found" });
+      if (!validatedImage) return notFound(reply, "Not found");
       return sendValidatedMediaFile(reply, validatedImage, { method: req.method, rangeHeader: req.headers.range });
     }
 
@@ -1011,15 +1354,15 @@ export async function galleryRoutes(app: FastifyInstance) {
       const target = parts[2];
       if (!isSafeAssetSegment(target)) return reply.status(400).send({ error: "Invalid sprite target" });
       const match = await findContextualSprite(chat, parts[1], target);
-      if (!match) return reply.status(404).send({ error: "Sprite not found" });
-      const spritePath = assertInsideDir(SPRITES_DIR, join(SPRITES_DIR, match.ownerId, match.filename));
+      if (!match) return notFound(reply, "Sprite not found");
+      const spritePath = resolveInside(SPRITES_DIR, match.ownerId, match.filename);
       const validatedImage = await validateImageAssetFile(spritePath, match.filename, { allowSvg: true });
-      if (!validatedImage) return reply.status(404).send({ error: "Sprite not found" });
+      if (!validatedImage) return notFound(reply, "Sprite not found");
       if (validatedImage.isSvg) reply.header("Content-Security-Policy", "sandbox; default-src 'none'");
       return sendValidatedMediaFile(reply, validatedImage, { method: req.method, rangeHeader: req.headers.range });
     }
 
-    return reply.status(404).send({ error: "Asset not found" });
+    return notFound(reply, "Asset not found");
   });
 
   // List all local assets relevant to a chat: chat gallery, participant card galleries, and sprites.
@@ -1028,7 +1371,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     if (!isValidChatId(chatId)) return reply.status(400).send({ error: "Invalid chatId" });
 
     const chat = await chats.getById(chatId);
-    if (!chat) return reply.status(404).send({ error: "Chat not found" });
+    if (!chat) return notFound(reply, "Chat not found");
 
     const assets: ChatAssetBrowserItem[] = [];
     const chatImages = await storage.listByChatId(chatId);
@@ -1111,7 +1454,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     if (!isValidChatId(chatId)) return reply.status(400).send({ error: "Invalid chatId" });
 
     const chat = await chats.getById(chatId);
-    if (!chat) return reply.status(404).send({ error: "Chat not found" });
+    if (!chat) return notFound(reply, "Chat not found");
 
     const videos = await createGameSceneVideosStorage(app.db).listByChatId(chatId);
     return { videos: videos.map((video) => serializeSceneVideo(video)) };
@@ -1123,7 +1466,7 @@ export async function galleryRoutes(app: FastifyInstance) {
 
     const sceneVideos = createGameSceneVideosStorage(app.db);
     const video = await sceneVideos.getById(id, chatId);
-    if (!video || video.chatId !== chatId) return reply.status(404).send({ error: "Scene video not found" });
+    if (!video || video.chatId !== chatId) return notFound(reply, "Scene video not found");
 
     await sceneVideos.remove(video.id, video.chatId);
     await removeSavedVideoFromDisk(video.filePath).catch((error) => {
@@ -1144,12 +1487,12 @@ export async function galleryRoutes(app: FastifyInstance) {
       const sceneVideos = createGameSceneVideosStorage(app.db);
       const videos = await sceneVideos.listByChatId(chatId);
       const matchingRow = videos.find((video) => video.filePath.replace(/\\/g, "/") === normalizedFilePath);
-      if (!matchingRow) return reply.status(404).send({ error: "Scene video not found" });
+      if (!matchingRow) return notFound(reply, "Scene video not found");
 
-      const filePath = assertInsideDir(GAME_SCENE_VIDEOS_ROOT, join(GAME_SCENE_VIDEOS_ROOT, chatId, filename));
+      const filePath = resolveInside(GAME_SCENE_VIDEOS_ROOT, chatId, filename);
       if (!existsSync(filePath)) return reply.status(404).send({ error: "Scene video file not found" });
       const video = await validateVideoAssetFile(filePath, filename);
-      if (!video) return reply.status(404).send({ error: "Scene video file not found" });
+      if (!video) return notFound(reply, "Scene video file not found");
 
       return sendValidatedMediaFile(reply, video, {
         method: req.method,
@@ -1278,7 +1621,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     const input = generateConversationVideoSchema.parse(req.body);
 
     const chat = await chats.getById(chatId);
-    if (!chat) return reply.status(404).send({ error: "Chat not found" });
+    if (!chat) return notFound(reply, "Chat not found");
     if (chat.mode !== "conversation") {
       return reply.status(400).send({ error: "Video messages are only available in Conversation mode." });
     }
@@ -1407,7 +1750,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       })
       .parse(req.body ?? {});
     const chat = await chats.getById(chatId);
-    if (!chat) return reply.status(404).send({ error: "Chat not found" });
+    if (!chat) return notFound(reply, "Chat not found");
     if (chat.mode !== "roleplay") return reply.status(400).send({ error: "This command is for Roleplay chats." });
     const meta = parseChatMetadata(chat.metadata);
     // Ends the clip's writing and making when the request goes away, as the other video routes do.
@@ -1588,7 +1931,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     };
 
     const chat = await chats.getById(chatId);
-    if (!chat) return reply.status(404).send({ error: "Chat not found" });
+    if (!chat) return notFound(reply, "Chat not found");
     if (chat.mode !== "conversation") {
       return reply.status(400).send({ error: "Selfies from Gallery are only available in Conversation mode." });
     }
@@ -1599,7 +1942,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     }
 
     const character = await characters.getById(input.characterId, chatId);
-    if (!character) return reply.status(404).send({ error: "Character not found" });
+    if (!character) return notFound(reply, "Character not found");
 
     const meta = parseChatMetadata(chat.metadata);
     const imageConnectionId = readTrimmedString(meta.imageGenConnectionId);
@@ -1610,7 +1953,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     }
     const connections = createConnectionsStorage(app.db);
     const imageConn = await connections.getWithKey(imageConnectionId);
-    if (!imageConn) return reply.status(404).send({ error: "Image generation connection not found." });
+    if (!imageConn) return notFound(reply, "Image generation connection not found.");
     if (imageConn.provider !== "image_generation") {
       return reply.status(400).send({ error: "Selected selfie connection is not an image generation connection." });
     }
@@ -1707,11 +2050,11 @@ export async function galleryRoutes(app: FastifyInstance) {
           },
         );
         // A sentence of the guidance the writer copied word for word is not image-model text (#7357).
-        imagePrompt = removeCopiedPromptGuidance((promptResult.content ?? "").trim(), [
-          styleGuidance,
-          imageConn.imagePromptInstructions,
-          characterImageInstructions,
-        ]);
+        imagePrompt = removeCopiedPromptGuidance(
+          (promptResult.content ?? "").trim(),
+          [styleGuidance, imageConn.imagePromptInstructions, characterImageInstructions],
+          { promptMode: findImageStyleProfile(imageSettings.styleProfiles, styleProfileId).promptMode },
+        );
       } catch (err) {
         logger.warn(err, "[gallery/selfie] Failed to build selfie image prompt for chat %s", chatId);
         const message = err instanceof Error ? err.message : "Failed to build selfie prompt";
@@ -1740,6 +2083,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     if (selfieUseAvatarReferences || selfieIncludeCharacterAppearance) {
       const referenceResolution = await resolveIllustratorCharacterReferences({
         charactersStore: characters,
+        chatProjection: { chatId, getById: characters.getById },
         characterGallery,
         chatCharacters: [
           {
@@ -1869,9 +2213,10 @@ export async function galleryRoutes(app: FastifyInstance) {
           height,
           generation: buildChatImageGenerationRecord({
             prompt: providerPrompt,
-            connectionId: imageConn.id,
+            connectionId: imageResult.effectiveConnection?.connectionId ?? imageConn.id,
             negativePrompt: providerNegativePrompt,
             referenceCharacterIds: referenceImages ? [character.id] : [],
+            seed: imageResult.seed,
           }),
         });
         if (!image) throw new Error("Generated selfie metadata could not be saved");
@@ -1879,6 +2224,7 @@ export async function galleryRoutes(app: FastifyInstance) {
           enabled: imageSettings.autoSaveToGalleries,
           sourceFilePath: filePath,
           sourceChatImageId: image.id,
+          generation: image.generation,
           characterIds: [character.id],
           characterGallery,
           personaGallery,
@@ -2010,6 +2356,7 @@ export async function galleryRoutes(app: FastifyInstance) {
           imageDefaults: context.imageDefaults,
           quality: resolveConnectionImageQuality(context.imageConnection),
           signal,
+          sceneBackground: true,
           fallback: context.imageFallback,
         },
       );
@@ -2027,6 +2374,7 @@ export async function galleryRoutes(app: FastifyInstance) {
           prompt: compiledPrompt.prompt,
           connectionId: context.imageConnection.id,
           negativePrompt: compiledPrompt.negativePrompt,
+          seed: generated.seed,
         }),
       });
       if (!image) throw new Error("Generated Gallery image metadata could not be saved");
@@ -2048,40 +2396,175 @@ export async function galleryRoutes(app: FastifyInstance) {
     }
   });
 
+  // Revise the editor's current draft. Only the image regeneration route saves and swaps images.
+
+  // Revise the editor's current draft. Only the image regeneration route saves and swaps images.
+  app.post<{ Params: { chatId: string; imageId: string } }>(
+    "/:chatId/images/:imageId/regenerate/prompt",
+    async (req, reply) => {
+      const { chatId, imageId } = req.params;
+      if (!isValidChatId(chatId)) return reply.status(400).send({ error: "Invalid chatId" });
+
+      const input = rewriteGalleryImagePromptSchema.parse(req.body);
+      const chat = await chats.getById(chatId);
+      if (!chat) return notFound(reply, "Chat not found");
+      const original = await storage.getById(imageId, chatId);
+      if (!original) return notFound(reply, "Image not found");
+      return reviseImagePromptDraft(
+        app,
+        reply,
+        chat,
+        input,
+        parseChatImageGenerationRecord(original.generation)?.connectionId,
+      );
+    },
+  );
+
+  // Professor Mari's generated images are preview assets (a manifest entry, no gallery row). Her chat's lightbox reads
+  // the saved request here, revises it with the chat's Prompt Model and regenerates it as a new asset.
+  const getMariChat = async (chatId: string) => {
+    const chat = await chats.getById(chatId);
+    return chat && parseChatMetadata(chat.metadata).internalAssistant === "professor-mari" ? chat : null;
+  };
+
+  app.get<{ Params: { assetId: string } }>("/mari-images/assets/:assetId", async (req, reply) => {
+    const asset = await getMariPreviewAsset(req.params.assetId);
+    if (!asset) return notFound(reply, "Image not found");
+    const seed = asset.seed ?? (await readMariPreviewAssetSeed(asset));
+    return {
+      asset: seed !== undefined && asset.seed === undefined ? { ...asset, seed } : asset,
+      regenerable: isMariPreviewAssetRegenerable(asset),
+    };
+  });
+
+  app.post<{ Params: { assetId: string } }>("/mari-images/assets/:assetId/regenerate/prompt", async (req, reply) => {
+    const { chatId, ...draft } = reviseMariImagePromptSchema.parse(req.body);
+    const chat = await getMariChat(chatId);
+    if (!chat) return notFound(reply, "Chat not found");
+    const asset = await getMariPreviewAsset(req.params.assetId);
+    if (!asset) return notFound(reply, "Image not found");
+    return reviseImagePromptDraft(app, reply, chat, draft, asset.connectionId);
+  });
+
+  // The new asset replaces the old one in the reply it was opened from (#9387); the old file stays in the manifest.
+  app.post<{ Params: { assetId: string } }>(
+    "/mari-images/assets/:assetId/regenerate",
+    { config: { rateLimit: GALLERY_IMAGE_REGENERATE_RATE_LIMIT } },
+    async (req, reply) => {
+      const { assetId } = req.params;
+      const input = regenerateMariImageSchema.parse(req.body);
+      if (input.messageId && !input.chatId) return reply.status(400).send({ error: "messageId needs chatId" });
+      const chat = input.chatId ? await getMariChat(input.chatId) : null;
+      if (input.chatId && !chat) return notFound(reply, "Chat not found");
+      const debugOverrideEnabled = input.debugMode || isDebugAgentsEnabled();
+      logDebugOverride(debugOverrideEnabled, "[debug/gallery/mari-images/regenerate] final prompt:\n%s", input.prompt);
+      if (input.editMode || input.reuseSeed) {
+        logDebugOverride(
+          debugOverrideEnabled,
+          "[debug/gallery/mari-images/regenerate] editMode=%s strength=%s noise=%s reuseSeed=%s",
+          input.editMode ?? "standard",
+          input.strength ?? "default",
+          input.noise ?? "default",
+          Boolean(input.reuseSeed),
+        );
+      }
+
+      let result;
+      try {
+        result = await getMariImagesService(app.db).regeneratePreviewAsset(assetId, {
+          prompt: input.prompt,
+          negativePrompt: input.negativePrompt,
+          characterPrompts: input.characterPrompts,
+          connectionId: input.connectionId,
+          editMode: input.editMode,
+          maskImage: input.maskImage,
+          strength: input.strength,
+          noise: input.noise,
+          reuseSeed: input.reuseSeed,
+          debugMode: input.debugMode,
+        });
+      } catch (err) {
+        if (err instanceof MariImageValidationError || err instanceof NovelAiEditInputError) {
+          return reply.status(400).send({ error: err.message });
+        }
+        logger.warn(err, "[gallery/mari-images/regenerate] Regenerating Mari image %s failed", assetId);
+        return reply.status(502).send({ error: err instanceof Error ? err.message : "Image regeneration failed" });
+      }
+      if (!result) return notFound(reply, "Image not found");
+
+      const swapped =
+        chat && input.messageId
+          ? await swapMariPreviewAssetInMessage(app.db, chat.id, input.messageId, result.previous, result.asset)
+          : null;
+      logger.info(
+        "[gallery/mari-images/regenerate] Regenerated Mari image %s as %s (message swapped: %s)",
+        assetId,
+        result.asset.id,
+        !!swapped,
+      );
+      return {
+        asset: result.asset,
+        regenerable: isMariPreviewAssetRegenerable(result.asset),
+        replacedMessageIds: swapped ? [input.messageId] : [],
+        // What the swap wrote, so her window patches its own transcript with exactly the stored text.
+        replacedMessages: swapped && input.messageId ? [{ id: input.messageId, ...swapped }] : [],
+      };
+    },
+  );
+
+  // Share the exact inherited connection with the editor without exposing connection credentials.
+  app.get<{ Params: { chatId: string; imageId: string } }>(
+    "/:chatId/images/:imageId/edit-connection",
+    async (req, reply) => {
+      const { chatId, imageId } = req.params;
+      if (!isValidChatId(chatId)) return reply.status(400).send({ error: "Invalid chatId" });
+      const chat = await chats.getById(chatId);
+      if (!chat) return notFound(reply, "Chat not found");
+      const image = await storage.getById(imageId, chatId);
+      if (!image) return notFound(reply, "Image not found");
+      const record = parseChatImageGenerationRecord(image.generation);
+      const connection = await resolveRegenerationImageConnection(
+        app,
+        createConnectionsStorage(app.db),
+        chat.mode,
+        parseChatMetadata(chat.metadata),
+        undefined,
+        record?.connectionId,
+      );
+      return { connectionId: connection?.id ?? null };
+    },
+  );
+
   // Regenerate an existing image from its final request, optionally edited (#7767). The new image
   // replaces the old one wherever a message or storyboard frame shows it; the old one stays in the
   // gallery.
   app.post<{ Params: { chatId: string; imageId: string } }>(
     "/:chatId/images/:imageId/regenerate",
+    { config: { rateLimit: GALLERY_IMAGE_REGENERATE_RATE_LIMIT } },
     async (req, reply) => {
       const { chatId, imageId } = req.params;
       if (!isValidChatId(chatId)) return reply.status(400).send({ error: "Invalid chatId" });
 
       const input = regenerateGalleryImageSchema.parse(req.body);
       const chat = await chats.getById(chatId);
-      if (!chat) return reply.status(404).send({ error: "Chat not found" });
+      if (!chat) return notFound(reply, "Chat not found");
       const original = await storage.getById(imageId, chatId);
-      if (!original) return reply.status(404).send({ error: "Image not found" });
+      if (!original) return notFound(reply, "Image not found");
       const record = parseChatImageGenerationRecord(original.generation);
 
-      // The connection that made the image, unless the user picked another; images from before
-      // records existed (or whose connection is gone) use the chat's current image connection.
       const connectionsStore = createConnectionsStorage(app.db);
-      const preferredConnectionId = input.connectionId ?? record?.connectionId ?? null;
-      let imageConnection = preferredConnectionId ? await connectionsStore.getWithKey(preferredConnectionId) : null;
-      if (imageConnection && imageConnection.provider !== "image_generation") imageConnection = null;
+      const chatMeta = parseChatMetadata(chat.metadata);
+      const imageConnection = await resolveRegenerationImageConnection(
+        app,
+        connectionsStore,
+        chat.mode,
+        chatMeta,
+        input.connectionId,
+        record?.connectionId,
+      );
       if (input.connectionId && !imageConnection) {
         return reply.status(400).send({ error: "That image connection no longer exists." });
       }
-      const chatMeta = parseChatMetadata(chat.metadata);
-      // Conversation selfies use the chat's own image connection, not the Illustrator's.
-      const conversationConnectionId =
-        chat.mode === "conversation" ? readTrimmedString(chatMeta.imageGenConnectionId) : null;
-      if (!imageConnection && conversationConnectionId) {
-        const conversationConnection = await connectionsStore.getWithKey(conversationConnectionId);
-        if (conversationConnection?.provider === "image_generation") imageConnection = conversationConnection;
-      }
-      imageConnection ??= (await resolveGalleryImageConnection(app, chat.mode, chatMeta)).connection;
       if (!imageConnection) {
         return reply
           .status(400)
@@ -2090,15 +2573,48 @@ export async function galleryRoutes(app: FastifyInstance) {
 
       const imageSettings = await loadImageGenerationUserSettings(app.db);
       const imageDefaults = resolveConnectionImageDefaults(imageConnection);
-      const imageModel = imageConnection.model || "";
-      const imageBaseUrl = imageConnection.baseUrl || "https://image.pollinations.ai";
-      const imageSource = imageConnection.imageGenerationSource || imageModel;
-      const imageServiceHint = imageConnection.imageService || imageSource;
+      const imageTarget = resolveGalleryImageTarget(imageConnection);
+      const { imageModel, imageBaseUrl, imageSource, imageServiceHint } = imageTarget;
       const imageFallback = await resolveImageConnectionFallback(connectionsStore, imageConnection.id);
+      const editError = imageEditValidationError(
+        { source: imageSource, baseUrl: imageBaseUrl, serviceHint: imageServiceHint, model: imageModel },
+        input,
+      );
+      if (editError) return reply.status(400).send({ error: editError });
+
+      let sourceBuffer: Buffer | null = null;
+      if (input.editMode || (input.reuseSeed && record?.seed === undefined)) {
+        const sourcePath = resolveGalleryImagePath(original);
+        if (sourcePath) {
+          try {
+            sourceBuffer = await readFile(sourcePath);
+          } catch {
+            sourceBuffer = null;
+          }
+        }
+        if (input.editMode && !sourceBuffer) {
+          return reply.status(400).send({ error: "The original image file is no longer available on disk." });
+        }
+      }
+
+      let seedOverride: number | undefined;
+      if (input.reuseSeed) {
+        const recoveredSeed = record?.seed ?? (sourceBuffer ? readNovelAiPngSeed(sourceBuffer) : null);
+        if (recoveredSeed === null) {
+          return reply.status(400).send({ error: "No original seed was found for this image." });
+        }
+        seedOverride = recoveredSeed;
+      }
+
       const width = original.width ?? imageSettings.illustration.width;
       const height = original.height ?? imageSettings.illustration.height;
       const negativePrompt = (input.negativePrompt ?? record?.negativePrompt ?? "").trim();
       const characterPrompts = input.characterPrompts ?? record?.characterPrompts ?? [];
+      const captionLimitError = galleryCaptionLimitError(
+        resolveGalleryCaptionLimit(imageTarget),
+        characterPrompts.length,
+      );
+      if (captionLimitError) return reply.status(400).send({ error: captionLimitError });
 
       const references = record?.references ?? {
         characterIds: [],
@@ -2106,25 +2622,34 @@ export async function galleryRoutes(app: FastifyInstance) {
         personaSource: null,
         locationImageId: null,
       };
-      const locationImage = references.locationImageId
-        ? await readSpatialLocationReferenceImageById({
-            db: app.db,
-            chatId,
-            referenceImageId: references.locationImageId,
-          })
-        : null;
-      const referenceImages = mergeSpatialLocationReferenceImages(
-        locationImage,
-        await readRecordedReferenceImages({
-          characterIds: references.characterIds,
-          personaId: references.personaId,
-          personaSource: references.personaSource,
-          charactersStore: characters,
-          characterGallery,
-          personaGallery,
-        }),
-        6,
-      );
+      // Sent and recorded only on a connection that takes entry pictures, so the record names what was sent (#9698).
+      const lorebookImagePaths =
+        input.editMode || !imageConnectionTakesEntryPictures(imageConnection)
+          ? undefined
+          : references.lorebookImagePaths;
+      let referenceImages: string[] = [];
+      if (!input.editMode) {
+        const locationImage = references.locationImageId
+          ? await readSpatialLocationReferenceImageById({
+              db: app.db,
+              chatId,
+              referenceImageId: references.locationImageId,
+            })
+          : null;
+        referenceImages = mergeSpatialLocationReferenceImages(
+          locationImage,
+          await readRecordedReferenceImages({
+            characterIds: references.characterIds,
+            personaId: references.personaId,
+            personaSource: references.personaSource,
+            lorebookImagePaths,
+            charactersStore: characters,
+            characterGallery,
+            personaGallery,
+          }),
+          6,
+        );
+      }
 
       const debugOverrideEnabled = input.debugMode || isDebugAgentsEnabled();
       logDebugOverride(debugOverrideEnabled, "[debug/gallery/regenerate] final prompt:\n%s", input.prompt);
@@ -2138,12 +2663,20 @@ export async function galleryRoutes(app: FastifyInstance) {
           debugJson(characterPrompts),
         );
       }
+      if (input.editMode || seedOverride !== undefined) {
+        logDebugOverride(
+          debugOverrideEnabled,
+          "[debug/gallery/regenerate] editMode=%s strength=%s noise=%s seedOverride=%s",
+          input.editMode ?? "standard",
+          input.strength ?? "default",
+          input.noise ?? "default",
+          seedOverride ?? "random",
+        );
+      }
 
       const signal = createResponseAbortSignal(reply, SCENE_VIDEO_GENERATION_TIMEOUT_MS, "Gallery image regeneration");
       let savedFilePath: string | null = null;
       let savedImageId: string | null = null;
-      // Swaps already applied, undone in reverse if a later step fails so a retry starts clean.
-      const undoSwaps: Array<() => Promise<unknown>> = [];
       try {
         const generated = await generateImage(
           imageSource,
@@ -2160,13 +2693,27 @@ export async function galleryRoutes(app: FastifyInstance) {
             comfyWorkflow: imageConnection.comfyuiWorkflow || undefined,
             imageDefaults,
             quality: resolveConnectionImageQuality(imageConnection),
-            ...(referenceImages.length > 0 ? { referenceImages } : {}),
+            ...(input.editMode
+              ? {
+                  editMode: input.editMode,
+                  sourceImage: sourceBuffer!.toString("base64"),
+                  ...(input.editMode === "infill"
+                    ? { maskImage: input.maskImage, addOriginalImage: true }
+                    : { noise: input.noise }),
+                  strength: input.strength,
+                }
+              : referenceImages.length > 0
+                ? { referenceImages }
+                : {}),
+            ...(seedOverride !== undefined ? { seedOverride } : {}),
             ...(characterPrompts.length > 0 ? { characterPrompts } : {}),
             signal,
             debugMode: input.debugMode,
             fallback: imageFallback,
           },
         );
+        const savedWidth = generated.width ?? width;
+        const savedHeight = generated.height ?? height;
         const filePath = saveImageToDisk(chatId, generated.base64, generated.ext, { shared: true });
         savedFilePath = filePath;
         const prompt = generated.effectivePrompt ?? input.prompt;
@@ -2178,75 +2725,40 @@ export async function galleryRoutes(app: FastifyInstance) {
           prompt,
           provider,
           model,
-          width,
-          height,
+          width: savedWidth,
+          height: savedHeight,
           generation: buildChatImageGenerationRecord({
             prompt: input.prompt,
-            connectionId: imageConnection.id,
+            connectionId: generated.effectiveConnection?.connectionId ?? imageConnection.id,
             negativePrompt,
             characterPrompts,
-            referenceCharacterIds: references.characterIds,
-            referencePersonaId: references.personaId,
-            referencePersonaSource: references.personaSource,
-            locationImageId: references.locationImageId,
+            referenceCharacterIds: input.editMode ? [] : references.characterIds,
+            referencePersonaId: input.editMode ? null : references.personaId,
+            referencePersonaSource: input.editMode ? null : references.personaSource,
+            locationImageId: input.editMode ? null : references.locationImageId,
+            lorebookImagePaths,
+            seed: generated.seed,
           }),
         });
         if (!image) throw new Error("Regenerated image metadata could not be saved");
         savedImageId = image.id;
 
-        const url = buildGalleryImageUrl(image, chatId);
-        const attachmentPatch = { url, prompt, galleryId: image.id };
-        const restorePatch = {
-          url: buildGalleryImageUrl(original, chatId),
-          prompt: original.prompt,
-          galleryId: original.id,
-        };
-        // Every message showing the image is updated, in its active mirror or an inactive swipe;
-        // the message it was opened from (if any) goes first.
-        const mentionsImage = (row: { extra: unknown }) =>
-          (typeof row.extra === "string" ? row.extra : JSON.stringify(row.extra ?? {})).includes(original.id);
-        const messages = await chats.listMessages(chatId);
-        const swipes = await chats.listSwipesByMessageIds(messages.map((message) => message.id));
-        const openedFrom = messages.some((message) => message.id === input.messageId) ? [input.messageId!] : [];
-        const candidateMessageIds = Array.from(
-          new Set([
-            ...openedFrom,
-            ...messages.filter(mentionsImage).map((message) => message.id),
-            ...swipes.filter(mentionsImage).map((swipe) => swipe.messageId),
-          ]),
-        );
-        const replacedMessageIds: string[] = [];
-        for (const messageId of candidateMessageIds) {
-          if (await chats.replaceGalleryImageAttachment(messageId, original.id, attachmentPatch)) {
-            replacedMessageIds.push(messageId);
-            undoSwaps.push(() => chats.replaceGalleryImageAttachment(messageId, image.id, restorePatch));
-          }
-        }
-        const storyboards = createGameStoryboardsStorage(app.db);
-        const replacedKeyframeIds: string[] = [];
-        for (const keyframe of await storyboards.listKeyframesByChatImageId(chatId, original.id)) {
-          await storyboards.updateKeyframe(keyframe.id, { chatImageId: image.id });
-          replacedKeyframeIds.push(keyframe.id);
-          undoSwaps.push(() => storyboards.updateKeyframe(keyframe.id, { chatImageId: original.id }));
-        }
-        // Committed: nothing below may roll the swaps back.
-        undoSwaps.length = 0;
+        const selection = await selectChatImageVersion(app.db, chatId, image.id, original.id);
+        const { replacedMessageIds, replacedKeyframeIds } = selection;
+        // The gallery selection, message/swipe references and keyframes committed together.
         savedImageId = null;
         savedFilePath = null;
 
-        await persistGeneratedImageToEntityGalleries({
-          enabled: imageSettings.autoSaveToGalleries,
-          sourceFilePath: filePath,
-          sourceChatImageId: image.id,
-          characterIds: references.characterIds,
-          personaIds: references.personaId ? [references.personaId] : [],
-          characterGallery,
-          personaGallery,
-          prompt,
-          provider,
-          model,
-          width,
-          height,
+        await withChatImageVariantLock(chatId, async () => {
+          // Deletion may have won the queue after selection. Never recreate copies of a deleted version.
+          if (!(await storage.getById(image.id, chatId))) return;
+          await persistChatImageVersionToEntityGalleries(app.db, {
+            enabled: imageSettings.autoSaveToGalleries,
+            chatId,
+            imageId: image.id,
+            characterIds: references.characterIds,
+            personaIds: references.personaId ? [references.personaId] : [],
+          });
         }).catch((galleryErr) =>
           logger.warn(galleryErr, "[gallery/regenerate] Could not copy image %s to entity galleries", image.id),
         );
@@ -2259,20 +2771,8 @@ export async function galleryRoutes(app: FastifyInstance) {
           replacedMessageIds.length,
           replacedKeyframeIds.length,
         );
-        return { image: { ...image, url }, replacedMessageIds, replacedKeyframeIds };
+        return selection;
       } catch (err) {
-        let allUndone = true;
-        for (const undo of undoSwaps.reverse()) {
-          await undo().catch((undoErr) => {
-            allUndone = false;
-            logger.warn(undoErr, "[gallery/regenerate] Could not restore a reference to image %s", original.id);
-          });
-        }
-        // A reference that could not be restored still points at the new image, so keep it.
-        if (!allUndone) {
-          savedImageId = null;
-          savedFilePath = null;
-        }
         if (savedImageId) {
           await storage
             .remove(savedImageId, chatId)
@@ -2286,6 +2786,9 @@ export async function galleryRoutes(app: FastifyInstance) {
           } catch (cleanupErr) {
             logger.warn(cleanupErr, "[gallery/regenerate] Failed to clean up orphaned image file %s", savedFilePath);
           }
+        }
+        if (err instanceof NovelAiEditInputError) {
+          return reply.status(400).send({ error: err.message });
         }
         logger.warn(err, "[gallery/regenerate] Image regeneration failed for chat %s", chatId);
         return reply.status(502).send({
@@ -2321,7 +2824,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid chatId" });
     }
     if (!(await chats.getById(chatId))) {
-      return reply.status(404).send({ error: "Chat not found" });
+      return notFound(reply, "Chat not found");
     }
 
     const data = await req.file({ limits: { fileSize: GALLERY_UPLOAD_MAX_BYTES } });
@@ -2414,13 +2917,18 @@ export async function galleryRoutes(app: FastifyInstance) {
     if (!image) {
       image = (await storage.listByChatAndFilePath(chatId, `${chatId}/${filename}`))[0] ?? null;
     }
-    const storedFile = image ? resolveStoredGalleryFile(image.filePath, GALLERY_DIR) : null;
+    // Professor Mari's preview assets have no gallery row; their manifest says which files are hers to serve.
+    const storedFile = image
+      ? resolveStoredGalleryFile(image.filePath, GALLERY_DIR)
+      : chatId === MARI_PREVIEW_CHAT_ID
+        ? await findMariPreviewFile(filename)
+        : null;
     if (!storedFile || !existsSync(storedFile.absolutePath)) {
-      return reply.status(404).send({ error: "Not found" });
+      return notFound(reply, "Not found");
     }
 
     const validatedImage = await validateImageAssetFile(storedFile.absolutePath, storedFile.filename);
-    if (!validatedImage) return reply.status(404).send({ error: "Not found" });
+    if (!validatedImage) return notFound(reply, "Not found");
 
     const width = parseThumbnailWidth((req.query as { w?: string }).w);
     const thumbPath = width ? await resolveThumbPath(storedFile.absolutePath, width) : null;
@@ -2434,16 +2942,92 @@ export async function galleryRoutes(app: FastifyInstance) {
   });
 
   // Delete a gallery image
+  // Label a chat picture (emoji, sticker or background + place names). Assigning the picture
+  // to a character or persona carries the label into their gallery.
+  app.patch<{
+    Params: { chatId: string; imageId: string };
+    Body: { customKind?: unknown; customName?: unknown };
+  }>("/:chatId/images/:imageId/tag", async (req, reply) => {
+    const { chatId, imageId } = req.params;
+    if (!isValidChatId(chatId)) return reply.status(400).send({ error: "Invalid chatId" });
+    const image = await storage.getById(imageId, chatId);
+    if (!image || image.chatId !== chatId) return notFound(reply, "Not found");
+    const tag = readGalleryTagPayload(req.body, { allowBackground: true });
+    if ("error" in tag) return reply.status(400).send({ error: tag.error });
+    const updated = await storage.setTag(imageId, chatId, tag.patch);
+    return updated ? { ...updated, url: buildGalleryImageUrl(updated, chatId) } : notFound(reply, "Not found");
+  });
+
+  // Add a chat picture to a character's or persona's gallery, with its label. The gallery row
+  // points at the same file (no second copy) and stays when the chat or the chat picture is deleted.
+  app.post<{
+    Params: { chatId: string; imageId: string };
+    Body: { targetType?: unknown; targetId?: unknown };
+  }>("/:chatId/images/:imageId/assign", async (req, reply) => {
+    const { chatId, imageId } = req.params;
+    if (!isValidChatId(chatId)) return reply.status(400).send({ error: "Invalid chatId" });
+    const targetType = req.body?.targetType;
+    const targetId = typeof req.body?.targetId === "string" ? req.body.targetId.trim() : "";
+    if ((targetType !== "character" && targetType !== "persona") || !targetId) {
+      return reply.status(400).send({ error: "targetType must be character or persona, with a targetId" });
+    }
+    const image = await storage.getById(imageId, chatId);
+    if (!image || image.chatId !== chatId) return notFound(reply, "Not found");
+    if (targetType === "character" ? !(await characters.getById(targetId)) : !(await characters.getPersona(targetId))) {
+      return notFound(reply, targetType === "character" ? "Character not found" : "Persona not found");
+    }
+    const result = await assignChatPictureToGallery({
+      image,
+      target: { type: targetType, id: targetId },
+      characterGallery,
+      personaGallery,
+      galleryRoot: GALLERY_DIR,
+    });
+    if (!result.ok) {
+      return result.reason === "missing-file"
+        ? notFound(reply, "The picture's file is missing")
+        : reply.status(500).send({ error: "Could not add the picture" });
+    }
+    return {
+      targetType,
+      targetId,
+      image: result.image,
+      alreadyThere: result.alreadyThere,
+      labelUpdated: result.labelUpdated,
+    };
+  });
+
+  app.post<{ Params: { chatId: string; imageId: string } }>("/:chatId/images/:imageId/select", async (req, reply) => {
+    const { chatId, imageId } = req.params;
+    if (!isValidChatId(chatId)) return reply.status(400).send({ error: "Invalid chatId" });
+    if (!(await storage.getById(imageId, chatId))) return notFound(reply, "Image not found");
+    return selectChatImageVersion(app.db, chatId, imageId);
+  });
+
+  app.delete<{ Params: { chatId: string; imageId: string } }>(
+    "/:chatId/images/:imageId/versions",
+    async (req, reply) => {
+      const { chatId, imageId } = req.params;
+      if (!isValidChatId(chatId)) return reply.status(400).send({ error: "Invalid chatId" });
+      const { scope } = z.object({ scope: z.enum(["version", "others", "stack"]) }).parse(req.query);
+      const { versionIds } = z.object({ versionIds: z.array(z.string()).min(1).optional() }).parse(req.body ?? {});
+      if (scope !== "version" && !versionIds)
+        return reply.status(400).send({ error: "Version confirmation is required" });
+      if (!(await storage.getById(imageId, chatId))) return notFound(reply, "Image not found");
+      return deleteChatImageVersions(app.db, chatId, imageId, scope, versionIds);
+    },
+  );
+
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const { id } = req.params;
     // Optional chatId keeps the lazy store from loading the whole table for a bare-id lookup.
     const { chatId } = req.query as { chatId?: string };
     const image = await storage.getById(id, typeof chatId === "string" && chatId ? chatId : undefined);
     if (!image) {
-      return reply.status(404).send({ error: "Not found" });
+      return notFound(reply, "Not found");
     }
 
-    const deleted = await deleteChatGalleryImageEverywhere({ db: app.db, image });
+    const deleted = await deleteChatImageVersions(app.db, image.chatId, image.id);
     return { success: true, ...deleted };
   });
 }

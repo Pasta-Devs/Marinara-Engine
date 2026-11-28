@@ -1,10 +1,13 @@
+import { repairEntityImageVariants } from "../services/image/entity-image-variants.js";
 import { embedCharacterBookImages, LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../services/lorebook/lorebook-images.js";
 // ──────────────────────────────────────────────
 // Routes: Characters, Personas & Groups
 // ──────────────────────────────────────────────
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
+  buildChatImageGenerationRecord,
+  parseChatImageGenerationRecord,
   canonicalizeLegacyPersonaInput,
   unassignCardFieldAlternatives,
   createCharacterSchema,
@@ -29,7 +32,12 @@ import {
   isEmptyCharacterTagEdit,
   GREETING_IMAGE_BAKE_MAX_PER_REQUEST,
   restoreBakedGreetingImages,
+  imageConnectionMakesTransparentPicture,
+  imageConnectionUsesTransparencyTags,
+  NOVELAI_TRANSPARENCY_TAGS,
   resolveOpenAIGifAnimation,
+  gallerySheetGrid,
+  parseGallerySheetNames,
 } from "@marinara-engine/shared";
 import type {
   CharacterData,
@@ -37,7 +45,11 @@ import type {
   ExportEnvelope,
   ImageAnimation,
 } from "@marinara-engine/shared";
-import { createCharactersStorage, type PersonaStorageRow } from "../services/storage/characters.storage.js";
+import {
+  createCharactersStorage,
+  withCharacterUpdateQueue,
+  type PersonaStorageRow,
+} from "../services/storage/characters.storage.js";
 import { createCharacterCatalog } from "../services/storage/character-catalog.js";
 import { encodePersonaCreate, encodePersonaUpdate, projectPersona } from "../services/personas/persona-projector.js";
 import { createCharacterGalleryStorage } from "../services/storage/character-gallery.storage.js";
@@ -51,7 +63,14 @@ import { createConnectionsStorage } from "../services/storage/connections.storag
 import { createLorebooksStorage } from "../services/storage/lorebooks.storage.js";
 import { createNoodleStorage } from "../services/storage/noodle.storage.js";
 import { createPromptOverridesStorage } from "../services/storage/prompt-overrides.storage.js";
-import { CHARACTERS_REFERENCE_SHEET, loadPrompt } from "../services/prompt-overrides/index.js";
+import {
+  CHARACTERS_EMOJI_SHEET,
+  CHARACTERS_GALLERY_BACKGROUND,
+  CHARACTERS_LOREBOOK_COVER,
+  CHARACTERS_REFERENCE_SHEET,
+  CHARACTERS_STICKER_SHEET,
+  loadPrompt,
+} from "../services/prompt-overrides/index.js";
 import { generateImage, ImageAnimationUnsupportedError } from "../services/image/image-generation.js";
 import {
   resolveConnectionImageDefaults,
@@ -59,6 +78,7 @@ import {
 } from "../services/image/image-generation-defaults.js";
 import { loadImageGenerationUserSettings } from "../services/image/image-generation-settings.js";
 import { compileImagePrompt } from "../services/image/image-prompt-compiler.js";
+import { readGalleryTagPayload } from "../services/image/gallery-tag-payload.js";
 import { resolveImagePromptReviewSize } from "../services/image/image-prompt-review.js";
 import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
 import { buildAvatarPortraitLeadPrompt } from "../services/image/avatar-generation-prompt.js";
@@ -78,11 +98,12 @@ import {
   uploadConversationCallCharacterVideoClip,
 } from "../services/conversation/call-character-videos.service.js";
 import { removeSavedVideoFromDisk } from "../services/video/video-generation.js";
-import { writeFile, mkdir, readFile, readdir, stat, unlink } from "fs/promises";
+import { copyFile, writeFile, mkdir, readFile, readdir, stat, unlink } from "fs/promises";
 import { join, resolve, sep } from "path";
 import { DATA_DIR } from "../utils/data-dir.js";
 import {
   createJsonSlot,
+  DataUrl,
   singleChunk,
   streamExportZip,
   streamJsonWithSlot,
@@ -91,7 +112,13 @@ import {
 } from "../utils/export-stream.js";
 import { createWriteStream, existsSync, rmSync, unlinkSync } from "fs";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
-import { assertInsideDir, extensionFromImageMime, isAllowedImageBuffer } from "../utils/security.js";
+import {
+  assertInsideDir,
+  extensionFromImageMime,
+  isAllowedImageBuffer,
+  resolveInside,
+  toSafeExportName,
+} from "../utils/security.js";
 import {
   sendValidatedMediaFile,
   validateImageAssetFile,
@@ -132,6 +159,13 @@ import {
   mutateAvatarReferencesAndCleanup,
   removeUnattachedAvatarFile,
 } from "../services/image/avatar-file-lifecycle.js";
+import type { DB } from "../db/connection.js";
+import {
+  entityImageEditRoutes,
+  resolveEntityImageGeneration,
+  loadEntityImageGenerationSources,
+} from "./entity-image-edit.routes.js";
+import { notFound } from "../utils/not-found.js";
 
 const CHARACTER_GALLERY_ROOT = join(DATA_DIR, "gallery", "characters");
 const PERSONA_GALLERY_ROOT = join(DATA_DIR, "gallery", "personas");
@@ -141,12 +175,7 @@ const PERSONA_GALLERY_VIDEO_ROOT = join(DATA_DIR, "gallery", "persona-videos");
 const ALLOWED_GALLERY_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 const ALLOWED_GALLERY_VIDEO_EXTS = new Set([".mp4", ".webm", ".mov"]);
 const CHARACTER_CARD_PNG_KEYWORDS = new Set(["chara", "ccv3"]);
-const CUSTOM_NAME_RE = /^[a-z0-9_]{1,32}$/;
 const PATH_SAFE_ID_RE = /^[A-Za-z0-9_-]+$/;
-const CUSTOM_KIND_MAX_DIMENSION = {
-  emoji: 256,
-  sticker: 512,
-} as const;
 const CALL_VIDEO_CLIP_LABELS = {
   idle: "Idle",
   talking: "Talking",
@@ -287,7 +316,7 @@ async function ensureCharacterGalleryDir(characterId: string) {
   if (isUnsafePathSegment(characterId)) {
     throw new Error("Invalid character id");
   }
-  const dir = assertInsideDir(CHARACTER_GALLERY_ROOT, join(CHARACTER_GALLERY_ROOT, characterId));
+  const dir = resolveInside(CHARACTER_GALLERY_ROOT, characterId);
   await mkdir(dir, { recursive: true });
   return dir;
 }
@@ -296,7 +325,7 @@ async function ensurePersonaGalleryDir(personaId: string) {
   if (isUnsafePathSegment(personaId)) {
     throw new Error("Invalid persona id");
   }
-  const dir = assertInsideDir(PERSONA_GALLERY_ROOT, join(PERSONA_GALLERY_ROOT, personaId));
+  const dir = resolveInside(PERSONA_GALLERY_ROOT, personaId);
   await mkdir(dir, { recursive: true });
   return dir;
 }
@@ -305,7 +334,7 @@ function ensureGalleryVideoDir(root: string, entityId: string) {
   if (isUnsafePathSegment(entityId)) {
     throw new Error("Invalid gallery video id");
   }
-  return assertInsideDir(root, join(root, entityId));
+  return resolveInside(root, entityId);
 }
 
 function galleryVideoManifestPath(root: string, entityId: string) {
@@ -385,7 +414,7 @@ async function removeGalleryVideoClip(root: string, entityId: string, clipId: st
   const entry = manifest.videos.find((video) => video.id === videoId);
   if (!entry) return false;
   const dir = ensureGalleryVideoDir(root, entityId);
-  const filePath = assertInsideDir(dir, join(dir, entry.filename));
+  const filePath = resolveInside(dir, entry.filename);
   await unlink(filePath).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== "ENOENT") throw error;
   });
@@ -398,19 +427,6 @@ async function removeGalleryVideoClip(root: string, entityId: string, clipId: st
 
 function isUnsafePathSegment(value: string) {
   return value === "." || value === ".." || value.includes("..") || value.includes("/") || value.includes("\\");
-}
-
-function isValidCustomDimension(value: unknown, max: number): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value > 0 && value <= max;
-}
-
-function validateCustomTagPayload(kind: "emoji" | "sticker" | null, name: string, width: unknown, height: unknown) {
-  if (kind === null) return null;
-  if (!CUSTOM_NAME_RE.test(name)) return "customName must use 1-32 lowercase letters, numbers, or underscores";
-  const max = CUSTOM_KIND_MAX_DIMENSION[kind];
-  if (width !== undefined && !isValidCustomDimension(width, max)) return `width must be an integer from 1 to ${max}`;
-  if (height !== undefined && !isValidCustomDimension(height, max)) return `height must be an integer from 1 to ${max}`;
-  return null;
 }
 
 function parseCharacterDataRecord(raw: unknown): Record<string, unknown> {
@@ -476,14 +492,6 @@ function labelFromUploadedClipFilename(filename: string): string {
     .trim();
 }
 
-function toSafeExportName(name: string, fallback: string) {
-  const sanitized = name
-    .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return sanitized || fallback;
-}
-
 type AvatarGenerationPromptOverride = {
   id: string;
   prompt: string;
@@ -494,8 +502,12 @@ type AvatarGenerationBody = {
   connectionId?: string;
   name?: string;
   appearance?: string;
-  purpose?: "avatar" | "character-sheet";
+  purpose?: AvatarGenerationPurpose;
+  /** Sticker and emoji sheets: the names drawn, one cell each, in grid order. */
+  stickers?: string[];
   referenceImages?: string[];
+  /** NovelAI V5: false when the prompt names the outfit, so the references keep only the likeness. */
+  preferReferenceOutfit?: boolean;
   width?: number;
   height?: number;
   styleProfileId?: string | null;
@@ -504,6 +516,78 @@ type AvatarGenerationBody = {
   /** One looping GIF drawn from the prompt alone; refused with 400 code "animation-unsupported" (see generateImage). */
   animation?: ImageAnimation;
 };
+
+type AvatarGenerationPurpose = "avatar" | "character-sheet" | "cover" | "background" | "sticker-sheet" | "emoji-sheet";
+
+const AVATAR_GENERATION_PURPOSES: readonly AvatarGenerationPurpose[] = [
+  "avatar",
+  "character-sheet",
+  "cover",
+  "background",
+  "sticker-sheet",
+  "emoji-sheet",
+];
+
+/** Names a sticker or emoji sheet draws when the request sends none. */
+const DEFAULT_GALLERY_SHEET_NAMES = [
+  "happy",
+  "laughing",
+  "sad",
+  "angry",
+  "surprised",
+  "love",
+  "thinking",
+  "sleepy",
+  "thumbs up",
+];
+
+function avatarGenerationPurposeInfo(purpose: AvatarGenerationBody["purpose"]) {
+  switch (purpose) {
+    case "character-sheet":
+      return {
+        kind: "illustration",
+        label: "Character sheet",
+        hardNegative: CHARACTER_SHEET_HARD_NEGATIVE_PROMPT,
+      } as const;
+    case "cover":
+      return { kind: "illustration", label: "Lorebook cover", hardNegative: COVER_HARD_NEGATIVE_PROMPT } as const;
+    case "background":
+      return {
+        kind: "background",
+        label: "Background",
+        hardNegative: GALLERY_BACKGROUND_HARD_NEGATIVE_PROMPT,
+      } as const;
+    case "sticker-sheet":
+      return {
+        kind: "illustration",
+        label: "Sticker sheet",
+        hardNegative: STICKER_SHEET_HARD_NEGATIVE_PROMPT,
+      } as const;
+    case "emoji-sheet":
+      return { kind: "illustration", label: "Emoji sheet", hardNegative: STICKER_SHEET_HARD_NEGATIVE_PROMPT } as const;
+    default:
+      return { kind: "avatar", label: "Avatar", hardNegative: AVATAR_GENERATION_HARD_NEGATIVE_PROMPT } as const;
+  }
+}
+
+/** Canvas used when the client sends no size: sheets and backgrounds wide, covers and stickers square. */
+function avatarGenerationDefaultSize(
+  purpose: AvatarGenerationBody["purpose"],
+  settings: Awaited<ReturnType<typeof loadImageGenerationUserSettings>>,
+) {
+  switch (purpose) {
+    case "character-sheet":
+      return settings.characterSheet;
+    case "background":
+      return settings.background;
+    case "cover":
+    case "sticker-sheet":
+    case "emoji-sheet":
+      return { width: settings.portrait.width, height: settings.portrait.width };
+    default:
+      return settings.portrait;
+  }
+}
 
 const AVATAR_GENERATION_MAX_DIMENSION = 4096;
 const AVATAR_GENERATION_MAX_PIXELS = 16_000_000;
@@ -531,29 +615,119 @@ function validateAvatarGenerationDimensions(width: unknown, height: unknown) {
 }
 
 const avatarGenerationPromptId = (name: string, purpose: AvatarGenerationBody["purpose"] = "avatar") =>
-  `${purpose === "character-sheet" ? "character-sheet" : "avatar"}:${
+  `${purpose && AVATAR_GENERATION_PURPOSES.includes(purpose) ? purpose : "avatar"}:${
     name
       .trim()
       .toLowerCase()
       .replace(/[^a-z0-9_-]+/g, "-")
       .replace(/(^-|-$)/g, "")
-      .slice(0, 120) || "character"
+      .slice(0, 120) || (purpose === "cover" ? "lorebook" : "character")
   }`;
 
 const AVATAR_GENERATION_HARD_NEGATIVE_PROMPT =
   "text, captions, logos, watermarks, borders, UI, collage layouts, duplicate faces, extra people, cropped-off heads";
+const COVER_HARD_NEGATIVE_PROMPT = "text, captions, logos, watermarks, borders, UI, lettering, title text";
 const CHARACTER_SHEET_HARD_NEGATIVE_PROMPT =
   "text, captions, logos, watermarks, decorative borders, unrelated characters, extra limbs, inconsistent faces, cropped-off body parts";
+const GALLERY_BACKGROUND_HARD_NEGATIVE_PROMPT =
+  "people, characters, figures, faces, portraits, text, captions, logos, watermarks, borders, UI, panels, collage";
+const STICKER_SHEET_HARD_NEGATIVE_PROMPT =
+  "text, captions, speech bubbles, lettering, logos, watermarks, grid lines, frames, overlapping stickers, cropped stickers, busy background, unrelated characters, inconsistent faces";
+
+/** Whether a gallery sheet is asked to come back see-through: sticker and emoji sheets on a Model that draws
+ *  see-through pictures (its "Transparent backgrounds" setting, or a model known to). */
+function gallerySheetWantsTransparency(
+  purpose: AvatarGenerationBody["purpose"],
+  conn: {
+    model?: string | null;
+    baseUrl?: string | null;
+    imageGenerationSource?: string | null;
+    imageService?: string | null;
+    imageTransparency?: string | null;
+  },
+): boolean {
+  if (purpose !== "sticker-sheet" && purpose !== "emoji-sheet") return false;
+  const model = conn.model || "";
+  const source = conn.imageGenerationSource || model;
+  return imageConnectionMakesTransparentPicture({
+    source,
+    baseUrl: conn.baseUrl || "https://image.pollinations.ai",
+    serviceHint: conn.imageService || source,
+    model,
+    imageTransparency:
+      conn.imageTransparency === "supported" || conn.imageTransparency === "unsupported"
+        ? conn.imageTransparency
+        : null,
+  });
+}
+
+/** Whether a see-through sheet request to this connection is written as NovelAI's transparency tags. */
+function gallerySheetUsesTransparencyTags(conn: {
+  model?: string | null;
+  baseUrl?: string | null;
+  imageGenerationSource?: string | null;
+  imageService?: string | null;
+}): boolean {
+  const model = conn.model || "";
+  const source = conn.imageGenerationSource || model;
+  return imageConnectionUsesTransparencyTags({
+    source,
+    baseUrl: conn.baseUrl || "https://image.pollinations.ai",
+    serviceHint: conn.imageService || source,
+    model,
+  });
+}
+
+/** Ask for a see-through sheet, keeping the green screen as the fallback the gallery keys out when the service
+ *  paints a backdrop anyway. A prompt edited so it no longer names the green screen gets the request added. On
+ *  NovelAI (`tags`) the request is its transparency tags with no green fallback, which a tag model would paint. */
+export function withGallerySheetTransparency(prompt: string, tags = false): string {
+  const greenScreen =
+    /Plain flat solid pure green \(#00FF00\) background everywhere, like a green screen, (with no green in the [^;.]+?)(;|\.)/iu;
+  if (tags) {
+    const request = `${NOVELAI_TRANSPARENCY_TAGS}, no background`;
+    if (greenScreen.test(prompt))
+      return prompt.replace(greenScreen, (_match, _noGreen: string, end: string) => `${request}${end}`);
+    return `${prompt.trimEnd()} ${request}.`;
+  }
+  if (greenScreen.test(prompt)) {
+    return prompt.replace(
+      greenScreen,
+      (_match, noGreen: string, end: string) =>
+        `Transparent background everywhere (no backdrop at all, real PNG alpha); only if transparency is impossible, a plain flat solid pure green (#00FF00) background like a green screen, ${noGreen}${end}`,
+    );
+  }
+  return `${prompt.trimEnd()} Transparent background everywhere (no backdrop at all, real PNG alpha).`;
+}
 
 async function buildAvatarGenerationPrompt(
   promptOverridesStorage: ReturnType<typeof createPromptOverridesStorage>,
   body: AvatarGenerationBody,
   profile: Pick<ImageStyleProfile, "promptMode" | "subjectTags">,
+  seeThrough = false,
+  transparencyTags = false,
 ): Promise<string> {
-  const name = body.name?.trim() || "Character";
+  const name = body.name?.trim() || (body.purpose === "cover" ? "Lorebook" : "Character");
   const appearance = body.appearance?.trim() || name;
+  if (body.purpose === "cover") {
+    return loadPrompt(promptOverridesStorage, CHARACTERS_LOREBOOK_COVER, { name, appearance });
+  }
   if (body.purpose === "character-sheet") {
     return loadPrompt(promptOverridesStorage, CHARACTERS_REFERENCE_SHEET, { name, appearance });
+  }
+  if (body.purpose === "background") {
+    return loadPrompt(promptOverridesStorage, CHARACTERS_GALLERY_BACKGROUND, { name, appearance });
+  }
+  if (body.purpose === "sticker-sheet" || body.purpose === "emoji-sheet") {
+    const parsed = parseGallerySheetNames(body.stickers);
+    const stickers = parsed.length ? parsed : DEFAULT_GALLERY_SHEET_NAMES;
+    const { cols, rows } = gallerySheetGrid(stickers.length);
+    const sheetPrompt = await loadPrompt(
+      promptOverridesStorage,
+      body.purpose === "emoji-sheet" ? CHARACTERS_EMOJI_SHEET : CHARACTERS_STICKER_SHEET,
+      { name, appearance, count: stickers.length, cols, rows, expressions: stickers.join(", ") },
+    );
+    return seeThrough ? withGallerySheetTransparency(sheetPrompt, transparencyTags) : sheetPrompt;
   }
   return buildAvatarPortraitLeadPrompt({
     name,
@@ -563,8 +737,10 @@ async function buildAvatarGenerationPrompt(
 }
 
 async function resolveAvatarGenerationConnection(app: FastifyInstance, body: AvatarGenerationBody) {
-  if (body.purpose !== undefined && body.purpose !== "avatar" && body.purpose !== "character-sheet") {
-    return { error: "purpose must be avatar or character-sheet" as const };
+  if (body.purpose !== undefined && !AVATAR_GENERATION_PURPOSES.includes(body.purpose)) {
+    return {
+      error: `purpose must be ${AVATAR_GENERATION_PURPOSES.slice(0, -1).join(", ")} or ${AVATAR_GENERATION_PURPOSES.at(-1)}`,
+    } as const;
   }
   if (!body.connectionId) {
     return { error: "connectionId is required" as const };
@@ -583,16 +759,16 @@ async function resolveAvatarGenerationConnection(app: FastifyInstance, body: Ava
 
 type ExportFormat = "native" | "compatible";
 
-// Read an image file and return it as a base64 data URL, or null if the file
-// is missing, outside the expected dir, or not a recognized image type. Used
-// by native exports to embed binary data (avatars, sprites, gallery shots)
-// directly into the JSON envelope so personas/characters round-trip with
-// every image intact.
-async function readImageAsDataUrl(rootDir: string, filename: string): Promise<string | null> {
+// Read an image file as a data URL, or null if the file is missing, outside
+// the expected dir, or not a recognized image type. Used by native exports to
+// embed binary data (avatars, sprites, gallery shots) directly into the JSON
+// envelope so personas/characters round-trip with every image intact; the
+// export writes the bytes as base64 a slice at a time (#8917).
+async function readImageAsDataUrl(rootDir: string, filename: string): Promise<DataUrl | null> {
   if (!filename || filename.includes("..") || filename.includes("/") || filename.includes("\\")) return null;
   let filepath: string;
   try {
-    filepath = assertInsideDir(rootDir, join(rootDir, filename));
+    filepath = resolveInside(rootDir, filename);
   } catch {
     return null;
   }
@@ -601,7 +777,7 @@ async function readImageAsDataUrl(rootDir: string, filename: string): Promise<st
     const buf = await readFile(filepath);
     const info = isAllowedImageBuffer(buf, extname(filename));
     if (!info) return null;
-    return `data:${info.mimeType};base64,${buf.toString("base64")}`;
+    return new DataUrl(info.mimeType, buf);
   } catch {
     return null;
   }
@@ -609,7 +785,7 @@ async function readImageAsDataUrl(rootDir: string, filename: string): Promise<st
 
 // Pull the avatar off disk for the persona/character row's avatarPath
 // (format: /api/avatars/file/<filename>). Returns null if missing/invalid.
-async function readAvatarDataUrl(avatarPath: string | null | undefined): Promise<string | null> {
+async function readAvatarDataUrl(avatarPath: string | null | undefined): Promise<DataUrl | null> {
   if (!avatarPath || typeof avatarPath !== "string") return null;
   const filename = avatarPath.split("?")[0]!.split("/").pop();
   if (!filename) return null;
@@ -631,20 +807,160 @@ async function isValidUploadedGalleryImage(filePath: string, filename: string): 
   return false;
 }
 
+/**
+ * Clean up keeps the first picture each gallery image had, beside the gallery in a hidden folder, so
+ * "Undo clean up" can bring it back however many times Clean up ran. One record per image id.
+ */
+const CLEAN_UP_ORIGINALS_FOLDER = ".clean-up-originals";
+type CleanUpOriginal = { filename: string; width: number | null; height: number | null };
+
+function cleanUpOriginalsDir(galleryDir: string) {
+  return resolveInside(galleryDir, CLEAN_UP_ORIGINALS_FOLDER);
+}
+
+async function readCleanUpOriginal(galleryDir: string, imageId: string): Promise<CleanUpOriginal | null> {
+  if (isUnsafePathSegment(imageId)) return null;
+  const dir = cleanUpOriginalsDir(galleryDir);
+  try {
+    const record = JSON.parse(
+      await readFile(resolveInside(dir, `${imageId}.json`), "utf8"),
+    ) as Partial<CleanUpOriginal>;
+    if (typeof record.filename !== "string" || isUnsafePathSegment(record.filename)) return null;
+    if (!existsSync(resolveInside(dir, record.filename))) return null;
+    return {
+      filename: record.filename,
+      width: typeof record.width === "number" ? record.width : null,
+      height: typeof record.height === "number" ? record.height : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** The ids of the gallery images that have a kept original, for the gallery list. */
+async function listCleanUpOriginalIds(galleryDir: string): Promise<Set<string>> {
+  try {
+    const entries = await readdir(cleanUpOriginalsDir(galleryDir));
+    const ids = entries.filter((entry) => entry.endsWith(".json")).map((entry) => entry.slice(0, -".json".length));
+    // Same check the restore uses, so the list only offers what can really be put back.
+    const usable = await Promise.all(ids.map(async (id) => ((await readCleanUpOriginal(galleryDir, id)) ? id : null)));
+    return new Set(usable.filter((id): id is string => id !== null));
+  } catch {
+    return new Set();
+  }
+}
+
+/** Keep a copy of the image's current picture as its original, unless one is kept already. */
+async function keepCleanUpOriginal(
+  galleryDir: string,
+  image: { id: string; filePath: string; width?: number | null; height?: number | null },
+) {
+  if (isUnsafePathSegment(image.id) || (await readCleanUpOriginal(galleryDir, image.id))) return;
+  const stored = resolveStoredGalleryFile(image.filePath);
+  if (!stored || !existsSync(stored.absolutePath)) return;
+  const dir = cleanUpOriginalsDir(galleryDir);
+  await mkdir(dir, { recursive: true });
+  const filename = `${image.id}${extname(stored.filename).toLowerCase()}`;
+  await copyFile(stored.absolutePath, resolveInside(dir, filename));
+  const record: CleanUpOriginal = { filename, width: image.width ?? null, height: image.height ?? null };
+  await writeFile(resolveInside(dir, `${image.id}.json`), JSON.stringify(record));
+}
+
+async function removeCleanUpOriginal(galleryDir: string, imageId: string) {
+  if (isUnsafePathSegment(imageId)) return;
+  const dir = cleanUpOriginalsDir(galleryDir);
+  const original = await readCleanUpOriginal(galleryDir, imageId);
+  // The record goes first: a stop in between leaves a stray picture, never a record without one.
+  await unlink(resolveInside(dir, `${imageId}.json`)).catch(() => undefined);
+  if (original) await unlink(resolveInside(dir, original.filename)).catch(() => undefined);
+}
+
+/**
+ * "Undo clean up": put the kept original back as the image's picture. The row keeps its id, tag and
+ * place; the cleaned picture goes once nothing else points at it.
+ */
+async function restoreCleanUpOriginal(input: {
+  reply: FastifyReply;
+  db: FastifyInstance["db"];
+  dir: string;
+  folder: string;
+  urlBase: string;
+  image: { id: string; filePath: string };
+  save: (patch: { filePath: string; width: number | null; height: number | null }) => Promise<unknown>;
+}) {
+  const original = await readCleanUpOriginal(input.dir, input.image.id);
+  if (!original) return notFound(input.reply, "No earlier picture is kept for this image");
+  const originalsDir = cleanUpOriginalsDir(input.dir);
+  const filename = `${newId()}${extname(original.filename).toLowerCase()}`;
+  const filePath = join(input.dir, filename);
+  await copyFile(resolveInside(originalsDir, original.filename), filePath);
+  if (!(await isValidUploadedGalleryImage(filePath, filename))) {
+    return input.reply.status(400).send({ error: "The kept picture is not a valid image" });
+  }
+  const updated = await input.save({
+    filePath: `${input.folder}/${filename}`,
+    width: original.width,
+    height: original.height,
+  });
+  await unlinkGalleryFileIfUnreferenced({ db: input.db, filePath: input.image.filePath });
+  await removeCleanUpOriginal(input.dir, input.image.id);
+  return { ...(updated as object), url: `${input.urlBase}/gallery/file/${encodeURIComponent(filename)}` };
+}
+
+/**
+ * Swap a gallery image's picture for a new upload (the gallery's "Clean up" for stickers and emoji): the new
+ * file is checked like any upload, the row keeps its id, tag and place, the first picture it ever had is kept
+ * for "Undo clean up", and the old file goes once nothing else points at it.
+ */
+async function replaceGalleryImageFile(input: {
+  req: FastifyRequest;
+  reply: FastifyReply;
+  db: FastifyInstance["db"];
+  dir: string;
+  /** Where the file is stored under the gallery folder, and the route its picture is served from. */
+  folder: string;
+  urlBase: string;
+  image: { id: string; filePath: string; width?: number | null; height?: number | null };
+  save: (patch: { filePath: string; width: number | null; height: number | null }) => Promise<unknown>;
+}) {
+  const data = await input.req.file({ limits: { fileSize: CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES } });
+  if (!data) return input.reply.status(400).send({ error: "No file uploaded" });
+  const ext = extname(data.filename).toLowerCase();
+  if (!ALLOWED_GALLERY_EXTS.has(ext)) return input.reply.status(400).send({ error: `Unsupported file type: ${ext}` });
+  const filename = `${newId()}${ext}`;
+  const filePath = join(input.dir, filename);
+  await pipeline(data.file, createWriteStream(filePath));
+  if (!(await isValidUploadedGalleryImage(filePath, filename))) {
+    return input.reply.status(400).send({ error: "Unsupported or invalid image" });
+  }
+  await keepCleanUpOriginal(input.dir, input.image);
+  const fields = data.fields as Record<string, { value?: string } | undefined>;
+  const width = fields?.width?.value ? parseInt(fields.width.value, 10) : NaN;
+  const height = fields?.height?.value ? parseInt(fields.height.value, 10) : NaN;
+  const updated = await input.save({
+    filePath: `${input.folder}/${filename}`,
+    width: Number.isFinite(width) ? width : null,
+    height: Number.isFinite(height) ? height : null,
+  });
+  await unlinkGalleryFileIfUnreferenced({ db: input.db, filePath: input.image.filePath });
+  return { ...(updated as object), url: `${input.urlBase}/gallery/file/${encodeURIComponent(filename)}` };
+}
+
 async function copyGalleryImageToAvatar(
   entityKind: "character" | "persona",
   entityId: string,
   galleryFilePath: string,
+  sourceImageId: string,
 ): Promise<string> {
   const galleryRoot = join(DATA_DIR, "gallery");
-  const sourcePath = assertInsideDir(galleryRoot, join(galleryRoot, galleryFilePath));
+  const sourcePath = resolveInside(galleryRoot, galleryFilePath);
   const imageBuffer = await readFile(sourcePath);
   const imageInfo = isAllowedImageBuffer(imageBuffer, extname(sourcePath));
   if (!imageInfo) throw new Error("Unsupported or invalid gallery image");
 
   await mkdir(AVATAR_ROOT, { recursive: true });
-  const filename = `${entityKind}-${entityId}-${newId()}.${imageInfo.ext}`;
-  const avatarFilePath = assertInsideDir(AVATAR_ROOT, join(AVATAR_ROOT, filename));
+  const filename = `${entityKind}-${entityId}.gallery64.${Buffer.from(sourceImageId).toString("base64url")}.${newId()}.${imageInfo.ext}`;
+  const avatarFilePath = resolveInside(AVATAR_ROOT, filename);
   try {
     await writeFile(avatarFilePath, imageBuffer);
   } catch (error) {
@@ -679,7 +995,7 @@ async function readSpritesForId(
   for (const entry of entries) {
     if (enforcePortableLimits) {
       try {
-        const fileSize = (await stat(assertInsideDir(dir, join(dir, entry)))).size;
+        const fileSize = (await stat(resolveInside(dir, entry))).size;
         if (fileSize > MAX_FILE_SIZES.SPRITE || totalBytes + fileSize > MAX_FILE_SIZES.CHARACTER_CARD) {
           return null;
         }
@@ -687,7 +1003,7 @@ async function readSpritesForId(
         continue;
       }
     }
-    const dataUrl = await readImageAsDataUrl(dir, entry);
+    const dataUrl = (await readImageAsDataUrl(dir, entry))?.toString();
     if (dataUrl) {
       if (enforcePortableLimits) {
         if (sprites.length >= MAX_EMBEDDED_SPRITE_COUNT) return null;
@@ -705,10 +1021,13 @@ async function readSpritesForId(
 // Read each gallery image for an owner (metadata row + binary on disk) as it is
 // written, so a large gallery is never held in memory at once (#7115).
 async function* galleryExportEntries(
+  db: DB,
   images: any[],
   characterSheetImageId: string | null,
 ): AsyncGenerator<Record<string, unknown>> {
+  const sources = await loadEntityImageGenerationSources(db, images);
   for (const img of images) {
+    const generation = parseChatImageGenerationRecord(await resolveEntityImageGeneration(db, img, sources));
     // img.filePath is stored relative to data/gallery/ — usually
     // "characters/<id>/<filename>", but GENERATED images keep their canonical
     // chat-scoped or "shared/<filename>" path. Resolve through the same helper
@@ -723,10 +1042,17 @@ async function* galleryExportEntries(
       filename: storedFile.filename,
       data: dataUrl,
       prompt: img.prompt ?? "",
+      ...(generation ? { generation } : {}),
+      ...(img.variantGroupId
+        ? { variantGroupId: img.variantGroupId, variantSelected: img.variantSelected ?? 0, createdAt: img.createdAt }
+        : {}),
       provider: img.provider ?? "",
       model: img.model ?? "",
       width: img.width ?? null,
       height: img.height ?? null,
+      // Gallery labels (custom emoji, sticker, background + place names) travel with the picture.
+      ...(img.customKind ? { customKind: img.customKind, customName: img.customName ?? null } : {}),
+      ...(img.description ? { description: img.description } : {}),
       ...(img.id === characterSheetImageId ? { isCharacterSheet: true } : {}),
     };
   }
@@ -734,7 +1060,7 @@ async function* galleryExportEntries(
 
 // Read each sprite in data/sprites/<id>/ as it is written; import restores the
 // same expression set under a new id.
-async function* spriteExportEntries(id: string): AsyncGenerator<{ filename: string; data: string }> {
+async function* spriteExportEntries(id: string): AsyncGenerator<{ filename: string; data: DataUrl }> {
   if (!id) return;
   const dir = spriteDirectory(id);
   if (!existsSync(dir)) return;
@@ -754,6 +1080,7 @@ async function* spriteExportEntries(id: string): AsyncGenerator<{ filename: stri
 type NativeExport = { envelope: ExportEnvelope; slot: string; parts: JsonSlotPart[] };
 
 function nativeExportImageParts(
+  db: DB,
   avatarPath: string | null | undefined,
   ownerId: string,
   gallery: any[],
@@ -762,7 +1089,7 @@ function nativeExportImageParts(
   return [
     { key: "avatar", value: () => readAvatarDataUrl(avatarPath) },
     { key: "sprites", items: spriteExportEntries(ownerId) },
-    { key: "gallery", items: galleryExportEntries(gallery, characterSheetImageId) },
+    { key: "gallery", items: galleryExportEntries(db, gallery, characterSheetImageId) },
   ];
 }
 
@@ -782,6 +1109,7 @@ function cardFieldAlternativesForExport(value: unknown) {
 }
 
 async function buildNativeCharacterExport(
+  db: DB,
   char: { id: string; createdAt: string; updatedAt: string; comment?: string | null; avatarPath?: string | null },
   data: any,
   galleryStorage: { listByCharacterId: (id: string) => Promise<any[]> },
@@ -817,7 +1145,7 @@ async function buildNativeCharacterExport(
       },
     },
     slot,
-    parts: nativeExportImageParts(char.avatarPath, char.id, gallery, characterSheetImageId),
+    parts: nativeExportImageParts(db, char.avatarPath, char.id, gallery, characterSheetImageId),
   };
 }
 
@@ -867,6 +1195,7 @@ export function buildCompatibleCharacterExport(
 }
 
 async function buildNativePersonaExport(
+  db: DB,
   persona: Record<string, unknown>,
   galleryStorage: { listByPersonaId: (id: string) => Promise<any[]> },
 ): Promise<NativeExport> {
@@ -901,6 +1230,7 @@ async function buildNativePersonaExport(
     },
     slot,
     parts: nativeExportImageParts(
+      db,
       typeof avatarPath === "string" ? avatarPath : null,
       personaId,
       gallery,
@@ -1018,6 +1348,7 @@ export async function validateCharacterGalleryReferences<T extends Record<string
 }
 
 export async function charactersRoutes(app: FastifyInstance) {
+  await entityImageEditRoutes(app);
   const storage = createCharactersStorage(app.db);
   const catalog = createCharacterCatalog(app.db);
   const characterGallery = createCharacterGalleryStorage(app.db);
@@ -1025,7 +1356,6 @@ export async function charactersRoutes(app: FastifyInstance) {
   const lorebooksStorage = createLorebooksStorage(app.db);
   const connections = createConnectionsStorage(app.db);
   const promptOverridesStorage = createPromptOverridesStorage(app.db);
-  const characterUpdateQueues = new Map<string, Promise<unknown>>();
   const personaUpdateQueues = new Map<string, Promise<unknown>>();
 
   function enqueueUpdate<T>(queues: Map<string, Promise<unknown>>, id: string, update: () => Promise<T>): Promise<T> {
@@ -1052,21 +1382,13 @@ export async function charactersRoutes(app: FastifyInstance) {
       favoriteFilter?: string;
     };
   }>("/", async (req) => {
-    const includeBuiltIn = req.query.includeBuiltIn === "true";
-    const page = parseLibraryPageQuery(req.query);
-    if (page.hasPaging) {
-      return storage.listPage({
-        includeBuiltIn,
-        limit: page.limit,
-        offset: page.offset,
-        search: page.search,
-        sort: page.sort,
-        favoriteFilter: page.favoriteFilter,
-      });
-    }
-    const characters = await storage.list();
-    if (includeBuiltIn) return characters;
-    return characters.filter((character) => character.id !== PROFESSOR_MARI_ID);
+    // #9114: every response is one bounded page. The unpaged branch returned the whole library as a single
+    // JSON string, and a 21k-card library passed V8's string ceiling, so the request failed with an
+    // invalid-length error before any bytes were written. Callers that want the library drain the pages.
+    return storage.listPage({
+      includeBuiltIn: req.query.includeBuiltIn === "true",
+      ...parseLibraryPageQuery(req.query),
+    });
   });
 
   app.get<{
@@ -1077,18 +1399,31 @@ export async function charactersRoutes(app: FastifyInstance) {
       search?: string;
       sort?: string;
       favoriteFilter?: string;
+      tag?: string | string[];
+      excludeTag?: string | string[];
+      folder?: string;
+      view?: string;
     };
   }>("/catalog", async (req) => {
     const page = parseLibraryPageQuery(req.query);
+    const list = (value: string | string[] | undefined) => (value === undefined ? [] : [value].flat());
     return catalog.list({
+      view: req.query.view === "summary" ? "summary" : undefined,
       includeBuiltIn: req.query.includeBuiltIn === "true",
       limit: page.limit,
       offset: page.offset,
       search: page.search,
       sort: page.sort,
       favoriteFilter: page.favoriteFilter,
+      tags: list(req.query.tag),
+      excludeTags: list(req.query.excludeTag),
+      folder: typeof req.query.folder === "string" ? req.query.folder : undefined,
     });
   });
+
+  app.get<{ Querystring: { includeBuiltIn?: string } }>("/catalog/tags", async (req) =>
+    catalog.tags(req.query.includeBuiltIn === "true"),
+  );
 
   app.post<{ Body: { ids?: unknown } }>("/summaries", async (req) => {
     const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter((id): id is string => typeof id === "string") : [];
@@ -1173,7 +1508,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         continue;
       }
       try {
-        const outcome = await enqueueUpdate(characterUpdateQueues, id, () =>
+        const outcome = await withCharacterUpdateQueue(id, () =>
           app.db.transaction(async () => {
             const current = await storage.getById(id);
             if (!current) return "missing" as const;
@@ -1217,8 +1552,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         const entity =
           kind === "persona" ? await storage.getPersona(req.params.id) : await storage.getById(req.params.id);
         controller.signal.throwIfAborted();
-        if (!entity)
-          return reply.status(404).send({ error: kind === "persona" ? "Persona not found" : "Character not found" });
+        if (!entity) return notFound(reply, kind === "persona" ? "Persona not found" : "Character not found");
         const defaultConnection = await connections.getDefault();
         const connection = await resolveChatSummaryConnection({
           chatMetadata: {},
@@ -1263,7 +1597,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     };
   }>("/:id/summary/generate", async (req, reply) => {
     const character = await storage.getById(req.params.id);
-    if (!character) return reply.status(404).send({ error: "Character not found" });
+    if (!character) return notFound(reply, "Character not found");
 
     const data = parseCharacterDataRecord(character.data) as Partial<CharacterData>;
     const draft = req.body?.draft;
@@ -1347,7 +1681,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     };
   }>("/:id/convo-profile/generate", async (req, reply) => {
     const character = await storage.getById(req.params.id);
-    if (!character) return reply.status(404).send({ error: "Character not found" });
+    if (!character) return notFound(reply, "Character not found");
     if (req.body?.target !== "aboutMe" && req.body?.target !== "behavior") {
       return reply.status(400).send({ error: "Invalid Conversation profile target" });
     }
@@ -1427,10 +1761,12 @@ export async function charactersRoutes(app: FastifyInstance) {
     if ("error" in resolved) return reply.status(400).send({ error: resolved.error });
 
     const imageSettings = await loadImageGenerationUserSettings(app.db);
-    const isCharacterSheet = body.purpose === "character-sheet";
+    const isCover = body.purpose === "cover";
+    const purposeInfo = avatarGenerationPurposeInfo(body.purpose);
+    const defaultSize = avatarGenerationDefaultSize(body.purpose, imageSettings);
     const dimensions = validateAvatarGenerationDimensions(
-      body.width ?? (isCharacterSheet ? imageSettings.characterSheet.width : imageSettings.portrait.width),
-      body.height ?? (isCharacterSheet ? imageSettings.characterSheet.height : imageSettings.portrait.height),
+      body.width ?? defaultSize.width,
+      body.height ?? defaultSize.height,
     );
     if ("error" in dimensions) return reply.status(400).send({ error: dimensions.error });
     const { width, height } = dimensions;
@@ -1440,13 +1776,19 @@ export async function charactersRoutes(app: FastifyInstance) {
       body.styleProfileId || imageDefaults?.styleProfileId || imageSettings.styleProfiles.defaultProfileId,
     );
     const compiled = compileImagePrompt({
-      kind: isCharacterSheet ? "illustration" : "avatar",
-      prompt: await buildAvatarGenerationPrompt(promptOverridesStorage, body, avatarStyleProfile),
-      userPositive: isCharacterSheet ? undefined : body.appearance,
+      kind: purposeInfo.kind,
+      prompt: await buildAvatarGenerationPrompt(
+        promptOverridesStorage,
+        body,
+        avatarStyleProfile,
+        gallerySheetWantsTransparency(body.purpose, resolved.conn),
+        gallerySheetUsesTransparencyTags(resolved.conn),
+      ),
+      userPositive: purposeInfo.kind === "avatar" ? body.appearance : undefined,
       styleProfiles: imageSettings.styleProfiles,
       styleProfileId: body.styleProfileId,
       imageDefaults,
-      hardNegative: isCharacterSheet ? CHARACTER_SHEET_HARD_NEGATIVE_PROMPT : AVATAR_GENERATION_HARD_NEGATIVE_PROMPT,
+      hardNegative: purposeInfo.hardNegative,
     });
     const previewSize = resolveImagePromptReviewSize({
       connection: resolved.conn,
@@ -1459,9 +1801,9 @@ export async function charactersRoutes(app: FastifyInstance) {
     return {
       items: [
         {
-          id: avatarGenerationPromptId(body.name ?? "character", body.purpose),
-          kind: isCharacterSheet ? "illustration" : "avatar",
-          title: `${isCharacterSheet ? "Character sheet" : "Avatar"}: ${body.name?.trim() || "Character"}`,
+          id: avatarGenerationPromptId(body.name ?? (isCover ? "lorebook" : "character"), body.purpose),
+          kind: purposeInfo.kind,
+          title: `${purposeInfo.label}: ${body.name?.trim() || (isCover ? "Lorebook" : "Character")}`,
           prompt: compiled.prompt,
           negativePrompt: compiled.negativePrompt,
           width: previewSize.width,
@@ -1478,10 +1820,12 @@ export async function charactersRoutes(app: FastifyInstance) {
 
     const conn = resolved.conn;
     const imageSettings = await loadImageGenerationUserSettings(app.db);
-    const isCharacterSheet = body.purpose === "character-sheet";
+    const isCover = body.purpose === "cover";
+    const purposeInfo = avatarGenerationPurposeInfo(body.purpose);
+    const defaultSize = avatarGenerationDefaultSize(body.purpose, imageSettings);
     const dimensions = validateAvatarGenerationDimensions(
-      body.width ?? (isCharacterSheet ? imageSettings.characterSheet.width : imageSettings.portrait.width),
-      body.height ?? (isCharacterSheet ? imageSettings.characterSheet.height : imageSettings.portrait.height),
+      body.width ?? defaultSize.width,
+      body.height ?? defaultSize.height,
     );
     if ("error" in dimensions) return reply.status(400).send({ error: dimensions.error });
     const { width, height } = dimensions;
@@ -1503,10 +1847,13 @@ export async function charactersRoutes(app: FastifyInstance) {
         ];
       }),
     );
-    const promptOverride = promptOverrideById.get(avatarGenerationPromptId(body.name ?? "character", body.purpose));
+    const promptOverride = promptOverrideById.get(
+      avatarGenerationPromptId(body.name ?? (isCover ? "lorebook" : "character"), body.purpose),
+    );
     const referenceImages = (body.referenceImages ?? [])
       .map((image) => image.trim())
-      .filter((image) => image.startsWith("data:image/") || /^[A-Za-z0-9+/=\s]+$/.test(image))
+      // A negative test walks the string; `^[A-Za-z0-9+/=\s]+$` recurses once per character in V8's regexp interpreter.
+      .filter((image) => image.startsWith("data:image/") || (image.length > 0 && !/[^A-Za-z0-9+/=\s]/.test(image)))
       .slice(0, 4);
 
     const imgModel = conn.model || "";
@@ -1520,35 +1867,40 @@ export async function charactersRoutes(app: FastifyInstance) {
       body.styleProfileId || imageDefaults?.styleProfileId || imageSettings.styleProfiles.defaultProfileId,
     );
     const imageFallback = await resolveImageConnectionFallback(connections, conn.id);
+    const seeThrough = gallerySheetWantsTransparency(body.purpose, conn);
     const compiled = promptOverride
       ? {
           prompt: promptOverride.prompt,
           negativePrompt: promptOverride.negativePrompt || "",
         }
       : compileImagePrompt({
-          kind: isCharacterSheet ? "illustration" : "avatar",
-          prompt: await buildAvatarGenerationPrompt(promptOverridesStorage, body, avatarStyleProfile),
-          userPositive: isCharacterSheet ? undefined : body.appearance,
+          kind: purposeInfo.kind,
+          prompt: await buildAvatarGenerationPrompt(
+            promptOverridesStorage,
+            body,
+            avatarStyleProfile,
+            seeThrough,
+            seeThrough && gallerySheetUsesTransparencyTags(conn),
+          ),
+          userPositive: purposeInfo.kind === "avatar" ? body.appearance : undefined,
           styleProfiles: imageSettings.styleProfiles,
           styleProfileId: body.styleProfileId,
           imageDefaults,
-          hardNegative: isCharacterSheet
-            ? CHARACTER_SHEET_HARD_NEGATIVE_PROMPT
-            : AVATAR_GENERATION_HARD_NEGATIVE_PROMPT,
+          hardNegative: purposeInfo.hardNegative,
         });
 
     const debugOverrideEnabled = body.debugMode === true || isDebugAgentsEnabled();
     logDebugOverride(
       debugOverrideEnabled,
       "[debug/characters/%s-generation] prompt:\n%s",
-      isCharacterSheet ? "character-sheet" : "avatar",
+      body.purpose ?? "avatar",
       compiled.prompt,
     );
     if (compiled.negativePrompt) {
       logDebugOverride(
         debugOverrideEnabled,
         "[debug/characters/%s-generation] negative prompt:\n%s",
-        isCharacterSheet ? "character-sheet" : "avatar",
+        body.purpose ?? "avatar",
         compiled.negativePrompt,
       );
     }
@@ -1562,10 +1914,14 @@ export async function charactersRoutes(app: FastifyInstance) {
         height,
         referenceImage: referenceImages[0],
         referenceImages: referenceImages.length > 1 ? referenceImages : undefined,
+        ...(body.preferReferenceOutfit === false ? { preferReferenceOutfit: false } : {}),
         imageEndpointId: conn.imageEndpointId || undefined,
         comfyWorkflow: conn.comfyuiWorkflow || undefined,
         imageDefaults,
         quality: resolveConnectionImageQuality(conn),
+        // A see-through sheet keeps its alpha: no WebP re-encode, and the gallery skips keying a sheet already clear.
+        ...(seeThrough ? { transparentBackground: true, preserveProviderOutput: true } : {}),
+        ...(body.purpose === "background" ? { sceneBackground: true } : {}),
         animation:
           body.animation && typeof body.animation === "object" ? resolveOpenAIGifAnimation(body.animation) : undefined,
         debugMode: debugOverrideEnabled,
@@ -1574,64 +1930,73 @@ export async function charactersRoutes(app: FastifyInstance) {
       });
       return {
         image: `data:${result.mimeType};base64,${result.base64}`,
-        prompt: compiled.prompt,
+        prompt: result.effectivePrompt ?? compiled.prompt,
+        generation: buildChatImageGenerationRecord({
+          prompt: compiled.prompt,
+          negativePrompt: compiled.negativePrompt,
+          connectionId: result.effectiveConnection?.connectionId ?? conn.id,
+          seed: result.seed,
+        }),
+        width: result.width ?? width,
+        height: result.height ?? height,
+        provider: result.effectiveConnection?.provider ?? conn.provider,
+        model: result.effectiveConnection?.model || imgModel,
       };
     } catch (err) {
       if (err instanceof ImageAnimationUnsupportedError) {
         return reply.status(400).send({ error: err.message, code: err.code });
       }
-      logger.error(err, "%s generation failed", isCharacterSheet ? "Character sheet" : "Avatar");
+      logger.error(err, "%s generation failed", purposeInfo.label);
       return reply.status(500).send({
-        error:
-          err instanceof Error ? err.message : `${isCharacterSheet ? "Character sheet" : "Avatar"} generation failed`,
+        error: err instanceof Error ? err.message : `${purposeInfo.label} generation failed`,
       });
     }
   });
 
   app.get<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const char = await storage.getById(req.params.id);
-    if (!char) return reply.status(404).send({ error: "Character not found" });
+    if (!char) return notFound(reply, "Character not found");
     return char;
   });
 
   app.get<{ Params: { id: string } }>("/:id/versions", async (req, reply) => {
     const char = await storage.getById(req.params.id);
-    if (!char) return reply.status(404).send({ error: "Character not found" });
+    if (!char) return notFound(reply, "Character not found");
     return storage.listVersions(req.params.id);
   });
 
   app.post<{ Params: { id: string; versionId: string } }>("/:id/versions/:versionId/restore", async (req, reply) => {
     const restored = await storage.restoreVersion(req.params.id, req.params.versionId);
-    if (!restored) return reply.status(404).send({ error: "Character version not found" });
+    if (!restored) return notFound(reply, "Character version not found");
     return restored;
   });
 
   app.delete<{ Params: { id: string; versionId: string } }>("/:id/versions/:versionId", async (req, reply) => {
     const deleted = await storage.deleteVersion(req.params.id, req.params.versionId);
-    if (!deleted) return reply.status(404).send({ error: "Character version not found" });
+    if (!deleted) return notFound(reply, "Character version not found");
     return reply.status(204).send();
   });
 
   app.patch<{ Params: { id: string; versionId: string } }>("/:id/versions/:versionId", async (req, reply) => {
     const { version } = renameCardVersionSchema.parse(req.body);
     const renamed = await storage.renameVersion(req.params.id, req.params.versionId, version);
-    if (!renamed) return reply.status(404).send({ error: "Character version not found" });
+    if (!renamed) return notFound(reply, "Character version not found");
     return renamed;
   });
 
   app.post<{ Params: { id: string } }>("/:id/versions/reset", async (req, reply) => {
-    const reset = await enqueueUpdate(characterUpdateQueues, req.params.id, () => storage.resetVersions(req.params.id));
-    if (!reset) return reply.status(404).send({ error: "Character not found" });
+    const reset = await withCharacterUpdateQueue(req.params.id, () => storage.resetVersions(req.params.id));
+    if (!reset) return notFound(reply, "Character not found");
     return reset;
   });
 
   app.get<{ Params: { id: string } }>("/:id/card-field-chats", async (req, reply) => {
-    if (!(await storage.getById(req.params.id))) return reply.status(404).send({ error: "Character not found" });
+    if (!(await storage.getById(req.params.id))) return notFound(reply, "Character not found");
     return storage.listCardFieldChats("character", req.params.id);
   });
 
   app.get<{ Params: { id: string } }>("/personas/:id/card-field-chats", async (req, reply) => {
-    if (!(await storage.getPersona(req.params.id))) return reply.status(404).send({ error: "Persona not found" });
+    if (!(await storage.getPersona(req.params.id))) return notFound(reply, "Persona not found");
     return storage.listCardFieldChats("persona", req.params.id);
   });
 
@@ -1663,7 +2028,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     // in flight wins. Checked inside the per-character queue to stay atomic.
     const requireEmptySummary = body.requireEmptySummary === true;
     const characterDataUpdate = update.data ?? {};
-    const result = await enqueueUpdate(characterUpdateQueues, req.params.id, async () => {
+    const result = await withCharacterUpdateQueue(req.params.id, async () => {
       if (requireEmptySummary) {
         const current = await storage.getById(req.params.id);
         const currentData = current ? (parseCharacterDataRecord(current.data) as Partial<CharacterData>) : undefined;
@@ -1700,7 +2065,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Tracker-card paint must be a JSON object" });
     }
 
-    const updated = await enqueueUpdate(characterUpdateQueues, req.params.id, async () => {
+    const updated = await withCharacterUpdateQueue(req.params.id, async () => {
       const char = await storage.getById(req.params.id);
       if (!char) return null;
       const currentData = parseCharacterDataRecord(char.data);
@@ -1719,7 +2084,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         mergeExtensions: true,
       });
     });
-    if (!updated) return reply.status(404).send({ error: "Character not found" });
+    if (!updated) return notFound(reply, "Character not found");
     return updated;
   });
 
@@ -1758,7 +2123,7 @@ export async function charactersRoutes(app: FastifyInstance) {
           .map((image) => galleryFileHasReferences(app.db, image.filePath)),
       )
     ).some(Boolean);
-    const galleryDir = assertInsideDir(CHARACTER_GALLERY_ROOT, join(CHARACTER_GALLERY_ROOT, id));
+    const galleryDir = resolveInside(CHARACTER_GALLERY_ROOT, id);
     if (!hasSharedLocalFile && existsSync(galleryDir)) {
       rmSync(galleryDir, { recursive: true, force: true });
     }
@@ -1767,20 +2132,40 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   // ── Character Gallery ──
 
+  // Every character's pictures labeled "background", in one request, for the background library.
+  app.get("/gallery/backgrounds", async () => {
+    const images = await characterGallery.listByCustomKind("background");
+    return images.map((img) => ({
+      id: img.id,
+      characterId: img.characterId,
+      customName: img.customName ?? null,
+      url: `/api/characters/${img.characterId}/gallery/file/${encodeURIComponent(img.filePath.split("/").pop()!)}`,
+    }));
+  });
+
   app.get<{ Params: { id: string } }>("/:id/gallery", async (req, reply) => {
     const char = await storage.getById(req.params.id);
-    if (!char) return reply.status(404).send({ error: "Character not found" });
+    if (!char) return notFound(reply, "Character not found");
 
+    await repairEntityImageVariants(app.db, "character", req.params.id);
     const images = await characterGallery.listByCharacterId(req.params.id);
-    return images.map((img) => ({
-      ...img,
-      url: `/api/characters/${req.params.id}/gallery/file/${encodeURIComponent(img.filePath.split("/").pop()!)}`,
-    }));
+    const kept = isUnsafePathSegment(req.params.id)
+      ? new Set<string>()
+      : await listCleanUpOriginalIds(join(CHARACTER_GALLERY_ROOT, req.params.id));
+    const generationSources = await loadEntityImageGenerationSources(app.db, images);
+    return Promise.all(
+      images.map(async (img) => ({
+        ...img,
+        generation: await resolveEntityImageGeneration(app.db, img, generationSources),
+        hasCleanUpOriginal: kept.has(img.id),
+        url: `/api/characters/${req.params.id}/gallery/file/${encodeURIComponent(img.filePath.split("/").pop()!)}`,
+      })),
+    );
   });
 
   app.get<{ Params: { id: string } }>("/:id/gallery/clips", async (req, reply) => {
     const char = await storage.getById(req.params.id);
-    if (!char) return reply.status(404).send({ error: "Character not found" });
+    if (!char) return notFound(reply, "Character not found");
 
     const characterName = readCharacterDisplayName(char.data, "Character");
     const callManifest = await getConversationCallCharacterVideoManifest({
@@ -1881,7 +2266,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>("/:id/gallery/clips/upload", async (req, reply) => {
     const { id } = req.params;
     const char = await storage.getById(id);
-    if (!char) return reply.status(404).send({ error: "Character not found" });
+    if (!char) return notFound(reply, "Character not found");
 
     const data = await req.file({ limits: { fileSize: CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES } });
     if (!data) {
@@ -1938,7 +2323,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.patch<{ Params: { id: string; clipId: string } }>("/:id/gallery/clips/:clipId/trim", async (req, reply) => {
     const { id, clipId } = req.params;
     const char = await storage.getById(id);
-    if (!char) return reply.status(404).send({ error: "Character not found" });
+    if (!char) return notFound(reply, "Character not found");
 
     const characterName = readCharacterDisplayName(char.data, "Character");
     const body = parseRouteRecord(req.body);
@@ -1977,7 +2362,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       }
     } catch (error) {
       if (error instanceof ConversationCallVideoClipNotFoundError) {
-        return reply.status(404).send({ error: error.message });
+        return notFound(reply, error.message);
       }
       if (error instanceof ConversationCallVideoClipTrimError) {
         return reply.status(400).send({ error: error.message });
@@ -1997,7 +2382,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.delete<{ Params: { id: string; clipId: string } }>("/:id/gallery/clips/:clipId", async (req, reply) => {
     const { id, clipId } = req.params;
     const char = await storage.getById(id);
-    if (!char) return reply.status(404).send({ error: "Character not found" });
+    if (!char) return notFound(reply, "Character not found");
 
     const characterName = readCharacterDisplayName(char.data, "Character");
 
@@ -2040,7 +2425,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         }
         throw error;
       }
-      if (!deleted) return reply.status(404).send({ error: "Clip not found" });
+      if (!deleted) return notFound(reply, "Clip not found");
       return { success: true };
     }
 
@@ -2052,11 +2437,11 @@ export async function charactersRoutes(app: FastifyInstance) {
       const sceneVideos = createGameSceneVideosStorage(app.db);
       // Id-only lookup: the owning chat is only known after the read (permanent-lease risk accepted, #5611).
       const video = await sceneVideos.getById(sceneVideoId);
-      if (!video) return reply.status(404).send({ error: "Clip not found" });
+      if (!video) return notFound(reply, "Clip not found");
 
       const chat = await chatsStorage.getById(video.chatId);
       if (!chat || !parseCharacterIdList(chat.characterIds).includes(id)) {
-        return reply.status(404).send({ error: "Clip not found" });
+        return notFound(reply, "Clip not found");
       }
 
       await removeSavedVideoFromDisk(video.filePath);
@@ -2066,7 +2451,7 @@ export async function charactersRoutes(app: FastifyInstance) {
 
     if (clipId.startsWith("uploaded:")) {
       const deleted = await removeGalleryVideoClip(CHARACTER_GALLERY_VIDEO_ROOT, id, clipId);
-      if (!deleted) return reply.status(404).send({ error: "Clip not found" });
+      if (!deleted) return notFound(reply, "Clip not found");
       return { success: true };
     }
 
@@ -2076,7 +2461,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>("/:id/gallery/videos/upload", async (req, reply) => {
     const { id } = req.params;
     const char = await storage.getById(id);
-    if (!char) return reply.status(404).send({ error: "Character not found" });
+    if (!char) return notFound(reply, "Character not found");
 
     const data = await req.file({ limits: { fileSize: CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES } });
     if (!data) {
@@ -2092,7 +2477,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     await mkdir(dir, { recursive: true });
     const videoId = newId();
     const filename = `${videoId}${ext}`;
-    const filePath = assertInsideDir(dir, join(dir, filename));
+    const filePath = resolveInside(dir, filename);
     await pipeline(data.file, createWriteStream(filePath));
     if (isMultipartFileTruncated(data)) {
       await unlink(filePath).catch(() => undefined);
@@ -2128,13 +2513,13 @@ export async function charactersRoutes(app: FastifyInstance) {
     }
 
     const dir = ensureGalleryVideoDir(CHARACTER_GALLERY_VIDEO_ROOT, id);
-    const filePath = assertInsideDir(dir, join(dir, filename));
+    const filePath = resolveInside(dir, filename);
     if (!existsSync(filePath)) {
-      return reply.status(404).send({ error: "Not found" });
+      return notFound(reply, "Not found");
     }
 
     const video = await validateVideoAssetFile(filePath, filename);
-    if (!video) return reply.status(404).send({ error: "Not found" });
+    if (!video) return notFound(reply, "Not found");
 
     return sendValidatedMediaFile(reply, video, { method: req.method, rangeHeader: req.headers.range });
   });
@@ -2142,9 +2527,9 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>("/:id/gallery/upload", async (req, reply) => {
     const { id } = req.params;
     const char = await storage.getById(id);
-    if (!char) return reply.status(404).send({ error: "Character not found" });
+    if (!char) return notFound(reply, "Character not found");
 
-    const data = await req.file({ limits: { fileSize: CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES } });
+    const data = await req.file({ limits: { fileSize: CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES, fieldSize: 3_200_000 } });
     if (!data) {
       return reply.status(400).send({ error: "No file uploaded" });
     }
@@ -2167,12 +2552,20 @@ export async function charactersRoutes(app: FastifyInstance) {
     const prompt = fields?.prompt?.value ?? "";
     const provider = fields?.provider?.value ?? "";
     const model = fields?.model?.value ?? "";
+    const generationValue = fields?.generation?.value;
+    const generation =
+      generationValue && generationValue.length <= 800_000 ? parseChatImageGenerationRecord(generationValue) : null;
+    if (generationValue && !generation) {
+      await unlink(filePath).catch(() => undefined);
+      return reply.status(400).send({ error: "Invalid image generation metadata" });
+    }
     const width = fields?.width?.value ? parseInt(fields.width.value, 10) : undefined;
     const height = fields?.height?.value ? parseInt(fields.height.value, 10) : undefined;
 
     const image = await characterGallery.create({
       characterId: id,
       filePath: `characters/${id}/${filename}`,
+      generation,
       prompt,
       provider,
       model,
@@ -2194,7 +2587,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     async (req, reply) => {
       const { urls, bakedImages } = bakeGreetingImagesSchema.parse(req.body ?? {});
       const char = await storage.getById(req.params.id);
-      if (!char) return reply.status(404).send({ error: "Character not found" });
+      if (!char) return notFound(reply, "Character not found");
       // Paths use the stored id, never the raw route parameter.
       const id = char.id;
 
@@ -2259,11 +2652,11 @@ export async function charactersRoutes(app: FastifyInstance) {
     const image = findGalleryRowByFilename(await characterGallery.listByCharacterId(id), filename);
     const storedFile = image ? resolveStoredGalleryFile(image.filePath) : null;
     if (!storedFile || !existsSync(storedFile.absolutePath)) {
-      return reply.status(404).send({ error: "Not found" });
+      return notFound(reply, "Not found");
     }
 
     const validatedImage = await validateImageAssetFile(storedFile.absolutePath, storedFile.filename);
-    if (!validatedImage) return reply.status(404).send({ error: "Not found" });
+    if (!validatedImage) return notFound(reply, "Not found");
 
     return sendValidatedMediaFile(reply, validatedImage, { method: req.method, rangeHeader: req.headers.range });
   });
@@ -2272,11 +2665,11 @@ export async function charactersRoutes(app: FastifyInstance) {
     const { id, imageId } = req.params;
     const image = await characterGallery.getById(imageId);
     if (!image || image.characterId !== id) {
-      return reply.status(404).send({ error: "Not found" });
+      return notFound(reply, "Not found");
     }
 
     await characterGallery.remove(imageId);
-    await enqueueUpdate(characterUpdateQueues, id, async () => {
+    await withCharacterUpdateQueue(id, async () => {
       const character = await storage.getById(id);
       if (!character) return null;
       const characterData = parseCharacterDataRecord(character.data);
@@ -2292,6 +2685,8 @@ export async function charactersRoutes(app: FastifyInstance) {
       );
     });
     await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
+    if (!isUnsafePathSegment(id))
+      await removeCleanUpOriginal(join(CHARACTER_GALLERY_ROOT, id), imageId).catch(() => undefined);
     return { success: true };
   });
 
@@ -2299,16 +2694,16 @@ export async function charactersRoutes(app: FastifyInstance) {
     const { id, imageId } = req.params;
     const image = await characterGallery.getById(imageId);
     if (!image || image.characterId !== id) {
-      return reply.status(404).send({ error: "Gallery image not found" });
+      return notFound(reply, "Gallery image not found");
     }
 
     let avatarPath: string | null = null;
     try {
-      avatarPath = await copyGalleryImageToAvatar("character", id, image.filePath);
+      avatarPath = await copyGalleryImageToAvatar("character", id, image.filePath, image.id);
       const updated = await storage.updateAvatar(id, avatarPath);
       if (!updated) {
         await removeUnattachedAvatarFile({ avatarPath });
-        return reply.status(404).send({ error: "Character not found" });
+        return notFound(reply, "Character not found");
       }
       return updated;
     } catch (error) {
@@ -2325,28 +2720,51 @@ export async function charactersRoutes(app: FastifyInstance) {
     const { id, imageId } = req.params;
     const image = await characterGallery.getById(imageId);
     if (!image || image.characterId !== id) {
-      return reply.status(404).send({ error: "Not found" });
+      return notFound(reply, "Not found");
     }
-    const kind = req.body?.customKind ?? null;
-    if (kind !== null && kind !== "emoji" && kind !== "sticker") {
-      return reply.status(400).send({ error: "Invalid customKind" });
-    }
-    const name = typeof req.body?.customName === "string" ? req.body.customName.trim() : "";
-    const error = validateCustomTagPayload(kind, name, req.body?.width, req.body?.height);
-    if (error) return reply.status(400).send({ error });
+    const tag = readGalleryTagPayload(req.body, { allowBackground: true });
+    if ("error" in tag) return reply.status(400).send({ error: tag.error });
+    return characterGallery.setTag(imageId, tag.patch);
+  });
 
-    return characterGallery.setTag(imageId, {
-      customKind: kind,
-      customName: kind === null ? null : name,
-      width: kind !== null && typeof req.body?.width === "number" ? req.body.width : undefined,
-      height: kind !== null && typeof req.body?.height === "number" ? req.body.height : undefined,
+  app.post<{ Params: { id: string; imageId: string } }>("/:id/gallery/:imageId/replace", async (req, reply) => {
+    const { id, imageId } = req.params;
+    const image = await characterGallery.getById(imageId);
+    if (!image || image.characterId !== id) return notFound(reply, "Not found");
+    return replaceGalleryImageFile({
+      req,
+      reply,
+      db: app.db,
+      dir: await ensureCharacterGalleryDir(image.characterId),
+      folder: `characters/${image.characterId}`,
+      urlBase: `/api/characters/${image.characterId}`,
+      image,
+      save: (patch) => characterGallery.replaceFile(imageId, patch),
     });
   });
+
+  app.post<{ Params: { id: string; imageId: string } }>(
+    "/:id/gallery/:imageId/restore-original",
+    async (req, reply) => {
+      const { id, imageId } = req.params;
+      const image = await characterGallery.getById(imageId);
+      if (!image || image.characterId !== id) return notFound(reply, "Not found");
+      return restoreCleanUpOriginal({
+        reply,
+        db: app.db,
+        dir: await ensureCharacterGalleryDir(image.characterId),
+        folder: `characters/${image.characterId}`,
+        urlBase: `/api/characters/${image.characterId}`,
+        image,
+        save: (patch) => characterGallery.replaceFile(imageId, patch),
+      });
+    },
+  );
 
   // ── Duplicate ──
   app.post<{ Params: { id: string } }>("/:id/duplicate", async (req, reply) => {
     const result = await storage.duplicateCharacter(req.params.id);
-    if (!result) return reply.status(404).send({ error: "Character not found" });
+    if (!result) return notFound(reply, "Character not found");
     return result;
   });
 
@@ -2354,7 +2772,7 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { id: string }; Querystring: { format?: ExportFormat } }>("/:id/export", async (req, reply) => {
     const char = await storage.getById(req.params.id);
-    if (!char) return reply.status(404).send({ error: "Character not found" });
+    if (!char) return notFound(reply, "Character not found");
     const charData = await embedCharacterBookImages(JSON.parse(char.data));
     const compatible = req.query.format === "compatible";
     reply.header(
@@ -2362,7 +2780,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       `attachment; filename="${encodeURIComponent(charData.name || "character")}.${compatible ? "json" : "marinara.json"}"`,
     );
     if (compatible) return reply.send(buildCompatibleCharacterExport(charData));
-    const nativeExport = await buildNativeCharacterExport(char, charData, characterGallery);
+    const nativeExport = await buildNativeCharacterExport(app.db, char, charData, characterGallery);
     return reply.type("application/json; charset=utf-8").send(toByteStream(streamNativeExport(nativeExport)));
   });
 
@@ -2378,7 +2796,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       if (char) chars.push(char);
     }
     if (chars.length === 0) {
-      return reply.status(404).send({ error: "No characters found for the provided ids" });
+      return notFound(reply, "No characters found for the provided ids");
     }
 
     // Each file, and each image inside it, is read only as the ZIP is sent (#7115).
@@ -2392,7 +2810,7 @@ export async function charactersRoutes(app: FastifyInstance) {
           content:
             format === "compatible"
               ? singleChunk(JSON.stringify(buildCompatibleCharacterExport(charData), null, 2))
-              : streamNativeExport(await buildNativeCharacterExport(char, charData, characterGallery), 2),
+              : streamNativeExport(await buildNativeCharacterExport(app.db, char, charData, characterGallery), 2),
         };
       }
     })();
@@ -2408,7 +2826,7 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   app.post<{ Params: { id: string } }>("/:id/embedded-lorebook/import", async (req, reply) => {
     const char = await storage.getById(req.params.id);
-    if (!char) return reply.status(404).send({ error: "Character not found" });
+    if (!char) return notFound(reply, "Character not found");
 
     const charData = JSON.parse(char.data) as Record<string, unknown>;
     const book = charData.character_book as { entries?: unknown[] } | null | undefined;
@@ -2473,7 +2891,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   // inverse of embed/import; the linked standalone lorebook (if any) is kept.
   app.delete<{ Params: { id: string } }>("/:id/embedded-lorebook", async (req, reply) => {
     const cleared = await clearEmbeddedLorebookFromCharacter(app.db, req.params.id);
-    if (!cleared) return reply.status(404).send({ error: "Character not found" });
+    if (!cleared) return notFound(reply, "Character not found");
     return { success: true };
   });
 
@@ -2488,10 +2906,10 @@ export async function charactersRoutes(app: FastifyInstance) {
       if (!lorebookId) return reply.status(400).send({ error: "lorebookId is required" });
 
       const char = await storage.getById(req.params.id);
-      if (!char) return reply.status(404).send({ error: "Character not found" });
+      if (!char) return notFound(reply, "Character not found");
 
       const lorebook = (await lorebooksStorage.getById(lorebookId)) as Record<string, unknown> | null;
-      if (!lorebook) return reply.status(404).send({ error: "Lorebook not found" });
+      if (!lorebook) return notFound(reply, "Lorebook not found");
 
       // A character card only carries a character-scoped book. Persona
       // lorebooks are identified by persona links and have no card slot.
@@ -2555,7 +2973,7 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { id: string } }>("/:id/export-png", async (req, reply) => {
     const char = await storage.getById(req.params.id);
-    if (!char) return reply.status(404).send({ error: "Character not found" });
+    if (!char) return notFound(reply, "Character not found");
 
     const charData = await embedCharacterBookImages(JSON.parse(char.data));
     const sprites = await readSpritesForId(char.id, true);
@@ -2613,7 +3031,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const id = PATH_SAFE_ID_RE.exec(req.params.id)?.[0];
     if (!id) return reply.status(400).send({ error: "Invalid character ID" });
     const char = await storage.getById(id);
-    if (!char) return reply.status(404).send({ error: "Character not found" });
+    if (!char) return notFound(reply, "Character not found");
 
     const body = req.body as { avatar?: string; filename?: string; data?: unknown };
     if (!body.avatar) {
@@ -2637,14 +3055,14 @@ export async function charactersRoutes(app: FastifyInstance) {
 
     const avatarsDir = join(DATA_DIR, "avatars");
     const filename = `character-${id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const filepath = assertInsideDir(avatarsDir, join(avatarsDir, filename));
+    const filepath = resolveInside(avatarsDir, filename);
     const avatarPath = `/api/avatars/file/${filename}`;
     try {
       await mkdir(avatarsDir, { recursive: true });
       await writeFile(filepath, imageBuffer);
       const characterData =
         body.data === undefined ? {} : (updateCharacterSchema.parse({ data: body.data }).data ?? {});
-      const updated = await enqueueUpdate(characterUpdateQueues, id, async () => {
+      const updated = await withCharacterUpdateQueue(id, async () => {
         const validatedData = await validateCharacterGalleryReferences(id, characterData, (imageId) =>
           characterGallery.getById(imageId),
         );
@@ -2654,7 +3072,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       });
       if (!updated) {
         await removeUnattachedAvatarFile({ avatarPath });
-        return reply.status(404).send({ error: "Character not found" });
+        return notFound(reply, "Character not found");
       }
       return updated;
     } catch (error) {
@@ -2666,10 +3084,10 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.delete<{ Params: { id: string } }>("/:id/avatar", async (req, reply) => {
     const { id } = req.params;
     const char = await storage.getById(id);
-    if (!char) return reply.status(404).send({ error: "Character not found" });
+    if (!char) return notFound(reply, "Character not found");
 
     const updated = await storage.updateAvatar(id, null);
-    return updated ?? reply.status(404).send({ error: "Character not found" });
+    return updated ?? notFound(reply, "Character not found");
   });
 
   // ── Personas ──
@@ -2696,13 +3114,13 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { id: string } }>("/personas/:id", async (req, reply) => {
     const persona = await storage.getPersona(req.params.id);
-    if (!persona) return reply.status(404).send({ error: "Persona not found" });
+    if (!persona) return notFound(reply, "Persona not found");
     return projectPersona(persona);
   });
 
   app.get<{ Params: { id: string } }>("/personas/:id/versions", async (req, reply) => {
     const persona = await storage.getPersona(req.params.id);
-    if (!persona) return reply.status(404).send({ error: "Persona not found" });
+    if (!persona) return notFound(reply, "Persona not found");
     return storage.listPersonaVersions(req.params.id);
   });
 
@@ -2710,21 +3128,21 @@ export async function charactersRoutes(app: FastifyInstance) {
     "/personas/:id/versions/:versionId/restore",
     async (req, reply) => {
       const restored = await storage.restorePersonaVersion(req.params.id, req.params.versionId);
-      if (!restored) return reply.status(404).send({ error: "Persona version not found" });
+      if (!restored) return notFound(reply, "Persona version not found");
       return projectPersona(restored);
     },
   );
 
   app.delete<{ Params: { id: string; versionId: string } }>("/personas/:id/versions/:versionId", async (req, reply) => {
     const deleted = await storage.deletePersonaVersion(req.params.id, req.params.versionId);
-    if (!deleted) return reply.status(404).send({ error: "Persona version not found" });
+    if (!deleted) return notFound(reply, "Persona version not found");
     return reply.status(204).send();
   });
 
   app.patch<{ Params: { id: string; versionId: string } }>("/personas/:id/versions/:versionId", async (req, reply) => {
     const { version } = renameCardVersionSchema.parse(req.body);
     const renamed = await storage.renamePersonaVersion(req.params.id, req.params.versionId, version);
-    if (!renamed) return reply.status(404).send({ error: "Persona version not found" });
+    if (!renamed) return notFound(reply, "Persona version not found");
     return renamed;
   });
 
@@ -2732,7 +3150,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const reset = await enqueueUpdate(personaUpdateQueues, req.params.id, () =>
       storage.resetPersonaVersions(req.params.id),
     );
-    if (!reset) return reply.status(404).send({ error: "Persona not found" });
+    if (!reset) return notFound(reply, "Persona not found");
     return projectPersona(reset);
   });
 
@@ -2782,10 +3200,11 @@ export async function charactersRoutes(app: FastifyInstance) {
     const versionOptions = {
       versionSource: typeof rawBody.versionSource === "string" ? rawBody.versionSource : undefined,
       versionReason: typeof rawBody.versionReason === "string" ? rawBody.versionReason : undefined,
+      skipVersionSnapshot: rawBody.skipVersionSnapshot === true,
     };
     if (Object.keys(body).length === 0 && !hasCharacterSheetImageId && !hasUseCharacterSheetAsReference) {
       const current = await storage.getPersona(req.params.id);
-      if (!current) return reply.status(404).send({ error: "Persona not found" });
+      if (!current) return notFound(reply, "Persona not found");
       return projectPersona(current);
     }
 
@@ -2816,7 +3235,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         versionOptions,
       );
     });
-    if (!updated) return reply.status(404).send({ error: "Persona not found" });
+    if (!updated) return notFound(reply, "Persona not found");
     return projectPersona(updated);
   });
 
@@ -2870,7 +3289,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         { skipVersionSnapshot: true },
       );
     });
-    if (!updated) return reply.status(404).send({ error: "Persona not found" });
+    if (!updated) return notFound(reply, "Persona not found");
     return projectPersona(updated);
   });
 
@@ -2888,21 +3307,21 @@ export async function charactersRoutes(app: FastifyInstance) {
     const imageInfo = isAllowedImageBuffer(imageBuffer, hintedExt);
     if (!imageInfo) return reply.status(400).send({ error: "Unsupported or invalid avatar image" });
     if (!(await storage.getPersona(req.params.id))) {
-      return reply.status(404).send({ error: "Persona not found" });
+      return notFound(reply, "Persona not found");
     }
     const filename = `persona-${req.params.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${imageInfo.ext}`;
     const avatarsDir = join(DATA_DIR, "avatars");
     const avatarPath = `/api/avatars/file/${filename}`;
     try {
       await mkdir(avatarsDir, { recursive: true });
-      const filepath = assertInsideDir(avatarsDir, join(avatarsDir, filename));
+      const filepath = resolveInside(avatarsDir, filename);
       await writeFile(filepath, imageBuffer);
       const updated = await enqueueUpdate(personaUpdateQueues, req.params.id, () =>
         storage.updatePersona(req.params.id, { avatarPath, avatarCrop: "" }, { versionReason: "Avatar update" }),
       );
       if (!updated) {
         await removeUnattachedAvatarFile({ avatarPath });
-        return reply.status(404).send({ error: "Persona not found" });
+        return notFound(reply, "Persona not found");
       }
       return projectPersona(updated);
     } catch (error) {
@@ -2917,7 +3336,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const updated = await enqueueUpdate(personaUpdateQueues, req.params.id, () =>
       storage.updatePersona(req.params.id, { avatarPath: null, avatarCrop: "" }, { versionReason: "Avatar removal" }),
     );
-    if (!updated) return reply.status(404).send({ error: "Persona not found" });
+    if (!updated) return notFound(reply, "Persona not found");
     return projectPersona(updated);
   });
 
@@ -2933,7 +3352,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid persona id" });
     }
     const persona = await storage.getPersona(id);
-    if (!persona) return reply.status(404).send({ error: "Persona not found" });
+    if (!persona) return notFound(reply, "Persona not found");
 
     const galleryImages = await personaGallery.listByPersonaId(id);
     await mutateAvatarReferencesAndCleanup({
@@ -2955,7 +3374,7 @@ export async function charactersRoutes(app: FastifyInstance) {
           .map((image) => galleryFileHasReferences(app.db, image.filePath)),
       )
     ).some(Boolean);
-    const galleryDir = assertInsideDir(PERSONA_GALLERY_ROOT, join(PERSONA_GALLERY_ROOT, id));
+    const galleryDir = resolveInside(PERSONA_GALLERY_ROOT, id);
     if (!hasSharedLocalFile && existsSync(galleryDir)) {
       rmSync(galleryDir, { recursive: true, force: true });
     }
@@ -2966,18 +3385,27 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { id: string } }>("/personas/:id/gallery", async (req, reply) => {
     const persona = await storage.getPersona(req.params.id);
-    if (!persona) return reply.status(404).send({ error: "Persona not found" });
+    if (!persona) return notFound(reply, "Persona not found");
 
+    await repairEntityImageVariants(app.db, "persona", req.params.id);
     const images = await personaGallery.listByPersonaId(req.params.id);
-    return images.map((img) => ({
-      ...img,
-      url: `/api/characters/personas/${req.params.id}/gallery/file/${encodeURIComponent(img.filePath.split("/").pop()!)}`,
-    }));
+    const kept = isUnsafePathSegment(req.params.id)
+      ? new Set<string>()
+      : await listCleanUpOriginalIds(join(PERSONA_GALLERY_ROOT, req.params.id));
+    const generationSources = await loadEntityImageGenerationSources(app.db, images);
+    return Promise.all(
+      images.map(async (img) => ({
+        ...img,
+        generation: await resolveEntityImageGeneration(app.db, img, generationSources),
+        hasCleanUpOriginal: kept.has(img.id),
+        url: `/api/characters/personas/${req.params.id}/gallery/file/${encodeURIComponent(img.filePath.split("/").pop()!)}`,
+      })),
+    );
   });
 
   app.get<{ Params: { id: string } }>("/personas/:id/gallery/clips", async (req, reply) => {
     const persona = await storage.getPersona(req.params.id);
-    if (!persona) return reply.status(404).send({ error: "Persona not found" });
+    if (!persona) return notFound(reply, "Persona not found");
 
     const personaName = typeof persona.name === "string" && persona.name.trim() ? persona.name.trim() : "Persona";
     const callManifest = await getConversationCallCharacterVideoManifest({
@@ -3082,7 +3510,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     async (req, reply) => {
       const { id, clipId } = req.params;
       const persona = await storage.getPersona(id);
-      if (!persona) return reply.status(404).send({ error: "Persona not found" });
+      if (!persona) return notFound(reply, "Persona not found");
 
       const body = parseRouteRecord(req.body);
       const { trimStartSeconds, trimEndSeconds } = body;
@@ -3121,7 +3549,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         }
       } catch (error) {
         if (error instanceof ConversationCallVideoClipNotFoundError) {
-          return reply.status(404).send({ error: error.message });
+          return notFound(reply, error.message);
         }
         if (error instanceof ConversationCallVideoClipTrimError) {
           return reply.status(400).send({ error: error.message });
@@ -3142,7 +3570,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.delete<{ Params: { id: string; clipId: string } }>("/personas/:id/gallery/clips/:clipId", async (req, reply) => {
     const { id, clipId } = req.params;
     const persona = await storage.getPersona(id);
-    if (!persona) return reply.status(404).send({ error: "Persona not found" });
+    if (!persona) return notFound(reply, "Persona not found");
 
     if (clipId.startsWith("call:")) {
       const kind = parseConversationCallClipKind(clipId.slice("call:".length));
@@ -3184,14 +3612,14 @@ export async function charactersRoutes(app: FastifyInstance) {
         }
         throw error;
       }
-      if (!deleted) return reply.status(404).send({ error: "Clip not found" });
+      if (!deleted) return notFound(reply, "Clip not found");
       return { success: true };
     }
 
     if (!clipId.startsWith("scene:")) {
       if (clipId.startsWith("uploaded:")) {
         const deleted = await removeGalleryVideoClip(PERSONA_GALLERY_VIDEO_ROOT, id, clipId);
-        if (!deleted) return reply.status(404).send({ error: "Clip not found" });
+        if (!deleted) return notFound(reply, "Clip not found");
         return { success: true };
       }
       return reply.status(400).send({ error: "Unsupported clip type" });
@@ -3203,11 +3631,11 @@ export async function charactersRoutes(app: FastifyInstance) {
     const chatsStorage = createChatsStorage(app.db);
     const sceneVideos = createGameSceneVideosStorage(app.db);
     const video = await sceneVideos.getById(sceneVideoId);
-    if (!video) return reply.status(404).send({ error: "Clip not found" });
+    if (!video) return notFound(reply, "Clip not found");
 
     const chat = await chatsStorage.getById(video.chatId);
     if (!chat || chat.personaId !== id) {
-      return reply.status(404).send({ error: "Clip not found" });
+      return notFound(reply, "Clip not found");
     }
 
     await removeSavedVideoFromDisk(video.filePath);
@@ -3218,7 +3646,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>("/personas/:id/gallery/videos/upload", async (req, reply) => {
     const { id } = req.params;
     const persona = await storage.getPersona(id);
-    if (!persona) return reply.status(404).send({ error: "Persona not found" });
+    if (!persona) return notFound(reply, "Persona not found");
 
     const data = await req.file({ limits: { fileSize: CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES } });
     if (!data) {
@@ -3234,7 +3662,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     await mkdir(dir, { recursive: true });
     const videoId = newId();
     const filename = `${videoId}${ext}`;
-    const filePath = assertInsideDir(dir, join(dir, filename));
+    const filePath = resolveInside(dir, filename);
     await pipeline(data.file, createWriteStream(filePath));
     if (isMultipartFileTruncated(data)) {
       await unlink(filePath).catch(() => undefined);
@@ -3272,13 +3700,13 @@ export async function charactersRoutes(app: FastifyInstance) {
       }
 
       const dir = ensureGalleryVideoDir(PERSONA_GALLERY_VIDEO_ROOT, id);
-      const filePath = assertInsideDir(dir, join(dir, filename));
+      const filePath = resolveInside(dir, filename);
       if (!existsSync(filePath)) {
-        return reply.status(404).send({ error: "Not found" });
+        return notFound(reply, "Not found");
       }
 
       const video = await validateVideoAssetFile(filePath, filename);
-      if (!video) return reply.status(404).send({ error: "Not found" });
+      if (!video) return notFound(reply, "Not found");
 
       return sendValidatedMediaFile(reply, video, { method: req.method, rangeHeader: req.headers.range });
     },
@@ -3287,7 +3715,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>("/personas/:id/gallery/clips/upload", async (req, reply) => {
     const { id } = req.params;
     const persona = await storage.getPersona(id);
-    if (!persona) return reply.status(404).send({ error: "Persona not found" });
+    if (!persona) return notFound(reply, "Persona not found");
 
     const data = await req.file({ limits: { fileSize: CALL_VIDEO_CLIP_UPLOAD_MAX_BYTES } });
     if (!data) {
@@ -3343,9 +3771,9 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>("/personas/:id/gallery/upload", async (req, reply) => {
     const { id } = req.params;
     const persona = await storage.getPersona(id);
-    if (!persona) return reply.status(404).send({ error: "Persona not found" });
+    if (!persona) return notFound(reply, "Persona not found");
 
-    const data = await req.file();
+    const data = await req.file({ limits: { fieldSize: 3_200_000 } });
     if (!data) {
       return reply.status(400).send({ error: "No file uploaded" });
     }
@@ -3368,6 +3796,13 @@ export async function charactersRoutes(app: FastifyInstance) {
     const prompt = fields?.prompt?.value ?? "";
     const provider = fields?.provider?.value ?? "";
     const model = fields?.model?.value ?? "";
+    const generationValue = fields?.generation?.value;
+    const generation =
+      generationValue && generationValue.length <= 800_000 ? parseChatImageGenerationRecord(generationValue) : null;
+    if (generationValue && !generation) {
+      await unlink(filePath).catch(() => undefined);
+      return reply.status(400).send({ error: "Invalid image generation metadata" });
+    }
     const width = fields?.width?.value ? parseInt(fields.width.value, 10) : undefined;
     const height = fields?.height?.value ? parseInt(fields.height.value, 10) : undefined;
 
@@ -3375,6 +3810,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       const image = await personaGallery.create({
         personaId: id,
         filePath: `personas/${id}/${filename}`,
+        generation,
         prompt,
         provider,
         model,
@@ -3403,11 +3839,11 @@ export async function charactersRoutes(app: FastifyInstance) {
     const image = findGalleryRowByFilename(await personaGallery.listByPersonaId(id), filename);
     const storedFile = image ? resolveStoredGalleryFile(image.filePath) : null;
     if (!storedFile || !existsSync(storedFile.absolutePath)) {
-      return reply.status(404).send({ error: "Not found" });
+      return notFound(reply, "Not found");
     }
 
     const validatedImage = await validateImageAssetFile(storedFile.absolutePath, storedFile.filename);
-    if (!validatedImage) return reply.status(404).send({ error: "Not found" });
+    if (!validatedImage) return notFound(reply, "Not found");
 
     return sendValidatedMediaFile(reply, validatedImage, { method: req.method, rangeHeader: req.headers.range });
   });
@@ -3416,7 +3852,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const { id, imageId } = req.params;
     const image = await personaGallery.getById(imageId);
     if (!image || image.personaId !== id) {
-      return reply.status(404).send({ error: "Not found" });
+      return notFound(reply, "Not found");
     }
 
     await personaGallery.remove(imageId);
@@ -3430,6 +3866,8 @@ export async function charactersRoutes(app: FastifyInstance) {
       );
     });
     await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
+    if (!isUnsafePathSegment(id))
+      await removeCleanUpOriginal(join(PERSONA_GALLERY_ROOT, id), imageId).catch(() => undefined);
     return { success: true };
   });
 
@@ -3437,12 +3875,12 @@ export async function charactersRoutes(app: FastifyInstance) {
     const { id, imageId } = req.params;
     const image = await personaGallery.getById(imageId);
     if (!image || image.personaId !== id) {
-      return reply.status(404).send({ error: "Gallery image not found" });
+      return notFound(reply, "Gallery image not found");
     }
 
     let avatarPath: string | null = null;
     try {
-      avatarPath = await copyGalleryImageToAvatar("persona", id, image.filePath);
+      avatarPath = await copyGalleryImageToAvatar("persona", id, image.filePath, image.id);
       // The previous crop was normalized against the old image's framing, so
       // it must not carry over to the replacement avatar.
       const updated = await enqueueUpdate(personaUpdateQueues, id, () =>
@@ -3450,7 +3888,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       );
       if (!updated) {
         await removeUnattachedAvatarFile({ avatarPath });
-        return reply.status(404).send({ error: "Persona not found" });
+        return notFound(reply, "Persona not found");
       }
       return projectPersona(updated);
     } catch (error) {
@@ -3467,28 +3905,54 @@ export async function charactersRoutes(app: FastifyInstance) {
     const { id, imageId } = req.params;
     const image = await personaGallery.getById(imageId);
     if (!image || image.personaId !== id) {
-      return reply.status(404).send({ error: "Not found" });
+      return notFound(reply, "Not found");
     }
-    const kind = req.body?.customKind ?? null;
-    if (kind !== null && kind !== "emoji" && kind !== "sticker") {
-      return reply.status(400).send({ error: "Invalid customKind" });
-    }
-    const name = typeof req.body?.customName === "string" ? req.body.customName.trim() : "";
-    const error = validateCustomTagPayload(kind, name, req.body?.width, req.body?.height);
-    if (error) return reply.status(400).send({ error });
-
-    return personaGallery.setTag(imageId, {
-      customKind: kind,
-      customName: kind === null ? null : name,
-      width: kind !== null && typeof req.body?.width === "number" ? req.body.width : undefined,
-      height: kind !== null && typeof req.body?.height === "number" ? req.body.height : undefined,
-    });
+    const tag = readGalleryTagPayload(req.body, { allowBackground: true });
+    if ("error" in tag) return reply.status(400).send({ error: tag.error });
+    return personaGallery.setTag(imageId, tag.patch);
   });
+
+  app.post<{ Params: { id: string; imageId: string } }>(
+    "/personas/:id/gallery/:imageId/replace",
+    async (req, reply) => {
+      const { id, imageId } = req.params;
+      const image = await personaGallery.getById(imageId);
+      if (!image || image.personaId !== id) return notFound(reply, "Not found");
+      return replaceGalleryImageFile({
+        req,
+        reply,
+        db: app.db,
+        dir: await ensurePersonaGalleryDir(image.personaId),
+        folder: `personas/${image.personaId}`,
+        urlBase: `/api/characters/personas/${image.personaId}`,
+        image,
+        save: (patch) => personaGallery.replaceFile(imageId, patch),
+      });
+    },
+  );
+
+  app.post<{ Params: { id: string; imageId: string } }>(
+    "/personas/:id/gallery/:imageId/restore-original",
+    async (req, reply) => {
+      const { id, imageId } = req.params;
+      const image = await personaGallery.getById(imageId);
+      if (!image || image.personaId !== id) return notFound(reply, "Not found");
+      return restoreCleanUpOriginal({
+        reply,
+        db: app.db,
+        dir: await ensurePersonaGalleryDir(image.personaId),
+        folder: `personas/${image.personaId}`,
+        urlBase: `/api/characters/personas/${image.personaId}`,
+        image,
+        save: (patch) => personaGallery.replaceFile(imageId, patch),
+      });
+    },
+  );
 
   // ── Persona Duplicate ──
   app.post<{ Params: { id: string } }>("/personas/:id/duplicate", async (req, reply) => {
     const result = await storage.duplicatePersona(req.params.id);
-    if (!result) return reply.status(404).send({ error: "Persona not found" });
+    if (!result) return notFound(reply, "Persona not found");
     return projectPersona(result);
   });
 
@@ -3498,7 +3962,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     "/personas/:id/export",
     async (req, reply) => {
       const persona = await storage.getPersona(req.params.id);
-      if (!persona) return reply.status(404).send({ error: "Persona not found" });
+      if (!persona) return notFound(reply, "Persona not found");
       const compatible = req.query.format === "compatible";
       const canonical = canonicalizePersonaForExport(persona as Record<string, unknown>);
       reply.header(
@@ -3506,7 +3970,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         `attachment; filename="${encodeURIComponent(toSafeExportName(canonical.usesFallbackName ? "" : String(canonical.row.name), "unnamed-persona"))}.${compatible ? "json" : "marinara.json"}"`,
       );
       if (compatible) return reply.send(buildCompatiblePersonaExport(canonical.row));
-      const nativeExport = await buildNativePersonaExport(canonical.row, personaGallery);
+      const nativeExport = await buildNativePersonaExport(app.db, canonical.row, personaGallery);
       return reply.type("application/json; charset=utf-8").send(toByteStream(streamNativeExport(nativeExport)));
     },
   );
@@ -3523,7 +3987,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       if (persona) personas.push(persona);
     }
     if (personas.length === 0) {
-      return reply.status(404).send({ error: "No personas found for the provided ids" });
+      return notFound(reply, "No personas found for the provided ids");
     }
 
     // Each file, and each image inside it, is read only as the ZIP is sent (#7115).
@@ -3539,7 +4003,7 @@ export async function charactersRoutes(app: FastifyInstance) {
           content:
             format === "compatible"
               ? singleChunk(JSON.stringify(buildCompatiblePersonaExport(canonical.row), null, 2))
-              : streamNativeExport(await buildNativePersonaExport(canonical.row, personaGallery), 2),
+              : streamNativeExport(await buildNativePersonaExport(app.db, canonical.row, personaGallery), 2),
         };
       }
     })();
@@ -3561,7 +4025,7 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { id: string } }>("/groups/:id", async (req, reply) => {
     const group = await storage.getGroupById(req.params.id);
-    if (!group) return reply.status(404).send({ error: "Group not found" });
+    if (!group) return notFound(reply, "Group not found");
     return group;
   });
 
@@ -3588,7 +4052,7 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { id: string } }>("/persona-groups/:id", async (req, reply) => {
     const group = await storage.getPersonaGroupById(req.params.id);
-    if (!group) return reply.status(404).send({ error: "Persona group not found" });
+    if (!group) return notFound(reply, "Persona group not found");
     return group;
   });
 

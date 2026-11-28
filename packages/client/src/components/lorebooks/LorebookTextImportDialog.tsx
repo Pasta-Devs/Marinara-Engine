@@ -7,7 +7,7 @@ import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, FileUp, Loader2, XCircle } from "lucide-react";
+import { AlertTriangle, FileUp, XCircle } from "lucide-react";
 import {
   detectLorebookTextFormat,
   parseLorebookText,
@@ -16,9 +16,12 @@ import {
   type LorebookTextIssue,
 } from "@marinara-engine/shared";
 import { Modal } from "../ui/Modal";
+import { SHEET_BUTTON_QUIET, SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
 import { api } from "../../lib/api-client";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { cn } from "../../lib/utils";
+import { Select } from "../ui/Select";
+import { Spinner } from "../ui/Spinner";
 
 const PREVIEW_LIMIT = 200;
 
@@ -129,6 +132,23 @@ export function LorebookTextImportDialog({ open, onClose, lorebookId }: Props) {
 
   return (
     <Modal
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={() => void handleImport()}
+            disabled={!canImport}
+            className={SHEET_BUTTON_PRIMARY}
+          >
+            {importing ? <Spinner size="sm" /> : null}
+            {t("lorebook.textImport.import", { count: validCount })}
+          </button>
+          <button type="button" onClick={close} disabled={importing} className={SHEET_BUTTON_QUIET}>
+            {t("lorebook.textImport.cancel")}
+          </button>
+        </>
+      }
+      closeButtonClassName="max-sm:hidden"
       open={open}
       onClose={close}
       title={t("lorebook.textImport.title")}
@@ -150,15 +170,16 @@ export function LorebookTextImportDialog({ open, onClose, lorebookId }: Props) {
           {fileName ? (
             <span className="min-w-0 truncate text-xs text-[var(--muted-foreground)]">{fileName}</span>
           ) : null}
-          <select
+          <Select
             value={format}
-            onChange={(event) => setFormat(event.target.value as LorebookTextFormat)}
-            aria-label={t("lorebook.textImport.format")}
-            className="mari-editor-field ml-auto px-2 py-1.5 text-xs"
-          >
-            <option value="markdown">{t("lorebook.textImport.formatMarkdown")}</option>
-            <option value="csv">{t("lorebook.textImport.formatCsv")}</option>
-          </select>
+            onChange={(next) => setFormat(next as LorebookTextFormat)}
+            label={t("lorebook.textImport.format")}
+            className="mari-editor-field ml-auto px-2 py-1.5 text-xs max-sm:text-base"
+            options={[
+              { value: "markdown", label: t("lorebook.textImport.formatMarkdown") },
+              { value: "csv", label: t("lorebook.textImport.formatCsv") },
+            ]}
+          />
           <input
             ref={fileRef}
             type="file"
@@ -180,7 +201,7 @@ export function LorebookTextImportDialog({ open, onClose, lorebookId }: Props) {
           placeholder={t("lorebook.textImport.pastePlaceholder")}
           aria-label={t("lorebook.textImport.pasteLabel")}
           spellCheck={false}
-          className="mari-editor-field block h-32 w-full resize-y px-3 py-2 font-mono text-xs"
+          className="mari-editor-field block h-32 w-full resize-y px-3 py-2 font-mono text-xs max-sm:text-base"
         />
 
         {parsed ? (
@@ -280,42 +301,24 @@ export function LorebookTextImportDialog({ open, onClose, lorebookId }: Props) {
                 placeholder={suggestedName || t("lorebook.textImport.defaultName")}
                 aria-label={t("lorebook.textImport.newName")}
                 maxLength={200}
-                className="mari-editor-field w-full px-3 py-1.5 text-xs"
+                className="mari-editor-field w-full px-3 py-1.5 text-xs max-sm:text-base"
               />
             ) : null}
           </div>
-          <label className="block space-y-1.5">
+          <div className="block space-y-1.5">
             <span className="text-xs font-medium">{t("lorebook.textImport.duplicates")}</span>
-            <select
+            <Select
               value={duplicateMode}
-              onChange={(event) => setDuplicateMode(event.target.value as LorebookTextDuplicateMode)}
-              className="mari-editor-field w-full px-3 py-1.5 text-xs"
-            >
-              <option value="skip">{t("lorebook.textImport.duplicateSkip")}</option>
-              <option value="rename">{t("lorebook.textImport.duplicateRename")}</option>
-              <option value="overwrite">{t("lorebook.textImport.duplicateOverwrite")}</option>
-            </select>
-          </label>
-        </div>
-
-        <div className="flex justify-end gap-2 border-t border-[var(--border)] pt-3">
-          <button
-            type="button"
-            onClick={close}
-            disabled={importing}
-            className="rounded-lg px-3 py-2 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-40"
-          >
-            {t("lorebook.textImport.cancel")}
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleImport()}
-            disabled={!canImport}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 py-2 text-sm font-medium text-[var(--primary-foreground)] transition-colors hover:bg-[var(--primary)]/85 disabled:opacity-40"
-          >
-            {importing ? <Loader2 size="0.8125rem" className="animate-spin" /> : null}
-            {t("lorebook.textImport.import", { count: validCount })}
-          </button>
+              onChange={(next) => setDuplicateMode(next as LorebookTextDuplicateMode)}
+              label={t("lorebook.textImport.duplicates")}
+              className="mari-editor-field w-full px-3 py-1.5 text-xs max-sm:text-base"
+              options={[
+                { value: "skip", label: t("lorebook.textImport.duplicateSkip") },
+                { value: "rename", label: t("lorebook.textImport.duplicateRename") },
+                { value: "overwrite", label: t("lorebook.textImport.duplicateOverwrite") },
+              ]}
+            />
+          </div>
         </div>
       </div>
     </Modal>

@@ -42,6 +42,52 @@ export function trimMessagePagesToNewest<T>(
   };
 }
 
+/** Drop messages from every loaded page; page params stay so Load more keeps its cursor. */
+export function removeMessagesFromPages<T extends { id: string }>(
+  data: InfiniteData<T[]> | undefined,
+  messageIds: Iterable<string>,
+): InfiniteData<T[]> | undefined {
+  if (!data?.pages) return data;
+  const removed = new Set(messageIds);
+  return { ...data, pages: data.pages.map((page) => page.filter((msg) => !removed.has(msg.id))) };
+}
+
+/** A message the server deleted, and when the delete was confirmed. */
+export type ConfirmedDelete = { id: string; at: number };
+
+/**
+ * The deletes to keep once a transcript fetch has landed. A fetch that started after a delete and still holds
+ * the message shows it came back (a trash restore), so that delete ends. The others stay, so a local copy
+ * saved before the delete (a finished stream's saved parts) can't bring the message back.
+ */
+export function deletesAfterFetch(
+  deletes: ConfirmedDelete[],
+  fetchStartedAt: number,
+  fetchedIds: ReadonlySet<string>,
+): ConfirmedDelete[] {
+  return deletes.filter((entry) => entry.at >= fetchStartedAt || !fetchedIds.has(entry.id));
+}
+
+/**
+ * Calls `listener` each time a chat's transcript fetch lands, with the ids it brought from the server: every
+ * loaded page for a full fetch, only the new oldest page for Load more (which keeps the cached pages as they
+ * were). Hand-made cache writes (`setQueryData`) don't count. Returns the unsubscribe function.
+ */
+export function onTranscriptFetched(
+  qc: QueryClient,
+  listener: (chatId: string, fetchedIds: Set<string>, loadMore: boolean) => void,
+): () => void {
+  return qc.getQueryCache().subscribe((event) => {
+    if (event.type !== "updated" || event.action.type !== "success" || event.action.manual) return;
+    const chatId = chatIdOfMessagesQueryKey(event.query.queryKey);
+    const pages = (event.query.state.data as InfiniteData<{ id: string }[]> | undefined)?.pages;
+    if (!chatId || !pages) return;
+    const loadMore = Boolean(event.query.state.fetchMeta?.fetchMore);
+    const fetched = loadMore ? (pages[pages.length - 1] ?? []) : pages.flat();
+    listener(chatId, new Set(fetched.map((message) => message.id)), loadMore);
+  });
+}
+
 export function shouldRefetchMessagesOnReconnect(loadedPageCount: number): boolean {
   return loadedPageCount <= RECONNECT_REFETCH_MAX_PAGES;
 }

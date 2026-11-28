@@ -16,7 +16,7 @@ import {
 import { api } from "../lib/api-client";
 import { translate } from "../localization/i18n";
 import { clearStagedFeatureModels, readStagedFeatureModels } from "../lib/legacy-feature-models";
-import { connectionKeys, useOutsideReads } from "./use-connections";
+import { CONNECTION_SAVE_MUTATION_KEY, connectionKeys, useOutsideReads } from "./use-connections";
 
 export const connectionAccountKeys = {
   all: ["connection-accounts"] as const,
@@ -155,6 +155,8 @@ export function useSplitModel() {
 export function usePickModel() {
   const invalidate = useInvalidateConnections();
   return useMutation({
+    // Add models adds every pick after the first through here, so its Close and Done wait for it too.
+    mutationKey: [...CONNECTION_SAVE_MUTATION_KEY, "pick"],
     mutationFn: ({
       accountId,
       ...body
@@ -193,6 +195,7 @@ export function useFeatureModels() {
 export function useSetFeatureModels() {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: [...CONNECTION_SAVE_MUTATION_KEY, "features"],
     mutationFn: (input: Partial<FeatureModelConnections>) =>
       api.put<FeatureModelConnections>(FEATURE_MODELS_PATH, input),
     onSuccess: (saved) => qc.setQueryData(connectionAccountKeys.featureModels(), saved),

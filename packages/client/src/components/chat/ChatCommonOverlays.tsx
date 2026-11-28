@@ -1,34 +1,89 @@
-import { Suspense, lazy, type ComponentProps } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, type ComponentProps } from "react";
+import { preloadedLazy } from "../../lib/preloaded-lazy";
 import type { SpriteSide } from "@marinara-engine/shared";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
-import { ChevronUp, ChevronDown, Download, Layers, ListChecks, Loader2, Trash2, X } from "lucide-react";
+import { ChevronUp, ChevronDown, Download, Layers, ListChecks, Trash2, X } from "lucide-react";
 import type { PeekPromptData } from "./chat-area.types";
 import type { LocalSpriteVisualSettings } from "./local-sprite-visual-settings";
 import type { AvatarLayoutControls } from "./AvatarLayoutSettings";
 import { cn } from "../../lib/utils";
 import { Modal } from "../ui/Modal";
-import { NEUTRAL_PANEL_SHELL } from "../ui/neutral-surface-styles";
+import {
+  NEUTRAL_PANEL_SHELL,
+  SHEET_BUTTON_SECONDARY,
+  SHEET_CHOICE_GROUP_CLASS,
+  SHEET_CHOICE_ROW_CLASS,
+} from "../ui/neutral-surface-styles";
 import { type ChatToolbarFloatingPanelAnchor } from "./ChatToolbarControls";
 import { FloatingWindow } from "../ui/FloatingWindow";
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { CHAT_SETTINGS_WINDOW_ID } from "../../stores/floating-window.store";
 import { getChatSettingsWindowProps } from "./chat-settings-window";
 import { ChatBranchGraphWindow } from "./ChatBranchGraphWindow";
+import { parseChatMetadata } from "../../lib/chat-display";
 import { useHostHasDetachedDrawers } from "../ui/drawer-host";
+import { useRoleplaySheetStore } from "../../stores/roleplay-sheet.store";
+import { Spinner } from "../ui/Spinner";
 
-const loadChatSettingsDrawer = async () => {
-  const module = await import("./ChatSettingsDrawer");
-  return { default: module.ChatSettingsDrawer };
-};
-
-let chatSettingsDrawerLoadPromise: ReturnType<typeof loadChatSettingsDrawer> | null = null;
+// Renders straight away once its code is in. A plain lazy component suspends on its first render even
+// when its code already loaded, so the loading pane showed for a moment on every first open.
+const ChatSettingsDrawer = preloadedLazy(() =>
+  import("../../features/chat-settings/ChatSettingsDrawer").then((module) => module.ChatSettingsDrawer),
+);
+let chatSettingsDrawerLoaded = false;
 
 export function preloadChatSettingsDrawer() {
-  chatSettingsDrawerLoadPromise ??= loadChatSettingsDrawer();
-  return chatSettingsDrawerLoadPromise;
+  return ChatSettingsDrawer.preload().then((component) => {
+    chatSettingsDrawerLoaded = true;
+    return component;
+  });
 }
 
-const ChatSettingsDrawer = lazy(preloadChatSettingsDrawer);
+/** Fetches Chat settings' code in the background once a chat opens, so opening it never waits on it. */
+function preloadChatSettingsDrawerWhenIdle() {
+  if (chatSettingsDrawerLoaded) return () => undefined;
+  const run = () => void preloadChatSettingsDrawer().catch(() => undefined);
+  if (typeof window.requestIdleCallback === "function") {
+    const id = window.requestIdleCallback(run, { timeout: 2_500 });
+    return () => window.cancelIdleCallback(id);
+  }
+  const timer = window.setTimeout(run, 600);
+  return () => window.clearTimeout(timer);
+}
+
+// The loading pane and the drawer that replaces it share one entrance: the drawer picks the entrance up
+// where the loading pane left it instead of fading in again from nothing.
+let chatSettingsEnterStartedAt = 0;
+// Matches the 0.3 s message-in entrance: an older start than that only means the fade is already done.
+const CHAT_SETTINGS_ENTER_MS = 300;
+function markChatSettingsEnterStart() {
+  const startedAt = performance.now();
+  chatSettingsEnterStartedAt = startedAt;
+  // A loading pane closed before the drawer arrived must not leave its start time for the next open.
+  // React unmounts the pane before the drawer's layout effect reads the time in the same commit, so
+  // clear it only after that commit, and only if nothing has used or replaced it.
+  return () => {
+    queueMicrotask(() => {
+      if (chatSettingsEnterStartedAt === startedAt) chatSettingsEnterStartedAt = 0;
+    });
+  };
+}
+/** Rendered beside the drawer: when it replaces the loading pane, its window carries the entrance on. */
+function ContinueChatSettingsEnter() {
+  useLayoutEffect(() => {
+    if (!chatSettingsEnterStartedAt) return;
+    const elapsed = Math.min(
+      CHAT_SETTINGS_ENTER_MS,
+      Math.max(0, Math.round(performance.now() - chatSettingsEnterStartedAt)),
+    );
+    chatSettingsEnterStartedAt = 0;
+    // Set on the drawer's own window, not as a variable on <html>, which would restyle the whole page.
+    for (const element of document.querySelectorAll<HTMLElement>(".mari-cs-enter.animate-message-in")) {
+      if (!element.style.animationDelay) element.style.animationDelay = `-${elapsed}ms`;
+    }
+  }, []);
+  return null;
+}
 
 const ChatSetupWizard = lazy(async () => {
   const module = await import("./ChatSetupWizard");
@@ -38,6 +93,12 @@ const ChatSetupWizard = lazy(async () => {
 const PeekPromptModal = lazy(async () => {
   const module = await import("./PeekPromptModal");
   return { default: module.PeekPromptModal };
+});
+
+// Game Mode's character sheet brings Game Mode's screen with it, so it loads only once a sheet opens.
+const RoleplayRulesetSheet = lazy(async () => {
+  const module = await import("./RoleplayRulesetSheet");
+  return { default: module.RoleplayRulesetSheet };
 });
 
 type ChatData = ComponentProps<typeof ChatSettingsDrawer>["chat"];
@@ -70,9 +131,6 @@ type DeleteDialogProps = {
   onClose: () => void;
 };
 
-const DELETE_DIALOG_ACTION_CLASS =
-  "mari-chat-style-control mari-chrome-control min-h-10 w-full justify-start px-3 py-2 text-left text-xs";
-
 function DeleteConfirmationDialog({
   messageId,
   canDeleteSwipe,
@@ -92,6 +150,8 @@ function DeleteConfirmationDialog({
       open={!!messageId}
       onClose={onClose}
       title={t("chat.delete.dialog.title")}
+      pullToClose={false}
+      closeButtonClassName="max-sm:hidden"
       width="max-w-sm"
       panelClassName="mari-chat-style-surface mari-chat-action-panel"
       chatFloatingPanel
@@ -99,34 +159,39 @@ function DeleteConfirmationDialog({
       <p className="mb-4 text-sm leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]">
         {t("chat.delete.dialog.description")}
       </p>
-      <div className="grid gap-2" data-component="MessageDeleteActions">
-        {canDeleteSwipe && (
-          <button type="button" onClick={onDeleteSwipe} className={DELETE_DIALOG_ACTION_CLASS}>
-            <Layers size="0.8rem" />
-            <span>
-              {t("chat.delete.dialog.swipe", {
-                current: activeSwipeIndex + 1,
-                total: swipeCount,
-              })}
-            </span>
+      <div className="flex flex-col gap-2" data-component="MessageDeleteActions">
+        <div className={SHEET_CHOICE_GROUP_CLASS}>
+          {canDeleteSwipe && (
+            <button type="button" onClick={onDeleteSwipe} className={SHEET_CHOICE_ROW_CLASS}>
+              <Layers size="0.8rem" />
+              <span>
+                {t("chat.delete.dialog.swipe", {
+                  current: activeSwipeIndex + 1,
+                  total: swipeCount,
+                })}
+              </span>
+            </button>
+          )}
+          {canDeleteOtherSwipes && (
+            <button type="button" onClick={onDeleteOtherSwipes} className={SHEET_CHOICE_ROW_CLASS}>
+              <Layers size="0.8rem" />
+              <span>{t("chat.delete.dialog.otherSwipes")}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onConfirm}
+            className={`${SHEET_CHOICE_ROW_CLASS} font-semibold text-[var(--destructive)]`}
+          >
+            <Trash2 size="0.8rem" />
+            <span>{t("chat.delete.dialog.message")}</span>
           </button>
-        )}
-        {canDeleteOtherSwipes && (
-          <button type="button" onClick={onDeleteOtherSwipes} className={DELETE_DIALOG_ACTION_CLASS}>
-            <Layers size="0.8rem" />
-            <span>{t("chat.delete.dialog.otherSwipes")}</span>
+          <button type="button" onClick={onDeleteMore} className={SHEET_CHOICE_ROW_CLASS}>
+            <ListChecks size="0.8rem" />
+            <span>{t("chat.delete.dialog.more")}</span>
           </button>
-        )}
-        <button type="button" onClick={onConfirm} className={DELETE_DIALOG_ACTION_CLASS}>
-          <Trash2 size="0.8rem" />
-          <span>{t("chat.delete.dialog.message")}</span>
-        </button>
-        <button type="button" onClick={onDeleteMore} className={DELETE_DIALOG_ACTION_CLASS}>
-          <ListChecks size="0.8rem" />
-          <span>{t("chat.delete.dialog.more")}</span>
-        </button>
-        <button type="button" onClick={onClose} className={DELETE_DIALOG_ACTION_CLASS}>
-          <X size="0.8rem" />
+        </div>
+        <button type="button" onClick={onClose} className={SHEET_BUTTON_SECONDARY}>
           <span>{t("chat.delete.dialog.cancel")}</span>
         </button>
       </div>
@@ -160,6 +225,16 @@ function MultiSelectBar({
   onSelectAllBelow,
 }: MultiSelectBarProps) {
   const { t } = useTranslation();
+  const deleting = open && !!onDelete;
+  // Tints the message selection in the danger colour while picking messages to delete.
+  useEffect(() => {
+    if (!deleting) return;
+    const root = document.documentElement;
+    root.dataset.messageDeleteSelect = "";
+    return () => {
+      delete root.dataset.messageDeleteSelect;
+    };
+  }, [deleting]);
   if (!open) return null;
 
   return (
@@ -190,7 +265,7 @@ function MultiSelectBar({
             type="button"
             onClick={onDelete}
             disabled={selectedCount === 0}
-            className="mari-chat-style-control mari-chrome-control min-h-10 w-full px-3 py-2 text-xs"
+            className="mari-chat-style-control mari-chrome-control min-h-10 w-full px-3 py-2 text-xs mari-chrome-control--danger"
           >
             <Trash2 size="0.75rem" />
             <span>{t("chat.delete.selection.delete")}</span>
@@ -248,13 +323,14 @@ function ChatSettingsLoadingFallback({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const phoneLayout = useMatchMedia("(max-width: 767px)");
+  useLayoutEffect(markChatSettingsEnterStart, []);
 
   return (
     <FloatingWindow
       id={CHAT_SETTINGS_WINDOW_ID}
       presentation={phoneLayout ? "sheet" : "window"}
       title={localizeUi("chat.toolbar.settings")}
-      titleIcon={<Loader2 size="0.8125rem" className="mari-chrome-accent-icon shrink-0 animate-spin" />}
+      titleIcon={<Spinner size="sm" className="mari-chrome-accent-icon shrink-0" />}
       closeLabel={localizeUi("ui.chat.chatsettingsdrawer.closeChatSettings")}
       {...getChatSettingsWindowProps(anchor)}
       onRequestClose={() => onClose({ force: true })}
@@ -337,6 +413,9 @@ export function ChatCommonOverlays({
   // Popped-out sections render from inside Chat Settings, so it stays mounted (hidden) while any is out.
   // The setup wizard sits below floating windows, so they wait until it closes; their layout is kept.
   const settingsSectionsPoppedOut = useHostHasDetachedDrawers(CHAT_SETTINGS_WINDOW_ID) && !wizardOpen;
+  const roleplaySheetChatId = useRoleplaySheetStore((state) => state.open?.chatId);
+  const chatOpen = !!chat;
+  useEffect(() => (chatOpen ? preloadChatSettingsDrawerWhenIdle() : undefined), [chatOpen]);
   return (
     <>
       {chat && (settingsOpen || settingsSectionsPoppedOut) && (
@@ -363,9 +442,15 @@ export function ChatCommonOverlays({
             avatarLayout={sceneSettings.avatarLayout}
             onOpenScheduleEditor={onOpenScheduleEditor}
           />
+          <ContinueChatSettingsEnter />
         </Suspense>
       )}
       {chat && <ChatBranchGraphWindow chatId={chat.id} groupId={chat.groupId ?? null} />}
+      {chat?.mode === "roleplay" && roleplaySheetChatId === chat.id && (
+        <Suspense fallback={null}>
+          <RoleplayRulesetSheet chatId={chat.id} metadata={parseChatMetadata(chat.metadata)} />
+        </Suspense>
+      )}
       {chat && (
         <Suspense fallback={null}>{wizardOpen && <ChatSetupWizard chat={chat} onFinish={onWizardFinish} />}</Suspense>
       )}

@@ -9,9 +9,11 @@ import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import {
+  MARI_WRITABLE_DATA_FOLDERS,
   MAX_REVIEW_FILE_BYTES,
   escapeRegExp,
   isBuildOutputPath,
+  isProtectedDataPath,
   workspacePathAccessPolicy,
 } from "./workspace-change-review.service.js";
 import { getBubblewrapRuntimeStatus } from "../sandbox/bubblewrap-runtime.js";
@@ -147,22 +149,6 @@ const PACKAGE_STORE_DIR_NAMES = new Set(["node_modules", ".pnpm", ".pnpm-store"]
 // before anything else runs (probed against this repo's vite@7.x), so without
 // the carve-out every default-scaffold build fails on a read-only store.
 const PACKAGE_STORE_WRITABLE_CACHES = [".cache", ".vite", ".vite-temp"];
-// The app's media folders in the data dir. Only mari images and the app write them, both in the server process, so the
-// shell has no reason to. No mari command writes fonts, stickers, emojis, sounds, avatar models or the prompt, agent
-// and connection images, so those keep their current shell access.
-const APP_MEDIA_FOLDERS = [
-  "avatars",
-  "backgrounds",
-  "backgrounds-thumbs",
-  "conversation-call-character-videos",
-  "game-assets",
-  "game-scene-videos",
-  "gallery",
-  "lorebooks/images",
-  "sprites",
-];
-// The folders in the data dir that hold a media folder rather than being one.
-const APP_MEDIA_HOLDERS = [...new Set(APP_MEDIA_FOLDERS.filter((name) => name.includes("/")).map(dirname))];
 
 /**
  * Takes the LOGICAL node_modules stores (see workspacePolicyPaths) - a store
@@ -282,16 +268,18 @@ export async function workspacePolicyPaths(workspaceRoot: string) {
   const [storageDir] = uniqueExistingPaths([getFileStorageDir()]).filter((path) =>
     path.startsWith(workspaceRoot + sep),
   );
-  // The app's media folders are read-only the same way when the data dir is inside the workspace: they change only
-  // through mari images and the app, which check a folder's real path before they use it. The folders holding saved
-  // data and media, up to the workspace, are pinned too, so a command cannot move one away and put a link or a folder
-  // of its own in its place between that check and that use.
+  // The whole data dir is read-only the same way when it is inside the workspace, except the folders she adds files
+  // to (MARI_WRITABLE_DATA_FOLDERS). Media there change only through mari images and the app, and the server runs the
+  // Agent packages, runtimes and command shims kept there, so a folder the app adds later is covered too. The folders
+  // holding the data dir and saved data, up to the workspace, are pinned, so a command cannot move one away and put a
+  // folder of its own in its place.
   const [dataDir] = uniqueExistingPaths([getDataDir()]).filter(
     (path) => path === workspaceRoot || path.startsWith(workspaceRoot + sep),
   );
-  const mediaDirs = dataDir ? APP_MEDIA_FOLDERS.map((name) => join(dataDir, ...name.split("/"))) : [];
+  const writableDataDirs = dataDir ? MARI_WRITABLE_DATA_FOLDERS.map((name) => join(dataDir, ...name.split("/"))) : [];
   const appDataHolders = new Set<string>();
-  for (const path of storageDir ? [storageDir, ...mediaDirs] : mediaDirs) {
+  for (const path of [dataDir, storageDir]) {
+    if (!path) continue;
     for (let dir = dirname(path); dir.startsWith(workspaceRoot + sep); dir = dirname(dir)) appDataHolders.add(dir);
   }
   const forbiddenPaths = uniqueExistingPaths(forbidden);
@@ -309,10 +297,13 @@ export async function workspacePolicyPaths(workspaceRoot: string) {
     storageDir: storageDir ?? null,
     dataDir: dataDir ?? null,
     // At the real data dir, whether they exist yet or not.
-    mediaDirs,
+    writableDataDirs,
     appDataHolders: [...appDataHolders],
     packageStores: uniqueExistingPaths(packageStores),
-    nodeModulesStores: uniqueExistingPaths(nodeModulesStores),
+    // A store in the read-only part of the data dir gets no writable cache.
+    nodeModulesStores: uniqueExistingPaths(nodeModulesStores).filter(
+      (store) => !dataDir || !isProtectedDataPath(dataDir, store),
+    ),
     storeLinks,
     // Linked folders are protected at their real path, but only inside the workspace: binding a folder from
     // elsewhere would let the sandbox reach it.
@@ -804,6 +795,9 @@ export async function buildMacosWorkspaceShellProfile(
 ) {
   const policyPaths = await workspacePolicyPaths(workspaceRoot);
   const storeCaches = writableWorkspace ? await packageStoreCacheCarveouts(policyPaths.nodeModulesStores) : [];
+  const writableData = writableWorkspace
+    ? await writableDataFolders(policyPaths.dataDir, policyPaths.writableDataDirs)
+    : [];
   const readable = macosReadRoots(workspaceRoot, env, sandboxTemp, codeCheck)
     .map((path) => `    (subpath ${sandboxLiteral(path)})`)
     .join("\n");
@@ -826,27 +820,27 @@ export async function buildMacosWorkspaceShellProfile(
   const sensitiveWriteRule = writableWorkspace && sensitiveWrites ? `(deny file-write*\n${sensitiveWrites})` : "";
   const storeWrites = policyPaths.packageStores.map((path) => `    (subpath ${sandboxLiteral(path)})`).join("\n");
   const storeWriteRule = writableWorkspace && storeWrites ? `(deny file-write*\n${storeWrites})` : "";
-  // Saved data and the media folders stay read-only, and the folders holding them are pinned. The media folders and
-  // the ones holding them inside the data dir are matched by name, in either case as the volume matches names, so one
-  // that does not exist yet can be neither made nor moved into place.
-  const dataPrefix = policyPaths.dataDir ? `^${escapeRegExp(policyPaths.dataDir)}/` : null;
+  // The data dir is read-only, folders made in it later included, and the folders holding it and saved data are
+  // pinned. Seatbelt's last matching rule wins, so the folders she adds files to are opened again below it, beneath
+  // their real paths only: the folders themselves cannot be moved or swapped for a link.
   const appDataWrites = [
-    ...(policyPaths.storageDir ? [`    (subpath ${sandboxLiteral(policyPaths.storageDir)})`] : []),
+    ...(policyPaths.dataDir ? [`    (subpath ${sandboxLiteral(policyPaths.dataDir)})`] : []),
     ...policyPaths.appDataHolders.map((path) => `    (literal ${sandboxLiteral(path)})`),
-    ...(dataPrefix
-      ? [
-          `    (regex ${JSON.stringify(`${dataPrefix}(${APP_MEDIA_FOLDERS.map(anyCase).join("|")})(/|$)`)})`,
-          `    (regex ${JSON.stringify(`${dataPrefix}(${APP_MEDIA_HOLDERS.map(anyCase).join("|")})$`)})`,
-        ]
-      : []),
   ];
   const appDataWriteRule =
     writableWorkspace && appDataWrites.length ? `(deny file-write*\n${appDataWrites.join("\n")})` : "";
+  const writableDataRule = writableData.length
+    ? `(allow file-write*\n${writableData.map((path) => `    (regex ${JSON.stringify(`^${escapeRegExp(path)}/`)})`).join("\n")})`
+    : "";
+  // Saved data can sit outside the data dir, so it keeps its own deny, after every allow.
+  const storageWriteRule =
+    writableWorkspace && policyPaths.storageDir
+      ? `(deny file-write*\n    (subpath ${sandboxLiteral(policyPaths.storageDir)}))`
+      : "";
   const storeCacheAllows = storeCaches.map((path) => `    (subpath ${sandboxLiteral(path)})`).join("\n");
   // Placed AFTER the store deny: seatbelt's last matching rule wins, so the
-  // cache subpaths stay writable inside the otherwise read-only store. The
-  // saved-data and media deny comes after it, so a store inside one of those
-  // folders gets no writable cache.
+  // cache subpaths stay writable inside the otherwise read-only store. A store
+  // in the read-only part of the data dir gets no cache (workspacePolicyPaths).
   const storeCacheRule = writableWorkspace && storeCacheAllows ? `(allow file-write*\n${storeCacheAllows})` : "";
   // #6984: build output stays read-only. The pattern also covers folders that do not exist yet, new packages
   // and dist-* builds; seatbelt matched DIST to dist on a case-insensitive volume when this was tested.
@@ -859,6 +853,12 @@ export async function buildMacosWorkspaceShellProfile(
         ].join("\n")})`
       : "";
   const workspaceWriteRule = writableWorkspace ? `    (subpath ${sandboxLiteral(workspaceRoot)})\n` : "";
+  // No symbolic links, anywhere. Seatbelt cannot end a process that leaves the process group with setsid, so one can
+  // outlive the command, and Mari's file tools, the server's own readers and the post-run checks would then follow a
+  // link it swaps in between a check and the write or read after it, into the data dir, a secret or outside the
+  // workspace. Under bubblewrap the PID namespace ends every process with the command, and her file tools never run
+  // beside a command, so Linux keeps links.
+  const symlinkRule = "(deny file-write-create (vnode-type SYMLINK))";
   const processRules = allowChildProcesses
     ? `(allow process*)\n(allow signal)`
     : `(allow process-exec (literal ${sandboxLiteral(executable)}))\n(allow process-info* (target self))\n(allow signal (target self))`;
@@ -877,13 +877,16 @@ ${workspaceWriteRule}
     (subpath ${sandboxLiteral(sandboxTemp)})
     (literal "/dev/null")
     (literal "/dev/tty"))
+${appDataWriteRule}
+${writableDataRule}
 ${sensitiveWriteRule}
 ${storeWriteRule}
 ${storeCacheRule}
-${appDataWriteRule}
+${storageWriteRule}
 ${buildOutputRule}
 ${forbiddenRule}
 ${forbiddenWriteRule}
+${symlinkRule}
 (deny network*)
 `;
 }
@@ -898,17 +901,14 @@ function isRealFolder(path: string) {
 }
 
 /**
- * A mount needs an existing folder, so a missing media folder is made first, one part at a time so that no part is
- * made through a link. The app makes these folders when it needs them anyway.
+ * The folders she adds files to are opened again inside the read-only data dir. A mount and a Seatbelt rule both need
+ * a real folder there, so a missing one is made first, one part at a time so that no part is made through a link. The
+ * app makes these folders when it needs them anyway. One that is a link, or sits behind one, stays read-only.
  */
-// ponytail: a media folder that is itself a link, or sits behind one, when her shell starts gets no mount (a mount
-// cannot sit on a link), so for that run her shell can replace it with a folder of its own and swap that folder as in
-// #8802. mari images refuses the link itself, and the server logs it here. Upgrade path: refuse the shell while a media
-// folder is a link.
-async function mediaFolderMounts(dataDir: string | null, mediaDirs: string[]) {
+async function writableDataFolders(dataDir: string | null, folders: string[]) {
   if (!dataDir) return [];
   const mounts: string[] = [];
-  for (const folder of mediaDirs) {
+  for (const folder of folders) {
     let dir = dataDir;
     for (const part of relative(dataDir, folder).split(sep)) {
       dir = join(dir, part);
@@ -917,10 +917,7 @@ async function mediaFolderMounts(dataDir: string | null, mediaDirs: string[]) {
     }
     if (isRealFolder(folder)) mounts.push(folder);
     else
-      logger.warn(
-        "[mari] %s is not a real folder in the data dir, so the shell sandbox cannot hold it read-only",
-        folder,
-      );
+      logger.warn("[mari] %s is not a real folder in the data dir, so Professor Mari's shell cannot write it", folder);
   }
   return mounts;
 }
@@ -931,17 +928,28 @@ function linuxReadRoots(workspaceRoot: string, env: NodeJS.ProcessEnv, codeCheck
   // symlinks into /usr. Bubblewrap starts with an empty root, so canonicalizing
   // those mount destinations would remove the aliases expected by shells and
   // ELF interpreters inside the sandbox.
+  const systemRoots = ["/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc", "/nix/store"];
+  // A PATH folder inside one of those is already mounted with it. Mounting it again can fail: bubblewrap builds the
+  // mount point inside the new root, and a symlink on the way (such as /usr/local/go -> /usr/local/go1.24) points at
+  // a path that does not exist there yet, so the sandbox would not start at all.
+  const insideSystemRoot = (path: string) =>
+    systemRoots.some((root) => resolve(path) === root || resolve(path).startsWith(`${root}/`));
+  // A PATH folder under a system root can still lead outside them (/usr/local/go -> /opt/go). Its target is mounted
+  // at its real path, which has no link on the way, so the link inside the mounted system root resolves again.
+  const pathMount = (path: string) => {
+    if (!insideSystemRoot(path)) return path;
+    try {
+      const real = realpathSync(path);
+      return insideSystemRoot(real) ? undefined : real;
+    } catch {
+      return undefined;
+    }
+  };
   return uniqueExistingMountPaths([
-    "/usr",
-    "/bin",
-    "/sbin",
-    "/lib",
-    "/lib64",
-    "/etc",
-    "/nix/store",
+    ...systemRoots,
     dirname(process.execPath),
     workspaceRoot,
-    ...pathRoots,
+    ...pathRoots.map(pathMount),
     ...(codeCheck ? pnpmReadRoots(env) : []),
   ]);
 }
@@ -972,17 +980,22 @@ export async function linuxBubblewrapArgs(
     args.push("--ro-bind", root, root);
   }
   args.push(writableWorkspace ? "--bind" : "--ro-bind", workspaceRoot, workspaceRoot);
-  // Made first, so a missing media folder, and the folder holding it, exist for their mounts below.
-  const mediaMounts = writableWorkspace ? await mediaFolderMounts(policyPaths.dataDir, policyPaths.mediaDirs) : [];
+  // Made first, so a missing folder she adds files to, and the folder holding it, exist for their mounts below.
+  const writableData = writableWorkspace
+    ? await writableDataFolders(policyPaths.dataDir, policyPaths.writableDataDirs)
+    : [];
   // #6984: binding the folders that hold build output onto themselves makes them mount points, which cannot be
-  // renamed, so a command cannot move a package away and build a new dist in its place. The folders holding saved
-  // data and media are pinned the same way. They come before every other bind inside the workspace, shallowest first,
-  // because a bind hides the ones already made beneath it.
+  // renamed, so a command cannot move a package away and build a new dist in its place. The folders holding the data
+  // dir and saved data are pinned the same way. They come before every other bind inside the workspace, shallowest
+  // first, because a bind hides the ones already made beneath it. The read-only data dir and the folders she adds files
+  // to come next, so the read-only binds below still hold a package file or store inside one of those folders.
   if (writableWorkspace) {
     const holders = [...new Set([...policyPaths.buildOutputHolders, ...policyPaths.appDataHolders])];
     for (const holder of holders.filter(isRealFolder).sort((a, b) => a.length - b.length)) {
       args.push("--bind", holder, holder);
     }
+    if (policyPaths.dataDir) args.push("--ro-bind", policyPaths.dataDir, policyPaths.dataDir);
+    for (const folder of writableData) args.push("--bind", folder, folder);
   }
   args.push("--bind", sandboxTemp, sandboxTemp);
   for (const path of policyPaths.sensitive) {
@@ -1001,7 +1014,6 @@ export async function linuxBubblewrapArgs(
     // package that has none yet is not covered here; the pre-run shell check refuses the usual ways to create one.
     if (!codeCheck) for (const output of policyPaths.buildOutputs) args.push("--ro-bind", output, output);
     if (policyPaths.storageDir) args.push("--ro-bind", policyPaths.storageDir, policyPaths.storageDir);
-    for (const folder of mediaMounts) args.push("--ro-bind", folder, folder);
   }
   // ponytail: a mount needs an existing path, so a forbidden name a command creates where none existed has no rule
   // here (Seatbelt matches the names). The root .git and .env, which host git and the .env loader read, are
@@ -1099,6 +1111,10 @@ export async function spawnWorkspaceSandboxedProcess(
     cleanup: async () => {
       if (cleaned) return;
       cleaned = true;
+      // A job the command started in the background, and left without its output, would outlive it on macOS and
+      // keep changing the workspace after the post-run checks. The command is done, so its process group goes too, as
+      // bubblewrap's PID namespace ends everything on Linux.
+      killSandboxedProcessTree(child, "SIGKILL");
       await rm(sandboxTemp, { recursive: true, force: true });
     },
   };

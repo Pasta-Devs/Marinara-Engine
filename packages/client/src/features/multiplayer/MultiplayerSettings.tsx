@@ -1,7 +1,12 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LogIn, Power, PowerOff, Users } from "lucide-react";
-import type { MultiplayerGuestSession, MultiplayerPersona, MultiplayerPreview } from "@marinara-engine/shared";
+import type {
+  MultiplayerGuestSession,
+  MultiplayerPersona,
+  MultiplayerPreview,
+  MultiplayerPreviewBody,
+} from "@marinara-engine/shared";
 import { multiplayerActionError, useMultiplayerMutation, useMultiplayerStatus } from "../../hooks/use-multiplayer";
 import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
@@ -12,6 +17,7 @@ import {
 } from "../../components/panels/settings/SettingControls";
 import { ChatModeSelectorModal, type ChatLaunchMode } from "../../components/chat/ChatModeSelectorModal";
 import { MultiplayerPersonaFields, MULTIPLAYER_INPUT_CLASS } from "./MultiplayerFields";
+import { Checkbox } from "../../components/ui/Checkbox";
 
 export function MultiplayerSettings() {
   const { t } = useTranslation();
@@ -53,12 +59,7 @@ export function MultiplayerSettings() {
             <p className="text-xs leading-relaxed">{t("multiplayer.warning")}</p>
             {!status.data.enabled && (
               <label className="flex items-start gap-2 text-xs leading-relaxed">
-                <input
-                  type="checkbox"
-                  className="mt-0.5"
-                  checked={consent}
-                  onChange={(event) => setConsent(event.target.checked)}
-                />
+                <Checkbox className="mt-0.5" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
                 {t("multiplayer.consent")}
               </label>
             )}
@@ -145,7 +146,7 @@ function MultiplayerJoin() {
   const [displayName, setDisplayName] = useState("");
   const [persona, setPersona] = useState<MultiplayerPersona>({ name: "", description: "" });
   const [consent, setConsent] = useState(false);
-  const preview = useMultiplayerMutation<MultiplayerPreview, { inviteCode: string }>("/multiplayer/preview");
+  const preview = useMultiplayerMutation<MultiplayerPreview, MultiplayerPreviewBody>("/multiplayer/preview");
   const join = useMultiplayerMutation<
     MultiplayerGuestSession,
     { inviteCode: string; password: string; displayName: string; persona: MultiplayerPersona; consent: boolean }
@@ -212,14 +213,9 @@ function MultiplayerJoin() {
             onChange={(event) => setDisplayName(event.target.value)}
             className={MULTIPLAYER_INPUT_CLASS}
           />
-          <MultiplayerPersonaFields value={persona} onChange={setPersona} />
+          <MultiplayerPersonaFields value={persona} onChange={setPersona} game={preview.data.mode === "game"} />
           <label className="flex items-start gap-2 text-xs leading-relaxed">
-            <input
-              type="checkbox"
-              className="mt-0.5"
-              checked={consent}
-              onChange={(event) => setConsent(event.target.checked)}
-            />
+            <Checkbox className="mt-0.5" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
             {t("multiplayer.joinConsent")}
           </label>
           <button

@@ -25,7 +25,8 @@ Open **Chat Settings** and find the **Characters** section. It is not in Game Mo
 | --- | --- |
 | Add a character | Click **Add Character** and search. |
 | Add a Folder | Click **Add Character**, then **Add all** on the folder row. |
-| Change several at once | Click a member's name. The same picker opens. |
+| Change several at once | Click **Add Character**. Members already in the chat are checked. Click a name to add or remove it. |
+| Open a member's full card | Click the member's name (**Open character card**). **Chat Settings** closes and the card opens. |
 | Remove a character | Click the trash icon (**Remove from chat**). |
 | Reorder | Drag the handle (**Drag to reorder**). In **Sequential** order, characters reply in this order. |
 | Turn off for a while | Click the eye (**Disable in chat**). Click again to turn on (**Enable in chat**). |
@@ -78,6 +79,11 @@ Use the **Trigger Response** picker to choose a speaker. On a computer it is a b
 
 - **Add Turn To Prompt** is on by default. It adds a short instruction naming which character should reply.
 - **Name Prefix History** (Roleplay only) is off by default. It changes how past messages are labeled with speaker names. Leave it off unless a character keeps mixing up who said what.
+- **Others' Public Faces** (Roleplay only) is off by default. Each character gets only its own character card, so it knows the others only from the chat. Turn this on to add the other active characters' **Public Face** text to each character's turn: what anyone in the scene could know about them, without their secrets. Characters with an empty Public Face, and inactive characters, are left out. To write one, see [Card tab](../characters/creating-and-editing-characters.md#card-tab).
+
+In Roleplay Individual mode, each character's turn sends only its own character card, with its Example Dialogue, Depth Prompt, and Post-History Instructions. The lorebook entries that apply to that character, the Author's Note, and preset sections stay whole, even when they describe another character, so use them for what every character should know. To give the characters another member's card, put that member's card ID macro in a preset section. This needs a chat with a prompt preset. See [Reference another card by its ID](../prompts/macros.md#reference-another-card-by-its-id).
+
+In Conversation Individual mode, each turn also leaves out text marked as another character's, such as a lorebook entry wrapped in `<Bob>` tags, and copies of another character's card text.
 
 ### Scenario Override (Roleplay)
 
@@ -97,6 +103,7 @@ Turn on **Character Exchanges** in **Chat Settings → Autonomous Messaging** to
 | **Response Order** | Individual | Sequential |
 | **Add Turn To Prompt** | Individual | On |
 | **Name Prefix History** | Roleplay, Individual | Off |
+| **Others' Public Faces** | Roleplay, Individual | Off |
 | **Scenario Override** | Roleplay | Empty |
 | **Character Exchanges** | Conversation, Autonomous Messaging | Off |
 
@@ -122,4 +129,4 @@ A hint under the setting tells you when something is missing: no Decision model 
 - **Nobody active is ignored.** A result that would turn everyone off is not applied.
 - **A Character Activity agent wins.** A chat with a custom agent using the **Character Activity** result type keeps that agent in charge.
 
-The Character Tracker writes its own name for each character. Marinara matches it to a card by card id, then name, then the name aliases on the **Colors** tab. A tracker list that names none of the chat's characters keeps the current list. Automation runs before every reply, swipe and regenerate, and skips **Continue** and impersonation. The setting is saved in settings profiles. Pins stay with the one chat.
+The Character Tracker writes its own name for each character. Marinara matches it to a card by card id, then name, then the **Other names** on the card's **Metadata** tab. A tracker list that names none of the chat's characters keeps the current list. Automation runs before every reply, swipe and regenerate, and skips **Continue** and impersonation. The setting is saved in settings profiles. Pins stay with the one chat.

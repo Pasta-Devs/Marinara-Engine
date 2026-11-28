@@ -11,6 +11,7 @@ import { useConnectionAccounts } from "../../hooks/use-connection-accounts";
 import { groupModelsByAccount, viaName, type ConnectionModelRow } from "../../lib/connection-groups";
 import { isConnectionFlagTrue } from "../../lib/connection-filters";
 import { FLAG_JOBS, matchesKind } from "../../lib/connection-jobs";
+import type { JobKey } from "../../lib/connection-jobs";
 import { cn } from "../../lib/utils";
 import { ModelTile } from "./ModelRow";
 
@@ -51,6 +52,9 @@ export const inheritLabel = (
  * The Models one slot offers, grouped by Connection, with their states and the texts of "Default" and the
  * current value. ConnectionSelect and ConnectionPicker share it.
  */
+/** A value that is not a saved Model (such as "random" or an on-device engine); the picker may show a line 2 and an icon. */
+export type ConnectionExtraOption = { value: string; label: string; subtitle?: string; icon?: ReactNode };
+
 export function useConnectionChoices({
   kind,
   value,
@@ -64,7 +68,7 @@ export function useConnectionChoices({
   value: string | null;
   defaultLabel?: string;
   includeLocalSidecar: boolean;
-  extraOptions: ReadonlyArray<{ value: string; label: string }>;
+  extraOptions: ReadonlyArray<ConnectionExtraOption>;
   /** Hides Models this slot cannot use; the current value stays listed. */
   rowFilter?: ConnectionChoiceFilter;
   /** Connection the empty choice falls back to (`null` = Main); its Model is named after `defaultLabel`. */
@@ -196,6 +200,8 @@ export function ConnectionSelect({
   label: rowLabel,
   title,
   job,
+  jobKey,
+  showJobSettings,
   className,
   scope,
   embedding,
@@ -215,7 +221,7 @@ export function ConnectionSelect({
   /** Add the on-device Local Model after the Connections (chat kind only). */
   includeLocalSidecar?: boolean;
   /** Values that are not Models but valid for this slot, such as "random"; listed after the first option. */
-  extraOptions?: ReadonlyArray<{ value: string; label: string }>;
+  extraOptions?: ReadonlyArray<ConnectionExtraOption>;
   /** Hides Models this slot cannot use; the current value stays listed. */
   rowFilter?: ConnectionChoiceFilter;
   /** Connection the empty choice falls back to (`null` = Main); its Model is named after `defaultLabel`. */
@@ -230,6 +236,9 @@ export function ConnectionSelect({
   /** The picker window's title. */
   /** The job this slot is, for the window title: "Model for <job>". */
   job?: string;
+  jobKey?: JobKey;
+  /** The picker's last row opens the job's own settings (Image reading). */
+  showJobSettings?: boolean;
   title?: string;
   className?: string;
   /** Where a picked Model is set, so the field can say so ("Set for this chat"). */
@@ -275,11 +284,11 @@ export function ConnectionSelect({
 
   const { current } = choices;
   // Empty with no custom first-option text means "follow the job's default": say whose.
-  const jobKey = FLAG_JOBS.find((job) => job.kind === kind)?.key;
+  const defaultJobKey = FLAG_JOBS.find((entry) => entry.kind === kind)?.key;
   const source = value
     ? scope && t(`connections.select.scope.${scope}`)
-    : !defaultLabel && choices.resolved && jobKey
-      ? t("connections.select.fromDefaults", { job: t(`connections.defaults.role.${jobKey}`) })
+    : !defaultLabel && choices.resolved && defaultJobKey
+      ? t("connections.select.fromDefaults", { job: t(`connections.defaults.role.${defaultJobKey}`) })
       : null;
   // A chosen Model reads as it does in the Jobs box: picture, name, account and upstream.
   const via = current.row ? viaName(current.row.provider, current.row.model) : null;
@@ -321,7 +330,9 @@ export function ConnectionSelect({
               {current.label}
             </span>
             {current.hint && (
-              <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">{current.hint}</span>
+              <span className="block truncate text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
+                {current.hint}
+              </span>
             )}
           </span>
           <ChevronRight size="0.75rem" className="shrink-0 text-[var(--muted-foreground)]" />
@@ -330,7 +341,7 @@ export function ConnectionSelect({
         <button
           {...trigger}
           className={cn(
-            "mari-chrome-field flex h-9 w-full min-w-0 items-center gap-1.5 px-2 py-0 text-left text-[0.6875rem] max-md:min-h-11 [@media(pointer:coarse)]:min-h-11",
+            "mari-chrome-field flex h-9 w-full min-w-0 items-center gap-1.5 px-2 py-0 text-left text-[0.6875rem] max-sm:text-[13px] max-md:min-h-11 [@media(pointer:coarse)]:min-h-11",
             className,
           )}
         >
@@ -338,7 +349,7 @@ export function ConnectionSelect({
           <span id={valueId} className="min-w-0 flex-1 truncate">
             {current.label}
             {(note || source) && (
-              <span className="text-[0.625rem] text-[var(--muted-foreground)]">
+              <span className="text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                 {" · "}
                 {[note, source].filter(Boolean).join(" · ")}
               </span>
@@ -354,6 +365,8 @@ export function ConnectionSelect({
             onClose={() => setOpen(false)}
             title={jobName ? t("connections.picker.modelFor", { job: jobName }) : t("connections.switcher.chooseModel")}
             jobName={jobName || t("connections.picker.model")}
+            jobKey={jobKey}
+            showJobSettings={showJobSettings}
             kind={kind}
             embedding={embedding}
             value={value}

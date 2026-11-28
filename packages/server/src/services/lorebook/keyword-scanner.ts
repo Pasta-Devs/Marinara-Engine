@@ -44,6 +44,8 @@ export interface ActivatedEntry {
   entry: LorebookEntry;
   /** Original stored content when entry.content has been macro-expanded for scanning or budgeting. */
   rawContent?: string;
+  /** The same resolution as entry.content with its card ID macros as written, when the resolver keeps them. */
+  referenceContent?: string;
   /** Which key(s) matched */
   matchedKeys: string[];
   /** Every mechanism that activated this entry in this generation. */

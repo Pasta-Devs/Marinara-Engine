@@ -16,6 +16,12 @@ A run interval makes an agent run once every few user and assistant messages ins
 
 In Roleplay, Illustrator's run interval is set per chat, in its card in **Chat Settings**. The value in its setup is the default for chats without their own. Illustrator also accepts **0**: it never runs automatically and stays available for Gallery actions.
 
+### Activation Keywords and questions
+
+Most pipeline agents have the same **Activation Keywords** section as [custom agents](custom-agents.md#activation-keywords). Fill it in to skip the agent on turns where it has nothing to do. For example, give Prose Guardian the same words as its **Banned Words** list, and set **Scan Depth** to 1: it then runs only when one of them appears in the new reply. Keywords match anywhere in a word, ignoring case, so `voss` also matches `Vossberg`; that only costs an extra run. An [activation question](custom-agents.md#activation-questions) can gate it on a yes-or-no question to your Decision model instead.
+
+Leave the section empty and the agent runs as before. A tracker that skips a turn keeps its last state until it runs again. Storyboard, Illustrator, Knowledge Retrieval and Knowledge Router have their own activation rules and don't show the section.
+
 ## Apps
 
 Apps have their own tab in **Home**. You use them on their own instead of adding them to a chat. Each asks for a restart after you install it.
@@ -68,6 +74,26 @@ A book you write together with the model. Set up the story, cast and lorebooks i
 - **Availability**: needs a Marinara Engine newer than **v2.5.1** (the next release or a current staging build).
 - **Key settings**: install it, restart when prompted, then open **Home → Story Writer** and pick a text connection in its sidebar. Stories are saved on your Marinara server. You can start new ones, return to old ones and download them as Markdown or plain text.
 - **Full guide**: [Story Writer package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/staging/packages/story-writer/README.md).
+
+### Otome Hearth
+
+A single-player otome game made from your characters. Love interests remember what you chose, send you messages, go on dates, and unlock side stories and outfits using Starlight you earn by playing, with no real-money payments or stamina timers.
+
+- **Integration**: App in its own **Otome Hearth** tab in **Home**.
+- **Where it works**: Home.
+- **Availability**: requires Engine **2.5.1+** (below 4.0.0). Requests access to network connections, server routes, local storage, and a **Home** tab interface.
+- **Key settings**: install it, restart when prompted, then open **Home → Otome Hearth**. Configure character bibles, **Lines & Veils** content limits, and optional **Remind Me** tracking inside the app.
+- **Full guide**: [Otome Hearth package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md).
+
+### Saucelings
+
+A virtual pet in **Home → Saucelings** and on Home widgets. Choose one of your characters as caretaker to feed, play with, and cuddle a pet on their own schedule while you cover the gaps they miss.
+
+- **Integration**: App in its own **Saucelings** tab and Home widgets in **Home**.
+- **Where it works**: Home.
+- **Availability**: requires Engine **2.5.0+** (below 4.0.0). Requests access to chat prompt context, server routes, local storage, and **Home** tab and widget interfaces.
+- **Key settings**: install it, restart when prompted, then open **Home → Saucelings** to manage the pet across **Nook**, **Journal**, **Album**, **Menagerie**, and **Settings**.
+- **Full guide**: [Saucelings package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/saucelings/README.md).
 
 ## Writer agents
 
@@ -411,6 +437,22 @@ Adds a one-on-one match where both choices stay hidden until the reveal.
 - **Integration**: Conversation game package.
 - **Where it works**: Conversation.
 - **Key settings**: start it from the games picker or with `/rps`, then choose the opponent and a best-of-three, five or seven match. Installing or removing it needs a restart.
+
+### Blackjack
+
+Adds a Blackjack table against the house for Conversation characters.
+
+- **Integration**: Conversation game package.
+- **Where it works**: Conversation.
+- **Key settings**: start a table with `/blackjack` or from a character prompt, and enable **Blackjack** under **Chat Settings → Agents → Commands** so characters can start a game on their own. Installing it needs a restart. Removing it does not.
+
+### Wordle
+
+Adds a daily Wordle word race with Conversation characters.
+
+- **Integration**: Conversation game package.
+- **Where it works**: Conversation.
+- **Key settings**: start today's game with `/wordle`, and enable **Wordle** under **Chat Settings → Agents → Commands** so characters can start today's game on their own. Installing it needs a restart. Removing it does not.
 
 ## Related guides
 

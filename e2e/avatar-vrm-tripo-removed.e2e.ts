@@ -87,7 +87,23 @@ async function openSetup(page: Page, owner: { id: string; name: string } | null)
   await page.goto("/");
   const setup = page.locator('[data-avatar-setup="3d-avatars"]');
   await expect(setup).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
-  if (owner) await chooseCharacter(page, setup.getByLabel("Character or persona"), "Personas", owner.name);
+  if (owner) {
+    // Scrolling the agent page down shrinks its banner header (a 300 ms transition), which moves the setup up once
+    // the scroll has landed. Scroll the field into view and wait until it has held still for 10 frames, or the tap
+    // lands where it was.
+    const field = setup.getByLabel("Character or persona");
+    await field.scrollIntoViewIfNeeded();
+    await field.evaluate(async (element) => {
+      let last = Number.NaN;
+      for (let still = 0; still < 10;) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const top = element.getBoundingClientRect().top;
+        still = top === last ? still + 1 : 0;
+        last = top;
+      }
+    });
+    await chooseCharacter(page, field, "Personas", owner.name);
+  }
   return setup;
 }
 
@@ -274,9 +290,11 @@ test("Connections no longer offers Tripo", async ({ page, request }) => {
     useUIStore.getState().openModal("create-connection");
   });
   const dialog = page.getByRole("dialog");
-  // The Add window lists every service tile since #8456, with no "Show all".
-  await expect(dialog.getByRole("button", { name: "OpenAI", exact: true })).toBeVisible({
+  // The Add window lists every service tile since #8456, with no "Show all". A tile's name now carries its tags
+  // ("OpenAI Text Image Voice"), so find tiles by service.
+  await expect(dialog.locator('[data-add-connection-service="openai"]')).toBeVisible({
     timeout: FIRST_LOAD_TIMEOUT_MS,
   });
-  await expect(dialog.getByRole("button", { name: "Tripo", exact: true })).toHaveCount(0);
+  await expect(dialog.locator('[data-add-connection-service="tripo"]')).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: /Tripo/iu })).toHaveCount(0);
 });

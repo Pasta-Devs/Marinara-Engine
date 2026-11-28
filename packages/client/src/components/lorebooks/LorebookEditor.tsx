@@ -9,6 +9,14 @@
 // the list. Inspired by SillyTavern's World Info layout.
 // ──────────────────────────────────────────────
 import {
+  clampLorebookEntryDropSlotToPromptSpot,
+  clampLorebookEntryMoveToPromptSpot,
+  compareLorebookEntriesByPromptOrder,
+  estimateTextTokens,
+  lorebookPromptPlacement,
+} from "@marinara-engine/shared";
+import { useBuiltinEmbeddingOption } from "../connections/BuiltinEmbeddingDetail";
+import {
   useState,
   useEffect,
   useEffectEvent,
@@ -19,13 +27,14 @@ import {
   type ReactNode,
   type TouchEvent as ReactTouchEvent,
 } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
   useLorebook,
   useLorebooks,
   useUpdateLorebook,
+  useUploadLorebookImage,
   useLorebookEntries,
   useEntriesAcrossLorebooks,
   useCreateLorebookEntry,
@@ -52,8 +61,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
 import { useSidecarStore } from "../../stores/sidecar.store";
 import {
-  ArrowLeft,
-  Save,
+  Upload,
   BookOpen,
   FileText,
   Plus,
@@ -69,7 +77,6 @@ import {
   ArrowUpDown,
   Hash,
   Sparkles,
-  Loader2,
   Check,
   CheckSquare2,
   Copy,
@@ -86,12 +93,14 @@ import {
   ArrowUp,
   ArrowDown,
 } from "lucide-react";
-import { cn, copyToClipboard } from "../../lib/utils";
+import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { CharacterSelect } from "../characters/CharacterSelect";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
+import { PanelVirtualList } from "../panels/PanelVirtualList";
 import { api } from "../../lib/api-client";
 import {
+  BUILTIN_EMBEDDING_CONNECTION_ID,
   LOCAL_SIDECAR_CONNECTION_ID,
   LIMITS,
   includesTextForMatch,
@@ -100,6 +109,8 @@ import {
   buildFolderForest,
   canReparentFolder,
   selectLorebookEntryRange,
+  normalizeAvatarCrop,
+  type AvatarCrop,
   type Lorebook,
   type LorebookEntry,
   type LorebookFolder,
@@ -111,7 +122,7 @@ import { LorebookFolderRow } from "./LorebookFolderRow";
 import { LorebookLintPanel } from "./LorebookLintPanel";
 import { LorebookBulkEditPanel } from "./LorebookBulkEditPanel";
 import { LorebookScanTest, type LorebookScanPreviewMatch } from "./LorebookScanTest";
-import { ExpandableTextarea, estimateTokens } from "./LorebookFormFields";
+import { ExpandableTextarea } from "./LorebookFormFields";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { LorebookTextImportDialog } from "./LorebookTextImportDialog";
 import { EditorTabNavigation } from "../ui/EditorTabNavigation";
@@ -121,12 +132,22 @@ import { leaveWithoutSaving } from "../../lib/editor-leave";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
 import { Modal } from "../ui/Modal";
+import { AvatarCropWidget } from "../ui/AvatarCropWidget";
+import { AvatarReplaceActions } from "../ui/AvatarReplaceActions";
+import { AvatarGenerationModal } from "../ui/AvatarGenerationModal";
+import { SHEET_BUTTON_QUIET, SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
+import { EditorHeader, EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
+import { Select } from "../ui/Select";
+import { ConnectionSelect } from "../connections/ConnectionSelect";
+import { Spinner } from "../ui/Spinner";
 
 // ──────────────────────────────────────────────
 // Folder collapse state lives in localStorage — purely a UI preference, not
 // worth a server round-trip on every toggle. Keyed per-lorebook so collapse
 // state is independent across books.
 // ──────────────────────────────────────────────
+// Collapsed entry row height (px), the list's guess until a row is measured.
+const ENTRY_ROW_ESTIMATE = 56;
 const FOLDER_COLLAPSE_KEY_PREFIX = "lorebook-folder-collapsed:";
 const LOREBOOK_VECTORIZE_CONNECTION_STORAGE_KEY = "marinara:lorebook-vectorize-connection-id";
 /** Stored for an explicit "No semantic search", so the embedding default does not replace it on the next visit. */
@@ -213,8 +234,9 @@ const CATEGORY_OPTIONS: Array<{ value: LorebookCategory; label: string; icon: ty
 
 type EntrySortKey = "order" | "entries" | "name-asc" | "name-desc" | "tokens" | "keys" | "fired" | "newest" | "oldest";
 
-const SORT_OPTIONS: Array<{ value: EntrySortKey; label: string }> = [
-  { value: "order", label: "Order" },
+const SORT_OPTIONS: Array<{ value: EntrySortKey; label: string; labelKey?: string }> = [
+  // Where entries land in the prompt: Before, After, depth, Outlets, with Order inside each.
+  { value: "order", label: "Prompt order", labelKey: "lorebook.editor.sort.promptOrder" },
   { value: "entries", label: "Entries" },
   { value: "name-asc", label: "Name A→Z" },
   { value: "name-desc", label: "Name Z→A" },
@@ -326,6 +348,7 @@ function lorebookFormFields(lorebook: Lorebook) {
     characterIds: Array.from(new Set(characterSource)),
     personaIds: Array.from(new Set(personaSource)),
     tags: lorebook.tags ?? [],
+    imageCrop: normalizeAvatarCrop(lorebook.imageCrop),
   };
 }
 type LorebookFormFields = ReturnType<typeof lorebookFormFields>;
@@ -366,6 +389,8 @@ export function LorebookEditor() {
   const { data: rawCharacters } = useCharacters();
   const { data: rawPersonas } = usePersonas();
   const updateLorebook = useUpdateLorebook();
+  const uploadLorebookImage = useUploadLorebookImage();
+  const { data: rawImageConnections } = useConnections();
   const deleteLorebook = useDeleteLorebook();
   const createEntry = useCreateLorebookEntry();
   const bulkDeleteEntries = useBulkDeleteLorebookEntries();
@@ -464,14 +489,41 @@ export function LorebookEditor() {
   const [saving, setSaving] = useState(false);
 
   const [entrySearch, setEntrySearch] = useState("");
+  // Rows are windowed, so a new entry may not be mounted: ask the lists to scroll to it first.
+  const [scrollToEntryId, setScrollToEntryId] = useState<string | null>(null);
+  const snapToEntryRef = useRef(true);
+  const revealIndexIn = (list: { id: string }[]) => {
+    const i = scrollToEntryId ? list.findIndex((entry) => entry.id === scrollToEntryId) : -1;
+    return i >= 0 ? i : undefined;
+  };
   useEffect(() => {
     const id = newlyCreatedEntryRef.current;
     if (!id) return;
-    const row = contentRef.current?.querySelector<HTMLElement>(`[data-lorebook-entry-row-id="${CSS.escape(id)}"]`);
-    if (!row) return;
-    row.scrollIntoView({ block: "start" });
     newlyCreatedEntryRef.current = null;
-  }, [entries, expandedEntryId, contentRef]);
+    snapToEntryRef.current = true;
+    setScrollToEntryId(id);
+  }, [entries]);
+  useEffect(() => {
+    if (!scrollToEntryId) return;
+    // The list scrolls to the row and mounts it, which can take a few frames, then the row snaps to the top.
+    // scrollToElement keeps the row anchored while the windowed rows around it measure; otherwise the Entries tab
+    // the editor opened on keeps the anchor and pulls the view back to its top on every resize.
+    let frame = 0;
+    let frames = 0;
+    const snap = () => {
+      const row = contentRef.current?.querySelector<HTMLElement>(
+        `[data-lorebook-entry-row-id="${CSS.escape(scrollToEntryId)}"]`,
+      );
+      if (!row && ++frames < 60) {
+        frame = requestAnimationFrame(snap);
+        return;
+      }
+      if (snapToEntryRef.current && row) scrollToElement(row, false);
+      setScrollToEntryId(null);
+    };
+    frame = requestAnimationFrame(snap);
+    return () => cancelAnimationFrame(frame);
+  }, [scrollToEntryId, contentRef, scrollToElement]);
   const [entrySort, setEntrySort] = useState<EntrySortKey>("order");
   // Keyword-test panel state. The panel is collapsed by default so it doesn't
   // crowd the editor for users who don't need it. We debounce the text input
@@ -604,7 +656,14 @@ export function LorebookEditor() {
   const [formCharacterIds, setFormCharacterIds] = useState<string[]>([]);
   const [formPersonaIds, setFormPersonaIds] = useState<string[]>([]);
   const [formTags, setFormTags] = useState<string[]>([]);
+  const [formImageCrop, setFormImageCrop] = useState<AvatarCrop | null>(null);
   const [newTag, setNewTag] = useState("");
+  const imageFileRef = useRef<HTMLInputElement>(null);
+  const [imageGeneratorOpen, setImageGeneratorOpen] = useState(false);
+  const [imageRemoving, setImageRemoving] = useState(false);
+  const imageGenerationAvailable = (rawImageConnections as Array<{ provider?: string }> | undefined)?.some(
+    (connection) => connection.provider === "image_generation",
+  );
 
   const characterNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -676,6 +735,7 @@ export function LorebookEditor() {
     setFormCharacterIds(form.characterIds);
     setFormPersonaIds(form.personaIds);
     setFormTags(form.tags);
+    setFormImageCrop(form.imageCrop);
     loadedFormRef.current = form;
     setLorebookDirty(false);
     loadedLorebookIdRef.current = lorebook.id;
@@ -708,14 +768,14 @@ export function LorebookEditor() {
       case "name-desc":
         return [...result].sort((a, b) => b.name.localeCompare(a.name));
       case "tokens":
-        return [...result].sort((a, b) => estimateTokens(b.content) - estimateTokens(a.content));
+        return [...result].sort((a, b) => estimateTextTokens(b.content) - estimateTextTokens(a.content));
       case "keys":
         return [...result].sort((a, b) => b.keys.length - a.keys.length);
       case "fired":
         return [...result].sort(
           (a, b) =>
             (activationStatsById.get(b.id)?.count ?? 0) - (activationStatsById.get(a.id)?.count ?? 0) ||
-            a.order - b.order,
+            compareLorebookEntriesByPromptOrder(a, b),
         );
       case "newest":
         return [...result].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
@@ -724,11 +784,13 @@ export function LorebookEditor() {
       case "entries":
         return [...result].sort(
           (a, b) =>
-            entryStatusSortRank(a) - entryStatusSortRank(b) || a.order - b.order || a.name.localeCompare(b.name),
+            entryStatusSortRank(a) - entryStatusSortRank(b) ||
+            compareLorebookEntriesByPromptOrder(a, b) ||
+            a.name.localeCompare(b.name),
         );
       case "order":
       default:
-        return [...result].sort((a, b) => a.order - b.order);
+        return [...result].sort(compareLorebookEntriesByPromptOrder);
     }
   }, [activationStatsById, entries, entrySearch, entrySort, neverFiredOnly]);
 
@@ -770,9 +832,47 @@ export function LorebookEditor() {
       if (list) list.push(e);
       else map.get(null)!.push(e);
     }
-    for (const list of map.values()) list.sort((a, b) => a.order - b.order);
+    for (const list of map.values()) list.sort(compareLorebookEntriesByPromptOrder);
     return map;
   }, [entries, folders]);
+
+  // Prompt order: a small label above the first entry of each prompt spot, only in lists that mix spots.
+  const mixedSpotLists = useMemo(() => {
+    const mixed = new WeakSet<readonly LorebookEntry[]>();
+    for (const list of [...entriesByContainer.values(), filteredEntries]) {
+      const first = list[0];
+      if (first && list.some((entry) => lorebookPromptPlacement(entry) !== lorebookPromptPlacement(first))) {
+        mixed.add(list);
+      }
+    }
+    return mixed;
+  }, [entriesByContainer, filteredEntries]);
+  const promptSpotHeading = useCallback(
+    (list: readonly LorebookEntry[], index: number) => {
+      if (entrySort !== "order" || !mixedSpotLists.has(list)) return null;
+      const entry = list[index];
+      if (!entry) return null;
+      const placement = lorebookPromptPlacement(entry);
+      if (index > 0 && lorebookPromptPlacement(list[index - 1]!) === placement) return null;
+      const heading =
+        placement === "before"
+          ? "headingBefore"
+          : placement === "after"
+            ? "headingAfter"
+            : placement === "depth"
+              ? "headingDepth"
+              : "headingOutlet";
+      return (
+        <p
+          className="px-2 pb-0.5 pt-2 text-[0.625rem] font-semibold text-[var(--muted-foreground)]"
+          data-lorebook-prompt-spot={placement}
+        >
+          {localizeUi(`lorebook.editor.promptSpot.${heading}`)}
+        </p>
+      );
+    },
+    [entrySort, localizeUi, mixedSpotLists],
+  );
 
   // Folder hierarchy: flat parentFolderId rows → sorted roots + child lists.
   const folderForest = useMemo(() => buildFolderForest(folders), [folders]);
@@ -1061,16 +1161,11 @@ export function LorebookEditor() {
         });
       }
       setExpandedEntryId(entryId);
-      if (!scroll) return;
-      window.requestAnimationFrame(() => {
-        const row = contentRef.current?.querySelector<HTMLElement>(
-          `[data-lorebook-entry-row-id="${CSS.escape(entryId)}"]`,
-        );
-        // Anchored, so the drawer opening below the row cannot scroll it away.
-        if (row) scrollToElement(row);
-      });
+      // Windowed rows: mount the target before anything looks for it.
+      snapToEntryRef.current = scroll;
+      setScrollToEntryId(entryId);
     },
-    [contentRef, entries, folders, lorebookId, scrollToElement],
+    [entries, folders, lorebookId],
   );
 
   // Open the entry an opener asked for once, e.g. one just made from selected chat text (#6899).
@@ -1277,6 +1372,8 @@ export function LorebookEditor() {
       if (sourceContainer === targetContainer) {
         let insertAt = targetIdx;
         if (sourceIdx < insertAt) insertAt--;
+        // A drag renumbers Order only, so it can't carry an entry past another prompt spot (After above Before).
+        insertAt = clampLorebookEntryMoveToPromptSpot(sourceList, sourceIdx, insertAt);
         if (sourceIdx === insertAt) return;
         const ids = sourceList.map((entry) => entry.id);
         ids.splice(sourceIdx, 1);
@@ -1459,6 +1556,7 @@ export function LorebookEditor() {
       if (source.containerId === targetContainer) {
         let insertAt = targetIdx;
         if (source.index < insertAt) insertAt--;
+        insertAt = clampLorebookEntryMoveToPromptSpot(sourceList, source.index, insertAt);
         if (source.index === insertAt) return;
         const ids = sourceList.map((entry) => entry.id);
         ids.splice(source.index, 1);
@@ -1643,6 +1741,7 @@ export function LorebookEditor() {
           characterIds: formCharacterIds,
           personaIds: formPersonaIds,
           tags: formTags,
+          imageCrop: formImageCrop,
         };
         await updateLorebook.mutateAsync({ id: lorebookId, ...lorebookSavePatch(form, loadedFormRef.current) });
         loadedFormRef.current = form;
@@ -1682,9 +1781,89 @@ export function LorebookEditor() {
     formCharacterIds,
     formPersonaIds,
     formTags,
+    formImageCrop,
     updateLorebook,
     localizeUi,
   ]);
+
+  // The picture applies at once (like the persona editor's avatar); only its crop waits for Save.
+  const saveLorebookImage = useCallback(
+    async (image: string) => {
+      if (!lorebookId) return;
+      await uploadLorebookImage.mutateAsync({ id: lorebookId, image });
+      if (useUIStore.getState().lorebookDetailId !== lorebookId) return;
+      // The server starts a new picture uncropped. The editor skips reloading while dirty, so reset the
+      // crop here too, or an old unsaved crop would be saved onto the new picture.
+      setFormImageCrop(null);
+      if (loadedFormRef.current) loadedFormRef.current = { ...loadedFormRef.current, imageCrop: null };
+    },
+    [lorebookId, uploadLorebookImage],
+  );
+
+  const handleImageFileSelected = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        toast.error(localizeUi("ui.panels.lorebookspanel.chooseAnImageFileForTheLorebookPicture"));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const image = typeof reader.result === "string" ? reader.result : "";
+        if (!image) {
+          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
+          return;
+        }
+        saveLorebookImage(image).then(
+          () => toast.success(localizeUi("ui.panels.lorebookspanel.lorebookPictureUpdated")),
+          (error: unknown) =>
+            toast.error(
+              error instanceof Error
+                ? error.message
+                : localizeUi("ui.panels.lorebookspanel.failedToUploadLorebookPicture"),
+            ),
+        );
+      };
+      reader.onerror = () => toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
+      reader.readAsDataURL(file);
+    },
+    [saveLorebookImage, localizeUi],
+  );
+
+  const handleGeneratedImage = useCallback(
+    async (image: string) => {
+      await saveLorebookImage(image);
+      toast.success(localizeUi("lorebook.editor.image.generated"));
+    },
+    [saveLorebookImage, localizeUi],
+  );
+
+  const handleImageRemove = useCallback(async () => {
+    if (!lorebookId || imageRemoving) return;
+    const confirmed = await showConfirmDialog({
+      title: localizeUi("lorebook.editor.image.removeTitle"),
+      message: localizeUi("lorebook.editor.image.removeConfirm"),
+      confirmLabel: localizeUi("settings.notifications.customSound.actions.remove"),
+      tone: "destructive",
+    });
+    if (!confirmed) return;
+    setImageRemoving(true);
+    try {
+      // The server drops the crop with the picture.
+      await updateLorebook.mutateAsync({ id: lorebookId, imagePath: null });
+      if (useUIStore.getState().lorebookDetailId === lorebookId) {
+        setFormImageCrop(null);
+        if (loadedFormRef.current) loadedFormRef.current = { ...loadedFormRef.current, imageCrop: null };
+      }
+      toast.success(localizeUi("lorebook.editor.image.removed"));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : localizeUi("lorebook.editor.image.removeFailed"));
+    } finally {
+      setImageRemoving(false);
+    }
+  }, [lorebookId, imageRemoving, updateLorebook, localizeUi]);
 
   useEditorLeaveSave(`lorebookDetailId:${lorebookId}`, lorebookDirty, handleSaveLorebook, saving);
 
@@ -1977,78 +2156,97 @@ export function LorebookEditor() {
                 {localizeUi("ui.lorebooks.lorebookeditor.emptyDragAnEntryHereOrPickThisFolder")}
               </p>
             )}
-            {folderEntries.map((entry, eIdx) => {
-              const isDropTarget = dropTargetContainer === folder.id && draggingEntryIdx !== null;
-              const sameContainer = dragSourceContainer === folder.id;
-              const showDropBefore =
-                isDropTarget &&
-                sameContainer &&
-                entryDropIdx === eIdx &&
-                draggingEntryIdx !== eIdx &&
-                draggingEntryIdx !== eIdx - 1;
-              const showDropAfter =
-                isDropTarget &&
-                sameContainer &&
-                eIdx === folderEntries.length - 1 &&
-                entryDropIdx === folderEntries.length &&
-                draggingEntryIdx !== eIdx;
-              return (
-                <div key={entry.id}>
-                  {showDropBefore && (
-                    <div className="mari-chrome-accent-progress mari-accent-animated mx-2 mb-1 h-0.5 rounded-full" />
-                  )}
-                  <LorebookEntryRow
-                    entry={entry}
-                    lorebookId={lorebookId}
-                    isExpanded={expandedEntryId === entry.id}
-                    onToggleExpand={() => toggleEntryExpanded(entry.id)}
-                    characters={characters}
-                    characterTags={characterTags}
-                    folders={folders}
-                    draggable={canReorderEntries}
-                    isDragging={sameContainer && draggingEntryIdx === eIdx}
-                    isDragReady={sameContainer && entryDragReadyIdx === eIdx}
-                    onDragHandleMouseDown={() => {
-                      if (canReorderEntries) {
-                        setEntryDragReadyIdx(eIdx);
-                        setDragSourceContainer(folder.id);
+            <PanelVirtualList
+              listKey={`lorebook-entries:${lorebookId}:folder:${folder.id}`}
+              count={folderEntries.length}
+              getItemKey={(i) => folderEntries[i]!.id}
+              estimateSize={ENTRY_ROW_ESTIMATE}
+              gap={6}
+              pinnedIndex={
+                dragSourceContainer === folder.id && draggingEntryIdx !== null ? draggingEntryIdx : undefined
+              }
+              scrollToIndex={revealIndexIn(folderEntries)}
+              scrollAlign="start"
+              renderRow={(eIdx) => {
+                const entry = folderEntries[eIdx]!;
+                const isDropTarget = dropTargetContainer === folder.id && draggingEntryIdx !== null;
+                const sameContainer = dragSourceContainer === folder.id;
+                // Show the slot the drop really lands in: a drag stays among entries at the same prompt spot.
+                const dropSlot =
+                  sameContainer && draggingEntryIdx !== null && entryDropIdx !== null
+                    ? clampLorebookEntryDropSlotToPromptSpot(folderEntries, draggingEntryIdx, entryDropIdx)
+                    : entryDropIdx;
+                const showDropBefore =
+                  isDropTarget &&
+                  sameContainer &&
+                  dropSlot === eIdx &&
+                  draggingEntryIdx !== eIdx &&
+                  draggingEntryIdx !== eIdx - 1;
+                const showDropAfter =
+                  isDropTarget &&
+                  sameContainer &&
+                  eIdx === folderEntries.length - 1 &&
+                  dropSlot === folderEntries.length &&
+                  draggingEntryIdx !== eIdx;
+                return (
+                  <div key={entry.id}>
+                    {promptSpotHeading(folderEntries, eIdx)}
+                    {showDropBefore && (
+                      <div className="mari-chrome-accent-progress mari-accent-animated mx-2 mb-1 h-0.5 rounded-full" />
+                    )}
+                    <LorebookEntryRow
+                      entry={entry}
+                      lorebookId={lorebookId}
+                      isExpanded={expandedEntryId === entry.id}
+                      onToggleExpand={() => toggleEntryExpanded(entry.id)}
+                      characters={characters}
+                      characterTags={characterTags}
+                      folders={folders}
+                      draggable={canReorderEntries}
+                      isDragging={sameContainer && draggingEntryIdx === eIdx}
+                      isDragReady={sameContainer && entryDragReadyIdx === eIdx}
+                      onDragHandleMouseDown={() => {
+                        if (canReorderEntries) {
+                          setEntryDragReadyIdx(eIdx);
+                          setDragSourceContainer(folder.id);
+                        }
+                      }}
+                      onDragHandleMouseUp={() => setEntryDragReadyIdx(null)}
+                      onDragHandleTouchStart={(e, sourceElement) =>
+                        handleEntryDragHandleTouchStart(entry.id, e, sourceElement)
                       }
-                    }}
-                    onDragHandleMouseUp={() => setEntryDragReadyIdx(null)}
-                    onDragHandleTouchStart={(e, sourceElement) =>
-                      handleEntryDragHandleTouchStart(entry.id, e, sourceElement)
-                    }
-                    onDragStart={(e) => handleEntryDragStart(folder.id, eIdx, entry.id, e)}
-                    onDragOver={(e) => {
-                      // A folder dragged over an entry is really being dragged over the
-                      // enclosing folder's body — route it there (nest / un-nest).
-                      if (draggingFolderIdx !== null) {
-                        handleFolderBodyFolderDragOver(folder.id, e);
-                        return;
-                      }
-                      e.stopPropagation();
-                      handleEntryDragOver(folder.id, eIdx, e);
-                    }}
-                    onDrop={(e) => {
-                      e.stopPropagation();
-                      if (draggingFolderIdx !== null) commitFolderDrop(e);
-                      else commitEntryDrop(e);
-                    }}
-                    onDragEnd={resetEntryDragState}
-                    selectionMode={entrySelectionMode}
-                    isSelected={selectedEntryIds.has(entry.id)}
-                    onToggleSelected={(event) => toggleEntrySelection(entry.id, event)}
-                    previewMatch={effectivePreviewMatches.get(entry.id)}
-                    activationStat={activationStatsById.get(entry.id)}
-                    mapBacklinks={mapBacklinksByEntryId.get(entry.id)}
-                    onUpdateEntry={handleEntryUpdate}
-                  />
-                  {showDropAfter && (
-                    <div className="mari-chrome-accent-progress mari-accent-animated mx-2 mt-1 h-0.5 rounded-full" />
-                  )}
-                </div>
-              );
-            })}
+                      onDragStart={(e) => handleEntryDragStart(folder.id, eIdx, entry.id, e)}
+                      onDragOver={(e) => {
+                        // A folder dragged over an entry is really being dragged over the
+                        // enclosing folder's body — route it there (nest / un-nest).
+                        if (draggingFolderIdx !== null) {
+                          handleFolderBodyFolderDragOver(folder.id, e);
+                          return;
+                        }
+                        e.stopPropagation();
+                        handleEntryDragOver(folder.id, eIdx, e);
+                      }}
+                      onDrop={(e) => {
+                        e.stopPropagation();
+                        if (draggingFolderIdx !== null) commitFolderDrop(e);
+                        else commitEntryDrop(e);
+                      }}
+                      onDragEnd={resetEntryDragState}
+                      selectionMode={entrySelectionMode}
+                      isSelected={selectedEntryIds.has(entry.id)}
+                      onToggleSelected={(event) => toggleEntrySelection(entry.id, event)}
+                      previewMatch={effectivePreviewMatches.get(entry.id)}
+                      activationStat={activationStatsById.get(entry.id)}
+                      mapBacklinks={mapBacklinksByEntryId.get(entry.id)}
+                      onUpdateEntry={handleEntryUpdate}
+                    />
+                    {showDropAfter && (
+                      <div className="mari-chrome-accent-progress mari-accent-animated mx-2 mt-1 h-0.5 rounded-full" />
+                    )}
+                  </div>
+                );
+              }}
+            />
             {childFolders.map((child) => renderFolder(child))}
           </div>
         )}
@@ -2107,6 +2305,32 @@ export function LorebookEditor() {
             />
           ) : null}
           <Modal
+            footer={
+              <>
+                <button
+                  type="button"
+                  onClick={() => void handleTransferEntries()}
+                  disabled={!entryTransferTargetId || transferEntries.isPending}
+                  className={SHEET_BUTTON_PRIMARY}
+                >
+                  {transferEntries.isPending ? <Spinner size="sm" /> : null}
+                  {t(
+                    entryTransferOperation === "copy"
+                      ? "lorebook.editor.batch.transfer.copyConfirm"
+                      : "lorebook.editor.batch.transfer.moveConfirm",
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEntryTransferOperation(null)}
+                  disabled={transferEntries.isPending}
+                  className={SHEET_BUTTON_QUIET}
+                >
+                  {t("lorebook.editor.batch.transfer.cancel")}
+                </button>
+              </>
+            }
+            closeButtonClassName="max-sm:hidden"
             open={entryTransferOperation !== null}
             onClose={() => {
               if (!transferEntries.isPending) setEntryTransferOperation(null);
@@ -2128,134 +2352,90 @@ export function LorebookEditor() {
                   { count: selectedEntryIds.size },
                 )}
               </p>
-              <label className="block space-y-1.5">
+              <div className="block space-y-1.5">
                 <span className="text-xs font-medium text-[var(--foreground)]">
                   {t("lorebook.editor.batch.transfer.destination")}
                 </span>
-                <select
+                <Select
                   value={entryTransferTargetId}
-                  onChange={(event) => setEntryTransferTargetId(event.target.value)}
-                  aria-label={t("lorebook.editor.batch.transfer.destination")}
-                  className="mari-editor-field w-full px-3 py-2 text-sm"
-                >
-                  {transferTargetLorebooks.map((book) => (
-                    <option key={book.id} value={book.id}>
-                      {book.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEntryTransferOperation(null)}
-                  disabled={transferEntries.isPending}
-                  className="rounded-lg px-3 py-2 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-40"
-                >
-                  {t("lorebook.editor.batch.transfer.cancel")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleTransferEntries()}
-                  disabled={!entryTransferTargetId || transferEntries.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 py-2 text-sm font-medium text-[var(--primary-foreground)] transition-colors hover:bg-[var(--primary)]/85 disabled:opacity-40"
-                >
-                  {transferEntries.isPending ? <Loader2 size="0.8125rem" className="animate-spin" /> : null}
-                  {t(
-                    entryTransferOperation === "copy"
-                      ? "lorebook.editor.batch.transfer.copyConfirm"
-                      : "lorebook.editor.batch.transfer.moveConfirm",
-                  )}
-                </button>
+                  onChange={(next) => setEntryTransferTargetId(next)}
+                  label={t("lorebook.editor.batch.transfer.destination")}
+                  className="mari-editor-field w-full px-3 py-2 text-sm max-sm:text-base"
+                  options={transferTargetLorebooks.map((book) => ({ value: book.id, label: book.name }))}
+                />
               </div>
             </div>
           </Modal>
 
+          <AvatarGenerationModal
+            open={imageGeneratorOpen}
+            mode="cover"
+            title={localizeUi("lorebook.editor.image.generateTitle")}
+            entityName={formName}
+            // No prefill: a lorebook's description is prose about its world, not a picture prompt.
+            defaultAvatarUrl={lorebook.imagePath}
+            onClose={() => setImageGeneratorOpen(false)}
+            onUseAvatar={handleGeneratedImage}
+          />
+
           {/* Header */}
-          <div className="mari-editor-header mari-editor-header--with-nav">
-            <div className="mari-editor-header-main">
-              <button
-                onClick={handleClose}
-                disabled={saving}
-                aria-label={t("navigation.common.back")}
-                className="mari-editor-action inline-flex disabled:opacity-50"
-              >
-                <ArrowLeft size="1rem" />
-              </button>
-              <div className="mari-editor-icon-tile">
+          <EditorHeader
+            onBack={handleClose}
+            busy={saving}
+            icon={
+              lorebook.imagePath ? (
+                <img
+                  src={lorebook.imagePath}
+                  alt=""
+                  className="pointer-events-none h-full w-full object-cover"
+                  style={getAvatarCropStyle(formImageCrop)}
+                />
+              ) : (
                 <BookOpen size="1.125rem" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h2 className="mari-editor-title truncate">{lorebook.name}</h2>
-                <p className="mari-editor-meta">
-                  {entries.length} {localizeUi("ui.lorebooks.lorebookeditor.entries")} {lorebook.category}
-                </p>
-              </div>
-            </div>
-
-            <EditorTabNavigation
-              tabs={TABS}
-              activeId={activeTab}
-              onChange={scrollToSection}
-              getBadge={(tabId) => (tabId === "entries" ? entries.length : null)}
-            />
-
-            <div className="mari-editor-actions flex">
-              <button
-                onClick={handleSaveLorebook}
-                disabled={!lorebookDirty || saving}
-                className="mari-editor-action mari-editor-action--primary inline-flex disabled:opacity-50"
-                aria-label={
-                  saving ? localizeUi("chat.settings.inlineEditor.saving") : localizeUi("ui.noodle.noodlehome.save")
-                }
-                title={
-                  saving ? localizeUi("chat.settings.inlineEditor.saving") : localizeUi("ui.noodle.noodlehome.save")
-                }
-              >
-                <Save size="0.8125rem" />
-                <span className="mari-editor-save-label">
-                  {saving ? localizeUi("chat.settings.inlineEditor.saving") : localizeUi("ui.noodle.noodlehome.save")}
-                </span>
-              </button>
-              <button
-                onClick={() => setTextImportOpen(true)}
-                className="mari-editor-action inline-flex"
-                title={t("lorebook.textImport.open")}
-                aria-label={t("lorebook.textImport.open")}
-              >
-                <FileUp size="0.875rem" />
-              </button>
-              <button
-                onClick={() => setExportDialogOpen(true)}
-                className="mari-editor-action inline-flex"
-                title={localizeUi("ui.lorebooks.lorebookeditor.exportLorebook_8e0ea30")}
-              >
-                <svg
-                  width="0.875rem"
-                  height="0.875rem"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M10 13V3m0 0l-4 4m4-4l4 4"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <rect x="3" y="15" width="14" height="2" rx="1" fill="currentColor" />
-                </svg>
-              </button>
-              <button
-                onClick={handleDelete}
-                className="mari-editor-action inline-flex"
-                title={localizeUi("ui.lorebooks.lorebookeditor.deleteLorebook")}
-              >
-                <Trash2 size="0.875rem" />
-              </button>
-            </div>
-          </div>
+              )
+            }
+            iconClassName="relative"
+            title={<h2 className="mari-editor-title truncate">{lorebook.name}</h2>}
+            meta={
+              <>
+                {entries.length} {localizeUi("ui.lorebooks.lorebookeditor.entries")} {lorebook.category}
+              </>
+            }
+            nav={
+              <EditorTabNavigation
+                tabs={TABS}
+                activeId={activeTab}
+                onChange={scrollToSection}
+                getBadge={(tabId) => (tabId === "entries" ? entries.length : null)}
+              />
+            }
+            actions={
+              <>
+                <EditorSaveButton
+                  label={
+                    saving ? localizeUi("chat.settings.inlineEditor.saving") : localizeUi("ui.noodle.noodlehome.save")
+                  }
+                  onClick={handleSaveLorebook}
+                  disabled={!lorebookDirty || saving}
+                />
+                <EditorHeaderAction
+                  icon={<FileUp size="0.9375rem" />}
+                  label={t("lorebook.textImport.open")}
+                  onClick={() => setTextImportOpen(true)}
+                />
+                <EditorHeaderAction
+                  icon={<Upload size="0.9375rem" />}
+                  label={localizeUi("ui.lorebooks.lorebookeditor.exportLorebook_8e0ea30")}
+                  onClick={() => setExportDialogOpen(true)}
+                />
+                <EditorHeaderAction
+                  icon={<Trash2 size="0.9375rem" />}
+                  label={localizeUi("ui.lorebooks.lorebookeditor.deleteLorebook")}
+                  onClick={handleDelete}
+                />
+              </>
+            }
+          />
 
           {/* Body */}
           <div className="mari-editor-body relative">
@@ -2280,6 +2460,51 @@ export function LorebookEditor() {
               <div className="mari-editor-content-inner mari-editor-content-inner--wide">
                 <section data-editor-section="overview">
                   <div className="space-y-4">
+                    {/* Image */}
+                    <div className="mari-editor-panel space-y-1.5 p-3">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium">
+                        {t("lorebook.editor.image.label")}
+                        <HelpTooltip text={t("lorebook.editor.image.help")} />
+                      </span>
+                      {lorebook.imagePath && (
+                        <fieldset
+                          disabled={imageRemoving || uploadLorebookImage.isPending}
+                          className="min-w-0 border-0 p-0 disabled:pointer-events-none disabled:opacity-60"
+                        >
+                          <AvatarCropWidget
+                            kind="image"
+                            src={lorebook.imagePath}
+                            alt={formName}
+                            crop={formImageCrop}
+                            onRemove={() => void handleImageRemove()}
+                            removing={imageRemoving}
+                            onChange={(next) => {
+                              setFormImageCrop(next);
+                              markLorebookDirty();
+                            }}
+                          />
+                        </fieldset>
+                      )}
+                      <fieldset disabled={imageRemoving} className="min-w-0 border-0 p-0 disabled:opacity-60">
+                        <AvatarReplaceActions
+                          kind="cover"
+                          hasAvatar={Boolean(lorebook.imagePath)}
+                          uploading={uploadLorebookImage.isPending}
+                          generationAvailable={Boolean(imageGenerationAvailable)}
+                          onUpload={() => imageFileRef.current?.click()}
+                          onGenerate={() => setImageGeneratorOpen(true)}
+                        />
+                      </fieldset>
+                      <input
+                        ref={imageFileRef}
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        tabIndex={-1}
+                        onChange={handleImageFileSelected}
+                      />
+                    </div>
+
                     {/* Name */}
                     <div className="mari-editor-panel p-3" data-mari-field="name">
                       <label className="mb-1.5 block text-xs font-medium">
@@ -2384,28 +2609,20 @@ export function LorebookEditor() {
 
                     {/* Category */}
                     <div className="mari-editor-panel p-3">
-                      <label htmlFor="lorebook-editor-category" className="mb-1.5 block text-xs font-medium">
+                      <div className="mb-1.5 block text-xs font-medium">
                         {localizeUi("ui.lorebooks.lorebookeditor.category")}
-                      </label>
+                      </div>
                       <div className="relative md:hidden">
-                        <select
+                        <Select
                           id="lorebook-editor-category"
                           value={formCategory}
-                          onChange={(event) => {
-                            setFormCategory(event.target.value as LorebookCategory);
+                          onChange={(next) => {
+                            setFormCategory(next as LorebookCategory);
                             markLorebookDirty();
                           }}
-                          className="mari-editor-field h-10 w-full min-w-0 appearance-none truncate px-3 py-0 pr-9 text-xs"
-                        >
-                          {CATEGORY_OPTIONS.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown
-                          size="0.75rem"
-                          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--marinara-editor-muted)]"
+                          label={localizeUi("ui.lorebooks.lorebookeditor.category")}
+                          className="mari-editor-field h-10 w-full min-w-0 px-3 py-0 text-xs"
+                          options={CATEGORY_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
                         />
                       </div>
                       <div className="hidden gap-2 md:flex">
@@ -2946,17 +3163,17 @@ export function LorebookEditor() {
                           size="0.8125rem"
                           className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
                         />
-                        <select
+                        <Select
                           value={entrySort}
-                          onChange={(e) => setEntrySort(e.target.value as EntrySortKey)}
-                          className="mari-editor-field h-full appearance-none py-2.5 pl-8 pr-6 text-xs"
-                        >
-                          {SORT_OPTIONS.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(next) => setEntrySort(next as EntrySortKey)}
+                          label={localizeUi("ui.lorebooks.lorebookeditor.sortEntries")}
+                          className="mari-editor-field h-full py-2.5 pl-8 pr-6 text-xs [&>svg]:hidden"
+                          options={SORT_OPTIONS.map((opt) => ({
+                            value: opt.value,
+                            label: opt.labelKey ? localizeUi(opt.labelKey) : opt.label,
+                          }))}
+                          searchable={false}
+                        />
                       </div>
                       <button
                         onClick={() => {
@@ -3041,11 +3258,7 @@ export function LorebookEditor() {
                           }
                           className="mari-editor-action mari-editor-action--primary mari-editor-action--compact inline-flex items-center gap-1 px-2.5 py-1.5 text-[0.625rem] disabled:opacity-40"
                         >
-                          {transferEntries.isPending ? (
-                            <Loader2 size="0.6875rem" className="animate-spin" />
-                          ) : (
-                            <Copy size="0.6875rem" />
-                          )}
+                          {transferEntries.isPending ? <Spinner size="sm" /> : <Copy size="0.6875rem" />}
                           {t("lorebook.editor.batch.copy")}
                         </button>
                         <button
@@ -3059,11 +3272,7 @@ export function LorebookEditor() {
                           }
                           className="mari-editor-action mari-editor-action--compact inline-flex items-center gap-1 px-2.5 py-1.5 text-[0.625rem] disabled:opacity-40"
                         >
-                          {transferEntries.isPending ? (
-                            <Loader2 size="0.6875rem" className="animate-spin" />
-                          ) : (
-                            <MoveRight size="0.6875rem" />
-                          )}
+                          {transferEntries.isPending ? <Spinner size="sm" /> : <MoveRight size="0.6875rem" />}
                           {t("lorebook.editor.batch.move")}
                         </button>
                         <button
@@ -3076,11 +3285,7 @@ export function LorebookEditor() {
                           }
                           className="mari-editor-action mari-editor-action--compact inline-flex items-center gap-1 px-2.5 py-1.5 text-[0.625rem] disabled:opacity-40"
                         >
-                          {bulkDeleteEntries.isPending ? (
-                            <Loader2 size="0.6875rem" className="animate-spin" />
-                          ) : (
-                            <Trash2 size="0.6875rem" />
-                          )}
+                          {bulkDeleteEntries.isPending ? <Spinner size="sm" /> : <Trash2 size="0.6875rem" />}
                           {t("lorebook.editor.batch.delete")}
                         </button>
                         <button
@@ -3125,7 +3330,7 @@ export function LorebookEditor() {
                         <span>•</span>
                         <span className="flex items-center gap-1">
                           <Hash size="0.625rem" />
-                          {entries.reduce((sum, e) => sum + estimateTokens(e.content), 0).toLocaleString()}{" "}
+                          {entries.reduce((sum, e) => sum + estimateTextTokens(e.content), 0).toLocaleString()}{" "}
                           {localizeUi("ui.lorebooks.lorebookeditor.tokensEst")}
                         </span>
                         {activationStats && (
@@ -3240,114 +3445,153 @@ export function LorebookEditor() {
                               {localizeUi("ui.lorebooks.lorebookeditor.noEntriesAtTheRootLevel")}
                             </p>
                           )}
-                          {(entriesByContainer.get(null) ?? []).map((entry, idx) => {
-                            const rootList = entriesByContainer.get(null) ?? [];
-                            const isDropTarget = dropTargetContainer === null && draggingEntryIdx !== null;
-                            const sameContainer = dragSourceContainer === null;
-                            // Same rule as inside folders: only show the position bar for
-                            // same-container drops because cross-container moves preserve
-                            // Order. The amber ring on the root drop zone (added for Issue
-                            // 2) handles the cross-container affordance.
-                            const showDropBefore =
-                              isDropTarget &&
-                              sameContainer &&
-                              entryDropIdx === idx &&
-                              draggingEntryIdx !== idx &&
-                              draggingEntryIdx !== idx - 1;
-                            const showDropAfter =
-                              isDropTarget &&
-                              sameContainer &&
-                              idx === rootList.length - 1 &&
-                              entryDropIdx === rootList.length &&
-                              draggingEntryIdx !== idx;
-                            return (
-                              <div key={entry.id}>
-                                {showDropBefore && (
-                                  <div className="mari-chrome-accent-progress mari-accent-animated mx-2 mb-1 h-0.5 rounded-full" />
-                                )}
-                                <LorebookEntryRow
-                                  entry={entry}
-                                  lorebookId={lorebookId}
-                                  isExpanded={expandedEntryId === entry.id}
-                                  onToggleExpand={() => toggleEntryExpanded(entry.id)}
-                                  characters={characters}
-                                  characterTags={characterTags}
-                                  folders={folders}
-                                  draggable={canReorderEntries}
-                                  isDragging={sameContainer && draggingEntryIdx === idx}
-                                  isDragReady={sameContainer && entryDragReadyIdx === idx}
-                                  onDragHandleMouseDown={() => {
-                                    if (canReorderEntries) {
-                                      setEntryDragReadyIdx(idx);
-                                      setDragSourceContainer(null);
+                          <PanelVirtualList
+                            listKey={`lorebook-entries:${lorebookId}:root`}
+                            count={(entriesByContainer.get(null) ?? []).length}
+                            getItemKey={(i) => (entriesByContainer.get(null) ?? [])[i]!.id}
+                            estimateSize={ENTRY_ROW_ESTIMATE}
+                            gap={6}
+                            pinnedIndex={
+                              dragSourceContainer === null && draggingEntryIdx !== null ? draggingEntryIdx : undefined
+                            }
+                            scrollToIndex={revealIndexIn(entriesByContainer.get(null) ?? [])}
+                            scrollAlign="start"
+                            renderRow={(idx) => {
+                              const rootList = entriesByContainer.get(null) ?? [];
+                              const entry = rootList[idx]!;
+                              const isDropTarget = dropTargetContainer === null && draggingEntryIdx !== null;
+                              const sameContainer = dragSourceContainer === null;
+                              // Show the slot the drop really lands in: a drag stays among entries at the same prompt spot.
+                              const dropSlot =
+                                sameContainer && draggingEntryIdx !== null && entryDropIdx !== null
+                                  ? clampLorebookEntryDropSlotToPromptSpot(rootList, draggingEntryIdx, entryDropIdx)
+                                  : entryDropIdx;
+                              // Same rule as inside folders: only show the position bar for
+                              // same-container drops because cross-container moves preserve
+                              // Order. The amber ring on the root drop zone (added for Issue
+                              // 2) handles the cross-container affordance.
+                              const showDropBefore =
+                                isDropTarget &&
+                                sameContainer &&
+                                dropSlot === idx &&
+                                draggingEntryIdx !== idx &&
+                                draggingEntryIdx !== idx - 1;
+                              const showDropAfter =
+                                isDropTarget &&
+                                sameContainer &&
+                                idx === rootList.length - 1 &&
+                                dropSlot === rootList.length &&
+                                draggingEntryIdx !== idx;
+                              return (
+                                <div key={entry.id}>
+                                  {promptSpotHeading(rootList, idx)}
+                                  {showDropBefore && (
+                                    <div className="mari-chrome-accent-progress mari-accent-animated mx-2 mb-1 h-0.5 rounded-full" />
+                                  )}
+                                  <LorebookEntryRow
+                                    entry={entry}
+                                    lorebookId={lorebookId}
+                                    isExpanded={expandedEntryId === entry.id}
+                                    onToggleExpand={() => toggleEntryExpanded(entry.id)}
+                                    characters={characters}
+                                    characterTags={characterTags}
+                                    folders={folders}
+                                    draggable={canReorderEntries}
+                                    isDragging={sameContainer && draggingEntryIdx === idx}
+                                    isDragReady={sameContainer && entryDragReadyIdx === idx}
+                                    onDragHandleMouseDown={() => {
+                                      if (canReorderEntries) {
+                                        setEntryDragReadyIdx(idx);
+                                        setDragSourceContainer(null);
+                                      }
+                                    }}
+                                    onDragHandleMouseUp={() => setEntryDragReadyIdx(null)}
+                                    onDragHandleTouchStart={(e, sourceElement) =>
+                                      handleEntryDragHandleTouchStart(entry.id, e, sourceElement)
                                     }
-                                  }}
-                                  onDragHandleMouseUp={() => setEntryDragReadyIdx(null)}
-                                  onDragHandleTouchStart={(e, sourceElement) =>
-                                    handleEntryDragHandleTouchStart(entry.id, e, sourceElement)
-                                  }
-                                  onDragStart={(e) => handleEntryDragStart(null, idx, entry.id, e)}
-                                  onDragOver={(e) => {
-                                    // Let folder drags fall through to the root list (un-nest).
-                                    if (draggingFolderIdx !== null) return;
-                                    e.stopPropagation();
-                                    handleEntryDragOver(null, idx, e);
-                                  }}
-                                  onDrop={(e) => {
-                                    if (draggingFolderIdx !== null) return;
-                                    e.stopPropagation();
-                                    commitEntryDrop(e);
-                                  }}
-                                  onDragEnd={resetEntryDragState}
-                                  selectionMode={entrySelectionMode}
-                                  isSelected={selectedEntryIds.has(entry.id)}
-                                  onToggleSelected={(event) => toggleEntrySelection(entry.id, event)}
-                                  previewMatch={effectivePreviewMatches.get(entry.id)}
-                                  activationStat={activationStatsById.get(entry.id)}
-                                  mapBacklinks={mapBacklinksByEntryId.get(entry.id)}
-                                  onUpdateEntry={handleEntryUpdate}
-                                />
-                                {showDropAfter && (
-                                  <div className="mari-chrome-accent-progress mari-accent-animated mx-2 mt-1 h-0.5 rounded-full" />
-                                )}
-                              </div>
-                            );
-                          })}
+                                    onDragStart={(e) => handleEntryDragStart(null, idx, entry.id, e)}
+                                    onDragOver={(e) => {
+                                      // Let folder drags fall through to the root list (un-nest).
+                                      if (draggingFolderIdx !== null) return;
+                                      e.stopPropagation();
+                                      handleEntryDragOver(null, idx, e);
+                                    }}
+                                    onDrop={(e) => {
+                                      if (draggingFolderIdx !== null) return;
+                                      e.stopPropagation();
+                                      commitEntryDrop(e);
+                                    }}
+                                    onDragEnd={resetEntryDragState}
+                                    selectionMode={entrySelectionMode}
+                                    isSelected={selectedEntryIds.has(entry.id)}
+                                    onToggleSelected={(event) => toggleEntrySelection(entry.id, event)}
+                                    previewMatch={effectivePreviewMatches.get(entry.id)}
+                                    activationStat={activationStatsById.get(entry.id)}
+                                    mapBacklinks={mapBacklinksByEntryId.get(entry.id)}
+                                    onUpdateEntry={handleEntryUpdate}
+                                  />
+                                  {showDropAfter && (
+                                    <div className="mari-chrome-accent-progress mari-accent-animated mx-2 mt-1 h-0.5 rounded-full" />
+                                  )}
+                                </div>
+                              );
+                            }}
+                          />
                         </div>
                       </div>
                     )}
 
                     {/* Entries — flat view (search active or non-Order sort) */}
                     {lorebookId && !showFolderGrouping && filteredEntries.length > 0 && (
-                      <div ref={entryListRef} className="space-y-1.5">
-                        {filteredEntries.map((entry) => (
-                          <LorebookEntryRow
-                            key={entry.id}
-                            entry={entry}
-                            lorebookId={lorebookId}
-                            isExpanded={expandedEntryId === entry.id}
-                            onToggleExpand={() => toggleEntryExpanded(entry.id)}
-                            characters={characters}
-                            characterTags={characterTags}
-                            folders={folders}
-                            draggable={false}
-                            isDragging={false}
-                            isDragReady={false}
-                            onDragHandleMouseDown={() => undefined}
-                            onDragHandleMouseUp={() => undefined}
-                            onDragStart={() => undefined}
-                            onDragOver={() => undefined}
-                            onDrop={() => undefined}
-                            onDragEnd={() => undefined}
-                            selectionMode={entrySelectionMode}
-                            isSelected={selectedEntryIds.has(entry.id)}
-                            onToggleSelected={(event) => toggleEntrySelection(entry.id, event)}
-                            previewMatch={effectivePreviewMatches.get(entry.id)}
-                            activationStat={activationStatsById.get(entry.id)}
-                            mapBacklinks={mapBacklinksByEntryId.get(entry.id)}
-                            onUpdateEntry={handleEntryUpdate}
-                          />
-                        ))}
+                      <div ref={entryListRef}>
+                        <PanelVirtualList
+                          listKey={`lorebook-entries:${lorebookId}:flat`}
+                          count={filteredEntries.length}
+                          getItemKey={(i) => filteredEntries[i]!.id}
+                          estimateSize={ENTRY_ROW_ESTIMATE}
+                          gap={6}
+                          scrollToIndex={revealIndexIn(filteredEntries)}
+                          scrollAlign="start"
+                          renderRow={(i) => {
+                            const entry = filteredEntries[i]!;
+                            const heading = promptSpotHeading(filteredEntries, i);
+                            const row = (
+                              <LorebookEntryRow
+                                entry={entry}
+                                lorebookId={lorebookId}
+                                isExpanded={expandedEntryId === entry.id}
+                                onToggleExpand={() => toggleEntryExpanded(entry.id)}
+                                characters={characters}
+                                characterTags={characterTags}
+                                folders={folders}
+                                draggable={false}
+                                isDragging={false}
+                                isDragReady={false}
+                                onDragHandleMouseDown={() => undefined}
+                                onDragHandleMouseUp={() => undefined}
+                                onDragStart={() => undefined}
+                                onDragOver={() => undefined}
+                                onDrop={() => undefined}
+                                onDragEnd={() => undefined}
+                                selectionMode={entrySelectionMode}
+                                isSelected={selectedEntryIds.has(entry.id)}
+                                onToggleSelected={(event) => toggleEntrySelection(entry.id, event)}
+                                previewMatch={effectivePreviewMatches.get(entry.id)}
+                                activationStat={activationStatsById.get(entry.id)}
+                                mapBacklinks={mapBacklinksByEntryId.get(entry.id)}
+                                onUpdateEntry={handleEntryUpdate}
+                              />
+                            );
+                            return heading ? (
+                              <div key={entry.id}>
+                                {heading}
+                                {row}
+                              </div>
+                            ) : (
+                              row
+                            );
+                          }}
+                        />
                       </div>
                     )}
 
@@ -3430,15 +3674,26 @@ function VectorizeSection({
       },
     ];
   }, [sidecarModelDownloaded, sidecarModelDisplayName]);
+  const [selectedConnectionId, setSelectedConnectionId] = useState<string>("");
+  // Held while it is the selection, so removing the model shows it as not downloaded instead of forgetting it.
+  const builtinEmbeddingOption = useBuiltinEmbeddingOption(selectedConnectionId);
   const embeddingConnections = useMemo(
     () => [
+      ...(builtinEmbeddingOption
+        ? [
+            {
+              id: BUILTIN_EMBEDDING_CONNECTION_ID,
+              name: builtinEmbeddingOption.label,
+              embeddingModel: builtinEmbeddingOption.subtitle?.split(" · ")[0] ?? "",
+            },
+          ]
+        : []),
       ...sidecarEmbeddingConnections,
       // A connection can also get its embedding model from its Embedding Connection; the server resolves it.
       ...connections.filter((c) => c.embeddingModel?.trim() || c.embeddingConnectionId?.trim()),
     ],
-    [connections, sidecarEmbeddingConnections],
+    [builtinEmbeddingOption, connections, sidecarEmbeddingConnections],
   );
-  const [selectedConnectionId, setSelectedConnectionId] = useState<string>("");
   const [vectorizingMode, setVectorizingMode] = useState<"missing" | "all" | null>(null);
   const vectorizeInFlightRef = useRef(false);
   const [clearingVectors, setClearingVectors] = useState(false);
@@ -3469,7 +3724,12 @@ function VectorizeSection({
   }, [fetchSidecarStatus]);
 
   useEffect(() => {
-    if (selectedConnectionId && !embeddingConnections.some((connection) => connection.id === selectedConnectionId)) {
+    // A deleted saved connection is forgotten; the built-in embedding model can come back with a download.
+    if (
+      selectedConnectionId &&
+      selectedConnectionId !== BUILTIN_EMBEDDING_CONNECTION_ID &&
+      !embeddingConnections.some((connection) => connection.id === selectedConnectionId)
+    ) {
       setSelectedConnectionId("");
       try {
         window.localStorage.removeItem(LOREBOOK_VECTORIZE_CONNECTION_STORAGE_KEY);
@@ -3482,7 +3742,11 @@ function VectorizeSection({
     try {
       const storedConnectionId = window.localStorage.getItem(LOREBOOK_VECTORIZE_CONNECTION_STORAGE_KEY);
       if (storedConnectionId === LOREBOOK_VECTORIZE_NONE) return;
-      if (storedConnectionId && embeddingConnections.some((connection) => connection.id === storedConnectionId)) {
+      if (
+        storedConnectionId &&
+        (storedConnectionId === BUILTIN_EMBEDDING_CONNECTION_ID ||
+          embeddingConnections.some((connection) => connection.id === storedConnectionId))
+      ) {
         setSelectedConnectionId(storedConnectionId);
         return;
       }
@@ -3514,14 +3778,32 @@ function VectorizeSection({
     }
   };
 
-  const handleVectorize = async (mode: "missing" | "all") => {
-    if (!selectedConnectionId) return;
+  // Entries vectorized by a model other than the Embeddings default: chats on the default skip them.
+  const vectorStatusQuery = useQuery({
+    queryKey: ["lorebooks", lorebookId, "vector-status", defaultEmbedding?.connectionId ?? null, storedVectorCount],
+    queryFn: () =>
+      api.get<{ defaultSource: { connectionId: string; model: string } | null; staleCount: number }>(
+        `/lorebooks/${lorebookId}/vector-status`,
+      ),
+    enabled: !excludeFromVectorization && storedVectorCount > 0,
+    staleTime: 30_000,
+  });
+  const staleDefault =
+    !excludeFromVectorization && storedVectorCount > 0 && vectorStatusQuery.data?.defaultSource
+      ? { ...vectorStatusQuery.data.defaultSource, count: vectorStatusQuery.data.staleCount }
+      : null;
+
+  /** `connectionOverride` re-vectorizes with that source (the notice's button) and makes it the picked one. */
+  const handleVectorize = async (mode: "missing" | "all", connectionOverride?: string) => {
+    const connectionId = connectionOverride ?? selectedConnectionId;
+    if (!connectionId) return;
     if (mode === "missing" && missingCount === 0) return;
     if (vectorizeInFlightRef.current) return;
     vectorizeInFlightRef.current = true;
     try {
-      const conn = embeddingConnections.find((c) => c.id === selectedConnectionId);
-      if (mode === "all" && storedVectorCount > 0) {
+      const conn = embeddingConnections.find((c) => c.id === connectionId);
+      // The notice already says what the button does, so it doesn't ask again.
+      if (mode === "all" && storedVectorCount > 0 && !connectionOverride) {
         const confirmed = await showConfirmDialog({
           title: localizeUi("ui.lorebooks.vectorizesection.reVectorizeAllEntries"),
           message: localizeUi("ui.lorebooks.vectorizesection.reVectorizeAllEntriesWithConnection", {
@@ -3535,16 +3817,18 @@ function VectorizeSection({
         if (!confirmed) return;
       }
       if (hasUnsavedChanges && !(await onBeforeVectorize())) return;
+      if (connectionOverride && connectionOverride !== selectedConnectionId) handleConnectionChange(connectionOverride);
 
       setVectorizingMode(mode);
       setResult(null);
       try {
         const res = await api.post(`/lorebooks/${lorebookId}/vectorize`, {
-          connectionId: selectedConnectionId,
+          connectionId,
           onlyMissing: mode === "missing",
         });
         const data = res as { vectorized: number; total?: number; skipped?: number };
         await queryClient.invalidateQueries({ queryKey: lorebookKeys.entries(lorebookId) });
+        await queryClient.invalidateQueries({ queryKey: ["lorebooks", lorebookId, "vector-status"] });
         setResult({
           success: true,
           message:
@@ -3629,6 +3913,35 @@ function VectorizeSection({
           </span>
         )}
       </div>
+      {staleDefault && staleDefault.count > 0 && (
+        <div
+          role="status"
+          className="rounded-lg border border-[var(--warning)]/30 bg-[var(--warning)]/10 p-2.5 text-[0.6875rem]"
+        >
+          <p className="flex items-start gap-1.5 text-[var(--foreground)]">
+            <AlertTriangle size="0.75rem" className="mt-0.5 shrink-0 text-[var(--warning)]" />
+            <span>
+              {localizeUi("ui.lorebooks.vectorizesection.staleDefault", {
+                count: staleDefault.count,
+                model: staleDefault.model,
+              })}
+            </span>
+          </p>
+          <button
+            type="button"
+            onClick={() => void handleVectorize("all", staleDefault.connectionId)}
+            disabled={vectorizing || vectorizableEntryCount === 0}
+            className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-lg bg-[var(--secondary)] px-2.5 py-1.5 text-[0.6875rem] font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] active:scale-[0.98] disabled:opacity-50 max-sm:min-h-11"
+          >
+            {vectorizingMode === "all" ? <Spinner size="sm" /> : <RefreshCw size="0.75rem" className="shrink-0" />}
+            <span className="truncate">
+              {vectorizingMode === "all"
+                ? localizeUi("ui.lorebooks.vectorizesection.reVectorizing")
+                : localizeUi("ui.lorebooks.vectorizesection.reVectorizeWithModel", { model: staleDefault.model })}
+            </span>
+          </button>
+        </div>
+      )}
       <SettingsSwitch
         label={localizeUi("ui.lorebooks.vectorizesection.includeCharacterContext")}
         description={localizeUi("ui.lorebooks.vectorizesection.includeCharacterContextHint")}
@@ -3713,26 +4026,25 @@ function VectorizeSection({
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={selectedConnectionId}
-              onChange={(e) => handleConnectionChange(e.target.value)}
-              className="mari-editor-field min-w-44 flex-1 px-2.5 py-1.5 text-xs"
-            >
-              <option value="">{localizeUi("ui.lorebooks.vectorizesection.noSemanticSearch")}</option>
-              {embeddingConnections.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                  {c.embeddingModel?.trim() ? <> ({c.embeddingModel})</> : null}
-                </option>
-              ))}
-            </select>
+            <div className="min-w-44 flex-1">
+              <ConnectionSelect
+                kind="chat"
+                aria-label={localizeUi("ui.lorebooks.vectorizesection.embeddingConnection")}
+                value={selectedConnectionId || null}
+                onChange={(next) => handleConnectionChange(next ?? "")}
+                defaultLabel={localizeUi("ui.lorebooks.vectorizesection.noSemanticSearch")}
+                includeLocalSidecar={sidecarEmbeddingConnections.length > 0}
+                rowFilter={(row) => embeddingConnections.some((connection) => connection.id === row.id)}
+                extraOptions={builtinEmbeddingOption ? [builtinEmbeddingOption] : []}
+              />
+            </div>
             <button
               onClick={() => handleVectorize(primaryVectorizeMode)}
               disabled={vectorizing || vectorizableEntryCount === 0 || !selectedConnectionId}
               className="mari-chrome-accent-surface mari-accent-animated flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-all active:scale-[0.98] disabled:opacity-50"
             >
               {vectorizingMode === primaryVectorizeMode ? (
-                <Loader2 size="0.75rem" className="animate-spin" />
+                <Spinner size="sm" />
               ) : primaryVectorizeMode === "all" ? (
                 <RefreshCw size="0.75rem" />
               ) : (
@@ -3757,11 +4069,7 @@ function VectorizeSection({
                 className="flex items-center gap-1.5 rounded-xl bg-[var(--secondary)]/70 px-3 py-1.5 text-xs font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] transition-all hover:bg-[var(--secondary)] active:scale-[0.98] disabled:opacity-50"
                 title={localizeUi("ui.lorebooks.vectorizesection.overwriteEveryStoredVectorInThisLorebookWithThe")}
               >
-                {vectorizingMode === "all" ? (
-                  <Loader2 size="0.75rem" className="animate-spin" />
-                ) : (
-                  <RefreshCw size="0.75rem" />
-                )}
+                {vectorizingMode === "all" ? <Spinner size="sm" /> : <RefreshCw size="0.75rem" />}
                 {vectorizingMode === "all"
                   ? localizeUi("ui.lorebooks.vectorizesection.reVectorizing")
                   : localizeUi("ui.lorebooks.vectorizesection.reVectorizeAll")}
@@ -3773,7 +4081,7 @@ function VectorizeSection({
               className="flex items-center gap-1.5 rounded-xl bg-[var(--secondary)] px-3 py-1.5 text-xs font-medium text-[var(--muted-foreground)] ring-1 ring-[var(--border)] transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] active:scale-[0.98] disabled:opacity-50"
               title={localizeUi("ui.lorebooks.vectorizesection.deleteAllStoredVectorsForThisLorebook")}
             >
-              {clearingVectors ? <Loader2 size="0.75rem" className="animate-spin" /> : <Trash2 size="0.75rem" />}
+              {clearingVectors ? <Spinner size="sm" /> : <Trash2 size="0.75rem" />}
               {localizeUi("ui.lorebooks.vectorizesection.deleteVectors")}
             </button>
           </div>

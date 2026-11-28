@@ -4,6 +4,8 @@ import {
   MIN_AGENT_MAX_TOKENS,
   generationParametersSchema,
   isClaudeStrictRequestModel,
+  capabilityModelId,
+  rejectsClaudeAssistantPrefill,
   isGeminiStrictRequestModel,
   resolveProviderReasoningEffort,
 } from "@marinara-engine/shared";
@@ -45,7 +47,11 @@ export function resolveStoredMaxTokens(defaultParameters: unknown, calculatedMax
   return maxTokens.success ? maxTokens.data : calculatedMaxTokens;
 }
 
-/** Resolve the connection's standard generation defaults for non-preset generation paths. */
+/**
+ * Resolve the connection's standard generation defaults for non-preset generation paths. A caller that sends the
+ * reasoningEffort sizes its max tokens with withAlwaysOnThinkingHeadroom, so the medium named for Gemini 4 Argon and
+ * Carbon with nothing saved leaves room for the answer.
+ */
 export function resolveStoredChatOptions(
   defaultParameters: unknown,
   provider: string,
@@ -58,6 +64,11 @@ export function resolveStoredChatOptions(
     } catch {
       return {};
     }
+  }
+  if (parsed == null) {
+    // Nothing saved: Argon and Carbon still think at medium, so name that level as a saved Off would.
+    const reasoningEffort = resolveProviderReasoningEffort({ provider, model, reasoningEffort: undefined });
+    return reasoningEffort ? { reasoningEffort } : {};
   }
   const result = partialInput(generationParametersSchema).safeParse(parsed);
   if (!result.success) return {};
@@ -265,17 +276,25 @@ export function appendRoundGeminiParts(
  * not just this allowlist.
  */
 export function supportsAssistantReasoningPrefill(provider: string): boolean {
-  return ["openai", "openrouter", "nanogpt", "xai", "cohere", "arli", "zai", "custom"].includes(provider);
+  return ["openrouter", "nanogpt", "xai", "cohere", "arli", "zai", "custom"].includes(provider);
 }
 
 /**
  * Connections that refuse a request ending on an assistant message (a prefill): Claude (Subscription) with any model,
- * since its Agent SDK prompt is user-only, and by any provider Claude Opus 5.5 and Sonnet 5.5, and Gemini 4 Argon,
- * 3.5 Flash-Lite and 3.6 to 3.8 Flash. Their providers turn such a request into a continuation, so the Assistant
+ * since its Agent SDK prompt is user-only, and by any provider Claude Opus 5.5 and Sonnet 5.5, and Gemini 4 Argon and
+ * Carbon, 3.5 Flash-Lite and 3.6 to 3.8 Flash. Their providers turn such a request into a continuation, so the Assistant
  * Prefill goes into the chat history for them instead (endPromptOnAssistantPrefill).
  */
 export function rejectsFinalAssistantMessage(provider: string, model: string): boolean {
-  return provider === "claude_subscription" || isClaudeStrictRequestModel(model) || isGeminiStrictRequestModel(model);
+  return (
+    provider === "claude_subscription" ||
+    (provider === "anthropic" && rejectsClaudeAssistantPrefill(model)) ||
+    // Claude 4.5 cannot prefill while thinking, and the prompt is built before the effort is known, so its prefill
+    // always goes into the history. https://platform.claude.com/docs/en/build-with-claude/thinking
+    (provider === "anthropic" && /claude-(?:opus|sonnet|haiku)-4[.-]5(?:$|[-:])/u.test(capabilityModelId(model))) ||
+    isClaudeStrictRequestModel(model) ||
+    isGeminiStrictRequestModel(model, provider)
+  );
 }
 
 /**

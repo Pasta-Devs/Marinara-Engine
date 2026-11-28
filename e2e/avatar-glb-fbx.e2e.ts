@@ -17,6 +17,16 @@ const APP_VERSION = (
 ).version;
 const FIRST_LOAD_TIMEOUT_MS = 30_000;
 
+// WebKit on Linux draws WebGL through Mesa's software renderer, and Mesa keeps compiled shaders in an on-disk cache
+// that every page in the container shares. Once earlier pages had filled it, this model sometimes drew no pixels at
+// all, from the same WebGL calls, with no error and the context never lost, so the preview stayed blank (#9842).
+// With the cache off it always draws. The cache saves every WebKit test a few seconds of compiling, so only this
+// file's browser turns it off. Browsers that don't draw through Mesa ignore the switch.
+test.use({
+  launchOptions: async ({ launchOptions }, use) =>
+    use({ ...launchOptions, env: { ...process.env, ...launchOptions.env, MESA_SHADER_CACHE_DISABLE: "true" } }),
+});
+
 const PACKAGE = {
   id: "3d-avatars",
   version: "1.0.0",
@@ -132,8 +142,8 @@ test("a plain GLB rig imports, maps its bones and faces, and draws, moves and ta
     await expect(panel.locator("[data-glb-fbx-bones]")).toHaveText("GLB model: 22 of 22 body bones matched.", {
       timeout: FIRST_LOAD_TIMEOUT_MS,
     });
-    await expect(panel.getByLabel("Mouth: A", { exact: true })).toHaveValue("viseme_aa");
-    await expect(panel.getByLabel("Blink", { exact: true })).toHaveValue("eyeBlink");
+    await expect(panel.getByLabel("Mouth: A", { exact: true })).toHaveAttribute("data-value", "viseme_aa");
+    await expect(panel.getByLabel("Blink", { exact: true })).toHaveAttribute("data-value", "eyeBlink");
     await expect(setup.getByRole("radio", { name: /GLB or FBX model/u })).toBeChecked();
     await expect(setup.getByText("The preview couldn't load this avatar.")).toHaveCount(0);
     await panel.screenshot({ path: info.outputPath("glb-fbx-setup.png"), animations: "disabled" });
