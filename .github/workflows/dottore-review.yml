@@ -343,7 +343,8 @@ jobs:
           [[ "$PR_NUM" =~ ^[1-9][0-9]*$ ]] || exit 1
           python3 .dottore-tooling/.github/dottore-review/dottore_review.py approve --trigger "$TRIGGER"
 
-  # The repair: Claude Code edits the PR's files with the model key and no GitHub write token, and cannot run commands.
+  # The repair: Claude Code edits the PR's files with the model key and no GitHub write token, cannot run commands, and
+  # cannot read or write outside the checkout.
   # This job runs no code from the head: every secret it names reaches the whole job, and a dispatch on the base branch
   # writes caches in that branch's scope. The head's checks run in the pull request's own CI after the push.
   fix:
@@ -398,13 +399,14 @@ jobs:
         run: |
           mkdir -p /tmp/dottore-fix
           # The checkout is the PR's: Claude Code takes no agent configuration from it (settings, hooks, MCP servers)
-          # and has only the file tools, which may not read /proc, where this process's environment shows the key.
-          # The patch below leaves the removal out.
+          # and has only the file tools. acceptEdits lets them read and edit inside the checkout and nothing is allowed
+          # beyond it, so a file outside (the runner's command files, the actions later steps run) stays unread and
+          # unchanged; /proc, where this process's environment shows the key, is denied outright. The patch below
+          # leaves the removal out.
           rm -rf .claude .mcp.json
           claude -p "$(cat /tmp/dottore-autofix/prompt.md)" --model "$AUTOFIX_MODEL" ${AUTOFIX_EFFORT:+--effort "$AUTOFIX_EFFORT"} --max-turns 40 \
             --setting-sources user --strict-mcp-config --settings '{"disableAllHooks":true,"permissions":{"deny":["Read(//proc/**)"]}}' \
-            --tools "Read,Edit,Write,Grep,Glob" \
-            --allowedTools "Read,Edit,Write,Grep,Glob" --permission-mode acceptEdits --output-format json \
+            --tools "Read,Edit,Write,Grep,Glob" --permission-mode acceptEdits --output-format json \
             > /tmp/dottore-fix/claude.json || echo "::warning::Claude Code exited with an error."
           jq -r '"Autofix: \(.subtype) turns=\(.num_turns) seconds=\(.duration_ms / 1000) list_usd=\(.total_cost_usd)"' \
             /tmp/dottore-fix/claude.json || true

@@ -180,12 +180,12 @@ runner's own account of the change, and ends with a `Dottore-Autofix` trailer th
 
 A repair runs in two jobs after the review job:
 
-- **`fix`** checks out the head, gives the open threads to Claude Code (`claude -p`) with only file tools (read, edit,
-  write, search; no shell, no reads under `/proc`), none of the head's own Claude Code settings, hooks or MCP servers,
-  on the small model (see Models), and no GitHub write token. A patch containing the small model's key in plain text
-  is discarded. The job runs no code from the head, not even its checks: every secret a job names is in that job's
-  runner for all of its steps, and a run dispatched on the base branch saves caches in that branch's scope. The pull
-  request's own CI checks the repair after the push.
+- **`fix`** checks out the head, gives the open threads to Claude Code (`claude -p`) with only file tools that reach
+  nothing outside the checkout (read, edit, write, search; no shell), none of the head's own Claude Code settings, hooks
+  or MCP servers, on the small model (see Models), and no GitHub write token. A patch containing the small model's key
+  in plain text is discarded. The job runs no code from the head, not even its checks: every secret a job names is in
+  that job's runner for all of its steps, and a run dispatched on the base branch saves caches in that branch's scope.
+  The pull request's own CI checks the repair after the push.
 - **`push`** commits the patch with a `Dottore-Autofix:` trailer and pushes it with the Dottore GitHub App's token,
   because a push made with `GITHUB_TOKEN` starts no CI and no review. That push starts the pull request's CI and the
   next review, whose repair check resolves the threads the code confirms. A repair that changed nothing, met a branch

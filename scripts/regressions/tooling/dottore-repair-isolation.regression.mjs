@@ -123,6 +123,12 @@ process.stdout.write(JSON.stringify({ subtype: "success", num_turns: 1, duration
     "The file tools cannot read a process environment",
   );
   assert.equal(value("--tools"), "Read,Edit,Write,Grep,Glob", "Only the file tools exist");
+  // acceptEdits opens the checkout and nothing else; an allowed tool, an added directory or a bypass would reach the
+  // runner's command files and the actions later steps run.
+  assert.equal(value("--permission-mode"), "acceptEdits", "The file tools act only inside the checkout");
+  const widened = args.filter((arg) => /^--(allowed-?tools|add-dir|dangerously-skip-permissions)$/iu.test(arg));
+  assert.deepEqual(widened, [], "No flag lets a file tool reach outside the checkout");
+  assert.deepEqual(settings.permissions?.allow ?? [], [], "No setting lets a file tool reach outside the checkout");
 
   const patch = readFileSync(join(directory, "dottore-fix/patch.diff"), "utf8");
   assert.match(patch, /^\+repaired$/mu, "The repair itself is in the patch");
