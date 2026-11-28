@@ -18,7 +18,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { eq, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { flushDB } from "../../db/connection.js";
@@ -105,6 +105,7 @@ import {
   MARI_PERMISSIONS_MODE_SETTINGS_KEY,
   MARI_RUNTIME_SETTINGS_KEY,
   MARI_SKILL_GATE_SETTINGS_KEY,
+  PUSH_NOTIFICATION_SETTINGS_KEY,
   SPEECH_TO_TEXT_SETTINGS_KEY,
   TTS_SETTINGS_KEY,
   CHAT_METADATA_LOCAL_DESTINATION_KEYS,
@@ -478,6 +479,32 @@ function runProcess(
     });
     child.on("error", (err) => finish(null, null, err));
     child.on("close", (code, signal) => finish(code, signal));
+  });
+}
+
+/**
+ * Git also takes a folder holding HEAD, objects and refs as a bare repository and runs commands its config names, such
+ * as core.fsmonitor on status. Professor Mari can write those files in her workspace, but never a .git, so git runs
+ * only from the folder holding the nearest .git at or above cwd, and not at all when there is none. There git finds
+ * that .git before it would look at the folder itself, and still refuses one another account owns (safe.directory),
+ * which it skips for a .git named through GIT_DIR.
+ */
+function runGit(args: string[], cwd: string): Promise<ProcessRunResult> {
+  for (let dir = resolve(cwd); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, ".git"))) return runProcess("git", args, { cwd: dir, timeoutMs: CODE_READ_TIMEOUT_MS });
+    if (dir === dirname(dir)) break;
+  }
+  return Promise.resolve({
+    command: displayCommand("git", args),
+    cwd,
+    ok: false,
+    exitCode: null,
+    signal: null,
+    stdout: "",
+    stderr: `No Git repository (.git) at or above ${cwd}.`,
+    durationMs: 0,
+    timedOut: false,
+    truncated: false,
   });
 }
 
@@ -7527,10 +7554,10 @@ export class MariDbService {
   private async executeCodeStatus(context: CodeCommandContext): Promise<MariDbCommandResult> {
     const cwd = this.codeCwd(context.cwd);
     const [repoRoot, branch, status, stat, version] = await Promise.all([
-      runProcess("git", ["rev-parse", "--show-toplevel"], { cwd, timeoutMs: CODE_READ_TIMEOUT_MS }),
-      runProcess("git", ["branch", "--show-current"], { cwd, timeoutMs: CODE_READ_TIMEOUT_MS }),
-      runProcess("git", ["status", "--short", "--branch"], { cwd, timeoutMs: CODE_READ_TIMEOUT_MS }),
-      runProcess("git", ["diff", "--stat"], { cwd, timeoutMs: CODE_READ_TIMEOUT_MS }),
+      runGit(["rev-parse", "--show-toplevel"], cwd),
+      runGit(["branch", "--show-current"], cwd),
+      runGit(["status", "--short", "--branch"], cwd),
+      runGit(["diff", "--stat"], cwd),
       readPackageVersion(cwd),
     ]);
     const statusText = status.stdout.trim();
@@ -7572,12 +7599,10 @@ export class MariDbService {
     const includePatch = hasFlag(flags, "patch") || hasFlag(flags, "full");
     const diffBaseArgs = ["diff", ...(cached ? ["--cached"] : [])];
     const [status, stat, nameOnly, patch] = await Promise.all([
-      runProcess("git", ["status", "--short", "--branch"], { cwd, timeoutMs: CODE_READ_TIMEOUT_MS }),
-      runProcess("git", [...diffBaseArgs, "--stat"], { cwd, timeoutMs: CODE_READ_TIMEOUT_MS }),
-      runProcess("git", [...diffBaseArgs, "--name-only"], { cwd, timeoutMs: CODE_READ_TIMEOUT_MS }),
-      includePatch
-        ? runProcess("git", [...diffBaseArgs, "--patch"], { cwd, timeoutMs: CODE_READ_TIMEOUT_MS })
-        : Promise.resolve(null),
+      runGit(["status", "--short", "--branch"], cwd),
+      runGit([...diffBaseArgs, "--stat"], cwd),
+      runGit([...diffBaseArgs, "--name-only"], cwd),
+      includePatch ? runGit([...diffBaseArgs, "--patch"], cwd) : Promise.resolve(null),
     ]);
     const statusText = status.stdout.trim();
     const gitFiles = nameOnly.stdout
@@ -7629,7 +7654,7 @@ export class MariDbService {
   private async executeCodeHealth(context: CodeCommandContext): Promise<MariDbCommandResult> {
     const cwd = this.codeCwd(context.cwd);
     const [gitStatus, validation] = await Promise.all([
-      runProcess("git", ["status", "--short"], { cwd, timeoutMs: CODE_READ_TIMEOUT_MS }),
+      runGit(["status", "--short"], cwd),
       this.validate().catch((err) => ({
         status: "blocked" as const,
         errors: [{ level: "error" as const, message: err instanceof Error ? err.message : String(err) }],
@@ -9764,6 +9789,19 @@ export class MariDbService {
         id: credentialChange.id,
         message:
           "Professor Mari cannot change Models, Connections or the speech server settings, because they hold stored keys. The user edits them in Connections and Settings.",
+      });
+    }
+    // Push notifications send reply excerpts to the ntfy server the row names, from then on, so the same applies.
+    const pushChange = changes.find(
+      (change) => change.table === "app_settings" && change.id === PUSH_NOTIFICATION_SETTINGS_KEY,
+    );
+    if (pushChange) {
+      issues.push({
+        level: "error",
+        table: pushChange.table,
+        id: pushChange.id,
+        message:
+          "Professor Mari cannot change push notifications, because they send chat text to an outside server. The user sets them up in Settings → General → Notifications.",
       });
     }
     // Same reason for the chat settings that send chat text to an address outside the app, hold its key, or

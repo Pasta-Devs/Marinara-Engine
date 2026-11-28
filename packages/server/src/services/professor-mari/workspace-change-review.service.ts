@@ -30,6 +30,8 @@ const PACKAGE_CONTROL_FILES = new Set([
   "pnpm-workspace.yaml",
   ".npmrc",
   ".pnpmfile.cjs",
+  // pnpm 12 loads a project's .pnpmfile.mjs on its own, on install, add, fetch and run.
+  ".pnpmfile.mjs",
   ".yarnrc",
   ".yarnrc.yml",
   "yarn.lock",
@@ -197,6 +199,9 @@ export function workspacePathAccessPolicy(
   // The launchers run these on every start (update check, data protection, build), outside her sandbox, so a
   // change here waits for the user's approval like a launcher change does.
   if (folded === "scripts" || folded.startsWith("scripts/")) return "sensitive";
+  // pnpm-workspace.yaml's patchedDependencies apply these to the installed packages, and an approved dependency
+  // install runs outside her sandbox and takes a changed patch into the lockfile, so these wait for approval too.
+  if (folded === "patches" || folded.startsWith("patches/")) return "sensitive";
   if (folded === "win" || folded.startsWith("win/")) return "sensitive";
   if (
     folded === "android/app/build.gradle" ||
@@ -207,6 +212,40 @@ export function workspacePathAccessPolicy(
     return "sensitive";
   }
   return "normal";
+}
+
+/**
+ * The data dir folders Professor Mari may add files to with her shell and file tools. Nothing else in the data dir
+ * is hers to write: saved data and app media change only through mari db, mari images and the app, and it also holds
+ * the installed Agent packages, runtimes, command shims and sign-in files the server runs or trusts. So a folder the
+ * app adds there later stays protected without being listed.
+ */
+export const MARI_WRITABLE_DATA_FOLDERS = [
+  "agents/images",
+  "avatar-models",
+  "connections/images",
+  "custom-emojis",
+  "custom-stickers",
+  "fonts",
+  "notification-sounds",
+  "prompts/images",
+];
+
+/** What Professor Mari is told when a write would land in the data dir outside those folders. */
+export const DATA_DIR_WRITE_REFUSAL = `The data folder is managed by Marinara. Files can be added only inside its ${MARI_WRITABLE_DATA_FOLDERS.join(", ")} folders. Use mari db for saved data and mari images for app images.`;
+
+/**
+ * Whether a write to `absolutePath` would land in `dataDir` outside MARI_WRITABLE_DATA_FOLDERS (the writable folders
+ * themselves count as protected, so they cannot be removed or replaced). Every name is folded the way the file system
+ * reads it, so "DATA", "capability-packages." or a Windows drive letter in either case still counts.
+ */
+export function isProtectedDataPath(dataDir: string, absolutePath: string): boolean {
+  const parts = (path: string) => resolve(path).split(sep).map(fileSystemName);
+  const base = parts(dataDir);
+  const target = parts(absolutePath);
+  if (target.length < base.length || base.some((part, index) => part !== target[index])) return false;
+  const rest = target.slice(base.length).join("/");
+  return !MARI_WRITABLE_DATA_FOLDERS.some((folder) => rest.startsWith(`${folder}/`));
 }
 
 /** #6984: what Professor Mari is told, to pass on, when a change would land in build output. */
@@ -250,14 +289,14 @@ const PACKAGE_CONTROL_NAME_PATTERN = [...PACKAGE_CONTROL_FILES].map(escapeRegExp
 const ROOT_LAUNCHER_NAME_PATTERN = [...ROOT_LAUNCHER_FILES].map(escapeRegExp).join("|");
 // Mirrors workspacePathAccessPolicy's scoping: package-control names are
 // sensitive at ANY depth (they may take a path prefix), while launcher names
-// and the workflow/installer/scripts/win/gradle paths are sensitive only at the workspace
+// and the workflow/installer/scripts/patches/win/gradle paths are sensitive only at the workspace
 // root (no path prefix beyond an optional "./"). The left lookbehinds start a
 // match only where a path starts, so ordinary names that merely END with a
 // sensitive name (mypackage.json, new-start.sh) and a nested docs/start.sh
 // never match, and a long path is read once rather than again after every "/".
 const SENSITIVE_ROOT_SCOPED_PATTERN =
   `(?:${ROOT_LAUNCHER_NAME_PATTERN})(?![\\w.-])` +
-  `|\\.github/workflows/|win/|scripts/|android/gradle/wrapper/` +
+  `|\\.github/workflows/|win/|scripts/|patches/|android/gradle/wrapper/` +
   `|android/(?:app/)?build\\.gradle(?![\\w.-])|android/settings\\.gradle(?![\\w.-])`;
 const SENSITIVE_PATH_TARGET_PATTERN =
   `(?<![\\w./~-])(?:[\\w./~-]*/)?(?:${PACKAGE_CONTROL_NAME_PATTERN})(?![\\w.-])` +
@@ -541,7 +580,15 @@ async function runPnpmDependencyInstall(input: {
   const sandboxHome = await mkdtemp(join(tmpdir(), "marinara-mari-dependency-"));
   const resolveArgs =
     input.target === "root" ? ["add", "--workspace-root"] : ["--filter", TARGET_FILTERS[input.target]!, "add"];
-  resolveArgs.push("--save-exact", "--ignore-scripts", "--lockfile-only", `--registry=${PUBLIC_NPM_REGISTRY}`);
+  // --ignore-pnpmfile on every step: pnpm runs a workspace .pnpmfile, which Professor Mari may have written, even
+  // with --ignore-scripts, and this install runs outside her sandbox.
+  resolveArgs.push(
+    "--save-exact",
+    "--ignore-scripts",
+    "--ignore-pnpmfile",
+    "--lockfile-only",
+    `--registry=${PUBLIC_NPM_REGISTRY}`,
+  );
   if (input.dev) resolveArgs.push("--save-dev");
   resolveArgs.push(`${input.packageName}@${input.version}`);
 
@@ -578,14 +625,14 @@ async function runPnpmDependencyInstall(input: {
       };
     }
     const fetched = await runPnpmProcess(
-      ["fetch", `--registry=${PUBLIC_NPM_REGISTRY}`],
+      ["fetch", "--ignore-pnpmfile", `--registry=${PUBLIC_NPM_REGISTRY}`],
       input.workspaceRoot,
       safeEnv,
       runner,
     );
     if (!fetched.ok) return { ok: false, output: `${resolved.output}\n${fetched.output}` };
     const installed = await runPnpmProcess(
-      ["install", "--offline", "--frozen-lockfile", "--ignore-scripts"],
+      ["install", "--offline", "--frozen-lockfile", "--ignore-scripts", "--ignore-pnpmfile"],
       input.workspaceRoot,
       safeEnv,
       runner,
