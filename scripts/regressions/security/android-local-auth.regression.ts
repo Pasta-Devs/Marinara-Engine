@@ -203,18 +203,28 @@ try {
   });
   assert.equal(ownPage.statusCode, 200);
   assert.equal(ownPage.headers["access-control-allow-origin"], "http://127.0.0.1:7860", "Marinara's own page reads");
-  process.env.CORS_ORIGINS = "http://192.0.2.10:8080";
-  const lanFrontend = await corsApp.inject({
-    method: "GET",
-    url: "/api/private",
-    remoteAddress: "192.0.2.77",
-    headers: { host: "192.0.2.5:7860", origin: "http://192.0.2.10:8080" },
-  });
+  const lanFrontend = (origin: string) =>
+    corsApp.inject({
+      method: "GET",
+      url: "/api/private",
+      remoteAddress: "192.0.2.77",
+      headers: { host: "192.0.2.5:7860", origin },
+    });
+  // Off the phone the Android guard steps aside, so this pins the empty CORS_ORIGINS default itself.
+  delete process.env.CORS_ORIGINS;
   assert.equal(
-    lanFrontend.headers["access-control-allow-origin"],
-    "http://192.0.2.10:8080",
-    "LAN frontends still work",
+    (await lanFrontend("http://127.0.0.1:5173")).headers["access-control-allow-origin"],
+    undefined,
+    "no cross-origin frontend is allowed by default",
   );
+  process.env.CORS_ORIGINS = "http://127.0.0.1:5173,http://192.0.2.10:8080";
+  for (const origin of ["http://127.0.0.1:5173", "http://192.0.2.10:8080"]) {
+    assert.equal(
+      (await lanFrontend(origin)).headers["access-control-allow-origin"],
+      origin,
+      `a frontend in CORS_ORIGINS still works: ${origin}`,
+    );
+  }
   delete process.env.CORS_ORIGINS;
 
   const replay = await app.inject({

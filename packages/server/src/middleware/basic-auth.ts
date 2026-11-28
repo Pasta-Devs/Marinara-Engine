@@ -361,9 +361,11 @@ export function tryAdminSecret(request: FastifyRequest, value: string): boolean 
   if (!hasRoomFor(buckets)) return 1;
   if (matchesAdminSecret(value)) return true;
   const guess = createHmac("sha256", HEADER_MAC_KEY).update(value).digest("base64url").slice(0, 16);
+  const before = activeRecord(buckets[0]!.key, Date.now())?.guesses.size ?? 0;
   countGuess(request, `admin:${guess}`, buckets);
   const size = failures.get(buckets[0]!.key)?.guesses.size ?? 0;
-  if (size === 1) logger.warn("[basic-auth] Wrong admin secret from %s", request.ip);
+  // The first wrong value, not a stale one resent on every request.
+  if (before === 0 && size === 1) logger.warn("[basic-auth] Wrong admin secret from %s", request.ip);
   if (size === buckets[0]!.limit) {
     logger.warn(
       "[basic-auth] %d wrong admin secrets from %s; refusing admin access for %d minutes",

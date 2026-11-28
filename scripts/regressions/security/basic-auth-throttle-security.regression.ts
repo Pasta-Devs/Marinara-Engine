@@ -321,6 +321,11 @@ try {
     assert.equal((await admin("192.168.1.21", "stale-saved-secret")).statusCode, 403);
   }
   assert.equal((await admin("192.168.1.21", "right-admin-secret")).statusCode, 200, "one stale secret counts once");
+  assert.equal(
+    warnings.filter((args) => String(args[0]).includes("Wrong admin secret from") && args[1] === "192.168.1.21").length,
+    1,
+    "a stale admin secret resent on every request is logged once",
+  );
   Date.now = () => realNow() + BASIC_AUTH_FAILURE_WINDOW_MS + 1_000;
   assert.equal((await admin("192.168.1.20", "right-admin-secret")).statusCode, 200, "the lock ends with the window");
   Date.now = realNow;
