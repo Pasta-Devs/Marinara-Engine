@@ -1446,6 +1446,13 @@
   padding-right: 0.75rem;
   padding-left: 0.75rem;
 }
+/* A select never runs past the page's edge (Characters' "Avatar display" pushed the page sideways); a long
+   choice ends in "…" inside it. */
+.ov-cs [data-ovm-cs-view] select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
 /* The quick page is a bottom sheet as tall as its content; the list and pages fill the screen. */
 :root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="quick"]) {
   top: auto !important;

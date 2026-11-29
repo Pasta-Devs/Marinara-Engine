@@ -5088,7 +5088,8 @@ export function ChatSettingsDrawer({
                                 {agentLoadCost.cost.level === "high" && (
                                   <AlertTriangle size="0.75rem" className="shrink-0" />
                                 )}
-                                <span className="truncate">
+                                {/* Wraps on a phone instead of cutting off the extra calls. */}
+                                <span className="min-w-0">
                                   ~{agentLoadCost.cost.instructionTokens.toLocaleString()}{" "}
                                   {localizeUi("ui.chat.chatsettingsdrawer.tokensOfAgentInstructions")}
                                   {" · "}~{agentLoadCost.cost.extraCalls}{" "}
@@ -5104,7 +5105,7 @@ export function ChatSettingsDrawer({
                                   "ui.chat.chatsettingsdrawer.approximateEachCallAlsoCarriesChatContextRecentMessages",
                                   { value1: AGENT_COST_HIGH_CALLS, value2: AGENT_COST_HIGH_TOKENS.toLocaleString() },
                                 )}
-                                className="-my-2 -mr-2 shrink-0"
+                                className="-my-2 shrink-0"
                                 buttonClassName="h-11 w-11 justify-center"
                                 wide
                               />

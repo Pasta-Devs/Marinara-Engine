@@ -6895,6 +6895,8 @@ input.ov-edhead__title:focus {
   display: inline-flex !important;
   gap: 0.75rem !important;
   width: auto;
+  /* Inline, it took its tabs' whole width; a strip wider than the page scrolls in its own line instead. */
+  max-width: 100%;
   padding: 0 !important;
   border: 0 !important;
   background: none !important;
