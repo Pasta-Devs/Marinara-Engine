@@ -306,7 +306,10 @@ export function ProfessorMariContextControl({
         )}
         title={
           iconOnly && (character || lorebook)
-            ? `${t("ui.chat.homeprofessormarichat.awareOfOpen")}: ${character?.name ?? lorebook?.name}`
+            ? t("ui.chat.quickreplymenu.value1Value2", {
+                value1: t("ui.chat.homeprofessormarichat.awareOfOpen"),
+                value2: character?.name ?? lorebook?.name,
+              })
             : t("ui.chat.homeprofessormarichat.awareOfOpen")
         }
         aria-label={t("ui.chat.homeprofessormarichat.awareOfOpen")}
