@@ -79,7 +79,7 @@ import {
   paintSrgbColor,
   RAINBOW_GRADIENT_PRESET,
 } from "./lib/css-colors";
-import { normalizeThemeCss } from "./lib/theme-css";
+import { normalizeThemeCss, themeShowsInScheme } from "./lib/theme-css";
 import { consumeChatLaunchParam, openLaunchedChat } from "./lib/chat-insights";
 import {
   CHAT_WIDGET_COLOR_PROPERTIES,
@@ -612,9 +612,11 @@ export function App() {
   const { data: syncedThemes = [] } = useThemes();
   const { data: customNotificationSound } = useCustomNotificationSoundStatus();
   const activeCustomTheme = useMemo(() => syncedThemes.find((themeItem) => themeItem.isActive) ?? null, [syncedThemes]);
+  // A theme switched off for this colour scheme (Made for the other one) doesn't lend the app its accent either.
+  const activeThemeFitsScheme = !!activeCustomTheme && themeShowsInScheme(activeCustomTheme.meta?.colorScheme, theme);
   const themeAccentPulseConfig = useMemo(
-    () => getThemeAccentPulseConfig(activeCustomTheme?.css),
-    [activeCustomTheme?.css],
+    () => getThemeAccentPulseConfig(activeThemeFitsScheme ? activeCustomTheme?.css : null),
+    [activeThemeFitsScheme, activeCustomTheme?.css],
   );
   useLegacyThemeMigration();
   useSettingsSync();
