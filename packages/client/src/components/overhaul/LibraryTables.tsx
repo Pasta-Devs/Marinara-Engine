@@ -66,7 +66,7 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { onRovingTabsKeyDown } from "../../hooks/roving-tabs";
 import { duplicateLorebook } from "../../lib/lorebook-duplicate";
 import { api } from "../../lib/api-client";
-import { useDeletePreset, useDuplicatePreset, usePresets } from "../../hooks/use-presets";
+import { useDeletePreset, useDuplicatePreset, usePresets, useUpdatePreset } from "../../hooks/use-presets";
 import { useAgentConfigs, type AgentConfigRow } from "../../hooks/use-agents";
 import { useCapabilityAgentRegistry } from "../../hooks/use-capability-packages";
 import {
@@ -102,11 +102,14 @@ import {
   KitMoreButton,
   KitNewFolderButton,
   KitSelectButton,
+  bulkTagsAction,
   folderActions,
   groupByFolder,
   kitDelete,
   kitExport,
+  kitToggleTag,
   moveToFolderAction,
+  saveTagsEach,
   useKitMenu,
   useKitSelection,
   useLibraryFolderView,
@@ -952,6 +955,7 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
   // The tag selector beside search (several tags narrow to books with all of them).
   const [pickedTags, setPickedTags] = useState<string[]>([]);
   const tagCounts = useMemo(() => countItemTags((data ?? []).map((book) => ({ tags: book.tags ?? [] }))), [data]);
+  const bookById = useMemo(() => new Map((data ?? []).map((book) => [book.id, book] as const)), [data]);
   const rows = useMemo(() => {
     const needle = search.trim().toLowerCase();
     const tagQuery = needle.startsWith("tag:") ? needle.slice(4).trim() : null;
@@ -1017,6 +1021,18 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
     bulkActions: [
       moveToFolderAction(folders, () => selection.list, null),
       onOffAction((enabled) => setEnabled.mutate({ ids: selection.list, enabled })),
+      ...bulkTagsAction(
+        tagCounts.tags.map((entry) => entry.tag),
+        selection.list.map((id) => bookById.get(id)?.tags ?? []),
+        (tag, add) =>
+          void kitToggleTag(
+            selection.list,
+            tag,
+            add,
+            (id) => bookById.get(id)?.tags ?? [],
+            (changes) => saveTagsEach(changes, (id, tags) => updateLorebook.mutateAsync({ id, tags })),
+          ),
+      ),
       {
         key: "export",
         label: "Export",
@@ -1157,6 +1173,7 @@ export function PresetsLanding() {
   const { data } = usePresets();
   const duplicatePreset = useDuplicatePreset();
   const deletePreset = useDeletePreset();
+  const updatePreset = useUpdatePreset();
   const openModal = useUIStore((s) => s.openModal);
   const openPresetDetail = useUIStore((s) => s.openPresetDetail);
   const [search, setSearch] = useState("");
@@ -1253,6 +1270,18 @@ export function PresetsLanding() {
     ],
     bulkActions: [
       moveToFolderAction(folders, () => selection.list, null),
+      ...bulkTagsAction(
+        tagCounts.tags.map((entry) => entry.tag),
+        selection.list.map((id) => presetTags.get(id) ?? []),
+        (tag, add) =>
+          void kitToggleTag(
+            selection.list,
+            tag,
+            add,
+            (id) => presetTags.get(id) ?? [],
+            (changes) => saveTagsEach(changes, (id, tags) => updatePreset.mutateAsync({ id, tags })),
+          ),
+      ),
       {
         key: "export",
         label: "Export",
