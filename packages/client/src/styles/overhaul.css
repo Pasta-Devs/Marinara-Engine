@@ -33,6 +33,14 @@
   --mari-selected-bg: color-mix(in srgb, var(--mari-selected-tint) 10%, transparent);
   --mari-selected-ring: color-mix(in srgb, var(--mari-selected-tint) 18%, transparent);
 }
+/* The mode colours are text too (the tab strip's CO / RP / GM and other mode labels): on light looks the
+   bright ones fell to about 2:1, so Light gets the same hues dark enough for 4.5:1 on Marinara, SillyTavern and
+   Stage light (QC Nov 28 p3-M3). */
+:root[data-theme="light"] {
+  --ov-mode-conversation: #136f7e;
+  --ov-mode-roleplay: #b02f4a;
+  --ov-mode-game: #845a0b;
+}
 /* QC Nov 21 A11Y12: the faint text colour let the page show through it, which took small grey text under 4.5:1
    on light looks (3.97 on Light, about 3.5-3.8 on SillyTavern and Stage light) and on SillyTavern dark (4.38).
    There it is the solid muted colour; size and weight keep the hierarchy. Dark looks that pass keep the softer one. */

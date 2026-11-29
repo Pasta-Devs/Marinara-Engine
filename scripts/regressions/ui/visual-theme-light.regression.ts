@@ -1,0 +1,66 @@
+// Visual styles in Light: SillyTavern and Stage keep their own font, and the chat-mode labels stay readable.
+// regression-layout: source-path these are stylesheet rules, so the stylesheets' text is what is checked.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path: string) =>
+  readFileSync(new URL(`../../../packages/client/src/styles/${path}`, import.meta.url), "utf8");
+const globals = read("globals.css");
+const overhaul = read("overhaul.css");
+
+/** The declarations of the first rule whose selector list is exactly `selector`. */
+function block(css: string, selector: string) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`, "u").exec(css);
+  assert.ok(match, `${selector} has a rule`);
+  return match[1]!;
+}
+
+// The app sets its own font on `:root, [data-theme="dark"]` after the visual styles are imported. A visual style's
+// font has to outrank that in Light too, which only a :root-qualified selector does (p3-M1: Light fell back to Inter).
+assert.match(
+  globals,
+  /:root,\s*\[data-theme="dark"\]\s*\{[^}]*--font-y2k:/u,
+  "the app's own font rule this guards against",
+);
+for (const [file, theme, font] of [
+  ["themes/sillytavern.css", "sillytavern", "Noto Sans"],
+  ["themes/stage.css", "stage", "Figtree"],
+] as const) {
+  const css = read(file);
+  assert.match(block(css, `:root[data-visual-theme="${theme}"]`), new RegExp(`--font-y2k:[^;]*"${font}`, "u"));
+  // No scheme-specific copy that a later edit could let drift from the shared one.
+  assert.doesNotMatch(block(css, `[data-visual-theme="${theme}"][data-theme="light"]`), /--font-y2k/u);
+}
+
+// p3-M3: the tab strip's CO / RP / GM labels are the mode colours as text, so Light needs 4.5:1 on every light look.
+function luminance(hex: string) {
+  const channels = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16) / 255);
+  const [r, g, b] = channels.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+};
+const lightModes = block(overhaul, ':root[data-theme="light"]');
+const lightBackgrounds = {
+  marinara: /--background:\s*(#[0-9a-f]{6})/iu.exec(block(globals, '[data-theme="light"]'))?.[1],
+  sillytavern: /--background:\s*(#[0-9a-f]{6})/iu.exec(
+    block(read("themes/sillytavern.css"), '[data-visual-theme="sillytavern"][data-theme="light"]'),
+  )?.[1],
+  stage: /--sidebar:\s*(#[0-9a-f]{6})/iu.exec(
+    block(read("themes/stage.css"), '[data-visual-theme="stage"][data-theme="light"]'),
+  )?.[1],
+};
+for (const mode of ["conversation", "roleplay", "game"]) {
+  const color = new RegExp(`--ov-mode-${mode}:\\s*(#[0-9a-f]{6})`, "iu").exec(lightModes)?.[1];
+  assert.ok(color, `Light sets --ov-mode-${mode}`);
+  for (const [look, background] of Object.entries(lightBackgrounds)) {
+    assert.ok(background, `${look} light background found`);
+    assert.ok(
+      contrast(color, background) >= 4.5,
+      `${mode} label on ${look} light is ${contrast(color, background).toFixed(2)}:1, under 4.5:1`,
+    );
+  }
+}
