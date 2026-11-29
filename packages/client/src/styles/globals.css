@@ -7692,6 +7692,10 @@ strong {
     order: 1;
   }
 
+  .mari-topbar-action[data-topbar-hover-key="chats"] {
+    order: 2;
+  }
+
   .mari-topbar-action[data-topbar-hover-key="characters"] {
     order: 3;
   }

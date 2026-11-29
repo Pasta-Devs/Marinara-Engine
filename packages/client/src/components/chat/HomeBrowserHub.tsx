@@ -669,7 +669,7 @@ function BrowserBookmark({
 }
 
 // A header menu closes on Escape or on a press outside it and its trigger. Escape from inside the menu hands
-// focus back to the trigger, or to the Home tab if the trigger has gone.
+// focus back to the trigger, or to the page under the tabs if the trigger has gone.
 function useHeaderMenuDismiss(
   open: boolean,
   setOpen: (open: boolean) => void,
@@ -683,7 +683,7 @@ function useHeaderMenuDismiss(
       const focusWasInside = Boolean(menuRef.current?.contains(menuRef.current.ownerDocument.activeElement));
       setOpen(false);
       if (focusWasInside) {
-        (triggerRef.current ?? menuRef.current?.ownerDocument.getElementById(homeBrowserTabId("home")))?.focus();
+        (triggerRef.current ?? menuRef.current?.ownerDocument.getElementById(HOME_BROWSER_PANEL_ID))?.focus();
       }
     },
     { openerRef: triggerRef },
@@ -1172,6 +1172,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   const [tabStripWidth, setTabStripWidth] = useState(0);
   const [collapsedTabsFor, setCollapsedTabsFor] = useState<string | null>(null);
   const tabStripRef = useRef<HTMLDivElement | null>(null);
+  const brandRef = useRef<HTMLDivElement | null>(null);
   const tabListRef = useRef<HTMLDivElement | null>(null);
   const tabMenuRef = useRef<HTMLDivElement | null>(null);
   const tabMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -1339,13 +1340,12 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   );
   useHeaderMenuDismiss(tabMenuOpen, setTabMenuOpen, tabMenuRef, tabMenuTriggerRef);
 
-  // Tabs that do not fit fold into one menu instead of scrolling; Home always stays a tab. Any change to the
+  // Tabs that do not fit fold into one menu instead of scrolling; the open tab always stays. Any change to the
   // strip's width or to its tabs tries the full row again, and the layout effect folds it before paint.
   const tabFitKey = [
     tabStripWidth,
     mobileShell,
     activeTab,
-    t("home.browser.homeTab"),
     t("home.browser.professorTab"),
     ...localizedBrowserPackages.map(
       ({ item, display }) => `${item.id}:${display.homeBrowserTab?.label ?? display.name}`,
@@ -1361,6 +1361,31 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     // that reappears (fullscreen exit, keyboard closing) from painting the unfolded row for a frame.
     const observer = new ResizeObserver(() => flushSync(() => setTabStripWidth(strip.clientWidth)));
     observer.observe(strip);
+    return () => observer.disconnect();
+  }, []);
+  // The pasta logo stands right under the top bar's Home button. The two bars size them apart (a phone's bar
+  // spreads its buttons across the width), so the logo moves by the gap between their centres whenever the
+  // button or this row resizes. Only while Home is above the logo: a hidden bar measures 0, and a desktop bar
+  // mirrored for a sidebar docked left puts Home on the far side. A transform, so the move resizes nothing
+  // (the tab strip's own observer would otherwise fire again inside this one).
+  useLayoutEffect(() => {
+    const brand = brandRef.current;
+    const row = brand?.parentElement;
+    const logo = brand?.querySelector("img");
+    const home = document.querySelector('[data-component="TopBar"] [data-topbar-hover-key="home"]');
+    if (!brand || !row || !logo || !home || typeof ResizeObserver === "undefined") return;
+    const align = () => {
+      brand.style.removeProperty("--mari-home-logo-shift");
+      const homeBox = home.getBoundingClientRect();
+      const logoBox = logo.getBoundingClientRect();
+      const shift = homeBox.left + homeBox.width / 2 - (logoBox.left + logoBox.width / 2);
+      if (homeBox.width && logoBox.width && Math.abs(shift) <= logoBox.width) {
+        brand.style.setProperty("--mari-home-logo-shift", `${shift}px`);
+      }
+    };
+    const observer = new ResizeObserver(align);
+    observer.observe(home);
+    observer.observe(row);
     return () => observer.disconnect();
   }, []);
   useLayoutEffect(() => {
@@ -1481,7 +1506,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       if (focused && focused !== document.body && !tabMenuRef.current?.contains(focused)) return;
       const target =
         tab === "professor"
-          ? (tabMenuTriggerRef.current ?? document.getElementById(homeBrowserTabId("home")))
+          ? (tabMenuTriggerRef.current ?? document.getElementById(HOME_BROWSER_PANEL_ID))
           : document.getElementById(homeBrowserTabId(tab));
       target?.focus();
     });
@@ -1797,6 +1822,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
         >
           <div className="mari-home-browser-tab-row relative flex h-10 min-w-0 items-end gap-1 border-b border-[var(--border)]/45 px-2 sm:gap-2 sm:px-3">
             <div
+              ref={brandRef}
               className="relative z-10 flex shrink-0 self-center items-center gap-2 pr-1 sm:pr-3"
               data-component="HomeBrowserHub.Brand"
             >
@@ -1804,7 +1830,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 src="/logo-splash.gif"
                 alt=""
                 data-component="HomeBrowserHub.AnimatedLogo"
-                className="h-8 w-8 shrink-0 object-contain drop-shadow-[0_0_10px_color-mix(in_srgb,var(--marinara-app-accent-solid)_28%,transparent)]"
+                className="h-8 w-8 shrink-0 translate-x-[var(--mari-home-logo-shift,0px)] object-contain drop-shadow-[0_0_10px_color-mix(in_srgb,var(--marinara-app-accent-solid)_28%,transparent)]"
               />
               <div className="hidden min-w-0 sm:block">
                 <MarinaraWordmark className="block text-xs leading-none" />
@@ -1854,29 +1880,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 aria-label={t("home.browser.tabsLabel")}
                 data-component="HomeBrowserHub.TabList"
               >
-                <button
-                  id={homeBrowserTabId("home")}
-                  type="button"
-                  role="tab"
-                  aria-controls={HOME_BROWSER_PANEL_ID}
-                  aria-label={t("home.browser.homeTab")}
-                  aria-selected={activeTab === "home"}
-                  onClick={() => selectTab("home")}
-                  className={cn(
-                    "flex min-h-9 min-w-0 items-center justify-center rounded-t-lg border border-b-0 text-[0.65rem] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[oklch(0.79_0.16_205)]",
-                    !mobileShell && "sm:min-w-[6.5rem] sm:w-auto sm:flex-none sm:gap-1.5 sm:px-3 sm:text-xs",
-                    activeTab === "home" ? "min-w-[6.5rem] flex-1 gap-1 px-2" : "w-9 flex-none gap-0 px-0",
-                    activeTab === "home"
-                      ? "border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]"
-                      : "border-transparent text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
-                  )}
-                >
-                  <img src="/home/tab-icons/home.png" alt="" className="h-[1.125rem] w-[1.125rem] object-contain" />
-                  <span className={cn("min-w-0 truncate", activeTab === "home" || !mobileShell ? "block" : "hidden")}>
-                    {t("home.browser.homeTab")}
-                  </span>
-                </button>
-                {/* Folded, the row keeps Home and the open tab; the menu holds the rest. */}
+                {/* Home is the top bar's Home button, so it has no tab here. Folded, the row keeps the open tab;
+                    the menu holds the rest. */}
                 {!tabsCollapsed || activeTab === "professor" ? (
                   <button
                     id={homeBrowserTabId("professor")}
@@ -2296,7 +2301,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
           id={HOME_BROWSER_PANEL_ID}
           ref={contentRef}
           role="tabpanel"
-          aria-labelledby={homeBrowserTabId(activeTab)}
+          aria-labelledby={activeTab === "home" ? undefined : homeBrowserTabId(activeTab)}
+          aria-label={activeTab === "home" ? t("home.browser.homeTab") : undefined}
           tabIndex={0}
           className={cn("min-h-0 flex-1", activeTab === "professor" ? "overflow-hidden" : "overflow-y-auto")}
           data-component="HomeBrowserHub.Content"

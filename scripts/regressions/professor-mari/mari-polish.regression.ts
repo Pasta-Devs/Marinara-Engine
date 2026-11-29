@@ -200,8 +200,8 @@ assert.ok(browserHubFlat.includes('{mobileShell && mobileBookmarksOpen && active
 assert.doesNotMatch(browserHub, /BookmarksOnOtherTabs/u);
 assert.ok("home.browser.bookmarksCompact" in enJson);
 
-// Tabs that overflow fold into a three-dots menu instead of scrolling. Home is never folded, the open tab stays
-// in the row, and the trigger is a sibling of the tablist (which may only contain tabs).
+// Tabs that overflow fold into a three-dots menu instead of scrolling. Home has no tab (the top bar has it), the
+// open tab stays in the row, and the trigger is a sibling of the tablist (which may only contain tabs).
 const tabListStart = browserHubFlat.indexOf('data-component="HomeBrowserHub.TabList"');
 const tabMenuTrigger = browserHubFlat.indexOf('data-component="HomeBrowserHub.TabMenuTrigger"');
 assert.ok(tabListStart > 0 && tabMenuTrigger > tabListStart, "the folded-tab trigger follows the tablist");
