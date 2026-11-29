@@ -1033,7 +1033,7 @@ const EditTextarea = memo(function EditTextarea({
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleSave();
           if (e.key === "Escape") onCancel();
         }}
-        className="relative z-0 w-full resize-none overflow-y-auto overscroll-contain rounded-lg bg-black/30 px-3 py-2 text-white outline-none ring-1 ring-white/20 focus:ring-blue-400/50 max-md:max-h-[min(60dvh,32rem,var(--mari-message-editor-fit-height,100dvh))]"
+        className="relative z-0 w-full resize-none overflow-y-auto overscroll-contain rounded-lg bg-[var(--card)] px-3 py-2 text-[var(--card-foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/60 max-md:max-h-[min(60dvh,32rem,var(--mari-message-editor-fit-height,100dvh))]"
         style={{ fontSize, lineHeight: 1.5 }}
       />
       <div
@@ -2233,6 +2233,8 @@ export const ChatMessage = memo(function ChatMessage({
   const collapseHiddenMessages = useUIStore((s) => s.summaryPopoverSettings.collapseHiddenMessages);
   const [imageLightbox, setImageLightbox] = useState<ChatMessageImageLightboxState | null>(null);
   const scrollRestoreRef = useRef<{ el: HTMLElement; top: number } | null>(null);
+  // Where the transcript was before Edit, so closing the editor reads on from there (m2 M6).
+  const preEditScrollRef = useRef<{ el: HTMLElement; top: number } | null>(null);
   const msgRef = useRef<HTMLDivElement>(null);
   const thinkingButtonRef = useRef<HTMLButtonElement>(null);
   const editSwipeIndexRef = useRef<number | null>(null);
@@ -2316,6 +2318,7 @@ export const ChatMessage = memo(function ChatMessage({
     if (!onEdit || isStreaming) return;
     const sp = msgRef.current?.closest("[class*='overflow-y']") as HTMLElement | null;
     if (sp) scrollRestoreRef.current = { el: sp, top: sp.scrollTop };
+    preEditScrollRef.current = scrollRestoreRef.current;
     editSwipeIndexRef.current = message.activeSwipeIndex;
     setEditing(true);
   }, [isStreaming, message.activeSwipeIndex, onEdit]);
@@ -2681,6 +2684,7 @@ export const ChatMessage = memo(function ChatMessage({
         }
       }
       editSwipeIndexRef.current = null;
+      scrollRestoreRef.current = preEditScrollRef.current;
       setEditing(false);
     },
     [isUser, localizeUi, message.activeSwipeIndex, message.content, message.id, onEdit, quoteFormat],
@@ -2689,6 +2693,7 @@ export const ChatMessage = memo(function ChatMessage({
   const handleCancelEdit = useCallback(() => {
     if (editSavePendingRef.current) return;
     editSwipeIndexRef.current = null;
+    scrollRestoreRef.current = preEditScrollRef.current;
     setEditing(false);
   }, []);
 
