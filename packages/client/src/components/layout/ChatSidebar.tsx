@@ -94,6 +94,7 @@ import {
   Fragment,
   lazy,
   memo,
+  startTransition,
   Suspense,
   useState,
   useCallback,
@@ -340,6 +341,22 @@ function ChatSidebarTitleIcon() {
   );
 }
 
+/**
+ * The open chat, as the list marks it. The list follows a chat switch in a transition, right after the switch's first
+ * frame, instead of drawing all its rows before the new chat shows (a tablet held sideways, QC Nov 28).
+ */
+function useActiveChatIdAfterSwitch() {
+  const [activeChatId, setActiveChatId] = useState(() => useChatStore.getState().activeChatId);
+  useEffect(() => {
+    // A switch between the first render and this subscription.
+    setActiveChatId(useChatStore.getState().activeChatId);
+    return useChatStore.subscribe((state, previous) => {
+      if (state.activeChatId !== previous.activeChatId) startTransition(() => setActiveChatId(state.activeChatId));
+    });
+  }, []);
+  return activeChatId;
+}
+
 /** No tag picked. One shared array, so clearing an empty pick (every chat switch does) draws nothing again. */
 const NO_TAGS: string[] = [];
 
@@ -379,7 +396,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
   const renameChat = useUpdateChat();
   const deleteChatGroup = useDeleteChatGroup();
   const bulkExportChats = useBulkExportChats();
-  const activeChatId = useChatStore((s) => s.activeChatId);
+  const activeChatId = useActiveChatIdAfterSwitch();
   const setActiveChatId = useChatStore((s) => s.setActiveChatId);
   const unreadCounts = useChatStore((s) => s.unreadCounts);
   const hydrateUnread = useChatStore((s) => s.hydrateUnread);
