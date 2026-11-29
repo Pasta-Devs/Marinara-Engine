@@ -74,9 +74,11 @@ export function DirectedCombatUI(props: Props) {
   });
   // The fight's HP and MP as the server has them, for the game pane's Party tab beside the battle.
   const onCombatantsChange = props.onCombatantsChange;
+  // Keyed on the server's step, not the arrays: while a control or orders switch waits to send, the hook rebuilds
+  // the party on every render, and reporting each copy up re-rendered the game surface in a loop.
   useEffect(() => {
     if (s) onCombatantsChange?.(s.party, s.enemies);
-  }, [s?.party, s?.enemies, onCombatantsChange]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [s?.instanceId, s?.revision, onCombatantsChange]); // eslint-disable-line react-hooks/exhaustive-deps
   const firstChoice = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (s?.window?.controller === "manual") firstChoice.current?.focus();
