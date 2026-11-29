@@ -6016,3 +6016,21 @@
 [data-overhaul="mobile"] .ov-gpane__tabs svg {
   display: none;
 }
+
+/* The top bar's title is the one name on screen, so on a branch the chat's name stays and "· branch 2" gives way
+   (mobile QC m3 L1: "Zi… · branch 2"). Tabs in a strip keep the suffix in view instead (overhaul.css). */
+.ovm-title__text .ov-tab__label--split {
+  min-width: 0;
+  max-width: 100%;
+}
+.ovm-title__text .ov-tab__label-head:not(#ovm-x) {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.ovm-title__text .ov-tab__label-tail:not(#ovm-x) {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
