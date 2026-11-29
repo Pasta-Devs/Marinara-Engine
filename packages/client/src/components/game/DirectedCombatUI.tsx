@@ -72,6 +72,11 @@ export function DirectedCombatUI(props: Props) {
     inventory: props.inventoryItems,
     itemEffects: props.combatItemEffects,
   });
+  // The fight's HP and MP as the server has them, for the game pane's Party tab beside the battle.
+  const onCombatantsChange = props.onCombatantsChange;
+  useEffect(() => {
+    if (s) onCombatantsChange?.(s.party, s.enemies);
+  }, [s?.party, s?.enemies, onCombatantsChange]); // eslint-disable-line react-hooks/exhaustive-deps
   const firstChoice = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (s?.window?.controller === "manual") firstChoice.current?.focus();
@@ -426,7 +431,10 @@ export function DirectedCombatUI(props: Props) {
                       {t("game.combat.director.reactions", { name: u.name, count: s.budgets[u.id]?.reaction ?? 0 })}
                     </span>
                   ))}
-                {s.actorId && <span>{t("game.combat.director.active", { name: name(s.actorId) })}</span>}
+                {/* The battle already marks whose turn it is; the name here is for debugging. */}
+                {debugMode && s.actorId && !s.outcome && (
+                  <span>{t("game.combat.director.active", { name: name(s.actorId) })}</span>
+                )}
               </div>
             )}
             {fight && definition && <RulesetCombatStatus definition={definition} view={fight} />}
@@ -559,7 +567,9 @@ export function DirectedCombatUI(props: Props) {
                 )}
               </div>
             )}
-            {s.log.length > 0 && (
+            {/* Every style shows its own combat log, so this raw list (with the AI's reasons) is for debugging
+                (game panel 6, M2). */}
+            {debugMode && s.log.length > 0 && (
               <details className="mt-2">
                 <summary className="cursor-pointer py-1">{t("game.combat.director.events")}</summary>
                 <ol className="mt-1 space-y-1 text-xs text-[var(--muted-foreground)]">
@@ -572,7 +582,9 @@ export function DirectedCombatUI(props: Props) {
                 </ol>
               </details>
             )}
-            {s.outcome && (
+            {/* A won or lost Classic fight and every Tactical end has its own Continue on the battle; only an
+                escape needs this one (game panel 6, M1: two buttons ended the same fight). */}
+            {s.outcome && s.style !== "tactical" && s.outcome === "flee" && (
               <button
                 className="mt-2 min-h-11 rounded-md bg-[var(--primary)] px-4 text-[var(--primary-foreground)]"
                 onClick={finish}
