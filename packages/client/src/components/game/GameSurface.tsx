@@ -351,7 +351,7 @@ import { readSetupDismissed, writeSetupDismissed } from "../../lib/game-setup-di
 import { GameStoryboardBackgroundVisual, GameStoryboardInlineViewer } from "./GameStoryboardViewer";
 import { GameVolumeMixer } from "./GameVolumeMixer";
 import { createPortal } from "react-dom";
-import { useOverhaulActive, useOverhaulLook, useOverhaulStore } from "../../stores/overhaul.store";
+import { useOverhaulLook, useOverhaulStore } from "../../stores/overhaul.store";
 import { openLibrarySection } from "../overhaul/library-navigation";
 import { OvGamePane } from "../overhaul/GamePane";
 import { ChatSettingsSection } from "../../features/chat-settings/ChatSettingsSection";
@@ -2462,7 +2462,10 @@ function GameSurfaceComponent({
   isMessagesLoading,
   avatarStage,
 }: GameSurfaceProps) {
-  const overhaulActive = useOverhaulActive();
+  // The new layout's game (the game pane, the game tools in Chat settings > Game) on phones and tablets too:
+  // the old floating game buttons have nowhere to show in the phone top bar, so Journal, Sessions and the
+  // party's HP/MP could not be reached there (game panel 6, H1).
+  const overhaulActive = useOverhaulLook();
   // New layout: New Game setup is the page in the game's own tab (owner 2026-11-22), not a window.
   const setupAsPage = useOverhaulLook();
   const ovGameSettingsSlot = useOverhaulStore((state) => state.gameSettingsSlot);

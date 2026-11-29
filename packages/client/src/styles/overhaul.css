@@ -5864,13 +5864,15 @@ input.ov-edhead__title:focus {
   color: var(--ov-text);
   font-size: 0.8125rem;
 }
-/* No room beside the scene: the pane floats over its right edge instead of squeezing the narration. */
+/* No room beside the scene: the pane floats over its right edge instead of squeezing the narration.
+   On a phone it is the whole width of the scene. */
 .ov-gpane.is-overlay {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
   z-index: 25;
+  max-width: 100%;
   border-left-color: color-mix(in srgb, var(--primary) 45%, var(--ov-line));
   box-shadow:
     -1px 0 0 color-mix(in srgb, var(--primary) 25%, transparent),
