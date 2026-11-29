@@ -6577,6 +6577,7 @@ function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
             value={themeName}
             onChange={(e) => setThemeName(e.target.value)}
             placeholder={localizeUi("settings.placeholders.themeName")}
+            aria-label={localizeUi("theming.editor.themeName", { defaultValue: "Theme name" })}
             className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50"
           />
 
@@ -6891,12 +6892,14 @@ function ThemePackageDetails({
         <span>{t("theming.editor.author", "Author")}</span>
         <input
           className={field}
+          aria-label={t("theming.editor.author", "Author")}
           value={meta.author ?? ""}
           onChange={(e) => set({ author: e.target.value || undefined })}
         />
         <span>{t("theming.editor.version", "Version")}</span>
         <input
           className={field}
+          aria-label={t("theming.editor.version", "Version")}
           value={meta.version ?? ""}
           placeholder="1.0"
           onChange={(e) => set({ version: e.target.value || undefined })}
@@ -6904,6 +6907,7 @@ function ThemePackageDetails({
         <span>{t("theming.editor.madeFor", "Made for")}</span>
         <select
           className={field}
+          aria-label={t("theming.editor.madeFor", "Made for")}
           value={meta.colorScheme ?? ""}
           onChange={(e) => set({ colorScheme: (e.target.value || undefined) as ThemeMeta["colorScheme"] })}
         >
@@ -6915,6 +6919,7 @@ function ThemePackageDetails({
         <span className="self-start pt-1">{t("theming.editor.description", "Description")}</span>
         <textarea
           className={cn(field, "min-h-12 resize-y")}
+          aria-label={t("theming.editor.description", "Description")}
           value={meta.description ?? ""}
           onChange={(e) => set({ description: e.target.value || undefined })}
         />

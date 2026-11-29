@@ -9571,6 +9571,7 @@
   "theming.editor.settings": "Settings",
   "theming.editor.settingsCount": "{{count}} Appearance settings included",
   "theming.editor.settingsNone": "None",
+  "theming.editor.themeName": "Theme name",
   "theming.editor.thumbnail": "Thumbnail",
   "theming.editor.useMySettings": "Use my current Appearance",
   "theming.editor.version": "Version",
