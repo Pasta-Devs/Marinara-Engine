@@ -199,6 +199,12 @@ test("Chat Settings search opens settings, and Quick Access keeps pinned section
     await expect(chips).toHaveText(["Lorebooks", "Memory Recall"]);
     // Translation was last, so the keyboard moves to the chip before it.
     await expect(quickAccess.getByRole("button", { name: "Remove Memory Recall from Quick Access" })).toBeFocused();
+    // Removing the rest leaves the hint in the row's place, and the keyboard in the search field.
+    await page.keyboard.press("Enter");
+    await expect(chips).toHaveText(["Lorebooks"]);
+    await quickAccess.getByRole("button", { name: "Remove Lorebooks from Quick Access" }).click();
+    await expect(find.getByText("Pin a section with the pin beside its name to keep it here.")).toBeVisible();
+    await expect(search).toBeFocused();
     await expect(translation.getByRole("button", { name: "Pin Translation to Quick Access" })).toHaveAttribute(
       "aria-pressed",
       "false",

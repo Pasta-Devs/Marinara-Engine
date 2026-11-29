@@ -200,19 +200,22 @@ export async function jumpToChatSettings(
   const header = root.querySelector<HTMLElement>(":scope > .mari-drawer__header");
   const sectionToggle = header?.querySelector<HTMLElement>("[data-drawer-toggle]") ?? null;
   openToggle(sectionToggle);
+  // Once its body is there, a section the user folded or hid meanwhile ends the jump too.
+  const gone = () =>
+    stale() || root.getClientRects().length === 0 || sectionToggle?.getAttribute("aria-expanded") === "false";
   if (!setting) {
     markFound(header ?? root, sectionToggle, mayFocus());
     return;
   }
 
   const body = await waitFor(() => root.querySelector<HTMLElement>(":scope > .mari-drawer__body"));
-  if (stale()) return;
+  if (gone()) return;
   let scope: HTMLElement = body ?? root;
   if (setting.card) {
     const card = await waitFor(() =>
       scope.querySelector<HTMLElement>(`[id$="-${CSS.escape(setting.card!)}"], [id$=":${CSS.escape(setting.card!)}"]`),
     );
-    if (stale()) return;
+    if (gone()) return;
     if (card) {
       openToggle(card.querySelector<HTMLElement>("button[aria-expanded]"));
       scope = card;
@@ -220,7 +223,7 @@ export async function jumpToChatSettings(
   }
 
   const label = await waitFor(() => findLabel(scope, setting.label));
-  if (stale()) return;
+  if (gone()) return;
   if (label) {
     markFound(settingRow(label, scope), controlFor(label), mayFocus());
     return;
@@ -309,7 +312,9 @@ export function ChatSettingsFind({ mode }: { mode: ChatSettingsMode }) {
   const remove = (index: number) => {
     const next = quickAccess[index + 1] ?? quickAccess[index - 1];
     toggleQuickAccess(quickAccess[index]!.id);
-    refocusAfter(next ? `${next.id}:remove` : "edit");
+    // The last chip gone, the row (and its Edit button) gives way to the hint: the keyboard goes to the search field.
+    if (next) refocusAfter(`${next.id}:remove`);
+    else requestAnimationFrame(() => inputRef.current?.focus());
   };
 
   const open = (result: Pick<ChatSettingsFindResult, "sectionId" | "setting">) => {
