@@ -5970,7 +5970,8 @@ input.ov-edhead__title:focus {
   padding: 0.5rem 0.75rem 1rem;
 }
 .ov-gpane__body.is-journal,
-.ov-gpane__body.is-sessions {
+.ov-gpane__body.is-sessions,
+.ov-gpane__body.is-panel {
   display: flex;
   flex-direction: column;
   padding: 0;

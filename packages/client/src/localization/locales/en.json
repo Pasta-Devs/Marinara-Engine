@@ -18583,8 +18583,6 @@
   "ui.overhaul.gamepanetoggle.showGamePane": "Show game pane",
   "ui.overhaul.generate": "Generate",
   "ui.overhaul.inventorytab.openInventory": "Open inventory",
-  "ui.overhaul.inventorytab.stack": "stack",
-  "ui.overhaul.inventorytab.stacks": "stacks",
   "ui.overhaul.inventorytab.theInventoryIsEmpty": "The inventory is empty.",
   "ui.overhaul.kit.folders": "Folders",
   "ui.overhaul.kit.itemCount_one": "{{count}} item",

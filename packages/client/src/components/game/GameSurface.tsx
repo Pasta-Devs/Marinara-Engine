@@ -3275,7 +3275,27 @@ function GameSurfaceComponent({
   const [pendingInventorySegmentUpdates, setPendingInventorySegmentUpdates] = useState<
     Array<{ segment: number; update: InventoryTag }>
   >([]);
-  const [inventoryOpen, setInventoryOpen] = useState(false);
+  const [inventoryOpenState, setInventoryOpenState] = useState(false);
+  // In the new layout the inventory and its item editor live in the game pane's Inventory tab (owner rule:
+  // no pop-up editors; game panel 6, M5): opening it shows the pane on that tab, over the scene where there
+  // is no room beside it. Closing it after Use or Inspect folds a pane that floats over the scene, so the
+  // turn that follows can be read.
+  const setInventoryOpen = useCallback(
+    (next: boolean) => {
+      if (!overhaulActive) {
+        setInventoryOpenState(next);
+        return;
+      }
+      const pane = useOverhaulStore.getState();
+      if (next) {
+        pane.setGamePaneTab("inventory");
+        if (!pane.gamePaneOpen || pane.gamePaneMadeRoom) pane.setGamePaneForced(true);
+        pane.setGamePaneOpen(true);
+      } else if (pane.gamePaneForced) pane.setGamePaneForced(false);
+    },
+    [overhaulActive],
+  );
+  const inventoryOpen = inventoryOpenState && !overhaulActive;
   const [inventoryItems, setInventoryItems] = useState<GameInventoryStack[]>(() =>
     normalizeGameInventoryStacks(chatMeta.gameInventory),
   );
@@ -14117,9 +14137,40 @@ function GameSurfaceComponent({
     </>
   );
 
+  /** The inventory: a window over the scene in the old layout, the game pane's Inventory tab in the new one. */
+  const renderInventory = (embedded: boolean) => (
+    <GameInventory
+      items={inventoryShown}
+      bags={inventoryBags}
+      open={embedded || inventoryOpen}
+      embedded={embedded}
+      onClose={() => setInventoryOpen(false)}
+      onAddItem={handleAddInventoryItem}
+      itemBook={inventoryItemBook}
+      rulesetDefinition={gameRuleset.status === "ok" ? gameRuleset.definition : undefined}
+      marinaraPlace={inventoryMarinaraPlace}
+      onAddRulesetItems={handleAddRulesetItems}
+      placeAmong={inventoryPlaceAmong}
+      onWearItem={handleWearInventoryStack}
+      onSwitchItem={handleSwitchInventoryStack}
+      onFormItem={handleFormInventoryStack}
+      onRenameItem={handleRenameInventoryItem}
+      onSetItemQuantity={handleSetInventoryStackQuantity}
+      onSplitItem={handleSplitInventoryStack}
+      onMergeItems={handleMergeInventoryStacks}
+      onGiveItem={handleGiveInventoryStack}
+      onSwapItems={handleSwapInventoryStacks}
+      canInteract={sessionInteractive && narrationDone && !isStreaming}
+      onUseItem={handleUseInventoryStack}
+      onInspectItem={inventorySpotsFakes ? handleInspectInventoryStack : undefined}
+      startingGear={inventoryStartingGear}
+    />
+  );
+
   // During a fight the Party tab reads HP and MP off the fighters, as the battle shows them; the cards'
   // own stats often have none, and the tab said "—" beside a battle at 17/30 (game panel 6, M4).
-  const paneCards = useMemo(() => {
+  // Not a hook: this part of the surface renders after its early returns.
+  const paneCards = (() => {
     if (gameState !== "combat" || !combatParty?.length) return partyCards;
     const fighters = new Map(combatParty.map((fighter) => [fighter.name.trim().toLowerCase(), fighter]));
     const next = { ...partyCards };
@@ -14138,7 +14189,7 @@ function GameSurfaceComponent({
       };
     }
     return next;
-  }, [gameState, combatParty, partyCards, partyMembers]);
+  })();
 
   const ovHeading = (
     <>
@@ -14162,7 +14213,7 @@ function GameSurfaceComponent({
         cards={paneCards}
         inventory={inventoryItems}
         playerName={personaInfo?.name ?? "You"}
-        onOpenInventory={activeExperienceChrome?.providesInventory ? undefined : () => setInventoryOpen(true)}
+        inventoryPanel={activeExperienceChrome?.providesInventory ? undefined : renderInventory(true)}
         onEditSheet={(memberId) =>
           characters.some((character) => character.id === memberId)
             ? () => useUIStore.getState().openCharacterDetail(memberId, { initialTab: "stats" })
@@ -15226,32 +15277,8 @@ function GameSurfaceComponent({
 
                 <PinnedImageOverlay activeChatId={activeChatId} includeSceneVideos />
 
-                {/* Inventory overlay */}
-                <GameInventory
-                  items={inventoryShown}
-                  bags={inventoryBags}
-                  open={inventoryOpen}
-                  onClose={() => setInventoryOpen(false)}
-                  onAddItem={handleAddInventoryItem}
-                  itemBook={inventoryItemBook}
-                  rulesetDefinition={gameRuleset.status === "ok" ? gameRuleset.definition : undefined}
-                  marinaraPlace={inventoryMarinaraPlace}
-                  onAddRulesetItems={handleAddRulesetItems}
-                  placeAmong={inventoryPlaceAmong}
-                  onWearItem={handleWearInventoryStack}
-                  onSwitchItem={handleSwitchInventoryStack}
-                  onFormItem={handleFormInventoryStack}
-                  onRenameItem={handleRenameInventoryItem}
-                  onSetItemQuantity={handleSetInventoryStackQuantity}
-                  onSplitItem={handleSplitInventoryStack}
-                  onMergeItems={handleMergeInventoryStacks}
-                  onGiveItem={handleGiveInventoryStack}
-                  onSwapItems={handleSwapInventoryStacks}
-                  canInteract={sessionInteractive && narrationDone && !isStreaming}
-                  onUseItem={handleUseInventoryStack}
-                  onInspectItem={inventorySpotsFakes ? handleInspectInventoryStack : undefined}
-                  startingGear={inventoryStartingGear}
-                />
+                {/* Inventory overlay (the old layout; the new one shows it in the game pane) */}
+                {overhaulActive ? null : renderInventory(false)}
 
                 {/* Readable document display (Notes / Books) */}
                 {activeReadable && (
