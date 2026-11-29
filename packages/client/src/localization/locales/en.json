@@ -877,6 +877,7 @@
   "chat.help.actions.voicePlayback": "Pause or resume voice playback.",
   "chat.help.button": "Help",
   "chat.help.chatTools.listTitle": "In this menu",
+  "chat.help.closeDetail": "Close this explanation",
   "chat.help.done": "Done",
   "chat.help.exitInstruction": "Click or tap anywhere to exit the help overlay.",
   "chat.help.hidePermanently": "Hide Help button permanently",
