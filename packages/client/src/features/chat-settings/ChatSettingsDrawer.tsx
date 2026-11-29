@@ -4255,7 +4255,14 @@ export function ChatSettingsDrawer({
                               selectedLayoutSubjectHasOverride={Boolean(selectedSpriteCharacterVisualSettings)}
                               onResetSelectedLayoutSubject={resetSelectedSpriteCharacterVisualSettings}
                               spriteArrangeMode={spriteArrangeMode}
-                              onToggleSpriteArrange={onToggleSpriteArrange}
+                              onToggleSpriteArrange={
+                                onToggleSpriteArrange &&
+                                (() => {
+                                  onToggleSpriteArrange();
+                                  // A sheet covers the chat, so it closes to show the sprites being arranged.
+                                  if (!spriteArrangeMode && (phoneLayout || overhaulMobile)) closeForSurface();
+                                })
+                              }
                               hasCustomSpritePlacements={hasCustomSpritePlacements}
                               onResetSpritePlacements={resetSpritePlacements}
                               spritePosition={editedSpritePosition}

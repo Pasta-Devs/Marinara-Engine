@@ -2,7 +2,7 @@
 // Sprite Overlay — VN-style character sprites in chat
 // Supports persisted free placement to avoid group-chat overlap.
 // ──────────────────────────────────────────────
-import { useState, useEffect, useMemo, useRef, type CSSProperties, type RefObject } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type RefObject } from "react";
 import { motion, AnimatePresence, type TargetAndTransition } from "framer-motion";
 import { Check } from "lucide-react";
 import {
@@ -12,7 +12,7 @@ import {
   type SpriteSide,
 } from "@marinara-engine/shared";
 import { useCharacterSprites } from "../../hooks/use-characters";
-import { resolveSpriteDisplayExpression } from "./sprite-display-expression";
+import { resolveSpriteFigure } from "./sprite-display-expression";
 import {
   resolveSpriteTransition,
   type SpriteRenderMode,
@@ -27,9 +27,15 @@ import {
   normalizeSpriteDisplayModes,
   type SpriteDisplayMode,
 } from "./sprite-display-modes";
-import { clampSpritePlacement, getDefaultSpritePlacement, type SpritePlacementMap } from "./sprite-placement";
+import {
+  clampSpritePlacement,
+  getDefaultSpritePlacement,
+  keepSpriteOnStage,
+  type SpritePlacementMap,
+} from "./sprite-placement";
 import { useSpritePlacementDrag } from "./use-sprite-placement-drag";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { cn } from "../../lib/utils";
 
 interface SpriteOverlayProps {
   /** IDs of characters with sprites enabled in this chat */
@@ -82,28 +88,16 @@ interface CharacterExpressionState {
 interface VisibleSpriteEntry {
   characterId: string;
   placementKey: string;
-  renderMode: SpriteRenderMode;
   placement: SpritePlacement;
   zIndex: number;
-  spriteScale: number;
-  spriteOpacity: number;
+  fullBodySpriteScale: number;
+  expressionSpriteScale: number;
+  fullBodySpriteOpacity: number;
+  expressionSpriteOpacity: number;
 }
 
 function getSpritePlacementKey(characterId: string, renderMode: SpriteRenderMode) {
   return `${characterId}:${renderMode}`;
-}
-
-function offsetPairedSpritePlacement(
-  placement: SpritePlacement,
-  renderMode: SpriteRenderMode,
-  side: SpriteSide | "center",
-): SpritePlacement {
-  const fullBodyOffset = side === "right" ? 10 : -10;
-  const expressionOffset = side === "right" ? -12 : 12;
-  return clampSpritePlacement({
-    x: placement.x + (renderMode === "full-body" ? fullBodyOffset : expressionOffset),
-    y: placement.y,
-  });
 }
 
 /** Simple keyword-based expression detection from message text (the shared expression keyword list). */
@@ -256,36 +250,31 @@ export function SpriteOverlay({
   const resolvedFullBodySpriteOpacity = fullBodySpriteOpacity ?? spriteOpacity;
   const visibleSpriteEntries = useMemo<VisibleSpriteEntry[]>(() => {
     const entries: VisibleSpriteEntry[] = [];
-    const hasPairedSprites = renderModes.length > 1;
+    // A character drawn from both families stands as one figure: its body, with the face above it. The
+    // body's place is the figure's place, so Arrange moves both together.
+    const primaryMode: SpriteRenderMode = renderModes.includes("full-body") ? "full-body" : "expressions";
 
     for (const [index, charId] of characterIds.entries()) {
       if (visibleCharacterIds && !visibleCharacterIds.includes(charId)) continue;
       const characterSettings = characterVisualSettings?.[charId];
       const characterSide = characterSettings?.spritePosition ?? side;
-      const basePlacement = clampSpritePlacement(
-        spritePlacements?.[charId] ?? getDefaultSpritePlacement(index, characterIds.length, characterSide),
-      );
-
-      for (const [modeIndex, renderMode] of renderModes.entries()) {
-        const placementKey = getSpritePlacementKey(charId, renderMode);
-        const fallbackPlacement = hasPairedSprites
-          ? offsetPairedSpritePlacement(basePlacement, renderMode, characterSide)
-          : basePlacement;
-        const isFullBody = renderMode === "full-body";
-        entries.push({
-          characterId: charId,
-          placementKey,
-          renderMode,
-          placement: clampSpritePlacement(spritePlacements?.[placementKey] ?? fallbackPlacement),
-          zIndex: 10 + index * 3 + modeIndex,
-          spriteScale: isFullBody
-            ? (characterSettings?.fullBodySpriteScale ?? resolvedFullBodySpriteScale)
-            : (characterSettings?.expressionSpriteScale ?? resolvedExpressionSpriteScale),
-          spriteOpacity: isFullBody
-            ? (characterSettings?.fullBodySpriteOpacity ?? resolvedFullBodySpriteOpacity)
-            : (characterSettings?.expressionSpriteOpacity ?? resolvedExpressionSpriteOpacity),
-        });
-      }
+      const placementKey = getSpritePlacementKey(charId, primaryMode);
+      const savedPlacement =
+        spritePlacements?.[placementKey] ??
+        spritePlacements?.[getSpritePlacementKey(charId, "expressions")] ??
+        spritePlacements?.[charId];
+      entries.push({
+        characterId: charId,
+        placementKey,
+        placement: clampSpritePlacement(
+          savedPlacement ?? getDefaultSpritePlacement(index, characterIds.length, characterSide),
+        ),
+        zIndex: 10 + index,
+        fullBodySpriteScale: characterSettings?.fullBodySpriteScale ?? resolvedFullBodySpriteScale,
+        expressionSpriteScale: characterSettings?.expressionSpriteScale ?? resolvedExpressionSpriteScale,
+        fullBodySpriteOpacity: characterSettings?.fullBodySpriteOpacity ?? resolvedFullBodySpriteOpacity,
+        expressionSpriteOpacity: characterSettings?.expressionSpriteOpacity ?? resolvedExpressionSpriteOpacity,
+      });
     }
 
     return entries;
@@ -307,34 +296,44 @@ export function SpriteOverlay({
   const stageZIndexClass = editing ? "z-[35]" : "z-[5]";
   return (
     <div ref={stageRef} className={`pointer-events-none absolute inset-0 overflow-hidden ${stageZIndexClass}`}>
-      {visibleSpriteEntries.map((entry) => (
-        <CharacterSprite
-          key={entry.placementKey}
-          characterId={entry.characterId}
-          placementKey={entry.placementKey}
-          renderMode={entry.renderMode}
-          expression={states[entry.characterId]?.expression ?? "neutral"}
-          transition={states[entry.characterId]?.transition ?? "crossfade"}
-          placement={entry.placement}
-          spriteCount={characterIds.length}
-          editing={editing}
-          zIndex={entry.zIndex}
-          stageRef={stageRef}
-          onPlacementChange={onPlacementChange}
-          onFinishPlacement={onFinishPlacement}
-          fullBodyOnly={fullBodyOnly}
-          spriteDisplayModes={[entry.renderMode]}
-          spriteScale={entry.spriteScale * spriteScaleMultiplier}
-          spriteOpacity={
-            entry.spriteOpacity *
-            (!editing && activeCharacterIds && !activeCharacterIds.includes(entry.characterId) ? 0.45 : 1)
-          }
-        />
-      ))}
+      {visibleSpriteEntries.map((entry) => {
+        const dimmed = !editing && activeCharacterIds && !activeCharacterIds.includes(entry.characterId);
+        return (
+          <CharacterSprite
+            key={entry.characterId}
+            characterId={entry.characterId}
+            placementKey={entry.placementKey}
+            expression={states[entry.characterId]?.expression ?? "neutral"}
+            transition={states[entry.characterId]?.transition ?? "crossfade"}
+            placement={entry.placement}
+            spriteCount={characterIds.length}
+            editing={editing}
+            zIndex={entry.zIndex}
+            stageRef={stageRef}
+            onPlacementChange={onPlacementChange}
+            fullBodyOnly={fullBodyOnly}
+            spriteDisplayModes={renderModes}
+            fullBodySpriteScale={entry.fullBodySpriteScale * spriteScaleMultiplier}
+            expressionSpriteScale={entry.expressionSpriteScale * spriteScaleMultiplier}
+            fullBodySpriteOpacity={entry.fullBodySpriteOpacity * (dimmed ? 0.45 : 1)}
+            expressionSpriteOpacity={entry.expressionSpriteOpacity * (dimmed ? 0.45 : 1)}
+          />
+        );
+      })}
 
       {editing && (
-        <div className="pointer-events-none absolute bottom-4 left-1/2 z-[30] -translate-x-1/2 rounded-full border border-white/10 bg-black/60 px-3 py-1 text-[0.625rem] font-medium text-white/80 shadow-lg backdrop-blur-md">
-          {localizeUi("ui.chat.spriteoverlay.dragSpritesToRepositionThemUseTheCheckAbove")}
+        // One bar for the whole stage (QC Nov 28 p2 M4): per-sprite handles piled up on overlapping sprites.
+        // It sits under the top bar, clear of the composer.
+        <div className="pointer-events-auto absolute left-1/2 top-[max(4.5rem,calc(env(safe-area-inset-top)+3.5rem))] z-[50] flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-black/70 py-1 pl-3 pr-1 text-[0.6875rem] font-medium text-white/85 shadow-lg backdrop-blur-md">
+          <span className="min-w-0">{localizeUi("ui.chat.spriteoverlay.dragSpritesToMoveThem")}</span>
+          <button
+            type="button"
+            onClick={() => onFinishPlacement?.()}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--primary)] px-2.5 py-1 text-[0.6875rem] font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+          >
+            <Check size="0.75rem" strokeWidth={2.4} />
+            {localizeUi("ui.chat.spriteoverlay.done")}
+          </button>
         </div>
       )}
     </div>
@@ -392,7 +391,6 @@ const TRANSITION_VARIANTS: Record<Transition, SpriteVariant> = {
 function CharacterSprite({
   characterId,
   placementKey,
-  renderMode,
   expression,
   transition,
   placement,
@@ -401,15 +399,15 @@ function CharacterSprite({
   zIndex,
   stageRef,
   onPlacementChange,
-  onFinishPlacement,
   fullBodyOnly = false,
   spriteDisplayModes,
-  spriteScale = 1,
-  spriteOpacity = 1,
+  fullBodySpriteScale = 1,
+  expressionSpriteScale = 1,
+  fullBodySpriteOpacity = 1,
+  expressionSpriteOpacity = 1,
 }: {
   characterId: string;
   placementKey: string;
-  renderMode: SpriteRenderMode;
   expression: string;
   transition: Transition;
   placement: SpritePlacement;
@@ -418,28 +416,34 @@ function CharacterSprite({
   zIndex: number;
   stageRef: RefObject<HTMLDivElement | null>;
   onPlacementChange?: (placementKey: string, placement: SpritePlacement) => void;
-  onFinishPlacement?: () => void;
   fullBodyOnly?: boolean;
-  spriteDisplayModes: SpriteDisplayMode[];
-  spriteScale?: number;
-  spriteOpacity?: number;
+  spriteDisplayModes: readonly SpriteRenderMode[];
+  fullBodySpriteScale?: number;
+  expressionSpriteScale?: number;
+  fullBodySpriteOpacity?: number;
+  expressionSpriteOpacity?: number;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const { data: sprites } = useCharacterSprites(characterId);
   const prevExpressionRef = useRef(expression);
+  const figureRef = useRef<HTMLDivElement>(null);
   const [activeTransition, setActiveTransition] = useState<Transition>(transition);
+  const [figureWidths, setFigureWidths] = useState({ figure: 0, stage: 0 });
   const {
     placement: currentPlacement,
     dragging: isDragging,
     onPointerDown,
   } = useSpritePlacementDrag({ placement, placementKey, editing, stageRef, onPlacementChange });
 
-  const spriteUrl = useMemo(() => {
-    return (
-      resolveSpriteDisplayExpression(sprites, expression, fullBodyOnly ? ["full-body"] : spriteDisplayModes)?.url ??
-      null
-    );
-  }, [sprites, expression, fullBodyOnly, spriteDisplayModes]);
+  const figure = useMemo(
+    () => resolveSpriteFigure(sprites, expression, fullBodyOnly ? ["full-body"] : spriteDisplayModes),
+    [sprites, expression, fullBodyOnly, spriteDisplayModes],
+  );
+  const renderMode: SpriteRenderMode = figure?.renderMode ?? "expressions";
+  const spriteUrl = figure?.sprite.url ?? null;
+  const badgeUrl = figure?.face?.url ?? null;
+  const spriteScale = renderMode === "full-body" ? fullBodySpriteScale : expressionSpriteScale;
+  const spriteOpacity = renderMode === "full-body" ? fullBodySpriteOpacity : expressionSpriteOpacity;
 
   const standardSizeClass =
     spriteCount >= 3
@@ -453,20 +457,16 @@ function CharacterSprite({
       : spriteCount === 2
         ? "h-[calc(60vh*var(--game-sprite-scale))] max-w-[calc(64vw*var(--game-sprite-scale))] md:h-[calc(56vh*var(--game-sprite-scale))] md:max-w-[calc(34vw*var(--game-sprite-scale))]"
         : "h-[calc(64vh*var(--game-sprite-scale))] max-w-[calc(86vw*var(--game-sprite-scale))] md:h-[calc(62vh*var(--game-sprite-scale))] md:max-w-[calc(44vw*var(--game-sprite-scale))]";
-  const fullBodyLayout =
-    fullBodyOnly || (spriteDisplayModes.includes("full-body") && !spriteDisplayModes.includes("expressions"));
-  const sizeClass = fullBodyLayout ? fullBodySizeClass : standardSizeClass;
+  const sizeClass = renderMode === "full-body" ? fullBodySizeClass : standardSizeClass;
   const spriteScaleStyle = useMemo<CSSProperties>(
     () =>
       ({
-        "--game-sprite-scale": Math.max(SPRITE_DISPLAY_SCALE_MIN, Math.min(SPRITE_DISPLAY_SCALE_MAX, spriteScale)),
+        "--game-sprite-scale": clampScale(spriteScale),
       }) as CSSProperties,
     [spriteScale],
   );
-  const resolvedSpriteOpacity = Math.max(
-    SPRITE_DISPLAY_OPACITY_MIN,
-    Math.min(SPRITE_DISPLAY_OPACITY_MAX, spriteOpacity),
-  );
+  // The face above a body is a quarter of the body's height at 100 %; Expression size scales it.
+  const badgeHeightPercent = 26 * clampScale(expressionSpriteScale);
 
   useEffect(() => {
     if (prevExpressionRef.current !== expression) {
@@ -475,62 +475,63 @@ function CharacterSprite({
     }
   }, [expression, transition]);
 
+  // Keep the whole figure on the stage: a phone pushed the first of three sprites partly off screen.
+  useLayoutEffect(() => {
+    const figureElement = figureRef.current;
+    const stage = stageRef.current;
+    if (!figureElement || !stage) return;
+    const measure = () => {
+      const next = { figure: figureElement.offsetWidth, stage: stage.clientWidth };
+      setFigureWidths((previous) =>
+        previous.figure === next.figure && previous.stage === next.stage ? previous : next,
+      );
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(figureElement);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [spriteUrl, stageRef]);
+
   if (!spriteUrl) return null;
 
   // Full-body stage changes should not blink when an agent explicitly returns `none`.
   const variant = TRANSITION_VARIANTS[resolveSpriteTransition(renderMode, activeTransition)];
+  const left = keepSpriteOnStage(currentPlacement.x, figureWidths.figure, figureWidths.stage);
+  const spriteAlt = (mode: SpriteRenderMode) =>
+    localizeUi("ui.chat.charactersprite.value1Value2Sprite", {
+      value1:
+        mode === "full-body"
+          ? localizeUi("ui.chat.charactersprite.fullBody")
+          : localizeUi("ui.chat.charactersprite.expression"),
+      value2: expression,
+    });
 
   return (
     <div
-      className={`absolute -translate-x-1/2 -translate-y-full select-none ${editing ? "pointer-events-auto" : "pointer-events-none"}`}
+      ref={figureRef}
+      className={cn(
+        "absolute -translate-x-1/2 -translate-y-full select-none",
+        editing
+          ? "pointer-events-auto cursor-grab rounded-xl outline-dashed outline-2 outline-offset-2 outline-white/45 active:cursor-grabbing"
+          : "pointer-events-none",
+      )}
       style={{
-        left: `${currentPlacement.x}%`,
+        left: `${left}%`,
         top: `${currentPlacement.y}%`,
         zIndex: isDragging ? 40 : zIndex,
         touchAction: editing ? "none" : "auto",
       }}
       onPointerDown={onPointerDown}
     >
-      {editing && (
-        <div className="absolute left-1/2 top-0 z-[2] flex -translate-x-1/2 -translate-y-[calc(100%+0.35rem)] items-center gap-1">
-          <button
-            type="button"
-            title={localizeUi("ui.chat.charactersprite.finishPlacingSprite")}
-            aria-label={localizeUi("ui.chat.charactersprite.finishPlacingSprite")}
-            onPointerDown={(event) => {
-              event.stopPropagation();
-            }}
-            onClick={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              onPlacementChange?.(placementKey, currentPlacement);
-              onFinishPlacement?.();
-            }}
-            className="pointer-events-auto flex h-6 w-6 items-center justify-center rounded-lg border border-[var(--marinara-chat-chrome-button-border)] bg-[var(--marinara-chat-chrome-button-bg)] text-[var(--marinara-chat-chrome-button-text-hover)] shadow-lg backdrop-blur-md transition-colors hover:border-[var(--marinara-chat-chrome-button-border-hover)] hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]"
-          >
-            <Check size="0.75rem" strokeWidth={2.4} />
-          </button>
-          <div className="pointer-events-none rounded-full border border-white/10 bg-black/65 px-2 py-1 text-[0.5625rem] font-semibold uppercase tracking-wide text-white/75 shadow-md">
-            {isDragging
-              ? localizeUi("ui.chat.charactersprite.releaseToSave")
-              : localizeUi("ui.chat.charactersprite.dragToMove")}
-          </div>
-        </div>
-      )}
-
-      <div className="grid" style={{ opacity: resolvedSpriteOpacity }}>
+      <div className="relative grid" style={{ opacity: clampOpacity(spriteOpacity) }}>
         <AnimatePresence mode="sync">
           <motion.img
             key={`${placementKey}-${expression}`}
             src={spriteUrl}
-            alt={localizeUi("ui.chat.charactersprite.value1Value2Sprite", {
-              value1:
-                renderMode === "full-body"
-                  ? localizeUi("ui.chat.charactersprite.fullBody")
-                  : localizeUi("ui.chat.charactersprite.expression"),
-              value2: expression,
-            })}
-            className={`${sizeClass} col-start-1 row-start-1 w-auto object-contain drop-shadow-[0_0_20px_rgba(0,0,0,0.5)] ${editing ? "cursor-grab active:cursor-grabbing" : ""}`}
+            alt={spriteAlt(renderMode)}
+            className={`${sizeClass} col-start-1 row-start-1 w-auto object-contain drop-shadow-[0_0_20px_rgba(0,0,0,0.5)]`}
             style={spriteScaleStyle}
             draggable={false}
             initial={variant.initial}
@@ -539,6 +540,34 @@ function CharacterSprite({
           />
         </AnimatePresence>
       </div>
+
+      {badgeUrl && (
+        <div
+          className="absolute bottom-[calc(100%+0.5rem)] left-1/2 aspect-square -translate-x-1/2 overflow-hidden rounded-2xl bg-black/35 shadow-lg ring-1 ring-white/15"
+          style={{ height: `${badgeHeightPercent}%`, opacity: clampOpacity(expressionSpriteOpacity) }}
+        >
+          <AnimatePresence mode="sync">
+            <motion.img
+              key={`${placementKey}-face-${expression}`}
+              src={badgeUrl}
+              alt={spriteAlt("expressions")}
+              className="absolute inset-0 h-full w-full object-contain"
+              draggable={false}
+              initial={TRANSITION_VARIANTS[activeTransition].initial}
+              animate={TRANSITION_VARIANTS[activeTransition].animate}
+              exit={TRANSITION_VARIANTS[activeTransition].exit}
+            />
+          </AnimatePresence>
+        </div>
+      )}
     </div>
   );
+}
+
+function clampScale(scale: number) {
+  return Math.max(SPRITE_DISPLAY_SCALE_MIN, Math.min(SPRITE_DISPLAY_SCALE_MAX, scale));
+}
+
+function clampOpacity(opacity: number) {
+  return Math.max(SPRITE_DISPLAY_OPACITY_MIN, Math.min(SPRITE_DISPLAY_OPACITY_MAX, opacity));
 }

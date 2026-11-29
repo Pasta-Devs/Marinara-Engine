@@ -69,3 +69,29 @@ export function resolveSpriteDisplayExpression<T extends SpriteExpressionLike>(
   }
   return bodies[0] ?? portraits[0] ?? null;
 }
+
+export interface SpriteFigure<T> {
+  /** The family the standing sprite comes from. */
+  renderMode: "expressions" | "full-body";
+  sprite: T;
+  /** The face shown above a body when both families are sources. */
+  face: T | null;
+}
+
+/** One figure per character: its body when it has one, else its face. With both families on, the face rides
+ *  above the body instead of standing as a second full-size sprite (QC Nov 28 p2 H4). */
+export function resolveSpriteFigure<T extends SpriteExpressionLike>(
+  sprites: readonly T[] | undefined,
+  expression: string,
+  displayModes: readonly SpriteDisplayMode[],
+): SpriteFigure<T> | null {
+  const body = displayModes.includes("full-body")
+    ? resolveSpriteDisplayExpression(sprites, expression, ["full-body"])
+    : null;
+  const face = displayModes.includes("expressions")
+    ? resolveSpriteDisplayExpression(sprites, expression, ["expressions"])
+    : null;
+  if (body) return { renderMode: "full-body", sprite: body, face };
+  if (face) return { renderMode: "expressions", sprite: face, face: null };
+  return null;
+}

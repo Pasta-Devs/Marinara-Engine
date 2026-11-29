@@ -80,3 +80,11 @@ export function getDefaultSpritePlacement(index: number, total: number, side: Sp
 
   return clampSpritePlacement({ x, y });
 }
+
+/** The centre a sprite may take so the whole figure stays on the stage (QC Nov 28 p2 M3): no closer to an edge
+ *  than half the figure's width. A figure wider than the stage is centred. */
+export function keepSpriteOnStage(x: number, figureWidth: number, stageWidth: number): number {
+  if (stageWidth <= 0) return x;
+  const edge = Math.min(50, (figureWidth / 2 / stageWidth) * 100);
+  return Math.max(edge, Math.min(100 - edge, x));
+}
