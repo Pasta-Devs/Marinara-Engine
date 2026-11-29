@@ -8231,9 +8231,11 @@ strong {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    /* 0s, not a tiny duration: every element's initial transition-property is `all`, so any
-       nonzero duration here made a theme or accent change transition every property of every element. */
-    transition-duration: 0s !important;
+    /* None, not a tiny duration: every element's initial transition-property is `all`, so any
+       nonzero duration here made a theme or accent change transition every property of every element.
+       Not `transition-duration: 0s` either: any transition longhand on every element made WebKit
+       restyle each element far more slowly (lib/accessibility-css.ts has the numbers). */
+    transition: none !important;
   }
 }
 

@@ -163,8 +163,12 @@ export function Modal({
         setAnimating("enter");
       });
     } else if (mounted) {
-      // Reduced motion has no fade (globals.css), so there is no transitionend to wait for.
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      // Reduced motion (the OS's or the app's Reduce motion) has no fade (globals.css,
+      // lib/accessibility-css.ts), so there is no transitionend to wait for.
+      if (
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        document.documentElement.dataset.marinaraReducedEffects === "true"
+      ) {
         setMounted(false);
         setAnimating(null);
       } else {
