@@ -6347,7 +6347,7 @@ function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
             installedAt: new Date().toISOString(),
           });
           await activateTheme(theme);
-          toast.success(localizeUi("ui.panels.themessettings.themeValue1SavedAndActivated", { value1: name }));
+          toast.success(localizeUi("ui.panels.themessettings.themeValue1SavedKeepIt", { value1: name }));
         }
         setEditorOpen(false);
       } catch (err) {

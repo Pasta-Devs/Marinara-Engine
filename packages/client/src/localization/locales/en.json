@@ -19952,7 +19952,7 @@
   "ui.panels.themessettings.sidebarBorder_26eaad1": "Sidebar border",
   "ui.panels.themessettings.textOnPrimary": "Text on primary",
   "ui.panels.themessettings.themeValue1Removed": "Theme \"{{value1}}\" removed",
-  "ui.panels.themessettings.themeValue1SavedAndActivated": "Theme \"{{value1}}\" saved and activated",
+  "ui.panels.themessettings.themeValue1SavedKeepIt": "Theme \"{{value1}}\" saved. Press Keep theme to go on using it.",
   "ui.panels.themessettings.themeValue1Updated": "Theme \"{{value1}}\" updated",
   "ui.panels.themessettings.tip": "Tip:",
   "ui.panels.trackercardcolorsettings.cardColors": "Card colors",
