@@ -22,7 +22,13 @@ import { highlightJumpTarget } from "../../lib/jump-highlight";
 import { preloadedLazy } from "../../lib/preloaded-lazy";
 import { DelayedFallback } from "../ui/DelayedFallback";
 import { openLibrarySection } from "./library-navigation";
-import { OVERHAUL_SETTINGS_TABS, overhaulSettingsTabFor } from "./settings-tabs";
+import {
+  OVERHAUL_SETTINGS_TABS,
+  OVERHAUL_SETTINGS_TABS_NO_KEYBOARD,
+  overhaulSettingsSearchTabs,
+  overhaulSettingsTabFor,
+} from "./settings-tabs";
+import { useHasKeyboard } from "../../lib/hardware-keyboard";
 import { SETTINGS_SEARCHABLE_CONTROLS } from "../../lib/settings-registry";
 
 export { OVERHAUL_SETTINGS_TABS };
@@ -163,7 +169,10 @@ type SettingsSearchHit = {
  * Sections that match the search by their own name and words, or by one of their settings' names and words: a search
  * for "Theme overlays" found nothing, because only section names were searched (QC panel 1, M4).
  */
-function useSettingsSearch(query: string): SettingsSearchHit[] {
+function useSettingsSearch(
+  query: string,
+  tabs: readonly (typeof OVERHAUL_SETTINGS_TABS)[number][] = OVERHAUL_SETTINGS_TABS,
+): SettingsSearchHit[] {
   return useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) return [];
@@ -184,17 +193,18 @@ function useSettingsSearch(query: string): SettingsSearchHit[] {
             .toLowerCase()
             .includes(needle),
       );
-    return OVERHAUL_SETTINGS_TABS.flatMap((item) =>
-      item.sections.flatMap((id): SettingsSearchHit[] => {
-        // A setting's own name wins over its section's words, so the result names the setting asked for.
-        const control = matchingControl(id);
-        if (control && control.label.toLowerCase().includes(needle)) {
-          return [{ tab: item, id, control: { id: control.id, label: control.label } }];
-        }
-        if (sectionMatches(id)) return [{ tab: item, id }];
-        return control ? [{ tab: item, id, control: { id: control.id, label: control.label } }] : [];
-      }),
-    )
+    return overhaulSettingsSearchTabs(tabs)
+      .flatMap((item) =>
+        item.sections.flatMap((id): SettingsSearchHit[] => {
+          // A setting's own name wins over its section's words, so the result names the setting asked for.
+          const control = matchingControl(id);
+          if (control && control.label.toLowerCase().includes(needle)) {
+            return [{ tab: item, id, control: { id: control.id, label: control.label } }];
+          }
+          if (sectionMatches(id)) return [{ tab: item, id }];
+          return control ? [{ tab: item, id, control: { id: control.id, label: control.label } }] : [];
+        }),
+      )
       .concat(
         ELSEWHERE.filter((item) => sectionMatches(item.id)).map((item) => ({
           tab: { id: item.page, label: item.label } as unknown as (typeof OVERHAUL_SETTINGS_TABS)[number],
@@ -203,7 +213,7 @@ function useSettingsSearch(query: string): SettingsSearchHit[] {
         })),
       )
       .slice(0, 12);
-  }, [query]);
+  }, [query, tabs]);
 }
 
 /** Phones and tablets: a shorter line under each tab, and how the tab opens. */
@@ -529,7 +539,13 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
   const tabId = useOverhaulStore((s) => s.settingsTab);
   const setTab = useOverhaulStore((s) => s.setSettingsTab);
   const [query, setQuery] = useState("");
-  const tab = OVERHAUL_SETTINGS_TABS.find((item) => item.id === tabId) ?? OVERHAUL_SETTINGS_TABS[0]!;
+  // A tablet (upright or sideways) without a keyboard has no Shortcuts tab; its Touch gestures are under General.
+  const tabs = useHasKeyboard() ? OVERHAUL_SETTINGS_TABS : OVERHAUL_SETTINGS_TABS_NO_KEYBOARD;
+  // A hidden tab asked for by name (the Shortcuts page link, "?") still opens, with no tab marked.
+  const tab =
+    tabs.find((item) => item.id === tabId) ??
+    OVERHAUL_SETTINGS_TABS.find((item) => item.id === tabId) ??
+    OVERHAUL_SETTINGS_TABS[0]!;
   const sectionIds = tablet ? tab.sections.filter((id) => !HIDDEN_ON_DEVICE.has(id)) : tab.sections;
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
   const chips = useSectionChips(scrollEl, sectionIds);
@@ -539,7 +555,7 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
   }, [scrollEl, tab.id]);
   useSettingsJumpTarget((sectionId, controlId) => scrollToSection(sectionId, 0, controlId));
 
-  const results = useSettingsSearch(query).filter((result) => !tablet || !HIDDEN_ON_DEVICE.has(result.id));
+  const results = useSettingsSearch(query, tabs).filter((result) => !tablet || !HIDDEN_ON_DEVICE.has(result.id));
 
   return (
     <section
@@ -591,7 +607,7 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
           aria-label={localize("Settings categories")}
           onKeyDown={(event) => onRovingTabsKeyDown(event, "manual")}
         >
-          {OVERHAUL_SETTINGS_TABS.map((item) => (
+          {tabs.map((item) => (
             <button
               key={item.id}
               type="button"

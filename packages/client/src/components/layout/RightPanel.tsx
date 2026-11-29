@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // Layout: Right Panel (polished with panel transitions)
 // ──────────────────────────────────────────────
-import { Activity, Suspense, useRef, useState, type ReactNode } from "react";
+import { Activity, Suspense, memo, useRef, useState, type ReactNode } from "react";
 import { X, Users, BookOpen, FileText, Link, Sparkles, Settings, VenetianMask, Bot, Puzzle } from "lucide-react";
 import { useUIStore } from "../../stores/ui.store";
 import { useOverhaulActive } from "../../stores/overhaul.store";
@@ -91,11 +91,15 @@ function PanelFallback() {
   );
 }
 
-export function RightPanel() {
+/**
+ * Memo: it takes no props, and AppShell renders again for every chat it shows (once for the id, once for the chat
+ * itself); the sidebar follows its own store reads instead of redrawing with the shell (QC Nov 28, sideways tablet).
+ */
+export const RightPanel = memo(function RightPanel() {
   // UI overhaul: the right pane is the one sidebar (Chats | Library).
   const overhaulActive = useOverhaulActive();
   return overhaulActive ? <OverhaulSidePane /> : <StandardRightPanel />;
-}
+});
 
 function StandardRightPanel() {
   const { t: localizeUi } = useUiTranslation();

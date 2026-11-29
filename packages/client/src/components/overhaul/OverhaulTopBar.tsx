@@ -10,7 +10,17 @@ import {
   requestCloseChatSettings,
   toggleChatSettings as toggleChatSettingsWindow,
 } from "../../lib/chat-settings-close";
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import {
+  Suspense,
+  lazy,
+  memo,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -385,7 +395,8 @@ export function ChatSettingsSummary({
     return <small>{model}</small>;
   }
   const parts = [fallback, modelName].filter(Boolean);
-  return <small>{parts.join(" · ")}</small>;
+  // The top bar's tab strip takes this line's room when it is full (DesktopTabStrip, data-tabs-full).
+  return <small data-chat-settings-summary="">{parts.join(" · ")}</small>;
 }
 
 /** Installed Home apps (Noodle, Slurp...) with their tab label and icon. */
@@ -964,8 +975,11 @@ function PlaceArrows() {
   );
 }
 
-/** `tabRowSlot`: where a tab group's own row goes, at the top of the main column (AppShell). */
-export function OverhaulTopBar({ tabRowSlot }: { tabRowSlot: HTMLElement | null }) {
+/**
+ * `tabRowSlot`: where a tab group's own row goes, at the top of the main column (AppShell).
+ * Memo: AppShell renders again for every chat it shows; the bar follows its own store reads instead.
+ */
+export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tabRowSlot: HTMLElement | null }) {
   const localize = useLocalizedUiText();
   useNavigationKeys();
   const mariEdgeGlow = useMariEdgeGlow();
@@ -1126,4 +1140,4 @@ export function OverhaulTopBar({ tabRowSlot }: { tabRowSlot: HTMLElement | null 
       </header>
     </>
   );
-}
+});

@@ -6,10 +6,11 @@
 // mouse's back button, the top bar's ← arrow) returns to the place before; Forward
 // goes the other way again. A new page change drops the places ahead of it.
 //
-// It never touches the browser's own history: the keys and mouse buttons are taken
-// only when there is a place to go to, so with nothing to go back to the browser
-// does what it always does (back-navigation.ts keeps a desktop browser from being
-// trapped). Places whose tab has been closed since are skipped.
+// In a desktop browser with a mouse, the browser's own Back and Forward (and the
+// mouse's side buttons) step through the same places: back-layers.ts keeps one
+// history entry per place there is to go back to. The keys are taken only when
+// there is a place to go to, so with nothing to go back to the browser does what it
+// always does. Places whose tab has been closed since are skipped.
 // ──────────────────────────────────────────────
 import { create } from "zustand";
 import { useChatStore } from "../../stores/chat.store";
@@ -18,6 +19,8 @@ import { placeKey, recordPlace, type Place } from "../../lib/navigation-keys";
 import { useUIStore } from "../../stores/ui.store";
 import { SPLIT_PANE } from "../../lib/split-view-env";
 import { activateTab, currentTabNow, goHome } from "./OverhaulTopBar";
+import { registerPlaceSteps } from "../../lib/back-layers";
+import { syncBackNavigation } from "../../lib/back-navigation";
 
 type PlaceHistoryState = {
   entries: Place[];
@@ -81,6 +84,14 @@ function travel(step: -1 | 1): boolean {
 export const goBackPlace = () => travel(-1);
 export const goForwardPlace = () => travel(1);
 
+/** How many places Back can still step to (closed tabs' places don't count). */
+function placesBehind(): number {
+  const { entries, index } = usePlaceHistory.getState();
+  let count = 0;
+  for (let at = nextIndex(entries, index, -1); at >= 0; at = nextIndex(entries, at, -1)) count += 1;
+  return count;
+}
+
 /** The overhaul's Back and Forward apply on the desktop shell (also a tablet held sideways), not inside a split side. */
 export function placeHistoryActive(): boolean {
   const overhaul = useOverhaulStore.getState();
@@ -115,6 +126,18 @@ export function watchPlaceHistory(): () => void {
     });
   };
   check();
-  const unsubscribers = [useUIStore.subscribe(check), useOverhaulStore.subscribe(check), useChatStore.subscribe(check)];
+  const unsubscribers = [
+    useUIStore.subscribe(check),
+    useOverhaulStore.subscribe(check),
+    useChatStore.subscribe(check),
+    // The desktop browser's Back steps through these places too: one history entry per place behind (back-layers.ts).
+    registerPlaceSteps(() => ({
+      back: placesBehind(),
+      goBack: () => void goBackPlace(),
+      goForward: () => void goForwardPlace(),
+    })),
+    usePlaceHistory.subscribe(syncBackNavigation),
+  ];
+  syncBackNavigation();
   return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
 }

@@ -90,7 +90,19 @@ import { formatRelativeContact } from "../../lib/relative-time";
 import { isSetupKeptForLater, isUnfinishedSetup } from "../../hooks/use-setup-drafts";
 import { ChatRowPeek } from "./ChatRowPeek";
 import { useMenuKeyboard } from "../../hooks/use-menu-keyboard";
-import { Fragment, lazy, Suspense, useState, useCallback, useMemo, useRef, useEffect, type ReactNode } from "react";
+import {
+  Fragment,
+  lazy,
+  memo,
+  startTransition,
+  Suspense,
+  useState,
+  useCallback,
+  useMemo,
+  useRef,
+  useEffect,
+  type ReactNode,
+} from "react";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { usePresenceClock } from "../../hooks/use-presence-clock";
 import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
@@ -329,7 +341,27 @@ function ChatSidebarTitleIcon() {
   );
 }
 
-export function ChatSidebar() {
+/**
+ * The open chat, as the list marks it. The list follows a chat switch in a transition, right after the switch's first
+ * frame, instead of drawing all its rows before the new chat shows (a tablet held sideways, QC Nov 28).
+ */
+function useActiveChatIdAfterSwitch() {
+  const [activeChatId, setActiveChatId] = useState(() => useChatStore.getState().activeChatId);
+  useEffect(() => {
+    // A switch between the first render and this subscription.
+    setActiveChatId(useChatStore.getState().activeChatId);
+    return useChatStore.subscribe((state, previous) => {
+      if (state.activeChatId !== previous.activeChatId) startTransition(() => setActiveChatId(state.activeChatId));
+    });
+  }, []);
+  return activeChatId;
+}
+
+/** No tag picked. One shared array, so clearing an empty pick (every chat switch does) draws nothing again. */
+const NO_TAGS: string[] = [];
+
+/** Memo: it takes no props, so the shell redrawing for a new chat leaves the list to its own store reads. */
+export const ChatSidebar = memo(function ChatSidebar() {
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
   const localize = useLocalizedUiText();
@@ -364,7 +396,7 @@ export function ChatSidebar() {
   const renameChat = useUpdateChat();
   const deleteChatGroup = useDeleteChatGroup();
   const bulkExportChats = useBulkExportChats();
-  const activeChatId = useChatStore((s) => s.activeChatId);
+  const activeChatId = useActiveChatIdAfterSwitch();
   const setActiveChatId = useChatStore((s) => s.setActiveChatId);
   const unreadCounts = useChatStore((s) => s.unreadCounts);
   const hydrateUnread = useChatStore((s) => s.hydrateUnread);
@@ -438,7 +470,7 @@ export function ChatSidebar() {
   const [sort, setSort] = useState<ChatSortOption>("recent");
   // Picked tags: the classic layout picks one chip at a time, the new layout's Tags selector several
   // (chats carrying all of them, or "Untagged").
-  const [pickedTags, setPickedTags] = useState<string[]>([]);
+  const [pickedTags, setPickedTags] = useState<string[]>(NO_TAGS);
   const activeTag = pickedTags[0] ?? null;
   const [tagsExpanded, setTagsExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<"conversation" | "roleplay" | "game">("conversation");
@@ -492,7 +524,7 @@ export function ChatSidebar() {
     if (!chatModeShortcutRequest) return;
     setActiveTab(chatModeShortcutRequest.mode);
     setSearchQuery("");
-    setPickedTags([]);
+    setPickedTags(NO_TAGS);
     setTagsExpanded(false);
     exitMultiSelect();
   }, [chatModeShortcutRequest, exitMultiSelect]);
@@ -500,7 +532,7 @@ export function ChatSidebar() {
   // Exit multi-select when switching tabs
   useEffect(() => {
     exitMultiSelect();
-    setPickedTags([]);
+    setPickedTags(NO_TAGS);
     setTagsExpanded(false);
   }, [activeTab, exitMultiSelect]);
 
@@ -863,7 +895,7 @@ export function ChatSidebar() {
       // user is actively browsing search results and shouldn't lose them).
       if (!internalNavRef.current) {
         setSearchQuery("");
-        setPickedTags([]);
+        setPickedTags(NO_TAGS);
         setTagsExpanded(false);
       }
       internalNavRef.current = false;
@@ -2541,7 +2573,7 @@ export function ChatSidebar() {
             </button>
             {activeTag && (
               <button
-                onClick={() => setPickedTags([])}
+                onClick={() => setPickedTags(NO_TAGS)}
                 className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--danger"
               >
                 {localize("Clear")}
@@ -2837,7 +2869,7 @@ export function ChatSidebar() {
       </Modal>
     </nav>
   );
-}
+});
 
 /** Past this depth a branch still renders, but without another step of indent. */
 const MAX_BRANCH_NESTING = 4;

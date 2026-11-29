@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 
 // Back on phones and tablets, driven through the real stores and `back-layers.ts` (QC panel Nov 22):
 // - a tablet held sideways shows the desktop shell; back there must go up one level instead of leaving the app,
-//   while a desktop browser with a mouse keeps an untrapped back;
+//   while a desktop browser with a mouse keeps an untrapped back: there, Back steps through the places visited, like
+//   Alt+← (owner's call Nov 29), and leaves once there is none;
 // - a Library section picked from the phone's Library list page returns to that list on back.
 
 class FakeHistory {
@@ -49,6 +50,13 @@ class FakeHistory {
     this.flush();
     return true;
   }
+  /** A user pressing Forward. */
+  userForward() {
+    if (this.index >= this.entries.length - 1) return false;
+    this.move(1);
+    this.flush();
+    return true;
+  }
 }
 
 let history = new FakeHistory();
@@ -74,7 +82,8 @@ const { useFloatingWindowStore, CHAT_SETTINGS_WINDOW_ID } =
   await import("../../../packages/client/src/stores/floating-window.store.js");
 const { initBackNavigation, syncBackNavigation, batchBackLayers, getBackLayerStack, __resetBackNavigationForTests } =
   await import("../../../packages/client/src/lib/back-navigation.js");
-const { getStoreBackLayers, watchLibraryHubReturn } = await import("../../../packages/client/src/lib/back-layers.js");
+const { getStoreBackLayers, watchLibraryHubReturn, registerPlaceSteps } =
+  await import("../../../packages/client/src/lib/back-layers.js");
 const { useChatSettingsSubpage } = await import("../../../packages/client/src/features/chat-settings/subpage.js");
 const { useMobileChatSettingsNav } = await import("../../../packages/client/src/features/chat-settings/mobile-nav.js");
 const { watchChatSettingsClose } = await import("../../../packages/client/src/lib/chat-settings-close.js");
@@ -84,6 +93,8 @@ Object.defineProperty(globalThis, "document", {
   configurable: true,
   value: { documentElement: { dataset }, querySelector: () => null },
 });
+// Chat settings' editor pages give focus back to the element that opened them; this lane has no elements.
+(globalThis as { HTMLElement?: unknown }).HTMLElement ??= class {};
 // The Chat settings sheet's pages scroll to their top a frame after they open.
 globalThis.requestAnimationFrame ??= (callback: FrameRequestCallback) =>
   setTimeout(() => callback(0), 0) as unknown as number;
@@ -386,6 +397,58 @@ assert.deepEqual(ids(), [
 ]);
 assert.equal(history.index, 5, "opening Agent Organizer adds one entry");
 stopCloseWatch();
+
+// ── 12. Desktop browser with a mouse: Back steps through the places visited, like Alt+←; Forward undoes it ──
+// place-history.ts registers the real steps; here a counter stands in for the places behind the one on screen.
+reset({ desktop: true, touch: false });
+let behind = 0;
+const placeMoves: string[] = [];
+const stopPlaceSteps = registerPlaceSteps(() => ({
+  back: behind,
+  goBack: () => {
+    behind -= 1;
+    placeMoves.push("back");
+    syncBackNavigation();
+  },
+  goForward: () => {
+    behind += 1;
+    placeMoves.push("forward");
+    syncBackNavigation();
+  },
+}));
+const visit = () => {
+  behind += 1;
+  syncBackNavigation();
+};
+visit(); // a second chat
+visit(); // an editor
+ui().openCharacterDetail("wren");
+assert.deepEqual(ids(), ["place", "place-1"], "one entry per place behind, and an editor is a place, not a layer");
+assert.equal(history.index, 2);
+const pushesBeforePlaceBack = history.pushes;
+assert.ok(history.userBack());
+assert.deepEqual(placeMoves, ["back"], "browser Back goes back one place");
+assert.equal(history.index, 1);
+assert.ok(history.userForward());
+assert.deepEqual(placeMoves, ["back", "forward"], "browser Forward goes forward again");
+assert.equal(history.index, 2);
+assert.equal(history.pushes, pushesBeforePlaceBack, "back and forward push nothing");
+ui().openModal("import-chat");
+assert.equal(ids().at(-1), "modal");
+assert.ok(history.userBack());
+assert.equal(ui().modal, null, "a window on top closes first");
+assert.equal(behind, 2, "…without moving a place");
+await settle();
+assert.ok(history.userBack());
+assert.ok(history.userBack());
+assert.equal(behind, 0);
+assert.equal(history.userBack(), false, "with no place behind, Back leaves the app");
+// A tablet held sideways keeps its one-level-up Back, places or not.
+reset({ desktop: true, touch: true });
+behind = 2;
+useChatStore.setState({ activeChatId: "chat-1" });
+assert.deepEqual(ids(), ["phone-home"], "touch screens keep their own layers");
+stopPlaceSteps();
 
 for (const stop of unsubscribe) stop();
 console.log("touch back-layer regression checks passed");

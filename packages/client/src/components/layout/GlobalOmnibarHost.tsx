@@ -1,4 +1,4 @@
-import { Component, Suspense, useEffect, useLayoutEffect, useRef, type ErrorInfo, type ReactNode } from "react";
+import { Component, Suspense, memo, useEffect, useLayoutEffect, useRef, type ErrorInfo, type ReactNode } from "react";
 import { runBackgroundPreloadNow, scheduleBackgroundPreload } from "../../lib/background-preload";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -93,7 +93,8 @@ function OmnibarErrorPanel({ error, onClose }: { error: unknown; onClose: () => 
   );
 }
 
-export function GlobalOmnibar() {
+/** Memo: no props; the shell drawing again for each chat it shows leaves it alone. */
+export const GlobalOmnibar = memo(function GlobalOmnibar() {
   const open = useUIStore((state) => state.omnibarOpen);
   const setOpen = useUIStore((state) => state.setOmnibarOpen);
   // This host is mounted for the whole session while the dialog below it is
@@ -249,4 +250,4 @@ export function GlobalOmnibar() {
       </Suspense>
     </OmnibarErrorBoundary>
   );
-}
+});

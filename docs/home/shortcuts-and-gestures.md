@@ -1,6 +1,6 @@
 # Keyboard Shortcuts and Touch Gestures
 
-Marinara answers to keys on a computer and to swipes and pulls on a phone or tablet. This guide lists all of them. The same lists are in **Settings › Shortcuts**, and pressing <kbd>?</kbd> anywhere (while you are not typing in a box) opens that page.
+Marinara answers to keys on a computer and to swipes and pulls on a phone or tablet. This guide lists all of them. The same lists are in **Settings › Shortcuts**, and pressing <kbd>?</kbd> anywhere (while you are not typing in a box) opens that page. On a tablet, the Shortcuts tab shows once a keyboard (or a trackpad or mouse) is attached; until then, the touch gestures are at the end of **Settings › General**.
 
 On a Mac, <kbd>Ctrl</kbd> in this guide means <kbd>⌘</kbd> and <kbd>Alt</kbd> means <kbd>⌥</kbd> (Option), unless a line says otherwise.
 
@@ -8,14 +8,14 @@ On a Mac, <kbd>Ctrl</kbd> in this guide means <kbd>⌘</kbd> and <kbd>Alt</kbd> 
 
 Marinara remembers the pages you visit, like a web browser does: chats, characters, lorebooks, presets, Library sections, Docs, Professor Mari and Home. You can step back through them and forward again.
 
-- **Computer:** click the **←** and **→** arrows next to the logo at the top left, press <kbd>Alt</kbd>+<kbd>←</kbd> and <kbd>Alt</kbd>+<kbd>→</kbd> (<kbd>⌘</kbd>+<kbd>[</kbd> and <kbd>⌘</kbd>+<kbd>]</kbd> on a Mac), or use the back and forward buttons on the side of your mouse.
+- **Computer:** click the **←** and **→** arrows next to the logo at the top left, press <kbd>Alt</kbd>+<kbd>←</kbd> and <kbd>Alt</kbd>+<kbd>→</kbd> (<kbd>⌘</kbd>+<kbd>[</kbd> and <kbd>⌘</kbd>+<kbd>]</kbd> on a Mac), use your browser's back and forward buttons, or the buttons on the side of your mouse. A window or dialog on top closes first.
 - **Phone and tablet:** swipe in from the left edge of the screen, or use your browser's or Android's back button. Each step closes what is on top: a menu, a sheet, Chat settings, an editor, a Library page, then back to Home.
 
 A few things to know:
 
 - Visiting a new page after going back drops the pages that were ahead, as in a browser.
 - A page whose tab you closed is skipped.
-- When there is nothing to go back to, the arrow is greyed out, and the key and mouse button do what your browser normally does.
+- When there is nothing to go back to, the arrow is greyed out, and the key, the mouse button and your browser's back button do what your browser normally does (leave Marinara).
 - Unsaved changes in an editor wait in its tab, just like when you switch tabs (see [Tabs, Split View and Unsaved Changes](tabs-and-drafts.md)).
 
 ## Keyboard shortcuts

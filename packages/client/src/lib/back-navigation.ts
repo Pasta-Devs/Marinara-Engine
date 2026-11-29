@@ -22,6 +22,11 @@ export type BackLayer = {
   /** Diagnostic label; not used for matching. */
   id: string;
   close: () => void;
+  /**
+   * Undoes `close` when the browser's Forward comes back over the entry back closed (desktop places: back is
+   * Alt+←, forward Alt+→). A layer without one gets no Forward: its entry is lined up and dropped.
+   */
+  reopen?: () => void;
 };
 
 /** Layers derived from store state (see `back-layers.ts`), outermost first. */
@@ -42,6 +47,11 @@ let pendingSelfPops = 0;
 let registrationSeq = 0;
 /** Open `batchBackLayers` calls: store changes inside one are synced once, at the end. */
 let batchDepth = 0;
+/**
+ * What the browser's Forward entries above us undo, nearest last: one `reopen` per back press, while every layer
+ * those presses closed had one. Any other history change (a push, our own pop) clears it.
+ */
+let reopenStack: Array<() => void> = [];
 
 const STATE_KEY = "marinaraOverlay";
 
@@ -64,6 +74,8 @@ export function syncBackNavigation() {
   if (pendingSelfPops > 0) return;
   const wanted = getBackLayerStack().length;
   if (wanted > armedDepth) {
+    // A push drops the browser's Forward entries.
+    reopenStack = [];
     while (armedDepth < wanted) {
       armedDepth += 1;
       window.history.pushState({ [STATE_KEY]: armedDepth }, "");
@@ -74,6 +86,7 @@ export function syncBackNavigation() {
     // Consume our own entries so they cannot leak into the back stack.
     const extra = armedDepth - wanted;
     armedDepth = wanted;
+    reopenStack = [];
     pendingSelfPops += 1;
     if (extra === 1) window.history.back();
     else window.history.go(-extra);
@@ -103,6 +116,22 @@ function handlePopState(event: PopStateEvent) {
     return;
   }
   const depth = depthOf(event?.state ?? null);
+  if (depth > armedDepth && reopenStack.length) {
+    // Forward over entries back closed: undo those closes, as far as they can be undone, and line history up after.
+    let steps = depth - armedDepth;
+    armedDepth = depth;
+    batchBackLayers(() => {
+      while (steps > 0 && reopenStack.length) {
+        steps -= 1;
+        try {
+          reopenStack.pop()!();
+        } catch (error) {
+          console.error("[back-navigation] layer reopen failed", error);
+        }
+      }
+    });
+    return;
+  }
   if (depth >= armedDepth) {
     // Forward, or an entry that isn't ours: nothing to close. Line our count up with where history now is.
     if (armedDepth > 0 || depth > 0) {
@@ -119,6 +148,8 @@ function handlePopState(event: PopStateEvent) {
     presses -= 1;
     const top = getBackLayerStack().at(-1);
     if (!top) break;
+    if (top.reopen) reopenStack.push(top.reopen);
+    else reopenStack = [];
     try {
       top.close();
     } catch (error) {
@@ -172,5 +203,6 @@ export function __resetBackNavigationForTests() {
   pendingSelfPops = 0;
   registrationSeq = 0;
   batchDepth = 0;
+  reopenStack = [];
   if (typeof window !== "undefined") window.removeEventListener("popstate", handlePopState);
 }
