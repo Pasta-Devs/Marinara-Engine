@@ -55,21 +55,6 @@ const RELEASE_ANNOUNCEMENTS: Record<string, ReleaseAnnouncement> = {
     highlights: [],
     story: [
       {
-        id: "oneSidebar",
-        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.oneSidebar",
-        media: [
-          {
-            url: "/releases/2.5.3/one-sidebar.mp4",
-            altKey: "ui.modals.whatsnewmodal.release253.media.oneSidebar",
-            kind: "video",
-          },
-          {
-            url: "/releases/2.5.3/one-sidebar.jpg",
-            altKey: "ui.modals.whatsnewmodal.release253.media.oneSidebar2",
-          },
-        ],
-      },
-      {
         id: "pictureEditing",
         copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.pictureEditing",
         media: [
@@ -81,32 +66,6 @@ const RELEASE_ANNOUNCEMENTS: Record<string, ReleaseAnnouncement> = {
           {
             url: "/releases/2.5.3/picture-versions.jpg",
             altKey: "ui.modals.whatsnewmodal.release253.media.pictureEditing2",
-          },
-        ],
-      },
-      {
-        id: "mariFloat",
-        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.mariFloat",
-        media: [
-          {
-            url: "/releases/2.5.3/mari-float.mp4",
-            altKey: "ui.modals.whatsnewmodal.release253.media.mariFloat",
-            kind: "video",
-          },
-          {
-            url: "/releases/2.5.3/mari-float.jpg",
-            altKey: "ui.modals.whatsnewmodal.release253.media.mariFloat2",
-          },
-        ],
-      },
-      {
-        id: "uiEditor",
-        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.uiEditor",
-        media: [
-          {
-            url: "/releases/2.5.3/ui-editor.mp4",
-            altKey: "ui.modals.whatsnewmodal.release253.media.uiEditor",
-            kind: "video",
           },
         ],
       },
