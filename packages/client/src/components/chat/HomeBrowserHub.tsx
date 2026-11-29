@@ -1058,6 +1058,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     portraits: mariPortraits,
   } = useMariAppearancePack();
   const { t, i18n } = useTranslation();
+  // The white logo vanishes on a light card, so Light gets Discord's own blurple one (QC Nov 28 p3-L1).
+  const discordIcon =
+    useUIStore((s) => s.theme) === "light" ? "/home/tab-icons/discord-light.svg" : "/home/tab-icons/discord.svg";
   const connectionsQuery = useConnections();
   // Hidden while loading, so a returning user never sees it flash.
   const noChatModel =
@@ -2308,7 +2311,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                   <BrowserBookmark
                     href="https://discord.com/invite/KdAkTg94ME"
                     onClick={() => trackHomeAction("discord_clicked")}
-                    icon={<img src="/home/tab-icons/discord.svg" alt="" className="h-4 w-4 object-contain" />}
+                    icon={<img src={discordIcon} alt="" className="h-4 w-4 object-contain" />}
                     tone="#5865F2"
                   >
                     {t("home.browser.bookmarks.discord")}
@@ -2395,7 +2398,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       setMobileBookmarksOpen(false);
                       trackHomeAction("discord_clicked");
                     }}
-                    icon={<img src="/home/tab-icons/discord.svg" alt="" className="h-4 w-4 object-contain" />}
+                    icon={<img src={discordIcon} alt="" className="h-4 w-4 object-contain" />}
                     tone="#5865F2"
                   >
                     {t("home.browser.bookmarks.discord")}
@@ -3102,7 +3105,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                             <HomeWidgetShortcut
                               href="https://discord.com/invite/KdAkTg94ME"
                               onClick={() => trackHomeAction("discord_clicked")}
-                              icon="/home/tab-icons/discord.svg"
+                              icon={discordIcon}
                               title={t("home.community.discordTitle")}
                               description={t("home.community.discordDescription")}
                             />
