@@ -1653,6 +1653,9 @@ export function ChatRoleplaySurface({
     if (!visualNovel || vnHistoryOpen) return;
     const revealEditor = (event: Event) => {
       pendingVnEdit.current = (event as CustomEvent<{ messageId?: string }>).detail;
+      // Opened like the history button opens it: at the latest messages, where the box's reply is.
+      setTranscriptWindowStart(null);
+      pendingVnHistoryScroll.current = true;
       setVnHistoryOpen(true);
     };
     window.addEventListener("marinara:start-edit-message", revealEditor);
@@ -1662,8 +1665,21 @@ export function ChatRoleplaySurface({
     if (!vnHistoryOpen || !pendingVnEdit.current) return;
     const detail = pendingVnEdit.current;
     pendingVnEdit.current = null;
-    window.dispatchEvent(new CustomEvent("marinara:start-edit-message", { detail }));
-  }, [vnHistoryOpen]);
+    // The history opens at its top: first bring the message up to the top of the view (the transcript only),
+    // so its editor opens in sight and Cancel returns there.
+    const frame = requestAnimationFrame(() => {
+      const scroller = scrollRef.current;
+      const message = detail?.messageId
+        ? scroller?.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(detail.messageId)}"]`)
+        : null;
+      if (scroller && message) {
+        const topInset = Number.parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 8;
+        scroller.scrollTop += message.getBoundingClientRect().top - scroller.getBoundingClientRect().top - topInset;
+      }
+      window.dispatchEvent(new CustomEvent("marinara:start-edit-message", { detail }));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [scrollRef, vnHistoryOpen]);
   useLayoutEffect(() => {
     if (multiSelectMode || gotoRequest?.chatId === activeChatId) setVnHistoryOpen(true);
   }, [activeChatId, gotoRequest, multiSelectMode]);
@@ -2545,6 +2561,18 @@ export function ChatRoleplaySurface({
                             onRetryFailedReply={onRetryFailedReply}
                             replyCheckup={activeVnMessage.id === replyCheckupMessageId ? replyCheckup : undefined}
                             visualNovel
+                            // Phones and tablets hold the box for the same actions as the history (m3 H1).
+                            onDelete={onDelete}
+                            onRegenerate={onRegenerate}
+                            onEdit={onEdit}
+                            onSetActiveSwipe={onSetActiveSwipe}
+                            onToggleConversationStart={onToggleConversationStart}
+                            onToggleHiddenFromAI={onToggleHiddenFromAI}
+                            onPeekPrompt={peekPromptFor(activeVnMessage.id)}
+                            onBranch={onBranch}
+                            onCloneSceneFromHere={onCloneSceneFromHere}
+                            isCloneSceneFromHereDisabled={isCloneSceneFromHereDisabled}
+                            isLastAssistantMessage={activeVnMessage.id === lastAssistantMessageId}
                             visualNovelSpeech={vnSpeech}
                             onVisualNovelSpeechParagraph={setVnParagraphIndex}
                             visualNovelParagraphIndex={requestedParagraphIndex}
@@ -2588,7 +2616,10 @@ export function ChatRoleplaySurface({
                                 <ChevronLeft size="0.875rem" />
                                 <span>{localizeUi("chat.roleplayVn.previous")}</span>
                               </button>
-                              <span data-mari-part="vn-counter" className="whitespace-nowrap text-xs tabular-nums opacity-75">
+                              <span
+                                data-mari-part="vn-counter"
+                                className="whitespace-nowrap text-xs tabular-nums opacity-75"
+                              >
                                 {localizeUi(
                                   // More paragraphs may still arrive while the reply is written.
                                   hasLiveStream

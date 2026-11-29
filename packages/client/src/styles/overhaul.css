@@ -8449,6 +8449,11 @@ input.ov-edhead__title:focus {
   height: 0.875rem;
 }
 
+/* The voice menu on a touch screen: thumb-sized rows (m2 M7). */
+:root[data-marinara-touch-device="true"] .mari-chat-action-panel.ov-rpf-menu .mari-message-actions button[title] {
+  min-height: 2.75rem !important;
+}
+
 /* Professor Mari row menus (Rename, Delete): the same small menu as message actions. */
 .ov-mari .mari-omnibar-header-menu__trigger {
   width: 1.75rem;

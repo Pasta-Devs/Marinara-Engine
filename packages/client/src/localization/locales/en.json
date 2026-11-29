@@ -12272,7 +12272,7 @@
   "ui.chat.chatmessage.translate": "Translate",
   "ui.chat.chatmessage.translating": "Translating…",
   "ui.chat.chatmessage.usageAcrossRequests": "{{count}} requests: {{usage}} total",
-  "ui.chat.chatmessage.voiceControls": "Voice controls (speak, pause, clear cached audio, volume)",
+  "ui.chat.chatmessage.voiceControls": "Voice controls",
   "ui.chat.chatmessagesearch.inputLabel": "Search messages in this chat",
   "ui.chat.chatmessagesearch.jumpToMessage": "Jump to message {{number}}",
   "ui.chat.chatmessagesearch.loadFailed": "Messages could not be loaded.",
