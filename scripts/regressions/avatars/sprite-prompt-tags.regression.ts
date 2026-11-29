@@ -119,6 +119,39 @@ assert.equal(
   "labelled fields keep the label with their value",
 );
 assert.equal(appearanceAsTags("  "), "");
+// Grammatical prose becomes tags too, and a sentence the cutter can't read (another language) never reaches NovelAI.
+assert.equal(appearanceAsTags("eyes are blue"), "blue eyes");
+assert.equal(
+  appearanceAsTags("Her eyes are blue. Her hair is long and black, and her skin is pale."),
+  "blue eyes, long black hair, pale skin",
+);
+assert.equal(appearanceAsTags("She's short. Her eyes look green."), "short, green eyes");
+assert.equal(
+  appearanceAsTags(
+    "Sie ist eine junge Frau mit langen blauen Haaren und grünen Augen, die immer einen roten Schal trägt.",
+  ),
+  "",
+  "a sentence in another language is left out, not sent as a caption",
+);
+assert.equal(appearanceAsTags("長い黒髪と青い目を持つ少女。いつも赤いマフラーを巻いている。"), "");
+assert.equal(appearanceAsTags("長い黒髪、青い目"), "長い黒髪, 青い目", "short tags in any language stay");
+// Emphasis is kept whole even inside prose, commas included, and never makes the prose around it pass as tags.
+assert.equal(
+  appearanceAsTags("1girl, 1.2::smile, blush::, She has very long hair that reaches all the way down to her knees."),
+  "1girl, 1.2::smile, blush::, very long hair",
+);
+assert.equal(appearanceAsTags("{red scarf}. She is tall and has freckles."), "{red scarf}, tall, freckles");
+assert.equal(appearanceAsTags("-1::hat::, {{blue eyes}}, long hair"), "-1::hat::, {{blue eyes}}, long hair");
+// The appearance keeps to its share of the prompt, cut at whole tags.
+const many = Array.from({ length: 60 }, (_, index) => `tag${index}`).join(", ");
+assert.equal(appearanceAsTags(many).split(", ").length, 30);
+const longTags = Array.from({ length: 40 }, (_, index) => `1.1::very long tag number ${index}::`).join(", ");
+const capped = appearanceAsTags(longTags);
+assert.ok(capped.length <= 400, "the appearance is capped");
+assert.ok(
+  capped.split(", ").every((tag) => /^1\.1::very long tag number \d+::$/u.test(tag)),
+  "and never cut inside a tag or its emphasis",
+);
 
 // The sheets' own layout lines never ask for the borders or separator lines their background negatives exclude.
 for (const sheetPrompt of [
