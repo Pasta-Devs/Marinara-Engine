@@ -6492,6 +6492,32 @@ function SpritesTab({
     );
   }
 
+  if (spriteGenOpen) {
+    // The generator is a page of the Sprites tab: it takes the library's place until it is saved or left.
+    return (
+      <div className="space-y-5">
+        <SectionHeader
+          title={localizeUi("ui.characters.spritestab.characterSprites")}
+          subtitle={localizeUi("sprites.library.intro")}
+          helpText={localizeUi("sprites.library.help")}
+        />
+        <SpriteGenerationModal
+          open
+          onClose={() => setSpriteGenOpen(false)}
+          entityId={characterId}
+          initialSpriteType={category === "full-body" ? "full-body" : "expressions"}
+          existingExpressionSprites={portraitExpressionSprites}
+          defaultAppearance={defaultAppearance}
+          defaultAvatarUrl={defaultAvatarUrl}
+          characterSheetUrl={characterSheetUrl}
+          onSpritesGenerated={() => {
+            queryClient.invalidateQueries({ queryKey: spriteKeys.list(characterId) });
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <SectionHeader
@@ -7017,21 +7043,6 @@ function SpritesTab({
             </div>
           </Modal>
         )}
-
-        {/* Sprite Generation Modal */}
-        <SpriteGenerationModal
-          open={spriteGenOpen}
-          onClose={() => setSpriteGenOpen(false)}
-          entityId={characterId}
-          initialSpriteType={category === "full-body" ? "full-body" : "expressions"}
-          existingExpressionSprites={portraitExpressionSprites}
-          defaultAppearance={defaultAppearance}
-          defaultAvatarUrl={defaultAvatarUrl}
-          characterSheetUrl={characterSheetUrl}
-          onSpritesGenerated={() => {
-            queryClient.invalidateQueries({ queryKey: spriteKeys.list(characterId) });
-          }}
-        />
       </SpriteLibraryShell>
     </div>
   );

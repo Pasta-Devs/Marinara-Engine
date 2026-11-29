@@ -4,7 +4,7 @@
 // PNGTuber blink/talk pictures and a mesh avatar from the owner's sprites, through /api/avatar-generation.
 // The base lane's setup mounts this through AVATAR_GENERATION_PANEL for the chosen character or persona.
 // Results stay in the browser until the user keeps them, so the owner's avatar does not change before that.
-// Faces without a background come from sprite generation (SpriteGenerationModal, as in the character and
+// Faces without a background come from sprite generation (the SpriteGenerationModal page, as in the character and
 // persona editors): it draws them from the avatar on a plain colour, removes it and saves them as sprites. A saved
 // talking head then shows each new face for its feeling.
 import { Suspense, lazy, useCallback, useMemo, useRef, useState } from "react";
@@ -172,6 +172,33 @@ export function AvatarGenerationPanel({ owner, config, onChanged }: AvatarKindSe
 
   const unavailable = capabilities?.imageProcessingAvailable === false;
 
+  if (facesOpen && seed?.avatarUrl) {
+    // The face maker is the sprite generator as a page: it takes this panel's place until saved or left.
+    return (
+      <Suspense fallback={null}>
+        <SpriteGenerationModal
+          open
+          onClose={() => setFacesOpen(null)}
+          entityId={owner.ownerId}
+          initialSpriteType="expressions"
+          existingExpressionSprites={portraitSprites}
+          defaultAppearance={seed.appearance}
+          defaultAvatarUrl={seed.avatarUrl}
+          characterSheetUrl={characterSheetUrl}
+          // The six main faces, chosen at first, and the 23 extra feelings that fall back to them, each with open
+          // eyes and a closed mouth for its blink and talk pictures to change.
+          expressionChoices={TALKING_HEAD_FACE_KEYS}
+          expressionGroups={AVATAR_FACE_GROUPS}
+          talkingHeadFaces
+          missingFaces={missingFaces}
+          savedFacesStatus={savedFacesStatus ?? undefined}
+          initialExpressions={facesOpen === "missing" ? missingFaces : undefined}
+          onSpritesGenerated={facesSaved}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <section
       aria-labelledby="avatar-generation-title"
@@ -267,29 +294,6 @@ export function AvatarGenerationPanel({ owner, config, onChanged }: AvatarKindSe
         onCancel={() => closeReview(null)}
         onConfirm={(overrides) => closeReview(overrides)}
       />
-      <Suspense fallback={null}>
-        {facesOpen && seed?.avatarUrl ? (
-          <SpriteGenerationModal
-            open
-            onClose={() => setFacesOpen(null)}
-            entityId={owner.ownerId}
-            initialSpriteType="expressions"
-            existingExpressionSprites={portraitSprites}
-            defaultAppearance={seed.appearance}
-            defaultAvatarUrl={seed.avatarUrl}
-            characterSheetUrl={characterSheetUrl}
-            // The six main faces, chosen at first, and the 23 extra feelings that fall back to them, each with open
-            // eyes and a closed mouth for its blink and talk pictures to change.
-            expressionChoices={TALKING_HEAD_FACE_KEYS}
-            expressionGroups={AVATAR_FACE_GROUPS}
-            talkingHeadFaces
-            missingFaces={missingFaces}
-            savedFacesStatus={savedFacesStatus ?? undefined}
-            initialExpressions={facesOpen === "missing" ? missingFaces : undefined}
-            onSpritesGenerated={facesSaved}
-          />
-        ) : null}
-      </Suspense>
     </section>
   );
 }

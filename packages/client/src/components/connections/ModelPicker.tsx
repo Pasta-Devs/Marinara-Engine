@@ -1,6 +1,6 @@
 // ModelPicker — the one window that picks a Model for a job (Main, Agents, a feature field…).
 // The body is the chat switcher's, so every picker lists, stars and searches alike; only the title differs.
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { ConnectionExtraOption } from "./ConnectionSelect";
 import { toast } from "sonner";
@@ -69,6 +69,7 @@ function ModelPickerSlot({
   restoreFocusRef,
   header,
   confirmCurrent = false,
+  inline = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -97,6 +98,8 @@ function ModelPickerSlot({
   header?: ReactNode;
   /** Choosing the current value still calls onChange (a package's pickConnection, CONNECTION_PICKER.md). */
   confirmCurrent?: boolean;
+  /** Opens in place, under the field that asked, instead of a window (the sprite generator's page). */
+  inline?: boolean;
 }) {
   const { t } = useTranslation();
   const pickModel = usePickModel();
@@ -127,6 +130,7 @@ function ModelPickerSlot({
     return { label: code ? t("connections.error.pillCode", { code }) : t("connections.error.pill") };
   };
   const known = useRef<Set<string> | null>(null);
+  const titleId = useId();
   // Undo runs later, so it must reach the host's latest setter, not the one this render saw.
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -399,19 +403,8 @@ function ModelPickerSlot({
     openAddConnection(jobKey ? { job: jobKey, assign: onChangeRef.current, previous: value } : undefined);
   };
 
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={title}
-      width="max-w-2xl"
-      opaque
-      panelClassName="connection-picker-dialog mari-connection-scope h-[min(36rem,calc(var(--mari-visual-viewport-height,100dvh)-1.5rem))]"
-      // Touch keeps a 44px close; with a mouse the title bar stays slim (overhaul.css).
-      closeButtonClassName="max-md:!min-h-11 max-md:!min-w-11 [@media(pointer:coarse)]:!min-h-11 [@media(pointer:coarse)]:!min-w-11"
-      restoreFocusRef={restoreFocusRef}
-      contentClassName="flex flex-col !overflow-hidden !p-0"
-    >
+  const body = (
+    <>
       {header}
       <ConnectionSwitcherBody
         hideNow={!!header}
@@ -512,6 +505,52 @@ function ModelPickerSlot({
         autoFocusSearch={typeof window !== "undefined" && !!window.matchMedia?.("(pointer: fine)").matches}
         className="flex min-h-0 flex-1 flex-col"
       />
+    </>
+  );
+
+  if (inline) {
+    return open ? (
+      <section
+        aria-labelledby={titleId}
+        data-inline-model-picker
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.stopPropagation();
+          onClose();
+        }}
+        className="mari-connection-scope flex h-[min(30rem,70dvh)] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-1.5">
+          <h4 id={titleId} className="min-w-0 truncate text-xs font-semibold text-[var(--foreground)]">
+            {title}
+          </h4>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex min-h-8 items-center rounded-lg px-2.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] max-md:min-h-11 [@media(pointer:coarse)]:min-h-11"
+          >
+            {t("connections.editor.done")}
+          </button>
+        </div>
+        {body}
+      </section>
+    ) : null;
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={title}
+      width="max-w-2xl"
+      opaque
+      panelClassName="connection-picker-dialog mari-connection-scope h-[min(36rem,calc(var(--mari-visual-viewport-height,100dvh)-1.5rem))]"
+      // Touch keeps a 44px close; with a mouse the title bar stays slim (overhaul.css).
+      closeButtonClassName="max-md:!min-h-11 max-md:!min-w-11 [@media(pointer:coarse)]:!min-h-11 [@media(pointer:coarse)]:!min-w-11"
+      restoreFocusRef={restoreFocusRef}
+      contentClassName="flex flex-col !overflow-hidden !p-0"
+    >
+      {body}
     </Modal>
   );
 }
