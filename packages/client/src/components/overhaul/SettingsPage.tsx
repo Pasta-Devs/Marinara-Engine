@@ -151,37 +151,58 @@ export function OverhaulSettingsPage() {
   return mobile ? <OverhaulSettingsMobile /> : <OverhaulSettingsDesktop />;
 }
 
-function useSettingsSearch(query: string) {
+type SettingsSearchHit = {
+  tab: (typeof OVERHAUL_SETTINGS_TABS)[number];
+  id: SettingsSectionId;
+  page?: "extensions";
+  /** The setting that matched, when the search found a setting rather than its section. */
+  control?: { id: string; label: string };
+};
+
+/**
+ * Sections that match the search by their own name and words, or by one of their settings' names and words: a search
+ * for "Theme overlays" found nothing, because only section names were searched (QC panel 1, M4).
+ */
+function useSettingsSearch(query: string): SettingsSearchHit[] {
   return useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) return [];
-    return OVERHAUL_SETTINGS_TABS.flatMap((item) =>
-      item.sections
-        .filter((id) => {
-          const meta = SETTINGS_SECTIONS.find((section) => section.id === id);
-          const haystack = [sectionLabel(id), meta?.label, meta?.description, ...(meta?.aliases ?? [])]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-          return haystack.includes(needle);
-        })
-        .map((id) => ({ tab: item, id })),
-    )
-      .concat(
-        ELSEWHERE.filter((item) => {
-          const meta = SETTINGS_SECTIONS.find((section) => section.id === item.id);
-          return [meta?.label, meta?.description, ...(meta?.aliases ?? [])]
-            .filter(Boolean)
+    const sectionMatches = (id: SettingsSectionId) => {
+      const meta = SETTINGS_SECTIONS.find((section) => section.id === id);
+      return [sectionLabel(id), meta?.label, meta?.description, ...(meta?.aliases ?? [])]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(needle);
+    };
+    const matchingControl = (id: SettingsSectionId) =>
+      SETTINGS_SEARCHABLE_CONTROLS.find(
+        (control) =>
+          control.sectionId === id &&
+          [control.label, control.description, ...control.aliases, ...(control.keywords ?? [])]
             .join(" ")
             .toLowerCase()
-            .includes(needle);
-        }).map((item) => ({
+            .includes(needle),
+      );
+    return OVERHAUL_SETTINGS_TABS.flatMap((item) =>
+      item.sections.flatMap((id): SettingsSearchHit[] => {
+        // A setting's own name wins over its section's words, so the result names the setting asked for.
+        const control = matchingControl(id);
+        if (control && control.label.toLowerCase().includes(needle)) {
+          return [{ tab: item, id, control: { id: control.id, label: control.label } }];
+        }
+        if (sectionMatches(id)) return [{ tab: item, id }];
+        return control ? [{ tab: item, id, control: { id: control.id, label: control.label } }] : [];
+      }),
+    )
+      .concat(
+        ELSEWHERE.filter((item) => sectionMatches(item.id)).map((item) => ({
           tab: { id: item.page, label: item.label } as unknown as (typeof OVERHAUL_SETTINGS_TABS)[number],
           id: item.id,
           page: item.page,
         })),
       )
-      .slice(0, 12) as { tab: (typeof OVERHAUL_SETTINGS_TABS)[number]; id: SettingsSectionId; page?: "extensions" }[];
+      .slice(0, 12);
   }, [query]);
 }
 
@@ -391,8 +412,8 @@ function OverhaulSettingsPhone() {
                 ? results.map((result) =>
                     row(
                       `${result.tab.id}:${result.id}`,
-                      localize(sectionLabel(result.id)),
-                      localize(result.tab.label),
+                      localize(result.control?.label ?? sectionLabel(result.id)),
+                      localize(result.control ? sectionLabel(result.id) : result.tab.label),
                       () => {
                         setQuery("");
                         if (result.page) {
@@ -405,6 +426,7 @@ function OverhaulSettingsPhone() {
                         setSectionId(result.id);
                         go(small ? "tab" : "section");
                         if (small) scrollToSectionIn(result.id, rootRef.current);
+                        else if (result.control) scrollToSection(result.id, 0, result.control.id);
                       },
                     ),
                   )
@@ -517,38 +539,7 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
   }, [scrollEl, tab.id]);
   useSettingsJumpTarget((sectionId, controlId) => scrollToSection(sectionId, 0, controlId));
 
-  const results = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return [];
-    return OVERHAUL_SETTINGS_TABS.flatMap((item) =>
-      item.sections
-        .filter((id) => {
-          const meta = SETTINGS_SECTIONS.find((section) => section.id === id);
-          const haystack = [sectionLabel(id), meta?.label, meta?.description, ...(meta?.aliases ?? [])]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-          return haystack.includes(needle);
-        })
-        .map((id) => ({ tab: item, id })),
-    )
-      .concat(
-        ELSEWHERE.filter((item) => {
-          const meta = SETTINGS_SECTIONS.find((section) => section.id === item.id);
-          return [meta?.label, meta?.description, ...(meta?.aliases ?? [])]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase()
-            .includes(needle);
-        }).map((item) => ({
-          tab: { id: item.page, label: item.label } as unknown as (typeof OVERHAUL_SETTINGS_TABS)[number],
-          id: item.id,
-          page: item.page,
-        })),
-      )
-      .filter((result) => !tablet || !HIDDEN_ON_DEVICE.has(result.id))
-      .slice(0, 12) as { tab: (typeof OVERHAUL_SETTINGS_TABS)[number]; id: SettingsSectionId; page?: "extensions" }[];
-  }, [query, tablet]);
+  const results = useSettingsSearch(query).filter((result) => !tablet || !HIDDEN_ON_DEVICE.has(result.id));
 
   return (
     <section
@@ -582,11 +573,11 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
                       return;
                     }
                     setTab(result.tab.id);
-                    scrollToSection(result.id);
+                    scrollToSection(result.id, 0, result.control?.id);
                   }}
                 >
-                  <span>{localize(sectionLabel(result.id))}</span>
-                  <small>{localize(result.tab.label)}</small>
+                  <span>{localize(result.control?.label ?? sectionLabel(result.id))}</span>
+                  <small>{localize(result.control ? sectionLabel(result.id) : result.tab.label)}</small>
                 </button>
               ))}
             </div>
