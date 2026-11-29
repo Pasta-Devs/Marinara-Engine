@@ -2585,9 +2585,9 @@ export function ChatRoleplaySurface({
                                 title={localizeUi("chat.roleplayVn.previousParagraph")}
                               >
                                 <ChevronLeft size="0.875rem" />
-                                <span>{localizeUi("chat.roleplayVn.previousParagraph")}</span>
+                                <span>{localizeUi("chat.roleplayVn.previous")}</span>
                               </button>
-                              <span data-mari-part="vn-counter" className="text-xs tabular-nums opacity-75">
+                              <span data-mari-part="vn-counter" className="whitespace-nowrap text-xs tabular-nums opacity-75">
                                 {localizeUi(
                                   // More paragraphs may still arrive while the reply is written.
                                   hasLiveStream
@@ -2609,7 +2609,7 @@ export function ChatRoleplaySurface({
                                 aria-label={localizeUi("chat.roleplayVn.nextParagraph")}
                                 title={localizeUi("chat.roleplayVn.nextParagraph")}
                               >
-                                <span>{localizeUi("chat.roleplayVn.nextParagraph")}</span>
+                                <span>{localizeUi("chat.roleplayVn.next")}</span>
                                 <ChevronRight size="0.875rem" />
                               </button>
                             </div>
