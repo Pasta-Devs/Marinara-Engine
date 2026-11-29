@@ -856,31 +856,16 @@ export function getSpotifyRedirectUri() {
   return getSpotifyRedirectUriOverride() ?? getLoopbackFallbackRedirectUri();
 }
 
-// No cross-origin site is trusted unless CORS_ORIGINS names it. The dev client reaches the API through Vite's
-// proxy (same origin), so it needs no entry; trusting localhost:5173 by default let any other local web page
-// on that port (any Vite project's dev server) read and change Marinara's data with the user's session.
-const DEFAULT_CORS_ORIGINS: string[] = [];
-
-export function getCorsConfig() {
-  const raw = normalizeEnvValue(process.env.CORS_ORIGINS);
-  if (!raw) {
-    return {
-      origin: DEFAULT_CORS_ORIGINS,
-      credentials: true,
-    };
-  }
-
-  const origins = raw
+/**
+ * Cross-origin browser frontends. None by default: Marinara's own pages are same-origin, and so is the
+ * Vite dev server, which proxies /api. A default origin would let any program that serves a page on it
+ * read replies with the browser's Marinara session.
+ */
+export function getCorsConfig(): { origin: string | string[]; credentials: boolean } {
+  const origins = (normalizeEnvValue(process.env.CORS_ORIGINS) ?? "")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
-
-  if (origins.length === 0) {
-    return {
-      origin: DEFAULT_CORS_ORIGINS,
-      credentials: true,
-    };
-  }
 
   if (origins.includes("*")) {
     return {

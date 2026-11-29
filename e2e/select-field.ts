@@ -16,6 +16,9 @@ export async function chooseOption(page: Page, trigger: Locator, label: string) 
     .first()
     .click();
   await expect(picker).toHaveCount(0);
+  // A phone sheet hands focus back to its field again on the next frame (Modal's restore); text typed into another
+  // field before then lands on this field instead.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
 }
 
 /** Open a shared Select, read its option labels in order, and close it again (a native select's `option` list). */

@@ -5890,6 +5890,9 @@ test("character schedules export the live draft and import safely", async ({ pag
     await section.getByRole("button").filter({ hasText: characterName }).click();
     const dialog = page.getByRole("dialog", { name: `Edit ${characterName} Schedule` });
     await expect(dialog).toBeVisible();
+    // A phone sheet waits below the screen until its slide starts, so it can pass the stable check there; a tap
+    // during the slide lands its mouseup on another row and the day never opens. Act once it has arrived.
+    await expect(dialog.locator(".mari-modal-panel")).toHaveCSS("transform", "none");
     return dialog;
   };
   const expandMonday = async (dialog: Locator) => {
@@ -13741,7 +13744,8 @@ test("custom Agent character cards are created only after approval", async ({ pa
 
     const modal = page.getByRole("dialog");
     await expect(modal.getByText("Review Character Card", { exact: true })).toBeVisible();
-    expect(await modal.locator("textarea").inputValue()).toContain(name);
+    // The modal fills the proposal one render after its title shows, so wait for the text rather than read it once.
+    await expect(modal.getByRole("textbox", { name: "Proposed Text" })).toHaveValue(new RegExp(name, "u"));
     await modal.getByRole("button", { name: "Apply update", exact: true }).click();
     await expect(modal).toBeHidden();
 
@@ -16796,6 +16800,11 @@ test("Conversation Chat Settings can attach and retain custom agents", async ({ 
     await expect(addDialog.getByRole("heading", { name: `Add ${agentName}` })).toBeVisible();
     await addDialog.getByRole("button", { name: "Add agent", exact: true }).click();
     await expect.poll(readAgentState).toEqual({ enabled: true, active: true });
+    // The server saves before the page hears back. The window closes after that and steps its history entry back,
+    // and a reload sent before that step lands is cancelled by it, so it never loads (#9842). The step has landed once
+    // the current entry is no longer the one the window pushed for the back button (back-navigation.ts).
+    await expect(addDialog.getByRole("heading", { name: `Add ${agentName}` })).toBeHidden();
+    await page.waitForFunction(() => (history.state as { marinaraOverlay?: unknown } | null)?.marinaraOverlay !== true);
 
     await page.reload();
     await page.getByRole("button", { name: "Chat Settings" }).click();
@@ -25161,11 +25170,6 @@ test("Roleplay displays a selected background when its file route is GET-only", 
 });
 
 test("Background library organization works with desktop drag and touch drag", async ({ page }, testInfo) => {
-  // ponytail: Linux WebKit r2370 (Playwright 1.64.x) composites backdrop-filter slowly (microsoft/playwright#43426).
-  // From Settings > Appearance on, CI draws about one frame per 1.2 s. Each of the 30 or so clicks waits two frames
-  // for a stable box, so the test needs about 95 s; with r2359 it passed in 24-31 s. 180 s holds up to about 2.3 s
-  // per frame. Drop this once Playwright's WebKit has the fix for https://bugs.webkit.org/show_bug.cgi?id=327701.
-  if (testInfo.project.name.includes("webkit")) test.setTimeout(180_000);
   const suffix = testInfo.project.name.includes("mobile") ? "mobile" : "desktop";
   const originalFilename = `background-folder-${suffix}.gif`;
   const uploadResponse = await page.request.post("/api/backgrounds/upload", {

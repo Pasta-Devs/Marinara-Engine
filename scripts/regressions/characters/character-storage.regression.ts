@@ -24,8 +24,10 @@ import {
   buildReferencedPersonaContext,
   extractPersonaReferenceIds,
   MAX_REFERENCED_CHARACTERS,
+  MAX_REFERENCED_PERSONAS,
 } from "../../../packages/server/src/services/prompt/macro-context.js";
 import { assemblePrompt } from "../../../packages/server/src/services/prompt/assembler.js";
+import { resolveMacros } from "../../../packages/shared/src/utils/macro-engine.js";
 
 const storageRoot = mkdtempSync(join(tmpdir(), "marinara-character-storage-"));
 const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
@@ -498,7 +500,7 @@ try {
   }
   const overflowReference = await characterStorage.create(
     characterDataSchema.parse({
-      name: "Overflow reference must stay out",
+      name: "Overflow guest",
       description: "OVERFLOW_REFERENCE_CONTEXT_MUST_STAY_OUT",
     }),
   );
@@ -519,7 +521,306 @@ try {
     assert.match(cappedReferenceText, new RegExp(`DIRECT_REFERENCE_${index + 1}_MUST_APPEAR`, "u"));
   }
   assert.doesNotMatch(cappedReferenceText, /OVERFLOW_REFERENCE_CONTEXT_MUST_STAY_OUT/u);
-  assert.doesNotMatch(cappedReferenceText, /Overflow reference must stay out/u);
+  // A ninth ID found in a lorebook entry once every slot is taken still becomes a name, with no card (#6956).
+  assert.match(cappedReferenceText, /The overflow reference is Overflow guest\./u);
+  assert.equal(cappedReferenceText.match(/Overflow guest/gu)?.length, 1, "the name, and no card of the ninth");
+  // #9906: a bare ID adds the profile fields the docs list, `.all` every field. #9907: `.name` and a field add no card.
+  const fielded = await characterStorage.create(
+    characterDataSchema.parse({
+      name: "Fielded",
+      description: "FIELDED_DESCRIPTION",
+      personality: "FIELDED_PERSONALITY",
+      scenario: "FIELDED_SCENARIO",
+      mes_example: "FIELDED_EXAMPLE",
+      system_prompt: "FIELDED_SYSTEM_PROMPT",
+      post_history_instructions: "FIELDED_POST_HISTORY",
+      creator: "FIELDED_CREATOR",
+      tags: ["FIELDED_TAG"],
+      extensions: {
+        backstory: "FIELDED_BACKSTORY",
+        appearance: "{{char}} wears FIELDED_APPEARANCE.",
+        depth_prompt: { prompt: "FIELDED_DEPTH_PROMPT", depth: 4, role: "system" },
+        aboutMe: "FIELDED_ABOUT_ME",
+        convoBehavior: { instruction: "FIELDED_CONVO_BEHAVIOR" },
+      },
+    }),
+  );
+  const fieldedPersona = await characterStorage.createPersona(
+    "Fielded persona",
+    "PERSONA_FIELDED_DESCRIPTION",
+    undefined,
+    {
+      personality: "PERSONA_FIELDED_PERSONALITY",
+      backstory: "PERSONA_FIELDED_BACKSTORY",
+      appearance: "{{user}} wears PERSONA_FIELDED_APPEARANCE.",
+      scenario: "PERSONA_FIELDED_SCENARIO",
+      mes_example: "PERSONA_FIELDED_EXAMPLE",
+      creator: "PERSONA_FIELDED_CREATOR",
+      aboutMe: "PERSONA_FIELDED_ABOUT_ME",
+    },
+  );
+  assert.ok(fieldedPersona);
+  const instructionFields =
+    /FIELDED_(SYSTEM_PROMPT|POST_HISTORY|DEPTH_PROMPT|ABOUT_ME|CONVO_BEHAVIOR|CREATOR|TAG)|character_version/u;
+  const referenceMacroCtx = { user: "Mari", char: "Character", characters: [], variables: {} };
+  const referencedCard = (source: string) =>
+    buildReferencedCharacterContext({
+      db,
+      activeCharacterIds: [],
+      sources: [source],
+      chatMessages: [],
+      macroCtx: referenceMacroCtx,
+      wrapFormat: "xml",
+      chatId: "fielded-reference",
+      includeLorebooks: false,
+    });
+  const bareCard = await referencedCard(`{{${fielded.id}}}`);
+  for (const field of ["DESCRIPTION", "PERSONALITY", "BACKSTORY", "APPEARANCE", "SCENARIO", "EXAMPLE"]) {
+    assert.match(bareCard.content, new RegExp(`FIELDED_${field}`, "u"), `a bare reference adds ${field}`);
+  }
+  assert.doesNotMatch(bareCard.content, instructionFields, "a bare reference adds no instructions or metadata");
+  const allCard = await referencedCard(`{{${fielded.id}.all}}`);
+  assert.equal(allCard.references[fielded.id], "Fielded", "`.all` resolves to the name");
+  for (const field of [
+    "SYSTEM_PROMPT",
+    "POST_HISTORY",
+    "DEPTH_PROMPT",
+    "ABOUT_ME",
+    "CONVO_BEHAVIOR",
+    "CREATOR",
+    "TAG",
+  ]) {
+    assert.match(allCard.content, new RegExp(`FIELDED_${field}`, "u"), `\`.all\` adds ${field}`);
+  }
+  const allWins = await referencedCard(`{{${fielded.id}.name}} {{${fielded.id}}} {{${fielded.id}.all}}`);
+  assert.match(allWins.content, /FIELDED_SYSTEM_PROMPT/u, "one `.all` mention adds every field");
+  for (const selector of ["name", "description", "example_dialogue"]) {
+    const named = await referencedCard(`{{${fielded.id}.${selector}}}`);
+    assert.equal(named.references[fielded.id], "Fielded", `\`.${selector}\` still knows the name`);
+    assert.equal(named.content, "", `\`.${selector}\` adds no card`);
+  }
+  assert.deepEqual(
+    (await referencedCard(`{{${fielded.id}.secrets}}`)).references,
+    {},
+    "an unknown selector is no reference",
+  );
+  const referencedPersonaCard = (source: string) =>
+    buildReferencedPersonaContext({
+      db,
+      sources: [source],
+      chatMessages: [],
+      macroCtx: referenceMacroCtx,
+      wrapFormat: "xml",
+      chatId: "fielded-persona-reference",
+      includeLorebooks: false,
+    });
+  const barePersona = await referencedPersonaCard(`{{persona-${fieldedPersona.id}}}`);
+  for (const field of ["DESCRIPTION", "PERSONALITY", "BACKSTORY", "APPEARANCE", "SCENARIO"]) {
+    assert.match(barePersona.content, new RegExp(`PERSONA_FIELDED_${field}`, "u"), `a bare persona adds ${field}`);
+  }
+  assert.doesNotMatch(barePersona.content, /PERSONA_FIELDED_(EXAMPLE|CREATOR|ABOUT_ME)|persona_version/u);
+  const allPersona = await referencedPersonaCard(`{{persona-${fieldedPersona.id}.all}}`);
+  assert.match(
+    allPersona.content,
+    /PERSONA_FIELDED_EXAMPLE[\s\S]*PERSONA_FIELDED_CREATOR[\s\S]*PERSONA_FIELDED_ABOUT_ME/u,
+  );
+  const namedPersona = await referencedPersonaCard(`{{persona-${fieldedPersona.id}.name}}`);
+  assert.equal(namedPersona.references[fieldedPersona.id], "Fielded persona");
+  assert.equal(namedPersona.content, "", "`.name` adds no persona card");
+  const selectorPrompt = (
+    await assembleCharacterReferenceFixture(
+      "fielded-selector-regression",
+      [
+        `NAME: {{${fielded.id}.name}}.`,
+        `LOOK: {{${fielded.id}.appearance}}`,
+        `EXAMPLE: {{${fielded.id}.Example_Dialogue}}.`,
+        `UNKNOWN: {{${fielded.id}.secrets}}.`,
+        `PERSONA: {{persona-${fieldedPersona.id}.name}}; {{persona-${fieldedPersona.id}.appearance}}`,
+      ].join("\n"),
+    )
+  ).messages
+    .map((message) => message.content)
+    .join("\n");
+  assert.match(selectorPrompt, /NAME: Fielded\./u);
+  assert.match(selectorPrompt, /LOOK: Fielded wears FIELDED_APPEARANCE\./u, "a field's macros read as its own card");
+  assert.match(selectorPrompt, /EXAMPLE: FIELDED_EXAMPLE\./u, "selectors ignore case and take example_dialogue");
+  assert.ok(selectorPrompt.includes(`UNKNOWN: {{${fielded.id}.secrets}}.`), "an unknown selector stays as typed");
+  assert.match(selectorPrompt, /PERSONA: Fielded persona; Fielded persona wears PERSONA_FIELDED_APPEARANCE\./u);
+  assert.doesNotMatch(selectorPrompt, /FIELDED_DESCRIPTION/u, "selectors add no card");
+  // In a group, a field's bracketed group block repeats for its own card alone, and {{group}} still reads the roster.
+  const bracketedField = resolveMacros(`LOOK: {{${fielded.id}.appearance}}`, {
+    ...referenceMacroCtx,
+    char: "Alice",
+    characters: ["Alice", "Bob"],
+    characterProfiles: [{ name: "Alice" }, { name: "Bob" }],
+    characterReferences: { [fielded.id]: "Fielded" },
+    characterReferenceProfiles: {
+      [fielded.id]: { name: "Fielded", appearance: "[\n{{char}} wears a cloak.\n]\nBeside {{group}}." },
+    },
+  });
+  assert.match(bracketedField, /Fielded wears a cloak\.\s*\]\s*Beside Alice, Bob\./u);
+  assert.doesNotMatch(bracketedField, /(Alice|Bob) wears/u, "not once per group member");
+  // So does the card a bare reference adds, with its attached lorebook.
+  const bracketed = await characterStorage.create(
+    characterDataSchema.parse({
+      name: "Bracketed",
+      extensions: { appearance: "[\n{{char}} wears a cloak.\n]\nBeside {{group}}." },
+    }),
+  );
+  const bracketedLore = await lorebookStorage.create(
+    createLorebookSchema.parse({ name: "Bracketed lore", category: "character", characterIds: [bracketed.id] }),
+  );
+  await lorebookStorage.createEntry(
+    createLorebookEntrySchema.parse({
+      lorebookId: bracketedLore.id,
+      name: "Bracketed dagger",
+      content: "[\n{{char}} hides a dagger.\n]",
+      constant: true,
+    }),
+  );
+  const bracketedCard = (
+    await buildReferencedCharacterContext({
+      db,
+      activeCharacterIds: [],
+      sources: [`{{${bracketed.id}}}`],
+      chatMessages: [],
+      macroCtx: {
+        ...referenceMacroCtx,
+        char: "Alice",
+        characters: ["Alice", "Bob"],
+        characterProfiles: [{ name: "Alice" }, { name: "Bob" }],
+      },
+      wrapFormat: "xml",
+      chatId: "bracketed-reference",
+    })
+  ).content;
+  assert.match(bracketedCard, /Bracketed wears a cloak\.\s*\]\s*Beside Alice, Bob\./u);
+  assert.match(bracketedCard, /Bracketed hides a dagger\./u);
+  assert.doesNotMatch(bracketedCard, /(Alice|Bob) (wears|hides)/u, "the card's blocks are not once per group member");
+  // Persona slots go to added cards only: eight `.name` mentions leave a ninth persona its card, and with no slot
+  // left a persona still gets its name and fields.
+  const namedPersonas = await Promise.all(
+    Array.from({ length: MAX_REFERENCED_PERSONAS }, (_, index) =>
+      characterStorage.createPersona(`Named persona ${index + 1}`, `NAMED_PERSONA_${index + 1}_CARD`),
+    ),
+  );
+  const namesThenCard = await referencedPersonaCard(
+    [...namedPersonas.map((persona) => `{{persona-${persona!.id}.name}}`), `{{persona-${fieldedPersona.id}}}`].join(
+      " ",
+    ),
+  );
+  assert.equal(Object.keys(namesThenCard.references).length, MAX_REFERENCED_PERSONAS + 1, "every persona is named");
+  assert.match(namesThenCard.content, /PERSONA_FIELDED_DESCRIPTION/u, "the names took no slot from the ninth card");
+  assert.doesNotMatch(namesThenCard.content, /NAMED_PERSONA_/u);
+  const noPersonaSlots = await buildReferencedPersonaContext({
+    db,
+    sources: [`{{persona-${fieldedPersona.id}.appearance}}`],
+    chatMessages: [],
+    macroCtx: referenceMacroCtx,
+    wrapFormat: "xml",
+    chatId: "fielded-persona-reference",
+    includeLorebooks: false,
+    maxReferences: 0,
+  });
+  assert.equal(noPersonaSlots.references[fieldedPersona.id], "Fielded persona", "a name with no slot left");
+  assert.match(noPersonaSlots.profiles[fieldedPersona.id]?.appearance ?? "", /PERSONA_FIELDED_APPEARANCE/u);
+  assert.equal(noPersonaSlots.content, "");
+
+  // An Individual group's lorebook scan that an Outlet started and a failed lookup interrupted is retried by the
+  // lorebook marker with the entries' card IDs as written, so a card the preset only named is still added.
+  const retryMembers = await Promise.all(
+    ["Retry Ann", "Retry Ben"].map((name) => characterStorage.create(characterDataSchema.parse({ name }))),
+  );
+  const [retryCole, retryDee] = await Promise.all(
+    ["Cole", "Dee"].map((name) =>
+      characterStorage.create(
+        characterDataSchema.parse({ name: `Retry ${name}`, description: `RETRY_${name.toUpperCase()}_CARD` }),
+      ),
+    ),
+  );
+  const retryLore = await lorebookStorage.create(
+    createLorebookSchema.parse({ name: "Retry lore", category: "character", characterIds: [retryMembers[0]!.id] }),
+  );
+  await lorebookStorage.createEntry(
+    createLorebookEntrySchema.parse({
+      lorebookId: retryLore.id,
+      name: "Retry meeting",
+      content: `RETRY_ENTRY: {{${retryCole!.id}}} meets {{${retryDee!.id}}}.`,
+      constant: true,
+    }),
+  );
+  let failLookupOf: string | null = retryDee!.id;
+  const flakyDb = new Proxy(db, {
+    get(target, property) {
+      const value = Reflect.get(target, property, target);
+      if (typeof value !== "function") return value;
+      if (property !== "select") return value.bind(target);
+      return (...args: unknown[]) => {
+        const builder = value.apply(target, args);
+        return {
+          from(table: unknown) {
+            const query = builder.from(table);
+            const where = query.where.bind(query);
+            query.where = (condition: { right?: unknown }) => {
+              if (failLookupOf === null || condition?.right !== failLookupOf) return where(condition);
+              failLookupOf = null;
+              throw new Error("RETRY_LOOKUP_FAILED");
+            };
+            return query;
+          },
+        };
+      };
+    },
+  });
+  const retrySection = (id: string, content: string, markerConfig: string | null) => ({
+    id,
+    presetId: "retry-preset",
+    identifier: id,
+    name: id,
+    content,
+    role: "system",
+    enabled: "true",
+    isMarker: markerConfig ? "true" : "false",
+    groupId: null,
+    markerConfig,
+    injectionPosition: "relative",
+    injectionDepth: 0,
+    injectionOrder: 0,
+    forbidOverrides: "false",
+  });
+  const retried = await assemblePrompt({
+    db: flakyDb,
+    preset: {
+      id: "retry-preset",
+      name: "Retry fixture",
+      sectionOrder: JSON.stringify(["cast", "lorebook", "history"]),
+      groupOrder: JSON.stringify([]),
+      wrapFormat: "xml",
+      parameters: JSON.stringify({}),
+      variableGroups: JSON.stringify([]),
+      variableValues: JSON.stringify({}),
+    },
+    sections: [
+      retrySection("cast", `CAST: {{${retryCole!.id}.name}} waits.{{outlet::retry}}`, null),
+      retrySection("lorebook", "", JSON.stringify({ type: "lorebook" })),
+      retrySection("history", "", JSON.stringify({ type: "chat_history" })),
+    ],
+    groups: [],
+    choiceBlocks: [],
+    chatChoices: {},
+    chatId: "retry-reference-regression",
+    characterIds: retryMembers.map((member) => member!.id),
+    groupCharacterIds: retryMembers.map((member) => member!.id),
+    individualGroupTurns: true,
+    personaName: "Mari",
+    personaDescription: "",
+    chatMessages: [{ role: "user", content: "The tide turns." }],
+  });
+  assert.equal(failLookupOf, null, "the Outlet's scan hit the failed lookup");
+  const retriedText = retried.messages.map((message) => message.content).join("\n");
+  assert.match(retriedText, /RETRY_ENTRY: Retry Cole meets Retry Dee\./u);
+  assert.match(retriedText, /RETRY_COLE_CARD/u, "the retry still adds the card the preset only named");
+  assert.match(retriedText, /RETRY_DEE_CARD/u);
   await lorebookStorage.update(hiddenCharacterLorebook.id, { hiddenFromLibrary: false });
   assert.equal(
     (await lorebookStorage.listPage({ limit: 100, offset: 0, search: "Susie's private memories" })).items.length,

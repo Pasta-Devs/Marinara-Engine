@@ -9,8 +9,10 @@ function scrollerFor(root: HTMLElement): HTMLElement {
   return root;
 }
 
+/** WebKit keeps whole-pixel scroll offsets and drops a fraction (9017.73 lands on 9017, leaving the target up to
+ *  1px low), so round to the nearest pixel ourselves. */
 function topWithin(scroller: HTMLElement, target: HTMLElement) {
-  return scroller.scrollTop + target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16;
+  return Math.round(scroller.scrollTop + target.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16);
 }
 
 /** The editor's existing topbar is a table of contents for one scrollable form. */

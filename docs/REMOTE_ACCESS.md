@@ -136,6 +136,7 @@ A broad public range, such as `0.0.0.0/0`, can let internet clients in without a
 How the IP allowlist behaves:
 
 - Any address not in the list is rejected with **403 Forbidden**. Trusted Tailscale and Docker peers and a `TRUSTED_AUTH_PROXY` still pass, like loopback.
+- A listed device skips the password only when it opens Marinara by an IP address, `localhost`, this computer's own name (such as `mypc` or `mypc.local`), or a name in `TRUSTED_HOSTS`. Any device on the network can answer for other `.local`, `.home.arpa` and single-label names, so with one of those the device signs in. In Docker, the container's name is not your computer's name, so add the LAN name you use to `TRUSTED_HOSTS`.
 - Loopback is always allowed, so you cannot lock yourself out of local access. Visitors that a reverse proxy or tunnel on the same machine passes along are not loopback, so the allowlist blocks them. Use Basic Auth behind a proxy.
 - On Docker Desktop, OrbStack, and rootless Docker, every device reaches the container from the same gateway address, so the allowlist cannot tell them apart. Use Basic Auth there.
 - Direct Tailscale traffic also skips the list. Docker bridge/gateway traffic skips it only while no login, allowlist or valid `TRUSTED_AUTH_PROXY` is set (see [Tailscale and Docker bypass](#tailscale-and-docker-bypass)).
@@ -152,17 +153,17 @@ IP_ALLOWLIST_ENABLED=false
 
 ## Private-network bypass (reference)
 
-A few flags drop the lockdown for a trusted private network. They are for special setups. A login is the better choice. See [Access Control](CONFIGURATION.md#access-control) for the flags and their risks.
+A few flags drop the lockdown for a trusted private network. They are for special setups. A login is the better choice. Like the IP allowlist, they need an IP address, `localhost`, this computer's own name or a name in `TRUSTED_HOSTS` in the address bar (see [Option 2](#option-2-ip-allowlist)). See [Access Control](CONFIGURATION.md#access-control) for the flags and their risks.
 
 ## Tailscale and Docker bypass
 
-By default, Marinara trusts a device that connects straight over your Tailscale network. It also trusts a Docker container's own host. A login, an IP allowlist, or `TRUSTED_AUTH_PROXY` stops the automatic Docker trust, so every device then needs its login or its place on the allowlist. For the flags that change this, see [Access Control](CONFIGURATION.md#access-control).
+By default, Marinara trusts a device that connects straight over your Tailscale network. It also trusts a Docker container's own host. Like the IP allowlist, this trust needs an IP address, `localhost`, this computer's own name or a name in `TRUSTED_HOSTS` in the address bar (see [Option 2](#option-2-ip-allowlist)). A login, an IP allowlist, or `TRUSTED_AUTH_PROXY` stops the automatic Docker trust, so every device then needs its login or its place on the allowlist. For the flags that change this, see [Access Control](CONFIGURATION.md#access-control).
 
 Docker Desktop, OrbStack and rootless Docker show every device that uses a published port at the Docker gateway address. If you publish the port on all interfaces (`-p 7860:7860`) and set no login, anyone on your network gets in. Keep the port on `127.0.0.1` or set a login first. The server log warns about this at startup.
 
 ## Reverse proxies and tunnels on the same computer
 
-A reverse proxy or tunnel on the machine running Marinara, such as nginx, Caddy, Traefik, Cloudflare Tunnel, Tailscale Serve or Funnel, or ngrok, connects to Marinara from loopback. Marinara recognizes this from the forwarding headers the proxy adds: `Forwarded`, `X-Forwarded-For`, `X-Real-IP`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `CF-Connecting-IP`, `True-Client-IP`, the Tailscale identity headers, or `Via`. Marinara also recognizes a request that arrives over HTTP/1.0, because browsers never use it but a default nginx `proxy_pass` does. Marinara also recognizes a request whose Host names another computer, such as a domain or a LAN address, even when the proxy adds no headers. It then treats each request as the remote visitor it is:
+A reverse proxy or tunnel on the machine running Marinara, such as nginx, Caddy, Traefik, HAProxy, Cloudflare Tunnel, Tailscale Serve or Funnel, or ngrok, connects to Marinara from loopback. Marinara tells its visitors from you by the forwarding header the proxy adds: `Forwarded`, `X-Forwarded-For`, `X-Real-IP`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `CF-Connecting-IP`, `True-Client-IP`, the Tailscale identity headers, or `Via`. It then treats each request as the remote visitor it is:
 
 - The login applies (see [Option 1](#option-1-login-recommended)). Without one, visitors see the setup page. Set the login in **Settings** on this computer or in `.env`.
 - `IP_ALLOWLIST` blocks the forwarded visitors, because the proxy hides their real addresses.
@@ -170,13 +171,34 @@ A reverse proxy or tunnel on the machine running Marinara, such as nginx, Caddy,
 
 Your own browser on that machine, opened at `http://127.0.0.1:7860` or `http://localhost:7860`, stays passwordless.
 
-Caddy, Traefik, Cloudflare Tunnel, Tailscale, and ngrok add forwarding headers by default. For nginx, this line is still recommended in the `location` block:
+### Add a forwarding header
+
+The proxy must add a forwarding header. Caddy, Traefik, Cloudflare Tunnel, Tailscale, and ngrok add one by default. nginx and HAProxy do not.
+
+For nginx, add this line to the `location` block:
 
 ```nginx
 proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 ```
 
-Tools that forward raw connections, such as `socat` or `ssh -R`, add no headers, so their traffic looks local. Do not use them to publish Marinara.
+For HAProxy, add this line to the `defaults` or `backend` section:
+
+```text
+option forwardfor
+```
+
+Without a forwarding header, Marinara can tell a visitor from you only by a Host that names another computer (a domain or a LAN address), by a browser page on another address, or by HTTP/1.0, which nginx before 1.29.7 speaks by default. Everything else counts as this computer and skips the login. nginx 1.29.7 and later speak HTTP/1.1 and send `Host: 127.0.0.1:7860`, so a script that calls the proxy looks like your own browser. A proxy that passes the visitor's Host on lets the visitor send `Host: localhost`. When Marinara sees a visitor that a proxy passed on without a forwarding header, the server log warns about it, and **Settings → Advanced → Access** lists the proxy's visitors under **These can open Marinara without a password:**.
+
+Tools that forward raw connections, such as `socat` or `ssh -R`, cannot add headers, so their traffic looks local. Do not use them to publish Marinara.
+
+When other people can reach the proxy, also keep these two settings in `.env`:
+
+```env
+REQUIRE_AUTH_FOR_LOOPBACK_PROXY=true
+MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true
+```
+
+`REQUIRE_AUTH_FOR_LOOPBACK_PROXY=true` is the default: the proxy's visitors need the login. `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true` makes risky actions ask for the admin secret on this computer too, so a request that slips through without a header still cannot use them. Set the admin secret in `.env` first (see [Set the admin secret in .env](#set-the-admin-secret-in-env)).
 
 If your proxy already makes every visitor log in before it forwards anything, see [Login proxies (forward auth)](#login-proxies-forward-auth).
 
@@ -286,6 +308,7 @@ ADMIN_SECRET=some-long-random-string
 - Each browser keeps its own copy. It does not sync across devices.
 - Clicking **Save** with the box empty clears it and shows **Admin secret cleared**.
 - If the server operator sets `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`, even the loopback machine needs the secret. Then you need the current secret to make, replace or remove it in the app, so set the first one in `.env`.
+- After 10 different wrong admin secrets within 15 minutes, Marinara refuses admin access from that address with **429 Too Many Requests** until the 15 minutes are up, even with the right secret. Restarting the server also clears it.
 - This is separate from Basic Auth. You can use both. Basic Auth gates the whole app, and the admin secret gates the dangerous actions.
 
 If a privileged action fails on a remote device, Marinara shows an error message with two fixes. One fix is to open the app through localhost. The other is to set up the admin secret as described above.
@@ -311,7 +334,7 @@ When you use a public or reverse-proxy domain, also allow the hostname:
 TRUSTED_HOSTS=chat.example.com
 ```
 
-Direct LAN, Tailscale, IPv4, and IPv6 addresses do not need `TRUSTED_HOSTS`. Local `.local`/`.home.arpa` names and single-label machine names are accepted automatically. An exact hostname already listed in `CSRF_TRUSTED_ORIGINS` is accepted too.
+Direct LAN, Tailscale, IPv4, and IPv6 addresses do not need `TRUSTED_HOSTS`. Local `.local`/`.home.arpa` names and single-label machine names are accepted automatically. An exact hostname already listed in `CSRF_TRUSTED_ORIGINS` is accepted too. A device that skips the password because of its address or a [private-network bypass](#private-network-bypass-reference) flag needs `TRUSTED_HOSTS` for a local name that is not this computer's own (see [Option 2](#option-2-ip-allowlist)).
 
 Loopback, normal LAN addresses, Tailscale (`100.64.0.0/10`), and Docker bridge (`172.16.0.0/12`) origins are trusted automatically. You only need to list public IP addresses and domain names. The change takes effect within a couple of seconds, no restart needed.
 

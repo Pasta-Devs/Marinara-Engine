@@ -1,7 +1,7 @@
 {
   "name": "@marinara-engine/client",
   "private": true,
-  "version": "2.5.2",
+  "version": "2.5.3",
   "type": "module",
   "scripts": {
     "dev": "node ./scripts/build-multiplayer-guest.mjs && vite",
@@ -26,13 +26,13 @@
     "framer-motion": "14.14.0",
     "framer-motion-v13": "npm:framer-motion@13.5.1",
     "i18next": "^26.5.11",
-    "lucide-react": "^1.66.0",
+    "lucide-react": "^1.80.0",
     "mesh-avatar": "0.2.1",
     "mmd-parser": "1.1.4",
     "postcss": "8.5.32",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-i18next": "^17.1.0",
+    "react-i18next": "^17.1.13",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.0",
     "three": "0.187.0",
@@ -44,7 +44,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@rolldown/binding-wasm32-wasi": "1.3.4",
-    "@rollup/wasm-node": "4.64.12",
+    "@rollup/wasm-node": "4.68.8",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

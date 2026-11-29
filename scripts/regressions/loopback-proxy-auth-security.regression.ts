@@ -4,7 +4,9 @@
 // at this computer: it carries proxy forwarding headers and must pass the same
 // Basic Auth, IP allowlist, admin-secret and loopback-only checks as any other
 // remote client. Direct loopback traffic and the server's own internal calls
-// stay passwordless.
+// stay passwordless. A proxy that rewrites Host to loopback and adds no headers
+// is caught when a browser page names its public origin, over HTTPS or plain
+// HTTP, and Settings names it.
 import assert from "node:assert/strict";
 import os from "node:os";
 import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
@@ -13,7 +15,12 @@ import { enableLoginSetupCode } from "../../packages/server/src/config/login-cre
 import { basicAuthHook } from "../../packages/server/src/middleware/basic-auth.js";
 import { csrfProtectionHook } from "../../packages/server/src/middleware/csrf-protection.js";
 import { hostValidationHook } from "../../packages/server/src/middleware/host-validation.js";
-import { ipAllowlistHook, isLoopbackRequest } from "../../packages/server/src/middleware/ip-allowlist.js";
+import {
+  getPasswordlessPeers,
+  ipAllowlistHook,
+  isLoopbackRequest,
+} from "../../packages/server/src/middleware/ip-allowlist.js";
+import { logger } from "../../packages/server/src/lib/logger.js";
 import { requirePrivilegedAccess } from "../../packages/server/src/middleware/privileged-gate.js";
 import { securityHeadersHook } from "../../packages/server/src/middleware/security-headers.js";
 import { forwardPromptPreview } from "../../packages/server/src/routes/generate/prompt-preview.js";
@@ -41,6 +48,13 @@ const originalEnv = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[k
 for (const key of ENV_KEYS) delete process.env[key];
 
 const BASIC = `Basic ${Buffer.from("mari:secret", "utf8").toString("base64")}`;
+const warnings: string[] = [];
+const priorWarn = logger.warn;
+logger.warn = ((...args: unknown[]) => {
+  warnings.push(String(args[0]));
+  return (priorWarn as (...values: unknown[]) => void).apply(logger, args);
+}) as typeof logger.warn;
+const headerlessListed = () => getPasswordlessPeers("127.0.0.1").includes("headerlessProxy");
 const LOCAL_HOST = { host: "127.0.0.1:7860" };
 const PROXIED = { ...LOCAL_HOST, "x-forwarded-for": "203.0.113.66", "x-forwarded-proto": "https" };
 let innerPreviewHeaders: Record<string, unknown> | undefined;
@@ -94,6 +108,7 @@ try {
     401,
     "a visitor relayed by a local proxy must log in",
   );
+  assert.equal(headerlessListed(), false, "a proxy that adds forwarding headers is not named in Settings");
   assert.equal(
     (await inject("GET", "/api/chats", { ...PROXIED, host: "chat.example.com" })).statusCode,
     421,
@@ -118,6 +133,8 @@ try {
     401,
     "a local proxy that adds no forwarding headers is still recognized by its public Host",
   );
+  assert.equal(headerlessListed(), true, "Settings names a proxy that relays a visitor without a forwarding header");
+  assert.equal(warnings.filter((message) => message.includes("without a forwarding header")).length, 1);
   delete process.env.TRUSTED_HOSTS;
   assert.equal(
     (await inject("GET", "/api/chats", { host: "192.168.1.20:7860" })).statusCode,
@@ -164,7 +181,67 @@ try {
     ["plain local browser", { host: "localhost:7860" }, "127.0.0.1", 200],
     ["local browser over ::1", { host: "[::1]:7860" }, "::1", 200],
     ["local browser over mapped IPv4", LOCAL_HOST, "::ffff:127.0.0.1", 200],
-    ["nginx default (HTTP/1.0, no headers)", { ...LOCAL_HOST, "x-test-http-version": "1.0" }, "127.0.0.1", 401],
+    ["nginx before 1.29.7 (HTTP/1.0, no headers)", { ...LOCAL_HOST, "x-test-http-version": "1.0" }, "127.0.0.1", 401],
+    // nginx 1.29.7 and later speak HTTP/1.1 and send Host 127.0.0.1:7860: only the browser's page gives them away.
+    [
+      "nginx 1.29.7+ default, a request from its page",
+      { ...LOCAL_HOST, origin: "https://chat.example.com", "sec-fetch-site": "same-origin" },
+      "127.0.0.1",
+      401,
+    ],
+    [
+      "nginx 1.29.7+ default, a same-site Referer",
+      { ...LOCAL_HOST, referer: "https://chat.example.com/chat", "sec-fetch-site": "same-site" },
+      "127.0.0.1",
+      401,
+    ],
+    // Browsers send no Sec-Fetch-Site to a plain-HTTP address that is not loopback, so there Origin speaks alone.
+    [
+      "nginx 1.29.7+ on plain HTTP, a change from its page",
+      { ...LOCAL_HOST, origin: "http://192.168.1.5:8080" },
+      "127.0.0.1",
+      401,
+    ],
+    ["nginx 1.29.7+ on plain HTTP by name", { ...LOCAL_HOST, origin: "http://nas.example:8080" }, "127.0.0.1", 401],
+    [
+      "an old browser's link from another site (Referer alone)",
+      { ...LOCAL_HOST, referer: "http://example.com/" },
+      "127.0.0.1",
+      200,
+    ],
+    ["nginx 1.29.7+ default with no browser page (the documented limit)", LOCAL_HOST, "127.0.0.1", 200],
+    [
+      "a link from another site to this computer",
+      { ...LOCAL_HOST, referer: "https://github.com/", "sec-fetch-site": "cross-site" },
+      "127.0.0.1",
+      200,
+    ],
+    [
+      "Vite dev server",
+      { host: "localhost:5173", origin: "http://localhost:5173", "sec-fetch-site": "same-origin" },
+      "127.0.0.1",
+      200,
+    ],
+    [
+      "a page on another local port",
+      { ...LOCAL_HOST, origin: "http://127.0.0.1:5173", "sec-fetch-site": "same-site" },
+      "127.0.0.1",
+      200,
+    ],
+    ["an opaque origin", { ...LOCAL_HOST, origin: "null", "sec-fetch-site": "same-origin" }, "127.0.0.1", 200],
+    [
+      "this machine's own name",
+      { host: `${os.hostname()}:7860`, origin: `http://${os.hostname()}:7860`, "sec-fetch-site": "same-origin" },
+      "127.0.0.1",
+      200,
+    ],
+    // The machine's own name may resolve to 127.0.1.1, which is not loopback to a browser: no Sec-Fetch-Site.
+    [
+      "this machine's own name over plain HTTP",
+      { host: `${os.hostname()}:7860`, origin: `http://${os.hostname()}:7860` },
+      "127.0.0.1",
+      200,
+    ],
     ["nginx with X-Forwarded-For", PROXIED, "127.0.0.1", 401],
     ["nginx over ::1 (HTTP/1.0)", { host: "[::1]:7860", "x-test-http-version": "1.0" }, "::1", 401],
     [
@@ -364,6 +441,7 @@ try {
 
   console.info("Loopback proxy authentication regressions passed.");
 } finally {
+  logger.warn = priorWarn;
   await app.close();
   for (const key of ENV_KEYS) {
     const value = originalEnv[key];

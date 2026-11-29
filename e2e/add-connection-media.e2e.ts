@@ -628,7 +628,26 @@ test("a vendor connection set up for images can open its chat catalog without re
     await expect(dialog.locator('[data-add-connection-capability="chat"]')).toHaveAttribute("aria-pressed", "true");
     await expect(dialog.locator('[data-model-id="gpt-fixture"]')).toBeVisible();
     await dialog.locator('[data-model-id="gpt-fixture"] [data-model-option]').click();
+    // The rows ignore a tap while a pick is saving, so the second pick waits until the first one is saved.
+    await expect(dialog.getByText("1 model added")).toBeVisible();
+    const close = dialog.getByRole("button", { name: /^Close Add models to /u });
+    const done = dialog.locator("[data-add-connection-done]");
+    await expect(close).toBeEnabled();
+    // Every pick after the first saves a new Model through for-model. Close and Done wait for that save as they do
+    // for the first pick's, or a tap on them mid-save is dropped when they switch off for the star.
+    let releasePick!: () => void;
+    const pickHeld = new Promise<void>((resolve) => (releasePick = resolve));
+    await page.route("**/api/connection-accounts/*/for-model", async (route) => {
+      await pickHeld;
+      await route.fallback();
+    });
+    const pickSent = page.waitForRequest((sent) => sent.url().endsWith("/for-model"));
     await dialog.locator('[data-model-id="gpt-fixture-two"] [data-model-option]').click();
+    await pickSent;
+    await expect(close).toBeDisabled();
+    await expect(done).toBeDisabled();
+    releasePick();
+    await expect(dialog.getByText("2 models added")).toBeVisible();
     await expect
       .poll(async () => (await rows(request)).filter((row) => row.accountId === image.accountId).length)
       .toBe(3);
@@ -650,7 +669,7 @@ test("a vendor connection set up for images can open its chat catalog without re
       provider: "image_generation",
       model: "gpt-image-fixture",
     });
-    await dialog.getByRole("button", { name: /^Close Add models to /u }).click();
+    await close.click();
     await expect(dialog).toHaveCount(0);
     await expect
       .poll(async () => (await rows(request)).filter((row) => row.accountId === image.accountId).length)
