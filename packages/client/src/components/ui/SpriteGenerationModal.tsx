@@ -3254,7 +3254,7 @@ export function SpriteGenerationModal({
                     {noBackground && (
                       <>
                         <div className="flex min-w-52 flex-1 items-center gap-2">
-                          <span className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
+                          <span className="whitespace-nowrap text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                             {localizeUi("ui.characters.spritestab.soft")}
                           </span>
                           <input
@@ -3266,7 +3266,7 @@ export function SpriteGenerationModal({
                             onChange={(e) => setCleanupStrength(Number(e.target.value))}
                             className="w-full accent-[var(--primary)]"
                           />
-                          <span className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
+                          <span className="whitespace-nowrap text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                             {localizeUi("ui.characters.spritestab.aggressive")}
                           </span>
                         </div>
