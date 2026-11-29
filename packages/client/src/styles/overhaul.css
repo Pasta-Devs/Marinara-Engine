@@ -7219,6 +7219,14 @@ input.ov-edhead__title:focus {
   flex-direction: column;
   overflow: hidden;
 }
+/* A section with nothing in it yet (Custom tools, Rulesets): no empty list column with a search and Select
+   beside the empty state; the empty state takes the page, as on the gallery pages. */
+.ov-vw.is-empty {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ov-vw.is-empty > .ov-vw__left {
+  display: none;
+}
 .ov-vw__main > * {
   min-height: 0;
   flex: 1;

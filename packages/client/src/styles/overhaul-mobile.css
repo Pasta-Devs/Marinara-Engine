@@ -5365,6 +5365,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The search box matches the filter beside it (as on a touch device), also in a split side. */
+:root[data-overhaul="mobile"] .ov-vw__search:not(#ovm-x) {
+  min-height: 2.75rem;
+}
 :root[data-overhaul="mobile"] .ov-vw.is-empty > .ov-vw__left:not(#ovm-x) {
   display: none;
 }
@@ -5945,4 +5949,7 @@
    New folder start the next one (+ New is shorter than Extensions' Ask Professor Mari). */
 :root[data-overhaul="mobile"] .ov-vw--profiles .ov-vw__top > h1:not(#ovm-x) {
   flex-basis: calc(100% - 6rem);
+  /* A long title for a phone: it takes two lines instead of ending in "Settings pro…". */
+  white-space: normal;
+  text-wrap: balance;
 }

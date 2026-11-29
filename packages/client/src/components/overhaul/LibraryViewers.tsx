@@ -76,6 +76,7 @@ import {
   KitCheck,
   KitEmpty,
   KitMoreButton,
+  KitSelectButton,
   useKitMenu,
   useKitSelection,
   useKitRowDrag,
@@ -129,7 +130,8 @@ export type OvViewerGroup = {
 };
 
 /** `compact`: in the list's own tool row (an item is open) the tool shows as its icon only, to keep that row on one line. */
-export type OvViewerTool = { label: string; icon: typeof Plus; onClick: () => void; compact?: boolean };
+/** `lead`: on the landing it is an icon button before Select and Import, like New folder on the gallery pages. */
+export type OvViewerTool = { label: string; icon: typeof Plus; onClick: () => void; compact?: boolean; lead?: boolean };
 
 /** Select, ⋯ menus and dragging for a viewer's list (Regex). Rows without a menu are left alone. */
 export type OvViewerKit = {
@@ -263,12 +265,37 @@ export function OvViewer({
           <small>{meta}</small>
           {landing ? (
             <div className="ov-vw__actions">
-              {tools.map(({ label, icon: Icon, onClick }) => (
-                <button key={label} type="button" className="ov-btn" onClick={onClick} aria-label={label} title={label}>
-                  {Icon ? <Icon size={14} aria-hidden="true" /> : null}
-                  <span className="ov-vw__tool-text">{label}</span>
-                </button>
-              ))}
+              {/* Like the gallery pages: New folder and Select are icon buttons before Import. */}
+              {tools
+                .filter((tool) => tool.lead)
+                .map(({ label, icon: Icon, onClick }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className="ov-btn ov-btn--icon"
+                    onClick={onClick}
+                    aria-label={label}
+                    title={label}
+                  >
+                    {Icon ? <Icon size={15} aria-hidden="true" /> : null}
+                  </button>
+                ))}
+              {kit && total > 0 ? <KitSelectButton selection={kit.selection} /> : null}
+              {tools
+                .filter((tool) => !tool.lead)
+                .map(({ label, icon: Icon, onClick }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className="ov-btn"
+                    onClick={onClick}
+                    aria-label={label}
+                    title={label}
+                  >
+                    {Icon ? <Icon size={14} aria-hidden="true" /> : null}
+                    <span className="ov-vw__tool-text">{label}</span>
+                  </button>
+                ))}
               {/* With nothing yet, + New sits in the empty state instead (one button, not two). */}
               {total > 0 || search ? newButton : null}
             </div>
@@ -311,7 +338,7 @@ export function OvViewer({
               {newShortLabel ?? newLabel}
             </button>
           )}
-          {kit ? (
+          {kit && !landing ? (
             <button
               type="button"
               className={cn("ov-vw__tools-end", kit.selection.on && "is-on")}
@@ -624,7 +651,13 @@ export function OvRegexViewer({ children }: { children: ReactNode }) {
       meta={`${scripts.length} ${localize(scripts.length === 1 ? "script" : "scripts")} · ${enabledCount} ${localize("enabled")}`}
       tools={[
         // New folder first, then Import, as on every other Library page.
-        { label: localize("New folder"), icon: FolderPlus, onClick: regexFolders.manual.create, compact: true },
+        {
+          label: localize("New folder"),
+          icon: FolderPlus,
+          onClick: regexFolders.manual.create,
+          compact: true,
+          lead: true,
+        },
         { label: localize("Import"), icon: Download, onClick: () => setImportOpen(true) },
       ]}
       listLabel={localize("Scripts")}

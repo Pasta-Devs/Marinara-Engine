@@ -234,7 +234,7 @@ export function RulesetsViewer() {
       search={search}
       onSearch={setSearch}
       searchPlaceholder={t("library.rulesets.search")}
-      newLabel={t("chat.settings.ruleset.newRuleset")}
+      newLabel={t("library.rulesets.new")}
       newShortLabel={localize("New")}
       onNew={() => {
         if (!canBuild) {
