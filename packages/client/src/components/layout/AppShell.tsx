@@ -163,11 +163,11 @@ const ChatNotificationBubbles = lazy(() =>
   import("../chat/ChatNotificationBubbles").then((module) => ({ default: module.ChatNotificationBubbles })),
 );
 
-/** The docked Chat settings pane's width (overhaul.css .ov-cs--docked: min(27rem, 100vw - 22rem)). */
-function dockedChatSettingsWidth(): number {
+/** The docked Chat settings pane's width (overhaul.css .ov-cs--docked: min(the one sidebar's width, 100vw - 22rem)). */
+function dockedChatSettingsWidth(sidebarWidth: number): number {
   if (typeof window === "undefined") return 0;
   const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  return Math.max(0, Math.round(Math.min(27 * rem, window.innerWidth - 22 * rem)));
+  return Math.max(0, Math.round(Math.min(sidebarWidth, window.innerWidth - 22 * rem)));
 }
 
 const SplitSide = lazy(() => import("../overhaul/SplitView").then((module) => ({ default: module.SplitSide })));
@@ -829,7 +829,7 @@ export function AppShell({
   );
   const chatSettingsSlot =
     overhaulActive && !SPLIT_PANE && split !== null && chatSettingsOpen && !chatSettingsFloating && !rightPanelOpen
-      ? dockedChatSettingsWidth()
+      ? dockedChatSettingsWidth(liveRightPanelWidth)
       : 0;
   const chatSettingsTakesSlot = chatSettingsSlot > 0 && splitRoomBase - chatSettingsSlot >= SPLIT_MIN_ROOM;
   const splitRoom = chatSettingsTakesSlot ? splitRoomBase - chatSettingsSlot : splitRoomBase;
@@ -2213,6 +2213,9 @@ export function AppShell({
             shellOverlayMode && hasDetailView && "z-50",
           )}
           style={splitOn ? { flex: `${1 - splitSize} 1 0px` } : undefined}
+          // The tab group row in here stops short of the docked Chat settings pane only when the pane covers this
+          // column's right end: not when a split's second side or the pane's own slot sits between them.
+          data-ov-cs-clear={splitOn && (split?.side !== "left" || chatSettingsTakesSlot) ? "true" : undefined}
         >
           {overhaulMobile ? (
             <>

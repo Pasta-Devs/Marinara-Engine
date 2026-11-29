@@ -9248,7 +9248,7 @@ input.ov-edhead__title:focus {
   }
   /* The docked Chat settings pane keeps its place beside the row, from the top bar down: the row ends where it
      starts. */
-  :root:has(.mari-window.ov-cs--docked) .ov-topbar.ov-tabrow2[data-tab-row] {
+  :root:has(.mari-window.ov-cs--docked) main:not([data-ov-cs-clear]) .ov-topbar.ov-tabrow2[data-tab-row] {
     margin-right: min(var(--ov-cs-width), calc(100vw - 22rem)) !important;
   }
   :root .ov-topbar.ov-tabrow2[data-tab-row][data-solid] {
