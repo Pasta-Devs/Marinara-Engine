@@ -884,7 +884,7 @@ export function ConnectionSwitcherBody({
       title={t(row?.ownSettings ? "connections.star.settingsTuned" : "connections.star.settings", { model: title })}
       onClick={() => void openSettings(group, model, row)}
       className={cn(
-        "flex h-11 w-11 shrink-0 items-center justify-center rounded-lg outline-none transition-[color,background-color] hover:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-foreground/25 disabled:cursor-wait",
+        "flex h-11 w-11 shrink-0 @max-xs:w-10 items-center justify-center rounded-lg outline-none transition-[color,background-color] hover:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-foreground/25 disabled:cursor-wait",
         row?.ownSettings
           ? "text-[var(--ov-accent-text,var(--marinara-chat-chrome-accent))]"
           : "text-foreground/35 hover:text-foreground/70",
@@ -923,7 +923,7 @@ export function ConnectionSwitcherBody({
         title={t(starred ? "connections.star.remove" : "connections.star.add", { model: title })}
         onClick={() => void toggleStar(group, model, starred, title)}
         className={cn(
-          "flex h-11 w-11 shrink-0 items-center justify-center rounded-lg outline-none transition-colors hover:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-foreground/25",
+          "flex h-11 w-11 shrink-0 @max-xs:w-10 items-center justify-center rounded-lg outline-none transition-colors hover:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-foreground/25",
           starred
             ? "text-[var(--marinara-chat-chrome-accent)]"
             : // Calm rows: an unstarred star shows on hover or focus; touch screens always show it.
@@ -1464,6 +1464,7 @@ export function ConnectionSwitcherBody({
         customized={custom}
         facts={facts}
         showPaid={catalog?.showPaid}
+        badgesInLine2
         current={isCurrent}
         dim={!!unavailable}
         trailing={

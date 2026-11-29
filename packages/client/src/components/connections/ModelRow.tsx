@@ -93,6 +93,7 @@ export function ModelRow({
   roleSlots = 2,
   badgesBelow = false,
   badgesWithNote = false,
+  badgesInLine2 = false,
   status,
   customized = false,
   facts,
@@ -134,6 +135,10 @@ export function ModelRow({
     /** The title note (job rows: the model id) on its own line under the name, with the role and cost badges at
      * its end, so the name gets the row's full width and the badges sit with the model they describe. */
     badgesWithNote?: boolean;
+    /** The role and cost badges after the model id on line 2, so a narrow row (the chat's model chooser on a
+     * phone or in a docked pane) gives the name its whole width instead of a few letters beside the price; a name
+     * that still does not fit takes two lines before it is cut. */
+    badgesInLine2?: boolean;
     /** Why it cannot run now (its Connection needs a key or is off…); replaces the role badge. With `detail`
      * (a failed try's whole reason), the pill is its own button that opens the reason in full, with Copy. */
     status?: { label: string; state?: string; detail?: string } | null;
@@ -169,7 +174,6 @@ export function ModelRow({
   // Two role names fit; only a third or more folds into "+N" (a tooltip alone would hide them on touch).
   const rest = roles.slice(roleSlots);
   const id = subtitle && subtitle.trim().toLowerCase() !== title.trim().toLowerCase() ? subtitle : null;
-  const line2 = !!(pill || id || details || retiring || customized);
   // CostBadge's own rule, so the third line never shows empty.
   const costShown = useUIStore((s) => s.showCostBadges) && costBadgeShows(cost, showPaid, pricing);
   const [detailOpen, setDetailOpen] = useState(false);
@@ -234,6 +238,7 @@ export function ModelRow({
       )}
     </span>
   ) : null;
+  const line2 = !!(pill || id || details || retiring || customized || (badgesInLine2 && (badge || costShown)));
   return (
     <div
       {...rowProps}
@@ -280,7 +285,11 @@ export function ModelRow({
             data-model-title
             className={cn(
               "block min-w-0 text-[0.8125rem] font-medium leading-5",
-              wrapTitle ? "break-words" : line2 ? "truncate" : "line-clamp-2 [overflow-wrap:anywhere]",
+              wrapTitle
+                ? "break-words"
+                : line2 && !badgesInLine2
+                  ? "truncate"
+                  : "line-clamp-2 [overflow-wrap:anywhere]",
               dim ? "text-[var(--muted-foreground)]" : "text-[var(--foreground)]",
             )}
             title={tooltip ?? title}
@@ -335,6 +344,13 @@ export function ModelRow({
                 )}
                 {details}
               </span>
+              {/* After the id while both fit; a long account name keeps its words and the badges wrap under it. */}
+              {badgesInLine2 && (badge || costShown) && (
+                <span data-connection-badges className="flex shrink-0 items-center gap-1">
+                  {badge}
+                  <CostBadge cost={cost} showPaid={showPaid} pricing={pricing} />
+                </span>
+              )}
               {retiring && (
                 <span className="flex shrink-0">
                   <RetiringHint deprecated={retiring.deprecated} retiresAt={retiring.retiresAt} />
@@ -358,7 +374,7 @@ export function ModelRow({
           )}
         </span>
         {/* Badges: one row at the row end, centred: what the model does (role or status), then its cost. */}
-        {!badgesBelow && !badgesWithNote && (badge || cost) && (
+        {!badgesBelow && !badgesWithNote && !badgesInLine2 && (badge || cost) && (
           <span data-connection-badges className="flex shrink-0 items-center gap-1">
             {badge}
             {cost && (

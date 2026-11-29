@@ -68,9 +68,15 @@ export function ConnectionSection({
   const mainConnection = connections.find((connection) => isConnectionFlagTrue(connection.isDefault));
   // The game generates with remote models only, as in the composer.
   const offersLocalModel = !isGame && connections.some((connection) => connection.id === LOCAL_SIDECAR_CONNECTION_ID);
-  // On a phone the field can sit near the bottom of the sheet; bring the opened chooser into view.
+  // On a phone the field can sit near the bottom of the sheet; bring the opened chooser into view. Where the chooser
+  // grows with the page (the phone sheet) it is taller than the view, so the Connection row goes to the top instead
+  // of the list's start, keeping the label and the model above the search.
   useEffect(() => {
-    if (open) chooserRef.current?.scrollIntoView({ block: "nearest" });
+    const chooser = chooserRef.current;
+    if (!open || !chooser) return;
+    const tall = chooser.offsetHeight > window.innerHeight * 0.7;
+    const target = tall ? (chooser.closest<HTMLElement>("[data-chat-settings-section]") ?? chooser) : chooser;
+    target.scrollIntoView({ block: tall ? "start" : "nearest" });
   }, [open]);
   const close = () => {
     setOpen(false);
@@ -173,6 +179,7 @@ export function ConnectionSection({
           {open && (
             <div
               ref={chooserRef}
+              data-chat-settings-chooser
               className="mt-2 flex h-[min(28rem,65dvh)] flex-col overflow-hidden rounded-lg bg-[var(--card)] ring-1 ring-foreground/10 [--mari-chat-existing-bg:var(--card)]"
             >
               <ConnectionSwitcherBody

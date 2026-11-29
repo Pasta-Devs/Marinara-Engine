@@ -1759,6 +1759,17 @@
     grid-column: 1 / -1;
   }
 }
+/* The open chooser grows to its full length and the sheet's page scrolls it: no box with a scroll of its own
+   inside the scrolling page, with its last row cut at the box edge (Nov 29, m1 M3). Long catalog lists still
+   draw only the rows in view (PanelVirtualList follows the page's scroller). */
+.ov-cs.ov-cs [data-ovm-cs-view] [data-chat-settings-chooser] {
+  height: auto;
+  overflow: visible;
+}
+.ov-cs.ov-cs [data-ovm-cs-view] [data-chat-settings-chooser] [data-connection-switcher],
+.ov-cs.ov-cs [data-ovm-cs-view] [data-chat-settings-chooser] [data-connection-switcher-scroll] {
+  overflow: visible;
+}
 .ov-cs.ov-cs [data-ovm-cs-view] .mari-drawer[data-chat-settings-section="connection"] select {
   height: 2.5rem;
   padding: 0 0.75rem;
