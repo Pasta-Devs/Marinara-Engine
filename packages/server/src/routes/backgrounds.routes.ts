@@ -33,6 +33,9 @@ import {
   chatBackgroundWindowMaskPath,
   chatBackgroundPlainPicture,
   isChatBackgroundWeatherVersion,
+  isChatBackgroundVersionOnly,
+  removeChatBackgroundVersionsOf,
+  renameChatBackgroundVersionsOf,
   chatBackgroundScenePrompt,
   chatBackgroundPlaceWords,
   existingChatBackgroundVersion,
@@ -274,6 +277,34 @@ async function resolveWeatherArtConnection(
     return { connection: null, error: "no-reference" as const };
   }
   return { connection, error: null };
+}
+
+/** Every chat whose background is one of the renamed files now names the file's new name. */
+async function pointChatsAtRenamedBackgrounds(
+  chats: ReturnType<typeof createChatsStorage>,
+  renamed: ReadonlyMap<string, string>,
+): Promise<void> {
+  const fileUrl = (name: string) => `/api/backgrounds/file/${encodeURIComponent(name)}`;
+  const newName = (value: unknown): string | null => {
+    const current = readTrimmedString(value);
+    if (!current) return null;
+    for (const [from, to] of renamed) {
+      if (current === from) return to;
+      if (current === fileUrl(from)) return fileUrl(to);
+    }
+    return null;
+  };
+  for (const chat of await chats.list()) {
+    if (!newName(parseJsonRecord(chat.metadata).background)) continue;
+    await chats.patchMetadata(
+      chat.id,
+      (current) => {
+        const next = newName(current.background);
+        return next ? { background: next } : {};
+      },
+      { touchUpdatedAt: false },
+    );
+  }
 }
 
 function backgroundTagForFilename(filename: string): string {
@@ -866,6 +897,10 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     if (!existsSync(filePath)) {
       return notFound(reply, "Not found");
     }
+    // A version's name says which picture it belongs to: renamed by hand it would turn into a picture of its own.
+    if (isChatBackgroundVersionOnly(filename)) {
+      return reply.status(400).send({ error: "Rename the picture this version belongs to; its versions follow it." });
+    }
 
     const body = req.body as { name?: string };
     if (!body?.name || typeof body.name !== "string") {
@@ -897,17 +932,29 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     }
     writeMeta(meta);
 
-    const organization = moveBackgroundAssignment(readOrganization(), `user:${filename}`, `user:${newFilename}`);
+    // Its weather and time of day versions, scene note and window stencil follow it.
+    const renamed: Array<[string, string]> = [
+      [filename, newFilename],
+      ...renameChatBackgroundVersionsOf(filename, newFilename),
+    ];
+    let organization = readOrganization();
+    for (const [from, to] of renamed) {
+      organization = moveBackgroundAssignment(organization, `user:${from}`, `user:${to}`);
+    }
     writeOrganization(organization);
 
     // Rebuild game asset manifest
     buildAssetManifest();
+
+    // Chats showing the picture or one of its versions keep showing it under its new name.
+    await pointChatsAtRenamedBackgrounds(createChatsStorage(app.db), new Map(renamed));
 
     return {
       success: true,
       oldFilename: filename,
       filename: newFilename,
       url: `/api/backgrounds/file/${encodeURIComponent(newFilename)}`,
+      renamed: Object.fromEntries(renamed),
     };
   });
 
@@ -978,18 +1025,25 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       return notFound(reply, "Not found");
     }
 
+    // A plain picture takes its weather and time of day versions with it: without it they are nameless leftovers.
+    const isVersion = isChatBackgroundVersionOnly(filename);
     unlinkSync(filePath);
+    const removedVersions = isVersion ? [] : removeChatBackgroundVersionsOf(parsePath(filename).name, filename);
 
     // Remove from metadata
     const meta = readMeta();
     delete meta[filename];
     writeMeta(meta);
 
-    writeOrganization(moveBackgroundAssignment(readOrganization(), `user:${filename}`, null));
+    let organization = readOrganization();
+    for (const removed of [filename, ...removedVersions]) {
+      organization = moveBackgroundAssignment(organization, `user:${removed}`, null);
+    }
+    writeOrganization(organization);
 
     // Rebuild game asset manifest
     buildAssetManifest();
 
-    return { success: true };
+    return { success: true, removedVersions };
   });
 }

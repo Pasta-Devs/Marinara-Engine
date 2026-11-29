@@ -2,7 +2,7 @@
 // weather and/or at its time of day, made once per picture, weather and time, and no full-screen weather while
 // the story is indoors.
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync, mkdirSync, readFileSync, renameSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
@@ -29,6 +29,8 @@ const {
   sceneWithoutWeatherOrTime,
   chatBackgroundPlaceWords,
   pictureDifference,
+  renameChatBackgroundVersionsOf,
+  removeChatBackgroundVersionsOf,
 } = await import("../../packages/server/src/services/game/game-asset-generation.js");
 
 // ── Weather words ──
@@ -540,5 +542,34 @@ assert.equal(chatBackgroundPlaceWords("IMG_2024.png"), "", "a name that is only 
   assert.ok((await pictureDifference(plain, tinted))! < 0.06, "a slight tint is no version");
   assert.ok((await pictureDifference(plain, night))! > 0.2, "night is");
 }
+
+// ── Renaming or deleting a plain picture takes its versions along (QC: they lost their picture and chats broke) ──
+writeFileSync(join(bgDir, "lake.png"), png);
+writeFileSync(join(bgDir, "lake--wx-rain.png"), png);
+writeFileSync(join(bgDir, "lake--wx-snow--tod-night.png"), png);
+writeFileSync(
+  join(bgDir, "scenes.json"),
+  JSON.stringify({
+    "lake.png": { prompt: "a still lake", weather: "" },
+    "lake--wx-rain.png": { prompt: "a still lake", weather: "rain" },
+  }),
+);
+renameSync(join(bgDir, "lake.png"), join(bgDir, "tarn.png"));
+assert.deepEqual(renameChatBackgroundVersionsOf("lake.png", "tarn.png").sort(), [
+  ["lake--wx-rain.png", "tarn--wx-rain.png"],
+  ["lake--wx-snow--tod-night.png", "tarn--wx-snow--tod-night.png"],
+]);
+assert.equal(chatBackgroundPlainPicture("tarn--wx-snow--tod-night.png"), "tarn.png");
+assert.equal(existingChatBackgroundVersion("tarn.png", "rain", ""), "tarn--wx-rain.png");
+const renamedScenes = JSON.parse(readFileSync(join(bgDir, "scenes.json"), "utf-8"));
+assert.equal(renamedScenes["tarn.png"].prompt, "a still lake");
+assert.equal(renamedScenes["tarn--wx-rain.png"].weather, "rain");
+assert.equal(renamedScenes["lake.png"], undefined);
+assert.deepEqual(removeChatBackgroundVersionsOf("tarn", "tarn.png").sort(), [
+  "tarn--wx-rain.png",
+  "tarn--wx-snow--tod-night.png",
+]);
+assert.equal(existsSync(join(bgDir, "tarn--wx-rain.png")), false);
+assert.equal(JSON.parse(readFileSync(join(bgDir, "scenes.json"), "utf-8"))["tarn.png"], undefined);
 
 console.log("background weather versions: ok");

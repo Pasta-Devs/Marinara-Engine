@@ -23,6 +23,7 @@ import {
   readdirSync,
   readFileSync,
   readSync,
+  renameSync,
   statSync,
   unlinkSync,
 } from "fs";
@@ -2202,7 +2203,7 @@ function readChatBackgroundMasks(): ChatBackgroundMasks {
  * Delete the weather and time of day versions and the window stencil of a plain picture that was
  * just replaced, so none made from the old picture is shown for the new one.
  */
-function removeChatBackgroundVersionsOf(stem: string): void {
+export function removeChatBackgroundVersionsOf(stem: string, deletedPlain?: string): string[] {
   try {
     const versions = readdirSync(CHAT_BACKGROUND_DIR).filter((file) => {
       const parsed = parseBackgroundWeatherVersionName(file);
@@ -2214,6 +2215,11 @@ function removeChatBackgroundVersionsOf(stem: string): void {
     for (const file of versions) {
       delete meta[file];
       delete scenes[file];
+    }
+    // A deleted plain picture's scene note goes too, so a new picture given its name doesn't inherit it.
+    if (deletedPlain && scenes[deletedPlain]) {
+      delete scenes[deletedPlain];
+      writeFileAtomicSync(CHAT_BACKGROUND_SCENES_PATH, JSON.stringify(scenes, null, 2));
     }
     if (versions.length > 0) {
       writeChatBackgroundMeta(meta);
@@ -2230,11 +2236,59 @@ function removeChatBackgroundVersionsOf(stem: string): void {
       masksChanged = true;
     }
     if (masksChanged) writeFileAtomicSync(CHAT_BACKGROUND_MASKS_PATH, JSON.stringify(masks, null, 2));
-    if (versions.length > 0)
-      logger.info('[background-weather] Removed %d versions of the remade "%s"', versions.length, stem);
+    if (versions.length > 0) logger.info('[background-weather] Removed %d versions of "%s"', versions.length, stem);
+    return versions;
   } catch (err) {
     logger.warn(err, '[background-weather] Could not remove the versions of "%s"', stem);
+    return [];
   }
+}
+
+/**
+ * A library picture was renamed: its weather and time of day versions, its scene note and its window stencil follow
+ * it, so the versions stay grouped under it and keep being reused. Returns the versions' old and new file names.
+ * A version whose new name is taken or too long is left where it is.
+ */
+export function renameChatBackgroundVersionsOf(oldPlain: string, newPlain: string): Array<[string, string]> {
+  const oldStem = basename(oldPlain, extname(oldPlain));
+  const newStem = basename(newPlain, extname(newPlain));
+  const moved: Array<[string, string]> = [];
+  try {
+    if (backgroundVersionNameFits(newStem)) {
+      for (const file of readdirSync(CHAT_BACKGROUND_DIR)) {
+        const parsed = parseBackgroundWeatherVersionName(file);
+        if (!(parsed.version || parsed.time) || parsed.baseStem !== oldStem || !GAME_BACKGROUND_EXT_SET.has(parsed.ext))
+          continue;
+        const renamed = `${backgroundVersionStem(newStem, parsed.version, parsed.time)}.${parsed.ext}`;
+        if (existsSync(join(CHAT_BACKGROUND_DIR, renamed))) continue;
+        renameSync(join(CHAT_BACKGROUND_DIR, file), join(CHAT_BACKGROUND_DIR, renamed));
+        moved.push([file, renamed]);
+      }
+    }
+    const meta = readChatBackgroundMeta();
+    const scenes = readChatBackgroundScenes();
+    for (const [from, to] of [[oldPlain, newPlain], ...moved] as Array<[string, string]>) {
+      if (meta[from] && from !== oldPlain) {
+        meta[to] = meta[from]!;
+        delete meta[from];
+      }
+      if (scenes[from]) {
+        scenes[to] = scenes[from]!;
+        delete scenes[from];
+      }
+    }
+    if (moved.length > 0) writeChatBackgroundMeta(meta);
+    writeFileAtomicSync(CHAT_BACKGROUND_SCENES_PATH, JSON.stringify(scenes, null, 2));
+    const masks = readChatBackgroundMasks();
+    if (Object.prototype.hasOwnProperty.call(masks, oldPlain)) {
+      masks[newPlain] = masks[oldPlain]!;
+      delete masks[oldPlain];
+      writeFileAtomicSync(CHAT_BACKGROUND_MASKS_PATH, JSON.stringify(masks, null, 2));
+    }
+  } catch (err) {
+    logger.warn(err, '[background-weather] Could not move the versions of "%s" to "%s"', oldPlain, newPlain);
+  }
+  return moved;
 }
 
 /** Records a picture's stencil in masks.json. False when the index couldn't be written. */
