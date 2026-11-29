@@ -14908,11 +14908,15 @@ input.ov-edhead__title:not(#ov-x) {
   --radius-lg: var(--ov-cs-field-radius, 0.5rem);
   border-radius: var(--ov-cs-field-radius, 0.5rem) !important;
 }
-/* A value picker (Prompt preset, Ruleset, Summary prompt…) is a field that opens its choices, so it takes the field
-   shape and height, not the action pill (QC Nov 28 p5 M4). */
+/* A value picker (Prompt preset, Ruleset, Summary prompt, a background version's Weather and Time of day…) is a
+   field that opens its choices, so it takes the field shape and height, not the action pill (QC Nov 28 p5 M4). */
 .ov-cs.ov-cs.ov-cs.ov-cs
   .mari-window__body
-  button[aria-haspopup="dialog"]:is([class*="ring-1"], [class*="bg-[var(--secondary)]"]):not(.cursor-help) {
+  button[aria-haspopup="dialog"]:is(
+    [class*="ring-1"],
+    [class*="bg-[var(--secondary)]"],
+    [role="combobox"]
+  ):not(.cursor-help) {
   min-height: 2rem !important;
   padding: 0.25rem 0.75rem !important;
   border-radius: var(--ov-cs-field-radius, 0.5rem) !important;
