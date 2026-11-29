@@ -99,7 +99,7 @@ Playing from a folder outside Game Assets needs local access on the server. Savi
 
 A chat or a character can have its own music folder, so each story plays its own soundtrack. A character's folder plays in every chat where that character is the only character.
 
-1. Open the chat and its **Chat Settings**.
+1. Open the chat and its **Chat settings**.
 2. In the **Music DJ** settings, with the **Custom** player selected, open **Apply to** and choose where the folder is saved.
 3. Click **Choose Folder**, or paste the path into **Music folder on this device**.
 

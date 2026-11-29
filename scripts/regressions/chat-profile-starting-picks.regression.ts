@@ -226,7 +226,7 @@ try {
   assert.deepEqual(
     await retriedSwitch(patchRetryId, "PATCH", `/api/chats/${patchRetryId}`, { personaId: persona.id }),
     { snapshots: ["You", "You"], turns: ["You are now playing as Rowan."] },
-    "a retried Chat Settings switch keeps the previous persona on every earlier message",
+    "a retried Chat settings switch keeps the previous persona on every earlier message",
   );
   const applyRetryId = await createChat("Apply retry");
   await inject("PATCH", `/api/chats/${applyRetryId}`, { personaId: picked!.id });

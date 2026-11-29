@@ -65,7 +65,7 @@ for (const surface of ["library", "chat settings"] as const) {
             useUIStore.getState().openLorebookDetail(id);
           }, book.id);
         } else {
-          await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+          await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
           const drawer = page.locator(".mari-chat-settings-drawer");
           await drawer.getByText("Lorebooks", { exact: true }).first().click();
           await drawer.getByRole("button", { name: "Edit lorebook entries", exact: true }).click();

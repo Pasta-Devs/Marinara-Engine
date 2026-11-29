@@ -421,7 +421,7 @@ async function drag(page: Page, avatar: Locator, canvas: Locator, dx: number, dy
 }
 
 for (const mode of ["roleplay", "game"] as const) {
-  test(`2D and 3D avatars are arranged, resized and framed from Chat Settings in ${mode}`, async ({
+  test(`2D and 3D avatars are arranged, resized and framed from Chat settings in ${mode}`, async ({
     page,
     request,
     isMobile,
@@ -552,7 +552,7 @@ for (const mode of ["roleplay", "game"] as const) {
         await expect(avatars.getByRole("combobox", { name: "Avatar" })).toBeVisible();
       };
       const closeDrawer = async () => {
-        await drawer.getByRole("button", { name: "Close Chat Settings" }).first().click();
+        await drawer.getByRole("button", { name: "Close Chat settings" }).first().click();
         await expect(drawer).toHaveCount(0);
       };
       const pick = (ownerId: string) =>

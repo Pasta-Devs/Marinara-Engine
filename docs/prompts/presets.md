@@ -14,9 +14,9 @@ From the **Presets** panel:
 2. In the **Presets** panel, find a preset row. On a computer, point at the row to show its buttons.
 3. Click the check-mark **Assign to chat** button. A check mark shows the preset is in use. Click it again to unassign.
 
-From **Chat Settings**:
+From **Chat settings**:
 
-1. Open the chat, then **Chat Settings**.
+1. Open the chat, then **Chat settings**.
 2. Find **Prompt Preset** and pick a preset from the dropdown.
 
 If the preset has variables, the **Configure Preset Variables** window opens. See [Preset Variables](preset-variables.md). Switching presets clears earlier variable choices.
@@ -93,7 +93,7 @@ A preset can carry a story style, violence level and content boundaries into Gam
 3. Optional: write **Content boundaries**, one per line.
 4. Click **Save**.
 
-When you pick the preset for a game, in the setup wizard or in **Chat Settings → Prompt Preset**, the game takes the preset's story style and violence. The preset's boundaries are added to the ones the game already has, so none of the game's own boundaries are removed. Later edits to the preset do not change games that already picked it. The setting is kept when you duplicate, export or import the preset.
+When you pick the preset for a game, in the setup wizard or in **Chat settings → Prompt Preset**, the game takes the preset's story style and violence. The preset's boundaries are added to the ones the game already has, so none of the game's own boundaries are removed. Later edits to the preset do not change games that already picked it. The setting is kept when you duplicate, export or import the preset.
 
 #### Game story settings
 
@@ -104,7 +104,7 @@ A preset can carry a story style, violence level and content boundaries into Gam
 3. Optional: write **Content boundaries**, one per line.
 4. Click **Save**.
 
-When you pick the preset for a game, in the setup wizard or in **Chat Settings → Prompt Preset**, the game takes the preset's story style and violence. The preset's boundaries are added to the ones the game already has, so none of the game's own boundaries are removed. Later edits to the preset do not change games that already picked it. The setting is kept when you duplicate, export or import the preset.
+When you pick the preset for a game, in the setup wizard or in **Chat settings → Prompt Preset**, the game takes the preset's story style and violence. The preset's boundaries are added to the ones the game already has, so none of the game's own boundaries are removed. Later edits to the preset do not change games that already picked it. The setting is kept when you duplicate, export or import the preset.
 
 The built-in **Marinara's Universal Preset** supplies prompt text but no generation parameters. Its older saved sampling, reasoning, formatting and token settings are ignored, and your account settings, chat overrides and app defaults apply instead. Make an editable copy to customize it.
 
@@ -190,7 +190,7 @@ To send one **Prompt Block** without its tag or heading, expand it and turn on *
 
 ## Conversation and Game chats
 
-These chats do not build a prompt from Sections. They use one mode prompt. In **Chat Settings**, the **Prompt Preset** section has a **Prompt source** dropdown with your presets. It starts on **Default conversation prompt** or **Default game prompt**, or says **No presets available** when you have none. In the **Presets** panel, the assign button shows "Prompt presets are not available in conversation mode."
+These chats do not build a prompt from Sections. They use one mode prompt. In **Chat settings**, the **Prompt Preset** section has a **Prompt source** dropdown with your presets. It starts on **Default conversation prompt** or **Default game prompt**, or says **No presets available** when you have none. In the **Presets** panel, the assign button shows "Prompt presets are not available in conversation mode."
 
 Below the dropdown, a badge shows where the prompt comes from.
 

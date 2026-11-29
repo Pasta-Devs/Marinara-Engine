@@ -10,11 +10,11 @@ Each entry shows the same quick facts.
 
 - **Phase** or **Integration**: when a pipeline agent runs. **Pre-Generation** runs before the reply and can add text to the prompt. **Parallel** runs at the same time as the reply and does not see the finished text. **Post-Processing** runs after the reply and can read it. Some can rewrite it. Feature packages such as World Maps, Calls and Conversation games plug into their chat screen instead. Apps open in their own **Home** tab.
 - **Where it works**: the chat modes that accept the agent. Most agents work in Roleplay.
-- **Key settings**: the settings you are most likely to change, in the agent's card in **Chat Settings**.
+- **Key settings**: the settings you are most likely to change, in the agent's card in **Chat settings**.
 
 A run interval makes an agent run once every few user and assistant messages instead of after every message. You can set it up to 100.
 
-In Roleplay, Illustrator's run interval is set per chat, in its card in **Chat Settings**. The value in its setup is the default for chats without their own. Illustrator also accepts **0**: it never runs automatically and stays available for Gallery actions.
+In Roleplay, Illustrator's run interval is set per chat, in its card in **Chat settings**. The value in its setup is the default for chats without their own. Illustrator also accepts **0**: it never runs automatically and stays available for Gallery actions.
 
 ### Activation Keywords and questions
 
@@ -42,7 +42,7 @@ A private social app for your characters. Turn characters and personas into Crea
 
 - **Integration**: App in its own **Slurp** tab in **Home**.
 - **Where it works**: Home.
-- **Key settings**: install it, restart when prompted, then open **Home → Slurp**. To let a chat's characters remember recent Slurp posts and messages, turn on **Include Slurp activity** in that chat's **Chat Settings**, under **Connected Chats**. Carryover must also be on for that chat mode in Slurp's settings. **Slurp Settings → Autopurge** removes old Slurp media to save space. It is off by default.
+- **Key settings**: install it, restart when prompted, then open **Home → Slurp**. To let a chat's characters remember recent Slurp posts and messages, turn on **Include Slurp activity** in that chat's **Chat settings**, under **Connected Chats**. Carryover must also be on for that chat mode in Slurp's settings. **Slurp Settings → Autopurge** removes old Slurp media to save space. It is off by default.
 - **Older names**: older catalogs list it as **Slurp Remastered**, next to the retired **Slurp Legacy**, which gets no more updates.
 - **Full guide**: [Slurp package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md).
 
@@ -198,11 +198,11 @@ When a character returns after leaving the scene, the tracker reuses their lates
 
 ### Beholder
 
-Tracks each character's clothing by body slot, held items, wounds, missing body parts, explicitly bare slots and non-human species. Its latest validated snapshot appears in Beholder's drawer in Roleplay **Chat Settings**. It goes to Beholder's next tracking call and to the next main reply.
+Tracks each character's clothing by body slot, held items, wounds, missing body parts, explicitly bare slots and non-human species. Its latest validated snapshot appears in Beholder's drawer in Roleplay **Chat settings**. It goes to Beholder's next tracking call and to the next main reply.
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay only.
-- **Key settings**: add it under **Chat Settings → Agents → Tracker Agents**, then open **Configure Beholder** to choose its connection, model, prompt, context and output limits. **Add as Prompt Section** is on by default.
+- **Key settings**: add it under **Chat settings → Agents → Tracker Agents**, then open **Configure Beholder** to choose its connection, model, prompt, context and output limits. **Add as Prompt Section** is on by default.
 - **Prompt template**: pick the template that matches the model behind Beholder's connection. Marinara cannot detect the model, so this is a manual choice. A wrong choice is not fatal but gives worse results.
   - **SOTA model — one prompt** (default): one call covering every tracked field. Use a strong general model.
   - **Beholder local model — five passes**: five narrow calls, one per tracked lane, for the purpose-trained [Beholder](https://huggingface.co/GetBeholder/Beholder-GGUF) extractor served on your computer (for example `Beholder-Q8_0.gguf` behind koboldcpp or llama.cpp). That model answers one lane at a time, so the single-prompt template returns partial state. It runs offline at no cost.
@@ -239,7 +239,7 @@ Manages the active persona's inventory, equipment slots, item quantities, storag
 - **Phase**: Post-Processing, with inventory context supplied to later replies.
 - **Where it works**: Roleplay. It tracks the active persona, not party members or NPCs.
 - **Availability**: requires Engine **2.4.6+**.
-- **Set up**: install it, restart when prompted. In each Roleplay chat, turn on agents in **Chat Settings → Agents**, add Quartermaster under **Tracker Agents** and choose its model connection. Open the dock from the launcher above the Tracker Panel.
+- **Set up**: install it, restart when prompted. In each Roleplay chat, turn on agents in **Chat settings → Agents**, add Quartermaster under **Tracker Agents** and choose its model connection. Open the dock from the launcher above the Tracker Panel.
 - **Key controls**: equip and store items, save outfits, restore inventory or revert recent tracker changes, and export or import a chat's setup. Image generation uses its own image connection. See the [Quartermaster package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/quartermaster/README.md) before turning on the appearance macro or avatar replacement.
 
 ### Relationship Tracker
@@ -249,7 +249,7 @@ Keeps an editable relationship web for the character cards in a Roleplay group c
 - **Phase**: Post-Processing, with relationship context supplied to later replies.
 - **Where it works**: Roleplay group chats.
 - **Availability**: requires Engine **2.4.4+** (below 4.0.0).
-- **Set up**: install it, restart when prompted. In each Roleplay chat, turn on agents in **Chat Settings → Agents**, add it under **Tracker Agents** and choose its model connection. The web appears in the Tracker Panel. Select **All relationships** or **Scene-only relationships** there once to start the chat.
+- **Set up**: install it, restart when prompted. In each Roleplay chat, turn on agents in **Chat settings → Agents**, add it under **Tracker Agents** and choose its model connection. The web appears in the Tracker Panel. Select **All relationships** or **Scene-only relationships** there once to start the chat.
 - **Key controls**: **All relationships** or **Scene-only relationships** for prompt context, **Update from History** for a scan of recent messages, manual editing and locking, and **Resume automatic updates**. **Context Size** (default 5 messages), **Presence lookback** (default 15) and the history scan's message count are separate controls. See the [Relationship Tracker package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/relationship-tracker/README.md).
 
 ### Memory Nag
@@ -270,7 +270,7 @@ Adds nested locations and spatial links to a story. You author regions, areas, r
 
 - **Integration**: Feature package with map UI and chat context instead of a generation-phase agent.
 - **Where it works**: Roleplay and Game.
-- **Key settings**: turn it on for a Roleplay chat in **Chat Settings → Agents**, or pick it when you create a game and manage it in that game's settings. Installing or removing it needs a restart.
+- **Key settings**: turn it on for a Roleplay chat in **Chat settings → Agents**, or pick it when you create a game and manage it in that game's settings. Installing or removing it needs a restart.
 - **Full guide**: [World Maps: Setup, Authoring, and Travel](hierarchical-maps.md).
 
 ## Misc agents
@@ -302,7 +302,7 @@ Makes images and videos. It writes visual prompts for important moments and send
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: Illustrator runs once every 5 user and assistant messages by default. Set **Image Run Interval** on each Roleplay chat's card to change this. Automatic clips use **Video Run Interval** when **Illustrator makes** is **Pictures and clips** or **Clips only**. Set **Video Run Interval** to **0** to turn automatic clips off. Settings include **Prompt Model**, **Image Style**, **Attach Card Appearance**, and **Send Avatar References**. For the full setup, see [Illustrator agent](../media/illustrator-agent.md).
+- **Key settings**: Illustrator runs once every 5 user and assistant messages by default. Set **Image Run Interval** on each Roleplay chat's card to change this. Automatic clips use **Video Run Interval** when **Illustrator makes** is **Pictures and clips** or **Clips only**. Set **Video Run Interval** to **0** to turn automatic clips off. Settings include **Prompt Model**, **Image style**, **Attach Card Appearance**, and **Send Avatar References**. For the full setup, see [Illustrator agent](../media/illustrator-agent.md).
 
 ### Lorebook Keeper
 
@@ -311,7 +311,7 @@ Creates and updates lorebook entries from important facts in your chat, so your 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay. In Game Mode, a session-end variant called **Game Session Keeper** does the same job.
 - **Key settings**: runs once every 8 user and assistant messages by default. **Target Lorebook** chooses where entries go, with an auto-select option. Advanced prompts can return a writable lorebook name or an alias such as `world`, `npc`, `scene` or `player`. Missing alias destinations are created and linked to the chat. With no destination, the single-lorebook behavior stays.
-- **Leave stored messages out of Chat History** (on the chat's Lorebook Keeper card): messages up to the Keeper's last successful run leave Chat History, keeping the newest few (10 by default). They stay in the chat, and their facts reach the prompt through the lorebook. With **Drop Old Messages in Steps** on, they leave a whole step at a time.
+- **Leave stored messages out of Chat History** (on the chat's Lorebook Keeper card): messages up to the Keeper's last successful run leave Chat History, keeping the newest few (10 by default). They stay in the chat, and their facts reach the prompt through the lorebook. With **Drop old messages in steps** on, they leave a whole step at a time.
 - **Run with summaries** (on the chat's Lorebook Keeper card): with automatic summaries on, the Keeper runs on the same reply as each summary instead of on its own count. Its new entries, and the messages it leaves out of Chat History, then change the prompt on the summary turn, so prompt caching breaks once instead of twice. With automatic summaries off, it runs on its own count.
 
 ### Combat
@@ -390,9 +390,9 @@ Shows characters and personas as animated 3D models that blink, talk and change 
 
 Adds live audio and video calls with Conversation characters: calls you start, incoming calls, call-only transcripts, text-to-speech, microphone input and character video clips.
 
-- **Integration**: Conversation feature package with toolbar, chat and Chat Settings controls.
+- **Integration**: Conversation feature package with toolbar, chat and Chat settings controls.
 - **Where it works**: Conversation.
-- **Key settings**: open **Chat Settings → Agents → Calls** to turn calls on and choose speech, microphone, ringing and video behavior. See [Conversation Audio and Video Calls](../conversation/calls.md). Installing or removing it needs a restart.
+- **Key settings**: open **Chat settings → Agents → Calls** to turn calls on and choose speech, microphone, ringing and video behavior. See [Conversation Audio and Video Calls](../conversation/calls.md). Installing or removing it needs a restart.
 
 ### UNO
 
@@ -448,7 +448,7 @@ Adds a Blackjack table against the house for Conversation characters.
 
 - **Integration**: Conversation game package.
 - **Where it works**: Conversation.
-- **Key settings**: start a table with `/blackjack` or from a character prompt, and enable **Blackjack** under **Chat Settings → Agents → Commands** so characters can start a game on their own. Installing it needs a restart. Removing it does not.
+- **Key settings**: start a table with `/blackjack` or from a character prompt, and enable **Blackjack** under **Chat settings → Agents → Commands** so characters can start a game on their own. Installing it needs a restart. Removing it does not.
 
 ### Wordle
 
@@ -456,7 +456,7 @@ Adds a daily Wordle word race with Conversation characters.
 
 - **Integration**: Conversation game package.
 - **Where it works**: Conversation.
-- **Key settings**: start today's game with `/wordle`, and enable **Wordle** under **Chat Settings → Agents → Commands** so characters can start today's game on their own. Installing it needs a restart. Removing it does not.
+- **Key settings**: start today's game with `/wordle`, and enable **Wordle** under **Chat settings → Agents → Commands** so characters can start today's game on their own. Installing it needs a restart. Removing it does not.
 
 ## Related guides
 

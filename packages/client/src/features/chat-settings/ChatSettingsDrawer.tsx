@@ -3000,7 +3000,11 @@ export function ChatSettingsDrawer({
         presentation={phoneLayout || overhaulMobile ? "sheet" : "window"}
         modalSheet
         // Phones and tablets: on the list and on a section's page the header is that page's own (back, name, help).
-        title={mobileHeaderTitle ?? localizeUi("chat.toolbar.settings")}
+        // The sheet is always this chat's, so phones and tablets name it "Settings" and the title never truncates.
+        title={
+          mobileHeaderTitle ??
+          localizeUi(phoneLayout || overhaulMobile ? "chat.settings.sheetTitle" : "chat.toolbar.settings")
+        }
         titleIcon={
           mobileHeaderTitle ? (
             <MobileChatSettingsHeaderBack />

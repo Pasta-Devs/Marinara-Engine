@@ -236,11 +236,11 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
       useUIStore.getState().closeAgentDetail();
     });
 
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).click();
     const drawer = page.locator(".mari-chat-settings-drawer");
     const agents = drawer.locator('[role="button"][aria-expanded]').filter({ hasText: /^Agents/ });
     if ((await agents.getAttribute("aria-expanded")) !== "true") await agents.click();
-    const enable = drawer.getByRole("switch", { name: /^Enable Agents/ });
+    const enable = drawer.getByRole("switch", { name: /^Enable agents/ });
     if (!(await enable.isChecked())) await enable.check();
     await drawer.getByRole("button", { name: /Misc Agents/ }).click();
     // Scoped to Agents: other sections, like the gallery, can show "Illustrator" too.
@@ -289,7 +289,7 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     await card.getByRole("button", { name: "Remove Illustrator from chat" }).click();
     await page
       .getByRole("dialog", { name: "Remove Illustrator?" })
-      .getByRole("button", { name: "Remove Agent", exact: true })
+      .getByRole("button", { name: "Remove agent", exact: true })
       .click();
     await expect(card).toHaveCount(0);
     await agentsSection.getByRole("button").filter({ hasText: "Illustrator" }).last().click();
@@ -312,7 +312,7 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     const textSettings = { ...(await readSettings()), runInterval: "3" };
     expect((await request.patch(`/api/agents/${agent.id}`, { data: { settings: textSettings } })).ok()).toBeTruthy();
     await page.reload();
-    const chatSettingsButton = page.getByRole("button", { name: "Chat Settings", exact: true });
+    const chatSettingsButton = page.getByRole("button", { name: "Chat settings", exact: true });
     await expect(chatSettingsButton).toBeVisible();
     if (!(await drawer.isVisible())) await chatSettingsButton.click();
     if ((await agents.getAttribute("aria-expanded")) !== "true") await agents.click();

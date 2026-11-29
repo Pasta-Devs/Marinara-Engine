@@ -82,14 +82,14 @@ test("Trackers Control replaces Manual Trackers in Roleplay Agents", async ({ pa
           ? "Agent menus"
           : child.matches("[data-trackers-control]")
             ? "Trackers Control"
-            : child.textContent!.startsWith("Enable Agents")
-              ? "Enable Agents"
+            : child.textContent!.startsWith("Enable agents")
+              ? "Enable agents"
               : child.textContent!.startsWith("Agent Suite")
                 ? "Agent Suite"
                 : child.textContent!.slice(0, 40),
       ),
     );
-    expect(order.slice(0, 4)).toEqual(["Enable Agents", "Agent menus", "Trackers Control", "Agent Suite"]);
+    expect(order.slice(0, 4)).toEqual(["Enable agents", "Agent menus", "Trackers Control", "Agent Suite"]);
     await expect(section.locator("[data-agent-menus]")).toContainText("Echo Chamber");
 
     // Collapsed by default; opened, it lists the four controls in order.
@@ -106,8 +106,8 @@ test("Trackers Control replaces Manual Trackers in Roleplay Agents", async ({ pa
     const text = await control.innerText();
     const positions = [
       "Attach chat summaries",
-      "Attach Lorebooks to Trackers",
-      "Review Agent Outputs",
+      "Attach lorebooks to trackers",
+      "Review agent outputs",
       "Individual tracker schedule",
     ].map((label) => text.indexOf(label));
     expect(positions.every((position) => position >= 0)).toBe(true);

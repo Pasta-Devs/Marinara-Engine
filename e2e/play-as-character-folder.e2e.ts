@@ -219,7 +219,7 @@ test("new chat setup keeps Play as a character folders usable", async ({ page, r
   }
 });
 
-test("Chat Settings keeps Play as a character folders usable", async ({ page, request }, info) => {
+test("Chat settings keeps Play as a character folders usable", async ({ page, request }, info) => {
   let seeded: Seeded | undefined;
   try {
     seeded = await seed(page, request);

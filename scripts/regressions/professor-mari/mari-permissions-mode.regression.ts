@@ -14,6 +14,7 @@ import {
 } from "../../../packages/shared/src/constants/mari-permissions-mode.js";
 import {
   mariPermissionsModePrompt,
+  workspaceCommandKnowledgePrompt,
   readStoredMariPermissionsMode,
 } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
 import {
@@ -55,6 +56,22 @@ for (const mode of ["manual", "plan", "accept-edits", "bypass"] as const) {
   assert.match(block, /may further RESTRICT but never loosen/u, `${mode}: memory precedence rule`);
 }
 assert.match(mariPermissionsModePrompt("plan") ?? "", /refused by the server/u);
+// Mari names the modes the way the mode menu shows them, never by internal ids.
+for (const mode of ["manual", "plan", "accept-edits", "bypass"] as const) {
+  const block = mariPermissionsModePrompt(mode) ?? "";
+  assert.ok(block.includes(`"${MARI_PERMISSIONS_MODE_LABELS[mode].label}"`), `${mode}: block names the visible mode`);
+  assert.doesNotMatch(block, /\b(?:Bypass permissions|Accept edits)\b|: (?:manual|plan|accept-edits|bypass)\./u, mode);
+}
+for (const mode of MARI_PERMISSIONS_MODES) {
+  assert.ok(
+    workspaceCommandKnowledgePrompt().includes(`"${MARI_PERMISSIONS_MODE_LABELS[mode].label}"`),
+    `${mode}: workspace prompt lists its name`,
+  );
+}
+assert.deepEqual(
+  MARI_PERMISSIONS_MODES.map((mode) => MARI_PERMISSIONS_MODE_LABELS[mode].label),
+  ["Ask me when unsure", "Always ask first", "Edit without asking", "Only plan", "Never ask"],
+);
 assert.match(
   mariPermissionsModePrompt("accept-edits") ?? "",
   /Every applied change shows the user a change card with Undo/u,

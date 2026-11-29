@@ -30,7 +30,7 @@ Set each with the color field, or type a value:
 linear-gradient(90deg, #f59e0b, #ef4444)
 ```
 
-**Other names** (nicknames, full names or titles, such as `Clark Kent, Kal-El, Mr. Kent`) are on the **Metadata** tab, under **Name**. In Roleplay chats they get the name color in messages, like the main name. Turn it on per chat: **Color Character Names in Text** in **Chat Settings → Characters**, and **Color Persona Name in Text** in **Chat Settings → Persona**.
+**Other names** (nicknames, full names or titles, such as `Clark Kent, Kal-El, Mr. Kent`) are on the **Metadata** tab, under **Name**. In Roleplay chats they get the name color in messages, like the main name. Turn it on per chat: **Color character names in text** in **Chat settings → Characters**, and **Color persona name in text** in **Chat settings → Persona**.
 
 To change transparency, use **Settings → Roleplay → Roleplay Messages → Roleplay Messages Background Opacity**.
 

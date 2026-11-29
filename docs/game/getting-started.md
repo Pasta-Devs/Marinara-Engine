@@ -41,14 +41,14 @@ If it did not work, see [World generation fails with a JSON or 422 error](#world
 | **Party** | Your persona (the character you play), **Game Master Mode**, party members and **GM intro message** (see [The GM intro message](#the-gm-intro-message)). Each member's starting MRPG tree comes from the **Game Mode** section of their card (see [Choose a character's trees](mrpg-classes.md#choose-a-characters-trees)). |
 | **Goals** | What you want from the adventure. |
 | **Lorebooks** | Lorebooks the GM treats as canon. A lorebook is a set of background world facts. See [Lorebooks](../lorebooks/overview.md). |
-| **Features** | **Enable Agents**, then a card for each downloaded agent (**Illustrator**, **Music DJ**, **Lorebook Keeper**), plus **Custom HUD Widgets**, **Quick Time Events** and **Start Muted**. |
+| **Features** | **Enable agents**, then a card for each downloaded agent (**Illustrator**, **Music DJ**, **Lorebook Keeper**), plus **Custom HUD Widgets**, **Quick Time Events** and **Start Muted**. |
 | **GM** | The presentation style and the **GM Prompt**. |
 
 The ideas offered under the setting and goals change each time the wizard opens. In a Tactical game, the GM writes a short brief for each fight and Marinara builds a board from it. See [Combat](combat.md#tactical-battles-and-terrain).
 
 The **World** step also has combat options for bosses. **GM directs bosses** is on by default. It lets the GM decide boss turns using your GM connection, which may take a moment. Ordinary enemies decide on their own, unless **GM directs bosses** is on and the game's ruleset gives the opposition to the Game Master (see [Game Master text](../extending/ruleset-sheets.md#game-master-text)). While **GM directs bosses** is on, **Game Master also plays named and brilliant opponents** (on by default) lets the GM play named characters and very clever foes too. Two more options are always shown: **Companions fight on their own** (on by default; turn it off to play the whole party yourself) and **Let cruel opponents strike the fallen** (off by default). A new game also offers **Permadeath** (off by default): a party member who falls in a fight and is not saved before it ends is gone for good. See [Combat](combat.md).
 
-With the **Hierarchical Maps** agent downloaded (now called World Maps, see [World Maps](../agents/hierarchical-maps.md)) and **Enable Agents** on, the **Features** step can also draft a **Hierarchical world map**, use a saved map template or link a shared world.
+With the **Hierarchical Maps** agent downloaded (now called World Maps, see [World Maps](../agents/hierarchical-maps.md)) and **Enable agents** on, the **Features** step can also draft a **Hierarchical world map**, use a saved map template or link a shared world.
 
 ### Defaults worth knowing
 
@@ -64,7 +64,7 @@ With the **Hierarchical Maps** agent downloaded (now called World Maps, see [Wor
 | Language | English | All in-game text is written in this language. |
 | Game Master Mode | Standalone GM | **Character GM** uses one of your character cards as the GM. |
 | Scene effects model | Built-in model | Only once you download it. Until then the default is **Skip - use inline tags from GM**. |
-| Enable Agents | Off | Turn on to see the agent cards. |
+| Enable agents | Off | Turn on to see the agent cards. |
 | Illustrator | Off | Needs the Illustrator agent and an image account. |
 | Music DJ | Off | Needs Spotify or a local music folder. |
 | Custom HUD Widgets | On | The model designs status widgets for the new world. |
@@ -105,7 +105,7 @@ Under the rating buttons, expand **Edit rating guidelines** to see the text the 
 
 #### Change them during a game
 
-Open **Chat Settings → Prompt Preset**. For a game, this section also has **Story style**, **Violence**, **Content boundaries** and **Rating guidelines**. Changes apply from the next turn. The content rating itself is fixed once the game is created.
+Open **Chat settings → Prompt Preset**. For a game, this section also has **Story style**, **Violence**, **Content boundaries** and **Rating guidelines**. Changes apply from the next turn. The content rating itself is fixed once the game is created.
 
 A prompt preset can also carry a story style, violence level and boundaries, so you can reuse them in every game. See [Game story settings](../prompts/presets.md#game-story-settings).
 
@@ -125,7 +125,7 @@ The text can be up to 8,000 characters. It cannot contain double curly braces, a
 
 ### Storyboard Optimized
 
-On the **GM** step, **Game Presentation** can be **Standard** or **Storyboard Optimized**. **Storyboard Optimized** uses the Storyboard Game Prompt, which shapes GM turns into filmable visual beats. It does not download or turn on the Storyboard agent, turn on image or video generation, or change your accounts. After the game is created, set those up under **Chat Settings → Agents → Storyboards**.
+On the **GM** step, **Game Presentation** can be **Standard** or **Storyboard Optimized**. **Storyboard Optimized** uses the Storyboard Game Prompt, which shapes GM turns into filmable visual beats. It does not download or turn on the Storyboard agent, turn on image or video generation, or change your accounts. After the game is created, set those up under **Chat settings → Agents → Storyboards**.
 
 The **GM Prompt** editor previews the prompt for the selected presentation. If you leave the text unchanged, the built-in preset stays selected. If you edit it, your text overrides the preset.
 
@@ -159,7 +159,7 @@ On a computer, the controls open from buttons near the top right of the chat. On
 
 Choose a tool to open it in a movable window on a computer, or a full-width panel on a phone. On a computer, drag a tool's button to move it. On a phone, move the three-dot menu, or unlock it to reorder the tools inside. See [Control windows and their buttons](../chats/chat-settings.md#control-windows-and-their-buttons).
 
-You can also keep a control inside **Chat Settings**. Open the control's window and choose **Put back in Chat Settings**. It then appears there as an expandable section, and its pop-out button makes it a window again. Each game saves your choice. **Reset View** restores the starting arrangement.
+You can also keep a control inside **Chat settings**. Open the control's window and choose **Put back in Chat settings**. It then appears there as an expandable section, and its pop-out button makes it a window again. Each game saves your choice. **Reset view** restores the starting arrangement.
 
 **Character Profiles** stays outside Chat tools on computers and phones. Drag its portrait button where you want it, then open it to choose a party member and view or edit their sheet. On phones, **Map** also has its own movable button. Both follow your chat widget style, save their positions for this game and can be locked from their open window.
 
@@ -184,24 +184,24 @@ Game Mode makes three kinds of AI request:
 
 ## Optional tool planning and lore searches
 
-Open **Chat Settings → Function Calling** during play.
+Open **Chat settings → Function Calling** during play.
 
-- **Let the GM search lore** lets the GM look up lorebook facts by meaning. Turn on vectorization for the lorebooks and vectorize their entries first. Searches respect enabled books, folders and chat-specific entry switches. They use your embedding account and can add a model request. Game chats need this switch for lorebook lookups, even when **Enable Tool Use** is on. While it is off, `search_lorebook` is unavailable in the tool picker.
+- **Let the GM search lore** lets the GM look up lorebook facts by meaning. Turn on vectorization for the lorebooks and vectorize their entries first. Searches respect enabled books, folders and chat-specific entry switches. They use your embedding account and can add a model request. Game chats need this switch for lorebook lookups, even when **Let the model use tools** is on. While it is off, `search_lorebook` is unavailable in the tool picker.
 - **Game tool provider** defaults to **Same as narrator**, which keeps the normal tool loop (up to four tool rounds a turn). Choosing another account runs one separate planning request before narration. That model picks the tools and the narrator receives their results as text. This costs one extra request per turn on that account. A cheaper model can lower the cost but may choose different tools. One planning pass cannot chain a second lookup.
 - **Finish rolled turns in one request** is on by default and saves a request on turns that roll dice. See [Game Mode: Dice and Skill Checks](dice-and-skill-checks.md#finishing-a-rolled-turn-in-one-request).
 
 Claude and Grok subscription accounts do not support native tool calls. The controls explain this and stay disabled unless a supported **Game tool provider** is selected. Text commands and dice tags still work. If a separate account is missing or its request fails, the turn reports the failure instead of narrating without the tool work.
 
-If local models share limited GPU memory, open **Chat Settings → Agents** and turn on **Run Game tasks one at a time**. Narration, agents and scene media then wait for one another within that game chat. It is off by default and does not reserve the GPU against other chats or applications.
+If local models share limited GPU memory, open **Chat settings → Agents** and turn on **Run Game tasks one at a time**. Narration, agents and scene media then wait for one another within that game chat. It is off by default and does not reserve the GPU against other chats or applications.
 
 ## Turning on agents
 
-Agents are optional AI helpers that run alongside the GM. They make extra requests, so they add cost. To use them, open **Chat Settings → Agents** during play and turn on **Enable Agents**. Two are useful in Game Mode:
+Agents are optional AI helpers that run alongside the GM. They make extra requests, so they add cost. To use them, open **Chat settings → Agents** during play and turn on **Enable agents**. Two are useful in Game Mode:
 
 - **Game Session Keeper** helps keep continuity across sessions.
 - **Music DJ** picks background music.
 
-**Review Agent Outputs** lets you check what an agent produced. See [Agents: AI Helpers for Your Chats](../agents/agents-overview.md).
+**Review agent outputs** lets you check what an agent produced. See [Agents: AI Helpers for Your Chats](../agents/agents-overview.md).
 
 ## Troubleshooting
 
@@ -224,7 +224,7 @@ Check that the game's **Story style** is **Standard**: **Gentle** keeps setbacks
 A toast says **The model declined this request** when the model refused to write the turn. Some models refuse on certain wording in a game's rating guidelines, a preset or a character card. Try these in order:
 
 1. Retry the turn. Some refusals happen once.
-2. If you edited the rating guidelines, open **Chat Settings → Prompt Preset** and reset **Rating guidelines** to the built-in text.
+2. If you edited the rating guidelines, open **Chat settings → Prompt Preset** and reset **Rating guidelines** to the built-in text.
 3. Try another model for this game.
 
 ## Where each topic lives

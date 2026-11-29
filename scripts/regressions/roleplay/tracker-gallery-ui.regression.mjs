@@ -36,7 +36,9 @@ const connectedChatsSections = readSource(
 );
 const chatSidebar = readSource("packages/client/src/components/layout/ChatSidebar.tsx");
 const homeBrowserHub = readSource("packages/client/src/components/chat/HomeBrowserHub.tsx");
-const storyboardChatSettings = readSource("packages/client/src/features/chat-settings/agents/StoryboardChatSettingsPanel.tsx");
+const storyboardChatSettings = readSource(
+  "packages/client/src/features/chat-settings/agents/StoryboardChatSettingsPanel.tsx",
+);
 const conversationView = readSource("packages/client/src/components/chat/ConversationView.tsx");
 const agentSettingsControls = readSource("packages/client/src/components/chat/AgentSettingsControls.tsx");
 const translationSection = readSource("packages/client/src/features/chat-settings/sections/TranslationSection.tsx");
@@ -173,11 +175,7 @@ assert.doesNotMatch(
   /ui\.chat\.customtrackerpanel\.customTrackerValue1/u,
   "the Custom HUD popover must not append a count to its title",
 );
-assert.match(
-  chatGallery,
-  /<SearchInput\b/u,
-  "the shared Gallery search must reuse the standard chat field",
-);
+assert.match(chatGallery, /<SearchInput\b/u, "the shared Gallery search must reuse the standard chat field");
 assert.match(
   roleplayAgentMenuIcon,
   /case "director":\s*return <Clapperboard/u,
@@ -186,7 +184,7 @@ assert.match(
 assert.match(
   roleplayAgentMenuIcon,
   /case "expression":\s*return <VenetianMask/u,
-  "Expression Engine must use a distinct theatre-mask icon in Chat Settings",
+  "Expression Engine must use a distinct theatre-mask icon in Chat settings",
 );
 assert.match(
   agentSettingsControls,
@@ -198,8 +196,8 @@ assert.match(
   /function getActiveAgentMenuDescription/u,
   "active agent menus must strip package installation instructions from their descriptions",
 );
-assert.match(chatAgents, /"Add the Agent in Chat Settings"/u);
-assert.match(chatAgents, /"Enable it per chat from Chat Settings"/u);
+assert.match(chatAgents, /"Add the Agent in Chat settings"/u);
+assert.match(chatAgents, /"Enable it per chat from Chat settings"/u);
 const lorebookKeeperSettings = readSource(
   "packages/client/src/features/chat-settings/agents/LorebookKeeperSettings.tsx",
 );
@@ -211,12 +209,12 @@ assert.equal(
 assert.match(
   translationSection,
   /className="mari-chrome-field mt-0\.5 w-full !rounded-md px-3 py-2 text-xs"/u,
-  "the shared Translation language field must use the canonical Chat Settings input style",
+  "the shared Translation language field must use the canonical Chat settings input style",
 );
 assert.match(
   groupChatSection,
   /<SettingsSwitch\s+label=\{localizeUi\("ui\.chat\.chatsettingsdrawer\.addTurnToPrompt"\)\}/u,
-  "Add Turn To Prompt must use the shared Settings toggle",
+  "Add turn to prompt must use the shared Settings toggle",
 );
 const memoryRecallSection = readSource("packages/client/src/features/chat-settings/sections/MemoryRecallSection.tsx");
 const memoryRecallAccessButton =
@@ -225,7 +223,7 @@ const memoryRecallAccessButton =
 assert.match(
   memoryRecallAccessButton,
   /className="mari-chrome-control\b/u,
-  "Memory Recall access must retain the shared Chat Settings control styling",
+  "Memory Recall access must retain the shared Chat settings control styling",
 );
 assert.match(memoryRecallAccessButton, /onClick=\{[\s\S]*?setMemoryView/u, "Memory Recall access must open its view");
 assert.match(
@@ -265,7 +263,7 @@ assert.equal(
 assert.doesNotMatch(
   chatSettingsDrawer,
   /mari-chat-option-switch[^\n]*groupTurnPromptEnabled/u,
-  "Add Turn To Prompt must not restore the legacy custom toggle styling",
+  "Add turn to prompt must not restore the legacy custom toggle styling",
 );
 assert.match(
   chatSidebar,
@@ -287,7 +285,7 @@ for (const source of [chatSettingsDrawer, roleplayAgentsSection, agentSettingsRe
   assert.doesNotMatch(
     source,
     /SettingsSwitchTrack/u,
-    "Chat Settings must use the shared SettingsSwitch instead of rebuilding toggle tracks",
+    "Chat settings must use the shared SettingsSwitch instead of rebuilding toggle tracks",
   );
 }
 assert.match(

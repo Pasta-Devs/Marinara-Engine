@@ -35,8 +35,8 @@
     {
       "name": "chat-settings",
       "guide": "chats/chat-settings.md",
-      "heading": "Opening Chat Settings",
-      "alt": "Chat Settings open beside a Roleplay chat, from the Chat settings button in the top bar.",
+      "heading": "Opening Chat settings",
+      "alt": "Chat settings open beside a Roleplay chat, from the Chat settings button in the top bar.",
       "width": 912,
       "height": 1520
     },
@@ -44,7 +44,7 @@
       "name": "selfie-settings",
       "guide": "conversation/selfies.md",
       "heading": "Selfie settings",
-      "alt": "Illustrator Settings in a Conversation chat's Chat Settings, with Generated Selfies on and the selfie settings below it.",
+      "alt": "Illustrator Settings in a Conversation chat's Chat settings, with Generated Selfies on and the selfie settings below it.",
       "width": 912,
       "height": 1240
     },
@@ -203,16 +203,16 @@
     {
       "name": "chat-settings-persona",
       "guide": "characters/choosing-your-persona.md",
-      "heading": "From Chat Settings",
-      "alt": "The Persona section of Chat Settings.",
+      "heading": "From Chat settings",
+      "alt": "The Persona section of Chat settings.",
       "width": 912,
       "height": 1240
     },
     {
       "name": "chat-settings-lorebooks",
       "guide": "lorebooks/linking-to-characters.md",
-      "heading": "The Chat Settings Lorebooks section",
-      "alt": "The Lorebooks section of Chat Settings.",
+      "heading": "The Chat settings Lorebooks section",
+      "alt": "The Lorebooks section of Chat settings.",
       "width": 912,
       "height": 1240
     },
@@ -220,7 +220,7 @@
       "name": "chat-branches",
       "guide": "chats/branches.md",
       "heading": "The Chat Branches section",
-      "alt": "The Chat Branches section of Chat Settings.",
+      "alt": "The Chat Branches section of Chat settings.",
       "width": 912,
       "height": 1240
     },
@@ -228,7 +228,7 @@
       "name": "memory-recall",
       "guide": "agents/memory.md",
       "heading": "Turning Memory Recall on",
-      "alt": "The Memory Recall section of Chat Settings.",
+      "alt": "The Memory Recall section of Chat settings.",
       "width": 912,
       "height": 1240
     },
@@ -236,7 +236,7 @@
       "name": "translation-settings",
       "guide": "integrations/message-translation.md",
       "heading": "Where to find translation settings",
-      "alt": "The Translation section of Chat Settings.",
+      "alt": "The Translation section of Chat settings.",
       "width": 912,
       "height": 600
     },

@@ -37,7 +37,7 @@ For **SwarmUI**, Marinara fills in `http://127.0.0.1:7801`. Paste an API-format 
 
 ### Make it the default video model
 
-To use a video model when a chat has none of its own, set the **Video** job in the **Defaults** box at the top of the **Connections** panel. Chat Settings shows it as **Default video provider**. Without a chat model and without a default, video actions warn you to pick one.
+To use a video model when a chat has none of its own, set the **Video** job in the **Defaults** box at the top of the **Connections** panel. Chat settings shows it as **Default video provider**. Without a chat model and without a default, video actions warn you to pick one.
 
 ### Video prompting instructions
 
@@ -71,7 +71,7 @@ If your Marinara server already has a public address, you can set an environment
 
 ## Make a video from the Gallery
 
-Roleplay and Game Mode chats can make scene videos from the Gallery. Open **Chat Settings** and expand **Gallery**. The Gallery has an **Images** tab and a **Videos** tab, each with a count.
+Roleplay and Game Mode chats can make scene videos from the Gallery. Open **Chat settings** and expand **Gallery**. The Gallery has an **Images** tab and a **Videos** tab, each with a count.
 
 ### In Roleplay
 
@@ -146,7 +146,7 @@ Choices are saved per model. **Reset model options** clears them for the current
 
 ## Make a video in Game Assets
 
-Game Mode has a second place to make a scene video, **Game Assets**. Click its folder button, near the top right of the chat. It opens as a window on a computer and a full-width panel on a phone. If you moved it into Chat Settings, open the **Game Assets** section there.
+Game Mode has a second place to make a scene video, **Game Assets**. Click its folder button, near the top right of the chat. It opens as a window on a computer and a full-width panel on a phone. If you moved it into Chat settings, open the **Game Assets** section there.
 
 1. Open **Game Assets**.
 2. Click **Generate video** ("Generate a scene video from the latest illustration").
@@ -156,12 +156,12 @@ Game Mode has a second place to make a scene video, **Game Assets**. Click its f
 
 ## Choose a video model for a chat
 
-Each chat picks its own video model under **Chat Settings → Agents → Scene Videos**.
+Each chat picks its own video model under **Chat settings → Agents → Scene Videos**.
 
 - **Roleplay** shows a **Scene Videos** card ("Generate manual MP4 scene videos from gallery images"). It has one control, the video model list.
 - **Game Mode** shows a **Scene Videos** card ("Generate MP4 scene videos from game illustrations") with more controls. The video model list picks the model. **Game Video Prompt** is the template that decides how the picture animates. The built-in default is **Cinematic Scene Video**. **Edit Video Prompt Presets** adds and edits your own copies for this chat.
 
-**Game Video Prompt** controls manual Gallery and Game Assets videos in Game Mode. Roleplay Gallery animations use **Roleplay Gallery Animation Director** instead. The Storyboard Agent has its own default **Storyboard Video Prompt**. Each chat can override it under **Chat Settings → Agents → Storyboards**. Resetting returns to the Storyboard Agent default.
+**Game Video Prompt** controls manual Gallery and Game Assets videos in Game Mode. Roleplay Gallery animations use **Roleplay Gallery Animation Director** instead. The Storyboard Agent has its own default **Storyboard Video Prompt**. Each chat can override it under **Chat settings → Agents → Storyboards**. Resetting returns to the Storyboard Agent default.
 
 When you create a Game Mode chat, the setup wizard has a video model picker on the **Features** step, after you turn on visual generation.
 
@@ -182,7 +182,7 @@ The downloadable Storyboard Agent builds ordered keyframe images and clips in Ro
 
 ### "Choose a Video Generation connection"
 
-Your chat has no video model. Open **Chat Settings → Agents → Scene Videos** and pick one. If the list is empty, add one under **Connections**.
+Your chat has no video model. Open **Chat settings → Agents → Scene Videos** and pick one. If the list is empty, add one under **Connections**.
 
 ### "Add or generate a gallery image before generating a scene video"
 

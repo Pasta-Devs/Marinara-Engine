@@ -201,7 +201,7 @@ test.describe("phone toasts", () => {
       await prepare(page, chatId);
       await page.goto("/");
       await openChatSettings(page);
-      await expectToastClearsHeaders(page, "Landscape Chat Settings", [
+      await expectToastClearsHeaders(page, "Landscape Chat settings", [
         '[data-chat-settings-control="favorite-layout"]',
         '[data-window="chat-settings"] [data-window-control="close"]',
       ]);
@@ -263,7 +263,7 @@ test.describe("phone toasts", () => {
       await expectToastClearsHeaders(page, "Chat");
 
       const settings = await openChatSettings(page);
-      await expectToastClearsHeaders(page, "Chat Settings", [
+      await expectToastClearsHeaders(page, "Chat settings", [
         '[data-chat-settings-control="favorite-layout"]',
         '[data-window="chat-settings"] [data-window-control="close"]',
       ]);
@@ -366,7 +366,7 @@ test.describe("phone toasts", () => {
         await expect(page.locator("[data-chat-settings-button]")).toBeVisible({ timeout: 60_000 });
         await expectToastClearsHeaders(page, `${mode} chat`);
         await openChatSettings(page);
-        await expectToastClearsHeaders(page, `${mode} Chat Settings`, [
+        await expectToastClearsHeaders(page, `${mode} Chat settings`, [
           '[data-chat-settings-control="favorite-layout"]',
         ]);
       } finally {

@@ -60,7 +60,7 @@ export function forceImageGenerationScopeError(
 ): string | null {
   if (!forceImageGeneration) return null;
   if (targets.length !== 1) {
-    return "Image snapshot requests target exactly one agent. Use the camera button on a single agent's card in Chat Settings.";
+    return "Image snapshot requests target exactly one agent. Use the camera button on a single agent's card in Chat settings.";
   }
   const target = targets[0]!;
   if (!target.isCustomAgent) {

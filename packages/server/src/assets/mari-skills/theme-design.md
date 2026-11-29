@@ -55,7 +55,7 @@ A picture is art, not text: keep words, labels and the app's controls out of it,
 - Respect the user's choices: Accessibility settings, Reduce motion, Theme art strength, High contrast and the weather toggle always win. Use tokens instead of literal colours on your own selectors so High contrast can reach them.
 - Every hover effect goes inside `@media (hover: hover)`. Touch screens get no hover looks, including sticky ones after a tap.
 - A transition may wait at most one second (`transition-delay`, or the second time in `transition`). Longer is refused at apply, import and save. Animations may use any delay.
-- Keep the app's headings and labels. Don't hide a section title (e.g. Chat Settings) to tidy a look, even if the theme adds its own title bar.
+- Keep the app's headings and labels. Don't hide a section title (e.g. Chat settings) to tidy a look, even if the theme adds its own title bar.
 - Plain names for anything the theme labels. No cute renames of app areas.
 
 ## Step 1: agree on the idea

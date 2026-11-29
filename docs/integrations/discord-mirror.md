@@ -25,7 +25,7 @@ Keep this URL private. Anyone who has it can post messages to your Discord chann
 The webhook box is in each chat's settings, inside **Connected Chats**. It is labeled **Discord Mirror**, and its placeholder reads `https://discord.com/api/webhooks/...`.
 
 1. Open the chat you want to mirror.
-2. Open **Chat Settings**.
+2. Open **Chat settings**.
 3. Find the **Connected Chats** section.
 4. Paste your webhook URL into the input box near the bottom of that section.
 

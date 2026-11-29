@@ -37,7 +37,7 @@ assert.doesNotMatch(roleplayHud, /beholder-launcher/u, "the tracker strip must n
 assert.doesNotMatch(
   roleplayHud,
   /RoleplayHUDActionsMenu/u,
-  "Agent activity lives in Chat Settings' Agents drawer, not behind a tracker-strip button",
+  "Agent activity lives in Chat settings' Agents drawer, not behind a tracker-strip button",
 );
 assert.doesNotMatch(
   roleplayHud,

@@ -49,11 +49,11 @@ The other buttons:
 
 ## Change your answers later
 
-In **Chat Settings**, the **Prompt Preset** section shows a pencil button, **Edit preset variables**, when the selected preset has variables. Click it to reopen the window with your current choices.
+In **Chat settings**, the **Prompt Preset** section shows a pencil button, **Edit preset variables**, when the selected preset has variables. Click it to reopen the window with your current choices.
 
 ## Names that are not variables
 
-Marinara resolves built-in macros such as `{{user}}` and `{{char}}` first. Then it matches any other `{{NAME}}` (letters, numbers and underscores) against your preset variables. If none matches, it tries the chat's own variables from the **Chat Variables** section of **Chat Settings**. A preset variable wins when both share a name. If neither has the name, the text stays exactly as typed, without an error. See [Prompt Macros](macros.md).
+Marinara resolves built-in macros such as `{{user}}` and `{{char}}` first. Then it matches any other `{{NAME}}` (letters, numbers and underscores) against your preset variables. If none matches, it tries the chat's own variables from the **Chat Variables** section of **Chat settings**. A preset variable wins when both share a name. If neither has the name, the text stays exactly as typed, without an error. See [Prompt Macros](macros.md).
 
 ## Decision blocks in options
 

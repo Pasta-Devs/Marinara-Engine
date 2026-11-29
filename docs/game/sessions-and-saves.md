@@ -23,7 +23,7 @@ For going back to an earlier moment, see [How your game saves](#how-your-game-sa
 3. **Session** opens as a window on a computer or a full-width panel on a phone. Its first line shows the current session number and status.
 4. It has two tabs: **Session History** and **Journal**. Stay on **Session History** for session controls.
 
-If you used **Put back in Chat Settings** to move this window, open the **Session** section in Chat Settings instead.
+If you used **Put back in Chat settings** to move this window, open the **Session** section in Chat settings instead.
 
 ## End a session
 
@@ -129,7 +129,7 @@ When the GM gets something wrong, such as an NPC's reputation or a quest that st
 
 If it did not work, the editor says why and keeps your draft so you can fix it. If the game changed the same data while you were editing, the save is refused so it does not undo the game's change. **Reload** shows the game's version and discards your drafts.
 
-You can change these sections: **Party Cards**, **Party Sheet**, **NPCs**, **Journal**, **Player Notes**, **Inventory**, **Story**, **Session Summaries**, **World Edits**, **Story Script** and **HUD Widgets**. A section shows only when the game has that data, so a game without a world has no **World Edits**. Sections such as **World**, **Maps & Position**, **Time, Weather & Morale**, **Combat** and **Settings** are marked **Read-only**: you can read and search them, but the game keeps them itself. Prompt, image, music and dice preferences are changed in **Chat Settings**.
+You can change these sections: **Party Cards**, **Party Sheet**, **NPCs**, **Journal**, **Player Notes**, **Inventory**, **Story**, **Session Summaries**, **World Edits**, **Story Script** and **HUD Widgets**. A section shows only when the game has that data, so a game without a world has no **World Edits**. Sections such as **World**, **Maps & Position**, **Time, Weather & Morale**, **Combat** and **Settings** are marked **Read-only**: you can read and search them, but the game keeps them itself. Prompt, image, music and dice preferences are changed in **Chat settings**.
 
 Rules the checks enforce:
 

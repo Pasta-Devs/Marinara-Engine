@@ -100,7 +100,7 @@ async function createCharacter(request: APIRequestContext, name: string) {
 
 async function createChat(request: APIRequestContext, mode: ChatMode, characterIds: string[]) {
   const response = await request.post("/api/chats", {
-    data: { name: `${mode} Chat Settings sections`, mode, characterIds },
+    data: { name: `${mode} Chat settings sections`, mode, characterIds },
   });
   expect(response.ok()).toBeTruthy();
   const chat = (await response.json()) as { id: string };
@@ -152,14 +152,14 @@ async function visibleSections(page: Page, order: "screen" | "code" = "screen") 
   }, order === "screen");
 }
 
-test("Chat Settings shows every section for each chat mode, in order, and each one opens", async ({
+test("Chat settings shows every section for each chat mode, in order, and each one opens", async ({
   page,
   request,
 }) => {
   const characterIds = [await createCharacter(request, "Section Ada"), await createCharacter(request, "Section Bo")];
   const regexResponse = await request.post("/api/regex-scripts", {
     data: {
-      name: "Chat Settings sections fixture",
+      name: "Chat settings sections fixture",
       findRegex: "SECTIONS_FIXTURE",
       replaceString: "",
       placement: ["ai_output"],
@@ -198,7 +198,7 @@ test("Chat Settings shows every section for each chat mode, in order, and each o
       const settings = await openChatSettings(page);
       // Sections that wait on data appear a moment later, so poll until the list settles.
       await expect
-        .poll(() => visibleSections(page), { message: `${chat.mode} Chat Settings sections` })
+        .poll(() => visibleSections(page), { message: `${chat.mode} Chat settings sections` })
         .toEqual(EXPECTED_SECTIONS[chat.mode]);
       // Keyboard and screen readers follow the page's code order, so it must match what's on screen.
       expect(await visibleSections(page, "code"), `${chat.mode} sections in reading order`).toEqual(

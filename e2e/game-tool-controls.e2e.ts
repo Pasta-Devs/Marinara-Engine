@@ -57,7 +57,7 @@ for (const theme of ["dark", "light"] as const) {
         { id: chat.id, version },
       );
       const openTools = async () => {
-        await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+        await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
         const section = page.locator('[data-chat-settings-section="function-calling"]');
         await section.locator('[role="button"][aria-expanded]').click();
         return section;
@@ -68,7 +68,7 @@ for (const theme of ["dark", "light"] as const) {
       };
       await page.goto("/");
       let section = await openTools();
-      const tools = () => section.getByLabel("Enable Tool Use", { exact: true });
+      const tools = () => section.getByLabel("Let the model use tools", { exact: true });
       const lore = () => section.getByLabel("Let the GM search lore", { exact: true });
       // The Game tool model is a ConnectionSelect and its "Model for …" picker since #8456, not a <select>.
       const toolModel = () => section.locator("[data-connection-value]");
@@ -102,11 +102,11 @@ for (const theme of ["dark", "light"] as const) {
       await expect(tools()).not.toBeChecked();
       await section.evaluate((element) => element.scrollIntoView({ block: "start" }));
       await page.screenshot({ path: testInfo.outputPath(`game-tool-controls-${theme}.png`) });
-      await section.getByLabel("Enable Tool Use", { exact: true }).click();
+      await section.getByLabel("Let the model use tools", { exact: true }).click();
       await expect.poll(async () => (await metadata()).enableTools).toBe(true);
-      const toolPicker = page.getByRole("dialog", { name: /^Add Functions/ });
+      const toolPicker = page.getByRole("dialog", { name: /^Add functions/ });
       const loreSearchRow = toolPicker.locator("[data-pick-row]").filter({ hasText: "search_lorebook" });
-      await section.getByRole("button", { name: "Add Functions", exact: true }).click();
+      await section.getByRole("button", { name: "Add functions", exact: true }).click();
       await loreSearchRow.click();
       await expect(loreSearchRow).toHaveAttribute("aria-pressed", "true");
       await page.keyboard.press("Escape");
@@ -117,13 +117,13 @@ for (const theme of ["dark", "light"] as const) {
         section.getByText("search_lorebook is unavailable while “Let the GM search lore” is off.", { exact: true }),
       ).toHaveCount(2);
       await section.getByRole("button", { name: "Remove from chat", exact: true }).click();
-      await section.getByRole("button", { name: "Add Functions", exact: true }).click();
+      await section.getByRole("button", { name: "Add functions", exact: true }).click();
       await expect(toolPicker).toBeVisible();
       await expect(loreSearchRow).toHaveCount(0);
       await page.keyboard.press("Escape");
       await expect(toolPicker).toHaveCount(0);
       await section.getByLabel("Let the GM search lore", { exact: true }).click();
-      await section.getByRole("button", { name: "Add Functions", exact: true }).click();
+      await section.getByRole("button", { name: "Add functions", exact: true }).click();
       await expect(loreSearchRow).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(toolPicker).toHaveCount(0);

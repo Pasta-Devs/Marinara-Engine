@@ -36,13 +36,13 @@ See [Getting Started with Marinara Engine](home/welcome.md#choose-a-chat-mode) t
 
 ## How do I change the timezone used by Conversation schedules?
 
-Open a Conversation, then choose **Schedule timezone** in Chat Settings. **Use device** resets it to your device's timezone. It is one global setting for all Conversation chats and syncs to other devices on the same server. See [Conversation Mode: Getting Started](conversation/getting-started.md).
+Open a Conversation, then choose **Schedule timezone** in Chat settings. **Use device** resets it to your device's timezone. It is one global setting for all Conversation chats and syncs to other devices on the same server. See [Conversation Mode: Getting Started](conversation/getting-started.md).
 
 ## Does each Conversation chat have its own schedule?
 
 No. A schedule belongs to the character, so every Conversation chat with that character uses it. Edit it in **Character Editor → Convo → Weekly schedule**.
 
-To get instant replies in one chat, turn **Conversation schedules** off in that chat's Chat Settings. A manual status override such as **dnd** still applies, and it belongs to the character in every chat. Use **clear** to remove it.
+To get instant replies in one chat, turn **Conversation schedules** off in that chat's Chat settings. A manual status override such as **dnd** still applies, and it belongs to the character in every chat. Use **clear** to remove it.
 
 ## Do I need an API key to use Marinara?
 
@@ -71,14 +71,14 @@ A character card is the saved profile of an AI character: name, avatar, personal
 A lorebook is a set of world facts. Each entry joins the prompt only when its trigger words appear in the chat. You can:
 
 1. Fill in **Linked Characters** or **Linked Personas** in the lorebook editor. It then works in any chat with them.
-2. Open **Chat Settings → Lorebooks → Add Lorebook** to attach it to one chat.
+2. Open **Chat settings → Lorebooks → Add lorebook** to attach it to one chat.
 3. Limit single entries to certain characters.
 
 See [Lorebooks](lorebooks/overview.md).
 
 ## What is an agent?
 
-An agent is an optional AI helper that runs during a chat to do a focused job, such as tracking the scene or adding maps. Fresh installs have none. Open **Library → Agents**, pick one and install it. Then turn it on per chat in **Chat Settings**. See [Agents](agents/agents-overview.md).
+An agent is an optional AI helper that runs during a chat to do a focused job, such as tracking the scene or adding maps. Fresh installs have none. Open **Library → Agents**, pick one and install it. Then turn it on per chat in **Chat settings**. See [Agents](agents/agents-overview.md).
 
 ## How do I set up Noodle?
 
@@ -90,7 +90,7 @@ Usually the chat has no account or model, the API key is wrong, or the account i
 
 ## Why doesn't my character remember earlier messages?
 
-Models read only so much text at once, so old messages drop out of long chats. Two tools help. **Memory Recall** brings relevant older messages back, and summaries compress old messages into recaps. Both are in **Chat Settings**. For long Roleplay chats, use **Advanced Memory Recall** in **Chat Settings → Memory Recall**. See [Memory and Summaries](agents/memory.md).
+Models read only so much text at once, so old messages drop out of long chats. Two tools help. **Memory Recall** brings relevant older messages back, and summaries compress old messages into recaps. Both are in **Chat settings**. For long Roleplay chats, use **Advanced Memory Recall** in **Chat settings → Memory Recall**. See [Memory and Summaries](agents/memory.md).
 
 ## How do I back up my data?
 

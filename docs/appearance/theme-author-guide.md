@@ -597,7 +597,7 @@ Settings, the Library, editors and Docs always use the app's theme, and `data-ch
 `data-chat-tags` are only on `<html>` while the chat itself is showing.
 
 Tags are the portable way to style particular stories inside one theme:
-`:root[data-chat-tags~="noir"] { --primary: #c9a227; }`. Add tags under Chat settings > Chat Name
+`:root[data-chat-tags~="noir"] { --primary: #c9a227; }`. Add tags under Chat settings > Chat name
 ("+ Add tag"), from a chat row's tag button (or "Tags" in the long-press menu on touch screens).
 Tags are lowercased with spaces as `-` in the attribute, so "Noir Mystery" matches `noir-mystery`.
 

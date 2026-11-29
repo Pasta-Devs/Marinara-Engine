@@ -22,4 +22,4 @@ const englishLocale = JSON.parse(
 ) as Record<string, string>;
 assert.equal(englishLocale["ui.characters.colorstab.ldquoHelloThereRdquo"], "“Hello there.”");
 assert.equal(englishLocale["ui.personas.personacolorstab.ldquoGeneralKenobiRdquo"], "“General Kenobi.”");
-assert.equal(englishLocale["ui.ui.generationparametersfields.thinking"], "{{value1}}thinking{{value2}}");
+assert.equal(englishLocale["ui.ui.generationparametersfields.thinking"], "Example: {{value1}}thinking{{value2}}");

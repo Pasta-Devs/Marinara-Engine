@@ -89,7 +89,7 @@ test("a reply waits for the narration mode it was sent under", async ({ page, re
     );
     await page.goto("/");
 
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     const drawer = page.locator(".mari-chat-settings-drawer");
     const section = drawer.locator('[data-chat-settings-section="roleplay-group-chat"]');
     const header = section.locator(":scope > .mari-drawer__header [data-drawer-toggle]");

@@ -1315,8 +1315,7 @@ export function CharacterScheduleEditorModal({
                   <div className="min-w-0">
                     <div className="truncate text-sm font-semibold">{day}</div>
                     <div className="text-[0.625rem] text-[var(--muted-foreground)]">
-                      {blocks.length} {localizeUi("ui.chat.characterscheduleeditormodal.block")}
-                      {blocks.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
+                      {localizeUi("ui.chat.characterscheduleeditormodal.activityCount", { count: blocks.length })}
                     </div>
                   </div>
                 </div>
@@ -1327,7 +1326,7 @@ export function CharacterScheduleEditorModal({
                 <div className="mt-3 space-y-2 border-t border-[var(--border)] pt-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="text-xs font-semibold">
-                      {day} {localizeUi("ui.chat.characterscheduleeditormodal.blocks")}
+                      {localizeUi("ui.chat.characterscheduleeditormodal.dayActivities", { day })}
                     </div>
                     {dayGenerationStatus[day] && (
                       <div className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">

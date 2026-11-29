@@ -11,13 +11,13 @@ Before you start: add an account in the **Connections** panel. See [Connecting t
 1. Open your chats (**Library** at the top right, then **Chats** at the top of the sidebar) and click the **Roleplay** tab.
 2. Click **New** at the top of the chat list.
 
-The chat opens with **Chat Settings** and a setup wizard of five steps. Only the account is required. You can change everything later.
+The chat opens with **Chat settings** and a setup wizard of five steps. Only the account is required. You can change everything later.
 
 1. **Name & Connection**. Name the roleplay (optional) and choose which connection answers.
 2. **Pick a Preset**. A preset sets the prompt structure and generation values. The default works for most chats.
 3. **Persona & Characters**. Choose your persona and the characters in the scene. In this step, a button named **Create your persona** can build a persona for you from a few questions. See [Interactive Onboarding](../characters/interactive-onboarding.md).
 4. **Attach Lorebooks**. A lorebook is a set of world facts the AI reads when their keywords come up. Optional.
-5. **Enable Agents**. Pick which agents run in this chat. You can change this later in **Chat Settings → Agents**.
+5. **Enable agents**. Pick which agents run in this chat. You can change this later in **Chat settings → Agents**.
 
 When you finish, you see the chat with a message box. Type your first message and send it.
 
@@ -25,18 +25,18 @@ When you finish, you see the chat with a message box. Type your first message an
 
 - **Background**: a full-scene image behind your messages that fades when it changes. The **Background** agent can pick one each turn, or you can fix one per chat. See [Backgrounds That Follow the Story](backgrounds.md).
 - **Sprites**: character pictures on the stage. Every sprite-enabled character can appear. A character needs a sprite library on its card, or its slot stays empty. See [Character Sprites](../characters/sprites.md).
-- **HUD**: your trackers (date, time, weather, location, who is present, inventory, quests, stats). Turn them on in **Chat Settings → Agents**. See [Roleplay HUD and Trackers](hud-and-trackers.md).
+- **HUD**: your trackers (date, time, weather, location, who is present, inventory, quests, stats). Turn them on in **Chat settings → Agents**. See [Roleplay HUD and Trackers](hud-and-trackers.md).
 
 ### Sprite display controls
 
-Open **Chat Settings** (the sliders button in the chat), go to **Agents**, and find the **Expression Engine** card. This is the agent that picks sprite expressions. These controls appear once at least one character has sprites enabled.
+Open **Chat settings** (the sliders button in the chat), go to **Agents**, and find the **Expression Engine** card. This is the agent that picks sprite expressions. These controls appear once at least one character has sprites enabled.
 
 | Control | What it does |
 | --- | --- |
 | **Sprite Source** | Choose **Expressions**, **Full-body**, or both. One must stay on. |
 | **Expression Size**, **Full-body Size** | Set how big each kind of sprite is. |
 | **Expression Opacity**, **Full-body Opacity** | Set how see-through each kind is. |
-| **Default Side** | **Left** or **Right**: the side new sprites start on. |
+| **Default side** | **Left** or **Right**: the side new sprites start on. |
 | **Expression Avatars** | When on, message avatars use the character's current expression sprite. |
 
 The four size and opacity sliders are saved in this browser only. They do not sync to other devices.
@@ -53,13 +53,13 @@ If it did not work: sprites need an uploaded sprite library on the character. Wi
 
 ## The chat tools
 
-The chat's tools (search, branches, summary, active context, Agent activity, Author's Notes, Gallery) are sections of **Chat Settings**. Open it with the sliders button in the chat. See [Chat Settings](../chats/chat-settings.md) for what each one does, and [Popping a section out into its own window](../chats/chat-settings.md#popping-a-section-out-into-its-own-window).
+The chat's tools (search, branches, summary, active context, Agent activity, Author's Notes, Gallery) are sections of **Chat settings**. Open it with the sliders button in the chat. See [Chat settings](../chats/chat-settings.md) for what each one does, and [Popping a section out into its own window](../chats/chat-settings.md#popping-a-section-out-into-its-own-window).
 
 ### Author's Notes
 
 **Author's Notes** is a note the AI reads on every reply. Use it for a standing reminder, such as a tone rule or a hidden fact.
 
-1. Open **Chat Settings** and expand **Author's Notes**, under **Agents**.
+1. Open **Chat settings** and expand **Author's Notes**, under **Agents**.
 2. Type your note, for example: "Keep the tone dark and suspenseful."
 3. Leave **Injection Depth** as it is if you are unsure. It sets where the note sits in the chat: 0 is after the newest message, and 4 is four messages before the end.
 
@@ -67,7 +67,7 @@ For a longer note, drag the bottom corner of the box on a computer. Author's Not
 
 ## Agent activity
 
-**Agent activity** shows what the chat's agents did. It appears once the chat uses agents or Advanced Memory. You find it as its own section directly below **Agents** in **Chat Settings**, at the bottom of the Tracker Panel, and on a computer at the bottom of the Trackers window.
+**Agent activity** shows what the chat's agents did. It appears once the chat uses agents or Advanced Memory. You find it as its own section directly below **Agents** in **Chat settings**, at the bottom of the Tracker Panel, and on a computer at the bottom of the Trackers window.
 
 - **Activity** tab: the outputs agents saved, called thought bubbles. Dismiss one, or use **Clear all**. Custom agent outputs show here too.
 - While agents work, its icon turns into a spinner. If an agent fails, a dot shows on the icon until you open it.
@@ -93,7 +93,7 @@ These are optional features. Commands are actions a character can take on its ow
 
 ### Turn on a command
 
-1. Open **Chat Settings → Agents** and expand **Commands**.
+1. Open **Chat settings → Agents** and expand **Commands**.
 2. Turn on the **Commands** switch at the top. Every command inside starts off.
 3. Turn on the commands you want. A command that is greyed out shows what it still needs.
 
@@ -169,7 +169,7 @@ To get the original back, open the reply's command information and choose **Rest
 
 ## Echo Chamber
 
-**Echo Chamber** is an optional agent that adds a live audience reacting to your scene, like a streaming chat that posts a new reaction on a timer. Turn it on in **Chat Settings → Agents**, on the **Echo Chamber** card.
+**Echo Chamber** is an optional agent that adds a live audience reacting to your scene, like a streaming chat that posts a new reaction on a timer. Turn it on in **Chat settings → Agents**, on the **Echo Chamber** card.
 
 - On a computer, drag its title bar to move it and an edge to resize it. Pin it to keep it open. **X** closes it to a movable button.
 - On a phone, it starts as a compact window above the messages. Drag its title bar to move it, or an edge or corner to resize it. Pin keeps it open when you tap elsewhere, and lock stops accidental moves.

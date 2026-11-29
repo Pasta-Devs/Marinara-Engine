@@ -410,7 +410,7 @@ export const CHAT_PROFILE_FOLLOWER_SYNC_KEYS: readonly string[] = [
   "translationDisplayOnly", // Show only the translation once there is one
   // Display and layout
   "windowLayout", // Window and button layout
-  "chatSettingsHintDismissed", // Chat Settings tips hidden
+  "chatSettingsHintDismissed", // Chat settings tips hidden
 ] as const;
 
 /**

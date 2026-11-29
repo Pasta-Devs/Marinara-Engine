@@ -274,7 +274,7 @@ assert.equal(selectHasDetachedDrawers(store.getState(), TRACKER_WINDOW_ID), fals
 const revision = store.getState().resetRevision;
 store.getState().resetView();
 assert.deepEqual(store.getState().layouts, {});
-assert.deepEqual(store.getState().detached, {}, "Reset View puts every drawer back");
+assert.deepEqual(store.getState().detached, {}, "Reset view puts every drawer back");
 assert.equal(store.getState().resetRevision, revision + 1);
 assert.equal(isEmptyWindowLayoutSnapshot(selectWindowLayoutSnapshot(store.getState())), true);
 
@@ -322,7 +322,7 @@ store.getState().hydrate({
   },
   detached: [settingsDrawer],
 });
-assert.equal(store.getState().open[id], true, "a saved pinned Chat Settings reopens without a click");
+assert.equal(store.getState().open[id], true, "a saved pinned Chat settings reopens without a click");
 assert.equal(store.getState().open["control:session"], true, "a pinned control window restores too");
 assert.equal(store.getState().open[settingsDrawer], undefined, "a minimized pinned drawer stays a bubble");
 assert.equal(store.getState().open.unpinned, undefined, "unpinned windows keep their existing open behavior");
@@ -342,7 +342,7 @@ assert.equal(store.getState().open[id], undefined, "a deliberately closed pinned
 store.getState().openWindow(id);
 assert.equal(store.getState().layouts[id]?.minimized, false, "opening it again clears the saved close state");
 store.getState().resetView();
-assert.deepEqual(store.getState().layouts, {}, "Reset View forgets saved open and closed preferences too");
+assert.deepEqual(store.getState().layouts, {}, "Reset view forgets saved open and closed preferences too");
 store.setState({ open: {}, stack: [] });
 const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
 Object.defineProperty(globalThis, "window", { configurable: true, value: { matchMedia: () => ({ matches: true }) } });
@@ -754,7 +754,7 @@ useFloatingWindowStore.getState().resetView();
 assert.equal(
   useFloatingWindowStore.getState().layouts["control:volume"],
   undefined,
-  "Reset View restores the defaults",
+  "Reset view restores the defaults",
 );
 
 // Docked controls survive the same serialization used by chats and profiles, without reopening over their host.
@@ -907,8 +907,8 @@ assert.deepEqual(selectWindowLayoutSnapshot(useFloatingWindowStore.getState()).b
   "chat-settings-button": { x: 420, y: 130 },
 });
 useFloatingWindowStore.getState().resetView();
-assert.deepEqual(useFloatingWindowStore.getState().phoneBubbles, {}, "Reset View puts phone bubbles back too");
-assert.deepEqual(useFloatingWindowStore.getState().bubbles, {}, "Reset View puts the Chat Settings button back");
+assert.deepEqual(useFloatingWindowStore.getState().phoneBubbles, {}, "Reset view puts phone bubbles back too");
+assert.deepEqual(useFloatingWindowStore.getState().bubbles, {}, "Reset view puts the Chat settings button back");
 
 // Phone menu preferences round-trip without discarding old individual or desktop placements.
 const menuSnapshot = parseWindowLayoutSnapshot({
@@ -958,7 +958,7 @@ assert.equal(
   256,
 );
 store.getState().resetView();
-assert.equal(store.getState().phoneMenu, undefined, "Reset View clears the menu's order and lock");
+assert.equal(store.getState().phoneMenu, undefined, "Reset view clears the menu's order and lock");
 assert.equal(isEmptyWindowLayoutSnapshot(selectWindowLayoutSnapshot(store.getState())), true);
 
 // The bubble draws with its theming hooks; the window keeps the header controls in order.

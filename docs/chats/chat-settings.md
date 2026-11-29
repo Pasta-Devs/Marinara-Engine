@@ -1,14 +1,14 @@
 # Chat Settings Overview
 
-**Chat Settings** is the panel of options for the chat you have open: its model, characters, agents, search, summaries, branches and gallery. Most settings belong to that chat only.
+**Chat settings** is the panel of options for the chat you have open: its model, characters, agents, search, summaries, branches and gallery. Most settings belong to that chat only.
 
-## Opening Chat Settings
+## Opening Chat settings
 
 1. Open a chat.
-2. Tap the **Chat Settings** button (the sliders icon). A panel opens. On a phone, **Help** (the **?**) shows a guide to the icons.
+2. Tap the **Chat settings** button (the sliders icon). A panel opens. On a phone, **Help** (the **?**) shows a guide to the icons.
 3. Tap a section's title to open it. Tap the title again to fold it away.
 
-Chat Settings opens by itself when you create a chat. To close it, tap its **X** or the sliders button again.
+Chat settings opens by itself when you create a chat. To close it, tap its **X** or the sliders button again.
 
 On a computer, the sliders button starts at the top right of the chat. With the Tracker Panel shown on the right, it starts left of that panel. The Tracker Panel is a side panel in Roleplay that shows what agents (helpers that run alongside replies) track, such as characters in the scene.
 
@@ -22,7 +22,7 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 
 - Settings profile bar: Applies or saves a bundle of chat settings. See [Settings Profiles](settings-profiles.md). (Conversation, Roleplay.)
 - **Search messages**: Finds messages by words, or by `#` and a message number. Its **Bookmarks** and **Trash** tabs list bookmarked and deleted messages. (Not Game.)
-- **Chat Name**: The name in your chat list. Click it to rename. It is never sent to the model.
+- **Chat name**: The name in your chat list. Click it to rename. It is never sent to the model.
 - **Chat Branches**: Switch, rename, export and import branches. See [Chat Branches](branches.md).
 - **Connection**: Which model answers in this chat. See below.
 - **Prompt Preset**: The saved prompt structure for this chat. In a game, it also holds the story style, violence, content boundaries and rating guidelines. See [Change them during a game](../game/getting-started.md#change-them-during-a-game).
@@ -55,7 +55,7 @@ Conversation chats also have Autonomous Messaging (characters message you first)
 
 The **Connection** section picks the model that answers in this chat. A pick changes only this chat.
 
-1. Open **Chat Settings** and the **Connection** section.
+1. Open **Chat settings** and the **Connection** section.
 2. Tap the **Model** field. It shows the current model.
 3. Check whether it says the chat follows **Main**. Main is the default model you set in **Connections**.
 4. Pick a model. The chooser is the same as the model button in the chat input. The current model stays at the top, with recent and starred models below, grouped by account. Search across models and accounts, or use **Browse** to open one account's catalog.
@@ -66,7 +66,7 @@ The **Connection** section picks the model that answers in this chat. A pick cha
 
 A chat variable is a name for a piece of text. For example, add `char1` with the value `Mary`, then write `{{char1}} walks in.` in a message. The model reads "Mary walks in."
 
-1. Open **Chat Settings** and the **Chat Variables** section.
+1. Open **Chat settings** and the **Chat Variables** section.
 2. Tap **Add variable**, then fill in the row's **name** and **value**.
 3. Press <kbd>Enter</kbd> or click outside the field to save. The trash button removes a variable.
 
@@ -84,7 +84,7 @@ A settings profile is a saved bundle of chat settings you can apply to other cha
 
 ## Moving, pinning and locking the window
 
-On a computer, Chat Settings floats over the chat, and its contents rearrange to fit its size. A window opens below its button the first time, or at its saved position.
+On a computer, Chat settings floats over the chat, and its contents rearrange to fit its size. A window opens below its button the first time, or at its saved position.
 
 - Move it: Drag its title bar. Or focus the title bar and use the arrow keys, with <kbd>Shift</kbd> for larger steps.
 - Resize it: Drag an edge or corner. Or focus the bottom-right handle and use the arrow keys.
@@ -92,14 +92,14 @@ On a computer, Chat Settings floats over the chat, and its contents rearrange to
 - Lock it: Click **Lock**. The window cannot move or resize, and its button stays in place. You can still open it.
 - Close it: Click **X**.
 
-Windows stay inside the chat area. A window or button can sit beside the message box but never covers it. On a phone, Chat Settings opens as a full-width panel that fits above the keyboard.
+Windows stay inside the chat area. A window or button can sit beside the message box but never covers it. On a phone, Chat settings opens as a full-width panel that fits above the keyboard.
 
-## Help, trackers and Reset View
+## Help, trackers and Reset view
 
 These buttons are in the title bar.
 
-- **Help** (the **?**) shows labels that explain the chat's controls. On a phone it closes Chat Settings first. To hide it, turn on **Settings → General → Confirmations & Help → Hide chat Help button**.
-- **Reset View** (the circular arrow) asks you to confirm, then restores this chat's starting layout: popped-out sections go back, and window sizes, positions, pins and locks reset.
+- **Help** (the **?**) shows labels that explain the chat's controls. On a phone it closes Chat settings first. To hide it, turn on **Settings → General → Confirmations & Help → Hide chat Help button**.
+- **Reset view** (the circular arrow) asks you to confirm, then restores this chat's starting layout: popped-out sections go back, and window sizes, positions, pins and locks reset.
 - **Favorite layout** (the star) saves this arrangement for new chats. See [Choosing a layout for new chats](#choosing-a-layout-for-new-chats).
 - **Tracker Panel** (the die) turns the panel on or off in a Roleplay chat that uses agents or Advanced Memory. On a computer it opens beside the chat. On a phone or tablet, a movable button opens it. It also changes the Tracker Panel preference in **Settings → Roleplay → Tracker Panel**.
 
@@ -109,17 +109,17 @@ When the Tracker Panel is not shown, desktop trackers use the [Trackers window](
 
 Pop out a section to give it its own window.
 
-1. Click the **Pop out** button on the section (the box with an arrow, beside its **?**). On a computer you can also drag the section's title out of Chat Settings.
-2. Move, resize, pin or lock the new window like Chat Settings. It starts unpinned, so clicking elsewhere shrinks it to a button.
-3. To put it back, click **Put back in Chat Settings** (the curved arrow beside **X**), or drag the window onto Chat Settings.
+1. Click the **Pop out** button on the section (the box with an arrow, beside its **?**). On a computer you can also drag the section's title out of Chat settings.
+2. Move, resize, pin or lock the new window like Chat settings. It starts unpinned, so clicking elsewhere shrinks it to a button.
+3. To put it back, click **Put back in Chat settings** (the curved arrow beside **X**), or drag the window onto Chat settings.
 
 **X** shrinks the section to a small button with its icon. Drag the button where you want it and click it to reopen the window. Trackers pop out of the Trackers window the same way, and their return button is **Put back in Trackers**.
 
-On a phone, popping out closes Chat Settings and adds the section to the **Chat tools** three-dot menu. Tap the dots, then the section's round icon. Tap **Put back in Chat Settings** to return it.
+On a phone, popping out closes Chat settings and adds the section to the **Chat tools** three-dot menu. Tap the dots, then the section's round icon. Tap **Put back in Chat settings** to return it.
 
 ## The phone's Chat tools menu
 
-The movable three-dot button holds the tools you took out of Chat Settings. Tap it to roll out round icon buttons, then tap a tool. Tap the dots again to fold them away. Tracker buttons, the Game Map button and Character Profiles stay separate.
+The movable three-dot button holds the tools you took out of Chat settings. Tap it to roll out round icon buttons, then tap a tool. Tap the dots again to fold them away. Tracker buttons, the Game Map button and Character Profiles stay separate.
 
 Drag the three-dot button to move the menu. Open it and use the lock at the top to fix it in place. While unlocked, drag a tool up or down to reorder it, or focus it and use the arrow keys. Locking stops both moving and reordering. The menu follows your chat widget style.
 
@@ -129,7 +129,7 @@ Some tools open their own small windows: a Game's **Game controls**, **Session**
 
 On a computer, these buttons start near the top right of the chat. Click one to open its window. Closing the window brings the button back. On a phone, they are in the **Chat tools** menu and open as full-width panels.
 
-To keep one inside Chat Settings, open its window and choose **Put back in Chat Settings**. Use the section's pop-out button to separate it again. **Reset View** restores the starting arrangement.
+To keep one inside Chat settings, open its window and choose **Put back in Chat settings**. Use the section's pop-out button to separate it again. **Reset view** restores the starting arrangement.
 
 Drag a button to move it. Nearby buttons line up as you drag. Hold <kbd>Alt</kbd> to place it freely, or use the arrow keys while it is focused. Conversation **Calls** stays a regular button. In Game, **Character Profiles** and the phone's **Map** button are movable, and their lock keeps each game's positions.
 
@@ -139,9 +139,9 @@ Each chat remembers window sizes and positions, pins and locks, popped-out secti
 
 ## Choosing a layout for new chats
 
-The star beside **Reset View** makes your current arrangement the starting layout for new chats in the same mode. Conversation, Roleplay and Game each have their own favorite.
+The star beside **Reset view** makes your current arrangement the starting layout for new chats in the same mode. Conversation, Roleplay and Game each have their own favorite.
 
-1. Arrange the windows and buttons. Put tools inside Chat Settings or pop them out.
+1. Arrange the windows and buttons. Put tools inside Chat settings or pop them out.
 2. Hide the layout tips if new chats should hide them too.
 3. Click the star. It fills in when the current layout, tips and Scoped Regex Scripts mode match your saved favorite.
 
@@ -151,7 +151,7 @@ To replace the favorite, change the arrangement and click the star again. To sto
 
 A settings profile with its own saved layout takes priority over the favorite when applied. A profile without one leaves the favorite arrangement in place. Profiles still apply their own layout tips setting and Scoped Regex Scripts mode. See [Settings Profiles](settings-profiles.md#favorite-window-layouts).
 
-After an upgrade from an older version, your old arrangement of tool buttons is already starred for all three modes, until you replace or clear it. A fresh installation has the tools inside Chat Settings and no favorite.
+After an upgrade from an older version, your old arrangement of tool buttons is already starred for all three modes, until you replace or clear it. A fresh installation has the tools inside Chat settings and no favorite.
 
 ## Changing how chat windows look
 

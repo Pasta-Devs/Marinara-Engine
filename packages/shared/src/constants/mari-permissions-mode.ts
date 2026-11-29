@@ -19,23 +19,23 @@ export function isMariPermissionsMode(value: unknown): value is MariPermissionsM
 /** Labels and one-line descriptions for pickers; keep in sync with docs. */
 export const MARI_PERMISSIONS_MODE_LABELS: Record<MariPermissionsMode, { label: string; description: string }> = {
   auto: {
-    label: "Auto",
+    label: "Ask me when unsure",
     description: "Professor Mari decides from your words and saved memories when to describe, stage, or ask first.",
   },
   manual: {
-    label: "Manual",
+    label: "Always ask first",
     description: "Professor Mari describes each change first and stages it only after you say go.",
   },
   "accept-edits": {
-    label: "Accept edits",
+    label: "Edit without asking",
     description: "Record edits apply without asking first. Every change can be undone in her chat.",
   },
   plan: {
-    label: "Plan",
+    label: "Only plan",
     description: "Professor Mari changes nothing. She lists the exact changes she would make, in chat.",
   },
   bypass: {
-    label: "Bypass permissions",
+    label: "Never ask",
     description:
       "Professor Mari applies changes without asking first. Every change can be undone in her chat. Sensitive file changes and dependency installs still ask first.",
   },

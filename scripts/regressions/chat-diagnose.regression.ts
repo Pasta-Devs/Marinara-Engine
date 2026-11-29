@@ -111,7 +111,7 @@ try {
   assert.match(
     fixes.history_trimmed,
     /Advanced Parameters/u,
-    "a finding without its own write points to Chat Settings",
+    "a finding without its own write points to Chat settings",
   );
   // Item 3 (slice 69): on-screen words only, so Mari has no internal key to repeat.
   assert.equal(output.reply["Prompt tokens"], 9300);

@@ -9,7 +9,7 @@ const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
 ).version;
 
-test("Back from a character opened in Chat Settings reopens Chat Settings; the ✕ goes to the chat", async ({
+test("Back from a character opened in Chat settings reopens Chat settings; the ✕ goes to the chat", async ({
   page,
   request,
 }, testInfo) => {

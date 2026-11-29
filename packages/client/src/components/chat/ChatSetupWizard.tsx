@@ -204,7 +204,7 @@ const ROLEPLAY_STEPS: WizardStep[] = [
   },
   {
     key: "agents",
-    title: "Enable Agents",
+    title: "Enable agents",
     body: "Optional agents can track details, polish prose, retrieve knowledge, or add special systems to this roleplay. You can add or remove them later as well!",
   },
 ];

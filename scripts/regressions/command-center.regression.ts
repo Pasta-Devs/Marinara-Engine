@@ -1381,7 +1381,7 @@ assert.ok(!("mariDetailId" in mariSession));
     { id: "settings-tab:settings", title: "Settings" },
   ];
   assert.deepEqual(
-    findMentionedResults("Raise **Max tokens** in Chat Settings → **Advanced Parameters**.", sections),
+    findMentionedResults("Raise **Max tokens** in Chat settings → **Advanced Parameters**.", sections),
     [],
     "fragments of longer names do not count",
   );

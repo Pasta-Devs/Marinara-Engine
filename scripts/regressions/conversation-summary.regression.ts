@@ -232,7 +232,7 @@ assert.match(
 assert.match(
   summaryPopoverSource,
   /useEffect\(\s*\(\) => \(\) => \{\s*batchRunTokenRef\.current \+= 1;\s*batchAbortControllerRef\.current\?\.abort\(\);/u,
-  "Collapsing the drawer or closing Chat Settings during a batch should abort and discard active work",
+  "Collapsing the drawer or closing Chat settings during a batch should abort and discard active work",
 );
 assert.match(
   chatsRouteSource,

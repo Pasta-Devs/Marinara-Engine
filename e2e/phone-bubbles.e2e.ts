@@ -357,7 +357,7 @@ test.describe("phone bubbles", () => {
       await expect.poll(order).toEqual(initial);
       await menu.locator(`[data-chat-tools-menu-tool="${CHAT_NAME_DRAWER}"]`).click();
       await expect(drawerSheet.getByRole("button", { name: "Renamed through Chat tools", exact: true })).toBeVisible();
-      await drawerSheet.getByRole("button", { name: "Put back in Chat Settings" }).click();
+      await drawerSheet.getByRole("button", { name: "Put back in Chat settings" }).click();
       await expect.poll(async () => (await readSavedLayout(request, chat.id))?.detached ?? []).toEqual([]);
       await launcher.click();
       await expect(rows).toHaveCount(1);
@@ -1264,7 +1264,7 @@ test.describe("chat windows on desktop (step 6)", () => {
     }
   });
 
-  test("a dot on the Chat Settings button and the Trackers window shows while agents run", async ({
+  test("a dot on the Chat settings button and the Trackers window shows while agents run", async ({
     page,
     request,
   }) => {
@@ -1294,7 +1294,7 @@ test.describe("chat windows on desktop (step 6)", () => {
       await setProcessing(true);
       await expect(button.locator("[data-agents-running]")).toBeVisible();
       await expect(button).toHaveAccessibleDescription("Agents are running");
-      await expect(button).toHaveAccessibleName("Chat Settings");
+      await expect(button).toHaveAccessibleName("Chat settings");
       await expect(trackers.getByRole("img", { name: "Agents are running" })).toBeVisible();
       await setProcessing(false);
       await expect(button.locator("[data-agents-running]")).toHaveCount(0);

@@ -8,7 +8,7 @@ Selfies come from the optional **Illustrator** package and use image generation.
 
 Before you start: install **Illustrator** from **Library → Agents**, and add an image account, which is an account for a service that makes pictures (see [Image Generation Providers and Setup](../media/image-providers.md)).
 
-1. Open a Conversation chat, then open **Chat Settings**.
+1. Open a Conversation chat, then open **Chat settings**.
 2. Find the **Agents** section and open **Illustrator Settings**.
 3. Turn on **Generated Selfies**. The selfie settings appear below it.
 4. In **Selfie model**, pick your image account.
@@ -25,8 +25,8 @@ All of these live in **Illustrator Settings** and apply to the current chat only
 
 - **Selfie model**: the image account that draws the picture. The default is **None (selfies disabled)**.
 - **Prompt Model**: the text model that writes the picture description. The default is **Agent default**.
-- **Image Style**: a saved set of art-style words, such as "anime". The default is the default style from Style Profiles in Advanced settings. See [Image Style Profiles](../media/style-profiles.md).
-- **Images Per Generation**: how many variants to make for each illustration or selfie.
+- **Image style**: a saved set of art-style words, such as "anime". The default is the default style from Style Profiles in Advanced settings. See [Image style Profiles](../media/style-profiles.md).
+- **Images per generation**: how many variants to make for each illustration or selfie.
 - **Resolution**: the image size. It shows only after you set **Selfie model**. The default is 896x1152.
 - **Send Avatar References**: sends the character's avatar or sprite as a reference picture. Off by default. It works only if the image service accepts reference pictures.
 - **Attach Card Appearance**: adds the card's **Appearance** text of each named character to the prompt. Off by default.
@@ -41,7 +41,7 @@ A selfie that a character sends in a reply also carries the pictures in the **Re
 
 ## Ask for a selfie by hand
 
-1. Open **Chat Settings** and expand the **Gallery** section.
+1. Open **Chat settings** and expand the **Gallery** section.
 2. Click **Selfie**. With more than one character, pick who takes it from the list beside the button.
 3. If **Expose media prompts before sending** is on (**Settings → Media → Generation Defaults**), review or edit the prompt and click **Generate**. Canceling sends no request.
 4. Wait while the button reads **Generating...**.
@@ -73,7 +73,7 @@ If a clip cannot be added to the chat, it is still saved under the Gallery's **V
 
 ### Video settings
 
-Open **Chat Settings → Agents → Illustrator Settings**, **Video messages**.
+Open **Chat settings → Agents → Illustrator Settings**, **Video messages**.
 
 - **Generated Videos**: lets characters send video messages on their own. Off by default in new chats, because each clip is a video request. It also shows as **Videos** in the **Commands** list.
 - **Video Run Interval**: shown once **Generated Videos** is on. How many messages must pass between clips. **0** stops them.
@@ -107,4 +107,4 @@ Characters ask for a selfie with a tag in their reply. You never type it. It loo
 
 - [Conversation Mode: Getting Started](getting-started.md)
 - [Image Generation Providers and Setup](../media/image-providers.md)
-- [Image Style Profiles](../media/style-profiles.md)
+- [Image style Profiles](../media/style-profiles.md)

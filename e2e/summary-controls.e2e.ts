@@ -779,7 +779,7 @@ test("Chat Summary counts older unsummarized messages still sent past the recent
     await page.goto("/");
     const panel = await openChatSettingsTool(page, "chat-summary");
     const backlog = panel.getByText(
-      "Older messages still sent past this tail because no summary covers them yet: 3. Backfill Summary can summarize them.",
+      "Older messages still sent past this tail because no summary covers them yet: 3. Summarize older messages can summarize them.",
       { exact: true },
     );
     await expect(backlog).toBeVisible();
@@ -854,7 +854,7 @@ test("Chat Summary counts the backlog again once turning on hiding is saved", as
     expect(await (await early).json()).toEqual({ backlog: 0 });
     await expect(
       panel.getByText(
-        "Older messages still sent past this tail because no summary covers them yet: 3. Backfill Summary can summarize them.",
+        "Older messages still sent past this tail because no summary covers them yet: 3. Summarize older messages can summarize them.",
         { exact: true },
       ),
     ).toBeVisible();

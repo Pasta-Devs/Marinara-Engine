@@ -39,7 +39,7 @@ A lorebook feeds the AI only when it is active in the open chat. There are three
 | --- | --- | --- |
 | Global | **Global** switch on the lorebook's **Overview** tab | Every chat |
 | Linked | Lorebook's **Overview** tab, or the character or persona editor | Chats with that character or persona |
-| Added to one chat | **Chat Settings → Lorebooks** | That chat only |
+| Added to one chat | **Chat settings → Lorebooks** | That chat only |
 
 A lorebook cannot be both global and linked. Turning on **Global** clears its character and persona links when you save.
 
@@ -137,7 +137,7 @@ Pick a set in **Use a saved set**, above **Choose lorebooks**. The field appears
 
 Picking a set replaces the lorebooks picked there. You can then add or remove lorebooks for that chat or agent, and the saved set does not change.
 
-To turn single entries on or off in one chat, open **Chat Settings → Lorebooks** and click the pencil icon (**Edit lorebook entries**) next to a lorebook. Each entry's switch there changes only that chat. Other edits there change the lorebook itself.
+To turn single entries on or off in one chat, open **Chat settings → Lorebooks** and click the pencil icon (**Edit lorebook entries**) next to a lorebook. Each entry's switch there changes only that chat. Other edits there change the lorebook itself.
 
 ## Related guides
 

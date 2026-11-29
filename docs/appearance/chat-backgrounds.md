@@ -10,7 +10,7 @@ A chat background shows in all chat modes. In Conversation chats, the gradient f
 
 Open **Settings → Appearance** and find the **Backgrounds** section. It has the **Chat Background** picker, the **Background Blur** slider, and the **Conversation background image opacity** and **Chat List Backgrounds** controls.
 
-The picker shows a preview of the current background, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away. **Browse library** opens the **Background Library** window. In a chat, **Chat Settings → Background** opens the same library for that chat.
+The picker shows a preview of the current background, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away. **Browse library** opens the **Background Library** window. In a chat, **Chat settings → Background** opens the same library for that chat.
 
 ## Pick a background for a chat
 

@@ -57,6 +57,7 @@ export function MarinaraLegacyUpgrade({ chatId }: { chatId: string }) {
   const { data: chat } = useChat(chatId);
   const meta = useMemo(() => readMeta(chat?.metadata), [chat?.metadata]);
   const [open, setOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [picks, setPicks] = useState<Record<string, MarinaraArchetype>>({});
   const cards = useMemo(
@@ -143,7 +144,18 @@ export function MarinaraLegacyUpgrade({ chatId }: { chatId: string }) {
         <Swords size={14} className="mt-0.5 shrink-0 text-white/60" />
         <div className="min-w-0 flex-1 space-y-1">
           <p className="font-semibold text-white/85">{t("game.combat.marinara.legacy.title")}</p>
-          <p className="leading-relaxed text-white/60">{t("game.combat.marinara.legacy.intro")}</p>
+          <p className="leading-relaxed text-white/60">
+            {t("game.combat.marinara.legacy.intro")}{" "}
+            <button
+              type="button"
+              aria-expanded={detailsOpen}
+              onClick={() => setDetailsOpen((was) => !was)}
+              className="text-white/75 underline underline-offset-2 hover:text-white/90"
+            >
+              {t("game.combat.marinara.legacy.whatChanges")}
+            </button>
+          </p>
+          {detailsOpen && <p className="leading-relaxed text-white/55">{t("game.combat.marinara.legacy.details")}</p>}
         </div>
         {!open && (
           <button

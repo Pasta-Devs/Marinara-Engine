@@ -115,7 +115,7 @@ async function expectUsableDockedPanel(page: Page) {
       expect(controlBox.x + controlBox.width).toBeLessThanOrEqual(box.x + box.width + 1);
       expect(await pressedButton(control)).toBe(name);
     }
-    expect(await pressedButton(settingsButton(page))).toBe("Chat Settings");
+    expect(await pressedButton(settingsButton(page))).toBe("Chat settings");
   }).toPass({ timeout: 10_000 });
 }
 
@@ -140,7 +140,7 @@ for (const width of [1024, 1280, 1440]) {
   });
 }
 
-test("a Chat Settings button the user placed stays there beside the docked Tracker Panel", async ({
+test("a Chat settings button the user placed stays there beside the docked Tracker Panel", async ({
   page,
   request,
 }, info) => {
@@ -189,7 +189,7 @@ test("the docked Tracker Panel stays beside the chat while switching chats", asy
   }
 });
 
-test("narrowing the window to a phone puts Chat Settings back in its corner", async ({ page, request }, info) => {
+test("narrowing the window to a phone puts Chat settings back in its corner", async ({ page, request }, info) => {
   test.skip(!info.project.name.includes("desktop"), "Starts from the docked computer layout.");
   const chat = await createChat(request);
   try {

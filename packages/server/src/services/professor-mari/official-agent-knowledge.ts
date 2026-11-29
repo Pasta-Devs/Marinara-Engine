@@ -49,7 +49,7 @@ function catalogGuidanceLines(runtime: OfficialAgentCatalogRuntime): readonly st
     "- Package sources, manifests, artifacts, and the complete official catalog are public at https://github.com/Pasta-Devs/Marinara-Agents.",
     ...installCheckLines,
     "- Install, update, or uninstall official packages from Agents → Agent Organizer. When a compatible update is found, Marinara asks before applying it; declining or failing an update preserves the installed version and leaves the manual Update action available.",
-    "- Pipeline agents are enabled per compatible chat in Chat Settings → Agents. Feature packages such as Maps, Calls, and Conversation games expose their own controls after installation.",
+    "- Pipeline agents are enabled per compatible chat in Chat settings → Agents. Feature packages such as Maps, Calls, and Conversation games expose their own controls after installation.",
     "- Do not describe About Me Keeper as an agent. Conversation About Me and its update tool are built into Marinara Engine.",
   ];
 }

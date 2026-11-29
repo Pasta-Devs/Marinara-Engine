@@ -85,7 +85,7 @@ In **Model for**:
 
 ### When a feature needs a model
 
-A feature that cannot work without a kind of model shows a **Needs an image model** label (or video, audio, decision, or chat). You see it on the agent's card on the **Agents** page, in **Chat Settings**, in the agent editor, and in the image and video windows. Click **Set up** next to it, then pick a model or click **Add account**. The label goes away once the job has a model.
+A feature that cannot work without a kind of model shows a **Needs an image model** label (or video, audio, decision, or chat). You see it on the agent's card on the **Agents** page, in **Chat settings**, in the agent editor, and in the image and video windows. Click **Set up** next to it, then pick a model or click **Add account**. The label goes away once the job has a model.
 
 ## Testing an account
 
@@ -93,7 +93,7 @@ A feature that cannot work without a kind of model shows a **Needs an image mode
 
 ## Choosing a model for one chat
 
-A new chat uses your **Main** model. To give one chat a different model, click the model button in the chat input (the link icon, labeled with the current model), or use the **Model** field in **Chat Settings → Connection**. Both open **Model for this chat**:
+A new chat uses your **Main** model. To give one chat a different model, click the model button in the chat input (the link icon, labeled with the current model), or use the **Model** field in **Chat settings → Connection**. Both open **Model for this chat**:
 
 - **Now** shows the model the chat uses. **This chat only** means the chat has its own pick. **follows Main** means it uses Main.
 - **Recent** and **Starred** list your models by account.

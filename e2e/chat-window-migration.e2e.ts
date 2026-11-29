@@ -120,7 +120,7 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
       await openChatTool(page, branchesId);
       const branches = page.locator(`.mari-window[data-window="${branchesId}"]`);
       await expect(branches).toBeVisible();
-      await branches.getByRole("button", { name: "Put back in Chat Settings", exact: true }).click();
+      await branches.getByRole("button", { name: "Put back in Chat settings", exact: true }).click();
       await expect(bubble(page, branchesId)).toHaveCount(0);
       await expect
         .poll(
@@ -152,7 +152,7 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
   });
 }
 
-test("a new chat starts with its tools in Chat Settings", async ({ page, request }) => {
+test("a new chat starts with its tools in Chat settings", async ({ page, request }) => {
   const chat = await createChat(request, "roleplay");
   try {
     await prepare(page, chat.id);
@@ -213,7 +213,7 @@ test("locking a window keeps its button in place until the window is unlocked", 
     await settingsButton.click();
     await settings
       .locator('[data-drawer="chat-name"]')
-      .getByRole("button", { name: "Open Chat Name in its own window", exact: true })
+      .getByRole("button", { name: "Open Chat name in its own window", exact: true })
       .click();
     const drawerId = "drawer:chat-settings:chat-name";
     const detached = page.locator(`.mari-window[data-window="${drawerId}"]`);

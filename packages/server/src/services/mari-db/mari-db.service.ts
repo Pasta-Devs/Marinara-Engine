@@ -366,7 +366,7 @@ const REPLY_CHECKUP_FIXES: Partial<Record<ReplyCheckupCode, string>> = {
   card_large: "Offer to shorten the card: a reviewed `character.update`.",
   lore_budget_skipped: "Offer to move the entry earlier: a reviewed `lorebook.updateEntry` of its `order`.",
 };
-const DEFAULT_CHECKUP_FIX = "Point to Chat Settings -> Advanced Parameters.";
+const DEFAULT_CHECKUP_FIX = "Point to Chat settings -> Advanced Parameters.";
 /**
  * `chat.diagnose`: each sampler's on-screen label (GenerationParametersEditor), so Mari names the setting the
  * user sees; she repeated raw keys such as `maxTokens` when the result carried them.
@@ -9899,7 +9899,7 @@ export class MariDbService {
           table: change.table,
           id: change.id,
           message:
-            "Professor Mari cannot set the Discord mirror, translator or haptics addresses and keys, or a music folder. The user enters them in Chat Settings.",
+            "Professor Mari cannot set the Discord mirror, translator or haptics addresses and keys, or a music folder. The user enters them in Chat settings.",
         });
       }
     }

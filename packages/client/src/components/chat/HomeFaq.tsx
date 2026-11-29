@@ -62,7 +62,7 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
     bullets: [
       "Open Connections from the top bar, create a new connection, choose your provider, then fill in the API key, base URL if needed, and model name.",
       "Use Test Connection before saving. If the test fails, check the key, provider route, base URL, and model spelling before changing chat settings.",
-      "After saving, pick that connection from the chains icon on the left side of the chat input, or set it in Chat Settings for that chat.",
+      "After saving, pick that connection from the chains icon on the left side of the chat input, or set it in Chat settings for that chat.",
       "For local models, make sure the local server or the Marinara built-in model is running first. The built-in model is best for helpers and trackers, not main roleplay generation.",
     ],
   },
@@ -84,7 +84,7 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
     answer:
       "The most common fix is increasing max output tokens so the model can finish the tracker JSON instead of truncating it.",
     bullets: [
-      "Open Chat Settings, then Advanced Parameters, or adjust the connection defaults and raise Max Output Tokens.",
+      "Open Chat settings, then Advanced Parameters, or adjust the connection defaults and raise Max Output Tokens.",
       "Agent max output defaults higher now, but tracker-heavy chats can still need more headroom on weaker or local models.",
       "If an agent keeps breaking formatting, move it to a stronger structured-output model.",
       "If a bad cached turn keeps poisoning results, copy your last user message, delete that turn and anything after it, then resend.",
@@ -209,7 +209,7 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
     question: "Can I use a long-context self-hosted model?",
     answer: "Yes. Set the context and output overrides to match what your runtime actually supports.",
     bullets: [
-      "Use the connection overrides or Chat Settings Advanced Parameters instead of relying on a hard built-in ceiling.",
+      "Use the connection overrides or Chat settings Advanced Parameters instead of relying on a hard built-in ceiling.",
       "If the backend or model loader only exposes a smaller window, Marinara cannot make that runtime accept more context.",
     ],
   },
@@ -249,7 +249,7 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
     id: "sampler-settings",
     category: "Core",
     question: "Where do I change temperature, top-p, and other sampler settings?",
-    answer: "Open a chat, then use Chat Settings and the Advanced Parameters section.",
+    answer: "Open a chat, then use Chat settings and the Advanced Parameters section.",
     bullets: [
       "That is where you adjust temperature, top-p, max output tokens, context/message limits, thinking tags, and custom parameters.",
       "Use Set Default if you want those values to become the saved defaults for that connection.",
@@ -258,12 +258,12 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
   {
     id: "chat-settings-location",
     category: "Core",
-    question: "Where did Chat Settings, Gallery, and Active Context go?",
+    question: "Where did Chat settings, Gallery, and Active Context go?",
     answer:
-      "Open Chat Settings with the sliders button inside your chat. It starts at the top right, below the app’s top bar. Gallery, Active Context and the other chat tools are sections inside it.",
+      "Open Chat settings with the sliders button inside your chat. It starts at the top right, below the app’s top bar. Gallery, Active Context and the other chat tools are sections inside it.",
     bullets: [
       "Drag the sliders button to a convenient spot. Each chat remembers where you put it.",
-      "Use a section’s Pop out button to give it its own window. Closing that window shrinks it to a button; Put back returns it to Chat Settings.",
+      "Use a section’s Pop out button to give it its own window. Closing that window shrinks it to a button; Put back returns it to Chat settings.",
       "On phones, the same buttons open their windows as full-width panels.",
     ],
   },
@@ -271,7 +271,7 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
     id: "enable-agents",
     category: "Core",
     question: "How do I enable agents?",
-    answer: "Open Chat Settings and use the Agents section for the current chat.",
+    answer: "Open Chat settings and use the Agents section for the current chat.",
     bullets: [
       "Roleplay supports the full agent stack plus custom agents.",
       "Conversation and Game Mode can also attach custom agents, while some built-in helpers stay hidden because they are part of the core pipeline.",
@@ -292,7 +292,7 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
     id: "same-character-chats",
     category: "Core",
     question: "How do I switch between different chats with the same character?",
-    answer: "Use Recent Chats from the home screen or the Chat Branches section in Chat Settings.",
+    answer: "Use Recent Chats from the home screen or the Chat Branches section in Chat settings.",
     bullets: [
       "Chats with the same character are organized as branches rather than one giant flat thread.",
       "Conversation, Roleplay, and Game Mode all use branch tools now, and some modes can branch directly from user inputs.",
@@ -430,7 +430,7 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
     answer: "Start by upgrading the model before changing anything else.",
     bullets: [
       "A strong GM model is the main fix here.",
-      "Use Game Chat Settings Prompt when you want to replace the GM prompt.",
+      "Use the Game Prompt field in Chat settings when you want to replace the GM prompt.",
       "Use Extra instructions under the GM prompt for style or handling notes that should be appended as SPECIAL INSTRUCTIONS.",
     ],
   },
@@ -521,7 +521,7 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
     bullets: [
       "Open Connections > Text to Speech, enable a TTS provider, save it, and confirm the preview plays.",
       "After installing Calls, open Connections > Speech to text (under On this device), choose Whisper Tiny (Multilingual) or Whisper Base (Multilingual) under Local speech model, then click Download Whisper. Uninstalling Calls removes the downloaded model.",
-      "In the Conversation chat, open Chat Settings > Commands > Calls, enable Audio/Video Calls, then enable Call Audio Pipeline.",
+      "In the Conversation chat, open Chat settings > Commands > Calls, enable Audio/Video Calls, then enable Call Audio Pipeline.",
       "Use Mic recording + Local Whisper for Firefox or reliable local speech capture. Browser speech recognition depends on browser support.",
       "The Calls command toggle only controls whether characters can ring you first; you can still call them when Audio/Video Calls is enabled.",
     ],

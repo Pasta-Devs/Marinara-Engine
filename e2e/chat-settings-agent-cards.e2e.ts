@@ -164,7 +164,7 @@ async function readAgentDetailId(page: Page) {
   });
 }
 
-test("Card Evolution Auditor's card closes Chat Settings and opens the auditor's setup", async ({ page, request }) => {
+test("Card Evolution Auditor's card closes Chat settings and opens the auditor's setup", async ({ page, request }) => {
   const chatId = await createRoleplayChat(request, ["card-evolution-auditor"]);
   try {
     await openApp(page, chatId);
@@ -214,7 +214,7 @@ test("Echo Chamber's card picks its prompt for this chat and opens its setup", a
     await chooseOption(page, prompt, "Default");
     await expect.poll(async () => (await readMetadata(request, chatId)).agentPromptTemplateIds).toEqual({});
 
-    await card.getByRole("button", { name: "Open Setup", exact: true }).click();
+    await card.getByRole("button", { name: "Open setup", exact: true }).click();
     await expect(settings).toBeHidden();
     await expect.poll(() => readAgentDetailId(page)).toBe("echo-chamber");
   } finally {
@@ -410,14 +410,14 @@ test("Illustrator's card saves this chat's run intervals and images per generati
       await expect.poll(async () => (await readMetadata(request, chatId))[key] ?? null).toBeNull();
     }
 
-    await chooseOption(page, card.getByRole("combobox", { name: "Images Per Generation", exact: true }), "2");
+    await chooseOption(page, card.getByRole("combobox", { name: "Images per generation", exact: true }), "2");
     await expect.poll(async () => (await readMetadata(request, chatId)).illustratorImagesPerGeneration).toBe(2);
 
     // The built-in style profiles are always listed after the "use default" choice.
-    const style = card.getByRole("combobox", { name: "Image Style", exact: true });
+    const style = card.getByRole("combobox", { name: "Image style", exact: true });
     await expect(style).toHaveAttribute("data-value", "");
     await style.click();
-    await page.getByRole("dialog", { name: "Image Style", exact: true }).locator("[data-pick-row]").nth(1).click();
+    await page.getByRole("dialog", { name: "Image style", exact: true }).locator("[data-pick-row]").nth(1).click();
     const chosenStyle = (await style.getAttribute("data-value")) ?? "";
     expect(chosenStyle).not.toBe("");
     await expect.poll(async () => (await readMetadata(request, chatId)).imageStyleProfileId).toBe(chosenStyle);
@@ -612,7 +612,7 @@ test("Conversation's schedule preferences in Agents save as the global preferenc
   }
 });
 
-test("Chat Settings stays open when Prose Guardian's unsaved text fails to save on close", async ({
+test("Chat settings stays open when Prose Guardian's unsaved text fails to save on close", async ({
   page,
   request,
 }) => {
@@ -656,7 +656,7 @@ test("Chat Settings stays open when Prose Guardian's unsaved text fails to save 
   }
 });
 
-test("Prose Guardian keeps its typed text when the save it started on leaving the field fails as Chat Settings closes", async ({
+test("Prose Guardian keeps its typed text when the save it started on leaving the field fails as Chat settings closes", async ({
   page,
   request,
 }) => {
@@ -699,7 +699,7 @@ test("Prose Guardian keeps its typed text when the save it started on leaving th
   }
 });
 
-test("Chat Settings stays open when one Prose Guardian box's save fails and another box's text saves on close", async ({
+test("Chat settings stays open when one Prose Guardian box's save fails and another box's text saves on close", async ({
   page,
   request,
 }) => {
@@ -748,7 +748,7 @@ test("Chat Settings stays open when one Prose Guardian box's save fails and anot
   }
 });
 
-test("Chat Settings closes while saves fail once Prose Guardian's typed text is taken back", async ({
+test("Chat settings closes while saves fail once Prose Guardian's typed text is taken back", async ({
   page,
   request,
 }) => {
@@ -883,14 +883,14 @@ test("Roleplay's Illustrator card saves what it makes, the first frame, both ref
       })
       .toEqual([false, true]);
 
-    await card.getByText("Generate Scene Backgrounds", { exact: true }).click();
+    await card.getByText("Generate scene backgrounds", { exact: true }).click();
     await expect.poll(async () => (await readMetadata(request, chatId)).illustratorAutoBackgroundsEnabled).toBe(true);
   } finally {
     await request.delete(`/api/chats/${chatId}?force=true`);
   }
 });
 
-test("Roleplay's Review Agent Outputs switch in Trackers Control saves, and Agent Suite opens", async ({
+test("Roleplay's Review agent outputs switch in Trackers Control saves, and Agent Suite opens", async ({
   page,
   request,
 }) => {
@@ -900,9 +900,9 @@ test("Roleplay's Review Agent Outputs switch in Trackers Control saves, and Agen
     const { agents } = await openAgentsSection(page);
     const control = agents.locator("[data-trackers-control]");
     await control.getByRole("button", { name: "Expand Trackers Control", exact: true }).click();
-    await control.getByText("Review Agent Outputs", { exact: true }).click();
+    await control.getByText("Review agent outputs", { exact: true }).click();
     await expect.poll(async () => (await readMetadata(request, chatId)).agentWriteApprovalRequired).toBe(true);
-    await control.getByText("Review Agent Outputs", { exact: true }).click();
+    await control.getByText("Review agent outputs", { exact: true }).click();
     await expect.poll(async () => (await readMetadata(request, chatId)).agentWriteApprovalRequired).toBe(false);
 
     await agents.getByRole("button", { name: /^Agent Suite/u }).click();
@@ -912,14 +912,14 @@ test("Roleplay's Review Agent Outputs switch in Trackers Control saves, and Agen
   }
 });
 
-test("Game's Review Agent Outputs switch saves", async ({ page, request }) => {
+test("Game's Review agent outputs switch saves", async ({ page, request }) => {
   const chatId = await createGameChat(request);
   try {
     await openApp(page, chatId, { mode: "game" });
     const { agents } = await openAgentsSection(page, "game");
-    const review = agents.getByRole("switch", { name: /^Review Agent Outputs/u });
+    const review = agents.getByRole("switch", { name: /^Review agent outputs/u });
     await expect(review).not.toBeChecked();
-    await agents.getByText("Review Agent Outputs", { exact: true }).click();
+    await agents.getByText("Review agent outputs", { exact: true }).click();
     await expect.poll(async () => (await readMetadata(request, chatId)).agentWriteApprovalRequired).toBe(true);
     await expect(review).toBeChecked();
   } finally {
@@ -966,11 +966,11 @@ test("Game's Illustrator card turns on, keeps the campaign style with the setup,
     await openApp(page, chatId, { mode: "game" });
     const { card } = await openAgentCard(page, chatId, "illustrator", "game");
     // The image settings only show once the game may request images.
-    await expect(card.getByText("Use Campaign Art Style", { exact: true })).toHaveCount(0);
+    await expect(card.getByText("Use campaign art style", { exact: true })).toHaveCount(0);
     await card.getByText("Game Illustrator", { exact: true }).click();
     await expect.poll(async () => (await readMetadata(request, chatId)).enableSpriteGeneration).toBe(true);
 
-    await card.getByText("Use Campaign Art Style", { exact: true }).click();
+    await card.getByText("Use campaign art style", { exact: true }).click();
     await expect
       .poll(async () => (await readMetadata(request, chatId)).gameSetupConfig)
       .toEqual({ useCampaignArtStyle: true, artStylePrompt: "Ink wash", genre: "mystery" });

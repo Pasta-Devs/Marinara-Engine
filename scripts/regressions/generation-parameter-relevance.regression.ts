@@ -1236,7 +1236,7 @@ try {
       effectiveParameters: { reasoningEffort: { value: "xhigh", source: "connection", enabled: true } },
     }).effort,
     {
-      effective: "Effective: Extra high · from connection",
+      effective: "In use: Extra high · from connection",
       choices: [
         ["Default", "Provider default: Low"],
         ["Low", ""],
@@ -1260,7 +1260,7 @@ try {
     }),
     {
       effort: {
-        effective: "Effective: High · this chat",
+        effective: "In use: High · this chat",
         choices: [
           ["Off", ""],
           ["Low", ""],
@@ -1271,7 +1271,7 @@ try {
         ],
       },
       verbosity: {
-        effective: "Effective: Low · from preset",
+        effective: "In use: Low · from preset",
         choices: [
           ["None", "Provider default: Medium"],
           ["Low", ""],

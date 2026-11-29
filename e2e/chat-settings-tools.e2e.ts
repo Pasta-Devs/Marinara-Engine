@@ -19,7 +19,7 @@ const APP_VERSION = (
 
 async function createChat(request: APIRequestContext, mode: ChatMode) {
   const response = await request.post("/api/chats", {
-    data: { name: `${mode} Chat Settings tools`, mode, characterIds: [] },
+    data: { name: `${mode} Chat settings tools`, mode, characterIds: [] },
   });
   expect(response.ok()).toBeTruthy();
   const chat = (await response.json()) as { id: string };
@@ -75,7 +75,7 @@ const REMOVED_BUTTONS = [
   /^Search messages$/u,
 ];
 
-test("chat tools live in Chat Settings in every mode and their top buttons are gone", async ({
+test("chat tools live in Chat settings in every mode and their top buttons are gone", async ({
   page,
   request,
 }, testInfo) => {
@@ -144,12 +144,12 @@ test("chat tools live in Chat Settings in every mode and their top buttons are g
         await openChatSettingsTool(page, "message-search");
         await expect(search.getByRole("searchbox", { name: "Search messages in this chat" })).toBeVisible();
         const [searchTop, nameTop] = await tops([search, chatName]);
-        expect(searchTop, `${chat.mode}: Search sits above Chat Name`).toBeLessThan(nameTop!);
+        expect(searchTop, `${chat.mode}: Search sits above Chat name`).toBeLessThan(nameTop!);
       }
 
       // Chat Branches directly under Chat Name.
       const [nameTop, branchesTop] = await tops([chatName, branches]);
-      expect(branchesTop, `${chat.mode}: Chat Branches under Chat Name`).toBeGreaterThan(nameTop!);
+      expect(branchesTop, `${chat.mode}: Chat Branches under Chat name`).toBeGreaterThan(nameTop!);
       const nextAfterName = await chatName.evaluate((element) => {
         const siblings = Array.from(element.parentElement!.children).filter((child) => child.getClientRects().length);
         const sorted = siblings.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
@@ -206,7 +206,7 @@ test("chat tools live in Chat Settings in every mode and their top buttons are g
         const area = element.querySelector<HTMLElement>(".\\@container");
         return area ? area.scrollWidth - area.clientWidth : 0;
       });
-      expect(overflow, `${chat.mode}: Chat Settings scrolls sideways`).toBeLessThanOrEqual(1);
+      expect(overflow, `${chat.mode}: Chat settings scrolls sideways`).toBeLessThanOrEqual(1);
       await settings.locator('[data-window-control="close"]').click();
       await expect(settings).toHaveCount(0);
     }

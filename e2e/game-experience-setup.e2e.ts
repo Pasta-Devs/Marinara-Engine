@@ -251,7 +251,7 @@ test("Game Features switches keep equal thumb insets and do not shrink on mobile
   for (let step = 0; step < 5; step++) await next();
   const names = [
     /^Quick Time Events/u,
-    /^Enable Agents/u,
+    /^Enable agents/u,
     /^Custom HUD Widgets/u,
     /^Build Widget Setup/u,
     /^Sound effects/u,
@@ -1368,7 +1368,7 @@ test("A game that makes a world can lay it out as its World Maps map, exactly th
   await wizard.getByLabel("World seed", { exact: true }).fill("12345");
   await expect(wizard.getByTestId("world-preview")).toContainText("The party starts in ");
   for (let step = 0; step < 4; step++) await next();
-  await wizard.getByRole("button", { name: /Enable Agents/u }).click();
+  await wizard.getByRole("button", { name: /Enable agents/u }).click();
   const fromTheWorld = wizard.getByRole("button", { name: /^From the world/u });
   await fromTheWorld.click();
   await expect(fromTheWorld).toHaveAttribute("aria-pressed", "true");

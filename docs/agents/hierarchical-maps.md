@@ -52,7 +52,7 @@ Copying is not linking. **Use template**, **Add to chat**, and **Independent cop
 
 1. Open **Library → Agents**, find **World Maps** under **Available** and click **Get**. Restart Marinara when prompted, because the package has server code.
 2. Open a Roleplay or Game chat.
-3. Open **Agents → World Maps** (or the World Maps globe when your Engine has one) and enable it for the chat. You can also enable it in **Chat Settings → Agents**.
+3. Open **Agents → World Maps** (or the World Maps globe when your Engine has one) and enable it for the chat. You can also enable it in **Chat settings → Agents**.
 4. Create the map with **Use template**, **Create with AI** or **Build manually**. Existing chats can also import a map file.
 5. Review the working hierarchy, choose a starting location, turn on **Enabled** and click **Save**.
 6. Open the **Story map** while chatting. Select a reachable destination and send your next turn, or state the party's movement in your message so Maps can validate and apply the arrival.
@@ -60,7 +60,7 @@ Copying is not linking. **Use template**, **Add to chat**, and **Independent cop
 
 Applying a template, AI draft or imported file changes only the editor's working copy. It does not affect replies until the hierarchy is enabled and saved.
 
-If it did not work, see [World Maps is missing from Chat Settings](#world-maps-is-missing-from-chat-settings).
+If it did not work, see [World Maps is missing from Chat settings](#world-maps-is-missing-from-chat-settings).
 
 ## Install and activate the package
 
@@ -68,8 +68,8 @@ The World Maps page shows the installed version and readiness, the account-wide 
 
 ### Roleplay
 
-1. Open the Roleplay chat and click **Chat Settings**.
-2. Turn on **Enable Agents**.
+1. Open the Roleplay chat and click **Chat settings**.
+2. Turn on **Enable agents**.
 3. Under **Tracker Agents**, enable **World Maps**.
 4. Open **Edit world map** or the **World map library**. On supported Engines, the globe in the desktop top bar opens the same library. On mobile, use the globe in the Chats drawer.
 
@@ -90,7 +90,7 @@ After choosing **Use template**, the picker shows **Shared worlds** first and **
 
 The selected resource's locations become the hierarchical starting world. A fallback regular Game map is not promoted into its place.
 
-You can also add World Maps to an existing Game later from **Chat Settings → Agents**.
+You can also add World Maps to an existing Game later from **Chat settings → Agents**.
 
 ## Create and reuse map templates
 
@@ -350,7 +350,7 @@ Open **Settings → Media → Prompt Overrides** and select **Maps location artw
 | `${locationPath}`                                   | Full root-to-location breadcrumb                           |
 | `${genre}` / `${genreLine}`                         | Raw or punctuated Game genre; empty outside Game           |
 | `${campaignArtStyle}` / `${campaignArtStyleLine}`   | Campaign style only when **Use campaign art style** is on  |
-| `${imageInstructions}` / `${imageInstructionsLine}` | Raw or formatted image instructions saved in Chat Settings |
+| `${imageInstructions}` / `${imageInstructionsLine}` | Raw or formatted image instructions saved in Chat settings |
 
 The built-in template uses the exact location prompt plus optional genre, campaign style, and saved image instructions. It intentionally does not include the parent description or full path by default, which avoids forcing a parent landmark such as a tower into every child or floor image.
 
@@ -438,9 +438,9 @@ Permanent deletion removes the location from the working draft and cleans up its
 
 ## Troubleshooting
 
-### World Maps is missing from Chat Settings
+### World Maps is missing from Chat settings
 
-Install the package and restart Marinara. The chat must be Roleplay or Game. Turn on **Enable Agents**, then enable **World Maps** under **Tracker Agents**.
+Install the package and restart Marinara. The chat must be Roleplay or Game. Turn on **Enable agents**, then enable **World Maps** under **Tracker Agents**.
 
 ### Add to chat or Link to chat is missing from the world library
 
@@ -492,7 +492,7 @@ Use **Plan route** if an active parent, child or link path exists. Otherwise add
 ### Automatic artwork prompts include unwanted material
 
 - Game genre always appears: open **Settings → Media → Prompt Overrides → Maps location artwork**, remove `${genreLine}` and save.
-- Campaign style appears when it should be off: check **Chat Settings → Illustrator → Use campaign art style**. When off, `${campaignArtStyle}` and `${campaignArtStyleLine}` are empty.
+- Campaign style appears when it should be off: check **Chat settings → Illustrator → Use campaign art style**. When off, `${campaignArtStyle}` and `${campaignArtStyleLine}` are empty.
 - A parent landmark appears in every child image: avoid `${parentLocationDescription}` and `${locationPath}` in the template unless needed.
 - The negative prompt has unexpected text: edit the negative field before confirming, then check the global negative image setting. The Maps template builds only the positive prompt.
 

@@ -414,7 +414,7 @@ Object.defineProperty(globalThis, "localStorage", { configurable: true, value: s
   ui().setChatSettingsReturn({ chatId: "chat-1", section: "lorebooks" });
   ui().openAgentDetail("long-term-memory");
   assert.deepEqual(selectBackDestination(ui()), { chatSettings: true });
-  assert.equal(selectShowsSurfaceClose(ui()), true, "Back leads to Chat Settings, not straight to the chat");
+  assert.equal(selectShowsSurfaceClose(ui()), true, "Back leads to Chat settings, not straight to the chat");
   ui().closeAgentDetail();
   assert.equal(ui().hasAnyDetailOpen(), false);
   assert.deepEqual(ui().chatSettingsRequest, { chatId: "chat-1", section: "lorebooks" });

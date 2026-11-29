@@ -55,14 +55,14 @@ for (const mode of ["conversation", "roleplay"] as const) {
         { chatId: chat.id, appVersion: version },
       );
       const openSettings = async () => {
-        await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+        await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
         await page
           .locator('.mari-chat-settings-drawer [data-chat-settings-section="advanced-parameters"]')
           .getByText("Advanced Parameters", { exact: true })
           .click();
       };
       const section = page.locator('[data-chat-settings-section="advanced-parameters"]');
-      const exclusion = section.getByRole("switch", { name: "Exclude Past Reasoning" });
+      const exclusion = section.getByRole("switch", { name: "Exclude past reasoning" });
       const limit = section.getByRole("textbox", { name: "Past reasoning blocks", exact: true });
       const prefill = section.getByPlaceholder("Understood. I will now proceed with the output.", { exact: true });
       const readMeta = async () => {

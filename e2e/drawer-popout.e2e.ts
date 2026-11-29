@@ -179,7 +179,7 @@ test.describe("Pop-out drawers on desktop", () => {
 
       // The button sits between the help tip and the arrow, with a label and a tooltip.
       const drawer = settings.locator('[data-drawer="chat-name"]');
-      const button = drawer.getByRole("button", { name: "Open Chat Name in its own window", exact: true });
+      const button = drawer.getByRole("button", { name: "Open Chat name in its own window", exact: true });
       await expect(button).toHaveAttribute("title", "Open this section in its own window, or drag it out.");
       await expect(drawer.locator(".mari-drawer__actions [data-drawer-control='pop-out']")).toHaveCount(1);
       expect(
@@ -195,7 +195,7 @@ test.describe("Pop-out drawers on desktop", () => {
 
       const popped = page.locator(`.mari-window[data-window="${CHAT_NAME_WINDOW}"]`);
       await settle(popped);
-      await expect(page.getByRole("dialog", { name: "Chat Name", exact: true })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Chat name", exact: true })).toBeVisible();
       await expect(popped).toHaveAttribute("data-detached", "true");
       await expect(popped).toHaveAttribute("data-pinned", "false");
       await expect(popped).toHaveAttribute("data-locked", "false");
@@ -248,23 +248,23 @@ test.describe("Pop-out drawers on desktop", () => {
       await popped.locator('[data-window-control="lock"]').click();
 
       // Put back (beside X) returns it to Chat Settings and focus to its pop-out button.
-      await popped.getByRole("button", { name: "Put back in Chat Settings", exact: true }).click();
+      await popped.getByRole("button", { name: "Put back in Chat settings", exact: true }).click();
       await expect(popped).toHaveCount(0);
       const docked = settings.locator('[data-drawer="chat-name"]');
       await expect(docked).toBeVisible();
-      await expect(docked.getByRole("button", { name: "Open Chat Name in its own window", exact: true })).toBeFocused();
+      await expect(docked.getByRole("button", { name: "Open Chat name in its own window", exact: true })).toBeFocused();
 
       // Putting back the last pop-out while its host is closed still returns focus into the chat.
-      await docked.getByRole("button", { name: "Open Chat Name in its own window", exact: true }).click();
+      await docked.getByRole("button", { name: "Open Chat name in its own window", exact: true }).click();
       await settings.getByRole("button", { name: "Close chat settings", exact: true }).click();
       await expect(settings).toBeHidden();
-      await popped.getByRole("button", { name: "Put back in Chat Settings", exact: true }).click();
+      await popped.getByRole("button", { name: "Put back in Chat settings", exact: true }).click();
       await expect(popped).toHaveCount(0);
       await expect(page.locator("[data-chat-settings-button]")).toBeFocused();
       await openSettingsWindow(page);
 
       // Reset View puts popped-out sections back too, and the chat forgets its layout.
-      await docked.getByRole("button", { name: "Open Chat Name in its own window", exact: true }).click();
+      await docked.getByRole("button", { name: "Open Chat name in its own window", exact: true }).click();
       await expect(popped).toBeVisible();
       await expect.poll(async () => (await readSavedLayout(request, chat.id))?.detached).toEqual([CHAT_NAME_WINDOW]);
       await resetChatView(page);
@@ -288,7 +288,7 @@ test.describe("Pop-out drawers on desktop", () => {
       const settings = await openSettingsWindow(page);
       await settings
         .locator('[data-drawer="chat-name"]')
-        .getByRole("button", { name: "Open Chat Name in its own window", exact: true })
+        .getByRole("button", { name: "Open Chat name in its own window", exact: true })
         .click();
       const popped = page.locator(`.mari-window[data-window="${CHAT_NAME_WINDOW}"]`);
       const bubble = page.locator(`.mari-window-bubble[data-window="${CHAT_NAME_WINDOW}"]`);
@@ -300,7 +300,7 @@ test.describe("Pop-out drawers on desktop", () => {
       expect(controls).toEqual(["pin", "lock", "put-back", "close"]);
       await expect(popped.locator('[data-window-control="put-back"]')).toHaveAttribute(
         "title",
-        "Put back in Chat Settings",
+        "Put back in Chat settings",
       );
       const titleBar = popped.locator(".mari-window__title");
       await drag(page, centre(await box(titleBar)), { x: centre(await box(titleBar)).x - 140, y: 420 });
@@ -310,7 +310,7 @@ test.describe("Pop-out drawers on desktop", () => {
       await popped.locator('[data-window-control="close"]').click();
       await expect(popped).toHaveCount(0);
       await expect(bubble).toBeVisible();
-      await expect(bubble).toHaveAccessibleName("Open Chat Name");
+      await expect(bubble).toHaveAccessibleName("Open Chat name");
       await expect(bubble.locator("svg")).toHaveCount(1);
       await expect(bubble).toBeFocused();
       await expect(settings.locator('[data-drawer="chat-name"]')).toHaveCount(0);
@@ -370,7 +370,7 @@ test.describe("Pop-out drawers on desktop", () => {
       // Put back returns it to Chat Settings.
       await bubble.click();
       await settle(popped);
-      await popped.getByRole("button", { name: "Put back in Chat Settings", exact: true }).click();
+      await popped.getByRole("button", { name: "Put back in Chat settings", exact: true }).click();
       await expect(popped).toHaveCount(0);
       await expect(bubble).toHaveCount(0);
       await expect.poll(async () => (await readSavedLayout(request, chat.id))?.detached ?? []).toEqual([]);
@@ -566,7 +566,7 @@ test.describe("Pop-out drawers on desktop", () => {
       const settings = await openSettingsWindow(page);
       await settings
         .locator('[data-drawer="chat-name"]')
-        .getByRole("button", { name: "Open Chat Name in its own window", exact: true })
+        .getByRole("button", { name: "Open Chat name in its own window", exact: true })
         .click();
       const popped = page.locator(`.mari-window[data-window="${CHAT_NAME_WINDOW}"]`);
       await settle(popped);
@@ -627,7 +627,7 @@ test.describe("Pop-out drawers on desktop", () => {
     }
   });
 
-  test("pinned Chat Settings stays open across an uncached chat switch", async ({ page, request }) => {
+  test("pinned Chat settings stays open across an uncached chat switch", async ({ page, request }) => {
     const first = await createChat(request);
     const second = await createChat(request, {
       windowLayout: {
@@ -677,7 +677,7 @@ test.describe("Pop-out drawers on desktop", () => {
     }
   });
 
-  test("pinned Chat Settings reopens after refresh until explicitly closed", async ({ page, request }) => {
+  test("pinned Chat settings reopens after refresh until explicitly closed", async ({ page, request }) => {
     const chat = await createChat(request);
     try {
       await prepare(page, chat.id);
@@ -826,7 +826,7 @@ test.describe("Pop-out drawers on desktop", () => {
       await settings.getByRole("button", { name: "Pin window", exact: true }).click();
       await settings
         .locator('[data-drawer="chat-name"]')
-        .getByRole("button", { name: "Open Chat Name in its own window", exact: true })
+        .getByRole("button", { name: "Open Chat name in its own window", exact: true })
         .click();
       const popped = page.locator(`.mari-window[data-window="${CHAT_NAME_WINDOW}"]`);
       await settle(popped);
@@ -915,7 +915,7 @@ test("a section popped out on a computer is in Chat tools on a phone, and its sh
     await openChatTool(page, CHAT_NAME_WINDOW);
     const drawerSheet = page.locator(`.mari-window[data-window="${CHAT_NAME_WINDOW}"]`);
     await expect(drawerSheet).toHaveAttribute("data-presentation", "sheet");
-    await drawerSheet.getByRole("button", { name: "Put back in Chat Settings" }).click();
+    await drawerSheet.getByRole("button", { name: "Put back in Chat settings" }).click();
     await expect(bubble).toHaveCount(0);
     await page.locator("[data-chat-settings-button]").click();
     const sheet = settingsWindow(page);

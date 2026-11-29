@@ -334,7 +334,7 @@ test("Arrange mode drags full-body sprites and avatars with the same gesture", a
       .getByRole("button", { name: "Arrange", exact: true });
     await arrange.evaluate((element) => element.scrollIntoView({ block: "center" }));
     await arrange.click();
-    await drawer.getByRole("button", { name: "Close Chat Settings" }).click();
+    await drawer.getByRole("button", { name: "Close Chat settings" }).click();
     await expect(drawer).toHaveCount(0);
 
     // The item follows the pointer by the share of the stage it moved, and stays where it is dropped.

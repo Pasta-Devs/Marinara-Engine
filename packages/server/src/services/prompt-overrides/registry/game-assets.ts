@@ -181,12 +181,12 @@ export const MAPS_LOCATION_ARTWORK: PromptOverrideKeyDef<MapsLocationArtworkCtx>
     },
     {
       name: "imageInstructions",
-      description: "The raw saved image instructions from Chat Settings, or empty.",
+      description: "The raw saved image instructions from Chat settings, or empty.",
       example: "Use ornate brass machinery and deep blue reflections.",
     },
     {
       name: "imageInstructionsLine",
-      description: "A formatted Chat Settings image-instructions line, or empty.",
+      description: "A formatted Chat settings image-instructions line, or empty.",
       example: "User image instructions: Use ornate brass machinery and deep blue reflections.",
     },
   ],

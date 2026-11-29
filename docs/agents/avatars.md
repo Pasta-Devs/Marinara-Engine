@@ -10,7 +10,7 @@ Both agents are in **Library → Agents**, under **Available**, for every instal
 
 1. Open **Library → Agents** and install **2D Avatars**, **3D Avatars** or both. Neither needs a restart.
 2. Set up each avatar on the agent's page (see [Set up an avatar](#set-up-an-avatar)).
-3. In a Roleplay or Game chat, open **Chat Settings → Agents → Misc Agents** and add the agent.
+3. In a Roleplay or Game chat, open **Chat settings → Agents → Misc Agents** and add the agent.
 
 An avatar shows in a Roleplay, Visual Novel or Game chat when agents are on and the matching agent is added. It works with or without the Expression Engine. The avatar does not hide the full-body sprite, so turn that off yourself if the avatar replaces it. Avatars stand where the full-body sprite would and share its size.
 
@@ -30,7 +30,7 @@ Open **Agents**, open **2D Avatars** or **3D Avatars**, and use the **Avatars** 
 
 ### Size and move avatars in a chat
 
-1. Open **Chat Settings → Agents** and open **Avatars**.
+1. Open **Chat settings → Agents** and open **Avatars**.
 2. Pick an avatar in the list and use its size slider.
 3. Select **Arrange** to move avatars. Drag them with a mouse or finger, or focus one and use the arrow keys (hold <kbd>Shift</kbd> to move further).
 4. Select **Done**. Avatars stay where you put them and clicks go to the chat again. **Reset** puts every avatar back.

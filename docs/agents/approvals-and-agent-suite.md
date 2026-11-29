@@ -4,16 +4,16 @@ Agents can write into your chat: lorebook entries, summaries and character card 
 
 ## Review agent writes before they save
 
-By default, some agent writes save on their own. **Review Agent Outputs** makes each one wait for your approval.
+By default, some agent writes save on their own. **Review agent outputs** makes each one wait for your approval.
 
-1. Open the chat and click **Chat Settings**.
+1. Open the chat and click **Chat settings**.
 2. Scroll to the **Agents** section.
 3. In a Roleplay chat, open **Trackers Control**. In a Game, skip this step.
-4. Turn on **Review Agent Outputs**.
+4. Turn on **Review agent outputs**.
 
 With it on, lorebook updates, summary updates and other reviewable writer-agent outputs wait for you. With it off, lorebook and summary updates can save automatically.
 
-Character card edits always ask first, even when **Review Agent Outputs** is off. You cannot turn that check off.
+Character card edits always ask first, even when **Review agent outputs** is off. You cannot turn that check off.
 
 ### Review a lorebook or summary update
 
@@ -43,7 +43,7 @@ If the card changed after the agent wrote its proposal, the edit is marked stale
 
 The **Agent Suite** shows everything the agents in this chat have stored: tracker data such as the current scene, present characters and persona stats, plus the saved output of custom agents. Use it to fix a wrong name, correct a stat or clean up messy text.
 
-1. Open **Chat Settings** and scroll to **Agents**.
+1. Open **Chat settings** and scroll to **Agents**.
 2. Click **Agent Suite**.
 3. Pick an agent from the list on the left.
 

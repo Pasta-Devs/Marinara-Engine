@@ -336,14 +336,14 @@ export class WorkspaceCommands {
         // Dry-run previews (apply:false) are read-only and stay allowed.
         if (this.getRun().permissionsMode === "plan" && isMutatingWorkspaceCommand(command)) {
           throw new Error(
-            "Plan mode is active: do not stage changes. Describe the exact edits you would make in chat (app_data with apply:false is available for validated previews); the user can switch modes from the Mari panel or Settings.",
+            'The "Only plan" mode is active: do not stage changes. Describe the exact edits you would make in chat (app_data with apply:false is available for validated previews); the user can switch modes from the Mari panel or Settings.',
           );
         }
         // #5725 Manual mode floor: silent mutating frames need a preceding
         // approved deferral - otherwise describe-and-ask first.
         if (this.getRun().manualSilentMutationBlocked && isMutatingWorkspaceCommand(command)) {
           throw new Error(
-            "Manual mode is active: describe the change you intend in say WITH the commands in the same response; Marinara will hold them and show the user an Accept action. Apply only after they approve.",
+            'The "Always ask first" mode is active: describe the change you intend in say WITH the commands in the same response; Marinara will hold them and show the user an Accept action. Apply only after they approve.',
           );
         }
         // #5748 ask-latch floor: this run already asked the user whether to

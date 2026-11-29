@@ -72,7 +72,7 @@ assert.match(
 assert.match(
   summaryPopoverSource,
   /batchAbortControllerRef\.current\?\.abort\(\);\s*void commitCombinePromptDraftRef\.current\(\);/u,
-  "Collapsing the Chat Summary drawer or closing Chat Settings must still persist the Combine draft",
+  "Collapsing the Chat Summary drawer or closing Chat settings must still persist the Combine draft",
 );
 
 // Saving the summary prompts locks every prompt control until the save finishes, so a second change can't overwrite it.

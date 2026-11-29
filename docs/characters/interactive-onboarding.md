@@ -91,12 +91,12 @@ If it did not work: if the persona was created but not picked, choose it under *
 
 Onboarding questions are asked in the Roleplay new chat wizard. Quick Start, the Conversation setup and starting a chat straight from a character card do not ask them yet. A chat started that way fills in each question's first option, so `{{relationshipToUser}}` resolves instead of showing the tag. Answering in the wizard replaces that default for that chat only.
 
-You can also answer after setup, from **Chat Settings**:
+You can also answer after setup, from **Chat settings**:
 
 - The **Persona** picker in a Roleplay chat lists **Create your persona** for every card in the chat that offers one. Use it when you skipped the wizard or want a new persona later. See [Choosing Your Persona in a Chat](choosing-your-persona.md).
 - The onboarding marker next to a character in **Characters** reopens that card's character questions on their own. It opens on the answers the chat already holds, so saving one change leaves the others as they were. Saving also restores an answer you deleted from **Chat Variables**. Other cards' answers are not touched, except a name two cards share, which is one value, so both cards read the new answer.
 
-Adding a card with character questions to a running Roleplay chat, from **Chat Settings** or by dropping it on the chat, asks its questions first. It then offers its greeting with your answers filled in and marked.
+Adding a card with character questions to a running Roleplay chat, from **Chat settings** or by dropping it on the chat, asks its questions first. It then offers its greeting with your answers filled in and marked.
 
 ## Sharing cards with onboarding
 

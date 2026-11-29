@@ -5134,7 +5134,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     const liveCtx = await context(input.chatId);
     if (missingKnowledge(liveCtx).length)
       throw new Error(
-        "Confirm each character's historical knowledge range in Chat Settings before using Advanced Memory",
+        "Confirm each character's historical knowledge range in Chat settings before using Advanced Memory",
       );
     if (!liveCtx.settings.enabled) throw new Error("Advanced Memory is disabled");
     const fullById = new Map(liveCtx.messages.map((message) => [message.id, message]));

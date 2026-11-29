@@ -319,9 +319,9 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     labelKey: "settings.search.mariPermissionsMode.label",
     label: "Professor Mari permissions mode",
     description:
-      "When Professor Mari may stage or apply workspace changes: Auto, Manual, Accept edits, Plan, or Bypass.",
+      "When Professor Mari may change things for you: Ask me when unsure, Always ask first, Edit without asking, Only plan, or Never ask.",
     descriptionKey: "settings.search.mariPermissionsMode.description",
-    aliases: ["mari", "permissions", "mode", "plan", "bypass", "accept", "manual", "approve"],
+    aliases: ["mari", "permissions", "mode", "plan", "bypass", "accept", "manual", "approve", "ask", "auto"],
     kind: "Select",
   },
   {

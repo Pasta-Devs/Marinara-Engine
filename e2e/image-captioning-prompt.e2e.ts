@@ -39,7 +39,7 @@ test("image captioning prompt shows under the toggle, saves, and resets", async 
     const prompt = section.getByRole("textbox", { name: "Captioning Prompt", exact: true });
     const reset = section.getByRole("button", { name: "Use the Image reading prompt", exact: true });
     const openSettings = async () => {
-      await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+      await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
       await section.getByText("Advanced Parameters", { exact: true }).click();
     };
     const readMeta = async () => {

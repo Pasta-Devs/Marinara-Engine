@@ -33,10 +33,10 @@ async function prepare(page: Page, chatId: string | null = null) {
   );
 }
 
-test("picker/popover closes once its field scrolls out of Chat Settings", async ({ page, request }, testInfo) => {
+test("picker/popover closes once its field scrolls out of Chat settings", async ({ page, request }, testInfo) => {
   test.skip(
     testInfo.project.name.startsWith("mobile"),
-    "Chat Settings is a window on desktop; the phone sheet is another layout.",
+    "Chat settings is a window on desktop; the phone sheet is another layout.",
   );
   const created = await request.post("/api/chats", {
     data: { name: "Picker scroll-away", mode: "conversation", characterIds: [] },

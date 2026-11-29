@@ -2584,6 +2584,45 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   }
 }
 
+/* Her window header's tools (MariWindowHeader): round icon buttons with the count on the icon's corner. An open
+   pane's button keeps the pressed look, so it reads as open and not as a hover left behind (QC panel 5, L2). */
+/* :not(#mari-hdr) outranks the shared compact-control rules (overhaul.css) that set their own size and radius. */
+.mari-window-header__tool:not(#mari-hdr) {
+  position: relative;
+  width: 1.875rem;
+  min-width: 1.875rem;
+  height: 1.875rem;
+  min-height: 1.875rem;
+  padding: 0;
+  border-radius: 999px;
+}
+
+.mari-window-header__tool:not(#mari-hdr)[aria-expanded="true"] {
+  border-color: var(--marinara-chat-chrome-button-border-active);
+  background: var(--marinara-chat-chrome-button-bg-active);
+  color: var(--marinara-chat-chrome-button-text-active);
+}
+
+.mari-window-header__count {
+  position: absolute;
+  top: -0.25rem;
+  right: -0.3rem;
+  display: inline-flex;
+  min-width: 0.95rem;
+  height: 0.95rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--marinara-chat-chrome-button-border);
+  border-radius: 999px;
+  padding-inline: 0.2rem;
+  background: var(--card);
+  color: var(--marinara-chat-chrome-button-text);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
 /* Her status under her name shimmers while she works, like Claude's thinking text. */
 .mari-status-shimmer[data-active="true"] {
   background: linear-gradient(100deg, var(--muted-foreground) 35%, var(--foreground) 50%, var(--muted-foreground) 65%) 0

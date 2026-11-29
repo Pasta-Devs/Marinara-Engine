@@ -2455,7 +2455,26 @@ function SectionsTab({
   const moveSectionByOffset = (idx: number, offset: number) => {
     const sectionIds = reorderIdsByOffset(sections, idx, offset);
     if (!sectionIds) return;
-    onReorderSections.mutate({ presetId, sectionIds });
+    const movedId = sections[idx]?.id as string | undefined;
+    onReorderSections.mutate(
+      { presetId, sectionIds },
+      {
+        // Focus follows the moved section, not the slot it left (QC panel 5, L6): its same arrow, or the
+        // other one once it reaches the top or bottom.
+        onSuccess: () =>
+          requestAnimationFrame(() => {
+            if (!movedId) return;
+            const id = CSS.escape(movedId);
+            const same = document.querySelector<HTMLButtonElement>(
+              `[data-preset-section-move="${offset < 0 ? "up" : "down"}"][data-section-id="${id}"]`,
+            );
+            const other = document.querySelector<HTMLButtonElement>(
+              `[data-preset-section-move="${offset < 0 ? "down" : "up"}"][data-section-id="${id}"]`,
+            );
+            (same && !same.disabled ? same : other)?.focus({ preventScroll: false });
+          }),
+      },
+    );
   };
 
   const { startTouchDrag: startSectionTouchDrag } = useTouchFolderDrag({
@@ -2537,6 +2556,7 @@ function SectionsTab({
         {touchLayout ? null : (
           <HelpTooltip
             text={localizeUi("ui.presets.sectionstab.everythingWeSendToAModelIsJustText")}
+            ariaLabel={localizeUi("ui.help.showFor", { topic: localizeUi("ui.presets.sectionstab.helpTopic") })}
             side="right"
             buttonClassName={compact ? "p-1" : undefined}
           />
@@ -2867,9 +2887,8 @@ function SectionsTab({
                   })
                 }
                 className="rounded-lg p-1 hover:bg-[var(--accent)]"
-                title={
-                  isEnabled ? localizeUi("ui.presets.sectionstab.disable") : localizeUi("ui.presets.sectionstab.enable")
-                }
+                // The tooltip names the switch, like its label; on/off is the eye (QC panel 5, L6).
+                title={localizeUi("ui.presets.sectionstab.useSection", { name: section.name })}
               >
                 {isEnabled ? (
                   <Eye size="0.75rem" className="text-green-400" />
@@ -2961,6 +2980,8 @@ function SectionsTab({
                       </div>
                       <button
                         type="button"
+                        data-preset-section-move="up"
+                        data-section-id={section.id}
                         onClick={() => moveSectionByOffset(idx, -1)}
                         disabled={idx === 0 || onReorderSections.isPending}
                         className="rounded p-0.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:pointer-events-none disabled:opacity-30"
@@ -2971,6 +2992,8 @@ function SectionsTab({
                       </button>
                       <button
                         type="button"
+                        data-preset-section-move="down"
+                        data-section-id={section.id}
                         onClick={() => moveSectionByOffset(idx, 1)}
                         disabled={idx === sections.length - 1 || onReorderSections.isPending}
                         className="rounded p-0.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:pointer-events-none disabled:opacity-30"
@@ -3148,6 +3171,9 @@ function SectionsTab({
                           }}
                           className="rounded-lg p-1 text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
                           title={localizeUi("lorebook.editor.batch.delete")}
+                          aria-label={localizeUi("ui.presets.sectionstab.deleteValue1", {
+                            value1: section.name || localizeUi("ui.presets.sectionstab.promptBlock"),
+                          })}
                         >
                           <Trash2 size="0.75rem" />
                         </button>

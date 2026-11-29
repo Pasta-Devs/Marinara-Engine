@@ -12,7 +12,7 @@ The app always does the drawing itself. Your theme doesn't draw anything. It set
 
 ### Indoors the weather stays outside
 
-When the story is inside, such as an inn, a bedroom or a World Maps room, the app doesn't rain across the whole screen. It keeps only the colour of the weather and the lightning flash, and the room stays dry. The app works out "inside" from the World State location ("Tideglass Inn, Brinewatch") or the World Maps place type. When it can't tell, the weather draws as usual. With **Weather Versions of Backgrounds** on (see [Weather versions of backgrounds](../media/scene-backgrounds.md#weather-versions-of-backgrounds)), the background picture itself shows the rain on the windows, and the moving weather comes back, drawn only on the window glass. Your theme's weather look applies there too.
+When the story is inside, such as an inn, a bedroom or a World Maps room, the app doesn't rain across the whole screen. It keeps only the colour of the weather and the lightning flash, and the room stays dry. The app works out "inside" from the World State location ("Tideglass Inn, Brinewatch") or the World Maps place type. When it can't tell, the weather draws as usual. With **Weather versions of backgrounds** on (see [Weather versions of backgrounds](../media/scene-backgrounds.md#weather-versions-of-backgrounds)), the background picture itself shows the rain on the windows, and the moving weather comes back, drawn only on the window glass. Your theme's weather look applies there too.
 
 ### The weather with no theme
 
@@ -23,7 +23,7 @@ This is a rainy night with no theme: thin pale streaks over a dark blue wash. Th
 You don't need to wait for the story to rain. You can set the weather yourself.
 
 1. Open **Library → Settings → Appearance** and check that **Dynamic weather effects** is on (under **Effects**) and **Reduce Ambient Animations & Effects** is off.
-2. Open a Roleplay chat, then open **Chat Settings → Agents** and turn on **World State**.
+2. Open a Roleplay chat, then open **Chat settings → Agents** and turn on **World State**.
 3. Open the **World State** tracker. On a computer it's in the Tracker Panel. On a phone, tap the **World State** button.
 4. Click the **Weather** value and type a weather word, such as `heavy rain`. Click **Time** and type `night`.
 5. The weather starts at once. The chat now has its own tab in the top bar.

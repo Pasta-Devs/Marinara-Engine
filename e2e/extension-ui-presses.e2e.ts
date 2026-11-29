@@ -136,7 +136,7 @@ test("accepting a browser extension's suggestion keeps the expanded summary edit
   }
 });
 
-test("a browser extension's card keeps the conversation Edit Summaries editor and its drafts", async ({
+test("a browser extension's card keeps the conversation Edit summaries editor and its drafts", async ({
   page,
   request,
 }, info) => {
@@ -159,8 +159,8 @@ test("a browser extension's card keeps the conversation Edit Summaries editor an
       data: { daySummaries: { [day]: { summary: "Mari found teh key.", keyDetails: [] } } },
     });
     expect(seeded.ok()).toBeTruthy();
-    await section.getByRole("button", { name: "Edit Summaries" }).click();
-    const editor = page.getByRole("dialog", { name: "Automatic Summarization", exact: true });
+    await section.getByRole("button", { name: "Edit summaries" }).click();
+    const editor = page.getByRole("dialog", { name: "Automatic summarization", exact: true });
     await editor.getByRole("button", { name: day }).click();
     const field = editor.getByRole("textbox").first();
     await expect(field).toHaveValue("Mari found teh key.");

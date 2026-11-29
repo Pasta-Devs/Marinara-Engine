@@ -100,16 +100,16 @@ const headerControls = settings.slice(
   settings.indexOf("const moveTip ="),
 );
 assert.match(headerControls, /data-chat-settings-control="reset-view"[\s\S]*<RotateCcw/u);
-record("RotateCcw", "Reset View");
+record("RotateCcw", "Reset view");
 assert.match(headerControls, /data-chat-settings-control="tracker-panel"[\s\S]*<TrackerPanelIcon/u);
 record("TrackerPanelIcon", "Tracker Panel");
 // The Chat Settings button in the chat.
 assert.match(
   read("packages/client/src/components/chat/ChatSettingsBubble.tsx"),
   /<WindowBubble[\s\S]*?icon=\{<Settings2/u,
-  "the Chat Settings button shows the Chat Settings icon",
+  "the Chat settings button shows the Chat settings icon",
 );
-record("Settings2", "Chat Settings");
+record("Settings2", "Chat settings");
 // The phone Tracker Panel bubble is the same Tracker Panel.
 assert.match(
   read("packages/client/src/components/chat/TrackerPanelBubble.tsx"),

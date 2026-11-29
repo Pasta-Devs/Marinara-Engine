@@ -23,7 +23,7 @@ Before you start: add at least one account in **Connections**. See [Connecting t
 1. Click the tab for the mode you want.
 2. Click **New** at the top of the list. Its tooltip is **New Conversation**, **New Roleplay** or **New Game**, to match the tab. You can also start one from **Conversation**, **Roleplay** or **Game** on Home.
 
-Marinara creates and opens the chat. **Chat Settings** and a setup wizard open beside it. Until you finish the setup, the chat stays out of the list. If you leave the setup and choose to keep it, it shows up as **Setup not finished**, so you can come back to it. The chat starts with the name **New Conversation**, **New Roleplay** or **New Game**. If you saved a starred default settings profile for Conversation or Roleplay, Marinara applies it to the new chat. See [Settings Profiles](settings-profiles.md).
+Marinara creates and opens the chat. **Chat settings** and a setup wizard open beside it. Until you finish the setup, the chat stays out of the list. If you leave the setup and choose to keep it, it shows up as **Setup not finished**, so you can come back to it. The chat starts with the name **New Conversation**, **New Roleplay** or **New Game**. If you saved a starred default settings profile for Conversation or Roleplay, Marinara applies it to the new chat. See [Settings Profiles](settings-profiles.md).
 
 If it did not work: with no account saved, the **Add account** window opens instead of a chat. Pick a service, click **Connect**, then choose a model. The full steps are in [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
@@ -43,11 +43,11 @@ If it did not work: a small message at the bottom of the screen reads **Import f
 
 The chat name is for you only. It is not sent to the model.
 
-1. Open the chat, then open **Chat Settings**.
-2. In **Chat Name**, click the current name.
+1. Open the chat, then open **Chat settings**.
+2. In **Chat name**, click the current name.
 3. Type the new name, then press <kbd>Enter</kbd> or click the checkmark.
 
-See [Chat Settings](chat-settings.md) for how to open the panel.
+See [Chat settings](chat-settings.md) for how to open the panel.
 
 ## Delete a chat
 

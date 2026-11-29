@@ -13,12 +13,12 @@ Save a chat to a file, share it as a readable story, or load a chat file from Ma
 
 **Markdown** and **Story** files leave out system messages and messages hidden from you. Chat import accepts `.jsonl` only, so export as **JSONL** if you want to import the chat later.
 
-A **JSONL** file leaves out a few addresses saved with the chat: the Discord mirror webhook, the DeepLX address, the DeepL key and the Intiface address. Importing never brings them in either. Enter them again in the imported chat's **Chat Settings** if you use them.
+A **JSONL** file leaves out a few addresses saved with the chat: the Discord mirror webhook, the DeepLX address, the DeepL key and the Intiface address. Importing never brings them in either. Enter them again in the imported chat's **Chat settings** if you use them.
 
 ## Export a single chat
 
 1. Open the chat.
-2. Open **Chat Settings** and expand **Chat Branches**, under **Chat Name**. The export buttons are in this section even if the chat has only one branch.
+2. Open **Chat settings** and expand **Chat Branches**, under **Chat name**. The export buttons are in this section even if the chat has only one branch.
 3. Tap **JSONL**, **Text**, **Markdown** or **Story**.
 
 Your browser downloads the file. It holds the branch you are viewing, with its messages.
@@ -61,7 +61,7 @@ If it did not work: a small message at the bottom of the screen reads **Import f
 This loads a `.jsonl` file into a chat you already have, as a new branch. See [Chat Branches](branches.md).
 
 1. Open the chat that should get the branch.
-2. Open **Chat Settings**, expand **Chat Branches**, and click **Import**.
+2. Open **Chat settings**, expand **Chat Branches**, and click **Import**.
 3. Choose your `.jsonl` file.
 
 You see "Imported N messages as a new branch". The branch reuses the open chat's characters, persona, connection and prompt preset.

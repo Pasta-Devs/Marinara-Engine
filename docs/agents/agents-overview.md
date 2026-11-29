@@ -13,15 +13,15 @@ A fresh install has no optional agents. Install them from **Library → Agents**
 Before you start: install the agent first. Open **Library → Agents**, find the agent under **Available** and click **Get**. See [Install and update agents](#install-and-update-agents).
 
 1. Open the chat.
-2. Open **Chat Settings** and find the **Agents** section.
-3. Turn on **Enable Agents**. This is the master switch: when it is off, no agent runs in this chat.
+2. Open **Chat settings** and find the **Agents** section.
+3. Turn on **Enable agents**. This is the master switch: when it is off, no agent runs in this chat.
 4. Click **Add Agent**, open the group the agent belongs to (such as **Writer Agents** or **Misc Agents**) and choose it.
 
 The agents you added appear as active, each with a small remove button. You can add or remove agents at any time.
 
 > **Note:** Each chat mode shows only the agents that work in that mode. In Conversation, installed games appear in the games picker and **Calls** adds toolbar controls. In Game Mode, pick agents when you create the game or add them later.
 
-If an agent did not run, check that **Enable Agents** is on, that the agent is active in this chat, and that its mode matches your chat.
+If an agent did not run, check that **Enable agents** is on, that the agent is active in this chat, and that its mode matches your chat.
 
 ### More controls in the Agents section
 
@@ -30,17 +30,17 @@ These controls are in the same **Agents** section.
 - **Agent Menus** (Roleplay only): click an agent's name to jump to its settings.
 - **Trackers Control** (Roleplay only): a closed card with the tracker options below.
 - **Agent Suite**: opens a viewer where you read and edit what agents stored for this chat.
-- **Review Agent Outputs**: makes lorebook, summary and character card changes wait for your approval. In Roleplay it is inside **Trackers Control**. See [Agent Approvals and the Agent Suite](approvals-and-agent-suite.md).
+- **Review agent outputs**: makes lorebook, summary and character card changes wait for your approval. In Roleplay it is inside **Trackers Control**. See [Agent Approvals and the Agent Suite](approvals-and-agent-suite.md).
 
 Options inside **Trackers Control**:
 
 - **Attach chat summaries**: off by default. Adds saved chat summaries to agent requests, including retries. It does not remove summaries from the main reply or stop summary generation. Agents with full main-prompt access can still read summaries there.
-- **Attach Lorebooks to Trackers**: tracker agents also get the lorebook entries used for the main reply. Shows once the chat has a tracker agent.
+- **Attach lorebooks to trackers**: tracker agents also get the lorebook entries used for the main reply. Shows once the chat has a tracker agent.
 - **Individual tracker schedule**: stops a tracker from running after every reply. You run it by hand from the HUD (the on-screen status overlay in Roleplay).
 
 ### Give one agent a reference lorebook
 
-1. In **Chat Settings**, open **Agents**, then open the agent's settings.
+1. In **Chat settings**, open **Agents**, then open the agent's settings.
 2. Turn on **Attach lorebook for the specific agent**. It starts off.
 3. Choose a book in **Reference lorebook**.
 
@@ -59,7 +59,7 @@ Each agent runs at one point around your reply, called its **pipeline phase**. E
 ## Tell whether an agent ran
 
 - Tracker agents write into the HUD and tracker panels. If the time, location, mood or stats changed, a tracker ran.
-- **Agent activity** in **Chat Settings** lists short notes from agents. Its icon spins while they work and shows a dot when one fails. See [Agent activity](../roleplay/getting-started.md#agent-activity).
+- **Agent activity** in **Chat settings** lists short notes from agents. Its icon spins while they work and shows a dot when one fails. See [Agent activity](../roleplay/getting-started.md#agent-activity).
 - **Prose Guardian** and **Continuity Checker** change the reply text. A cleaned-up or corrected reply means they ran.
 - For a full trace, turn on **Debug mode** in **Settings → Advanced → Troubleshooting**. It logs each agent's prompt and response to the server console, and agent debug entries also appear in the browser console. Cached prompt injections show in the **Injections** tab of **Agent activity**.
 

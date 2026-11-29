@@ -1,6 +1,6 @@
 # The Chat Gallery
 
-The **Gallery** holds a chat's pictures and videos: illustrations, selfies, painted backgrounds, storyboard frames and anything you upload. It is a section of **Chat Settings**. On a computer you can pop it out into its own window (see [Chat Settings Overview](chat-settings.md#popping-a-section-out-into-its-own-window)).
+The **Gallery** holds a chat's pictures and videos: illustrations, selfies, painted backgrounds, storyboard frames and anything you upload. It is a section of **Chat settings**. On a computer you can pop it out into its own window (see [Chat Settings Overview](chat-settings.md#popping-a-section-out-into-its-own-window)).
 
 A chat's Gallery belongs to that chat. Pictures you want to keep for a character, whatever chat they are in, go in the character's own Gallery. See [Character and Persona Galleries](../characters/galleries.md).
 

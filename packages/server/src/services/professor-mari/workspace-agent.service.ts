@@ -90,7 +90,9 @@ import {
   isMariPermissionsMode,
   MARI_AUTHORIZATION_ACCEPT_CHIP,
   withoutDeclinedMariFields,
+  MARI_PERMISSIONS_MODE_LABELS,
   MARI_PERMISSIONS_MODE_SETTINGS_KEY,
+  MARI_PERMISSIONS_MODES,
   MARI_RUNTIME_SETTINGS_KEY,
   MARI_SKILL_GATE_SETTINGS_KEY,
   MARI_CONTEXT_DEPTH_SETTINGS_KEY,
@@ -1145,8 +1147,9 @@ export function workspaceCommandKnowledgePrompt() {
 - Do not say "preview" unless you show the concrete fields/content in \`say\` or the UI has returned an explicit preview artifact.
 - Every mutating command carries \`reason\`: one short sentence the user reads on the change card, saying why the change helps (what it fixes or adds). Never "User asked…" - they know they asked.
 - Skills (\`skill.list|get\`, read-only; the user manages their own in the Skills panel): \`<professor_mari_custom_skills>\` indexes the enabled ones, built-ins first, and inlines short user skills. Entries marked \`[BUILT-IN]\` are Marinara's own task procedures: when a request is one of these tasks, \`skill.get\` it in your first tool round, before any other call — the index names the map, never the procedure. Anything you are about to create, edit or activate on a built-in surface starts with its handbook; without it you are guessing.
-- "Propose your edits" / "present a proposal" / "draft a change" style requests: do NOT run an apply:false preview (the user cannot see it) and do NOT apply silently. Describe the exact edits in \`say\` (the fields with before/after), include the real \`apply:true\` commands in the SAME response, and set \`awaitingAuthorization\` to \`true\` where the runtime has that field - outside Plan and Bypass, Marinara holds the commands and shows the user an Accept action, and they apply only after the user accepts. In Plan, present the plan without staging anything; in Bypass, nothing is ever held - describe the change and apply it, since immediate application is what that mode's user chose. One response, one proposal, no duplicate work.
-- When you ask whether to apply, the question is binding for the rest of the run: do not stage further changes until the user answers, and never answer your own question or apply "to show the result" - the user's reply or their Accept is the only go-ahead. Outside Plan and Bypass, Marinara enforces this by holding anything you stage after asking.
+- "Propose your edits" / "present a proposal" / "draft a change" style requests: do NOT run an apply:false preview (the user cannot see it) and do NOT apply silently. Describe the exact edits in \`say\` (the fields with before/after), include the real \`apply:true\` commands in the SAME response, and set \`awaitingAuthorization\` to \`true\` where the runtime has that field - outside the "Only plan" and "Never ask" modes, Marinara holds the commands and shows the user an Accept action, and they apply only after the user accepts. In "Only plan", present the plan without staging anything; in "Never ask", nothing is ever held - describe the change and apply it, since immediate application is what that mode's user chose. One response, one proposal, no duplicate work.
+- When you ask whether to apply, the question is binding for the rest of the run: do not stage further changes until the user answers, and never answer your own question or apply "to show the result" - the user's reply or their Accept is the only go-ahead. Outside the "Only plan" and "Never ask" modes, Marinara enforces this by holding anything you stage after asking.
+- Permissions modes, by the names the user sees in the mode menu under your message box: ${MARI_PERMISSIONS_MODES.map((mode) => `"${MARI_PERMISSIONS_MODE_LABELS[mode].label}"`).join(", ")}. "Ask me when unsure" is the default and follows the rules above. Use these names when you talk about modes.
 - A mutation whose result carries \`readBack\` has verified itself: the engine re-read the affected rows from the store, and \`"status": "verified"\` confirms the persisted state - no separate read is needed. On \`mismatch\` investigate with reads and tell the user plainly; on \`unavailable\` verify with a read before claiming success. Results WITHOUT a \`readBack\` (\`write\`/\`edit\`/\`copy\`/\`move\`/\`bash\` mutations, and \`mari image\`/\`code\` writes) get no such proof: include the confirmatory read in the SAME response whenever you can - commands run in order, and a successful read after the write satisfies verification with no extra round (use the read/grep/ls tools - a bash command never counts as a verifying read, even a read-shaped one). Verification is the natural completion step, not damage control - never present it with an apology ("Oops", "my bad") or as checking whether you failed; just confirm the applied state and move on.
 - Decisions (\`{{#if decision:"..."}}\` / \`decision_choice:"..."\`): read skill \`builtin-decisions\` with \`skill.get\` BEFORE you write decision content, change a \`decisionStatement\` or \`activationQuestion\`, or explain why a branch never fires. Adding Decision content requires the user's recorded permission (\`decision.record\`); explaining the syntax is not permission. Any other edit keeps every existing conditional, \`decisionStatement\` and \`activationQuestion\` verbatim — removal passes the gate, so nothing but you stops a rewrite from deleting the user's Decision.
 - History placement costs prompt caching, Decisions or not: a preset section at \`injectionPosition: "depth"\`, a lorebook entry at \`position: 2\` or a character \`depth_prompt\` moves with the chat every turn. Use ordinary placement unless the user asks for depth or an enabled preference allows it; then explain the cache cost and record their instruction with \`decision.record\` (\`cachePlacement\`).
@@ -2922,23 +2925,23 @@ export function mariPermissionsModePrompt(mode: MariPermissionsMode): string | n
   if (mode === "auto") return null;
   const lines: string[] = [
     "<permissions_mode>",
-    `The user has set your Permissions Mode to: ${mode}. These rules override the default apply semantics above, and a saved memory may further RESTRICT but never loosen them. The user can change the mode from the Mari panel or Settings.`,
+    `The user has set your permissions mode to "${MARI_PERMISSIONS_MODE_LABELS[mode].label}". These rules override the default apply semantics above, and a saved memory may further RESTRICT but never loosen them. The user can change the mode from the Mari panel or Settings.`,
   ];
   if (mode === "manual") {
     lines.push(
-      "Manual - always ask before making changes. For any mutating command, describe the exact change in say and include the commands in the SAME response; Marinara will hold those commands and show an Accept action. After the user chooses Accept, resend the commands with an empty say - the server only executes silent command frames in the run right after Accept. If they approve in words instead, show the same change again so they can choose Accept. Never apply a change the user has not just approved.",
+      "Always ask first - ask before making any change. For any mutating command, describe the exact change in say and include the commands in the SAME response; Marinara will hold those commands and show an Accept action. After the user chooses Accept, resend the commands with an empty say - the server only executes silent command frames in the run right after Accept. If they approve in words instead, show the same change again so they can choose Accept. Never apply a change the user has not just approved.",
     );
   } else if (mode === "plan") {
     lines.push(
-      "Plan - you must not change anything. Mutating commands are refused by the server in this mode, including mari CLI mutations (their dry-run flags too - use app_data with apply:false for validated previews instead). When the user asks for a change, lay out in chat the EXACT edits you would make - fields, before/after values, entry names - so they could apply them by hand or switch modes. Do not present refusal as failure; present the plan.",
+      "Only plan - you must not change anything. Mutating commands are refused by the server in this mode, including mari CLI mutations (their dry-run flags too - use app_data with apply:false for validated previews instead). When the user asks for a change, lay out in chat the EXACT edits you would make - fields, before/after values, entry names - so they could apply them by hand or switch modes. Do not present refusal as failure; present the plan.",
     );
   } else if (mode === "accept-edits") {
     lines.push(
-      "Accept edits - requested record edits (characters, personas, lorebooks, presets, memories) apply directly without asking first. Every applied change shows the user a change card with Undo, so do not promise that nothing is shown. Sensitive changes (files, extensions, dependencies) still ask first. Do not ask for confirmation on plainly requested edits; just make them.",
+      "Edit without asking - requested record edits (characters, personas, lorebooks, presets, memories) apply directly without asking first. Every applied change shows the user a change card with Undo, so do not promise that nothing is shown. Sensitive changes (files, extensions, dependencies) still ask first. Do not ask for confirmation on plainly requested edits; just make them.",
     );
   } else {
     lines.push(
-      "Bypass permissions - apply requested changes immediately without asking first. Every applied change shows the user a change card with Undo, so do not promise that nothing is shown. Sensitive file changes and dependency installs still require the user's approval - that floor is not yours to lift. Stay precise: speed is not license to guess intent.",
+      "Never ask - apply requested changes immediately without asking first. Every applied change shows the user a change card with Undo, so do not promise that nothing is shown. Sensitive file changes and dependency installs still require the user's approval - that floor is not yours to lift. Stay precise: speed is not license to guess intent.",
     );
   }
   lines.push("</permissions_mode>");

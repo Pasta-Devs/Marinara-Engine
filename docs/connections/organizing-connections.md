@@ -32,7 +32,7 @@ Each account shows its service's icon. The icons come with Marinara and are neve
 
 ## Starred models
 
-A star marks the models you want to find fast. Starred models are listed under **Starred** near the top of every model picker: the **Defaults** box's **Model for** windows, **Model for this chat**, and the model fields in **Chat Settings** and the agent editor.
+A star marks the models you want to find fast. Starred models are listed under **Starred** near the top of every model picker: the **Defaults** box's **Model for** windows, **Model for this chat**, and the model fields in **Chat settings** and the agent editor.
 
 To star a model, click its star on its row, or in the account's **Add model** list. Giving a model a job also saves it.
 
@@ -74,7 +74,7 @@ In **By folder**, each folder lists its models with their account's name, and mo
 Shuffle lets a chat pick a different model each time it writes a reply. Use it to spread requests across several services or models.
 
 1. Click **⋯** on each model you want in the pool and choose **Add to Shuffle**.
-2. In a chat, open **Model for this chat** from the chat input, or **Chat Settings → Connection → Model**, and choose **Shuffle**.
+2. In a chat, open **Model for this chat** from the chat input, or **Chat settings → Connection → Model**, and choose **Shuffle**.
 
 Each reply then picks a random model from your Shuffle pool.
 

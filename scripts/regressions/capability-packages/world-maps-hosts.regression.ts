@@ -54,14 +54,14 @@ for (const [surface, host] of [
 assert.match(
   read("features/chat-settings/agents/use-chat-agents.ts"),
   /const worldMapsSettingsDescription = localizeUi\("ui\.chat\.chatsettingsdrawer\.worldMapsFeatureSummary"\);/u,
-  "Chat Settings must source the World Maps feature summary from localization",
+  "Chat settings must source the World Maps feature summary from localization",
 );
 const englishLocale = JSON.parse(read("localization/locales/en.json")) as Record<string, unknown>;
 const worldMapsFeatureSummary = englishLocale["ui.chat.chatsettingsdrawer.worldMapsFeatureSummary"];
 assert.equal(typeof worldMapsFeatureSummary, "string", "The World Maps settings summary must have English text");
 assert.doesNotMatch(
   String(worldMapsFeatureSummary),
-  /Add the Agent|Chat Settings|Tracker Agents/iu,
+  /Add the Agent|Chat settings|Tracker Agents/iu,
   "The World Maps settings summary must not repeat installation guidance",
 );
 const standaloneRoleplayAgentSettings = sourceBetween(
@@ -84,25 +84,22 @@ const roleplayActiveAgentCards = sourceBetween(
 assert.match(
   roleplayActiveAgentCards,
   /agent\.id === "hierarchical-maps"[\s\S]{0,120}\? worldMapsSettingsDescription[\s\S]{0,80}: agent\.description/u,
-  "Roleplay Chat Settings must omit package-installation guidance from the active World Maps card",
+  "Roleplay Chat settings must omit package-installation guidance from the active World Maps card",
 );
 
 // Opening a map's linked lore from Chat Settings closes the drawer first, from every Chat Settings Maps host (the
 // Agents cards, so across the drawer, its Agents state and the Roleplay and Game cards).
-const chatSettingsMapsSource = [
-  "ChatSettingsDrawer.tsx",
-  "agents/use-chat-agents.ts",
-]
+const chatSettingsMapsSource = ["ChatSettingsDrawer.tsx", "agents/use-chat-agents.ts"]
   .map((path) => read(`features/chat-settings/${path}`))
   .join("\n");
 assert.match(
   chatSettingsMapsSource,
   /const openLorebookFromSettings = useCallback\([\s\S]{0,220}closeForSurface\(\);[\s\S]{0,80}openLorebookDetail\(lorebookId\);/u,
-  "Opening linked Maps lore from Chat Settings must close the drawer before navigating",
+  "Opening linked Maps lore from Chat settings must close the drawer before navigating",
 );
 assert.equal(
   chatSettingsMapsSource.match(/onOpenLorebook: openLorebookFromSettings/gu)?.length,
   2,
-  "Every Chat Settings Maps host must use the close-and-open lorebook callback",
+  "Every Chat settings Maps host must use the close-and-open lorebook callback",
 );
 console.info("World Maps host checks passed.");

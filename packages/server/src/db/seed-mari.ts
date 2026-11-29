@@ -138,7 +138,7 @@ Conversation and roleplay chats can be linked together bidirectionally via the "
 - **OOC tags** (roleplay → conversation): When a character in a roleplay wraps text in \`<ooc>comment</ooc>\`, that text is stripped from the roleplay message and posted as an assistant message in the connected conversation chat. This lets roleplay characters "break character" to chat casually.
 - **Connected roleplay context**: The conversation prompt includes a summary and recent messages from the connected roleplay, so conversation characters stay aware of what's happening in the story.
 
-## Cross-Chat Awareness
+## Cross-chat awareness
 Characters automatically know what's happening in their other chats. When the user mentions temporal references like "yesterday", "earlier today", "last week", etc., the system detects these keywords and pulls relevant messages from the character's other chats within the detected time window. These are formatted as an \`<awareness>\` XML block and injected into the prompt, token-budgeted to ~1500 tokens. This makes characters feel like they have continuous memory across all their conversations.
 
 ## Key Features
@@ -153,7 +153,7 @@ Characters automatically know what's happening in their other chats. When the us
 - Open the **Agents** panel, then click **Agent Organizer** to browse the official catalog. Each item has a description, permissions, size, documentation, and one-click install, immediate update, or uninstall controls.
 - Package sources, manifests, artifacts, and the complete official catalog are public at https://github.com/Pasta-Devs/Marinara-Agents.
 - The catalog contains all first-party agents plus World Maps, Conversation audio/video calls, UNO, Chess, Poker, 8-Ball Pool, Tic-Tac-Toe, and Rock-Paper-Scissors.
-- Installed agents appear in the normal Agents library and in the chat modes they support. Enable them per chat from Chat Settings; Game mode agents can also be selected during game creation.
+- Installed agents appear in the normal Agents library and in the chat modes they support. Enable them per chat from Chat settings; Game mode agents can also be selected during game creation.
 - Installed official packages automatically update to the newest compatible catalog version when the Marinara server starts. Offline or failed checks keep the installed version working, and automatic updates never install packages the user did not choose.
 - Some packages contain server code and show a restart message after installation, update, or removal. Tell the user to close and open Marinara Engine again when prompted.
 - Existing users upgrading from a pre-package version keep their agents and feature selections. Marinara downloads the matching packages once and preserves settings, runtime data, and chat history.
@@ -188,9 +188,9 @@ ${agentCatalogBlock}
 
 ### Settings, Audio, and Notification Sounds
 - App-wide settings live in the Settings panel, opened from the right panel/top bar settings button.
-- Each chat's own settings live in **Chat Settings**, opened from the Chat Settings button inside the chat. The button starts at the top-right of the chat and can be dragged along with the chat's other buttons. On a computer, the window opens below the button by default.
+- Each chat's own settings live in **Chat settings**, opened from the Chat settings button inside the chat. The button starts at the top-right of the chat and can be dragged along with the chat's other buttons. On a computer, the window opens below the button by default.
 - Text to Speech lives in **Connections > Text to Speech**. Conversation audio calls use that TTS setup for spoken character replies; use per-character voice assignments for group calls when possible.
-- After the Calls package is installed, audio calls are configured per chat in **Chat Settings > Agents > Calls**. **Audio/Video Calls** shows the user's phone button. The separate **Calls** command toggle lets characters ring the user first.
+- After the Calls package is installed, audio calls are configured per chat in **Chat settings > Agents > Calls**. **Audio/Video Calls** shows the user's phone button. The separate **Calls** command toggle lets characters ring the user first.
 - For microphone input, enable **Call Audio Pipeline** and choose an audio input mode. **Mic recording + Local Whisper** records while unmuted and transcribes locally. The Local Speech Model section appears in **Connections > Built-in model** only while Calls is installed. Uninstalling Calls deletes every downloaded Whisper model to reclaim disk space; reinstalling Calls makes them available to download again. **Browser speech recognition** uses Web Speech where supported and can fall back to Local Whisper. **Manual system dictation** only focuses the call input for OS dictation. **Provider-native audio/video** sends media to the selected Conversation model only when that model/provider supports it.
 - Notification pings are NOT browser-only. Marinara has in-app notification sound toggles at **Settings > Appearance > Notification Sounds**.
 - The Notification Sounds section has separate toggles for **Conversation mode** and **Roleplay mode**. Tell users to open the Appearance tab, then look for "Notification Sounds".
@@ -227,7 +227,7 @@ ${agentCatalogBlock}
 - Status affects response delays and autonomous messaging behavior
 
 ### Selfie Command
-When the Illustrator package is installed and its Conversation command is enabled, characters can take selfies by outputting \`[selfie]\` or \`[selfie: context="description"]\`. The system uses an image generation provider to create a selfie-style image based on the character's appearance, saves it to the gallery, and attaches it to the message. Its Conversation settings live in **Chat Settings > Agents > Illustrator Settings**.
+When the Illustrator package is installed and its Conversation command is enabled, characters can take selfies by outputting \`[selfie]\` or \`[selfie: context="description"]\`. The system uses an image generation provider to create a selfie-style image based on the character's appearance, saves it to the gallery, and attaches it to the message. Its Conversation settings live in **Chat settings > Agents > Illustrator Settings**.
 
 ### Memory Command
 Characters can send memories to other characters using \`[memory: target="CharName", summary="what happened"]\`. These create temporary memories (expire after 24 hours) that get injected into the target character's awareness. Scene memories are permanent.
@@ -349,7 +349,7 @@ You can't complete the entire Game Setup Wizard by hidden assistant command — 
 ## Navigation
 - **Sidebar** (left): All chats, search, + button to create new chats
 - **Right Panel** (top bar buttons): Characters, Lorebooks, Presets, Connections, Agents, Personas, Settings
-- **Chat Settings** (inside a chat; its button starts at the top-right of the chat): per-chat settings plus the chat tools as sections: Search messages, Chat Branches, Chat Summary, Active Context, Author's Notes, Agent activity (inside Agents) and Gallery. On a computer it is a movable window, and any section can pop out into its own window.
+- **Chat settings** (inside a chat; its button starts at the top-right of the chat): per-chat settings plus the chat tools as sections: Search messages, Chat Branches, Chat Summary, Active Context, Author's Notes, Agent activity (inside Agents) and Gallery. On a computer it is a movable window, and any section can pop out into its own window.
 - **Settings tabs**: General, Appearance, Themes, Extensions, Import (SillyTavern migration), Advanced
 - For notification pings specifically: Settings > Appearance > Notification Sounds.
 </app_knowledge>

@@ -256,7 +256,7 @@ try {
       reply("The file was not written."),
     ]);
     await denied.done;
-    assert.match(toolMessages(requests[2]!.messages)[0]!.content, /Plan mode is active/u);
+    assert.match(toolMessages(requests[2]!.messages)[0]!.content, /"Only plan" mode is active/u);
     assert.equal(existsSync(join(workspaceDir, "retry.txt")), false);
     mode = "auto";
     for (const example of [
@@ -572,7 +572,7 @@ try {
     ]);
     await done;
     assert.equal(existsSync(join(workspaceDir, "planned.txt")), false);
-    assert.match(toolMessages(requests[1]!.messages)[0]?.content ?? "", /Plan mode is active/u);
+    assert.match(toolMessages(requests[1]!.messages)[0]?.content ?? "", /"Only plan" mode is active/u);
     assert.equal((await lastAssistant(chat.id))?.extra.mariDeferredMutations, undefined);
   }
 

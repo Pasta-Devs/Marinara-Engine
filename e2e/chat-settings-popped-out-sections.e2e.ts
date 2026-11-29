@@ -71,13 +71,13 @@ async function resetView(page: Page) {
   await expect(dialog).toHaveCount(0);
 }
 
-test.describe("Chat Settings popped-out sections on a computer", () => {
+test.describe("Chat settings popped-out sections on a computer", () => {
   // A window as big as the screen reads as fullscreen (F11), where the top bar slides over the docked pane.
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => Object.defineProperty(window.screen, "height", { get: () => 4000 }));
   });
 
-  test("Edit lists a popped-out section, puts it back, and Reset View brings back hidden and popped-out sections", async ({
+  test("Edit lists a popped-out section, puts it back, and Reset view brings back hidden and popped-out sections", async ({
     page,
     request,
   }, info) => {
@@ -95,7 +95,7 @@ test.describe("Chat Settings popped-out sections on a computer", () => {
     await expect.poll(() => detachedIds(page)).toEqual([ADVANCED]);
     // Still in the list, marked, with Put back.
     await expect(row).toContainText("In its own window");
-    await row.getByRole("button", { name: "Put Advanced Parameters back in Chat Settings" }).click();
+    await row.getByRole("button", { name: "Put Advanced Parameters back in Chat settings" }).click();
     await expect.poll(() => detachedIds(page)).toEqual([]);
     await expect(row).not.toContainText("In its own window");
 
@@ -127,7 +127,7 @@ test.describe("Chat Settings popped-out sections on a computer", () => {
   });
 });
 
-test.describe("Chat Settings popped-out sections on a phone", () => {
+test.describe("Chat settings popped-out sections on a phone", () => {
   test("phones show a popped-out section in place and offer no pop-out", async ({ page, request }, info) => {
     test.skip(info.project.name === "desktop-chromium", "The new layout's phone sheet");
     const chatId = await createChat(request, `Popped-out sections ${info.project.name}`);

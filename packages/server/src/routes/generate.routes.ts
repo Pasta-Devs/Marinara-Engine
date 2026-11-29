@@ -2196,7 +2196,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               sendSseEvent(reply, { type: "advanced_memory_status", data: { chatId: input.chatId, job } }),
           });
           throw new Error(
-            "Advanced Memory: confirm the missing character knowledge ranges in Chat Settings before generating.",
+            "Advanced Memory: confirm the missing character knowledge ranges in Chat settings before generating.",
           );
         }
       }
@@ -7901,7 +7901,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           (!gameToolConnection?.model || !supportsNativeToolCalls(gameToolConnection.provider))
         ) {
           throw new Error(
-            "The selected Game tool connection is unavailable or does not support native tools. Choose another tool connection in Chat Settings.",
+            "The selected Game tool connection is unavailable or does not support native tools. Choose another tool connection in Chat settings.",
           );
         }
         const {

@@ -71,12 +71,12 @@ When a card has an embedded lorebook, these controls appear under the assigned l
 
 Many cards imported from other tools arrive with an embedded lorebook. Click **Import Embedded Lorebook** to get an editable version.
 
-## The Chat Settings Lorebooks section
+## The Chat settings Lorebooks section
 
 Each chat has its own lorebook controls.
 
 1. Open a chat.
-2. Open **Chat Settings**.
+2. Open **Chat settings**.
 3. Find the **Lorebooks** section. A badge shows how many lorebooks are active.
 
 Each active lorebook has a badge that says why it is on.
@@ -90,14 +90,14 @@ Each active lorebook has a badge that says why it is on.
 
 You can change what is active for this chat only.
 
-- **Add Lorebook** adds a lorebook to this chat. It shows the **Chat** badge.
+- **Add lorebook** adds a lorebook to this chat. It shows the **Chat** badge.
 - The trash icon (**Remove from chat**) removes a lorebook you added.
 - The eye-off icon (**Disable in this chat**) hides an automatic lorebook here without unlinking it. It then shows a struck-through name and a **Disabled** badge.
 - The eye icon (**Enable in this chat**) turns it back on.
 
-### Lorebook Token Budget
+### Lorebook token budget
 
-**Lorebook Token Budget** caps how many tokens of lorebook text this chat can add. The default is 8192, and 0 means no cap. It applies on top of each lorebook's own **Token Budget**. See [Lorebook Token Budgets and Recursion](token-budgets.md).
+**Lorebook token budget** caps how many tokens of lorebook text this chat can add. The default is 8192, and 0 means no cap. It applies on top of each lorebook's own **Token Budget**. See [Lorebook Token Budgets and Recursion](token-budgets.md).
 
 ## Related guides
 
