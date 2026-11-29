@@ -1173,7 +1173,8 @@ export function PresetsLanding() {
   const { data } = usePresets();
   const duplicatePreset = useDuplicatePreset();
   const deletePreset = useDeletePreset();
-  const updatePreset = useUpdatePreset();
+  // Only bulk Tags saves through it here; it says in one summary which presets it couldn't tag.
+  const updatePreset = useUpdatePreset({ quietErrors: true });
   const openModal = useUIStore((s) => s.openModal);
   const openPresetDetail = useUIStore((s) => s.openPresetDetail);
   const [search, setSearch] = useState("");

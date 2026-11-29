@@ -82,7 +82,8 @@ export function useDefaultPreset() {
   });
 }
 
-export function useUpdatePreset() {
+/** `quietErrors`: the caller reports failures itself, as the Library's bulk Tags does in one summary. */
+export function useUpdatePreset(options?: { quietErrors?: boolean }) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...data }: { id: string } & Record<string, unknown>) =>
@@ -91,6 +92,7 @@ export function useUpdatePreset() {
       invalidatePresetCaches(qc, presetKeys.list(), presetKeys.detail(variables.id), presetKeys.full(variables.id));
     },
     onError: (error) => {
+      if (options?.quietErrors) return;
       toast.error(mutationErrorMessage(error, "Failed to update preset."));
     },
   });
