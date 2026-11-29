@@ -323,7 +323,6 @@ export function DirectedCombatUI(props: Props) {
     debugMode ||
     !!s.mercy ||
     !!s.window ||
-    (!!s.outcome && !!fight) ||
     (s.outcome === "flee" && s.style !== "tactical") ||
     s.stage === "select" ||
     s.enemies.some((u) => u.boss) ||
@@ -599,9 +598,10 @@ export function DirectedCombatUI(props: Props) {
                   </ol>
                 </details>
               )}
-              {/* A won or lost Classic fight and every Tactical end has its own Continue on the battle; only an
-                escape needs this one (game panel 6, M1: two buttons ended the same fight). */}
-              {s.outcome && (!!fight || (s.style !== "tactical" && s.outcome === "flee")) && (
+              {/* A won or lost Classic fight (a ruleset's too) and every Tactical end has its own Continue on the
+                battle, which does the same; only an escape needs this one (game panel 6, M1: two buttons ended the
+                same fight). */}
+              {s.outcome === "flee" && s.style !== "tactical" && (
                 <button
                   className="mt-2 min-h-11 rounded-md bg-[var(--primary)] px-4 text-[var(--primary-foreground)]"
                   onClick={finish}
