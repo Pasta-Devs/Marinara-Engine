@@ -4402,11 +4402,12 @@ export const useUIStore = create<UIState>()(
         }
         // v7 → v8: persist right panel width
         if (version <= 7) {
+          // The old defaults then; the v106 step above has already run, so they go straight to today's default.
           if (persisted.rightPanelWidth === undefined) {
-            persisted.rightPanelWidth = 320;
+            persisted.rightPanelWidth = SHARED_SIDEBAR_WIDTH_DEFAULT;
           }
           if (persisted.sidebarWidth === 280) {
-            persisted.sidebarWidth = 320;
+            persisted.sidebarWidth = SHARED_SIDEBAR_WIDTH_DEFAULT;
           }
         }
         // v8 → v9: add roleplay avatar layout setting
