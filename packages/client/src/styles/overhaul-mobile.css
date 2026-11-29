@@ -1487,7 +1487,7 @@
   :root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="page"]) {
     bottom: auto !important;
     height: auto !important;
-    max-height: calc(100dvh - 4.25rem - env(safe-area-inset-bottom)) !important;
+    max-height: calc(var(--mari-visual-viewport-height, 100dvh) - 4.25rem - env(safe-area-inset-bottom)) !important;
   }
   :root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="page"]) [data-ovm-cs-view] {
     flex: 0 1 auto;
