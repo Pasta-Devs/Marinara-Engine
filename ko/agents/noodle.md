@@ -26,9 +26,9 @@ Noodle은 내려받아 설치하는 에이전트 패키지입니다. 한 번만 
 1. **Agents**(에이전트) 패널(오른쪽 탭의 Sparkles 아이콘)을 열고 **Agent Organizer**를 클릭하세요.
 2. **Noodle**을 찾아 **Get**(받기)을 클릭하세요.
 3. 안내가 나오면 Marinara Engine을 다시 시작하세요. 그래야 Noodle의 서버 코드가 불러와집니다. 다시 시작하려면 Marinara Engine을 닫은 다음 평소에 시작하던 방식으로 다시 시작하세요. [설치](../INSTALLATION.md) 문서를 참고하세요.
-4. **Home**(홈)을 열고 **Home**과 **Professor**(교수님) 옆에 있는 **Noodle** 탭을 클릭하세요.
+4. **Home**(홈)을 열고 **Professor**(교수님) 옆에 있는 **Noodle** 탭을 클릭하세요.
 
-Noodle 타임라인은 Marinara의 Home 브라우저 안에서 열립니다. 나가려면 Home의 다른 탭을 선택하거나 채팅을 여세요. 휴대폰이나 폭이 좁은 창에서는 Noodle이 모바일 레이아웃을 씁니다([휴대폰에서 쓰는 Noodle](#noodle-on-a-phone) 참고).
+Noodle 타임라인은 Marinara의 Home 브라우저 안에서 열립니다. 나가려면 상단 바의 **Home**을 클릭하거나, 다른 탭을 선택하거나, 채팅을 여세요. 휴대폰이나 폭이 좁은 창에서는 Noodle이 모바일 레이아웃을 씁니다([휴대폰에서 쓰는 Noodle](#noodle-on-a-phone) 참고).
 
 ## 타임라인
 

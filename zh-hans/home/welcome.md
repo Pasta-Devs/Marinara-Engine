@@ -25,9 +25,9 @@ Marinara 不自带在线 AI。多数人会连到在线服务。你也可以下�
 
 没有打开任何聊天时，显示的就是主页。它看起来像一个网页浏览器：顶部是标签页和书签，下面是小组件。
 
-- **标签页。**主页面是 **Home**(主页)。**Professor**(教授) 会打开 Professor Mari。有些已安装的智能体会添加自己的标签页。
+- **标签页。**点击 **Professor**(教授) 会打开 Professor Mari。有些已安装的智能体会添加自己的标签页。想从任意标签页回到主页面，点击顶栏左上角的 **Home**(主页)。在电脑上把侧边栏停靠在左侧时，**Home** 在右上角。
 - **搜索栏。**在电脑上，点击标签页下方的搜索栏，或者按 <kbd>Ctrl</kbd>+<kbd>K</kbd>(Mac 上是 <kbd>⌘</kbd>+<kbd>K</kbd>)，即可查找聊天、角色、设置等内容。手机、平板和窄窗口上不显示这个搜索栏。
-- **书签。**通往 **Discord**、**Support**(支持)、**Credits**(致谢)、**Documentation**(文档)、**Tutorial**(教程)、**FAQ**(常见问题)、**Achievements**(成就) 和 **Widgets**(小组件) 的快捷链接。**Achievements** 只有开启了成就设置才会显示。书签只在 **Home** 标签页上显示。在手机、平板或窄窗口上，点击标签页左侧的书签按钮（**Open bookmarks**(打开书签)），就能以列表形式查看它们。
+- **书签。**通往 **Discord**、**Support**(支持)、**Credits**(致谢)、**Documentation**(文档)、**Tutorial**(教程)、**FAQ**(常见问题)、**Achievements**(成就) 和 **Widgets**(小组件) 的快捷链接。**Achievements** 只有开启了成就设置才会显示。书签只在主页面上显示。在手机、平板或窄窗口上，点击标签页左侧的书签按钮（**Open bookmarks**(打开书签)），就能以列表形式查看它们。
 
 中间是应用图标、**Marinara Engine** 字样和版本号。下面的 **Conversation**(对话模式)、**Roleplay**(角色扮演) 和 **Game**(游戏模式) 按钮，分别以对应模式新建一个聊天。
 

@@ -26,9 +26,9 @@ Noodle to pakiet agenta do pobrania. Wystarczy zainstalować go raz.
 1. Otwórz panel **Agents** (agenci) ikoną Sparkles w zakładkach po prawej stronie i kliknij **Agent Organizer** (organizowanie agentów).
 2. Znajdź **Noodle** i kliknij **Get** (pobranie).
 3. Gdy pojawi się prośba, uruchom aplikację Marinara Engine ponownie, żeby wczytał się kod serwerowy pakietu. Aby to zrobić, zamknij aplikację i uruchom ją tak jak zwykle. Zobacz [Instalacja aplikacji Marinara Engine](../INSTALLATION.md).
-4. Otwórz ekran **Home** (ekran główny) i kliknij zakładkę **Noodle** obok zakładek **Home** i **Professor**.
+4. Otwórz ekran **Home** (ekran główny) i kliknij zakładkę **Noodle** obok zakładki **Professor**.
 
-Oś czasu Noodle otwiera się wewnątrz przeglądarki ekranu głównego aplikacji Marinara Engine. Aby wyjść z zakładki Noodle, wybierz inną zakładkę ekranu głównego albo otwórz czat. Na telefonie i w wąskim oknie Noodle używa układu mobilnego (zobacz [Noodle na telefonie](#noodle-on-a-phone)).
+Oś czasu Noodle otwiera się wewnątrz przeglądarki ekranu głównego aplikacji Marinara Engine. Aby wyjść z zakładki Noodle, kliknij **Home** na górnym pasku, wybierz inną zakładkę albo otwórz czat. Na telefonie i w wąskim oknie Noodle używa układu mobilnego (zobacz [Noodle na telefonie](#noodle-on-a-phone)).
 
 ## Oś czasu
 
