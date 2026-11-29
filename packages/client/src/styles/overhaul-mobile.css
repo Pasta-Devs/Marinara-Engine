@@ -844,6 +844,17 @@
 .ovm-cs-head__back {
   flex-shrink: 0;
 }
+/* A long page name (Advanced Parameters, Automatic summarization; spaced capitals in some themes) takes a second
+   line instead of ending in "…". */
+:root[data-overhaul="mobile"] .ov-cs > .mari-window__header:has(.ovm-cs-head__back) .mari-window__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.2;
+  text-overflow: clip;
+  white-space: normal;
+}
 .ovm-cs-head__help {
   margin-left: 0.125rem;
 }
