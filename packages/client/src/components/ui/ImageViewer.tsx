@@ -52,6 +52,8 @@ interface ZoomStageProps {
   onSwipe?: (direction: 1 | -1) => void;
   onVerticalSwipe?: (direction: 1 | -1) => void;
   reserveVersionControls?: boolean;
+  /** Keep room at the sides for the previous / next arrows (a gallery of more than one picture). */
+  reserveArrows?: boolean;
   /** A tap on the empty space around the picture. */
   onBackgroundTap: () => void;
   onFitChange: (src: string, bounds: ImageControlBounds) => void;
@@ -66,6 +68,7 @@ function ZoomStage({
   onSwipe,
   onVerticalSwipe,
   reserveVersionControls,
+  reserveArrows,
   onBackgroundTap,
   onFitChange,
   controlSize,
@@ -264,7 +267,10 @@ function ZoomStage({
         decoding="async"
         draggable={false}
         className={cn(
-          "max-h-full max-w-[calc(100%_-_5.5rem_-_48px)] rounded-lg object-contain shadow-2xl",
+          // The side room is for the gallery's arrows: a single picture on a phone showed at 62% of the screen's
+          // width (mobile QC m3 M5).
+          "max-h-full rounded-lg object-contain shadow-2xl",
+          reserveArrows ? "max-w-[calc(100%_-_5.5rem_-_48px)]" : "max-w-full",
           smooth && "transition-transform duration-150 motion-reduce:transition-none",
         )}
         style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}
@@ -533,6 +539,7 @@ export function ImageViewer({
             onSwipe={gallery ? (direction) => go(index + direction) : undefined}
             onVerticalSwipe={hasVersions ? (direction) => goVersion(versions.index + direction) : undefined}
             reserveVersionControls={hasVersions}
+            reserveArrows={!!gallery}
             onBackgroundTap={() => !closeDisabled && onClose()}
             onFitChange={onFitChange}
             controlSize={controlSize}
