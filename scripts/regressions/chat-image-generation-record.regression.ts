@@ -1457,16 +1457,23 @@ try {
       },
     ]);
     try {
-      const modeOf = async () =>
+      const modeOf = async (promptModeId?: string) =>
         (
           await app.inject({
             method: "GET",
-            url: `/api/characters/avatar-generation/prompt-writer?connectionId=${novelAi45.id}`,
+            url: `/api/characters/avatar-generation/prompt-writer?connectionId=${novelAi45.id}${promptModeId ? `&promptModeId=${promptModeId}` : ""}`,
           })
         ).json().illustratorPromptMode;
       assert.deepEqual(await modeOf(), { id: "default", name: "Illustration", promptTemplate: "ILLUSTRATION_RULES" });
       await agents.update(illustrator.id, { settings: { maxTokens: 5230, defaultPromptTemplateId: "comic-page" } });
       assert.deepEqual(await modeOf(), { id: "comic-page", name: "Comic Page", promptTemplate: "COMIC_PAGE_RULES" });
+      // A package that always draws Illustration asks for it by id, whatever the default is.
+      assert.deepEqual(await modeOf("default"), {
+        id: "default",
+        name: "Illustration",
+        promptTemplate: "ILLUSTRATION_RULES",
+      });
+      assert.equal((await modeOf("missing")).id, "comic-page", "an unknown id falls back to the selected mode");
     } finally {
       replaceBuiltInAgentDefinitions([]);
       await agents.update(illustrator.id, { settings: { maxTokens: 5230 } });

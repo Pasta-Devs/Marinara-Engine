@@ -1779,35 +1779,43 @@ export async function charactersRoutes(app: FastifyInstance) {
   });
 
   /**
-   * What a package's image prompt writer needs to write for this connection as the Illustrator does: the Illustrator's
-   * selected prompt mode, in full (null while the Illustrator is not installed), and the native NovelAI captions it
+   * What a package's image prompt writer needs to write for this connection as the Illustrator does: an Illustrator
+   * prompt mode in full, `promptModeId` when it names one ("default" is Illustration), else the one selected as the
+   * Illustrator's default (null while the Illustrator is not installed); and the native NovelAI captions the connection
    * takes (null for any other connection). The connection's own Image prompting instructions are on GET /api/connections.
    */
-  app.get<{ Querystring: { connectionId?: string } }>("/avatar-generation/prompt-writer", async (req, reply) => {
-    const conn = req.query.connectionId ? await connections.getById(req.query.connectionId) : null;
-    if (!conn || conn.provider !== "image_generation") {
-      return reply.status(404).send({ error: "Image generation connection not found" });
-    }
-    const limit = nativeCaptionLimit(conn);
-    let illustratorPromptMode: { id: string; name: string; promptTemplate: string } | null = null;
-    if (BUILT_IN_AGENTS.some((agent) => agent.id === "illustrator")) {
-      const config = await createAgentsStorage(app.db).getByType("illustrator");
-      const settings = resolveEffectiveAgentSettings({ agentType: "illustrator", settings: config?.settings ?? {} });
-      const options = getAgentPromptTemplateOptions({
-        promptTemplate: typeof config?.promptTemplate === "string" ? config.promptTemplate : "",
-        fallbackPromptTemplate: getAgentFallbackPrompt("illustrator", settings),
-        settings,
-      });
-      const selectedId = resolveDefaultAgentPromptTemplateId(settings);
-      const option =
-        options.find((entry) => entry.id === selectedId) ??
-        options.find((entry) => entry.id === DEFAULT_AGENT_PROMPT_TEMPLATE_ID);
-      if (option?.promptTemplate.trim()) {
-        illustratorPromptMode = { id: option.id, name: option.name, promptTemplate: option.promptTemplate };
+  app.get<{ Querystring: { connectionId?: string; promptModeId?: string } }>(
+    "/avatar-generation/prompt-writer",
+    async (req, reply) => {
+      const conn = req.query.connectionId ? await connections.getById(req.query.connectionId) : null;
+      if (!conn || conn.provider !== "image_generation") {
+        return reply.status(404).send({ error: "Image generation connection not found" });
       }
-    }
-    return { illustratorPromptMode, characterPrompts: limit > 0 ? { limit } : null };
-  });
+      const limit = nativeCaptionLimit(conn);
+      let illustratorPromptMode: { id: string; name: string; promptTemplate: string } | null = null;
+      if (BUILT_IN_AGENTS.some((agent) => agent.id === "illustrator")) {
+        const config = await createAgentsStorage(app.db).getByType("illustrator");
+        const settings = resolveEffectiveAgentSettings({ agentType: "illustrator", settings: config?.settings ?? {} });
+        const options = getAgentPromptTemplateOptions({
+          promptTemplate: typeof config?.promptTemplate === "string" ? config.promptTemplate : "",
+          fallbackPromptTemplate: getAgentFallbackPrompt("illustrator", settings),
+          settings,
+        });
+        const wanted = req.query.promptModeId?.trim();
+        const selectedId =
+          wanted && options.some((entry) => entry.id === wanted)
+            ? wanted
+            : resolveDefaultAgentPromptTemplateId(settings);
+        const option =
+          options.find((entry) => entry.id === selectedId) ??
+          options.find((entry) => entry.id === DEFAULT_AGENT_PROMPT_TEMPLATE_ID);
+        if (option?.promptTemplate.trim()) {
+          illustratorPromptMode = { id: option.id, name: option.name, promptTemplate: option.promptTemplate };
+        }
+      }
+      return { illustratorPromptMode, characterPrompts: limit > 0 ? { limit } : null };
+    },
+  );
 
   app.post("/avatar-generation/preview", async (req, reply) => {
     const body = req.body as AvatarGenerationBody;
