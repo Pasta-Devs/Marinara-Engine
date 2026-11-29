@@ -2570,6 +2570,7 @@ export function ChatRoleplaySurface({
                         )}
                         {(hasLiveStream || activeVnMessage) &&
                           (vnParagraphCount > 1 || visibleVnMessages.length > 1 || hasNextPage) && (
+                            // The buttons stay slim; on touch screens their tap areas reach 44 px tall (m3 M3).
                             <div
                               data-roleplay-vn-navigation
                               className="flex items-center justify-between border-t border-[var(--border)]/50 px-3 py-1.5 text-xs text-[var(--marinara-chat-chrome-accent)]"
@@ -2578,7 +2579,7 @@ export function ChatRoleplaySurface({
                                 type="button"
                                 disabled={!canGoPreviousParagraph}
                                 onClick={handlePreviousParagraph}
-                                className="inline-flex items-center gap-1 rounded px-2 py-1 transition-colors hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] disabled:opacity-30 disabled:pointer-events-none"
+                                className="ov-hit-y inline-flex items-center gap-1 rounded px-2 py-1 transition-colors hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] disabled:opacity-30 disabled:pointer-events-none"
                                 data-mari-part="vn-nav"
                                 data-direction="previous"
                                 aria-label={localizeUi("chat.roleplayVn.previousParagraph")}
@@ -2603,7 +2604,7 @@ export function ChatRoleplaySurface({
                                 type="button"
                                 disabled={!canGoNextParagraph}
                                 onClick={handleNextParagraph}
-                                className="inline-flex items-center gap-1 rounded px-2 py-1 transition-colors hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] disabled:opacity-30 disabled:pointer-events-none"
+                                className="ov-hit-y inline-flex items-center gap-1 rounded px-2 py-1 transition-colors hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] disabled:opacity-30 disabled:pointer-events-none"
                                 data-mari-part="vn-nav"
                                 data-direction="next"
                                 aria-label={localizeUi("chat.roleplayVn.nextParagraph")}

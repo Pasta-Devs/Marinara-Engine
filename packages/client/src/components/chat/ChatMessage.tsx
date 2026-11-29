@@ -5860,6 +5860,7 @@ function MessageAudioMenu({
   children,
   align = "left",
   dark,
+  anchorRef,
 }: {
   children: React.ReactNode;
   align?: "left" | "right";
