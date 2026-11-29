@@ -1952,10 +1952,81 @@ type ChatBackgroundVersionRequest = ChatBackgroundGenRequest & {
   scenePrompt: string;
   /** Optional: a decision model that reads pictures checks the version shows the weather. */
   pictureCheck?: { mode: PictureCheckMode; backend: DecisionBackend | null; lines: PictureCheckLine[] };
+  /** Filled in when the version wasn't kept because it came back almost the same as the original. */
+  outcome?: { unchanged?: boolean };
 };
 
-/** How far img2img may repaint a weather or time-of-day version: enough for new light and weather, keeping the place. */
-const WEATHER_VERSION_IMG2IMG_STRENGTH = 0.62;
+/**
+ * How far img2img may repaint a weather or time-of-day version: enough for new light and weather, keeping the place.
+ * At 0.62 NovelAI kept the place but drew no snow and no sunset (QC, Nov 28).
+ */
+const WEATHER_VERSION_IMG2IMG_STRENGTH = 0.72;
+
+/**
+ * A version this close to its original (root mean square difference of a small copy, 0 to 1) shows no new weather or
+ * light: Codex once returned a "storm" and a "rain at sunset" at 0.05 and 0.03. Real versions measured 0.14 and more.
+ */
+const WEATHER_VERSION_MIN_DIFFERENCE = 0.06;
+
+/** How different two pictures look, 0 (the same) to 1, from small copies of both; null without sharp. */
+export async function pictureDifference(a: Buffer | string, b: Buffer | string): Promise<number | null> {
+  const sharp = await getSharp();
+  if (!sharp) return null;
+  try {
+    const [left, right] = await Promise.all([rawRgb(sharp, a, 64, 64), rawRgb(sharp, b, 64, 64)]);
+    let sum = 0;
+    for (let i = 0; i < left.data.length; i++) {
+      const d = (left.data[i]! - right.data[i]!) / 255;
+      sum += d * d;
+    }
+    return Math.sqrt(sum / left.data.length);
+  } catch {
+    return null;
+  }
+}
+
+/** Weather and time-of-day words in a scene prompt, which would fight the version asked for. */
+const SCENE_TIME_WORDS =
+  /\b(night(?:time)?|midnight|moonlit|moonlight|dawn|daybreak|sunrise|sunset|sundown|dusk|twilight|evening|golden hour|morning|noon|midday|afternoon|daytime|daylight|sunny|sunlit)\b/iu;
+
+/**
+ * A stored scene prompt without the clauses that name weather or a time of day: "rain-soaked neon alley at night"
+ * would hold a snow-at-dawn version to rain and night. Clauses are what a comma or full stop separates.
+ */
+export function sceneWithoutWeatherOrTime(scene: string): string {
+  return scene
+    .split(/[,.;\n]+/u)
+    .map((clause) => clause.trim())
+    .filter(
+      (clause) =>
+        clause && !new RegExp(PROMPT_WEATHER_WORDS.source, "iu").test(clause) && !SCENE_TIME_WORDS.test(clause),
+    )
+    .join(", ");
+}
+
+/**
+ * What a plain picture shows, in words, when no scene prompt was saved for it (an upload): its tags and the words of
+ * its name ("mountain_lake.jpg" is "mountain lake"). Version, weather and time words are left out. A gallery
+ * picture's file name is an id, so only its tags count.
+ */
+export function chatBackgroundPlaceWords(plainPicture: string): string {
+  const gallery = galleryBackground(plainPicture);
+  const words: string[] = [];
+  if (!gallery) {
+    const stem = basename(plainPicture, extname(plainPicture))
+      .replace(/[-_]+/gu, " ")
+      .replace(/\b(\d+|img|dsc|pxl|image|photo|screenshot|generated|background|bg)\b/giu, " ")
+      .replace(/\s+/gu, " ")
+      .trim();
+    if (/[a-z]{3}/iu.test(stem)) words.push(stem);
+  }
+  for (const tag of readChatBackgroundMeta()[plainPicture]?.tags ?? []) {
+    if (!words.some((word) => word.toLowerCase() === tag.toLowerCase())) words.push(tag);
+  }
+  return sceneWithoutWeatherOrTime(
+    words.filter((word) => !/^(weather|time) version$/iu.test(word) && !backgroundTimeOfDay(word)).join(", "),
+  );
+}
 
 /**
  * How a weather or time-of-day version is given its original picture. A connection that edits a canvas (native
@@ -1997,17 +2068,26 @@ async function makeChatBackgroundWeatherVersion(req: ChatBackgroundVersionReques
   }
   const stem = backgroundVersionStem(source.stem, req.version, time);
   const versionLabel = [req.version, time].filter(Boolean).join(", ");
-  const scene = req.scenePrompt.trim() || req.sceneDescription.trim();
+  // The place as Illustrator painted it, else what the picture's name and tags say (an upload has no scene).
+  const savedScene = req.scenePrompt.trim() || req.sceneDescription.trim();
+  const scene = /^the same place$/iu.test(savedScene) ? "" : savedScene;
+  // The scene's own weather and time ("rain-soaked alley at night") would fight the version asked for.
+  const place = sceneWithoutWeatherOrTime(scene) || chatBackgroundPlaceWords(baseFilename);
   // A tag model (NovelAI) gets the version as tags; every other model is told in sentences what to repaint.
   const tagModel = isTagPromptImageService(req.imgDefaults?.service);
-  // The route's "the same place" stands in for a missing scene: a sentence for a tag model, so it is left out.
-  const tagScene = /^the same place$/iu.test(scene) ? "" : scene;
   const sceneDescription = tagModel
-    ? [backgroundVersionTags(req.version, time, req.shelter), tagScene].filter(Boolean).join(", ")
-    : [backgroundVersionInstruction(req.version, time, req.shelter), scene ? `The place: ${scene}` : ""]
+    ? [backgroundVersionTags(req.version, time, req.shelter), place].filter(Boolean).join(", ")
+    : [backgroundVersionInstruction(req.version, time, req.shelter), place ? `The place: ${place}.` : ""]
         .filter(Boolean)
         .join("\n\n");
-  const compiled = await buildBackgroundProviderPrompt({ ...req, sceneDescription, providerReadyPrompt: true });
+  // Sentences stay sentences: an edit instruction cut into comma clauses reads as a caption, and Codex then
+  // returned the picture almost unchanged.
+  const compiled = await buildBackgroundProviderPrompt({
+    ...req,
+    sceneDescription,
+    providerReadyPrompt: true,
+    preserveFullBackgroundPrompt: !tagModel,
+  });
   const size = await weatherVersionSize(source.path, req.size);
   req.debugLog?.(
     "[debug/background-weather/image-generation] base=%s version=%s shelter=%s prompt:\n%s",
@@ -2043,6 +2123,18 @@ async function makeChatBackgroundWeatherVersion(req: ChatBackgroundVersionReques
       generate: drawVersion,
     });
     const image = await gameBackgroundImage(result, size);
+    // A version that looks like its original would name a clear day "storm" for good: not kept.
+    const difference = await pictureDifference(image.buffer, source.path);
+    if (difference !== null && difference < WEATHER_VERSION_MIN_DIFFERENCE) {
+      logger.warn(
+        '[background-weather] The %s version of "%s" came back almost unchanged (difference %s); not kept',
+        versionLabel,
+        baseFilename,
+        difference.toFixed(3),
+      );
+      if (req.outcome) req.outcome.unchanged = true;
+      return null;
+    }
     const filename = `${stem}.${image.ext}`;
     writeFileAtomicSync(join(CHAT_BACKGROUND_DIR, filename), image.buffer);
     const replaced = removeOtherGeneratedBackgroundFormats(CHAT_BACKGROUND_DIR, stem, image.ext);

@@ -34,6 +34,7 @@ import {
   chatBackgroundPlainPicture,
   isChatBackgroundWeatherVersion,
   chatBackgroundScenePrompt,
+  chatBackgroundPlaceWords,
   existingChatBackgroundVersion,
   chatBackgroundVersionParts,
   generateChatBackgroundWeatherVersion,
@@ -241,6 +242,38 @@ async function resolveSceneBackgroundImageConnection(
   }
 
   return connections.getDefaultForImageGeneration();
+}
+
+const WEATHER_ART_CONNECTION_ERRORS = {
+  "no-connection": "Choose an image connection for the Illustrator agent, or mark one as the default image connection.",
+  "no-reference": "The Illustrator image connection can't start from a picture, so it can't remake this one.",
+} as const;
+
+/** The image connection that makes a chat's weather and time of day versions, or why there is none. */
+async function resolveWeatherArtConnection(
+  db: FastifyInstance["db"],
+  mode: unknown,
+  metadata: Record<string, unknown>,
+) {
+  const connection = await resolveSceneBackgroundImageConnection(
+    createConnectionsStorage(db),
+    createAgentsStorage(db),
+    String(mode ?? ""),
+    metadata,
+  );
+  if (!connection) return { connection: null, error: "no-connection" as const };
+  if (
+    !imageConnectionTakesReferencePicture({
+      source: (connection as any).imageGenerationSource || connection.model || "",
+      baseUrl: connection.baseUrl || "https://image.pollinations.ai",
+      serviceHint: connection.imageService || (connection as any).imageGenerationSource || "",
+      model: connection.model || "",
+      comfyWorkflow: connection.comfyuiWorkflow || undefined,
+    })
+  ) {
+    return { connection: null, error: "no-reference" as const };
+  }
+  return { connection, error: null };
 }
 
 function backgroundTagForFilename(filename: string): string {
@@ -655,6 +688,22 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       .default(""),
     debugMode: z.boolean().optional().default(false),
   });
+  /**
+   * Whether "Make a version" can run for this chat, before anyone clicks: the background must be a library picture,
+   * and an image connection that starts from a picture must be set for the Illustrator (or as the default).
+   */
+  app.get("/weather-art/status", async (req, reply) => {
+    const chatId = readTrimmedString((req.query as { chatId?: unknown }).chatId);
+    if (!chatId) return reply.status(400).send({ error: "chatId is required" });
+    const chat = await createChatsStorage(app.db).getById(chatId);
+    if (!chat) return reply.status(404).send({ error: "Chat not found" });
+    const metadata = parseJsonRecord(chat.metadata);
+    const background = readTrimmedString(metadata.background);
+    if (!background || !chatBackgroundPlainPicture(background)) return { ready: false, reason: "not-library" };
+    const resolved = await resolveWeatherArtConnection(app.db, chat.mode, metadata);
+    return resolved.connection ? { ready: true } : { ready: false, reason: resolved.error };
+  });
+
   app.post("/weather-art/remake", async (req, reply) => {
     const input = remakeWeatherArtSchema.parse(req.body);
     const chats = createChatsStorage(app.db);
@@ -688,6 +737,8 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     if (wanted) {
       const existing = existingChatBackgroundVersion(plain, wanted.weather, wanted.time);
       if (existing) {
+        // Nothing to change: the picture shown already has this weather and time (a night picture asked for night).
+        if (existing === background) return { success: true, filename: existing, shown: true, alreadyShown: true };
         const shown = await showIfStillShown(existing);
         return { success: true, filename: existing, shown, existed: true };
       }
@@ -700,32 +751,12 @@ export async function backgroundsRoutes(app: FastifyInstance) {
         .status(400)
         .send({ error: "The background is the plain picture, not a weather or time of day version." });
     }
-    const mode = String(chat.mode ?? "");
     const connections = createConnectionsStorage(app.db);
-    const imgConn = await resolveSceneBackgroundImageConnection(
-      connections,
-      createAgentsStorage(app.db),
-      mode,
-      metadata,
-    );
-    if (!imgConn) {
-      return reply.status(400).send({
-        error: "Choose an image connection for the Illustrator agent, or mark one as the default image connection.",
-      });
+    const weatherArtConnection = await resolveWeatherArtConnection(app.db, chat.mode, metadata);
+    if (!weatherArtConnection.connection) {
+      return reply.status(400).send({ error: WEATHER_ART_CONNECTION_ERRORS[weatherArtConnection.error] });
     }
-    if (
-      !imageConnectionTakesReferencePicture({
-        source: (imgConn as any).imageGenerationSource || imgConn.model || "",
-        baseUrl: imgConn.baseUrl || "https://image.pollinations.ai",
-        serviceHint: imgConn.imageService || (imgConn as any).imageGenerationSource || "",
-        model: imgConn.model || "",
-        comfyWorkflow: imgConn.comfyuiWorkflow || undefined,
-      })
-    ) {
-      return reply.status(400).send({
-        error: "The Illustrator image connection can't start from a picture, so it can't remake this one.",
-      });
-    }
+    const imgConn = weatherArtConnection.connection;
     const debugOverrideEnabled = input.debugMode === true || isDebugAgentsEnabled();
     const gameState = await createGameStateStorage(app.db)
       .getLatest(input.chatId)
@@ -734,7 +765,8 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     const request: ChatBackgroundGenRequest = {
       chatId: input.chatId,
       locationSlug: plain,
-      sceneDescription: chatBackgroundScenePrompt(plain) || gameState?.location || "the same place",
+      // The picture's own place: the story's location may be somewhere else entirely.
+      sceneDescription: chatBackgroundScenePrompt(plain) || chatBackgroundPlaceWords(plain) || "the same place",
       currentLocation: gameState?.location ?? null,
       imgModel: imgConn.model || "",
       imgBaseUrl: imgConn.baseUrl || "https://image.pollinations.ai",
@@ -760,6 +792,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       }
       return { success: true, filename: background, stencil: mask === "none" ? "none" : "made" };
     }
+    const outcome: { unchanged?: boolean } = {};
     const filename = await generateChatBackgroundWeatherVersion({
       ...request,
       baseFilename: plain,
@@ -767,7 +800,14 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       time,
       shelter: sceneShelter(gameState?.location ?? null),
       scenePrompt: chatBackgroundScenePrompt(plain),
+      outcome,
     });
+    if (!filename && outcome.unchanged) {
+      return reply.status(422).send({
+        error: "The new version came back almost the same as the picture, so it wasn't kept. Try again.",
+        code: "version_unchanged",
+      });
+    }
     if (!filename) {
       return reply.status(500).send({ error: "The picture couldn't be made. Check the Illustrator image connection." });
     }

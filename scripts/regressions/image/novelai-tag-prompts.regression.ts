@@ -226,7 +226,7 @@ assert.deepEqual(
     },
     "BASE64",
   ),
-  { editMode: "img2img", sourceImage: "BASE64", strength: 0.62 },
+  { editMode: "img2img", sourceImage: "BASE64", strength: 0.72 },
 );
 assert.deepEqual(
   weatherVersionPictureInput(
@@ -240,5 +240,18 @@ assert.deepEqual(
   ),
   { referenceImage: "BASE64", referenceIsCanvas: true },
 );
+
+// A prose model (Codex) gets the version as whole sentences: cut into comma clauses it read as a caption, and the
+// picture came back almost unchanged.
+const codexVersion = await buildBackgroundProviderPrompt({
+  ...gameRequest,
+  imgDefaults: openAiDefaults,
+  locationSlug: "mountain_lake.jpg",
+  sceneDescription: backgroundVersionInstruction("storm", "sunset", "outdoors"),
+  providerReadyPrompt: true,
+  preserveFullBackgroundPrompt: true,
+});
+assert.match(codexVersion.prompt, /different time of day\. Keep the exact same location/u, codexVersion.prompt);
+assert.match(codexVersion.prompt, /The change must be obvious at a glance/u);
 
 console.log("novelai tag prompts: ok");

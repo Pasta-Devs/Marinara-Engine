@@ -26,6 +26,9 @@ const {
   existingChatBackgroundVersion,
   chatBackgroundVersionParts,
   weatherNamedInPrompt,
+  sceneWithoutWeatherOrTime,
+  chatBackgroundPlaceWords,
+  pictureDifference,
 } = await import("../../packages/server/src/services/game/game-asset-generation.js");
 
 // ── Weather words ──
@@ -504,6 +507,38 @@ assert.equal(weatherNamedInPrompt("A sunny market square"), "");
   };
   assert.equal(await showBackgroundIfUnchanged(slow, older, "inn--wx-rain.png", "inn.png", () => stopped), false);
   assert.equal(slow.metadata.background, "inn.png");
+}
+
+// ── Make a version paints the picture's own place, not "the same place" or the weather it was painted in ──
+// A stored scene's weather and time clauses would fight the version asked for (NovelAI kept the rain and the night).
+assert.equal(
+  sceneWithoutWeatherOrTime("A rain-soaked neon alley at night, steam rising from vents, stacked crates"),
+  "steam rising from vents, stacked crates",
+);
+assert.equal(sceneWithoutWeatherOrTime("a quiet library. tall shelves"), "a quiet library, tall shelves");
+// An upload has no scene: its name and tags say what it shows, without version, weather or time words.
+writeFileSync(join(bgDir, "mountain_lake.png"), png);
+writeFileSync(
+  join(bgDir, "meta.json"),
+  JSON.stringify({ "mountain_lake.png": { tags: ["alpine", "time version", "night", "snowy peaks"] } }),
+);
+assert.equal(chatBackgroundPlaceWords("mountain_lake.png"), "mountain lake, alpine");
+assert.equal(chatBackgroundPlaceWords("IMG_2024.png"), "", "a name that is only a number says nothing");
+
+// A version that came back looking like its original is caught (Codex returned a clear day as "storm").
+{
+  const sharp = createRequire(new URL("../../packages/server/package.json", import.meta.url))("sharp");
+  const plain = await sharp({ create: { width: 32, height: 32, channels: 3, background: "#4a7ab0" } })
+    .png()
+    .toBuffer();
+  const tinted = await sharp({ create: { width: 32, height: 32, channels: 3, background: "#4c7cb3" } })
+    .png()
+    .toBuffer();
+  const night = await sharp({ create: { width: 32, height: 32, channels: 3, background: "#101830" } })
+    .png()
+    .toBuffer();
+  assert.ok((await pictureDifference(plain, tinted))! < 0.06, "a slight tint is no version");
+  assert.ok((await pictureDifference(plain, night))! > 0.2, "night is");
 }
 
 console.log("background weather versions: ok");

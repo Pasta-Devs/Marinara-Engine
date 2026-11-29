@@ -394,13 +394,17 @@ export function backgroundVersionInstruction(
     parts.push("Repaint the reference image as the same place in different weather.");
   }
   parts.push(
-    `Keep the exact same location, composition, camera angle, layout, furniture, ${time ? "architecture and art style" : "architecture, colours and art style"}; change only ${
+    `Keep the exact same location, composition, camera angle, layout, furniture, architecture and art style; change only ${
       version && time
         ? "the weather, the time of day and the light they bring"
         : time
           ? "the time of day and its light"
           : "the weather and the light it brings"
     }.`,
+  );
+  // An edit model told only what to keep handed back the picture almost unchanged (Codex, QC Nov 28).
+  parts.push(
+    "The change must be obvious at a glance: repaint the sky, the light, the colours and the surfaces to match, not just a slight tint.",
   );
   if (version) {
     const weather = weatherVersionWords(version);
