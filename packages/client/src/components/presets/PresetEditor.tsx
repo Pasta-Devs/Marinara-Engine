@@ -3015,7 +3015,7 @@ function SectionsTab({
                       // The name keeps at least 45% of the row: a group badge gives way first, and the token
                       // count and row buttons always stay inside the column.
                       className={cn(
-                        "min-w-[45%] flex-1 cursor-pointer truncate rounded-sm font-medium",
+                        "min-w-[45%] flex-1 cursor-pointer truncate rounded-sm font-medium @max-[20rem]/preset-order:min-w-[35%]",
                         compact ? "text-xs" : "text-sm",
                       )}
                       onClick={() => toggleExpanded(section.id)}
@@ -3081,7 +3081,9 @@ function SectionsTab({
                     <span
                       data-preset-section-tokens
                       className={cn(
-                        "shrink-0 whitespace-nowrap tabular-nums text-[var(--muted-foreground)]",
+                        // The narrowest docked pane drops the per-row count (the toolbar keeps the total), so the
+                        // on/off switch stays inside the row.
+                        "shrink-0 whitespace-nowrap tabular-nums text-[var(--muted-foreground)] @max-[20rem]/preset-order:hidden",
                         compact ? "text-[0.5625rem]" : "text-[0.625rem]",
                         sectionTokens === null && "italic",
                         !isEnabled && "line-through",
