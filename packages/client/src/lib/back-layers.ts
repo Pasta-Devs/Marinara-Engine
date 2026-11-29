@@ -176,10 +176,14 @@ export function registerPlaceSteps(read: () => PlaceSteps): () => void {
   };
 }
 
-/** True where the browser's own Back and Forward step through places (see `desktopPlaceLayers`). */
+/**
+ * True where the browser's own Back and Forward step through places (see `desktopPlaceLayers`). Not while a split is
+ * open: the second side is a same-origin frame that shares this window's history and keeps entries for its own
+ * editors and windows, so place entries here would be popped by its Back and its entries by ours.
+ */
 export function browserBackStepsPlaces(): boolean {
   const overhaul = useOverhaulStore.getState();
-  return overhaul.enabled && overhaul.desktop && !SPLIT_PANE && !isTouchDevice();
+  return overhaul.enabled && overhaul.desktop && !SPLIT_PANE && overhaul.split === null && !isTouchDevice();
 }
 
 /**

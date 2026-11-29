@@ -443,6 +443,12 @@ assert.ok(history.userBack());
 assert.ok(history.userBack());
 assert.equal(behind, 0);
 assert.equal(history.userBack(), false, "with no place behind, Back leaves the app");
+// With a split open, the second side's frame shares this window's history: no place entries then.
+behind = 2;
+useOverhaulStore.setState({ split: { page: { kind: "home" } } as never });
+assert.deepEqual(ids(), ["detail"], "no place entries while a split is open: the open editor is a layer again");
+useOverhaulStore.setState({ split: null });
+assert.deepEqual(ids(), ["place", "place-1"], "they come back when it closes");
 // A tablet held sideways keeps its one-level-up Back, places or not.
 reset({ desktop: true, touch: true });
 behind = 2;
