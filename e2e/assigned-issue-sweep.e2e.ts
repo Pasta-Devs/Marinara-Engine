@@ -207,13 +207,22 @@ test("single random choices can be overridden and greetings resolve choices with
     ).toBeTruthy();
     await openChat(page, chat.id);
     await settings(page);
-    await page.locator(".mari-chat-settings-drawer").getByText("Prompt Preset", { exact: true }).click();
     // The story choices are answered under the preset, and each pick saves at once.
     const drawer = page.locator(".mari-chat-settings-drawer");
     const storyChoices = drawer.locator("[data-prompt-preset-story-choices]");
+    const presetHeading = drawer.getByText("Prompt Preset", { exact: true });
+    await expect(presetHeading).toBeVisible();
+    // A computer shows the section open already (a click would fold it); a phone opens it as its page.
+    if (!(await storyChoices.isVisible())) await presetHeading.click();
     const disclosure = storyChoices.getByRole("button", { name: "Story choices", exact: true });
     if ((await disclosure.getAttribute("aria-expanded")) !== "true") await disclosure.click();
-    await expect(page.getByRole("dialog").filter({ hasText: "Choose the genre" })).toHaveCount(0);
+    // On a phone Chat settings is itself a sheet (a dialog) holding the answers; no other window asks.
+    await expect(
+      page
+        .getByRole("dialog")
+        .filter({ hasText: "Choose the genre" })
+        .filter({ hasNot: page.locator("[data-prompt-preset-story-choices]") }),
+    ).toHaveCount(0);
     const genre = storyChoices.getByLabel("Choose the genre", { exact: true });
     await expect(genre).toBeVisible();
     await genre.selectOption({ label: "Adventure" });
@@ -266,6 +275,7 @@ test("single random choices can be overridden and greetings resolve choices with
       },
       { chatId: chat.id, presetId: preset.id },
     );
+    const modal = page.getByRole("dialog").filter({ hasText: "Choose the genre" });
     await modal.getByRole("button", { name: /^Adventure\b/ }).click();
     await page.evaluate(
       (id) => window.dispatchEvent(new CustomEvent("sweep-choice-chat", { detail: id })),
