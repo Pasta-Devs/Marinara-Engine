@@ -439,6 +439,15 @@ export function EffectiveModelIcon({
   );
 }
 
+/**
+ * Whether a chat's model chooser lists the on-device model: once it is downloaded, and never for a game (it
+ * generates with remote models only). The composer and Chat settings list the same models (m2 M11).
+ */
+export function useChatOffersLocalModel(isGame: boolean) {
+  const downloaded = useSidecarStore((state) => state.modelDownloaded);
+  return !isGame && import.meta.env.VITE_MARINARA_LITE !== "true" && downloaded;
+}
+
 export function ConnectionSwitcherBody({
   current,
   onApply,
