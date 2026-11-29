@@ -9,8 +9,9 @@ export type SortableBackgroundLibraryItem = {
   createdAt: string;
 };
 
+/** A background's name without its file extension ("mountain_lake", not "mountain_lake.jpg"). */
 export function getBackgroundLibraryTitle(background: SortableBackgroundLibraryItem): string {
-  return background.filename || background.tag || "Background";
+  return background.filename.replace(/\.[^.]+$/u, "") || background.tag || "Background";
 }
 
 export function getNextBackgroundFolderName(folders: Array<{ name: string }>): string {

@@ -8,6 +8,7 @@ import {
   FolderInput,
   FolderPlus,
   Image,
+  Layers,
   Loader2,
   MoreHorizontal,
   Pencil,
@@ -30,7 +31,8 @@ import { saveExportUrl } from "../../../lib/file-download";
 import { cn, getAvatarCropStyle } from "../../../lib/utils";
 import { librarySortOptions } from "../../../lib/library-sort-options";
 import { avatarPreviewSrc } from "../../../lib/avatar-preview";
-import { getBackgroundLibraryTitle, type BackgroundLibrarySort } from "../../../lib/background-library";
+import { type BackgroundLibrarySort } from "../../../lib/background-library";
+import { backgroundDisplayTitle, backgroundVersionName } from "../../../lib/background-version-label";
 import { DEFAULT_ROLEPLAY_BACKGROUND_URL, useUIStore } from "../../../stores/ui.store";
 import { useChatOwnerBackgrounds, type OwnerBackground } from "../../../hooks/use-chat-gallery-owners";
 import { useChat, useUpdateChatMetadata } from "../../../hooks/use-chats";
@@ -345,7 +347,24 @@ export function BackgroundPicker({
     allCharactersError,
     refetchAllCharacters,
     startBackgroundTouchDrag,
+    versionGroups,
   } = library;
+  // Weather and time of day versions sit under their plain picture (as in Library > Backgrounds), not in the grid.
+  const pickableBackgrounds = visibleBackgrounds.filter((background) => !versionGroups.baseOf.has(background.id));
+  const plainBackgroundCount = backgrounds.length - versionGroups.baseOf.size;
+  // The shown picture's place: its plain picture and every version of it, to switch between in one tap.
+  const shownPlainKey = selectedBackground
+    ? (versionGroups.baseOf.get(selectedBackground.id) ?? selectedBackground.id)
+    : previewUrl;
+  const shownPlace = shownPlainKey ? versionGroups.versions.get(shownPlainKey) : undefined;
+  const shownPlain = shownPlainKey
+    ? (backgrounds.find((background) => background.id === shownPlainKey || background.url === shownPlainKey) ??
+      ownerBackgrounds.find((background) => background.url === shownPlainKey) ??
+      null)
+    : null;
+  // A library picture that is gone (deleted or renamed elsewhere) says so instead of "Default background".
+  const missingLibraryPicture =
+    !!previewUrl && previewUrl.startsWith("/api/backgrounds/file/") && backgrounds.length > 0 && !selectedBackground;
   // New layout: the window is a picker (search, sort, source, grid, Upload). Managing the library (folders,
   // tags, rename, delete) is Library > Backgrounds, and with no chat to pick for, "Browse" opens that page.
   const overhaulLook = useOverhaulLook();
@@ -365,7 +384,8 @@ export function BackgroundPicker({
     const isEditable = background.editable !== false && background.source !== "game_asset";
     const isEditingTags = editingTags === background.id;
     const isRenaming = renamingFile === background.id;
-    const title = getBackgroundLibraryTitle(background);
+    const title = backgroundDisplayTitle(background, localizeUi);
+    const versionCount = versionGroups.versions.get(background.id)?.length ?? 0;
     const isFloatingActions = !isEditingTags && !isRenaming;
     const datalistId = `background-tag-suggestions-${background.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 
@@ -449,11 +469,24 @@ export function BackgroundPicker({
               decoding="async"
             />
             <span className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/70 to-transparent" />
-            <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[0.5625rem] max-sm:!text-[13px] font-medium text-white/90 backdrop-blur-sm">
-              {localizeUi(
-                background.source === "game_asset"
-                  ? "ui.panels.backgroundpicker.gameAsset"
-                  : "ui.panels.backgroundpicker.myUpload",
+            <span className="absolute bottom-2 left-2 flex items-center gap-1">
+              <span className="rounded-md bg-black/60 px-1.5 py-0.5 text-[0.5625rem] max-sm:!text-[13px] font-medium text-white/90 backdrop-blur-sm">
+                {localizeUi(
+                  background.source === "game_asset"
+                    ? "ui.panels.backgroundpicker.gameAsset"
+                    : "ui.panels.backgroundpicker.myUpload",
+                )}
+              </span>
+              {versionCount > 0 && (
+                <span
+                  data-background-version-count
+                  className="flex items-center gap-0.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[0.5625rem] max-sm:!text-[13px] font-medium text-white/90 backdrop-blur-sm"
+                  title={localizeUi("library.backgrounds.versionCount", { count: versionCount })}
+                  aria-label={localizeUi("library.backgrounds.versionCount", { count: versionCount })}
+                >
+                  <Layers size="0.625rem" aria-hidden="true" />
+                  {versionCount}
+                </span>
               )}
             </span>
             {showRoleplayDefault && isDefaultRoleplay && (
@@ -818,10 +851,12 @@ export function BackgroundPicker({
               )}
               <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/85 to-transparent px-3 pb-2.5 pt-7 text-sm font-semibold text-white">
                 {selectedBackground
-                  ? getBackgroundLibraryTitle(selectedBackground)
+                  ? backgroundDisplayTitle(selectedBackground, localizeUi)
                   : selectedOwnerBackground
                     ? selectedOwnerBackground.title
-                    : localizeUi("ui.panels.backgroundpicker.defaultBackground")}
+                    : missingLibraryPicture
+                      ? localizeUi("ui.panels.backgroundpicker.pictureNotFound")
+                      : localizeUi("ui.panels.backgroundpicker.defaultBackground")}
               </span>
             </button>
             {selected && (
@@ -844,6 +879,46 @@ export function BackgroundPicker({
               {choiceNote}
             </p>
           )}
+          {shownPlain && shownPlace && shownPlace.length > 0 && (
+            <div className="flex flex-col gap-1.5" data-background-versions>
+              <span className="text-xs font-semibold text-[var(--muted-foreground)]">
+                {localizeUi("library.backgrounds.versions")}
+              </span>
+              <div className="grid grid-cols-3 gap-2.5">
+                {[shownPlain, ...shownPlace].map((background, index) => {
+                  const name =
+                    index === 0
+                      ? localizeUi("chat.settings.makeVersion.asPainted")
+                      : backgroundVersionName((background as BackgroundLibraryItem).filename, localizeUi);
+                  const isShown = background.url === previewUrl;
+                  return (
+                    <button
+                      key={background.url}
+                      type="button"
+                      onClick={() => onSelect(background.url)}
+                      aria-pressed={isShown}
+                      aria-label={localizeUi("ui.panels.backgroundpicker.useValue1ForThisChat", { value1: name })}
+                      className="group flex min-w-0 flex-col gap-1.5 text-left"
+                    >
+                      <img
+                        src={`${background.url}?w=${BACKGROUND_THUMBNAIL_WIDTH}`}
+                        alt=""
+                        className={cn(
+                          "aspect-[4/3] w-full rounded-lg object-cover ring-1 transition-shadow group-hover:ring-[var(--primary)]/60",
+                          isShown ? "ring-2 ring-[var(--primary)]" : "ring-[var(--border)]",
+                        )}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <span className="truncate text-[0.6875rem] max-sm:!text-[13px] text-[var(--muted-foreground)] group-hover:text-[var(--foreground)]">
+                        {name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           {recentBackgrounds.length > 0 && (
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-[var(--muted-foreground)]">
@@ -851,7 +926,7 @@ export function BackgroundPicker({
               </span>
               <div className="grid grid-cols-3 gap-2.5">
                 {recentBackgrounds.map((background) => {
-                  const title = getBackgroundLibraryTitle(background);
+                  const title = backgroundDisplayTitle(background, localizeUi);
                   return (
                     <button
                       key={background.id}
@@ -929,7 +1004,7 @@ export function BackgroundPicker({
           <button type="button" onClick={openLibrary} className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}>
             <Image size="0.8125rem" />
             {localizeUi("ui.panels.backgroundpicker.browseLibrary")}
-            <span className="opacity-70">· {backgrounds.length}</span>
+            <span className="opacity-70">· {plainBackgroundCount}</span>
           </button>
         </div>
       )}
@@ -1091,7 +1166,7 @@ export function BackgroundPicker({
                   >
                     {(
                       [
-                        ["all", localizeUi("ui.panels.backgroundpicker.allFolders"), backgrounds.length],
+                        ["all", localizeUi("ui.panels.backgroundpicker.allFolders"), plainBackgroundCount],
                         [
                           "favorites",
                           localizeUi("ui.panels.backgroundpicker.favorites"),
@@ -1238,7 +1313,7 @@ export function BackgroundPicker({
 
               <div className="flex min-h-7 flex-wrap items-center justify-between gap-2 text-[0.625rem] max-sm:!text-[13px] text-[var(--muted-foreground)]">
                 <span>
-                  {visibleBackgrounds.length} {localizeUi("ui.noodle.noodlehome.of")} {backgrounds.length}{" "}
+                  {pickableBackgrounds.length} {localizeUi("ui.noodle.noodlehome.of")} {plainBackgroundCount}{" "}
                   {localizeUi("ui.panels.backgroundpicker.backgrounds")}
                 </span>
                 {showRoleplayDefault && (
@@ -1259,9 +1334,9 @@ export function BackgroundPicker({
                 )}
               </div>
 
-              {visibleBackgrounds.length > 0 && (
+              {pickableBackgrounds.length > 0 && (
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-                  {visibleBackgrounds.map(renderCard)}
+                  {pickableBackgrounds.map(renderCard)}
                 </div>
               )}
             </>
@@ -1415,7 +1490,7 @@ export function BackgroundPicker({
               </p>
             </div>
           )}
-          {sourceFilter !== "characters" && backgrounds.length > 0 && visibleBackgrounds.length === 0 && (
+          {sourceFilter !== "characters" && backgrounds.length > 0 && pickableBackgrounds.length === 0 && (
             <div className="flex flex-col items-center gap-1.5 py-4 text-center">
               <Search size="1.25rem" className="text-[var(--muted-foreground)]/40" />
               <p className="mari-chrome-text-muted text-[0.625rem] max-sm:!text-[13px]">

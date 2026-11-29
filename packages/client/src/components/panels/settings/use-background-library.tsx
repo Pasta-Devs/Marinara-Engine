@@ -24,6 +24,11 @@ import { gameAssetFileUrl } from "../../../lib/game-asset-urls";
 import { useTouchFolderDrag } from "../../../hooks/use-touch-folder-drag";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { type ContextMenuItem } from "../../ui/ContextMenu";
+import {
+  backgroundDisplayTitle,
+  backgroundVersionGroups,
+  backgroundVersionName,
+} from "../../../lib/background-version-label";
 
 export type BackgroundLibraryItem = {
   id: string;
@@ -138,7 +143,8 @@ export function useBackgroundLibrary({
   });
 
   const deleteBackground = useMutation({
-    mutationFn: (filename: string) => api.delete(`/backgrounds/${encodeURIComponent(filename)}`),
+    mutationFn: (filename: string) =>
+      api.delete<{ removedVersions?: string[] }>(`/backgrounds/${encodeURIComponent(filename)}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: BACKGROUND_QUERY_KEY }),
   });
 
@@ -150,14 +156,22 @@ export function useBackgroundLibrary({
 
   const renameBackground = useMutation({
     mutationFn: ({ filename, name }: { filename: string; name: string }) =>
-      api.patch<{ success: boolean; oldFilename: string; filename: string; url: string }>(
-        `/backgrounds/${encodeURIComponent(filename)}/rename`,
-        { name },
-      ),
+      api.patch<{
+        success: boolean;
+        oldFilename: string;
+        filename: string;
+        url: string;
+        /** Old -> new file name of the picture and of each of its versions, which follow it. */
+        renamed?: Record<string, string>;
+      }>(`/backgrounds/${encodeURIComponent(filename)}/rename`, { name }),
     onSuccess: (data) => {
-      const oldUrl = `/api/backgrounds/file/${encodeURIComponent(data.oldFilename)}`;
-      if (selected === oldUrl) onSelect(data.url);
-      if (defaultRoleplayBackground === oldUrl) onDefaultChange(data.url);
+      const fileUrl = (name: string) => `/api/backgrounds/file/${encodeURIComponent(name)}`;
+      for (const [from, to] of Object.entries(data.renamed ?? { [data.oldFilename]: data.filename })) {
+        if (selected === fileUrl(from)) onSelect(fileUrl(to));
+        if (defaultRoleplayBackground === fileUrl(from)) onDefaultChange(fileUrl(to));
+      }
+      // Chats pointing at the old names were moved on the server.
+      qc.invalidateQueries({ queryKey: ["chats"] });
       setRenamingFile(null);
       qc.invalidateQueries({ queryKey: BACKGROUND_QUERY_KEY });
     },
@@ -301,15 +315,19 @@ export function useBackgroundLibrary({
     .filter((url) => url !== previewUrl)
     .flatMap((url) => backgrounds.filter((background) => background.url === url))
     .slice(0, 3);
+  // Weather and time of day versions sit under their plain picture rather than counting as backgrounds.
+  const versionGroups = useMemo(() => backgroundVersionGroups(backgrounds), [backgrounds]);
   const sourceCounts = useMemo(
     () => ({
-      all: backgrounds.length,
-      user: backgrounds.filter((background) => background.source !== "game_asset").length,
+      all: backgrounds.filter((background) => !versionGroups.baseOf.has(background.id)).length,
+      user: backgrounds.filter(
+        (background) => background.source !== "game_asset" && !versionGroups.baseOf.has(background.id),
+      ).length,
       game_asset: backgrounds.filter((background) => background.source === "game_asset").length,
       // Without a chat the count is everyone's, known once loaded.
       characters: hasChat ? ownerBackgrounds.length : allCharacterBackgrounds.length || null,
     }),
-    [allCharacterBackgrounds.length, backgrounds, hasChat, ownerBackgrounds.length],
+    [allCharacterBackgrounds.length, backgrounds, hasChat, ownerBackgrounds.length, versionGroups],
   );
 
   /**
@@ -572,23 +590,56 @@ export function useBackgroundLibrary({
 
   const handleDeleteBackground = useCallback(
     async (background: BackgroundLibraryItem) => {
-      const title = getBackgroundLibraryTitle(background);
+      const plainId = versionGroups.baseOf.get(background.id);
+      const plain = plainId ? backgrounds.find((each) => each.id === plainId) : null;
+      const versionCount = versionGroups.versions.get(background.id)?.length ?? 0;
+      // A version is named by what it shows; a plain picture takes its versions with it, so the message says so.
+      const message = plainId
+        ? localizeUi("ui.panels.backgroundpicker.deleteVersionOf", {
+            version: backgroundVersionName(background.filename, localizeUi),
+            picture: plain ? backgroundDisplayTitle(plain, localizeUi) : "",
+          })
+        : versionCount > 0
+          ? localizeUi("ui.panels.backgroundpicker.deleteWithVersions", {
+              value1: getBackgroundLibraryTitle(background),
+              count: versionCount,
+            })
+          : localizeUi("ui.panels.backgroundpicker.deleteValue1ThisCannotBeUndone", {
+              value1: getBackgroundLibraryTitle(background),
+            });
       const confirmed = await showConfirmDialog({
         title: localizeUi("ui.panels.backgroundpicker.deleteBackground_e1c408d"),
-        message: localizeUi("ui.panels.backgroundpicker.deleteValue1ThisCannotBeUndone", { value1: title }),
+        message,
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
         tone: "destructive",
       });
-      if (!confirmed) return;
+      if (!confirmed) return false;
       try {
-        await deleteBackground.mutateAsync(background.filename);
-        if (selected === background.url) onSelect(null);
-        if (defaultRoleplayBackground === background.url) onDefaultChange(DEFAULT_ROLEPLAY_BACKGROUND_URL);
+        const result = await deleteBackground.mutateAsync(background.filename);
+        const gone = new Set(
+          [background.filename, ...(result?.removedVersions ?? [])].map(
+            (name) => `/api/backgrounds/file/${encodeURIComponent(name)}`,
+          ),
+        );
+        if (selected && gone.has(selected)) onSelect(null);
+        if (gone.has(defaultRoleplayBackground)) onDefaultChange(DEFAULT_ROLEPLAY_BACKGROUND_URL);
+        toast.success(localizeUi("ui.panels.backgroundpicker.deleted"));
+        return true;
       } catch {
         toast.error(localizeUi("ui.panels.backgroundpicker.failedToDeleteBackground"));
+        return false;
       }
     },
-    [defaultRoleplayBackground, deleteBackground, onDefaultChange, onSelect, selected, localizeUi],
+    [
+      backgrounds,
+      defaultRoleplayBackground,
+      deleteBackground,
+      onDefaultChange,
+      onSelect,
+      selected,
+      localizeUi,
+      versionGroups,
+    ],
   );
 
   const toggleIncludedTag = useCallback((tag: string) => {
@@ -628,6 +679,7 @@ export function useBackgroundLibrary({
     recentUrls,
     recentBackgrounds,
     sourceCounts,
+    versionGroups,
     cancelPendingClose,
     selectBackground,
     closePicker,

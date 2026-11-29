@@ -8,8 +8,13 @@ import {
 } from "../../../packages/server/src/services/background-library-organization.js";
 import {
   filterAndSortBackgrounds,
+  getBackgroundLibraryTitle,
   getNextBackgroundFolderName,
 } from "../../../packages/client/src/lib/background-library.js";
+import {
+  backgroundDisplayTitle,
+  backgroundVersionGroups,
+} from "../../../packages/client/src/lib/background-version-label.js";
 
 const backgroundOrganization = normalizeBackgroundLibraryOrganization({
   folders: [
@@ -78,3 +83,50 @@ assert.deepEqual(
   ["game:backgrounds:modern:city-night", "user:forest.jpg"],
 );
 assert.equal(({} as { tags?: string[] }).tags, undefined, "Background metadata must not mutate Object.prototype");
+
+// Names are shown without the file extension, and a version reads as its picture and what it shows (QC: the picker
+// showed "mountain_lake--wx-rain--tod-night.jpg", cut to "mountain_lake-..." on a phone).
+const words: Record<string, string> = {
+  "ui.panels.backgroundpicker.versionTime.night": "night",
+  "ui.panels.backgroundpicker.versionWeatherAtTime.night": "{{weather}} at night",
+};
+const localize = (key: string, options?: Record<string, unknown>) =>
+  (words[key] ?? key).replace("{{weather}}", String(options?.weather ?? ""));
+assert.equal(
+  getBackgroundLibraryTitle({ id: "user:a", filename: "mountain_lake.jpg", tags: [], createdAt: "" }),
+  "mountain_lake",
+);
+assert.equal(
+  backgroundDisplayTitle(
+    { filename: "mountain_lake--wx-rain--tod-night.jpg", versionOf: "mountain_lake.jpg" },
+    localize,
+  ),
+  "mountain_lake · Rain at night",
+);
+assert.equal(
+  backgroundDisplayTitle({ filename: "cabin--tod-night.png", versionOf: null }, localize),
+  "cabin--tod-night",
+  "an upload merely named like a version keeps its own name",
+);
+
+// Versions sit under their plain picture in a sensible order: by weather (none first), then dawn to night.
+const lake = (filename: string) => ({ id: `user:${filename}`, filename, versionOf: "lake.png" });
+const grouped = backgroundVersionGroups([
+  { id: "user:lake.png", filename: "lake.png" },
+  lake("lake--wx-rain--tod-night.png"),
+  lake("lake--wx-rain.png"),
+  lake("lake--tod-night.png"),
+  lake("lake--wx-snow.png"),
+  lake("lake--tod-dawn.png"),
+]);
+assert.deepEqual(
+  grouped.versions.get("user:lake.png")!.map((version) => version.filename),
+  [
+    "lake--tod-dawn.png",
+    "lake--tod-night.png",
+    "lake--wx-rain.png",
+    "lake--wx-rain--tod-night.png",
+    "lake--wx-snow.png",
+  ],
+);
+assert.equal(grouped.baseOf.get("user:lake--wx-snow.png"), "user:lake.png");

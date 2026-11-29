@@ -9,7 +9,16 @@
 // in place (no window). The chat's own picker stays a small window (BackgroundPicker).
 // Data is the classic window's (/backgrounds, /backgrounds/folders), so both layouts agree.
 // ──────────────────────────────────────────────
-import { useMemo, useRef, useState, type ChangeEvent, type DragEvent, type MouseEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import {
   Check,
   Download,
@@ -27,7 +36,7 @@ import {
   X,
 } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { backgroundVersionLabel as versionLabelWords } from "../../lib/background-version-label";
+import { backgroundDisplayTitle, backgroundVersionName } from "../../lib/background-version-label";
 import { useBackSteps } from "../../hooks/use-back-steps";
 import { BACKGROUND_THUMBNAIL_WIDTH, CHAT_IMAGE_PREVIEW_WIDTH } from "@marinara-engine/shared";
 import { DEFAULT_ROLEPLAY_BACKGROUND_URL, useUIStore } from "../../stores/ui.store";
@@ -36,7 +45,7 @@ import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { saveExportUrl } from "../../lib/file-download";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
-import { getBackgroundLibraryTitle, type BackgroundLibrarySort } from "../../lib/background-library";
+import { type BackgroundLibrarySort } from "../../lib/background-library";
 import { clearActiveChatResourceDrag } from "../../lib/chat-resource-drag";
 import type { OwnerBackground } from "../../hooks/use-chat-gallery-owners";
 import {
@@ -86,6 +95,7 @@ export function BackgroundsPage() {
     }
   };
   const [listView, setListView] = useState(false);
+  const [openWhenListed, setOpenWhenListed] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   // Declared before the hook: its options read the previous render's library through findById (a ref used before its
   // line throws "Cannot access before initialization" as soon as a picture is open).
@@ -96,12 +106,21 @@ export function BackgroundsPage() {
     onSelect: (url) => {
       const match = url ? libraryRef.current?.backgrounds.find((background) => background.url === url) : null;
       setPicked(match ? { kind: "library", id: match.id } : null);
+      // An upload or a rename names a picture the list hasn't loaded yet: open it once it arrives.
+      setOpenWhenListed(url && !match ? url : null);
     },
     defaultRoleplayBackground,
     onDefaultChange: setDefaultRoleplayBackground,
     active: true,
   });
   libraryRef.current = library;
+  useEffect(() => {
+    if (!openWhenListed) return;
+    const match = library.backgrounds.find((background) => background.url === openWhenListed);
+    if (!match) return;
+    setPicked({ kind: "library", id: match.id });
+    setOpenWhenListed(null);
+  }, [library.backgrounds, openWhenListed]);
   function findById(id: string) {
     return libraryRef.current?.backgrounds.find((background) => background.id === id) ?? null;
   }
@@ -147,7 +166,7 @@ export function BackgroundsPage() {
   const tagCounts = useMemo(() => countItemTags(backgrounds), [backgrounds]);
   // Weather and time of day versions (`inn--wx-rain.png`, `inn--tod-night.png`) sit under their plain picture,
   // not in the grid: the plain picture's card counts them and its strip shows them.
-  const versionGroups = useMemo(() => backgroundVersionGroups(backgrounds), [backgrounds]);
+  const versionGroups = library.versionGroups;
   const shown = visibleBackgrounds.filter(
     (background) =>
       (showVersions || !versionGroups.baseOf.has(background.id)) &&
@@ -259,7 +278,7 @@ export function BackgroundsPage() {
     );
 
   const renderCard = (background: BackgroundLibraryItem) => {
-    const title = getBackgroundLibraryTitle(background);
+    const title = backgroundDisplayTitle(background, t);
     const on = picked?.kind === "library" && picked.id === background.id;
     const isDefault = defaultRoleplayBackground === background.url;
     const payload = { version: 1 as const, kind: "background" as const, ids: [background.url], label: title };
@@ -346,7 +365,7 @@ export function BackgroundsPage() {
     if (!key) return null;
     const libraryBase = findById(key);
     if (libraryBase)
-      return { title: getBackgroundLibraryTitle(libraryBase), open: () => setPicked({ kind: "library", id: key }) };
+      return { title: backgroundDisplayTitle(libraryBase, t), open: () => setPicked({ kind: "library", id: key }) };
     const owner = characterGroups.flatMap((group) => group.backgrounds).find((each) => each.url === key);
     return owner
       ? { title: `${owner.title} (${owner.owner.name})`, open: () => setPicked({ kind: "owner", url: key }) }
@@ -618,7 +637,7 @@ export function BackgroundsPage() {
           renderThumb={renderThumb}
           sourceLabel={sourceLabel}
           onRowMenu={(event, background) =>
-            menu.openFromEvent(event, getBackgroundLibraryTitle(background), cardActions(background), "button")
+            menu.openFromEvent(event, backgroundDisplayTitle(background, t), cardActions(background), "button")
           }
           onFolderMenu={(event, folder) => menu.openFromEvent(event, folder.name, folderMenu(folder), "button")}
         />
@@ -777,7 +796,7 @@ function BackgroundTable({
             );
           })}
           {rows.map((background) => {
-            const title = getBackgroundLibraryTitle(background);
+            const title = backgroundDisplayTitle(background, t);
             return (
               <tr
                 key={background.id}
@@ -816,14 +835,12 @@ function BackgroundTable({
   );
 }
 
-/** The open picture, in place above the grid: preview, name, tags and what it is used for. */
 /** What a version shows, in words: "Rain", "Night", "Rain at sunset". */
 function backgroundVersionLabel(
   filename: string,
   t: (key: string, options?: Record<string, unknown>) => string,
 ): string {
-  const label = versionLabelWords(filename, t);
-  return label ? label.charAt(0).toUpperCase() + label.slice(1) : filename;
+  return backgroundVersionName(filename, t) || filename;
 }
 
 const SHOW_VERSIONS_KEY = "marinara.library.backgrounds.showVersions";
@@ -834,33 +851,6 @@ function readShowVersions(): boolean {
   } catch {
     return false;
   }
-}
-
-/**
- * Library pictures grouped by plain picture: `versions` maps a plain picture to its weather and time of day
- * versions, and `baseOf` a version's id to its plain picture. The key is the library picture's id, or the gallery
- * address for a character's or persona's gallery picture (its versions live in the library as `gallery-…`). A
- * version whose plain picture was renamed or deleted stays a picture of its own.
- */
-function backgroundVersionGroups(backgrounds: readonly BackgroundLibraryItem[]) {
-  const versions = new Map<string, BackgroundLibraryItem[]>();
-  const baseOf = new Map<string, string>();
-  const byFilename = new Map<string, BackgroundLibraryItem>();
-  for (const background of backgrounds) {
-    if (background.source !== "game_asset") byFilename.set(background.filename, background);
-  }
-  for (const background of backgrounds) {
-    if (background.source === "game_asset" || !background.versionOf) continue;
-    const plain = background.versionOf;
-    const key = plain.startsWith("/api/") ? plain : byFilename.get(plain)?.id;
-    if (!key) continue;
-    baseOf.set(background.id, key);
-    versions.set(key, [...(versions.get(key) ?? []), background]);
-  }
-  for (const list of versions.values()) {
-    list.sort((a, b) => a.filename.localeCompare(b.filename));
-  }
-  return { versions, baseOf };
 }
 
 /** A plain picture's versions as small pictures with their names; a click opens one. */
@@ -924,7 +914,7 @@ function BackgroundDetail({
   const { t } = useUiTranslation();
   const localize = useLocalizedUiText();
   const editable = isEditable(background);
-  const title = getBackgroundLibraryTitle(background);
+  const title = backgroundDisplayTitle(background, t);
   const [name, setName] = useState(background.filename.replace(/\.[^.]+$/, ""));
   const [tag, setTag] = useState("");
   const renamed = name.trim() && name.trim() !== background.filename.replace(/\.[^.]+$/, "");
@@ -938,7 +928,8 @@ function BackgroundDetail({
         decoding="async"
       />
       <div className="ov-bglib__fields">
-        {editable ? (
+        {/* A version is named after its picture: renaming the picture renames its versions with it. */}
+        {editable && !versionOf ? (
           <form
             className="ov-bglib__line"
             onSubmit={(event) => {
@@ -1086,7 +1077,12 @@ function BackgroundDetail({
             <button
               type="button"
               className="ov-btn ov-btn--danger"
-              onClick={() => void library.handleDeleteBackground(background)}
+              onClick={() =>
+                void library.handleDeleteBackground(background).then((deleted) => {
+                  // A deleted version goes back to its picture rather than closing the strip.
+                  if (deleted && versionOf) versionOf.open();
+                })
+              }
             >
               <Trash2 size={14} aria-hidden="true" />
               {localize("Delete")}
