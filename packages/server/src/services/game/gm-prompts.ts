@@ -1932,6 +1932,7 @@ export function buildGmFormatReminder(
     | "rulesetLayerOptions"
     | "language"
     | "rating"
+    | "ratingGuidelines"
     | "storyStyle"
     | "contentBoundaries"
     | "enableQuickTimeEvents"
@@ -2227,7 +2228,12 @@ export function buildGmFormatReminder(
       `- NEVER mix narration and dialogue in the same line; output them separately.`,
       ...(ctx.rating === "nsfw"
         ? [
-            `- Adult rating: don't fade to black or steer away from romantic or sexual threads the player or story opens.${gentle ? "" : " No plot armor."}`,
+            // The player's own rating text decides how far scenes go, so the turn line never overrides it.
+            `- Adult rating: ${
+              ctx.ratingGuidelines?.trim()
+                ? "follow the rating guidelines in the system prompt for how explicit scenes get."
+                : "don't fade to black or steer away from romantic or sexual threads the player or story opens."
+            }${gentle ? "" : " No plot armor."}`,
           ]
         : []),
       // The player's hard limits, said again closest to generation (the full block is in the system prompt).

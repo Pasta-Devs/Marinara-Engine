@@ -115,6 +115,9 @@ const reminderBase = { hasSceneModel: true, rating: "nsfw" } as unknown as Remin
 const standardTurn = buildGmFormatReminder(reminderBase);
 assert.match(standardTurn, /No plot armor/u);
 assert.match(standardTurn, /don.t fade to black or steer away from romantic or sexual threads/u);
+const customTurn = buildGmFormatReminder({ ...reminderBase, ratingGuidelines: "Sex fades to black." });
+assert.doesNotMatch(customTurn, /don.t fade to black/u, "the player's own rating text is not overridden");
+assert.match(customTurn, /follow the rating guidelines in the system prompt/u);
 assert.match(standardTurn, /Player agency is not player immunity/u);
 const gentleTurn = buildGmFormatReminder({ ...reminderBase, storyStyle: "gentle", contentBoundaries: ["spiders"] });
 assert.doesNotMatch(gentleTurn, /No plot armor|Player agency is not player immunity/u);
