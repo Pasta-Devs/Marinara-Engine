@@ -10,7 +10,7 @@ import {
   requestCloseChatSettings,
   toggleChatSettings as toggleChatSettingsWindow,
 } from "../../lib/chat-settings-close";
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { Suspense, lazy, memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -964,8 +964,11 @@ function PlaceArrows() {
   );
 }
 
-/** `tabRowSlot`: where a tab group's own row goes, at the top of the main column (AppShell). */
-export function OverhaulTopBar({ tabRowSlot }: { tabRowSlot: HTMLElement | null }) {
+/**
+ * `tabRowSlot`: where a tab group's own row goes, at the top of the main column (AppShell).
+ * Memo: AppShell renders again for every chat it shows; the bar follows its own store reads instead.
+ */
+export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tabRowSlot: HTMLElement | null }) {
   const localize = useLocalizedUiText();
   useNavigationKeys();
   const mariEdgeGlow = useMariEdgeGlow();
@@ -1126,4 +1129,4 @@ export function OverhaulTopBar({ tabRowSlot }: { tabRowSlot: HTMLElement | null 
       </header>
     </>
   );
-}
+});

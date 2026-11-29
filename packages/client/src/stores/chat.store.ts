@@ -822,6 +822,8 @@ export const useChatStore = create<ChatState>()(
       }),
     setInputDraft: (chatId: string, text: string) =>
       set((state) => {
+        // Unchanged (a chat switch saves the draft it leaves): keep the map, so the chat list doesn't draw again.
+        if ((state.inputDrafts.get(chatId) ?? "") === text) return state;
         const m = new Map(state.inputDrafts);
         if (text) m.set(chatId, text);
         else m.delete(chatId);
