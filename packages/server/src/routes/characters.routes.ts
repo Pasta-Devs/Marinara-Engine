@@ -40,6 +40,7 @@ import {
   gallerySheetGrid,
   imageReferenceRoleNotes,
   parseGallerySheetNames,
+  isTagPromptImageService,
 } from "@marinara-engine/shared";
 import type {
   CharacterData,
@@ -86,6 +87,7 @@ import {
 } from "../services/image/image-generation-defaults.js";
 import { loadImageGenerationUserSettings } from "../services/image/image-generation-settings.js";
 import { compileImagePrompt } from "../services/image/image-prompt-compiler.js";
+import { composeGallerySheet } from "../services/image/gallery-sheet-compose.js";
 import { readGalleryTagPayload } from "../services/image/gallery-tag-payload.js";
 import { resolveImagePromptReviewSize } from "../services/image/image-prompt-review.js";
 import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
@@ -547,6 +549,9 @@ const AVATAR_GENERATION_PURPOSES: readonly AvatarGenerationPurpose[] = [
   "emoji-sheet",
 ];
 
+/** Each sticker a tag model draws on its own is this size, then fitted into its cell on the sheet. */
+const GALLERY_STICKER_PICTURE_SIZE = 640;
+
 /** Names a sticker or emoji sheet draws when the request sends none. */
 const DEFAULT_GALLERY_SHEET_NAMES = [
   "happy",
@@ -726,6 +731,7 @@ async function buildAvatarGenerationPrompt(
   profile: Pick<ImageStyleProfile, "promptMode" | "subjectTags">,
   seeThrough = false,
   transparencyTags = false,
+  singleSticker = false,
 ): Promise<string> {
   const prompt = await buildAvatarGenerationBasePrompt(
     promptOverridesStorage,
@@ -733,6 +739,7 @@ async function buildAvatarGenerationPrompt(
     profile,
     seeThrough,
     transparencyTags,
+    singleSticker,
   );
   const notes = imageReferenceRoleNotes(body.referenceRoles ?? [], body.name ?? "");
   return notes ? `${prompt.trimEnd()}\n\n${notes}` : prompt;
@@ -755,12 +762,33 @@ const TAGGED_GALLERY_PICTURE_TEMPLATES: Record<TaggedGalleryPicturePurpose, { ke
   "emoji-sheet": CHARACTERS_EMOJI_SHEET,
 };
 
+/**
+ * The stickers or emoji a sheet on a tag model (NovelAI) draws one picture each, in order, or null to draw one sheet.
+ * Tags can't hold the model to a grid: asked for 4 stickers, NovelAI drew 12. Only for the built-in templates in their
+ * tag form; a template the user wrote is used as one sheet, as written.
+ */
+async function gallerySheetStickersDrawnEach(
+  promptOverridesStorage: ReturnType<typeof createPromptOverridesStorage>,
+  body: AvatarGenerationBody,
+  profile: Pick<ImageStyleProfile, "promptMode">,
+  service: string | undefined,
+): Promise<string[] | null> {
+  if (body.purpose !== "sticker-sheet" && body.purpose !== "emoji-sheet") return null;
+  if (!isTagPromptImageService(service)) return null;
+  if (profile.promptMode !== "danbooru" && profile.promptMode !== "tagged") return null;
+  if (await hasActivePromptOverride(promptOverridesStorage, TAGGED_GALLERY_PICTURE_TEMPLATES[body.purpose]))
+    return null;
+  const names = parseGallerySheetNames(body.stickers);
+  return names.length ? names : DEFAULT_GALLERY_SHEET_NAMES;
+}
+
 async function buildAvatarGenerationBasePrompt(
   promptOverridesStorage: ReturnType<typeof createPromptOverridesStorage>,
   body: AvatarGenerationBody,
   profile: Pick<ImageStyleProfile, "promptMode" | "subjectTags">,
   seeThrough = false,
   transparencyTags = false,
+  singleSticker = false,
 ): Promise<string> {
   const name = body.name?.trim() || (body.purpose === "cover" ? "Lorebook" : "Character");
   const appearance = body.appearance?.trim() || name;
@@ -775,6 +803,7 @@ async function buildAvatarGenerationBasePrompt(
   ) {
     // The built-in templates are sentences; a tag grammar gets tags. A template the user wrote is still used.
     return buildTaggedGalleryPicturePrompt(body.purpose as TaggedGalleryPicturePurpose, appearance, {
+      single: singleSticker,
       expressions: stickers,
       sheetBackground: seeThrough
         ? transparencyTags
@@ -2004,6 +2033,83 @@ export async function charactersRoutes(app: FastifyInstance) {
         body.purpose ?? "avatar",
         compiled.negativePrompt,
       );
+    }
+
+    // A tag model draws each sticker as its own picture, laid out on the sheet here, so the sheet has as many
+    // stickers as asked and the gallery cuts them in order.
+    const stickersDrawnEach = promptOverride
+      ? null
+      : await gallerySheetStickersDrawnEach(promptOverridesStorage, body, avatarStyleProfile, imageDefaults?.service);
+    if (stickersDrawnEach) {
+      try {
+        const pictures: Buffer[] = [];
+        let firstPrompt: { prompt: string; negativePrompt: string } | null = null;
+        let lastResult: Awaited<ReturnType<typeof generateImage>> | null = null;
+        for (const sticker of stickersDrawnEach) {
+          const stickerPrompt = compileImagePrompt({
+            kind: purposeInfo.kind,
+            prompt: await buildAvatarGenerationPrompt(
+              promptOverridesStorage,
+              { ...body, stickers: [sticker], referenceRoles },
+              avatarStyleProfile,
+              seeThrough,
+              seeThrough && gallerySheetUsesTransparencyTags(conn),
+              true,
+            ),
+            styleProfiles: imageSettings.styleProfiles,
+            styleProfileId: body.styleProfileId,
+            imageDefaults,
+            hardNegative: purposeInfo.hardNegative,
+          });
+          firstPrompt ??= stickerPrompt;
+          logDebugOverride(
+            debugOverrideEnabled,
+            "[debug/characters/%s-generation] %s prompt:\n%s",
+            body.purpose,
+            sticker,
+            stickerPrompt.prompt,
+          );
+          lastResult = await generateImage(imgModel, imgBaseUrl, imgApiKey, imgServiceHint, {
+            prompt: stickerPrompt.prompt,
+            negativePrompt: stickerPrompt.negativePrompt || undefined,
+            model: imgModel || undefined,
+            width: GALLERY_STICKER_PICTURE_SIZE,
+            height: GALLERY_STICKER_PICTURE_SIZE,
+            referenceImage: referenceImages[0],
+            referenceImages: referenceImages.length > 1 ? referenceImages : undefined,
+            ...(body.preferReferenceOutfit === false ? { preferReferenceOutfit: false } : {}),
+            imageEndpointId: conn.imageEndpointId || undefined,
+            comfyWorkflow: conn.comfyuiWorkflow || undefined,
+            imageDefaults,
+            quality: resolveConnectionImageQuality(conn),
+            ...(seeThrough ? { transparentBackground: true, preserveProviderOutput: true } : {}),
+            debugMode: debugOverrideEnabled,
+            fallback: imageFallback,
+            onFallback: createReplyFallbackNotifier(reply),
+          });
+          pictures.push(Buffer.from(lastResult.base64, "base64"));
+        }
+        const { cols, rows } = gallerySheetGrid(pictures.length);
+        const sheet = await composeGallerySheet(pictures, { cols, rows, width, height, seeThrough });
+        return {
+          image: `data:image/png;base64,${sheet.toString("base64")}`,
+          prompt: firstPrompt?.prompt ?? "",
+          generation: buildChatImageGenerationRecord({
+            prompt: firstPrompt?.prompt ?? "",
+            negativePrompt: firstPrompt?.negativePrompt,
+            connectionId: lastResult?.effectiveConnection?.connectionId ?? conn.id,
+          }),
+          width,
+          height,
+          provider: lastResult?.effectiveConnection?.provider ?? conn.provider,
+          model: lastResult?.effectiveConnection?.model || imgModel,
+        };
+      } catch (err) {
+        logger.error(err, "%s generation failed", purposeInfo.label);
+        return reply.status(500).send({
+          error: err instanceof Error ? err.message : `${purposeInfo.label} generation failed`,
+        });
+      }
     }
 
     try {

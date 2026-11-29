@@ -45,11 +45,19 @@ const TAGGED_SHEET_BACKGROUND = "green background, simple background, no text";
 export function buildTaggedGalleryPicturePrompt(
   purpose: TaggedGalleryPicturePurpose,
   appearance: string,
-  sheet?: { expressions: readonly string[]; sheetBackground?: string },
+  sheet?: {
+    expressions: readonly string[];
+    sheetBackground?: string;
+    /** One sticker on its own picture (a tag model can't be held to a grid): no sheet tags. */
+    single?: boolean;
+  },
 ): string {
   const isSheet = purpose === "sticker-sheet" || purpose === "emoji-sheet";
+  const lead = sheet?.single
+    ? TAGGED_GALLERY_PICTURE_LEADS[purpose].replace(/,\s*(multiple views|variations|grid)\b/gu, "")
+    : TAGGED_GALLERY_PICTURE_LEADS[purpose];
   return [
-    TAGGED_GALLERY_PICTURE_LEADS[purpose],
+    lead,
     appearance.trim().replace(/[.\s]+$/u, ""),
     isSheet
       ? (sheet?.expressions ?? [])

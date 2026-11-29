@@ -3,6 +3,8 @@
 // and the built-in sentence templates (avatar sheets, weather versions) have tag forms. Scene backgrounds also keep
 // their scene when a tag grammar reshapes them, on every connection.
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { composeGallerySheet } from "../../../packages/server/src/services/image/gallery-sheet-compose.js";
 import {
   backgroundVersionInstruction,
   backgroundVersionTags,
@@ -253,5 +255,40 @@ const codexVersion = await buildBackgroundProviderPrompt({
 });
 assert.match(codexVersion.prompt, /different time of day\. Keep the exact same location/u, codexVersion.prompt);
 assert.match(codexVersion.prompt, /The change must be obvious at a glance/u);
+
+// NovelAI can't be held to a sticker grid by tags (asked for 4 it drew 12), so it draws each sticker on its own
+// picture, with no sheet tags, and the server lays them out: exactly one sticker per cell on a flat green sheet,
+// though each picture came on a slightly different green.
+assert.equal(
+  buildTaggedGalleryPicturePrompt("sticker-sheet", "1girl, red hair", { expressions: ["happy"], single: true }),
+  "chibi, sticker, white outline, solo, 1girl, red hair, happy, green background, simple background, no text",
+);
+{
+  const sharp = createRequire(new URL("../../../packages/server/package.json", import.meta.url))("sharp");
+  const sticker = (green: string) =>
+    sharp({ create: { width: 64, height: 64, channels: 3, background: green } })
+      .composite([
+        {
+          input: { create: { width: 24, height: 24, channels: 3, background: "#d04060" } },
+          left: 20,
+          top: 20,
+        },
+      ])
+      .png()
+      .toBuffer();
+  const sheet = await composeGallerySheet(
+    [await sticker("#10f020"), await sticker("#30e010"), await sticker("#00ff00")],
+    { cols: 2, rows: 2, width: 200, height: 200, seeThrough: false },
+  );
+  const { data, info } = await sharp(sheet).raw().toBuffer({ resolveWithObject: true });
+  assert.deepEqual([info.width, info.height], [200, 200]);
+  const pixel = (x: number, y: number) => [
+    ...data.subarray((y * info.width + x) * info.channels, (y * info.width + x) * info.channels + 3),
+  ];
+  assert.deepEqual(pixel(55, 15), [0, 255, 0], "the first sticker's own green became sheet green");
+  assert.deepEqual(pixel(150, 15), [0, 255, 0], "and the second's");
+  assert.deepEqual(pixel(50, 50), [208, 64, 96], "the drawing stays");
+  assert.deepEqual(pixel(150, 150), [0, 255, 0], "an empty cell is sheet green");
+}
 
 console.log("novelai tag prompts: ok");
