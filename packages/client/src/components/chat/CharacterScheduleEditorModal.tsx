@@ -520,6 +520,10 @@ export function CharacterScheduleEditorModal({
   };
 
   const currentSchedule = draftToSchedule(draft, schedule);
+  // What is saved, in the same shape, so the page only says "Unsaved changes" when there are some
+  // (game panel 6, M6: it always said "Unsaved draft"). A character with no schedule yet can always save.
+  const unsaved =
+    !schedule || JSON.stringify(currentSchedule) !== JSON.stringify(draftToSchedule(createDraft(schedule), schedule));
   const enabledMomentCount = CHECK_IN_MOMENTS.filter(
     (option) => !draft.disabledAutonomousIntents.includes(option.intent),
   ).length;
@@ -1264,6 +1268,11 @@ export function CharacterScheduleEditorModal({
           days={draft.days}
           expandedDay={expandedDay}
           onPickDay={(day) => setExpandedDay(expandedDay === day ? null : day)}
+          onPickBlock={(day, index) => {
+            setOpenStatusMenu(null);
+            setExpandedDay(day);
+            setFocusBlock(`${day}-${index}`);
+          }}
         />
       )}
       {embedded && (
@@ -1477,9 +1486,11 @@ export function CharacterScheduleEditorModal({
 
       <div className="flex flex-col gap-3 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2" data-schedule-io>
-          <span className="mr-1 text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
-            {localizeUi("ui.chat.characterscheduleeditormodal.unsavedDraft")}
-          </span>
+          {unsaved && schedule ? (
+            <span className="mr-1 text-[0.6875rem] font-medium text-[var(--muted-foreground)]" role="status">
+              {localizeUi("editor.save.unsaved")}
+            </span>
+          ) : null}
           <input
             ref={scheduleFileInputRef}
             type="file"
@@ -1517,8 +1528,8 @@ export function CharacterScheduleEditorModal({
           <button
             type="button"
             onClick={save}
-            disabled={generationBusy}
-            className="rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90"
+            disabled={generationBusy || !unsaved}
+            className="rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {localizeUi("ui.chat.characterscheduleeditormodal.saveSchedule")}
           </button>
@@ -1572,10 +1583,13 @@ function OvWeekCalendar({
   days,
   expandedDay,
   onPickDay,
+  onPickBlock,
 }: {
   days: Record<string, ScheduleBlock[]>;
   expandedDay: string | null;
   onPickDay: (day: string) => void;
+  /** A block in the week: open its day and go to its row, as the phone's day view does (game panel 6, L4). */
+  onPickBlock: (day: string, index: number) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const now = new Date();
@@ -1613,9 +1627,11 @@ function OvWeekCalendar({
             type="button"
             className={cn("ov-week__dh", day === todayName && "is-today", expandedDay === day && "is-on")}
             onClick={() => onPickDay(day)}
+            // Today is told by its colour: the " · today" text cut the narrow column off at "Sat · t…" (L2).
+            aria-current={day === todayName ? "date" : undefined}
+            title={day === todayName ? localizeUi("chat.presence.schedule.today") : undefined}
           >
             {day.slice(0, 3)}
-            {day === todayName ? localizeUi("ui.chat.ovweekcalendar.today") : ""}
           </button>
           <div className="ov-week__day" onClick={() => onPickDay(day)}>
             {(days[day] ?? []).flatMap((block, index) => {
@@ -1634,6 +1650,10 @@ function OvWeekCalendar({
                   key={`${index}-${part}`}
                   className={cn("ov-week__blk", `is-${status}`, end! - start! < OV_WEEK_ONE_LINE_MINUTES && "is-short")}
                   style={{ top: `${(start! / 1440) * 100}%`, height: `${((end! - start!) / 1440) * 100}%` }}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onPickBlock(day, index);
+                  }}
                   title={localizeUi("ui.chat.homeprofessormarichat.actingOnModeOutcomeValue1Value2", {
                     value1: block.time,
                     value2: block.activity || STATUS_LABELS[status],

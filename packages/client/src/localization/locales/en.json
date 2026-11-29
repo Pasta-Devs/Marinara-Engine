@@ -11988,7 +11988,6 @@
   "ui.chat.characterscheduleeditormodal.statusTimeActivity": "Status, time & activity",
   "ui.chat.characterscheduleeditormodal.summaryMayBeStale": "Summary may be stale",
   "ui.chat.characterscheduleeditormodal.tuning": "Tuning",
-  "ui.chat.characterscheduleeditormodal.unsavedDraft": "Unsaved draft",
   "ui.chat.characterscheduleeditormodal.value1BlockActivity": "{{value1}} block activity",
   "ui.chat.characterscheduleeditormodal.value1BlockTimeRange": "{{value1}} block time range",
   "ui.chat.characterscheduleeditormodal.value1GuidanceApplied": "{{value1}} guidance applied",
