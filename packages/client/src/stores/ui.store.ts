@@ -333,7 +333,14 @@ export const RIGHT_PANEL_WIDTH_MAX = 520;
 /** The one desktop sidebar's width range: both stored widths are kept equal inside it. */
 export const SHARED_SIDEBAR_WIDTH_MIN = Math.max(SIDEBAR_WIDTH_MIN, RIGHT_PANEL_WIDTH_MIN);
 export const SHARED_SIDEBAR_WIDTH_MAX = Math.min(SIDEBAR_WIDTH_MAX, RIGHT_PANEL_WIDTH_MAX);
-export const SHARED_SIDEBAR_WIDTH_DEFAULT = 320;
+/**
+ * Measured with docked Chat settings fully expanded in every chat mode (Nov 29): from 380 px nothing overflows, no
+ * button row takes an extra line that 459 px (the old docked width) didn't, and the whole list is at most 3.5% taller
+ * than at 459. At 320 it was up to 9.6% taller.
+ */
+export const SHARED_SIDEBAR_WIDTH_DEFAULT = 380;
+/** The default before Nov 29: a sidebar still at it was never resized, so it moves to the new default. */
+const PREVIOUS_SHARED_SIDEBAR_WIDTH_DEFAULT = 320;
 
 /** The side panes grow with Display Size: the stored width is the one at the default size, times this on screen. */
 export function sidebarScaleForFontSize(fontSize: number) {
@@ -4307,6 +4314,14 @@ export const useUIStore = create<UIState>()(
         };
       }),
       migrate: (persisted: any, version: number) => {
+        if (
+          version <= 105 &&
+          persisted.sidebarWidth === PREVIOUS_SHARED_SIDEBAR_WIDTH_DEFAULT &&
+          (persisted.rightPanelWidth ?? PREVIOUS_SHARED_SIDEBAR_WIDTH_DEFAULT) === PREVIOUS_SHARED_SIDEBAR_WIDTH_DEFAULT
+        ) {
+          persisted.sidebarWidth = SHARED_SIDEBAR_WIDTH_DEFAULT;
+          persisted.rightPanelWidth = SHARED_SIDEBAR_WIDTH_DEFAULT;
+        }
         if (version <= 99) {
           persisted.imageCharacterSheetWidth ??= persisted.imageBackgroundWidth ?? 1280;
           persisted.imageCharacterSheetHeight ??= persisted.imageBackgroundHeight ?? 720;

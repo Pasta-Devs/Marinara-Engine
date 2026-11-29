@@ -18,15 +18,9 @@ import { Spinner } from "../ui/Spinner";
 type ConversationTimeZoneSelectProps = {
   className?: string;
   compact?: boolean;
-  /** Lay out by the surrounding container's width (the Chat Settings window) instead of the screen's. */
-  containerQueries?: boolean;
 };
 
-export function ConversationTimeZoneSelect({
-  className,
-  compact = false,
-  containerQueries = false,
-}: ConversationTimeZoneSelectProps) {
+export function ConversationTimeZoneSelect({ className, compact = false }: ConversationTimeZoneSelectProps) {
   const { t: localizeUi } = useUiTranslation();
   const selectId = useId();
   const queryClient = useQueryClient();
@@ -91,41 +85,38 @@ export function ConversationTimeZoneSelect({
         </span>
       </div>
 
-      <div
+      <Select
+        id={selectId}
+        label={localizeUi("ui.chat.conversationtimezoneselect.scheduleTimezone")}
+        value={conversationTimeZone}
+        disabled={isSaving}
+        options={timeZoneOptions.map(({ timeZone, label }) => ({ value: timeZone, label }))}
+        onChange={selectTimeZone}
         className={cn(
-          "grid gap-2",
-          conversationTimeZone !== detectedTimeZone &&
-            (containerQueries ? "@lg:grid-cols-[minmax(0,1fr)_auto]" : "sm:grid-cols-[minmax(0,1fr)_auto]"),
+          "min-h-10 max-sm:min-h-11 max-sm:text-base w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 text-[0.6875rem] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/60 focus:ring-2 focus:ring-[var(--primary)]/20 disabled:cursor-wait disabled:opacity-60",
+          compact && "min-h-9 bg-[var(--background)]",
         )}
-      >
-        <Select
-          id={selectId}
-          label={localizeUi("ui.chat.conversationtimezoneselect.scheduleTimezone")}
-          value={conversationTimeZone}
-          disabled={isSaving}
-          options={timeZoneOptions.map(({ timeZone, label }) => ({ value: timeZone, label }))}
-          onChange={selectTimeZone}
-          className={cn(
-            "min-h-10 max-sm:min-h-11 max-sm:text-base w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 text-[0.6875rem] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/60 focus:ring-2 focus:ring-[var(--primary)]/20 disabled:cursor-wait disabled:opacity-60",
-            compact && "min-h-9 bg-[var(--background)]",
-          )}
-        />
-
-        {conversationTimeZone !== detectedTimeZone && (
-          <button
-            type="button"
-            disabled={isSaving}
-            onClick={() => selectTimeZone(detectedTimeZone)}
-            className="inline-flex min-h-10 max-sm:min-h-11 max-sm:text-[13px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-[0.6875rem] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-wait disabled:opacity-60"
-          >
-            <LocateFixed size="0.75rem" /> {localizeUi("ui.chat.conversationtimezoneselect.useDevice")}
-          </button>
-        )}
-      </div>
+      />
 
       <p className="text-[0.59375rem] max-sm:text-[13px] leading-4 text-[var(--muted-foreground)]/80">
         {localizeUi("ui.chat.conversationtimezoneselect.availabilityAndAutonomousMessagesFollowThisTimezoneYourDevice")}{" "}
         {detectedTimeZone}.
+        {/* A link in the note, not a button beside the menu: beside it, it took a row of its own in the docked
+            Chat settings pane. Phones keep a full-height row to tap. */}
+        {conversationTimeZone !== detectedTimeZone && (
+          <>
+            {" "}
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => selectTimeZone(detectedTimeZone)}
+              className="inline-flex items-center gap-1 font-medium text-[var(--primary)] underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-wait disabled:opacity-60 max-sm:flex max-sm:min-h-11"
+            >
+              <LocateFixed size="0.625rem" className="max-sm:size-3.5" />
+              {localizeUi("ui.chat.conversationtimezoneselect.useDevice")}
+            </button>
+          </>
+        )}
       </p>
     </div>
   );

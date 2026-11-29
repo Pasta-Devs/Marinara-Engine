@@ -9,6 +9,7 @@ import {
   useUIStore,
   SHARED_SIDEBAR_WIDTH_MIN,
   SHARED_SIDEBAR_WIDTH_MAX,
+  SHARED_SIDEBAR_WIDTH_DEFAULT,
   selectSharedSidebarWidth,
   getDefaultAppAccentColor,
   getVisualStyleDefaultAccent,
@@ -4661,8 +4662,8 @@ function AppearanceSettings({
                     type="button"
                     className={SETTINGS_BUTTON_CLASS}
                     onClick={() => {
-                      setSidebarWidth(320);
-                      setRightPanelWidth(320);
+                      setSidebarWidth(SHARED_SIDEBAR_WIDTH_DEFAULT);
+                      setRightPanelWidth(SHARED_SIDEBAR_WIDTH_DEFAULT);
                     }}
                   >
                     {localizeUi("settings.appearance.resetSidebarWidth")}
