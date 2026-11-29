@@ -149,7 +149,12 @@ import {
   type SpriteInfo,
 } from "../../hooks/use-characters";
 import { useQueryClient } from "@tanstack/react-query";
-import { SpriteGenerationModal } from "../ui/SpriteGenerationModal";
+import {
+  openSpriteGenerator,
+  SpriteGeneratorSlot,
+  useSpriteGeneratorOpen,
+  type SpriteGeneratorProps,
+} from "../ui/SpriteGeneratorHost";
 import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGenerationModal";
 import { galleryCreateSeeds, saveGalleryCreation } from "../../lib/gallery-create-save";
 import { AvatarCropWidget } from "../ui/AvatarCropWidget";
@@ -2666,7 +2671,9 @@ function PersonaSpritesTab({
   const [movingExpression, setMovingExpression] = useState<string | null>(null);
   const [deletingSprites, setDeletingSprites] = useState<"single" | "all" | null>(null);
   const [folderProgress, setFolderProgress] = useState<{ done: number; total: number } | null>(null);
-  const [spriteGenOpen, setSpriteGenOpen] = useState(false);
+  // The generator's run lives at the app root, so leaving this tab mid-run doesn't stop it (SpriteGeneratorHost).
+  const spriteGenKey = `persona:${personaId}`;
+  const spriteGenOpen = useSpriteGeneratorOpen(spriteGenKey);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const pendingExpressionRef = useRef("");
@@ -3047,6 +3054,18 @@ function PersonaSpritesTab({
     );
   }
 
+  const spriteGenProps: SpriteGeneratorProps = {
+    entityId: personaId,
+    initialSpriteType: category === "full-body" ? "full-body" : "expressions",
+    existingExpressionSprites: portraitExpressionSprites,
+    defaultAppearance: defaultAppearance,
+    defaultAvatarUrl: defaultAvatarUrl,
+    characterSheetUrl: characterSheetUrl,
+    onSpritesGenerated: () => {
+      queryClient.invalidateQueries({ queryKey: spriteKeys.list(personaId) });
+    },
+  };
+
   if (spriteGenOpen) {
     // The generator is a page of the Sprites tab: it takes the library's place until it is saved or left.
     return (
@@ -3056,19 +3075,7 @@ function PersonaSpritesTab({
           subtitle={localizeUi("ui.personas.personaspritestab.uploadVnStyleSpritesForYourPersonaTheseAre")}
           helpText={PERSONA_SPRITES_HELP}
         />
-        <SpriteGenerationModal
-          open
-          onClose={() => setSpriteGenOpen(false)}
-          entityId={personaId}
-          initialSpriteType={category === "full-body" ? "full-body" : "expressions"}
-          existingExpressionSprites={portraitExpressionSprites}
-          defaultAppearance={defaultAppearance}
-          defaultAvatarUrl={defaultAvatarUrl}
-          characterSheetUrl={characterSheetUrl}
-          onSpritesGenerated={() => {
-            queryClient.invalidateQueries({ queryKey: spriteKeys.list(personaId) });
-          }}
-        />
+        <SpriteGeneratorSlot sessionKey={spriteGenKey} {...spriteGenProps} />
       </div>
     );
   }
@@ -3106,7 +3113,7 @@ function PersonaSpritesTab({
             <div className="flex flex-wrap items-center gap-2 @lg:justify-end">
               <button
                 type="button"
-                onClick={() => setSpriteGenOpen(true)}
+                onClick={() => openSpriteGenerator(spriteGenKey, spriteGenProps)}
                 disabled={spriteGenerationUnavailable}
                 className="mari-chrome-accent-surface mari-accent-animated flex min-w-0 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-center text-[0.6875rem] font-medium leading-tight transition-all disabled:cursor-not-allowed disabled:opacity-40 max-md:flex-1 max-md:basis-[calc(50%-0.25rem)] max-md:px-2.5"
                 title={

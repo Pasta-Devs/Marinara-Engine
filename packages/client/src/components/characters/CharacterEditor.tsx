@@ -102,7 +102,12 @@ import { formFieldValue, withFormFieldValue } from "../../lib/mari-editor-fields
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "./MariFieldReview";
 import { mergeEmbeddedCharacterCardFields } from "../../lib/character-import";
 import { parsePngCharacterCard } from "../../lib/png-parser";
-import { SpriteGenerationModal } from "../ui/SpriteGenerationModal";
+import {
+  openSpriteGenerator,
+  SpriteGeneratorSlot,
+  useSpriteGeneratorOpen,
+  type SpriteGeneratorProps,
+} from "../ui/SpriteGeneratorHost";
 import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGenerationModal";
 import { AvatarCropWidget, FullImageView } from "../ui/AvatarCropWidget";
 import { AvatarReplaceActions } from "../ui/AvatarReplaceActions";
@@ -6046,7 +6051,9 @@ function SpritesTab({
   const [deleteSpriteRequest, setDeleteSpriteRequest] = useState<SpriteInfo | null>(null);
   const [deletingSprites, setDeletingSprites] = useState<"single" | "selected" | null>(null);
   const [folderProgress, setFolderProgress] = useState<{ done: number; total: number } | null>(null);
-  const [spriteGenOpen, setSpriteGenOpen] = useState(false);
+  // The generator's run lives at the app root, so leaving this tab mid-run doesn't stop it (SpriteGeneratorHost).
+  const spriteGenKey = `character:${characterId}`;
+  const spriteGenOpen = useSpriteGeneratorOpen(spriteGenKey);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingExpressionRef = useRef("");
   const pendingReplaceRef = useRef(false);
@@ -6492,6 +6499,18 @@ function SpritesTab({
     );
   }
 
+  const spriteGenProps: SpriteGeneratorProps = {
+    entityId: characterId,
+    initialSpriteType: category === "full-body" ? "full-body" : "expressions",
+    existingExpressionSprites: portraitExpressionSprites,
+    defaultAppearance: defaultAppearance,
+    defaultAvatarUrl: defaultAvatarUrl,
+    characterSheetUrl: characterSheetUrl,
+    onSpritesGenerated: () => {
+      queryClient.invalidateQueries({ queryKey: spriteKeys.list(characterId) });
+    },
+  };
+
   if (spriteGenOpen) {
     // The generator is a page of the Sprites tab: it takes the library's place until it is saved or left.
     return (
@@ -6501,19 +6520,7 @@ function SpritesTab({
           subtitle={localizeUi("sprites.library.intro")}
           helpText={localizeUi("sprites.library.help")}
         />
-        <SpriteGenerationModal
-          open
-          onClose={() => setSpriteGenOpen(false)}
-          entityId={characterId}
-          initialSpriteType={category === "full-body" ? "full-body" : "expressions"}
-          existingExpressionSprites={portraitExpressionSprites}
-          defaultAppearance={defaultAppearance}
-          defaultAvatarUrl={defaultAvatarUrl}
-          characterSheetUrl={characterSheetUrl}
-          onSpritesGenerated={() => {
-            queryClient.invalidateQueries({ queryKey: spriteKeys.list(characterId) });
-          }}
-        />
+        <SpriteGeneratorSlot sessionKey={spriteGenKey} {...spriteGenProps} />
       </div>
     );
   }
@@ -6631,7 +6638,7 @@ function SpritesTab({
                 className={cn(spriteActionClass, "col-span-2")}
                 disabled={spriteGenerationUnavailable || spriteBusy}
                 title={spriteGenerationUnavailable ? spriteGenerationReason : undefined}
-                onClick={() => setSpriteGenOpen(true)}
+                onClick={() => openSpriteGenerator(spriteGenKey, spriteGenProps)}
               >
                 <Wand2 size={14} />
                 {localizeUi("ui.characters.spritestab.generateSprite")}
