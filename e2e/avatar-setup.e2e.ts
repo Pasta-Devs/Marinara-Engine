@@ -748,7 +748,8 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     await dialog.getByRole("button", { name: "Generate Sprites", exact: true }).click();
     await expect(dialog.getByRole("combobox", { name: /^Assign expression for sprite \d+$/u })).toHaveCount(6);
     expect(sheets.map((sheet) => sheet.expressions)).toEqual(AVATAR_EMOTIONS.map((emotion) => [emotion]));
-    await page.keyboard.press("Escape");
+    // The face maker is a page now: Back leaves it.
+    await dialog.getByRole("button", { name: "Back", exact: true }).click();
     await expect(dialog).toBeHidden();
 
     // ── A persona with sprites ──
@@ -763,7 +764,8 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
       personaAvatar,
     );
     await expect(dialog.locator("textarea").first()).toHaveValue("Tall, silver hair, grey coat.");
-    await page.keyboard.press("Escape");
+    // The face maker is a page now: Back leaves it.
+    await dialog.getByRole("button", { name: "Back", exact: true }).click();
     await expect(dialog).toBeHidden();
 
     // ── Without an avatar there is nothing to draw the faces from ──
@@ -964,7 +966,8 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
       allFaces[24],
     ]);
     for (const sheet of lastFour) expect(sheet.promptOverrides).toMatchObject([{ id: editedId, prompt: ACCEPTED }]);
-    await page.keyboard.press("Escape");
+    // The face maker is a page now: Back leaves it.
+    await dialog.getByRole("button", { name: "Back", exact: true }).click();
     await expect(dialog).toBeHidden();
 
     // ── With every picture's prompt reviewed first, the edit replaces only picture 2's reviewed prompt ──
