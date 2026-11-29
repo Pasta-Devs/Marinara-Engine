@@ -7,6 +7,8 @@ import { lorebooksRoutes } from "../../../packages/server/src/routes/lorebooks.r
 import { resolveMemoryRecallEmbeddingSource } from "../../../packages/server/src/services/memory-recall-embedding.js";
 import { createConnectionsStorage } from "../../../packages/server/src/services/storage/connections.storage.js";
 import { createLorebooksStorage } from "../../../packages/server/src/services/storage/lorebooks.storage.js";
+import { createAppSettingsStorage } from "../../../packages/server/src/services/storage/app-settings.storage.js";
+import { DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY } from "../../../packages/shared/src/types/connection.js";
 
 // Run through scripts/run-regressions.mjs for isolated storage. Exercise the real
 // route and HTTP embedding adapter against a provider that accepts at most ten texts.
@@ -212,6 +214,27 @@ try {
     (entry: { id: string }) => entry.id === stale.id,
   );
   assert.deepEqual(repaired.embedding, [Number(stale.name.slice("Entry ".length)), 1], "replaced with a flat vector");
+
+  // A connection with no embedding settings of its own vectorizes through the app-wide default, which shows the same
+  // fix rather than "check the server log".
+  await createAppSettingsStorage(db).set(DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY, nestedConnection.id);
+  const bareConnection = await connections.create(
+    createConnectionSchema.parse({
+      name: "No embedding settings",
+      provider: "custom",
+      baseUrl: `http://127.0.0.1:${address.port}/v1`,
+      apiKey: "fixture",
+      model: "fixture",
+      treatAsLocalEndpoint: true,
+    }),
+  );
+  const viaDefault = await app.inject({
+    method: "POST",
+    url: `/api/lorebooks/${nestedBook.id}/vectorize`,
+    payload: { connectionId: bareConnection.id },
+  });
+  assert.equal(viaDefault.statusCode, 502, viaDefault.body);
+  assert.match(viaDefault.json().error, /\/v1 at the end of the Embedding endpoint URL/u, "through the default too");
 } finally {
   await app.close();
   await db._fileStore.close();
