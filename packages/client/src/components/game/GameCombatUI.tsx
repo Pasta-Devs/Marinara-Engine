@@ -2211,8 +2211,10 @@ export function GameCombatUI({
 
           <div
             ref={stageRef}
+            // Both rows are sized to their cards, foes at the top and the party at the foot: WebKit squeezed the
+            // party's auto row to 34 px beside a 1fr row, which cut it off at the avatars (game panel 6, M3).
             className={cn(
-              "relative z-0 grid min-h-0 flex-1 grid-rows-[minmax(min-content,1fr)_auto] overflow-y-auto overflow-x-hidden px-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+              "relative z-0 grid min-h-0 flex-1 grid-rows-[auto_max-content] content-between overflow-y-auto overflow-x-hidden px-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
               // A crowded stage (more than four on a side) spends its height on cards, not spacing.
               crowdedStage ? "gap-y-2 py-1" : "gap-y-[clamp(1.25rem,5svh,2.5rem)] py-[clamp(0.5rem,2svh,1rem)]",
             )}
@@ -3981,6 +3983,12 @@ function CombatantCard({
           </div>
         )}
 
+        {/* Level, on the portrait's corner, so the name below has the card's whole width (game panel 6, L9). */}
+        <span className="pointer-events-none absolute -bottom-1 -right-1 z-10 whitespace-nowrap rounded-full bg-black/80 px-1 text-[0.5rem] tabular-nums text-white/60 ring-1 ring-white/10">
+          {localizeUi("ui.game.combatantcard.lv")}
+          {combatant.level}
+        </span>
+
         {/* KO overlay */}
         {isKo && (
           <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/50">
@@ -4001,8 +4009,7 @@ function CombatantCard({
         )}
       </div>
 
-      {/* Name + Level: the name wraps by words onto a second line and the level follows it, rather than
-          cutting the name to "Hu…" beside the badge (game panel 6, L9). */}
+      {/* The name wraps by words onto a second line rather than being cut to "Hu…" (game panel 6, L9). */}
       <div
         title={combatant.name}
         className={cn(
@@ -4010,11 +4017,7 @@ function CombatantCard({
           isKo ? "text-white/30" : "text-white/90",
         )}
       >
-        {combatant.name}{" "}
-        <span className="inline-block whitespace-nowrap rounded-full bg-white/10 px-1.5 py-0 align-middle text-[0.55rem] font-normal tabular-nums text-white/40">
-          {localizeUi("ui.game.combatantcard.lv")}
-          {combatant.level}
-        </span>
+        {combatant.name}
       </div>
 
       {/* HP bar */}
