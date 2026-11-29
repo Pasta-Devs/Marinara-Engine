@@ -24,6 +24,7 @@ import { recordClientReload, registerClientRuntimeDiagnostics } from "./lib/clie
 import { isIosWebKitBrowser } from "./lib/generation-stream-policy";
 import { installUiCheckHook } from "./lib/ui-check-hook";
 import { installBootOmnibarShortcut } from "./lib/omnibar-key-buffer";
+import { installKeyboardDetection } from "./lib/hardware-keyboard";
 import "@fontsource/gloock/400.css";
 import "@fontsource-variable/figtree";
 import "./styles/globals.css";
@@ -46,6 +47,8 @@ if (
   window.matchMedia("(hover: none) and (pointer: coarse)").matches
 ) {
   document.documentElement.dataset.marinaraTouchDevice = "true";
+  // Settings shows its Shortcuts tab on a tablet once a keyboard shows up (lib/hardware-keyboard.ts).
+  installKeyboardDetection();
 }
 // Prevent Chrome/Edge from sleeping this tab
 if (!SPLIT_PANE) startKeepAlive();

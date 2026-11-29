@@ -1,6 +1,6 @@
 # Keyboard Shortcuts and Touch Gestures
 
-Marinara answers to keys on a computer and to swipes and pulls on a phone or tablet. This guide lists all of them. The same lists are in **Settings › Shortcuts**, and pressing <kbd>?</kbd> anywhere (while you are not typing in a box) opens that page.
+Marinara answers to keys on a computer and to swipes and pulls on a phone or tablet. This guide lists all of them. The same lists are in **Settings › Shortcuts**, and pressing <kbd>?</kbd> anywhere (while you are not typing in a box) opens that page. On a tablet, the Shortcuts tab shows once a keyboard (or a trackpad or mouse) is attached; until then, the touch gestures are at the end of **Settings › General**.
 
 On a Mac, <kbd>Ctrl</kbd> in this guide means <kbd>⌘</kbd> and <kbd>Alt</kbd> means <kbd>⌥</kbd> (Option), unless a line says otherwise.
 
