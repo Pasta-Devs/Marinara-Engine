@@ -11685,7 +11685,7 @@
   "ui.characters.schedulemanager.clearSearch": "Clear search",
   "ui.characters.schedulemanager.clearSelection": "Clear selection",
   "ui.characters.schedulemanager.current": "Current schedule",
-  "ui.characters.schedulemanager.description": "Every character's week in one place. Each one is also in its Character Editor.",
+  "ui.characters.schedulemanager.description": "Every character's week, side by side",
   "ui.characters.schedulemanager.edit": "Edit",
   "ui.characters.schedulemanager.editCharacter": "Edit {{name}} schedule",
   "ui.characters.schedulemanager.failed": "Schedule generation failed",
