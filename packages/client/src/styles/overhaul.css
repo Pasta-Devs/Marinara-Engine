@@ -18416,6 +18416,41 @@ input.ov-edhead__title:not(#ov-x) {
   position: absolute;
   inset: min(0px, calc((100% - 2.75rem) / 2));
 }
+/* Mobile QC m3 M9: the small buttons left under a fingertip. They keep their look; the hit area grows. */
+/* A tag's × in the character and persona editors (10 px). */
+:root[data-overhaul][data-marinara-touch-device="true"] .ov-tag[data-ov-tag] > button:not(#ov-hit) {
+  position: relative;
+}
+:root[data-overhaul][data-marinara-touch-device="true"] .ov-tag[data-ov-tag] > button:not(#ov-hit)::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem -0.5rem;
+}
+/* Help "?" buttons (12 px). */
+:root[data-marinara-touch-device="true"] button.cursor-help:not(#ov-hit) {
+  position: relative;
+}
+:root[data-marinara-touch-device="true"] button.cursor-help:not(#ov-hit)::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((100% - 2.25rem) / 2));
+}
+/* Professor Mari's Copy, Edit, Regenerate and Delete under a message (22 px): 36 px buttons, with the row
+   keeping its height. */
+:root[data-marinara-touch-device="true"] .mari-message-action:not(#ov-hit) {
+  display: inline-flex;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  margin-block: -0.4375rem;
+}
+/* A toast's × (20 px). */
+:root[data-marinara-touch-device="true"] [data-sonner-toast] [data-close-button]::after {
+  content: "";
+  position: absolute;
+  inset: -0.625rem;
+}
 
 /* Assets on phones and tablets upright: the three tabs' headers start at the same height and keep the same gap above
    the tab strip, so switching tabs never moves the strip (QC panel 3). */
