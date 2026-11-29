@@ -2181,10 +2181,17 @@ export function useChatAgents({
         });
       }
 
+      // A Classic roleplay draws sprites behind the messages: the Engine's card asks once about the stage.
+      const offerSpriteStage =
+        agent.id === "expression" &&
+        isRoleplayMode &&
+        (metadata.roleplayDisplayStyle ?? useUIStore.getState().roleplayDisplayStyle) !== "visual-novel" &&
+        metadata.spriteStageOffer !== "done";
       await updateMeta.mutateAsync({
         id: chat.id,
         enableAgents: true,
         activeAgentIds: Array.from(new Set([...readLatestActiveAgentIds(), agent.id])),
+        ...(offerSpriteStage ? { spriteStageOffer: "pending" } : {}),
         ...buildAgentAddMetadataPatch(agent.id, setup, metadata, {
           allowSecretPlot: supportsNarrativeDirectorSecretPlot,
           defaultPromptTemplateId: resolveDefaultAgentPromptTemplateId(nextSettings),

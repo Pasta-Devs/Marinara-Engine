@@ -107,6 +107,7 @@ import {
   normalizeManualTrackerAgentTypes,
   type GeneratedSceneVideo,
   type SpritePlacement,
+  type SpriteCharacterVisualSettings,
   type SpriteSide,
   type WeekSchedule,
 } from "@marinara-engine/shared";
@@ -178,9 +179,12 @@ import {
 import { SelectionLorebookButton } from "./SelectionLorebookButton";
 import { mirrorCharacterSpritePlacements, mirrorSpritePlacements, normalizeSpritePlacements } from "./sprite-placement";
 import {
+  chatSpriteVisualMetadataPatch,
+  deviceSpriteVisualPatch,
   loadLocalSpriteVisualSettings,
   normalizeSpriteCharacterVisualSettingsMap,
   saveLocalSpriteVisualSettings,
+  takeLegacyChatSpriteVisualSettings,
   type LocalSpriteVisualSettings,
 } from "./local-sprite-visual-settings";
 import type { AvatarLayoutControls } from "./AvatarLayoutSettings";
@@ -1562,16 +1566,31 @@ const LocalChatArea = memo(function LocalChatArea({
     return parseChatMetadata(raw);
   }, [chat]);
 
-  // The latest saved layout, so edits queued before React commits each build on the one before.
+  const updateSpriteLayoutMeta = useUpdateChatMetadata();
+  /** The chat's per-character layout with every edit not yet shown, so edits made before React commits (two
+   *  avatars resized at once) each build on the one before. Follows the chat's saved value when that changes. */
+  const chatCharacterOverridesRef = useRef<{
+    chatId?: string;
+    overrides: Record<string, SpriteCharacterVisualSettings>;
+  }>({ chatId: chat?.id, overrides: {} });
+  const spriteLayoutSynced = chatMeta.spriteLayoutSynced === true;
+  // The latest saved device layout, so edits queued before React commits each build on the one before.
   const localSpriteVisualSettingsRef = useRef({ chatId: chat?.id, settings: localSpriteVisualSettings });
   useEffect(() => {
+    // Side, sizes, opacity and Expression Avatars were once kept per browser. The first device to open the chat
+    // brings its old choices along; once the chat holds a layout, a device's older one is dropped.
+    const legacy = takeLegacyChatSpriteVisualSettings(chat?.id);
+    if (chat?.id && legacy && !spriteLayoutSynced) updateSpriteLayoutMeta.mutate({ id: chat.id, ...legacy });
     const settings = loadLocalSpriteVisualSettings(chat?.id);
     localSpriteVisualSettingsRef.current = { chatId: chat?.id, settings };
     setLocalSpriteVisualSettings(settings);
+    // Once per chat opened; the synced flag is read as it is then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat?.id]);
 
-  /** Saves a change to this chat's layout on this device, at the time of the edit (never in a state updater).
-   *  A function patch reads the latest layout. An edit from a chat that is no longer open is dropped. */
+  /** Saves a change to this chat's sprite layout at the time of the edit (never in a state updater). Side, sizes,
+   *  opacity and Expression Avatars are saved with the chat; dragged places and 3D framing on this device. A
+   *  function patch reads the latest device layout. An edit from a chat that is no longer open is dropped. */
   const patchLocalSpriteVisualSettings = useCallback(
     (
       patch:
@@ -1582,15 +1601,23 @@ const LocalChatArea = memo(function LocalChatArea({
       if (!chatId || useChatStore.getState().activeChatId !== chatId) return;
       const latest = localSpriteVisualSettingsRef.current;
       const previous = latest.chatId === chatId ? latest.settings : loadLocalSpriteVisualSettings(chatId);
-      const next = saveLocalSpriteVisualSettings(
-        chatId,
-        typeof patch === "function" ? patch(previous) : patch,
-        previous,
-      );
+      const overrides = chatCharacterOverridesRef.current;
+      const resolved =
+        typeof patch === "function"
+          ? patch({ ...previous, characterOverrides: overrides.chatId === chatId ? overrides.overrides : {} })
+          : patch;
+      if (resolved.characterOverrides) {
+        chatCharacterOverridesRef.current = { chatId, overrides: resolved.characterOverrides };
+      }
+      const metadata = chatSpriteVisualMetadataPatch(resolved);
+      if (Object.keys(metadata).length > 0) updateSpriteLayoutMeta.mutate({ id: chatId, ...metadata });
+      const devicePatch = deviceSpriteVisualPatch(resolved);
+      if (Object.keys(devicePatch).length === 0) return;
+      const next = saveLocalSpriteVisualSettings(chatId, devicePatch, previous);
       localSpriteVisualSettingsRef.current = { chatId, settings: next };
       setLocalSpriteVisualSettings(next);
     },
-    [chat?.id],
+    [chat?.id, updateSpriteLayoutMeta],
   );
   const spriteCharacterIds = useMemo<string[]>(
     () =>
@@ -1604,7 +1631,7 @@ const LocalChatArea = memo(function LocalChatArea({
     [chatMeta.spriteDisplayModes],
   );
   const metadataSpritePosition: SpriteSide = chatMeta.spritePosition === "right" ? "right" : "left";
-  const spritePosition: SpriteSide = localSpriteVisualSettings.spritePosition ?? metadataSpritePosition;
+  const spritePosition: SpriteSide = metadataSpritePosition;
   const spriteScale = normalizeSpriteDisplayValue(
     chatMeta.spriteScale,
     roleplaySpriteScale,
@@ -1612,13 +1639,13 @@ const LocalChatArea = memo(function LocalChatArea({
     SPRITE_DISPLAY_SCALE_MAX,
   );
   const expressionSpriteScale = normalizeSpriteDisplayValue(
-    localSpriteVisualSettings.expressionSpriteScale ?? chatMeta.expressionSpriteScale,
+    chatMeta.expressionSpriteScale,
     spriteScale,
     SPRITE_DISPLAY_SCALE_MIN,
     SPRITE_DISPLAY_SCALE_MAX,
   );
   const fullBodySpriteScale = normalizeSpriteDisplayValue(
-    localSpriteVisualSettings.fullBodySpriteScale ?? chatMeta.fullBodySpriteScale,
+    chatMeta.fullBodySpriteScale,
     spriteScale,
     SPRITE_DISPLAY_SCALE_MIN,
     SPRITE_DISPLAY_SCALE_MAX,
@@ -1630,13 +1657,13 @@ const LocalChatArea = memo(function LocalChatArea({
     SPRITE_DISPLAY_OPACITY_MAX,
   );
   const expressionSpriteOpacity = normalizeSpriteDisplayValue(
-    localSpriteVisualSettings.expressionSpriteOpacity ?? chatMeta.expressionSpriteOpacity,
+    chatMeta.expressionSpriteOpacity,
     spriteOpacity,
     SPRITE_DISPLAY_OPACITY_MIN,
     SPRITE_DISPLAY_OPACITY_MAX,
   );
   const fullBodySpriteOpacity = normalizeSpriteDisplayValue(
-    localSpriteVisualSettings.fullBodySpriteOpacity ?? chatMeta.fullBodySpriteOpacity,
+    chatMeta.fullBodySpriteOpacity,
     spriteOpacity,
     SPRITE_DISPLAY_OPACITY_MIN,
     SPRITE_DISPLAY_OPACITY_MAX,
@@ -1647,17 +1674,14 @@ const LocalChatArea = memo(function LocalChatArea({
     : chatMeta.spritePlacements;
   const spritePlacements = useMemo(() => normalizeSpritePlacements(spritePlacementsSource), [spritePlacementsSource]);
   const hasCustomSpritePlacements = Object.keys(spritePlacements).length > 0;
-  const hasLocalCharacterVisualSettings = Object.prototype.hasOwnProperty.call(
-    localSpriteVisualSettings,
-    "characterOverrides",
-  );
-  const spriteCharacterVisualSettingsSource = hasLocalCharacterVisualSettings
-    ? localSpriteVisualSettings.characterOverrides
-    : chatMeta.spriteCharacterVisualSettings;
+  const spriteCharacterVisualSettingsSource = chatMeta.spriteCharacterVisualSettings;
   const spriteCharacterVisualSettings = useMemo(
     () => normalizeSpriteCharacterVisualSettingsMap(spriteCharacterVisualSettingsSource),
     [spriteCharacterVisualSettingsSource],
   );
+  useEffect(() => {
+    chatCharacterOverridesRef.current = { chatId: chat?.id, overrides: spriteCharacterVisualSettings };
+  }, [chat?.id, spriteCharacterVisualSettings]);
   // Expression Engine results are sparse updates. Fold every loaded per-swipe update so
   // a round that omits a character preserves that character's previous expression.
   const spriteExpressions = useMemo(
@@ -2460,17 +2484,10 @@ const LocalChatArea = memo(function LocalChatArea({
   // ── Avatars: arranged, sized and framed from Chat Settings → Agents → Avatars ──
   const handleAvatarScaleChange = useCallback(
     (ownerId: string, scale: number) =>
-      patchLocalSpriteVisualSettings((previous) => {
-        const overrides = normalizeSpriteCharacterVisualSettingsMap(
-          Object.prototype.hasOwnProperty.call(previous, "characterOverrides")
-            ? previous.characterOverrides
-            : chatMeta.spriteCharacterVisualSettings,
-        );
-        return {
-          characterOverrides: { ...overrides, [ownerId]: { ...overrides[ownerId], fullBodySpriteScale: scale } },
-        };
-      }),
-    [chatMeta.spriteCharacterVisualSettings, patchLocalSpriteVisualSettings],
+      patchLocalSpriteVisualSettings(({ characterOverrides: overrides = {} }) => ({
+        characterOverrides: { ...overrides, [ownerId]: { ...overrides[ownerId], fullBodySpriteScale: scale } },
+      })),
+    [patchLocalSpriteVisualSettings],
   );
   const handleAvatarFramingChange = useCallback(
     (ownerId: string, framing: AvatarFraming) =>
@@ -2496,9 +2513,7 @@ const LocalChatArea = memo(function LocalChatArea({
   const gameFullBodySpriteScale = useUIStore((s) => s.gameFullBodySpriteScale);
   // Game avatars default to Game's full-body sprite size; Roleplay and Visual Novel ones to the chat's.
   const avatarScale =
-    chatMode === "game"
-      ? (localSpriteVisualSettings.fullBodySpriteScale ?? gameFullBodySpriteScale)
-      : fullBodySpriteScale;
+    chatMode === "game" ? (chatMeta.fullBodySpriteScale ?? gameFullBodySpriteScale) : fullBodySpriteScale;
   const avatarFramings = localSpriteVisualSettings.avatarFramings;
   const avatarLayout = useMemo<AvatarLayoutControls>(
     () => ({
@@ -2576,8 +2591,7 @@ const LocalChatArea = memo(function LocalChatArea({
 
   const combatAgentEnabled = enabledAgentTypes.has("combat");
   const expressionAgentEnabled = enabledAgentTypes.has("expression");
-  const expressionAvatarsPreferenceEnabled =
-    (localSpriteVisualSettings.expressionAvatarsEnabled ?? chatMeta.expressionAvatarsEnabled) === true;
+  const expressionAvatarsPreferenceEnabled = chatMeta.expressionAvatarsEnabled === true;
   const expressionAvatarsEnabled =
     isRoleplay &&
     expressionAvatarsPreferenceEnabled &&

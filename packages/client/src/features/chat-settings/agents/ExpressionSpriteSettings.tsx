@@ -40,6 +40,9 @@ interface ExpressionSpriteSettingsProps {
   /** Roleplay only: where the sprites stand, behind the messages or on the Visual Novel stage. */
   displayStyle?: "classic" | "visual-novel";
   onDisplayStyleChange?: (style: "classic" | "visual-novel") => void;
+  /** Asked once after the Engine is added to a Classic roleplay: show the sprites on the stage? */
+  stageOffer?: boolean;
+  onAnswerStageOffer?: (useStage: boolean) => void;
   displayModes: readonly SpriteDisplayMode[];
   onToggleDisplayMode: (mode: SpriteDisplayMode) => void;
   expressionAvatarsEnabled: boolean;
@@ -78,6 +81,8 @@ export function ExpressionSpriteSettings({
   chatId,
   displayStyle,
   onDisplayStyleChange,
+  stageOffer = false,
+  onAnswerStageOffer,
   displayModes,
   onToggleDisplayMode,
   expressionAvatarsEnabled,
@@ -115,27 +120,53 @@ export function ExpressionSpriteSettings({
 
   return (
     <>
-      {displayStyle && onDisplayStyleChange && (
-        // QC Nov 28 p2 H3: Classic keeps the sprites behind the message stack, where the newest reply covers
-        // them; Visual Novel gives them the stage. The choice was only in the chat's first setup.
-        <div className="space-y-1.5 rounded-lg bg-[var(--background)]/75 px-3 py-2 ring-1 ring-[var(--border)]">
-          <span className="block text-[0.6875rem] font-medium text-[var(--foreground)]">
-            {localizeUi("chat.roleplayVn.displayStyle")}
-          </span>
-          <AgentSettingsSegmentedControl
-            value={displayStyle}
-            options={[
-              { id: "classic", label: localizeUi("chat.roleplayVn.classic") },
-              { id: "visual-novel", label: localizeUi("chat.roleplayVn.visualNovel") },
-            ]}
-            onChange={onDisplayStyleChange}
-          />
-          <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-            {displayStyle === "classic"
-              ? localizeUi("ui.chat.expressionSprites.classicStyleHint")
-              : localizeUi("ui.chat.expressionSprites.visualNovelStyleHint")}
+      {displayStyle && onDisplayStyleChange && stageOffer && onAnswerStageOffer ? (
+        // Offered once, never forced: Classic hides sprites behind long replies, the stage doesn't.
+        <div
+          role="group"
+          aria-labelledby={`sprite-stage-offer-${chatId}`}
+          data-sprite-stage-offer
+          className="space-y-2 rounded-lg bg-[var(--primary)]/10 px-3 py-2.5 ring-1 ring-[var(--primary)]/30"
+        >
+          <p id={`sprite-stage-offer-${chatId}`} className="text-[0.6875rem] font-semibold text-[var(--foreground)]">
+            {localizeUi("ui.chat.expressionSprites.stageOfferTitle")}
           </p>
+          <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
+            {localizeUi("ui.chat.expressionSprites.stageOfferBody")}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <AgentSettingsActionButton variant="primary" onClick={() => onAnswerStageOffer(true)}>
+              {localizeUi("ui.chat.expressionSprites.stageOfferUse")}
+            </AgentSettingsActionButton>
+            <AgentSettingsActionButton onClick={() => onAnswerStageOffer(false)}>
+              {localizeUi("ui.chat.expressionSprites.stageOfferKeep")}
+            </AgentSettingsActionButton>
+          </div>
         </div>
+      ) : (
+        displayStyle &&
+        onDisplayStyleChange && (
+          // QC Nov 28 p2 H3: Classic keeps the sprites behind the message stack, where the newest reply covers
+          // them; Visual Novel gives them the stage. The choice was only in the chat's first setup.
+          <div className="space-y-1.5 rounded-lg bg-[var(--background)]/75 px-3 py-2 ring-1 ring-[var(--border)]">
+            <span className="block text-[0.6875rem] font-medium text-[var(--foreground)]">
+              {localizeUi("chat.roleplayVn.displayStyle")}
+            </span>
+            <AgentSettingsSegmentedControl
+              value={displayStyle}
+              options={[
+                { id: "classic", label: localizeUi("chat.roleplayVn.classic") },
+                { id: "visual-novel", label: localizeUi("chat.roleplayVn.visualNovel") },
+              ]}
+              onChange={onDisplayStyleChange}
+            />
+            <p className="text-[0.625rem] text-[var(--muted-foreground)]">
+              {displayStyle === "classic"
+                ? localizeUi("ui.chat.expressionSprites.classicStyleHint")
+                : localizeUi("ui.chat.expressionSprites.visualNovelStyleHint")}
+            </p>
+          </div>
+        )
       )}
 
       <SpriteDisplayModeToggle modes={displayModes} onToggle={onToggleDisplayMode} />
@@ -237,9 +268,6 @@ export function ExpressionSpriteSettings({
             <Image size="0.75rem" className="text-[var(--muted-foreground)]" />
             <span className="flex-1 text-[0.6875rem] text-[var(--muted-foreground)]">
               {localizeUi("ui.chat.expressionsetupfields.spriteLayout")}
-              <span className="ml-1.5 text-[0.5625rem] text-[var(--muted-foreground)]/80">
-                {localizeUi("ui.chat.expressionSprites.onThisDevice")}
-              </span>
             </span>
             <AgentSettingsActionButton
               onClick={onToggleSpriteArrange}
