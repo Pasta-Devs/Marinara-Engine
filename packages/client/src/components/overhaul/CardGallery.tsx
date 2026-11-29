@@ -446,7 +446,9 @@ export function CardGallery({
             {avatarInitial(card.name)}
           </span>
         )}
-        <span className="ov-card__tokens">{card.tokens}</span>
+        <span className="ov-card__tokens" title={`${card.tokens} ${localize(card.tokens === "1" ? "token" : "tokens")}`}>
+          {card.tokens}
+        </span>
         {selection.on ? (
           <span className="ov-card__check">
             <KitCheck checked={selection.has(card.id)} label={card.name} />
@@ -636,6 +638,14 @@ export function CardGallery({
     </tr>
   );
   const listColumns = (selection.on ? 1 : 0) + (isCharacters ? 7 : 6);
+  const nothingShown = openRows.length + groups.length + loose.length === 0;
+  const emptyNote = (
+    <p className="ov-list__empty">
+      {searching
+        ? localize(kind === "characters" ? "No characters match." : "No personas match.")
+        : localize(kind === "characters" ? "No characters here." : "No personas here.")}
+    </p>
+  );
   const listBody = (
     <>
       {openFolder ? (
@@ -651,12 +661,8 @@ export function CardGallery({
           />
         </div>
       ) : null}
-      {loading && cards.length === 0 ? null : openRows.length + groups.length + loose.length === 0 ? (
-        <p className="ov-list__empty">
-          {searching
-            ? localize(kind === "characters" ? "No characters match." : "No personas match.")
-            : localize(kind === "characters" ? "No characters here." : "No personas here.")}
-        </p>
+      {loading && cards.length === 0 ? null : nothingShown ? (
+        emptyNote
       ) : (
         <div className="ov-table-wrap ov-cl" data-kind={kind}>
           <table className="ov-table">
@@ -784,6 +790,8 @@ export function CardGallery({
       />
 
       {listView ? listBody : null}
+      {/* The grid keeps its New tile, so a search that finds nothing says so above it. */}
+      {!listView && searching && !(loading && cards.length === 0) && nothingShown ? emptyNote : null}
       {/* First load: the grid (with its New card) waits for the cards, so they appear together instead of the
           New card first and the rest popping in around it (QC round 2). */}
       <div

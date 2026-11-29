@@ -1700,8 +1700,10 @@
 .ov-kit-check.is-on {
   color: var(--ov-accent-text);
 }
+/* padding-box: the tint stays off the row lines, which otherwise broke under the clipped Notes and Tags cells. */
 .ov-table tbody tr.is-selected td {
   background: color-mix(in srgb, var(--ov-accent) 10%, transparent);
+  background-clip: padding-box;
 }
 .ov-table tbody tr.ov-table__folder {
   cursor: default;
@@ -15697,6 +15699,7 @@ input.ov-edhead__title:not(#ov-x) {
 }
 .ov-cl tbody tr.is-selected td {
   background: color-mix(in srgb, var(--ov-accent) 10%, transparent);
+  background-clip: padding-box;
 }
 /* Narrow panes keep only the picture and name, so the size and the first note line ride under the name. */
 @container mari-main (max-width: 44rem) {
@@ -18722,6 +18725,10 @@ button.ov-conn-card__name:hover b {
 }
 .ov-conn-row:not(.ov-conn-row--device) .ov-conn-row__trail {
   margin-left: auto;
+}
+/* A search that finds nothing: the note keeps a gap above the grid's New tile. */
+.ov-gallery > .ov-list__empty {
+  margin-bottom: 1rem;
 }
 .ov-conn-row__ctx {
   font-size: 0.75rem;
