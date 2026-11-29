@@ -13802,6 +13802,11 @@ input.ov-edhead__title:not(#ov-x) {
 .ov-topbar :is(button, a) {
   white-space: nowrap;
 }
+/* A full tab strip takes the room of Chat settings' "Mode · model" line before chat tabs lose their mode letters or
+   go to the overflow menu (DesktopTabStrip sets data-tabs-full; QC Nov 28, panel 7 H2). */
+.ov-topbar[data-tabs-full] [data-chat-settings-summary] {
+  display: none;
+}
 /* Chat names win over the "Mode · model" summary (audit T2): it steps aside before tabs get squeezed. */
 @container ov-topbar (max-width: 75rem) {
   .ov-topbar__right .ov-text-btn small {

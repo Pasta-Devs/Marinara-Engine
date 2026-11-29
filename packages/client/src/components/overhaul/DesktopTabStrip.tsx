@@ -177,33 +177,52 @@ export function DesktopTabStrip({
     const measure = () => {
       const elements = [...strip.querySelectorAll<HTMLElement>(":scope > [data-item-key]")];
       if (!elements.length) {
+        strip.closest(".ov-topbar")?.removeAttribute("data-tabs-full");
         setFit((before) => (before.hidden.size === 0 && !before.promoted && !before.crowded ? before : EMPTY_FIT));
         return;
       }
       const gap = parseFloat(getComputedStyle(strip).columnGap) || 0;
-      let room = strip.clientWidth;
-      for (const child of strip.children) {
-        if (!(child instanceof HTMLElement) || child.dataset.itemKey) continue;
-        room -= child.offsetWidth + gap;
-      }
+      const roomNow = () => {
+        let room = strip.clientWidth;
+        for (const child of strip.children) {
+          if (!(child instanceof HTMLElement) || child.dataset.itemKey) continue;
+          room -= child.offsetWidth + gap;
+        }
+        return room;
+      };
       // The "More tabs" button sits just past the strip, outside it: the strip is narrower while it shows.
       const more = moreRef.current;
+      const moreRoom = more ? more.offsetWidth + MORE_GAP : 0;
       // The narrowest an item gets: a tab that doesn't shrink (a short name) is its own width.
       const narrowest = () =>
         elements.map((element) => {
           const style = getComputedStyle(element);
           return style.flexShrink === "0" ? element.offsetWidth : parseFloat(style.minWidth) || element.offsetWidth;
         });
-      // Everything fits at full size: no overflow, and chat tabs keep their CO / RP / GM letters. A full strip
-      // drops the letters (the mode's symbol stays) so more tabs fit before any go to the overflow menu.
+      // Everything fits at full size: no overflow, Chat settings keeps its "Mode · model" line and chat tabs keep
+      // their CO / RP / GM letters. A full strip first takes the room of that line (the bar sets
+      // data-tabs-full; the mode is on the tab already, the model one click away), then drops the letters (the
+      // mode's symbol stays), so more tabs fit before any go to the overflow menu and about as many fit on a chat
+      // as on any other page (QC Nov 28, panel 7 H2).
       strip.removeAttribute("data-crowded");
+      const bar = strip.closest<HTMLElement>(".ov-topbar");
+      const summary = bar?.querySelector<HTMLElement>("[data-chat-settings-summary]");
+      bar?.removeAttribute("data-tabs-full");
       let sizes = narrowest();
-      const crowded = countFitting(sizes, gap, more ? room + more.offsetWidth + MORE_GAP : room) < elements.length;
+      let room = roomNow();
+      const fits = () => countFitting(sizes, gap, room + moreRoom) >= elements.length;
+      let full = !fits();
+      if (full && bar && summary && summary.offsetWidth > 0) {
+        bar.setAttribute("data-tabs-full", "");
+        room = roomNow();
+        full = !fits();
+      }
+      const crowded = full;
       if (crowded) {
         strip.setAttribute("data-crowded", "");
         sizes = narrowest();
         if (!more) room -= moreWidth.current + MORE_GAP;
-      } else if (more) room += more.offsetWidth + MORE_GAP;
+      } else room += moreRoom;
       const keys = elements.map((element) => element.dataset.itemKey!);
       const { shown, promoted: moved } = fitTabStrip(
         sizes,

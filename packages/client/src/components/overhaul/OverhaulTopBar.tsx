@@ -385,7 +385,8 @@ export function ChatSettingsSummary({
     return <small>{model}</small>;
   }
   const parts = [fallback, modelName].filter(Boolean);
-  return <small>{parts.join(" · ")}</small>;
+  // The top bar's tab strip takes this line's room when it is full (DesktopTabStrip, data-tabs-full).
+  return <small data-chat-settings-summary="">{parts.join(" · ")}</small>;
 }
 
 /** Installed Home apps (Noodle, Slurp...) with their tab label and icon. */
