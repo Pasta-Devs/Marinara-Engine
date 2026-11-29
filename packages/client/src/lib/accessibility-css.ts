@@ -64,10 +64,12 @@ export function accessibilityCss(choices: AccessibilityChoices) {
       `[data-mari-part="ambient"], [data-mari-part="ambient"]::before, [data-mari-part="ambient"]::after { animation: none !important; }`,
     );
     // Loading spinners keep turning: a still spinner reads as a frozen app.
+    // `transition: none`, not a tiny duration: any transition longhand on every element (even 0s)
+    // made WebKit restyle each element far more slowly, about 140 ms per tab switch on a tablet.
     rules.push(
       `*:not(.animate-spin, .animate-spin *), ::before, ::after { animation-duration: 0.01ms !important;` +
         ` animation-iteration-count: 1 !important; animation-delay: 0s !important;` +
-        ` transition-duration: 0.01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }`,
+        ` transition: none !important; scroll-behavior: auto !important; }`,
     );
   }
 
