@@ -383,8 +383,12 @@ export function ConnectionsLanding() {
   const { t: localizeUi } = useUiTranslation();
   const localize = useLocalizedUiText();
   const { t, i18n } = useTranslation();
-  const { data: connections } = useConnections();
-  const { data: accounts } = useConnectionAccounts();
+  const connectionsQuery = useConnections();
+  const accountsQuery = useConnectionAccounts();
+  const connections = connectionsQuery.data;
+  const accounts = accountsQuery.data;
+  // A failed load (such as a busy server turning requests away) never reads as "0 accounts".
+  const loadFailed = (connectionsQuery.isError && !connections) || (accountsQuery.isError && !accounts);
   const hiddenIds = useHiddenModelIds();
   const modelStar = useModelStar();
   const openModal = useUIStore((s) => s.openModal);
@@ -1069,10 +1073,12 @@ export function ConnectionsLanding() {
       <header className="ov-gallery__head">
         <h1 data-mari-part="page-title">
           {localize("Connections")}
-          <span className="ov-conn__count">
-            {(accounts ?? []).length} {localize((accounts ?? []).length === 1 ? "account" : "accounts")} · {modelCount}{" "}
-            {localize(modelCount === 1 ? "model" : "models")}
-          </span>
+          {loadFailed ? null : (
+            <span className="ov-conn__count">
+              {(accounts ?? []).length} {localize((accounts ?? []).length === 1 ? "account" : "accounts")} ·{" "}
+              {modelCount} {localize(modelCount === 1 ? "model" : "models")}
+            </span>
+          )}
         </h1>
         <button type="button" className="ov-btn" onClick={() => openModal("import-connection")}>
           <Download size={14} aria-hidden="true" />
@@ -1116,7 +1122,21 @@ export function ConnectionsLanding() {
           }
         />
       ) : null}
-      {nothing && (needle || kind !== "all") ? (
+      {loadFailed ? (
+        <p className="ov-list__empty ov-conn__failed" role="alert">
+          {t("connections.list.loadFailed")}.
+          <button
+            type="button"
+            className="ov-conn__link"
+            onClick={() => {
+              void connectionsQuery.refetch();
+              void accountsQuery.refetch();
+            }}
+          >
+            {t("capabilities.actions.tryAgain")}
+          </button>
+        </p>
+      ) : nothing && (needle || kind !== "all") ? (
         <p className="ov-list__empty">{localize("Nothing matches.")}</p>
       ) : nothing && !accounts?.length ? (
         <p className="ov-list__empty">{localize("No accounts yet.")}</p>

@@ -18509,6 +18509,10 @@ button.ov-conn-card__name:hover b {
   font-size: 0.8125rem;
   cursor: pointer;
 }
+/* "Couldn't load your accounts. Try again" */
+.ov-conn__failed {
+  gap: 0.375rem;
+}
 .ov-conn-card__foot {
   display: flex;
   flex-wrap: wrap;
