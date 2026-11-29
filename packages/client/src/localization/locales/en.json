@@ -1269,7 +1269,6 @@
   "chat.settings.moveTipDismiss": "Dismiss tip",
   "chat.settings.profilesHint": "Your setups for chats are saved within the profiles below.",
   "chat.settings.promptPreset.quickEdit.autoSave": "Edit sections and preset variables here. Changes save automatically when you leave a field.",
-  "chat.settings.promptPreset.quickEdit.hide": "Collapse preset editor",
   "chat.settings.promptPreset.quickEdit.loading": "Loading preset editor…",
   "chat.settings.promptPreset.quickEdit.missing": "This preset could not be loaded.",
   "chat.settings.promptPreset.quickEdit.show": "Edit preset",
