@@ -53,8 +53,10 @@ test("a multi-pick preset variable in list mode picks through the shared multi-p
     await page.goto("/");
     const settings = await openChatSettings(page);
     await settings.getByText("Prompt Preset", { exact: true }).click();
-    await page.getByRole("button", { name: "Edit preset variables", exact: true }).click();
-    const modal = page.getByRole("dialog").filter({ hasText: "Choose the toppings" }).last();
+    // The story choices sit under the preset in Chat settings; each pick saves at once.
+    const modal = settings.locator("[data-prompt-preset-story-choices]");
+    const disclosure = modal.getByRole("button", { name: "Story choices", exact: true });
+    if ((await disclosure.getAttribute("aria-expanded")) !== "true") await disclosure.click();
     await expect(page.locator("select[multiple]")).toHaveCount(0);
     const field = modal.getByRole("button", { name: "Choose the toppings", exact: true });
     await field.click();
@@ -72,7 +74,6 @@ test("a multi-pick preset variable in list mode picks through the shared multi-p
     await modal.getByRole("button", { name: "Remove Olives", exact: true }).click();
     await expect(modal.getByRole("button", { name: "Remove Olives", exact: true })).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath("choice-multi-pick-listed.png") });
-    await modal.getByRole("button", { name: /Confirm/u }).click();
     await expect
       .poll(async () => {
         const stored = (await (await request.get(`/api/chats/${chat.id}`)).json()) as { metadata: unknown };
