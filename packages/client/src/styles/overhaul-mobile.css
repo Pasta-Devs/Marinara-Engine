@@ -5964,3 +5964,8 @@
 :root[data-overhaul="mobile"] .ov-vw--profiles .ov-vw__top > h1:not(#ovm-x) {
   flex-basis: calc(100% - 6rem);
 }
+
+/* The game pane's five tabs fit a phone's width as names alone. */
+[data-overhaul="mobile"] .ov-gpane__tabs svg {
+  display: none;
+}
