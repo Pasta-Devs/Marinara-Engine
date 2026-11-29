@@ -1133,6 +1133,8 @@ export interface UIState {
   customQuickReplies: CustomQuickReply[];
   /** Remembered expand/collapse state of Chat Settings sections, keyed by section id. */
   chatSettingsExpandedSections: Record<string, boolean>;
+  /** Chat Settings sections pinned to Quick Access, by section id, in the order they show. */
+  chatSettingsQuickAccess: string[];
   confirmBeforeDelete: boolean;
   /** When true, chat exports include saved thinking/reasoning metadata. */
   includeReasoningInExports: boolean;
@@ -1626,6 +1628,10 @@ export interface UIState {
   updateCustomQuickReply: (id: string, patch: Partial<Omit<CustomQuickReply, "id">>) => void;
   removeCustomQuickReply: (id: string) => void;
   setChatSettingsSectionExpanded: (id: string, open: boolean) => void;
+  /** Pins a Chat Settings section to Quick Access, or unpins it. */
+  toggleChatSettingsQuickAccess: (id: string) => void;
+  /** Moves a pinned section one place earlier (-1) or later (1) in Quick Access. */
+  moveChatSettingsQuickAccess: (id: string, offset: -1 | 1) => void;
   setConfirmBeforeDelete: (v: boolean) => void;
   setIncludeReasoningInExports: (v: boolean) => void;
   setIncludePrivateNotesInExports: (v: boolean) => void;
@@ -2044,6 +2050,7 @@ export function pickSyncedSettings(state: UIState) {
     showQuickReplyImpersonate: state.showQuickReplyImpersonate,
     customQuickReplies: state.customQuickReplies,
     chatSettingsExpandedSections: state.chatSettingsExpandedSections,
+    chatSettingsQuickAccess: state.chatSettingsQuickAccess,
     confirmBeforeDelete: state.confirmBeforeDelete,
     includeReasoningInExports: state.includeReasoningInExports,
     includePrivateNotesInExports: state.includePrivateNotesInExports,
@@ -2336,6 +2343,7 @@ export function pickPersistedUIState(state: UIState) {
     showQuickReplyImpersonate: state.showQuickReplyImpersonate,
     customQuickReplies: state.customQuickReplies,
     chatSettingsExpandedSections: state.chatSettingsExpandedSections,
+    chatSettingsQuickAccess: state.chatSettingsQuickAccess,
     confirmBeforeDelete: state.confirmBeforeDelete,
     includeReasoningInExports: state.includeReasoningInExports,
     includePrivateNotesInExports: state.includePrivateNotesInExports,
@@ -2694,6 +2702,7 @@ export const useUIStore = create<UIState>()(
         showQuickReplyImpersonate: true,
         customQuickReplies: [],
         chatSettingsExpandedSections: {},
+        chatSettingsQuickAccess: [],
         confirmBeforeDelete: true,
         includeReasoningInExports: false,
         includePrivateNotesInExports: false,
@@ -3441,6 +3450,21 @@ export const useUIStore = create<UIState>()(
           set((state) => ({
             chatSettingsExpandedSections: { ...state.chatSettingsExpandedSections, [id]: open },
           })),
+        toggleChatSettingsQuickAccess: (id) =>
+          set((state) => ({
+            chatSettingsQuickAccess: state.chatSettingsQuickAccess.includes(id)
+              ? state.chatSettingsQuickAccess.filter((entry) => entry !== id)
+              : [...state.chatSettingsQuickAccess, id],
+          })),
+        moveChatSettingsQuickAccess: (id, offset) =>
+          set((state) => {
+            const list = [...state.chatSettingsQuickAccess];
+            const from = list.indexOf(id);
+            const to = from + offset;
+            if (from < 0 || to < 0 || to >= list.length) return state;
+            [list[from], list[to]] = [list[to]!, list[from]!];
+            return { chatSettingsQuickAccess: list };
+          }),
         setConfirmBeforeDelete: (v) => set({ confirmBeforeDelete: v }),
         setIncludeReasoningInExports: (v) => set({ includeReasoningInExports: v }),
         setIncludePrivateNotesInExports: (v) => set({ includePrivateNotesInExports: v }),
@@ -4483,6 +4507,9 @@ export const useUIStore = create<UIState>()(
           mariAppearancePackId: getMariAppearancePack(persisted.mariAppearancePackId).id,
           mariUnlockedPackIds: Array.isArray(persisted.mariUnlockedPackIds)
             ? persisted.mariUnlockedPackIds.filter((id): id is string => typeof id === "string")
+            : [],
+          chatSettingsQuickAccess: Array.isArray(persisted.chatSettingsQuickAccess)
+            ? persisted.chatSettingsQuickAccess.filter((id): id is string => typeof id === "string")
             : [],
           recentChatBackgrounds: Array.isArray(persisted.recentChatBackgrounds)
             ? persisted.recentChatBackgrounds.filter((url): url is string => typeof url === "string").slice(0, 4)

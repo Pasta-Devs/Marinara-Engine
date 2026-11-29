@@ -1286,6 +1286,29 @@
     opacity: 0.5;
   }
 
+  /* Chat Settings search and Quick Access mark the setting they opened for a moment (#9955). */
+  [data-chat-settings-found] {
+    outline: 2px solid var(--marinara-chat-chrome-focus-ring, var(--primary));
+    outline-offset: 2px;
+    animation: mari-chat-settings-found 2s ease-out forwards;
+  }
+
+  @keyframes mari-chat-settings-found {
+    0%,
+    60% {
+      outline-color: var(--marinara-chat-chrome-focus-ring, var(--primary));
+    }
+    100% {
+      outline-color: transparent;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-chat-settings-found] {
+      animation: none;
+    }
+  }
+
   .mari-drawer-ghost {
     border: var(--mari-window-border-width, 1px) solid
       var(

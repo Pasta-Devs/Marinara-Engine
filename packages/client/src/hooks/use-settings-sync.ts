@@ -112,6 +112,12 @@ export function omitLocalOnlySettings(settings: ParsedSettings): ParsedSettings 
   if ("uiStylePresets" in sanitized) {
     sanitized.uiStylePresets = normalizeUiStylePresets(sanitized.uiStylePresets);
   }
+  if ("chatSettingsQuickAccess" in sanitized) {
+    const pinned = sanitized.chatSettingsQuickAccess;
+    sanitized.chatSettingsQuickAccess = Array.isArray(pinned)
+      ? pinned.filter((id): id is string => typeof id === "string")
+      : [];
+  }
   return sanitized;
 }
 
