@@ -30,7 +30,7 @@ import { matchesCardLibrarySearch, parseCardLibrarySearchQuery } from "../../lib
 import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { librarySortOptions } from "../../lib/library-sort-options";
 import { applyInlineMarkdown, renderMarkdownBlocks } from "../../lib/markdown";
-import { cn, getAvatarCropStyle } from "../../lib/utils";
+import { cn, getAvatarCropStyle, isLegacyAvatarCrop } from "../../lib/utils";
 import { useLoadMoreWhenNear } from "../panels/PanelLoadMoreBar";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { isTokenSort } from "@marinara-engine/shared";
@@ -618,6 +618,7 @@ export function CharacterLibraryView() {
           aliases: card.aliases,
           avatarPath: card.avatarPath,
           avatarStyle: getAvatarCropStyle(card.avatarCrop),
+          avatarSquareCrop: !!card.avatarCrop && !isLegacyAvatarCrop(card.avatarCrop),
           tags: card.tags,
           notes: card.creatorNotes,
           hasLorebook: card.hasEmbeddedLorebook,
