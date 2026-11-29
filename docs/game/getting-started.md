@@ -41,14 +41,14 @@ If it did not work, see [World generation fails with a JSON or 422 error](#world
 | **Party** | Your persona (the character you play), **Game Master Mode**, party members and **GM intro message** (see [The GM intro message](#the-gm-intro-message)). Each member's starting MRPG tree comes from the **Game Mode** section of their card (see [Choose a character's trees](mrpg-classes.md#choose-a-characters-trees)). |
 | **Goals** | What you want from the adventure. |
 | **Lorebooks** | Lorebooks the GM treats as canon. A lorebook is a set of background world facts. See [Lorebooks](../lorebooks/overview.md). |
-| **Features** | **Enable Agents**, then a card for each downloaded agent (**Illustrator**, **Music DJ**, **Lorebook Keeper**), plus **Custom HUD Widgets**, **Quick Time Events** and **Start Muted**. |
+| **Features** | **Enable agents**, then a card for each downloaded agent (**Illustrator**, **Music DJ**, **Lorebook Keeper**), plus **Custom HUD Widgets**, **Quick Time Events** and **Start Muted**. |
 | **GM** | The presentation style and the **GM Prompt**. |
 
 The ideas offered under the setting and goals change each time the wizard opens. In a Tactical game, the GM writes a short brief for each fight and Marinara builds a board from it. See [Combat](combat.md#tactical-battles-and-terrain).
 
 The **World** step also has combat options for bosses. **GM directs bosses** is on by default. It lets the GM decide boss turns using your GM connection, which may take a moment. Ordinary enemies decide on their own, unless **GM directs bosses** is on and the game's ruleset gives the opposition to the Game Master (see [Game Master text](../extending/ruleset-sheets.md#game-master-text)). While **GM directs bosses** is on, **Game Master also plays named and brilliant opponents** (on by default) lets the GM play named characters and very clever foes too. Two more options are always shown: **Companions fight on their own** (on by default; turn it off to play the whole party yourself) and **Let cruel opponents strike the fallen** (off by default). A new game also offers **Permadeath** (off by default): a party member who falls in a fight and is not saved before it ends is gone for good. See [Combat](combat.md).
 
-With the **Hierarchical Maps** agent downloaded (now called World Maps, see [World Maps](../agents/hierarchical-maps.md)) and **Enable Agents** on, the **Features** step can also draft a **Hierarchical world map**, use a saved map template or link a shared world.
+With the **Hierarchical Maps** agent downloaded (now called World Maps, see [World Maps](../agents/hierarchical-maps.md)) and **Enable agents** on, the **Features** step can also draft a **Hierarchical world map**, use a saved map template or link a shared world.
 
 ### Defaults worth knowing
 
@@ -64,7 +64,7 @@ With the **Hierarchical Maps** agent downloaded (now called World Maps, see [Wor
 | Language | English | All in-game text is written in this language. |
 | Game Master Mode | Standalone GM | **Character GM** uses one of your character cards as the GM. |
 | Scene effects model | Built-in model | Only once you download it. Until then the default is **Skip - use inline tags from GM**. |
-| Enable Agents | Off | Turn on to see the agent cards. |
+| Enable agents | Off | Turn on to see the agent cards. |
 | Illustrator | Off | Needs the Illustrator agent and an image account. |
 | Music DJ | Off | Needs Spotify or a local music folder. |
 | Custom HUD Widgets | On | The model designs status widgets for the new world. |
@@ -159,7 +159,7 @@ On a computer, the controls open from buttons near the top right of the chat. On
 
 Choose a tool to open it in a movable window on a computer, or a full-width panel on a phone. On a computer, drag a tool's button to move it. On a phone, move the three-dot menu, or unlock it to reorder the tools inside. See [Control windows and their buttons](../chats/chat-settings.md#control-windows-and-their-buttons).
 
-You can also keep a control inside **Chat settings**. Open the control's window and choose **Put back in Chat settings**. It then appears there as an expandable section, and its pop-out button makes it a window again. Each game saves your choice. **Reset View** restores the starting arrangement.
+You can also keep a control inside **Chat settings**. Open the control's window and choose **Put back in Chat settings**. It then appears there as an expandable section, and its pop-out button makes it a window again. Each game saves your choice. **Reset view** restores the starting arrangement.
 
 **Character Profiles** stays outside Chat tools on computers and phones. Drag its portrait button where you want it, then open it to choose a party member and view or edit their sheet. On phones, **Map** also has its own movable button. Both follow your chat widget style, save their positions for this game and can be locked from their open window.
 
@@ -186,7 +186,7 @@ Game Mode makes three kinds of AI request:
 
 Open **Chat settings → Function Calling** during play.
 
-- **Let the GM search lore** lets the GM look up lorebook facts by meaning. Turn on vectorization for the lorebooks and vectorize their entries first. Searches respect enabled books, folders and chat-specific entry switches. They use your embedding account and can add a model request. Game chats need this switch for lorebook lookups, even when **Enable Tool Use** is on. While it is off, `search_lorebook` is unavailable in the tool picker.
+- **Let the GM search lore** lets the GM look up lorebook facts by meaning. Turn on vectorization for the lorebooks and vectorize their entries first. Searches respect enabled books, folders and chat-specific entry switches. They use your embedding account and can add a model request. Game chats need this switch for lorebook lookups, even when **Let the model use tools** is on. While it is off, `search_lorebook` is unavailable in the tool picker.
 - **Game tool provider** defaults to **Same as narrator**, which keeps the normal tool loop (up to four tool rounds a turn). Choosing another account runs one separate planning request before narration. That model picks the tools and the narrator receives their results as text. This costs one extra request per turn on that account. A cheaper model can lower the cost but may choose different tools. One planning pass cannot chain a second lookup.
 - **Finish rolled turns in one request** is on by default and saves a request on turns that roll dice. See [Game Mode: Dice and Skill Checks](dice-and-skill-checks.md#finishing-a-rolled-turn-in-one-request).
 
@@ -196,12 +196,12 @@ If local models share limited GPU memory, open **Chat settings → Agents** and 
 
 ## Turning on agents
 
-Agents are optional AI helpers that run alongside the GM. They make extra requests, so they add cost. To use them, open **Chat settings → Agents** during play and turn on **Enable Agents**. Two are useful in Game Mode:
+Agents are optional AI helpers that run alongside the GM. They make extra requests, so they add cost. To use them, open **Chat settings → Agents** during play and turn on **Enable agents**. Two are useful in Game Mode:
 
 - **Game Session Keeper** helps keep continuity across sessions.
 - **Music DJ** picks background music.
 
-**Review Agent Outputs** lets you check what an agent produced. See [Agents: AI Helpers for Your Chats](../agents/agents-overview.md).
+**Review agent outputs** lets you check what an agent produced. See [Agents: AI Helpers for Your Chats](../agents/agents-overview.md).
 
 ## Troubleshooting
 

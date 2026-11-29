@@ -18,7 +18,7 @@ If it did not work: characters stay silent while your presence is **Do Not Distu
 
 ### Set the check-in limit
 
-In **Chat settings → Autonomous Messaging**, **Chat Check-In Cap** limits how many check-ins characters may send per day in this chat.
+In **Chat settings → Autonomous Messaging**, **Chat check-in cap** limits how many check-ins characters may send per day in this chat.
 
 - **Default chat ceiling (talkativeness-based)** takes the limit from each character's talkativeness (table below).
 - **Numeric value** shows a number field. Enter any whole number of 1 or more. High numbers can mean many model requests and notifications.

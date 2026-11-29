@@ -96,7 +96,7 @@ This section lets Noodle attach AI-made images to some posts. It needs an image 
 
 If it did not work: with image generation on but no usable image model, a refresh is blocked with "Choose an image generation connection for Noodle first." A failed image is retried once. If it fails again, the refresh goes on and publishes a clean text-only post.
 
-The template for these image prompts is **Noodle Post Image**. Edit it under **Settings → Media → Prompt Overrides**. Your image instructions go into that template, and the result goes through your style profile. See [Prompt Overrides for Image and Video](../prompts/prompt-overrides.md) and [Image Style Profiles](../media/style-profiles.md). Professor Mari has no character card, so her image posts use her built-in avatar and reference art.
+The template for these image prompts is **Noodle Post Image**. Edit it under **Settings → Media → Prompt Overrides**. Your image instructions go into that template, and the result goes through your style profile. See [Prompt Overrides for Image and Video](../prompts/prompt-overrides.md) and [Image style Profiles](../media/style-profiles.md). Professor Mari has no character card, so her image posts use her built-in avatar and reference art.
 
 ## Image Understanding
 

@@ -31,7 +31,7 @@ assert.match(
 assert.match(
   groupChatSectionSource,
   /\{!isConversation && \(\s*<SettingsSwitch[\s\S]{0,700}ui\.chat\.chatsettingsdrawer\.namePrefixHistory/u,
-  "Conversation group settings should not show the roleplay-only Name Prefix History toggle",
+  "Conversation group settings should not show the roleplay-only Name prefix history toggle",
 );
 assert.match(
   groupChatSectionSource,

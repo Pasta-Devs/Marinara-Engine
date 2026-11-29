@@ -71,7 +71,7 @@ A character card is the saved profile of an AI character: name, avatar, personal
 A lorebook is a set of world facts. Each entry joins the prompt only when its trigger words appear in the chat. You can:
 
 1. Fill in **Linked Characters** or **Linked Personas** in the lorebook editor. It then works in any chat with them.
-2. Open **Chat settings → Lorebooks → Add Lorebook** to attach it to one chat.
+2. Open **Chat settings → Lorebooks → Add lorebook** to attach it to one chat.
 3. Limit single entries to certain characters.
 
 See [Lorebooks](lorebooks/overview.md).

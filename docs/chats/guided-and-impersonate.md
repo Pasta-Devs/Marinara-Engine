@@ -59,7 +59,7 @@ The model posts a user message as your persona. For example, this writes a messa
 
 The short alias is `/imp`. **Regenerate** works on a message that Impersonate wrote, so you can get another version.
 
-A posted message counts as your turn, so agents and trackers run on it as they do on a message you type (unless **Skip agents** is on). Choosing a CYOA option with **Use CYOA as direction** on also asks for the character's reply right after. To read and edit the message before any of that happens, have Impersonate write a draft instead.
+A posted message counts as your turn, so agents and trackers run on it as they do on a message you type (unless **Skip agents for this reply** is on). Choosing a CYOA option with **Use story choices as direction** on also asks for the character's reply right after. To read and edit the message before any of that happens, have Impersonate write a draft instead.
 
 ### Write a draft first
 
@@ -87,7 +87,7 @@ To choose for one time only, without changing the setting:
 
 With **Quick replies** on, the menu next to **Send** has both as well: **Impersonate** follows the setting and the second action does the other one. A draft can start from an empty box, and the model then picks what you say.
 
-With **Use CYOA as direction** on and **Result goes to** set to **Message draft**, clicking a CYOA option writes a draft that uses the option as its direction. The options stay on screen until you send.
+With **Use story choices as direction** on and **Result goes to** set to **Message draft**, clicking a CYOA option writes a draft that uses the option as its direction. The options stay on screen until you send.
 
 ### The Impersonate settings
 
@@ -96,12 +96,12 @@ These settings apply to every `/impersonate` in all your chats, on every window 
 | Control | What it does |
 | --- | --- |
 | **Result goes to** | **Post it** adds the message to the chat right away. **Message draft** writes it into your message box to edit and send yourself. See [Write a draft first](#write-a-draft-first). Default: **Post it**. |
-| **Prompt Template** | An optional instruction sent every time you impersonate. Empty uses the chat's own prompt, or the built-in default. It supports `{{user}}`, `{{persona_description}}` and `{{impersonate_direction}}`, placeholders Marinara replaces with real text. Pick **Built-in default** to read the default, **Copy built-in default to edit** to start a copy, **Save as** to keep a named template, and **Delete template** to remove one. |
+| **Prompt template** | An optional instruction sent every time you impersonate. Empty uses the chat's own prompt, or the built-in default. It supports `{{user}}`, `{{persona_description}}` and `{{impersonate_direction}}`, placeholders Marinara replaces with real text. Pick **Built-in default** to read the default, **Copy built-in default to edit** to start a copy, **Save as** to keep a named template, and **Delete template** to remove one. |
 | **Preset** | A prompt preset for impersonate replies only. Default: **Use chat default**. See [Presets](../prompts/presets.md). |
 | **Connection** | The model for impersonate replies, such as a cheaper or faster one. Default: **Use chat default**. You can also pick **Random**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md). |
-| **Skip agents** | Skips agents (trackers, lorebook routers and similar helpers) during impersonate. This keeps it fast and stops it from changing world state. Off by default. A draft always skips them. See [Agents](../agents/agents-overview.md). |
+| **Skip agents for this reply** | Skips agents (trackers, lorebook routers and similar helpers) during impersonate. This keeps it fast and stops it from changing world state. Off by default. A draft always skips them. See [Agents](../agents/agents-overview.md). |
 | **Send Public Faces** | In Roleplay chats, a character with a **Public Face** appears in the impersonate prompt as its name and Public Face alone, so your reply knows only what you could know. That replaces everything else its card sends: Description, Personality, Backstory, Appearance, Scenario, System Prompt, example dialogue, RPG attributes, Post-History Instructions and Depth Prompt. A character with an empty Public Face keeps its full card. Macros you put in an impersonate preset or prompt template, such as `{{description}}`, still send what they name. **Regenerate** keeps the setting the message was written with. Off by default. See [Card tab](../characters/creating-and-editing-characters.md#card-tab). |
-| **Use CYOA as direction** | Clicking a CYOA (choose your own adventure) option uses it as the impersonate direction instead of posting it. Off by default. If **Add CYOA choices to the message box instead of sending them** is on in **Settings → Chatting → Message Box**, a click only adds the text to your message box and this setting has no effect. |
+| **Use story choices as direction** | Clicking a CYOA (choose your own adventure) option uses it as the impersonate direction instead of posting it. Off by default. If **Add CYOA choices to the message box instead of sending them** is on in **Settings → Chatting → Message Box**, a click only adds the text to your message box and this setting has no effect. |
 
 ### Set a prompt for one chat
 

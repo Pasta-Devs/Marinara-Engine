@@ -888,7 +888,7 @@ test("successful participant-free Roleplay Start keeps an automatically configur
         }, chatId),
       )
       .toBeNull();
-    for (const heading of ["Pick a Preset", "Persona & Characters", "Attach Lorebooks", "Enable Agents"]) {
+    for (const heading of ["Pick a Preset", "Persona & Characters", "Attach Lorebooks", "Enable agents"]) {
       await wizard.getByRole("button", { name: "Next", exact: true }).click();
       await expect(wizard.getByRole("heading", { name: heading, exact: true })).toBeVisible();
     }

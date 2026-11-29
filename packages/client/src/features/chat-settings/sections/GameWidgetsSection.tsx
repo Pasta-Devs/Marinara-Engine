@@ -95,7 +95,7 @@ export function GameWidgetsSection({ order, chat, metadata }: GameWidgetsSection
           disabled={updateGameWidgets.isPending}
           exportFilename={`${chat.name || "game"}-widgets`}
           importSuccessMessage={(count) =>
-            `Imported ${count === 1 ? "1 widget" : `${count} widgets`}. Save Widgets to apply them.`
+            `Imported ${count === 1 ? "1 widget" : `${count} widgets`}. Save widgets to apply them.`
           }
         />
       </div>

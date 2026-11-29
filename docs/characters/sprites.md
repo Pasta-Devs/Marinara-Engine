@@ -87,7 +87,7 @@ Once a sprite owner is on, the **Expression Engine** card shows **Sprite Layout*
 1. Click **Arrange**, then drag each sprite where you want it.
 2. Click **Done**.
 
-**Reset** clears your positions and goes back to the automatic layout. **Default Side** is **Left** or **Right** and starts on Left. Changing it flips your current layout. **Apply to** lets you set the layout for all characters or for one.
+**Reset** clears your positions and goes back to the automatic layout. **Default side** is **Left** or **Right** and starts on Left. Changing it flips your current layout. **Apply to** lets you set the layout for all characters or for one.
 
 Four sliders set size and see-through level. **Expression Size** and **Full-body Size** run from 5% to 200%. **Expression Opacity** and **Full-body Opacity** run from 0% to 100%. Sizes and opacities start at 100%.
 

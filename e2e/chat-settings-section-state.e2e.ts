@@ -132,14 +132,14 @@ test("Chat settings drafts survive collapsing and popping out their section", as
     const widgetBody = widgets.locator(":scope > .mari-drawer__body");
     await expect(widgetBody.getByText("No widgets selected.", { exact: true })).toBeVisible();
     await widgetBody.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(widgetBody.getByRole("button", { name: "Save Widgets", exact: true })).toBeEnabled();
+    await expect(widgetBody.getByRole("button", { name: "Save widgets", exact: true })).toBeEnabled();
     await setOpen(widgets, false);
     await setOpen(widgets, true);
     await expect(widgetBody.getByText("No widgets selected.", { exact: true })).toHaveCount(0);
-    await expect(widgetBody.getByRole("button", { name: "Save Widgets", exact: true })).toBeEnabled();
+    await expect(widgetBody.getByRole("button", { name: "Save widgets", exact: true })).toBeEnabled();
     if (desktop) {
       const popped = await popOut(page, widgets, "game-widgets");
-      await expect(popped.getByRole("button", { name: "Save Widgets", exact: true })).toBeEnabled();
+      await expect(popped.getByRole("button", { name: "Save widgets", exact: true })).toBeEnabled();
     }
     // Nothing was saved: the drafts lived only in the sections.
     expect((await readMetadata(request, gameId)).gameWidgetState ?? []).toEqual([]);
@@ -172,7 +172,7 @@ test("Chat settings saves the chat's lorebook choices", async ({ page, request }
     const row = (name: string) => body.locator(`div:has(> div > span:text-is("${name}"))`);
 
     // Two quick picks both land: each toggle reads the latest saved list, not a stale copy.
-    await body.getByRole("button", { name: "Add Lorebook", exact: true }).click();
+    await body.getByRole("button", { name: "Add lorebook", exact: true }).click();
     await page.getByPlaceholder("Search lorebooks…").fill(stamp);
     await page.locator(`[data-pick-row][title="${stamp} Alpha"]`).click();
     await page.locator(`[data-pick-row][title="${stamp} Beta"]`).click();
@@ -358,7 +358,7 @@ test("Chat settings removes a played-as character persona", async ({ page, reque
 // Roleplay shows the linked conversation and has Allow character DMs, and Game can start the link from its side.
 test("Chat settings links and unlinks chats from every mode", async ({ page, request }) => {
   const modeSwitches = async (section: Locator) => ({
-    crossChat: await section.getByRole("switch", { name: /^Cross-Chat Awareness/u }).count(),
+    crossChat: await section.getByRole("switch", { name: /^Cross-chat awareness/u }).count(),
     dms: await section.getByRole("switch", { name: /^Allow character DMs/u }).count(),
   });
   const stamp = `Link ${Date.now()}`;
@@ -497,7 +497,7 @@ test("Chat settings applies the persona to earlier messages from the shared pick
     await picker.getByRole("button", { name: /^Update 2/u }).click();
     const confirm = page.getByRole("dialog", { name: "Apply persona to earlier messages?" });
     await page.screenshot({ path: info.outputPath("persona-reassign-confirm.png") });
-    await confirm.getByRole("button", { name: "Apply Persona", exact: true }).click();
+    await confirm.getByRole("button", { name: "Apply persona", exact: true }).click();
     await expect(picker).toHaveCount(0);
     await expect(reassign).toBeFocused();
     await expect

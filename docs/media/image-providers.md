@@ -260,7 +260,7 @@ Keep it on for services that reject two requests at once. Turn it off only if yo
 
 - [ComfyUI Workflow Setup](comfyui.md)
 - [Illustrator Agent](illustrator-agent.md)
-- [Image Style Profiles](style-profiles.md)
+- [Image style Profiles](style-profiles.md)
 - [Backgrounds Made by Illustrator](scene-backgrounds.md)
 - [Selfies](../conversation/selfies.md)
 - [Supported AI Providers](../connections/providers-reference.md)

@@ -91,7 +91,7 @@ Conversation and Roleplay each have a built-in **Default** profile. Applying it 
 
 ## Favorite window layouts
 
-The star beside **Reset View** in the Chat settings title bar saves a favorite window layout for new chats. The star beside the **Profile** dropdown chooses the default profile instead. See [Choosing a layout for new chats](chat-settings.md#choosing-a-layout-for-new-chats) for the steps.
+The star beside **Reset view** in the Chat settings title bar saves a favorite window layout for new chats. The star beside the **Profile** dropdown chooses the default profile instead. See [Choosing a layout for new chats](chat-settings.md#choosing-a-layout-for-new-chats) for the steps.
 
 When a new chat uses a default profile that has a saved layout, that layout takes priority over the favorite layout. A profile without a saved layout keeps the chat's arrangement, including one from a favorite. A profile still applies its own layout tips setting (older profiles without one show the tips) and its own Scoped Regex Scripts mode, or the prompt preset's default when it has none.
 
@@ -112,7 +112,7 @@ A profile can also hold **starting picks**: a persona, lorebooks to switch on, a
 - Applying the profile copies the picks into the chat. If the profile leaves one empty, the chat keeps its own.
 - Other settings in the profile still replace the chat's settings.
 - The picks are not linked. A later change in the chat stays in that chat.
-- **Save current chat settings into this profile** replaces the profile's lorebooks with the ones added to the chat, with **Add Lorebook** or by applying a profile. A lorebook that Lorebook Keeper made for the chat is not saved. If no lorebooks were added, the profile has none after the save. The profile keeps its own persona and background. A profile without a background takes the chat's background when you save into it.
+- **Save current chat settings into this profile** replaces the profile's lorebooks with the ones added to the chat, with **Add lorebook** or by applying a profile. A lorebook that Lorebook Keeper made for the chat is not saved. If no lorebooks were added, the profile has none after the save. The profile keeps its own persona and background. A profile without a background takes the chat's background when you save into it.
 - Updating other chats never changes their persona, lorebooks or background.
 
 A profile does not replace chat-owned content: characters, sprites, summary, tags, scene prompt and **Author's Notes**. It also holds no conversation history and no running state such as macro variables, the characters you turned off, or a multiplayer room. A profile saved in an earlier version may still hold **Author's Notes**, but applying it keeps the chat's own.

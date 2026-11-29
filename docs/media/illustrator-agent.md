@@ -17,7 +17,7 @@ The Illustrator writes the prompt, but a separate image model draws the picture.
 Give it an image model one of two ways.
 
 1. Set the **Images** job in the **Defaults** box in the **Connections** panel.
-2. Or give the Illustrator its own image model on its **Open Setup** screen.
+2. Or give the Illustrator its own image model on its **Open setup** screen.
 
 If no image model can be found, the picture fails and the app asks you to choose one.
 
@@ -27,7 +27,7 @@ Before you start: install **Illustrator** from **Library → Agents**. See [Agen
 
 1. Open the Roleplay chat you want to illustrate.
 2. Open **Chat settings** and find **Agents**.
-3. Turn on **Enable Agents**.
+3. Turn on **Enable agents**.
 4. In the **Misc Agents** group, find **Illustrator** and add it with the plus button.
 
 An **Illustrator** card with its own options appears. Agents use extra tokens and can add model calls per turn. The token estimates cover only agent instructions.
@@ -49,7 +49,7 @@ The **Prompt Mode** picker (labeled **Prompt** on the card) sets the art style f
 | **Background** | A location or establishing shot with no characters. |
 | **Selfie** | An in-character selfie or casual portrait. |
 
-The final look also depends on your style profile. See [Image Style Profiles](style-profiles.md).
+The final look also depends on your style profile. See [Image style Profiles](style-profiles.md).
 
 To draw one picture in another style without changing the chat's choice, type `/illustrate template=` and the style's name, such as `/illustrate template="Comic Page"`. See [Slash Commands](../chats/slash-commands.md#illustrate-and-make-artifacts).
 
@@ -87,7 +87,7 @@ In a Roleplay chat, the pictures in a lorebook entry's **Reference images** go t
 
 ## Control how often it draws
 
-The Illustrator card has an **Open Setup** button for the full setup screen. There you set the default run interval and give it its own image model.
+The Illustrator card has an **Open setup** button for the full setup screen. There you set the default run interval and give it its own image model.
 
 Each Roleplay chat has its own **Image Run Interval** on the card in **Chat settings** ("Messages between automatic images in this chat. 0 means only when you ask."). A chat with none set uses the value from the setup screen, **5** by default. The card shows **Using agent default** or **Chat override**. Press **Use agent default** to go back. When you add the Illustrator to a chat, the add window shows the same field and saves it to that chat only.
 
@@ -108,7 +108,7 @@ Clips use the video model under **Scene Videos**, and each clip is a video reque
 **Video Run Interval** appears once Illustrator makes clips. It is how many user and assistant messages must pass after a clip before the next, and it is separate from **Image Run Interval**.
 
 - With **Clips only**, every run is a clip, the **Video Run Interval** sets how often Illustrator runs, and **Image Run Interval** is hidden.
-- A chat with no value uses the **Video Run Interval** on the **Open Setup** screen, or 5.
+- A chat with no value uses the **Video Run Interval** on the **Open setup** screen, or 5.
 - **0**: no clips on its own, including for `[illustrate]` pictures, which get their picture instead.
 - A reply gets at most **Videos per reply** clips (**Settings → Media → Video Generation**).
 - You can still animate a picture from the Gallery. With **Clips only**, a message's **Illustrate** button makes a clip.
@@ -128,9 +128,9 @@ Re-running Illustrator from a message's **Illustrate** button follows **Illustra
 
 Illustrator also paints backgrounds. On the Illustrator card in **Chat settings → Agents**:
 
-- **Generate Scene Backgrounds** paints a background when the story reaches a new place, unless you already have a picture for it.
-- **Weather Versions of Backgrounds** repaints the current background in the story's weather, with the moving rain or snow drawn only on the room's windows.
-- **Time of Day Versions of Backgrounds** repaints the current background at dawn, day, sunset or night when the story's time of day changes.
+- **Generate scene backgrounds** paints a background when the story reaches a new place, unless you already have a picture for it.
+- **Weather versions of backgrounds** repaints the current background in the story's weather, with the moving rain or snow drawn only on the room's windows.
+- **Time of day versions of backgrounds** repaints the current background at dawn, day, sunset or night when the story's time of day changes.
 - **Decision Model Checks** has a Decision model check every reply for a new place, new weather or a new time of day, so backgrounds don't wait for the run interval.
 
 All three are off by default. See [Backgrounds Made by Illustrator](scene-backgrounds.md).
@@ -173,7 +173,7 @@ To illustrate an earlier Roleplay message or range, use `/illustrate range=12` o
 ## Related guides
 
 - [Image Generation Providers and Setup](image-providers.md)
-- [Image Style Profiles](style-profiles.md)
+- [Image style Profiles](style-profiles.md)
 - [Backgrounds Made by Illustrator](scene-backgrounds.md)
 - [The Chat Gallery](../chats/chat-gallery.md)
 - [Agents: AI Helpers for Your Chats](../agents/agents-overview.md)

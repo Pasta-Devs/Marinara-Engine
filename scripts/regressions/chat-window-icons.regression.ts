@@ -100,7 +100,7 @@ const headerControls = settings.slice(
   settings.indexOf("const moveTip ="),
 );
 assert.match(headerControls, /data-chat-settings-control="reset-view"[\s\S]*<RotateCcw/u);
-record("RotateCcw", "Reset View");
+record("RotateCcw", "Reset view");
 assert.match(headerControls, /data-chat-settings-control="tracker-panel"[\s\S]*<TrackerPanelIcon/u);
 record("TrackerPanelIcon", "Tracker Panel");
 // The Chat Settings button in the chat.

@@ -135,7 +135,7 @@ These macros describe the current chat and the current request.
 | `{{chatId}}` | The current chat's ID. |
 | `{{lastGenerationType}}` | A label for why this reply is being generated. |
 | `{{idle_duration}}` | How long since the last chat activity, as text like `8 minutes` or `1 hour 5 minutes`. |
-| `{{gameStoryboardKeyframeCount}}` | Game Mode's current **Keyframes per Turn** target, from 1 to 6. It defaults to `3`. |
+| `{{gameStoryboardKeyframeCount}}` | Game Mode's current **Keyframes per turn** target, from 1 to 6. It defaults to `3`. |
 | `{{agent::TYPE}}` | The saved output of an agent of the given type. |
 
 `{{reasoning}}` names the level the model is sent, after your preset, account and chat settings are layered. **Maximum** shows as the highest level the model takes, so it can read `max`, `xhigh`, or `high`. Because `off` reads as false, `{{#if reasoning}}` keeps a block only while the model thinks. If your preset or chat already has its own variable named `reasoning`, that variable keeps the name.

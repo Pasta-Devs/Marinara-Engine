@@ -23,9 +23,9 @@ Open **Chat settings** and find the **Characters** section. It is not in Game Mo
 
 | To do this | Do this |
 | --- | --- |
-| Add a character | Click **Add Character** and search. |
-| Add a Folder | Click **Add Character**, then **Add all** on the folder row. |
-| Change several at once | Click **Add Character**. Members already in the chat are checked. Click a name to add or remove it. |
+| Add a character | Click **Add character** and search. |
+| Add a Folder | Click **Add character**, then **Add all** on the folder row. |
+| Change several at once | Click **Add character**. Members already in the chat are checked. Click a name to add or remove it. |
 | Open a member's full card | Click the member's name (**Open character card**). **Chat settings** closes and the card opens. |
 | Remove a character | Click the trash icon (**Remove from chat**). |
 | Reorder | Drag the handle (**Drag to reorder**). In **Sequential** order, characters reply in this order. |
@@ -46,13 +46,13 @@ In Conversation, switching to **Individual** shows a warning, **Individual repli
 
 This setting turns characters on and off for you in a large cast. See [Automate active characters](#automate-active-characters-merged-only) at the end of this guide.
 
-### Color Dialogues (Roleplay, Merged only)
+### Color dialogue (Roleplay, Merged only)
 
-**Color Dialogues** is off by default. When on, each character's lines use that character's own colors from the **Colors** tab of the Character Editor. In a Conversation group, lines are colored by speaker automatically and there is no toggle.
+**Color dialogue** is off by default. When on, each character's lines use that character's own colors from the **Colors** tab of the Character Editor. In a Conversation group, lines are colored by speaker automatically and there is no toggle.
 
-### Response Order (Individual only)
+### Response order (Individual only)
 
-When **Mode** is **Individual**, **Response Order** appears. **Sequential** is the default.
+When **Mode** is **Individual**, **Response order** appears. **Sequential** is the default.
 
 | Order | What happens |
 | --- | --- |
@@ -77,8 +77,8 @@ Use the **Trigger Response** picker to choose a speaker. On a computer it is a b
 
 ### More Individual settings
 
-- **Add Turn To Prompt** is on by default. It adds a short instruction naming which character should reply.
-- **Name Prefix History** (Roleplay only) is off by default. It changes how past messages are labeled with speaker names. Leave it off unless a character keeps mixing up who said what.
+- **Add turn to prompt** is on by default. It adds a short instruction naming which character should reply.
+- **Name prefix history** (Roleplay only) is off by default. It changes how past messages are labeled with speaker names. Leave it off unless a character keeps mixing up who said what.
 - **Others' Public Faces** (Roleplay only) is off by default. Each character gets only its own character card, so it knows the others only from the chat. Turn this on to add the other active characters' **Public Face** text to each character's turn: what anyone in the scene could know about them, without their secrets. Characters with an empty Public Face, and inactive characters, are left out. To write one, see [Card tab](../characters/creating-and-editing-characters.md#card-tab).
 
 In Roleplay Individual mode, each character's turn sends only its own character card, with its Example Dialogue, Depth Prompt, and Post-History Instructions. The lorebook entries that apply to that character, the Author's Note, and preset sections stay whole, even when they describe another character, so use them for what every character should know. To give the characters another member's card, put that member's card ID macro in a preset section. This needs a chat with a prompt preset. See [Reference another card by its ID](../prompts/macros.md#reference-another-card-by-its-id).
@@ -98,11 +98,11 @@ Turn on **Character Exchanges** in **Chat settings → Autonomous Messaging** to
 | Setting | Where | Default |
 | --- | --- | --- |
 | **Mode** | Group Chat section | **Merged (Narrator)** in Roleplay, **Grouped** in Conversation |
-| **Color Dialogues** | Roleplay, Merged | Off |
+| **Color dialogue** | Roleplay, Merged | Off |
 | **Automate active characters** | Roleplay, Merged | Off |
-| **Response Order** | Individual | Sequential |
-| **Add Turn To Prompt** | Individual | On |
-| **Name Prefix History** | Roleplay, Individual | Off |
+| **Response order** | Individual | Sequential |
+| **Add turn to prompt** | Individual | On |
+| **Name prefix history** | Roleplay, Individual | Off |
 | **Others' Public Faces** | Roleplay, Individual | Off |
 | **Scenario Override** | Roleplay | Empty |
 | **Character Exchanges** | Conversation, Autonomous Messaging | Off |

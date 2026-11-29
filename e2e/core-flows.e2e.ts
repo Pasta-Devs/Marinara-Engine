@@ -1225,7 +1225,7 @@ test("Chat settings adds a formatted greeting after the setup wizard is skipped"
       drawer.locator('[data-chat-settings-section="roleplay-persona"] [role="button"]').first().locator("svg").first(),
     ).toHaveClass(/lucide-venetian-mask/u);
     await drawer.getByText("Characters", { exact: true }).first().click();
-    await drawer.getByRole("button", { name: "Add Character", exact: true }).click();
+    await drawer.getByRole("button", { name: "Add character", exact: true }).click();
     // #8763: Add Character opens the shared character picker window beside the drawer.
     const characterPicker = page.getByRole("dialog", { name: "Characters", exact: true });
     await characterPicker.getByRole("searchbox", { name: "Search characters" }).fill(characterName);
@@ -1245,7 +1245,7 @@ test("Chat settings adds a formatted greeting after the setup wizard is skipped"
     await expect(characterOption).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await characterOption.click();
 
-    const greetingDialog = page.getByRole("dialog", { name: "Choose a Greeting", exact: true });
+    const greetingDialog = page.getByRole("dialog", { name: "Choose a greeting", exact: true });
     await expect(greetingDialog).toBeVisible();
     await expect(greetingDialog.locator('[data-component="ChatSettingsDrawer.GreetingDialogHeader"] svg')).toHaveCount(
       0,
@@ -1260,7 +1260,7 @@ test("Chat settings adds a formatted greeting after the setup wizard is skipped"
 
     await greetingDialog.getByRole("button", { name: /Alternate Greeting #1/ }).click();
     await expect(drawer).toBeVisible();
-    await greetingDialog.getByRole("button", { name: "Add Selected Greeting", exact: true }).click();
+    await greetingDialog.getByRole("button", { name: "Add selected greeting", exact: true }).click();
     await expect(greetingDialog).toBeHidden();
     await expect(drawer).toBeVisible();
 
@@ -1320,15 +1320,15 @@ test("Function Calling can require the first tool round per chat", async ({ page
 
     const section = page.locator('[data-chat-settings-section="function-calling"]');
     await section.locator('[role="button"][aria-expanded]').click();
-    await section.getByText("Enable Tool Use", { exact: true }).click();
+    await section.getByText("Let the model use tools", { exact: true }).click();
 
-    const forceToolCall = section.getByLabel("Force To Call Tool", { exact: true });
+    const forceToolCall = section.getByLabel("Always call a tool", { exact: true });
     await expect(forceToolCall).toBeVisible();
     await expect(forceToolCall).not.toBeChecked();
-    await section.getByText("Force To Call Tool", { exact: true }).click();
+    await section.getByText("Always call a tool", { exact: true }).click();
     await expect.poll(async () => (await readMetadata()).forceToolCall).toBe(true);
 
-    await section.getByText("Force To Call Tool", { exact: true }).click();
+    await section.getByText("Always call a tool", { exact: true }).click();
     await expect.poll(async () => (await readMetadata()).forceToolCall).toBe(false);
   } finally {
     await request.delete(`/api/chats/${chat.id}`).catch(() => undefined);
@@ -16254,7 +16254,7 @@ test("Conversation Agents exposes matching collapsible command and feature setti
     await expect(drawer.getByText("Selfies", { exact: true })).toHaveCount(0);
     await expect(drawer.getByText("Illustrator Settings", { exact: true })).toHaveCount(0);
     await expect(drawer.getByText("Conversation Calls", { exact: true })).toHaveCount(0);
-    await expect(drawer.getByText("Enable Agents", { exact: true })).toHaveCount(0);
+    await expect(drawer.getByText("Enable agents", { exact: true })).toHaveCount(0);
     await expect(drawer.getByText("Agent Suite", { exact: true })).toHaveCount(0);
 
     conversationFeaturesInstalled = true;
@@ -16311,7 +16311,7 @@ test("Conversation Agents exposes matching collapsible command and feature setti
       .toEqual({ locale: "en", direction: "ltr" });
     await expect(drawer.getByText("Call Audio Pipeline", { exact: true })).toHaveCount(0);
     await expect(drawer.getByRole("button", { name: "Audio/Video Calls", exact: true })).toHaveCount(0);
-    await expect(drawer.getByText("Enable Agents", { exact: true })).toHaveCount(0);
+    await expect(drawer.getByText("Enable agents", { exact: true })).toHaveCount(0);
     await expect(drawer.getByText("Agent Suite", { exact: true })).toHaveCount(0);
     const [commandsSurfaceStyle, illustratorSurfaceStyle, callsSurfaceStyle] = await Promise.all(
       [commandsCard, illustratorCard, callsSettings].map((surface) =>
@@ -16696,7 +16696,7 @@ test("Game setup only shows features owned by installed agents", async ({ page, 
     await expect(dialog.getByText("Hierarchical world map", { exact: true })).toHaveCount(0);
     await dialog.getByRole("button", { name: "Next", exact: true }).click();
     await expect(dialog.getByRole("heading", { name: "Features", exact: true })).toBeVisible();
-    await dialog.getByRole("button", { name: /^Enable Agents\b/u }).click();
+    await dialog.getByRole("button", { name: /^Enable agents\b/u }).click();
     await expect(dialog.getByText("Music DJ", { exact: true })).toBeVisible();
     await expect(dialog.getByText("Lorebook Keeper", { exact: true })).toBeVisible();
     await expect(dialog.getByText("Illustrator", { exact: true })).toBeVisible();
@@ -16716,7 +16716,7 @@ test("Game setup only shows features owned by installed agents", async ({ page, 
     dialog = await openLorebooksStep();
     await dialog.getByRole("button", { name: "Next", exact: true }).click();
     await expect(dialog.getByRole("heading", { name: "Features", exact: true })).toBeVisible();
-    await dialog.getByRole("button", { name: /^Enable Agents\b/u }).click();
+    await dialog.getByRole("button", { name: /^Enable agents\b/u }).click();
     await expect(dialog.getByText("Hierarchical world map", { exact: true })).toBeVisible();
     const manualMapButton = dialog.getByRole("button", { name: /^Create manually\b/u });
     const aiMapButton = dialog.getByRole("button", { name: /^Draft with AI\b/u });
@@ -16930,7 +16930,7 @@ test("Roleplay Chat settings exposes click-to-copy chat ID and square parameter 
     await openSettings();
 
     const drawer = page.locator(".mari-chat-settings-drawer");
-    const chatNameSection = drawer.locator('[role="button"][aria-expanded]').filter({ hasText: "Chat Name" });
+    const chatNameSection = drawer.locator('[role="button"][aria-expanded]').filter({ hasText: "Chat name" });
     await chatNameSection.click();
     await expect(drawer.getByText(chat.id, { exact: true })).toBeVisible();
     const chatIdCopyTarget = drawer.getByRole("button", { name: "Copy chat ID", exact: true });
@@ -17738,8 +17738,8 @@ test("Illustrator and Storyboard keep separate visual settings cards while agent
     const gameStoryboardCard = drawer.locator('[data-chat-agent-entry="storyboard"]');
     const featureToggles = gameIllustratorCard.locator('[data-agent-settings-feature-toggles="illustrator"]');
     const storyboardFeatureToggles = gameStoryboardCard.locator('[data-agent-settings-feature-toggles="storyboard"]');
-    const sceneVideosToggle = featureToggles.getByRole("switch", { name: /Enable Scene Videos/ });
-    const storyboardsToggle = storyboardFeatureToggles.getByRole("switch", { name: /Enable Storyboards/ });
+    const sceneVideosToggle = featureToggles.getByRole("switch", { name: /Enable scene videos/ });
+    const storyboardsToggle = storyboardFeatureToggles.getByRole("switch", { name: /Enable storyboards/ });
     await expect(gameIllustratorCard).toBeVisible();
     await expect(gameStoryboardCard).toBeVisible();
     await expect(sceneVideosToggle).not.toBeChecked();
@@ -17749,17 +17749,17 @@ test("Illustrator and Storyboard keep separate visual settings cards while agent
     await expect(storyboardsSubsection).toBeVisible();
     await expect(storyboardsSubsection.getByRole("heading", { name: "Storyboards" })).toBeVisible();
     await expect(
-      storyboardsSubsection.getByRole("switch", { name: /Automatic Storyboard Illustrations/ }),
+      storyboardsSubsection.getByRole("switch", { name: /Automatic storyboard illustrations/ }),
     ).toBeChecked();
     // Both automatic Storyboard settings are the shared agent switches.
     const automaticAnimationsToggle = storyboardsSubsection.getByRole("switch", {
-      name: /Automatic Storyboard Animations/,
+      name: /Automatic storyboard animations/,
     });
     await expect(automaticAnimationsToggle).not.toBeChecked();
-    const keyframeSlider = storyboardsSubsection.getByRole("slider", { name: "Keyframes per Turn" });
+    const keyframeSlider = storyboardsSubsection.getByRole("slider", { name: "Keyframes per turn" });
     const keyframeControl = storyboardsSubsection
       .locator("label")
-      .filter({ hasText: "Keyframes per Turn" })
+      .filter({ hasText: "Keyframes per turn" })
       .locator("..");
     await expect(keyframeSlider).toHaveValue("3");
     await keyframeSlider.fill("5");
@@ -17767,13 +17767,13 @@ test("Illustrator and Storyboard keep separate visual settings cards while agent
     await keyframeControl.getByRole("button", { name: "Use agent default" }).click();
     await expect(keyframeSlider).toHaveValue("3");
     await expect(keyframeControl.getByText("Using agent default", { exact: true })).toBeVisible();
-    const durationInput = storyboardsSubsection.getByRole("spinbutton", { name: "Animation Clip Duration" });
+    const durationInput = storyboardsSubsection.getByRole("spinbutton", { name: "Animation clip duration" });
     const durationControl = storyboardsSubsection
       .locator("label")
-      .filter({ hasText: "Animation Clip Duration" })
+      .filter({ hasText: "Animation clip duration" })
       .locator("..");
     await expect(durationInput).toBeDisabled();
-    await storyboardsSubsection.getByText("Automatic Storyboard Animations", { exact: true }).click();
+    await storyboardsSubsection.getByText("Automatic storyboard animations", { exact: true }).click();
     await expect(automaticAnimationsToggle).toBeChecked();
     await expect(durationInput).toBeEnabled();
     await durationInput.fill("9");
@@ -17785,7 +17785,7 @@ test("Illustrator and Storyboard keep separate visual settings cards while agent
     await expect(gameIllustratorCard.getByText("Attach Card Appearance", { exact: true })).toHaveCount(1);
     await expect(gameIllustratorCard.getByText("Send Avatar References", { exact: true })).toHaveCount(1);
 
-    await featureToggles.getByText("Enable Scene Videos", { exact: true }).click();
+    await featureToggles.getByText("Enable scene videos", { exact: true }).click();
     const gameSceneVideosSubsection = gameIllustratorCard.locator('[data-agent-settings-subsection="scene-videos"]');
     await expect(sceneVideosToggle).toBeChecked();
     await expect(gameSceneVideosSubsection).toBeVisible();
@@ -18097,7 +18097,7 @@ test("Roleplay setup points empty agent libraries to the Agents tab", async ({ p
     await nextButton.click();
     await expect(page.getByRole("heading", { name: "Attach Lorebooks", exact: true })).toBeVisible();
     await nextButton.click();
-    const agentsStepHeading = page.getByRole("heading", { name: "Enable Agents", exact: true });
+    const agentsStepHeading = page.getByRole("heading", { name: "Enable agents", exact: true });
     await expect(agentsStepHeading).toBeVisible();
     await expect(
       page.getByText("No agents downloaded yet. Head to Agents tab and click Agent Organizer to get some!"),
@@ -18190,7 +18190,7 @@ test("Roleplay setup agent category headers never cover agent rows while scrolli
     await nextButton.click();
     await expect(page.getByRole("heading", { name: "Attach Lorebooks", exact: true })).toBeVisible();
     await nextButton.click();
-    await expect(page.getByRole("heading", { name: "Enable Agents", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Enable agents", exact: true })).toBeVisible();
 
     const searchInput = page.getByPlaceholder("Search agents", { exact: true });
     const agentList = searchInput.locator("xpath=../following-sibling::div[1]");

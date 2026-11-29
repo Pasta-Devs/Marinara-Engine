@@ -73,15 +73,15 @@ for (const theme of ["dark", "light"] as const) {
       const settings = await openChatSettings(page);
       const characters = settings.locator('[data-chat-settings-section="roleplay-characters"]');
       await expect(settings.locator('[data-chat-settings-section="roleplay-card-theming"]')).toHaveCount(0);
-      const coloring = characters.getByRole("switch", { name: "Color Character Names in Text" });
+      const coloring = characters.getByRole("switch", { name: "Color character names in text" });
       await expect(coloring).not.toBeChecked();
       // #8796: folders add from inside the character picker, so the toggle sits below "Add Character".
-      const add = characters.getByRole("button", { name: "Add Character", exact: true });
+      const add = characters.getByRole("button", { name: "Add character", exact: true });
       await expect(add).toBeVisible();
       expect(
         await characters.evaluate((section) => {
           const addButton = Array.from(section.querySelectorAll("button")).find((button) =>
-            button.textContent?.includes("Add Character"),
+            button.textContent?.includes("Add character"),
           );
           const toggle = section.querySelector('[role="switch"]');
           return Boolean(
@@ -89,7 +89,7 @@ for (const theme of ["dark", "light"] as const) {
           );
         }),
       ).toBe(true);
-      await characters.getByText("Color Character Names in Text", { exact: true }).click();
+      await characters.getByText("Color character names in text", { exact: true }).click();
       await expect(coloring).toBeChecked();
       await expect(characters.getByRole("group", { name: "Card Theming" })).toBeVisible();
       await characters.getByRole("button", { name: "Chat", exact: true }).click();

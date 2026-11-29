@@ -302,7 +302,7 @@ Makes images and videos. It writes visual prompts for important moments and send
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: Illustrator runs once every 5 user and assistant messages by default. Set **Image Run Interval** on each Roleplay chat's card to change this. Automatic clips use **Video Run Interval** when **Illustrator makes** is **Pictures and clips** or **Clips only**. Set **Video Run Interval** to **0** to turn automatic clips off. Settings include **Prompt Model**, **Image Style**, **Attach Card Appearance**, and **Send Avatar References**. For the full setup, see [Illustrator agent](../media/illustrator-agent.md).
+- **Key settings**: Illustrator runs once every 5 user and assistant messages by default. Set **Image Run Interval** on each Roleplay chat's card to change this. Automatic clips use **Video Run Interval** when **Illustrator makes** is **Pictures and clips** or **Clips only**. Set **Video Run Interval** to **0** to turn automatic clips off. Settings include **Prompt Model**, **Image style**, **Attach Card Appearance**, and **Send Avatar References**. For the full setup, see [Illustrator agent](../media/illustrator-agent.md).
 
 ### Lorebook Keeper
 
@@ -311,7 +311,7 @@ Creates and updates lorebook entries from important facts in your chat, so your 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay. In Game Mode, a session-end variant called **Game Session Keeper** does the same job.
 - **Key settings**: runs once every 8 user and assistant messages by default. **Target Lorebook** chooses where entries go, with an auto-select option. Advanced prompts can return a writable lorebook name or an alias such as `world`, `npc`, `scene` or `player`. Missing alias destinations are created and linked to the chat. With no destination, the single-lorebook behavior stays.
-- **Leave stored messages out of Chat History** (on the chat's Lorebook Keeper card): messages up to the Keeper's last successful run leave Chat History, keeping the newest few (10 by default). They stay in the chat, and their facts reach the prompt through the lorebook. With **Drop Old Messages in Steps** on, they leave a whole step at a time.
+- **Leave stored messages out of Chat History** (on the chat's Lorebook Keeper card): messages up to the Keeper's last successful run leave Chat History, keeping the newest few (10 by default). They stay in the chat, and their facts reach the prompt through the lorebook. With **Drop old messages in steps** on, they leave a whole step at a time.
 - **Run with summaries** (on the chat's Lorebook Keeper card): with automatic summaries on, the Keeper runs on the same reply as each summary instead of on its own count. Its new entries, and the messages it leaves out of Chat History, then change the prompt on the summary turn, so prompt caching breaks once instead of twice. With automatic summaries off, it runs on its own count.
 
 ### Combat

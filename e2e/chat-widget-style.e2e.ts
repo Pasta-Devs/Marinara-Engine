@@ -502,7 +502,7 @@ async function exerciseWindow(page: Page, desktop: boolean) {
   }
   await settings
     .locator('[data-drawer="chat-name"]')
-    .getByRole("button", { name: "Open Chat Name in its own window", exact: true })
+    .getByRole("button", { name: "Open Chat name in its own window", exact: true })
     .click();
   if (!desktop) {
     await expect(settings).toBeHidden();

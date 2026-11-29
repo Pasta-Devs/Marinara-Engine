@@ -144,7 +144,7 @@ A check written in none of these forms falls back to the last behavior, so nothi
 
 - **Narrate dice outcomes immediately** is not used while this is on. It stays visible but disabled, and its stored value is kept for when you turn this off.
 - Existing turns do not change. The switch affects only turns generated after you turn it on.
-- A turn can still cost more than one request in two cases: **Enable Tool Use** is on and the dice tool is in your tool list (a tool call costs a full extra round), or a **Game tool provider** other than **Same as narrator** is set (it always makes a planning request).
+- A turn can still cost more than one request in two cases: **Let the model use tools** is on and the dice tool is in your tool list (a tool call costs a full extra round), or a **Game tool provider** other than **Same as narrator** is set (it always makes a planning request).
 - When something cannot be rolled, a short notice replaces the number, never a made-up value. **Logs** says what was left out.
 - While the turn is written, placeholders and branch blocks are held back from the streaming text, so you never watch a number change.
 

@@ -27,7 +27,7 @@ You can add both to one chat, but they overlap and raise cost. The agent editor 
 Before you start: install the agent from **Library → Agents**. See [Agents overview](agents-overview.md).
 
 1. In a Roleplay chat, open **Chat settings**.
-2. Find the **Agents** section and turn on **Enable Agents**.
+2. Find the **Agents** section and turn on **Enable agents**.
 3. Click **Add Agent**.
 4. Open the **Writer Agents** group and choose **Knowledge Retrieval** or **Knowledge Router**.
 5. In the setup dialog, pick your sources (see below).

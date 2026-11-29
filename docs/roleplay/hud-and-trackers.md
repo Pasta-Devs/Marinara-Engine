@@ -7,13 +7,13 @@ The values come from tracker agents. An agent is a helper that runs alongside re
 ## Turn on the HUD
 
 1. Open **Chat settings** with the sliders button in the chat.
-2. Go to **Agents** and turn on **Enable Agents**.
+2. Go to **Agents** and turn on **Enable agents**.
 3. Add the agents from the lists below the switch. For a basic HUD, add **World State** first. Add **Persona Stats**, **Character Tracker** or **Quest Tracker** for more.
 4. Send a message.
 
 After the reply, the tracker appears. On a phone you see the **World State** button. On a computer you see the **Tracker Panel** or the **Trackers** window (see below). The widget table lists which agent feeds which widget.
 
-If it did not work: with no tracker agents on, the HUD shows no widgets. Check that **Enable Agents** is on.
+If it did not work: with no tracker agents on, the HUD shows no widgets. Check that **Enable agents** is on.
 
 ## Where the HUD appears
 
@@ -95,7 +95,7 @@ Move the window by its title bar and resize it from its edges. Its top-right but
 - **Lock**: stops it from moving or resizing, and fixes its button in place. The button still opens the window.
 - **Close**: shrinks it to the movable **Trackers** button.
 
-**Reset View** in Chat settings clears the saved arrangement and picks the starting window or button to fit the space.
+**Reset view** in Chat settings clears the saved arrangement and picks the starting window or button to fit the space.
 
 Each tracker has a collapsible section. Click its header to collapse it to a small preview, and again to open it. Marinara remembers which ones you collapsed.
 

@@ -22,7 +22,7 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 
 - Settings profile bar: Applies or saves a bundle of chat settings. See [Settings Profiles](settings-profiles.md). (Conversation, Roleplay.)
 - **Search messages**: Finds messages by words, or by `#` and a message number. Its **Bookmarks** and **Trash** tabs list bookmarked and deleted messages. (Not Game.)
-- **Chat Name**: The name in your chat list. Click it to rename. It is never sent to the model.
+- **Chat name**: The name in your chat list. Click it to rename. It is never sent to the model.
 - **Chat Branches**: Switch, rename, export and import branches. See [Chat Branches](branches.md).
 - **Connection**: Which model answers in this chat. See below.
 - **Prompt Preset**: The saved prompt structure for this chat. In a game, it also holds the story style, violence, content boundaries and rating guidelines. See [Change them during a game](../game/getting-started.md#change-them-during-a-game).
@@ -94,12 +94,12 @@ On a computer, Chat settings floats over the chat, and its contents rearrange to
 
 Windows stay inside the chat area. A window or button can sit beside the message box but never covers it. On a phone, Chat settings opens as a full-width panel that fits above the keyboard.
 
-## Help, trackers and Reset View
+## Help, trackers and Reset view
 
 These buttons are in the title bar.
 
 - **Help** (the **?**) shows labels that explain the chat's controls. On a phone it closes Chat settings first. To hide it, turn on **Settings → General → Confirmations & Help → Hide chat Help button**.
-- **Reset View** (the circular arrow) asks you to confirm, then restores this chat's starting layout: popped-out sections go back, and window sizes, positions, pins and locks reset.
+- **Reset view** (the circular arrow) asks you to confirm, then restores this chat's starting layout: popped-out sections go back, and window sizes, positions, pins and locks reset.
 - **Favorite layout** (the star) saves this arrangement for new chats. See [Choosing a layout for new chats](#choosing-a-layout-for-new-chats).
 - **Tracker Panel** (the die) turns the panel on or off in a Roleplay chat that uses agents or Advanced Memory. On a computer it opens beside the chat. On a phone or tablet, a movable button opens it. It also changes the Tracker Panel preference in **Settings → Roleplay → Tracker Panel**.
 
@@ -129,7 +129,7 @@ Some tools open their own small windows: a Game's **Game controls**, **Session**
 
 On a computer, these buttons start near the top right of the chat. Click one to open its window. Closing the window brings the button back. On a phone, they are in the **Chat tools** menu and open as full-width panels.
 
-To keep one inside Chat settings, open its window and choose **Put back in Chat settings**. Use the section's pop-out button to separate it again. **Reset View** restores the starting arrangement.
+To keep one inside Chat settings, open its window and choose **Put back in Chat settings**. Use the section's pop-out button to separate it again. **Reset view** restores the starting arrangement.
 
 Drag a button to move it. Nearby buttons line up as you drag. Hold <kbd>Alt</kbd> to place it freely, or use the arrow keys while it is focused. Conversation **Calls** stays a regular button. In Game, **Character Profiles** and the phone's **Map** button are movable, and their lock keeps each game's positions.
 
@@ -139,7 +139,7 @@ Each chat remembers window sizes and positions, pins and locks, popped-out secti
 
 ## Choosing a layout for new chats
 
-The star beside **Reset View** makes your current arrangement the starting layout for new chats in the same mode. Conversation, Roleplay and Game each have their own favorite.
+The star beside **Reset view** makes your current arrangement the starting layout for new chats in the same mode. Conversation, Roleplay and Game each have their own favorite.
 
 1. Arrange the windows and buttons. Put tools inside Chat settings or pop them out.
 2. Hide the layout tips if new chats should hide them too.

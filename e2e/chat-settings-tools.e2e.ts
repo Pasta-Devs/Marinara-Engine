@@ -144,12 +144,12 @@ test("chat tools live in Chat settings in every mode and their top buttons are g
         await openChatSettingsTool(page, "message-search");
         await expect(search.getByRole("searchbox", { name: "Search messages in this chat" })).toBeVisible();
         const [searchTop, nameTop] = await tops([search, chatName]);
-        expect(searchTop, `${chat.mode}: Search sits above Chat Name`).toBeLessThan(nameTop!);
+        expect(searchTop, `${chat.mode}: Search sits above Chat name`).toBeLessThan(nameTop!);
       }
 
       // Chat Branches directly under Chat Name.
       const [nameTop, branchesTop] = await tops([chatName, branches]);
-      expect(branchesTop, `${chat.mode}: Chat Branches under Chat Name`).toBeGreaterThan(nameTop!);
+      expect(branchesTop, `${chat.mode}: Chat Branches under Chat name`).toBeGreaterThan(nameTop!);
       const nextAfterName = await chatName.evaluate((element) => {
         const siblings = Array.from(element.parentElement!.children).filter((child) => child.getClientRects().length);
         const sorted = siblings.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);

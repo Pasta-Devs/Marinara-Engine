@@ -2,7 +2,7 @@
 
 Link a Conversation chat to a Roleplay or Game chat so the two share context. A common use: you run a story in one chat and talk about it out of character (OOC) in a Conversation that stays aware of the story.
 
-The **Connected Chats** section of **Chat settings** holds two different features. A **Connected Chats** link is one-to-one and you set it up by hand. **Cross-Chat Awareness** is a toggle that works on its own and lets a character remember its other Conversation chats.
+The **Connected Chats** section of **Chat settings** holds two different features. A **Connected Chats** link is one-to-one and you set it up by hand. **Cross-chat awareness** is a toggle that works on its own and lets a character remember its other Conversation chats.
 
 ## How a link works
 
@@ -30,9 +30,9 @@ To start from a Game chat, open its **Chat settings → Connected Chats**, click
 
 Open **Chat settings → Connected Chats** and click the unlink button (labeled **Disconnect**). This also clears pending influences and saved notes tied to the link. Deleting a chat disconnects it too.
 
-## Cross-Chat Awareness
+## Cross-chat awareness
 
-**Cross-Chat Awareness** is a toggle in the **Connected Chats** section of a Conversation. Its description reads "Characters know what happens in their other chats". When a character is in more than one Conversation chat, it can remember and mention what happened in the others. Marinara matches those chats by shared character, not by shared user. It is on by default and needs no link.
+**Cross-chat awareness** is a toggle in the **Connected Chats** section of a Conversation. Its description reads "Characters know what happens in their other chats". When a character is in more than one Conversation chat, it can remember and mention what happened in the others. Marinara matches those chats by shared character, not by shared user. It is on by default and needs no link.
 
 ## Passing information across the link
 

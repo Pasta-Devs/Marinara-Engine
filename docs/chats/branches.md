@@ -25,7 +25,7 @@ If it did not work: **Branch from here** does not appear in a scene chat. Scene 
 
 ## The Chat Branches section
 
-Open **Chat settings** and expand **Chat Branches**, under **Chat Name**. Its header shows the branch count. On a computer you can pop it out into its own window. See [Chat settings](chat-settings.md#popping-a-section-out-into-its-own-window).
+Open **Chat settings** and expand **Chat Branches**, under **Chat name**. Its header shows the branch count. On a computer you can pop it out into its own window. See [Chat settings](chat-settings.md#popping-a-section-out-into-its-own-window).
 
 The section lists every branch of the chat, with the one you are viewing first. Each row shows the display name and last updated time. Click a row to switch to that branch.
 

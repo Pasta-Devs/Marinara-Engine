@@ -1,6 +1,6 @@
 # Lorebook Token Budgets and Recursion
 
-Budgets limit how much lorebook text reaches the AI, so lorebooks do not crowd out the chat. This guide covers each lorebook's **Token Budget** and **Entry Limit**, the chat's **Lorebook Token Budget**, how Marinara trims entries, and **Recursive** scanning.
+Budgets limit how much lorebook text reaches the AI, so lorebooks do not crowd out the chat. This guide covers each lorebook's **Token Budget** and **Entry Limit**, the chat's **Lorebook token budget**, how Marinara trims entries, and **Recursive** scanning.
 
 Tokens are small pieces of text that models count. A model's context window is how much text it can read at once, counted in tokens. Lorebook text shares that window with the rest of the prompt.
 
@@ -9,7 +9,7 @@ Tokens are small pieces of text that models count. A model's context window is h
 Marinara applies two budgets every time it builds a prompt. An entry is skipped if it would push either one over its cap.
 
 - Each lorebook has its own **Token Budget**: the most tokens that lorebook can add to one reply.
-- Each chat has one **Lorebook Token Budget**: the most tokens all active lorebooks can add together.
+- Each chat has one **Lorebook token budget**: the most tokens all active lorebooks can add together.
 
 ## Setting a lorebook's Token Budget and Entry Limit
 
@@ -26,11 +26,11 @@ Marinara applies two budgets every time it builds a prompt. An entry is skipped 
 
 For example, with a **Token Budget** of 2048, a single 3000-token entry can never be added. Lower a budget if a lorebook takes too much space. Raise it if important entries keep being skipped.
 
-## Set the chat's Lorebook Token Budget
+## Set the chat's Lorebook token budget
 
 1. Open a chat.
 2. Open **Chat settings**.
-3. Find the **Lorebooks** section and set **Lorebook Token Budget**.
+3. Find the **Lorebooks** section and set **Lorebook token budget**.
 
 The default is 8192, and 0 means unlimited. It is the total for every lorebook active in this chat, on top of each lorebook's own **Token Budget**.
 
@@ -54,7 +54,7 @@ If matching entries were skipped, a notice at the top reads "N matching lore ent
 | Reason | Meaning |
 | --- | --- |
 | **lorebook budget** | The entry did not fit that lorebook's **Token Budget**. |
-| **chat budget** | The entry did not fit the chat's **Lorebook Token Budget**. |
+| **chat budget** | The entry did not fit the chat's **Lorebook token budget**. |
 | **lorebook and chat budgets** | Both caps were already full. |
 | **current-location context cap** | The entry is attached to the current map location, which has its own fixed cap of 2,048 tokens. |
 
@@ -74,7 +74,7 @@ Normally Marinara scans only your recent messages for keys. With **Recursive** o
 
 Each entry also has its own **Recursion** toggle, off by default, which decides whether that entry's content can trigger more entries. Keep it off unless the entry should chain. See [Lorebook Entries: Keys, Position, and Timing](entries.md).
 
-Recursion does not bypass budgets. Entries found by a recursive pass count against the **Token Budget**, the **Entry Limit** and the chat's **Lorebook Token Budget**.
+Recursion does not bypass budgets. Entries found by a recursive pass count against the **Token Budget**, the **Entry Limit** and the chat's **Lorebook token budget**.
 
 ## Related guides
 

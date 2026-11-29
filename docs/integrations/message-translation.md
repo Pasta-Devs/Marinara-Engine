@@ -29,10 +29,10 @@ Google Translate works with no setup. Pick another only if you need what it offe
 
 Two fields set the languages. Both default to `en` (English).
 
-- **Model Language** is the language the AI model understands and replies in. When you type in your own language, your message is translated into this one before the AI reads it. **Translate My Messages** and **Translate draft** use it.
-- **My Language** is the language you read. AI replies are translated into this one. **Auto-Translate Responses** and the per-message **Translate** button use it.
+- **Model language** is the language the AI model understands and replies in. When you type in your own language, your message is translated into this one before the AI reads it. **Translate my messages** and **Translate draft** use it.
+- **My language** is the language you read. AI replies are translated into this one. **Auto-translate responses** and the per-message **Translate** button use it.
 
-For example, if you write in Spanish and the AI works best in English, set **Model Language** to `en` and **My Language** to `es`.
+For example, if you write in Spanish and the AI works best in English, set **Model language** to `en` and **My language** to `es`.
 
 For Google Translate, DeepL API and DeepLX, enter a short code such as `en`, `ja`, `es`, `de`, `fr`, `zh` or `ko`. For AI (via connection), enter a language name such as `English`, `Japanese` or `Spanish`.
 
@@ -63,7 +63,7 @@ A DeepLX server at a public internet address does not need this setting.
 Pick **AI (via connection)** to use one of your AI models. Three fields appear.
 
 - **Connection**: which AI account translates. It is required. If you leave it unset, translation fails with "Connection ID is required for AI translation". See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
-- **Outgoing Message Prompt** and **Incoming Response Prompt**: the instructions the AI gets when it translates your messages and its own replies. Both start with a built-in default you can edit for this chat. `{{targetLanguage}}` becomes **Model Language** or **My Language**. After you change a prompt, **Restore** resets it. The default prompt is:
+- **Outgoing message prompt** and **Incoming response prompt**: the instructions the AI gets when it translates your messages and its own replies. Both start with a built-in default you can edit for this chat. `{{targetLanguage}}` becomes **Model language** or **My language**. After you change a prompt, **Restore** resets it. The default prompt is:
 
 ```text
 You are a translator. Translate the given text accurately into {{targetLanguage}},
@@ -75,10 +75,10 @@ Output ONLY the translated text, nothing else -- no explanations, no extra comme
 
 Four toggles sit below the provider settings. All start off.
 
-- **Auto-Translate Responses**: translates every AI response right after it is generated. In Game mode, Marinara removes game-master-only tags from the narration first.
-- **Translate My Messages**: translates your message into **Model Language** just before it goes to the AI, replacing your typed text. If translation fails, Marinara sends your original text and shows an error.
-- **Show Draft Translate Button**: adds a **Translate draft** button beside **Send**, so you can review and edit the translation before sending. It is the manual alternative to **Translate My Messages**.
-- **Show Only Translation**: shows a translated message's translation in place of the original, instead of both together.
+- **Auto-translate responses**: translates every AI response right after it is generated. In Game mode, Marinara removes game-master-only tags from the narration first.
+- **Translate my messages**: translates your message into **Model language** just before it goes to the AI, replacing your typed text. If translation fails, Marinara sends your original text and shows an error.
+- **Show draft translate button**: adds a **Translate draft** button beside **Send**, so you can review and edit the translation before sending. It is the manual alternative to **Translate my messages**.
+- **Show only translation**: shows a translated message's translation in place of the original, instead of both together.
 
 In Conversation you can always translate an unsent draft from the composer's smile button, then **Tools → Translate draft**, on desktop or mobile. You do not need either toggle. It uses this chat's input translation settings and replaces the draft for you to review. It does not send anything. A failed translation leaves the draft as it was.
 
@@ -94,10 +94,10 @@ Every message, from you or the AI, has a **Translate** button (a languages icon)
 
 1. Move your pointer over the message, or tap it on a phone, to show its action bar.
 2. Click **Translate**.
-3. The translation appears below the message, or in its place with **Show Only Translation** on.
+3. The translation appears below the message, or in its place with **Show only translation** on.
 4. Click the button again to hide it. Its label then reads **Hide translation**.
 
-The translation is saved with the message and survives a page refresh and switching chats. It uses the same provider and **My Language** as the section above.
+The translation is saved with the message and survives a page refresh and switching chats. It uses the same provider and **My language** as the section above.
 
 ## Provider limits
 

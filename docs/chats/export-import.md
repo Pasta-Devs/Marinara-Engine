@@ -18,7 +18,7 @@ A **JSONL** file leaves out a few addresses saved with the chat: the Discord mir
 ## Export a single chat
 
 1. Open the chat.
-2. Open **Chat settings** and expand **Chat Branches**, under **Chat Name**. The export buttons are in this section even if the chat has only one branch.
+2. Open **Chat settings** and expand **Chat Branches**, under **Chat name**. The export buttons are in this section even if the chat has only one branch.
 3. Tap **JSONL**, **Text**, **Markdown** or **Story**.
 
 Your browser downloads the file. It holds the branch you are viewing, with its messages.

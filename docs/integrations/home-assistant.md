@@ -158,7 +158,7 @@ The webhook call is probably blocked. Add `WEBHOOK_LOCAL_URLS_ENABLED=true` to `
 
 ### The tools do not appear in Functions
 
-Press **Marinara Sync HA Tools**, or restart Home Assistant, then check **Chat settings → Function Calling → Add Functions** in a chat.
+Press **Marinara Sync HA Tools**, or restart Home Assistant, then check **Chat settings → Function Calling → Add functions** in a chat.
 
 ### The Home Assistant agent is not in my chat
 

@@ -317,7 +317,7 @@ for (const theme of ["dark", "light"] as const) {
       await section.locator('[role="button"][aria-expanded]').click();
       await expect(section).toContainText("Game chats roll real dice without this");
       await expect(section).not.toContainText("If disabled, no functions will be available.");
-      await expect(section.getByLabel("Enable Tool Use", { exact: true })).not.toBeChecked();
+      await expect(section.getByLabel("Let the model use tools", { exact: true })).not.toBeChecked();
       await testInfo.attach(`game-tool-hint-${theme}-${testInfo.project.name}.png`, {
         body: await section.screenshot(),
         contentType: "image/png",

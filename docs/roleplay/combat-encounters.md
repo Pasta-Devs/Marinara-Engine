@@ -8,7 +8,7 @@ An agent is a helper that runs alongside replies. The **Combat** agent adds the 
 
 1. Open the chat. Open **Chat settings** with the sliders button in the chat.
 2. Go to **Agents**.
-3. Turn on **Enable Agents** if it is off.
+3. Turn on **Enable agents** if it is off.
 4. Add the **Combat** agent from the lists below the switch.
 
 An **Encounter** button (crossed swords) now appears above the message box. Its tooltip reads **Start Combat Encounter**.

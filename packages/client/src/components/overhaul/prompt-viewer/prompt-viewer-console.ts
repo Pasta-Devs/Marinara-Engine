@@ -6062,7 +6062,7 @@ function renderGroupEditorPanel() {
     );
     wrap.appendChild(
       checkboxField(
-        "Add Turn To Prompt",
+        "Add turn to prompt",
         f.turnPromptEnabled,
         "turnPromptEnabled",
         'Appends a short "Respond ONLY as <name>." instruction to each individual turn.',
@@ -6070,7 +6070,7 @@ function renderGroupEditorPanel() {
     );
     wrap.appendChild(
       checkboxField(
-        "Name Prefix History",
+        "Name prefix history",
         f.speakerNamesInHistory,
         "speakerNamesInHistory",
         "Prefixes each chat-history turn with the speaker's name before role-merging, so the model can tell who said what.",
@@ -6079,7 +6079,7 @@ function renderGroupEditorPanel() {
   } else {
     wrap.appendChild(
       checkboxField(
-        "Color Dialogues",
+        "Color dialogue",
         f.speakerColors,
         "speakerColors",
         'Asks the model to wrap each character’s dialogue in <speaker="name"> tags (merged mode only).',

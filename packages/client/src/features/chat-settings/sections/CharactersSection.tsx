@@ -175,7 +175,7 @@ export function CharactersSection({
                   )}
                 >
                   {/* The name opens the full card editor (Depth Prompt, embedded lorebooks and more); the
-                              pencil edits a few fields inline. Add Character below opens the multi-picker (#8933). */}
+                              pencil edits a few fields inline. Add character below opens the multi-picker (#8933). */}
                   <button
                     type="button"
                     data-drag-surface

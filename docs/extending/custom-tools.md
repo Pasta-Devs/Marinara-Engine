@@ -8,7 +8,7 @@ Function calling means the AI asks the app to run an action and then uses the re
 
 ## Create a tool
 
-Before you start: your tools live on the **Custom tools** page. Open **Library → Custom tools**. It lists your tools on the left and edits the selected one on the right. You can also start a tool from a chat with **Chat settings → Function Calling → Add Functions → New Custom Function**. In the classic layout, tools are in the **Presets** panel's **Functions** section (wrench icon). If you open Marinara from another device, save the admin secret first under **Settings → Advanced → Security**. It must match the server's `ADMIN_SECRET`; see the [Server Configuration Reference](../CONFIGURATION.md).
+Before you start: your tools live on the **Custom tools** page. Open **Library → Custom tools**. It lists your tools on the left and edits the selected one on the right. You can also start a tool from a chat with **Chat settings → Function Calling → Add functions → New custom function**. In the classic layout, tools are in the **Presets** panel's **Functions** section (wrench icon). If you open Marinara from another device, save the admin secret first under **Settings → Advanced → Security**. It must match the server's `ADMIN_SECRET`; see the [Server Configuration Reference](../CONFIGURATION.md).
 
 For a first try, pick **Static Result**: it needs nothing else.
 
@@ -148,24 +148,24 @@ Creating a tool does not make the AI use it. You also turn tool use on for the c
 
 1. Open a chat, then open **Chat settings**.
 2. Open the **Function Calling** section (wrench icon).
-3. Turn on **Enable Tool Use**. Its description reads **Allow AI to call functions (dice rolls, game state, etc.)**. It is off by default for a new chat.
+3. Turn on **Let the model use tools**. Its description reads **Allow AI to call functions (dice rolls, game state, etc.)**. It is off by default for a new chat.
 4. Check it works: ask the AI something your tool answers, such as "What are your store hours?" for the `store_hours` example. The reply should use the tool's text.
 
-With **Enable Tool Use** on and nothing added below it, the chat can use every globally enabled tool it supports: the built-in tools plus each custom tool whose switch is on in **Library → Custom tools**. Game chats also need **Let the GM search lore** for `search_lorebook`.
+With **Let the model use tools** on and nothing added below it, the chat can use every globally enabled tool it supports: the built-in tools plus each custom tool whose switch is on in **Library → Custom tools**. Game chats also need **Let the GM search lore** for `search_lorebook`.
 
-> **Note:** A few built-in tools stay off until you tick them, even with **Enable Tool Use** on. `web_fetch` is one, because it lets the AI choose which web address to read. The Spotify tools work the same way.
+> **Note:** A few built-in tools stay off until you tick them, even with **Let the model use tools** on. `web_fetch` is one, because it lets the AI choose which web address to read. The Spotify tools work the same way.
 
 To limit a chat to a chosen set:
 
-1. Click **Add Functions**. A picker opens with a search box that matches tool names only.
+1. Click **Add functions**. A picker opens with a search box that matches tool names only.
 2. Check the tools you want. The list mixes built-in and custom tools.
-3. Click **Add Selected**.
+3. Click **Add selected**.
 
-Once you add any tools, only those tools work in that chat. **New Custom Function** in the picker jumps to the tool editor.
+Once you add any tools, only those tools work in that chat. **New custom function** in the picker jumps to the tool editor.
 
 Game chats can use a separate connection for tool planning. See [Optional tool planning and lore searches](../game/getting-started.md#optional-tool-planning-and-lore-searches) for its cost and behavior.
 
-If it did not work: confirm **Enable Tool Use** is on, the tool is in the chat's list if you added specific tools, and the tool's switch in **Library → Custom tools** is on. A clearer **Description** and clearer parameter descriptions help the AI decide when to call it.
+If it did not work: confirm **Let the model use tools** is on, the tool is in the chat's list if you added specific tools, and the tool's switch in **Library → Custom tools** is on. A clearer **Description** and clearer parameter descriptions help the AI decide when to call it.
 
 ## Attach tools to an agent
 
@@ -175,7 +175,7 @@ You can also give a tool to an agent instead of a chat.
 2. Open its **Tools / Function Calling** group.
 3. Turn on the tools that agent may use.
 
-You still turn on **Enable Tool Use** in the chat's **Function Calling** section. The agent editor's footer reminds you of this. For agents in general, see [Creating Custom Agents](../agents/custom-agents.md).
+You still turn on **Let the model use tools** in the chat's **Function Calling** section. The agent editor's footer reminds you of this. For agents in general, see [Creating Custom Agents](../agents/custom-agents.md).
 
 ## Export and import tools
 

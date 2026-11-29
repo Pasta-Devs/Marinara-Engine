@@ -39,7 +39,7 @@ Illustrator's image connection repaints the picture from the original (a gallery
 The **Background** agent runs after each reply. It reads the scene and picks the picture that fits best from all your backgrounds. It only picks pictures you have; to paint new ones, use Illustrator.
 
 1. Open your Roleplay chat and open **Chat settings** with the sliders button.
-2. Open **Agents** and turn on **Enable Agents**.
+2. Open **Agents** and turn on **Enable agents**.
 3. Add the **Background** agent.
 
 The backdrop now changes on its own as the story moves between places. The agent reads text, not pictures, so it chooses by what each picture is called:
@@ -79,7 +79,7 @@ Pins need to know where the story is, so they use the **World State** agent's lo
 ### What a pin changes
 
 - The picture shows once on arrival. If you pick a different background by hand while you are there, yours stays until the story moves on.
-- In a pinned place, the Background agent can't switch the picture, and Illustrator doesn't paint a new background for it. With **Weather Versions of Backgrounds** or **Time of Day Versions of Backgrounds** on, the pinned picture still gets its rain, snow, fog or night version.
+- In a pinned place, the Background agent can't switch the picture, and Illustrator doesn't paint a new background for it. With **Weather versions of backgrounds** or **Time of day versions of backgrounds** on, the pinned picture still gets its rain, snow, fog or night version.
 
 If it did not work: check that **Story is at** under the list shows the place, and that one of the pin's names appears in it word for word.
 

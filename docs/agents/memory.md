@@ -10,7 +10,7 @@ Start with **Memory Recall**. It works with no extra setup, because Marinara can
 | --- | --- | --- |
 | **Memory Recall** | Searches older messages that no longer fit in the prompt for the parts related to what you just said, and adds them. | Every mode |
 | **Chat Summary** | Replaces old messages with short recaps. | Roleplay |
-| **Automatic Summarization** | Summarizes each day, then each week. Always on. | Conversation |
+| **Automatic summarization** | Summarizes each day, then each week. Always on. | Conversation |
 | **Advanced Memory Recall** | Manages the live history, scene summaries and recalled excerpts together. Optional. | Roleplay and Game Mode |
 
 Memory Recall and summaries do different jobs and can run together. Game Mode has Memory Recall and, optionally, Advanced Memory Recall (see [In Game Mode](#in-game-mode)). It has no summary feature of its own.
@@ -107,7 +107,7 @@ Each entry shows a title, its source range or message count, and a token estimat
 
 To change several entries, tick them (on a computer, Shift-click to select a range), then use **Enable selected** or **Disable selected**.
 
-If **Review Agent Outputs** is on, AI summaries wait for your approval. See [Agent Approvals and the Agent Suite](approvals-and-agent-suite.md).
+If **Review agent outputs** is on, AI summaries wait for your approval. See [Agent Approvals and the Agent Suite](approvals-and-agent-suite.md).
 
 ### Automatic Summaries
 
@@ -115,7 +115,7 @@ The **Automatic Summaries** panel keeps summaries current as you chat.
 
 1. Turn on **Enabled**.
 2. Set **Every** to how many user messages pass between summaries. The default is 5. The range is 1 to 200.
-3. Optional: click **Backfill Summary** to summarize an older chat that never had summaries. A progress bar shows. Click **Stop** to end it early.
+3. Optional: click **Summarize older messages** to summarize an older chat that never had summaries. A progress bar shows. Click **Stop** to end it early.
 
 **Combine older summaries automatically** is off by default. Turn it on and set **When there are more than** (it starts at 10, from 2 to 100). Once a new automatic summary takes the chat past that many turned-on summaries outside chapters, all of them except the newest become one **chapter**, using your **Combine prompt**. The chapter keeps the messages the old entries covered, in order, and shows a **Chapter** tag in the list. Chapters are kept as written: later combines leave them alone, so early events are not summarised over and over and lose detail. Only when the chapters themselves pass the same number are all but the newest chapter combined, which takes a long chat. It runs right after the new summary is saved, the moment the summary block changes anyway, so it does not break prompt caching an extra time. If combining fails, the entries stay as they are.
 
@@ -131,28 +131,28 @@ The **Automatic Summaries** panel keeps summaries current as you chat.
 - **Recent message tail**: keeps this many of the newest messages visible even when hiding is on. The default is 10. Any whole number from 0 up works. 0 hides the whole summarized batch. Higher values make prompts larger and costlier.
 - **Collapse hidden messages**: changes how hidden messages look in the transcript.
 
-The tail limits summarized messages. A summarized message older than the tail is left out of the prompt right away, even before the next summary hides it. An older message that no summary covers yet is still sent, because leaving it out would lose it. When there are such messages, Chat Summary shows how many under **Recent message tail**. Click **Backfill Summary** to summarize them.
+The tail limits summarized messages. A summarized message older than the tail is left out of the prompt right away, even before the next summary hides it. An older message that no summary covers yet is still sent, because leaving it out would lose it. When there are such messages, Chat Summary shows how many under **Recent message tail**. Click **Summarize older messages** to summarize them.
 
 ### Merged group chats
 
 In a merged group chat, one reply speaks for every character. A part of an entry written for certain characters, such as `{{#if char == "Kaito"}}…{{/if}}`, is kept for every character it applies to and marked with who knows it, for example "known only to Kaito". Parts only the Advanced Memory **Narrator** gets stay out. In one-by-one group chats and one-character chats, each character reads the entries as before, and the Narrator reads every part.
 
-## Automatic Summarization (Conversation)
+## Automatic summarization (Conversation)
 
 Conversation chats summarize each calendar day, then combine finished weeks into a week summary. The prompt then carries only the week summaries, the current week's day summaries and today's messages. This runs on its own and cannot be turned off.
 
 ### Edit summaries
 
 1. Open a Conversation chat and click **Chat settings**.
-2. Find **Automatic Summarization**.
-3. Click **Edit Summaries**.
+2. Find **Automatic summarization**.
+3. Click **Edit summaries**.
 
 The window lists weeks first, then days not yet folded into a week. Expand an entry to edit its **Summary** text and its **Key Details** rows.
 
 ### Set when a day ends
 
-- **Day Rollover Hour**: the hour a new day begins for summaries. The default is 4 AM. You can choose any hour from 12 AM through 11 AM. Messages before this hour count as the previous day. Pick a time when you are not chatting. If you change it after summaries exist, Marinara warns you that older summaries used the previous hour.
-- **Recent Message Tail**: how many of today's newest messages stay word for word after being summarized. The default is 10. Higher values make prompts larger and costlier.
+- **Day rollover hour**: the hour a new day begins for summaries. The default is 4 AM. You can choose any hour from 12 AM through 11 AM. Messages before this hour count as the previous day. Pick a time when you are not chatting. If you change it after summaries exist, Marinara warns you that older summaries used the previous hour.
+- **Recent message tail**: how many of today's newest messages stay word for word after being summarized. The default is 10. Higher values make prompts larger and costlier.
 
 ### Fill in missing days
 
@@ -258,7 +258,7 @@ With Advanced Memory on, a new character reply can switch scene or point of view
 - Each part has its own audience. **Decide who sees new messages**, **Hide from AI** and whispers apply to each part.
 - The author still sees every part. Hide a part from them yourself if they should not.
 - The break line stays at the top of the part after it. A break inside a code block or an HTML block such as `<details>` does not count.
-- The reply's thinking shows on the first part. It is not sent back to the model, even with **Exclude Past Reasoning** off.
+- The reply's thinking shows on the first part. It is not sent back to the model, even with **Exclude past reasoning** off.
 - Message info, trackers and agent results go with the last part.
 - Rewrite agents such as Prose Guardian rewrite each part on its own. With **Hold Message Until Rewrite** on, each part waits for its own rewrite. If one rewrite fails, that part stays as written.
 - Speech autoplay reads every part in order.
@@ -313,8 +313,8 @@ Game Mode chats turn on Advanced Memory Recall in **Chat settings → Memory Rec
 | Memory Recall adds nothing while the chat is short | Expected. Recall adds only messages that no longer fit in the context window. See [What Memory Recall adds](#what-memory-recall-adds). |
 | Recall got worse after switching embedding models | Use the rebuild icon in **Memories for This Chat**. |
 | Summaries are not generating | The chat needs a working text account. Chat Summary uses **Summary Provider**. If none works, generation is skipped. |
-| AI summaries never appear | **Review Agent Outputs** may be waiting for your approval. |
-| A summary is stuck | Failed summaries retry after a delay. Run **Backfill Summary** (Roleplay) or **Backfill** (Conversation). |
+| AI summaries never appear | **Review agent outputs** may be waiting for your approval. |
+| A summary is stuck | Failed summaries retry after a delay. Run **Summarize older messages** (Roleplay) or **Backfill** (Conversation). |
 | A scene is marked **Check who was there** | Press **Fix**, or open it in **Access memories for this chat** and use **Edit character access**. |
 
 For other problems see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).

@@ -169,7 +169,7 @@ Character-scoped scripts do not run in every chat on their own. A per-chat setti
 
 - Set it as the preset default.
 - Save it in your [default settings profile](../chats/settings-profiles.md#choosing-the-default-profile).
-- Choose it, then click the favorite layout star beside **Reset View** (see [Choosing a layout for new chats](../chats/chat-settings.md#choosing-a-layout-for-new-chats)).
+- Choose it, then click the favorite layout star beside **Reset view** (see [Choosing a layout for new chats](../chats/chat-settings.md#choosing-a-layout-for-new-chats)).
 
 Below the modes, the panel lists each character's scoped scripts with a switch for each. That switch belongs to the script itself, so it changes the script in every chat. The mode controls display-side scripts. Prompt scripts always follow the character that is generating the reply.
 

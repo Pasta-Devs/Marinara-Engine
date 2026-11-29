@@ -138,7 +138,7 @@ Conversation and roleplay chats can be linked together bidirectionally via the "
 - **OOC tags** (roleplay → conversation): When a character in a roleplay wraps text in \`<ooc>comment</ooc>\`, that text is stripped from the roleplay message and posted as an assistant message in the connected conversation chat. This lets roleplay characters "break character" to chat casually.
 - **Connected roleplay context**: The conversation prompt includes a summary and recent messages from the connected roleplay, so conversation characters stay aware of what's happening in the story.
 
-## Cross-Chat Awareness
+## Cross-chat awareness
 Characters automatically know what's happening in their other chats. When the user mentions temporal references like "yesterday", "earlier today", "last week", etc., the system detects these keywords and pulls relevant messages from the character's other chats within the detected time window. These are formatted as an \`<awareness>\` XML block and injected into the prompt, token-budgeted to ~1500 tokens. This makes characters feel like they have continuous memory across all their conversations.
 
 ## Key Features

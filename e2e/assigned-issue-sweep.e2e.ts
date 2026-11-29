@@ -106,7 +106,7 @@ test("effective parameter sources and preset edits survive saved chat overrides"
     await advanced.getByText("Advanced Parameters", { exact: true }).click();
     const temperature = advanced.getByRole("textbox", { name: "Temperature", exact: true });
     await expect(temperature).toBeDisabled();
-    await expect(advanced.getByRole("button", { name: "Save as Connection Default", exact: true })).toBeDisabled();
+    await expect(advanced.getByRole("button", { name: "Save as connection default", exact: true })).toBeDisabled();
     const temporaryDefault = await temperature.inputValue();
     expect(temporaryDefault).not.toBe("0.4");
     releasePreview();

@@ -17,7 +17,7 @@ The chat opens with **Chat settings** and a setup wizard of five steps. Only the
 2. **Pick a Preset**. A preset sets the prompt structure and generation values. The default works for most chats.
 3. **Persona & Characters**. Choose your persona and the characters in the scene. In this step, a button named **Create your persona** can build a persona for you from a few questions. See [Interactive Onboarding](../characters/interactive-onboarding.md).
 4. **Attach Lorebooks**. A lorebook is a set of world facts the AI reads when their keywords come up. Optional.
-5. **Enable Agents**. Pick which agents run in this chat. You can change this later in **Chat settings → Agents**.
+5. **Enable agents**. Pick which agents run in this chat. You can change this later in **Chat settings → Agents**.
 
 When you finish, you see the chat with a message box. Type your first message and send it.
 
@@ -36,7 +36,7 @@ Open **Chat settings** (the sliders button in the chat), go to **Agents**, and f
 | **Sprite Source** | Choose **Expressions**, **Full-body**, or both. One must stay on. |
 | **Expression Size**, **Full-body Size** | Set how big each kind of sprite is. |
 | **Expression Opacity**, **Full-body Opacity** | Set how see-through each kind is. |
-| **Default Side** | **Left** or **Right**: the side new sprites start on. |
+| **Default side** | **Left** or **Right**: the side new sprites start on. |
 | **Expression Avatars** | When on, message avatars use the character's current expression sprite. |
 
 The four size and opacity sliders are saved in this browser only. They do not sync to other devices.

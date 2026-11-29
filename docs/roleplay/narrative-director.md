@@ -5,7 +5,7 @@ The Narrative Director is an agent (a helper that runs alongside replies) that s
 ## Add the Narrative Director to a chat
 
 1. Open **Chat settings** with the sliders button in the chat, and go to **Agents**.
-2. Turn on **Enable Agents**, then add the **Narrative Director** agent.
+2. Turn on **Enable agents**, then add the **Narrative Director** agent.
 
 A **Push Story** button now appears above your message box, and a **Narrative Director** card appears in **Agents**. The agent does nothing until you use **Push Story** or turn on **Secret Plot**.
 

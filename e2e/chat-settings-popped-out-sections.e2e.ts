@@ -77,7 +77,7 @@ test.describe("Chat settings popped-out sections on a computer", () => {
     await page.addInitScript(() => Object.defineProperty(window.screen, "height", { get: () => 4000 }));
   });
 
-  test("Edit lists a popped-out section, puts it back, and Reset View brings back hidden and popped-out sections", async ({
+  test("Edit lists a popped-out section, puts it back, and Reset view brings back hidden and popped-out sections", async ({
     page,
     request,
   }, info) => {

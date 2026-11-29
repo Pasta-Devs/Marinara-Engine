@@ -58,7 +58,7 @@ The card **About Me** is the default everywhere. You can set a different bio for
 
 ## Let a character change its own About Me
 
-This is an advanced option. A tool called `update_about_me` lets a character edit its own bio during a chat. It is off by default. To use it, open **Chat settings → Function Calling**, turn on **Enable Tool Use**, then add the `update_about_me` tool.
+This is an advanced option. A tool called `update_about_me` lets a character edit its own bio during a chat. It is off by default. To use it, open **Chat settings → Function Calling**, turn on **Let the model use tools**, then add the `update_about_me` tool.
 
 The character picks one of two choices:
 

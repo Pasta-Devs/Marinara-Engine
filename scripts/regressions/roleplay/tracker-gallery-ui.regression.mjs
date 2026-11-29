@@ -216,7 +216,7 @@ assert.match(
 assert.match(
   groupChatSection,
   /<SettingsSwitch\s+label=\{localizeUi\("ui\.chat\.chatsettingsdrawer\.addTurnToPrompt"\)\}/u,
-  "Add Turn To Prompt must use the shared Settings toggle",
+  "Add turn to prompt must use the shared Settings toggle",
 );
 const memoryRecallSection = readSource("packages/client/src/features/chat-settings/sections/MemoryRecallSection.tsx");
 const memoryRecallAccessButton =
@@ -265,7 +265,7 @@ assert.equal(
 assert.doesNotMatch(
   chatSettingsDrawer,
   /mari-chat-option-switch[^\n]*groupTurnPromptEnabled/u,
-  "Add Turn To Prompt must not restore the legacy custom toggle styling",
+  "Add turn to prompt must not restore the legacy custom toggle styling",
 );
 assert.match(
   chatSidebar,

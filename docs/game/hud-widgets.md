@@ -62,7 +62,7 @@ You can design widgets yourself instead of letting the GM create them. Open the 
 1. Pick a widget type from the dropdown and press **Add**.
 2. Set the **Icon** (a short symbol or emoji), **Label**, **Type**, **Side** (**Left HUD** or **Right HUD**) and **Accent** (the color).
 3. Fill in the fields for that type: a bar uses **Value** and **Max**, a counter uses **Count**, an inventory grid uses **Slots** and **Contents**, and a timer uses **Seconds** and **Running**.
-4. In **Chat settings**, press **Save Widgets** to apply your changes. **Reset** undoes unsaved edits.
+4. In **Chat settings**, press **Save widgets** to apply your changes. **Reset** undoes unsaved edits.
 
 The editor shows how many of the 4 allowed widgets you have used.
 
@@ -72,7 +72,7 @@ You can save a widget layout to a file and load it into another game. The setup 
 
 1. Press **Export Widgets** to download your widgets as a JSON file (a plain text data format).
 2. In another game, press **Import Widgets** and pick that file.
-3. In **Chat settings**, press **Save Widgets** so the loaded widgets apply.
+3. In **Chat settings**, press **Save widgets** so the loaded widgets apply.
 
 ## Related guides
 

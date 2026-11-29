@@ -269,8 +269,8 @@ If **Fix** stops with an error, check the Helper model's account, then click **R
 
 Summaries need a working text account.
 
-- Roleplay: open **Chat settings → Chat Summary**, confirm an account is set, and use **Backfill Summary** to catch up an older chat.
-- Conversation: open **Automatic Summarization** and use **Backfill** to retry failed days.
+- Roleplay: open **Chat settings → Chat Summary**, confirm an account is set, and use **Summarize older messages** to catch up an older chat.
+- Conversation: open **Automatic summarization** and use **Backfill** to retry failed days.
 - If your chat requires agent write approval, an AI summary waits for your review.
 - A summary that keeps failing, for example from a bad API key, is retried later. Fix the account, then use **Backfill**.
 
@@ -311,12 +311,12 @@ Then restart Marinara and click **Reapply Cleanup** in the sprite generation win
 
 Storyboards turn finished narration into keyframe images and optional clips. See the [Storyboard Agent Guide](game/storyboard.md) and [Game Mode: Getting Started](game/getting-started.md).
 
-- Install **Storyboard** from **Library → Agents**, then turn on **Enable Agents** and **Enable Storyboards** for the chat.
+- Install **Storyboard** from **Library → Agents**, then turn on **Enable agents** and **Enable storyboards** for the chat.
 - Keyframes need an image account. Clips also need a video account.
-- Game, automatic: open **Chat settings → Agents → Storyboards** and confirm **Automatic Storyboard Illustrations** is on. Turn on **Automatic Storyboard Animations** for clips.
+- Game, automatic: open **Chat settings → Agents → Storyboards** and confirm **Automatic storyboard illustrations** is on. Turn on **Automatic storyboard animations** for clips.
 - Manual scene video: open **Chat settings → Gallery**, generate or upload an image, then use **Video** or **Animate**. Check the **Videos** tab.
 - Roleplay: add the **Storyboard** agent to the chat. Choose **Still images** or **Animations**, set **Messages per episode** and pick the image account. **Manual only** runs from **Create storyboard** in the **Gallery** section of **Chat settings**.
-- If a custom prompt works better with all characters combined, turn off **Use NovelAI Character Prompts**.
+- If a custom prompt works better with all characters combined, turn off **Use NovelAI character prompts**.
 - Slow services can time out. Raise `IMAGE_GEN_TIMEOUT_MS` or `VIDEO_GEN_TIMEOUT_MS` in `.env`, then restart Marinara.
 - `Outbound response exceeded 31457280 bytes`: an image response over 30 MiB fails by default. ComfyUI files that embed the workflow and reference images can reach this size. Raise `IMAGE_GEN_MAX_RESPONSE_BYTES` in `.env` and restart, or turn off metadata in ComfyUI.
 

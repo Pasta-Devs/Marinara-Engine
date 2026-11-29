@@ -44,7 +44,7 @@ If it did not work: a small message at the bottom of the screen reads **Import f
 The chat name is for you only. It is not sent to the model.
 
 1. Open the chat, then open **Chat settings**.
-2. In **Chat Name**, click the current name.
+2. In **Chat name**, click the current name.
 3. Type the new name, then press <kbd>Enter</kbd> or click the checkmark.
 
 See [Chat settings](chat-settings.md) for how to open the panel.

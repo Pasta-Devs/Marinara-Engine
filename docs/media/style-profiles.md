@@ -1,4 +1,4 @@
-# Image Style Profiles
+# Image style Profiles
 
 A style profile is a reusable "house style" that shapes every image prompt before Marinara sends it to your image service. Use it to make avatars, portraits, selfies, backgrounds, illustrations and sprites look consistent. This guide shows how to pick, edit and test one.
 

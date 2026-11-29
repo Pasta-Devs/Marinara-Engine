@@ -74,7 +74,7 @@ test("Roleplay agents can omit chat summaries without changing other modes", asy
     await expect(toggle).not.toBeChecked();
     const label = section.getByText("Attach chat summaries", { exact: true });
     await label.evaluate((element) => element.scrollIntoView({ block: "center" }));
-    await expect(section.getByLabel("Enable Agents", { exact: true })).not.toBeChecked();
+    await expect(section.getByLabel("Enable agents", { exact: true })).not.toBeChecked();
     await page.screenshot({ path: info.outputPath("agent-summary-settings-off.png") });
     await label.click();
     await expect.poll(savedSetting).toBe(true);
@@ -91,7 +91,7 @@ test("Roleplay agents can omit chat summaries without changing other modes", asy
     await openSettings();
     await expect(toggle).not.toBeChecked();
 
-    await section.getByText("Enable Agents", { exact: true }).click();
+    await section.getByText("Enable agents", { exact: true }).click();
     const cost = section.getByText(/tokens of agent instructions/u).locator("../..");
     const helpButton = cost.getByRole("button", { name: "Show help", exact: true });
     const toggleHelp = () => (info.project.name === "desktop-chromium" ? helpButton.click() : helpButton.tap());
@@ -692,8 +692,8 @@ test("Translator defaults wait for edits, survive reload, and apply only to futu
     await expect(wizard).toBeVisible();
     await wizard.getByRole("button", { name: "Next", exact: true }).click();
     await expect(wizard.getByRole("heading", { name: "World", exact: true })).toBeVisible();
-    await expect(wizard.getByRole("checkbox", { name: "Auto-Translate Responses", exact: true })).toBeChecked();
-    await expect(wizard.getByLabel("My Language", { exact: false })).toHaveValue("Polish");
+    await expect(wizard.getByRole("checkbox", { name: "Auto-translate responses", exact: true })).toBeChecked();
+    await expect(wizard.getByLabel("My language", { exact: false })).toHaveValue("Polish");
 
     await openSettings(origin.id);
     await forget.click();

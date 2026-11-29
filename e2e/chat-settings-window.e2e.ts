@@ -483,8 +483,8 @@ test.describe("Chat settings window on desktop", () => {
         "lock",
         "close",
       ]);
-      const resetIcon = settings.getByRole("button", { name: "Reset View", exact: true });
-      await expect(resetIcon).toHaveAttribute("title", "Reset View");
+      const resetIcon = settings.getByRole("button", { name: "Reset view", exact: true });
+      await expect(resetIcon).toHaveAttribute("title", "Reset view");
       const lockedBox = await box(settings);
       await resetIcon.click();
       const confirm = page.getByRole("dialog", { name: "Are you sure you want to reset the view?" });
@@ -657,7 +657,7 @@ test.describe("Chat settings window on desktop", () => {
         await setActiveChat(page, chat.id);
         await expect(page.locator(`[data-chat-mode="${chat.mode}"]`)).toBeVisible();
         await openSettingsWindow(page);
-        await expect(settings.getByRole("button", { name: "Reset View", exact: true })).toBeVisible();
+        await expect(settings.getByRole("button", { name: "Reset view", exact: true })).toBeVisible();
         await expect(settings.locator('[data-tracker-panel-toggle="chat-settings"]')).toHaveCount(0);
       }
     } finally {
@@ -1004,11 +1004,11 @@ test.describe("Chat settings window on desktop", () => {
       await expect(drawer).toHaveClass(/\bmari-drawer\b/u);
       await expect(drawer).toHaveAttribute("data-chat-settings-section", "chat-name");
       await expect(drawer).toHaveAttribute("data-detached", "false");
-      await expect(drawer.getByRole("button", { name: "Chat Name", exact: true })).toHaveAttribute(
+      await expect(drawer.getByRole("button", { name: "Chat name", exact: true })).toHaveAttribute(
         "aria-expanded",
         "false",
       );
-      await expect(drawer.locator(".mari-drawer__title")).toHaveText("Chat Name");
+      await expect(drawer.locator(".mari-drawer__title")).toHaveText("Chat name");
       const sectionsOutsideDrawers = await settings.evaluate((element) =>
         Array.from(element.querySelectorAll("[data-chat-settings-section]"))
           .filter((section) => !section.matches(".mari-drawer"))
@@ -1106,7 +1106,7 @@ test("phones open Chat settings from its button as a sheet with Help and the Tra
     await expect(sheet.locator('[data-window-control="pin"]')).toHaveCount(0);
     await expect(sheet.getByRole("button", { name: "Help", exact: true })).toBeVisible();
     // Reset View and the Tracker Panel dice sit in the sheet's title bar, as on a computer.
-    await expect(sheet.getByRole("button", { name: "Reset View", exact: true })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Reset view", exact: true })).toBeVisible();
     await expect(sheet.getByRole("button", { name: "Tracker Panel", exact: true })).toBeVisible();
     const sheetBox = await box(sheet);
     const viewport = page.viewportSize()!;
@@ -1123,7 +1123,7 @@ test("phones open Chat settings from its button as a sheet with Help and the Tra
     await expect(detail).toContainText("Chat settings contains all the settings for this chat.");
     const icons = detail.locator('[data-chat-help-settings-legend="roleplay"]');
     await expect(icons.getByRole("listitem")).toContainText([
-      "Reset View:",
+      "Reset view:",
       "Favorite layout:",
       "Tracker Panel:",
       "Lock or unlock:",

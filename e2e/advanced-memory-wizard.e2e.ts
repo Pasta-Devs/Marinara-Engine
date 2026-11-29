@@ -174,9 +174,9 @@ test("Roleplay wizard reuses automatic memory settings without downloaded agents
     await next.click();
     await expect(wizard.getByRole("heading", { name: "Attach Lorebooks", exact: true })).toBeVisible();
     await next.click();
-    await expect(wizard.getByRole("heading", { name: "Enable Agents", exact: true })).toBeVisible();
+    await expect(wizard.getByRole("heading", { name: "Enable agents", exact: true })).toBeVisible();
     await expect(wizard.locator('[data-component="ChatSetupWizard.AgentEmptyState"]')).toBeVisible();
-    const agentsToggle = wizard.getByRole("switch", { name: /^Enable Agents/ });
+    const agentsToggle = wizard.getByRole("switch", { name: /^Enable agents/ });
     await expect(agentsToggle).toHaveAttribute("aria-checked", "false");
     const memory = wizard.locator('[data-component="AdvancedMemorySettings"]');
     const toggle = memory.getByRole("switch", { name: /Automatic context and memory handling/ });

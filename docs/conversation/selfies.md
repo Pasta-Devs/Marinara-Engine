@@ -25,8 +25,8 @@ All of these live in **Illustrator Settings** and apply to the current chat only
 
 - **Selfie model**: the image account that draws the picture. The default is **None (selfies disabled)**.
 - **Prompt Model**: the text model that writes the picture description. The default is **Agent default**.
-- **Image Style**: a saved set of art-style words, such as "anime". The default is the default style from Style Profiles in Advanced settings. See [Image Style Profiles](../media/style-profiles.md).
-- **Images Per Generation**: how many variants to make for each illustration or selfie.
+- **Image style**: a saved set of art-style words, such as "anime". The default is the default style from Style Profiles in Advanced settings. See [Image style Profiles](../media/style-profiles.md).
+- **Images per generation**: how many variants to make for each illustration or selfie.
 - **Resolution**: the image size. It shows only after you set **Selfie model**. The default is 896x1152.
 - **Send Avatar References**: sends the character's avatar or sprite as a reference picture. Off by default. It works only if the image service accepts reference pictures.
 - **Attach Card Appearance**: adds the card's **Appearance** text of each named character to the prompt. Off by default.
@@ -107,4 +107,4 @@ Characters ask for a selfie with a tag in their reply. You never type it. It loo
 
 - [Conversation Mode: Getting Started](getting-started.md)
 - [Image Generation Providers and Setup](../media/image-providers.md)
-- [Image Style Profiles](../media/style-profiles.md)
+- [Image style Profiles](../media/style-profiles.md)
