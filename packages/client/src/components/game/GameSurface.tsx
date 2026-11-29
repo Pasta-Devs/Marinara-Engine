@@ -14117,6 +14117,29 @@ function GameSurfaceComponent({
     </>
   );
 
+  // During a fight the Party tab reads HP and MP off the fighters, as the battle shows them; the cards'
+  // own stats often have none, and the tab said "—" beside a battle at 17/30 (game panel 6, M4).
+  const paneCards = useMemo(() => {
+    if (gameState !== "combat" || !combatParty?.length) return partyCards;
+    const fighters = new Map(combatParty.map((fighter) => [fighter.name.trim().toLowerCase(), fighter]));
+    const next = { ...partyCards };
+    for (const member of partyMembers) {
+      const fighter = fighters.get(member.name.trim().toLowerCase());
+      const card = next[member.id] ?? { title: member.name };
+      if (!fighter) continue;
+      const kept = (card.stats ?? []).filter((stat) => !/^(hp|health|mp|mana)$/i.test(stat.name.trim()));
+      next[member.id] = {
+        ...card,
+        stats: [
+          { name: "HP", value: fighter.hp, max: fighter.maxHp },
+          ...(fighter.maxMp ? [{ name: "MP", value: fighter.mp ?? 0, max: fighter.maxMp }] : []),
+          ...kept,
+        ],
+      };
+    }
+    return next;
+  }, [gameState, combatParty, partyCards, partyMembers]);
+
   const ovHeading = (
     <>
       <span>
@@ -14136,7 +14159,7 @@ function GameSurfaceComponent({
     overhaulActive && !introCinematicActive && !replayActive && !experienceOwnsGame ? (
       <OvGamePane
         members={partyMembers}
-        cards={partyCards}
+        cards={paneCards}
         inventory={inventoryItems}
         playerName={personaInfo?.name ?? "You"}
         onOpenInventory={activeExperienceChrome?.providesInventory ? undefined : () => setInventoryOpen(true)}
