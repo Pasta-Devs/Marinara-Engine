@@ -1469,13 +1469,14 @@
   height: auto !important;
   max-height: 80dvh !important;
 }
-/* Tablets upright: a section's page is a card as tall as its content too (one switch left a ~1000px empty panel). */
+/* Tablets upright: a section's page is a card as tall as its content too (one switch left a ~1000px empty panel).
+   It hangs from the same top edge as All settings, so its header stays put from page to page instead of jumping
+   with each page's height, and a short page leaves the composer uncovered (Nov 29, m2 M1). */
 @media (min-width: 640px) {
   :root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="page"]) {
-    top: auto !important;
-    bottom: calc(0.5rem + env(safe-area-inset-bottom)) !important;
+    bottom: auto !important;
     height: auto !important;
-    max-height: 80dvh !important;
+    max-height: calc(100dvh - 4.25rem - env(safe-area-inset-bottom)) !important;
   }
   :root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="page"]) [data-ovm-cs-view] {
     flex: 0 1 auto;
