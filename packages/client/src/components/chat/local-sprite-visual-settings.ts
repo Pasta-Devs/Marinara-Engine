@@ -235,20 +235,15 @@ type ChatSpriteVisualKey = (typeof CHAT_SPRITE_VISUAL_KEYS)[number];
 /** Set on a chat once its layout is saved with it: later a device's own older layout no longer replaces it. */
 export const SPRITE_LAYOUT_SYNCED_KEY = "spriteLayoutSynced";
 
-/** A layout change as a chat metadata patch, under the metadata's own names (and the legacy shared size and
- *  opacity the face values fall back from). Empty when the change has no synced part. */
+/** A layout change as a chat metadata patch, under the metadata's own names. The legacy shared `spriteScale` and
+ *  `spriteOpacity` are left alone: full-body values fall back to them, so writing a face size there would resize
+ *  the bodies too. Empty when the change has no synced part. */
 export function chatSpriteVisualMetadataPatch(patch: Partial<LocalSpriteVisualSettings>): Record<string, unknown> {
   const metadata: Record<string, unknown> = {};
   if (patch.spritePosition) metadata.spritePosition = patch.spritePosition;
-  if (patch.expressionSpriteScale !== undefined) {
-    metadata.expressionSpriteScale = patch.expressionSpriteScale;
-    metadata.spriteScale = patch.expressionSpriteScale;
-  }
+  if (patch.expressionSpriteScale !== undefined) metadata.expressionSpriteScale = patch.expressionSpriteScale;
   if (patch.fullBodySpriteScale !== undefined) metadata.fullBodySpriteScale = patch.fullBodySpriteScale;
-  if (patch.expressionSpriteOpacity !== undefined) {
-    metadata.expressionSpriteOpacity = patch.expressionSpriteOpacity;
-    metadata.spriteOpacity = patch.expressionSpriteOpacity;
-  }
+  if (patch.expressionSpriteOpacity !== undefined) metadata.expressionSpriteOpacity = patch.expressionSpriteOpacity;
   if (patch.fullBodySpriteOpacity !== undefined) metadata.fullBodySpriteOpacity = patch.fullBodySpriteOpacity;
   if (patch.expressionAvatarsEnabled !== undefined) metadata.expressionAvatarsEnabled = patch.expressionAvatarsEnabled;
   if (patch.characterOverrides !== undefined) {

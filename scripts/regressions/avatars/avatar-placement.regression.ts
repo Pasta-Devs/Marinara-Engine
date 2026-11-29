@@ -240,7 +240,6 @@ try {
   assert.deepEqual(takeLegacyChatSpriteVisualSettings("legacy-chat"), {
     spritePosition: "right",
     expressionSpriteScale: 0.6,
-    spriteScale: 0.6,
     fullBodySpriteOpacity: 0.5,
     expressionAvatarsEnabled: true,
     spriteCharacterVisualSettings: { a: { spritePosition: "left" } },
