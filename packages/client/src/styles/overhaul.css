@@ -16352,7 +16352,7 @@ input.ov-edhead__title:not(#ov-x) {
   ):not(#ov-hit),
 :root[data-overhaul][data-marinara-touch-device="true"]
   :is(
-    .ov-topbar :is(.ov-icon-btn, .ov-text-btn, .ov-tab:not(.is-drop-after), .ov-tabrow2__name),
+    .ov-topbar :is(.ov-icon-btn, .ov-text-btn, .ov-tab:not(.is-drop-after, .is-clipped), .ov-tabrow2__name),
     .ov-sideswitch__btn,
     .ov-icon-btn--sm,
     .ov-new-pill,
