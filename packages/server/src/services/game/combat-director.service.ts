@@ -2149,12 +2149,22 @@ function effect(s: CombatDirectorState, p: Pending) {
         else
           log(
             s,
-            `${u.name}: ${a.skillName ?? p.action.classic.type} → ${get(s, a.defenderId)?.name ?? a.defenderId} (${a.isHeal ? "+" : "−"}${a.finalDamage} HP).`,
+            a.isMiss && !a.isHeal
+              ? `${u.name}: ${a.skillName ?? p.action.classic.type} → ${get(s, a.defenderId)?.name ?? a.defenderId} misses.`
+              : `${u.name}: ${a.skillName ?? p.action.classic.type} → ${get(s, a.defenderId)?.name ?? a.defenderId} (${a.isHeal ? "+" : "−"}${a.finalDamage} HP).`,
             "action",
             u.id,
             p.source,
             {
-              key: a.skillName ? "game.combat.event.action" : "game.combat.event.attack",
+              // A miss reads as one, not as a hit for "−0 HP" (game panel 6, M2/L12).
+              key:
+                a.isMiss && !a.isHeal
+                  ? a.skillName
+                    ? "game.combat.event.missSkill"
+                    : "game.combat.event.miss"
+                  : a.skillName
+                    ? "game.combat.event.action"
+                    : "game.combat.event.attack",
               params: {
                 actor: u.name,
                 skill: a.skillName ?? "",
