@@ -105,6 +105,7 @@ import {
   normalizeAdvancedMemorySettings,
   normalizeGroupChatMode,
   normalizeManualTrackerAgentTypes,
+  type Chat,
   type GeneratedSceneVideo,
   type SpritePlacement,
   type SpriteCharacterVisualSettings,
@@ -184,7 +185,7 @@ import {
   loadLocalSpriteVisualSettings,
   normalizeSpriteCharacterVisualSettingsMap,
   saveLocalSpriteVisualSettings,
-  takeLegacyChatSpriteVisualSettings,
+  migrateLegacyChatSpriteVisualSettings,
   type LocalSpriteVisualSettings,
 } from "./local-sprite-visual-settings";
 import type { AvatarLayoutControls } from "./AvatarLayoutSettings";
@@ -1573,18 +1574,31 @@ const LocalChatArea = memo(function LocalChatArea({
     chatId?: string;
     overrides: Record<string, SpriteCharacterVisualSettings>;
   }>({ chatId: chat?.id, overrides: {} });
-  const spriteLayoutSynced = chatMeta.spriteLayoutSynced === true;
   // The latest saved device layout, so edits queued before React commits each build on the one before.
   const localSpriteVisualSettingsRef = useRef({ chatId: chat?.id, settings: localSpriteVisualSettings });
   useEffect(() => {
-    // Side, sizes, opacity and Expression Avatars were once kept per browser. The first device to open the chat
-    // brings its old choices along; once the chat holds a layout, a device's older one is dropped.
-    const legacy = takeLegacyChatSpriteVisualSettings(chat?.id);
-    if (chat?.id && legacy && !spriteLayoutSynced) updateSpriteLayoutMeta.mutate({ id: chat.id, ...legacy });
-    const settings = loadLocalSpriteVisualSettings(chat?.id);
-    localSpriteVisualSettingsRef.current = { chatId: chat?.id, settings };
+    const chatId = chat?.id;
+    const settings = loadLocalSpriteVisualSettings(chatId);
+    localSpriteVisualSettingsRef.current = { chatId, settings };
     setLocalSpriteVisualSettings(settings);
-    // Once per chat opened; the synced flag is read as it is then.
+    if (!chatId) return;
+    // Side, sizes, opacity and Expression Avatars were once kept per browser. The first device to open the chat
+    // brings its old choices along; once the chat holds a layout, a device's older one is dropped. The server is
+    // asked whether the chat holds one, as the cached chat may predate another device's save, and the old values
+    // leave this browser only once the chat holds a layout.
+    void migrateLegacyChatSpriteVisualSettings(chatId, {
+      readSynced: async () =>
+        parseChatMetadata((await api.get<Chat>(`/chats/${chatId}`)).metadata).spriteLayoutSynced === true,
+      save: (metadata) => updateSpriteLayoutMeta.mutateAsync({ id: chatId, ...metadata }),
+    }).then((result) => {
+      if (result === "none" || result === "failed") return;
+      // Later device edits must not write the removed values back from the remembered layout.
+      if (localSpriteVisualSettingsRef.current.chatId !== chatId) return;
+      const cleared = loadLocalSpriteVisualSettings(chatId);
+      localSpriteVisualSettingsRef.current = { chatId, settings: cleared };
+      setLocalSpriteVisualSettings(cleared);
+    });
+    // Once per chat opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat?.id]);
 

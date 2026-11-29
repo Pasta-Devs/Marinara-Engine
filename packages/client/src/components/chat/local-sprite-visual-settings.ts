@@ -260,20 +260,48 @@ export function deviceSpriteVisualPatch(patch: Partial<LocalSpriteVisualSettings
   ) as Partial<LocalSpriteVisualSettings>;
 }
 
-/**
- * Before the layout synced, all of it was kept per browser. Takes this browser's old synced choices for a chat out
- * of storage and returns them as a metadata patch (null when there were none). The caller saves them with the
- * chat unless it already holds a synced layout, so the first device to open the chat brings its layout along and
- * the others adopt it.
- */
-export function takeLegacyChatSpriteVisualSettings(chatId: string | null | undefined): Record<string, unknown> | null {
+/** This browser's old synced choices for a chat, left in storage, as a metadata patch (null when there are none). */
+export function readLegacyChatSpriteVisualSettings(chatId: string | null | undefined): Record<string, unknown> | null {
   if (!chatId) return null;
-  const allSettings = readAllLocalSpriteVisualSettings();
-  const current = allSettings[chatId];
+  const current = readAllLocalSpriteVisualSettings()[chatId];
   if (!current || !CHAT_SPRITE_VISUAL_KEYS.some((key) => Object.prototype.hasOwnProperty.call(current, key))) {
     return null;
   }
-  writeAllLocalSpriteVisualSettings({ ...allSettings, [chatId]: deviceSpriteVisualPatch(current) });
   const metadata = chatSpriteVisualMetadataPatch(current);
   return Object.keys(metadata).length > 0 ? metadata : null;
+}
+
+/** Removes this browser's old synced choices for a chat from storage; its dragged places and framing stay. */
+export function clearLegacyChatSpriteVisualSettings(chatId: string): void {
+  const allSettings = readAllLocalSpriteVisualSettings();
+  const current = allSettings[chatId];
+  if (!current || !CHAT_SPRITE_VISUAL_KEYS.some((key) => Object.prototype.hasOwnProperty.call(current, key))) return;
+  writeAllLocalSpriteVisualSettings({ ...allSettings, [chatId]: deviceSpriteVisualPatch(current) });
+}
+
+export type LegacySpriteLayoutMigration = "none" | "adopted" | "saved" | "failed";
+
+/**
+ * Before the layout synced, all of it was kept per browser. Brings this browser's old choices for a chat along: the
+ * first device to open the chat saves them with it, and the others adopt the chat's layout. `readSynced` asks the
+ * server (not a cache that may be stale) whether the chat already holds a layout. The old values leave storage only
+ * once the chat holds a layout, so a failed read or save keeps them for the next time the chat opens.
+ */
+export async function migrateLegacyChatSpriteVisualSettings(
+  chatId: string | null | undefined,
+  io: { readSynced: () => Promise<boolean>; save: (metadata: Record<string, unknown>) => Promise<unknown> },
+): Promise<LegacySpriteLayoutMigration> {
+  const legacy = readLegacyChatSpriteVisualSettings(chatId);
+  if (!chatId || !legacy) return "none";
+  try {
+    if (await io.readSynced()) {
+      clearLegacyChatSpriteVisualSettings(chatId);
+      return "adopted";
+    }
+    await io.save(legacy);
+  } catch {
+    return "failed";
+  }
+  clearLegacyChatSpriteVisualSettings(chatId);
+  return "saved";
 }

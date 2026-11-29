@@ -12,7 +12,8 @@ import {
   chatSpriteVisualMetadataPatch,
   deviceSpriteVisualPatch,
   loadLocalSpriteVisualSettings,
-  takeLegacyChatSpriteVisualSettings,
+  migrateLegacyChatSpriteVisualSettings,
+  readLegacyChatSpriteVisualSettings,
   saveLocalSpriteVisualSettings,
   normalizeSpriteCharacterVisualSettingsMap,
   type LocalSpriteVisualSettings,
@@ -227,8 +228,8 @@ try {
   assert.deepEqual(unsaved.avatarFramings, { a: "full-body" }, "and so does the framing");
   rejectWrites = false;
 
-  // A browser's old per-browser layout leaves its storage once, as a metadata patch; its dragged places stay.
-  saveLocalSpriteVisualSettings("legacy-chat", {
+  // A browser's old per-browser layout is saved with the chat once; its dragged places stay on the device.
+  const legacyLayout: LocalSpriteVisualSettings = {
     spritePosition: "right",
     expressionSpriteScale: 0.6,
     fullBodySpriteOpacity: 0.5,
@@ -236,21 +237,82 @@ try {
     characterOverrides: { a: { spritePosition: "left" } },
     spritePlacements: { a: { x: 40, y: 90 } },
     avatarFramings: { a: "full-body" },
-  });
-  assert.deepEqual(takeLegacyChatSpriteVisualSettings("legacy-chat"), {
+  };
+  const legacyPatch = {
     spritePosition: "right",
     expressionSpriteScale: 0.6,
     fullBodySpriteOpacity: 0.5,
     expressionAvatarsEnabled: true,
     spriteCharacterVisualSettings: { a: { spritePosition: "left" } },
     spriteLayoutSynced: true,
+  };
+  const deviceOnly = { spritePlacements: { a: { x: 40, y: 90 } }, avatarFramings: { a: "full-body" } };
+  saveLocalSpriteVisualSettings("legacy-chat", legacyLayout);
+  assert.deepEqual(readLegacyChatSpriteVisualSettings("legacy-chat"), legacyPatch);
+  assert.deepEqual(readLegacyChatSpriteVisualSettings("legacy-chat"), legacyPatch, "reading leaves storage alone");
+
+  // The old values stay while the save is pending, and a failed save keeps them for the next open.
+  const sent: Array<Record<string, unknown>> = [];
+  let failSave!: () => void;
+  const pending = migrateLegacyChatSpriteVisualSettings("legacy-chat", {
+    readSynced: async () => false,
+    save: (metadata) => {
+      sent.push(metadata);
+      return new Promise<void>((_, reject) => {
+        failSave = () => reject(new Error("offline"));
+      });
+    },
   });
-  assert.deepEqual(loadLocalSpriteVisualSettings("legacy-chat"), {
-    spritePlacements: { a: { x: 40, y: 90 } },
-    avatarFramings: { a: "full-body" },
-  });
-  assert.equal(takeLegacyChatSpriteVisualSettings("legacy-chat"), null, "and only once");
-  assert.equal(takeLegacyChatSpriteVisualSettings("never-opened"), null);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(sent, [legacyPatch], "the old layout is sent with the chat");
+  assert.deepEqual(loadLocalSpriteVisualSettings("legacy-chat"), legacyLayout, "nothing leaves before the save ends");
+  failSave();
+  assert.equal(await pending, "failed");
+  assert.deepEqual(loadLocalSpriteVisualSettings("legacy-chat"), legacyLayout, "a failed save keeps them");
+
+  // A failed check of whether the chat already holds a layout keeps them too, and sends nothing.
+  assert.equal(
+    await migrateLegacyChatSpriteVisualSettings("legacy-chat", {
+      readSynced: async () => {
+        throw new Error("offline");
+      },
+      save: async (metadata) => sent.push(metadata),
+    }),
+    "failed",
+  );
+  assert.equal(sent.length, 1);
+  assert.deepEqual(loadLocalSpriteVisualSettings("legacy-chat"), legacyLayout);
+
+  // Only once the save succeeds do the old values leave this browser.
+  assert.equal(
+    await migrateLegacyChatSpriteVisualSettings("legacy-chat", {
+      readSynced: async () => false,
+      save: async (metadata) => sent.push(metadata),
+    }),
+    "saved",
+  );
+  assert.deepEqual(sent.at(-1), legacyPatch);
+  assert.deepEqual(loadLocalSpriteVisualSettings("legacy-chat"), deviceOnly, "dragged places and framing stay");
+  assert.equal(
+    await migrateLegacyChatSpriteVisualSettings("legacy-chat", {
+      readSynced: async () => assert.fail("nothing is left to bring along"),
+      save: async () => assert.fail("nothing is left to bring along"),
+    }),
+    "none",
+    "and it happens only once",
+  );
+
+  // Another device saved a layout first. The server says so, whatever this browser cached; its layout is adopted.
+  saveLocalSpriteVisualSettings("synced-chat", legacyLayout);
+  assert.equal(
+    await migrateLegacyChatSpriteVisualSettings("synced-chat", {
+      readSynced: async () => true,
+      save: async () => assert.fail("the chat's layout is never replaced"),
+    }),
+    "adopted",
+  );
+  assert.deepEqual(loadLocalSpriteVisualSettings("synced-chat"), deviceOnly);
+  assert.equal(readLegacyChatSpriteVisualSettings("never-opened"), null);
 } finally {
   if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
   else Reflect.deleteProperty(globalThis, "window");
