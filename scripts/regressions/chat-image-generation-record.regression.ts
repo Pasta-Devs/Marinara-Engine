@@ -1518,6 +1518,11 @@ try {
     );
     const negative = (novelAiRequests[sentBefore]?.parameters as Record<string, any>).v4_negative_prompt;
     assert.equal(negative.caption.char_captions[0].char_caption, "red hair");
+    // The record keeps them, so a regeneration paints the same captions.
+    assert.deepEqual(
+      parseChatImageGenerationRecord(painted.json().generation)?.characterPrompts.map((entry) => entry.name),
+      ["Kai", "Mira"],
+    );
   } finally {
     fetchMock.mock.restore();
     dnsMock.mock.restore();
