@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -15,6 +15,7 @@ import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
 import { SETTINGS_BUTTON_CLASS } from "../../components/panels/settings/SettingControls";
 import { Select } from "../../components/ui/Select";
+import { openLibrarySection } from "../../components/overhaul/library-navigation";
 
 const FIELD_CLASS =
   "w-full min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-[0.6875rem] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50 max-sm:!text-base";
@@ -54,33 +55,61 @@ export function MakeBackgroundVersion({ chatId, background }: { chatId: string; 
     setTime(parts.time);
   }, [background]);
 
-  const unchanged = (() => {
-    const parts = shownParts(background);
-    return parts.weather === weather && parts.time === time;
-  })();
+  // Whether versions can be made here at all, known before any click (no image connection, a missing picture).
+  const { data: status } = useQuery({
+    queryKey: ["backgrounds", "weather-art-status", chatId, background],
+    queryFn: () =>
+      api.get<{ ready: boolean; reason?: "not-library" | "no-connection" | "no-reference" }>(
+        `/backgrounds/weather-art/status?chatId=${encodeURIComponent(chatId)}`,
+      ),
+    staleTime: 30_000,
+  });
+
+  const shown = shownParts(background);
+  const unchanged = shown.weather === weather && shown.time === time;
+  // The fields name the version on screen: the button then makes that version again.
+  const remake = unchanged && (shown.weather !== "" || shown.time !== "");
+
+  // Only a picture from the library has versions; a game asset or a missing file has nothing to repaint.
+  if (status?.reason === "not-library") return null;
+  const blocked = status ? !status.ready : false;
 
   const make = async () => {
     setMaking(true);
     // A background picked while the version is made stays.
     const shownAtStart = useUIStore.getState().chatBackground;
     try {
-      const result = await api.post<{ filename: string; shown?: boolean; existed?: boolean }>(
-        "/backgrounds/weather-art/remake",
-        { chatId, part: "version", weather, time, debugMode },
-      );
+      const result = await api.post<{
+        filename: string;
+        shown?: boolean;
+        existed?: boolean;
+        alreadyShown?: boolean;
+      }>("/backgrounds/weather-art/remake", {
+        chatId,
+        part: remake ? "picture" : "version",
+        weather,
+        time,
+        debugMode,
+      });
+      if (result.alreadyShown) {
+        toast.info(t("chat.settings.makeVersion.alreadyShown"));
+        setWeather(shown.weather);
+        setTime(shown.time);
+        return;
+      }
       // Shown when the server showed it and, while this chat is on screen, nothing else was picked
       // meanwhile (that pick is saved over the version, so the message says it was kept instead).
       const onScreen = useChatStore.getState().activeChatId === chatId;
       const url = chatBackgroundMetadataToUrl(result.filename);
-      const shown =
+      const shownNow =
         result.shown !== false && (!onScreen || (useUIStore.getState().chatBackground === shownAtStart && !!url));
       // The same address the picker uses, so its preview names the version that is shown.
-      if (shown && onScreen && url) useUIStore.getState().setChatBackground(url);
+      if (shownNow && onScreen && url) useUIStore.getState().setChatBackground(url);
       qc.invalidateQueries({ queryKey: ["chats"] });
       qc.invalidateQueries({ queryKey: ["backgrounds"] });
       toast.success(
         t(
-          !shown
+          !shownNow
             ? "chat.settings.makeVersion.doneNotShown"
             : result.existed
               ? "chat.settings.makeVersion.shownExisting"
@@ -114,7 +143,7 @@ export function MakeBackgroundVersion({ chatId, background }: { chatId: string; 
             onChange={setWeather}
             label={t("chat.settings.makeVersion.weatherLabel")}
             className={FIELD_CLASS}
-            disabled={making}
+            disabled={making || blocked}
           />
         </div>
         <div className="flex min-w-0 flex-col gap-0.5">
@@ -131,21 +160,42 @@ export function MakeBackgroundVersion({ chatId, background }: { chatId: string; 
             onChange={setTime}
             label={t("chat.settings.makeVersion.timeLabel")}
             className={FIELD_CLASS}
-            disabled={making}
+            disabled={making || blocked}
           />
         </div>
       </div>
       <button
         type="button"
-        disabled={making || unchanged}
+        disabled={making || blocked || (unchanged && !remake)}
         onClick={() => void make()}
         className={cn(SETTINGS_BUTTON_CLASS, "w-full")}
       >
-        {making ? t("chat.settings.makeVersion.making") : t("chat.settings.makeVersion.make")}
+        {making
+          ? t("chat.settings.makeVersion.making")
+          : remake
+            ? t("chat.settings.makeVersion.makeAgain")
+            : t("chat.settings.makeVersion.make")}
       </button>
-      <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
-        {t("chat.settings.makeVersion.help")}
-      </span>
+      {blocked ? (
+        <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]" data-make-version-blocked>
+          {t(
+            status?.reason === "no-reference"
+              ? "chat.settings.makeVersion.needsReferenceConnection"
+              : "chat.settings.makeVersion.needsConnection",
+          )}{" "}
+          <button
+            type="button"
+            className="underline underline-offset-2 hover:text-[var(--foreground)]"
+            onClick={() => openLibrarySection("connections")}
+          >
+            {t("chat.settings.makeVersion.openConnections")}
+          </button>
+        </span>
+      ) : (
+        <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
+          {t(remake ? "chat.settings.makeVersion.remakeHelp" : "chat.settings.makeVersion.help")}
+        </span>
+      )}
     </div>
   );
 }
