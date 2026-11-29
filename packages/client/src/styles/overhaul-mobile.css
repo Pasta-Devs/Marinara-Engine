@@ -4306,6 +4306,13 @@
 :root[data-overhaul="mobile"] .ov-org .ov-gallery__head > :not(h1, .ov-btn--icon, .ov-btn--primary) {
   order: 3;
 }
+/* List / Gallery ends the buttons' line, as on every Library page; "⋯" then sits with the other buttons. */
+:root[data-overhaul="mobile"] .ov-org .ov-gallery__head > .ovm-lp-view:not(#ovm-x) {
+  order: 5;
+}
+:root[data-overhaul="mobile"] .ov-org .ov-gallery__head:has(> .ovm-lp-view) > .ov-btn--icon:not(#ovm-x) {
+  margin-left: 0;
+}
 :root[data-overhaul="mobile"] .ov-org .ov-gallery__head > :not(h1, .ov-btn--icon) .ov-btn {
   height: 2.5rem;
 }

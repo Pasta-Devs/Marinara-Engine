@@ -14310,10 +14310,10 @@ input.ov-edhead__title:not(#ov-x) {
   .ov-gallery__tools {
     flex-wrap: wrap;
   }
-  /* Every toolbar row spans the full width, so the rows' right edges line up instead of
-     ending at different points: search gets its own line, the rest share a line evenly. */
+  /* Header buttons keep their own width: stretched to fill the line, Import read as a wide empty pill on a
+     tablet (QC Nov 28). */
   .ov-gallery__head > .ov-btn:not(.ov-btn--icon) {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     justify-content: center;
   }
   /* Sort buttons (Favourites, Recently edited) share the row evenly. */
