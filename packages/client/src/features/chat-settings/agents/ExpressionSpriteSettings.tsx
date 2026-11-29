@@ -37,6 +37,9 @@ interface SpriteLayoutSubject {
 
 interface ExpressionSpriteSettingsProps {
   chatId: string;
+  /** Roleplay only: where the sprites stand, behind the messages or on the Visual Novel stage. */
+  displayStyle?: "classic" | "visual-novel";
+  onDisplayStyleChange?: (style: "classic" | "visual-novel") => void;
   displayModes: readonly SpriteDisplayMode[];
   onToggleDisplayMode: (mode: SpriteDisplayMode) => void;
   expressionAvatarsEnabled: boolean;
@@ -73,6 +76,8 @@ interface ExpressionSpriteSettingsProps {
 
 export function ExpressionSpriteSettings({
   chatId,
+  displayStyle,
+  onDisplayStyleChange,
   displayModes,
   onToggleDisplayMode,
   expressionAvatarsEnabled,
@@ -110,6 +115,29 @@ export function ExpressionSpriteSettings({
 
   return (
     <>
+      {displayStyle && onDisplayStyleChange && (
+        // QC Nov 28 p2 H3: Classic keeps the sprites behind the message stack, where the newest reply covers
+        // them; Visual Novel gives them the stage. The choice was only in the chat's first setup.
+        <div className="space-y-1.5 rounded-lg bg-[var(--background)]/75 px-3 py-2 ring-1 ring-[var(--border)]">
+          <span className="block text-[0.6875rem] font-medium text-[var(--foreground)]">
+            {localizeUi("chat.roleplayVn.displayStyle")}
+          </span>
+          <AgentSettingsSegmentedControl
+            value={displayStyle}
+            options={[
+              { id: "classic", label: localizeUi("chat.roleplayVn.classic") },
+              { id: "visual-novel", label: localizeUi("chat.roleplayVn.visualNovel") },
+            ]}
+            onChange={onDisplayStyleChange}
+          />
+          <p className="text-[0.625rem] text-[var(--muted-foreground)]">
+            {displayStyle === "classic"
+              ? localizeUi("ui.chat.expressionSprites.classicStyleHint")
+              : localizeUi("ui.chat.expressionSprites.visualNovelStyleHint")}
+          </p>
+        </div>
+      )}
+
       <SpriteDisplayModeToggle modes={displayModes} onToggle={onToggleDisplayMode} />
 
       {onToggleOnlyActiveSprites && (
@@ -182,11 +210,6 @@ export function ExpressionSpriteSettings({
                       {owner.title}
                     </span>
                   )}
-                  <span className="block text-[0.625rem] text-[var(--muted-foreground)]">
-                    {owner.kind === "persona"
-                      ? localizeUi("ui.chat.chatsettingsdrawer.personaSpritesAvailable")
-                      : localizeUi("ui.chat.chatsettingsdrawer.uploadedSpritesAvailable")}
-                  </span>
                 </div>
               </button>
 
@@ -214,6 +237,9 @@ export function ExpressionSpriteSettings({
             <Image size="0.75rem" className="text-[var(--muted-foreground)]" />
             <span className="flex-1 text-[0.6875rem] text-[var(--muted-foreground)]">
               {localizeUi("ui.chat.expressionsetupfields.spriteLayout")}
+              <span className="ml-1.5 text-[0.5625rem] text-[var(--muted-foreground)]/80">
+                {localizeUi("ui.chat.expressionSprites.onThisDevice")}
+              </span>
             </span>
             <AgentSettingsActionButton
               onClick={onToggleSpriteArrange}
@@ -323,11 +349,14 @@ export function ExpressionSpriteSettings({
   );
 }
 
-function SpriteDisplayModeToggle({
+/** Sprite Source, shared by the agent's card in Chat Settings and its setup when it is added. */
+export function SpriteDisplayModeToggle({
   modes,
+  disabled,
   onToggle,
 }: {
   modes: readonly SpriteDisplayMode[];
+  disabled?: boolean;
   onToggle: (mode: SpriteDisplayMode) => void;
 }) {
   const { t: localizeUi } = useTranslation();
@@ -337,7 +366,11 @@ function SpriteDisplayModeToggle({
   ];
 
   return (
-    <div className="space-y-1.5 rounded-lg bg-[var(--background)]/75 px-3 py-2 ring-1 ring-[var(--border)]">
+    <div
+      role="group"
+      aria-label={localizeUi("ui.chat.spritedisplaymodetoggle.spriteSource")}
+      className="space-y-1.5 rounded-lg bg-[var(--background)]/75 px-3 py-2 ring-1 ring-[var(--border)]"
+    >
       <div className="flex items-center justify-between gap-2">
         <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">
           {localizeUi("ui.chat.spritedisplaymodetoggle.spriteSource")}
@@ -355,7 +388,8 @@ function SpriteDisplayModeToggle({
               key={option.id}
               type="button"
               onClick={() => onToggle(option.id)}
-              disabled={isLastActive}
+              disabled={disabled || isLastActive}
+              aria-pressed={active}
               className={cn(
                 "min-w-0 px-2.5 py-1.5 text-[0.625rem] font-medium transition-colors",
                 index > 0 && "border-l border-[var(--border)]",
@@ -363,6 +397,7 @@ function SpriteDisplayModeToggle({
                   ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
                   : "text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
                 isLastActive && "cursor-not-allowed",
+                disabled && "cursor-not-allowed opacity-60",
               )}
               title={
                 isLastActive

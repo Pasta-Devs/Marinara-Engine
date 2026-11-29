@@ -56,7 +56,7 @@ import { useCharacterSummaries, useChatGalleryFilenameIndex } from "../../hooks/
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
 import { PendingTypingDots } from "./PendingTypingDots";
 import { ChatImagePreview } from "./ChatImagePreview";
-import { resolveMergedAvatarRoster } from "./merged-avatar-roster";
+import { isMergedNarratorReply, resolveMergedAvatarRoster } from "./merged-avatar-roster";
 import { ChatVideoAttachment, isAttachmentHiddenByImageText, isVideoAttachment } from "./ChatVideoAttachment";
 import { recordClientRuntimeEvent } from "../../lib/client-runtime-diagnostics";
 import { isDiceRollResult, readRoleplayDiceRolls } from "../../lib/dice-roll-result";
@@ -3105,8 +3105,14 @@ export const ChatMessage = memo(function ChatMessage({
   // (QC panel 2, D5); merged replies after it stay "Narrator".
   const groupGreetingIds = useContext(GroupGreetingIdsContext);
   const isGroupGreeting = groupGreetingIds?.has(message.id) ?? false;
-  const isMergedGroup =
-    groupChatMode === "merged" && !isUser && !isGroupGreeting && (chatCharacterIds?.length ?? 0) > 1;
+  const isMergedGroup = isMergedNarratorReply({
+    groupChatMode,
+    isUser,
+    isGroupGreeting,
+    characterId: message.characterId,
+    extra,
+    memberCount: chatCharacterIds?.length ?? 0,
+  });
 
   // Resolve colors: character colors for assistant, persona colors for user
   // Prefer per-message persona snapshot colors over current persona

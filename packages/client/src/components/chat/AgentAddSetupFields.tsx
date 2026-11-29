@@ -35,7 +35,6 @@ import {
   SPRITE_DISPLAY_SCALE_MIN,
   SPRITE_DISPLAY_SCALE_PERCENT_MAX,
   SPRITE_DISPLAY_SCALE_PERCENT_MIN,
-  hasSpriteDisplayMode,
   normalizeSpriteDisplayModes,
   type SpriteDisplayMode,
 } from "./sprite-display-modes";
@@ -44,6 +43,7 @@ import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
+import { SpriteDisplayModeToggle } from "../../features/chat-settings/agents/ExpressionSpriteSettings";
 
 export type KnowledgeAgentType = "knowledge-retrieval" | "knowledge-router";
 export type MusicProvider = "spotify" | "youtube" | "custom";
@@ -926,58 +926,6 @@ function KnowledgeSourceFields({
           </button>
         </div>
       )}
-    </div>
-  );
-}
-
-function SpriteDisplayModeToggle({
-  modes,
-  disabled,
-  onToggle,
-}: {
-  modes: readonly SpriteDisplayMode[];
-  disabled?: boolean;
-  onToggle: (mode: SpriteDisplayMode) => void;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  const options: Array<{ id: SpriteDisplayMode; label: string }> = [
-    { id: "expressions", label: "Expressions" },
-    { id: "full-body", label: "Full-body" },
-  ];
-
-  return (
-    <div className="space-y-1.5 rounded-lg bg-[var(--background)]/75 px-3 py-2 ring-1 ring-[var(--border)]">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">
-          {localizeUi("ui.chat.spritedisplaymodetoggle.spriteSource")}
-        </span>
-        <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
-          {localizeUi("ui.chat.spritedisplaymodetoggle.chooseOneOrBoth")}
-        </span>
-      </div>
-      <div className="grid grid-cols-2 overflow-hidden rounded-md ring-1 ring-[var(--border)]">
-        {options.map((option, index) => {
-          const active = hasSpriteDisplayMode(modes, option.id);
-          const isLastActive = active && modes.length === 1;
-          return (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() => onToggle(option.id)}
-              disabled={disabled || isLastActive}
-              className={cn(
-                "min-w-0 px-2.5 py-1.5 text-[0.625rem] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-                index > 0 && "border-l border-[var(--border)]",
-                active
-                  ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
-                  : "text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
-              )}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }

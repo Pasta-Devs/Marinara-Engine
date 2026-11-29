@@ -5,6 +5,8 @@ import {
   SPRITE_DISPLAY_OPACITY_MIN,
   SPRITE_DISPLAY_OPACITY_PERCENT_MIN,
 } from "../../../packages/client/src/components/chat/sprite-display-modes.js";
+import { resolveSpriteFigure } from "../../../packages/client/src/components/chat/sprite-display-expression.js";
+import { keepSpriteOnStage } from "../../../packages/client/src/components/chat/sprite-placement.js";
 import { resolveSpriteTransition } from "../../../packages/client/src/lib/sprite-transition.js";
 import {
   resolveLatestSpriteExpressionTurn,
@@ -91,3 +93,31 @@ assert.deepEqual(
 assert.equal(resolveLatestSpriteExpressionTurn(undefined), undefined);
 assert.equal(SPRITE_DISPLAY_OPACITY_MIN, 0, "sprite opacity must support a fully transparent endpoint");
 assert.equal(SPRITE_DISPLAY_OPACITY_PERCENT_MIN, 0, "sprite opacity controls must expose zero percent");
+
+// One figure per character: the body stands, the face rides above it, and a character with one family shows it.
+{
+  const sprites = [
+    { expression: "happy", url: "face-happy" },
+    { expression: "sad", url: "face-sad" },
+    { expression: "full_happy", url: "body-happy" },
+    { expression: "full_sad", url: "body-sad" },
+  ];
+  const both = resolveSpriteFigure(sprites, "sad", ["expressions", "full-body"]);
+  assert.equal(both?.renderMode, "full-body");
+  assert.equal(both?.sprite.url, "body-sad");
+  assert.equal(both?.face?.url, "face-sad");
+  const facesOnly = resolveSpriteFigure(sprites.slice(0, 2), "happy", ["expressions", "full-body"]);
+  assert.deepEqual(
+    { mode: facesOnly?.renderMode, url: facesOnly?.sprite.url, face: facesOnly?.face },
+    { mode: "expressions", url: "face-happy", face: null },
+  );
+  assert.equal(resolveSpriteFigure(sprites, "happy", ["full-body"])?.face, null);
+  assert.equal(resolveSpriteFigure([], "happy", ["expressions", "full-body"]), null);
+}
+
+// A figure stays on the stage: 206 px wide on a 375 px phone may not be centred at 18 %.
+assert.ok(Math.abs(keepSpriteOnStage(18, 206, 375) - 27.47) < 0.01);
+assert.ok(Math.abs(keepSpriteOnStage(95, 206, 375) - 72.53) < 0.01);
+assert.equal(keepSpriteOnStage(40, 206, 375), 40);
+assert.equal(keepSpriteOnStage(10, 500, 375), 50);
+assert.equal(keepSpriteOnStage(10, 200, 0), 10);

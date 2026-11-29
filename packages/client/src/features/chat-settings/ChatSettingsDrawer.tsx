@@ -618,6 +618,9 @@ export function ChatSettingsDrawer({
     () => (typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : (chat.metadata ?? {})),
     [chat.metadata],
   );
+  const defaultRoleplayDisplayStyle = useUIStore((s) => s.roleplayDisplayStyle);
+  const roleplayDisplayStyle: "classic" | "visual-novel" =
+    (metadata.roleplayDisplayStyle ?? defaultRoleplayDisplayStyle) === "visual-novel" ? "visual-novel" : "classic";
   const groupChatMode = normalizeGroupChatMode(metadata.groupChatMode);
   // The dice in the title bar: one click turns the Tracker Panel on and shows it, the next turns it off.
   const trackerPanelToggleAvailable =
@@ -1138,13 +1141,16 @@ export function ChatSettingsDrawer({
     selectedIndex: number;
   };
   const [firstMesConfirm, setFirstMesConfirm] = useState<FirstMesConfirm | null>(null);
-  // A card just added to this chat. Its questions (if it has any) come before its
-  // greeting, so the greeting waits here until the chat reports the card and the
-  // answers the server seeded for it.
-  const [pendingAddedCard, setPendingAddedCard] = useState<{
-    charId: string;
-    greeting: FirstMesConfirm | null;
-  } | null>(null);
+  // Cards just added to this chat, in the order they were picked. Each one's questions (if it has any) come
+  // before its greeting, so the greeting waits here until the chat reports the card and the answers the server
+  // seeded for it, and until the add-character picker closes, so several can be picked at once (QC Nov 28 p2 M5).
+  const [pendingAddedCards, setPendingAddedCards] = useState<
+    Array<{
+      charId: string;
+      greeting: FirstMesConfirm | null;
+    }>
+  >([]);
+  const pendingAddedCard = pendingAddedCards[0] ?? null;
   // The player's answers to this card's questions, read live from the chat so the
   // dialog shows what was just saved once the chat refreshes. Marked in the previews.
   const greetingAnswerValues = useMemo(
@@ -1286,7 +1292,7 @@ export function ChatSettingsDrawer({
         },
       );
       clearRemovedCharacterMetadata(charId);
-      setPendingAddedCard((pending) => (pending?.charId === charId ? null : pending));
+      setPendingAddedCards((pending) => pending.filter((card) => card.charId !== charId));
     } else {
       current.push(charId);
       updateChat.mutate(
@@ -1300,13 +1306,16 @@ export function ChatSettingsDrawer({
             if (!char) return;
             const { greetings, dialogueColor } = readCharacterGreetings(char.data);
             // The card's questions (if any) open first; the effect below then shows the greeting.
-            setPendingAddedCard({
-              charId,
-              greeting:
-                greetings.length > 0
-                  ? { charId, charName: charName(char), dialogueColor, greetings, selectedIndex: 0 }
-                  : null,
-            });
+            setPendingAddedCards((pending) => [
+              ...pending.filter((card) => card.charId !== charId),
+              {
+                charId,
+                greeting:
+                  greetings.length > 0
+                    ? { charId, charName: charName(char), dialogueColor, greetings, selectedIndex: 0 }
+                    : null,
+              },
+            ]);
           },
         },
       );
@@ -2154,10 +2163,6 @@ export function ChatSettingsDrawer({
   // The card whose character questions are open from the Characters list. Kept
   // separate from the persona template: this window writes chat variables only.
   const [onboardingQuestionsCharacterId, setOnboardingQuestionsCharacterId] = useState<string | null>(null);
-  // A greeting or onboarding dialog opens under the add-character picker, so close the picker first.
-  useEffect(() => {
-    if (pendingAddedCard?.greeting || onboardingQuestionsCharacterId) setShowCharPicker(false);
-  }, [pendingAddedCard, onboardingQuestionsCharacterId]);
   const onboardingQuestionsTarget = onboardingQuestionsCharacterId
     ? (onboardingCardQuestionsById.get(onboardingQuestionsCharacterId) ?? null)
     : null;
@@ -2168,7 +2173,7 @@ export function ChatSettingsDrawer({
   }, [onboardingQuestionsCharacterId, onboardingQuestionsTarget]);
   useEffect(() => {
     setOnboardingQuestionsCharacterId(null);
-    setPendingAddedCard(null);
+    setPendingAddedCards([]);
   }, [chat.id]);
   // A card added to this chat: wait until the chat itself lists it. That is when
   // `chat` carries both the new roster and the answers the server seeded for the
@@ -2176,21 +2181,23 @@ export function ChatSettingsDrawer({
   // the stale-id effect above doesn't close it for a card it can't see yet. The
   // card list is already loaded here (the card was picked from it), so whether it
   // has questions is known without waiting on anything else.
+  // One window at a time, and none over the picker: the next card's turn comes when the last window closes.
+  const addedCardWindowOpen = showCharPicker || !!firstMesConfirm || !!onboardingQuestionsCharacterId;
   useEffect(() => {
-    if (!pendingAddedCard || !chatCharIds.includes(pendingAddedCard.charId)) return;
+    if (addedCardWindowOpen || !pendingAddedCard || !chatCharIds.includes(pendingAddedCard.charId)) return;
     if (onboardingCardQuestionsById.has(pendingAddedCard.charId)) {
       setOnboardingQuestionsCharacterId(pendingAddedCard.charId);
       return;
     }
     if (pendingAddedCard.greeting) setFirstMesConfirm(pendingAddedCard.greeting);
-    setPendingAddedCard(null);
-  }, [chatCharIds, onboardingCardQuestionsById, pendingAddedCard]);
+    setPendingAddedCards((pending) => pending.slice(1));
+  }, [addedCardWindowOpen, chatCharIds, onboardingCardQuestionsById, pendingAddedCard]);
   // The questions window is done (saved or backed out): the added card's greeting is next.
   const continueAddedCardGreeting = useCallback(
     (charId: string | null) => {
       if (!pendingAddedCard || pendingAddedCard.charId !== charId) return;
       if (pendingAddedCard.greeting) setFirstMesConfirm(pendingAddedCard.greeting);
-      setPendingAddedCard(null);
+      setPendingAddedCards((pending) => pending.slice(1));
     },
     [pendingAddedCard],
   );
@@ -4199,6 +4206,10 @@ export function ChatSettingsDrawer({
                             {renderAgentLorebookAttachment("expression")}
                             <ExpressionSpriteSettings
                               chatId={chat.id}
+                              displayStyle={isRoleplayMode ? roleplayDisplayStyle : undefined}
+                              onDisplayStyleChange={(style) =>
+                                updateMeta.mutate({ id: chat.id, roleplayDisplayStyle: style })
+                              }
                               displayModes={spriteDisplayModes}
                               onToggleDisplayMode={toggleSpriteDisplayMode}
                               onlyActiveSprites={metadata.expressionOnlyActiveSprites === true}
@@ -4255,7 +4266,14 @@ export function ChatSettingsDrawer({
                               selectedLayoutSubjectHasOverride={Boolean(selectedSpriteCharacterVisualSettings)}
                               onResetSelectedLayoutSubject={resetSelectedSpriteCharacterVisualSettings}
                               spriteArrangeMode={spriteArrangeMode}
-                              onToggleSpriteArrange={onToggleSpriteArrange}
+                              onToggleSpriteArrange={
+                                onToggleSpriteArrange &&
+                                (() => {
+                                  onToggleSpriteArrange();
+                                  // A sheet covers the chat, so it closes to show the sprites being arranged.
+                                  if (!spriteArrangeMode && (phoneLayout || overhaulMobile)) closeForSurface();
+                                })
+                              }
                               hasCustomSpritePlacements={hasCustomSpritePlacements}
                               onResetSpritePlacements={resetSpritePlacements}
                               spritePosition={editedSpritePosition}
