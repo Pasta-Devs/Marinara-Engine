@@ -446,7 +446,13 @@ export function CardGallery({
             {avatarInitial(card.name)}
           </span>
         )}
-        <span className="ov-card__tokens" title={`${card.tokens} ${localize(card.tokens === "1" ? "token" : "tokens")}`}>
+        <span
+          className="ov-card__tokens"
+          title={localizeUi("ui.chat.scheduletimeline.value1Value2", {
+            value1: card.tokens,
+            value2: localize(card.tokens === "1" ? "token" : "tokens"),
+          })}
+        >
           {card.tokens}
         </span>
         {selection.on ? (
