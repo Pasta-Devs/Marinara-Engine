@@ -464,22 +464,32 @@ export const InlineStoryChoices = forwardRef<
     existingChoices?: Record<string, string | string[]>;
     /** How many questions still wait for a pick (the content rating is never picked for you). */
     onUnansweredChange?: (count: number) => void;
+    /**
+     * A running chat (Chat settings): every pick is saved to the chat at once, like the rest of Chat settings,
+     * instead of waiting for the chat to start.
+     */
+    saveOnChange?: boolean;
   }
->(function InlineStoryChoices({ presetId, chatId, existingChoices = EMPTY_CHOICES, onUnansweredChange }, ref) {
+>(function InlineStoryChoices(
+  { presetId, chatId, existingChoices = EMPTY_CHOICES, onUnansweredChange, saveOnChange = false },
+  ref,
+) {
   const { t: localizeUi } = useUiTranslation();
   const { data } = usePresetFull(presetId);
   const updateMetadata = useUpdateChatMetadata();
   const updatePreset = useUpdatePreset();
   const [saveAsDefault, setSaveAsDefault] = useState(false);
-  const [overrides, setOverridesState] = useState<Record<string, string | string[]>>(() => readSetupOverrides(chatId));
+  const [overrides, setOverridesState] = useState<Record<string, string | string[]>>(() =>
+    saveOnChange ? {} : readSetupOverrides(chatId),
+  );
   const setOverrides = useCallback(
     (update: (prev: Record<string, string | string[]>) => Record<string, string | string[]>) =>
       setOverridesState((prev) => {
         const next = update(prev);
-        writeSetupOverrides(chatId, next);
+        if (!saveOnChange) writeSetupOverrides(chatId, next);
         return next;
       }),
-    [chatId],
+    [chatId, saveOnChange],
   );
   const variables = useMemo(() => parseChoiceVariables(data?.choiceBlocks), [data?.choiceBlocks]);
   const defaultChoices = useMemo(() => parseDefaultChoices(data?.preset), [data?.preset]);
@@ -497,6 +507,17 @@ export const InlineStoryChoices = forwardRef<
   }, [onUnansweredChange, unansweredCount]);
   useEffect(() => () => onUnansweredChange?.(0), [onUnansweredChange]);
   const rowRefs = useRef(new Map<string, HTMLDivElement>());
+
+  // Chat settings: save the answered questions now. An unanswered one (the content rating) stays out of the chat.
+  const saveNow = (picked: Record<string, string | string[]>, asDefault: boolean) => {
+    if (!saveOnChange || !presetId) return;
+    const answered = Object.fromEntries(Object.entries(picked).filter(([, value]) => value !== ""));
+    updateMetadata.mutate({ id: chatId, presetChoices: answered });
+    if (asDefault) {
+      updatePreset.mutate({ id: presetId, defaultChoices: answered });
+      writeRememberedRating(presetId, variables, answered);
+    }
+  };
 
   useImperativeHandle(
     ref,
@@ -559,7 +580,11 @@ export const InlineStoryChoices = forwardRef<
               }
               hint={
                 waiting
-                  ? localizeUi("chat.setupPage.choiceRequired")
+                  ? localizeUi(
+                      saveOnChange
+                        ? "chat.settings.promptPreset.storyChoices.notPicked"
+                        : "chat.setupPage.choiceRequired",
+                    )
                   : pickedHintKey
                     ? localizeUi(pickedHintKey)
                     : v.multiSelect
@@ -575,7 +600,10 @@ export const InlineStoryChoices = forwardRef<
                   variable={asDropdown ? { ...v, displayMode: "listbox" } : v}
                   selection={selections[v.variableName]}
                   optionKey={(opt) => opt.value}
-                  onChange={(next) => setOverrides((prev) => ({ ...prev, [v.variableName]: next }))}
+                  onChange={(next) => {
+                    setOverrides((prev) => ({ ...prev, [v.variableName]: next }));
+                    saveNow({ ...selections, [v.variableName]: next }, saveAsDefault);
+                  }}
                   ariaLabel={question}
                   displayText={optionText}
                   placeholder={localizeUi("chat.setupPage.chooseOne")}
@@ -588,7 +616,10 @@ export const InlineStoryChoices = forwardRef<
       <OvRow label="">
         <SettingsSwitch
           checked={saveAsDefault}
-          onChange={setSaveAsDefault}
+          onChange={(on) => {
+            setSaveAsDefault(on);
+            if (on) saveNow(selections, true);
+          }}
           label={localizeUi("chat.setupPage.rememberChoices")}
           labelPosition="end"
           className="ov-setup__remember p-0 text-xs text-[var(--muted-foreground)] hover:bg-transparent"
