@@ -165,7 +165,7 @@ import { GenerationReplayDetailsModal, hasGenerationReplayDetails } from "./Gene
 import { GenerationFallbackMarker } from "./GenerationFallbackMarker";
 import type { ChatImage } from "../../hooks/use-gallery";
 import { ChatImageLightbox } from "./ChatImageLightbox";
-import { useOverhaulActive, useOverhaulTouchMessages } from "../../stores/overhaul.store";
+import { useOverhaulActive, useOverhaulMobile, useOverhaulTouchMessages } from "../../stores/overhaul.store";
 import { OvMobileMessageSheet, useLongPress } from "../overhaul/MobileMessageSheet";
 import { OvRpMessageFooter } from "../overhaul/RpMessageFooter";
 import { OvThinkingText, OvThinkingToggle, useThinkingToggle } from "./OvThinking";
@@ -3397,9 +3397,13 @@ export const ChatMessage = memo(function ChatMessage({
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(updateVnMoreBelow);
     observer.observe(box);
-    if (box.firstElementChild) observer.observe(box.firstElementChild);
+    // The text, and on phones the portrait floated beside it.
+    for (const child of Array.from(box.children)) observer.observe(child);
     return () => observer.disconnect();
   }, [visualNovel, text, updateVnMoreBelow]);
+  // Phones: the narration wraps under the portrait (floated inside the text box) instead of keeping a
+  // column of its own beside it, since a phone has little width to spare.
+  const vnWrapPortrait = useOverhaulMobile();
   const isHtmlContent = containsChatHtml(text);
   const htmlScopeClass = useMemo(() => {
     const suffix = message.id.replace(/[^a-zA-Z0-9_-]/g, "");
@@ -4163,71 +4167,84 @@ export const ChatMessage = memo(function ChatMessage({
   const vnAvatarCropStyle = expressionAvatarUrl ? {} : avatarCropStyle;
 
   if (visualNovel) {
+    const vnPortrait = (
+      <>
+        {/* The voice button sits under the portrait, in the space the column leaves there, so it adds no row
+              of its own under the text. */}
+        <div className="flex shrink-0 flex-col items-center gap-1 self-start">
+          <div
+            data-mari-part="avatar"
+            className="relative shrink-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--secondary)]"
+            style={{ width: `min(${5 * vnPortraitScale}rem, 26vw)`, height: `min(${5 * vnPortraitScale}rem, 26vw)` }}
+          >
+            {displayAvatarUrl ? (
+              <button
+                type="button"
+                className="block h-full w-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]"
+                onClick={() => openImageLightbox(displayAvatarUrl)}
+                aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
+              >
+                <img
+                  src={displayAvatarUrl}
+                  alt={displayName}
+                  className="h-full w-full object-cover"
+                  style={vnAvatarCropStyle}
+                />
+              </button>
+            ) : (
+              <div
+                className="flex h-full items-center justify-center text-[var(--muted-foreground)]"
+                aria-hidden="true"
+                data-mari-part="avatar-placeholder"
+                data-role={isUser ? "user" : "assistant"}
+              >
+                {/* One avatar rule everywhere (audit C2): the name's initial, like the Chats list and Home. */}
+                <span className="text-xl font-bold">{avatarInitial(displayName)}</span>
+              </div>
+            )}
+          </div>
+          {roleplayTtsControls}
+        </div>
+      </>
+    );
+    const vnHeader = (
+      <div
+        className="mb-2 truncate text-sm font-semibold text-[var(--marinara-chat-chrome-highlight-text)]"
+        data-mari-part="header"
+      >
+        {isMergedGroup ? (
+          mergedNameElement
+        ) : isNarrator ? (
+          localizeUi("ui.chat.chatmessage.narrator")
+        ) : (
+          <span style={solidNameColorStyle(msgNameColor)}>
+            <NameColorText color={msgNameColor}>{displayName}</NameColorText>
+          </span>
+        )}
+      </div>
+    );
     return (
       <>
         <div
-          className="mari-roleplay-vn-dialogue flex min-w-0 gap-3 p-3 sm:gap-4 sm:p-4"
+          className={cn(
+            "mari-roleplay-vn-dialogue min-w-0 p-3 sm:p-4",
+            vnWrapPortrait ? "block" : "flex gap-3 sm:gap-4",
+          )}
           data-vn-message-id={message.id}
           {...messageHookProps.attrs}
           data-vn="true"
+          data-vn-wrap={vnWrapPortrait ? "" : undefined}
           style={messageHookProps.style}
         >
-          {/* The voice button sits under the portrait, in the space the column leaves there, so it adds no row
-              of its own under the text. */}
-          <div className="flex shrink-0 flex-col items-center gap-1 self-start">
-            <div
-              data-mari-part="avatar"
-              className="relative shrink-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--secondary)]"
-              style={{ width: `min(${5 * vnPortraitScale}rem, 26vw)`, height: `min(${5 * vnPortraitScale}rem, 26vw)` }}
-            >
-              {displayAvatarUrl ? (
-                <button
-                  type="button"
-                  className="block h-full w-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]"
-                  onClick={() => openImageLightbox(displayAvatarUrl)}
-                  aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
-                >
-                  <img
-                    src={displayAvatarUrl}
-                    alt={displayName}
-                    className="h-full w-full object-cover"
-                    style={vnAvatarCropStyle}
-                  />
-                </button>
-              ) : (
-                <div
-                  className="flex h-full items-center justify-center text-[var(--muted-foreground)]"
-                  aria-hidden="true"
-                  data-mari-part="avatar-placeholder"
-                  data-role={isUser ? "user" : "assistant"}
-                >
-                  {/* One avatar rule everywhere (audit C2): the name's initial, like the Chats list and Home. */}
-                  <span className="text-xl font-bold">{avatarInitial(displayName)}</span>
-                </div>
-              )}
-            </div>
-            {roleplayTtsControls}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div
-              className="mb-2 truncate text-sm font-semibold text-[var(--marinara-chat-chrome-highlight-text)]"
-              data-mari-part="header"
-            >
-              {isMergedGroup ? (
-                mergedNameElement
-              ) : isNarrator ? (
-                localizeUi("ui.chat.chatmessage.narrator")
-              ) : (
-                <span style={solidNameColorStyle(msgNameColor)}>
-                  <NameColorText color={msgNameColor}>{displayName}</NameColorText>
-                </span>
-              )}
-            </div>
+          {vnWrapPortrait ? null : vnPortrait}
+          <div className={vnWrapPortrait ? "min-w-0" : "min-w-0 flex-1"}>
+            {vnWrapPortrait ? null : vnHeader}
             <div
               ref={vnTextRef}
-              className="mari-message-content max-h-[min(30dvh,18rem)] overflow-y-auto overscroll-contain whitespace-pre-wrap break-words pr-1"
+              className="mari-message-content max-h-[min(30dvh,18rem)] data-[vn-wrap]:max-h-[calc(min(30dvh,18rem)+2rem)] overflow-y-auto overscroll-contain whitespace-pre-wrap break-words pr-1"
               style={messageTextStyle}
               data-mari-part="vn-text"
+              data-vn-wrap={vnWrapPortrait ? "" : undefined}
               data-more-below={vnMoreBelow || undefined}
               onScroll={updateVnMoreBelow}
               tabIndex={0}
@@ -4235,6 +4252,13 @@ export const ChatMessage = memo(function ChatMessage({
               aria-label={localizeUi("chat.roleplayVn.currentParagraph")}
               aria-live={vnReadNewPage && !isStreaming ? "polite" : "off"}
             >
+              {vnWrapPortrait && (
+                <>
+                  {/* Floated: the narration runs beside the portrait and then under it. */}
+                  <div className="float-left mb-1 mr-3">{vnPortrait}</div>
+                  {vnHeader}
+                </>
+              )}
               {isStreaming && streamingContent ? (
                 streamingContent(renderStreamingText)
               ) : (
