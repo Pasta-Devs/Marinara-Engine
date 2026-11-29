@@ -1431,6 +1431,98 @@ try {
         assert.equal(masked.statusCode, service === "drawthings" ? 400 : 200, masked.body);
       }
     }
+
+    // A package painting through /api/characters/avatar-generation sends NovelAI captions as the Illustrator does,
+    // and reads how many the connection takes from /avatar-generation/prompt-writer.
+    const writer = await app.inject({
+      method: "GET",
+      url: `/api/characters/avatar-generation/prompt-writer?connectionId=${novelAi45.id}`,
+    });
+    assert.equal(writer.statusCode, 200, writer.body);
+    assert.deepEqual(writer.json().characterPrompts, { limit: 6 });
+    assert.equal(writer.json().illustratorPromptMode, null, "no Illustrator installed");
+    // With the Illustrator installed, its selected mode comes whole, a saved default included.
+    const { replaceBuiltInAgentDefinitions } = await import("../../packages/shared/dist/index.js");
+    replaceBuiltInAgentDefinitions([
+      {
+        id: "illustrator",
+        name: "Illustrator",
+        description: "Fixture",
+        category: "misc",
+        phase: "post_processing",
+        enabledByDefault: false,
+        defaultPromptTemplate: "ILLUSTRATION_RULES",
+        defaultSettings: { defaultPromptTemplateName: "Illustration" },
+        promptTemplates: [{ id: "comic-page", name: "Comic Page", promptTemplate: "COMIC_PAGE_RULES" }],
+      },
+    ]);
+    try {
+      const modeOf = async (promptModeId?: string) =>
+        (
+          await app.inject({
+            method: "GET",
+            url: `/api/characters/avatar-generation/prompt-writer?connectionId=${novelAi45.id}${promptModeId ? `&promptModeId=${promptModeId}` : ""}`,
+          })
+        ).json().illustratorPromptMode;
+      assert.deepEqual(await modeOf(), { id: "default", name: "Illustration", promptTemplate: "ILLUSTRATION_RULES" });
+      await agents.update(illustrator.id, { settings: { maxTokens: 5230, defaultPromptTemplateId: "comic-page" } });
+      assert.deepEqual(await modeOf(), { id: "comic-page", name: "Comic Page", promptTemplate: "COMIC_PAGE_RULES" });
+      // A package that always draws Illustration asks for it by id, whatever the default is.
+      assert.deepEqual(await modeOf("default"), {
+        id: "default",
+        name: "Illustration",
+        promptTemplate: "ILLUSTRATION_RULES",
+      });
+      assert.equal((await modeOf("missing")).id, "comic-page", "an unknown id falls back to the selected mode");
+    } finally {
+      replaceBuiltInAgentDefinitions([]);
+      await agents.update(illustrator.id, { settings: { maxTokens: 5230 } });
+    }
+    const plainWriter = await app.inject({
+      method: "GET",
+      url: `/api/characters/avatar-generation/prompt-writer?connectionId=${connection.id}`,
+    });
+    assert.equal(plainWriter.json().characterPrompts, null, "only native NovelAI V4+ takes captions");
+    assert.equal(
+      (await app.inject({ method: "GET", url: "/api/characters/avatar-generation/prompt-writer?connectionId=nope" }))
+        .statusCode,
+      404,
+    );
+    const sentBefore = novelAiRequests.length;
+    const painted = await app.inject({
+      method: "POST",
+      url: "/api/characters/avatar-generation",
+      payload: {
+        connectionId: novelAi45.id,
+        name: "Kai",
+        appearance: "1girl, 1boy, garden at dusk",
+        promptOverrides: [{ id: "avatar:kai", prompt: "1girl, 1boy, garden at dusk", negativePrompt: "lowres" }],
+        characterPrompts: [
+          {
+            name: "Kai",
+            prompt: "boy, silver hair, source#hug",
+            negativePrompt: "red hair",
+            position: { x: 0.3, y: 0.5 },
+          },
+          { name: "Mira", prompt: "girl, red hair, target#hug" },
+          { name: "", prompt: "dropped: no name" },
+        ],
+      },
+    });
+    assert.equal(painted.statusCode, 200, painted.body);
+    const v4 = (novelAiRequests[sentBefore]?.parameters as Record<string, any>).v4_prompt;
+    assert.equal(v4.caption.base_caption.startsWith("1girl, 1boy, garden at dusk"), true, v4.caption.base_caption);
+    assert.deepEqual(
+      v4.caption.char_captions.map((entry: { char_caption: string }) => entry.char_caption),
+      ["boy, silver hair, source#hug", "girl, red hair, target#hug"],
+    );
+    const negative = (novelAiRequests[sentBefore]?.parameters as Record<string, any>).v4_negative_prompt;
+    assert.equal(negative.caption.char_captions[0].char_caption, "red hair");
+    // The record keeps them, so a regeneration paints the same captions.
+    assert.deepEqual(
+      parseChatImageGenerationRecord(painted.json().generation)?.characterPrompts.map((entry) => entry.name),
+      ["Kai", "Mira"],
+    );
   } finally {
     fetchMock.mock.restore();
     dnsMock.mock.restore();
