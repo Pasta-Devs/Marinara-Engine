@@ -33,6 +33,7 @@ import {
   type ImageSettingsTab,
   type VisualTheme,
   selectChatChromeTextColor,
+  selectTextStrokeColor,
   selectChatFontColor,
   selectDefaultDialogueColor,
 } from "../../stores/ui.store";
@@ -3902,7 +3903,8 @@ function AppearanceSettings({
       s.theme === "light" &&
       ((!s.chatFontColorLight && !!s.chatFontColor) ||
         (!s.defaultDialogueColorLight && !!s.defaultDialogueColor) ||
-        (!s.chatChromeTextColorLight && !!s.chatChromeTextColor)),
+        (!s.chatChromeTextColorLight && !!s.chatChromeTextColor) ||
+        (!s.textStrokeColorLight && s.textStrokeWidth > 0)),
   );
   const schemeSuffix = ` (${localizeUi(lightTextScheme ? "ui.panels.appearancesettings.light" : "ui.panels.appearancesettings.dark")})`;
   const chatFontOpacity = useUIStore((s) => s.chatFontOpacity);
@@ -3951,8 +3953,8 @@ function AppearanceSettings({
   const setGameFullBodySpriteScale = useUIStore((s) => s.setGameFullBodySpriteScale);
   const textStrokeWidth = useUIStore((s) => s.textStrokeWidth);
   const setTextStrokeWidth = useUIStore((s) => s.setTextStrokeWidth);
-  const textStrokeColor = useUIStore((s) => s.textStrokeColor);
-  const setTextStrokeColor = useUIStore((s) => s.setTextStrokeColor);
+  const textStrokeColor = useUIStore(selectTextStrokeColor);
+  const setTextStrokeColor = useUIStore((s) => (lightTextScheme ? s.setTextStrokeColorLight : s.setTextStrokeColor));
 
   // Custom fonts — query is pre-warmed in App.tsx, no fetch here
   const { data: customFonts } = useQuery<CustomFontFace[]>({
@@ -4582,12 +4584,12 @@ function AppearanceSettings({
                 </span>
                 <ColorPicker
                   value={textStrokeColor || "#000000"}
-                  onChange={(value) => setTextStrokeColor(value || "#000000")}
+                  onChange={(value) => setTextStrokeColor(value || (lightTextScheme ? "" : "#000000"))}
                   compact
-                  label={localizeUi("settings.colors.textOutline")}
+                  label={`${localizeUi("settings.colors.textOutline")}${schemeSuffix}`}
                   helpText="Controls the outline color used when text stroke width is above 0."
                   clearLabel="Reset to default"
-                  clearValue="#000000"
+                  clearValue={lightTextScheme ? "" : "#000000"}
                 />
                 <label className="flex flex-col gap-1">
                   <span className="text-[0.625rem] text-[var(--muted-foreground)]">

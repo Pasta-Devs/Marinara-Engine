@@ -76,7 +76,7 @@ Object.defineProperty(globalThis, "localStorage", {
     removeItem: (key: string) => void storage.delete(key),
   },
 });
-const { getVisualStyleDefaultAccent, getDefaultAppAccentColor } =
+const { getVisualStyleDefaultAccent, getDefaultAppAccentColor, selectTextStrokeColor, useUIStore } =
   await import("../../../packages/client/src/stores/ui.store.ts");
 for (const theme of ["sillytavern", "stage"] as const) {
   const css = read(`themes/${theme}.css`);
@@ -88,3 +88,15 @@ for (const theme of ["sillytavern", "stage"] as const) {
   }
 }
 assert.equal(getVisualStyleDefaultAccent("default", "light").color, getDefaultAppAccentColor());
+
+// p3-P4: the text outline colour has a Light value of its own, like the other text colours; until one is picked
+// Light uses the Dark one.
+const ui = useUIStore.getState();
+const outline = (theme: "dark" | "light", light: string) =>
+  selectTextStrokeColor({ ...ui, theme, textStrokeColor: "#000000", textStrokeColorLight: light });
+assert.equal(outline("dark", "#ffffff"), "#000000");
+assert.equal(outline("light", "#ffffff"), "#ffffff");
+assert.equal(outline("light", ""), "#000000", "Light follows Dark until it has its own outline colour");
+ui.setTextStrokeColorLight("#cccccc");
+assert.equal(useUIStore.getState().textStrokeColorLight, "#cccccc");
+assert.equal(useUIStore.getState().textStrokeColor, "#000000", "setting Light's outline leaves Dark's alone");
