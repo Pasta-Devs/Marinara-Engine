@@ -118,3 +118,30 @@ export function splitReplyLastParts(
   }
   return lastParts;
 }
+
+/**
+ * Whether a reply shows as the merged group's "Narrator". A reply written while the chat had one character, or in
+ * individual turns, saved an empty roster (`mergedRosterCharacterIds: []`): it stays its own character's after
+ * others join, instead of turning into "Narrator" with their faces (QC Nov 28 p2 M6). A reply saved before rosters
+ * existed has none and follows the chat as before.
+ */
+export function isMergedNarratorReply({
+  groupChatMode,
+  isUser,
+  isGroupGreeting,
+  characterId,
+  extra,
+  memberCount,
+}: {
+  groupChatMode: unknown;
+  isUser: boolean;
+  isGroupGreeting: boolean;
+  characterId: string | null | undefined;
+  extra: MergedRosterExtra;
+  memberCount: number;
+}): boolean {
+  if (groupChatMode !== "merged" || isUser || isGroupGreeting || memberCount < 2) return false;
+  const writtenAlone =
+    !!characterId && Array.isArray(extra.mergedRosterCharacterIds) && extra.mergedRosterCharacterIds.length === 0;
+  return !writtenAlone;
+}
