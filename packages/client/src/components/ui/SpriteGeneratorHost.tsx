@@ -126,7 +126,11 @@ export function SpriteGeneratorSlot({ sessionKey, ...props }: SpriteGeneratorPro
     const { sessions } = useSpriteGeneratorStore.getState();
     const session = sessions[sessionKey];
     if (!session) return;
-    useSpriteGeneratorStore.setState({ sessions: { ...sessions, [sessionKey]: { ...session, props } } });
+    // Merged, not replaced: what only the opening call gave (the faces to start with, such as only the missing ones)
+    // stays for the generator, whose code may still be loading.
+    useSpriteGeneratorStore.setState({
+      sessions: { ...sessions, [sessionKey]: { ...session, props: { ...session.props, ...props } } },
+    });
     // The props are a fresh object each render; their fields decide whether anything changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionKey, ...Object.values(props)]);
