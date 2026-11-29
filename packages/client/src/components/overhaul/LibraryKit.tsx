@@ -1190,15 +1190,38 @@ export function bulkTagsAction(
  * Puts a tag on (or takes it off) the selected items. Only items that change are saved; `save` gets each one's new
  * tag list and returns the ids it couldn't save. Says what happened in a toast.
  */
-export async function kitToggleTag(
+/** Tag toggles run one after another, so a second pick waits for the first one's saves. */
+let tagToggleQueue: Promise<void> = Promise.resolve();
+/**
+ * The tag lists the last toggles saved, for a moment: the page's data may not have refetched yet when the next pick
+ * runs, and saving a whole list built from it would drop the tag the first pick just added.
+ */
+const recentlySavedTags = new Map<string, { tags: string[]; at: number }>();
+const RECENT_TAGS_MS = 30_000;
+
+export function kitToggleTag(
+  ids: string[],
+  tag: string,
+  add: boolean,
+  tagsOf: (id: string) => string[],
+  save: (changes: Array<{ id: string; tags: string[] }>) => Promise<string[]>,
+): Promise<void> {
+  const run = tagToggleQueue.then(() => toggleTagNow(ids, tag, add, tagsOf, save));
+  tagToggleQueue = run.catch(() => undefined);
+  return run;
+}
+
+async function toggleTagNow(
   ids: string[],
   tag: string,
   add: boolean,
   tagsOf: (id: string) => string[],
   save: (changes: Array<{ id: string; tags: string[] }>) => Promise<string[]>,
 ) {
+  const now = Date.now();
   const changes = ids.flatMap((id) => {
-    const own = tagsOf(id);
+    const recent = recentlySavedTags.get(id);
+    const own = recent && now - recent.at < RECENT_TAGS_MS ? recent.tags : tagsOf(id);
     if (hasTag(own, tag) === add) return [];
     const key = tag.trim().toLowerCase();
     return [{ id, tags: add ? [...own, tag] : own.filter((item) => item.trim().toLowerCase() !== key) }];
@@ -1210,6 +1233,9 @@ export async function kitToggleTag(
   } catch {
     failed = changes.map((change) => change.id);
   }
+  const saved = Date.now();
+  for (const change of changes)
+    if (!failed.includes(change.id)) recentlySavedTags.set(change.id, { tags: change.tags, at: saved });
   const done = changes.length - failed.length;
   if (done)
     toast.success(
