@@ -701,7 +701,13 @@ export function PresetEditor() {
     };
     const reorder = (kind: "reorderSections" | "reorderVariables", key: string) => {
       const run = (vars: Vars) => push({ kind, ids: [...(vars[key] as string[])] });
-      return { ...idle, mutate: run, mutateAsync: async (vars: Vars) => run(vars) };
+      // The draft applies at once, so a caller's onSuccess (focus following a moved section) runs right away.
+      const mutate = (vars: Vars, options?: { onSuccess?: () => void }) => {
+        const result = run(vars);
+        options?.onSuccess?.();
+        return result;
+      };
+      return { ...idle, mutate, mutateAsync: async (vars: Vars) => run(vars) };
     };
     return {
       onCreateSection: create("createSection"),
