@@ -92,6 +92,9 @@ const LOCAL_ONLY_SETTING_KEYS = [
   "enterToSendConvo",
   "enterToSendGame",
   "enterToSendProfessorMari",
+  // The background on screen is the open chat's (its metadata has the saved one). Another device's would be
+  // saved to whatever chat is open here when it arrives.
+  "chatBackground",
 ] as const;
 
 export function omitLocalOnlySettings(settings: ParsedSettings): ParsedSettings {

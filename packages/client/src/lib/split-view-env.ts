@@ -50,11 +50,13 @@ export const SPLIT_PANE_PLACE_KEYS = new Set([
 
 /**
  * In the saves that say where a window is, the fields that do (the rest are settings, shared by both sides).
- * The open Settings category is a place too: each side shows its own.
+ * The open Settings category is a place too: each side shows its own. So is the background on screen: it is
+ * the open chat's, and each side's chat saves it to itself (ChatArea), so taking the other side's would save
+ * that one's background (or none) to this side's chat.
  */
 export const SPLIT_PLACE_FIELDS: Record<string, RegExp> = {
   "marinara-engine-ui":
-    /DetailId$|DetailChatId$|Open$|^sidebar|^rightPanel|LibrarySelectedId$|LibraryKind$|ScrollTop$|^noodle|settingsTab/,
+    /DetailId$|DetailChatId$|Open$|^sidebar|^rightPanel|LibrarySelectedId$|LibraryKind$|ScrollTop$|^noodle|settingsTab|^chatBackground$/,
   "marinara-overhaul-layout": /^(tabs|tabGroups|libraryPage|settingsTab|docsTabs|split|sidePane)$/,
 };
 SPLIT_PLACE_FIELDS["marinara-engine-ui:host"] = SPLIT_PLACE_FIELDS["marinara-engine-ui"];

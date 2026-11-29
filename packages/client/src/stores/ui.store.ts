@@ -2216,7 +2216,7 @@ export function pickSyncedSettings(state: UIState) {
     diceRollsAsText: state.diceRollsAsText,
     uiStyleOverrides: state.uiStyleOverrides,
     uiStylePresets: state.uiStylePresets,
-    chatBackground: state.chatBackground,
+    // chatBackground is not here: it is the open chat's, and stays on each device (use-settings-sync).
     defaultRoleplayBackground: state.defaultRoleplayBackground,
     chatBackgroundBlur: state.chatBackgroundBlur,
     chatBackgroundOverlays: state.chatBackgroundOverlays,

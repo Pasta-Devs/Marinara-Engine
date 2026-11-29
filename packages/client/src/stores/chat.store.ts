@@ -103,11 +103,30 @@ function loadDrafts(): Map<string, string> {
   return new Map();
 }
 
-/** Write drafts to localStorage. */
-function saveDrafts(m: Map<string, string>) {
+/**
+ * Save one chat's entry in a saved per-chat map, over what is saved now. Another window of the app (the split
+ * view's second side, another browser tab) saves its own chats' entries to the same key, so writing this
+ * window's whole map would drop the entries it saved since this window loaded.
+ */
+function saveChatEntry<V>(key: string, chatId: string, value: V | undefined) {
+  let saved: Array<[string, V]> = [];
   try {
-    if (m.size === 0) localStorage.removeItem(DRAFTS_KEY);
-    else localStorage.setItem(DRAFTS_KEY, JSON.stringify([...m]));
+    const parsed = JSON.parse(localStorage.getItem(key) ?? "[]") as unknown;
+    if (Array.isArray(parsed)) saved = parsed as Array<[string, V]>;
+  } catch {
+    /* unreadable: start over */
+  }
+  const m = new Map(saved);
+  if (value === undefined) m.delete(chatId);
+  else m.set(chatId, value);
+  if (m.size === 0) localStorage.removeItem(key);
+  else localStorage.setItem(key, JSON.stringify([...m]));
+}
+
+/** Save one chat's draft to localStorage. */
+function saveDraft(chatId: string, text: string | undefined) {
+  try {
+    saveChatEntry(DRAFTS_KEY, chatId, text);
     sessionStorage.removeItem(DRAFTS_KEY);
   } catch {
     /* ignore */
@@ -137,10 +156,9 @@ function loadPendingSpatialTransitions(): Map<string, PendingSpatialTransitionDr
   }
 }
 
-function savePendingSpatialTransitions(m: Map<string, PendingSpatialTransitionDraft>) {
+function savePendingSpatialTransition(chatId: string, draft: PendingSpatialTransitionDraft | undefined) {
   try {
-    if (m.size === 0) localStorage.removeItem(SPATIAL_TRANSITIONS_KEY);
-    else localStorage.setItem(SPATIAL_TRANSITIONS_KEY, JSON.stringify([...m]));
+    saveChatEntry(SPATIAL_TRANSITIONS_KEY, chatId, draft);
   } catch {
     /* ignore */
   }
@@ -825,7 +843,7 @@ export const useChatStore = create<ChatState>()(
         const m = new Map(state.inputDrafts);
         if (text) m.set(chatId, text);
         else m.delete(chatId);
-        saveDrafts(m);
+        saveDraft(chatId, text || undefined);
         return { inputDrafts: m };
       }),
     clearInputDraft: (chatId: string) =>
@@ -833,7 +851,7 @@ export const useChatStore = create<ChatState>()(
         if (!state.inputDrafts.has(chatId)) return state;
         const m = new Map(state.inputDrafts);
         m.delete(chatId);
-        saveDrafts(m);
+        saveDraft(chatId, undefined);
         return { inputDrafts: m };
       }),
 
@@ -841,7 +859,7 @@ export const useChatStore = create<ChatState>()(
       set((state) => {
         const m = new Map(state.pendingSpatialTransitions);
         m.set(chatId, draft);
-        savePendingSpatialTransitions(m);
+        savePendingSpatialTransition(chatId, draft);
         return { pendingSpatialTransitions: m };
       }),
     clearPendingSpatialTransition: (chatId, commandId) =>
@@ -850,7 +868,7 @@ export const useChatStore = create<ChatState>()(
         if (!existing || (commandId && existing.transition.commandId !== commandId)) return state;
         const m = new Map(state.pendingSpatialTransitions);
         m.delete(chatId);
-        savePendingSpatialTransitions(m);
+        savePendingSpatialTransition(chatId, undefined);
         return { pendingSpatialTransitions: m };
       }),
     setPendingSpatialTransitionStatus: (chatId, status) =>
@@ -859,7 +877,7 @@ export const useChatStore = create<ChatState>()(
         if (!existing || existing.status === status) return state;
         const m = new Map(state.pendingSpatialTransitions);
         m.set(chatId, { ...existing, status });
-        savePendingSpatialTransitions(m);
+        savePendingSpatialTransition(chatId, { ...existing, status });
         return { pendingSpatialTransitions: m };
       }),
 
