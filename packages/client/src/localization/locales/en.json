@@ -13257,7 +13257,7 @@
   "ui.chat.homeprofessormarichat.contextControlField": "field",
   "ui.chat.homeprofessormarichat.contextControlFieldLabel": "Field: {{field}}",
   "ui.chat.homeprofessormarichat.contextControlFocused": "Focus active",
-  "ui.chat.homeprofessormarichat.contextControlNoFocus": "No focus is set.",
+  "ui.chat.homeprofessormarichat.contextControlNoFocus": "Nothing in focus. Ask her from a card or a field to point her at it.",
   "ui.chat.homeprofessormarichat.contextControlQuery": "Request: {{query}}",
   "ui.chat.homeprofessormarichat.contextControlRelated_one": "{{count}} related resource",
   "ui.chat.homeprofessormarichat.contextControlRelated_other": "{{count}} related resources",

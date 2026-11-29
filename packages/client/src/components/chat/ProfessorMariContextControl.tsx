@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BookOpen, Check, FileText, Sparkles, UserRound, X } from "lucide-react";
+import { BookOpen, Check, Eye, FileText, Sparkles, UserRound, X } from "lucide-react";
 import type { ProfessorMariAskContext } from "@marinara-engine/shared";
 import { useTranslation } from "react-i18next";
 import type { CharacterPreviewModel } from "../../lib/character-preview";
@@ -26,6 +26,8 @@ interface Props {
   onOpenChange?: (open: boolean) => void;
   /** Extra classes on the trigger pill (the phone header hides it and opens the panel from its menu). */
   triggerClassName?: string;
+  /** A round icon button, named by its label and tooltip (Professor Mari's window header). */
+  iconOnly?: boolean;
 }
 
 type PanelPosition = { top: number; right: number };
@@ -50,6 +52,7 @@ export function ProfessorMariContextControl({
   open: openProp,
   onOpenChange,
   triggerClassName,
+  iconOnly = false,
 }: Props) {
   const { t } = useTranslation();
   const [innerOpen, setInnerOpen] = useState(false);
@@ -68,7 +71,10 @@ export function ProfessorMariContextControl({
     () => typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches,
   );
   const [position, setPosition] = useState<PanelPosition | null>(null);
-  const panelMounted = mobile || position !== null;
+  // Opened from a menu while its own button is folded away (a narrow header): show the sheet, like a phone.
+  const [detached, setDetached] = useState(false);
+  const sheet = mobile || detached;
+  const panelMounted = sheet || position !== null;
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreTriggerFocusRef = useRef(true);
@@ -97,6 +103,9 @@ export function ProfessorMariContextControl({
 
   useLayoutEffect(() => {
     if (!open || mobile) return;
+    const hidden = !buttonRef.current || buttonRef.current.getClientRects().length === 0;
+    setDetached(hidden);
+    if (hidden) return;
     const update = () => {
       const anchor = buttonRef.current?.getBoundingClientRect();
       if (!anchor) return;
@@ -157,21 +166,21 @@ export function ProfessorMariContextControl({
   const totalCount = professorMariContextCount(attachedContextCount, context);
   const panel = (
     <>
-      {mobile && <div className="fixed inset-0 z-[calc(var(--mari-layer-omnibar)+1)] bg-black/50" aria-hidden="true" />}
+      {sheet && <div className="fixed inset-0 z-[calc(var(--mari-layer-omnibar)+1)] bg-black/50" aria-hidden="true" />}
       <div
         ref={panelRef}
         id={panelId}
         role="dialog"
-        aria-modal={mobile || undefined}
+        aria-modal={sheet || undefined}
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
           "fixed z-[calc(var(--mari-layer-omnibar)+2)] flex max-h-[min(28rem,80vh)] flex-col overflow-hidden border border-[var(--border)] bg-[var(--card)] text-left shadow-2xl outline-none",
-          mobile
+          sheet
             ? "inset-x-2 bottom-[calc(var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom))+0.5rem)] rounded-xl"
             : "w-[min(20rem,calc(100vw-1rem))] rounded-lg",
         )}
-        style={!mobile && position ? position : undefined}
+        style={!sheet && position ? position : undefined}
       >
         <div className="flex items-center gap-2 border-b border-[var(--border)] px-3 py-2.5">
           <Sparkles size="0.8125rem" className="shrink-0 text-[var(--primary)]" />
@@ -295,7 +304,11 @@ export function ProfessorMariContextControl({
           context && "text-[var(--primary)]",
           triggerClassName,
         )}
-        title={t("ui.chat.homeprofessormarichat.awareOfOpen")}
+        title={
+          iconOnly && (character || lorebook)
+            ? `${t("ui.chat.homeprofessormarichat.awareOfOpen")}: ${character?.name ?? lorebook?.name}`
+            : t("ui.chat.homeprofessormarichat.awareOfOpen")
+        }
         aria-label={t("ui.chat.homeprofessormarichat.awareOfOpen")}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -310,7 +323,7 @@ export function ProfessorMariContextControl({
             alt=""
             kind="avatar"
             avatarCropStyle={character.avatarCropStyle}
-            className="size-6"
+            className={iconOnly ? "size-5" : "size-6"}
           />
         ) : lorebook ? (
           <CommandCenterMedia
@@ -320,15 +333,26 @@ export function ProfessorMariContextControl({
             src={lorebook.imageSrc}
             alt=""
             kind="artwork"
-            className="size-6"
+            className={iconOnly ? "size-5" : "size-6"}
           />
+        ) : iconOnly ? (
+          <Eye size="0.875rem" aria-hidden="true" />
         ) : (
           <Sparkles size="0.75rem" />
         )}
-        <span className="max-w-28 truncate">
-          {character?.name ?? lorebook?.name ?? t("ui.chat.homeprofessormarichat.awareOf")}
-        </span>
-        {totalCount > 0 && <span className="mari-chrome-muted-badge px-1.5 py-0.5 text-[0.56rem]">{totalCount}</span>}
+        {!iconOnly && (
+          <span className="max-w-28 truncate">
+            {character?.name ?? lorebook?.name ?? t("ui.chat.homeprofessormarichat.awareOf")}
+          </span>
+        )}
+        {totalCount > 0 &&
+          (iconOnly ? (
+            <b className="mari-window-header__count" aria-hidden="true">
+              {totalCount}
+            </b>
+          ) : (
+            <span className="mari-chrome-muted-badge px-1.5 py-0.5 text-[0.56rem]">{totalCount}</span>
+          ))}
         {context && <span className="sr-only">{t("ui.chat.homeprofessormarichat.contextControlFocused")}</span>}
       </button>
       {open && panelMounted && createPortal(panel, buttonRef.current?.ownerDocument.body ?? document.body)}

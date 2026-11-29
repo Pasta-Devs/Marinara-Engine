@@ -1,5 +1,5 @@
 import { ProfessorMariAskContext, MariInstructionDetail, MariWorkspacePendingApproval } from "@marinara-engine/shared";
-import { Sparkles, BookOpen, ArrowDown, Brain, ShieldAlert, Plus, X, Menu, History } from "lucide-react";
+import { Sparkles, BookOpen, Brain, Eye, MessageCircle, ShieldAlert, Plus, X, Menu, History } from "lucide-react";
 import { Dispatch, SetStateAction, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMariAppearancePack } from "../../../hooks/use-mari-appearance-pack";
@@ -12,7 +12,7 @@ import { useBackDismiss } from "../../../hooks/use-back-dismiss";
 import { countBlockingReviews, professorMariContextCount } from "../../../lib/professor-mari-presentation";
 import { ProfessorMariContextControl } from "../ProfessorMariContextControl";
 
-/** The floating window's header (hidden in the omnibar, which has its own): name, destinations, review count, New and Close. */
+/** The floating window's header (hidden in the omnibar, which has its own): name, destinations, review count, New and Close. Icons match the omnibar header's. */
 type MariWindowHeaderProps = {
   activeMemoryCount: number;
   activeSkillCount: number;
@@ -77,8 +77,8 @@ export function MariWindowHeader({
   const appearance = useMariAppearancePack();
   const { t: localizeUi } = useTranslation();
   const { t } = useTranslation();
-  // Phones: Chats, Skills, Memories, Context and New did not fit beside her name and ran off the
-  // page, so below 640px they move into one ☰ menu (the omnibar's phone menu, same rows).
+  // Narrow headers (phones, a tablet with a pane open): Chats, Skills, Memories, Context and New did not fit
+  // beside her name and ran off the page, so they move into one ☰ menu (the omnibar's phone menu, same rows).
   const [menuOpen, setMenuOpen] = useState(false);
   // Back (swipe, hardware back) closes the menu and stays with Professor Mari.
   useBackDismiss(menuOpen, () => setMenuOpen(false));
@@ -111,7 +111,7 @@ export function MariWindowHeader({
   const menuItems = [
     {
       id: "chats",
-      Icon: BookOpen,
+      Icon: MessageCircle,
       label: localizeUi("navigation.common.chats"),
       count: 0,
       pressed: chatHistoryOpen,
@@ -120,7 +120,7 @@ export function MariWindowHeader({
     },
     {
       id: "skills",
-      Icon: ArrowDown,
+      Icon: Brain,
       label: localizeUi("ui.chat.homeprofessormarichat.skills"),
       count: activeSkillCount,
       pressed: skillsMenuOpen,
@@ -129,7 +129,7 @@ export function MariWindowHeader({
     },
     {
       id: "memories",
-      Icon: Brain,
+      Icon: BookOpen,
       label: localizeUi("ui.chat.homeprofessormarichat.memories"),
       count: memories.length > 0 ? activeMemoryCount : 0,
       pressed: memoriesMenuOpen,
@@ -147,7 +147,7 @@ export function MariWindowHeader({
     },
     {
       id: "context",
-      Icon: Sparkles,
+      Icon: Eye,
       label: localizeUi("ui.chat.homeprofessormarichat.awareOf"),
       count: contextCount,
       pressed: contextOpen,
@@ -167,11 +167,21 @@ export function MariWindowHeader({
       onSelect: () => void runRestart(),
     },
   ];
+  // Her tools are round icon buttons right after her name, whose box has a fixed width: opening a pane on the right
+  // narrows her column but moves none of them (QC panel 5, L1/L2). A header too narrow for them (a phone, or a
+  // tablet with a pane open) folds them into the ☰ menu.
+  const toolTitles: Record<string, string> = {
+    chats: t("home.professorMari.openPreviousChats"),
+    skills: localizeUi("ui.chat.homeprofessormarichat.openSkills"),
+    memories: localizeUi("ui.chat.homeprofessormarichat.openMemories"),
+    changes: localizeUi("ui.chat.marichangespanel.open"),
+    new: t("home.professorMari.newChat"),
+  };
   return (
     <div
       data-mari-window-header=""
       className={cn(
-        "flex min-h-12 items-center justify-between gap-2 border-b border-[var(--border)]/60 px-2 pt-2 sm:px-3 sm:py-2",
+        "@container/mari-header flex min-h-12 items-center justify-between gap-2 border-b border-[var(--border)]/60 px-2 pt-2 sm:px-3 sm:py-2",
         omnibarMode ? "hidden" : "bg-[var(--card)]/80",
       )}
     >
@@ -191,8 +201,8 @@ export function MariWindowHeader({
               />
             )}
           </span>
-          {/* Her name and status; on phones the buttons are in the ☰ menu, so there is room for it. */}
-          <span className="block min-w-0">
+          {/* Her name and status. A fixed width beside the tools, so "Working on it..." doesn't move them. */}
+          <span className="block min-w-0 @min-[25rem]/mari-header:w-[7rem] @min-[25rem]/mari-header:shrink-0">
             <span className="block truncate text-xs font-bold text-[var(--foreground)]">
               {localizeUi("ui.chat.homefaq.professorMari")}
             </span>
@@ -206,93 +216,49 @@ export function MariWindowHeader({
                   )}
             </span>
           </span>
+          <div className="hidden items-center gap-1 @min-[25rem]/mari-header:flex" data-mari-header-tools="">
+            {menuItems.map(({ id, Icon, label, count, pressed, disabled, onSelect }) =>
+              id === "context" ? (
+                <ProfessorMariContextControl
+                  key={id}
+                  iconOnly
+                  triggerClassName="mari-window-header__tool"
+                  open={contextOpen}
+                  onOpenChange={setContextOpen}
+                  context={handoffContext}
+                  character={focusedCharacter}
+                  lorebook={focusedLorebook}
+                  attachedContextCount={attachedContext?.length ?? 0}
+                  onOpen={() => {
+                    setConnectionMenuOpen(false);
+                  }}
+                  onRemoveFocus={() => setHandoffContext(null)}
+                  onViewAttachedContext={() => void handleOpenContextViewer()}
+                />
+              ) : (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={onSelect}
+                  disabled={disabled}
+                  className="mari-chrome-control mari-chrome-control--compact mari-window-header__tool mari-accent-animated"
+                  aria-label={label}
+                  title={toolTitles[id] ?? label}
+                  aria-expanded={pressed}
+                >
+                  <Icon size="0.875rem" aria-hidden="true" />
+                  {count > 0 ? (
+                    <b className="mari-window-header__count" aria-hidden="true">
+                      {count}
+                    </b>
+                  ) : null}
+                </button>
+              ),
+            )}
+          </div>
         </div>
       )}
       <div className="flex shrink-0 items-center gap-1">
-        <div className="hidden items-center gap-1 sm:flex">
-          <button
-            type="button"
-            onClick={toggleChatHistory}
-            disabled={isBusy && !chatHistoryOpen}
-            className={cn(
-              "mari-chrome-control mari-chrome-control--compact",
-              "mari-chrome-accent-text-muted mari-accent-animated hover:text-[var(--marinara-chat-chrome-button-text-hover)]",
-            )}
-            title={t("home.professorMari.openPreviousChats")}
-            aria-expanded={chatHistoryOpen}
-          >
-            <BookOpen size="0.75rem" />
-            <span>{localizeUi("navigation.common.chats")}</span>
-          </button>
-          <button
-            type="button"
-            onClick={toggleSkillsMenu}
-            className={cn(
-              "mari-chrome-control mari-chrome-control--compact",
-              "mari-chrome-accent-text-muted mari-accent-animated hover:text-[var(--marinara-chat-chrome-button-text-hover)]",
-            )}
-            title={localizeUi("ui.chat.homeprofessormarichat.openSkills")}
-            aria-expanded={skillsMenuOpen}
-          >
-            <ArrowDown size="0.75rem" />
-            <span>{localizeUi("ui.chat.homeprofessormarichat.skills")}</span>
-            {activeSkillCount > 0 && (
-              <span className="mari-chrome-muted-badge px-1.5 py-0.5 text-[0.56rem]">{activeSkillCount}</span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={toggleMemoriesMenu}
-            className={cn(
-              "mari-chrome-control mari-chrome-control--compact",
-              "mari-chrome-accent-text-muted mari-accent-animated hover:text-[var(--marinara-chat-chrome-button-text-hover)]",
-            )}
-            title={localizeUi("ui.chat.homeprofessormarichat.openMemories")}
-            aria-expanded={memoriesMenuOpen}
-          >
-            <Brain size="0.75rem" />
-            <span>{localizeUi("ui.chat.homeprofessormarichat.memories")}</span>
-            {memories.length > 0 && (
-              <span className="mari-chrome-muted-badge px-1.5 py-0.5 text-[0.56rem]">{activeMemoryCount}</span>
-            )}
-          </button>
-        </div>
-        {/* Phones open it from the ☰ menu; its panel is portaled, so hiding this wrapper hides only the pill. */}
-        <span className="hidden sm:contents">
-          <ProfessorMariContextControl
-            open={contextOpen}
-            onOpenChange={setContextOpen}
-            context={handoffContext}
-            character={focusedCharacter}
-            lorebook={focusedLorebook}
-            attachedContextCount={attachedContext?.length ?? 0}
-            onOpen={() => {
-              setConnectionMenuOpen(false);
-            }}
-            onRemoveFocus={() => setHandoffContext(null)}
-            onViewAttachedContext={() => void handleOpenContextViewer()}
-          />
-        </span>
-        <span className="hidden sm:contents">
-          <button
-            type="button"
-            onClick={toggleChangesPage}
-            className={cn(
-              "mari-chrome-control mari-chrome-control--compact",
-              "mari-chrome-accent-text-muted mari-accent-animated hover:text-[var(--marinara-chat-chrome-button-text-hover)]",
-            )}
-            title={localizeUi("ui.chat.marichangespanel.open")}
-            aria-expanded={changesOpen}
-          >
-            <History size="0.75rem" />
-            <span>{localizeUi("ui.chat.marichangespanel.title")}</span>
-            {visiblePendingChangeReviews.length > 0 && (
-              <span className="mari-chrome-muted-badge px-1.5 py-0.5 text-[0.56rem]">
-                {visiblePendingChangeReviews.length}
-              </span>
-            )}
-          </button>
-        </span>
         {waitingCount > 0 ? (
           <button
             type="button"
@@ -303,20 +269,7 @@ export function MariWindowHeader({
             <span>{localizeUi("mari.needsYou.headerStatus", { count: waitingCount })}</span>
           </button>
         ) : null}
-        <span className="hidden sm:contents">
-          <button
-            type="button"
-            onClick={() => void runRestart()}
-            disabled={isBusy}
-            className="mari-chrome-control mari-chrome-control--compact mari-chrome-accent-text-muted mari-accent-animated disabled:cursor-not-allowed disabled:opacity-50"
-            aria-label={localizeUi("ui.chat.homeprofessormarichat.newChat")}
-            title={t("home.professorMari.newChat")}
-          >
-            <Plus size="0.75rem" />
-            <span>{localizeUi("ui.chat.homeprofessormarichat.newChat")}</span>
-          </button>
-        </span>
-        <div className="relative sm:hidden">
+        <div className="relative @min-[25rem]/mari-header:hidden">
           <button
             ref={menuTriggerRef}
             type="button"
