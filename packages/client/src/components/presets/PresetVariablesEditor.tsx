@@ -285,12 +285,14 @@ export function PresetVariablesEditor({
   const showRowTools = !touchLayout || touchEditing;
 
   return (
-    <div className={cn("mari-editor-panel space-y-3", compact ? "mt-3 p-2" : "mt-6 p-3")}>
+    // Laid out by its own width: the docked Chat settings pane is as narrow as a phone on a wide screen.
+    <div className={cn("mari-editor-panel @container/preset-vars space-y-3", compact ? "mt-3 p-2" : "mt-6 p-3")}>
       <div
         data-preset-variables-header
         className={cn(
           "flex items-center justify-between gap-3",
-          compact && "max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-2",
+          compact &&
+            "@max-[40rem]/preset-vars:flex-wrap @max-[40rem]/preset-vars:gap-x-3 @max-[40rem]/preset-vars:gap-y-2",
         )}
       >
         <div className="flex min-w-0 items-center gap-2">
@@ -333,7 +335,7 @@ export function PresetVariablesEditor({
           disabled={atLimit}
           className={cn(
             "mari-editor-action mari-editor-action--primary mari-editor-action--compact flex items-center gap-1.5 px-2.5 py-1.5 text-[0.6875rem] disabled:cursor-not-allowed disabled:opacity-50",
-            compact && "max-sm:ml-auto",
+            compact && "@max-[40rem]/preset-vars:ml-auto",
           )}
         >
           <Plus size="0.6875rem" />{" "}
@@ -702,7 +704,7 @@ function VariableCard({
             {isRandomPick ? localizeUi("ui.presets.variablecard.random") : localizeUi("ui.presets.variablecard.multi")}
           </span>
         )}
-        <code className="hidden shrink-0 text-[0.625rem] text-[var(--muted-foreground)] sm:inline">{`{{${varName}}}`}</code>
+        <code className="hidden shrink-0 text-[0.625rem] text-[var(--muted-foreground)] @[40rem]/preset-vars:inline">{`{{${varName}}}`}</code>
         {showTools ? (
           <button
             data-variable-row-tool

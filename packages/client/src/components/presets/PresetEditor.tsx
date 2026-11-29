@@ -2523,7 +2523,9 @@ function SectionsTab({
   };
 
   return (
-    <>
+    // The order list is laid out by its own width, not the window's: in the docked Chat settings pane it is as narrow
+    // as a phone even on a wide screen.
+    <div className="@container/preset-order min-w-0">
       {/* ── Toolbar ── */}
       <div
         className={cn(
@@ -2617,7 +2619,8 @@ function SectionsTab({
               localizeUi("ui.presets.sectionstab.doneEditing", { defaultValue: "Done" })
             ) : (
               <>
-                <span aria-hidden="true">✏️</span> {localizeUi("ui.presets.sectionstab.edit", { defaultValue: "Edit" })}
+                <Pencil size="0.8125rem" aria-hidden="true" />{" "}
+                {localizeUi("ui.presets.sectionstab.edit", { defaultValue: "Edit" })}
               </>
             )}
           </button>
@@ -2626,7 +2629,9 @@ function SectionsTab({
           data-preset-token-total
           className={cn(
             "mari-editor-chip ml-auto shrink-0 whitespace-nowrap px-2 py-1 tabular-nums",
-            compact ? "text-[0.625rem] max-sm:basis-full max-sm:whitespace-normal max-sm:px-1.5" : "text-[0.6875rem]",
+            compact
+              ? "text-[0.625rem] @max-[40rem]/preset-order:basis-full @max-[40rem]/preset-order:whitespace-normal @max-[40rem]/preset-order:px-1.5"
+              : "text-[0.6875rem]",
           )}
           title={localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1TokensDescription")}
         >
@@ -2774,10 +2779,16 @@ function SectionsTab({
               <div
                 className={cn(
                   "flex flex-wrap items-center gap-3 text-xs",
-                  compact && "max-sm:gap-x-1.5 max-sm:gap-y-1 max-sm:text-[0.6875rem]",
+                  compact &&
+                    "@max-[40rem]/preset-order:gap-x-1.5 @max-[40rem]/preset-order:gap-y-1 @max-[40rem]/preset-order:text-[0.6875rem]",
                 )}
               >
-                <label className={cn("text-[var(--muted-foreground)]", compact && "max-sm:text-[0.625rem]")}>
+                <label
+                  className={cn(
+                    "text-[var(--muted-foreground)]",
+                    compact && "@max-[40rem]/preset-order:text-[0.625rem]",
+                  )}
+                >
                   {localizeUi("ui.presets.sectionstab.position")}
                 </label>
                 <Select
@@ -2794,7 +2805,7 @@ function SectionsTab({
                   className={cn(
                     "mari-editor-field px-2 py-1 text-xs",
                     compact &&
-                      "max-sm:h-7 max-sm:min-w-0 max-sm:max-w-[12rem] max-sm:px-1.5 max-sm:py-1 max-sm:text-[0.6875rem]",
+                      "@max-[40rem]/preset-order:h-7 @max-[40rem]/preset-order:min-w-0 @max-[40rem]/preset-order:max-w-[12rem] @max-[40rem]/preset-order:px-1.5 @max-[40rem]/preset-order:py-1 @max-[40rem]/preset-order:text-[0.6875rem]",
                   )}
                   options={[
                     { value: "ordered", label: localizeUi("ui.presets.sectionstab.orderedInSequence") },
@@ -2803,7 +2814,12 @@ function SectionsTab({
                 />
                 {section.injectionPosition === "depth" && (
                   <>
-                    <label className={cn("text-[var(--muted-foreground)]", compact && "max-sm:text-[0.625rem]")}>
+                    <label
+                      className={cn(
+                        "text-[var(--muted-foreground)]",
+                        compact && "@max-[40rem]/preset-order:text-[0.625rem]",
+                      )}
+                    >
                       {localizeUi("ui.presets.sectionstab.depth")}
                     </label>
                     <DraftNumberInput
@@ -2819,13 +2835,14 @@ function SectionsTab({
                       }
                       className={cn(
                         "mari-editor-field w-16 px-2 py-1 text-xs",
-                        compact && "max-sm:h-7 max-sm:w-12 max-sm:px-1.5 max-sm:text-[0.6875rem]",
+                        compact &&
+                          "@max-[40rem]/preset-order:h-7 @max-[40rem]/preset-order:w-12 @max-[40rem]/preset-order:px-1.5 @max-[40rem]/preset-order:text-[0.6875rem]",
                       )}
                     />
                     <span
                       className={cn(
                         "text-[var(--muted-foreground)]",
-                        compact && "max-sm:basis-full max-sm:text-[0.5625rem]",
+                        compact && "@max-[40rem]/preset-order:basis-full @max-[40rem]/preset-order:text-[0.5625rem]",
                       )}
                     >
                       {localizeUi("ui.presets.sectionstab.zeroMeansAfterLastMessage")}
@@ -2998,7 +3015,7 @@ function SectionsTab({
                       // The name keeps at least 45% of the row: a group badge gives way first, and the token
                       // count and row buttons always stay inside the column.
                       className={cn(
-                        "min-w-[45%] flex-1 cursor-pointer truncate rounded-sm font-medium",
+                        "min-w-[45%] flex-1 cursor-pointer truncate rounded-sm font-medium @max-[20rem]/preset-order:min-w-[35%]",
                         compact ? "text-xs" : "text-sm",
                       )}
                       onClick={() => toggleExpanded(section.id)}
@@ -3034,7 +3051,7 @@ function SectionsTab({
                         data-preset-marker-badge
                         className={cn(
                           "mari-chrome-accent-surface mari-accent-animated shrink-0 rounded px-1.5 py-0.5 text-[0.5625rem] font-medium",
-                          compact && "max-sm:hidden",
+                          compact && "@max-[40rem]/preset-order:hidden",
                         )}
                       >
                         {localizeUi("ui.presets.sectionstab.marker")}
@@ -3046,13 +3063,14 @@ function SectionsTab({
                         title={group.name}
                         className={cn(
                           "mari-editor-chip min-w-[3rem] max-w-[7rem] whitespace-nowrap px-1.5 py-0.5 text-[0.5625rem]",
-                          compact && "max-sm:hidden",
+                          // Important: the chip's own display rule is unlayered and would win over the utility.
+                          compact && "@max-[40rem]/preset-order:hidden!",
                         )}
                       >
                         <span className="truncate">{group.name}</span>
                       </span>
                     )}
-                    <span className="hidden shrink-0 text-[0.625rem] text-[var(--muted-foreground)] sm:inline">
+                    <span className="hidden shrink-0 text-[0.625rem] text-[var(--muted-foreground)] @[40rem]/preset-order:inline">
                       {role}
                     </span>
 
@@ -3063,7 +3081,9 @@ function SectionsTab({
                     <span
                       data-preset-section-tokens
                       className={cn(
-                        "shrink-0 whitespace-nowrap tabular-nums text-[var(--muted-foreground)]",
+                        // The narrowest docked pane drops the per-row count (the toolbar keeps the total), so the
+                        // on/off switch stays inside the row.
+                        "shrink-0 whitespace-nowrap tabular-nums text-[var(--muted-foreground)] @max-[20rem]/preset-order:hidden",
                         compact ? "text-[0.5625rem]" : "text-[0.625rem]",
                         sectionTokens === null && "italic",
                         !isEnabled && "line-through",
@@ -3083,12 +3103,14 @@ function SectionsTab({
                         localizeUi("ui.presets.sectionstab.dynamic")
                       ) : (
                         <>
-                          <span aria-hidden="true" className="sm:hidden">
+                          <span aria-hidden="true" className="@[40rem]/preset-order:hidden">
                             {localizeUi("ui.presets.sectionstab.tokenEstimateShort", {
                               tokens: sectionTokens.toLocaleString(),
                             })}
                           </span>
-                          <span className="max-sm:sr-only">{formatEstimatedTokens(sectionTokens, localizeUi)}</span>
+                          <span className="@max-[40rem]/preset-order:sr-only">
+                            {formatEstimatedTokens(sectionTokens, localizeUi)}
+                          </span>
                         </>
                       )}
                     </span>
@@ -3139,11 +3161,12 @@ function SectionsTab({
                       <div
                         className={cn(
                           "space-y-3 border-t border-[var(--marinara-editor-divider)] px-3 py-3",
-                          compact && "max-sm:space-y-2 max-sm:px-2 max-sm:py-2",
+                          compact &&
+                            "@max-[40rem]/preset-order:space-y-2 @max-[40rem]/preset-order:px-2 @max-[40rem]/preset-order:py-2",
                         )}
                       >
                         {/* Name & Role */}
-                        <div className={cn("flex gap-2", compact && "flex-col max-sm:gap-1.5")}>
+                        <div className={cn("flex gap-2", compact && "flex-col @max-[40rem]/preset-order:gap-1.5")}>
                           <SectionNameInput
                             value={section.name}
                             onCommit={(name) =>
@@ -3168,7 +3191,7 @@ function SectionsTab({
                             className={cn(
                               "mari-editor-field px-2 py-1.5 text-xs",
                               compact &&
-                                "max-sm:h-7 max-sm:w-fit max-sm:max-w-full max-sm:self-start max-sm:px-1.5 max-sm:py-1 max-sm:text-[0.6875rem]",
+                                "@max-[40rem]/preset-order:h-7 @max-[40rem]/preset-order:w-fit @max-[40rem]/preset-order:max-w-full @max-[40rem]/preset-order:self-start @max-[40rem]/preset-order:px-1.5 @max-[40rem]/preset-order:py-1 @max-[40rem]/preset-order:text-[0.6875rem]",
                             )}
                             options={[
                               { value: "system", label: localizeUi("ui.presets.sectionstab.system") },
@@ -3205,7 +3228,8 @@ function SectionsTab({
                                 <div
                                   className={cn(
                                     "mari-editor-panel mari-editor-panel--soft p-3 text-xs text-[var(--marinara-editor-text)]",
-                                    compact && "max-sm:p-2 max-sm:text-[0.6875rem]",
+                                    compact &&
+                                      "@max-[40rem]/preset-order:p-2 @max-[40rem]/preset-order:text-[0.6875rem]",
                                   )}
                                 >
                                   {localizeUi("ui.presets.sectionstab.agentSection")} <strong>{section.name}</strong>
@@ -3234,7 +3258,7 @@ function SectionsTab({
                               <div
                                 className={cn(
                                   "mari-editor-panel mari-editor-panel--soft p-3 text-xs text-[var(--marinara-editor-text)]",
-                                  compact && "max-sm:p-2 max-sm:text-[0.6875rem]",
+                                  compact && "@max-[40rem]/preset-order:p-2 @max-[40rem]/preset-order:text-[0.6875rem]",
                                 )}
                               >
                                 {localizeUi("ui.presets.sectionstab.markerType")}{" "}
@@ -3289,10 +3313,16 @@ function SectionsTab({
                         <div
                           className={cn(
                             "flex items-center gap-3 text-xs",
-                            compact && "max-sm:flex-wrap max-sm:gap-1.5 max-sm:text-[0.6875rem]",
+                            compact &&
+                              "@max-[40rem]/preset-order:flex-wrap @max-[40rem]/preset-order:gap-1.5 @max-[40rem]/preset-order:text-[0.6875rem]",
                           )}
                         >
-                          <label className={cn("text-[var(--muted-foreground)]", compact && "max-sm:text-[0.625rem]")}>
+                          <label
+                            className={cn(
+                              "text-[var(--muted-foreground)]",
+                              compact && "@max-[40rem]/preset-order:text-[0.625rem]",
+                            )}
+                          >
                             {localizeUi("ui.presets.sectionstab.group")}
                           </label>
                           <Select
@@ -3309,7 +3339,7 @@ function SectionsTab({
                             className={cn(
                               "mari-editor-field px-2 py-1 text-xs",
                               compact &&
-                                "max-sm:h-7 max-sm:min-w-0 max-sm:max-w-[12rem] max-sm:px-1.5 max-sm:py-1 max-sm:text-[0.6875rem]",
+                                "@max-[40rem]/preset-order:h-7 @max-[40rem]/preset-order:min-w-0 @max-[40rem]/preset-order:max-w-[12rem] @max-[40rem]/preset-order:px-1.5 @max-[40rem]/preset-order:py-1 @max-[40rem]/preset-order:text-[0.6875rem]",
                             )}
                             options={[
                               { value: "", label: localizeUi("ui.presets.sectionstab.noGroup") },
@@ -3323,7 +3353,8 @@ function SectionsTab({
                             <span
                               className={cn(
                                 "text-[0.625rem] text-[var(--muted-foreground)]",
-                                compact && "max-sm:basis-full max-sm:text-[0.5625rem]",
+                                compact &&
+                                  "@max-[40rem]/preset-order:basis-full @max-[40rem]/preset-order:text-[0.5625rem]",
                               )}
                             >
                               {localizeUi("ui.presets.sectionstab.openGroupsPanelToCreateOne")}
@@ -3389,7 +3420,7 @@ function SectionsTab({
           compact={compact}
         />,
       )}
-    </>
+    </div>
   );
 }
 

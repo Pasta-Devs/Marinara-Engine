@@ -133,9 +133,15 @@ export function Tabs<T extends string>({
 
   useLayoutEffect(() => {
     if (pill) return;
-    listRef.current
-      ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // Bring the selected tab into view by scrolling the tab row only. scrollIntoView also scrolls every
+    // scrollable ancestor, so a tab row deep in a settings pane dragged the whole pane down to it.
+    const list = listRef.current;
+    const tab = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!list || !tab) return;
+    const left = tab.offsetLeft;
+    const right = left + tab.offsetWidth;
+    if (left < list.scrollLeft) list.scrollLeft = left;
+    else if (right > list.scrollLeft + list.clientWidth) list.scrollLeft = right - list.clientWidth;
   }, [pill, value]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

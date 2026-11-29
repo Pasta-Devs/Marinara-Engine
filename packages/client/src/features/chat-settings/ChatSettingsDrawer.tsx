@@ -143,7 +143,7 @@ import { FunctionCallingSection } from "./sections/FunctionCallingSection";
 import { GameExtraPromptSection } from "./sections/GameExtraPromptSection";
 import { ImpersonateSection } from "./sections/ImpersonateSection";
 import { LorebooksSection } from "./sections/LorebooksSection";
-import { PromptPresetSection } from "./sections/PromptPresetSection";
+import { PRESET_STORY_CHOICES_SECTION_ID, PromptPresetSection } from "./sections/PromptPresetSection";
 import { SceneInstructionsSection } from "./sections/SceneInstructionsSection";
 import { TranslationSection } from "./sections/TranslationSection";
 import { CapabilityElement } from "../../components/capabilities/CapabilityElement";
@@ -196,7 +196,7 @@ import { AvatarLayoutSettings, type AvatarLayoutControls } from "../../component
 import { AgentPromptTemplateSelect } from "./agents/AgentPromptTemplateSelect";
 import { AgentLorebookAttachment } from "./agents/AgentLorebookAttachment";
 import { SettingsSwitch } from "../../components/panels/settings/SettingControls";
-import { ChoiceSelectionModal } from "../../components/presets/ChoiceSelectionModal";
+import { InlineStoryChoices } from "../../components/presets/ChoiceSelectionModal";
 import { CharacterOnboardingModal } from "../../components/characters/CharacterOnboardingModal";
 import { SummariesEditorModal } from "./SummariesEditorModal";
 import { useAdvancedMemoryStatus } from "../../hooks/use-advanced-memory";
@@ -346,6 +346,7 @@ const ChatVariablesEditorModal = lazy(() =>
   })),
 );
 
+const EMPTY_PRESET_CHOICES: Record<string, string | string[]> = {};
 const DRAWER_WINDOW_SCROLL_AREA = cn(NEUTRAL_PANEL_SCROLL_AREA, "@container");
 
 /** Chat tools that used to be top buttons, which only the chat surface can fill. */
@@ -1387,33 +1388,28 @@ export function ChatSettingsDrawer({
     hasScopedOrGlobalLorebooks &&
     !currentPromptPresetHasLorebookMarker;
 
-  const [choiceModalPresetId, setChoiceModalPresetId] = useState<string | null>(null);
+  const setChatSettingsSectionExpanded = useUIStore((state) => state.setChatSettingsSectionExpanded);
   const setPreset = useCallback(
     (presetId: string | null) => {
       updateChat.mutate(
         { id: chat.id, promptPresetId: presetId },
         {
           onSuccess: async () => {
-            if (!presetId || !isRoleplayMode) {
-              setChoiceModalPresetId(null);
-              return;
-            }
-
+            if (!presetId || !isRoleplayMode) return;
+            // A preset that asks story choices opens them under the picker, so they get answered in place.
             try {
               const presetFull = await api.get<{ choiceBlocks?: unknown[] }>(`/prompts/${presetId}/full`);
               if ((presetFull.choiceBlocks?.length ?? 0) > 0) {
-                setChoiceModalPresetId(presetId);
-              } else {
-                setChoiceModalPresetId(null);
+                setChatSettingsSectionExpanded(PRESET_STORY_CHOICES_SECTION_ID, true);
               }
             } catch {
-              setChoiceModalPresetId(null);
+              /* the choices stay folded; the row still shows them */
             }
           },
         },
       );
     },
-    [chat.id, isRoleplayMode, updateChat],
+    [chat.id, isRoleplayMode, setChatSettingsSectionExpanded, updateChat],
   );
   const assignEditablePresetCopy = useCallback(
     (presetId: string) => {
@@ -2421,6 +2417,11 @@ export function ChatSettingsDrawer({
     // A modeless editor must not silently retarget another chat's profile.
     setProfileBuilder(null);
   }, [chat.id]);
+  // New layout: the editor is Chat settings' page; leaving the page (back, Escape) ends it.
+  const profilePageOpen = activeSubpage === "settings-profile";
+  useEffect(() => {
+    if (overhaulActive && !profilePageOpen) setProfileBuilder(null);
+  }, [overhaulActive, profilePageOpen]);
 
   const saveName = () => {
     if (nameVal.trim() && nameVal !== chat.name) {
@@ -3123,6 +3124,8 @@ export function ChatSettingsDrawer({
                     activeLorebookIds={activeLorebookIds}
                     profileBuilder={profileBuilder}
                     setProfileBuilder={setProfileBuilder}
+                    builderAsPage={overhaulActive}
+                    builderPageOpen={activeSubpage === "settings-profile"}
                   />
                 );
                 // Overhaul: the profile bar lives behind Edit, so it is not in the way every time.
@@ -3254,7 +3257,16 @@ export function ChatSettingsDrawer({
                 <PromptPresetSection
                   promptPresetId={chat.promptPresetId ?? null}
                   presets={promptPresetOptions}
-                  hasVariables={currentPromptPresetHasVariables}
+                  storyChoices={
+                    isRoleplayMode && chat.promptPresetId && currentPromptPresetHasVariables ? (
+                      <InlineStoryChoices
+                        presetId={chat.promptPresetId}
+                        chatId={chat.id}
+                        existingChoices={metadata.presetChoices ?? EMPTY_PRESET_CHOICES}
+                        saveOnChange
+                      />
+                    ) : null
+                  }
                   quickEditor={
                     chat.promptPresetId ? (
                       <Suspense
@@ -3273,9 +3285,6 @@ export function ChatSettingsDrawer({
                     ) : null
                   }
                   showLorebookMarkerWarning={showLorebookMarkerWarning}
-                  onEditVariables={() => {
-                    if (chat.promptPresetId) setChoiceModalPresetId(chat.promptPresetId);
-                  }}
                   onPromptPresetChange={setPreset}
                 />
               </div>
@@ -5397,16 +5406,6 @@ export function ChatSettingsDrawer({
         </ChatSettingsDeferBodiesContext.Provider>
       </FloatingWindow>
 
-      {/* Choice selection modal for preset variables */}
-      <ChoiceSelectionModal
-        open={isRoleplayMode && !!choiceModalPresetId}
-        onClose={() => setChoiceModalPresetId(null)}
-        presetId={choiceModalPresetId}
-        chatId={chat.id}
-        existingChoices={metadata.presetChoices ?? {}}
-        chatFloatingPanel
-      />
-
       {/* Create a persona from a card's onboarding questions (#7796). Persona
           questions only: `cards` is empty on purpose, so opening this window in a
           running chat can never replace character-question answers with defaults. */}
@@ -5937,6 +5936,7 @@ const SUBPAGE_TITLE_KEYS: Record<ChatSettingsSubpageId, string> = {
   "agent-suite": "ui.chat.agentsuitemodal.agentSuite",
   memories: "ui.chat.memoryrecallmemoriesmodal.memoriesForThisChat",
   summaries: "ui.chat.chatsettingsdrawer.automaticSummarization",
+  "settings-profile": "ui.overhaul.ovchatsettingseditor.settingsProfile",
 };
 
 /**

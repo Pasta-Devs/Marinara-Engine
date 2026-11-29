@@ -5011,7 +5011,8 @@ input.ov-edhead__title:focus {
 
 /* ─── Chat settings drawer, v1 frames 04-07 ─── */
 .ov-cs {
-  --ov-cs-width: 27rem;
+  /* Docked, it is the one right sidebar, so it keeps that sidebar's width (set by the app shell). */
+  --ov-cs-width: var(--mari-one-sidebar-width, 20rem);
 }
 .mari-window.ov-cs--docked {
   top: var(--ov-topbar-height) !important;
@@ -5072,6 +5073,10 @@ input.ov-edhead__title:focus {
   color: var(--ov-muted);
   font-size: 0.8125rem;
   white-space: nowrap;
+}
+/* Docked, the top bar's Chat settings button already names the mode; the title keeps the room. */
+.ov-cs--docked .ov-cs__mode {
+  display: none;
 }
 .ov-cs__hidden {
   color: var(--ov-accent-text);
@@ -9204,7 +9209,8 @@ input.ov-edhead__title:focus {
   display: contents;
 }
 .ov-tabrow2 {
-  --ov-cs-width: 27rem;
+  /* Same width as the docked Chat settings pane, so the tab group row ends where it starts. */
+  --ov-cs-width: var(--mari-one-sidebar-width, 20rem);
 }
 .ov-topbar > .ov-tabs {
   flex: 1 1 0;
@@ -14902,6 +14908,15 @@ input.ov-edhead__title:not(#ov-x) {
   --radius-lg: var(--ov-cs-field-radius, 0.5rem);
   border-radius: var(--ov-cs-field-radius, 0.5rem) !important;
 }
+/* A value picker (Prompt preset, Ruleset, Summary prompt…) is a field that opens its choices, so it takes the field
+   shape and height, not the action pill (QC Nov 28 p5 M4). */
+.ov-cs.ov-cs.ov-cs.ov-cs
+  .mari-window__body
+  button[aria-haspopup="dialog"]:is([class*="ring-1"], [class*="bg-[var(--secondary)]"]):not(.cursor-help) {
+  min-height: 2rem !important;
+  padding: 0.25rem 0.75rem !important;
+  border-radius: var(--ov-cs-field-radius, 0.5rem) !important;
+}
 .ov-cs.ov-cs.ov-cs .mari-drawer__body :is(.ov-cb-io__btn, .mari-editor-action, .mari-agent-settings-action) {
   border-radius: var(--ov-cs-pill-radius, 999px) !important;
 }
@@ -16177,6 +16192,16 @@ input.ov-edhead__title:not(#ov-x) {
 }
 .ov-setup__choices .ov-row {
   grid-template-columns: 8.875rem minmax(0, 1fr);
+}
+/* In a narrow column (the docked Chat settings pane) each question sits above its answer. */
+@container (max-width: 30rem) {
+  .ov-setup__choices .ov-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.3125rem;
+  }
+  .ov-setup__choices .ov-row > .ov-row__label:empty {
+    display: none;
+  }
 }
 .ov-setup__choice.is-waiting .ov-row__label small {
   color: var(--ov-accent-text);
@@ -17916,6 +17941,10 @@ input.ov-edhead__title:not(#ov-x) {
 }
 
 /* ── windows-to-pages E3: Chat settings editor pages (Chat Variables, Agent Suite, Memories, Summaries) ── */
+/* An editor page opened from Edit (the settings profile editor) covers Edit's panel too. */
+.ov-cs:has(.ov-cs-sub) .ov-cs-edit {
+  display: none;
+}
 .ov-cs-sub {
   display: flex;
   min-height: 0;

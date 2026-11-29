@@ -2,7 +2,7 @@
 // Settings profile builder: fill a profile's slots by drag or click,
 // then pick the chats that should use it.
 // ──────────────────────────────────────────────
-import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type DragEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -35,6 +35,7 @@ import {
 import { CharacterSelect } from "../characters/CharacterSelect";
 import { LorebookListField, PresetPickerField } from "../ui/LibraryPickers";
 import { Modal } from "../ui/Modal";
+import { ChatSettingsEditorSurface } from "../../features/chat-settings/ChatSettingsEditorSurface";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { PickerField, PickerListField, PickerTileArt } from "../ui/PickerField";
 import { SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
@@ -203,6 +204,11 @@ interface ChatProfileBuilderProps {
   variant?: "modal" | "page";
   /** The page's editor-leave key (`profileDetailId:<id>`), so leaving saves first like the other editors. */
   leaveKey?: string;
+  /**
+   * Chat settings in the new layout: the editor (and its "Use in chats" step) opens as the page inside Chat
+   * settings, like the chat's other editors, instead of a window over the chat.
+   */
+  asChatSettingsPage?: boolean;
   /** New layout's page: the Library's Export and Delete for this profile (⋯ menu and header). */
   onExport?: () => void;
   onDelete?: () => void;
@@ -249,6 +255,7 @@ function ChatProfileBuilderBody({
   leaveKey,
   onExport,
   onDelete,
+  asChatSettingsPage = false,
 }: ChatProfileBuilderProps) {
   const { t } = useTranslation();
   // New layout, Library > Settings profiles: the shared editor header, Save only saves, and choosing
@@ -718,23 +725,25 @@ function ChatProfileBuilderBody({
     "min-h-9 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none disabled:opacity-50";
   const checkClass = "h-4 w-4 shrink-0 accent-[var(--primary)]";
 
+  // Chat settings shows it as its page; everywhere else it is a window.
+  const Surface = asChatSettingsPage ? ChatSettingsPageSurface : Modal;
   const count = [...checkedChats].filter((id) => modeChats.some((chat) => chat.id === id)).length;
   const stepTwo = saved && (
-    <Modal
+    <Surface
       open
       onClose={leave}
       title={t("chat.settingsProfile.builder.useTitle", { name: saved.name })}
       width="max-w-lg"
       contentClassName={CONTENT_CLASS}
       footer={
-        <>
+        <div className={asChatSettingsPage ? "flex w-full flex-col gap-2" : "contents"}>
           <button type="button" className={SHEET_BUTTON_PRIMARY} disabled={busy} onClick={handleApply}>
             {count > 0 ? t("chat.settingsProfile.builder.applyTo", { count }) : t("chat.settingsProfile.builder.done")}
           </button>
           <span className="text-center text-xs text-[var(--muted-foreground)]">
             {t("chat.settingsProfile.builder.stepTwoHint")}
           </span>
-        </>
+        </div>
       }
     >
       <div className={bodyClass}>
@@ -784,7 +793,7 @@ function ChatProfileBuilderBody({
           </div>
         )}
       </div>
-    </Modal>
+    </Surface>
   );
   if (saved && variant === "modal") return stepTwo;
 
@@ -835,7 +844,13 @@ function ChatProfileBuilderBody({
           {t(group.label)}
         </h3>
         {rows.map((row) => (
-          <div key={row.join()} className={cn("grid gap-2", row.length > 1 && "sm:grid-cols-2")}>
+          <div
+            key={row.join()}
+            className={cn(
+              "grid gap-2",
+              row.length > 1 && (asChatSettingsPage ? "@[26rem]:grid-cols-2" : "sm:grid-cols-2"),
+            )}
+          >
             {row.map(renderSlot)}
           </div>
         ))}
@@ -1025,7 +1040,7 @@ function ChatProfileBuilderBody({
   }
 
   return (
-    <Modal
+    <Surface
       open
       onClose={onClose}
       title={t(profile ? "chat.settingsProfile.builder.editTitle" : "chat.settingsProfile.builder.newTitle")}
@@ -1045,6 +1060,10 @@ function ChatProfileBuilderBody({
         {fields}
       </div>
       <div className="flex flex-col border-t border-[var(--border)]">{footer}</div>
-    </Modal>
+    </Surface>
   );
+}
+
+function ChatSettingsPageSurface(props: ComponentProps<typeof Modal>) {
+  return <ChatSettingsEditorSurface asPage {...props} />;
 }

@@ -31,6 +31,7 @@ import { ChatProfileBuilder } from "../../../components/chat/ChatProfileBuilder"
 import { ProfilePickerField } from "../../../components/chat/ProfilePickerField";
 import { useOverhaulLook } from "../../../stores/overhaul.store";
 import { openLibrarySection } from "../../../components/overhaul/library-navigation";
+import { useChatSettingsSubpage } from "../subpage";
 
 interface SettingsProfilesSectionProps {
   order: number;
@@ -41,6 +42,10 @@ interface SettingsProfilesSectionProps {
   activeLorebookIds: string[];
   profileBuilder: ChatPreset | "new" | null;
   setProfileBuilder: Dispatch<SetStateAction<ChatPreset | "new" | null>>;
+  /** New layout: the profile editor opens as Chat settings' page, not a window. */
+  builderAsPage?: boolean;
+  /** That page is showing (its back button closes it). */
+  builderPageOpen?: boolean;
 }
 
 export function SettingsProfilesSection({
@@ -52,6 +57,8 @@ export function SettingsProfilesSection({
   activeLorebookIds,
   profileBuilder,
   setProfileBuilder,
+  builderAsPage = false,
+  builderPageOpen = false,
 }: SettingsProfilesSectionProps) {
   const { t: localizeUi } = useUiTranslation();
   const overhaul = useOverhaulLook();
@@ -186,6 +193,16 @@ export function SettingsProfilesSection({
     [profileBuilder, snapshotCurrentPresetSettings, chat.personaId, activeLorebookIds],
   );
 
+  const openBuilder = (target: ChatPreset | "new" | null) => {
+    if (!target) return;
+    setProfileBuilder(target);
+    if (builderAsPage) useChatSettingsSubpage.getState().openSubpage(chat.id, "settings-profile");
+  };
+  const closeBuilder = () => {
+    setProfileBuilder(null);
+    if (builderAsPage) useChatSettingsSubpage.getState().closeSubpage();
+  };
+
   const handleDeletePreset = async () => {
     if (!selectedChatPreset || selectedChatPreset.isDefault) return;
     const ok = await showConfirmDialog({
@@ -264,8 +281,9 @@ export function SettingsProfilesSection({
         onChange={handleImportFile}
       />
       <ChatProfileBuilder
-        open={profileBuilder !== null}
-        onClose={() => setProfileBuilder(null)}
+        open={profileBuilder !== null && (!builderAsPage || builderPageOpen)}
+        asChatSettingsPage={builderAsPage}
+        onClose={closeBuilder}
         mode={chatMode}
         profile={profileBuilder === "new" ? null : profileBuilder}
         initialSettings={newProfileSettings}
@@ -304,7 +322,7 @@ export function SettingsProfilesSection({
         )}
         <button
           type="button"
-          onClick={() => setProfileBuilder(selectedChatPreset)}
+          onClick={() => openBuilder(selectedChatPreset)}
           disabled={!selectedChatPreset || selectedChatPreset.isDefault}
           title={
             selectedChatPreset?.isDefault
@@ -317,7 +335,7 @@ export function SettingsProfilesSection({
         </button>
         <button
           type="button"
-          onClick={() => setProfileBuilder("new")}
+          onClick={() => openBuilder("new")}
           title={localizeUi("chat.settingsProfile.builder.newHint")}
           className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
         >

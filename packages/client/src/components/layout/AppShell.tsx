@@ -23,6 +23,7 @@ import {
   RIGHT_PANEL_WIDTH_MAX,
   RIGHT_PANEL_WIDTH_MIN,
   selectSidebarShown,
+  sidebarScaleForFontSize,
   SIDEBAR_WIDTH_MAX,
   SIDEBAR_WIDTH_MIN,
   TRACKER_PANEL_DEFAULT_BACKGROUND_COLOR,
@@ -750,7 +751,7 @@ export function AppShell({
   // width is the one at the default size; what's on screen is that times the text scale, up to 38%
   // of the window each.
   const uiFontSize = useUIStore((s) => s.fontSize);
-  const sidebarScale = Math.max(0.7, uiFontSize / 17);
+  const sidebarScale = sidebarScaleForFontSize(uiFontSize);
   const sidebarDisplayMax = Math.max(
     SHARED_SIDEBAR_WIDTH_MIN,
     Math.min(SHARED_SIDEBAR_WIDTH_MAX * sidebarScale, viewportWidth * 0.38),
@@ -760,6 +761,11 @@ export function AppShell({
     clampWidth(Math.round(displayWidth / sidebarScale), SHARED_SIDEBAR_WIDTH_MIN, SHARED_SIDEBAR_WIDTH_MAX);
   const liveSidebarWidth = sidebarDragWidth ?? rightPanelDragWidth ?? scaledSidebarWidth;
   const liveRightPanelWidth = rightPanelDragWidth ?? sidebarDragWidth ?? scaledSidebarWidth;
+  // Docked Chat settings takes the one sidebar's place, so it takes its width too: swapping Library for Chat
+  // settings must not move the sidebar's edge or reflow the chat.
+  useLayoutEffect(() => {
+    document.documentElement.style.setProperty("--mari-one-sidebar-width", `${liveRightPanelWidth}px`);
+  }, [liveRightPanelWidth]);
   const trackerPanelWidth = getTrackerPanelWidthForProfile(trackerPanelSizeProfile);
   const [trackerPanelResolvedWidth, setTrackerPanelResolvedWidth] = useState(trackerPanelWidth);
   const [trackerPanelWidthMeasured, setTrackerPanelWidthMeasured] = useState(false);

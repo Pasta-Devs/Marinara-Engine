@@ -171,9 +171,6 @@ interface OverhaulState {
   /** Chat settings drawer: per chat mode order/hidden sections (Edit mode). */
   chatSettingsLayouts: Record<string, OverhaulChatSettingsLayout>;
   setChatSettingsLayout: (mode: string, layout: OverhaulChatSettingsLayout | null) => void;
-  /** Docked drawer width in px (0 = default). */
-  chatSettingsWidth: number;
-  setChatSettingsWidth: (width: number) => void;
   /** Float the drawer as the movable, resizable window instead of docking it on the right. */
   chatSettingsFloating: boolean;
   setChatSettingsFloating: (floating: boolean) => void;
@@ -468,8 +465,6 @@ export const useOverhaulStore = create<OverhaulState>()(
           else delete chatSettingsLayouts[mode];
           return { chatSettingsLayouts };
         }),
-      chatSettingsWidth: 0,
-      setChatSettingsWidth: (chatSettingsWidth) => set({ chatSettingsWidth }),
       chatSettingsFloating: false,
       setChatSettingsFloating: (chatSettingsFloating) => set({ chatSettingsFloating }),
       chatSettingsEditing: false,
@@ -540,7 +535,6 @@ export const useOverhaulStore = create<OverhaulState>()(
         settingsTab: state.settingsTab,
         docsTabs: state.docsTabs,
         chatSettingsLayouts: state.chatSettingsLayouts,
-        chatSettingsWidth: state.chatSettingsWidth,
         chatSettingsFloating: state.chatSettingsFloating,
         gamePaneOpen: state.gamePaneOpen,
         gamePaneTab: state.gamePaneTab,

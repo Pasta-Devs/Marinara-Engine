@@ -208,31 +208,21 @@ test("single random choices can be overridden and greetings resolve choices with
     await openChat(page, chat.id);
     await settings(page);
     await page.locator(".mari-chat-settings-drawer").getByText("Prompt Preset", { exact: true }).click();
-    const editVariables = page.getByRole("button", { name: "Edit preset variables", exact: true });
-    await editVariables.click();
-    // Chat Settings is a dialog too (#7036), so pick the preset-variables one.
-    const modal = page.getByRole("dialog").filter({ hasText: "Choose the genre" });
-    await expect(modal.getByText("Choose the genre", { exact: true })).toBeVisible();
-    const initiallySelected = modal.getByRole("button", { pressed: true });
-    await expect(initiallySelected).toHaveCount(1);
-    const initialChoice = await initiallySelected.innerText();
-    await modal.getByRole("button", { name: /Confirm/ }).click();
-    const firstSaved = record((await (await request.get(`/api/chats/${chat.id}`)).json()).metadata).presetChoices.genre;
-    expect(initialChoice).toContain(firstSaved);
-    await editVariables.click();
-    await expect(modal.getByRole("button", { pressed: true })).toContainText(firstSaved);
-
-    await modal.getByRole("button", { name: /^Adventure\b/ }).click();
-    await modal.getByRole("button", { name: /Confirm/ }).click();
+    // The story choices are answered under the preset, and each pick saves at once.
+    const drawer = page.locator(".mari-chat-settings-drawer");
+    const storyChoices = drawer.locator("[data-prompt-preset-story-choices]");
+    const disclosure = storyChoices.getByRole("button", { name: "Story choices", exact: true });
+    if ((await disclosure.getAttribute("aria-expanded")) !== "true") await disclosure.click();
+    await expect(page.getByRole("dialog").filter({ hasText: "Choose the genre" })).toHaveCount(0);
+    const genre = storyChoices.getByLabel("Choose the genre", { exact: true });
+    await expect(genre).toBeVisible();
+    await genre.selectOption({ label: "Adventure" });
     await expect(page.getByText("Aster invites Mari into an adventure.", { exact: false }).first()).toBeVisible();
     const saved = record((await (await request.get(`/api/chats/${chat.id}`)).json()).metadata).presetChoices;
     expect(saved.genre).toBe("an adventure");
     const messages = await (await request.get(`/api/chats/${chat.id}/messages`)).json();
     expect(messages.at(-1).content).toBe("{{char}} invites {{user}} into {{genre}}.");
-    await editVariables.click();
-    await expect(modal.getByRole("button", { name: /^Adventure\b/ })).toBeVisible();
-    await modal.getByRole("button", { name: /^Mystery\b/ }).click();
-    await modal.getByRole("button", { name: /Confirm/ }).click();
+    await genre.selectOption({ label: "Mystery" });
     await expect(page.getByText("Aster invites Mari into a mystery.", { exact: false }).first()).toBeVisible();
     await page.getByRole("button", { name: "Close chat settings", exact: true }).click();
     await page.screenshot({ path: testInfo.outputPath("greeting-variables.png"), fullPage: true });
