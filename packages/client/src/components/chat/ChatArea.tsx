@@ -1566,7 +1566,7 @@ const LocalChatArea = memo(function LocalChatArea({
     return parseChatMetadata(raw);
   }, [chat]);
 
-  const updateSpriteLayoutMeta = useUpdateChatMetadata();
+  const updateSpriteLayoutMeta = useUpdateChatMetadata({ serialize: true });
   /** The chat's per-character layout with every edit not yet shown, so edits made before React commits (two
    *  avatars resized at once) each build on the one before. Follows the chat's saved value when that changes. */
   const chatCharacterOverridesRef = useRef<{
