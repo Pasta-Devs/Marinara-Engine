@@ -1660,6 +1660,12 @@
   /* The sections keep their desktop density; scale the page up for touch as a whole. */
   zoom: 1.2;
 }
+/* A section page uses the sheet's width: the scroll area already keeps its side gutter, and the
+   drawer's own side padding on top of it left a page (an open prompt section most of all) about 60px
+   narrower than the sheet. */
+.ov-cs.ov-cs .ovm-cs-page__body.ovm-cs-page__body:not(#ovm-x) {
+  padding-inline: 0.125rem !important;
+}
 [data-ovm-cs-view] .ovm-cs-row {
   display: block;
   width: 100%;
@@ -1933,6 +1939,10 @@
 .ov-cs.ov-cs .ovm-cs-page__body [data-touch-reorder-item="preset-section"] > div:first-child {
   gap: 0.25rem;
   padding-inline: 0.375rem;
+}
+/* An open section's fields run nearly edge to edge inside its tile. */
+.ov-cs.ov-cs .ovm-cs-page__body [data-touch-reorder-item="preset-section"] .border-t.px-3 {
+  padding-inline: 0.375rem !important;
 }
 /* The tools wrap instead of squeezing: on one line "Groups (1)" ran under Edit and the token total was cut off. */
 .ov-cs.ov-cs .ovm-cs-page__body .ov-po-tools {
