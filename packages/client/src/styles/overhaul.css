@@ -16427,6 +16427,17 @@ input.ov-edhead__title:not(#ov-x) {
    invisible ::after centred on the control: `min(0px, (100% - 44px) / 2)` grows a small control to 44 px and
    leaves a big one alone. Controls that sit side by side in a row only grow up and down, so no two hit areas
    overlap. */
+/* A docked Chat settings section's header holds its own help button, so it gets a touch height rather than a hit
+   area drawn over that button. */
+:root[data-overhaul][data-marinara-touch-device="true"] .ov-cs--docked .mari-drawer__header {
+  min-height: 2.25rem;
+}
+/* A prompt section's name is its own button that cuts off long names, which would clip a drawn hit area: padding
+   taken back by a negative margin gives it the touch height instead, without moving the row. */
+:root[data-overhaul][data-marinara-touch-device="true"] .ov-cs--docked .mari-drawer__body span[role="button"] {
+  padding-block: 0.875rem;
+  margin-block: -0.875rem;
+}
 :root[data-overhaul][data-marinara-touch-device="true"]
   :is(
     .cursor-help,
@@ -16471,6 +16482,9 @@ input.ov-edhead__title:not(#ov-x) {
     .ov-crumbs__item > button,
     .ov-vw__tools > button,
     [data-macro-field] > [data-macro-tools] > button,
+    /* Tablets sideways: the docked Chat settings keeps its desktop rows; their icon buttons (a prompt
+       section's move, copy, on/off and delete) get the touch height. */
+    .ov-cs--docked .mari-drawer__body :is(button, [role="button"]):has(> svg:only-child),
     .ov-hit-y
   ):not(#ov-hit) {
   position: relative;
@@ -16523,6 +16537,7 @@ input.ov-edhead__title:not(#ov-x) {
     .ov-crumbs__item > button,
     .ov-vw__tools > button,
     [data-macro-field] > [data-macro-tools] > button,
+    .ov-cs--docked .mari-drawer__body :is(button, [role="button"]):has(> svg:only-child),
     .ov-hit-y
   ):not(#ov-hit)::after {
   content: "";
