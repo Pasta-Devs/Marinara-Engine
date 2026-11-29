@@ -283,32 +283,40 @@ export async function readDefaultEmbeddingConnectionId(db: DB): Promise<string |
 }
 
 /** The app-wide default (Connection defaults > Embeddings), resolved like an ordinary connection. */
-export async function resolveDefaultEmbeddingSource(db: DB): Promise<MemoryRecallEmbeddingSource | null> {
+export async function resolveDefaultEmbeddingSource(
+  db: DB,
+  throwErrors = false,
+): Promise<MemoryRecallEmbeddingSource | null> {
   const defaultId = await readDefaultEmbeddingConnectionId(db);
   if (!defaultId) return null;
-  if (isPseudoEmbeddingConnectionId(defaultId)) return resolvePseudoEmbeddingSource(defaultId) ?? null;
-  return resolveEmbeddingSource(db, { connectionId: defaultId }, false);
+  if (isPseudoEmbeddingConnectionId(defaultId)) return resolvePseudoEmbeddingSource(defaultId, throwErrors) ?? null;
+  return resolveEmbeddingSource(db, { connectionId: defaultId }, false, throwErrors);
 }
 
 /** No usable chat connection: a chat's own embedding override still comes before the app-wide default. */
 async function resolveFallbackEmbeddingSource(
   db: DB,
   chatMetadata: unknown,
+  throwErrors = false,
 ): Promise<MemoryRecallEmbeddingSource | null> {
   const chatOverride = nonEmptyString(parseMetadata(chatMetadata).embeddingConnectionId);
-  if (isPseudoEmbeddingConnectionId(chatOverride)) return resolvePseudoEmbeddingSource(chatOverride) ?? null;
+  if (isPseudoEmbeddingConnectionId(chatOverride)) {
+    return resolvePseudoEmbeddingSource(chatOverride, throwErrors) ?? null;
+  }
   if (chatOverride) {
-    const source = await resolveEmbeddingSource(db, { connectionId: chatOverride }, false);
+    const source = await resolveEmbeddingSource(db, { connectionId: chatOverride }, false, throwErrors);
     if (source) return source;
   }
-  return resolveDefaultEmbeddingSource(db);
+  return resolveDefaultEmbeddingSource(db, throwErrors);
 }
 
+/** `throwErrors`: the provider error is thrown rather than logged and resolved null (Vectorize shows it, #9960). */
 export async function resolveMemoryRecallEmbeddingSource(
   db: DB,
   options: EmbeddingSourceOptions,
+  throwErrors = false,
 ): Promise<MemoryRecallEmbeddingSource | null> {
-  return resolveEmbeddingSource(db, options, true);
+  return resolveEmbeddingSource(db, options, true, throwErrors);
 }
 
 /**
@@ -349,11 +357,12 @@ async function resolveEmbeddingSource(
           activeBaseUrl: resolveBaseUrl(connection),
         },
         false,
+        throwErrors,
       );
       if (source) return source;
     }
     // Only when no pool member has embeddings of its own, so one member cannot shadow another.
-    return useDefault ? resolveFallbackEmbeddingSource(db, options.chatMetadata) : null;
+    return useDefault ? resolveFallbackEmbeddingSource(db, options.chatMetadata, throwErrors) : null;
   }
 
   let activeConnection =
@@ -362,14 +371,16 @@ async function resolveEmbeddingSource(
     const defaultConnection = await connections.getDefault();
     activeConnection = defaultConnection ? await connections.getWithKey(defaultConnection.id) : null;
   }
-  if (!activeConnection) return useDefault ? resolveFallbackEmbeddingSource(db, options.chatMetadata) : null;
+  if (!activeConnection) {
+    return useDefault ? resolveFallbackEmbeddingSource(db, options.chatMetadata, throwErrors) : null;
+  }
 
   const chatMeta = parseMetadata(options.chatMetadata);
   const embeddingConnId =
     nonEmptyString(chatMeta.embeddingConnectionId) ?? nonEmptyString(activeConnection.embeddingConnectionId);
   // Embedding settings on the chat or connection win; the app-wide default only fills the gap.
   if (useDefault && !embeddingConnId && !nonEmptyString(activeConnection.embeddingModel)) {
-    return resolveDefaultEmbeddingSource(db);
+    return resolveDefaultEmbeddingSource(db, throwErrors);
   }
 
   if (isPseudoEmbeddingConnectionId(embeddingConnId))

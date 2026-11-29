@@ -15,6 +15,7 @@ import {
   type SafeFetchOptions,
 } from "../../utils/security.js";
 import { estimateTextTokens, sliceTextToTokenBudget, type GenerationParameterSendKey } from "@marinara-engine/shared";
+import { embeddingVectorProblem } from "./embedding-vector.js";
 
 /** For models that reject assistant prefill but can continue an existing reply from history. */
 export const ASSISTANT_CONTINUATION_PROMPT =
@@ -928,6 +929,10 @@ export function parseEmbeddingResponse(json: unknown): number[][] {
     if (!isPlainRecord(item) || !Array.isArray(item.embedding)) {
       throw new Error("Embedding response contained an invalid embedding item.");
     }
+    // #9960: a nested or non-numeric vector is refused here, where Test embedding and Vectorize see the reason,
+    // rather than stored and then dropped at chat time.
+    const problem = embeddingVectorProblem(item.embedding);
+    if (problem) throw new Error(problem);
     const rawIndex = item.index;
     let index: number | null = null;
     if (rawIndex !== undefined) {
