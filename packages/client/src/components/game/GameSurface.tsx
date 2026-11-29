@@ -10698,8 +10698,9 @@ function GameSurfaceComponent({
     const confirmed = await showConfirmDialog({
       title: localizeUi("ui.game.gamesurfacecomponent.startCombat"),
       message: localizeUi("ui.game.gamesurfacecomponent.generateATacticalCombatEncounterFromTheCurrentGame"),
-      confirmLabel: localizeUi("ui.game.gamesurfacecomponent.yes"),
-      cancelLabel: "No",
+      // The buttons say what they do, in the player's language ("No" was English only; game panel 6, L8).
+      confirmLabel: localizeUi("ui.game.gamenarration.startCombat"),
+      cancelLabel: localizeUi("game.combat.start.notNow"),
       chatStyle: true,
     });
     if (!confirmed) return;

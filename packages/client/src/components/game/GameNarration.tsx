@@ -44,6 +44,7 @@ import {
   ChevronUp,
 } from "lucide-react";
 import { combatSetupFailureKey } from "../../lib/combat-setup-failures";
+import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { cn, copyToClipboard } from "../../lib/utils";
 import { useRenderTimer } from "../../lib/perf-diagnostics";
 import { findNamedMapValue } from "../../lib/game-character-name-match";
@@ -1278,6 +1279,20 @@ export function GameNarration({
     logScrolledRef.current = false;
   }, []);
   const logsBackdropDismiss = useBackdropDismiss(closeLogs);
+  // Escape closes Session Logs, as its × does (game panel 6, L5). A field being edited (a log segment)
+  // keeps Escape for itself, and a picker over the logs closes first.
+  useEffect(() => {
+    if (!logsOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing || event.defaultPrevented || isModalOverlayOpen()) return;
+      if (event.target instanceof Element && event.target.closest("textarea, input, select, [contenteditable='true']"))
+        return;
+      event.preventDefault();
+      closeLogs();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [logsOpen, closeLogs]);
   const stackedLogShellRef = useRef<HTMLDivElement | null>(null);
   const stackedLogRef = useRef<HTMLDivElement | null>(null);
   const activeSegmentScrollRef = useRef<HTMLDivElement | null>(null);
@@ -4382,19 +4397,18 @@ export function GameNarration({
   // narration still to read. It is load-bearing rather than decorative — collapsing is
   // allowed over the advance controls, so this is the only thing telling the player the
   // turn is not finished.
-  const narrationNeedsAttention =
+  const narrationFailed =
     (outcomeNarrationFailed && !isStreaming && !scenePreparing) ||
     (!!sceneAnalysisFailed && !active) ||
     (!!generationFailed && !isStreaming && !scenePreparing && !sceneAnalysisFailed && !!onRetryGeneration) ||
-    !!combatGenerationFailed ||
-    showNav;
+    !!combatGenerationFailed;
   // The box NEVER collapses over the player's input — that is the one thing that
   // would leave them with no way to take their turn, and it is why the input has
   // two render sites checked above rather than one.
   //
   // It MAY collapse over the segment-advance controls, because the handle is always
-  // on screen and raises its indicator while there is more to read (`showNav` feeds
-  // `narrationNeedsAttention`), so nothing is ever lost — one click brings it back.
+  // on screen and raises its indicator while there is more to read (`showNav` shows
+  // a dot), so nothing is ever lost — one click brings it back.
   // An earlier revision force-expanded on `showNav` too, which was strictly safer but
   // made the feature inert: the advance controls are live for most of a turn, so both
   // the toggle and an experience's request silently did nothing.
@@ -4517,14 +4531,15 @@ export function GameNarration({
       className="mari-chat-style-control mari-game-collapsed-handle flex w-full shrink-0 items-center justify-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--card)]/70 px-3 py-1.5 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--foreground)]/70 shadow-[0_10px_24px_rgba(0,0,0,0.35)] backdrop-blur-md transition-colors hover:bg-[var(--card)]/90 hover:text-[var(--foreground)] dark:border-white/15 dark:bg-black/40 dark:text-white/70 dark:hover:bg-black/60 dark:hover:text-white"
       title={localizeUi("ui.game.gamenarration.expandNarration")}
       aria-label={
-        narrationNeedsAttention
+        narrationFailed
           ? localizeUi("ui.game.gamenarration.expandNarrationNeedsYourAttention")
           : localizeUi("ui.game.gamenarration.expandNarration")
       }
     >
       <ChevronUp size={12} />
       <span>{localizeUi("ui.game.gamenarration.narration")}</span>
-      {narrationNeedsAttention && (
+      {/* Red with a warning only for a failure; narration still to read is a quiet accent dot (game panel 6, L6). */}
+      {narrationFailed ? (
         <span
           className="flex items-center gap-1 rounded-full bg-[var(--destructive)]/15 px-1.5 py-0.5 text-[var(--destructive)]"
           title={localizeUi("ui.game.gamenarration.narrationNeedsYourAttention")}
@@ -4532,7 +4547,11 @@ export function GameNarration({
           <AlertTriangle size={12} />
           <span className="sr-only">{localizeUi("ui.game.gamenarration.narrationNeedsYourAttention")}</span>
         </span>
-      )}
+      ) : showNav ? (
+        <span className="h-2 w-2 rounded-full bg-[var(--primary)]" title={localizeUi("game.narration.moreToRead")}>
+          <span className="sr-only">{localizeUi("game.narration.moreToRead")}</span>
+        </span>
+      ) : null}
     </button>
   );
 
@@ -5745,7 +5764,12 @@ export function GameNarration({
                       </button>
                     )}
                     {onOpenInventory && (
-                      <button onClick={onOpenInventory} className={cn("relative", NARRATION_META_BTN)}>
+                      <button
+                        onClick={onOpenInventory}
+                        aria-label={localizeUi("ui.game.gamecharactersheet.inventory")}
+                        title={localizeUi("ui.game.gamecharactersheet.inventory")}
+                        className={cn("relative", NARRATION_META_BTN)}
+                      >
                         <Backpack size={12} />
                         <span className="hidden sm:inline">{localizeUi("ui.game.gamecharactersheet.inventory")}</span>
                         {(inventoryCount ?? 0) > 0 && <span className={NARRATION_COUNT_BADGE}>{inventoryCount}</span>}
@@ -5822,7 +5846,12 @@ export function GameNarration({
                       </button>
                     )}
                     {onOpenInventory && (
-                      <button onClick={onOpenInventory} className={cn("relative", NARRATION_META_BTN)}>
+                      <button
+                        onClick={onOpenInventory}
+                        aria-label={localizeUi("ui.game.gamecharactersheet.inventory")}
+                        title={localizeUi("ui.game.gamecharactersheet.inventory")}
+                        className={cn("relative", NARRATION_META_BTN)}
+                      >
                         <Backpack size={12} />
                         <span className="hidden sm:inline">{localizeUi("ui.game.gamecharactersheet.inventory")}</span>
                         {(inventoryCount ?? 0) > 0 && <span className={NARRATION_COUNT_BADGE}>{inventoryCount}</span>}
