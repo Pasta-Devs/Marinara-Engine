@@ -5794,8 +5794,9 @@
   :root[data-ov-split-pane][data-overhaul="mobile"] .ov-libbar:not(#ovm-x):not(#ovm-y) {
     flex-wrap: wrap;
   }
-  :root[data-overhaul="mobile"] .ov-libbar:has(> .ovm-lp-filter--tools) > .ov-search:not(#ovm-x):not(#ovm-y),
-  :root[data-ov-split-pane][data-overhaul="mobile"] .ov-libbar > .ov-search:not(#ovm-x):not(#ovm-y) {
+  /* Every Library page's search gets its own line, as on Lorebooks: Characters and Personas shared it with the
+     tag, folder and sort buttons and left "Search …" 78px wide (mobile QC m3 M8). */
+  :root[data-overhaul="mobile"] .ov-libbar > .ov-search:not(#ovm-x):not(#ovm-y) {
     flex: 1 1 100%;
   }
   :root[data-overhaul="mobile"] .ov-libbar:has(> .ovm-lp-filter--tools) > .ov-select:not(#ovm-x):not(#ovm-y),

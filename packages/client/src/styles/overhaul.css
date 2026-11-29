@@ -1901,6 +1901,30 @@
   .ov-kit-bulk .ov-btn:not(.ov-btn--icon) {
     padding: 0 0.625rem;
   }
+  /* Two even rows instead of a ragged wrap (mobile QC m3 L4): the count, Select all and Done, then the actions
+     sharing the second row. */
+  .ov-kit-bulk__count {
+    order: 1;
+  }
+  .ov-kit-bulk__count + .ov-btn {
+    order: 2;
+  }
+  .ov-kit-bulk > .ov-btn--icon {
+    order: 3;
+    margin-left: auto;
+  }
+  .ov-kit-bulk__spacer {
+    order: 4;
+    flex-basis: 100%;
+    height: 0;
+    /* Its own zero-height line would add a second gap between the rows. */
+    margin-block: -0.25rem;
+  }
+  .ov-kit-bulk__spacer ~ .ov-btn:not(.ov-btn--icon) {
+    order: 5;
+    flex: 1 1 0;
+    justify-content: center;
+  }
 }
 
 /* ─── Settings ─── */
