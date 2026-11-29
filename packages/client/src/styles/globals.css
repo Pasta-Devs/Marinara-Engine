@@ -4153,6 +4153,53 @@ input[type="range"]:disabled {
   opacity: 0.55;
 }
 
+/* A slider whose zero sits in the middle (min = -max, such as Nudge X in the sprite generator's slice controls):
+   the fill runs from the middle to the thumb, over a tick at zero, instead of from the left end, where a value of
+   0 read as half full. */
+input[type="range"].mari-range-centered::-webkit-slider-runnable-track {
+  background:
+    linear-gradient(
+      to right,
+      transparent calc(50% - 1px),
+      var(--muted-foreground) calc(50% - 1px),
+      var(--muted-foreground) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    ),
+    linear-gradient(
+      to right,
+      var(--range-track-color) 0%,
+      var(--range-track-color) min(50%, var(--range-progress)),
+      var(--range-fill-color) min(50%, var(--range-progress)),
+      var(--range-fill-color) max(50%, var(--range-progress)),
+      var(--range-track-color) max(50%, var(--range-progress)),
+      var(--range-track-color) 100%
+    );
+}
+
+input[type="range"].mari-range-centered::-moz-range-track {
+  background:
+    linear-gradient(
+      to right,
+      transparent calc(50% - 1px),
+      var(--muted-foreground) calc(50% - 1px),
+      var(--muted-foreground) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    ),
+    linear-gradient(
+      to right,
+      var(--range-track-color) 0%,
+      var(--range-track-color) min(50%, var(--range-progress)),
+      var(--range-fill-color) min(50%, var(--range-progress)),
+      var(--range-fill-color) max(50%, var(--range-progress)),
+      var(--range-track-color) max(50%, var(--range-progress)),
+      var(--range-track-color) 100%
+    );
+}
+
+input[type="range"].mari-range-centered::-moz-range-progress {
+  background: transparent;
+}
+
 input[type="range"].mari-spotify-volume-slider {
   --range-track-color: color-mix(in srgb, #1db954 26%, transparent);
   --range-fill-color: #1db954;

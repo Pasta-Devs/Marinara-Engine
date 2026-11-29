@@ -386,13 +386,15 @@ const SLICE_GRID_CONTROLS: Array<{
   min: number;
   max: number;
   step: number;
+  /** Zero is in the middle (min = -max): the track fills from there. */
+  centered?: boolean;
 }> = [
   { key: "marginX", label: "Side margin", min: 0, max: 18, step: 0.1 },
   { key: "marginY", label: "Top/bottom margin", min: 0, max: 18, step: 0.1 },
   { key: "gapX", label: "Column gap", min: 0, max: 24, step: 0.1 },
   { key: "gapY", label: "Row gap", min: 0, max: 24, step: 0.1 },
-  { key: "offsetX", label: "Nudge X", min: -12, max: 12, step: 0.1 },
-  { key: "offsetY", label: "Nudge Y", min: -12, max: 12, step: 0.1 },
+  { key: "offsetX", label: "Nudge X", min: -12, max: 12, step: 0.1, centered: true },
+  { key: "offsetY", label: "Nudge Y", min: -12, max: 12, step: 0.1, centered: true },
 ];
 
 const SLICE_EDGE_CONTROLS: Array<{
@@ -3135,7 +3137,7 @@ export function SpriteGenerationModal({
                   </div>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {SLICE_GRID_CONTROLS.map(({ key, label, min, max, step }) => (
+                  {SLICE_GRID_CONTROLS.map(({ key, label, min, max, step, centered }) => (
                     <label
                       key={key}
                       className="flex items-center gap-2 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]"
@@ -3148,7 +3150,7 @@ export function SpriteGenerationModal({
                         step={step}
                         value={sliceAdjustments[key]}
                         onChange={(e) => handleSliceAdjustmentChange(key, Number(e.target.value))}
-                        className="min-w-0 flex-1 accent-[var(--primary)]"
+                        className={cn("min-w-0 flex-1 accent-[var(--primary)]", centered && "mari-range-centered")}
                       />
                       <span className="w-12 text-right tabular-nums">{sliceAdjustments[key].toFixed(1)}%</span>
                     </label>
@@ -3191,7 +3193,7 @@ export function SpriteGenerationModal({
                           step={0.1}
                           value={value}
                           onChange={(e) => handleSliceCutChange("rowCuts", index, Number(e.target.value))}
-                          className="min-w-0 flex-1 accent-[var(--primary)]"
+                          className="mari-range-centered min-w-0 flex-1 accent-[var(--primary)]"
                         />
                         <span className="w-12 text-right tabular-nums">{value.toFixed(1)}%</span>
                       </label>
@@ -3211,7 +3213,7 @@ export function SpriteGenerationModal({
                           step={0.1}
                           value={value}
                           onChange={(e) => handleSliceCutChange("colCuts", index, Number(e.target.value))}
-                          className="min-w-0 flex-1 accent-[var(--primary)]"
+                          className="mari-range-centered min-w-0 flex-1 accent-[var(--primary)]"
                         />
                         <span className="w-12 text-right tabular-nums">{value.toFixed(1)}%</span>
                       </label>
