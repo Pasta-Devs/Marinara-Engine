@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ThemeMeta } from "@marinara-engine/shared";
 import { useThemes } from "../../hooks/use-themes";
-import { extractImportantThemeCss, sanitizeAppCss, themeSetsVariable } from "../../lib/theme-css";
+import { extractImportantThemeCss, sanitizeAppCss, themeSetsVariable, themeShowsInScheme } from "../../lib/theme-css";
 import { createThemeFontFaces, themeFontFaceCss } from "../../lib/theme-package";
 import { installSafeModeShortcut, useThemeSafetyStore } from "../../lib/theme-safety";
 import { checkProtectedChrome, topBarPseudoArt } from "../../lib/theme-guard";
@@ -189,7 +189,11 @@ export function CustomThemeInjector() {
       name: activeTheme.name,
     });
   }, [activeTheme, safeMode, allowThemeHtml]);
-  const allowed = !!activeTheme && !safeMode && blockedThemeId !== activeTheme.id && contentProblems.length === 0;
+  // A theme made for the other colour scheme waits, switched off, until the app is back in its scheme.
+  const scheme = useUIStore((s) => s.theme);
+  const fitsScheme = !activeTheme || themeShowsInScheme(activeTheme.meta?.colorScheme, scheme);
+  const allowed =
+    !!activeTheme && fitsScheme && !safeMode && blockedThemeId !== activeTheme.id && contentProblems.length === 0;
   useEffect(() => {
     if (activeTheme && contentProblems.length)
       useThemeSafetyStore.getState().blockTheme(activeTheme.id, activeTheme.name, contentProblems);
