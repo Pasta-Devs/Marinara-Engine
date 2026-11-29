@@ -4668,8 +4668,12 @@ input.ov-edhead__title:focus {
 .ov-row__control > .ov-grow {
   flex: 1 1 12rem;
 }
+/* A search field's own input (SearchInput) is left alone: its box is the field around it, and a second box
+   inside it read as a box in a box (Sprites; mobile QC m3 P5). */
 .ov-ed
-  input:not([type="checkbox"]):not([type="range"]):not([type="color"]):not(.ov-edhead__title):not(.ov-chipbox input),
+  input:not([type="checkbox"]):not([type="range"]):not([type="color"]):not(.ov-edhead__title):not(
+    .ov-chipbox input
+  ):not(.mari-chrome-field input),
 .ov-ed select,
 .ov-ed textarea {
   min-width: 0;
