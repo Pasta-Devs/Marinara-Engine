@@ -879,7 +879,9 @@ export function BackgroundPicker({
               {choiceNote}
             </p>
           )}
-          {shownPlain && shownPlace && shownPlace.length > 0 && (
+          {/* Not while the library window is open over it: a pick there would mount every version's picture at once
+              (about 130 ms more to show the pick on a phone). */}
+          {!open && shownPlain && shownPlace && shownPlace.length > 0 && (
             <div className="flex flex-col gap-1.5" data-background-versions>
               <span className="text-xs font-semibold text-[var(--muted-foreground)]">
                 {localizeUi("library.backgrounds.versions")}
@@ -910,7 +912,8 @@ export function BackgroundPicker({
                         loading="lazy"
                         decoding="async"
                       />
-                      <span className="truncate text-[0.6875rem] max-sm:!text-[13px] text-[var(--muted-foreground)] group-hover:text-[var(--foreground)]">
+                      {/* Two lines, not cut: "Rain at sunset" and "Rain at night" differ only at the end. */}
+                      <span className="line-clamp-2 text-[0.6875rem] leading-tight max-sm:!text-[13px] text-[var(--muted-foreground)] group-hover:text-[var(--foreground)]">
                         {name}
                       </span>
                     </button>
