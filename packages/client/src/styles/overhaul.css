@@ -12933,6 +12933,10 @@ input.ov-edhead__title:focus {
     font-size: 1rem;
   }
 }
+:root[data-marinara-touch-device="true"] .mari-chrome-field.ov-chat-tags-field {
+  height: 2.75rem;
+  font-size: 1rem;
+}
 
 :root[data-overhaul="on"] [data-cs-docked="reflow"][data-cs-tracker="right"] {
   --tracker-panel-overlay-clearance: 0px;
