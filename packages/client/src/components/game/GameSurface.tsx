@@ -6643,7 +6643,7 @@ function GameSurfaceComponent({
         title: "Manual scene illustration",
         prompt,
         characters,
-        reason: "Manual Gallery Illustrate request",
+        // No request label: the prompt review then titles it "Scene illustration" (game panel 6, L8).
         slug: slugBase || undefined,
       },
       illustrationNarration: fullNarration,
@@ -6660,7 +6660,17 @@ function GameSurfaceComponent({
       if (!result) return;
       await applyGeneratedAssets(result, { applyBackgroundToScene: false, applyIllustrationToScene: false });
       if (result.generatedIllustration) {
-        toast.success(localizeUi("ui.game.gamesurfacecomponent.sceneIllustrated"), { duration: 1800 });
+        // It goes to the Gallery, not the scene: say so and offer the way there (game panel 6, L11).
+        toast.success(localizeUi("game.illustrate.savedToGallery"), {
+          duration: 6000,
+          action: {
+            label: localizeUi("game.illustrate.showGallery"),
+            onClick: () => {
+              useUIStore.getState().setChatSettingsSectionExpanded("game-gallery", true);
+              useFloatingWindowStore.getState().openWindow(CHAT_SETTINGS_WINDOW_ID);
+            },
+          },
+        });
       } else {
         toast.error(localizeUi("ui.game.gamesurfacecomponent.illustratorDidNotReturnAnImageForThisScene"));
       }
