@@ -7,6 +7,7 @@
 // ──────────────────────────────────────────────
 import { placeholderArt } from "../../lib/placeholder-art";
 import {
+  Children,
   Fragment,
   cloneElement,
   isValidElement,
@@ -275,11 +276,7 @@ function ListPage<T extends { id: string }>({
   kit?: ListKit<T>;
 }) {
   const localize = useLocalizedUiText();
-  // New layout on phones: the filter chips become one dropdown beside + New, the view switch
-  // sits at the end of that line, and the sort shares the search bar's line.
   const mobile = useOverhaulMobile();
-  // Many filters read as one dropdown on desktop too (like Connections' "All kinds"), so the toolbar stays on one line.
-  const chipsAsSelect = !!chips?.length && (mobile || chips.length > 3);
   const suppress = useSuppressClick();
   const byId = useMemo(() => new Map(rows.map((row) => [row.id, row])), [rows]);
   const openRowMenu = (row: T, at: { x: number; y: number }) =>
@@ -311,9 +308,10 @@ function ListPage<T extends { id: string }>({
   const folderView = useLibraryFolderView(kit?.folderView ?? "");
   const flat = !!kit?.folderView && folderView.flat;
   const { groups, loose } = groupByFolder(rows, flat ? null : (kit?.folders ?? null), !!kit?.filtering);
-  const makeChipSelect = (toolsCopy = false) => (
+  // The kind filter is one dropdown on every page and device (like Connections' "All kinds"), never a row of pills.
+  const chipSelect = chips?.length ? (
     <select
-      className={cn("ov-select", mobile && "ovm-lp-filter", toolsCopy && "ovm-lp-filter--tools")}
+      className="ov-select"
       value={chip}
       onChange={(event) => onChip?.(event.target.value)}
       aria-label={localize("Filter")}
@@ -324,8 +322,7 @@ function ListPage<T extends { id: string }>({
         </option>
       ))}
     </select>
-  );
-  const chipSelect = chips?.length ? makeChipSelect() : null;
+  ) : null;
   const selecting = !!kit?.selection.on;
   const colCount = columns.length + (leading ? 1 : 0) + (selecting ? 1 : 0) + (kit ? 1 : 0);
   const folderHead = (folder: KitFolder, count: number) =>
@@ -403,43 +400,16 @@ function ListPage<T extends { id: string }>({
         ) : null}
         {kit ? <KitSelectButton selection={kit.selection} /> : null}
         {actions}
-        {mobile ? chipSelect : null}
         {mobile ? view : null}
       </header>
-      <div className="ov-gallery__tools">
-        <label className="ov-search">
-          <Search size={14} aria-hidden="true" />
-          <input
-            value={search}
-            onChange={(event) => onSearch(event.target.value)}
-            placeholder={searchPlaceholder}
-            aria-label={searchPlaceholder}
-          />
-        </label>
-        {searchExtra}
-        {!mobile && chipsAsSelect ? chipSelect : null}
-        {(chipsAsSelect ? [] : (chips ?? [])).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={cn("ov-pill", chip === item.id && "is-on")}
-            aria-pressed={chip === item.id}
-            onClick={() => onChip?.(item.id)}
-          >
-            {localize(item.label)}
-          </button>
-        ))}
-        <span className="ov-gallery__spacer" />
-        {kit?.folderView ? <KitFolderViewToggle folders={kit.folders} view={folderView} /> : null}
-        {mobile ? null : view}
-        {toolsEnd}
-        {/* Narrow split side: these copies sit after the sort and the header ones hide, so the
-            filter is in the same spot on every Library page (overhaul-mobile.css, SV14). */}
-        {mobile && chips?.length ? makeChipSelect(true) : null}
-        {mobile && isValidElement<{ className?: string }>(view)
-          ? cloneElement(view, { className: "ovm-lp-view--tools" })
-          : null}
-      </div>
+      <LibraryToolbar
+        search={<LibrarySearch value={search} onChange={onSearch} placeholder={searchPlaceholder} />}
+        filters={searchExtra}
+        kind={chipSelect}
+        extras={kit?.folderView ? <KitFolderViewToggle folders={kit.folders} view={folderView} /> : null}
+        view={view}
+        sort={toolsEnd}
+      />
       {rows.length === 0 && groups.length === 0 ? (
         <p className="ov-list__empty">{empty}</p>
       ) : gallery?.on ? (
@@ -565,6 +535,90 @@ export function ViewSwitch({
         <LayoutGrid size={13} aria-hidden="true" />
         {localize("Gallery")}
       </button>
+    </div>
+  );
+}
+
+/**
+ * The search box every Library page starts its toolbar with.
+ */
+export function LibrarySearch({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+}) {
+  return (
+    <label className="ov-search">
+      <Search size={14} aria-hidden="true" />
+      <input
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+      />
+    </label>
+  );
+}
+
+/**
+ * The toolbar under a Library page's title. Every page (Characters, Personas, Lorebooks, Presets, Regex scripts,
+ * Agents, Assets) lays it out in one order, so each control is in the same spot on every page:
+ *
+ * - Computer: search, the tag and other filters, the kind filter, then on the right any extras, List / Gallery and
+ *   the sort.
+ * - Phones and tablets: List / Gallery sits in the page header instead (the page passes it there too), and the kind
+ *   filter moves after the sort. In a narrow column (a phone, a narrow split side) the search takes its own line
+ *   and the rest share the next one; a narrow split side also shows List / Gallery here, after the filter
+ *   (overhaul-mobile.css, "Library toolbar").
+ */
+export function LibraryToolbar({
+  search,
+  filters,
+  kind,
+  extras,
+  view,
+  sort,
+  className,
+}: {
+  search: ReactNode;
+  /** Right after the search: the tag selector and on/off filters. */
+  filters?: ReactNode;
+  /** The "All kinds" dropdown (or dropdowns, in a fragment), if the page has one. */
+  kind?: ReactNode;
+  /** Before List / Gallery, such as the Folders / All toggle. */
+  extras?: ReactNode;
+  view?: ReactNode;
+  sort?: ReactNode;
+  className?: string;
+}) {
+  const mobile = useOverhaulMobile();
+  // Phones and tablets style the kind filters with the ovm-lp-filter rules (and size them in a narrow column).
+  const kindList =
+    isValidElement<{ children?: ReactNode }>(kind) && kind.type === Fragment ? kind.props.children : kind;
+  const kindSelect = mobile
+    ? Children.map(kindList, (child) =>
+        isValidElement<{ className?: string }>(child)
+          ? cloneElement(child, { className: cn(child.props.className, "ovm-lp-filter ovm-lp-filter--tools") })
+          : child,
+      )
+    : kindList;
+  return (
+    <div className={cn("ov-gallery__tools ov-libbar", className)}>
+      {search}
+      {filters}
+      {mobile ? null : kindSelect}
+      <span className="ov-gallery__spacer" />
+      {extras}
+      {mobile ? null : view}
+      {sort}
+      {mobile ? kindSelect : null}
+      {mobile && isValidElement<{ className?: string }>(view)
+        ? cloneElement(view, { className: cn(view.props.className, "ovm-lp-view--tools") })
+        : null}
     </div>
   );
 }

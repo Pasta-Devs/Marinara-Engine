@@ -17,7 +17,6 @@ import {
   MoveRight,
   Pencil,
   Plus,
-  Search,
   Shuffle,
   SlidersHorizontal,
   Star,
@@ -37,6 +36,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { useOverhaulMobile } from "../../stores/overhaul.store";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
+import { LibrarySearch, LibraryToolbar } from "./LibraryTables";
 import { MasonryColumns } from "./MasonryColumns";
 import { ProviderIcon } from "../connections/ProviderIcon";
 import { hostOf } from "../connections/ConnectionGroup";
@@ -383,8 +383,12 @@ export function ConnectionsLanding() {
   const { t: localizeUi } = useUiTranslation();
   const localize = useLocalizedUiText();
   const { t, i18n } = useTranslation();
-  const { data: connections } = useConnections();
-  const { data: accounts } = useConnectionAccounts();
+  const connectionsQuery = useConnections();
+  const accountsQuery = useConnectionAccounts();
+  const connections = connectionsQuery.data;
+  const accounts = accountsQuery.data;
+  // A failed load (such as a busy server turning requests away) never reads as "0 accounts".
+  const loadFailed = (connectionsQuery.isError && !connections) || (accountsQuery.isError && !accounts);
   const hiddenIds = useHiddenModelIds();
   const modelStar = useModelStar();
   const openModal = useUIStore((s) => s.openModal);
@@ -1035,9 +1039,9 @@ export function ConnectionsLanding() {
   const showGroup = (folders ?? []).length > 0 || byFolder;
   const showSearch = modelCount >= 8 || (accounts ?? []).length >= 3 || !!needle;
 
-  const makeKindSelect = (toolsCopy = false) => (
+  const kindSelect = (
     <select
-      className={cn("ov-select", ovMobile && "ovm-lp-filter", toolsCopy && "ovm-lp-filter--tools")}
+      className="ov-select"
       value={kind}
       onChange={(event) => setKind(event.target.value as KindFilter)}
       aria-label={localize("Kind")}
@@ -1050,9 +1054,9 @@ export function ConnectionsLanding() {
     </select>
   );
 
-  const makeGroupSelect = (toolsCopy = false) => (
+  const groupSelect = (
     <select
-      className={cn("ov-select", ovMobile && "ovm-lp-filter ovm-conn-group", toolsCopy && "ovm-lp-filter--tools")}
+      className="ov-select ovm-conn-group"
       value={groupBy}
       onChange={(event) => setGroupBy(event.target.value as "connection" | "folder")}
       aria-label={localize("Group")}
@@ -1069,10 +1073,12 @@ export function ConnectionsLanding() {
       <header className="ov-gallery__head">
         <h1 data-mari-part="page-title">
           {localize("Connections")}
-          <span className="ov-conn__count">
-            {(accounts ?? []).length} {localize((accounts ?? []).length === 1 ? "account" : "accounts")} · {modelCount}{" "}
-            {localize(modelCount === 1 ? "model" : "models")}
-          </span>
+          {loadFailed ? null : (
+            <span className="ov-conn__count">
+              {(accounts ?? []).length} {localize((accounts ?? []).length === 1 ? "account" : "accounts")} ·{" "}
+              {modelCount} {localize(modelCount === 1 ? "model" : "models")}
+            </span>
+          )}
         </h1>
         <button type="button" className="ov-btn" onClick={() => openModal("import-connection")}>
           <Download size={14} aria-hidden="true" />
@@ -1102,25 +1108,35 @@ export function ConnectionsLanding() {
       </header>
       <MainLine connectionsList={rows} onJobs={() => openConnectionDetail(JOBS_PAGE_ID)} />
       {showSearch || showKind || showGroup ? (
-        <div className="ov-gallery__tools">
-          {showSearch ? (
-            <label className="ov-search">
-              <Search size={14} aria-hidden="true" />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={localize("Search accounts and models")}
-                aria-label={localize("Search accounts and models")}
-              />
-            </label>
-          ) : (
-            <span className="ov-gallery__spacer" />
-          )}
-          {showKind ? makeKindSelect(ovMobile) : null}
-          {showGroup ? makeGroupSelect(ovMobile) : null}
-        </div>
+        <LibraryToolbar
+          search={
+            showSearch ? (
+              <LibrarySearch value={search} onChange={setSearch} placeholder={localize("Search accounts and models")} />
+            ) : null
+          }
+          kind={
+            <>
+              {showKind ? kindSelect : null}
+              {showGroup ? groupSelect : null}
+            </>
+          }
+        />
       ) : null}
-      {nothing && (needle || kind !== "all") ? (
+      {loadFailed ? (
+        <p className="ov-list__empty ov-conn__failed" role="alert">
+          {t("connections.list.loadFailed")}.
+          <button
+            type="button"
+            className="ov-conn__link"
+            onClick={() => {
+              void connectionsQuery.refetch();
+              void accountsQuery.refetch();
+            }}
+          >
+            {t("capabilities.actions.tryAgain")}
+          </button>
+        </p>
+      ) : nothing && (needle || kind !== "all") ? (
         <p className="ov-list__empty">{localize("Nothing matches.")}</p>
       ) : nothing && !accounts?.length ? (
         <p className="ov-list__empty">{localize("No accounts yet.")}</p>

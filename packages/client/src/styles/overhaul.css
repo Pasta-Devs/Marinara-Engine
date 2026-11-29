@@ -1708,8 +1708,10 @@
 .ov-kit-check.is-on {
   color: var(--ov-accent-text);
 }
+/* padding-box: the tint stays off the row lines, which otherwise broke under the clipped Notes and Tags cells. */
 .ov-table tbody tr.is-selected td {
   background: color-mix(in srgb, var(--ov-accent) 10%, transparent);
+  background-clip: padding-box;
 }
 .ov-table tbody tr.ov-table__folder {
   cursor: default;
@@ -7229,6 +7231,14 @@ input.ov-edhead__title:focus {
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
+}
+/* A section with nothing in it yet (Custom tools, Rulesets): no empty list column with a search and Select
+   beside the empty state; the empty state takes the page, as on the gallery pages. */
+.ov-vw.is-empty {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ov-vw.is-empty > .ov-vw__left {
+  display: none;
 }
 .ov-vw__main > * {
   min-height: 0;
@@ -14323,15 +14333,11 @@ input.ov-edhead__title:not(#ov-x) {
   .ov-gallery__tools {
     flex-wrap: wrap;
   }
-  /* Every toolbar row spans the full width, so the rows' right edges line up instead of
-     ending at different points: search gets its own line, the rest share a line evenly. */
+  /* Header buttons keep their own width: stretched to fill the line, Import read as a wide empty pill on a
+     tablet. */
   .ov-gallery__head > .ov-btn:not(.ov-btn--icon) {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     justify-content: center;
-  }
-  /* Sort buttons (Favourites, Recently edited) share the row evenly. */
-  .ov-gallery__tools > .ov-btn:not(.ov-btn--icon) {
-    flex: 1 1 0;
   }
   .ov-gallery__spacer {
     display: none;
@@ -14486,13 +14492,6 @@ input.ov-edhead__title:not(#ov-x) {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.25rem;
   }
-}
-
-/* Quick filters in a gallery toolbar (Favourites, Recently edited) are one set: same width, sized to the
-   longer label so the row still fits (the Tags selector sizes to its own label). */
-.ov-gallery__tools > .ov-btn:not(.ov-btn--icon):not(.ov-tagfilter) {
-  min-width: 7.75rem;
-  justify-content: center;
 }
 
 /* Sidebar footer (status, What's up?, Activity, Schedule): the same solid ring as the top bar (audit H8). */
@@ -15721,6 +15720,7 @@ input.ov-edhead__title:not(#ov-x) {
 }
 .ov-cl tbody tr.is-selected td {
   background: color-mix(in srgb, var(--ov-accent) 10%, transparent);
+  background-clip: padding-box;
 }
 /* Narrow panes keep only the picture and name, so the size and the first note line ride under the name. */
 @container mari-main (max-width: 44rem) {
@@ -17501,6 +17501,11 @@ input.ov-edhead__title:not(#ov-x) {
   padding: 0 0.5rem;
   white-space: nowrap;
 }
+:root[data-overhaul="mobile"] .ov-assets__tabs > button:not(#ovm-x):not(#ovm-y) {
+  /* Sized by their labels, so "Backgrounds" keeps room inside its pill. */
+  flex: 1 1 auto;
+  padding-inline: 0.5rem;
+}
 :root[data-overhaul="mobile"] .ov-gallery__head:has(.ov-assets__tabs)::after {
   display: none;
 }
@@ -18523,16 +18528,26 @@ button.ov-conn-card__name:hover b {
   font-size: 0.8125rem;
   cursor: pointer;
 }
+/* "Couldn't load your accounts. Try again" */
+.ov-conn__failed {
+  gap: 0.375rem;
+}
 .ov-conn-card__foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
   border-top: 1px solid var(--ov-line);
 }
+/* A narrow card: the two links take a line each rather than wrapping inside ("Browse all 156 / models"). */
 .ov-conn-card__foot > .ov-conn-card__browse {
   flex: 1 1 auto;
   width: auto;
   justify-content: flex-start;
   border-radius: 0 0 0 0.75rem;
+  white-space: nowrap;
+}
+.ov-conn-card__foot > .ov-conn-card__account {
+  margin-left: auto;
 }
 .ov-conn-card__chev {
   transition: transform 0.15s ease;
@@ -18731,6 +18746,21 @@ button.ov-conn-card__name:hover b {
   align-items: center;
   gap: 0.375rem;
 }
+/* A narrow card (a phone, a split side): the chips drop under the model name instead of squeezing it to "d…". */
+.ov-conn-row:not(.ov-conn-row--device) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.ov-conn-row:not(.ov-conn-row--device) .ov-conn-row__name {
+  flex: 1 1 7rem;
+}
+.ov-conn-row:not(.ov-conn-row--device) .ov-conn-row__trail {
+  margin-left: auto;
+}
+/* A search that finds nothing: the note keeps a gap above the grid's New tile. */
+.ov-gallery > .ov-list__empty {
+  margin-bottom: 1rem;
+}
 .ov-conn-row__ctx {
   font-size: 0.75rem;
   white-space: nowrap;
@@ -18744,6 +18774,9 @@ button.ov-conn-card__name:hover b {
   flex: 1 1 12rem;
 }
 .ov-conn-row--device .ov-conn-row__trail {
+  /* May shrink, so its own wrap applies instead of the Download link running off a narrow card. */
+  flex: 0 1 auto;
+  min-width: 0;
   flex-wrap: wrap;
   justify-content: flex-end;
   margin-left: auto;

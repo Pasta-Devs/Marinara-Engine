@@ -308,7 +308,7 @@ export function OvProfilesViewer({ children }: { children: ReactNode }) {
       meta={counts}
       tools={[
         // New folder first, then Import, as on every other Library page.
-        { label: localize("New folder"), icon: FolderPlus, onClick: folders.create, compact: true },
+        { label: localize("New folder"), icon: FolderPlus, onClick: folders.create, compact: true, lead: true },
         { label: localize("Import"), icon: Download, onClick: () => fileRef.current?.click() },
       ]}
       listLabel={t("ui.panels.profilessection.profiles")}

@@ -28,7 +28,16 @@ import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { EditorCrumbs } from "./EditorRail";
 import { openLibraryPane } from "./library-navigation";
 import { OvEditorHead } from "./EditorChrome";
-import { PHASE_LABEL, Thumb, ViewSwitch, swatch, useOvAgentRows, type OvAgentRow } from "./LibraryTables";
+import {
+  LibrarySearch,
+  LibraryToolbar,
+  PHASE_LABEL,
+  Thumb,
+  ViewSwitch,
+  swatch,
+  useOvAgentRows,
+  type OvAgentRow,
+} from "./LibraryTables";
 import { useUIStore } from "../../stores/ui.store";
 import { useCapabilityAgentRegistry } from "../../hooks/use-capability-packages";
 import { useOverhaulMobile } from "../../stores/overhaul.store";
@@ -606,9 +615,10 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
           <Plus size={14} aria-hidden="true" />
           {ovMobile ? localize("New") : localize("New agent")}
         </button>
+        {ovMobile && tab !== "updates" ? <ViewSwitch gallery={gallery} onChange={setGallery} /> : null}
       </header>
       {props.bulkNote}
-      <div className="ov-gallery__tools">
+      <div className="ov-gallery__tools ov-org__tabbar">
         <div className="ov-seg ov-org__tabs" role="tablist" onKeyDown={(event) => onRovingTabsKeyDown(event)}>
           {(
             [
@@ -631,55 +641,52 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
             </button>
           ))}
         </div>
-        <select
-          className="ov-select"
-          value={section}
-          onChange={(event) => setSection(event.target.value as OrganizerSectionId | "all")}
-          aria-label={localizeUi("ui.agents.organizer.sectionsHeading")}
-        >
-          <option value="all">{localize("All sections")}</option>
-          {sectionsPresent.map((id) => (
-            <option key={id} value={id}>
-              {localizeUi(sectionLabelKey(id))}
-            </option>
-          ))}
-        </select>
-        <select
-          className="ov-select"
-          value={modeFilter}
-          onChange={(event) => setModeFilter(event.target.value as AgentModeFilterValue)}
-          aria-label={localizeUi("ui.agents.agentcatalogview.filterByChatMode")}
-        >
-          <option value="all">{localize("All modes")}</option>
-          <option value="conversation">{localizeUi("ui.agents.agentcatalogview.conversationMode")}</option>
-          <option value="roleplay">{localizeUi("ui.agents.agentcatalogview.roleplayMode")}</option>
-          <option value="game">{localizeUi("ui.agents.agentcatalogview.gameMode")}</option>
-        </select>
-        {ovMobile && tab !== "updates" ? <ViewSwitch gallery={gallery} onChange={setGallery} /> : null}
       </div>
       {tab !== "updates" ? (
-        <div className="ov-gallery__tools">
-          <label className="ov-search">
-            <Search size={14} aria-hidden="true" />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={localize("Search agents")}
-              aria-label={localize("Search agents")}
-            />
-          </label>
-          <select
-            className="ov-select"
-            value={sort}
-            onChange={(event) => setSort(event.target.value as SortKey)}
-            aria-label={localize("Sort")}
-          >
-            <option value="section">{localize("By section")}</option>
-            <option value="name">{localize("A to Z")}</option>
-            <option value="featured">{localize("Featured")}</option>
-          </select>
-          {!ovMobile && <ViewSwitch gallery={gallery} onChange={setGallery} />}
-        </div>
+        <LibraryToolbar
+          search={<LibrarySearch value={query} onChange={setQuery} placeholder={localize("Search agents")} />}
+          kind={
+            <>
+              <select
+                className="ov-select"
+                value={section}
+                onChange={(event) => setSection(event.target.value as OrganizerSectionId | "all")}
+                aria-label={localizeUi("ui.agents.organizer.sectionsHeading")}
+              >
+                <option value="all">{localize("All sections")}</option>
+                {sectionsPresent.map((id) => (
+                  <option key={id} value={id}>
+                    {localizeUi(sectionLabelKey(id))}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="ov-select"
+                value={modeFilter}
+                onChange={(event) => setModeFilter(event.target.value as AgentModeFilterValue)}
+                aria-label={localizeUi("ui.agents.agentcatalogview.filterByChatMode")}
+              >
+                <option value="all">{localize("All modes")}</option>
+                <option value="conversation">{localizeUi("ui.agents.agentcatalogview.conversationMode")}</option>
+                <option value="roleplay">{localizeUi("ui.agents.agentcatalogview.roleplayMode")}</option>
+                <option value="game">{localizeUi("ui.agents.agentcatalogview.gameMode")}</option>
+              </select>
+            </>
+          }
+          view={<ViewSwitch gallery={gallery} onChange={setGallery} />}
+          sort={
+            <select
+              className="ov-select"
+              value={sort}
+              onChange={(event) => setSort(event.target.value as SortKey)}
+              aria-label={localize("Sort")}
+            >
+              <option value="section">{localize("By section")}</option>
+              <option value="name">{localize("A to Z")}</option>
+              <option value="featured">{localize("Featured")}</option>
+            </select>
+          }
+        />
       ) : null}
 
       {updates.length > 0 && tab !== "updates" ? (
