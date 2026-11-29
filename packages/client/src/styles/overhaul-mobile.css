@@ -4732,6 +4732,12 @@
 :root[data-overhaul="mobile"] .ovm-settings-tablet .ov-settings__tabs [role="tablist"] {
   flex-wrap: wrap;
 }
+/* One column on a tablet, as sideways already gets: two 355px columns upright squeezed every section
+   (mobile QC m2 L5), and balancing the columns made WebKit lay all of General's text out several times,
+   a 0.67 s frame each time Settings opened (m2 H3). */
+:root[data-overhaul="mobile"] .ovm-settings-tablet .ov-settings__sections {
+  columns: auto;
+}
 /* Bordered cards inside a section box (Chat Layout, Avatar Shape, Visual Novel...) sit flat as rows. */
 :root[data-overhaul="mobile"]
   .ovm-settings
