@@ -190,6 +190,7 @@ import { parseChatMetadata } from "../../lib/chat-display";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { api, ApiError, getJsonRepairRequest, type JsonRepairRequest } from "../../lib/api-client";
 import {
+  combatSetupFailureKey,
   forgetCombatSetupFailure,
   isDroppedRequest,
   recalledCombatSetupFailure,
@@ -10409,8 +10410,11 @@ function GameSurfaceComponent({
           // request passes notify=false and renders its own feedback from combatError, so a failed
           // package request must not surface an Engine toast over the package's UI. #5094.
           if (notify) {
+            const plainKey = combatSetupFailureKey(message);
             toast.error(
-              localizeUi("ui.game.gamesurfacecomponent.value1UseTheCombatButtonToRetry", { value1: message }),
+              plainKey
+                ? localizeUi(plainKey)
+                : localizeUi("ui.game.gamesurfacecomponent.value1UseTheCombatButtonToRetry", { value1: message }),
             );
           }
         })

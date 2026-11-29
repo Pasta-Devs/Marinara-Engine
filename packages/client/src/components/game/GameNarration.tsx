@@ -43,6 +43,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
+import { combatSetupFailureKey } from "../../lib/combat-setup-failures";
 import { cn, copyToClipboard } from "../../lib/utils";
 import { useRenderTimer } from "../../lib/perf-diagnostics";
 import { findNamedMapValue } from "../../lib/game-character-name-match";
@@ -4188,25 +4189,17 @@ export function GameNarration({
       className={cn(
         NARRATION_META_BTN,
         "relative",
-        combatGenerationFailed
-          ? "border-[var(--destructive)]/30 bg-[var(--destructive)]/15 text-[var(--destructive)] hover:bg-[var(--destructive)]/25"
-          : "border-[color:var(--mari-game-combat-border,color-mix(in_srgb,var(--mari-game-combat)_25%,transparent))] [background:var(--mari-game-combat-bg,color-mix(in_srgb,var(--mari-game-combat)_12%,transparent))] text-[var(--mari-game-combat-text)] hover:[background:var(--mari-game-combat-bg-hover,color-mix(in_srgb,var(--mari-game-combat)_22%,transparent))] dark:border-[color:var(--mari-game-combat-border,color-mix(in_srgb,var(--mari-game-combat)_25%,transparent))] dark:[background:var(--mari-game-combat-bg,color-mix(in_srgb,var(--mari-game-combat)_12%,transparent))] dark:text-[var(--mari-game-combat-text)]",
+        // A failed setup has its one Retry in the notice under the row; this stays the Combat button.
+        "border-[color:var(--mari-game-combat-border,color-mix(in_srgb,var(--mari-game-combat)_25%,transparent))] [background:var(--mari-game-combat-bg,color-mix(in_srgb,var(--mari-game-combat)_12%,transparent))] text-[var(--mari-game-combat-text)] hover:[background:var(--mari-game-combat-bg-hover,color-mix(in_srgb,var(--mari-game-combat)_22%,transparent))] dark:border-[color:var(--mari-game-combat-border,color-mix(in_srgb,var(--mari-game-combat)_25%,transparent))] dark:[background:var(--mari-game-combat-bg,color-mix(in_srgb,var(--mari-game-combat)_12%,transparent))] dark:text-[var(--mari-game-combat-text)]",
         combatStarting && "cursor-wait opacity-80",
       )}
-      title={
-        combatGenerationFailed
-          ? localizeUi("ui.game.gamenarration.retryCombatGeneration")
-          : localizeUi("ui.game.gamenarration.startCombat")
-      }
+      title={localizeUi("ui.game.gamenarration.startCombat")}
     >
       {combatStarting ? <Spinner size="sm" /> : <Sword size={12} />}
-      <span className="hidden sm:inline">
-        {combatGenerationFailed
-          ? localizeUi("ui.game.gamenarration.retryCombat")
-          : localizeUi("ui.game.gamenarration.combat")}
-      </span>
+      <span className="hidden sm:inline">{localizeUi("ui.game.gamenarration.combat")}</span>
     </button>
   ) : null;
+  const plainCombatFailureKey = combatGenerationFailed ? combatSetupFailureKey(combatGenerationReason) : null;
   const combatStatusNotice =
     combatStarting || combatGenerationFailed ? (
       <div
@@ -4219,16 +4212,29 @@ export function GameNarration({
       >
         <span className="flex min-w-0 items-center gap-2">
           {combatStarting ? <Spinner size="sm" className="shrink-0" /> : <AlertTriangle size={13} />}
-          <span>
-            {combatStarting
-              ? localizeUi("ui.game.gamenarration.combatStartingPleaseWait")
-              : combatGenerationCutOff
-                ? localizeUi("ui.game.gamenarration.combatGenerationCutOff")
-                : combatGenerationReason?.trim()
-                  ? localizeUi("ui.game.gamenarration.combatGenerationFailedWithReason", {
-                      value1: combatGenerationReason.trim(),
-                    })
-                  : localizeUi("ui.game.gamenarration.combatGenerationFailed")}
+          <span className="min-w-0">
+            {combatStarting ? (
+              localizeUi("ui.game.gamenarration.combatStartingPleaseWait")
+            ) : combatGenerationCutOff ? (
+              localizeUi("ui.game.gamenarration.combatGenerationCutOff")
+            ) : plainCombatFailureKey ? (
+              <>
+                {/* The provider's own words (a status, a request id) stay one tap away (game panel 6, M7). */}
+                {localizeUi(plainCombatFailureKey)}{" "}
+                <details className="inline">
+                  <summary className="inline cursor-pointer underline">
+                    {localizeUi("game.combat.setupFailed.details")}
+                  </summary>
+                  <span className="mt-1 block break-words opacity-80">{combatGenerationReason?.trim()}</span>
+                </details>
+              </>
+            ) : combatGenerationReason?.trim() ? (
+              localizeUi("ui.game.gamenarration.combatGenerationFailedWithReason", {
+                value1: combatGenerationReason.trim(),
+              })
+            ) : (
+              localizeUi("ui.game.gamenarration.combatGenerationFailed")
+            )}
           </span>
         </span>
         {combatGenerationFailed && onRetryCombatGeneration && (
