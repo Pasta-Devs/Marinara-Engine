@@ -9,7 +9,9 @@
 // proxy's address cannot lock the owner out. When the table of counts is full,
 // new clients wait for room instead of pushing out a count that still runs, and
 // get the same reply for the right password as for a wrong one. The sign-in page
-// never compares a Basic header, since nothing would count it there.
+// never compares a Basic header, since nothing would count it there. Wrong
+// X-Admin-Secret values count the same way, apart from wrong passwords, and a
+// visitor behind a local proxy cannot use them to lock out this computer.
 import assert from "node:assert/strict";
 import { createHmac, randomBytes } from "node:crypto";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
@@ -23,10 +25,12 @@ import {
 } from "../../../packages/server/src/middleware/basic-auth.js";
 import { hostValidationHook } from "../../../packages/server/src/middleware/host-validation.js";
 import { ipAllowlistHook } from "../../../packages/server/src/middleware/ip-allowlist.js";
+import { requirePrivilegedAccess } from "../../../packages/server/src/middleware/privileged-gate.js";
 import { rateLimitHook } from "../../../packages/server/src/middleware/rate-limit.js";
 import { logger } from "../../../packages/server/src/lib/logger.js";
 
 const ENV_KEYS = [
+  "ADMIN_SECRET",
   "ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK",
   "ALLOW_UNAUTHENTICATED_REMOTE",
   "BASIC_AUTH_PASS",
@@ -37,6 +41,7 @@ const ENV_KEYS = [
   "IP_ALLOWLIST",
   "IP_ALLOWLIST_ENABLED",
   "MARINARA_DOCKER",
+  "MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK",
   "REQUIRE_AUTH_FOR_LOOPBACK_PROXY",
   "TRUSTED_HOSTS",
   "TRUSTED_PRIVATE_NETWORKS",
@@ -66,6 +71,10 @@ app.addHook("onRequest", rateLimitHook);
 app.addHook("onRequest", basicAuthHook);
 app.get("/", async () => "<!doctype html><title>Marinara</title>");
 app.get("/api/chats", async () => [{ id: "private-chat" }]);
+app.get("/api/admin/diagnostics", async (request, reply) => {
+  if (!requirePrivilegedAccess(request, reply, { feature: "Diagnostics" })) return reply;
+  return { ok: true };
+});
 await app.register(loginRoutes);
 app.get("/api/health", async (request: FastifyRequest) => ({
   status: "ok",
@@ -288,7 +297,59 @@ try {
     });
     assert.equal(response.statusCode, 200, "an allowlisted address skips the password and the count");
   }
+
+  // ── Wrong admin secrets are counted too, apart from passwords ──
+  process.env.ADMIN_SECRET = "right-admin-secret";
+  process.env.IP_ALLOWLIST = "192.168.1.20,192.168.1.21";
+  const lan = { host: "192.168.1.5:7860" };
+  const admin = (remoteAddress: string, secret: string) =>
+    app.inject({
+      method: "GET",
+      url: "/api/admin/diagnostics",
+      remoteAddress,
+      headers: { ...lan, "x-admin-secret": secret },
+    });
+  assert.equal((await admin("192.168.1.20", "right-admin-secret")).statusCode, 200);
+  for (let index = 0; index < BASIC_AUTH_FAILURE_LIMIT; index += 1) {
+    assert.equal((await admin("192.168.1.20", `admin-guess-${index}`)).statusCode, 403);
+  }
+  const lockedAdmin = await admin("192.168.1.20", "right-admin-secret");
+  assert.equal(lockedAdmin.statusCode, 429, "after the limit even the right admin secret is refused");
+  assert.ok(Number(lockedAdmin.headers["retry-after"]) > 0, "Retry-After is set");
+  assert.equal((await get("/api/chats", "192.168.1.20", undefined, lan)).statusCode, 200, "other access stays");
+  for (let index = 0; index < BASIC_AUTH_FAILURE_LIMIT * 2; index += 1) {
+    assert.equal((await admin("192.168.1.21", "stale-saved-secret")).statusCode, 403);
+  }
+  assert.equal((await admin("192.168.1.21", "right-admin-secret")).statusCode, 200, "one stale secret counts once");
+  assert.equal(
+    warnings.filter((args) => String(args[0]).includes("Wrong admin secret from") && args[1] === "192.168.1.21").length,
+    1,
+    "a stale admin secret resent on every request is logged once",
+  );
+  Date.now = () => realNow() + BASIC_AUTH_FAILURE_WINDOW_MS + 1_000;
+  assert.equal((await admin("192.168.1.20", "right-admin-secret")).statusCode, 200, "the lock ends with the window");
+  Date.now = realNow;
   delete process.env.IP_ALLOWLIST;
+  // This computer may need the secret too; a signed-in visitor behind its proxy shares the address, not the count.
+  process.env.MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK = "true";
+  const viaLoopback = (headers: Record<string, string>, secret: string) =>
+    app.inject({
+      method: "GET",
+      url: "/api/admin/diagnostics",
+      remoteAddress: "127.0.0.1",
+      headers: { ...headers, "x-admin-secret": secret },
+    });
+  for (let index = 0; index < BASIC_AUTH_FAILURE_LIMIT; index += 1) {
+    assert.equal((await viaLoopback(owner, `proxied-admin-guess-${index}`)).statusCode, 403);
+  }
+  assert.equal((await viaLoopback(owner, "right-admin-secret")).statusCode, 429, "the proxied visitor is refused");
+  assert.equal(
+    (await viaLoopback(loopback, "right-admin-secret")).statusCode,
+    200,
+    "this computer keeps admin access while its proxy's visitors are refused",
+  );
+  delete process.env.MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK;
+  delete process.env.ADMIN_SECRET;
 
   // ── Behind a proxy, each browser that opened /login has its own count ──
   Date.now = () => realNow() + 2 * (BASIC_AUTH_FAILURE_WINDOW_MS + 1_000);

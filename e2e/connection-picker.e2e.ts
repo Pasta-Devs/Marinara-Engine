@@ -29,11 +29,12 @@ const clientModule = `customElements.define("marinara-capability-${packageId}", 
     const render = () => {
       if(this.getAttribute("view") !== "toolbar") { this.textContent="Picker fixture"; return; }
       window.pickerHost=this;
-      const button=document.createElement("button"); button.type="button";
+      // Every props event updates the one button: a new one would drop the focus the picker opens from and returns to.
+      const button=this.querySelector("button")??document.createElement("button"); button.type="button";
       button.textContent="Pick"; button.setAttribute("aria-label","Open shared picker fixture");
       button.className=String(this.capabilityProps?.toolbarButtonClass??"");
       button.onclick=()=>{window.pickerResult=undefined;this.capabilityProps.ui.pickConnection({kind:"image",includeDefault:false,title:"Image model"}).then(r=>window.pickerResult=r)};
-      this.replaceChildren(button);
+      if(button.parentNode!==this) this.replaceChildren(button);
     };this.addEventListener("marinara-capability-props",render);render();
   }
 });`;

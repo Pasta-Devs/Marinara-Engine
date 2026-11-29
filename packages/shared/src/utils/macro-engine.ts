@@ -65,8 +65,12 @@ export interface MacroContext {
   agentData?: Record<string, string>;
   /** Referenced character names keyed by exact card ID (for {{CHARACTER_ID}}) */
   characterReferences?: Record<string, string>;
+  /** Referenced character card fields keyed by exact card ID (for {{CHARACTER_ID.field}}) */
+  characterReferenceProfiles?: Record<string, NonNullable<MacroContext["characterProfiles"]>[number]>;
   /** Referenced persona names keyed by exact card ID (for {{persona-PERSONA_ID}}) */
   personaReferences?: Record<string, string>;
+  /** Referenced persona card fields keyed by exact card ID (for {{persona-PERSONA_ID.field}}) */
+  personaReferenceProfiles?: Record<string, NonNullable<MacroContext["characterProfiles"]>[number]>;
   /** Activated lorebook Outlet content keyed by its exact, case-sensitive name */
   outlets?: Record<string, string>;
   /**
@@ -183,8 +187,37 @@ export interface SupportedMacroDefinition {
   descriptionKey?: string;
 }
 
-export const CHARACTER_REFERENCE_ID_PATTERN = /\{\{([A-Za-z0-9_-]{21})\}\}/g;
-export const PERSONA_REFERENCE_ID_PATTERN = /\{\{persona-([A-Za-z0-9_-]{21})\}\}/gi;
+// Group 1 is the card ID, group 2 an optional `.selector` (#9907); see parseReferenceSelector.
+export const CHARACTER_REFERENCE_ID_PATTERN = /\{\{([A-Za-z0-9_-]{21})(?:\.([A-Za-z_]+))?\}\}/g;
+export const PERSONA_REFERENCE_ID_PATTERN = /\{\{persona-([A-Za-z0-9_-]{21})(?:\.([A-Za-z_]+))?\}\}/gi;
+
+type ReferenceField =
+  "description" | "personality" | "backstory" | "appearance" | "scenario" | "publicFace" | "example";
+/** The card fields `{{<ID>.field}}` reads, by lowercase selector. `example_dialogue` is how the referenced card labels it. */
+const REFERENCE_FIELD_SELECTORS: ReadonlyMap<string, ReferenceField> = new Map<string, ReferenceField>([
+  ["description", "description"],
+  ["personality", "personality"],
+  ["backstory", "backstory"],
+  ["appearance", "appearance"],
+  ["scenario", "scenario"],
+  ["publicface", "publicFace"],
+  ["example", "example"],
+  ["example_dialogue", "example"],
+]);
+
+/**
+ * What a card ID macro asks for (#9907). `card` is the bare macro: the name, plus the card's profile fields
+ * in a prompt that adds cards. `all` is the name plus every field. `name` is the name only, and a field
+ * selector is that one field's text. Null is a selector Marinara does not know, so the macro stays as typed.
+ */
+export type ReferenceSelector = "card" | "name" | "all" | ReferenceField;
+
+export function parseReferenceSelector(selector: string | undefined): ReferenceSelector | null {
+  if (selector === undefined) return "card";
+  const key = selector.toLowerCase();
+  if (key === "name" || key === "all") return key;
+  return REFERENCE_FIELD_SELECTORS.get(key) ?? null;
+}
 
 const CHARACTER_MACRO_NAMES = new Set([
   "appearance",
@@ -493,12 +526,55 @@ export const SUPPORTED_MACROS: readonly SupportedMacroDefinition[] = [
   {
     category: "Identity",
     syntax: "{{21-character-card-ID}}",
-    description: "Name of another character, pulls the card into the context; referenced by its exact 21-character ID",
+    description:
+      "Name of another character, by its exact 21-character ID. In Roleplay with a prompt preset, also adds the card's description, personality, backstory, appearance, scenario and example dialogue",
+    descriptionKey: "macros.references.character",
+  },
+  {
+    category: "Identity",
+    syntax: "{{21-character-card-ID.name}}",
+    description: "Name of another character, without adding the card",
+    descriptionKey: "macros.references.characterName",
+  },
+  {
+    category: "Identity",
+    syntax: "{{21-character-card-ID.FIELD}}",
+    description:
+      "One field of another character's card: description, personality, backstory, appearance, scenario, publicFace or example",
+    descriptionKey: "macros.references.characterField",
+  },
+  {
+    category: "Identity",
+    syntax: "{{21-character-card-ID.all}}",
+    description:
+      "Name of another character. In Roleplay with a prompt preset, also adds every field of the card, its instructions included",
+    descriptionKey: "macros.references.characterAll",
   },
   {
     category: "Identity",
     syntax: "{{persona-21-character-card-ID}}",
-    description: "Name of another persona, pulls the card into the context; referenced by its exact 21-character ID",
+    description:
+      "Name of another persona, by its exact 21-character ID. In Roleplay with a prompt preset, also adds the card's description, personality, backstory, appearance and scenario",
+    descriptionKey: "macros.references.persona",
+  },
+  {
+    category: "Identity",
+    syntax: "{{persona-21-character-card-ID.name}}",
+    description: "Name of another persona, without adding the card",
+    descriptionKey: "macros.references.personaName",
+  },
+  {
+    category: "Identity",
+    syntax: "{{persona-21-character-card-ID.FIELD}}",
+    description:
+      "One field of another persona's card: description, personality, backstory, appearance, scenario, publicFace or example",
+    descriptionKey: "macros.references.personaField",
+  },
+  {
+    category: "Identity",
+    syntax: "{{persona-21-character-card-ID.all}}",
+    description: "Name of another persona. In Roleplay with a prompt preset, also adds every field of the card",
+    descriptionKey: "macros.references.personaAll",
   },
   {
     category: "Identity",
@@ -3317,6 +3393,7 @@ export function expandLorebookIncludes(
  *  - {{char}} — current character name
  *  - {{CHARACTER_ID}} — name of another character card referenced by its exact ID
  *  - {{persona-PERSONA_ID}} — name of another persona card referenced by its exact ID
+ *  - {{CHARACTER_ID.name}} / {{CHARACTER_ID.all}} — that name; {{CHARACTER_ID.description}} etc. — one card field
  *  - {{characters}} — comma-separated list of all character names
  *  - {{group}} — comma-separated list of other active chat characters
  *  - {{description}} / {{personality}} / {{backstory}} / {{appearance}} / {{scenario}} / {{example}} — current character card fields
@@ -3509,15 +3586,57 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
   result = result.replace(/\{\{chatId\}\}/gi, ctx.chatId ?? "");
   result = result.replace(/\{\{lastGenerationType\}\}/gi, ctx.lastGenerationType ?? "");
   result = result.replace(/\{\{idle_duration\}\}/gi, ctx.idleDuration ?? "");
-  result = result.replace(PERSONA_REFERENCE_ID_PATTERN, (match, personaId: string) => {
-    const reference = ctx.personaReferences?.[personaId];
-    return reference !== undefined ? reference : match;
-  });
+  // A card ID macro is the card's name, or with a field selector that field, its macros read as that card (#9907).
+  const referenceText = (
+    id: string,
+    selector: string | undefined,
+    names: Record<string, string> | undefined,
+    profiles: MacroContext["characterReferenceProfiles"],
+    scope: (profile: CharacterMacroProfile) => MacroContext,
+  ): string | undefined => {
+    const parsed = parseReferenceSelector(selector);
+    if (parsed === null) return undefined;
+    if (parsed === "card" || parsed === "name" || parsed === "all") return names?.[id];
+    const profile = profiles && Object.hasOwn(profiles, id) ? profiles[id] : undefined;
+    if (!profile) return undefined;
+    const value = stripMacroComments(profile[parsed] ?? "");
+    if (!value.includes("{{")) return value;
+    if (fieldResolutionDepth >= MAX_CHARACTER_FIELD_RESOLUTION_DEPTH) return "";
+    return resolveMacros(value, scope(profile), {
+      ...nestedMacroOptions(options),
+      trimResult: false,
+      fieldResolutionDepth: fieldResolutionDepth + 1,
+      deferCharacterMacros: undefined,
+    });
+  };
+  result = result.replace(
+    PERSONA_REFERENCE_ID_PATTERN,
+    (match, personaId: string, selector?: string) =>
+      referenceText(personaId, selector, ctx.personaReferences, ctx.personaReferenceProfiles, (profile) => ({
+        ...ctx,
+        user: profile.name,
+        userPhonetic: profile.phoneticName || profile.name,
+        personaFields: { ...profile },
+      })) ?? match,
+  );
   const unresolvedCharacterReferences = new Set<string>();
-  result = result.replace(CHARACTER_REFERENCE_ID_PATTERN, (match, characterId: string) => {
-    const reference = ctx.characterReferences?.[characterId];
+  result = result.replace(CHARACTER_REFERENCE_ID_PATTERN, (match, characterId: string, selector?: string) => {
+    const reference = referenceText(
+      characterId,
+      selector,
+      ctx.characterReferences,
+      ctx.characterReferenceProfiles,
+      // A bracketed group block in the field repeats for this card alone; `{{group}}` still reads the roster.
+      (profile) => ({
+        ...ctx,
+        char: profile.name,
+        charPhonetic: profile.phoneticName || profile.name,
+        characterFields: { ...profile },
+        characterProfiles: [profile],
+      }),
+    );
     if (reference !== undefined) return reference;
-    unresolvedCharacterReferences.add(characterId);
+    if (selector === undefined) unresolvedCharacterReferences.add(characterId);
     return match;
   });
 

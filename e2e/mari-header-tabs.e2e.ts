@@ -9,6 +9,7 @@ const APP_VERSION = (
 /**
  * Slice 83 (item 4): Mari's destination row is a tablist. Arrow keys, Home and End move and select a tab, and
  * only one tab is in the tab order. The look changed, the geometry did not, so this spec checks roles and keys.
+ * #9893 added Changes (her open changes) before Chats, so Chats still closes the row.
  */
 test("Mari's destinations are a tablist with roving tab stops and arrow-key selection", async ({ page }) => {
   await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), APP_VERSION);
@@ -26,9 +27,10 @@ test("Mari's destinations are a tablist with roving tab stops and arrow-key sele
 
   const tablist = page.locator('[data-component="GlobalOmnibar"]').getByRole("tablist");
   const tabs = tablist.getByRole("tab");
-  await expect(tabs).toHaveCount(4);
+  await expect(tabs).toHaveCount(5);
   await expect(tabs.nth(0)).toHaveAccessibleName("Skills");
-  await expect(tabs.nth(3)).toHaveAccessibleName("Chats");
+  await expect(tabs.nth(3)).toHaveAccessibleName("Changes");
+  await expect(tabs.nth(4)).toHaveAccessibleName("Chats");
 
   // No destination is selected yet: the first tab is the one tab stop.
   await expect(tabs.nth(0)).toHaveAttribute("tabindex", "0");

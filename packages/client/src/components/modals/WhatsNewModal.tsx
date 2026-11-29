@@ -49,6 +49,81 @@ function localizedCopy(key: string): ReleaseCopy {
 // Add each release here before its version ships. Versions without a tailored
 // entry still get a one-time update notice and a link to their full release.
 const RELEASE_ANNOUNCEMENTS: Record<string, ReleaseAnnouncement> = {
+  "2.5.3": {
+    headline: localizedCopy("ui.modals.whatsnewmodal.release253.headline"),
+    intro: localizedCopy("ui.modals.whatsnewmodal.release253.intro"),
+    highlights: [],
+    story: [
+      {
+        id: "pictureEditing",
+        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.pictureEditing",
+        media: [
+          {
+            url: "/releases/2.5.3/picture-edit.mp4",
+            altKey: "ui.modals.whatsnewmodal.release253.media.pictureEditing",
+            kind: "video",
+          },
+          {
+            url: "/releases/2.5.3/picture-versions.jpg",
+            altKey: "ui.modals.whatsnewmodal.release253.media.pictureEditing2",
+          },
+        ],
+      },
+      {
+        id: "lorebooks",
+        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.lorebooks",
+        media: [
+          {
+            url: "/releases/2.5.3/lorebook-library.jpg",
+            altKey: "ui.modals.whatsnewmodal.release253.media.lorebooks",
+          },
+          {
+            url: "/releases/2.5.3/lorebook-sets.jpg",
+            altKey: "ui.modals.whatsnewmodal.release253.media.lorebooks2",
+          },
+        ],
+      },
+      {
+        id: "rulesets",
+        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.rulesets",
+        media: [
+          {
+            url: "/releases/2.5.3/rulesets-builder.jpg",
+            altKey: "ui.modals.whatsnewmodal.release253.media.rulesets",
+          },
+          {
+            url: "/releases/2.5.3/rulesets-chat.jpg",
+            altKey: "ui.modals.whatsnewmodal.release253.media.rulesets2",
+          },
+        ],
+      },
+      {
+        id: "publicFace",
+        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.publicFace",
+      },
+      {
+        id: "agents",
+        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.agents",
+      },
+      {
+        id: "smallerThings",
+        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.smallerThings",
+      },
+      {
+        id: "moreThings",
+        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.moreThings",
+      },
+      {
+        id: "headsUp",
+        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.headsUp",
+      },
+      {
+        id: "thanks",
+        copyKey: "ui.modals.whatsnewmodal.release253.paragraphs.thanks",
+      },
+    ],
+    outro: localizedCopy("ui.modals.whatsnewmodal.release253.outro"),
+  },
   "2.5.2": {
     headline: localizedCopy("ui.modals.whatsnewmodal.release252.headline"),
     intro: localizedCopy("ui.modals.whatsnewmodal.release252.intro"),

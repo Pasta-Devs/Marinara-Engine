@@ -3330,12 +3330,13 @@ html[data-mari-ios-webkit] :is(.mari-modal, .mari-right-panel-content) [class*="
 
 /* Resolve the app background before the panel remaps its neutral-surface tokens.
    An opaque backing keeps covered settings from showing through without blur.
-   An editor shell (the connection window, a character's sprite window) keeps its editor surface, as in other browsers. */
+   An editor shell (the connection window, a character's sprite window) keeps its editor surface, as in other browsers.
+   :where() keeps that exclusion at zero specificity, so Apply Colors on a chat-styled panel still outranks the backing. */
 html[data-mari-ios-webkit] .mari-modal {
   --mari-modal-opaque-bg: var(--marinara-app-background-color, var(--background));
 }
 
-html[data-mari-ios-webkit] .mari-modal .mari-modal-panel:not(.mari-editor-shell) {
+html[data-mari-ios-webkit] .mari-modal .mari-modal-panel:not(:where(.mari-editor-shell)) {
   background-color: var(--mari-modal-opaque-bg);
   background-image: linear-gradient(var(--marinara-chat-chrome-panel-bg), var(--marinara-chat-chrome-panel-bg));
 }
@@ -9629,7 +9630,9 @@ html[data-marinara-reduced-effects="true"] .mari-window {
    applies to every matched row, so a streaming, hovered or focused row is rendered in full to keep
    its menus and overhanging controls unclipped. The last few rows are rendered in full because a
    row that mounts at the bottom (a finished reply) would otherwise render at its estimate first
-   and jump the scroll. */
+   and jump the scroll. A row also renders in full until useChatRowsMeasured has seen its height:
+   rows above the opening position never rendered, and in Linux WebKit one that scrolled into view
+   left its estimate a frame later, under the reader's tap or a message jump (#9842). */
 [data-message-id] {
   content-visibility: auto;
   contain-intrinsic-size: auto 6rem;
@@ -9640,7 +9643,7 @@ html[data-marinara-reduced-effects="true"] .mari-window {
 [data-message-id]:is(.mari-roleplay-message-row, .mari-message-narrator) {
   contain-intrinsic-size: auto 12rem;
 }
-[data-message-id]:is([aria-busy="true"], :hover, :focus-within),
+[data-message-id]:is([aria-busy="true"], :hover, :focus-within, :not([data-row-measured])),
 :nth-last-child(-n + 6) > [data-message-id] {
   content-visibility: visible;
 }

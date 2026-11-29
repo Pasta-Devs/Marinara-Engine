@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
+import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -48,6 +49,8 @@ for (const theme of ["dark", "light"] as const) {
       theme,
     });
     await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+    // A reload that cuts off one of the page's fetches, such as her status poll, is a WebKit page error (#6677).
+    await trackPageFetches(page);
     const openMari = async () => {
       await expect(page.getByRole("heading", { name: "What shall we cook tonight?" })).toBeVisible();
       await page.getByRole("button", { name: "Ask Professor Mari", exact: true }).click();
@@ -104,6 +107,7 @@ for (const theme of ["dark", "light"] as const) {
       const connection = await created.json();
       connectionId = connection.id;
       availableConnections = [connection];
+      await waitForPageFetchesToSettle(page);
       await page.reload();
       await openMari();
       await expect(pane.getByRole("button", { name: "Provider: Mari guidance fixture", exact: true })).toBeVisible();

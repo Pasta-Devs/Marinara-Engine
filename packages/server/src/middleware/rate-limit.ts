@@ -162,6 +162,18 @@ export const ADMIN_RESTART_RATE_LIMIT = {
   timeWindow: 60_000,
 } as const satisfies MarinaraRouteRateLimit;
 
+/** Push notification settings: privileged reads and writes of the ntfy address, topic and switches. */
+export const PUSH_NOTIFICATION_SETTINGS_RATE_LIMIT = {
+  max: 30,
+  timeWindow: 60_000,
+} as const satisfies MarinaraRouteRateLimit;
+
+/** A test notification goes out to the ntfy server, so it gets a small allowance of its own. */
+export const PUSH_NOTIFICATION_TEST_RATE_LIMIT = {
+  max: 6,
+  timeWindow: 60_000,
+} as const satisfies MarinaraRouteRateLimit;
+
 export const REQUEST_TIMEOUT_SETTINGS_RATE_LIMIT = {
   max: 30,
   timeWindow: 60_000,

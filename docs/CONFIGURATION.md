@@ -74,9 +74,9 @@ With no login set, the server accepts only trusted sources: loopback, addresses 
 | `BYPASS_AUTH_TAILSCALE` | automatic | Empty: a device skips the login only when it connects straight to this computer's Tailscale address. Tailscale Serve, Funnel or another proxy still need a login. `true`: legacy bypass of all `100.64.0.0/10`. `false`: normal access control. |
 | `BYPASS_AUTH_DOCKER` | automatic | Empty: trusts only a detected container interface and its gateway, and only while no login, `IP_ALLOWLIST` or `TRUSTED_AUTH_PROXY` is set. `true`: legacy or custom networks. `false`: normal access control. |
 | `REQUIRE_AUTH_FOR_DOCKER_PROXY` | `true` | Requires the login or allowlist for Docker traffic a proxy relays. Set `false` only when the proxy itself logs in every visitor. |
-| `REQUIRE_AUTH_FOR_LOOPBACK_PROXY` | `true` | Treats requests forwarded by a proxy or tunnel on the same machine as remote, including HTTP/1.0 such as nginx's default `proxy_pass`. Set `false` only when the proxy itself logs in every visitor. |
+| `REQUIRE_AUTH_FOR_LOOPBACK_PROXY` | `true` | Treats requests forwarded by a proxy or tunnel on the same machine as remote. The proxy must add a forwarding header such as `X-Forwarded-For`; see [Add a forwarding header](REMOTE_ACCESS.md#add-a-forwarding-header). Set `false` only when the proxy itself logs in every visitor. |
 | `TRUSTED_AUTH_PROXY` | empty | IPs or CIDRs of a forward-auth proxy (tinyauth, Authelia, Authentik, oauth2-proxy) that logs in every visitor. Its requests skip the login and `IP_ALLOWLIST`. It must protect every path, and Marinara must not be reachable around it. |
-| `TRUSTED_HOSTS` | empty | Extra public or proxy hostnames Marinara answers, such as `chat.example.com`. Direct IPs, `localhost`, `.local`, `.home.arpa` and single-label LAN names work without it. Names in `CSRF_TRUSTED_ORIGINS` or `CORS_ORIGINS` are also accepted. |
+| `TRUSTED_HOSTS` | empty | Extra public or proxy hostnames Marinara answers, such as `chat.example.com`. Direct IPs, `localhost`, `.local`, `.home.arpa` and single-label LAN names work without it. Names in `CSRF_TRUSTED_ORIGINS` or `CORS_ORIGINS` are also accepted. A device in `IP_ALLOWLIST`, on Tailscale or let in by `ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK` or `ALLOW_UNAUTHENTICATED_REMOTE` that uses a `.local`, `.home.arpa` or single-label name other than this computer's own name needs the login, unless the name is listed here. In Docker, list the LAN name you use. |
 | `SSL_CERT` | empty | Path to a TLS certificate. Set with `SSL_KEY` to serve HTTPS directly. |
 | `SSL_KEY` | empty | Path to the TLS private key. |
 | `CSRF_TRUSTED_ORIGINS` | empty | Extra browser origins allowed to save changes, for a public domain or unusual port. The literal `null` is ignored, including for the Android APK. |
@@ -161,7 +161,7 @@ On the server's own computer, these actions usually work without the secret. A r
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `ADMIN_SECRET` | empty | Secret for privileged actions from remote devices. |
-| `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | `true` requires the secret on the server's own computer too. |
+| `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | `true` requires the secret on the server's own computer too. Set it when a reverse proxy or tunnel on that computer publishes Marinara. |
 | `UPDATES_APPLY_ENABLED` | `false` | Lets the browser apply same-channel updates (**Apply Update**). A release-channel switch from a browser on the server's computer works without it. Git installs only. |
 | `UPDATES_APPLY_DISABLED` | unset | Refuses all server-side update apply, including the channel switch. Wins over `UPDATES_APPLY_ENABLED`. The dev and e2e launchers set it. |
 | `UPDATES_ALLOW_REMOTE_APPLY` | `false` | Lets a remote device apply updates, with a valid secret. |
@@ -313,7 +313,7 @@ The tables above cover access control, storage, logging, timeouts, privileged ac
 | `MARINARA_SHARED_GPU_HOSTS` | empty | Comma-separated `host:port` list for one GPU shared by a local model and a local image or video backend, such as llama-swap. Text and media requests to a listed host take turns, so a picture cannot wait forever behind chat replies. A picture or clip waits at most `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`. Embeddings are not held. Applies to new requests without a restart. |
 | `MARINARA_ENV_WATCH` | `1` | How `.env` is watched. Default: change events (about 250 ms debounce) with a 30-second check as fallback. `poll`: always the 30-second check. `0`: off. See [Restart or hot reload](#restart-or-hot-reload). |
 | `TZ` | system default | Host fallback timezone for server jobs, such as `Europe/Warsaw`. Leave it unset or empty to use the host timezone. A saved Conversation **Schedule timezone** takes priority for schedules. |
-| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Browser origins allowed to make cross-origin requests. |
+| `CORS_ORIGINS` | empty | Browser origins on another address allowed to make cross-origin requests. Marinara's own pages and the Vite dev server need no entry. On an APK-managed Android install, pages served on the phone itself are never allowed. |
 | `AUTO_CREATE_DEFAULT_CONNECTION` | `true` | Legacy flag. Current builds bundle no starter key, so it creates nothing. Add your own account in the app. |
 
 **Schedule timezone** defaults to your device's timezone. You can change it during Conversation setup, in Conversation Chat Settings or in the character schedule editor. It is one global setting shared by every Conversation chat and synced to other clients on the same server.

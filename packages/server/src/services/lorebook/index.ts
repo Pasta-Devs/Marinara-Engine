@@ -59,12 +59,23 @@ export interface LorebookScanResult {
     activationSources: LorebookActivationSource[];
     matchType: LorebookMatchType;
     semanticScore?: number;
+    /** A character or character-tag filter can leave this entry out of some characters' turns. */
+    characterFiltered?: true;
+    /** The content with its card ID macros as written, when the resolver keeps them (see ActivatedEntry). */
+    referenceContent?: string;
   }>;
   budgetSkippedEntries: LorebookBudgetSkippedEntry[];
   /** Updated per-chat entry state overrides (ephemeral countdown). Caller should persist to chat metadata. */
   updatedEntryStateOverrides?: Record<string, { ephemeral?: number | null; enabled?: boolean }>;
   /** Updated per-chat timing states for sticky/cooldown/delay. Caller should persist to chat metadata. */
   updatedEntryTimingStates?: Record<string, LorebookEntryTimingState>;
+}
+
+function hasCharacterFilter(entry: LorebookEntry): boolean {
+  return (
+    ((entry.characterFilterMode ?? "any") !== "any" && (entry.characterFilterIds?.length ?? 0) > 0) ||
+    ((entry.characterTagFilterMode ?? "any") !== "any" && (entry.characterTagFilters?.length ?? 0) > 0)
+  );
 }
 
 export function scopeLorebookScanResultToCharacterContext(
@@ -514,6 +525,8 @@ export function applyPerLorebookTokenBudgets(
 
 export interface LorebookContentResolution {
   content: string;
+  /** The same resolution with its card ID macros as written, for a prompt that adds the cards it references. */
+  referenceContent?: string;
   commit?: () => void;
   rollback?: () => void;
 }
@@ -620,6 +633,7 @@ function resolveLorebookResolutionPass(
     entries.push({
       ...candidate,
       rawContent: candidate.rawContent ?? candidate.entry.content,
+      referenceContent: resolved.referenceContent,
       entry: {
         ...candidate.entry,
         content: resolved.content,
@@ -1720,6 +1734,8 @@ export async function processLorebooks(
         matchedKeys: a.matchedKeys,
         matchType: getLorebookMatchType(a.matchedKeys),
         ...(semanticScore !== undefined ? { semanticScore } : {}),
+        ...(hasCharacterFilter(a.entry) ? { characterFiltered: true as const } : {}),
+        ...(a.referenceContent !== undefined ? { referenceContent: a.referenceContent } : {}),
       };
     }),
     budgetSkippedEntries: budgetResult.budgetSkippedEntries.map((entry) => ({

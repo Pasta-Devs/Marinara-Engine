@@ -3630,11 +3630,11 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   }
 }
 
+/* No blur: a blur filter animating on every letter crashes the page in Linux WebKit's compositor (#9842). */
 @keyframes mari-char-in {
   from {
     opacity: 0;
     transform: translateY(0.5rem) rotate(4deg);
-    filter: blur(4px);
   }
 }
 

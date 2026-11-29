@@ -102,6 +102,8 @@ async function readLayout(page: Page) {
       scrollbar: scroll ? scroll.offsetWidth - scroll.clientWidth : 0,
       pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       transcriptOverflow: scroll ? scroll.scrollWidth - scroll.clientWidth : 0,
+      // How far the transcript sits above its newest message; a chat opens at 0.
+      transcriptBottomGap: scroll ? scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop : 0,
     };
   });
 }
@@ -434,7 +436,12 @@ test("Chat position changes nothing on a phone", async ({ page, request }, testI
   const { chat, cleanup } = await createChat(request);
   try {
     await open(page, chat.id);
-    const center = await settledLayout(page, (layout) => expectOneColumnOnPhone(layout));
+    const center = await settledLayout(page, (layout) => {
+      expectOneColumnOnPhone(layout);
+      // The chat lands at its newest message in the first frame after its rows mount. On a busy Linux WebKit
+      // runner that frame came after this baseline, and the landing moved every row up (#9842).
+      expect(layout.transcriptBottomGap).toBeLessThanOrEqual(1);
+    });
     for (const position of ["left", "right"] as const) {
       await setPosition(page, position);
       await expect

@@ -12,7 +12,7 @@ import {
 } from "@marinara-engine/shared";
 import { wrapContent } from "../prompt/format-engine.js";
 import { sanitizeExampleDialoguePromptLeaf, sanitizePromptLeaf } from "../prompt/prompt-escaping.js";
-import { cardPromptText } from "../prompt/card-text.js";
+import { cardPromptText, recordCardText, type PromptCardTexts } from "../prompt/card-text.js";
 
 export type CharacterPromptInfo = {
   id: string;
@@ -298,6 +298,8 @@ export function injectIdentityFallbackMessages(args: {
   isConversation?: boolean;
   /** #9427: an impersonated Roleplay turn, so a card with a Public Face sends only it. */
   impersonatePublicFaces?: boolean;
+  /** Collects each character block added here, for Individual group turns (#9904). */
+  cardTexts?: PromptCardTexts;
 }): void {
   const allContent = args.messages.map((message) => message.content).join("\n");
   const promptTemplateSources = args.promptTemplateSources ?? [];
@@ -328,10 +330,14 @@ export function injectIdentityFallbackMessages(args: {
       // Only Roleplay without a preset gets here, always in the xml format, so "none" needs no name line.
       const leaf = sanitizePromptLeaf(resolveCharacterMacros(publicFace), args.wrapFormat).trim();
       if (leaf) {
-        insertAfterFirstSystemMessage(
-          args.messages,
-          wrapContent(wrapContent(leaf, "public_face", args.wrapFormat, 2), character.name, args.wrapFormat, 1),
+        const faceBlock = wrapContent(
+          wrapContent(leaf, "public_face", args.wrapFormat, 2),
+          character.name,
+          args.wrapFormat,
+          1,
         );
+        insertAfterFirstSystemMessage(args.messages, faceBlock);
+        recordCardText(args.cardTexts?.cards, character.id, faceBlock);
       }
       continue;
     }
@@ -374,6 +380,7 @@ export function injectIdentityFallbackMessages(args: {
     const firstSysIdx = args.messages.findIndex((message) => message.role === "system");
     const insertAt = firstSysIdx >= 0 ? firstSysIdx + 1 : 0;
     args.messages.splice(insertAt, 0, { role: "system", content: block });
+    recordCardText(args.cardTexts?.cards, character.id, block);
   }
 
   const resolvedPersonaFields: Record<PersonaFallbackFieldKey, string> = {
