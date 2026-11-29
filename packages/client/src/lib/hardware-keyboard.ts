@@ -46,7 +46,8 @@ export function isHardwareKeyPress(
 }
 
 function onKeyDown(event: KeyboardEvent) {
-  if (seen) return;
+  // Keys the page sends itself (a script's Escape to close a menu) say nothing about the device.
+  if (seen || !event.isTrusted) return;
   const path = typeof event.composedPath === "function" ? event.composedPath() : [event.target];
   if (
     !isHardwareKeyPress(
