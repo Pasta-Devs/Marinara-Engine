@@ -2226,7 +2226,9 @@ export function buildGmFormatReminder(
       `- Commands: [tag: params].`,
       `- NEVER mix narration and dialogue in the same line; output them separately.`,
       ...(ctx.rating === "nsfw"
-        ? [`- Adult rating: explicit content is allowed when the story calls for it.${gentle ? "" : " No plot armor."}`]
+        ? [
+            `- Adult rating: don't fade to black or steer away from romantic or sexual threads the player or story opens.${gentle ? "" : " No plot armor."}`,
+          ]
         : []),
       // The player's hard limits, said again closest to generation (the full block is in the system prompt).
       ...(boundariesReminder ? [boundariesReminder] : []),
