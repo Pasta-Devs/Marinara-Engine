@@ -27,6 +27,16 @@ assert.equal(isHardwareKeyPress(key("k", { metaKey: true }), true), true, "⌘ w
 assert.equal(isHardwareKeyPress(key("Meta", { metaKey: true }), true), false, "⌘ alone, in a field, says nothing yet");
 assert.equal(isHardwareKeyPress(key("Unidentified", { keyCode: 229 }), false), false, "Android's composing key");
 assert.equal(isHardwareKeyPress(key("a", { isComposing: true }), false), false);
+for (const button of [
+  "AudioVolumeUp",
+  "AudioVolumeMute",
+  "MediaPlayPause",
+  "MediaTrackNext",
+  "GoBack",
+  "Power",
+  "BrowserBack",
+])
+  assert.equal(isHardwareKeyPress(key(button), false), false, `${button}: a device or headset button, not a keyboard`);
 
 const ids = (tabs: readonly { id: string }[]) => tabs.map((tab) => tab.id);
 assert.ok(ids(OVERHAUL_SETTINGS_TABS).includes("shortcuts"));

@@ -15,6 +15,8 @@ import { isTouchDevice } from "./touch-device";
 
 const SEEN_KEY = "marinara-hardware-keyboard-seen";
 const FINE_POINTER = "(any-pointer: fine)";
+const DEVICE_BUTTON_KEY =
+  /^(?:Audio|Media|Browser|Launch|Mic|Brightness|TV)|^(?:GoBack|GoHome|Power|PowerOff|WakeUp|Sleep|Standby|Camera|CameraFocus|AppSwitch|Call|EndCall|HeadsetHook|VoiceDial|Dead|Process)$/;
 
 let seen = readSeen();
 const listeners = new Set<() => void>();
@@ -35,6 +37,8 @@ export function isHardwareKeyPress(
 ): boolean {
   // Android's on-screen keyboards send "Unidentified" (229) while composing.
   if (event.isComposing || event.keyCode === 229 || !event.key || event.key === "Unidentified") return false;
+  // A phone's or tablet's own buttons, and Bluetooth headphones or remotes, send keys too: volume, media, power, back.
+  if (DEVICE_BUTTON_KEY.test(event.key)) return false;
   if (!typingInto) return true;
   if (event.key === "Tab" || event.key === "Escape") return true;
   const modifierOnly = event.key === "Control" || event.key === "Meta" || event.key === "Alt";

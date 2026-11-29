@@ -85,7 +85,10 @@ function scrollToSection(id: SettingsSectionId, attempt = 0, controlId?: string 
  * A setting picked somewhere else (omnibar, Professor Mari, a link): the navigation already chose
  * this page's tab; here the page goes to the section or row and flashes it, then forgets the request.
  */
-function useSettingsJumpTarget(onJump: (sectionId: SettingsSectionId, controlId: string | null) => void) {
+function useSettingsJumpTarget(
+  onJump: (sectionId: SettingsSectionId, controlId: string | null) => void,
+  tabs: readonly (typeof OVERHAUL_SETTINGS_TABS)[number][] = OVERHAUL_SETTINGS_TABS,
+) {
   const controlId = useUIStore((s) => s.settingsTargetControlId);
   const targetSectionId = useUIStore((s) => s.settingsTargetSectionId);
   const jump = useRef(onJump);
@@ -99,10 +102,11 @@ function useSettingsJumpTarget(onJump: (sectionId: SettingsSectionId, controlId:
     ui.setSettingsTargetControlId(null);
     ui.setSettingsTargetSectionId(null);
     if (!sectionId) return;
-    const tab = overhaulSettingsTabFor(sectionId);
+    // The tab shown for it here (Touch gestures sit under General on a tablet without a keyboard).
+    const tab = tabs.find((item) => item.sections.includes(sectionId))?.id ?? overhaulSettingsTabFor(sectionId);
     if (tab && useOverhaulStore.getState().settingsTab !== tab) useOverhaulStore.getState().setSettingsTab(tab);
     jump.current(sectionId, controlId);
-  }, [controlId, targetSectionId]);
+  }, [controlId, targetSectionId, tabs]);
 }
 
 type Chip = { id: SettingsSectionId; label: string };
@@ -553,7 +557,7 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
   useEffect(() => {
     scrollEl?.scrollTo({ top: 0 });
   }, [scrollEl, tab.id]);
-  useSettingsJumpTarget((sectionId, controlId) => scrollToSection(sectionId, 0, controlId));
+  useSettingsJumpTarget((sectionId, controlId) => scrollToSection(sectionId, 0, controlId), tabs);
 
   const results = useSettingsSearch(query, tabs).filter((result) => !tablet || !HIDDEN_ON_DEVICE.has(result.id));
 
