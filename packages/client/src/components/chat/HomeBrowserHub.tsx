@@ -30,6 +30,7 @@ import {
   Eye,
   EyeOff,
   ExternalLink,
+  GraduationCap,
   Pencil,
   Heart,
   LibraryBig,
@@ -2674,7 +2675,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                             {t("home.connectModel.cta")}
                           </button>
                         )}
+                        {/* Her symbol from her tab, like the icons on its siblings (mobile QC m3 P1). */}
                         <button type="button" className="ov-btn" onClick={openProfessor}>
+                          <GraduationCap size={14} aria-hidden="true" />
                           {t("home.browser.professorTab")}
                         </button>
                         {localizedBrowserPackages.map(({ item, display }) => (
