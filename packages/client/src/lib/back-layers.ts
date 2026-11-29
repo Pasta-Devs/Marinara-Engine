@@ -162,6 +162,43 @@ function phonePageLayers(layers: BackLayer[]) {
     });
 }
 
+/**
+ * How many places the desktop's Back can step to, and how it steps (place-history.ts registers this while it records
+ * places; kept out of this file so the stores-only lanes don't load the top bar).
+ */
+export type PlaceSteps = { back: number; goBack: () => void; goForward: () => void };
+let readPlaceSteps: (() => PlaceSteps) | null = null;
+
+export function registerPlaceSteps(read: () => PlaceSteps): () => void {
+  readPlaceSteps = read;
+  return () => {
+    if (readPlaceSteps === read) readPlaceSteps = null;
+  };
+}
+
+/** True where the browser's own Back and Forward step through places (see `desktopPlaceLayers`). */
+export function browserBackStepsPlaces(): boolean {
+  const overhaul = useOverhaulStore.getState();
+  return overhaul.enabled && overhaul.desktop && !SPLIT_PANE && !isTouchDevice();
+}
+
+/**
+ * New layout in a desktop browser with a mouse: the browser's Back (and the mouse's back button, and Forward after it)
+ * steps through the places you visited, the same as Alt+← and the top bar's ← (owner's call, Nov 29). One entry per
+ * place there is to go back to, pushed when a place is visited (inside that click), so nothing is ever pushed
+ * without a tap. With nothing to go back to there is no entry, so Back leaves the app as it always did.
+ * An editor is a place of its own, so this replaces the "detail" layers there: one Back for both, never a close that
+ * records a new place and then a Back that reopens the editor (ping-pong).
+ * Returns true when it applies.
+ */
+function desktopPlaceLayers(layers: BackLayer[]): boolean {
+  if (!readPlaceSteps || !browserBackStepsPlaces()) return false;
+  const steps = readPlaceSteps();
+  for (let index = 0; index < steps.back; index += 1)
+    layers.push({ id: index === 0 ? "place" : `place-${index}`, close: steps.goBack, reopen: steps.goForward });
+  return true;
+}
+
 /** The phone's Chats / Library page and All tabs grid: both slide over the page, so back closes them. */
 function phoneSheetLayers(layers: BackLayer[]) {
   const overhaul = useOverhaulStore.getState();
@@ -228,6 +265,7 @@ export function getStoreBackLayers(): BackLayer[] {
   const layers: BackLayer[] = [];
 
   phonePageLayers(layers);
+  const places = desktopPlaceLayers(layers);
 
   if (isShellOverlayMode()) {
     if (selectSidebarShown(ui))
@@ -252,7 +290,7 @@ export function getStoreBackLayers(): BackLayer[] {
     for (let index = 0; index < levels; index += 1)
       layers.push({ id: index === 0 ? "chat-settings-return" : `chat-settings-return-${index}`, close: () => {} });
   }
-  if (ui.hasAnyDetailOpen()) {
+  if (ui.hasAnyDetailOpen() && !places) {
     for (let index = 0; index <= ui.mainSurfaceHistory.length; index += 1)
       layers.push({
         id: index === 0 ? "detail" : `detail-${index}`,

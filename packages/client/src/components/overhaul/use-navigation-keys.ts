@@ -21,6 +21,7 @@ import { placeKeyStep, tabKeyAction, tabKeyTarget } from "../../lib/navigation-k
 import { useUIStore } from "../../stores/ui.store";
 import { activateTab, closeTabAndMove, currentTabNow } from "./OverhaulTopBar";
 import { goBackPlace, goForwardPlace, placeHistoryActive, usePlaceHistory } from "./place-history";
+import { browserBackStepsPlaces } from "../../lib/back-layers";
 
 /** Something else has the keyboard: a dialog, a window over the page, or Search. */
 function somethingOver(): boolean {
@@ -77,7 +78,9 @@ export function useNavigationKeys() {
     const onMouseDown = (event: MouseEvent) => {
       pressed = null;
       if (event.button !== MOUSE_BACK && event.button !== MOUSE_FORWARD) return;
-      if (!placeHistoryActive() || somethingOver()) return;
+      // With a mouse, the browser's own Back and Forward already step through places (back-layers.ts): the buttons
+      // are left to it, so a browser that goes back anyway can't make it two steps.
+      if (!placeHistoryActive() || browserBackStepsPlaces() || somethingOver()) return;
       const places = usePlaceHistory.getState();
       if (event.button === MOUSE_BACK ? !places.canBack : !places.canForward) return;
       pressed = event.button;
