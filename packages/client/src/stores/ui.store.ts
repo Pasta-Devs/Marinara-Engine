@@ -333,6 +333,21 @@ export const RIGHT_PANEL_WIDTH_MAX = 520;
 /** The one desktop sidebar's width range: both stored widths are kept equal inside it. */
 export const SHARED_SIDEBAR_WIDTH_MIN = Math.max(SIDEBAR_WIDTH_MIN, RIGHT_PANEL_WIDTH_MIN);
 export const SHARED_SIDEBAR_WIDTH_MAX = Math.min(SIDEBAR_WIDTH_MAX, RIGHT_PANEL_WIDTH_MAX);
+export const SHARED_SIDEBAR_WIDTH_DEFAULT = 320;
+
+/** The side panes grow with Display Size: the stored width is the one at the default size, times this on screen. */
+export function sidebarScaleForFontSize(fontSize: number) {
+  return Math.max(0.7, fontSize / 17);
+}
+
+/** Sets the one sidebar's width from a width on screen (docked Chat settings is that sidebar too). */
+export function setSharedSidebarDisplayWidth(displayWidth: number) {
+  const ui = useUIStore.getState();
+  const stored = Math.round(displayWidth / sidebarScaleForFontSize(ui.fontSize));
+  const width = Math.max(SHARED_SIDEBAR_WIDTH_MIN, Math.min(SHARED_SIDEBAR_WIDTH_MAX, stored));
+  ui.setSidebarWidth(width);
+  ui.setRightPanelWidth(width);
+}
 export const TRACKER_PANEL_SIZE_PROFILE_WIDTHS: Record<TrackerPanelSizeProfile, number> = {
   compact: 280,
   standard: 340,
@@ -2710,9 +2725,9 @@ export const useUIStore = create<UIState>()(
         showHomeBrowserAddressBar: true,
         sidebarOpen: true,
         sidebarHiddenForFight: false,
-        sidebarWidth: 320,
+        sidebarWidth: SHARED_SIDEBAR_WIDTH_DEFAULT,
         rightPanelOpen: false,
-        rightPanelWidth: 320,
+        rightPanelWidth: SHARED_SIDEBAR_WIDTH_DEFAULT,
         rightPanel: "chat" as Panel,
         sidebarSide: "right" as SidebarSide,
         trackerPanelEnabled: true,

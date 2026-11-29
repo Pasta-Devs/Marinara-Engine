@@ -12,6 +12,7 @@ import { cn } from "../../lib/utils";
 import { getDrawerWindowId } from "../../lib/floating-window-layout";
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { useOverhaulMobile, useOverhaulStore, type OverhaulChatSettingsLayout } from "../../stores/overhaul.store";
+import { SHARED_SIDEBAR_WIDTH_DEFAULT, setSharedSidebarDisplayWidth, useUIStore } from "../../stores/ui.store";
 import { OvSeg } from "./LoreEntryParts";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
@@ -22,7 +23,12 @@ const MODE_LABELS: Record<string, string> = {
 };
 
 const EMPTY_LAYOUT: OverhaulChatSettingsLayout = { order: [], hidden: [] };
-const MIN_WIDTH = 320;
+
+function resetSharedSidebarWidth() {
+  const ui = useUIStore.getState();
+  ui.setSidebarWidth(SHARED_SIDEBAR_WIDTH_DEFAULT);
+  ui.setRightPanelWidth(SHARED_SIDEBAR_WIDTH_DEFAULT);
+}
 
 function useLayout(mode: string) {
   return useOverhaulStore((state) => state.chatSettingsLayouts[mode]) ?? EMPTY_LAYOUT;
@@ -37,10 +43,9 @@ function popOutSection(id: string) {
   (button as HTMLButtonElement | null | undefined)?.click();
 }
 
-/** Order and visibility rules, plus the docked width, as one generated style sheet. */
+/** Order and visibility rules as one generated style sheet. */
 export function OvChatSettingsStyle({ mode }: { mode: string }) {
   const layout = useLayout(mode);
-  const width = useOverhaulStore((state) => state.chatSettingsWidth);
   const editing = useOverhaulStore((state) => state.chatSettingsEditing);
   const css = useMemo(() => {
     const scope = ':root[data-overhaul="on"] .ov-cs';
@@ -49,7 +54,6 @@ export function OvChatSettingsStyle({ mode }: { mode: string }) {
       return `${scope} .ov-cs__scroll > :is(${attr}, :not([data-ov-contents]):has(${attr})), ${scope} .ov-cs__scroll > [data-ov-contents] > ${attr}`;
     };
     const rules: string[] = [];
-    if (width) rules.push(`${scope} { --ov-cs-width: ${Math.round(width)}px; }`);
     layout.order.forEach((id, index) => {
       rules.push(`${target(id)} { order: ${index - 5000} !important; }`);
     });
@@ -59,7 +63,7 @@ export function OvChatSettingsStyle({ mode }: { mode: string }) {
       }
     }
     return rules.join("\n");
-  }, [layout, width, editing]);
+  }, [layout, editing]);
   return css ? <style data-ov-chat-settings>{css}</style> : null;
 }
 
@@ -188,7 +192,6 @@ export function OvChatSettingsEditor({
   const setLayout = useOverhaulStore((state) => state.setChatSettingsLayout);
   const floating = useOverhaulStore((state) => state.chatSettingsFloating);
   const setFloating = useOverhaulStore((state) => state.setChatSettingsFloating);
-  const setWidth = useOverhaulStore((state) => state.setChatSettingsWidth);
   const overhaulMobile = useOverhaulMobile();
   const [sections, setSections] = useState<SectionInfo[]>(() => readSections(container));
   const [dragId, setDragId] = useState<string | null>(null);
@@ -250,7 +253,7 @@ export function OvChatSettingsEditor({
               : localizeUi("ui.overhaul.ovchatsettingseditor.dragTheLeftEdgeToMakeItWiderOr")}
           </small>
           {!floating ? (
-            <button type="button" className="ov-ed__link" onClick={() => setWidth(0)}>
+            <button type="button" className="ov-ed__link" onClick={() => resetSharedSidebarWidth()}>
               {localizeUi("ui.overhaul.ovchatsettingseditor.defaultWidth")}
             </button>
           ) : null}
@@ -366,7 +369,6 @@ export function OvChatSettingsEditor({
 /** Left-edge handle that resizes the docked drawer (shown in Edit mode). */
 export function OvChatSettingsResizeHandle() {
   const { t: localizeUi } = useUiTranslation();
-  const setWidth = useOverhaulStore((state) => state.setChatSettingsWidth);
   const [dragging, setDragging] = useState(false);
   const onPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -379,10 +381,10 @@ export function OvChatSettingsResizeHandle() {
   const onPointerMove = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
       if (!dragging) return;
-      const max = Math.max(MIN_WIDTH, window.innerWidth - 360);
-      setWidth(Math.min(max, Math.max(MIN_WIDTH, window.innerWidth - event.clientX)));
+      // The one sidebar's width: Library and the other panes follow it.
+      setSharedSidebarDisplayWidth(window.innerWidth - event.clientX);
     },
-    [dragging, setWidth],
+    [dragging],
   );
   return (
     <div

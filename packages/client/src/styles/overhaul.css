@@ -4983,7 +4983,8 @@ input.ov-edhead__title:focus {
 
 /* ─── Chat settings drawer, v1 frames 04-07 ─── */
 .ov-cs {
-  --ov-cs-width: 27rem;
+  /* Docked, it is the one right sidebar, so it keeps that sidebar's width (set by the app shell). */
+  --ov-cs-width: var(--mari-one-sidebar-width, 20rem);
 }
 .mari-window.ov-cs--docked {
   top: calc(var(--ov-topbar-height) + var(--ov-tabrow-height, 0px)) !important;
@@ -5044,6 +5045,10 @@ input.ov-edhead__title:focus {
   color: var(--ov-muted);
   font-size: 0.8125rem;
   white-space: nowrap;
+}
+/* Docked, the top bar's Chat settings button already names the mode; the title keeps the room. */
+.ov-cs--docked .ov-cs__mode {
+  display: none;
 }
 .ov-cs__hidden {
   color: var(--ov-accent-text);
@@ -16132,6 +16137,16 @@ input.ov-edhead__title:not(#ov-x) {
 }
 .ov-setup__choices .ov-row {
   grid-template-columns: 8.875rem minmax(0, 1fr);
+}
+/* In a narrow column (the docked Chat settings pane) each question sits above its answer. */
+@container (max-width: 30rem) {
+  .ov-setup__choices .ov-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.3125rem;
+  }
+  .ov-setup__choices .ov-row > .ov-row__label:empty {
+    display: none;
+  }
 }
 .ov-setup__choice.is-waiting .ov-row__label small {
   color: var(--ov-accent-text);
