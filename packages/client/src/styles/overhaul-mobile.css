@@ -2062,7 +2062,8 @@
 /* A short value ("Default", "On") keeps its word; a long title wraps to a second line for it instead
    ("Chat buttons & windows  Defa…", mobile QC m3 L7). */
 .ovm-drill-row__title:not(#ovm-x) {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
+  max-width: 60%;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
