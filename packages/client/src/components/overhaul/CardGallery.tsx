@@ -17,7 +17,6 @@ import {
   Upload,
   MessageCircle,
   Plus,
-  Search,
   Download,
   Globe,
   Grid2x2,
@@ -29,7 +28,7 @@ import {
 } from "lucide-react";
 import { plainTextPreview } from "../../lib/plain-text-preview";
 import { formatRelativeContact } from "../../lib/relative-time";
-import { ViewSwitch } from "./LibraryTables";
+import { LibrarySearch, LibraryToolbar, ViewSwitch } from "./LibraryTables";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { avatarInitial } from "../../lib/avatar-initial";
 import { cn } from "../../lib/utils";
@@ -734,59 +733,55 @@ export function CardGallery({
         </button>
         {mobile ? viewSwitch : null}
       </header>
-      <div className="ov-gallery__tools">
-        <label className="ov-search">
-          <Search size={14} aria-hidden="true" />
-          <input
+      <LibraryToolbar
+        search={
+          <LibrarySearch
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={setSearch}
             placeholder={localize(kind === "characters" ? "Search characters or tag:name" : "Search personas")}
-            aria-label={localize(kind === "characters" ? "Search characters or tag:name" : "Search personas")}
           />
-        </label>
-        {/* Characters: Favorites is pinned first in the Tags list, so the button shows even with no tags. */}
-        {tagCounts.tags.length || pickedTags.length || kind === "characters" ? (
-          <TagFilter
-            tags={tagCounts.tags}
-            untagged={tagCounts.untagged}
-            picked={pickedTags}
-            onChange={setPickedTags}
-            favorites={
-              kind === "characters"
-                ? { count: favoriteCount, on: favoritesOnly, onChange: setFavoritesOnly }
-                : undefined
-            }
-          />
-        ) : null}
-        <span className="ov-gallery__spacer" />
-        <KitFolderViewToggle folders={folders} view={folderView} />
-        {mobile ? null : sizeSwitch}
-        <select
-          className="ov-select"
-          value={sort}
-          onChange={(event) => setSort(event.target.value as SortKey)}
-          aria-label={localize("Sort")}
-        >
-          <option value="name-asc">{localize("A to Z")}</option>
-          <option value="name-desc">{localize("Z to A")}</option>
-          <option value="recent">{localize("Recent")}</option>
-          <option value="newest">{localize("Newest")}</option>
-          <option value="oldest">{localize("Oldest")}</option>
-          <option value="tokens-desc">{localize("Most tokens")}</option>
-          <option value="tokens-asc">{localize("Fewest tokens")}</option>
-          <option value="custom">{localize("My order")}</option>
-        </select>
-        {/* A narrow split side shows this copy (beside the sort) and hides the header one, so the
-            toolbar keeps three lines (overhaul-mobile.css, SV14). */}
-        {mobile ? (
-          <ViewSwitch
-            gallery={!listView}
-            onChange={(gallery) => setListView(!gallery)}
-            className="ovm-lp-view--tools"
-          />
-        ) : null}
-        {mobile ? sizeSwitch : null}
-      </div>
+        }
+        filters={
+          // Characters: Favorites is pinned first in the Tags list, so the button shows even with no tags.
+          tagCounts.tags.length || pickedTags.length || kind === "characters" ? (
+            <TagFilter
+              tags={tagCounts.tags}
+              untagged={tagCounts.untagged}
+              picked={pickedTags}
+              onChange={setPickedTags}
+              favorites={
+                kind === "characters"
+                  ? { count: favoriteCount, on: favoritesOnly, onChange: setFavoritesOnly }
+                  : undefined
+              }
+            />
+          ) : null
+        }
+        extras={<KitFolderViewToggle folders={folders} view={folderView} />}
+        // Computer: the card-size switch (List is its first stop) is the view switch. Phones and tablets: List /
+        // Gallery is in the header, and the card sizes follow the sort.
+        view={mobile ? viewSwitch : sizeSwitch}
+        sort={
+          <>
+            <select
+              className="ov-select"
+              value={sort}
+              onChange={(event) => setSort(event.target.value as SortKey)}
+              aria-label={localize("Sort")}
+            >
+              <option value="name-asc">{localize("A to Z")}</option>
+              <option value="name-desc">{localize("Z to A")}</option>
+              <option value="recent">{localize("Recent")}</option>
+              <option value="newest">{localize("Newest")}</option>
+              <option value="oldest">{localize("Oldest")}</option>
+              <option value="tokens-desc">{localize("Most tokens")}</option>
+              <option value="tokens-asc">{localize("Fewest tokens")}</option>
+              <option value="custom">{localize("My order")}</option>
+            </select>
+            {mobile ? sizeSwitch : null}
+          </>
+        }
+      />
 
       {listView ? listBody : null}
       {/* First load: the grid (with its New card) waits for the cards, so they appear together instead of the

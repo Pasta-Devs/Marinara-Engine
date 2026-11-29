@@ -17,7 +17,6 @@ import {
   MoveRight,
   Pencil,
   Plus,
-  Search,
   Shuffle,
   SlidersHorizontal,
   Star,
@@ -37,6 +36,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { useOverhaulMobile } from "../../stores/overhaul.store";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
+import { LibrarySearch, LibraryToolbar } from "./LibraryTables";
 import { MasonryColumns } from "./MasonryColumns";
 import { ProviderIcon } from "../connections/ProviderIcon";
 import { hostOf } from "../connections/ConnectionGroup";
@@ -1035,9 +1035,9 @@ export function ConnectionsLanding() {
   const showGroup = (folders ?? []).length > 0 || byFolder;
   const showSearch = modelCount >= 8 || (accounts ?? []).length >= 3 || !!needle;
 
-  const makeKindSelect = (toolsCopy = false) => (
+  const kindSelect = (
     <select
-      className={cn("ov-select", ovMobile && "ovm-lp-filter", toolsCopy && "ovm-lp-filter--tools")}
+      className="ov-select"
       value={kind}
       onChange={(event) => setKind(event.target.value as KindFilter)}
       aria-label={localize("Kind")}
@@ -1050,9 +1050,9 @@ export function ConnectionsLanding() {
     </select>
   );
 
-  const makeGroupSelect = (toolsCopy = false) => (
+  const groupSelect = (
     <select
-      className={cn("ov-select", ovMobile && "ovm-lp-filter ovm-conn-group", toolsCopy && "ovm-lp-filter--tools")}
+      className="ov-select ovm-conn-group"
       value={groupBy}
       onChange={(event) => setGroupBy(event.target.value as "connection" | "folder")}
       aria-label={localize("Group")}
@@ -1102,23 +1102,19 @@ export function ConnectionsLanding() {
       </header>
       <MainLine connectionsList={rows} onJobs={() => openConnectionDetail(JOBS_PAGE_ID)} />
       {showSearch || showKind || showGroup ? (
-        <div className="ov-gallery__tools">
-          {showSearch ? (
-            <label className="ov-search">
-              <Search size={14} aria-hidden="true" />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={localize("Search accounts and models")}
-                aria-label={localize("Search accounts and models")}
-              />
-            </label>
-          ) : (
-            <span className="ov-gallery__spacer" />
-          )}
-          {showKind ? makeKindSelect(ovMobile) : null}
-          {showGroup ? makeGroupSelect(ovMobile) : null}
-        </div>
+        <LibraryToolbar
+          search={
+            showSearch ? (
+              <LibrarySearch value={search} onChange={setSearch} placeholder={localize("Search accounts and models")} />
+            ) : null
+          }
+          kind={
+            <>
+              {showKind ? kindSelect : null}
+              {showGroup ? groupSelect : null}
+            </>
+          }
+        />
       ) : null}
       {nothing && (needle || kind !== "all") ? (
         <p className="ov-list__empty">{localize("Nothing matches.")}</p>

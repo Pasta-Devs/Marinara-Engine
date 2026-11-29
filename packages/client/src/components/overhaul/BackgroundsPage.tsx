@@ -18,7 +18,6 @@ import {
   Layers,
   Pencil,
   Pin,
-  Search,
   Star,
   Tag,
   Trash2,
@@ -46,7 +45,7 @@ import {
   type BackgroundLibraryItem,
 } from "../panels/settings/use-background-library";
 import { countItemTags, matchesPickedTags, TagFilter } from "./TagFilter";
-import { ViewSwitch } from "./LibraryTables";
+import { LibrarySearch, LibraryToolbar, ViewSwitch } from "./LibraryTables";
 import { AssetsTitle } from "./AssetsTabs";
 import {
   KitEmpty,
@@ -426,107 +425,117 @@ export function BackgroundsPage() {
         <AssetsTitle>
           <h1 data-mari-part="page-title">{t("library.sections.backgrounds")}</h1>
         </AssetsTitle>
+        {/* Icon only, like New folder on every other Library page. */}
         <button
           type="button"
-          className={cn("ov-btn", mobile && "ov-btn--icon")}
+          className="ov-btn ov-btn--icon"
           onClick={() => void handleCreateFolder()}
           aria-label={localize("New folder")}
           title={localize("New folder")}
         >
-          <FolderPlus size={14} aria-hidden="true" />
-          {mobile ? null : localize("New folder")}
+          <FolderPlus size={15} aria-hidden="true" />
         </button>
         {uploadButton}
         {mobile ? <ViewSwitch gallery={!listView} onChange={(gallery) => setListView(!gallery)} /> : null}
       </header>
-      <div className="ov-gallery__tools">
-        <label className="ov-search">
-          <Search size={14} aria-hidden="true" />
-          <input
+      <LibraryToolbar
+        search={
+          <LibrarySearch
             value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
+            onChange={setSearchQuery}
             placeholder={t("ui.panels.backgroundpicker.searchBackgrounds")}
-            aria-label={t("ui.panels.backgroundpicker.searchBackgrounds")}
           />
-        </label>
-        <select
-          className="ov-select"
-          value={source}
-          onChange={(event) => {
-            setSourceFilter(event.target.value as Source);
-            setPicked(null);
-          }}
-          aria-label={t("ui.panels.backgroundpicker.filterBySource")}
-        >
-          {(
-            [
-              ["all", "ui.panels.backgroundpicker.allSources"],
-              ["user", "ui.panels.backgroundpicker.myUploads"],
-              ["game_asset", "ui.panels.backgroundpicker.gameAssets"],
-              ["characters", "ui.panels.backgroundpicker.characters"],
-            ] as const
-          ).map(([value, key]) => (
-            <option key={value} value={value}>
-              {sourceCounts[value] !== null
-                ? t("ui.layout.personalextensiontopbarbuttons.value1Value2", {
-                    value1: t(key),
-                    value2: sourceCounts[value],
-                  })
-                : t(key)}
-            </option>
-          ))}
-        </select>
-        {source !== "characters" && (tagCounts.tags.length || pickedTags.length) ? (
-          <TagFilter tags={tagCounts.tags} untagged={tagCounts.untagged} picked={pickedTags} onChange={setPickedTags} />
-        ) : null}
-        {source !== "characters" ? (
-          <button
-            type="button"
-            className={cn("ov-btn", favoritesOnly && "is-on", mobile && "ov-btn--icon")}
-            aria-pressed={favoritesOnly}
-            aria-label={t("ui.panels.backgroundpicker.favorites")}
-            title={t("ui.panels.backgroundpicker.favorites")}
-            onClick={() => setFavoritesOnly((value) => !value)}
-          >
-            {mobile ? <Star size={15} aria-hidden="true" fill={favoritesOnly ? "currentColor" : "none"} /> : null}
-            {mobile ? null : t("ui.panels.backgroundpicker.favorites")}
-          </button>
-        ) : null}
-        {versionGroups.baseOf.size ? (
-          <button
-            type="button"
-            className={cn("ov-btn", showVersions && "is-on", mobile && "ov-btn--icon")}
-            aria-pressed={showVersions}
-            aria-label={t("library.backgrounds.showVersions")}
-            title={t("library.backgrounds.showVersionsHelp")}
-            onClick={() => setShowVersions(!showVersions)}
-          >
-            <Layers size={15} aria-hidden="true" />
-            {mobile ? null : t("library.backgrounds.showVersions")}
-          </button>
-        ) : null}
-        <span className="ov-gallery__spacer" />
-        {source !== "characters" ? (
+        }
+        filters={
+          <>
+            {source !== "characters" && (tagCounts.tags.length || pickedTags.length) ? (
+              <TagFilter
+                tags={tagCounts.tags}
+                untagged={tagCounts.untagged}
+                picked={pickedTags}
+                onChange={setPickedTags}
+              />
+            ) : null}
+            {source !== "characters" ? (
+              <button
+                type="button"
+                className={cn("ov-btn", favoritesOnly && "is-on", mobile && "ov-btn--icon")}
+                aria-pressed={favoritesOnly}
+                aria-label={t("ui.panels.backgroundpicker.favorites")}
+                title={t("ui.panels.backgroundpicker.favorites")}
+                onClick={() => setFavoritesOnly((value) => !value)}
+              >
+                {mobile ? <Star size={15} aria-hidden="true" fill={favoritesOnly ? "currentColor" : "none"} /> : null}
+                {mobile ? null : t("ui.panels.backgroundpicker.favorites")}
+              </button>
+            ) : null}
+            {versionGroups.baseOf.size ? (
+              <button
+                type="button"
+                className={cn("ov-btn", showVersions && "is-on", mobile && "ov-btn--icon")}
+                aria-pressed={showVersions}
+                aria-label={t("library.backgrounds.showVersions")}
+                title={t("library.backgrounds.showVersionsHelp")}
+                onClick={() => setShowVersions(!showVersions)}
+              >
+                <Layers size={15} aria-hidden="true" />
+                {mobile ? null : t("library.backgrounds.showVersions")}
+              </button>
+            ) : null}
+          </>
+        }
+        kind={
           <select
             className="ov-select"
-            value={library.manualOrderActive ? "custom" : sort}
+            value={source}
             onChange={(event) => {
-              const value = event.target.value;
-              library.manualOrder.setActive(value === "custom");
-              library.folderDrag.setActive(value === "custom");
-              if (value !== "custom") setSort(value as BackgroundLibrarySort);
+              setSourceFilter(event.target.value as Source);
+              setPicked(null);
             }}
-            aria-label={t("ui.panels.backgroundpicker.sortBackgrounds")}
+            aria-label={t("ui.panels.backgroundpicker.filterBySource")}
           >
-            <option value="name-asc">{localize("A to Z")}</option>
-            <option value="name-desc">{localize("Z to A")}</option>
-            <option value="newest">{localize("Newest")}</option>
-            <option value="oldest">{localize("Oldest")}</option>
-            <option value="custom">{localize("My order")}</option>
+            {(
+              [
+                ["all", "ui.panels.backgroundpicker.allSources"],
+                ["user", "ui.panels.backgroundpicker.myUploads"],
+                ["game_asset", "ui.panels.backgroundpicker.gameAssets"],
+                ["characters", "ui.panels.backgroundpicker.characters"],
+              ] as const
+            ).map(([value, key]) => (
+              <option key={value} value={value}>
+                {sourceCounts[value] !== null
+                  ? t("ui.layout.personalextensiontopbarbuttons.value1Value2", {
+                      value1: t(key),
+                      value2: sourceCounts[value],
+                    })
+                  : t(key)}
+              </option>
+            ))}
           </select>
-        ) : null}
-        {mobile ? null : <ViewSwitch gallery={!listView} onChange={(gallery) => setListView(!gallery)} />}
-      </div>
+        }
+        view={<ViewSwitch gallery={!listView} onChange={(gallery) => setListView(!gallery)} />}
+        sort={
+          source !== "characters" ? (
+            <select
+              className="ov-select"
+              value={library.manualOrderActive ? "custom" : sort}
+              onChange={(event) => {
+                const value = event.target.value;
+                library.manualOrder.setActive(value === "custom");
+                library.folderDrag.setActive(value === "custom");
+                if (value !== "custom") setSort(value as BackgroundLibrarySort);
+              }}
+              aria-label={t("ui.panels.backgroundpicker.sortBackgrounds")}
+            >
+              <option value="name-asc">{localize("A to Z")}</option>
+              <option value="name-desc">{localize("Z to A")}</option>
+              <option value="newest">{localize("Newest")}</option>
+              <option value="oldest">{localize("Oldest")}</option>
+              <option value="custom">{localize("My order")}</option>
+            </select>
+          ) : null
+        }
+      />
 
       {pickedItem ? (
         <BackgroundDetail
