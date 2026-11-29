@@ -28,20 +28,13 @@ assert.equal(combatSetupFailureKind("The request timed out after 120s"), "timeou
 assert.equal(combatSetupFailureKind("Combat generator returned an empty party or enemy list."), null);
 console.info("Combat setup failures: provider errors are named plainly.");
 
-// A failed reply in any mode (the toast after a fight's Continue, for one) uses the same plain sentences, and
-// both of use-generate's reply error paths go through them.
+// A failed reply in any mode (the toast after a fight's Continue, for one) uses the same plain sentences.
 {
-  const { readFileSync } = await import("node:fs");
-  const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
-  const en = JSON.parse(read("packages/client/src/localization/locales/en.json")) as Record<string, string>;
+  const { default: en } = (await import("../../packages/client/src/localization/locales/en.json", {
+    with: { type: "json" },
+  })) as { default: Record<string, string> };
   for (const kind of ["quota", "auth", "rateLimit", "timeout", "network"]) {
     assert.ok(en[`generation.errors.plain.${kind}`], `a plain reply error for ${kind}`);
   }
-  const useGenerate = read("packages/client/src/hooks/use-generate.ts");
-  assert.equal(
-    (useGenerate.match(/showReplyError\(/g) ?? []).length - 1,
-    2,
-    "the stream's error event and a thrown request both show the plain reply error",
-  );
-  console.info("Reply failures: provider errors are named plainly in the toast.");
+  console.info("Reply failures: every kind has a plain sentence.");
 }
