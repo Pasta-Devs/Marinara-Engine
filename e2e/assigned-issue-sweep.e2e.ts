@@ -110,7 +110,7 @@ test("effective parameter sources and preset edits survive saved chat overrides"
     const temporaryDefault = await temperature.inputValue();
     expect(temporaryDefault).not.toBe("0.4");
     releasePreview();
-    await expect(advanced.getByText("Effective: 16384 · this chat", { exact: true })).toBeVisible();
+    await expect(advanced.getByText("In use: 16384 · this chat", { exact: true })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("parameter-sources.png"), fullPage: true });
     await expect(temperature).toBeEnabled();
     await expect(temperature).toHaveValue("0.4");
@@ -124,7 +124,7 @@ test("effective parameter sources and preset edits survive saved chat overrides"
       .toBe(Number(temporaryDefault));
     await advanced.getByRole("textbox", { name: "Max Output Tokens", exact: true }).fill("12288");
     await advanced.getByRole("textbox", { name: "Max Output Tokens", exact: true }).blur();
-    await expect(advanced.getByText("Effective: 12288 · this chat", { exact: true })).toBeVisible();
+    await expect(advanced.getByText("In use: 12288 · this chat", { exact: true })).toBeVisible();
     await patch({ sceneStatus: "active" });
     expect((await preview()).maxTokens).toMatchObject({ value: 8192, source: "scene" });
     await patch({ sceneStatus: "inactive" });
@@ -156,8 +156,8 @@ test("effective parameter sources and preset edits survive saved chat overrides"
       useUIStore.getState().openConnectionDetail(id);
       useUIStore.getState().setTheme("light");
     }, connection.id);
-    await expect(page.getByText("Effective: 6144 · from connection", { exact: true })).toBeVisible();
-    await page.getByText("Effective: 6144 · from connection", { exact: true }).scrollIntoViewIfNeeded();
+    await expect(page.getByText("In use: 6144 · from connection", { exact: true })).toBeVisible();
+    await page.getByText("In use: 6144 · from connection", { exact: true }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath("connection-parameters-light.png"), fullPage: true });
   } finally {
     await f.cleanup();

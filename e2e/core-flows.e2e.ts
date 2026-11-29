@@ -14014,7 +14014,10 @@ test("custom generation parameters become reusable chat controls", async ({ page
     await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     const drawer = page.locator(".mari-chat-settings-drawer");
     await drawer.getByText("Advanced Parameters", { exact: true }).click();
-    await expect(drawer.locator('textarea[placeholder="<thinking>"]')).toHaveAttribute("placeholder", "<thinking>");
+    await expect(drawer.locator('textarea[placeholder="Example: <thinking>"]')).toHaveAttribute(
+      "placeholder",
+      "Example: <thinking>",
+    );
     await expect(drawer.getByText("Min P", { exact: true })).toBeVisible();
     const minPInput = drawer.getByRole("textbox", { name: "Min P", exact: true });
     const [frequencyInputBox, presenceInputBox, minPInputBox] = await Promise.all([

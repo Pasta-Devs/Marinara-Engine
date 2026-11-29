@@ -89,10 +89,7 @@ assert.match(
 
 // Opening a map's linked lore from Chat Settings closes the drawer first, from every Chat Settings Maps host (the
 // Agents cards, so across the drawer, its Agents state and the Roleplay and Game cards).
-const chatSettingsMapsSource = [
-  "ChatSettingsDrawer.tsx",
-  "agents/use-chat-agents.ts",
-]
+const chatSettingsMapsSource = ["ChatSettingsDrawer.tsx", "agents/use-chat-agents.ts"]
   .map((path) => read(`features/chat-settings/${path}`))
   .join("\n");
 assert.match(

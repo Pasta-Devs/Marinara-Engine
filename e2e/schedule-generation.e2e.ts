@@ -189,9 +189,7 @@ for (const theme of ["dark", "light"] as const) {
       await weekButton.click();
       await expect(dialog.getByRole("alert")).toBeVisible();
       expect(calls.map((call) => call.day)).toEqual(["Monday", "Tuesday", "Wednesday"]);
-      await expect(dialog.getByRole("textbox", { name: "Monday activity", exact: true })).toHaveValue(
-        "New Monday",
-      );
+      await expect(dialog.getByRole("textbox", { name: "Monday activity", exact: true })).toHaveValue("New Monday");
       expect((await storedSchedule()).days.Monday?.[0]?.activity).toBe("Original routine");
       await repair.fill(
         JSON.stringify({ blocks: [{ time: "00:00-00:00", activity: "Repaired Wednesday", status: "online" }] }),
@@ -208,9 +206,7 @@ for (const theme of ["dark", "light"] as const) {
       await expect(dialog.getByLabel("Chat talkativeness", { exact: true })).toBeDisabled();
       await expect(dialog.getByLabel(/^Wait before checking in/)).toBeDisabled();
       await expect(dialog.getByRole("button", { name: "Save schedule", exact: true })).toBeDisabled();
-      await expect(dialog.getByRole("textbox", { name: "Monday activity", exact: true })).toHaveValue(
-        "New Monday",
-      );
+      await expect(dialog.getByRole("textbox", { name: "Monday activity", exact: true })).toHaveValue("New Monday");
       await page.screenshot({ path: info.outputPath(`schedule-generating-${theme}.png`), animations: "disabled" });
       await expect.poll(() => !!pendingRequest.release).toBe(true);
       pauseRequests = false;
@@ -222,9 +218,7 @@ for (const theme of ["dark", "light"] as const) {
         calls.every((call) => call.connectionId === "chosen-schedule-fixture" && call.draftMode === "adjust"),
       ).toBe(true);
       expect(calls[1]?.schedule.days.Monday?.[0]?.activity).toBe("New Monday");
-      await expect(dialog.getByRole("textbox", { name: "Monday activity", exact: true })).toHaveValue(
-        "New Monday",
-      );
+      await expect(dialog.getByRole("textbox", { name: "Monday activity", exact: true })).toHaveValue("New Monday");
       await expect(dialog.getByRole("alert")).toHaveCount(0);
       expect((await storedSchedule()).days.Monday?.[0]?.activity).toBe("Original routine");
       await dialog.getByRole("button", { name: "Save schedule", exact: true }).click();
@@ -296,9 +290,7 @@ for (const theme of ["dark", "light"] as const) {
         await manager.getByRole("button", { name: `Edit ${name} schedule`, exact: true }).click();
         await expect(dialog.getByRole("button", { name: "Generate summary", exact: true })).toBeEnabled();
         await mondayToggle.click();
-        await expect(dialog.getByRole("textbox", { name: "Monday activity", exact: true })).toHaveValue(
-          "New Monday",
-        );
+        await expect(dialog.getByRole("textbox", { name: "Monday activity", exact: true })).toHaveValue("New Monday");
         await mondayToggle.click();
         expect((await storedSchedule()).routineSummary ?? "").toBe("");
       }

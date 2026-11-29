@@ -36,7 +36,9 @@ const connectedChatsSections = readSource(
 );
 const chatSidebar = readSource("packages/client/src/components/layout/ChatSidebar.tsx");
 const homeBrowserHub = readSource("packages/client/src/components/chat/HomeBrowserHub.tsx");
-const storyboardChatSettings = readSource("packages/client/src/features/chat-settings/agents/StoryboardChatSettingsPanel.tsx");
+const storyboardChatSettings = readSource(
+  "packages/client/src/features/chat-settings/agents/StoryboardChatSettingsPanel.tsx",
+);
 const conversationView = readSource("packages/client/src/components/chat/ConversationView.tsx");
 const agentSettingsControls = readSource("packages/client/src/components/chat/AgentSettingsControls.tsx");
 const translationSection = readSource("packages/client/src/features/chat-settings/sections/TranslationSection.tsx");
@@ -173,11 +175,7 @@ assert.doesNotMatch(
   /ui\.chat\.customtrackerpanel\.customTrackerValue1/u,
   "the Custom HUD popover must not append a count to its title",
 );
-assert.match(
-  chatGallery,
-  /<SearchInput\b/u,
-  "the shared Gallery search must reuse the standard chat field",
-);
+assert.match(chatGallery, /<SearchInput\b/u, "the shared Gallery search must reuse the standard chat field");
 assert.match(
   roleplayAgentMenuIcon,
   /case "director":\s*return <Clapperboard/u,

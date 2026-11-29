@@ -63,7 +63,10 @@ for (const mode of ["manual", "plan", "accept-edits", "bypass"] as const) {
   assert.doesNotMatch(block, /\b(?:Bypass permissions|Accept edits)\b|: (?:manual|plan|accept-edits|bypass)\./u, mode);
 }
 for (const mode of MARI_PERMISSIONS_MODES) {
-  assert.ok(workspaceCommandKnowledgePrompt().includes(`"${MARI_PERMISSIONS_MODE_LABELS[mode].label}"`), `${mode}: workspace prompt lists its name`);
+  assert.ok(
+    workspaceCommandKnowledgePrompt().includes(`"${MARI_PERMISSIONS_MODE_LABELS[mode].label}"`),
+    `${mode}: workspace prompt lists its name`,
+  );
 }
 assert.deepEqual(
   MARI_PERMISSIONS_MODES.map((mode) => MARI_PERMISSIONS_MODE_LABELS[mode].label),
