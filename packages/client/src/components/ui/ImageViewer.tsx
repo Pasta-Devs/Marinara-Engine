@@ -52,6 +52,8 @@ interface ZoomStageProps {
   onSwipe?: (direction: 1 | -1) => void;
   onVerticalSwipe?: (direction: 1 | -1) => void;
   reserveVersionControls?: boolean;
+  /** Arrows or tools sit beside the picture, so it leaves them a column on each side. */
+  reserveSideControls: boolean;
   /** A tap on the empty space around the picture. */
   onBackgroundTap: () => void;
   onFitChange: (src: string, bounds: ImageControlBounds) => void;
@@ -66,6 +68,7 @@ function ZoomStage({
   onSwipe,
   onVerticalSwipe,
   reserveVersionControls,
+  reserveSideControls,
   onBackgroundTap,
   onFitChange,
   controlSize,
@@ -264,7 +267,8 @@ function ZoomStage({
         decoding="async"
         draggable={false}
         className={cn(
-          "max-h-full max-w-[calc(100%_-_5.5rem_-_48px)] rounded-lg object-contain shadow-2xl",
+          "max-h-full rounded-lg object-contain shadow-2xl",
+          reserveSideControls ? "max-w-[calc(100%_-_5.5rem_-_48px)]" : "max-w-full",
           smooth && "transition-transform duration-150 motion-reduce:transition-none",
         )}
         style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}
@@ -533,6 +537,8 @@ export function ImageViewer({
             onSwipe={gallery ? (direction) => go(index + direction) : undefined}
             onVerticalSwipe={hasVersions ? (direction) => goVersion(versions.index + direction) : undefined}
             reserveVersionControls={hasVersions}
+            // The overhaul's side panel holds the tools, so a lone picture takes the stage's width (m3 M5).
+            reserveSideControls={!side || gallery}
             onBackgroundTap={() => !closeDisabled && onClose()}
             onFitChange={onFitChange}
             controlSize={controlSize}
