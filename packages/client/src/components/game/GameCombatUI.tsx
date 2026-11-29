@@ -28,6 +28,7 @@ import { marinaraSkillEstimateLabel } from "../../lib/marinara-skill-estimate";
 import { cn } from "../../lib/utils";
 import { GAME_SECTION_CLASS } from "../../lib/chat-widget-colors";
 import { useRenderTimer } from "../../lib/perf-diagnostics";
+import { useOverhaulLook } from "../../stores/overhaul.store";
 import { audioManager } from "../../lib/game-audio";
 import { getOrCreateCachedTTSAudioBlob } from "../../lib/tts-audio-cache";
 import { normalizeTTSCharacterName, resolveTTSVoiceForSpeaker, splitTTSChunks } from "../../lib/tts-dialogue";
@@ -974,6 +975,23 @@ export function GameCombatUI({
     const timer = setTimeout(flushDirected, 15_000);
     return () => clearTimeout(timer);
   }, [directedWaits, directedLog, flushDirected]);
+  // The phone stage scrolls when the action panel under it grows (a target or skill list): it stays at its
+  // foot, so the party's HP and MP bars stay in view and the room above the foes goes first (game panel 6, M3).
+  const stageObserver = useRef<ResizeObserver | null>(null);
+  const stageRef = useCallback((el: HTMLDivElement | null) => {
+    stageObserver.current?.disconnect();
+    stageObserver.current = null;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const keepFoot = () => {
+      if (el.scrollHeight > el.clientHeight + 1) el.scrollTop = el.scrollHeight;
+    };
+    keepFoot();
+    stageObserver.current = new ResizeObserver(keepFoot);
+    stageObserver.current.observe(el);
+  }, []);
+  // The new layout has no floating buttons over the stage, so the newest blow shows at its top, clear of the
+  // party's bars; the old layout keeps it at the foot, clear of its buttons.
+  const blowAtTop = useOverhaulLook();
   // The newest blow stays up a while, longer once its prose is in, then makes way for the stage.
   const directedBlowTold = directedBlow?.beat ? narrated.has(directedBlow.beat) : false;
   useEffect(() => {
@@ -2166,7 +2184,8 @@ export function GameCombatUI({
               data-game-section="combat-banner"
               className={cn(
                 GAME_SECTION_CLASS,
-                "pointer-events-none absolute inset-x-2 bottom-2 z-10 rounded-lg border border-white/10 bg-black/75 px-3 py-2 text-sm leading-snug text-white/85 backdrop-blur-md",
+                "pointer-events-none absolute inset-x-2 z-10 rounded-lg border border-white/10 bg-black/75 px-3 py-2 text-sm leading-snug text-white/85 backdrop-blur-md",
+                blowAtTop ? "top-2" : "bottom-2",
               )}
             >
               <CombatLogLine
@@ -2191,6 +2210,7 @@ export function GameCombatUI({
           )}
 
           <div
+            ref={stageRef}
             className={cn(
               "relative z-0 grid min-h-0 flex-1 grid-rows-[minmax(min-content,1fr)_auto] overflow-y-auto overflow-x-hidden px-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
               // A crowded stage (more than four on a side) spends its height on cards, not spacing.
@@ -3981,19 +4001,17 @@ function CombatantCard({
         )}
       </div>
 
-      {/* Name + Level */}
-      <div className="mt-1.5 flex max-w-[var(--combat-info-width)] min-w-0 items-center gap-1">
-        {/* Two short lines rather than "Hu…": a fighter's name is how the player tells foes apart (game panel 6, L9). */}
-        <span
-          title={combatant.name}
-          className={cn(
-            "line-clamp-2 min-w-0 break-words text-[0.68rem] font-semibold leading-tight sm:text-xs",
-            isKo ? "text-white/30" : "text-white/90",
-          )}
-        >
-          {combatant.name}
-        </span>
-        <span className="shrink-0 rounded-full bg-white/10 px-1.5 py-0 text-[0.55rem] tabular-nums text-white/40">
+      {/* Name + Level: the name wraps by words onto a second line and the level follows it, rather than
+          cutting the name to "Hu…" beside the badge (game panel 6, L9). */}
+      <div
+        title={combatant.name}
+        className={cn(
+          "mt-1.5 line-clamp-2 max-w-[var(--combat-info-width)] text-center text-[0.68rem] font-semibold leading-tight sm:text-xs",
+          isKo ? "text-white/30" : "text-white/90",
+        )}
+      >
+        {combatant.name}{" "}
+        <span className="inline-block whitespace-nowrap rounded-full bg-white/10 px-1.5 py-0 align-middle text-[0.55rem] font-normal tabular-nums text-white/40">
           {localizeUi("ui.game.combatantcard.lv")}
           {combatant.level}
         </span>
