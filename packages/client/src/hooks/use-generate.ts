@@ -21,7 +21,11 @@ import {
 } from "../lib/agent-failures";
 import { chatBackgroundMetadataToUrl, chatBackgroundUrlToMetadata } from "../lib/backgrounds";
 import { hasVisibleUserMessagePayload } from "../lib/chat-message-visibility";
-import { formatGenerationParameterError } from "../lib/generation-parameter-errors";
+import {
+  formatGenerationParameterError,
+  isConcurrencyLimitError,
+  isPrivilegedAccessError,
+} from "../lib/generation-parameter-errors";
 import { createLeadingTrailingCoalescer } from "../lib/message-page-cache";
 import { reconcilePersistedMessages } from "../lib/message-cache-reconciliation";
 import { sanitizeAppCss } from "../lib/theme-css";
@@ -145,7 +149,9 @@ function showError(msg: string, options?: Pick<ExternalToast, "action" | "id" | 
  */
 function showReplyError(msg: string, mode: string | null | undefined) {
   const options = mode === "game" ? undefined : { duration: 6000 };
-  const kind = plainNetworkError(msg) ? null : combatSetupFailureKind(msg);
+  // Marinara's own access checks and a provider's concurrency limit already have their own, more specific wording.
+  const specific = isPrivilegedAccessError(msg) || isConcurrencyLimitError(msg);
+  const kind = plainNetworkError(msg) || specific ? null : combatSetupFailureKind(msg);
   if (!kind) return showError(msg, options);
   const plain = translate(`generation.errors.plain.${kind}`);
   console.error("[Generation]", msg);
