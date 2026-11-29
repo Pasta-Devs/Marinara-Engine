@@ -1469,7 +1469,8 @@ export function ConnectionSwitcherBody({
         customized={custom}
         facts={facts}
         showPaid={catalog?.showPaid}
-        badgesInLine2
+        // The Now strip shares its line with three buttons: its name stays one line, cut at the end.
+        badgesInLine2={!now}
         current={isCurrent}
         dim={!!unavailable}
         trailing={
