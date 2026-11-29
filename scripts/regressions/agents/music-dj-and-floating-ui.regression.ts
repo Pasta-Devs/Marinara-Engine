@@ -58,11 +58,6 @@ assert.doesNotMatch(
   "The shared chat-chroma scope must not replace the configured app accent",
 );
 
-assert.match(
-  topBarSource,
-  /!chatsBesideHome && "mari-topbar-chat-gradient-icon"/u,
-  "Mobile Chats must not apply the desktop gradient to the icon",
-);
 assert.doesNotMatch(
   topBarSource + globalsSource,
   /mari-topbar-chat-gradient-hover/u,

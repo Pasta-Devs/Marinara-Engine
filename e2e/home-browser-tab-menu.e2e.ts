@@ -77,17 +77,21 @@ async function tabRow(page: Page) {
   return { tablist, trigger, ...fit };
 }
 
-test("tabs that do not fit fold into a menu, and Home stays a tab", async ({ page }, testInfo) => {
+const topBarHome = (page: Page) =>
+  page.locator('[data-component="TopBar"]').getByRole("button", { name: "Home", exact: true });
+
+test("tabs that do not fit fold into a menu, and the open tab stays", async ({ page }, testInfo) => {
   const mobile = testInfo.project.name.includes("mobile");
   // A phone held upright, or a narrow desktop window: the row cannot hold every tab.
   await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 900, height: 800 });
   await page.goto("/");
-  await expect(page.getByRole("tab", { name: "Home" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: "Home" })).toBeVisible();
 
-  // Measure only once the installed experiences have rendered and folded.
+  // Measure only once the installed experiences have rendered and folded. Home has no tab (the top bar's
+  // Home button is the way back), so the folded row on Home holds no tab at all.
   await expect(page.getByRole("button", { name: "Show all experiences" })).toBeVisible();
   let row = await tabRow(page);
-  await expect(row.tablist.getByRole("tab")).toHaveCount(1);
+  await expect(row.tablist.getByRole("tab")).toHaveCount(0);
   expect(row.overflow).toBeLessThanOrEqual(1);
   expect(row.triggerInside).toBe(false);
   await expect(row.trigger).toHaveAccessibleDescription("1 new timeline refresh");
@@ -107,10 +111,9 @@ test("tabs that do not fit fold into a menu, and Home stays a tab", async ({ pag
   // The picked entry is gone with the menu; focus lands on the tab it opened, not on the page.
   await expect(page.getByRole("tab", { name: "Story Writer" })).toBeFocused();
   await expect(page.locator("marinara-capability-menu-story")).toBeVisible();
-  // The open experience keeps its tab beside Home, so the row says where you are.
+  // The open experience keeps its tab, so the row says where you are.
   row = await tabRow(page);
-  await expect(row.tablist.getByRole("tab")).toHaveCount(2);
-  await expect(row.tablist.getByRole("tab", { name: "Home" })).toBeVisible();
+  await expect(row.tablist.getByRole("tab")).toHaveCount(1);
   await expect(row.tablist.getByRole("tab", { name: "Story Writer" })).toBeVisible();
   expect(row.overflow).toBeLessThanOrEqual(1);
   await page.screenshot({ path: testInfo.outputPath("03-story-writer-open.png") });
@@ -120,14 +123,14 @@ test("tabs that do not fit fold into a menu, and Home stays a tab", async ({ pag
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
 
-  await page.getByRole("tab", { name: "Home" }).click();
-  await expect(page.getByRole("tab", { name: "Home" })).toHaveAttribute("aria-selected", "true");
-  await expect(row.tablist.getByRole("tab")).toHaveCount(1);
+  await topBarHome(page).click();
+  await expect(page.getByRole("tabpanel", { name: "Home" })).toBeVisible();
+  await expect(row.tablist.getByRole("tab")).toHaveCount(0);
 
   // Room for every tab (a phone turned sideways, a wide window): the full row returns and the menu goes.
   await page.setViewportSize(mobile ? { width: 844, height: 390 } : { width: 1920, height: 1000 });
   await expect(row.trigger).toHaveCount(0);
-  await expect(row.tablist.getByRole("tab")).toHaveCount(2 + EXPERIENCES.length);
+  await expect(row.tablist.getByRole("tab")).toHaveCount(1 + EXPERIENCES.length);
   row = await tabRow(page);
   expect(row.overflow).toBeLessThanOrEqual(1);
   await page.screenshot({ path: testInfo.outputPath("04-all-tabs-fit.png") });
@@ -135,7 +138,7 @@ test("tabs that do not fit fold into a menu, and Home stays a tab", async ({ pag
   // And folds again once the room is gone.
   await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 900, height: 800 });
   await expect(row.trigger).toBeVisible();
-  await expect(row.tablist.getByRole("tab")).toHaveCount(1);
+  await expect(row.tablist.getByRole("tab")).toHaveCount(0);
 });
 
 test("the tab menu opens under the tab row, alone, and keeps keyboard focus", async ({ page }, testInfo) => {
@@ -177,7 +180,7 @@ test("the tab menu opens under the tab row, alone, and keeps keyboard focus", as
 
   if (mobile) {
     // A phone's Home has both header menus; opening one closes the other.
-    await page.getByRole("tab", { name: "Home" }).click();
+    await topBarHome(page).click();
     const bookmarksTrigger = page.getByRole("button", { name: "Open bookmarks", exact: true });
     const bookmarks = page.locator('[data-component="HomeBrowserHub.MobileBookmarksMenu"]');
     await bookmarksTrigger.focus();
@@ -237,9 +240,73 @@ test("Back from an editor returns to the Home tab you left; opening a chat start
       const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
       useChatStore.getState().setActiveChatId(null);
     });
-    await expect(page.getByRole("tab", { name: "Home" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tabpanel", { name: "Home" })).toBeVisible();
   } finally {
     await request.delete(`/api/chats/${chat.id}`);
     await request.delete(`/api/characters/${character.id}`);
+  }
+});
+
+// #9956: the top bar's Home button is the one way to Home. It leaves an open experience for Home's own page,
+// the strip under it has no second Home, the pasta logo stands right under it, and a phone turned sideways keeps
+// Chats with the panel icons instead of beside Home.
+test("the top bar's Home is the only Home, with the logo under it and Chats with the panels", async ({
+  page,
+}, testInfo) => {
+  const mobile = testInfo.project.name.includes("mobile");
+  await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.getByRole("tabpanel", { name: "Home" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Home" })).toHaveCount(0);
+
+  // An upright phone folds the tabs into the menu; a wide window shows them all.
+  if (mobile) {
+    await page.getByRole("button", { name: "Show all experiences" }).click();
+    await page.locator('[data-component="HomeBrowserHub.TabMenu"]').getByRole("button", { name: "Garden" }).click();
+  } else {
+    await page.getByRole("tab", { name: "Garden" }).click();
+  }
+  await expect(page.getByRole("tab", { name: "Garden" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("marinara-capability-menu-garden")).toBeVisible();
+  await topBarHome(page).click();
+  await expect(page.getByRole("tabpanel", { name: "Home" })).toBeVisible();
+  await expect(page.locator('[data-component="HomeBrowserHub.HomePage"]')).toBeVisible();
+  await expect(page.locator("marinara-capability-menu-garden")).toHaveCount(0);
+
+  const logoOffset = () =>
+    page.evaluate(() => {
+      const home = document.querySelector('[data-component="TopBar"] [data-topbar-hover-key="home"]');
+      const logo = document.querySelector('[data-component="HomeBrowserHub.AnimatedLogo"]');
+      if (!home || !logo) return Number.NaN;
+      const a = home.getBoundingClientRect();
+      const b = logo.getBoundingClientRect();
+      return Math.abs(a.left + a.width / 2 - (b.left + b.width / 2));
+    });
+  // Upright and sideways phones (a small one spreads the bar's buttons), or a wide and a narrow window.
+  const sizes = mobile
+    ? [
+        { width: 390, height: 844 },
+        { width: 667, height: 375 },
+        { width: 852, height: 393 },
+      ]
+    : [
+        { width: 1440, height: 900 },
+        { width: 900, height: 800 },
+      ];
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await expect.poll(logoOffset, { message: `logo under Home at ${size.width}px` }).toBeLessThanOrEqual(1);
+    await page.screenshot({ path: testInfo.outputPath(`home-logo-${size.width}.png`) });
+    if (size.width < 640) continue;
+    // Chats sits in the panel navigation, first of the panel buttons, not beside Home.
+    const nav = page.getByRole("navigation", { name: "Panel navigation" });
+    const chats = nav.getByRole("button", { name: "Chats", exact: true });
+    await expect(chats).toBeVisible();
+    const [chatsBox, charactersBox] = await Promise.all([
+      chats.boundingBox(),
+      nav.getByRole("button", { name: "Characters", exact: true }).boundingBox(),
+    ]);
+    expect(chatsBox!.x).toBeLessThan(charactersBox!.x);
+    expect(charactersBox!.x - (chatsBox!.x + chatsBox!.width)).toBeLessThanOrEqual(8);
   }
 });

@@ -253,12 +253,12 @@ assert.equal(
 );
 assert.equal(
   (homeBrowserHub.match(/\? "min-w-\[6\.5rem\] flex-1 gap-1 px-2" : "w-9 flex-none gap-0 px-0"/gu) ?? []).length,
-  3,
+  2,
   "mobile Home tabs must expand only the active tab and collapse inactive tabs to icons",
 );
 assert.equal(
   (homeBrowserHub.match(/\|\| !mobileShell \? "block" : "hidden"/gu) ?? []).length,
-  3,
+  2,
   "inactive phone-shell Home tabs must hide their labels in both orientations while retaining desktop labels",
 );
 assert.equal(

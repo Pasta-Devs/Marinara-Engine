@@ -25,9 +25,9 @@ The first time you open Marinara, a short guided tour starts. See [The First-Tim
 
 The Home screen shows when no chat is open. It looks like a web browser: tabs and bookmarks at the top, widgets below.
 
-- **Tabs.** **Home** is the main page. **Professor** opens Professor Mari. Some installed agents add a tab of their own.
+- **Tabs.** **Professor** opens Professor Mari. Some installed agents add a tab of their own. To come back to the main page from any tab, click **Home** at the top left of the top bar. On a computer with the sidebar docked on the left, **Home** is at the top right instead.
 - **Search bar.** On a computer, click the bar under the tabs, or press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac), to find chats, characters, settings and more. Phones, tablets and narrow windows do not show this bar.
-- **Bookmarks.** Quick links to **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **FAQ**, **Achievements** and **Widgets**. **Achievements** shows only when the Achievements setting is on. Bookmarks show only on the **Home** tab. On a phone, tablet or narrow window, tap the bookmarks button (**Open bookmarks**) at the left of the tabs to see them as a list.
+- **Bookmarks.** Quick links to **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **FAQ**, **Achievements** and **Widgets**. **Achievements** shows only when the Achievements setting is on. Bookmarks show only on the main page. On a phone, tablet or narrow window, tap the bookmarks button (**Open bookmarks**) at the left of the tabs to see them as a list.
 
 In the middle you see the logo, **Marinara Engine** and the version number. Below them, the **Conversation**, **Roleplay** and **Game** buttons each start a new chat in that mode.
 
