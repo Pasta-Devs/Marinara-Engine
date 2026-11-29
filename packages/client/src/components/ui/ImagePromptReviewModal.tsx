@@ -272,11 +272,7 @@ export function ImagePromptReviewModal({
   if (inline) {
     if (!open) return null;
     return (
-      <section
-        aria-labelledby="image-prompt-review-title"
-        data-image-prompt-review
-        className="space-y-4"
-      >
+      <section aria-labelledby="image-prompt-review-title" data-image-prompt-review className="space-y-4">
         <h3 id="image-prompt-review-title" className="text-sm font-semibold text-[var(--foreground)]">
           {title}
         </h3>

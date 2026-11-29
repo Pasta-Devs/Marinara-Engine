@@ -609,7 +609,7 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     await page.goto("/");
     const setup = page.locator('[data-avatar-setup="2d-avatars"]');
     await expect(setup).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
-    const dialog = page.getByRole("dialog", { name: "Generate Sprites" });
+    const dialog = page.getByRole("region", { name: "Generate Sprites" });
     const reference = dialog.getByRole("checkbox", { name: "Use current avatar as a reference image" });
     const makeFaces = setup.getByRole("button", { name: "Make faces from the avatar", exact: true });
     const useConnection = (id: string) => chooseConnection(page, dialog.locator("[data-connection-value]").first(), id);
@@ -783,7 +783,7 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     await expect(dialog.getByText("6 faces in 6 pictures.", { exact: true })).toBeVisible();
     sheets.length = 0;
     await dialog.getByRole("button", { name: "Generate Sprites", exact: true }).click();
-    const review = page.getByRole("dialog", { name: "Review Image Prompts", exact: true });
+    const review = page.getByRole("region", { name: "Review Image Prompts", exact: true });
     await expect(review).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
     const prompts = review.locator("textarea");
     await expect(prompts).toHaveCount(12);
@@ -876,8 +876,8 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
     await page.goto("/");
     const setup = page.locator('[data-avatar-setup="2d-avatars"]');
     await expect(setup).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
-    const dialog = page.getByRole("dialog", { name: "Generate Sprites" });
-    const review = page.getByRole("dialog", { name: "Review Image Prompt", exact: true });
+    const dialog = page.getByRole("region", { name: "Generate Sprites" });
+    const review = page.getByRole("region", { name: "Review Image Prompt", exact: true });
     const prompt = review.locator("textarea").first();
     const sprites = dialog.getByRole("combobox", { name: /^Assign expression for sprite \d+$/u });
     const paused = dialog.getByText("Stopped at picture 2 of 5", { exact: true });
@@ -972,7 +972,7 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
     await page.reload();
     await expect(setup).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
     await makeAllFaces();
-    const runReview = page.getByRole("dialog", { name: "Review Image Prompts", exact: true });
+    const runReview = page.getByRole("region", { name: "Review Image Prompts", exact: true });
     await expect(runReview).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
     await runReview.getByRole("button", { name: "Generate", exact: true }).click();
     await expect(paused).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });

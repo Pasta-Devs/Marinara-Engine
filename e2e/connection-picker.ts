@@ -7,7 +7,10 @@ import { expect, type Locator, type Page } from "@playwright/test";
  */
 export async function chooseConnection(page: Page, trigger: Locator, id: string) {
   await trigger.click();
-  const dialog = page.getByRole("dialog").filter({ has: page.locator("[data-switcher-accounts]") });
+  // A window, or the picker opened in the page (the sprite generator's).
+  const dialog = page
+    .locator('[role="dialog"], [data-inline-model-picker]')
+    .filter({ has: page.locator("[data-switcher-accounts]") });
   await expect(dialog).toBeVisible();
   const row = dialog.locator(`[data-switcher-entry="${id}"]`).filter({ visible: true });
   const back = dialog.locator("[data-switcher-back]").filter({ visible: true });
