@@ -615,6 +615,8 @@ export interface NpcPortraitRequest {
   styleProfiles?: ImageStyleProfileSettings;
   styleProfileId?: string | null;
   debugLog?: (message: string, ...args: any[]) => void;
+  /** Debug mode is on for this request: the image provider logs the payload it sends, as other routes do. */
+  debugMode?: boolean;
   /** Storage for user-supplied prompt overrides. Optional — falls back to default builder when omitted. */
   promptOverridesStorage?: PromptOverridesStorage;
   /** Optional LLM prompt director used to rewrite the deterministic prompt before provider submission. */
@@ -925,6 +927,7 @@ export async function generateNpcPortrait(req: NpcPortraitRequest): Promise<stri
         quality: req.imgQuality,
         fallback: req.imgFallback,
         signal: req.signal,
+        debugMode: req.debugMode,
       },
     );
 
@@ -996,6 +999,8 @@ export interface BackgroundGenRequest {
   styleProfiles?: ImageStyleProfileSettings;
   styleProfileId?: string | null;
   debugLog?: (message: string, ...args: any[]) => void;
+  /** Debug mode is on for this request: the image provider logs the payload it sends, as other routes do. */
+  debugMode?: boolean;
   /** Storage for user-supplied prompt overrides. Optional — falls back to default builder when omitted. */
   promptOverridesStorage?: PromptOverridesStorage;
   /** Optional LLM prompt director used to rewrite the deterministic prompt before provider submission. */
@@ -1075,6 +1080,8 @@ export interface SceneIllustrationGenRequest {
   styleProfiles?: ImageStyleProfileSettings;
   styleProfileId?: string | null;
   debugLog?: (message: string, ...args: any[]) => void;
+  /** Debug mode is on for this request: the image provider logs the payload it sends, as other routes do. */
+  debugMode?: boolean;
   /** Storage for user-supplied prompt overrides. Optional — falls back to default builder when omitted. */
   promptOverridesStorage?: PromptOverridesStorage;
   /** Optional LLM prompt director used to rewrite the deterministic prompt before provider submission. */
@@ -1484,6 +1491,7 @@ export async function generateBackground(req: BackgroundGenRequest): Promise<str
         quality: req.imgQuality,
         fallback: req.imgFallback,
         signal: req.signal,
+        debugMode: req.debugMode,
         preserveProviderOutput: true,
         sceneBackground: true,
       },
@@ -1558,6 +1566,7 @@ export async function generateChatBackground(req: ChatBackgroundGenRequest): Pro
         quality: req.imgQuality,
         fallback: req.imgFallback,
         signal: req.signal,
+        debugMode: req.debugMode,
         preserveProviderOutput: true,
         sceneBackground: true,
       },
@@ -2112,6 +2121,7 @@ async function makeChatBackgroundWeatherVersion(req: ChatBackgroundVersionReques
         quality: req.imgQuality,
         fallback: req.imgFallback,
         signal: req.signal,
+        debugMode: req.debugMode,
         ...weatherVersionPictureInput(req, reference),
         preserveProviderOutput: true,
       });
@@ -2489,6 +2499,7 @@ async function makeChatBackgroundWindowMask(
         quality: req.imgQuality,
         fallback: req.imgFallback,
         signal: req.signal,
+        debugMode: req.debugMode,
         referenceImage: sourceBytes.toString("base64"),
         referenceIsCanvas: true,
         preserveProviderOutput: true,
@@ -2576,6 +2587,7 @@ export async function generateSceneIllustration(req: SceneIllustrationGenRequest
         quality: req.imgQuality,
         fallback: req.imgFallback,
         signal: req.signal,
+        debugMode: req.debugMode,
         referenceImages: referenceImages.length ? referenceImages : undefined,
         characterPrompts: req.characterPrompts,
         preserveProviderOutput: true,
