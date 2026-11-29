@@ -52,6 +52,8 @@ let batchDepth = 0;
  * those presses closed had one. Any other history change (a push, our own pop) clears it.
  */
 let reopenStack: Array<() => void> = [];
+/** The stack history was last lined up with, so a pop we make ourselves knows which layers it stands for. */
+let syncedLayers: BackLayer[] = [];
 
 const STATE_KEY = "marinaraOverlay";
 
@@ -72,7 +74,10 @@ export function syncBackNavigation() {
   // A cleanup pop cannot be cancelled once requested. Wait for its popstate
   // instead of pushing an entry that the in-flight pop would eat.
   if (pendingSelfPops > 0) return;
-  const wanted = getBackLayerStack().length;
+  const stack = getBackLayerStack();
+  const previous = syncedLayers;
+  syncedLayers = stack;
+  const wanted = stack.length;
   if (wanted > armedDepth) {
     // A push drops the browser's Forward entries.
     reopenStack = [];
@@ -85,8 +90,14 @@ export function syncBackNavigation() {
   if (wanted < armedDepth) {
     // Consume our own entries so they cannot leak into the back stack.
     const extra = armedDepth - wanted;
+    // The app went back itself (the top bar's ←, Alt+←): the Forward entries this pop leaves undo it, as they do
+    // after the browser's Back, while every layer it closed can reopen.
+    const closed = previous.slice(wanted, armedDepth);
     armedDepth = wanted;
-    reopenStack = [];
+    reopenStack =
+      closed.length === extra && closed.every((layer) => layer.reopen)
+        ? closed.reverse().map((layer) => layer.reopen!)
+        : [];
     pendingSelfPops += 1;
     if (extra === 1) window.history.back();
     else window.history.go(-extra);
@@ -204,5 +215,6 @@ export function __resetBackNavigationForTests() {
   registrationSeq = 0;
   batchDepth = 0;
   reopenStack = [];
+  syncedLayers = [];
   if (typeof window !== "undefined") window.removeEventListener("popstate", handlePopState);
 }

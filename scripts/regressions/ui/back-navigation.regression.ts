@@ -286,4 +286,38 @@ assert.equal(kept.closed, 0, "forward is not a back press");
 history.flush();
 assert.equal(history.depth, 1, "forward is undone so entries match the open layers");
 
+// ── 16. After the app goes back a place itself (top bar ←, Alt+←), the browser's Forward goes forward again ──
+{
+  __resetBackNavigationForTests();
+  history = new FakeHistory();
+  let behind = 0;
+  let forwards = 0;
+  const placeLayers = () =>
+    Array.from({ length: behind }, (_, index) => ({
+      id: `place-${index}`,
+      close: () => {
+        behind -= 1;
+        forwards += 1;
+      },
+      reopen: () => {
+        if (forwards === 0) return;
+        forwards -= 1;
+        behind += 1;
+      },
+    }));
+  initBackNavigation(placeLayers);
+  behind = 2; // visited two places
+  syncBackNavigation();
+  assert.equal(history.depth, 2);
+  // The app's own Back: one place fewer behind, its entry is popped by us.
+  behind -= 1;
+  forwards += 1;
+  syncBackNavigation();
+  history.flush();
+  assert.equal(history.depth, 1, "our own pop lines history up");
+  history.userForward();
+  assert.equal(behind, 2, "the browser's Forward reopens the place the app went back from");
+  assert.equal(history.depth, 2, "and keeps its entry");
+}
+
 console.log("back-navigation regression checks passed");
