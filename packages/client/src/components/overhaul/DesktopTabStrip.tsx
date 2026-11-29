@@ -86,7 +86,7 @@ export function DesktopTabStrip({
   chats: Chat[];
   current: OverhaulTab | null;
   currentKey: string | null;
-  /** Where the group's own row goes: a spot under the top bar, outside it (see OverhaulTopBar). */
+  /** Where the group's own row goes: the top of the main column, outside the top bar (see AppShell). */
   rowSlot: HTMLElement | null;
 }) {
   const localize = useLocalizedUiText();
@@ -543,7 +543,8 @@ export function DesktopTabStrip({
   const overflowItems = items.filter((item) => clipped.has(item.itemKey));
   const overflowCount = overflowItems.reduce((sum, item) => sum + (item.type === "tab" ? 1 : item.entries.length), 0);
 
-  // Second row: the tabs of the group you're on, across the whole window under the top bar (Vivaldi's tab stacks).
+  // Second row: the tabs of the group you're on, at the top of the main column (Vivaldi's tab stacks). Across the
+  // whole window it pushed the sidebar down and back each time you moved between grouped and ungrouped tabs.
   // It is its own bar below the top bar, not a wrapped line inside it: themes give the top bar a fixed height
   // (MARI to the Moon's ticker, Velvet Casket's fence), which squeezed the row into the bar and over the ticker.
   // It carries the top bar's names so a theme dresses its tabs like the ones above.

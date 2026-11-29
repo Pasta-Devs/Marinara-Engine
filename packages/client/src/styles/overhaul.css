@@ -4999,7 +4999,7 @@ input.ov-edhead__title:focus {
   --ov-cs-width: 27rem;
 }
 .mari-window.ov-cs--docked {
-  top: calc(var(--ov-topbar-height) + var(--ov-tabrow-height, 0px)) !important;
+  top: var(--ov-topbar-height) !important;
   right: 0 !important;
   bottom: 0 !important;
   left: auto !important;
@@ -5184,7 +5184,7 @@ input.ov-edhead__title:focus {
 .ov-cs__resize {
   position: fixed;
   z-index: 5;
-  top: calc(var(--ov-topbar-height) + var(--ov-tabrow-height, 0px));
+  top: var(--ov-topbar-height);
   bottom: 0;
   right: calc(min(var(--ov-cs-width), calc(100vw - 22rem)) - 4px);
   width: 8px;
@@ -9174,6 +9174,9 @@ input.ov-edhead__title:focus {
 .ov-tabrow2-slot {
   display: contents;
 }
+.ov-tabrow2 {
+  --ov-cs-width: 27rem;
+}
 .ov-topbar > .ov-tabs {
   flex: 1 1 0;
 }
@@ -9207,6 +9210,11 @@ input.ov-edhead__title:focus {
       color-mix(in srgb, var(--ov-accent) 7%, transparent)
     ) !important;
     border-top: 0 !important;
+  }
+  /* The docked Chat settings pane keeps its place beside the row, from the top bar down: the row ends where it
+     starts. */
+  :root:has(.mari-window.ov-cs--docked) .ov-topbar.ov-tabrow2[data-tab-row] {
+    margin-right: min(var(--ov-cs-width), calc(100vw - 22rem)) !important;
   }
   :root .ov-topbar.ov-tabrow2[data-tab-row][data-solid] {
     background-color: var(--background) !important;

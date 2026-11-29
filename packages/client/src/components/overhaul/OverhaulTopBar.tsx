@@ -964,7 +964,8 @@ function PlaceArrows() {
   );
 }
 
-export function OverhaulTopBar() {
+/** `tabRowSlot`: where a tab group's own row goes, at the top of the main column (AppShell). */
+export function OverhaulTopBar({ tabRowSlot }: { tabRowSlot: HTMLElement | null }) {
   const localize = useLocalizedUiText();
   useNavigationKeys();
   const mariEdgeGlow = useMariEdgeGlow();
@@ -977,7 +978,6 @@ export function OverhaulTopBar() {
   // room the page makes while the fullscreen bar is pinned open.
   const barRef = useRef<HTMLElement | null>(null);
   usePublishTopBarHeight(barRef);
-  const [tabRowSlot, setTabRowSlot] = useState<HTMLDivElement | null>(null);
   const rightPanelOpen = useUIStore((s) => s.rightPanelOpen);
   const setOmnibarOpen = useUIStore((s) => s.setOmnibarOpen);
   const activeChatId = useChatStore((s) => s.activeChatId);
@@ -1124,8 +1124,6 @@ export function OverhaulTopBar() {
           </button>
         </div>
       </header>
-      {/* A tab group's own row, under the bar (DesktopTabStrip puts it here). */}
-      <div ref={setTabRowSlot} className="ov-tabrow2-slot" />
     </>
   );
 }
