@@ -2198,9 +2198,7 @@ export function useChatAgents({
           },
         }),
       });
-      toast.success(
-        localizeUi("ui.chat.chatsettingsdrawer.addedValue1", { value1: agent.name }),
-      );
+      toast.success(localizeUi("ui.chat.chatsettingsdrawer.addedValue1", { value1: agent.name }));
       setAgentAddPreview(null);
       setAgentSetupQueue((current) => (current[0] === agent.id ? current.slice(1) : current));
       if (agent.id === "memory-nag" && isRoleplayMode) {
