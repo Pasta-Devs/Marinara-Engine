@@ -197,12 +197,12 @@ assert.match(workspaceAgent, /One response, one proposal, no duplicate work\./u)
 assert.match(workspaceAgent, /the question is binding for the rest of the run/u);
 assert.match(
   workspaceAgent,
-  /outside Plan and Bypass, Marinara holds the commands and shows the user an Accept action/u,
+  /outside "Only plan" and "Never ask", Marinara holds the commands and shows the user an Accept action/u,
   "the hold promise must be scoped to the modes that implement it",
 );
 assert.match(
   workspaceAgent,
-  /Outside Plan and Bypass, Marinara enforces this by holding anything you stage after asking\./u,
+  /Outside "Only plan" and "Never ask", Marinara enforces this by holding anything you stage after asking\./u,
 );
 assert.match(
   workspaceAgent,
