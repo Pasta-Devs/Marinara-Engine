@@ -71,6 +71,17 @@ import { TagFilter, countItemTags, matchesPickedTags } from "./TagFilter";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { sortItemsByTokens } from "../../lib/panel-sort";
 
+/** A cropped avatar's crop is square, but the picture boxes here are not (portrait cards, list thumbnails), and the
+ *  crop style maps the crop onto the whole box. A square that covers the box keeps the picture's shape. */
+function CropCover({ square, children }: { square?: boolean; children: ReactNode }) {
+  if (!square) return <>{children}</>;
+  return (
+    <span className="ov-crop-cover">
+      <span className="ov-crop-cover__square">{children}</span>
+    </span>
+  );
+}
+
 export type GalleryCard = {
   id: string;
   name: string;
@@ -78,6 +89,8 @@ export type GalleryCard = {
   aliases?: string[];
   avatarPath: string | null;
   avatarStyle?: CSSProperties;
+  /** The avatar has a (square) crop: show it covering the picture box instead of stretched to the box's shape. */
+  avatarSquareCrop?: boolean;
   tags: string[];
   /** Characters: Creator's Notes (never sent to the model), previewed as plain text under the name. */
   notes?: string;
@@ -392,14 +405,16 @@ export function CardGallery({
   // A member's picture (or its initial on the placeholder) for a folder tile's 2 × 2 peek.
   const renderPeek = (card: GalleryCard) =>
     card.avatarPath ? (
-      <AvatarImage
-        src={avatarPreviewSrc(card.avatarPath, "card")}
-        alt=""
-        iconSize="1rem"
-        className="h-full w-full object-cover"
-        style={card.avatarStyle}
-        loading="lazy"
-      />
+      <CropCover square={card.avatarSquareCrop}>
+        <AvatarImage
+          src={avatarPreviewSrc(card.avatarPath, "card")}
+          alt=""
+          iconSize="1rem"
+          className="h-full w-full object-cover"
+          style={card.avatarStyle}
+          loading="lazy"
+        />
+      </CropCover>
     ) : (
       <span
         className="ov-folder-tile__peek-ph"
@@ -432,14 +447,16 @@ export function CardGallery({
         data-drag-surface
       >
         {card.avatarPath ? (
-          <AvatarImage
-            src={avatarPreviewSrc(card.avatarPath, "card")}
-            alt=""
-            iconSize="2rem"
-            className="h-full w-full object-cover"
-            style={card.avatarStyle}
-            loading="lazy"
-          />
+          <CropCover square={card.avatarSquareCrop}>
+            <AvatarImage
+              src={avatarPreviewSrc(card.avatarPath, "card")}
+              alt=""
+              iconSize="2rem"
+              className="h-full w-full object-cover"
+              style={card.avatarStyle}
+              loading="lazy"
+            />
+          </CropCover>
         ) : (
           // The name's initial, the same fallback as Home, the Chats list and chat messages (audit C2).
           <span className="ov-card__ph ov-card__initial" aria-hidden="true">
@@ -534,14 +551,16 @@ export function CardGallery({
           }
         >
           {card.avatarPath ? (
-            <AvatarImage
-              src={avatarPreviewSrc(card.avatarPath, "card")}
-              alt=""
-              iconSize="0.875rem"
-              className="h-full w-full object-cover"
-              style={card.avatarStyle}
-              loading="lazy"
-            />
+            <CropCover square={card.avatarSquareCrop}>
+              <AvatarImage
+                src={avatarPreviewSrc(card.avatarPath, "card")}
+                alt=""
+                iconSize="0.875rem"
+                className="h-full w-full object-cover"
+                style={card.avatarStyle}
+                loading="lazy"
+              />
+            </CropCover>
           ) : (
             <span className="ov-cl__initial">{avatarInitial(card.name)}</span>
           )}
