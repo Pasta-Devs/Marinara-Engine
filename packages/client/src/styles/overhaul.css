@@ -5301,15 +5301,17 @@ input.ov-edhead__title:focus {
   box-shadow: none !important;
   font-size: 0.8125rem !important;
 }
-/* Boxed buttons become small outline pills; plain icon buttons stay plain. */
-.ov-cs .mari-drawer__body button:not([role="switch"]):not([class*="ov-"]) {
+/* Boxed buttons become small outline pills; plain icon buttons stay plain. The model chooser
+   ([data-connection-switcher]) keeps its own buttons: as pills its stars and Edit order sat on the top edge
+   of their rows in borders of their own. */
+.ov-cs .mari-drawer__body button:not([role="switch"]):not([class*="ov-"]):not([data-connection-switcher] *) {
   box-shadow: none !important;
 }
 .ov-cs
   .mari-drawer__body
   button[class*="rounded"]:is([class*="ring-1"], [class*="bg-[var(--secondary)]"], [class*="border"]):not(
     [role="switch"]
-  ):not([class*="ov-"]):not(.cursor-help) {
+  ):not([class*="ov-"]):not([data-connection-switcher] *):not(.cursor-help) {
   min-height: 0 !important;
   height: auto !important;
   padding: 0.1875rem 0.625rem !important;
@@ -5324,7 +5326,7 @@ input.ov-edhead__title:focus {
     .mari-drawer__body
     button[class*="rounded"]:is([class*="ring-1"], [class*="bg-[var(--secondary)]"], [class*="border"]):not(
       [role="switch"]
-    ):not([class*="ov-"]):not(.cursor-help):hover {
+    ):not([class*="ov-"]):not([data-connection-switcher] *):not(.cursor-help):hover {
     background: var(--ov-hover) !important;
   }
 }
@@ -5372,7 +5374,7 @@ input.ov-edhead__title:focus {
   .mari-drawer__body
   button[class*="w-full"]:is([class*="ring-1"], [class*="bg-[var(--secondary)]"], [class*="border"]):not(
     [role="switch"]
-  ):not([class*="ov-"]) {
+  ):not([class*="ov-"]):not([data-connection-switcher] *) {
   width: auto !important;
   align-self: flex-start;
   justify-content: flex-start !important;
@@ -5382,14 +5384,14 @@ input.ov-edhead__title:focus {
   .mari-drawer__body
   button[class*="rounded"]:is([class*="ring-1"], [class*="bg-[var(--secondary)]"], [class*="border"]):not(
     [role="switch"]
-  ):not([class*="ov-"]) {
+  ):not([class*="ov-"]):not([data-connection-switcher] *) {
   width: auto !important;
   flex: 0 0 auto !important;
   max-width: 100%;
   justify-self: start;
   align-self: flex-start;
 }
-.ov-cs .mari-drawer__body .mari-chrome-control:not([role="switch"]) {
+.ov-cs .mari-drawer__body .mari-chrome-control:not([role="switch"]):not([data-connection-switcher] *) {
   width: auto !important;
   height: auto !important;
   min-height: 0 !important;

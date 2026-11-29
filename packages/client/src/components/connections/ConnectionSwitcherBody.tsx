@@ -866,7 +866,7 @@ export function ConnectionSwitcherBody({
       type="button"
       data-switcher-edit-order
       aria-pressed={editOrder}
-      className="ml-auto flex min-h-11 items-center rounded-lg px-3 text-xs font-normal text-foreground/50 outline-none hover:bg-foreground/10 hover:text-foreground/80 focus-visible:ring-1 focus-visible:ring-foreground/25"
+      className="ml-auto flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-xs font-normal text-foreground/50 outline-none hover:bg-foreground/10 hover:text-foreground/80 focus-visible:ring-1 focus-visible:ring-foreground/25"
       onClick={() => setEditOrder((on) => !on)}
     >
       {t(editOrder ? "connections.switcher.doneOrder" : "connections.switcher.editOrder")}
@@ -1848,8 +1848,9 @@ export function ConnectionSwitcherBody({
         trailing ? "items-center pe-1.5" : "items-baseline",
       )}
     >
-      <strong className="truncate text-[0.8125rem] font-semibold">{title}</strong>
-      <span className="truncate text-[0.6875rem] max-sm:text-[13px] text-foreground/50">{summary}</span>
+      {/* The pane's name keeps its whole word; the summary gives way first. */}
+      <strong className="max-w-[60%] shrink-0 truncate text-[0.8125rem] font-semibold">{title}</strong>
+      <span className="min-w-0 truncate text-[0.6875rem] max-sm:text-[13px] text-foreground/50">{summary}</span>
       {trailing}
     </div>
   );
