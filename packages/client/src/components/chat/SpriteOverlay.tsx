@@ -478,7 +478,8 @@ function CharacterSprite({
   // Keep the whole figure on the stage: a phone pushed the first of three sprites partly off screen.
   useLayoutEffect(() => {
     const figureElement = figureRef.current;
-    const stage = stageRef.current;
+    // The stage is the figure's parent. Its ref is not attached yet when this first runs (children lay out first).
+    const stage = figureElement?.parentElement;
     if (!figureElement || !stage) return;
     const measure = () => {
       const next = { figure: figureElement.offsetWidth, stage: stage.clientWidth };
@@ -492,7 +493,7 @@ function CharacterSprite({
     observer.observe(figureElement);
     observer.observe(stage);
     return () => observer.disconnect();
-  }, [spriteUrl, stageRef]);
+  }, [spriteUrl]);
 
   if (!spriteUrl) return null;
 
