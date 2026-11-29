@@ -205,6 +205,9 @@ for (const mode of ["classic", "tactical"] as const) {
           "Translated event: {{actor}} begins {{skill}}.",
         );
         await i18n.changeLanguage("en");
+        // The raw event list under the battle is for debugging; the battle shows its own combat log.
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        useUIStore.getState().setDebugMode(true);
       });
       await choices.getByText("Recent combat events", { exact: true }).click();
       await expect(choices.getByText(/^Translated event: .*Fireball\.$/)).toBeVisible();

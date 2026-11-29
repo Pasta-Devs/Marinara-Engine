@@ -315,6 +315,18 @@ export function DirectedCombatUI(props: Props) {
       </RulesetFightContexts>
     );
   }
+  const stripShows =
+    !!error ||
+    !!fight ||
+    debugMode ||
+    !!s.mercy ||
+    !!s.window ||
+    (!!s.outcome && !!fight) ||
+    (s.outcome === "flee" && s.style !== "tactical") ||
+    s.stage === "select" ||
+    s.enemies.some((u) => u.boss) ||
+    s.party.some((u) => u.hp > 0 && u.skills?.some((k) => k.reaction)) ||
+    [...s.party, ...s.enemies].some((u) => u.marinara);
   return (
     <RulesetFightContexts kinds={nameKinds} narration={rulesetNarration}>
       <RulesetTextContext.Provider value={rulesetText}>
@@ -390,209 +402,213 @@ export function DirectedCombatUI(props: Props) {
             )}
           </div>
           <CombatWeatherSummary weather={s.weather} tactical={s.style === "tactical"} />
-          <section
-            aria-label={t("game.combat.director.title")}
-            data-game-section="combat-director"
-            className={cn(
-              GAME_SECTION_CLASS,
-              "shrink-0 overflow-y-auto border-t border-[var(--border)] bg-[var(--background)] text-sm text-[var(--foreground)]",
-              // A ruleset fight's log scrolls inside its own box, so this strip stays short and the
-              // stage keeps the room its two rows need.
-              fight ? "max-h-[20svh] px-3 py-1.5 sm:max-h-[26svh] sm:p-3" : "max-h-[42svh] p-3",
-            )}
-          >
-            {error && (
-              <div role="alert" className="mb-2 text-[var(--destructive)]">
-                {t("game.combat.director.error")}{" "}
-                <button className="min-h-11 px-3 underline" onClick={() => void refresh()}>
-                  {t("game.combat.director.retry")}
-                </button>
-              </div>
-            )}
-            {/* The Engine's own legendary points and reactions belong to the other two styles: a fight
-            the ruleset resolves spends the ruleset's budgets, which the panel below reports. */}
-            {!fight && (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--muted-foreground)]">
-                {s.enemies
-                  .filter((u) => u.boss)
-                  .map((u) => (
-                    <span key={u.id}>
-                      {t("game.combat.director.budget", {
-                        name: u.name,
-                        points: s.budgets[u.id]?.legendary ?? 0,
-                        max: u.boss!.points,
-                      })}
-                    </span>
-                  ))}
-                {s.party
-                  .filter((u) => u.hp > 0 && u.skills?.some((k) => k.reaction))
-                  .map((u) => (
-                    <span key={u.id}>
-                      {t("game.combat.director.reactions", { name: u.name, count: s.budgets[u.id]?.reaction ?? 0 })}
-                    </span>
-                  ))}
-                {/* The battle already marks whose turn it is; the name here is for debugging. */}
-                {debugMode && s.actorId && !s.outcome && (
-                  <span>{t("game.combat.director.active", { name: name(s.actorId) })}</span>
-                )}
-              </div>
-            )}
-            {fight && definition && <RulesetCombatStatus definition={definition} view={fight} />}
-            {!fight && (
-              <MarinaraFightPanel
-                party={s.party}
-                enemies={s.enemies}
-                actorId={s.actorId}
-                growth={s.summary?.marinara}
-                loot={s.summary?.loot}
-                over={!!s.outcome || !!s.mercy}
-                busy={busy}
-                onLoadAmmo={(unitId, type) => send({ type: "loadAmmo", unitId, ammo: type as MarinaraDamageType })}
-                onChannel={(unitId, element) =>
-                  send({ type: "channelElement", unitId, element: element as MarinaraDamageType })
-                }
-              />
-            )}
-            {/* Only foes who yielded are left: the party spares them or finishes them (Alyssa 2026-11-01);
-                both pay loot and XP. */}
-            {s.mercy && !s.outcome && (
-              <div className="mt-2" role="group" aria-live="polite" data-testid="combat-mercy">
-                <p className="font-medium">
-                  {t("game.combat.director.mercy.ask", {
-                    names: s.mercy.foeIds.map((id) => name(id)).join(", "),
-                    count: s.mercy.foeIds.length,
-                  })}
-                </p>
-                <p className="text-xs text-[var(--muted-foreground)]">{t("game.combat.director.mercy.help")}</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <button
-                    disabled={busy}
-                    className="min-h-11 rounded-md bg-[var(--primary)] px-4 text-[var(--primary-foreground)] disabled:opacity-50"
-                    onClick={() => send({ type: "mercy", choice: "spare" })}
-                  >
-                    {t("game.combat.director.mercy.spare")}
-                  </button>
-                  <button
-                    disabled={busy}
-                    className="min-h-11 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-4 disabled:opacity-50"
-                    onClick={() => send({ type: "mercy", choice: "finish" })}
-                  >
-                    {t("game.combat.director.mercy.finish")}
+          {/* Nothing to show here (a plain Classic fight): no empty strip, so the battle keeps the room for
+              both rows and their HP and MP bars while a target or a skill is picked (game panel 6, M3). */}
+          {stripShows && (
+            <section
+              aria-label={t("game.combat.director.title")}
+              data-game-section="combat-director"
+              className={cn(
+                GAME_SECTION_CLASS,
+                "shrink-0 overflow-y-auto border-t border-[var(--border)] bg-[var(--background)] text-sm text-[var(--foreground)]",
+                // A ruleset fight's log scrolls inside its own box, so this strip stays short and the
+                // stage keeps the room its two rows need.
+                fight ? "max-h-[20svh] px-3 py-1.5 sm:max-h-[26svh] sm:p-3" : "max-h-[42svh] p-3",
+              )}
+            >
+              {error && (
+                <div role="alert" className="mb-2 text-[var(--destructive)]">
+                  {t("game.combat.director.error")}{" "}
+                  <button className="min-h-11 px-3 underline" onClick={() => void refresh()}>
+                    {t("game.combat.director.retry")}
                   </button>
                 </div>
-              </div>
-            )}
-            {s.stage === "select" && s.style === "classic" && !s.mercy && (
-              <button
-                disabled={busy}
-                className="mt-2 min-h-11 rounded-md bg-[var(--secondary)] px-3"
-                onClick={() => send({ type: "continue" })}
-              >
-                {t("game.combat.director.waitRound")}
-              </button>
-            )}
-            {s.stage === "select" && s.style === "tactical" && !busy && !s.mercy && (
-              <div className="mt-2 flex flex-wrap gap-2">
-                <p className="w-full text-xs text-[var(--muted-foreground)]">{t("game.combat.director.beginHint")}</p>
-                {s.party
-                  .filter(
-                    (u) =>
-                      u.hp > 0 &&
-                      !s.tactical?.units.find((tu) => tu.id === u.id)?.hasActed &&
-                      u.speed +
-                        (u.statusEffects ?? [])
-                          .filter((e) => e.stat === "speed" && e.turnsLeft > 0)
-                          .reduce((n, e) => n + e.modifier, 0) >
-                        0 &&
-                      !(u.statusEffects ?? []).some(
-                        (e) =>
-                          e.turnsLeft > 0 &&
-                          /^(frozen|stun|stunned|imprisoned|paralyzed|incapacitated|sleep|asleep)$/i.test(
-                            e.name.trim(),
-                          ),
-                      ),
-                  )
-                  .map((u) => (
+              )}
+              {/* The Engine's own legendary points and reactions belong to the other two styles: a fight
+            the ruleset resolves spends the ruleset's budgets, which the panel below reports. */}
+              {!fight && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--muted-foreground)]">
+                  {s.enemies
+                    .filter((u) => u.boss)
+                    .map((u) => (
+                      <span key={u.id}>
+                        {t("game.combat.director.budget", {
+                          name: u.name,
+                          points: s.budgets[u.id]?.legendary ?? 0,
+                          max: u.boss!.points,
+                        })}
+                      </span>
+                    ))}
+                  {s.party
+                    .filter((u) => u.hp > 0 && u.skills?.some((k) => k.reaction))
+                    .map((u) => (
+                      <span key={u.id}>
+                        {t("game.combat.director.reactions", { name: u.name, count: s.budgets[u.id]?.reaction ?? 0 })}
+                      </span>
+                    ))}
+                  {/* The battle already marks whose turn it is; the name here is for debugging. */}
+                  {debugMode && s.actorId && !s.outcome && (
+                    <span>{t("game.combat.director.active", { name: name(s.actorId) })}</span>
+                  )}
+                </div>
+              )}
+              {fight && definition && <RulesetCombatStatus definition={definition} view={fight} />}
+              {!fight && (
+                <MarinaraFightPanel
+                  party={s.party}
+                  enemies={s.enemies}
+                  actorId={s.actorId}
+                  growth={s.summary?.marinara}
+                  loot={s.summary?.loot}
+                  over={!!s.outcome || !!s.mercy}
+                  busy={busy}
+                  onLoadAmmo={(unitId, type) => send({ type: "loadAmmo", unitId, ammo: type as MarinaraDamageType })}
+                  onChannel={(unitId, element) =>
+                    send({ type: "channelElement", unitId, element: element as MarinaraDamageType })
+                  }
+                />
+              )}
+              {/* Only foes who yielded are left: the party spares them or finishes them (Alyssa 2026-11-01);
+                both pay loot and XP. */}
+              {s.mercy && !s.outcome && (
+                <div className="mt-2" role="group" aria-live="polite" data-testid="combat-mercy">
+                  <p className="font-medium">
+                    {t("game.combat.director.mercy.ask", {
+                      names: s.mercy.foeIds.map((id) => name(id)).join(", "),
+                      count: s.mercy.foeIds.length,
+                    })}
+                  </p>
+                  <p className="text-xs text-[var(--muted-foreground)]">{t("game.combat.director.mercy.help")}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
                     <button
-                      key={u.id}
-                      className="min-h-11 rounded-md bg-[var(--secondary)] px-3 focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
-                      onClick={() => send({ type: "begin", unitId: u.id })}
+                      disabled={busy}
+                      className="min-h-11 rounded-md bg-[var(--primary)] px-4 text-[var(--primary-foreground)] disabled:opacity-50"
+                      onClick={() => send({ type: "mercy", choice: "spare" })}
                     >
-                      {t("game.combat.director.begin", { name: u.name })}
+                      {t("game.combat.director.mercy.spare")}
                     </button>
-                  ))}
-              </div>
-            )}
-            {s.window && (
-              <div className="mt-2" aria-live="polite">
-                <p className="font-medium">
-                  {t(`game.combat.director.window.${s.window.kind}`, {
-                    name: name(s.window.actorId),
-                    trigger: name(s.window.triggerActorId),
-                    skill: s.window.triggerSkillName ?? "",
-                  })}
-                </p>
-                {s.window.controller === "gm" ? (
-                  <div className="mt-2 flex items-center gap-3">
-                    <span role="status">{t("game.combat.director.thinking")}</span>
                     <button
-                      className="min-h-11 rounded-md border border-[var(--border)] px-3"
-                      onClick={() => send({ type: "fallback" })}
+                      disabled={busy}
+                      className="min-h-11 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-4 disabled:opacity-50"
+                      onClick={() => send({ type: "mercy", choice: "finish" })}
                     >
-                      {t("game.combat.director.fallback")}
+                      {t("game.combat.director.mercy.finish")}
                     </button>
                   </div>
-                ) : (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {s.window.options.map((c, i) => (
+                </div>
+              )}
+              {s.stage === "select" && s.style === "classic" && !s.mercy && (
+                <button
+                  disabled={busy}
+                  className="mt-2 min-h-11 rounded-md bg-[var(--secondary)] px-3"
+                  onClick={() => send({ type: "continue" })}
+                >
+                  {t("game.combat.director.waitRound")}
+                </button>
+              )}
+              {s.stage === "select" && s.style === "tactical" && !busy && !s.mercy && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <p className="w-full text-xs text-[var(--muted-foreground)]">{t("game.combat.director.beginHint")}</p>
+                  {s.party
+                    .filter(
+                      (u) =>
+                        u.hp > 0 &&
+                        !s.tactical?.units.find((tu) => tu.id === u.id)?.hasActed &&
+                        u.speed +
+                          (u.statusEffects ?? [])
+                            .filter((e) => e.stat === "speed" && e.turnsLeft > 0)
+                            .reduce((n, e) => n + e.modifier, 0) >
+                          0 &&
+                        !(u.statusEffects ?? []).some(
+                          (e) =>
+                            e.turnsLeft > 0 &&
+                            /^(frozen|stun|stunned|imprisoned|paralyzed|incapacitated|sleep|asleep)$/i.test(
+                              e.name.trim(),
+                            ),
+                        ),
+                    )
+                    .map((u) => (
                       <button
-                        ref={i === 0 ? firstChoice : undefined}
-                        key={c.id}
-                        disabled={busy}
-                        onClick={() => send({ type: "choose", candidateId: c.id })}
-                        className="min-h-11 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-left disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                        key={u.id}
+                        className="min-h-11 rounded-md bg-[var(--secondary)] px-3 focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                        onClick={() => send({ type: "begin", unitId: u.id })}
                       >
-                        <span>{label(c)}</span>
-                        {c.kind !== "pass" && (
-                          <span className="ml-2 text-xs text-[var(--muted-foreground)]">
-                            {c.slotLevel
-                              ? t("game.combat.director.slotCost", { level: c.slotLevel })
-                              : t("game.combat.director.mpCost", { amount: c.mpCost })}{" "}
-                            · {t("game.combat.director.reactionCost")}
-                          </span>
-                        )}
+                        {t("game.combat.director.begin", { name: u.name })}
                       </button>
                     ))}
-                  </div>
-                )}
-              </div>
-            )}
-            {/* Every style shows its own combat log, so this raw list (with the AI's reasons) is for debugging
+                </div>
+              )}
+              {s.window && (
+                <div className="mt-2" aria-live="polite">
+                  <p className="font-medium">
+                    {t(`game.combat.director.window.${s.window.kind}`, {
+                      name: name(s.window.actorId),
+                      trigger: name(s.window.triggerActorId),
+                      skill: s.window.triggerSkillName ?? "",
+                    })}
+                  </p>
+                  {s.window.controller === "gm" ? (
+                    <div className="mt-2 flex items-center gap-3">
+                      <span role="status">{t("game.combat.director.thinking")}</span>
+                      <button
+                        className="min-h-11 rounded-md border border-[var(--border)] px-3"
+                        onClick={() => send({ type: "fallback" })}
+                      >
+                        {t("game.combat.director.fallback")}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {s.window.options.map((c, i) => (
+                        <button
+                          ref={i === 0 ? firstChoice : undefined}
+                          key={c.id}
+                          disabled={busy}
+                          onClick={() => send({ type: "choose", candidateId: c.id })}
+                          className="min-h-11 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-left disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                        >
+                          <span>{label(c)}</span>
+                          {c.kind !== "pass" && (
+                            <span className="ml-2 text-xs text-[var(--muted-foreground)]">
+                              {c.slotLevel
+                                ? t("game.combat.director.slotCost", { level: c.slotLevel })
+                                : t("game.combat.director.mpCost", { amount: c.mpCost })}{" "}
+                              · {t("game.combat.director.reactionCost")}
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+              {/* Every style shows its own combat log, so this raw list (with the AI's reasons) is for debugging
                 (game panel 6, M2). */}
-            {debugMode && s.log.length > 0 && (
-              <details className="mt-2">
-                <summary className="cursor-pointer py-1">{t("game.combat.director.events")}</summary>
-                <ol className="mt-1 space-y-1 text-xs text-[var(--muted-foreground)]">
-                  {s.log
-                    .filter((e) => debugMode || e.kind !== "marinara:reasoning")
-                    .slice(debugMode ? -24 : -12)
-                    .map((e) => (
-                      <li key={e.id}>{logLine(e)}</li>
-                    ))}
-                </ol>
-              </details>
-            )}
-            {/* A won or lost Classic fight and every Tactical end has its own Continue on the battle; only an
+              {debugMode && s.log.length > 0 && (
+                <details className="mt-2">
+                  <summary className="cursor-pointer py-1">{t("game.combat.director.events")}</summary>
+                  <ol className="mt-1 space-y-1 text-xs text-[var(--muted-foreground)]">
+                    {s.log
+                      .filter((e) => debugMode || e.kind !== "marinara:reasoning")
+                      .slice(debugMode ? -24 : -12)
+                      .map((e) => (
+                        <li key={e.id}>{logLine(e)}</li>
+                      ))}
+                  </ol>
+                </details>
+              )}
+              {/* A won or lost Classic fight and every Tactical end has its own Continue on the battle; only an
                 escape needs this one (game panel 6, M1: two buttons ended the same fight). */}
-            {s.outcome && s.style !== "tactical" && s.outcome === "flee" && (
-              <button
-                className="mt-2 min-h-11 rounded-md bg-[var(--primary)] px-4 text-[var(--primary-foreground)]"
-                onClick={finish}
-              >
-                {t("game.combat.director.finish")}
-              </button>
-            )}
-          </section>
+              {s.outcome && (!!fight || (s.style !== "tactical" && s.outcome === "flee")) && (
+                <button
+                  className="mt-2 min-h-11 rounded-md bg-[var(--primary)] px-4 text-[var(--primary-foreground)]"
+                  onClick={finish}
+                >
+                  {t("game.combat.director.finish")}
+                </button>
+              )}
+            </section>
+          )}
         </div>
       </RulesetTextContext.Provider>
     </RulesetFightContexts>

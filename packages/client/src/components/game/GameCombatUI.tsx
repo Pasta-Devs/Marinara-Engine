@@ -3983,12 +3983,17 @@ function CombatantCard({
 
       {/* Name + Level */}
       <div className="mt-1.5 flex max-w-[var(--combat-info-width)] min-w-0 items-center gap-1">
+        {/* Two short lines rather than "Hu…": a fighter's name is how the player tells foes apart (game panel 6, L9). */}
         <span
-          className={cn("truncate text-[0.68rem] font-semibold sm:text-xs", isKo ? "text-white/30" : "text-white/90")}
+          title={combatant.name}
+          className={cn(
+            "line-clamp-2 min-w-0 break-words text-[0.68rem] font-semibold leading-tight sm:text-xs",
+            isKo ? "text-white/30" : "text-white/90",
+          )}
         >
           {combatant.name}
         </span>
-        <span className="rounded-full bg-white/10 px-1.5 py-0 text-[0.55rem] tabular-nums text-white/40">
+        <span className="shrink-0 rounded-full bg-white/10 px-1.5 py-0 text-[0.55rem] tabular-nums text-white/40">
           {localizeUi("ui.game.combatantcard.lv")}
           {combatant.level}
         </span>
