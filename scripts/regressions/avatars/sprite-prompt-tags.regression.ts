@@ -103,6 +103,21 @@ assert.equal(
   "tall man, short black hair, long grey coat, silver buttons",
 );
 assert.equal(appearanceAsTags("1girl, mint green hair, red scarf."), "1girl, mint green hair, red scarf");
+assert.equal(
+  appearanceAsTags("{{blue eyes}}, 1.2::smile::, long hair"),
+  "{{blue eyes}}, 1.2::smile::, long hair",
+  "NovelAI's own emphasis passes through whole",
+);
+assert.equal(
+  appearanceAsTags("1girl, long hair, 1.5m tall"),
+  "1girl, long hair, 1.5m tall",
+  "a decimal isn't a sentence end",
+);
+assert.equal(
+  appearanceAsTags("Tall: 180cm. Hair: black. Eyes: red."),
+  "180cm tall, black hair, red eyes",
+  "labelled fields keep the label with their value",
+);
 assert.equal(appearanceAsTags("  "), "");
 
 // The sheets' own layout lines never ask for the borders or separator lines their background negatives exclude.

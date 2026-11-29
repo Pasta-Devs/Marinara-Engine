@@ -29,7 +29,11 @@ const LEADING_FILLER =
   /^(?:(?:she|he|they|it)\s+(?:has|have|is|are|was|were|wears|wear|is wearing|are wearing|usually wears|often wears)|(?:has|have|had|is|are|was|were|wears|wearing|wear|dressed in|with|who|that|which|and|also|plus|usually|often|always|a|an|the|her|his|their|its)\b)\s*/iu;
 
 function isTagLike(text: string): boolean {
-  if (/[.!?;:\n]\s*\S/u.test(text.trim())) return false;
+  // NovelAI's own emphasis ({tag}, 1.2::tag::) is written for it already: keep it exactly. Square brackets are left
+  // out, since cards also use them for "[Hair: black; Eyes: red]" lists.
+  if (/\{[^{}]+\}|::/u.test(text)) return true;
+  // A sentence end, a semicolon or a "Label: value" means prose; a decimal point ("1.5m") doesn't.
+  if (/(?:(?<!\d)[.!?;:]|[.!?;:](?!\d))\s*\S|\n\s*\S/u.test(text.trim())) return false;
   return text
     .split(",")
     .map((part) => part.trim())
@@ -71,7 +75,12 @@ export function appearanceAsTags(appearance: string): string {
   }
   const tags: string[] = [];
   const seen = new Set<string>();
-  const clauses = text
+  // "Hair: black. Eyes: red." reads as "black hair, red eyes"; loose colours would attach to nothing.
+  const labelled = text.replace(
+    /(^|[.!?;,\n]\s*)([A-Za-z]+(?: [A-Za-z]+)?):\s*([^.!?;,:\n]+)/gu,
+    (_match, start: string, label: string, value: string) => `${start}${value.trim()} ${label.toLowerCase()}`,
+  );
+  const clauses = labelled
     .split(/(?<=[.!?;:])\s+|[;\n]|,\s*/u)
     .flatMap((sentence) =>
       splitAnd(sentence).flatMap((part) => part.split(/\s+(?:with|wearing|dressed in|who|that|which)\s+/iu)),
