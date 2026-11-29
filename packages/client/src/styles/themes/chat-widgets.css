@@ -556,7 +556,7 @@
   :root[data-chat-widget-colors~="text"]
     .mari-window__body
     :is(p, span, label, small, strong, em, h1, h2, h3, h4):not(
-      :has(*),
+      :has(> *),
       [class*="bg-"],
       .mari-drawer__count,
       .mari-drawer__title,
@@ -565,7 +565,7 @@
   [data-chat-widget-preview][data-chat-widget-colors~="text"]
     .mari-window__body
     :is(p, span, label, small, strong, em, h1, h2, h3, h4):not(
-      :has(*),
+      :has(> *),
       [class*="bg-"],
       .mari-drawer__count,
       .mari-drawer__title
