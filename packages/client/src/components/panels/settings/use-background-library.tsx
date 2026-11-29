@@ -594,19 +594,24 @@ export function useBackgroundLibrary({
       const plain = plainId ? backgrounds.find((each) => each.id === plainId) : null;
       const versionCount = versionGroups.versions.get(background.id)?.length ?? 0;
       // A version is named by what it shows; a plain picture takes its versions with it, so the message says so.
-      const message = plainId
+      // A version of a gallery picture has no library item to name, so it is named by its own title.
+      const message = plain
         ? localizeUi("ui.panels.backgroundpicker.deleteVersionOf", {
             version: backgroundVersionName(background.filename, localizeUi),
-            picture: plain ? backgroundDisplayTitle(plain, localizeUi) : "",
+            picture: backgroundDisplayTitle(plain, localizeUi),
           })
-        : versionCount > 0
-          ? localizeUi("ui.panels.backgroundpicker.deleteWithVersions", {
-              value1: getBackgroundLibraryTitle(background),
-              count: versionCount,
+        : plainId
+          ? localizeUi("ui.panels.backgroundpicker.deleteValue1ThisCannotBeUndone", {
+              value1: backgroundDisplayTitle(background, localizeUi),
             })
-          : localizeUi("ui.panels.backgroundpicker.deleteValue1ThisCannotBeUndone", {
-              value1: getBackgroundLibraryTitle(background),
-            });
+          : versionCount > 0
+            ? localizeUi("ui.panels.backgroundpicker.deleteWithVersions", {
+                value1: getBackgroundLibraryTitle(background),
+                count: versionCount,
+              })
+            : localizeUi("ui.panels.backgroundpicker.deleteValue1ThisCannotBeUndone", {
+                value1: getBackgroundLibraryTitle(background),
+              });
       const confirmed = await showConfirmDialog({
         title: localizeUi("ui.panels.backgroundpicker.deleteBackground_e1c408d"),
         message,
