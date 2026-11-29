@@ -2110,6 +2110,11 @@
   border-bottom: 1px solid color-mix(in srgb, var(--ov-line) 55%, transparent);
   border-radius: 0;
 }
+/* A row that holds a toggle with a note under it (Effects > Dynamic weather effects): the row pads it, so the
+   toggle's own padding would push its label 4px right of the rows around it (QC Nov 28 p3-P7). */
+[data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > .flex-col > .p-1\.5 {
+  padding-inline: 0;
+}
 /* A list of rows already pads itself: its first and last row take the card's room instead. */
 [data-ov-settings-sections]
   section[id^="settings-section-"]
@@ -18082,7 +18087,8 @@ input.ov-edhead__title:not(#ov-x) {
   align-items: center;
   column-gap: 0.75rem;
   row-gap: 0.375rem;
-  padding: 0.25rem !important;
+  /* No side padding: its box is gone, so its label lines up with the rows around it (QC Nov 28 p3-P7). */
+  padding: 0.25rem 0 !important;
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
