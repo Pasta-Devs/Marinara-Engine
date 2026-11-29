@@ -55,7 +55,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
         { chatId: chat.id, appVersion: version },
       );
       const openSettings = async () => {
-        await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+        await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
         await page
           .locator('.mari-chat-settings-drawer [data-chat-settings-section="advanced-parameters"]')
           .getByText("Advanced Parameters", { exact: true })

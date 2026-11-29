@@ -1,6 +1,6 @@
 # Choosing Your Persona in a Chat
 
-Each chat has its own persona, the character card that stands for you. You can pick it in Chat Settings, when you create the chat, or with a quick switcher near the message box.
+Each chat has its own persona, the character card that stands for you. You can pick it in Chat settings, when you create the chat, or with a quick switcher near the message box.
 
 Before you start: create a persona. See [Personas](personas.md).
 
@@ -19,9 +19,9 @@ On a phone, persona switching shares a menu with connection switching. Tap the *
 
 Switching in the middle of a chat does not rewrite earlier messages. Each message you already sent keeps the persona it was sent under.
 
-## From Chat Settings
+## From Chat settings
 
-1. Open **Chat Settings**, from the button at the top right of the chat unless you moved it.
+1. Open **Chat settings**, from the button at the top right of the chat unless you moved it.
 2. Find the **Persona** section. Its help text starts with "Your persona defines who you are in this chat."
 3. Click **Choose Persona**. The button reads **Change Persona** once a persona is set. Before that, the section says "No persona selected."
 4. Search in the picker (placeholder **Search personas**) and click a persona.

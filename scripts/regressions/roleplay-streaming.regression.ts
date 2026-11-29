@@ -577,12 +577,12 @@ assert.match(activeContextLinksPanelSource, /data-component="RoleplayActiveConte
 assert.doesNotMatch(
   summaryPopoverSource,
   /createPortal|fixed z-\[9999\]/u,
-  "the Roleplay Chat Summary drawer should render inline in Chat Settings",
+  "the Roleplay Chat Summary drawer should render inline in Chat settings",
 );
 assert.doesNotMatch(
   activeContextLinksPanelSource,
   /createPortal|fixed z-\[9999\]/u,
-  "the Roleplay Active Context drawer should render inline in Chat Settings",
+  "the Roleplay Active Context drawer should render inline in Chat settings",
 );
 const spatialTransitionEventSource =
   useGenerateSource.match(/case "spatial_transition_committed": \{[\s\S]*?case "token":/u)?.[0] ?? "";

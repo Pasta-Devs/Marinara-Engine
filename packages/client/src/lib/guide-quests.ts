@@ -477,7 +477,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "appearance/card-css-theming.md",
       "How Card Theming works",
       "",
-      "A style block in a card's Creator's Notes restyles that character's messages: name colour, bubble, font, even the background. It's off until you pick a Card Theming mode in Chat Settings, Characters (Party in Game): Exclusive (each character's CSS touches only their own messages, best for groups) or Chat (reaches the whole chat area, best for one-on-one). @chat-mode rules aim at one mode. Scripts and anything outside the chat are stripped.",
+      "A style block in a card's Creator's Notes restyles that character's messages: name colour, bubble, font, even the background. It's off until you pick a Card Theming mode in Chat settings, Characters (Party in Game): Exclusive (each character's CSS touches only their own messages, best for groups) or Chat (reaches the whole chat area, best for one-on-one). @chat-mode rules aim at one mode. Scripts and anything outside the chat are stripped.",
       "Give a character a coloured name in Creator's Notes and turn on Exclusive.",
       panel("characters"),
     ],
@@ -517,7 +517,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "extending/regex-scripts.md",
       "The per-chat Scoped Regex Scripts setting",
       "",
-      "Find-and-replace scripts that belong to one character. They do nothing until Scoped Regex Scripts in Chat Settings is Exclusive (that character's messages) or Chat (every message). For a speech quirk or custom formatting.",
+      "Find-and-replace scripts that belong to one character. They do nothing until Scoped Regex Scripts in Chat settings is Exclusive (that character's messages) or Chat (every message). For a speech quirk or custom formatting.",
       "Give a character a regex script and set the chat to Exclusive.",
     ],
     [

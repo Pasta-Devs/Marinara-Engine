@@ -19,14 +19,14 @@ To add a whole Folder at once, open **Add from Folder** in the same step, pick a
 
 ## Manage members
 
-Open **Chat Settings** and find the **Characters** section. It is not in Game Mode. Each member row has an avatar, a name, a drag handle, an eye icon and a trash icon.
+Open **Chat settings** and find the **Characters** section. It is not in Game Mode. Each member row has an avatar, a name, a drag handle, an eye icon and a trash icon.
 
 | To do this | Do this |
 | --- | --- |
 | Add a character | Click **Add Character** and search. |
 | Add a Folder | Click **Add Character**, then **Add all** on the folder row. |
 | Change several at once | Click **Add Character**. Members already in the chat are checked. Click a name to add or remove it. |
-| Open a member's full card | Click the member's name (**Open character card**). **Chat Settings** closes and the card opens. |
+| Open a member's full card | Click the member's name (**Open character card**). **Chat settings** closes and the card opens. |
 | Remove a character | Click the trash icon (**Remove from chat**). |
 | Reorder | Drag the handle (**Drag to reorder**). In **Sequential** order, characters reply in this order. |
 | Turn off for a while | Click the eye (**Disable in chat**). Click again to turn on (**Enable in chat**). |
@@ -35,7 +35,7 @@ A disabled character stays in the list but is left out of every reply. Their car
 
 ## Choose who speaks
 
-Open **Chat Settings → Group Chat**. The section appears only when the chat has two or more characters. Both modes use the same **Mode** toggle.
+Open **Chat settings → Group Chat**. The section appears only when the chat has two or more characters. Both modes use the same **Mode** toggle.
 
 - One reply voices every character. It is **Merged (Narrator)** in Roleplay and **Grouped** in Conversation. This is the default. In Roleplay, the narrator is a voice that describes the scene, and it is part of the same reply.
 - **Individual** gives each character their own reply.
@@ -91,7 +91,7 @@ In Conversation Individual mode, each turn also leaves out text marked as anothe
 
 ### Character Exchanges (Conversation)
 
-Turn on **Character Exchanges** in **Chat Settings → Autonomous Messaging** to let characters talk to each other while you are away. It is off by default and appears only in a group chat. It runs only while Marinara is open in your browser, and it shares the daily message limit of autonomous messages. It works with or without character schedules. In an **Individual** group, exchanges and `@mention` replies never use the group's last check-in of the day.
+Turn on **Character Exchanges** in **Chat settings → Autonomous Messaging** to let characters talk to each other while you are away. It is off by default and appears only in a group chat. It runs only while Marinara is open in your browser, and it shares the daily message limit of autonomous messages. It works with or without character schedules. In an **Individual** group, exchanges and `@mention` replies never use the group's last check-in of the day.
 
 ## Settings and defaults
 

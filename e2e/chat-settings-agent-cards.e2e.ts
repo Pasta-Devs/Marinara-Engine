@@ -164,7 +164,7 @@ async function readAgentDetailId(page: Page) {
   });
 }
 
-test("Card Evolution Auditor's card closes Chat Settings and opens the auditor's setup", async ({ page, request }) => {
+test("Card Evolution Auditor's card closes Chat settings and opens the auditor's setup", async ({ page, request }) => {
   const chatId = await createRoleplayChat(request, ["card-evolution-auditor"]);
   try {
     await openApp(page, chatId);
@@ -612,7 +612,7 @@ test("Conversation's schedule preferences in Agents save as the global preferenc
   }
 });
 
-test("Chat Settings stays open when Prose Guardian's unsaved text fails to save on close", async ({
+test("Chat settings stays open when Prose Guardian's unsaved text fails to save on close", async ({
   page,
   request,
 }) => {
@@ -656,7 +656,7 @@ test("Chat Settings stays open when Prose Guardian's unsaved text fails to save 
   }
 });
 
-test("Prose Guardian keeps its typed text when the save it started on leaving the field fails as Chat Settings closes", async ({
+test("Prose Guardian keeps its typed text when the save it started on leaving the field fails as Chat settings closes", async ({
   page,
   request,
 }) => {
@@ -699,7 +699,7 @@ test("Prose Guardian keeps its typed text when the save it started on leaving th
   }
 });
 
-test("Chat Settings stays open when one Prose Guardian box's save fails and another box's text saves on close", async ({
+test("Chat settings stays open when one Prose Guardian box's save fails and another box's text saves on close", async ({
   page,
   request,
 }) => {
@@ -748,7 +748,7 @@ test("Chat Settings stays open when one Prose Guardian box's save fails and anot
   }
 });
 
-test("Chat Settings closes while saves fail once Prose Guardian's typed text is taken back", async ({
+test("Chat settings closes while saves fail once Prose Guardian's typed text is taken back", async ({
   page,
   request,
 }) => {

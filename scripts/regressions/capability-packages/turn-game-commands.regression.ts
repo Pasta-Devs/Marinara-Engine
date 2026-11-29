@@ -139,7 +139,7 @@ function startFromTag(commandType: string, chatId: string, chatMeta: Record<stri
 
 const cases: RegressionCase[] = [
   {
-    name: "Chat Settings shows a toggle for each package game after the installed built-in commands",
+    name: "Chat settings shows a toggle for each package game after the installed built-in commands",
     run() {
       const options = buildConversationCommandToggleOptions(new Set(["uno"]), [
         { commandType: "blackjack", label: "Blackjack", description: null },

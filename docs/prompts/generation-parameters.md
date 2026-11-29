@@ -1,6 +1,6 @@
 # Generation Parameters
 
-Generation parameters are the settings that control how the model writes each reply, such as **Temperature** and **Max Output Tokens**. Presets and accounts provide defaults, and the **Advanced Parameters** section of **Chat Settings** overrides them for one chat. The defaults work well for normal chatting and roleplay, so change these only to fix a specific problem.
+Generation parameters are the settings that control how the model writes each reply, such as **Temperature** and **Max Output Tokens**. Presets and accounts provide defaults, and the **Advanced Parameters** section of **Chat settings** overrides them for one chat. The defaults work well for normal chatting and roleplay, so change these only to fix a specific problem.
 
 ## Where to find them
 
@@ -8,14 +8,14 @@ Generation parameters are the settings that control how the model writes each re
 | --- | --- |
 | Starting values for a preset | **Presets**, open a preset, **Parameters** tab |
 | Values saved on an account | **Connections**, open the account, **Chat defaults** section |
-| Overrides for one chat | **Chat Settings**, **Advanced Parameters** section |
+| Overrides for one chat | **Chat settings**, **Advanced Parameters** section |
 
 Presets do not set context or output token limits. Set the context window in **Connections**, and output limits in **Connections** or **Advanced Parameters**. Older preset files still load, but their saved token limits are ignored. The built-in **Marinara's Universal Preset** contributes no generation parameters.
 
 To override parameters for one chat:
 
 1. Open the chat.
-2. Open **Chat Settings**.
+2. Open **Chat settings**.
 3. Find **Advanced Parameters** and click it to expand it.
 4. Find the parameter, for example **Temperature**, and type a new value.
 5. Check the small switch beside its name. If it is off, turn it on. A parameter whose switch is off is not sent, so your change does nothing. **Temperature** starts with its switch off (see [The Send switch](#the-send-switch)).
@@ -116,7 +116,7 @@ A value still shows in the box when its Send switch is off. It is not sent until
 
 **Limit Context Messages** (also labeled **Context message limit**) sends only the last N messages instead of the whole chat. It is off by default. When you turn it on, the count starts at 50, and you can set 1 to 9999. Turning it on also turns on **Drop Old Messages in Steps** at 10, unless you already set a step, because a limit that drops one message per reply keeps prompt caching from reusing the history. A smaller number lowers cost and speeds things up, and the AI remembers less.
 
-In a Roleplay chat with **Advanced Memory Recall** on, this limit is not used. Advanced Memory Recall sets how much history is sent with **Maximum allowed context before compression (tokens)**. To send less, lower that setting in **Chat Settings → Memory Recall**. See [Advanced Memory Recall](../agents/memory.md#advanced-memory-recall-roleplay-and-game-mode).
+In a Roleplay chat with **Advanced Memory Recall** on, this limit is not used. Advanced Memory Recall sets how much history is sent with **Maximum allowed context before compression (tokens)**. To send less, lower that setting in **Chat settings → Memory Recall**. See [Advanced Memory Recall](../agents/memory.md#advanced-memory-recall-roleplay-and-game-mode).
 
 ## Drop old messages in steps
 

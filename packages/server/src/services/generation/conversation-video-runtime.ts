@@ -428,7 +428,7 @@ async function planFirstFrame(
   if (mode === "picture" && !selfiesOn) {
     throw new ChatVideoError(
       400,
-      "Turn on Generated Selfies in Chat Settings and give selfies an image model (the chat's own or the Images default), or pick another first frame.",
+      "Turn on Generated Selfies in Chat settings and give selfies an image model (the chat's own or the Images default), or pick another first frame.",
     );
   }
   if (mode === "picture" || (mode === "picture_or_avatar" && selfiesOn)) {
@@ -449,7 +449,7 @@ async function readAvatarFrame(
   if (!reference) {
     throw new ChatVideoError(
       400,
-      `${args.characterName} needs a readable avatar or sprite to start a video from. Pick another first frame in Chat Settings.`,
+      `${args.characterName} needs a readable avatar or sprite to start a video from. Pick another first frame in Chat settings.`,
     );
   }
   return { kind: "avatar", image: reference, tag: `avatar:${args.characterId}`, path: null };

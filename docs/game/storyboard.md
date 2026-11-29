@@ -13,12 +13,12 @@ Both modes save keyframe images to the Gallery's **Images** tab and clips to its
 
 1. Open **Library → Agents** and click **Available**.
 2. Find **Storyboard** and click **Get**.
-3. Open a Game or Roleplay chat, then open **Chat Settings → Agents**.
+3. Open a Game or Roleplay chat, then open **Chat settings → Agents**.
 4. Turn on **Enable Agents**, then turn on **Enable Storyboards** in the Storyboard card.
 
 Installing makes the agent available but does not turn it on in every chat. No Marinara restart is needed.
 
-If it did not work, and Storyboard is missing from Chat Settings, check that the package is installed, the chat is Game or Roleplay, and the package version works with your Marinara version.
+If it did not work, and Storyboard is missing from Chat settings, check that the package is installed, the chat is Game or Roleplay, and the package version works with your Marinara version.
 
 ## Game Mode Storyboards
 
@@ -29,9 +29,9 @@ Game Mode Storyboard uses exactly one completed GM narration turn as its story s
 **Before you start:** the game needs an image account (the Game's own, or one from the global Storyboard setup). See [Image Generation Providers](../media/image-providers.md).
 
 1. Install Storyboard and open a Game Mode chat.
-2. Open **Chat Settings → Agents**, turn on **Enable Agents**, then **Enable Storyboards**.
+2. Open **Chat settings → Agents**, turn on **Enable Agents**, then **Enable Storyboards**.
 3. Finish a GM narration turn.
-4. Open **Chat Settings → Gallery** and select **Create storyboard**.
+4. Open **Chat settings → Gallery** and select **Create storyboard**.
 
 Select **View storyboard** in the Gallery to reopen a dismissed viewer. Manual generation follows the current animation setting: when **Automatic Storyboard Animations** is on, a manual Storyboard also requests clips.
 
@@ -50,7 +50,7 @@ If **Expose media prompts before sending** is on in Generation settings, a manua
 
 ### Game settings
 
-Open **Chat Settings → Agents → Storyboards**.
+Open **Chat settings → Agents → Storyboards**.
 
 | Setting | Agent default | What it controls |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ Open **Chat Settings → Agents → Storyboards**.
 
 The package also supplies NovelAI, comic, manga, anime and LTX-oriented planners. Choosing an animation planner does not turn video on by itself. **Automatic Storyboard Animations** and a video account are still required.
 
-Each chat can override the agent defaults. Chat Settings marks inherited values as **Using agent default** and offers a reset control once you override one.
+Each chat can override the agent defaults. Chat settings marks inherited values as **Using agent default** and offers a reset control once you override one.
 
 ### How a Game Storyboard is built
 
@@ -90,7 +90,7 @@ The planner chooses and orders the story beats. The illustration prompt is a for
 - **Floating viewer** is a draggable, resizable panel above the game. It follows the reader's position in the narration and shows the matching frame. A video plays when ready and otherwise shows the frame image. Closing it hides it for the current turn. Use **Gallery → View storyboard** to reopen it.
 - **Game background** puts the active frame behind the rest of the screen. It replaces the generated scene background while on, so **Generate background** is unavailable. Background clips play once and stay on their final frame.
 
-For replay, play/pause and mute, open **Game controls** (the game controller button, near the top right of the chat). It opens as a window on a computer or a panel on a phone. If you moved it into Chat Settings, open the **Game controls** section there.
+For replay, play/pause and mute, open **Game controls** (the game controller button, near the top right of the chat). It opens as a window on a computer or a panel on a phone. If you moved it into Chat settings, open the **Game controls** section there.
 
 ### Storyboard Optimized is not the agent switch
 
@@ -148,13 +148,13 @@ Roleplay Storyboards group completed exchanges into a visual episode shown below
 ### Make a Roleplay Storyboard
 
 1. Install Storyboard and turn it on for the Roleplay chat.
-2. In **Chat Settings → Agents → Storyboards**, pick a **Prompt connection** and **Image model**, or leave them on **Use global default** when the global setup is complete.
+2. In **Chat settings → Agents → Storyboards**, pick a **Prompt connection** and **Image model**, or leave them on **Use global default** when the global setup is complete.
 3. Choose an **Automatic mode**:
    - **Manual only**: no automatic episode. **Create storyboard** makes a still episode on demand.
    - **Still images**: automatically makes an illustrated episode.
    - **Animations**: automatically makes keyframe images and a clip for each frame. A video account is required.
 4. Set **Messages per episode** and **Keyframes per episode**.
-5. Finish a new assistant response, or open **Chat Settings → Gallery** and select **Create storyboard**.
+5. Finish a new assistant response, or open **Chat settings → Gallery** and select **Create storyboard**.
 
 Use the arrows on a multi-keyframe Storyboard to move between frames. An animated frame shows its clip inline and falls back to its image while the clip is pending or unavailable.
 
@@ -227,7 +227,7 @@ Every keyframe is a separate image job. Animated Storyboards add one video job p
 
 ## Games from the older Storyboard system
 
-Existing Game chats may hold settings from the older built-in Storyboard UI. Marinara keeps them as per-chat overrides when the package is installed, so an older game can behave differently from the current agent defaults. Open **Chat Settings → Agents → Storyboards** and use each reset control to make a field follow the agent default again. These settings are migration data only. Generation still needs the package installed and on for the game.
+Existing Game chats may hold settings from the older built-in Storyboard UI. Marinara keeps them as per-chat overrides when the package is installed, so an older game can behave differently from the current agent defaults. Open **Chat settings → Agents → Storyboards** and use each reset control to make a field follow the agent default again. These settings are migration data only. Generation still needs the package installed and on for the game.
 
 ## Troubleshooting
 

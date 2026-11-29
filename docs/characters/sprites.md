@@ -70,7 +70,7 @@ For sprites to appear, all of these must be true:
 - At least one character, or the persona, is chosen as a sprite owner.
 - At least one sprite source is on.
 
-Open **Chat Settings → Agents** and find the **Expression Engine** card:
+Open **Chat settings → Agents** and find the **Expression Engine** card:
 
 - **Sprite Source** is **Expressions**, **Full-body** or both. Both are on by default, and at least one must stay on.
 - **Expression Avatars** replaces the small message avatar with the matching expression sprite. It is off by default and works in Roleplay only.

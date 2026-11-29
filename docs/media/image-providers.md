@@ -23,7 +23,7 @@ If it did not work: **Test image** fails when the key or address is wrong. Check
 Once an image model is set as the **Images** job, ask for a picture in a chat.
 
 1. Add the Illustrator agent to a Roleplay chat. See [Illustrator Agent](illustrator-agent.md).
-2. Open **Chat Settings**, expand **Gallery** and click **Illustrate**.
+2. Open **Chat settings**, expand **Gallery** and click **Illustrate**.
 3. Wait for **Generating...** to finish. The picture appears in the Gallery.
 
 In a Roleplay chat you can also use the `/illustrate` command. See [Slash Commands](../chats/slash-commands.md).

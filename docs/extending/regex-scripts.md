@@ -157,7 +157,7 @@ Opening the full editor from this card leaves the Character Editor. If the chara
 
 ### The per-chat Scoped Regex Scripts setting
 
-Character-scoped scripts do not run in every chat on their own. A per-chat setting controls them. Open **Chat Settings**. The **Scoped Regex Scripts** section appears only when at least one character in that chat has scoped scripts.
+Character-scoped scripts do not run in every chat on their own. A per-chat setting controls them. Open **Chat settings**. The **Scoped Regex Scripts** section appears only when at least one character in that chat has scoped scripts.
 
 | Mode | What happens |
 | --- | --- |

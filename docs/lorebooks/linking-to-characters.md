@@ -71,12 +71,12 @@ When a card has an embedded lorebook, these controls appear under the assigned l
 
 Many cards imported from other tools arrive with an embedded lorebook. Click **Import Embedded Lorebook** to get an editable version.
 
-## The Chat Settings Lorebooks section
+## The Chat settings Lorebooks section
 
 Each chat has its own lorebook controls.
 
 1. Open a chat.
-2. Open **Chat Settings**.
+2. Open **Chat settings**.
 3. Find the **Lorebooks** section. A badge shows how many lorebooks are active.
 
 Each active lorebook has a badge that says why it is on.

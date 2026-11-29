@@ -683,7 +683,7 @@ test("Translator defaults wait for edits, survive reload, and apply only to futu
       if (mode === "game") gameChatId = chat.id;
     }
 
-    await page.locator(".mari-chat-settings-drawer").getByRole("button", { name: "Close Chat Settings" }).click();
+    await page.locator(".mari-chat-settings-drawer").getByRole("button", { name: "Close Chat settings" }).click();
     await page.evaluate(async (id) => {
       const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
       useChatStore.getState().setActiveChatId(id);

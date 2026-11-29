@@ -64,7 +64,7 @@ test("provider-aware controls narrow to model capabilities while presets omit to
     );
     await page.goto("/");
 
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     await page
       .locator('.mari-chat-settings-drawer [data-chat-settings-section="advanced-parameters"]')
       .getByText("Advanced Parameters", { exact: true })
@@ -166,7 +166,7 @@ test("game chat inherits connection send switches after editing another value an
       { id: chatId!, appVersion: version },
     );
     await page.goto("/");
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     const drawer = page.locator(".mari-chat-settings-drawer");
     const parameters = drawer.locator('[data-chat-settings-section="advanced-parameters"]');
     await parameters.getByText("Advanced Parameters", { exact: true }).click();
@@ -279,7 +279,7 @@ test("an OpenAI-compatible server shows one Min P field, holding a custom min_p'
       { chatId: chat.id, appVersion: version },
     );
     await page.goto("/");
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     const parameters = page.locator('.mari-chat-settings-drawer [data-chat-settings-section="advanced-parameters"]');
     await parameters.getByText("Advanced Parameters", { exact: true }).click();
 

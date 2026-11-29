@@ -316,7 +316,7 @@ The tables above cover access control, storage, logging, timeouts, privileged ac
 | `CORS_ORIGINS` | empty | Browser origins on another address allowed to make cross-origin requests. Marinara's own pages and the Vite dev server need no entry. On an APK-managed Android install, pages served on the phone itself are never allowed. |
 | `AUTO_CREATE_DEFAULT_CONNECTION` | `true` | Legacy flag. Current builds bundle no starter key, so it creates nothing. Add your own account in the app. |
 
-**Schedule timezone** defaults to your device's timezone. You can change it during Conversation setup, in Conversation Chat Settings or in the character schedule editor. It is one global setting shared by every Conversation chat and synced to other clients on the same server.
+**Schedule timezone** defaults to your device's timezone. You can change it during Conversation setup, in Conversation Chat settings or in the character schedule editor. It is one global setting shared by every Conversation chat and synced to other clients on the same server.
 
 ### Media and sprite tools
 

@@ -7,7 +7,7 @@ Translation is set per chat. Each chat keeps its own service, languages and keys
 ## Where to find translation settings
 
 1. Open a chat in any mode (Conversation, Roleplay or Game).
-2. Open **Chat Settings**.
+2. Open **Chat settings**.
 3. Find the **Translation** section.
 
 All the settings below are in that section.

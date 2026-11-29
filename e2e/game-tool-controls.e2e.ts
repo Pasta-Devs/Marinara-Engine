@@ -57,7 +57,7 @@ for (const theme of ["dark", "light"] as const) {
         { id: chat.id, version },
       );
       const openTools = async () => {
-        await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+        await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
         const section = page.locator('[data-chat-settings-section="function-calling"]');
         await section.locator('[role="button"][aria-expanded]').click();
         return section;

@@ -51,7 +51,7 @@ export async function resolveChatVideoSetup(db: DB, chatMeta: Record<string, unk
   const connections = createConnectionsStorage(db);
   const videoConnectionId = await resolveSceneVideoConnectionId(chatMeta, connections);
   if (!videoConnectionId) {
-    throw new ChatVideoError(400, "Choose a video connection in Chat Settings before making a video.");
+    throw new ChatVideoError(400, "Choose a video connection in Chat settings before making a video.");
   }
   const videoConn = await connections.getWithKey(videoConnectionId);
   if (!videoConn) throw new ChatVideoError(404, "Video generation connection not found");
@@ -265,7 +265,7 @@ export async function generateRoleplayClip(
   if (!referenceImage && args.firstFrame === "avatar") {
     throw new ChatVideoError(
       400,
-      `${args.avatar?.name || "This clip"} needs a readable avatar or sprite to start from. Pick another first frame in Chat Settings.`,
+      `${args.avatar?.name || "This clip"} needs a readable avatar or sprite to start from. Pick another first frame in Chat settings.`,
     );
   }
   let prompt = removeCopiedPromptGuidance(args.prompt.trim(), [setup.videoConn.videoPromptInstructions]);

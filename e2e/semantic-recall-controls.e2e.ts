@@ -55,7 +55,7 @@ for (const scenario of scenarios) {
         return panel;
       }
 
-      await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+      await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
       const drawer = page.locator(".mari-chat-settings-drawer");
       await expect(drawer).toBeVisible();
       const section = drawer.locator('[data-chat-settings-section="conversation-automatic-summarization"]');

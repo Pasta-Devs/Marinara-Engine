@@ -396,7 +396,7 @@ test("Game controls dock as usable Settings sections, persist and pop out again"
     const settings = page.locator('[data-window="chat-settings"]');
     for (const id of ids) {
       await openChatTool(page, id);
-      await controlWindow(page, id).getByRole("button", { name: "Put back in Chat Settings", exact: true }).click();
+      await controlWindow(page, id).getByRole("button", { name: "Put back in Chat settings", exact: true }).click();
       await expect(settings.locator(`[data-docked-chat-control="${id}"]`)).toBeVisible();
       await expect(controlWindow(page, id)).toHaveCount(0);
       await expect(bubble(page, id)).toHaveCount(0);
@@ -496,7 +496,7 @@ test("phone docking and pop-out preserve a control's desktop geometry, pin and l
     await prepare(page, gameId);
     await page.goto("/");
     await openChatTool(page, VOLUME);
-    await controlWindow(page, VOLUME).getByRole("button", { name: "Put back in Chat Settings", exact: true }).click();
+    await controlWindow(page, VOLUME).getByRole("button", { name: "Put back in Chat settings", exact: true }).click();
     const section = page.locator(`[data-docked-chat-control="${VOLUME}"]`);
     await section.getByRole("button", { name: "Open Volume in its own window", exact: true }).click();
     await expect(page.locator("[data-chat-tools-menu-button]")).toBeVisible();

@@ -15,7 +15,7 @@ Before you start: add an account in **Connections** (see [Connecting to an AI Pr
 
 One character makes a private chat. Two or more make a group chat; no extra mode is needed. See [Group Chats](../chats/group-chats.md) for turn-taking.
 
-If it did not work: **Start Chatting** needs an account and at least one character. You can close the wizard and set everything later in **Chat Settings**.
+If it did not work: **Start Chatting** needs an account and at least one character. You can close the wizard and set everything later in **Chat settings**.
 
 ## Choose Automation options
 
@@ -25,13 +25,13 @@ If it did not work: **Start Chatting** needs an account and at least one charact
 | **Generate Schedules** | Off | Builds a weekly routine for each character. Shown only when **Autonomous Messages** is on. |
 | **Commands** | Off | Master switch for actions a character takes on its own. |
 
-Turn **Generate Schedules** on, then pick your time zone in the field that appears. In **Chat Settings** the same switch is called **Schedules**. Schedules and check-in limits are in [Character Schedules and Autonomous Messaging](schedules.md).
+Turn **Generate Schedules** on, then pick your time zone in the field that appears. In **Chat settings** the same switch is called **Schedules**. Schedules and check-in limits are in [Character Schedules and Autonomous Messaging](schedules.md).
 
-Change these later in **Chat Settings → Autonomous Messaging**. If characters write too often, turn **Autonomous Messages** off there, or set your presence to **Do Not Disturb**.
+Change these later in **Chat settings → Autonomous Messaging**. If characters write too often, turn **Autonomous Messages** off there, or set your presence to **Do Not Disturb**.
 
 ## Choose which Commands a character can use
 
-Commands are actions the character decides to do by itself. You do not type them. After setup, open **Chat Settings → Agents → Commands**. The master **Commands** switch gates all families: when it is off, no family works.
+Commands are actions the character decides to do by itself. You do not type them. After setup, open **Chat settings → Agents → Commands**. The master **Commands** switch gates all families: when it is off, no family works.
 
 Each family has its own switch. All start on except **Videos**, which you must turn on yourself. Families that belong to an optional agent show only when you install that agent from **Library → Agents**.
 

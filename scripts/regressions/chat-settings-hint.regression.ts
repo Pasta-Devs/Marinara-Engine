@@ -103,7 +103,7 @@ try {
   });
   assert.equal(invalid.statusCode, 200);
   assert.equal(invalid.json().settings.metadata.chatSettingsHintDismissed, false, "only a boolean true dismisses tips");
-  console.info("Chat Settings hint persistence and profile regressions passed.");
+  console.info("Chat settings hint persistence and profile regressions passed.");
 } finally {
   await app.close();
   await closeDB();

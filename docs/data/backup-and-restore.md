@@ -127,7 +127,7 @@ The safety copy takes as much space as a full backup. To free that space without
 2. Open each account you use, enter its API key and save. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 3. Enter the webhook link again on each custom tool that uses one.
 
-Some chat settings with addresses or keys (Discord, DeepL, Intiface) also come back blank. Enter them again in each chat's **Chat Settings**.
+Some chat settings with addresses or keys (Discord, DeepL, Intiface) also come back blank. Enter them again in each chat's **Chat settings**.
 
 Some settings belong to the install where you set them. A profile leaves them out, and an import keeps the ones this install already has. Set them again on a new computer:
 

@@ -322,7 +322,7 @@ store.getState().hydrate({
   },
   detached: [settingsDrawer],
 });
-assert.equal(store.getState().open[id], true, "a saved pinned Chat Settings reopens without a click");
+assert.equal(store.getState().open[id], true, "a saved pinned Chat settings reopens without a click");
 assert.equal(store.getState().open["control:session"], true, "a pinned control window restores too");
 assert.equal(store.getState().open[settingsDrawer], undefined, "a minimized pinned drawer stays a bubble");
 assert.equal(store.getState().open.unpinned, undefined, "unpinned windows keep their existing open behavior");
@@ -908,7 +908,7 @@ assert.deepEqual(selectWindowLayoutSnapshot(useFloatingWindowStore.getState()).b
 });
 useFloatingWindowStore.getState().resetView();
 assert.deepEqual(useFloatingWindowStore.getState().phoneBubbles, {}, "Reset View puts phone bubbles back too");
-assert.deepEqual(useFloatingWindowStore.getState().bubbles, {}, "Reset View puts the Chat Settings button back");
+assert.deepEqual(useFloatingWindowStore.getState().bubbles, {}, "Reset View puts the Chat settings button back");
 
 // Phone menu preferences round-trip without discarding old individual or desktop placements.
 const menuSnapshot = parseWindowLayoutSnapshot({

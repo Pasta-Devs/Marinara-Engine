@@ -22,7 +22,7 @@ You need:
 2. A GPU with enough VRAM (the memory on your graphics card). An 8 GB card can work for a first test at 480p with one keyframe.
 3. The editable `ltx-director-simple` workflow, or an equivalent LTX 2.3 image-to-video graph that completes in ComfyUI, and its `ltx-director-simple-api` API-format export.
 4. An image account in Marinara for the first-frame illustrations.
-5. The **Storyboard** agent, downloaded from **Library → Agents** and turned on for the game under **Chat Settings → Agents**. See [Storyboard Agent Guide](storyboard.md).
+5. The **Storyboard** agent, downloaded from **Library → Agents** and turned on for the game under **Chat settings → Agents**. See [Storyboard Agent Guide](storyboard.md).
 
 The editable workflow and its API export are different files. Open `ltx-director-simple` in ComfyUI, install every custom node that ComfyUI Manager reports as missing, and test the graph there. Import `ltx-director-simple-api` into Marinara. After every node or model change, export the graph again in API format and replace the JSON on the Marinara account. Do not paste the normal visual-editor workflow into Marinara.
 
@@ -95,7 +95,7 @@ A text-only connection test cannot exercise `%reference_image_name%`. Test image
 
 ## Set up the Game Mode chat
 
-Open the Game Mode chat, then **Chat Settings → Agents**. Turn on **Enable Agents** and **Enable Storyboards** first. The wizard's Storyboard Optimized presentation does not turn on the agent.
+Open the Game Mode chat, then **Chat settings → Agents**. Turn on **Enable Agents** and **Enable Storyboards** first. The wizard's Storyboard Optimized presentation does not turn on the agent.
 
 ### Illustrator
 
@@ -153,7 +153,7 @@ Use a completed GM turn with one obvious visual action, such as opening a door, 
 
 1. For the quickest low-VRAM check, set **Keyframes per Turn** to 1 and leave **Animation Clip Duration** at 5 seconds.
 2. Turn both automatic Storyboard settings on after the GM turn is complete.
-3. Open **Chat Settings → Gallery** and select **Create storyboard**. This starts the full illustration-and-animation path without waiting for another turn.
+3. Open **Chat settings → Gallery** and select **Create storyboard**. This starts the full illustration-and-animation path without waiting for another turn.
 4. If prompt review is on, check the first-frame prompt before you submit it.
 5. Check that the first frame is a physically useful starting pose.
 6. Wait for the first-frame render, then the ComfyUI clip.

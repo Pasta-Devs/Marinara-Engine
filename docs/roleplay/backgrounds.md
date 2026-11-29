@@ -22,13 +22,13 @@ When the story arrives somewhere, Marinara decides in this order: a pin for that
 1. Open the chat. Then open **Settings → Appearance → Backgrounds**.
 2. Under **Chat Background**, click **Browse library** and pick a picture.
 
-It changes only that chat. To go back to the default, click **Remove** next to **Chat Background**. You can also pick one from **Chat Settings → Background** in the chat. No pictures yet? See [Import a background](../appearance/chat-backgrounds.md#import-a-background).
+It changes only that chat. To go back to the default, click **Remove** next to **Chat Background**. You can also pick one from **Chat settings → Background** in the chat. No pictures yet? See [Import a background](../appearance/chat-backgrounds.md#import-a-background).
 
 ## Make a weather or time of day version yourself
 
 Your picture shows the bedroom by day, but the story starts there at night in the rain. You don't have to wait for Illustrator:
 
-1. Open the chat. Then open **Chat Settings → Background**.
+1. Open the chat. Then open **Chat settings → Background**.
 2. Under **Make a version of this background**, pick a **Weather** and a **Time of day**. **As painted** keeps that part as the picture shows it.
 3. Click **Make version**.
 
@@ -38,7 +38,7 @@ Illustrator's image connection repaints the picture from the original (a gallery
 
 The **Background** agent runs after each reply. It reads the scene and picks the picture that fits best from all your backgrounds. It only picks pictures you have; to paint new ones, use Illustrator.
 
-1. Open your Roleplay chat and open **Chat Settings** with the sliders button.
+1. Open your Roleplay chat and open **Chat settings** with the sliders button.
 2. Open **Agents** and turn on **Enable Agents**.
 3. Add the **Background** agent.
 
@@ -50,7 +50,7 @@ The backdrop now changes on its own as the story moves between places. The agent
 
 A library picture whose file name is only random letters and numbers (such as `70c60b32-6b8c-….jpg`) and that has no tags is left out, because nothing says which place it shows. Give it a place tag or a clear name to make it pickable. When nothing listed shows the scene's place, the agent keeps the current picture instead of guessing.
 
-**Chat Settings → Background** shows why the current picture was picked, under its preview. The line goes away when you pick a picture yourself.
+**Chat settings → Background** shows why the current picture was picked, under its preview. The line goes away when you pick a picture yourself.
 
 If it did not work: with only one or two backgrounds, the agent keeps picking those. Add more to your library. If it is slow, check the agent's connection: it waits for other agents (such as Lorebook Keeper) when that connection runs one request at a time.
 
@@ -58,7 +58,7 @@ If it did not work: with only one or two backgrounds, the agent keeps picking th
 
 Use this when a place should always look the same: John's bedroom always shows `john-bedroom`, and your own bedroom always shows `my-bedroom`. When the story arrives at a pinned place, its picture shows, whatever the Background agent would have picked.
 
-1. Open **Chat Settings** with the sliders button in the chat, and open **Background**.
+1. Open **Chat settings** with the sliders button in the chat, and open **Background**.
 2. Under **Pinned places**, click **Add place**.
 3. Click the empty picture and choose the background. Type the place the way the story writes it, such as `John's bedroom`.
 4. Optional: under it, add other names the story might use, separated by commas, such as `John's room, the master bedroom`.
@@ -92,13 +92,13 @@ A picture in a character's or persona's **Gallery** can be labelled as a backgro
 
 The picture's tag button then reads **Background:** and its places. Click it to **Edit places** or **Remove background tag**.
 
-In a chat with that character, **Chat Settings → Background** lists these pictures under **From character and persona galleries**. Click one to use it. The ones that name places also work like pinned places and are listed under **Pinned places** with "In John's gallery, follows them into every chat". A pin set in the chat itself wins over a gallery picture with the same place.
+In a chat with that character, **Chat settings → Background** lists these pictures under **From character and persona galleries**. Click one to use it. The ones that name places also work like pinned places and are listed under **Pinned places** with "In John's gallery, follows them into every chat". A pin set in the chat itself wins over a gallery picture with the same place.
 
 ### Move a chat picture into a character's gallery
 
 A background Illustrator painted in one chat can become a character's for good:
 
-1. Open **Chat Settings → Gallery** in the chat.
+1. Open **Chat settings → Gallery** in the chat.
 2. On the picture, click the person button (**Add to a character's or persona's gallery**) and pick who it belongs to.
 
 Its background label and places come along. The picture isn't copied, and it stays in their gallery when the chat is deleted. Exporting a character as **Marinara Native** keeps these labels.

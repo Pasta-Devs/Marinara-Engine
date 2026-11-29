@@ -65,7 +65,7 @@ A posted message counts as your turn, so agents and trackers run on it as they d
 
 A draft goes into your message box instead of the chat. It is not saved and nothing runs until you send it: no character reply, no agents, no trackers, and no world-state changes.
 
-1. Open **Chat Settings** in a Roleplay chat and find the **Impersonate** section.
+1. Open **Chat settings** in a Roleplay chat and find the **Impersonate** section.
 2. Set **Result goes to** to **Message draft**. The default is **Post it**.
 3. Type `/impersonate` and a direction if you want one, then press <kbd>Enter</kbd>.
 
@@ -91,7 +91,7 @@ With **Use CYOA as direction** on and **Result goes to** set to **Message draft*
 
 ### The Impersonate settings
 
-These settings apply to every `/impersonate` in all your chats, on every window and device. Open **Chat Settings** in a Roleplay chat and find the **Impersonate** section. See [Chat Settings](chat-settings.md) for how to open the panel.
+These settings apply to every `/impersonate` in all your chats, on every window and device. Open **Chat settings** in a Roleplay chat and find the **Impersonate** section. See [Chat settings](chat-settings.md) for how to open the panel.
 
 | Control | What it does |
 | --- | --- |

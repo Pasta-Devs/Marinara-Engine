@@ -648,7 +648,7 @@ test("Advanced Memory scene timeframes save independently, survive reloads and c
   }
 });
 
-test("Advanced Memory stays in Chat Settings with confirmed knowledge, resumable progress and editable scenes", async ({
+test("Advanced Memory stays in Chat settings with confirmed knowledge, resumable progress and editable scenes", async ({
   page,
   request,
 }, info) => {
@@ -1611,7 +1611,7 @@ test("Advanced Memory keeps routine normal and guided replies quiet while preser
       }
       if (index === 1) {
         // Quiet progress remains available through the normal settings action.
-        await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+        await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
         const section = drawer.locator('[data-chat-settings-section="roleplay-memory-recall"]');
         const header = drawerToggle(section);
         if ((await header.getAttribute("aria-expanded")) !== "true") await header.click();

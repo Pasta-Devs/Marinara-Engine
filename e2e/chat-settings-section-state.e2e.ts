@@ -20,7 +20,7 @@ async function createChat(
   request: APIRequestContext,
   mode: "conversation" | "roleplay" | "game",
   characterIds: string[],
-  name = `${mode} Chat Settings state`,
+  name = `${mode} Chat settings state`,
 ) {
   const response = await request.post("/api/chats", {
     data: { name, mode, characterIds },
@@ -99,7 +99,7 @@ async function popOut(page: Page, drawer: Locator, id: string) {
   return popped.locator(`.mari-drawer[data-drawer="${id}"]`);
 }
 
-test("Chat Settings drafts survive collapsing and popping out their section", async ({ page, request }, testInfo) => {
+test("Chat settings drafts survive collapsing and popping out their section", async ({ page, request }, testInfo) => {
   // Popping out is the desktop window; phones show sections as bubbles.
   const desktop = testInfo.project.name.includes("desktop");
   const characterIds = [await createCharacter(request, "State Ada"), await createCharacter(request, "State Bo")];
@@ -149,7 +149,7 @@ test("Chat Settings drafts survive collapsing and popping out their section", as
   }
 });
 
-test("Chat Settings saves the chat's lorebook choices", async ({ page, request }) => {
+test("Chat settings saves the chat's lorebook choices", async ({ page, request }) => {
   const stamp = `Lore ${Date.now()}`;
   const characterId = await createCharacter(request, "Lore Keeper");
   const chatId = await createChat(request, "roleplay", [characterId]);
@@ -203,7 +203,7 @@ test("Chat Settings saves the chat's lorebook choices", async ({ page, request }
 });
 
 // A merged group with automation on shows every member control: the on/off eye, the pin, remove, and the name.
-test("Chat Settings switches, pins, removes and opens the chat's characters", async ({ page, request }) => {
+test("Chat settings switches, pins, removes and opens the chat's characters", async ({ page, request }) => {
   const adaId = await createCharacter(request, "Cast Ada");
   const boId = await createCharacter(request, "Cast Bo");
   const cyId = await createCharacter(request, "Cast Cy");
@@ -272,7 +272,7 @@ test("Chat Settings switches, pins, removes and opens the chat's characters", as
   }
 });
 
-test("Chat Settings removes a Game party member and persona, and opens a member's card", async ({ page, request }) => {
+test("Chat settings removes a Game party member and persona, and opens a member's card", async ({ page, request }) => {
   const adaId = await createCharacter(request, "Party Ada");
   const boId = await createCharacter(request, "Party Bo");
   const chatId = await createChat(request, "game", [adaId, boId]);
@@ -324,7 +324,7 @@ test("Chat Settings removes a Game party member and persona, and opens a member'
 });
 
 // Playing as a character stores it in personaCharacterId; Remove leaves the chat with no persona of either kind.
-test("Chat Settings removes a played-as character persona", async ({ page, request }) => {
+test("Chat settings removes a played-as character persona", async ({ page, request }) => {
   const heroId = await createCharacter(request, "Played Hero");
   const partnerId = await createCharacter(request, "Played Partner");
   const chatId = await createChat(request, "roleplay", [partnerId]);
@@ -356,7 +356,7 @@ test("Chat Settings removes a played-as character persona", async ({ page, reque
 
 // Connected chats differs by mode: Conversation links to a Roleplay or Game chat and has Cross-Chat Awareness,
 // Roleplay shows the linked conversation and has Allow character DMs, and Game can start the link from its side.
-test("Chat Settings links and unlinks chats from every mode", async ({ page, request }) => {
+test("Chat settings links and unlinks chats from every mode", async ({ page, request }) => {
   const modeSwitches = async (section: Locator) => ({
     crossChat: await section.getByRole("switch", { name: /^Cross-Chat Awareness/u }).count(),
     dms: await section.getByRole("switch", { name: /^Allow character DMs/u }).count(),
@@ -464,7 +464,7 @@ test("Chat Settings links and unlinks chats from every mode", async ({ page, req
   }
 });
 
-test("Chat Settings applies the persona to earlier messages from the shared picker window", async ({
+test("Chat settings applies the persona to earlier messages from the shared picker window", async ({
   page,
   request,
 }, info) => {

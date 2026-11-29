@@ -13,7 +13,7 @@ Find your symptom, then follow the fix. Most problems clear after you restart Ma
 Check these in order.
 
 1. Look for a toast (a short message at the bottom of the screen). It usually names the problem. See [Connection and generation errors](#connection-and-generation-errors).
-2. Check the chat has an account and a model: open **Chat Settings** and look at the connection. With none, add an account in **Connections**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
+2. Check the chat has an account and a model: open **Chat settings** and look at the connection. With none, add an account in **Connections**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
 3. Check the API key is correct and the account has credit. A wrong key or an empty balance is a common cause.
 4. Check the model name and, for a local server such as Ollama or LM Studio, that the server is running.
 5. Send your message again, or pick a different model.
@@ -82,9 +82,9 @@ Generation errors show as a toast at the bottom of the screen. It names the reas
 | Message or symptom                                                                                    | Fix                                                                                                                                                                                                                                                                                                                           |
 | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **No API connection configured for this chat**                                                        | The chat has no account. Add one in **Connections**, then pick it for the chat. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).                                                                                                                                                                  |
-| The model does not accept a parameter                                                                 | Open **Chat Settings → Advanced Parameters** and turn off the switch next to the parameter the toast names.                                                                                                                                                                                                                   |
+| The model does not accept a parameter                                                                 | Open **Chat settings → Advanced Parameters** and turn off the switch next to the parameter the toast names.                                                                                                                                                                                                                   |
 | The model says a parameter is required                                                                | Turn that parameter's switch on.                                                                                                                                                                                                                                                                                              |
-| **This model's chat template needs user and assistant messages to take turns**                        | Some local models, such as Mistral-based models on llama.cpp, need alternating messages. Marinara merges back-to-back messages and retries once. If it persists, set **Post-Processing Messages** to **Single User Message** in **Chat Settings → Advanced Parameters**, or serve the model with a less strict chat template. |
+| **This model's chat template needs user and assistant messages to take turns**                        | Some local models, such as Mistral-based models on llama.cpp, need alternating messages. Marinara merges back-to-back messages and retries once. If it persists, set **Post-Processing Messages** to **Single User Message** in **Chat settings → Advanced Parameters**, or serve the model with a less strict chat template. |
 | **The AI returned an empty response. Try sending your message again.**                                | Send again. If it repeats, try another model or account.                                                                                                                                                                                                                                                                      |
 | **The model declined this request**                                                                   | The model refused to write this reply. In Game Mode, see [The model declines a turn](game/getting-started.md#the-model-declines-a-turn). Elsewhere, retry, then try another model, preset or character card.                                                                                                                  |
 | **A generation is already in progress for this chat**                                                 | A reply is still streaming. Wait, or click **Stop**, then try again.                                                                                                                                                                                                                                                          |
@@ -248,7 +248,7 @@ The **Built-in model** runs on your computer with no API key. Some error message
 
 **Memory Recall** searches earlier messages that no longer fit in the prompt and adds the most relevant ones back. While the whole chat fits in the context window, it adds nothing. See [What Memory Recall adds](agents/memory.md#what-memory-recall-adds).
 
-1. Open **Chat Settings → Memory Recall** and confirm **Enable Memory Recall** is on.
+1. Open **Chat settings → Memory Recall** and confirm **Enable Memory Recall** is on.
 2. Open **Access memories for this chat**. In **Memories for This Chat**, look at each chunk's status.
 3. **Waiting for vector** means the memory is still being processed. Wait, then chat again.
 4. **Embedding unavailable** means no embedding source works. Set up an embedding account, or let the built-in model load. To use one source for every chat, pick it on the **Embeddings** job in the **Defaults** box in **Connections**.
@@ -257,9 +257,9 @@ A memory needs at least 5 new messages before it is created. Recall shows only m
 
 ### Advanced Memory says scenes need attention
 
-A steady dot on the **Chat Settings** button, or a notice that Advanced Memory found problems, means some scene memories are unclear, out of date or missing.
+A steady dot on the **Chat settings** button, or a notice that Advanced Memory found problems, means some scene memories are unclear, out of date or missing.
 
-1. Open **Chat Settings → Memory Recall**, or click **Fix** in the notice.
+1. Open **Chat settings → Memory Recall**, or click **Fix** in the notice.
 2. Click **Fix**. It repairs every scene it can with the Helper model and never changes summaries you edited.
 3. Select each scene number under **need your review**, check its text and characters in **Access memories for this chat**, and click **Save correction**.
 
@@ -269,7 +269,7 @@ If **Fix** stops with an error, check the Helper model's account, then click **R
 
 Summaries need a working text account.
 
-- Roleplay: open **Chat Settings → Chat Summary**, confirm an account is set, and use **Backfill Summary** to catch up an older chat.
+- Roleplay: open **Chat settings → Chat Summary**, confirm an account is set, and use **Backfill Summary** to catch up an older chat.
 - Conversation: open **Automatic Summarization** and use **Backfill** to retry failed days.
 - If your chat requires agent write approval, an AI summary waits for your review.
 - A summary that keeps failing, for example from a bad API key, is retried later. Fix the account, then use **Backfill**.
@@ -313,9 +313,9 @@ Storyboards turn finished narration into keyframe images and optional clips. See
 
 - Install **Storyboard** from **Library → Agents**, then turn on **Enable Agents** and **Enable Storyboards** for the chat.
 - Keyframes need an image account. Clips also need a video account.
-- Game, automatic: open **Chat Settings → Agents → Storyboards** and confirm **Automatic Storyboard Illustrations** is on. Turn on **Automatic Storyboard Animations** for clips.
-- Manual scene video: open **Chat Settings → Gallery**, generate or upload an image, then use **Video** or **Animate**. Check the **Videos** tab.
-- Roleplay: add the **Storyboard** agent to the chat. Choose **Still images** or **Animations**, set **Messages per episode** and pick the image account. **Manual only** runs from **Create storyboard** in the **Gallery** section of **Chat Settings**.
+- Game, automatic: open **Chat settings → Agents → Storyboards** and confirm **Automatic Storyboard Illustrations** is on. Turn on **Automatic Storyboard Animations** for clips.
+- Manual scene video: open **Chat settings → Gallery**, generate or upload an image, then use **Video** or **Animate**. Check the **Videos** tab.
+- Roleplay: add the **Storyboard** agent to the chat. Choose **Still images** or **Animations**, set **Messages per episode** and pick the image account. **Manual only** runs from **Create storyboard** in the **Gallery** section of **Chat settings**.
 - If a custom prompt works better with all characters combined, turn off **Use NovelAI Character Prompts**.
 - Slow services can time out. Raise `IMAGE_GEN_TIMEOUT_MS` or `VIDEO_GEN_TIMEOUT_MS` in `.env`, then restart Marinara.
 - `Outbound response exceeded 31457280 bytes`: an image response over 30 MiB fails by default. ComfyUI files that embed the workflow and reference images can reach this size. Raise `IMAGE_GEN_MAX_RESPONSE_BYTES` in `.env` and restart, or turn off metadata in ComfyUI.
@@ -387,7 +387,7 @@ Marinara reads `.charx` cards, `.marinara` packages, agent packages and custom a
 
 ### Conversation schedules or Noodle use the wrong timezone, or show `Etc/Unknown`
 
-For Conversation schedules, choose **Schedule timezone** in Conversation Chat Settings or a character's schedule editor. **Use device** resets it.
+For Conversation schedules, choose **Schedule timezone** in Conversation Chat settings or a character's schedule editor. **Use device** resets it.
 
 For Noodle or other server jobs, remove any blank `TZ=` line from `.env` and restart Marinara so it uses the host timezone. To set one, use an IANA name such as `TZ=Europe/Warsaw`.
 

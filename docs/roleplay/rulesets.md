@@ -9,7 +9,7 @@ Any ruleset you have installed for Game Mode works, such as 5e (SRD 5.1), and so
 Before you start: install a ruleset. See [Get a ruleset](../game/rulesets.md#get-a-ruleset).
 
 1. Open the Roleplay chat.
-2. Open **Chat Settings** and find the **Ruleset** section.
+2. Open **Chat settings** and find the **Ruleset** section.
 3. Pick a ruleset from the list. It shows the rulesets you have installed.
 4. Marinara gives each member of the chat a sheet and says how many it added. Each member is listed under the ruleset.
 
@@ -66,7 +66,7 @@ The ruleset builder makes a small ruleset from a form: how checks roll, what is 
 
 Before you start: turn on **Allow custom Agent imports**, because the builder saves the ruleset the way an import does. See [Get a ruleset](../game/rulesets.md#get-a-ruleset).
 
-1. In **Chat Settings → Ruleset**, click **New ruleset…**.
+1. In **Chat settings → Ruleset**, click **New ruleset…**.
 2. Type a **Name**.
 3. Under **Dice**, pick how checks roll (see the table below). Picking one fills in starting stats, pools and tracks, which you can change.
 4. Change the **Difficulties**, **Stats**, **Skills** and the rest of the form. Most sections explain themselves in a line under their title.
@@ -89,7 +89,7 @@ If an installed ruleset already rolls the way you picked, the **Dice** section n
 ### Change a ruleset you made
 
 1. Turn the ruleset on for a chat.
-2. In **Chat Settings → Ruleset**, click **Edit ruleset**.
+2. In **Chat settings → Ruleset**, click **Edit ruleset**.
 3. Make your changes and click **Save new version**.
 
 The chat moves to the new version and keeps every sheet. Renaming a stat, skill, pool or list column keeps what each character has in it. Another chat on the same ruleset moves to the new version when you click **Add missing sheets** in that chat.

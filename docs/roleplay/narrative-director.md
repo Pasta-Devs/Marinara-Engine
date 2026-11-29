@@ -4,7 +4,7 @@ The Narrative Director is an agent (a helper that runs alongside replies) that s
 
 ## Add the Narrative Director to a chat
 
-1. Open **Chat Settings** with the sliders button in the chat, and go to **Agents**.
+1. Open **Chat settings** with the sliders button in the chat, and go to **Agents**.
 2. Turn on **Enable Agents**, then add the **Narrative Director** agent.
 
 A **Push Story** button now appears above your message box, and a **Narrative Director** card appears in **Agents**. The agent does nothing until you use **Push Story** or turn on **Secret Plot**.
@@ -20,7 +20,7 @@ A **Push Story** button now appears above your message box, and a **Narrative Di
 3. Send your next message, or generate a new reply. The AI writes that one reply with the push applied.
 4. After the reply, **Push Story** turns off by itself.
 
-You choose the mode from this menu each time. There is no default mode and no mode setting in **Chat Settings**.
+You choose the mode from this menu each time. There is no default mode and no mode setting in **Chat settings**.
 
 To cancel before you send, click the armed button again. You see "Push Story disarmed."
 
@@ -30,7 +30,7 @@ If it did not work: **Push Story** does not respond while a reply is generating.
 
 **Secret Plot** is a hidden long-term arc. The AI keeps a secret plan for where the story goes. The plan is added to the prompt but stays hidden from you unless you reveal it. It is off by default. Unlike **Push Story**, it works over many replies and updates its plan on a schedule.
 
-1. Open **Chat Settings → Agents** and find the **Narrative Director** card.
+1. Open **Chat settings → Agents** and find the **Narrative Director** card.
 2. Turn on the **Secret Plot** toggle. Its label reads "Maintain a hidden long-term arc for this roleplay."
 3. Set **Run Interval**, if you want. It is how many messages (yours and the AI's) pass between updates to the arc. The default is 8. You can use any whole number from 1 to 100. A lower number updates the plan more often.
 

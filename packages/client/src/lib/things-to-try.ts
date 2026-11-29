@@ -90,7 +90,7 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
     ],
     ["C9", "Turn a setting on straight from search", "C8", "app", "settings/settings-overview.md"],
     ["C10", "Rearrange Home: add Character of the Day or the Discovery desk", "", "app", "home/welcome.md"],
-    ["C11", "Rearrange Chat Settings and save it as your favorite layout", "C3", "app", "chats/chat-settings.md"],
+    ["C11", "Rearrange Chat settings and save it as your favorite layout", "C3", "app", "chats/chat-settings.md"],
   ],
   characters: [
     [

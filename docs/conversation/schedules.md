@@ -10,7 +10,7 @@ Jump to: [Turn on schedules](#turn-on-schedules) if you only want a schedule.
 
 Before you start: open a Conversation chat. New chats start with this on (see [Conversation Mode: Getting Started](getting-started.md)).
 
-1. Open **Chat Settings** in the chat.
+1. Open **Chat settings** in the chat.
 2. Find the **Autonomous Messaging** section.
 3. Turn on **Autonomous Messages**.
 
@@ -18,7 +18,7 @@ If it did not work: characters stay silent while your presence is **Do Not Distu
 
 ### Set the check-in limit
 
-In **Chat Settings → Autonomous Messaging**, **Chat Check-In Cap** limits how many check-ins characters may send per day in this chat.
+In **Chat settings → Autonomous Messaging**, **Chat Check-In Cap** limits how many check-ins characters may send per day in this chat.
 
 - **Default chat ceiling (talkativeness-based)** takes the limit from each character's talkativeness (table below).
 - **Numeric value** shows a number field. Enter any whole number of 1 or more. High numbers can mean many model requests and notifications.
@@ -41,7 +41,7 @@ A character can also have its own **Daily safety limit** (set in its schedule). 
 
 Before you start: turn on **Autonomous Messages**.
 
-1. In **Chat Settings → Autonomous Messaging**, turn on **Schedules**. (In the new-chat wizard the same option is called **Generate Schedules**.) Schedules that already exist appear at once.
+1. In **Chat settings → Autonomous Messaging**, turn on **Schedules**. (In the new-chat wizard the same option is called **Generate Schedules**.) Schedules that already exist appear at once.
 2. Pick your time zone in the field below it.
 3. Click **Generate** to make schedules for characters that have none. The button reads **Regenerate** once schedules exist.
 4. Wait for it to finish. An **Edit schedules** list then appears with one row per character. A row says how many days are filled (for example **3 days scheduled**) or **Create schedule**. The list shows only once schedules exist.
@@ -53,7 +53,7 @@ Automatic weekly renewal is off unless you turn on **Renew weekly** for that cha
 
 Marinara tries a renewal once for each chat each time the app page loads. If it fails, it does not try again until you reload the page. Click **Generate** to try again.
 
-**Schedule generation preferences**, in the same **Schedules** area of **Chat Settings**, holds free-text guidance for how schedules are written. It applies to every Conversation chat the next time schedules are generated. Example:
+**Schedule generation preferences**, in the same **Schedules** area of **Chat settings**, holds free-text guidance for how schedules are written. It applies to every Conversation chat the next time schedules are generated. Example:
 
 ```text
 Make everyone go to sleep before midnight. I work 9-5 on weekdays.
@@ -138,7 +138,7 @@ A status you set stays until you clear it, and a character cannot replace it.
 
 ## Let characters change their own status
 
-With **Schedule Updates** on in **Chat Settings → Agents → Commands**, a character can set its own temporary status and activity. For example, if you ask it to focus for an hour, it can switch to **Busy** with the activity "Studying".
+With **Schedule Updates** on in **Chat settings → Agents → Commands**, a character can set its own temporary status and activity. For example, if you ask it to focus for an hour, it can switch to **Busy** with the activity "Studying".
 
 - The change lasts as long as the character says, or one hour if it does not say. The longest is seven days.
 - When time is up, the character returns to its schedule, or **Online** if it has none.

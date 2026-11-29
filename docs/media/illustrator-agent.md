@@ -26,7 +26,7 @@ If no image model can be found, the picture fails and the app asks you to choose
 Before you start: install **Illustrator** from **Library → Agents**. See [Agents overview](../agents/agents-overview.md).
 
 1. Open the Roleplay chat you want to illustrate.
-2. Open **Chat Settings** and find **Agents**.
+2. Open **Chat settings** and find **Agents**.
 3. Turn on **Enable Agents**.
 4. In the **Misc Agents** group, find **Illustrator** and add it with the plus button.
 
@@ -34,7 +34,7 @@ An **Illustrator** card with its own options appears. Agents use extra tokens an
 
 ### Game Mode: the Game Illustrator toggle
 
-Game Mode has no **Prompt Mode** or **Prompt Model** options. Open the game's **Chat Settings** and turn on **Game Illustrator** ("Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay").
+Game Mode has no **Prompt Mode** or **Prompt Model** options. Open the game's **Chat settings** and turn on **Game Illustrator** ("Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay").
 
 ## Pick an art style
 
@@ -89,15 +89,15 @@ In a Roleplay chat, the pictures in a lorebook entry's **Reference images** go t
 
 The Illustrator card has an **Open Setup** button for the full setup screen. There you set the default run interval and give it its own image model.
 
-Each Roleplay chat has its own **Image Run Interval** on the card in **Chat Settings** ("Messages between automatic images in this chat. 0 means only when you ask."). A chat with none set uses the value from the setup screen, **5** by default. The card shows **Using agent default** or **Chat override**. Press **Use agent default** to go back. When you add the Illustrator to a chat, the add window shows the same field and saves it to that chat only.
+Each Roleplay chat has its own **Image Run Interval** on the card in **Chat settings** ("Messages between automatic images in this chat. 0 means only when you ask."). A chat with none set uses the value from the setup screen, **5** by default. The card shows **Using agent default** or **Chat override**. Press **Use agent default** to go back. When you add the Illustrator to a chat, the add window shows the same field and saves it to that chat only.
 
 Set **Image Run Interval** to **0** for manual-only mode. It stops automatic runs, including automatic scene backgrounds, but keeps the agent available for Gallery actions. Set a positive number to resume.
 
-To make a picture now, open **Chat Settings**, expand **Gallery** and click **Illustrate**. The Illustrator runs once at once, and the button shows **Generating...**.
+To make a picture now, open **Chat settings**, expand **Gallery** and click **Illustrate**. The Illustrator runs once at once, and the button shows **Generating...**.
 
 ## Make clips
 
-In a Roleplay chat, **Chat Settings → Agents → Illustrator** has an **Illustrator makes** setting.
+In a Roleplay chat, **Chat settings → Agents → Illustrator** has an **Illustrator makes** setting.
 
 - **Pictures** (default): pictures only.
 - **Pictures and clips**: Illustrator may also turn a new picture into a short clip when motion is the point, such as action, a chase or something breaking. This includes pictures the storyteller asks for with `[illustrate]`. It writes the motion itself, following the video model's **Video prompting instructions**. The picture shows first, and the clip joins the same message when ready.
@@ -126,7 +126,7 @@ Re-running Illustrator from a message's **Illustrate** button follows **Illustra
 
 ## Backgrounds and weather
 
-Illustrator also paints backgrounds. On the Illustrator card in **Chat Settings → Agents**:
+Illustrator also paints backgrounds. On the Illustrator card in **Chat settings → Agents**:
 
 - **Generate Scene Backgrounds** paints a background when the story reaches a new place, unless you already have a picture for it.
 - **Weather Versions of Backgrounds** repaints the current background in the story's weather, with the moving rain or snow drawn only on the room's windows.

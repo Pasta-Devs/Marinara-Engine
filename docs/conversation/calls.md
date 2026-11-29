@@ -21,15 +21,15 @@ Marinara records your microphone or camera in your browser. Depending on the inp
 Before you start: you need a Conversation chat with at least one character, and an account for the model that writes the replies (see [Connecting to an AI Provider](../connections/connecting-to-a-provider.md)).
 
 1. Optional: set up Text to Speech (see [Set up Text to Speech](#set-up-text-to-speech)). Without it, every character joins as text only.
-2. Open the chat, then open **Chat Settings → Agents → Calls**.
+2. Open the chat, then open **Chat settings → Agents → Calls**.
 3. Turn on **Audio/Video Calls**. A call button appears next to the conversation name.
 4. Turn on **Call Audio Pipeline**. No call can start without it, even if you only type or only listen. It also enables the microphone.
 5. Pick an **Audio input mode** (below).
 6. Click **Start call**.
 
-If it did not work: when you see "Conversation call audio is not enabled in Chat Settings", **Call Audio Pipeline** is off. It is a global setting, so turning it on in one chat turns it on for all Conversation calls.
+If it did not work: when you see "Conversation call audio is not enabled in Chat settings", **Call Audio Pipeline** is off. It is a global setting, so turning it on in one chat turns it on for all Conversation calls.
 
-For a new chat, finish the setup wizard first, then open that chat's **Chat Settings**. The Calls settings show only when Calls is installed.
+For a new chat, finish the setup wizard first, then open that chat's **Chat settings**. The Calls settings show only when Calls is installed.
 
 Two switches look alike but do different things:
 
@@ -96,7 +96,7 @@ The soundboard has four built-in sounds you cannot delete: **Soft Chime**, **Tap
 
 ## Character Video Presence
 
-This part is optional and advanced. **Character video presence** replaces a still avatar tile with a looping AI-made clip of the character. It is off by default. The switch is in **Chat Settings → Agents → Calls**.
+This part is optional and advanced. **Character video presence** replaces a still avatar tile with a looping AI-made clip of the character. It is off by default. The switch is in **Chat settings → Agents → Calls**.
 
 Before you start: add a Video Generation account in **Connections**, and mark one as **Default for Videos** or pick one each time.
 
@@ -175,7 +175,7 @@ A global setting changed in one chat changes for every Conversation call. **Gene
 
 ## Commands in a call
 
-Characters use the same hidden commands in a call as in normal messages. Each needs its switch in **Chat Settings → Agents → Commands** and the master **Commands** switch on. See [Choose which Commands a character can use](getting-started.md#choose-which-commands-a-character-can-use). They run silently and are never spoken.
+Characters use the same hidden commands in a call as in normal messages. Each needs its switch in **Chat settings → Agents → Commands** and the master **Commands** switch on. See [Choose which Commands a character can use](getting-started.md#choose-which-commands-a-character-can-use). They run silently and are never spoken.
 
 Two extras work in a call: **Soundboard** (a character plays a soundboard sound) and leave or end (a character leaves the call, or ends it for everyone). **Notes** and **Influence** appear only when the chat has a connected chat (see [Connected Chats](../chats/connected-chats.md)). A selfie needs a **Selfie model** (see [Selfies](selfies.md)). Some commands add a small entry to the call chat, such as "sent a selfie" with the image.
 

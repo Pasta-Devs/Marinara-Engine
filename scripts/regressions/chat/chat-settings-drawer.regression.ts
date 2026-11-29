@@ -16,7 +16,7 @@ const drawerSource = read("ChatSettingsDrawer.tsx");
 const groupChatSectionSource = read("sections/GroupChatSection.tsx");
 
 const groupChatUseIndex = drawerSource.indexOf("<GroupChatSection");
-assert.notEqual(groupChatUseIndex, -1, "Chat Settings Drawer must retain the Group Chat section");
+assert.notEqual(groupChatUseIndex, -1, "Chat settings Drawer must retain the Group Chat section");
 const groupChatVisibilitySource = drawerSource.slice(groupChatUseIndex, groupChatUseIndex + 600);
 assert.match(
   groupChatVisibilitySource,
@@ -42,7 +42,7 @@ assert.match(
 assert.match(
   read("agents/LongTermMemorySettings.tsx"),
   /onOpenAgentSettings:[\s\S]{0,250}requestClose\(\)\.then\(\(closed\)[\s\S]{0,150}if \(closed\) \{\s+rememberSettingsReturn\(\);\s+useUIStore\.getState\(\)\.openAgentDetail\("long-term-memory"\)/u,
-  "Long-Term Memory settings navigation must wait for the guarded drawer close, then record the Chat Settings return",
+  "Long-Term Memory settings navigation must wait for the guarded drawer close, then record the Chat settings return",
 );
 
 assert.match(
@@ -51,4 +51,4 @@ assert.match(
   /flex w-full min-w-0 flex-col items-stretch gap-1\.5 @lg:w-auto @lg:shrink-0 @lg:flex-row/u,
   "Lorebook Keeper actions must stack inside their mobile settings card",
 );
-console.info("Chat Settings drawer checks passed.");
+console.info("Chat settings drawer checks passed.");

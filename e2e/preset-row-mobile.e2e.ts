@@ -42,7 +42,7 @@ test("a preset section row keeps room for its name on a phone", async ({ page, r
       { chatId: chat.id, version },
     );
     await page.goto("/");
-    await expect(page.getByRole("button", { name: "Chat Settings", exact: true }).first()).toBeAttached();
+    await expect(page.getByRole("button", { name: "Chat settings", exact: true }).first()).toBeAttached();
     await page.evaluate(async () => {
       const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
       useChatStore.getState().setShouldOpenSettings(true);

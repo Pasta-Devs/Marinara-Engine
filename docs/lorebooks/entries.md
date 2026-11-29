@@ -243,7 +243,7 @@ Folders show as groups only when you sort by **Order** with no search. Otherwise
 | An entry never fires. | Give it keys or make it **Constant**. Check that the lorebook is enabled and active in the chat. |
 | A key worked, then stopped. | Marinara scans only the last few messages (**Scan Depth**, default 2). Raise **Scan Depth**, add **Sticky**, or make the entry **Constant**. |
 | An entry fires in the wrong scenes. | Use **Whole Words**, **Selective** secondary keys, or a character filter. |
-| Important lore gets dropped. | Give it a lower **Order** or raise the **Token Budget**. **Active Context** in **Chat Settings** shows what was skipped and why. See [Lorebook Token Budgets and Recursion](token-budgets.md). |
+| Important lore gets dropped. | Give it a lower **Order** or raise the **Token Budget**. **Active Context** in **Chat settings** shows what was skipped and why. See [Lorebook Token Budgets and Recursion](token-budgets.md). |
 | The AI ignores an entry. | Check **Active Context** to confirm it activated. A fact far from the latest message has less pull than one placed near the latest message with **@ Depth**. |
 
 ## Related guides

@@ -89,7 +89,7 @@ assert.match(
   assignedSweepChatAreaSource,
   // One listener table now serves the summary, lorebook-entries and search drawers (omnibar chat tool rows).
   /\[CHAT_SUMMARY_OPEN_REQUEST_EVENT, "summary"\][\s\S]{0,400}chatId !== useChatStore\.getState\(\)\.activeChatId\) return;\s*handleOpenSettingsPanel\(undefined, \{ initialSection \}\)/u,
-  "Summary requests must open Chat Settings at the Chat Summary drawer for the active chat only",
+  "Summary requests must open Chat settings at the Chat Summary drawer for the active chat only",
 );
 assert.match(
   chatMessageSource,

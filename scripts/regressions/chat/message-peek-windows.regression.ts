@@ -22,7 +22,7 @@ const chatSettingsSource = [
 assert.doesNotMatch(
   chatSettingsSource,
   /useChatMessages\(/u,
-  "Chat Settings must not observe the shared chatKeys.messages infinite query (#4721)",
+  "Chat settings must not observe the shared chatKeys.messages infinite query (#4721)",
 );
 assert.match(
   chatSettingsSource,

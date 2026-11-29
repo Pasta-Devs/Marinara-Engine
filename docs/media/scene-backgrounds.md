@@ -13,7 +13,7 @@ Painted backgrounds work in Roleplay and Game chats, not Conversation. In Conver
 
 ## Paint a background now
 
-1. Open **Chat Settings** with the sliders button in the chat, and expand **Gallery**.
+1. Open **Chat settings** with the sliders button in the chat, and expand **Gallery**.
 2. Click **Background**. It shows **Generating...** while it works.
 3. When it finishes, the new picture is added to your Background Library and shown behind the chat. "Background generated." confirms it.
 
@@ -27,7 +27,7 @@ If it did not work: "Choose an image generation connection for the Illustrator a
 
 With this on, Illustrator paints a background when the story reaches a place that has none, saves it to your library and shows it.
 
-1. Add **Illustrator** to the chat: **Chat Settings → Agents**, turn on **Enable Agents**, then add **Illustrator** from **Misc Agents**.
+1. Add **Illustrator** to the chat: **Chat settings → Agents**, turn on **Enable Agents**, then add **Illustrator** from **Misc Agents**.
 2. On the **Illustrator** card, turn on **Generate Scene Backgrounds**.
 
 Illustrator looks at the scene on its **Image Run Interval** (every 5 messages unless you change it). To have it check every reply instead, use [Decision model checks](#check-every-reply-with-a-decision-model). In Game Mode, the **Game Illustrator** switch covers backgrounds too.
@@ -50,7 +50,7 @@ To make sure a place keeps its picture, name the file after the place (`kitchen.
 
 With this on, the background follows the story's weather. When it starts raining at the inn, Illustrator repaints the inn's background with rain on the windows. Indoors, the moving rain falls only behind the window glass, never across the room.
 
-1. Open **Chat Settings → Agents → Illustrator**.
+1. Open **Chat settings → Agents → Illustrator**.
 2. Turn on **Weather Versions of Backgrounds**.
 
 It needs an image model that can start from a picture. Most can, including OpenAI, Gemini, NovelAI and ComfyUI with an image input. With one that can't, the picture stays as it is.
@@ -73,7 +73,7 @@ The first time an indoor picture gets a weather version, Illustrator also asks t
 
 ### Remake a weather picture or its windows
 
-While the chat shows a weather version, **Chat Settings → Agents → Illustrator** has a row under **Weather Versions of Backgrounds** named after the weather, such as **This rain picture**:
+While the chat shows a weather version, **Chat settings → Agents → Illustrator** has a row under **Weather Versions of Backgrounds** named after the weather, such as **This rain picture**:
 
 - **Remake picture** paints this weather version again from the plain picture.
 - **Remake windows** asks the image model for the window stencil again. Use it when rain falls on the cushions or misses a window.
@@ -85,7 +85,7 @@ If it did not work: check that the chat's World State shows a **Weather** (or th
 
 With this on, the background follows the story's clock. When night falls at the inn, Illustrator repaints the inn's background at night: a dark sky outside, the lamps and candles lit. The place, the layout and the camera stay the same; only the light changes.
 
-1. Open **Chat Settings → Agents → Illustrator**.
+1. Open **Chat settings → Agents → Illustrator**.
 2. Turn on **Time of Day Versions of Backgrounds**.
 
 Like weather versions, it needs an image model that can start from a picture.
@@ -110,7 +110,7 @@ Illustrator normally looks at the scene only on its run interval, so a new place
 
 Before you start: pick a Decision model in the **Defaults** box on the Connections page, and turn on **Generate Scene Backgrounds**, **Weather Versions of Backgrounds**, **Time of Day Versions of Backgrounds**, or any mix.
 
-1. Open **Chat Settings → Agents → Illustrator**.
+1. Open **Chat settings → Agents → Illustrator**.
 2. Under **Decision Model Checks**, pick one check, such as **The scene moved to a new place**, **The weather changed** or **The time of day changed**, or all of the ones that are on, such as **New place, weather and time of day changes**. Only checks for settings that are on are listed. It is **Off** by default.
 
 After each reply:

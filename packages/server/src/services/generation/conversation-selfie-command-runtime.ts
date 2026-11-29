@@ -154,7 +154,7 @@ export async function handleConversationSelfieCommand(args: {
       type: "selfie_error",
       data: {
         characterId: args.characterId,
-        error: "No image model for selfies. Choose one in Chat Settings, or set the Images default under Connections.",
+        error: "No image model for selfies. Choose one in Chat settings, or set the Images default under Connections.",
       },
     });
     return true;

@@ -264,7 +264,7 @@ Any `{{NAME}}` that is not a built-in macro is looked up by name: first among th
 
 ### Chat variables
 
-You do not have to use `{{setvar}}` to create a variable. The **Chat Variables** section of the **Chat Settings** panel lets you type a name and a value directly, then use the name anywhere macros work, including your own messages. Add `char1` with the value `Mary`, type `{{char1}} walks in.` and the AI reads "Mary walks in."
+You do not have to use `{{setvar}}` to create a variable. The **Chat Variables** section of the **Chat settings** panel lets you type a name and a value directly, then use the name anywhere macros work, including your own messages. Add `char1` with the value `Mary`, type `{{char1}} walks in.` and the AI reads "Mary walks in."
 
 Rules for chat variables:
 

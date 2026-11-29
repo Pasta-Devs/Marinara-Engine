@@ -29,7 +29,7 @@ For example, with a **Token Budget** of 2048, a single 3000-token entry can neve
 ## Set the chat's Lorebook Token Budget
 
 1. Open a chat.
-2. Open **Chat Settings**.
+2. Open **Chat settings**.
 3. Find the **Lorebooks** section and set **Lorebook Token Budget**.
 
 The default is 8192, and 0 means unlimited. It is the total for every lorebook active in this chat, on top of each lorebook's own **Token Budget**.
@@ -46,7 +46,7 @@ Marinara adds each entry that still fits. When one does not fit, it skips that e
 
 ## Seeing skipped entries in Active Context
 
-1. Open **Chat Settings**.
+1. Open **Chat settings**.
 2. Expand **Active Context**. It shows the most recent lorebook scan.
 
 If matching entries were skipped, a notice at the top reads "N matching lore entries were skipped by token budget." It names each budget that skipped entries and where to change it. Expand it to see each skipped entry, its lorebook, its matched keywords, its estimated size and how much of the budget was used. The reason is one of these.

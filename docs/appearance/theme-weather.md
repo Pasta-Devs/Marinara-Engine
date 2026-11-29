@@ -23,7 +23,7 @@ This is a rainy night with no theme: thin pale streaks over a dark blue wash. Th
 You don't need to wait for the story to rain. You can set the weather yourself.
 
 1. Open **Library → Settings → Appearance** and check that **Dynamic weather effects** is on (under **Effects**) and **Reduce Ambient Animations & Effects** is off.
-2. Open a Roleplay chat, then open **Chat Settings → Agents** and turn on **World State**.
+2. Open a Roleplay chat, then open **Chat settings → Agents** and turn on **World State**.
 3. Open the **World State** tracker. On a computer it's in the Tracker Panel. On a phone, tap the **World State** button.
 4. Click the **Weather** value and type a weather word, such as `heavy rain`. Click **Time** and type `night`.
 5. The weather starts at once. The chat now has its own tab in the top bar.

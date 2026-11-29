@@ -921,10 +921,10 @@ export async function galleryRoutes(app: FastifyInstance) {
 
     const metadata = parseChatMetadata(chat.metadata);
     if (chat.mode === "game" && metadata.enableSpriteGeneration !== true) {
-      throw new GalleryImageRequestError(400, "Enable Game Illustrator in Chat Settings before creating map artwork.");
+      throw new GalleryImageRequestError(400, "Enable Game Illustrator in Chat settings before creating map artwork.");
     }
     if (chat.mode === "game" && !readTrimmedString(metadata.gameImageConnectionId)) {
-      throw new GalleryImageRequestError(400, "Choose the Game Illustrator image connection in Chat Settings first.");
+      throw new GalleryImageRequestError(400, "Choose the Game Illustrator image connection in Chat settings first.");
     }
     const { connection: imageConnection, connections } = await resolveGalleryImageConnection(app, chat.mode, metadata);
     if (!imageConnection) {
@@ -1964,7 +1964,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     );
     if (!imageConnectionId) {
       return reply.status(400).send({
-        error: "No image model for selfies. Choose one in Chat Settings, or set the Images default under Connections.",
+        error: "No image model for selfies. Choose one in Chat settings, or set the Images default under Connections.",
       });
     }
     const imageConn = await connections.getWithKey(imageConnectionId);

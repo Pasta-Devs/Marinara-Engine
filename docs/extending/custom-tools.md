@@ -4,11 +4,11 @@ A custom tool (also called a function) lets the AI run a small action during a c
 
 Function calling means the AI asks the app to run an action and then uses the result in its reply. Marinara already ships built-in tools such as dice rolls, lorebook search and game state updates. Your custom tools work next to them. A custom tool is not attached to a character card. You turn it on for a chat, or attach it to an agent (a helper that runs alongside your chat).
 
-> **Note:** Tools need a connection that supports them. Claude and Grok subscription connections ignore tool definitions, so **Chat Settings** shows a notice and disables the tool controls for them. Text commands and dice tags still work.
+> **Note:** Tools need a connection that supports them. Claude and Grok subscription connections ignore tool definitions, so **Chat settings** shows a notice and disables the tool controls for them. Text commands and dice tags still work.
 
 ## Create a tool
 
-Before you start: your tools live on the **Custom tools** page. Open **Library → Custom tools**. It lists your tools on the left and edits the selected one on the right. You can also start a tool from a chat with **Chat Settings → Function Calling → Add Functions → New Custom Function**. In the classic layout, tools are in the **Presets** panel's **Functions** section (wrench icon). If you open Marinara from another device, save the admin secret first under **Settings → Advanced → Security**. It must match the server's `ADMIN_SECRET`; see the [Server Configuration Reference](../CONFIGURATION.md).
+Before you start: your tools live on the **Custom tools** page. Open **Library → Custom tools**. It lists your tools on the left and edits the selected one on the right. You can also start a tool from a chat with **Chat settings → Function Calling → Add Functions → New Custom Function**. In the classic layout, tools are in the **Presets** panel's **Functions** section (wrench icon). If you open Marinara from another device, save the admin secret first under **Settings → Advanced → Security**. It must match the server's `ADMIN_SECRET`; see the [Server Configuration Reference](../CONFIGURATION.md).
 
 For a first try, pick **Static Result**: it needs nothing else.
 
@@ -146,7 +146,7 @@ This lets a tool personalize its result without the AI passing all that data.
 
 Creating a tool does not make the AI use it. You also turn tool use on for the chat.
 
-1. Open a chat, then open **Chat Settings**.
+1. Open a chat, then open **Chat settings**.
 2. Open the **Function Calling** section (wrench icon).
 3. Turn on **Enable Tool Use**. Its description reads **Allow AI to call functions (dice rolls, game state, etc.)**. It is off by default for a new chat.
 4. Check it works: ask the AI something your tool answers, such as "What are your store hours?" for the `store_hours` example. The reply should use the tool's text.

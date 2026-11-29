@@ -128,9 +128,9 @@ export function getAgentSettingsMenuId(chatId: string, agentId: string): string 
 }
 
 const ACTIVE_AGENT_SETUP_DESCRIPTION_MARKERS = [
-  "Add the Agent in Chat Settings",
-  "Add as both a Command and an Agent in Chat Settings",
-  "Enable it per chat from Chat Settings",
+  "Add the Agent in Chat settings",
+  "Add as both a Command and an Agent in Chat settings",
+  "Enable it per chat from Chat settings",
 ] as const;
 
 export function getActiveAgentMenuDescription(description: string): string {

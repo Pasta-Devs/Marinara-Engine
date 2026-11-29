@@ -17,7 +17,7 @@ Without Intiface Central running with its server started, Marinara cannot send t
 ## Add the Haptic Feedback agent
 
 1. Open a Conversation, Roleplay or Game chat.
-2. Open **Chat Settings** and go to **Agents**.
+2. Open **Chat settings** and go to **Agents**.
 3. Add the **Haptic Feedback** agent. A **Haptic Feedback** card appears in the **Agents** list.
 4. Turn on the **Haptic Feedback** toggle at the top of the card.
 

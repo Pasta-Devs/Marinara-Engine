@@ -218,7 +218,7 @@ for (const presentation of ["classic", "visual-novel"] as const) {
         )
         .toBe(true);
       await page.screenshot({ path: info.outputPath("expression-toggle.png"), animations: "disabled" });
-      await drawer.getByRole("button", { name: "Close Chat Settings" }).click();
+      await drawer.getByRole("button", { name: "Close Chat settings" }).click();
       await expect(drawer).toHaveCount(0);
       await expect(sprites).toHaveCount(2);
       await expect(sprite(alice.id)).toBeVisible();
@@ -330,7 +330,7 @@ for (const presentation of ["classic", "visual-novel"] as const) {
       await expect(toggle).toBeChecked();
       await toggleLabel.scrollIntoViewIfNeeded();
       await toggleLabel.click();
-      await drawer.getByRole("button", { name: "Close Chat Settings" }).click();
+      await drawer.getByRole("button", { name: "Close Chat settings" }).click();
       await expect(sprites).toHaveCount(3);
       expect(errors).toEqual([]);
     } finally {

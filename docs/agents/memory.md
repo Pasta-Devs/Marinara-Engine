@@ -21,7 +21,7 @@ Memory Recall uses embeddings. An embedding is a numeric fingerprint of what a m
 
 ### Turning Memory Recall on
 
-1. Open a chat and click **Chat Settings**.
+1. Open a chat and click **Chat settings**.
 2. Find the **Memory Recall** section.
 3. Turn on **Enable Memory Recall**.
 
@@ -51,7 +51,7 @@ The same setting powers lorebook semantic search, so you set it up once for both
 
 ### See and manage stored memories
 
-1. Open **Chat Settings → Memory Recall**.
+1. Open **Chat settings → Memory Recall**.
 2. Click **Access memories for this chat**. The **Memories for This Chat** window opens. With Advanced Memory on, the viewer stays inside the Roleplay drawer.
 
 The window shows the number of stored chunks and a rough token count. Each chunk card shows its date range, message count, creation time and a status.
@@ -96,7 +96,7 @@ The live preview in [Peek Prompt](../chats/peek-prompt.md) does not run Memory R
 
 Chat Summary compresses older messages into short recaps called summary entries. Each entry can be written by AI or by you, and each can be turned on or off. It is for Roleplay chats only.
 
-Open **Chat Settings** and expand **Chat Summary**, under **Lorebooks**. On a computer you can pop it out into its own window. See [Chat Settings Overview](../chats/chat-settings.md#popping-a-section-out-into-its-own-window).
+Open **Chat settings** and expand **Chat Summary**, under **Lorebooks**. On a computer you can pop it out into its own window. See [Chat Settings Overview](../chats/chat-settings.md#popping-a-section-out-into-its-own-window).
 
 ### Create a summary entry
 
@@ -143,7 +143,7 @@ Conversation chats summarize each calendar day, then combine finished weeks into
 
 ### Edit summaries
 
-1. Open a Conversation chat and click **Chat Settings**.
+1. Open a Conversation chat and click **Chat settings**.
 2. Find **Automatic Summarization**.
 3. Click **Edit Summaries**.
 
@@ -164,13 +164,13 @@ Advanced Memory Recall is an optional mode that manages the live history window,
 
 ### Turn it on
 
-1. Open **Chat Settings → Memory Recall**.
+1. Open **Chat settings → Memory Recall**.
 2. Turn on **Advanced Memory Recall**. You can also turn on **Automatic context and memory handling**, below Agents in the Roleplay setup wizard.
 3. Set **Maximum allowed context before compression (tokens)** within your model's context window.
 4. Set **Summary and recall budget (tokens)** within that cap.
 5. Optional: choose a **Helper model**.
 
-For a chat that already has history, click **Prepare existing history** first (see below). Settings and progress show in both the wizard and the **Chat Settings** drawer, on desktop and mobile. The archive viewer stays in the drawer.
+For a chat that already has history, click **Prepare existing history** first (see below). Settings and progress show in both the wizard and the **Chat settings** drawer, on desktop and mobile. The archive viewer stays in the drawer.
 
 ### Settings
 
@@ -204,7 +204,7 @@ A branch made from a prepared chat, for example with **Branch from here**, keeps
 
 ### Fixing memory problems
 
-When something in a chat's memory is broken, a steady dot in your accent color appears on the **Chat Settings** button, and a notice says how many scenes have problems. Each set of problems is announced once, and the dot stays until they are settled. In **Chat Settings → Memory Recall** the problems are listed above the settings. **Access memories for this chat** shows the same dot.
+When something in a chat's memory is broken, a steady dot in your accent color appears on the **Chat settings** button, and a notice says how many scenes have problems. Each set of problems is announced once, and the dot stays until they are settled. In **Chat settings → Memory Recall** the problems are listed above the settings. **Access memories for this chat** shows the same dot.
 
 Press **Fix**, in the notice or the list, to repair every flagged scene in one run. It uses the **Helper model**. **Pause processing** stops it and **Resume processing** continues. Fix:
 
@@ -215,11 +215,11 @@ Press **Fix**, in the notice or the list, to repair every flagged scene in one r
 
 Fix never rewrites a summary you edited by hand. It lists those under **need your review** and carries on. It cannot change settings for you, such as a character's knowledge range or a working Decision connection.
 
-When Fix finishes it shows "Advanced Memory fixed N scenes" and the scene numbers that need review. Select a number to open that scene in **Access memories for this chat**. If Chat Settings was closed, a notice with **Show** takes you there. A scene Fix could not decide is not asked about again on the next Fix, so save its character access yourself.
+When Fix finishes it shows "Advanced Memory fixed N scenes" and the scene numbers that need review. Select a number to open that scene in **Access memories for this chat**. If Chat settings was closed, a notice with **Show** takes you there. A scene Fix could not decide is not asked about again on the next Fix, so save its character access yourself.
 
 ### Re-scan scenes
 
-If scene changes were missed, for example when a scene never ended, use **Re-scan scenes** in **Chat Settings → Memory Recall**.
+If scene changes were missed, for example when a scene never ended, use **Re-scan scenes** in **Chat settings → Memory Recall**.
 
 1. Enter the first and last message number to check. It starts on the ongoing scene.
 2. Press **Re-scan**.
@@ -293,7 +293,7 @@ Editing and turning off:
 
 ### In Game Mode
 
-Game Mode chats turn on Advanced Memory Recall in **Chat Settings → Memory Recall**, the same way. Without it, a Game session sends its whole history every turn until the context limit, so a long session costs far more input tokens per turn. With it, the prompt stays under **Maximum allowed context before compression**. The current scene goes out as live messages, and earlier scenes go out as recaps plus the moments recall picks.
+Game Mode chats turn on Advanced Memory Recall in **Chat settings → Memory Recall**, the same way. Without it, a Game session sends its whole history every turn until the context limit, so a long session costs far more input tokens per turn. With it, the prompt stays under **Maximum allowed context before compression**. The current scene goes out as live messages, and earlier scenes go out as recaps plus the moments recall picks.
 
 - **The Game Master reads every memory.** There is no Narrator choice, no knowledge ranges, no automatic message visibility and no character recollections.
 - **Placement.** Recaps and recalled scenes go after the history, just before the GM's turn instructions. The instructions and history in front stay the same from turn to turn, so a connection with prompt caching can reuse them. When a scene ends, one request misses the cache.
@@ -327,7 +327,7 @@ Details that most readers do not need. Settings above work without reading this.
 
 - Scene detection runs after the main Roleplay reply is saved. Once the interval's worth of new messages has arrived, the checker gets every message since the last check (up to twice the interval), the message the last check ended on, scene instructions and the output format. It returns the exact message ending each scene, or none when the scene continues. Persona and character messages both count.
 - With Decision mode off, a due check shares an eligible post-processing tracker call when visibility and context budget allow. Otherwise the helper makes its own call. Uncertain transitions leave the scene open.
-- Only a detected ending triggers background preparation of that scene's summary and message index. **Chat Settings → Agent activity** shows progress as **Advanced Recall**, even when ordinary agents are off.
+- Only a detected ending triggers background preparation of that scene's summary and message index. **Chat settings → Agent activity** shows progress as **Advanced Recall**, even when ordinary agents are off.
 - Each scene summary request holds the summary instructions, the scene's eligible messages, applicable range corrections and the JSON output format. Scenes too large for one request are processed in saved batches and then combined. Recaps use the prompt selected in **Summaries**, the default one included. Every recap request also asks for a historical recap with no current-situation section.
 - Initial history detection can use the main or helper model. Summaries always use the helper.
 - Each summary also records who took part. A participant name that differs from the card, such as "Kaito" for **Kaito Nakamura**, counts when it fits exactly one character and is not your persona's name. Shared names, descriptions such as "Kaito's sister" and names with notes such as "(mentioned)" give no access. When the helper does not say who took part, the scene goes to every character, and in a group chat it is marked **Check who was there**. A scene listing only you stays narrator-only. Scenes saved before participant checks stay narrator-only until **Fix** or **Prepare existing history** checks them. Each reply that finishes a scene also checks up to three.

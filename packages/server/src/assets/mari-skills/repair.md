@@ -19,7 +19,7 @@ Actions: reads `chat.diagnose`, `chat.messages`, `character.get`; writes `chat.u
 
 ## What the findings mean
 
-Each finding is `{code, text, fix}`; the panel's `link` is not returned. `text` carries the numbers, and `fix` is specific only for `cut_off`, `card_large` and `lore_budget_skipped` — the other three fall back to `Point to Chat Settings -> Advanced Parameters.`
+Each finding is `{code, text, fix}`; the panel's `link` is not returned. `text` carries the numbers, and `fix` is specific only for `cut_off`, `card_large` and `lore_budget_skipped` — the other three fall back to `Point to Chat settings -> Advanced Parameters.`
 
 | code                  | what it points at                                                                                                                                                                                                                                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

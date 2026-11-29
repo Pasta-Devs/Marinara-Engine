@@ -312,7 +312,7 @@ for (const theme of ["dark", "light"] as const) {
         await narration.getByRole("button", { name: "Next", exact: true }).click();
       }
       await expect(narration).toContainText("The gate opens.");
-      await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+      await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
       const section = page.locator('[data-chat-settings-section="function-calling"]');
       await section.locator('[role="button"][aria-expanded]').click();
       await expect(section).toContainText("Game chats roll real dice without this");

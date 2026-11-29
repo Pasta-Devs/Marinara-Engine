@@ -6,7 +6,7 @@ The values come from tracker agents. An agent is a helper that runs alongside re
 
 ## Turn on the HUD
 
-1. Open **Chat Settings** with the sliders button in the chat.
+1. Open **Chat settings** with the sliders button in the chat.
 2. Go to **Agents** and turn on **Enable Agents**.
 3. Add the agents from the lists below the switch. For a basic HUD, add **World State** first. Add **Persona Stats**, **Character Tracker** or **Quest Tracker** for more.
 4. Send a message.
@@ -21,7 +21,7 @@ On a phone, the trackers are the movable **World State** and **Player & Tracker*
 
 On a computer, the same trackers appear in one of two places:
 
-- The **Tracker Panel**: a side panel beside your messages. It is on by default. The die button in the **Chat Settings** title bar turns it on and off.
+- The **Tracker Panel**: a side panel beside your messages. It is on by default. The die button in the **Chat settings** title bar turns it on and off.
 - The **Trackers** window: a movable window that holds the trackers when the Tracker Panel is off.
 
 You use only one of the two at a time. See [The Tracker Panel](#the-tracker-panel) and [The Trackers window](#the-trackers-window).
@@ -77,7 +77,7 @@ When someone the tracker kept as a side character gets their own character card 
 
 To update a tracker now instead of waiting for the next message, click the circular-arrow button inside it. It re-runs only that tracker for the latest turn. The tooltip names the tracker, for example **Re-run world state tracker only**.
 
-To make a tracker run only when you ask, open **Chat Settings → Agents → Trackers Control** and turn the tracker on under **Individual tracker schedule**. A manual tracker does not run after every reply. A chat that had the old **Manual Trackers** switch on shows every tracker turned on there.
+To make a tracker run only when you ask, open **Chat settings → Agents → Trackers Control** and turn the tracker on under **Individual tracker schedule**. A manual tracker does not run after every reply. A chat that had the old **Manual Trackers** switch on shows every tracker turned on there.
 
 While at least one tracker is manual, a refresh button appears: in the HUD row on a phone, and next to the Trackers window title on a computer. Click it to run the manual trackers for the current turn.
 
@@ -95,7 +95,7 @@ Move the window by its title bar and resize it from its edges. Its top-right but
 - **Lock**: stops it from moving or resizing, and fixes its button in place. The button still opens the window.
 - **Close**: shrinks it to the movable **Trackers** button.
 
-**Reset View** in Chat Settings clears the saved arrangement and picks the starting window or button to fit the space.
+**Reset View** in Chat settings clears the saved arrangement and picks the starting window or button to fit the space.
 
 Each tracker has a collapsible section. Click its header to collapse it to a small preview, and again to open it. Marinara remembers which ones you collapsed.
 
@@ -105,7 +105,7 @@ To give one tracker its own window, click the pop-out button beside its arrow, o
 
 The **Tracker Panel** is a larger side panel with the same data. It also shows character portraits and thoughts.
 
-1. Open **Chat Settings**.
+1. Open **Chat settings**.
 2. Click the **Tracker Panel** button (the die) in its title bar, next to pin and lock. It stays highlighted while the panel is on.
 3. Click it again to hide the panel. On a computer, the trackers then show in the Trackers window.
 
