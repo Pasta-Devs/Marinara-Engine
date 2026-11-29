@@ -115,6 +115,7 @@
   background: transparent;
 }
 .ov-tabs {
+  position: relative;
   display: flex;
   flex: 1 1 auto;
   min-width: 0;
@@ -235,6 +236,18 @@
   min-width: 10em;
 }
 .ov-tab:has(.ov-tab__mode):has(.ov-tab__label--split) {
+  min-width: max(11rem, 14em);
+}
+/* A full strip (DesktopTabStrip sets data-crowded): chat tabs drop their CO / RP / GM letters, keeping the mode's
+   symbol (and its name for screen readers), and squeeze to the symbol and the name's first letters, so more tabs fit
+   before any move to the overflow menu (QC Nov 28, panel 7 H2). */
+.ov-tabs[data-crowded] .ov-tab__mode-code {
+  display: none;
+}
+.ov-tabs[data-crowded] .ov-tab:has(.ov-tab__mode) {
+  min-width: 7.5em;
+}
+.ov-tabs[data-crowded] .ov-tab:has(.ov-tab__mode):has(.ov-tab__label--split) {
   min-width: max(11rem, 14em);
 }
 .ov-tab__mode + .ov-tab__label {
@@ -9023,8 +9036,13 @@ input.ov-edhead__title:focus {
 }
 
 /* ─── Tab overflow menu and tab groups (desktop, 2026-11-05) ─── */
-.ov-tab.is-clipped {
+/* In the overflow menu: out of the row, so the tabs left share its room, but still measured (DesktopTabStrip). */
+.ov-tabs > .ov-tab.is-clipped {
+  position: absolute;
+  top: 0;
+  left: 0;
   visibility: hidden;
+  pointer-events: none;
 }
 /* Shift held: presses land on the tab's own (draggable) buttons, so Shift-then-drag starts a drag (Chromium
    extends the text selection instead when the press lands on a label inside). */

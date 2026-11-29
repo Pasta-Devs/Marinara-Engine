@@ -21,6 +21,7 @@ import type { Chat } from "@marinara-engine/shared";
 import { overhaulTabKey, useOverhaulStore, type OverhaulTab } from "../../stores/overhaul.store";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
+import { countFitting, fitTabStrip } from "../../lib/tab-strip-fit";
 import {
   TabIcon,
   TabCloseButton,
@@ -57,6 +58,14 @@ type MenuTarget = { kind: "tab"; entry: Placed } | { kind: "group"; id: string }
 type Menu = MenuTarget & { x: number; y: number };
 
 const DRAG_MIME = "application/x-marinara-tab";
+/** The top bar's gap between the strip and the "More tabs" button (0.25rem). */
+const MORE_GAP = 4;
+
+/** Which strip items are in the overflow menu, which one is shown out of its place, and whether chat tabs are squeezed. */
+type Fit = { hidden: Set<string>; promoted: string | null; crowded: boolean };
+const EMPTY_FIT: Fit = { hidden: new Set(), promoted: null, crowded: false };
+/** The tab on screen that doesn't fit in its own place shows last in the row (CSS order: the store order stays). */
+const PROMOTED = { order: 1 } as const;
 /** How long a dragged tab rests on another tab before dropping groups them. */
 const GROUP_DWELL_MS = 450;
 
@@ -89,8 +98,9 @@ export function DesktopTabStrip({
   const touchScreen = typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
   const store = useOverhaulStore.getState;
   const stripRef = useRef<HTMLDivElement | null>(null);
-  const lastMoveRef = useRef<{ key: string; width: number } | null>(null);
-  const [clipped, setClipped] = useState<Set<string>>(() => new Set());
+  const moreRef = useRef<HTMLDivElement | null>(null);
+  const moreWidth = useRef(44);
+  const [fit, setFit] = useState<Fit>(EMPTY_FIT);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [drop, setDrop] = useState<DropSpot | null>(null);
   // A Library section dragged in from the Library pane: dropping it on the strip pins it as a tab.
@@ -153,49 +163,76 @@ export function DesktopTabStrip({
     if (currentGroupId && currentKey) store().setTabGroupLastKey(currentGroupId, currentKey);
   }, [currentGroupId, currentKey, store]);
 
-  // Which strip items are cut off by the strip's edge (they move to the overflow menu).
+  // Which strip items fit, worked out from each item's narrowest size (a tab squeezes down to its icon and the first
+  // letters of its name before anything moves to the overflow menu), never from where a cut-off tab happens to end:
+  // that left a gap before the "More tabs" button and squeezed every name (QC Nov 28, panel 7 H2). Items that don't
+  // fit are taken out of the row (not just hidden), so the ones left share the room.
+  // The tab on screen always shows: if it doesn't fit in its place it takes the last place in the row, for as long as
+  // it's on screen. The tab order itself (Alt+Shift+1-9, the overflow menu, drag and drop) never changes for it; the
+  // strip used to move the tab in the store, so every jump to an overflow tab reordered them (panel 7 H1, M1).
   useLayoutEffect(() => {
     const strip = stripRef.current;
     if (!strip) return;
     const measure = () => {
-      const edge = strip.getBoundingClientRect().right + 0.5;
-      const next = new Set<string>();
-      strip.querySelectorAll<HTMLElement>("[data-item-key]").forEach((element) => {
-        if (element.getBoundingClientRect().right > edge) next.add(element.dataset.itemKey!);
-      });
-      setClipped((before) => (before.size === next.size && [...next].every((key) => before.has(key)) ? before : next));
+      const elements = [...strip.querySelectorAll<HTMLElement>(":scope > [data-item-key]")];
+      if (!elements.length) {
+        setFit((before) => (before.hidden.size === 0 && !before.promoted && !before.crowded ? before : EMPTY_FIT));
+        return;
+      }
+      const gap = parseFloat(getComputedStyle(strip).columnGap) || 0;
+      let room = strip.clientWidth;
+      for (const child of strip.children) {
+        if (!(child instanceof HTMLElement) || child.dataset.itemKey) continue;
+        room -= child.offsetWidth + gap;
+      }
+      // The "More tabs" button sits just past the strip, outside it: the strip is narrower while it shows.
+      const more = moreRef.current;
+      // The narrowest an item gets: a tab that doesn't shrink (a short name) is its own width.
+      const narrowest = () =>
+        elements.map((element) => {
+          const style = getComputedStyle(element);
+          return style.flexShrink === "0" ? element.offsetWidth : parseFloat(style.minWidth) || element.offsetWidth;
+        });
+      // Everything fits at full size: no overflow, and chat tabs keep their CO / RP / GM letters. A full strip
+      // drops the letters (the mode's symbol stays) so more tabs fit before any go to the overflow menu.
+      strip.removeAttribute("data-crowded");
+      let sizes = narrowest();
+      const crowded = countFitting(sizes, gap, more ? room + more.offsetWidth + MORE_GAP : room) < elements.length;
+      if (crowded) {
+        strip.setAttribute("data-crowded", "");
+        sizes = narrowest();
+        if (!more) room -= moreWidth.current + MORE_GAP;
+      } else if (more) room += more.offsetWidth + MORE_GAP;
+      const keys = elements.map((element) => element.dataset.itemKey!);
+      const { shown, promoted: moved } = fitTabStrip(
+        sizes,
+        gap,
+        room,
+        currentItemKey ? keys.indexOf(currentItemKey) : -1,
+      );
+      const promoted = moved ? currentItemKey : null;
+      const hidden = new Set(keys.filter((key, index) => index >= shown && key !== promoted));
+      setFit((before) =>
+        before.promoted === promoted &&
+        before.crowded === crowded &&
+        before.hidden.size === hidden.size &&
+        [...hidden].every((key) => before.hidden.has(key))
+          ? before
+          : { hidden, promoted, crowded },
+      );
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(strip);
     strip.querySelectorAll("[data-item-key]").forEach((element) => observer.observe(element));
     return () => observer.disconnect();
-  }, [items]);
+  }, [items, currentItemKey]);
+  const clipped = fit.hidden;
 
-  // A new tab on screen gets its own chance to move into the strip.
-  useEffect(() => {
-    lastMoveRef.current = null;
-  }, [currentItemKey]);
-
-  // The tab on screen is always in the strip: if it's in the overflow, it takes the last visible place.
-  useEffect(() => {
-    if (!currentItemKey || !clipped.has(currentItemKey)) return;
-    const visible = items.filter((item) => !clipped.has(item.itemKey));
-    const lastVisible = visible[visible.length - 1];
-    // Not even one tab fits (huge Display Size on a narrow screen): there's no place to move it to.
-    // Moving it to the front anyway re-measured, found it still cut off and moved it again, forever
-    // (React #185, theming panel H3). It stays in the overflow menu instead.
-    if (!lastVisible) return;
-    const at = placeIndex({ itemKey: lastVisible.itemKey, where: "before" }, items);
-    if (at === null) return;
-    // Moved once already at this strip width and still cut off: the tab is wider than the room left.
-    const width = Math.round(stripRef.current?.getBoundingClientRect().width ?? 0);
-    const lastMove = lastMoveRef.current;
-    if (lastMove && lastMove.key === currentItemKey && lastMove.width === width) return;
-    lastMoveRef.current = { key: currentItemKey, width };
-    if (currentGroup) store().moveTabGroup(currentGroup.id, at);
-    else if (currentKey) store().moveTab(currentKey, at);
-  }, [clipped, currentGroup, currentItemKey, currentKey, items, store]);
+  // The "More tabs" button's width, kept for when it isn't showing.
+  useLayoutEffect(() => {
+    if (moreRef.current) moreWidth.current = moreRef.current.offsetWidth;
+  });
 
   useEffect(() => {
     if (!menu && !overflowOpen) return;
@@ -374,11 +411,7 @@ export function DesktopTabStrip({
     if (!drag && !incoming) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = drag ? "move" : "copy";
-    const self = !drag
-      ? false
-      : drag.kind === "tab"
-        ? drag.key === item.itemKey
-        : item.itemKey === `group:${drag.id}`;
+    const self = !drag ? false : drag.kind === "tab" ? drag.key === item.itemKey : item.itemKey === `group:${drag.id}`;
     const box = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - box.left) / box.width;
     // A Library section lands before or after: it doesn't join a group by resting on it.
@@ -634,6 +667,7 @@ export function DesktopTabStrip({
         data-tour-fit="children"
         aria-label={localize("Open tabs")}
         ref={stripRef}
+        data-crowded={fit.crowded ? "" : undefined}
         data-pin-target={incoming ? "true" : undefined}
         onDragLeave={() => setDrop(null)}
         // The strip's empty space past the last tab: a Library section dropped there goes at the end.
@@ -686,6 +720,7 @@ export function DesktopTabStrip({
                   drag?.kind === "tab" && drag.key === entry.key && "is-dragging",
                   dropClass(item.itemKey),
                 )}
+                style={fit.promoted === item.itemKey ? PROMOTED : undefined}
                 draggable
                 onDragStart={(event) => startDrag(event, { kind: "tab", key: entry.key })}
                 onDragEnter={(event) => overStripItem(event, item)}
@@ -711,6 +746,7 @@ export function DesktopTabStrip({
                 drag?.kind === "group" && drag.id === item.id && "is-dragging",
                 dropClass(item.itemKey),
               )}
+              style={fit.promoted === item.itemKey ? PROMOTED : undefined}
               draggable={renaming !== item.id}
               onDragStart={(event) => startDrag(event, { kind: "group", id: item.id })}
               onDragEnter={(event) => overStripItem(event, item)}
@@ -756,7 +792,7 @@ export function DesktopTabStrip({
         })}
       </nav>
       {overflowCount > 0 ? (
-        <div className="ov-tabs-more" data-ov-tabmenu>
+        <div ref={moreRef} className="ov-tabs-more" data-ov-tabmenu>
           <button
             type="button"
             className={cn("ov-icon-btn ov-tabs-more__btn", overflowOpen && "is-on")}

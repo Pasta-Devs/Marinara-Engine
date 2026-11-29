@@ -235,8 +235,9 @@
         }
         /* Guard v4: a control's ::before/::after stays on that control (position: relative), so a
            picture on one tab can't spread over the whole bar, the chats toggle and the logo; and the
-           tab row stays a row (a list-item or block display would push the open chat tab away). */
-        [data-component="TopBar"] :is(button, a, [role="tab"], .ov-tab, .ov-mark) {
+           tab row stays a row (a list-item or block display would push the open chat tab away). A tab moved
+           to the overflow menu is out of the row and unseen (DesktopTabStrip measures it there). */
+        [data-component="TopBar"] :is(button, a, [role="tab"], .ov-tab:not(.is-clipped), .ov-mark) {
           position: relative !important;
         }
         [data-component="TopBar"] :is(.ov-tabs, [role="tablist"]) {
