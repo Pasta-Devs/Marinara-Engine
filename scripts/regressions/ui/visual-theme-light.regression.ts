@@ -64,3 +64,27 @@ for (const mode of ["conversation", "roleplay", "game"]) {
     );
   }
 }
+
+// p3-L2: the empty Accent picker names and previews the visual style's own accent, the colour its stylesheet gives
+// --primary in each scheme (not the Marinara gradient while every button is brass, crimson or blue).
+const storage = new Map<string, string>();
+Object.defineProperty(globalThis, "localStorage", {
+  configurable: true,
+  value: {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => void storage.set(key, value),
+    removeItem: (key: string) => void storage.delete(key),
+  },
+});
+const { getVisualStyleDefaultAccent, getDefaultAppAccentColor } =
+  await import("../../../packages/client/src/stores/ui.store.ts");
+for (const theme of ["sillytavern", "stage"] as const) {
+  const css = read(`themes/${theme}.css`);
+  for (const scheme of ["dark", "light"] as const) {
+    const primary = /--primary:\s*(#[0-9a-f]{6})/iu.exec(
+      block(css, `[data-visual-theme="${theme}"][data-theme="${scheme}"]`),
+    )?.[1];
+    assert.equal(getVisualStyleDefaultAccent(theme, scheme).color, primary, `${theme} ${scheme} default accent`);
+  }
+}
+assert.equal(getVisualStyleDefaultAccent("default", "light").color, getDefaultAppAccentColor());

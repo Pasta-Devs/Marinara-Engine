@@ -515,6 +515,24 @@ export function getDefaultAppAccentColor() {
   return MARINARA_GRADIENT_PRESET;
 }
 
+/**
+ * The accent the visual style shows while the Accent picker is empty: Stage and SillyTavern bring their own
+ * (`--primary` in styles/themes/stage.css and sillytavern.css), Marinara its gradient. `nameKey` names it in the
+ * picker ("Default Stage brass"), so the picker matches the buttons on screen.
+ */
+export function getVisualStyleDefaultAccent(visualTheme: VisualTheme, theme: "dark" | "light") {
+  if (visualTheme === "stage")
+    return theme === "light"
+      ? { color: "#a8322f", nameKey: "theming.pickers.defaultAccent.stageCrimson" }
+      : { color: "#d9a441", nameKey: "theming.pickers.defaultAccent.stageBrass" };
+  if (visualTheme === "sillytavern")
+    return {
+      color: theme === "light" ? "#3a609a" : "#4a72b0",
+      nameKey: "theming.pickers.defaultAccent.sillytavernBlue",
+    };
+  return { color: getDefaultAppAccentColor(), nameKey: "ui.ui.colorpicker.marinaraGradient" };
+}
+
 export type ThemeAutoMode = "off" | "system" | "time";
 
 /** "H:MM" or "HH:MM" (24 h) to "HH:MM"; anything else is the fallback. */

@@ -11,6 +11,7 @@ import {
   SHARED_SIDEBAR_WIDTH_MAX,
   selectSharedSidebarWidth,
   getDefaultAppAccentColor,
+  getVisualStyleDefaultAccent,
   getDefaultAppBackgroundColor,
   getDefaultChatChromeTextColor,
   getDefaultChatTextColor,
@@ -659,7 +660,7 @@ const VISUAL_STYLE_OPTIONS = [
   {
     id: "stage" as VisualTheme,
     label: "Stage",
-    desc: "Plum, brass and crimson from the UI overhaul",
+    desc: "Plum, brass and crimson",
   },
 ] as const;
 
@@ -3633,6 +3634,8 @@ function AppearanceSettings({
   const displayedAppAccentColor =
     appAccentColor.trim().toLowerCase() === defaultAppAccentColor.toLowerCase() ? "" : appAccentColor;
   const visualTheme = useUIStore((s) => s.visualTheme);
+  // What the empty Accent picker shows: the visual style's own accent, as the buttons on screen show it.
+  const styleDefaultAccent = getVisualStyleDefaultAccent(visualTheme, theme);
   const setVisualTheme = useUIStore((s) => s.setVisualTheme);
   const localize = useLocalizedUiText();
   const overhaulDesktop = useOverhaulActive();
@@ -4213,9 +4216,9 @@ function AppearanceSettings({
                   })}
                   helpText={localizeUi("settings.controls.accentColor.help")}
                   emptyText={localizeUi("ui.panels.trackerpanelappearancedrawer.defaultValue1", {
-                    value1: localizeUi("ui.ui.colorpicker.marinaraGradient"),
+                    value1: localizeUi(styleDefaultAccent.nameKey),
                   })}
-                  emptyPreviewValue={defaultAppAccentColor}
+                  emptyPreviewValue={styleDefaultAccent.color}
                   clearLabel="Reset to default"
                 />
                 {theme === "light" && !useUIStore.getState().appAccentColorLight.trim() && darkAccentColor.trim() ? (
@@ -4225,7 +4228,7 @@ function AppearanceSettings({
                 ) : null}
                 <ThemeColorNotes
                   kind="accent"
-                  value={displayedAppAccentColor || defaultAppAccentColor}
+                  value={displayedAppAccentColor || styleDefaultAccent.color}
                   background={displayedAppBackgroundColor || defaultAppBackgroundColor}
                   themeCss={appearanceCustomTheme?.css ?? null}
                   themeName={appearanceCustomTheme?.name ?? null}
