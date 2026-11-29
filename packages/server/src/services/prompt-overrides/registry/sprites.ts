@@ -56,7 +56,7 @@ export const SPRITES_EXPRESSION_SHEET: PromptOverrideKeyDef<SpritesExpressionShe
       ctx.cellWidth && ctx.cellHeight
         ? `all vertical grid cuts are evenly spaced every ${ctx.cellWidth} pixels and all horizontal grid cuts every ${ctx.cellHeight} pixels,`
         : undefined,
-      `solid white background, thin straight borders or clean gutters separating every cell,`,
+      `solid white background, cells separated only by even empty background space, no drawn borders, frames or separator lines,`,
       `same character in every cell, same outfit, same camera distance, same lighting, consistent art style,`,
       `expressions in reading order, left-to-right then top-to-bottom, one cell per expression: ${ctx.expressionList},`,
       `every listed expression exactly once,`,
@@ -253,7 +253,7 @@ export const SPRITES_FULL_BODY_SHEET: PromptOverrideKeyDef<SpritesFullBodySheetC
       `strict ${ctx.cols} columns by ${ctx.rows} rows grid, no extra rows, no extra columns, no extra panels,`,
       `${ctx.cellCount} equally sized tall rectangular cells arranged in one perfectly uniform grid,`,
       `all vertical grid cuts are evenly spaced every ${ctx.cellWidth} pixels and all horizontal grid cuts every ${ctx.cellHeight} pixels,`,
-      `solid white background, thin straight borders or clean gutters separating every cell,`,
+      `solid white background, cells separated only by even empty background space, no drawn borders, frames or separator lines,`,
       `same character in every cell, same outfit, same proportions, same scale, consistent art style,`,
       `first ${ctx.poseCount} cells in reading order, left-to-right then top-to-bottom, one cell per pose: ${ctx.poseList},`,
       `every listed pose exactly once,`,
@@ -263,7 +263,7 @@ export const SPRITES_FULL_BODY_SHEET: PromptOverrideKeyDef<SpritesFullBodySheetC
       `${ctx.appearance},`,
       `each cell shows one complete full-body character from head to toe, centered upright, feet visible, no cropping,`,
       `the character must use no more than 78% of the cell height; leave at least 10% empty padding above the head and 12% empty padding below the feet inside every cell,`,
-      `feet and shoes must be clearly above the bottom border or gutter, especially in the final row, never touching or cut by the cell edge,`,
+      `feet and shoes must be clearly above the bottom edge of the cell, especially in the final row, never touching or cut by the cell edge,`,
       `keep every sprite fully inside its own cell; no hair, feet, clothing, weapons, shadows, or effects may cross into another cell,`,
       `leave enough whitespace around each full-body pose so feet, hair, weapons, and hands are fully visible inside that cell,`,
       `do not make one single large full-body image, do not make a poster, comic page, collage, diagonal layout, or merged composition,`,
