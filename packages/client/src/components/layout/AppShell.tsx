@@ -717,6 +717,9 @@ export function AppShell({
     if (!returnsToSurface) openRightPanel("agents");
   }, [closeAgentDetail, openRightPanel]);
   const [sidebarDragWidth, setSidebarDragWidth] = useState<number | null>(null);
+  // A tab group's row (desktop new layout): at the top of the main column, so the top bar and the sidebar beside it
+  // keep their place when you move between grouped and ungrouped tabs (QC Nov 28, panel 3 M2).
+  const [tabRowSlot, setTabRowSlot] = useState<HTMLDivElement | null>(null);
   const [rightPanelDragWidth, setRightPanelDragWidth] = useState<number | null>(null);
   const sidebarDragWidthRef = useRef<number | null>(null);
   const rightPanelDragWidthRef = useRef<number | null>(null);
@@ -2106,7 +2109,7 @@ export function AppShell({
           </Suspense>
         ) : homeBrowserFullscreen ? null : (
           // A Home package's fullscreen takes the whole screen (HomeBrowserHub), top bar included.
-          <OverhaulTopBar />
+          <OverhaulTopBar tabRowSlot={tabRowSlot} />
         ))}
       <div
         data-component="OverhaulShellRow"
@@ -2212,8 +2215,11 @@ export function AppShell({
               {SPLIT_PANE || homeBrowserFullscreen ? null : <OverhaulMobileTopBar />}
               {mobileTrackerStripVisible && activeChatId ? <OverhaulMobileTrackerStrip chatId={activeChatId} /> : null}
             </>
+          ) : overhaulActive ? (
+            // DesktopTabStrip puts a tab group's own row here.
+            <div ref={setTabRowSlot} className="ov-tabrow2-slot" />
           ) : (
-            !overhaulActive && <TopBar mobileTopbarNavigation={shellOverlayMode} />
+            <TopBar mobileTopbarNavigation={shellOverlayMode} />
           )}
           <div className="mari-app-background-paint relative flex flex-1 flex-col overflow-hidden">
             {/* Browser — kept mounted once opened so state persists across close/reopen */}

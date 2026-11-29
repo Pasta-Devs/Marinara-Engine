@@ -49,7 +49,8 @@ export function OvChatSettingsStyle({ mode }: { mode: string }) {
       return `${scope} .ov-cs__scroll > :is(${attr}, :not([data-ov-contents]):has(${attr})), ${scope} .ov-cs__scroll > [data-ov-contents] > ${attr}`;
     };
     const rules: string[] = [];
-    if (width) rules.push(`${scope} { --ov-cs-width: ${Math.round(width)}px; }`);
+    // A tab group's row ends where the docked pane starts, so it gets the width too.
+    if (width) rules.push(`${scope}, :root[data-overhaul="on"] .ov-tabrow2 { --ov-cs-width: ${Math.round(width)}px; }`);
     layout.order.forEach((id, index) => {
       rules.push(`${target(id)} { order: ${index - 5000} !important; }`);
     });

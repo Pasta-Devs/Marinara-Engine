@@ -613,10 +613,11 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "intuitive-swipe-navigation",
     sectionId: "editing-swipes",
     labelKey: "settings.controls.intuitiveSwipes.label",
-    label: "Intuitive swipe navigation",
+    label: "Left/Right Arrow move between swipes",
     description: "Use keyboard arrows or touch swipes to move between generations.",
     descriptionKey: "settings.search.intuitiveSwipeNavigation.description",
-    aliases: ["swipes", "arrows", "alternate generations"],
+    // Its old name, "Intuitive swipe navigation", still finds it.
+    aliases: ["swipes", "arrows", "alternate generations", "intuitive swipe navigation"],
     keywords: ["alt generations", "regenerate navigation"],
     kind: "Toggle",
   },

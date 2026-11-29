@@ -61,12 +61,12 @@ The tab keys use <kbd>Alt</kbd>+<kbd>Shift</kbd> because browsers keep <kbd>Ctrl
 
 ### Messages
 
-| Shortcut                         | What it does                                                                        |
-| -------------------------------- | ----------------------------------------------------------------------------------- |
-| <kbd>←</kbd> <kbd>→</kbd>        | Previous or next reply of the newest message (needs **Intuitive swipe navigation**) |
-| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Save a message edit                                                                 |
-| <kbd>Esc</kbd>                   | Cancel a message edit                                                               |
-| <kbd>Enter</kbd>                 | Jump to the first message search result                                             |
+| Shortcut                         | What it does                                                                                  |
+| -------------------------------- | --------------------------------------------------------------------------------------------- |
+| <kbd>←</kbd> <kbd>→</kbd>        | Previous or next reply of the newest message (needs **Left/Right Arrow move between swipes**) |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Save a message edit                                                                           |
+| <kbd>Esc</kbd>                   | Cancel a message edit                                                                         |
+| <kbd>Enter</kbd>                 | Jump to the first message search result                                                       |
 
 ### Editors
 
@@ -89,7 +89,7 @@ The tab keys use <kbd>Alt</kbd>+<kbd>Shift</kbd> because browsers keep <kbd>Ctrl
 
 | Gesture                                   | What it does                                                    |
 | ----------------------------------------- | --------------------------------------------------------------- |
-| Swipe in from the left edge               | Go back one step                                                |
+| Swipe in from the left edge               | Close what is on top, then go back to Home                      |
 | Swipe the top bar's title left or right   | Next or previous tab                                            |
 | Pull the top bar down                     | Open Search, or Professor Mari if you pull toward her           |
 | Pull the Chats list down from its top     | Reload the list, with chats made on your other devices          |

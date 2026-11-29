@@ -144,4 +144,20 @@ assert.equal(pullRefreshDistance(10_000), 96);
     assert.ok(guide.includes(heading), `guide lacks ${heading}`);
 }
 
+// ── The desktop tab strip: which tabs fit (QC Nov 28, panel 7 H1/H2) ──
+{
+  const { countFitting, fitTabStrip } = await import("../../../packages/client/src/lib/tab-strip-fit.js");
+  const sizes = [100, 100, 100, 100, 100, 100];
+  assert.equal(countFitting(sizes, 2, 408), 4);
+  assert.equal(countFitting(sizes, 2, 405), 3);
+  // The tab on screen fits in its own place: nothing moves.
+  assert.deepEqual(fitTabStrip(sizes, 2, 408, 1), { shown: 4, promoted: false });
+  // It is in the overflow: it shows after the first three, and the fourth gives way (the order itself is untouched).
+  assert.deepEqual(fitTabStrip(sizes, 2, 408, 5), { shown: 3, promoted: true });
+  // A wider tab on screen pushes out as many as it needs.
+  assert.deepEqual(fitTabStrip([100, 100, 100, 100, 250], 2, 408, 4), { shown: 1, promoted: true });
+  // Nothing fits at all: it stays in the overflow menu rather than going round in circles.
+  assert.deepEqual(fitTabStrip(sizes, 2, 50, 3), { shown: 0, promoted: false });
+}
+
 console.log("navigation keys: ok");

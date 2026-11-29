@@ -21,6 +21,7 @@ import type { Chat } from "@marinara-engine/shared";
 import { overhaulTabKey, useOverhaulStore, type OverhaulTab } from "../../stores/overhaul.store";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
+import { countFitting, fitTabStrip } from "../../lib/tab-strip-fit";
 import {
   TabIcon,
   TabCloseButton,
@@ -53,10 +54,18 @@ type StripItem =
 
 type Drag = { kind: "tab"; key: string } | { kind: "group"; id: string };
 type DropSpot = { itemKey: string; where: "before" | "after" | "stack" };
-type MenuTarget = { kind: "tab"; entry: Placed } | { kind: "group"; id: string };
+type MenuTarget = { kind: "tab"; entry: Placed } | { kind: "group"; id: string; inRow?: boolean };
 type Menu = MenuTarget & { x: number; y: number };
 
 const DRAG_MIME = "application/x-marinara-tab";
+/** The top bar's gap between the strip and the "More tabs" button (0.25rem). */
+const MORE_GAP = 4;
+
+/** Which strip items are in the overflow menu, which one is shown out of its place, and whether chat tabs are squeezed. */
+type Fit = { hidden: Set<string>; promoted: string | null; crowded: boolean };
+const EMPTY_FIT: Fit = { hidden: new Set(), promoted: null, crowded: false };
+/** The tab on screen that doesn't fit in its own place shows last in the row (CSS order: the store order stays). */
+const PROMOTED = { order: 1 } as const;
 /** How long a dragged tab rests on another tab before dropping groups them. */
 const GROUP_DWELL_MS = 450;
 
@@ -77,7 +86,7 @@ export function DesktopTabStrip({
   chats: Chat[];
   current: OverhaulTab | null;
   currentKey: string | null;
-  /** Where the group's own row goes: a spot under the top bar, outside it (see OverhaulTopBar). */
+  /** Where the group's own row goes: the top of the main column, outside the top bar (see AppShell). */
   rowSlot: HTMLElement | null;
 }) {
   const localize = useLocalizedUiText();
@@ -89,8 +98,9 @@ export function DesktopTabStrip({
   const touchScreen = typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
   const store = useOverhaulStore.getState;
   const stripRef = useRef<HTMLDivElement | null>(null);
-  const lastMoveRef = useRef<{ key: string; width: number } | null>(null);
-  const [clipped, setClipped] = useState<Set<string>>(() => new Set());
+  const moreRef = useRef<HTMLDivElement | null>(null);
+  const moreWidth = useRef(44);
+  const [fit, setFit] = useState<Fit>(EMPTY_FIT);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [drop, setDrop] = useState<DropSpot | null>(null);
   // A Library section dragged in from the Library pane: dropping it on the strip pins it as a tab.
@@ -115,7 +125,8 @@ export function DesktopTabStrip({
   // Where the "More tabs" menu opens. It's portalled out of the top bar, which clips everything
   // below its one row (audit H1: the menu opened invisibly).
   const [overflowAt, setOverflowAt] = useState<{ top: number; right: number } | null>(null);
-  const [renaming, setRenaming] = useState<string | null>(null);
+  // A group being renamed, in the place its menu was opened from: its tab in the top bar, or its row's name.
+  const [renaming, setRenaming] = useState<{ id: string; inRow: boolean } | null>(null);
 
   const items = useMemo<StripItem[]>(() => {
     const out: StripItem[] = [];
@@ -153,49 +164,76 @@ export function DesktopTabStrip({
     if (currentGroupId && currentKey) store().setTabGroupLastKey(currentGroupId, currentKey);
   }, [currentGroupId, currentKey, store]);
 
-  // Which strip items are cut off by the strip's edge (they move to the overflow menu).
+  // Which strip items fit, worked out from each item's narrowest size (a tab squeezes down to its icon and the first
+  // letters of its name before anything moves to the overflow menu), never from where a cut-off tab happens to end:
+  // that left a gap before the "More tabs" button and squeezed every name (QC Nov 28, panel 7 H2). Items that don't
+  // fit are taken out of the row (not just hidden), so the ones left share the room.
+  // The tab on screen always shows: if it doesn't fit in its place it takes the last place in the row, for as long as
+  // it's on screen. The tab order itself (Alt+Shift+1-9, the overflow menu, drag and drop) never changes for it; the
+  // strip used to move the tab in the store, so every jump to an overflow tab reordered them (panel 7 H1, M1).
   useLayoutEffect(() => {
     const strip = stripRef.current;
     if (!strip) return;
     const measure = () => {
-      const edge = strip.getBoundingClientRect().right + 0.5;
-      const next = new Set<string>();
-      strip.querySelectorAll<HTMLElement>("[data-item-key]").forEach((element) => {
-        if (element.getBoundingClientRect().right > edge) next.add(element.dataset.itemKey!);
-      });
-      setClipped((before) => (before.size === next.size && [...next].every((key) => before.has(key)) ? before : next));
+      const elements = [...strip.querySelectorAll<HTMLElement>(":scope > [data-item-key]")];
+      if (!elements.length) {
+        setFit((before) => (before.hidden.size === 0 && !before.promoted && !before.crowded ? before : EMPTY_FIT));
+        return;
+      }
+      const gap = parseFloat(getComputedStyle(strip).columnGap) || 0;
+      let room = strip.clientWidth;
+      for (const child of strip.children) {
+        if (!(child instanceof HTMLElement) || child.dataset.itemKey) continue;
+        room -= child.offsetWidth + gap;
+      }
+      // The "More tabs" button sits just past the strip, outside it: the strip is narrower while it shows.
+      const more = moreRef.current;
+      // The narrowest an item gets: a tab that doesn't shrink (a short name) is its own width.
+      const narrowest = () =>
+        elements.map((element) => {
+          const style = getComputedStyle(element);
+          return style.flexShrink === "0" ? element.offsetWidth : parseFloat(style.minWidth) || element.offsetWidth;
+        });
+      // Everything fits at full size: no overflow, and chat tabs keep their CO / RP / GM letters. A full strip
+      // drops the letters (the mode's symbol stays) so more tabs fit before any go to the overflow menu.
+      strip.removeAttribute("data-crowded");
+      let sizes = narrowest();
+      const crowded = countFitting(sizes, gap, more ? room + more.offsetWidth + MORE_GAP : room) < elements.length;
+      if (crowded) {
+        strip.setAttribute("data-crowded", "");
+        sizes = narrowest();
+        if (!more) room -= moreWidth.current + MORE_GAP;
+      } else if (more) room += more.offsetWidth + MORE_GAP;
+      const keys = elements.map((element) => element.dataset.itemKey!);
+      const { shown, promoted: moved } = fitTabStrip(
+        sizes,
+        gap,
+        room,
+        currentItemKey ? keys.indexOf(currentItemKey) : -1,
+      );
+      const promoted = moved ? currentItemKey : null;
+      const hidden = new Set(keys.filter((key, index) => index >= shown && key !== promoted));
+      setFit((before) =>
+        before.promoted === promoted &&
+        before.crowded === crowded &&
+        before.hidden.size === hidden.size &&
+        [...hidden].every((key) => before.hidden.has(key))
+          ? before
+          : { hidden, promoted, crowded },
+      );
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(strip);
     strip.querySelectorAll("[data-item-key]").forEach((element) => observer.observe(element));
     return () => observer.disconnect();
-  }, [items]);
+  }, [items, currentItemKey]);
+  const clipped = fit.hidden;
 
-  // A new tab on screen gets its own chance to move into the strip.
-  useEffect(() => {
-    lastMoveRef.current = null;
-  }, [currentItemKey]);
-
-  // The tab on screen is always in the strip: if it's in the overflow, it takes the last visible place.
-  useEffect(() => {
-    if (!currentItemKey || !clipped.has(currentItemKey)) return;
-    const visible = items.filter((item) => !clipped.has(item.itemKey));
-    const lastVisible = visible[visible.length - 1];
-    // Not even one tab fits (huge Display Size on a narrow screen): there's no place to move it to.
-    // Moving it to the front anyway re-measured, found it still cut off and moved it again, forever
-    // (React #185, theming panel H3). It stays in the overflow menu instead.
-    if (!lastVisible) return;
-    const at = placeIndex({ itemKey: lastVisible.itemKey, where: "before" }, items);
-    if (at === null) return;
-    // Moved once already at this strip width and still cut off: the tab is wider than the room left.
-    const width = Math.round(stripRef.current?.getBoundingClientRect().width ?? 0);
-    const lastMove = lastMoveRef.current;
-    if (lastMove && lastMove.key === currentItemKey && lastMove.width === width) return;
-    lastMoveRef.current = { key: currentItemKey, width };
-    if (currentGroup) store().moveTabGroup(currentGroup.id, at);
-    else if (currentKey) store().moveTab(currentKey, at);
-  }, [clipped, currentGroup, currentItemKey, currentKey, items, store]);
+  // The "More tabs" button's width, kept for when it isn't showing.
+  useLayoutEffect(() => {
+    if (moreRef.current) moreWidth.current = moreRef.current.offsetWidth;
+  });
 
   useEffect(() => {
     if (!menu && !overflowOpen) return;
@@ -289,6 +327,8 @@ export function DesktopTabStrip({
       if (event.pointerType !== "touch") return;
       clearPress();
       const { clientX: x, clientY: y } = event;
+      // Under the tab, like a right-click: the finger stays on the tab, not on the menu.
+      const below = (event.currentTarget as HTMLElement).getBoundingClientRect().bottom + 4;
       press.current = {
         x,
         y,
@@ -296,7 +336,7 @@ export function DesktopTabStrip({
           press.current = null;
           setOverflowOpen(false);
           menuKeyboardRef.current = false;
-          setMenu({ ...value, x, y });
+          setMenu({ ...value, x, y: below });
           heldMenuAt.current = { x, y };
         }, 500),
       };
@@ -374,11 +414,7 @@ export function DesktopTabStrip({
     if (!drag && !incoming) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = drag ? "move" : "copy";
-    const self = !drag
-      ? false
-      : drag.kind === "tab"
-        ? drag.key === item.itemKey
-        : item.itemKey === `group:${drag.id}`;
+    const self = !drag ? false : drag.kind === "tab" ? drag.key === item.itemKey : item.itemKey === `group:${drag.id}`;
     const box = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - box.left) / box.width;
     // A Library section lands before or after: it doesn't join a group by resting on it.
@@ -504,13 +540,34 @@ export function DesktopTabStrip({
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     menuKeyboardRef.current = keyboard;
     menuOpenerRef.current = event.target instanceof HTMLElement ? event.target.closest("button") : null;
-    setMenu({ ...value, x: keyboard ? rect.left : event.clientX, y: keyboard ? rect.bottom + 4 : event.clientY });
+    // A right-click opens it at the pointer's left-right place but under the tab, so it never covers the tab you
+    // asked about or its neighbours (QC Nov 28, panel 7 L2).
+    setMenu({ ...value, x: keyboard ? rect.left : event.clientX, y: rect.bottom + 4 });
   };
+
+  const renameInput = (id: string, name: string) => (
+    <input
+      className="ov-tab__rename"
+      autoFocus
+      defaultValue={name}
+      aria-label={localize("Group name")}
+      onFocus={(event) => event.currentTarget.select()}
+      onBlur={(event) => {
+        store().renameTabGroup(id, event.currentTarget.value);
+        setRenaming(null);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+        if (event.key === "Escape") setRenaming(null);
+      }}
+    />
+  );
 
   const overflowItems = items.filter((item) => clipped.has(item.itemKey));
   const overflowCount = overflowItems.reduce((sum, item) => sum + (item.type === "tab" ? 1 : item.entries.length), 0);
 
-  // Second row: the tabs of the group you're on, across the whole window under the top bar (Vivaldi's tab stacks).
+  // Second row: the tabs of the group you're on, at the top of the main column (Vivaldi's tab stacks). Across the
+  // whole window it pushed the sidebar down and back each time you moved between grouped and ungrouped tabs.
   // It is its own bar below the top bar, not a wrapped line inside it: themes give the top bar a fixed height
   // (MARI to the Moon's ticker, Velvet Casket's fence), which squeezed the row into the bar and over the ticker.
   // It carries the top bar's names so a theme dresses its tabs like the ones above.
@@ -532,25 +589,33 @@ export function DesktopTabStrip({
         }
       }}
     >
-      <button
-        type="button"
-        className="ov-tabrow2__name"
-        title={localize("Group options")}
-        aria-haspopup="menu"
-        onClick={(event) => {
-          // The group's menu (rename, ungroup, close) opens under its name, on its first item from the keyboard.
-          const rect = event.currentTarget.getBoundingClientRect();
-          setOverflowOpen(false);
-          menuKeyboardRef.current = event.detail === 0;
-          menuOpenerRef.current = event.currentTarget;
-          setMenu({ kind: "group", id: currentGroup.id, x: rect.left, y: rect.bottom + 4 });
-        }}
-        onContextMenu={(event) => openMenu(event, { kind: "group", id: currentGroup.id })}
-      >
-        <Layers size={14} aria-hidden="true" />
-        <span className="ov-tabrow2__label">{currentGroup.name}</span>
-        <span className="ov-tab__count">{currentGroup.entries.length}</span>
-      </button>
+      {renaming?.id === currentGroup.id && renaming.inRow ? (
+        // Renamed from the row's menu: the name is edited here, where you asked for it (QC Nov 28, panel 3 P1).
+        <span className="ov-tabrow2__name">
+          <Layers size={14} aria-hidden="true" />
+          {renameInput(currentGroup.id, currentGroup.name)}
+        </span>
+      ) : (
+        <button
+          type="button"
+          className="ov-tabrow2__name"
+          title={localize("Group options")}
+          aria-haspopup="menu"
+          onClick={(event) => {
+            // The group's menu (rename, ungroup, close) opens under its name, on its first item from the keyboard.
+            const rect = event.currentTarget.getBoundingClientRect();
+            setOverflowOpen(false);
+            menuKeyboardRef.current = event.detail === 0;
+            menuOpenerRef.current = event.currentTarget;
+            setMenu({ kind: "group", id: currentGroup.id, inRow: true, x: rect.left, y: rect.bottom + 4 });
+          }}
+          onContextMenu={(event) => openMenu(event, { kind: "group", id: currentGroup.id, inRow: true })}
+        >
+          <Layers size={14} aria-hidden="true" />
+          <span className="ov-tabrow2__label">{currentGroup.name}</span>
+          <span className="ov-tab__count">{currentGroup.entries.length}</span>
+        </button>
+      )}
       {/* A theme's strip under the tabs (MARI to the Moon's ticker, Velvet Casket's fence, Granite Watch's hazard
           stripe) moves from the top bar to here while a group's row shows: --mari-tab-row-strip-bg and
           --mari-tab-row-strip-height draw it, [data-mari-part="tab-row-strip"] can animate it. */}
@@ -634,6 +699,7 @@ export function DesktopTabStrip({
         data-tour-fit="children"
         aria-label={localize("Open tabs")}
         ref={stripRef}
+        data-crowded={fit.crowded ? "" : undefined}
         data-pin-target={incoming ? "true" : undefined}
         onDragLeave={() => setDrop(null)}
         // The strip's empty space past the last tab: a Library section dropped there goes at the end.
@@ -686,6 +752,7 @@ export function DesktopTabStrip({
                   drag?.kind === "tab" && drag.key === entry.key && "is-dragging",
                   dropClass(item.itemKey),
                 )}
+                style={fit.promoted === item.itemKey ? PROMOTED : undefined}
                 draggable
                 onDragStart={(event) => startDrag(event, { kind: "tab", key: entry.key })}
                 onDragEnter={(event) => overStripItem(event, item)}
@@ -711,7 +778,8 @@ export function DesktopTabStrip({
                 drag?.kind === "group" && drag.id === item.id && "is-dragging",
                 dropClass(item.itemKey),
               )}
-              draggable={renaming !== item.id}
+              style={fit.promoted === item.itemKey ? PROMOTED : undefined}
+              draggable={renaming?.id !== item.id}
               onDragStart={(event) => startDrag(event, { kind: "group", id: item.id })}
               onDragEnter={(event) => overStripItem(event, item)}
               onDragOver={(event) => overStripItem(event, item)}
@@ -720,29 +788,15 @@ export function DesktopTabStrip({
               onContextMenu={(event) => openMenu(event, { kind: "group", id: item.id })}
               {...touchMenu({ kind: "group", id: item.id })}
             >
-              {renaming === item.id ? (
-                <input
-                  className="ov-tab__rename"
-                  autoFocus
-                  defaultValue={item.name}
-                  aria-label={localize("Group name")}
-                  onFocus={(event) => event.currentTarget.select()}
-                  onBlur={(event) => {
-                    store().renameTabGroup(item.id, event.currentTarget.value);
-                    setRenaming(null);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") event.currentTarget.blur();
-                    if (event.key === "Escape") setRenaming(null);
-                  }}
-                />
+              {renaming?.id === item.id && !renaming.inRow ? (
+                renameInput(item.id, item.name)
               ) : (
                 <button
                   type="button"
                   className="ov-tab__main"
                   title={localize("Double-click to rename")}
                   onClick={() => activateGroup(item.id)}
-                  onDoubleClick={() => setRenaming(item.id)}
+                  onDoubleClick={() => setRenaming({ id: item.id, inRow: false })}
                 >
                   <Layers size={14} aria-hidden="true" className="ov-tab__icon" />
                   <span className="ov-tab__label" data-short={item.name.length <= 10 ? "true" : undefined}>
@@ -756,7 +810,7 @@ export function DesktopTabStrip({
         })}
       </nav>
       {overflowCount > 0 ? (
-        <div className="ov-tabs-more" data-ov-tabmenu>
+        <div ref={moreRef} className="ov-tabs-more" data-ov-tabmenu>
           <button
             type="button"
             className={cn("ov-icon-btn ov-tabs-more__btn", overflowOpen && "is-on")}
@@ -925,7 +979,11 @@ export function DesktopTabStrip({
                 </>
               ) : (
                 <>
-                  <button type="button" role="menuitem" onClick={() => setRenaming(menu.id)}>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => setRenaming({ id: menu.id, inRow: !!menu.inRow })}
+                  >
                     {localize("Rename group")}
                   </button>
                   <button type="button" role="menuitem" onClick={() => store().ungroupTabs(menu.id)}>

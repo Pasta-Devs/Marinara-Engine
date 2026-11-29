@@ -123,6 +123,7 @@
   background: transparent;
 }
 .ov-tabs {
+  position: relative;
   display: flex;
   flex: 1 1 auto;
   min-width: 0;
@@ -243,6 +244,18 @@
   min-width: 10em;
 }
 .ov-tab:has(.ov-tab__mode):has(.ov-tab__label--split) {
+  min-width: max(11rem, 14em);
+}
+/* A full strip (DesktopTabStrip sets data-crowded): chat tabs drop their CO / RP / GM letters, keeping the mode's
+   symbol (and its name for screen readers), and squeeze to the symbol and the name's first letters, so more tabs fit
+   before any move to the overflow menu (QC Nov 28, panel 7 H2). */
+.ov-tabs[data-crowded] .ov-tab__mode-code {
+  display: none;
+}
+.ov-tabs[data-crowded] .ov-tab:has(.ov-tab__mode) {
+  min-width: 7.5em;
+}
+.ov-tabs[data-crowded] .ov-tab:has(.ov-tab__mode):has(.ov-tab__label--split) {
   min-width: max(11rem, 14em);
 }
 .ov-tab__mode + .ov-tab__label {
@@ -5001,7 +5014,7 @@ input.ov-edhead__title:focus {
   --ov-cs-width: 27rem;
 }
 .mari-window.ov-cs--docked {
-  top: calc(var(--ov-topbar-height) + var(--ov-tabrow-height, 0px)) !important;
+  top: var(--ov-topbar-height) !important;
   right: 0 !important;
   bottom: 0 !important;
   left: auto !important;
@@ -5186,7 +5199,7 @@ input.ov-edhead__title:focus {
 .ov-cs__resize {
   position: fixed;
   z-index: 5;
-  top: calc(var(--ov-topbar-height) + var(--ov-tabrow-height, 0px));
+  top: var(--ov-topbar-height);
   bottom: 0;
   right: calc(min(var(--ov-cs-width), calc(100vw - 22rem)) - 4px);
   width: 8px;
@@ -9046,8 +9059,13 @@ input.ov-edhead__title:focus {
 }
 
 /* ─── Tab overflow menu and tab groups (desktop, 2026-11-05) ─── */
-.ov-tab.is-clipped {
+/* In the overflow menu: out of the row, so the tabs left share its room, but still measured (DesktopTabStrip). */
+.ov-tabs > .ov-tab.is-clipped {
+  position: absolute;
+  top: 0;
+  left: 0;
   visibility: hidden;
+  pointer-events: none;
 }
 /* Shift held: presses land on the tab's own (draggable) buttons, so Shift-then-drag starts a drag (Chromium
    extends the text selection instead when the press lands on a label inside). */
@@ -9073,7 +9091,9 @@ input.ov-edhead__title:focus {
 .ov-tab--group .ov-tab__main {
   padding-right: 0.4375rem;
 }
-.ov-tab--group.is-on .ov-tab__count {
+/* The group you're in: the same filled count on its tab above and at the start of its row. */
+.ov-tab--group.is-on .ov-tab__count,
+.ov-tabrow2__name .ov-tab__count {
   background: var(--ov-accent);
   color: var(--primary-foreground);
 }
@@ -9179,6 +9199,9 @@ input.ov-edhead__title:focus {
 .ov-tabrow2-slot {
   display: contents;
 }
+.ov-tabrow2 {
+  --ov-cs-width: 27rem;
+}
 .ov-topbar > .ov-tabs {
   flex: 1 1 0;
 }
@@ -9212,6 +9235,11 @@ input.ov-edhead__title:focus {
       color-mix(in srgb, var(--ov-accent) 7%, transparent)
     ) !important;
     border-top: 0 !important;
+  }
+  /* The docked Chat settings pane keeps its place beside the row, from the top bar down: the row ends where it
+     starts. */
+  :root:has(.mari-window.ov-cs--docked) .ov-topbar.ov-tabrow2[data-tab-row] {
+    margin-right: min(var(--ov-cs-width), calc(100vw - 22rem)) !important;
   }
   :root .ov-topbar.ov-tabrow2[data-tab-row][data-solid] {
     background-color: var(--background) !important;
@@ -16337,7 +16365,7 @@ input.ov-edhead__title:not(#ov-x) {
   ):not(#ov-hit),
 :root[data-overhaul][data-marinara-touch-device="true"]
   :is(
-    .ov-topbar :is(.ov-icon-btn, .ov-text-btn, .ov-tab:not(.is-drop-after), .ov-tabrow2__name),
+    .ov-topbar :is(.ov-icon-btn, .ov-text-btn, .ov-tab:not(.is-drop-after, .is-clipped), .ov-tabrow2__name),
     .ov-sideswitch__btn,
     .ov-icon-btn--sm,
     .ov-new-pill,
