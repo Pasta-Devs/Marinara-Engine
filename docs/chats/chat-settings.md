@@ -16,6 +16,24 @@ You can drag the sliders button to a better spot. It lines up with nearby chat b
 
 The first time you open a chat, a short video shows how to arrange buttons and windows. Click **Got it**. It stays dismissed in your other chats and after a refresh. To keep the layout tips hidden in one chat, click the **X** beside them (**Hide these tips for this chat**).
 
+## Find a setting
+
+The search field at the top of Chat Settings finds sections and the settings inside them, even in sections that are closed.
+
+1. Type a few words in **Search settings…**, such as `recollections`.
+2. Pick a result. Under each one you see the section it is in.
+
+What you see: the section opens, Chat Settings scrolls to the setting, and an outline marks it for a moment. If a switch that is off hides the setting, the outline marks that switch, and a note says which switch to turn on. Searching never changes a setting.
+
+With a keyboard, press <kbd>↓</kbd> to reach the results and <kbd>Enter</kbd> to pick one. <kbd>Esc</kbd> clears the search.
+
+## Keep sections in Quick Access
+
+1. Click the pin beside a section's name, such as **Pin Translation to Quick Access**.
+2. The section shows as a button under the search field. Click it to open that section.
+
+To change the order or take a section off, click **Edit** beside the buttons, then use the arrows or the **X**. Click **Done** when you finish. Quick Access is saved with your other settings, so it stays after a refresh. Each chat shows only the pinned sections it has.
+
 ## The sections at a glance
 
 Which sections you see depends on the chat mode. The **Impersonate** section is in [Guided Generation and Impersonate](guided-and-impersonate.md).
