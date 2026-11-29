@@ -1,0 +1,173 @@
+// #9955: Chat Settings search and Quick Access, on a computer and on phones.
+// - Search lists settings with their section, the keyboard reaches and picks a result, and the pick opens the section
+//   (even Advanced Parameters, which keeps its own open state), marks the setting and focuses its switch.
+// - A setting hidden behind a switch that is off (Character recollections behind Advanced Memory Recall) lands on
+//   that switch and says so. Escape clears the search and brings Quick Access back.
+// - Pinned sections show as Quick Access chips in the order set with Edit, survive a reload, open their section,
+//   and come off again. A chat of another mode shows only its own pins.
+// - None of it changes a chat value.
+// The search itself (ranking, the catalog) is covered in scripts/regressions/chat/chat-settings-find.regression.ts.
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { seedUIState } from "./ui-state-fixture.js";
+import { drawerToggle, openChatSettings } from "./chat-settings-tools.js";
+
+const APP_VERSION = (
+  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
+).version;
+
+async function createChat(request: APIRequestContext, mode: "roleplay" | "conversation", name: string) {
+  const character = await request.post("/api/characters", { data: { data: { name, first_mes: "" } } });
+  expect(character.ok()).toBeTruthy();
+  const characterId = ((await character.json()) as { id: string }).id;
+  const chat = await request.post("/api/chats", { data: { name: `${name} chat`, mode, characterIds: [characterId] } });
+  expect(chat.ok()).toBeTruthy();
+  return { chatId: ((await chat.json()) as { id: string }).id, characterId };
+}
+
+async function readMetadata(request: APIRequestContext, chatId: string) {
+  const response = await request.get(`/api/chats/${chatId}`);
+  expect(response.ok()).toBeTruthy();
+  const chat = (await response.json()) as { metadata: unknown };
+  return typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : chat.metadata;
+}
+
+async function openChatAfterReload(page: Page, chatId: string, mode: "roleplay" | "conversation") {
+  await page.evaluate((id) => localStorage.setItem("marinara-active-chat-id", id), chatId);
+  await page.reload();
+  await expect(page.locator(`[data-chat-mode="${mode}"]`)).toBeVisible();
+  await openChatSettings(page);
+}
+
+test("Chat Settings search opens settings, and Quick Access keeps pinned sections", async ({
+  page,
+  request,
+}, testInfo) => {
+  const suffix = testInfo.project.name;
+  const roleplay = await createChat(request, "roleplay", `Find Ada ${suffix}`);
+  const conversation = await createChat(request, "conversation", `Find Bo ${suffix}`);
+  try {
+    await page.route("**/api/app-settings/ui", (route) =>
+      route.fulfill({ json: route.request().method() === "GET" ? { value: "" } : { success: true } }),
+    );
+    await seedUIState(
+      page,
+      {
+        hasCompletedOnboarding: true,
+        sidebarOpen: false,
+        rightPanelOpen: false,
+        chatHelpSeenModes: ["conversation", "roleplay", "game"],
+        // Merged, so the reload below keeps what the test pinned.
+      },
+      "merge",
+    );
+    await page.addInitScript(
+      ({ chatId, version }) => {
+        localStorage.setItem("marinara:whats-new:seen-version", version);
+        if (!sessionStorage.getItem("find-fixture-seeded")) {
+          sessionStorage.setItem("find-fixture-seeded", "1");
+          localStorage.setItem("marinara-active-chat-id", chatId);
+        }
+      },
+      { chatId: roleplay.chatId, version: APP_VERSION },
+    );
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    await page.goto("/");
+    await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
+    const before = await readMetadata(request, roleplay.chatId);
+
+    const settings = await openChatSettings(page);
+    const find = settings.locator("[data-chat-settings-find]");
+    const search = find.getByRole("searchbox", { name: "Search Chat Settings" });
+    await expect(find.getByText("Pin a section with the pin beside its name to keep it here.")).toBeVisible();
+
+    // A setting inside a section that keeps its own open state, reached with the keyboard.
+    await search.fill("past reasoning");
+    const results = find.getByRole("list", { name: "Settings found" });
+    await expect(results.getByRole("button").first()).toContainText("Exclude Past Reasoning");
+    await expect(results.getByRole("button").first()).toContainText("Advanced Parameters");
+    await search.press("ArrowDown");
+    await expect(results.getByRole("button").first()).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(search).toHaveValue("");
+    const parameters = settings.locator('[data-chat-settings-section="advanced-parameters"]');
+    await expect(drawerToggle(parameters)).toHaveAttribute("aria-expanded", "true");
+    const pastReasoning = parameters.getByRole("switch", { name: "Exclude Past Reasoning" });
+    await expect(pastReasoning).toBeFocused();
+    await expect(parameters.locator("[data-chat-settings-found]")).toContainText("Exclude Past Reasoning");
+    await expect(pastReasoning).toBeInViewport();
+    await page.screenshot({ path: testInfo.outputPath("01-found-setting.png") });
+
+    // Character recollections sits behind Advanced Memory Recall, which is off: the jump lands on that switch.
+    await search.fill("character recollections");
+    const recollections = results.getByRole("button").first();
+    await expect(recollections).toContainText("Character recollections");
+    await expect(recollections).toContainText("Memory Recall");
+    await recollections.click();
+    const memory = settings.locator('[data-chat-settings-section="roleplay-memory-recall"]');
+    await expect(drawerToggle(memory)).toHaveAttribute("aria-expanded", "true");
+    await expect(memory.locator("[data-chat-settings-found]")).toContainText("Advanced Memory Recall");
+    await expect(memory.getByRole("switch", { name: "Advanced Memory Recall" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    await expect(page.getByText("Turn on Advanced Memory Recall to see Character recollections.")).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("02-shown-by-switch.png") });
+
+    // Nothing matches, then Escape clears the field and Quick Access is back.
+    await search.fill("zzqx");
+    await expect(find.getByText("No setting matches. Try another word.")).toBeVisible();
+    await search.press("Escape");
+    await expect(search).toHaveValue("");
+    await expect(find.getByText("Pin a section with the pin beside its name to keep it here.")).toBeVisible();
+
+    // Pin two sections, reorder them, and keep them across a reload.
+    const translation = settings.locator('[data-chat-settings-section="translation"]');
+    await translation.getByRole("button", { name: "Pin Translation to Quick Access" }).click();
+    await memory.getByRole("button", { name: "Pin Memory Recall to Quick Access" }).click();
+    await expect(translation.getByRole("button", { name: "Remove Translation from Quick Access" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const quickAccess = find.getByRole("group", { name: "Quick Access" });
+    const chips = quickAccess.locator("[data-quick-access]");
+    await expect(chips).toHaveText(["Translation", "Memory Recall"]);
+    await quickAccess.getByRole("button", { name: "Edit" }).click();
+    await quickAccess.getByRole("button", { name: "Move Memory Recall earlier" }).click();
+    await expect(chips).toHaveText(["Memory Recall", "Translation"]);
+    await quickAccess.getByRole("button", { name: "Done" }).click();
+    await page.screenshot({ path: testInfo.outputPath("03-quick-access.png") });
+
+    await page.reload();
+    await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
+    await openChatSettings(page);
+    await expect(chips).toHaveText(["Memory Recall", "Translation"]);
+    await expect(drawerToggle(translation)).toHaveAttribute("aria-expanded", "false");
+    await chips.filter({ hasText: "Translation" }).click();
+    await expect(drawerToggle(translation)).toHaveAttribute("aria-expanded", "true");
+    await expect(translation.locator(":scope > .mari-drawer__header")).toHaveAttribute("data-chat-settings-found", "");
+
+    // A Conversation chat has its own Memory Recall section, so only the shared Translation pin shows there.
+    await openChatAfterReload(page, conversation.chatId, "conversation");
+    await expect(chips).toHaveText(["Translation"]);
+    await openChatAfterReload(page, roleplay.chatId, "roleplay");
+
+    await quickAccess.getByRole("button", { name: "Edit" }).click();
+    await quickAccess.getByRole("button", { name: "Remove Translation from Quick Access" }).click();
+    await expect(chips).toHaveText(["Memory Recall"]);
+    await expect(translation.getByRole("button", { name: "Pin Translation to Quick Access" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+
+    // Searching, jumping and pinning left the chat as it was.
+    expect(await readMetadata(request, roleplay.chatId)).toEqual(before);
+    expect(pageErrors).toEqual([]);
+  } finally {
+    await request.delete(`/api/chats/${roleplay.chatId}`);
+    await request.delete(`/api/chats/${conversation.chatId}`);
+    await request.delete(`/api/characters/${roleplay.characterId}`);
+    await request.delete(`/api/characters/${conversation.characterId}`);
+  }
+});

@@ -236,7 +236,7 @@ export function AdvancedParametersSection({
     // Starts collapsed on every open, as before, so the parameter preview loads only when asked for.
     <Drawer
       id="advanced-parameters"
-      title={title}
+      title={localizeUi("ui.chatSettings.advancedparameterssection.advancedParameters")}
       icon={<Gauge size="0.875rem" />}
       help={help}
       actions={<ChatSettingsPinButton sectionId="advanced-parameters" title={title} />}
