@@ -26,6 +26,7 @@ import { useFeatureModels } from "../../../hooks/use-connection-accounts";
 import { useImageReadingSettings } from "../../../hooks/use-image-reading-settings";
 import { isLanguageGenerationConnection, type ConnectionProviderLike } from "../../../lib/connection-filters";
 import { cn } from "../../../lib/utils";
+import { ChatSettingsPinButton, useRegisterChatSettingsSection } from "../ChatSettingsFind";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { DEFAULT_IMAGE_CAPTIONING_PROMPT, parseConnectionImageCaptioningDefaults } from "@marinara-engine/shared";
 
@@ -98,6 +99,11 @@ export function AdvancedParametersSection({
   onImageCaptioningChange,
 }: AdvancedParametersSectionProps) {
   const { t: localizeUi } = useUiTranslation();
+  const title = localizeUi("ui.chatSettings.advancedparameterssection.advancedParameters");
+  const help = localizeUi(
+    "ui.chatSettings.advancedparameterssection.overrideGenerationParametersForThisChatOnlyChangeThese",
+  );
+  useRegisterChatSettingsSection("advanced-parameters", title, help);
   const modeDefaults = isConversation ? CHAT_PARAMETER_DEFAULTS : ROLEPLAY_PARAMETER_DEFAULTS;
   const strictModeDefaults: EditableGenerationParameters = {
     ...modeDefaults,
@@ -232,9 +238,8 @@ export function AdvancedParametersSection({
       id="advanced-parameters"
       title={localizeUi("ui.chatSettings.advancedparameterssection.advancedParameters")}
       icon={<Gauge size="0.875rem" />}
-      help={localizeUi(
-        "ui.chatSettings.advancedparameterssection.overrideGenerationParametersForThisChatOnlyChangeThese",
-      )}
+      help={help}
+      actions={<ChatSettingsPinButton sectionId="advanced-parameters" title={title} />}
       open={expanded}
       onOpenChange={setExpanded}
       bodyClassName="pt-3 space-y-3"

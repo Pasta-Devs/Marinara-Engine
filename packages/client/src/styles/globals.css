@@ -1322,6 +1322,30 @@
   }
 }
 
+/* Chat Settings search and Quick Access mark the setting they opened for a moment (#9955). */
+/* Inset, so a full-width section header inside the scrolling area keeps all four sides. */
+[data-chat-settings-found] {
+  outline: 2px solid var(--mari-window-focus-ring, var(--mari-widget-accent, var(--primary)));
+  outline-offset: -2px;
+  animation: mari-chat-settings-found 2s ease-out forwards;
+}
+
+@keyframes mari-chat-settings-found {
+  0%,
+  60% {
+    outline-color: var(--mari-window-focus-ring, var(--mari-widget-accent, var(--primary)));
+  }
+  100% {
+    outline-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-chat-settings-found] {
+    animation: none;
+  }
+}
+
 /* ─────────────────────────────────────────────
    4b. SHARED SIDEBAR AND PANEL CHROME
    Used by library tabs, chat sidebar controls, home chips, and compact toolbar fields.

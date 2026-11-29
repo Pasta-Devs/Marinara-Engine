@@ -38,6 +38,7 @@ import {
   useFloatingWindowStore,
 } from "../../stores/floating-window.store";
 import { readChatWindowArea, readCssPixels } from "./chat-settings-window";
+import { ChatSettingsPinButton, useRegisterChatSettingsSection } from "../../features/chat-settings/ChatSettingsFind";
 
 const TRACKER_CLEARANCE_VARIABLE = "--tracker-panel-overlay-clearance";
 
@@ -137,6 +138,8 @@ export function ChatControlWindow({
   const setSectionExpanded = useUIStore((state) => state.setChatSettingsSectionExpanded);
   const focusDockRef = useRef(false);
   const docked = savedLayout?.docked === true;
+  // Docked or in its own window, Chat Settings search and Quick Access can open it.
+  useRegisterChatSettingsSection(id, title);
 
   useEffect(() => {
     if (!docked || !dockHost || !focusDockRef.current) return;
@@ -194,6 +197,7 @@ export function ChatControlWindow({
             open={sectionOpen}
             onOpenChange={(open) => setSectionExpanded(id, open)}
             onPopOut={popOut}
+            actions={<ChatSettingsPinButton sectionId={id} title={title} />}
             bodyClassName={cn("pt-3", !scroll && "flex h-96 min-h-0 flex-col")}
             rootAttributes={{ "data-chat-settings-section": id, "data-docked-chat-control": id }}
           >
@@ -245,7 +249,12 @@ export function ChatControlWindow({
       className={cn("marinara-chat-popover", NEUTRAL_SURFACE_VARIABLES)}
       headerClassName="marinara-chat-popover__header"
       titleClassName="marinara-chat-popover__title text-xs font-semibold leading-tight"
-      rootAttributes={{ "data-chat-help": helpTarget, "data-chat-control-window": id }}
+      // The section attribute lets Chat Settings search and Quick Access find it in its own window too.
+      rootAttributes={{
+        "data-chat-help": helpTarget,
+        "data-chat-control-window": id,
+        "data-chat-settings-section": id,
+      }}
       ignoreOutsidePointer={ignoreControlWindowOutsidePointer}
       onDragMove={handleDragMove}
     >
