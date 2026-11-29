@@ -501,9 +501,17 @@ export function classifyProfessorMariFailure(error: unknown): ProfessorMariRecov
   const structuredKind = explicitKind(error) ?? (error instanceof ApiError ? explicitKind(error.payload) : null);
   if (structuredKind) return structuredKind;
   const message = getPrivilegedActionErrorMessage(error, "").toLowerCase();
+  // The provider refused the request (quota, billing, key, rate limit): checked first, since its words ("tokens per
+  // minute", "limit") would otherwise read as a context problem.
+  if (
+    /quota|billing|credit|insufficient|rate.?limit|unauthori[sz]ed|forbidden|api key|\b(401|402|403|429)\b/.test(
+      message,
+    )
+  )
+    return "provider";
   if (/context|token|prompt|too large|limit/.test(message)) return "context";
   if (/tool|sandbox|capability|permission|workspace|shell|file/.test(message)) return "tool";
-  if (/connection|provider|model|api|network|timeout|timed out|remote/.test(message)) return "provider";
+  if (/connection|provider|endpoint|model|api|network|timeout|timed out|remote/.test(message)) return "provider";
   return "general";
 }
 

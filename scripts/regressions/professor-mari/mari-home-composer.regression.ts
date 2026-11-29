@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { createMariDraftPersist, onlyInsertedInto } from "../../../packages/client/src/lib/mari-composer-draft.js";
 import {
+  classifyProfessorMariFailure,
   resolveContextCharacter,
   resolveContextLorebook,
 } from "../../../packages/client/src/components/chat/mari/mari-chat-helpers.js";
@@ -109,6 +110,22 @@ await runNamedCases([
       assert.equal(resolveContextLorebook(lorebook, new Map(), "Lorebook"), book);
       assert.notEqual(resolveContextLorebook(lorebook, new Map(), "Lorebuch"), book, "a new fallback name is shown");
       assert.equal(resolveContextLorebook(lorebook, new Map(), "Lorebuch")?.name, "Lorebuch");
+    },
+  },
+  {
+    name: "a provider's quota or key refusal reads as a provider failure, not a general or context one",
+    run: () => {
+      const quota = new Error("Custom OpenAI-compatible endpoint error 403: Insufficient user quota");
+      assert.equal(classifyProfessorMariFailure(quota), "provider");
+      assert.equal(
+        classifyProfessorMariFailure(new Error("429: rate limit reached for tokens per minute")),
+        "provider",
+      );
+      assert.equal(
+        classifyProfessorMariFailure(new Error("The prompt is too large for this model's context")),
+        "context",
+      );
+      assert.equal(classifyProfessorMariFailure(new Error("Something odd happened")), "general");
     },
   },
 ]);

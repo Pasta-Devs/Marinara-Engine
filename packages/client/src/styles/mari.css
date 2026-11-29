@@ -2085,12 +2085,12 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   color: color-mix(in srgb, var(--destructive) 80%, var(--foreground));
 }
 
+/* The whole reason stays readable (a cut-off "Insufficient user quota" hid the cause on phones); a long one scrolls. */
 .mari-run-error__text > span {
-  display: -webkit-box;
   min-width: 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  max-height: 9em;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .mari-run-error__label {
