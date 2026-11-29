@@ -20,6 +20,7 @@ import { closeAfterAction } from "./RpMessageFooter";
 import { isKeyboardContextMenu } from "../../hooks/use-menu-keyboard";
 import { useOverlayFocus } from "../../hooks/use-overlay-focus";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
+import { loadOverhaulStyles, overhaulStylesReady } from "../../lib/overhaul-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 // Close to the system long-press: a thumb resting before a scroll must not open the sheet (panel IR9).
@@ -34,8 +35,8 @@ const MOVE_TOLERANCE_PX = 10;
 
 /**
  * Long-press on touch (and right-click / the context-menu key elsewhere) calls `onLongPress`.
- * Spread the returned handlers on the message's root element. The click that follows a long
- * press is swallowed so it does not also run the tap handler.
+ * Spread the returned handlers on the message's root element. The click that follows a finger
+ * hold is swallowed so it does not also run the tap handler; a right-click or a key has no such click.
  */
 export function useLongPress(onLongPress: () => void, enabled: boolean) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -48,7 +49,6 @@ export function useLongPress(onLongPress: () => void, enabled: boolean) {
   }, []);
   useEffect(() => clear, [clear]);
   const fire = useCallback(() => {
-    fired.current = true;
     clear();
     window.getSelection()?.removeAllRanges();
     navigator.vibrate?.(8);
@@ -73,8 +73,6 @@ export function useLongPress(onLongPress: () => void, enabled: boolean) {
       const rect = event.currentTarget.getBoundingClientRect();
       lastPressPoint = { x: rect.left + 24, y: rect.top + 24 };
       fire();
-      // No click follows a key press, so none is waiting to be swallowed.
-      fired.current = false;
     },
     onPointerDown: (event: React.PointerEvent) => {
       fired.current = false;
@@ -83,7 +81,11 @@ export function useLongPress(onLongPress: () => void, enabled: boolean) {
       if (target.closest("button, a, input, textarea, select, [contenteditable='true']")) return;
       start.current = { x: event.clientX, y: event.clientY };
       lastPressPoint = start.current;
-      timer.current = setTimeout(fire, LONG_PRESS_MS);
+      timer.current = setTimeout(() => {
+        // Only a finger hold is followed by a click (on release), which must not also run the tap handler.
+        fired.current = true;
+        fire();
+      }, LONG_PRESS_MS);
     },
     onPointerMove: (event: React.PointerEvent) => {
       if (!start.current) return;
@@ -103,9 +105,9 @@ export function useLongPress(onLongPress: () => void, enabled: boolean) {
       if (isKeyboardContextMenu(event)) {
         lastPressPoint = null;
         fire();
-        fired.current = false;
         return;
       }
+      // The browser's own long-press menu event, after the hold timer already opened the sheet.
       if (fired.current) return;
       // A right-click (iPad trackpad or mouse) opens the menu at the pointer, never at an older finger spot.
       lastPressPoint = event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : null;
@@ -114,6 +116,9 @@ export function useLongPress(onLongPress: () => void, enabled: boolean) {
     onClickCapture: (event: React.MouseEvent) => {
       if (!fired.current) return;
       fired.current = false;
+      // The sheet is a portal, so its clicks bubble here through React: a tap on its buttons is never the
+      // hold's release (m2 H1: the first tap in the sheet did nothing).
+      if (!event.currentTarget.contains(event.target as Node)) return;
       event.preventDefault();
       event.stopPropagation();
     },
@@ -166,7 +171,29 @@ function SwipeRows({
   );
 }
 
-export function OvMobileMessageSheet({
+type MessageSheetProps = Parameters<typeof MessageSheet>[0];
+
+/**
+ * The sheet's styles are in the phone stylesheet. A tablet held sideways draws the desktop layout, which only
+ * preloads that stylesheet in the background, so a hold right after opening the app waited for it unstyled
+ * (an invisible menu at the end of the page). Show the sheet once the stylesheet is in.
+ */
+export function OvMobileMessageSheet(props: MessageSheetProps) {
+  const [styled, setStyled] = useState(() => overhaulStylesReady("mobile"));
+  useEffect(() => {
+    if (styled) return;
+    let live = true;
+    void loadOverhaulStyles("mobile").then(() => {
+      if (live) setStyled(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [styled]);
+  return styled ? <MessageSheet {...props} /> : null;
+}
+
+function MessageSheet({
   chatId,
   messageId,
   swipeIndex,

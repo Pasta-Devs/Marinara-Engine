@@ -81,8 +81,7 @@ import {
   Languages,
   Volume2,
   VolumeX,
-  Mic,
-  MicOff,
+  RotateCcw,
   Eraser,
   Pause,
   Play,
@@ -1033,7 +1032,7 @@ const EditTextarea = memo(function EditTextarea({
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleSave();
           if (e.key === "Escape") onCancel();
         }}
-        className="relative z-0 w-full resize-none overflow-y-auto overscroll-contain rounded-lg bg-black/30 px-3 py-2 text-white outline-none ring-1 ring-white/20 focus:ring-blue-400/50 max-md:max-h-[min(60dvh,32rem,var(--mari-message-editor-fit-height,100dvh))]"
+        className="relative z-0 w-full resize-none overflow-y-auto overscroll-contain rounded-lg bg-[var(--card)] px-3 py-2 text-[var(--card-foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/60 max-md:max-h-[min(60dvh,32rem,var(--mari-message-editor-fit-height,100dvh))]"
         style={{ fontSize, lineHeight: 1.5 }}
       />
       <div
@@ -2233,6 +2232,8 @@ export const ChatMessage = memo(function ChatMessage({
   const collapseHiddenMessages = useUIStore((s) => s.summaryPopoverSettings.collapseHiddenMessages);
   const [imageLightbox, setImageLightbox] = useState<ChatMessageImageLightboxState | null>(null);
   const scrollRestoreRef = useRef<{ el: HTMLElement; top: number } | null>(null);
+  // Where the transcript was before Edit, so closing the editor reads on from there (m2 M6).
+  const preEditScrollRef = useRef<{ el: HTMLElement; top: number } | null>(null);
   const msgRef = useRef<HTMLDivElement>(null);
   const thinkingButtonRef = useRef<HTMLButtonElement>(null);
   const editSwipeIndexRef = useRef<number | null>(null);
@@ -2316,6 +2317,7 @@ export const ChatMessage = memo(function ChatMessage({
     if (!onEdit || isStreaming) return;
     const sp = msgRef.current?.closest("[class*='overflow-y']") as HTMLElement | null;
     if (sp) scrollRestoreRef.current = { el: sp, top: sp.scrollTop };
+    preEditScrollRef.current = scrollRestoreRef.current;
     editSwipeIndexRef.current = message.activeSwipeIndex;
     setEditing(true);
   }, [isStreaming, message.activeSwipeIndex, onEdit]);
@@ -2648,14 +2650,15 @@ export const ChatMessage = memo(function ChatMessage({
   }, [editing]);
 
   useEffect(() => {
-    if (!onEdit) return;
+    // The visual novel box has no editor: its surface opens the history, whose copy of the message edits.
+    if (!onEdit || visualNovel) return;
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<{ messageId?: string }>).detail;
       if (detail?.messageId === message.id) startEditing();
     };
     window.addEventListener("marinara:start-edit-message", handler);
     return () => window.removeEventListener("marinara:start-edit-message", handler);
-  }, [message.id, onEdit, startEditing]);
+  }, [message.id, onEdit, startEditing, visualNovel]);
 
   const handleSaveEdit = useCallback(
     async (content: string) => {
@@ -2681,6 +2684,7 @@ export const ChatMessage = memo(function ChatMessage({
         }
       }
       editSwipeIndexRef.current = null;
+      scrollRestoreRef.current = preEditScrollRef.current;
       setEditing(false);
     },
     [isUser, localizeUi, message.activeSwipeIndex, message.content, message.id, onEdit, quoteFormat],
@@ -2689,6 +2693,7 @@ export const ChatMessage = memo(function ChatMessage({
   const handleCancelEdit = useCallback(() => {
     if (editSavePendingRef.current) return;
     editSwipeIndexRef.current = null;
+    scrollRestoreRef.current = preEditScrollRef.current;
     setEditing(false);
   }, []);
 
@@ -3404,6 +3409,7 @@ export const ChatMessage = memo(function ChatMessage({
   // Phones: the narration wraps under the portrait (floated inside the text box) instead of keeping a
   // column of its own beside it, since a phone has little width to spare.
   const vnWrapPortrait = useOverhaulMobile();
+  const vnDialogueRef = useRef<HTMLDivElement | null>(null);
   const isHtmlContent = containsChatHtml(text);
   const htmlScopeClass = useMemo(() => {
     const suffix = message.id.replace(/[^a-zA-Z0-9_-]/g, "");
@@ -4112,8 +4118,10 @@ export const ChatMessage = memo(function ChatMessage({
     />
   ) : null;
 
-  const roleplayTtsControls = ttsEnabled && (
-    <MessageAudioMenu align="right" dark>
+  // Pause, restart, clear and volume: in the voice menu beside Speak, and as rows of their own in the hold sheet,
+  // which already lists Speak (m2 M8: the menu opened over the sheet, and the sheet named Speak twice).
+  const roleplayVoiceItems = ttsEnabled ? (
+    <>
       {isSpeakingThis && (ttsState === "playing" || ttsState === "paused") && (
         <>
           <ActionBtn
@@ -4126,34 +4134,12 @@ export const ChatMessage = memo(function ChatMessage({
             }
           />
           <ActionBtn
-            icon={<RefreshCw size={MESSAGE_ACTION_ICON_SIZE} />}
+            icon={<RotateCcw size={MESSAGE_ACTION_ICON_SIZE} />}
             onClick={handleRestartTTS}
             title={localizeUi("ui.chat.chatmessage.restartSpeaking")}
           />
         </>
       )}
-      <ActionBtn
-        icon={
-          isLoadingThis ? (
-            <Spinner size="md" />
-          ) : isSpeakingThis ? (
-            <MicOff size={MESSAGE_ACTION_ICON_SIZE} />
-          ) : (
-            <Mic size={MESSAGE_ACTION_ICON_SIZE} />
-          )
-        }
-        onClick={handleSpeak}
-        title={
-          !hasTTSContent
-            ? localizeUi("ui.chat.chatmessage.noDialogueToSpeak")
-            : isLoadingThis
-              ? localizeUi("ui.panels.ttsconfigcard.loading")
-              : isSpeakingThis
-                ? localizeUi("ui.chat.chatmessage.stopSpeaking")
-                : localizeUi("ui.chat.chatmessage.speak")
-        }
-        disabled={!hasTTSContent || clearingTTS || (ttsBusy && !isSpeakingThis)}
-      />
       <ActionBtn
         icon={clearingTTS ? <Spinner size="md" /> : <Eraser size={MESSAGE_ACTION_ICON_SIZE} />}
         onClick={handleClearCachedVoice}
@@ -4161,9 +4147,162 @@ export const ChatMessage = memo(function ChatMessage({
         disabled={!hasTTSContent || clearingTTS || (ttsBusy && !isSpeakingThis)}
       />
       <TTSLineVolumeSlider volume={ttsLineVolume} onVolumeChange={handleTTSLineVolumeChange} dark />
-    </MessageAudioMenu>
-  );
+    </>
+  ) : null;
+  // Visual novel: the menu opens above the text box, not over the portrait and the first lines (m2 M7).
+  const renderRoleplayTtsControls = (anchorRef?: React.RefObject<HTMLElement | null>) =>
+    ttsEnabled && (
+      <MessageAudioMenu align="right" dark anchorRef={anchorRef}>
+        {speakAction}
+        {roleplayVoiceItems}
+      </MessageAudioMenu>
+    );
+  const roleplayTtsControls = renderRoleplayTtsControls();
 
+  // The ⋯ menu (and the hold menu) lists every action that is not already its own button on the message:
+  // `onMessage` names the ones showing there right now, so they are not repeated (2026-11-20).
+  const rpActionsRowWithout = (onMessage: ReadonlySet<MessageButtonId>, inSheet = false) => (
+    <div
+      data-mari-part="actions"
+      onClickCapture={() => {
+        if (matchMedia("(pointer: coarse)").matches) setShowActions(true);
+      }}
+      className={cn(
+        "mari-message-actions flex w-full min-w-0 flex-wrap items-center justify-between gap-1 px-1 opacity-0 transition-all [@media(pointer:fine)]:focus-within:opacity-100 group-hover:opacity-100 md:justify-start md:gap-x-2",
+        (showActions || editing) && "opacity-100",
+        showStreamingThinkingAction &&
+          "opacity-100 [&>button:not([data-message-thinking-action])]:invisible [&>div]:invisible",
+      )}
+    >
+      {onMessage.has("copy") ? null : (
+        <ActionBtn
+          icon={copied ? <Check size={MESSAGE_ACTION_ICON_SIZE} /> : <Copy size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={handleCopy}
+          title={localizeUi("lorebook.editor.batch.copy")}
+        />
+      )}
+      {/* Phones and tablets list it above Translate in the long-press menu. */}
+      {onMessage.has("speak") ? null : speakAction}
+      {inSheet ? roleplayVoiceItems : null}
+      {onMessage.has("translate") ? null : (
+        <ActionBtn
+          icon={<Languages size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={() => translate(message.id, message.content, message.chatId)}
+          title={
+            translatedText
+              ? localizeUi("ui.chat.chatmessage.hideTranslation")
+              : localizeUi("ui.chat.chatmessage.translate")
+          }
+        />
+      )}
+      {onMessage.has("edit") ? null : (
+        <ActionBtn
+          icon={<Pencil size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={startEditing}
+          title={localizeUi("ui.noodle.noodlepostcard.edit")}
+        />
+      )}
+      {hasRewriteVersions && (
+        <ActionBtn
+          icon={switchingRewriteVersion ? <Spinner size="md" /> : <Shield size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={handleToggleProseGuardianVersion}
+          title={
+            showingProseGuardianOriginal
+              ? localizeUi("ui.chat.chatmessage.showRewrittenVersion")
+              : localizeUi("ui.chat.chatmessage.showOriginalBeforeRewrite")
+          }
+          className={showingProseGuardianOriginal ? MESSAGE_CHROME_ACTIVE_ICON_CLASS : undefined}
+          disabled={switchingRewriteVersion}
+        />
+      )}
+      {onMessage.has("regenerate") ? null : <GuidedRegenerateActionBtn onClick={() => onRegenerate?.(message.id)} />}
+      {onContinueMessage && !onMessage.has("continue") ? (
+        <ActionBtn
+          icon={<FastForward size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={onContinueMessage}
+          title={localizeUi("ui.chat.chatmessage.continue")}
+        />
+      ) : null}
+      {onMessage.has("marks") ? null : (
+        <MessageMarksAction message={message} align={isUser ? "right" : "left"} noteSharing={noteSharing} />
+      )}
+      {onToggleConversationStart && (
+        <ConversationStartAction
+          messageId={message.id}
+          sharedStart={isConversationStart}
+          characterIds={conversationStartForCharacterIds}
+          characters={aiVisibilityCharacters}
+          onToggle={onToggleConversationStart}
+          align={isUser ? "right" : "left"}
+        />
+      )}
+      {onToggleHiddenFromAI && !onMessage.has("hide") && (
+        <HideFromAIAction
+          messageId={message.id}
+          hiddenFromAll={isHiddenFromAllAI}
+          hiddenCharacterIds={hiddenFromAICharacterIds}
+          characters={isRoleplay ? aiVisibilityCharacters : []}
+          onToggle={onToggleHiddenFromAI}
+          align={isUser ? "right" : "left"}
+        />
+      )}
+      {isLastAssistantMessage && !isUser && (
+        <ActionBtn
+          icon={<Search size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={() => onPeekPrompt?.()}
+          title={localizeUi("ui.chat.chatmessage.peekPrompt")}
+        />
+      )}
+      {generationReplay && (
+        <ActionBtn
+          icon={<ScrollText size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={() => setShowGenerationReplay(true)}
+          title={localizeUi("ui.chat.chatmessage.storedGuidance")}
+        />
+      )}
+      {showThinkingAction && !onMessage.has("thinking") && (
+        <ActionBtn
+          icon={<Brain size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={openThinking}
+          title={t(
+            reasoningSummaryUnavailable ? "chat.message.thoughts.unavailable.view" : "chat.message.thoughts.view",
+          )}
+          thinkingAction
+          buttonRef={thinkingButtonRef}
+        />
+      )}
+      {onBranch && !onMessage.has("branch") && (
+        <ActionBtn
+          icon={<GitBranch size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={() => onBranch(message.id)}
+          title={localizeUi("ui.chat.chatmessage.branchFromHere")}
+        />
+      )}
+      {onCloneSceneFromHere && (
+        <ActionBtn
+          icon={<GitBranch size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={() => onCloneSceneFromHere(message.id)}
+          title={localizeUi("ui.chat.chatmessage.cloneFromHere")}
+          disabled={isCloneSceneFromHereDisabled}
+        />
+      )}
+      {onMessage.has("delete") ? null : (
+        <ActionBtn
+          icon={<Trash2 size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={() => onDelete?.(message.id)}
+          title={localizeUi("lorebook.editor.batch.delete")}
+        />
+      )}
+      {inSheet ? null : roleplayTtsControls}
+    </div>
+  );
+  // The hold menu's big buttons (Regenerate, Edit, Copy, Branch) are not repeated in its list either.
+  const rpOnSheet = buttonsWhere({
+    regenerate: !isUser && !!onRegenerate,
+    edit: !!onEdit && !isStreaming,
+    copy: true,
+    branch: !!onBranch,
+  });
   const vnAvatarCropStyle = expressionAvatarUrl ? {} : avatarCropStyle;
 
   if (visualNovel) {
@@ -4203,7 +4342,7 @@ export const ChatMessage = memo(function ChatMessage({
               </div>
             )}
           </div>
-          {roleplayTtsControls}
+          {renderRoleplayTtsControls(vnDialogueRef)}
         </div>
       </>
     );
@@ -4226,6 +4365,7 @@ export const ChatMessage = memo(function ChatMessage({
     return (
       <>
         <div
+          ref={vnDialogueRef}
           className={cn(
             "mari-roleplay-vn-dialogue min-w-0 p-3 sm:p-4",
             vnWrapPortrait ? "block" : "flex gap-3 sm:gap-4",
@@ -4235,13 +4375,16 @@ export const ChatMessage = memo(function ChatMessage({
           data-vn="true"
           data-vn-wrap={vnWrapPortrait ? "" : undefined}
           style={messageHookProps.style}
+          // Phones and tablets: hold the reply being read for its actions, as in the history (m3 H1).
+          {...longPress}
+          aria-label={"role" in longPress ? localizeUi("chat.message.focusLabel", { name: displayName }) : undefined}
         >
           {vnWrapPortrait ? null : vnPortrait}
           <div className={vnWrapPortrait ? "min-w-0" : "min-w-0 flex-1"}>
             {vnWrapPortrait ? null : vnHeader}
             <div
               ref={vnTextRef}
-              className="mari-message-content max-h-[min(30dvh,18rem)] data-[vn-wrap]:max-h-[calc(min(30dvh,18rem)+2rem)] overflow-y-auto overscroll-contain whitespace-pre-wrap break-words pr-1"
+              className="mari-message-content max-h-[min(30dvh,18rem)] data-[vn-wrap]:max-h-[min(42dvh,24rem)] overflow-y-auto overscroll-contain whitespace-pre-wrap break-words pr-1"
               style={messageTextStyle}
               data-mari-part="vn-text"
               data-vn-wrap={vnWrapPortrait ? "" : undefined}
@@ -4279,6 +4422,32 @@ export const ChatMessage = memo(function ChatMessage({
             </div>
           </div>
         </div>
+        {overhaulMobile && mobileSheetOpen && (
+          <OvMobileMessageSheet
+            chatId={message.chatId}
+            messageId={message.id}
+            swipeIndex={message.activeSwipeIndex ?? 0}
+            swipeCount={swipeCount}
+            onSetSwipe={onSetActiveSwipe ? handleSetActiveSwipe : undefined}
+            onCreateSwipe={canCreateNextSwipe ? () => onRegenerate?.(message.id) : undefined}
+            copied={copied}
+            onRegenerate={!isUser && onRegenerate ? () => onRegenerate(message.id) : undefined}
+            // The box has no editor: the history opens on this message's editor.
+            onEdit={
+              onEdit && !isStreaming
+                ? () =>
+                    window.dispatchEvent(
+                      new CustomEvent("marinara:start-edit-message", { detail: { messageId: message.id } }),
+                    )
+                : undefined
+            }
+            onCopy={handleCopy}
+            onBranch={onBranch ? () => onBranch(message.id) : undefined}
+            // The box has no room for thoughts opened inline; the history shows them.
+            more={rpActionsRowWithout(new Set<MessageButtonId>([...rpOnSheet, "thinking"]), true)}
+            onClose={closeMobileSheet}
+          />
+        )}
         {imageLightbox && (
           <ChatImageLightbox
             image={imageLightbox.image}
@@ -4479,142 +4648,6 @@ export const ChatMessage = memo(function ChatMessage({
       );
     }
 
-    // The ⋯ menu (and the hold menu) lists every action that is not already its own button on the message:
-    // `onMessage` names the ones showing there right now, so they are not repeated (2026-11-20).
-    const rpActionsRowWithout = (onMessage: ReadonlySet<MessageButtonId>) => (
-      <div
-        data-mari-part="actions"
-        onClickCapture={() => {
-          if (matchMedia("(pointer: coarse)").matches) setShowActions(true);
-        }}
-        className={cn(
-          "mari-message-actions flex w-full min-w-0 flex-wrap items-center justify-between gap-1 px-1 opacity-0 transition-all [@media(pointer:fine)]:focus-within:opacity-100 group-hover:opacity-100 md:justify-start md:gap-x-2",
-          (showActions || editing) && "opacity-100",
-          showStreamingThinkingAction &&
-            "opacity-100 [&>button:not([data-message-thinking-action])]:invisible [&>div]:invisible",
-        )}
-      >
-        {onMessage.has("copy") ? null : (
-          <ActionBtn
-            icon={copied ? <Check size={MESSAGE_ACTION_ICON_SIZE} /> : <Copy size={MESSAGE_ACTION_ICON_SIZE} />}
-            onClick={handleCopy}
-            title={localizeUi("lorebook.editor.batch.copy")}
-          />
-        )}
-        {/* Phones and tablets list it above Translate in the long-press menu. */}
-        {onMessage.has("speak") ? null : speakAction}
-        {onMessage.has("translate") ? null : (
-          <ActionBtn
-            icon={<Languages size={MESSAGE_ACTION_ICON_SIZE} />}
-            onClick={() => translate(message.id, message.content, message.chatId)}
-            title={
-              translatedText
-                ? localizeUi("ui.chat.chatmessage.hideTranslation")
-                : localizeUi("ui.chat.chatmessage.translate")
-            }
-          />
-        )}
-        {onMessage.has("edit") ? null : (
-          <ActionBtn
-            icon={<Pencil size={MESSAGE_ACTION_ICON_SIZE} />}
-            onClick={startEditing}
-            title={localizeUi("ui.noodle.noodlepostcard.edit")}
-          />
-        )}
-        {hasRewriteVersions && (
-          <ActionBtn
-            icon={switchingRewriteVersion ? <Spinner size="md" /> : <Shield size={MESSAGE_ACTION_ICON_SIZE} />}
-            onClick={handleToggleProseGuardianVersion}
-            title={
-              showingProseGuardianOriginal
-                ? localizeUi("ui.chat.chatmessage.showRewrittenVersion")
-                : localizeUi("ui.chat.chatmessage.showOriginalBeforeRewrite")
-            }
-            className={showingProseGuardianOriginal ? MESSAGE_CHROME_ACTIVE_ICON_CLASS : undefined}
-            disabled={switchingRewriteVersion}
-          />
-        )}
-        {onMessage.has("regenerate") ? null : <GuidedRegenerateActionBtn onClick={() => onRegenerate?.(message.id)} />}
-        {onContinueMessage && !onMessage.has("continue") ? (
-          <ActionBtn
-            icon={<FastForward size={MESSAGE_ACTION_ICON_SIZE} />}
-            onClick={onContinueMessage}
-            title={localizeUi("ui.chat.chatmessage.continue")}
-          />
-        ) : null}
-        {onMessage.has("marks") ? null : (
-          <MessageMarksAction message={message} align={isUser ? "right" : "left"} noteSharing={noteSharing} />
-        )}
-        {onToggleConversationStart && (
-          <ConversationStartAction
-            messageId={message.id}
-            sharedStart={isConversationStart}
-            characterIds={conversationStartForCharacterIds}
-            characters={aiVisibilityCharacters}
-            onToggle={onToggleConversationStart}
-            align={isUser ? "right" : "left"}
-          />
-        )}
-        {onToggleHiddenFromAI && !onMessage.has("hide") && (
-          <HideFromAIAction
-            messageId={message.id}
-            hiddenFromAll={isHiddenFromAllAI}
-            hiddenCharacterIds={hiddenFromAICharacterIds}
-            characters={isRoleplay ? aiVisibilityCharacters : []}
-            onToggle={onToggleHiddenFromAI}
-            align={isUser ? "right" : "left"}
-          />
-        )}
-        {isLastAssistantMessage && !isUser && (
-          <ActionBtn
-            icon={<Search size={MESSAGE_ACTION_ICON_SIZE} />}
-            onClick={() => onPeekPrompt?.()}
-            title={localizeUi("ui.chat.chatmessage.peekPrompt")}
-          />
-        )}
-        {generationReplay && (
-          <ActionBtn
-            icon={<ScrollText size={MESSAGE_ACTION_ICON_SIZE} />}
-            onClick={() => setShowGenerationReplay(true)}
-            title={localizeUi("ui.chat.chatmessage.storedGuidance")}
-          />
-        )}
-        {showThinkingAction && !onMessage.has("thinking") && (
-          <ActionBtn
-            icon={<Brain size={MESSAGE_ACTION_ICON_SIZE} />}
-            onClick={openThinking}
-            title={t(
-              reasoningSummaryUnavailable ? "chat.message.thoughts.unavailable.view" : "chat.message.thoughts.view",
-            )}
-            thinkingAction
-            buttonRef={thinkingButtonRef}
-          />
-        )}
-        {onBranch && !onMessage.has("branch") && (
-          <ActionBtn
-            icon={<GitBranch size={MESSAGE_ACTION_ICON_SIZE} />}
-            onClick={() => onBranch(message.id)}
-            title={localizeUi("ui.chat.chatmessage.branchFromHere")}
-          />
-        )}
-        {onCloneSceneFromHere && (
-          <ActionBtn
-            icon={<GitBranch size={MESSAGE_ACTION_ICON_SIZE} />}
-            onClick={() => onCloneSceneFromHere(message.id)}
-            title={localizeUi("ui.chat.chatmessage.cloneFromHere")}
-            disabled={isCloneSceneFromHereDisabled}
-          />
-        )}
-        {onMessage.has("delete") ? null : (
-          <ActionBtn
-            icon={<Trash2 size={MESSAGE_ACTION_ICON_SIZE} />}
-            onClick={() => onDelete?.(message.id)}
-            title={localizeUi("lorebook.editor.batch.delete")}
-          />
-        )}
-        {roleplayTtsControls}
-      </div>
-    );
     const rpActionsRow = rpActionsRowWithout(NOTHING_ON_MESSAGE);
 
     // Window-title themes (e.g. Petal OS) name the speaker in the title bar, so the phone mini
@@ -4787,13 +4820,6 @@ export const ChatMessage = memo(function ChatMessage({
       (!showThinkingAction || rpOnBars.has("thinking")) &&
       (!onBranch || rpOnBars.has("branch")) &&
       (!onContinueMessage || rpOnBars.has("continue"));
-    // The hold menu's big buttons (Regenerate, Edit, Copy, Branch) are not repeated in its list either.
-    const rpOnSheet = buttonsWhere({
-      regenerate: !isUser && !!onRegenerate,
-      edit: !!onEdit && !isStreaming,
-      copy: true,
-      branch: !!onBranch,
-    });
     const rpActions = (part: "tools" | "generate") =>
       overhaulActive && !editing ? (
         <OvRpMessageFooter
@@ -5215,7 +5241,7 @@ export const ChatMessage = memo(function ChatMessage({
                   onEdit={onEdit && !isStreaming ? startEditing : undefined}
                   onCopy={handleCopy}
                   onBranch={onBranch ? () => onBranch(message.id) : undefined}
-                  more={rpActionsRowWithout(rpOnSheet)}
+                  more={rpActionsRowWithout(rpOnSheet, true)}
                   onClose={closeMobileSheet}
                 />
               )}
@@ -5855,10 +5881,13 @@ function MessageAudioMenu({
   children,
   align = "left",
   dark,
+  anchorRef,
 }: {
   children: React.ReactNode;
   align?: "left" | "right";
   dark?: boolean;
+  /** Places the menu by this element instead of its button (the visual novel's text box). */
+  anchorRef?: React.RefObject<HTMLElement | null>;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const { open, setOpen, buttonRef, close } = useMessageActionMenu();
@@ -5888,20 +5917,22 @@ function MessageAudioMenu({
       <Popover
         open={open}
         onClose={close}
-        anchorRef={buttonRef}
+        anchorRef={anchorRef ?? buttonRef}
         side="top"
-        align={align === "right" ? "end" : "start"}
+        align={anchorRef ? "start" : align === "right" ? "end" : "start"}
         gap={7}
+        dismiss={anchorRef ? { openerRef: buttonRef } : undefined}
         role="dialog"
         aria-label={label}
         className={cn(
-          "marinara-chat-popover mari-chat-style-surface mari-chat-action-panel rounded-lg p-1.5 shadow-xl",
+          // Labelled rows like the ⋯ menu: a touch screen shows no tooltips (m2 M7).
+          "marinara-chat-popover mari-chat-style-surface mari-chat-action-panel ov-rpf-menu rounded-lg p-1.5 shadow-xl",
           dark
             ? "border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] text-[var(--marinara-chat-chrome-panel-title)] shadow-black/30"
             : "border-[var(--border)] bg-[var(--popover)] text-[var(--popover-foreground)] shadow-black/20",
         )}
       >
-        <div ref={contentRef} className="flex flex-row flex-wrap items-center gap-1">
+        <div ref={contentRef} className="mari-message-actions flex flex-col items-stretch gap-1">
           {children}
         </div>
       </Popover>

@@ -1300,6 +1300,16 @@
   padding-inline: var(--mari-pinned-speaker-bleed, 1rem);
   background: var(--mari-pinned-speaker-bg, var(--mari-chat-surface-paint, var(--mari-rp-bubble-bg)));
 }
+/* The open editor sits above its reply's own tools (z-index 20); its name line still pins over it, so the
+   text scrolls under the name instead of over it (m3 M1). */
+:root[data-mari-pinned-speaker]
+  [data-chat-mode="roleplay"]
+  :is(
+    .mari-rp-bubble:has([data-chat-message-editor]) .ov-rpmsg__head,
+    .mari-roleplay-message-body:has([data-chat-message-editor]) > [data-mari-part="header"][data-placement="outside"]
+  ) {
+  z-index: 21;
+}
 /* Round 6: where the name sits above the card (phones, small tablets), that line pins instead, for
    as long as its reply is on screen. */
 :root[data-mari-pinned-speaker]

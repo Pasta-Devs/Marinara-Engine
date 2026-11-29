@@ -1281,9 +1281,21 @@ function ChatHelpOverlayInner({
           style={mobileDetailStyle}
         >
           <div className="px-3 py-2.5">
-            <h2 className="text-sm font-semibold text-[var(--marinara-chat-chrome-panel-title)]">
-              {t(selectedTarget.titleKey)}
-            </h2>
+            <div className="flex items-start gap-2">
+              <h2 className="min-w-0 flex-1 text-sm font-semibold text-[var(--marinara-chat-chrome-panel-title)]">
+                {t(selectedTarget.titleKey)}
+              </h2>
+              {/* The card covers the regions below it; closing it frees them (m3 M10). */}
+              <button
+                type="button"
+                className="-mr-1.5 -mt-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[var(--marinara-chat-chrome-panel-muted)] hover:text-[var(--marinara-chat-chrome-panel-title)]"
+                aria-label={t("chat.help.closeDetail")}
+                title={t("chat.help.closeDetail")}
+                onClick={() => setSelectedTargetId(null)}
+              >
+                <X size="1rem" />
+              </button>
+            </div>
             <p className="mt-1 text-xs leading-4 text-[var(--marinara-chat-chrome-panel-muted)]">
               {t(selectedTarget.id === "settings" ? "chat.help.settings.introduction" : selectedTarget.bodyKey)}
             </p>

@@ -45,13 +45,25 @@ export function readChatWindowArea(bounds: WindowBounds) {
       .map((rect) => rect.bottom),
   );
   const composer = chatRoot?.querySelector("[data-chat-composer]");
-  const composerTop = (composer?.closest("[data-chat-resource-drop-exclude]") ?? composer)?.getBoundingClientRect().top;
+  // The visual novel's text box sits above the composer: windows open clear of the text being read (m2 M9).
+  const composerTop = Math.min(
+    ...[
+      chatRoot?.querySelector("[data-roleplay-vn]"),
+      composer?.closest("[data-chat-resource-drop-exclude]") ?? composer,
+    ]
+      .map((element) => element?.getBoundingClientRect())
+      .filter((rect): rect is DOMRect => !!rect && rect.height > 1)
+      .map((rect) => rect.top),
+  );
   return {
     chatRoot,
     left: Math.max(bounds.left, (rootRect?.left ?? bounds.left - WINDOW_MARGIN_PX) + CHAT_WINDOW_GAP_PX),
     right: Math.min(bounds.right, (rootRect?.right ?? bounds.right + WINDOW_MARGIN_PX) - CHAT_WINDOW_GAP_PX),
     top: Math.max(bounds.top, topControlsBottom ? topControlsBottom + WINDOW_MARGIN_PX : bounds.top + 48),
-    bottom: Math.min(bounds.bottom, composerTop ? composerTop - CHAT_WINDOW_GAP_PX : bounds.bottom - 132),
+    bottom: Math.min(
+      bounds.bottom,
+      Number.isFinite(composerTop) ? composerTop - CHAT_WINDOW_GAP_PX : bounds.bottom - 132,
+    ),
   };
 }
 

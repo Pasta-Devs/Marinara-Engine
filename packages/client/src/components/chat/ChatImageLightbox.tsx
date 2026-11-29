@@ -159,6 +159,15 @@ export function ChatImageLightbox({
   const detailsFailed = needsGalleryRow && gallery.isError && !gallery.data;
   // Entity adapters can start from a blank prompt; ordinary chat uploads need one to resend.
   const canRegenerate = !!regenerate && !loadingDetails && !detailsFailed && (!!prompt.trim() || !!regenerator);
+  // A picture with nothing to show beside it (an avatar) gets the plain viewer, not an empty side panel (m2 L4).
+  const hasPanel =
+    (editing && canRegenerate) ||
+    loadingDetails ||
+    detailsFailed ||
+    !!prompt.trim() ||
+    !!record?.negativePrompt?.trim() ||
+    !!record?.characterPrompts?.length ||
+    !!meta.trim();
   const rows = new Map(
     (images ?? (chatGallery ? gallery.data : undefined) ?? [activeImage]).map((row) => [row.id, row]),
   );
@@ -321,7 +330,7 @@ export function ChatImageLightbox({
           </>
         }
       >
-        {editing && canRegenerate ? (
+        {!hasPanel ? null : editing && canRegenerate ? (
           <ImageRegeneratePanel
             image={image}
             regenerator={regenerator}

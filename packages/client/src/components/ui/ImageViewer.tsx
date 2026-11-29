@@ -14,7 +14,7 @@ import {
 import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
-import { useOverhaulLook } from "../../stores/overhaul.store";
+import { useOverhaulLook, useOverhaulMobile } from "../../stores/overhaul.store";
 import { Modal } from "./Modal";
 
 /** The round button every viewer toolbar and arrow uses (44px touch target). */
@@ -52,6 +52,8 @@ interface ZoomStageProps {
   onSwipe?: (direction: 1 | -1) => void;
   onVerticalSwipe?: (direction: 1 | -1) => void;
   reserveVersionControls?: boolean;
+  /** Arrows or tools sit beside the picture, so it leaves them a column on each side. */
+  reserveSideControls: boolean;
   /** A tap on the empty space around the picture. */
   onBackgroundTap: () => void;
   onFitChange: (src: string, bounds: ImageControlBounds) => void;
@@ -66,6 +68,7 @@ function ZoomStage({
   onSwipe,
   onVerticalSwipe,
   reserveVersionControls,
+  reserveSideControls,
   onBackgroundTap,
   onFitChange,
   controlSize,
@@ -264,7 +267,8 @@ function ZoomStage({
         decoding="async"
         draggable={false}
         className={cn(
-          "max-h-full max-w-[calc(100%_-_5.5rem_-_48px)] rounded-lg object-contain shadow-2xl",
+          "max-h-full rounded-lg object-contain shadow-2xl",
+          reserveSideControls ? "max-w-[calc(100%_-_5.5rem_-_48px)]" : "max-w-full",
           smooth && "transition-transform duration-150 motion-reduce:transition-none",
         )}
         style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}
@@ -336,9 +340,12 @@ export function ImageViewer({
 }: ImageViewerProps) {
   const { t } = useTranslation();
   // The overhaul's viewer: the picture beside a side panel shaped like Chat settings (title, tools and close on
-  // top, flat sections), or above it on phones. Without a caption the classic floating toolbar stays.
+  // top, flat sections), or above it on phones. Without a caption the classic floating toolbar stays, except on
+  // phones: its tools take a column beside the picture, which left a lone picture 62% of the width (m3 M5).
   const overhaul = useOverhaulLook();
-  const side = overhaul && !!children;
+  const overhaulMobile = useOverhaulMobile();
+  const side = overhaul && (!!children || overhaulMobile);
+  const sideBare = side && !children && !pictureActions;
   const ownCloseRef = useRef<HTMLButtonElement>(null);
   const closeRef = closeButtonRef ?? ownCloseRef;
   // Keyed by picture so a swap (gallery step, regenerate) never leaves the arrows stuck off.
@@ -499,7 +506,11 @@ export function ImageViewer({
         side && "ov-viewer-panel",
       )}
       // The overhaul grid sets its own display; an !important utility would outrank it (layered beats unlayered).
-      contentClassName={side ? "ov-viewer !overflow-hidden !p-0" : "!flex !flex-col !overflow-hidden !p-0"}
+      contentClassName={
+        side
+          ? cn("ov-viewer !overflow-hidden !p-0", sideBare && "ov-viewer--bare")
+          : "!flex !flex-col !overflow-hidden !p-0"
+      }
     >
       <div
         tabIndex={-1}
@@ -533,6 +544,8 @@ export function ImageViewer({
             onSwipe={gallery ? (direction) => go(index + direction) : undefined}
             onVerticalSwipe={hasVersions ? (direction) => goVersion(versions.index + direction) : undefined}
             reserveVersionControls={hasVersions}
+            // The overhaul's side panel holds the tools, so a lone picture takes the stage's width (m3 M5).
+            reserveSideControls={!side || gallery}
             onBackgroundTap={() => !closeDisabled && onClose()}
             onFitChange={onFitChange}
             controlSize={controlSize}
@@ -649,10 +662,12 @@ export function ImageViewer({
               {closeButton}
             </div>
           </header>
-          <div className="ov-viewer__body" data-image-viewer-caption>
-            {pictureActions && <div className="flex shrink-0 justify-center pb-2">{pictureActions}</div>}
-            {children}
-          </div>
+          {sideBare ? null : (
+            <div className="ov-viewer__body" data-image-viewer-caption>
+              {pictureActions && <div className="flex shrink-0 justify-center pb-2">{pictureActions}</div>}
+              {children}
+            </div>
+          )}
         </>
       ) : (
         <>

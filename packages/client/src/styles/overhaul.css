@@ -8451,6 +8451,11 @@ input.ov-edhead__title:focus {
   height: 0.875rem;
 }
 
+/* The voice menu on a touch screen: thumb-sized rows (m2 M7). */
+:root[data-marinara-touch-device="true"] .mari-chat-action-panel.ov-rpf-menu .mari-message-actions button[title] {
+  min-height: 2.75rem !important;
+}
+
 /* Professor Mari row menus (Rename, Delete): the same small menu as message actions. */
 .ov-mari .mari-omnibar-header-menu__trigger {
   width: 1.75rem;
@@ -13691,8 +13696,10 @@ input.ov-edhead__title:not(#ov-x) {
   margin: 0.25rem 0.25rem 0;
   padding: 0.0625rem 0.375rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--foreground) 6%, transparent);
-  color: var(--ov-muted, var(--muted-foreground));
+  /* It sits under the card, over the scene's picture: its own card colour keeps it readable (m3 L10). */
+  border: 1px solid var(--ov-line, var(--border));
+  background: var(--card);
+  color: var(--muted-foreground);
   font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
@@ -13702,7 +13709,6 @@ input.ov-edhead__title:not(#ov-x) {
 }
 /* A tap on the chip opens the message's hold sheet, where its versions are (QC Nov 21, MOB4). */
 :root[data-overhaul] .ov-swipe-chip--button {
-  border: 0;
   font: inherit;
   font-size: 0.6875rem;
   cursor: pointer;
@@ -16925,6 +16931,15 @@ input.ov-edhead__title:not(#ov-x) {
     border-top: 1px solid var(--ov-line);
     padding-bottom: var(--mari-safe-area-inset-bottom, 0px);
   }
+}
+/* A picture with nothing to show under it (an avatar, on a phone): the title row and the picture only. */
+:root[data-overhaul] .ov-viewer.ov-viewer--bare {
+  grid-template-areas:
+    "head"
+    "stage"
+    "strip";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 /* Small phones: Cancel, Revise prompt and Generate stay on one row. */
 @media (max-width: 420px) {

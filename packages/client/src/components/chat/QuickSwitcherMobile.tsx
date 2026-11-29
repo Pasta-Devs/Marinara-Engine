@@ -19,7 +19,11 @@ import type { CharacterIdentityChoice } from "../../lib/character-identity-group
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { ProfessorMariContextBudget } from "../../lib/professor-mari-context-budget";
 import { ContextBudgetGauge, ContextBudgetIndicator } from "./ContextBudgetIndicator";
-import { ConnectionSwitcherBody, useChatModelPick } from "../connections/ConnectionSwitcherBody";
+import {
+  ConnectionSwitcherBody,
+  useChatModelPick,
+  useChatOffersLocalModel,
+} from "../connections/ConnectionSwitcherBody";
 import { CharacterPickerList } from "../characters/CharacterPickerList";
 
 export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: ProfessorMariContextBudget | null }) {
@@ -38,6 +42,7 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
   const activeCharacterId = chat?.personaCharacterId ?? null;
   const characters = useMemo(() => (rawCharacters ?? []) as CharacterIdentityChoice[], [rawCharacters]);
   const chatMode = (chat as unknown as { mode?: string } | null | undefined)?.mode;
+  const offersLocalModel = useChatOffersLocalModel(chatMode === "game");
   const isRandom = activeConnectionId === "random";
 
   const handleToggleRandom = useCallback(() => {
@@ -155,7 +160,7 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
                   onDone={closeMenu}
                   searchAtBottom
                   connectionChips
-                  showLocalModel={chatMode !== "game" && import.meta.env.VITE_MARINARA_LITE !== "true"}
+                  showLocalModel={offersLocalModel}
                   shuffle={{ active: isRandom, onToggle: handleToggleRandom }}
                   followDefault={{ active: chatPick.followsMain, onSelect: chatPick.useDefault }}
                 />

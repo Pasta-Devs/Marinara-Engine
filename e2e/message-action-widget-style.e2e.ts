@@ -7,7 +7,7 @@ const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
 ).version;
 const MESSAGE = "The lantern lights a quiet path.";
-const VOICE_CONTROLS = "Voice controls (speak, pause, clear cached audio, volume)";
+const VOICE_CONTROLS = "Voice controls";
 const GRADIENTS = {
   background: "linear-gradient(135deg, #667eea, #764ba2)",
   border: "linear-gradient(90deg, #ff6b6b, #ffd93d)",
