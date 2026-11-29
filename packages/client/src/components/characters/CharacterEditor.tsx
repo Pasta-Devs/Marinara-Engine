@@ -667,8 +667,7 @@ export function CharacterEditor() {
   useEffect(() => {
     // Opened at a section on purpose: it shows even when the tab already had its own list.
     const opening = initialOverhaulSections();
-    if (opening.length)
-      setOverhaulAddedSections((prev) => [...prev, ...opening.filter((id) => !prev.includes(id))]);
+    if (opening.length) setOverhaulAddedSections((prev) => [...prev, ...opening.filter((id) => !prev.includes(id))]);
   }, [characterId, setOverhaulAddedSections]);
   const { data: overhaulSprites } = useCharacterSprites(overhaulActive ? characterId : null);
   const { data: overhaulGallery } = useCharacterGalleryImages(overhaulActive ? characterId : null);
@@ -6068,6 +6067,10 @@ function SpritesTab({
   const visibleSprites = library.visible;
   const selectedSprites = visibleSprites.filter((sprite) => library.selected.includes(sprite.expression));
   const detailSprite = allSprites.find((sprite) => sprite.expression === detailsExpression) ?? null;
+  const detailPanelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (detailsExpression) detailPanelRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [detailsExpression]);
   const spriteBusy =
     uploading || !!folderProgress || cleaningSprites || !!deletingSprites || savingFrame || savingWandCleanup;
   const spriteActionClass = "mari-editor-action min-h-[44px]! px-3 md:min-h-9!";
@@ -6235,26 +6238,23 @@ function SpritesTab({
     }
   }, [characterId, deleteSprite, deleteSpriteRequest]);
 
+  // Rename happens in the sprite's detail panel, not a dialog over it (QC Nov 28 p2 M1).
+  const [renameDraft, setRenameDraft] = useState<string | null>(null);
+  useEffect(() => setRenameDraft(null), [detailsExpression]);
   const handleRenameSprite = useCallback(
-    async (sprite: SpriteInfo) => {
-      const nextExpression = await showPromptDialog({
-        title: localizeUi("ui.characters.spritestab.renameSprite"),
-        message: localizeUi("ui.characters.spritestab.renameSpriteFor", {
-          value1: displayExpression(sprite.expression),
-        }),
-        defaultValue: displayExpression(sprite.expression),
-        placeholder: localizeUi("ui.characters.spritestab.expressionNameEGHappySadAngry"),
-        confirmLabel: localizeUi("ui.characters.spritestab.rename"),
-        tone: "accent",
-      });
-      const normalized = nextExpression ? normalizeExpressionForCategory(nextExpression) : "";
-      if (!normalized || normalized === (sprite.label ?? sprite.expression)) return;
+    async (sprite: SpriteInfo, nextExpression: string) => {
+      const normalized = normalizeExpressionForCategory(nextExpression);
+      if (!normalized || normalized === (sprite.label ?? sprite.expression)) {
+        setRenameDraft(null);
+        return;
+      }
       try {
         await renameSprite.mutateAsync({
           characterId,
           expression: sprite.expression,
           nextExpression: normalized,
         });
+        setRenameDraft(null);
         toast.success(localizeUi("ui.characters.spritestab.renamedSprite"));
       } catch (error) {
         toast.error(
@@ -6262,7 +6262,7 @@ function SpritesTab({
         );
       }
     },
-    [characterId, displayExpression, localizeUi, normalizeExpressionForCategory, renameSprite],
+    [characterId, localizeUi, normalizeExpressionForCategory, renameSprite],
   );
 
   const handleDeleteSelectedSprites = async () => {
@@ -6719,6 +6719,189 @@ function SpritesTab({
           </div>
         )}
 
+        {detailSprite && (
+          // The sprite's details open in the Sprites tab itself, above the library, instead of a window over it
+          // (QC Nov 28 p2 M1, standing rule 1).
+          <section
+            ref={detailPanelRef}
+            aria-labelledby="sprite-detail-title"
+            className="mari-editor-shell space-y-4 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 [overflow-wrap:anywhere]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 id="sprite-detail-title" className="min-w-0 truncate text-sm font-semibold capitalize">
+                {framingSprite
+                  ? localizeUi("ui.characters.spritestab.frame")
+                  : displayExpression(detailSprite.expression)}
+              </h3>
+              <button
+                type="button"
+                className={spriteActionClass}
+                disabled={savingFrame || savingWandCleanup || uploading}
+                aria-label={localizeUi("sprites.library.close")}
+                onClick={() => {
+                  setDetailsExpression(null);
+                  setFramingSprite(null);
+                  setWandCleanupSprite(null);
+                }}
+              >
+                <X size={14} />
+              </button>
+            </div>
+            {detailSprite &&
+              (framingSprite ? (
+                <SpriteFrameEditor
+                  imageUrl={framingSprite.url}
+                  label={displayExpression(framingSprite.expression)}
+                  applying={savingFrame}
+                  onApply={handleApplySpriteFrame}
+                  onClose={() => {
+                    if (!savingFrame) setFramingSprite(null);
+                  }}
+                />
+              ) : (
+                <div className="grid gap-5 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+                  <div className="flex min-h-0 items-center justify-center rounded-xl bg-[var(--secondary)]">
+                    <img
+                      src={detailSprite.url}
+                      alt={displayExpression(detailSprite.expression)}
+                      className="max-h-[55vh] w-full object-contain"
+                    />
+                  </div>
+                  <div className="min-w-0 space-y-4">
+                    {renameDraft !== null ? (
+                      <form
+                        className="space-y-2"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          void handleRenameSprite(detailSprite, renameDraft);
+                        }}
+                      >
+                        <label
+                          className="block text-xs font-medium"
+                          htmlFor={`sprite-rename-${detailSprite.expression}`}
+                        >
+                          {localizeUi("ui.characters.spritestab.renameSprite")}
+                        </label>
+                        <input
+                          id={`sprite-rename-${detailSprite.expression}`}
+                          autoFocus
+                          value={renameDraft}
+                          onChange={(event) => setRenameDraft(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Escape") {
+                              event.stopPropagation();
+                              setRenameDraft(null);
+                            }
+                          }}
+                          placeholder={localizeUi("ui.characters.spritestab.expressionNameEGHappySadAngry")}
+                          className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-sm outline-none focus:border-[var(--primary)]/60"
+                        />
+                        {/* The name is saved as a sprite key (lower case, no punctuation): show it before saving. */}
+                        {normalizeExpressionForCategory(renameDraft) &&
+                          normalizeExpressionForCategory(renameDraft) !== renameDraft.trim() && (
+                            <p className="text-xs text-[var(--muted-foreground)]">
+                              {localizeUi("ui.characters.spritestab.savedAsValue1", {
+                                value1: normalizeExpressionForCategory(renameDraft).replace(/^full_/u, ""),
+                              })}
+                            </p>
+                          )}
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="submit"
+                            className={spriteActionClass}
+                            disabled={renameSprite.isPending || !normalizeExpressionForCategory(renameDraft)}
+                          >
+                            <Check size={14} />
+                            {localizeUi("ui.characters.spritestab.rename")}
+                          </button>
+                          <button
+                            type="button"
+                            className={spriteActionClass}
+                            disabled={renameSprite.isPending}
+                            onClick={() => setRenameDraft(null)}
+                          >
+                            {localizeUi("sprites.library.cancel")}
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <p className="text-xs text-[var(--muted-foreground)]">
+                        {localizeUi(
+                          category === "full-body" ? "sprites.library.fullBody" : "sprites.library.expressions",
+                        )}
+                      </p>
+                    )}
+                    <SpriteFolderSelect library={library} sprite={detailSprite} busy={spriteBusy} />
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className={spriteActionClass}
+                        disabled={spriteBusy || library.mutation.isPending || renameDraft !== null}
+                        onClick={() => setRenameDraft(displayExpression(detailSprite.expression))}
+                      >
+                        <Pencil size={14} />
+                        {localizeUi("ui.characters.spritestab.rename")}
+                      </button>
+                      <button
+                        type="button"
+                        className={spriteActionClass}
+                        disabled={spriteBusy || library.mutation.isPending}
+                        onClick={() => startUpload(detailSprite.expression, true)}
+                      >
+                        <Upload size={14} />
+                        {localizeUi("settings.notifications.customSound.actions.replace")}
+                      </button>
+                      <button
+                        type="button"
+                        className={spriteActionClass}
+                        disabled={spriteBusy || library.mutation.isPending}
+                        onClick={() => setFramingSprite(detailSprite)}
+                      >
+                        <Crop size={14} />
+                        {localizeUi("ui.characters.spritestab.frame")}
+                      </button>
+                      <button
+                        type="button"
+                        className={spriteActionClass}
+                        disabled={spriteBusy || library.mutation.isPending}
+                        onClick={() => {
+                          setWandCleanupSprite(detailSprite);
+                          setDetailsExpression(null);
+                        }}
+                      >
+                        <Eraser size={14} />
+                        {localizeUi("ui.characters.spritestab.cleanBackgrounds")}
+                      </button>
+                      <button
+                        type="button"
+                        className={spriteActionClass}
+                        disabled={spriteBusy || library.mutation.isPending}
+                        onClick={() => void downloadSpriteFile(detailSprite)}
+                      >
+                        <ImageDown size={14} />
+                        {localizeUi("ui.characters.charactergallerytab.download")}
+                      </button>
+                    </div>
+                    <div className="border-t border-[var(--border)] pt-3">
+                      <button
+                        type="button"
+                        className={cn(spriteActionClass, "mari-editor-action--danger")}
+                        disabled={spriteBusy || library.mutation.isPending}
+                        onClick={() => {
+                          setDetailsExpression(null);
+                          setDeleteSpriteRequest(detailSprite);
+                        }}
+                      >
+                        <Trash2 size={14} />
+                        {localizeUi("ui.characters.spritestab.deleteSprite")}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+          </section>
+        )}
+
         {isLoading ? (
           <div className="grid grid-cols-2 gap-3 @md:grid-cols-3 @xl:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -6780,123 +6963,6 @@ function SpritesTab({
             </div>
           </div>
         )}
-
-        <Modal
-          open={!!detailSprite}
-          onClose={() => {
-            setDetailsExpression(null);
-            setFramingSprite(null);
-            setWandCleanupSprite(null);
-          }}
-          title={
-            framingSprite
-              ? localizeUi("ui.characters.spritestab.frame")
-              : detailSprite
-                ? displayExpression(detailSprite.expression)
-                : localizeUi("sprites.library.preview")
-          }
-          width={framingSprite ? "max-w-4xl" : "max-w-3xl"}
-          closeDisabled={savingFrame || savingWandCleanup || uploading}
-          panelClassName="mari-editor-shell mari-editor-legacy-bridge [overflow-wrap:anywhere]"
-        >
-          {detailSprite &&
-            (framingSprite ? (
-              <SpriteFrameEditor
-                imageUrl={framingSprite.url}
-                label={displayExpression(framingSprite.expression)}
-                applying={savingFrame}
-                onApply={handleApplySpriteFrame}
-                onClose={() => {
-                  if (!savingFrame) setFramingSprite(null);
-                }}
-              />
-            ) : (
-              <div className="grid gap-5 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-                <div className="flex min-h-0 items-center justify-center rounded-xl bg-[var(--secondary)]">
-                  <img
-                    src={detailSprite.url}
-                    alt={displayExpression(detailSprite.expression)}
-                    className="max-h-[55vh] w-full object-contain"
-                  />
-                </div>
-                <div className="min-w-0 space-y-4">
-                  <div>
-                    <p className="text-sm font-semibold capitalize">{displayExpression(detailSprite.expression)}</p>
-                    <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-                      {localizeUi(
-                        category === "full-body" ? "sprites.library.fullBody" : "sprites.library.expressions",
-                      )}
-                    </p>
-                  </div>
-                  <SpriteFolderSelect library={library} sprite={detailSprite} busy={spriteBusy} />
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      className={spriteActionClass}
-                      disabled={spriteBusy || library.mutation.isPending}
-                      onClick={() => void handleRenameSprite(detailSprite)}
-                    >
-                      <Pencil size={14} />
-                      {localizeUi("ui.characters.spritestab.rename")}
-                    </button>
-                    <button
-                      type="button"
-                      className={spriteActionClass}
-                      disabled={spriteBusy || library.mutation.isPending}
-                      onClick={() => startUpload(detailSprite.expression, true)}
-                    >
-                      <Upload size={14} />
-                      {localizeUi("settings.notifications.customSound.actions.replace")}
-                    </button>
-                    <button
-                      type="button"
-                      className={spriteActionClass}
-                      disabled={spriteBusy || library.mutation.isPending}
-                      onClick={() => setFramingSprite(detailSprite)}
-                    >
-                      <Crop size={14} />
-                      {localizeUi("ui.characters.spritestab.frame")}
-                    </button>
-                    <button
-                      type="button"
-                      className={spriteActionClass}
-                      disabled={spriteBusy || library.mutation.isPending}
-                      onClick={() => {
-                        setWandCleanupSprite(detailSprite);
-                        setDetailsExpression(null);
-                      }}
-                    >
-                      <Eraser size={14} />
-                      {localizeUi("ui.characters.spritestab.cleanBackgrounds")}
-                    </button>
-                    <button
-                      type="button"
-                      className={spriteActionClass}
-                      disabled={spriteBusy || library.mutation.isPending}
-                      onClick={() => void downloadSpriteFile(detailSprite)}
-                    >
-                      <ImageDown size={14} />
-                      {localizeUi("ui.characters.charactergallerytab.download")}
-                    </button>
-                  </div>
-                  <div className="border-t border-[var(--border)] pt-3">
-                    <button
-                      type="button"
-                      className={cn(spriteActionClass, "mari-editor-action--danger")}
-                      disabled={spriteBusy || library.mutation.isPending}
-                      onClick={() => {
-                        setDetailsExpression(null);
-                        setDeleteSpriteRequest(detailSprite);
-                      }}
-                    >
-                      <Trash2 size={14} />
-                      {localizeUi("ui.characters.spritestab.deleteSprite")}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-        </Modal>
 
         {wandCleanupSprite && (
           <SpriteWandCleanupEditor
