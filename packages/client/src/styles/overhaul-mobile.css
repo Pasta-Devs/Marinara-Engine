@@ -3076,6 +3076,10 @@
   border-radius: 0;
   padding-top: env(safe-area-inset-top);
   padding-bottom: var(--ovm-kb, 0px);
+  /* The sheet covers the whole screen, so it is solid: a theme's see-through card colour (93% in MARI to the
+     Moon and the dark default) showed the page's titles and buttons through the results (mobile QC m3 M6). */
+  background:
+    linear-gradient(var(--card), var(--card)), linear-gradient(var(--background), var(--background)), Canvas;
 }
 [data-ovm-omni] [data-component="GlobalOmnibar.Panel"] > header {
   order: 10;
