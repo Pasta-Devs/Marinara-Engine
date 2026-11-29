@@ -142,6 +142,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
   const setActiveChatId = useChatStore((s) => s.setActiveChatId);
   const closeAllDetails = useUIStore((s) => s.closeAllDetails);
   const setHomeTab = useUIStore((s) => s.setHomeTab);
+  const setSceneOriginFocus = useUIStore((s) => s.setSceneOriginFocus);
   const characterDetailId = useUIStore((s) => s.characterDetailId);
   const lorebookDetailId = useUIStore((s) => s.lorebookDetailId);
   const presetDetailId = useUIStore((s) => s.presetDetailId);
@@ -271,12 +272,22 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     window.dispatchEvent(new Event("marinara:home-professor-mari-close"));
     setActiveChatId(null);
     closeAllDetails();
-    // Home always lands on Home's own page, not on the experience tab left open there.
+    // Home always lands on Home's own page, not on the experience tab left open there, nor on one a scene
+    // is still waiting to return to.
     setHomeTab("home");
+    setSceneOriginFocus(null);
     if (!mobileTopbarNavigation) return;
     setSidebarOpen(false);
     closeRightPanel();
-  }, [closeAllDetails, closeRightPanel, mobileTopbarNavigation, setActiveChatId, setHomeTab, setSidebarOpen]);
+  }, [
+    closeAllDetails,
+    closeRightPanel,
+    mobileTopbarNavigation,
+    setActiveChatId,
+    setHomeTab,
+    setSceneOriginFocus,
+    setSidebarOpen,
+  ]);
 
   const handleTopbarPointerOver = (event: ReactPointerEvent<HTMLElement>) => {
     if (!(event.target instanceof Element)) return;
