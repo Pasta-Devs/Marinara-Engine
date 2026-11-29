@@ -139,7 +139,7 @@ If the test fails, Marinara shows a message that says why. The most common cause
 | **Show characters in Persona pickers** | Message Box | Lists your characters in persona pickers so you can play as one. |
 | **Up Arrow edits last message** | Editing & Swipes | Press Up Arrow on an empty input to edit your last message. |
 | **Double-click edits messages** | Editing & Swipes | Double-click a Roleplay message to edit it. |
-| **Intuitive swipe navigation** | Editing & Swipes | Moves between swipes (several answers kept on one message) with arrow keys or a touch swipe. |
+| **Left/Right Arrow move between swipes** | Editing & Swipes | Moves between swipes (several answers kept on one message) with arrow keys or a touch swipe. |
 | **Reroll past the newest swipe** | Editing & Swipes | Makes a new reply when you swipe past the newest one. |
 | **Swipe gestures on touch screens** | Editing & Swipes | The new layout's swipes on phones and tablets. See [Touch gestures](../chats/messages.md#touch-gestures). On by default. |
 | **Guide swipes/regens with chat input** | Editing & Swipes | Uses your draft as direction when you regenerate. |

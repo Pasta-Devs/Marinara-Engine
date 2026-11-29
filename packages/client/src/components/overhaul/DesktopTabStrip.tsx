@@ -327,6 +327,8 @@ export function DesktopTabStrip({
       if (event.pointerType !== "touch") return;
       clearPress();
       const { clientX: x, clientY: y } = event;
+      // Under the tab, like a right-click: the finger stays on the tab, not on the menu.
+      const below = (event.currentTarget as HTMLElement).getBoundingClientRect().bottom + 4;
       press.current = {
         x,
         y,
@@ -334,7 +336,7 @@ export function DesktopTabStrip({
           press.current = null;
           setOverflowOpen(false);
           menuKeyboardRef.current = false;
-          setMenu({ ...value, x, y });
+          setMenu({ ...value, x, y: below });
           heldMenuAt.current = { x, y };
         }, 500),
       };
@@ -538,7 +540,9 @@ export function DesktopTabStrip({
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     menuKeyboardRef.current = keyboard;
     menuOpenerRef.current = event.target instanceof HTMLElement ? event.target.closest("button") : null;
-    setMenu({ ...value, x: keyboard ? rect.left : event.clientX, y: keyboard ? rect.bottom + 4 : event.clientY });
+    // A right-click opens it at the pointer's left-right place but under the tab, so it never covers the tab you
+    // asked about or its neighbours (QC Nov 28, panel 7 L2).
+    setMenu({ ...value, x: keyboard ? rect.left : event.clientX, y: rect.bottom + 4 });
   };
 
   const renameInput = (id: string, name: string) => (
