@@ -443,6 +443,7 @@ export function ConnectionSwitcherBody({
   current,
   onApply,
   onDone,
+  onLeave,
   showLocalModel,
   localModelHint,
   shuffle,
@@ -481,6 +482,8 @@ export function ConnectionSwitcherBody({
   onApply: (choice: ChatModelChoice) => Promise<void | false>;
   /** Closes the host menu; every pick ends with it. */
   onDone: () => void;
+  /** A model's Settings leaves the host for the Connections page; the host notes where Back returns (Chat settings). */
+  onLeave?: () => void;
   showLocalModel: boolean;
   localModelHint?: string;
   /**
@@ -896,6 +899,7 @@ export function ConnectionSwitcherBody({
   const openSettings = async (group: SwitcherGroup, model: string, row: SwitcherRow | undefined) => {
     if (row) {
       onDone();
+      onLeave?.();
       openConnectionDetail(row.id);
       return;
     }
@@ -904,6 +908,7 @@ export function ConnectionSwitcherBody({
     try {
       const { connectionId } = await saveModel.mutateAsync({ accountId: group.account.id, model });
       onDone();
+      onLeave?.();
       openConnectionDetail(connectionId);
     } catch (error) {
       toast.error(t("connections.star.failed", { error: errorMessage(error) }));

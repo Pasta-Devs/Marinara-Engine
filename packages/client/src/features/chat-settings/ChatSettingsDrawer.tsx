@@ -3252,6 +3252,7 @@ export function ChatSettingsDrawer({
                 contextBudget={gameContextBudget}
                 isGame={isGame}
                 onConnectionChange={setConnection}
+                onLeave={closeForSurface}
               />
             </div>
 

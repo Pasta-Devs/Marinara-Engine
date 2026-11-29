@@ -43,6 +43,8 @@ interface ConnectionSectionProps {
   contextBudget?: ProfessorMariContextBudget | null;
   isGame: boolean;
   onConnectionChange: (connectionId: string | null) => void;
+  /** Leaving for a model's settings page: Back from it reopens Chat settings. */
+  onLeave?: () => void;
 }
 
 export function ConnectionSection({
@@ -52,6 +54,7 @@ export function ConnectionSection({
   contextBudget,
   isGame,
   onConnectionChange,
+  onLeave,
 }: ConnectionSectionProps) {
   const { t: localizeUi } = useUiTranslation();
   const [open, setOpen] = useState(false);
@@ -187,6 +190,7 @@ export function ConnectionSection({
                 current={chatPick.current}
                 onApply={chatPick.apply}
                 onDone={close}
+                onLeave={onLeave}
                 autoFocusSearch
                 showLocalModel={offersLocalModel}
                 shuffle={{ active: isRandom, onToggle: () => onConnectionChange(isRandom ? null : "random") }}

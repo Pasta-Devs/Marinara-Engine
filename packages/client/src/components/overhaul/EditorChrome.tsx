@@ -12,6 +12,7 @@ import { ChevronLeft, MoreHorizontal, Save } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { openLibraryPane, openLibrarySection } from "./library-navigation";
 import { useOverhaulMobile, type LibrarySection } from "../../stores/overhaul.store";
+import { selectBackDestination, useUIStore } from "../../stores/ui.store";
 import { EditorCrumbs, publishSplitItemTrail, useSplitTouchCrumbs, type RailCrumb } from "./EditorRail";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
@@ -202,6 +203,15 @@ export function OvEditorHead({
   }, [mobile, title, meta, actions, status]);
   const goBack = onBack ?? (() => section && openLibrarySection(section));
   const label = sectionLabel ? localize(sectionLabel) : "";
+  // An editor opened from Chat settings (a model's Settings in its chooser) goes back there, so ‹ says so.
+  const backsToChatSettings = useUIStore((s) => {
+    const destination = selectBackDestination(s);
+    return !!destination && "chatSettings" in destination;
+  });
+  const backLabel =
+    onBack && backsToChatSettings
+      ? localizeUi("navigation.back.toChatSettings")
+      : localizeUi("ui.chat.scheduletimeline.value1Value2", { value1: localize("Back to"), value2: label });
   // Desktop crumbs go where they say: Library opens the Library pane, the section opens its landing
   // page (not whatever was on screen before the editor). The phone ‹ keeps the editor's own way back.
   const trail: RailCrumb[] = crumbs ?? [
@@ -292,16 +302,7 @@ export function OvEditorHead({
       {splitCrumbs ? <EditorCrumbs items={trail} /> : null}
       <div className="ov-edhead__top">
         {splitCrumbs ? null : (
-          <button
-            type="button"
-            className="ov-edhead__back"
-            aria-label={localizeUi("ui.chat.scheduletimeline.value1Value2", {
-              value1: localize("Back to"),
-              value2: label,
-            })}
-            title={label}
-            onClick={goBack}
-          >
+          <button type="button" className="ov-edhead__back" aria-label={backLabel} title={backLabel} onClick={goBack}>
             <ChevronLeft size={26} aria-hidden="true" />
           </button>
         )}
