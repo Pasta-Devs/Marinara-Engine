@@ -1919,12 +1919,14 @@
   gap: 0.25rem;
   padding-inline: 0.375rem;
 }
+/* The tools wrap instead of squeezing: on one line "Groups (1)" ran under Edit and the token total was cut off. */
 .ov-cs.ov-cs .ovm-cs-page__body .ov-po-tools {
-  flex-wrap: nowrap;
-  gap: 0.125rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.125rem;
   padding-inline: 0;
 }
 .ov-cs.ov-cs .ovm-cs-page__body .ov-po-tools .mari-editor-action {
+  flex-shrink: 0;
   padding-inline: 0.5rem;
   white-space: nowrap;
 }
