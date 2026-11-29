@@ -618,6 +618,9 @@ export function ChatSettingsDrawer({
     () => (typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : (chat.metadata ?? {})),
     [chat.metadata],
   );
+  const defaultRoleplayDisplayStyle = useUIStore((s) => s.roleplayDisplayStyle);
+  const roleplayDisplayStyle: "classic" | "visual-novel" =
+    (metadata.roleplayDisplayStyle ?? defaultRoleplayDisplayStyle) === "visual-novel" ? "visual-novel" : "classic";
   const groupChatMode = normalizeGroupChatMode(metadata.groupChatMode);
   // The dice in the title bar: one click turns the Tracker Panel on and shows it, the next turns it off.
   const trackerPanelToggleAvailable =
@@ -4199,6 +4202,10 @@ export function ChatSettingsDrawer({
                             {renderAgentLorebookAttachment("expression")}
                             <ExpressionSpriteSettings
                               chatId={chat.id}
+                              displayStyle={isRoleplayMode ? roleplayDisplayStyle : undefined}
+                              onDisplayStyleChange={(style) =>
+                                updateMeta.mutate({ id: chat.id, roleplayDisplayStyle: style })
+                              }
                               displayModes={spriteDisplayModes}
                               onToggleDisplayMode={toggleSpriteDisplayMode}
                               onlyActiveSprites={metadata.expressionOnlyActiveSprites === true}

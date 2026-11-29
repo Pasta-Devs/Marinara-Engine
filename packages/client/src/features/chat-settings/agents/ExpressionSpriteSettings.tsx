@@ -37,6 +37,9 @@ interface SpriteLayoutSubject {
 
 interface ExpressionSpriteSettingsProps {
   chatId: string;
+  /** Roleplay only: where the sprites stand, behind the messages or on the Visual Novel stage. */
+  displayStyle?: "classic" | "visual-novel";
+  onDisplayStyleChange?: (style: "classic" | "visual-novel") => void;
   displayModes: readonly SpriteDisplayMode[];
   onToggleDisplayMode: (mode: SpriteDisplayMode) => void;
   expressionAvatarsEnabled: boolean;
@@ -73,6 +76,8 @@ interface ExpressionSpriteSettingsProps {
 
 export function ExpressionSpriteSettings({
   chatId,
+  displayStyle,
+  onDisplayStyleChange,
   displayModes,
   onToggleDisplayMode,
   expressionAvatarsEnabled,
@@ -110,6 +115,29 @@ export function ExpressionSpriteSettings({
 
   return (
     <>
+      {displayStyle && onDisplayStyleChange && (
+        // QC Nov 28 p2 H3: Classic keeps the sprites behind the message stack, where the newest reply covers
+        // them; Visual Novel gives them the stage. The choice was only in the chat's first setup.
+        <div className="space-y-1.5 rounded-lg bg-[var(--background)]/75 px-3 py-2 ring-1 ring-[var(--border)]">
+          <span className="block text-[0.6875rem] font-medium text-[var(--foreground)]">
+            {localizeUi("chat.roleplayVn.displayStyle")}
+          </span>
+          <AgentSettingsSegmentedControl
+            value={displayStyle}
+            options={[
+              { id: "classic", label: localizeUi("chat.roleplayVn.classic") },
+              { id: "visual-novel", label: localizeUi("chat.roleplayVn.visualNovel") },
+            ]}
+            onChange={onDisplayStyleChange}
+          />
+          <p className="text-[0.625rem] text-[var(--muted-foreground)]">
+            {displayStyle === "classic"
+              ? localizeUi("ui.chat.expressionSprites.classicStyleHint")
+              : localizeUi("ui.chat.expressionSprites.visualNovelStyleHint")}
+          </p>
+        </div>
+      )}
+
       <SpriteDisplayModeToggle modes={displayModes} onToggle={onToggleDisplayMode} />
 
       {onToggleOnlyActiveSprites && (
@@ -214,6 +242,9 @@ export function ExpressionSpriteSettings({
             <Image size="0.75rem" className="text-[var(--muted-foreground)]" />
             <span className="flex-1 text-[0.6875rem] text-[var(--muted-foreground)]">
               {localizeUi("ui.chat.expressionsetupfields.spriteLayout")}
+              <span className="ml-1.5 text-[0.5625rem] text-[var(--muted-foreground)]/80">
+                {localizeUi("ui.chat.expressionSprites.onThisDevice")}
+              </span>
             </span>
             <AgentSettingsActionButton
               onClick={onToggleSpriteArrange}
