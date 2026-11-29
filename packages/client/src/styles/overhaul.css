@@ -9068,7 +9068,9 @@ input.ov-edhead__title:focus {
 .ov-tab--group .ov-tab__main {
   padding-right: 0.4375rem;
 }
-.ov-tab--group.is-on .ov-tab__count {
+/* The group you're in: the same filled count on its tab above and at the start of its row. */
+.ov-tab--group.is-on .ov-tab__count,
+.ov-tabrow2__name .ov-tab__count {
   background: var(--ov-accent);
   color: var(--primary-foreground);
 }

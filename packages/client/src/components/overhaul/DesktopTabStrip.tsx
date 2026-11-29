@@ -54,7 +54,7 @@ type StripItem =
 
 type Drag = { kind: "tab"; key: string } | { kind: "group"; id: string };
 type DropSpot = { itemKey: string; where: "before" | "after" | "stack" };
-type MenuTarget = { kind: "tab"; entry: Placed } | { kind: "group"; id: string };
+type MenuTarget = { kind: "tab"; entry: Placed } | { kind: "group"; id: string; inRow?: boolean };
 type Menu = MenuTarget & { x: number; y: number };
 
 const DRAG_MIME = "application/x-marinara-tab";
@@ -125,7 +125,8 @@ export function DesktopTabStrip({
   // Where the "More tabs" menu opens. It's portalled out of the top bar, which clips everything
   // below its one row (audit H1: the menu opened invisibly).
   const [overflowAt, setOverflowAt] = useState<{ top: number; right: number } | null>(null);
-  const [renaming, setRenaming] = useState<string | null>(null);
+  // A group being renamed, in the place its menu was opened from: its tab in the top bar, or its row's name.
+  const [renaming, setRenaming] = useState<{ id: string; inRow: boolean } | null>(null);
 
   const items = useMemo<StripItem[]>(() => {
     const out: StripItem[] = [];
@@ -540,6 +541,24 @@ export function DesktopTabStrip({
     setMenu({ ...value, x: keyboard ? rect.left : event.clientX, y: keyboard ? rect.bottom + 4 : event.clientY });
   };
 
+  const renameInput = (id: string, name: string) => (
+    <input
+      className="ov-tab__rename"
+      autoFocus
+      defaultValue={name}
+      aria-label={localize("Group name")}
+      onFocus={(event) => event.currentTarget.select()}
+      onBlur={(event) => {
+        store().renameTabGroup(id, event.currentTarget.value);
+        setRenaming(null);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+        if (event.key === "Escape") setRenaming(null);
+      }}
+    />
+  );
+
   const overflowItems = items.filter((item) => clipped.has(item.itemKey));
   const overflowCount = overflowItems.reduce((sum, item) => sum + (item.type === "tab" ? 1 : item.entries.length), 0);
 
@@ -566,25 +585,33 @@ export function DesktopTabStrip({
         }
       }}
     >
-      <button
-        type="button"
-        className="ov-tabrow2__name"
-        title={localize("Group options")}
-        aria-haspopup="menu"
-        onClick={(event) => {
-          // The group's menu (rename, ungroup, close) opens under its name, on its first item from the keyboard.
-          const rect = event.currentTarget.getBoundingClientRect();
-          setOverflowOpen(false);
-          menuKeyboardRef.current = event.detail === 0;
-          menuOpenerRef.current = event.currentTarget;
-          setMenu({ kind: "group", id: currentGroup.id, x: rect.left, y: rect.bottom + 4 });
-        }}
-        onContextMenu={(event) => openMenu(event, { kind: "group", id: currentGroup.id })}
-      >
-        <Layers size={14} aria-hidden="true" />
-        <span className="ov-tabrow2__label">{currentGroup.name}</span>
-        <span className="ov-tab__count">{currentGroup.entries.length}</span>
-      </button>
+      {renaming?.id === currentGroup.id && renaming.inRow ? (
+        // Renamed from the row's menu: the name is edited here, where you asked for it (QC Nov 28, panel 3 P1).
+        <span className="ov-tabrow2__name">
+          <Layers size={14} aria-hidden="true" />
+          {renameInput(currentGroup.id, currentGroup.name)}
+        </span>
+      ) : (
+        <button
+          type="button"
+          className="ov-tabrow2__name"
+          title={localize("Group options")}
+          aria-haspopup="menu"
+          onClick={(event) => {
+            // The group's menu (rename, ungroup, close) opens under its name, on its first item from the keyboard.
+            const rect = event.currentTarget.getBoundingClientRect();
+            setOverflowOpen(false);
+            menuKeyboardRef.current = event.detail === 0;
+            menuOpenerRef.current = event.currentTarget;
+            setMenu({ kind: "group", id: currentGroup.id, inRow: true, x: rect.left, y: rect.bottom + 4 });
+          }}
+          onContextMenu={(event) => openMenu(event, { kind: "group", id: currentGroup.id, inRow: true })}
+        >
+          <Layers size={14} aria-hidden="true" />
+          <span className="ov-tabrow2__label">{currentGroup.name}</span>
+          <span className="ov-tab__count">{currentGroup.entries.length}</span>
+        </button>
+      )}
       {/* A theme's strip under the tabs (MARI to the Moon's ticker, Velvet Casket's fence, Granite Watch's hazard
           stripe) moves from the top bar to here while a group's row shows: --mari-tab-row-strip-bg and
           --mari-tab-row-strip-height draw it, [data-mari-part="tab-row-strip"] can animate it. */}
@@ -748,7 +775,7 @@ export function DesktopTabStrip({
                 dropClass(item.itemKey),
               )}
               style={fit.promoted === item.itemKey ? PROMOTED : undefined}
-              draggable={renaming !== item.id}
+              draggable={renaming?.id !== item.id}
               onDragStart={(event) => startDrag(event, { kind: "group", id: item.id })}
               onDragEnter={(event) => overStripItem(event, item)}
               onDragOver={(event) => overStripItem(event, item)}
@@ -757,29 +784,15 @@ export function DesktopTabStrip({
               onContextMenu={(event) => openMenu(event, { kind: "group", id: item.id })}
               {...touchMenu({ kind: "group", id: item.id })}
             >
-              {renaming === item.id ? (
-                <input
-                  className="ov-tab__rename"
-                  autoFocus
-                  defaultValue={item.name}
-                  aria-label={localize("Group name")}
-                  onFocus={(event) => event.currentTarget.select()}
-                  onBlur={(event) => {
-                    store().renameTabGroup(item.id, event.currentTarget.value);
-                    setRenaming(null);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") event.currentTarget.blur();
-                    if (event.key === "Escape") setRenaming(null);
-                  }}
-                />
+              {renaming?.id === item.id && !renaming.inRow ? (
+                renameInput(item.id, item.name)
               ) : (
                 <button
                   type="button"
                   className="ov-tab__main"
                   title={localize("Double-click to rename")}
                   onClick={() => activateGroup(item.id)}
-                  onDoubleClick={() => setRenaming(item.id)}
+                  onDoubleClick={() => setRenaming({ id: item.id, inRow: false })}
                 >
                   <Layers size={14} aria-hidden="true" className="ov-tab__icon" />
                   <span className="ov-tab__label" data-short={item.name.length <= 10 ? "true" : undefined}>
@@ -962,7 +975,11 @@ export function DesktopTabStrip({
                 </>
               ) : (
                 <>
-                  <button type="button" role="menuitem" onClick={() => setRenaming(menu.id)}>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => setRenaming({ id: menu.id, inRow: !!menu.inRow })}
+                  >
                     {localize("Rename group")}
                   </button>
                   <button type="button" role="menuitem" onClick={() => store().ungroupTabs(menu.id)}>
