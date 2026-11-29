@@ -1660,9 +1660,11 @@ function ConversationQuickSetup({
     </div>
   );
 
+  // The same field as Model above it: the wizard's filled input style made Prompt a 33px grey box under a 46px
+  // white one on a phone (mobile QC m3 L6).
   const renderConversationPresetPicker = () => (
     <PresetPickerField
-      triggerClassName={WIZARD_INPUT_CLASS}
+      triggerClassName="mari-chrome-field h-9 w-full min-w-0 px-2 py-0 text-[0.6875rem] max-sm:text-[13px] max-md:min-h-11 [@media(pointer:coarse)]:min-h-11"
       value={selectedPromptPresetId ?? ""}
       ariaLabel={localizeUi("ui.chatSettings.conversationpromptsection.promptPreset")}
       presets={promptPresetOptions}
