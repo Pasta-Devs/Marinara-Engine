@@ -9,6 +9,7 @@ import type { DB } from "../db/connection.js";
 import { chats, messages, memoryChunks } from "../db/schema/index.js";
 import { newId, now } from "../utils/id-generator.js";
 import { localEmbed } from "./local-embedder.js";
+import { isEmbeddingVector } from "./llm/embedding-vector.js";
 import { logger } from "../lib/logger.js";
 import { parseRoleplayUserCommands } from "./generation/roleplay-commands.js";
 const isLite = process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1";
@@ -216,11 +217,7 @@ export async function embedMemoryRecallTexts(
     }
 
     for (const embedding of embeddings) {
-      if (
-        !Array.isArray(embedding) ||
-        embedding.length === 0 ||
-        embedding.some((value) => typeof value !== "number" || !Number.isFinite(value))
-      ) {
+      if (!isEmbeddingVector(embedding)) {
         logger.warn("[memory-recall] Embedding source returned an invalid vector; preserving existing memory chunks");
         return [];
       }

@@ -83,6 +83,7 @@ import {
   stSelectiveLogic,
 } from "../services/lorebook/character-book-sync.js";
 import { getLocalSidecarProvider, LOCAL_SIDECAR_MODEL } from "../services/llm/local-sidecar.js";
+import { isEmbeddingVector } from "../services/llm/embedding-vector.js";
 import {
   createMemoryRecallEmbeddingSpaceId,
   formatMemoryRecallEmbeddingTexts,
@@ -1509,7 +1510,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     const remoteSource = useBuiltinEmbedding
       ? (resolvePseudoEmbeddingSource(BUILTIN_EMBEDDING_CONNECTION_ID, true) ?? null)
       : conn
-        ? await resolveMemoryRecallEmbeddingSource(app.db, { activeConnection: conn })
+        ? await resolveMemoryRecallEmbeddingSource(app.db, { activeConnection: conn }, true)
         : null;
     if (!useLocalSidecar && !remoteSource?.spaceId) {
       return reply.status(400).send({
@@ -1535,11 +1536,10 @@ export async function lorebooksRoutes(app: FastifyInstance) {
         error: "Every entry is excluded from vectorization. Include at least one entry before vectorizing.",
       });
     }
+    // #9960: a stored vector that is not a flat list of numbers (an earlier [[...]] from a URL without /v1) counts
+    // as missing, so Vectorize missing entries replaces it.
     const entries = body.onlyMissing
-      ? vectorizableEntries.filter((entry) => {
-          const embedding = (entry as Record<string, unknown>).embedding;
-          return !Array.isArray(embedding) || embedding.length === 0;
-        })
+      ? vectorizableEntries.filter((entry) => !isEmbeddingVector((entry as Record<string, unknown>).embedding))
       : vectorizableEntries;
     if (!entries.length) return { vectorized: 0, total: allEntries.length, skipped: allEntries.length };
 
@@ -1554,7 +1554,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
           LOCAL_SIDECAR_MODEL,
         );
       }
-      // The shared source formats the input profile itself, and logs and swallows provider errors.
+      // The shared source formats the input profile itself, and throws the provider's error for the reply below.
       const embeddings = await remoteSource.embed(batchTexts, undefined, "document");
       if (!embeddings) {
         throw new Error(`Embedding request through ${remoteSource.label} failed. Check the server log for details.`);
@@ -1564,9 +1564,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
 
     const texts = (entries as LorebookEntry[]).map(buildLorebookEntryEmbeddingText);
     const existingVectorEntries = body.onlyMissing
-      ? (vectorizableEntries as Array<Record<string, unknown>>).filter(
-          (entry) => Array.isArray(entry.embedding) && entry.embedding.length > 0,
-        )
+      ? (vectorizableEntries as Array<Record<string, unknown>>).filter((entry) => isEmbeddingVector(entry.embedding))
       : [];
     const existingEmbeddingDimension = Array.isArray(existingVectorEntries[0]?.embedding)
       ? existingVectorEntries[0].embedding.length
@@ -1599,9 +1597,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
           error: error instanceof Error ? error.message : "Lorebook embedding request failed",
         });
       }
-      const usableEmbeddingCount = embeddings.filter(
-        (embedding) => Array.isArray(embedding) && embedding.length > 0,
-      ).length;
+      const usableEmbeddingCount = embeddings.filter(isEmbeddingVector).length;
       if (embeddings.length !== batchTexts.length || usableEmbeddingCount !== batchTexts.length) {
         return reply.status(502).send({
           error: `Lorebook embedding request returned ${usableEmbeddingCount}/${batchTexts.length} usable vectors.`,

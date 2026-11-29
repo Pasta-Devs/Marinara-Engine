@@ -304,11 +304,13 @@ async function resolveFallbackEmbeddingSource(
   return resolveDefaultEmbeddingSource(db);
 }
 
+/** `throwErrors`: the provider error is thrown rather than logged and resolved null (Vectorize shows it, #9960). */
 export async function resolveMemoryRecallEmbeddingSource(
   db: DB,
   options: EmbeddingSourceOptions,
+  throwErrors = false,
 ): Promise<MemoryRecallEmbeddingSource | null> {
-  return resolveEmbeddingSource(db, options, true);
+  return resolveEmbeddingSource(db, options, true, throwErrors);
 }
 
 /**
