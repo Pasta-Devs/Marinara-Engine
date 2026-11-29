@@ -7,7 +7,7 @@
 // only; the star saves a model, and removing it can remove the saved Model
 // (decision 30).
 // ──────────────────────────────────────────────
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Check,
   ChevronDown,
@@ -2025,9 +2025,17 @@ export function ConnectionSwitcherBody({
                     starredEntries.length > 1 && orderToggle,
                   )
                 : !orderOnTitle && starredEntries.length > 1 && orderToggle}
-              {starredEntries.map((entry) =>
-                renderEntry(entry, { star: "all", away: true, order: starredEntries.length > 1 }),
-              )}
+              {/* Each account keeps its own star order, so Edit order names the account above its stars: the
+                  arrows move a model within that group (m2 M3). */}
+              {starredEntries.map((entry, index) => (
+                <Fragment key={entry.key}>
+                  {editOrder &&
+                    starredAccounts > 1 &&
+                    entry.group?.key !== starredEntries[index - 1]?.group?.key &&
+                    heading(entry.group?.name ?? "")}
+                  {renderEntry(entry, { star: "all", away: true, order: starredEntries.length > 1 })}
+                </Fragment>
+              ))}
             </section>
             {unstarredGroups.map(({ group, entries }) => (
               <section key={group.key} data-switcher-section="provider" aria-label={group.name}>
