@@ -2059,8 +2059,20 @@
 .ovm-drill-row__title + * {
   margin-left: auto;
 }
+/* A short value ("Default", "On") keeps its word; a long title wraps to a second line for it instead
+   ("Chat buttons & windows  Defa…", mobile QC m3 L7). */
+.ovm-drill-row__title:not(#ovm-x) {
+  flex: 0 1 auto;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  padding-block: 0.375rem;
+}
 .ovm-drill-row__value {
-  min-width: 0;
+  min-width: min(4.5em, 40%);
+  text-align: right;
   flex: 0 100 auto;
   overflow: hidden;
   color: var(--ov-muted);
@@ -3078,8 +3090,7 @@
   padding-bottom: var(--ovm-kb, 0px);
   /* The sheet covers the whole screen, so it is solid: a theme's see-through card colour (93% in MARI to the
      Moon and the dark default) showed the page's titles and buttons through the results (mobile QC m3 M6). */
-  background:
-    linear-gradient(var(--card), var(--card)), linear-gradient(var(--background), var(--background)), Canvas;
+  background: linear-gradient(var(--card), var(--card)), linear-gradient(var(--background), var(--background)), Canvas;
 }
 [data-ovm-omni] [data-component="GlobalOmnibar.Panel"] > header {
   order: 10;
