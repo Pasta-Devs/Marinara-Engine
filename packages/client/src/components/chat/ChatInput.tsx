@@ -136,8 +136,8 @@ const appliedImpersonateDrafts = new Map<string, string>();
 
 const submittedDrafts = createSubmittedDraftHold({
   get: (chatId) => useChatStore.getState().inputDrafts.get(chatId),
-  set: (chatId, text) => useChatStore.getState().setInputDraft(chatId, text),
-  clear: (chatId) => useChatStore.getState().clearInputDraft(chatId),
+  set: (chatId, text, options) => useChatStore.getState().setInputDraft(chatId, text, options),
+  clear: (chatId, options) => useChatStore.getState().clearInputDraft(chatId, options),
 });
 
 function getFileExtension(fileName: string): string {
@@ -629,7 +629,8 @@ export const ChatInput = memo(function ChatInput({
     const textarea = textareaRef.current;
     const chatId = useChatStore.getState().activeChatId;
     return () => {
-      // Cancel pending debounce timers
+      // Cancel pending debounce timers; the flush below saves the typing they held.
+      const edited = draftTimerRef.current !== null;
       if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
       if (resizeTimerRef.current) clearTimeout(resizeTimerRef.current);
       if (resizeFrameRef.current) cancelAnimationFrame(resizeFrameRef.current);
@@ -640,9 +641,9 @@ export const ChatInput = memo(function ChatInput({
       if (chatId && textarea) {
         const text = textarea.value;
         if (text.trim()) {
-          useChatStore.getState().setInputDraft(chatId, text);
+          useChatStore.getState().setInputDraft(chatId, text, { edited });
         } else {
-          submittedDrafts.storeEmpty(chatId);
+          submittedDrafts.storeEmpty(chatId, { edited });
         }
       }
     };
@@ -651,14 +652,16 @@ export const ChatInput = memo(function ChatInput({
   // Flush immediately when the page is being closed or discarded.
   useEffect(() => {
     const flushDraft = () => {
+      const edited = draftTimerRef.current !== null;
       if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+      draftTimerRef.current = null;
       const chatId = useChatStore.getState().activeChatId;
       const text = textareaRef.current?.value ?? "";
       if (!chatId) return;
       if (text.trim()) {
-        useChatStore.getState().setInputDraft(chatId, text);
+        useChatStore.getState().setInputDraft(chatId, text, { edited });
       } else {
-        submittedDrafts.storeEmpty(chatId);
+        submittedDrafts.storeEmpty(chatId, { edited });
       }
     };
     window.addEventListener("pagehide", flushDraft);
@@ -1011,6 +1014,7 @@ export const ChatInput = memo(function ChatInput({
     }
     // Cancel pending draft debounce so clearInputDraft isn't overwritten
     if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+    draftTimerRef.current = null;
 
     const hasText = raw.trim().length > 0;
     const hasFiles = attachments.length > 0;
@@ -1688,9 +1692,9 @@ export const ChatInput = memo(function ChatInput({
       draftTimerRef.current = setTimeout(() => {
         draftTimerRef.current = null;
         if (text.trim()) {
-          setInputDraft(chatId, text);
+          setInputDraft(chatId, text, { edited: true });
         } else {
-          submittedDrafts.storeEmpty(chatId);
+          submittedDrafts.storeEmpty(chatId, { edited: true });
         }
       }, 300);
     },

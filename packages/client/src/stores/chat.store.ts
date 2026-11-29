@@ -123,6 +123,8 @@ function saveChatEntry<V>(key: string, chatId: string, value: V | undefined) {
   else localStorage.setItem(key, JSON.stringify([...m]));
 }
 
+export type InputDraftSaveOptions = { edited?: boolean };
+
 /** Save one chat's draft to localStorage. */
 function saveDraft(chatId: string, text: string | undefined) {
   try {
@@ -350,9 +352,10 @@ interface ChatState {
   setSetupWizardChatId: (chatId: string | null) => void;
   setShouldOpenWizardInShortcutMode: (v: boolean) => void;
   setPendingNewChatMode: (mode: ChatMode | null, origin?: "home" | "sidebar" | null) => void;
-  setInputDraft: (chatId: string, text: string) => void;
+  /** `edited`: the text comes from typing in this window, not from leaving or closing the chat with it shown. */
+  setInputDraft: (chatId: string, text: string, options?: InputDraftSaveOptions) => void;
   setReplyDraft: (chatId: string, reply: MessageReply | null) => void;
-  clearInputDraft: (chatId: string) => void;
+  clearInputDraft: (chatId: string, options?: InputDraftSaveOptions) => void;
   setPendingSpatialTransition: (chatId: string, draft: PendingSpatialTransitionDraft) => void;
   clearPendingSpatialTransition: (chatId: string, commandId?: string) => void;
   setPendingSpatialTransitionStatus: (chatId: string, status: PendingSpatialTransitionDraft["status"]) => void;
@@ -838,19 +841,29 @@ export const useChatStore = create<ChatState>()(
         else replyDrafts.delete(chatId);
         return { replyDrafts };
       }),
-    setInputDraft: (chatId: string, text: string) =>
+    setInputDraft: (chatId, text, options) =>
       set((state) => {
         // Unchanged (a chat switch saves the draft it leaves): keep the map, so the chat list doesn't draw again.
-        if ((state.inputDrafts.get(chatId) ?? "") === text) return state;
+        // Another window on this chat (the split view's other side, another tab) may have saved its own draft
+        // since this one last did. Typing here is then the last word, even when it ends where this window last
+        // saved (typed and taken back between saves), so it is still written; leaving the chat leaves theirs.
+        if ((state.inputDrafts.get(chatId) ?? "") === text) {
+          if (options?.edited) saveDraft(chatId, text || undefined);
+          return state;
+        }
         const m = new Map(state.inputDrafts);
         if (text) m.set(chatId, text);
         else m.delete(chatId);
         saveDraft(chatId, text || undefined);
         return { inputDrafts: m };
       }),
-    clearInputDraft: (chatId: string) =>
+    clearInputDraft: (chatId, options) =>
       set((state) => {
-        if (!state.inputDrafts.has(chatId)) return state;
+        if (!state.inputDrafts.has(chatId)) {
+          // As above: emptying the box here clears another window's newer draft too.
+          if (options?.edited) saveDraft(chatId, undefined);
+          return state;
+        }
         const m = new Map(state.inputDrafts);
         m.delete(chatId);
         saveDraft(chatId, undefined);

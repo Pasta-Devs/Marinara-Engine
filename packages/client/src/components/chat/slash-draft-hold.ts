@@ -1,9 +1,12 @@
 import type { SlashCommandContext } from "../../lib/slash-commands";
 
+/** `edited`: the save comes from typing in this window (see the chat store's setInputDraft). */
+type DraftSaveOptions = { edited?: boolean };
+
 export interface InputDraftStore {
   get: (chatId: string) => string | undefined;
-  set: (chatId: string, text: string) => void;
-  clear: (chatId: string) => void;
+  set: (chatId: string, text: string, options?: DraftSaveOptions) => void;
+  clear: (chatId: string, options?: DraftSaveOptions) => void;
 }
 
 /**
@@ -28,10 +31,10 @@ export function createSubmittedDraftHold(drafts: InputDraftStore) {
       if (succeeded && drafts.get(chatId) === text) drafts.clear(chatId);
     },
     /** Stores an empty box's draft: nothing, or the held text of a command still running in that chat. */
-    storeEmpty(chatId: string) {
+    storeEmpty(chatId: string, options?: DraftSaveOptions) {
       const text = held.get(chatId);
-      if (text) drafts.set(chatId, text);
-      else drafts.clear(chatId);
+      if (text) drafts.set(chatId, text, options);
+      else drafts.clear(chatId, options);
     },
     /** The draft to show on opening a chat. A held draft comes back only if its command fails. */
     shownDraft(chatId: string, storedDraft: string) {
