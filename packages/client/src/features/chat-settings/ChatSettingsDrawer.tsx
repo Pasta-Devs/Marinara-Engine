@@ -4221,7 +4221,19 @@ export function ChatSettingsDrawer({
                               chatId={chat.id}
                               displayStyle={isRoleplayMode ? roleplayDisplayStyle : undefined}
                               onDisplayStyleChange={(style) =>
-                                updateMeta.mutate({ id: chat.id, roleplayDisplayStyle: style })
+                                updateMeta.mutate({
+                                  id: chat.id,
+                                  roleplayDisplayStyle: style,
+                                  ...(metadata.spriteStageOffer === "pending" ? { spriteStageOffer: "done" } : {}),
+                                })
+                              }
+                              stageOffer={roleplayDisplayStyle === "classic" && metadata.spriteStageOffer === "pending"}
+                              onAnswerStageOffer={(useStage) =>
+                                updateMeta.mutate({
+                                  id: chat.id,
+                                  spriteStageOffer: "done",
+                                  ...(useStage ? { roleplayDisplayStyle: "visual-novel" } : {}),
+                                })
                               }
                               displayModes={spriteDisplayModes}
                               onToggleDisplayMode={toggleSpriteDisplayMode}

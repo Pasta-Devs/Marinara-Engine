@@ -238,3 +238,4 @@ Conversation mode can use familiar message bubbles, but roleplay and game mode s
 - **Don't** build developer-only control panels that assume technical confidence. Advanced settings still need clear labels, forgiving defaults, and helpful validation.
 - **Don't** use colored side-stripe borders, decorative gradient text, nested cards, or glassmorphism as the default layout answer.
 - **Don't** rely on hover for important mobile actions.
+- **Don't** open settings or editors in a modal or popover. They live inline in their pane or page; a multi-step tool becomes a page of its tab (the sprite generator, with its prompt review and model picker, is a page of the Sprites tab). The exceptions are one-shot windows that pick or bring in one thing and close: the in-chat background picker, the character Import window, and the shared picker windows under Inputs / Fields.

@@ -615,6 +615,12 @@ export interface ChatMetadata {
   spriteCharacterVisualSettings?: Record<string, SpriteCharacterVisualSettings>;
   /** When true, roleplay message avatars use the per-message Expression Engine sprite when one is available. */
   expressionAvatarsEnabled?: boolean;
+  /** Set once the sprite layout (side, sizes, opacity, Expression Avatars) is saved with the chat rather than per
+   *  browser, so a device's older per-browser layout no longer replaces it. */
+  spriteLayoutSynced?: boolean;
+  /** "pending" right after the Expression Engine is added to a Classic roleplay: its card asks once whether to show
+   *  the sprites on the Visual Novel stage. "done" once answered or the display style is changed. */
+  spriteStageOffer?: "pending" | "done";
   /** Non-empty text replaces individual character card scenarios for this group chat. */
   groupScenarioText?: string;
   /** Prose Guardian per-chat banned words/settings applied to the rewrite prompt. */

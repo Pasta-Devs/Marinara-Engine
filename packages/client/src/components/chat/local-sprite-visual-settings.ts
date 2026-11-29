@@ -217,3 +217,63 @@ export function saveLocalSpriteVisualSettings(
 
   return next;
 }
+
+/** The layout choices saved with the chat, so every device shows the same: side, sizes, opacity, Expression
+ *  Avatars and each character's own side and size. Dragged places and 3D framing stay on the device, since they
+ *  depend on its screen. */
+const CHAT_SPRITE_VISUAL_KEYS = [
+  "spritePosition",
+  "expressionSpriteScale",
+  "fullBodySpriteScale",
+  "expressionSpriteOpacity",
+  "fullBodySpriteOpacity",
+  "expressionAvatarsEnabled",
+  "characterOverrides",
+] as const;
+type ChatSpriteVisualKey = (typeof CHAT_SPRITE_VISUAL_KEYS)[number];
+
+/** Set on a chat once its layout is saved with it: later a device's own older layout no longer replaces it. */
+export const SPRITE_LAYOUT_SYNCED_KEY = "spriteLayoutSynced";
+
+/** A layout change as a chat metadata patch, under the metadata's own names. The legacy shared `spriteScale` and
+ *  `spriteOpacity` are left alone: full-body values fall back to them, so writing a face size there would resize
+ *  the bodies too. Empty when the change has no synced part. */
+export function chatSpriteVisualMetadataPatch(patch: Partial<LocalSpriteVisualSettings>): Record<string, unknown> {
+  const metadata: Record<string, unknown> = {};
+  if (patch.spritePosition) metadata.spritePosition = patch.spritePosition;
+  if (patch.expressionSpriteScale !== undefined) metadata.expressionSpriteScale = patch.expressionSpriteScale;
+  if (patch.fullBodySpriteScale !== undefined) metadata.fullBodySpriteScale = patch.fullBodySpriteScale;
+  if (patch.expressionSpriteOpacity !== undefined) metadata.expressionSpriteOpacity = patch.expressionSpriteOpacity;
+  if (patch.fullBodySpriteOpacity !== undefined) metadata.fullBodySpriteOpacity = patch.fullBodySpriteOpacity;
+  if (patch.expressionAvatarsEnabled !== undefined) metadata.expressionAvatarsEnabled = patch.expressionAvatarsEnabled;
+  if (patch.characterOverrides !== undefined) {
+    metadata.spriteCharacterVisualSettings = normalizeSpriteCharacterVisualSettingsMap(patch.characterOverrides);
+  }
+  if (Object.keys(metadata).length > 0) metadata[SPRITE_LAYOUT_SYNCED_KEY] = true;
+  return metadata;
+}
+
+/** The part of a layout change that stays on this device (dragged places, 3D framing). */
+export function deviceSpriteVisualPatch(patch: Partial<LocalSpriteVisualSettings>): Partial<LocalSpriteVisualSettings> {
+  return Object.fromEntries(
+    Object.entries(patch).filter(([key]) => !CHAT_SPRITE_VISUAL_KEYS.includes(key as ChatSpriteVisualKey)),
+  ) as Partial<LocalSpriteVisualSettings>;
+}
+
+/**
+ * Before the layout synced, all of it was kept per browser. Takes this browser's old synced choices for a chat out
+ * of storage and returns them as a metadata patch (null when there were none). The caller saves them with the
+ * chat unless it already holds a synced layout, so the first device to open the chat brings its layout along and
+ * the others adopt it.
+ */
+export function takeLegacyChatSpriteVisualSettings(chatId: string | null | undefined): Record<string, unknown> | null {
+  if (!chatId) return null;
+  const allSettings = readAllLocalSpriteVisualSettings();
+  const current = allSettings[chatId];
+  if (!current || !CHAT_SPRITE_VISUAL_KEYS.some((key) => Object.prototype.hasOwnProperty.call(current, key))) {
+    return null;
+  }
+  writeAllLocalSpriteVisualSettings({ ...allSettings, [chatId]: deviceSpriteVisualPatch(current) });
+  const metadata = chatSpriteVisualMetadataPatch(current);
+  return Object.keys(metadata).length > 0 ? metadata : null;
+}

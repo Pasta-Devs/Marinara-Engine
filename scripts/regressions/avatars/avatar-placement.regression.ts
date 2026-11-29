@@ -1,3 +1,5 @@
+// Sizes, side, opacity and Expression Avatars are saved with the chat (owner decision, 2026-11-29); dragged places
+// and framing stay on the device.
 // Exercise ChatArea's actual layout callbacks with React's state commits held back, rather than mounting the chat.
 // Roleplay, Visual Novel and Game avatars and Chat Settings' Avatars drawer all save through them (maintainer
 // decision, 2026-10-19: avatars are arranged, sized and framed from the drawer, not from buttons on the stage).
@@ -7,7 +9,10 @@ import ts from "typescript";
 import type { SpritePlacement } from "../../../packages/shared/src/types/chat.ts";
 import type { AvatarFraming } from "../../../packages/client/src/features/avatars/contract.ts";
 import {
+  chatSpriteVisualMetadataPatch,
+  deviceSpriteVisualPatch,
   loadLocalSpriteVisualSettings,
+  takeLegacyChatSpriteVisualSettings,
   saveLocalSpriteVisualSettings,
   normalizeSpriteCharacterVisualSettingsMap,
   type LocalSpriteVisualSettings,
@@ -52,6 +57,8 @@ const data = new Map<string, string>();
 let phase = "event";
 let rejectWrites = false;
 const writes: string[] = [];
+/** Every chat metadata patch the callbacks sent, in order. */
+const metaPatches: Array<Record<string, unknown>> = [];
 const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
 Object.defineProperty(globalThis, "window", {
   configurable: true,
@@ -90,6 +97,12 @@ function harness(chatId: string, refChatId = chatId) {
           : chatMeta.spritePlacements,
       ),
     },
+    chatCharacterOverridesRef: {
+      current: { chatId, overrides: normalizeSpriteCharacterVisualSettingsMap(chatMeta.spriteCharacterVisualSettings) },
+    },
+    updateSpriteLayoutMeta: { mutate: (patch: Record<string, unknown>) => metaPatches.push(patch) },
+    chatSpriteVisualMetadataPatch,
+    deviceSpriteVisualPatch,
     loadLocalSpriteVisualSettings,
     saveLocalSpriteVisualSettings,
     normalizeSpriteCharacterVisualSettingsMap,
@@ -130,14 +143,19 @@ try {
     "both owner moves survive a batched commit and retain metadata placements",
   );
   assert.deepEqual(
-    saved.characterOverrides,
+    metaPatches.at(-1),
     {
-      a: { expressionSpriteScale: 0.8, fullBodySpriteScale: 0.7 },
-      legacy: { fullBodySpriteOpacity: 0.4 },
-      b: { fullBodySpriteScale: 1.2 },
+      id: "chat-a",
+      spriteCharacterVisualSettings: {
+        a: { expressionSpriteScale: 0.8, fullBodySpriteScale: 0.7 },
+        legacy: { fullBodySpriteOpacity: 0.4 },
+        b: { fullBodySpriteScale: 1.2 },
+      },
+      spriteLayoutSynced: true,
     },
-    "both sizes survive and preserve other per-owner fields",
+    "both sizes are saved with the chat, survive a batched commit and preserve other per-owner fields",
   );
+  assert.equal(saved.characterOverrides, undefined, "sizes are no longer kept on the device");
   assert.deepEqual(saved.avatarFramings, { a: "full-body", b: "half-body" }, "both framings survive");
   assert.deepEqual(loadLocalSpriteVisualSettings("chat-a"), saved, "the complete result is persisted");
   assert.ok(writes.length > 0 && writes.every((entry) => entry === "event"), "no persistence runs in an updater");
@@ -149,7 +167,7 @@ try {
     { legacy: { x: 30, y: 90 } },
     "Reset clears every avatar position and keeps the sprites'",
   );
-  assert.deepEqual(loadLocalSpriteVisualSettings("chat-a").characterOverrides, saved.characterOverrides);
+  assert.equal(metaPatches.length, 2, "Reset only touches the device's places");
   assert.deepEqual(loadLocalSpriteVisualSettings("chat-a").avatarFramings, saved.avatarFramings, "framing stays");
 
   const writeCount = writes.length;
@@ -159,6 +177,7 @@ try {
   chat.edits.handleAvatarFramingChange("stale", "full-body");
   chat.edits.handleResetAvatarPlacements();
   assert.equal(writes.length, writeCount, "callbacks from the previous chat cannot save after a switch");
+  assert.equal(metaPatches.length, 2, "nor save to the chat");
 
   saveLocalSpriteVisualSettings("chat-b", { spritePlacements: { "b:avatar": { x: 60, y: 90 } } });
   const switched = harness("chat-b", "chat-a");
@@ -206,6 +225,32 @@ try {
     "queued moves remain visible even when the preference cache cannot save",
   );
   assert.deepEqual(unsaved.avatarFramings, { a: "full-body" }, "and so does the framing");
+  rejectWrites = false;
+
+  // A browser's old per-browser layout leaves its storage once, as a metadata patch; its dragged places stay.
+  saveLocalSpriteVisualSettings("legacy-chat", {
+    spritePosition: "right",
+    expressionSpriteScale: 0.6,
+    fullBodySpriteOpacity: 0.5,
+    expressionAvatarsEnabled: true,
+    characterOverrides: { a: { spritePosition: "left" } },
+    spritePlacements: { a: { x: 40, y: 90 } },
+    avatarFramings: { a: "full-body" },
+  });
+  assert.deepEqual(takeLegacyChatSpriteVisualSettings("legacy-chat"), {
+    spritePosition: "right",
+    expressionSpriteScale: 0.6,
+    fullBodySpriteOpacity: 0.5,
+    expressionAvatarsEnabled: true,
+    spriteCharacterVisualSettings: { a: { spritePosition: "left" } },
+    spriteLayoutSynced: true,
+  });
+  assert.deepEqual(loadLocalSpriteVisualSettings("legacy-chat"), {
+    spritePlacements: { a: { x: 40, y: 90 } },
+    avatarFramings: { a: "full-body" },
+  });
+  assert.equal(takeLegacyChatSpriteVisualSettings("legacy-chat"), null, "and only once");
+  assert.equal(takeLegacyChatSpriteVisualSettings("never-opened"), null);
 } finally {
   if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
   else Reflect.deleteProperty(globalThis, "window");

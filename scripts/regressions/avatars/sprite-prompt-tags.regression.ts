@@ -16,7 +16,11 @@ import {
   selectSpriteChromaMatte,
   spriteBackgroundContract,
 } from "../../../packages/server/src/services/image/sprite-background.service.js";
-import { SPRITES_EXPRESSION_SHEET } from "../../../packages/server/src/services/prompt-overrides/index.js";
+import { appearanceAsTags } from "../../../packages/server/src/services/image/appearance-tags.js";
+import {
+  SPRITES_EXPRESSION_SHEET,
+  SPRITES_FULL_BODY_SHEET,
+} from "../../../packages/server/src/services/prompt-overrides/index.js";
 
 const styleProfiles = createDefaultImageStyleProfileSettings();
 const expressions = ["neutral", "happy", "sad", "angry", "surprised", "smirk"];
@@ -83,5 +87,40 @@ assert.equal(
   buildSpriteTagPrompt({ fullBody: true, single: true, labels: ["victory_pose"], appearance: "1boy" }),
   "solo, full body, standing, looking at viewer, 1boy, victory pose, white background, simple background",
 );
+
+// A prose appearance reaches NovelAI as tags, not as a sentence it reads as a caption; tags pass through.
+assert.equal(
+  buildSpriteTagPrompt({
+    fullBody: false,
+    single: true,
+    labels: ["happy"],
+    appearance: "A young woman with mint green hair and amber eyes. She wears a red scarf and a black and white dress.",
+  }),
+  "solo, portrait, upper body, looking at viewer, young woman, mint green hair, amber eyes, red scarf, black and white dress, happy, white background, simple background",
+);
+assert.equal(
+  appearanceAsTags("Tall man, short black hair; he is wearing a long grey coat with silver buttons."),
+  "tall man, short black hair, long grey coat, silver buttons",
+);
+assert.equal(appearanceAsTags("1girl, mint green hair, red scarf."), "1girl, mint green hair, red scarf");
+assert.equal(appearanceAsTags("  "), "");
+
+// The sheets' own layout lines never ask for the borders or separator lines their background negatives exclude.
+for (const sheetPrompt of [
+  SPRITES_EXPRESSION_SHEET.defaultBuilder(SPRITES_EXPRESSION_SHEET.exampleContext),
+  SPRITES_FULL_BODY_SHEET.defaultBuilder(SPRITES_FULL_BODY_SHEET.exampleContext),
+]) {
+  assert.doesNotMatch(sheetPrompt, /gutter|thin straight borders|borders? or/iu);
+  assert.match(sheetPrompt, /only by even empty background space, without any drawn line between cells/u);
+  // Compiled for a prose model (Codex), the layout line still asks for no lines, never for lines.
+  const compiled = compileSpritePrompt(sheetPrompt, {
+    appearance: "mint green hair, red scarf",
+    styleProfiles,
+    imageDefaults: normalizeImageGenerationProfile({}, "openai").profile,
+  });
+  assert.match(compiled.prompt, /set apart from its neighbours only by even empty background space/u);
+  assert.doesNotMatch(compiled.prompt, /(?:^|, )(?:frames|borders|separator lines|gutters|drawn line)\b/u);
+  assert.match(compiled.negativePrompt, /\bdrawn line between cells\b/u);
+}
 
 console.log("sprite prompt tags: ok");

@@ -5556,7 +5556,7 @@ test("Matched full-body sprites approve a neutral anchor before sending each exp
     await editor.getByRole("button", { name: "Add sprites", exact: true }).click();
     await editor.getByRole("button", { name: "Generate Sprite", exact: true }).click();
 
-    const modal = page.getByRole("dialog", { name: "Generate Sprites" });
+    const modal = page.getByRole("region", { name: "Generate Sprites" });
     await expect(modal).toBeVisible();
     await expect(modal.getByRole("checkbox", { name: "Transparent sprite background" })).toBeChecked();
     await modal.getByRole("checkbox", { name: "Match existing expression sprites" }).check();

@@ -35,6 +35,7 @@ import {
   type UsedSpriteCleanupEngine,
   type SpriteChromaMatte,
 } from "../services/image/sprite-background.service.js";
+import { appearanceAsTags } from "../services/image/appearance-tags.js";
 import { pixelizeImage, PixelizeInputError } from "../services/image/pixelize.service.js";
 import { getSharp } from "../services/image/sharp-runtime.js";
 import type { DB } from "../db/connection.js";
@@ -435,8 +436,8 @@ export function spriteConnectionTakesTags(connection: SpriteTransparencyConnecti
 
 /**
  * A sprite prompt as Danbooru tags, for NovelAI: a sheet lists one expression (or pose) tag per cell in reading
- * order, a single sprite its one expression. The background stays "white background" so the matte or transparency
- * replaces it as for every other prompt.
+ * order, a single sprite its one expression, after the appearance as tags. The background stays "white background"
+ * so the matte or transparency replaces it as for every other prompt.
  */
 export function buildSpriteTagPrompt(args: {
   fullBody: boolean;
@@ -453,7 +454,8 @@ export function buildSpriteTagPrompt(args: {
       : "expression chart, character sheet, multiple views, portrait, upper body, same character, grid";
   return [
     lead,
-    args.appearance.trim().replace(/[.\s]+$/u, ""),
+    // A card's appearance is often prose; NovelAI reads a sentence as a caption.
+    appearanceAsTags(args.appearance),
     args.labels.map(formatSpriteLabelForPrompt).join(", "),
     "white background, simple background",
   ]
@@ -1101,7 +1103,7 @@ function buildFullBodyExpressionSheetPrompt({
     `target output canvas is ${sheetWidth}x${sheetHeight} pixels, with each cell exactly ${cellWidth}x${cellHeight} pixels,`,
     `strict ${cols} columns by ${rows} rows grid, exactly ${cellCount} equally sized tall rectangular cells,`,
     `all vertical grid cuts are evenly spaced every ${cellWidth} pixels and all horizontal grid cuts every ${cellHeight} pixels,`,
-    `solid white background, thin straight borders or clean gutters separating every cell,`,
+    `solid white background, every cell set apart from its neighbours only by even empty background space, without any drawn line between cells,`,
     `same character in every cell, same outfit, same proportions, same scale, consistent art style,`,
     `first ${readableExpressions.length} cells left-to-right top-to-bottom must match these facial expressions while keeping the same relaxed standing idle pose: ${readableExpressions.join(", ")},`,
     fillerCount > 0
@@ -1110,7 +1112,7 @@ function buildFullBodyExpressionSheetPrompt({
     `${appearance},`,
     `each cell shows one complete full-body character from head to toe, centered upright, feet visible, no cropping,`,
     `the character must use no more than 78% of the cell height; leave at least 10% empty padding above the head and 12% empty padding below the feet inside every cell,`,
-    `feet and shoes must be clearly above the bottom border or gutter, especially in the final row, never touching or cut by the cell edge,`,
+    `feet and shoes must be clearly above the bottom edge of the cell, especially in the final row, never touching or cut by the cell edge,`,
     `keep every sprite fully inside its own cell; no hair, feet, clothing, weapons, shadows, or effects may cross into another cell,`,
     `only the face and mood change between the expression cells; body pose stays idle and relaxed,`,
     `do not create action, walking, running, attack, casting, combat, jumping, sitting, or victory poses,`,
@@ -1417,7 +1419,8 @@ async function buildSpritePromptPlan(
   }
   const expressionList = expressions.join(", ");
   const promptOverridesStorage = createPromptOverridesStorage(db);
-  const trimmedAppearance = body.appearance?.trim() || "";
+  // A tag model gets the appearance as tags everywhere it goes, the compiler's copy of it included.
+  const trimmedAppearance = tagPrompt ? appearanceAsTags(body.appearance ?? "") : body.appearance?.trim() || "";
   const nativeTransparentPng = resolveSpriteNativeTransparency(connection, body.nativeTransparentPng === true);
   const transparencyTags = nativeTransparentPng && resolveSpriteTransparencyTags(connection);
   const matte = selectSpriteChromaMatte(trimmedAppearance);

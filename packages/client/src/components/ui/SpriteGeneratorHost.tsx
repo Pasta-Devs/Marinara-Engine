@@ -1,0 +1,110 @@
+// ──────────────────────────────────────────────
+// Sprite generator runs that outlive their page
+// ──────────────────────────────────────────────
+// The sprite generator is a page of the Sprites tab (and of the 2D avatar face maker). Generations cost money, so a
+// run must not stop when that page goes away: leaving the tab, the editor or the character. Each open generator is
+// a session kept by the host at the app root, rendered through a portal into its own container node. The page shows
+// it by moving that node into a slot; when the page unmounts the node moves to a hidden parking spot and the run goes
+// on. Coming back moves it into the new slot with its progress, review or result, its React state untouched.
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, type ComponentProps } from "react";
+import { createPortal } from "react-dom";
+import { create } from "zustand";
+import type { SpriteGenerationModal as SpriteGenerator } from "./SpriteGenerationModal";
+
+// Loaded with the first generator opened, so the app's first load doesn't carry it.
+const SpriteGenerationModal = lazy(() =>
+  import("./SpriteGenerationModal").then((m) => ({ default: m.SpriteGenerationModal })),
+);
+
+export type SpriteGeneratorProps = Omit<ComponentProps<typeof SpriteGenerator>, "open" | "onClose">;
+
+type Session = { props: SpriteGeneratorProps; node: HTMLDivElement };
+
+const useSpriteGeneratorStore = create<{ sessions: Record<string, Session> }>(() => ({ sessions: {} }));
+
+let parking: HTMLDivElement | null = null;
+/** Where the containers of generators whose page is not shown wait; hidden, so nothing of them is seen or read. */
+function parkingNode(): HTMLDivElement {
+  if (!parking) {
+    parking = document.createElement("div");
+    parking.hidden = true;
+    parking.setAttribute("data-sprite-generator-parking", "");
+    document.body.appendChild(parking);
+  }
+  return parking;
+}
+
+/** Opens the generator for `key` (such as "character:<id>"), or keeps the one already running there. */
+export function openSpriteGenerator(key: string, props: SpriteGeneratorProps) {
+  const { sessions } = useSpriteGeneratorStore.getState();
+  if (sessions[key]) return;
+  const node = document.createElement("div");
+  parkingNode().appendChild(node);
+  useSpriteGeneratorStore.setState({ sessions: { ...sessions, [key]: { props, node } } });
+}
+
+/** Ends the session: Back, Cancel or a save. The generator unmounts, which stops anything still running. */
+export function closeSpriteGenerator(key: string) {
+  const { sessions } = useSpriteGeneratorStore.getState();
+  const session = sessions[key];
+  if (!session) return;
+  const next = { ...sessions };
+  delete next[key];
+  useSpriteGeneratorStore.setState({ sessions: next });
+  // After React has unmounted the portal's contents.
+  queueMicrotask(() => session.node.remove());
+}
+
+/** Whether a generator is open (running, reviewing or showing a result) for `key`. */
+export function useSpriteGeneratorOpen(key: string) {
+  return useSpriteGeneratorStore((state) => key in state.sessions);
+}
+
+/** Mounted once at the app root: keeps every open generator alive whether or not its page is shown. */
+export function SpriteGeneratorHost() {
+  const sessions = useSpriteGeneratorStore((state) => state.sessions);
+  return (
+    <>
+      {Object.entries(sessions).map(([key, session]) =>
+        createPortal(
+          <Suspense fallback={null}>
+            <SpriteGenerationModal {...session.props} open onClose={() => closeSpriteGenerator(key)} />
+          </Suspense>,
+          session.node,
+          key,
+        ),
+      )}
+    </>
+  );
+}
+
+/**
+ * Where the Sprites tab shows its generator. Gives the session the page's latest props (sprites saved meanwhile,
+ * a new callback) and holds its container while mounted; on unmount the container is parked and the run continues.
+ */
+export function SpriteGeneratorSlot({ sessionKey, ...props }: SpriteGeneratorProps & { sessionKey: string }) {
+  const slotRef = useRef<HTMLDivElement>(null);
+  const node = useSpriteGeneratorStore((state) => state.sessions[sessionKey]?.node);
+
+  useEffect(() => {
+    const { sessions } = useSpriteGeneratorStore.getState();
+    const session = sessions[sessionKey];
+    if (!session) return;
+    useSpriteGeneratorStore.setState({ sessions: { ...sessions, [sessionKey]: { ...session, props } } });
+    // The props are a fresh object each render; their fields decide whether anything changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionKey, ...Object.values(props)]);
+
+  useLayoutEffect(() => {
+    const slot = slotRef.current;
+    if (!slot || !node) return;
+    slot.appendChild(node);
+    node.scrollIntoView?.({ block: "start", behavior: "smooth" });
+    return () => {
+      // Still open: park it, so the run and its state survive this page.
+      if (useSpriteGeneratorStore.getState().sessions[sessionKey]?.node === node) parkingNode().appendChild(node);
+    };
+  }, [node, sessionKey]);
+
+  return <div ref={slotRef} data-sprite-generator-slot />;
+}

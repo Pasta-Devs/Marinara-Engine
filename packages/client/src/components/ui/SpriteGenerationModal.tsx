@@ -1,11 +1,24 @@
 // ──────────────────────────────────────────────
-// Sprite Generation Modal
+// Sprite generator
 // ──────────────────────────────────────────────
 // Generates a character expression sheet via image generation,
 // slices it into individual sprites, and lets the user label/save them.
+// A page of the Sprites tab (and of a 2D avatar's face maker): it replaces the sprite library while open, and its
+// prompt review and model picker open inside it, not in windows over it (owner rule: no modals for editors).
 import { useState, useRef, useMemo, useCallback, useEffect } from "react";
-import { X, Check, ImagePlus, Sparkles, ArrowLeft, Crop, RotateCcw, Film, Loader2, AlertTriangle, Pencil } from "lucide-react";
-import { Modal } from "./Modal";
+import {
+  X,
+  Check,
+  ImagePlus,
+  Sparkles,
+  ArrowLeft,
+  Crop,
+  RotateCcw,
+  Film,
+  Loader2,
+  AlertTriangle,
+  Pencil,
+} from "lucide-react";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "./neutral-surface-styles";
 import { NeedsModelChip } from "../connections/NeedsModelChip";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
@@ -373,13 +386,15 @@ const SLICE_GRID_CONTROLS: Array<{
   min: number;
   max: number;
   step: number;
+  /** Zero is in the middle (min = -max): the track fills from there. */
+  centered?: boolean;
 }> = [
   { key: "marginX", label: "Side margin", min: 0, max: 18, step: 0.1 },
   { key: "marginY", label: "Top/bottom margin", min: 0, max: 18, step: 0.1 },
   { key: "gapX", label: "Column gap", min: 0, max: 24, step: 0.1 },
   { key: "gapY", label: "Row gap", min: 0, max: 24, step: 0.1 },
-  { key: "offsetX", label: "Nudge X", min: -12, max: 12, step: 0.1 },
-  { key: "offsetY", label: "Nudge Y", min: -12, max: 12, step: 0.1 },
+  { key: "offsetX", label: "Nudge X", min: -12, max: 12, step: 0.1, centered: true },
+  { key: "offsetY", label: "Nudge Y", min: -12, max: 12, step: 0.1, centered: true },
 ];
 
 const SLICE_EDGE_CONTROLS: Array<{
@@ -2271,94 +2286,142 @@ export function SpriteGenerationModal({
   }, [handleReset, onClose]);
 
   const selectedCount = cells.filter((c) => c.selected).length;
+  const reviewingPrompts = promptReviewItems.length > 0;
+
+  // The page opens where its button was, often far down the Images tab: bring its top into view.
+  const pageRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (open) pageRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [open]);
 
   // ── Render ──
 
-  return (
-    <>
-      <Modal
-        pullToClose={false}
-        open={open}
-        onClose={handleClose}
-        title={localizeUi("ui.ui.spritegenerationmodal.generateSprites")}
-        width="max-w-2xl"
-        closeButtonClassName={step === 0 ? "max-sm:hidden" : undefined}
-        footer={
-          step === 0 ? (
-            <>
-              <button
-                onClick={handleGenerate}
-                disabled={
-                  generationUnavailable ||
-                  !effectiveConnectionId ||
-                  cappedSelectedExpressions.length === 0 ||
-                  !appearance.trim() ||
-                  characterSheetLoading
-                }
-                title={generationUnavailable ? generationUnavailableReason : undefined}
-                className={SHEET_BUTTON_PRIMARY}
-              >
-                <Sparkles size={14} />
-                {animatedExpressionMode
-                  ? singleImageMode
-                    ? localizeUi("ui.ui.spritegenerationmodal.generateAnimatedPortrait")
-                    : localizeUi("ui.ui.spritegenerationmodal.generateAnimatedPortraits_9591e33")
-                  : fullBodyExpressionMode
-                    ? localizeUi("ui.ui.spritegenerationmodal.generateMatchedBatches")
-                    : spriteType === "full-body"
-                      ? singleImageMode
-                        ? localizeUi("ui.ui.spritegenerationmodal.generatePose")
-                        : localizeUi("ui.ui.spritegenerationmodal.generatePoseSheet")
-                      : faceBatches.length > 1
-                        ? localizeUi("ui.ui.spritegenerationmodal.generateSprites")
-                        : singleImageMode
-                          ? localizeUi("ui.characters.spritestab.generateSprite")
-                          : localizeUi("ui.ui.spritegenerationmodal.generateSheet")}
-              </button>
-              <button onClick={handleClose} className={SHEET_BUTTON_QUIET}>
-                {localizeUi("chat.delete.dialog.cancel")}
-              </button>
-            </>
-          ) : step === 2 && neutralFullBodyCandidate ? (
-            <>
-              <button type="button" onClick={handleAcceptNeutralFullBody} className={SHEET_BUTTON_PRIMARY}>
-                <Check size={14} />
-                {localizeUi("ui.spriteGeneration.neutral.useAndContinue")}
-              </button>
-              <button type="button" onClick={handleGenerate} className={SHEET_BUTTON_SECONDARY}>
-                <RotateCcw size={13} />
-                {localizeUi("ui.spriteGeneration.neutral.regenerate")}
-              </button>
-            </>
-          ) : step === 2 ? (
-            <>
-              <button onClick={handleSave} disabled={saving || selectedCount === 0} className={SHEET_BUTTON_PRIMARY}>
-                {saving ? (
-                  <>
-                    <Spinner size="sm" />
-                    {localizeUi("chat.settings.inlineEditor.saving")}
-                  </>
-                ) : (
-                  <>
-                    <Check size={14} />
-                    {localizeUi("ui.noodle.noodlehome.save")} {selectedCount}{" "}
-                    {animatedExpressionMode
-                      ? localizeUi("ui.ui.spritegenerationmodal.gifSprite")
-                      : localizeUi("ui.ui.spritegenerationmodal.sprite")}
-                    {selectedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
-                  </>
-                )}
-              </button>
-              <button onClick={handleReset} className={SHEET_BUTTON_SECONDARY}>
-                <ArrowLeft size={14} />
-                {localizeUi("ui.agents.secretplotpanel.regenerate")}
-              </button>
-            </>
-          ) : undefined
-        }
-      >
-        <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleReferenceUpload} />
+  if (!open) return null;
 
+  const footer =
+    step === 0 ? (
+      <>
+        <button
+          onClick={handleGenerate}
+          disabled={
+            generationUnavailable ||
+            !effectiveConnectionId ||
+            cappedSelectedExpressions.length === 0 ||
+            !appearance.trim() ||
+            characterSheetLoading
+          }
+          title={generationUnavailable ? generationUnavailableReason : undefined}
+          className={SHEET_BUTTON_PRIMARY}
+        >
+          <Sparkles size={14} />
+          {animatedExpressionMode
+            ? singleImageMode
+              ? localizeUi("ui.ui.spritegenerationmodal.generateAnimatedPortrait")
+              : localizeUi("ui.ui.spritegenerationmodal.generateAnimatedPortraits_9591e33")
+            : fullBodyExpressionMode
+              ? localizeUi("ui.ui.spritegenerationmodal.generateMatchedBatches")
+              : spriteType === "full-body"
+                ? singleImageMode
+                  ? localizeUi("ui.ui.spritegenerationmodal.generatePose")
+                  : localizeUi("ui.ui.spritegenerationmodal.generatePoseSheet")
+                : faceBatches.length > 1
+                  ? localizeUi("ui.ui.spritegenerationmodal.generateSprites")
+                  : singleImageMode
+                    ? localizeUi("ui.characters.spritestab.generateSprite")
+                    : localizeUi("ui.ui.spritegenerationmodal.generateSheet")}
+        </button>
+        <button onClick={handleClose} className={SHEET_BUTTON_QUIET}>
+          {localizeUi("chat.delete.dialog.cancel")}
+        </button>
+      </>
+    ) : step === 2 && neutralFullBodyCandidate ? (
+      <>
+        <button type="button" onClick={handleAcceptNeutralFullBody} className={SHEET_BUTTON_PRIMARY}>
+          <Check size={14} />
+          {localizeUi("ui.spriteGeneration.neutral.useAndContinue")}
+        </button>
+        <button type="button" onClick={handleGenerate} className={SHEET_BUTTON_SECONDARY}>
+          <RotateCcw size={13} />
+          {localizeUi("ui.spriteGeneration.neutral.regenerate")}
+        </button>
+      </>
+    ) : step === 2 ? (
+      <>
+        <button onClick={handleSave} disabled={saving || selectedCount === 0} className={SHEET_BUTTON_PRIMARY}>
+          {saving ? (
+            <>
+              <Spinner size="sm" />
+              {localizeUi("chat.settings.inlineEditor.saving")}
+            </>
+          ) : (
+            <>
+              <Check size={14} />
+              {localizeUi("ui.noodle.noodlehome.save")} {selectedCount}{" "}
+              {animatedExpressionMode
+                ? localizeUi("ui.ui.spritegenerationmodal.gifSprite")
+                : localizeUi("ui.ui.spritegenerationmodal.sprite")}
+              {selectedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
+            </>
+          )}
+        </button>
+        <button onClick={handleReset} className={SHEET_BUTTON_SECONDARY}>
+          <ArrowLeft size={14} />
+          {localizeUi("ui.agents.secretplotpanel.regenerate")}
+        </button>
+      </>
+    ) : undefined;
+
+  return (
+    <section
+      ref={pageRef}
+      aria-labelledby="sprite-generator-title"
+      data-sprite-generator
+      className="mari-editor-shell scroll-mt-4 space-y-4 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 [overflow-wrap:anywhere]"
+    >
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={handleClose}
+          disabled={saving}
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-50 max-md:min-h-11 [@media(pointer:coarse)]:min-h-11"
+        >
+          <ArrowLeft size={14} aria-hidden />
+          {localizeUi("common.back")}
+        </button>
+        <h3 id="sprite-generator-title" className="min-w-0 truncate text-sm font-semibold text-[var(--foreground)]">
+          {localizeUi("ui.ui.spritegenerationmodal.generateSprites")}
+        </h3>
+      </div>
+      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleReferenceUpload} />
+
+      {reviewingPrompts && (
+        <ImagePromptReviewModal
+          inline
+          open
+          items={promptReviewItems}
+          isSubmitting={promptReviewSubmitting}
+          notice={
+            failedBatchReview === "open" && failedBatch ? (
+              <div className="rounded-lg bg-[var(--marinara-app-accent-static)]/10 px-3 py-2 text-xs leading-relaxed">
+                <p className="text-[var(--marinara-app-accent-static)]">
+                  {localizeUi("ui.spriteGeneration.batch.failed", {
+                    current: failedBatch.batchIndex + 1,
+                    total: failedBatch.batches.length,
+                    error: failedBatch.error,
+                  })}
+                </p>
+                <p className="mt-1 text-[var(--muted-foreground)]">
+                  {localizeUi("ui.spriteGeneration.batch.reviewHelp")}
+                </p>
+              </div>
+            ) : undefined
+          }
+          confirmLabel={failedBatchReview === "open" ? localizeUi("ui.spriteGeneration.batch.retry") : undefined}
+          onCancel={() => closePromptReview(null)}
+          onConfirm={(overrides) => closePromptReview(overrides)}
+        />
+      )}
+      <div className="space-y-4" hidden={reviewingPrompts}>
         {/* Step 0: Configuration */}
         {step === 0 && (
           <div className="space-y-4">
@@ -2445,6 +2508,7 @@ export function SpriteGenerationModal({
                 <NeedsModelChip kind={animatedExpressionMode ? "video" : "image"} />
               ) : (
                 <ConnectionSelect
+                  inlinePicker
                   job={localizeUi("connections.picker.job.sprites")}
                   kind={animatedExpressionMode ? "video" : "image"}
                   value={effectiveConnectionId}
@@ -2748,7 +2812,9 @@ export function SpriteGenerationModal({
                     {faceBatchMode
                       ? localizeUi("ui.spriteGeneration.batch.summary", {
                           count: cappedSelectedExpressions.length,
-                          pictures: localizeUi("ui.spriteGeneration.batch.pictureCount", { count: faceBatches.length }),
+                          pictures: localizeUi("ui.spriteGeneration.batch.pictureCount", {
+                            count: faceBatches.length,
+                          }),
                         })
                       : singleImageMode
                         ? localizeUi("ui.ui.spritegenerationmodal.generateOnePortraitSpritePickTheExpressionYouWant")
@@ -3071,7 +3137,7 @@ export function SpriteGenerationModal({
                   </div>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {SLICE_GRID_CONTROLS.map(({ key, label, min, max, step }) => (
+                  {SLICE_GRID_CONTROLS.map(({ key, label, min, max, step, centered }) => (
                     <label
                       key={key}
                       className="flex items-center gap-2 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]"
@@ -3084,7 +3150,7 @@ export function SpriteGenerationModal({
                         step={step}
                         value={sliceAdjustments[key]}
                         onChange={(e) => handleSliceAdjustmentChange(key, Number(e.target.value))}
-                        className="min-w-0 flex-1 accent-[var(--primary)]"
+                        className={cn("min-w-0 flex-1 accent-[var(--primary)]", centered && "mari-range-centered")}
                       />
                       <span className="w-12 text-right tabular-nums">{sliceAdjustments[key].toFixed(1)}%</span>
                     </label>
@@ -3127,7 +3193,7 @@ export function SpriteGenerationModal({
                           step={0.1}
                           value={value}
                           onChange={(e) => handleSliceCutChange("rowCuts", index, Number(e.target.value))}
-                          className="min-w-0 flex-1 accent-[var(--primary)]"
+                          className="mari-range-centered min-w-0 flex-1 accent-[var(--primary)]"
                         />
                         <span className="w-12 text-right tabular-nums">{value.toFixed(1)}%</span>
                       </label>
@@ -3147,7 +3213,7 @@ export function SpriteGenerationModal({
                           step={0.1}
                           value={value}
                           onChange={(e) => handleSliceCutChange("colCuts", index, Number(e.target.value))}
-                          className="min-w-0 flex-1 accent-[var(--primary)]"
+                          className="mari-range-centered min-w-0 flex-1 accent-[var(--primary)]"
                         />
                         <span className="w-12 text-right tabular-nums">{value.toFixed(1)}%</span>
                       </label>
@@ -3188,7 +3254,7 @@ export function SpriteGenerationModal({
                     {noBackground && (
                       <>
                         <div className="flex min-w-52 flex-1 items-center gap-2">
-                          <span className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
+                          <span className="whitespace-nowrap text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                             {localizeUi("ui.characters.spritestab.soft")}
                           </span>
                           <input
@@ -3200,7 +3266,7 @@ export function SpriteGenerationModal({
                             onChange={(e) => setCleanupStrength(Number(e.target.value))}
                             className="w-full accent-[var(--primary)]"
                           />
-                          <span className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
+                          <span className="whitespace-nowrap text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                             {localizeUi("ui.characters.spritestab.aggressive")}
                           </span>
                         </div>
@@ -3431,31 +3497,12 @@ export function SpriteGenerationModal({
             </div>
           </div>
         )}
-      </Modal>
-      <ImagePromptReviewModal
-        open={promptReviewItems.length > 0}
-        items={promptReviewItems}
-        isSubmitting={promptReviewSubmitting}
-        notice={
-          failedBatchReview === "open" && failedBatch ? (
-            <div className="rounded-lg bg-[var(--marinara-app-accent-static)]/10 px-3 py-2 text-xs leading-relaxed">
-              <p className="text-[var(--marinara-app-accent-static)]">
-                {localizeUi("ui.spriteGeneration.batch.failed", {
-                  current: failedBatch.batchIndex + 1,
-                  total: failedBatch.batches.length,
-                  error: failedBatch.error,
-                })}
-              </p>
-              <p className="mt-1 text-[var(--muted-foreground)]">
-                {localizeUi("ui.spriteGeneration.batch.reviewHelp")}
-              </p>
-            </div>
-          ) : undefined
-        }
-        confirmLabel={failedBatchReview === "open" ? localizeUi("ui.spriteGeneration.batch.retry") : undefined}
-        onCancel={() => closePromptReview(null)}
-        onConfirm={(overrides) => closePromptReview(overrides)}
-      />
-    </>
+        {footer && (
+          <div className="flex flex-row-reverse flex-wrap items-center justify-start gap-2 border-t border-[var(--border)] pt-3 max-sm:flex-col max-sm:items-stretch max-sm:[&>button]:min-h-12 max-sm:[&>button]:justify-center">
+            {footer}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }

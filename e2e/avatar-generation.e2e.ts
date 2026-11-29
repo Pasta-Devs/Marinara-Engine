@@ -493,7 +493,7 @@ test("After a run that stopped early, the missing faces are named and Missing fa
 
     // The shortcut beside the waiting faces opens the face maker with only the missing ones chosen.
     await panel.getByRole("listitem").getByRole("button", { name: "Make missing faces" }).click();
-    const maker = page.getByRole("dialog", { name: "Generate Sprites" });
+    const maker = page.getByRole("region", { name: "Generate Sprites" });
     await expect(
       maker.getByText("Faces saved: 24 of 29. Missing: Love, Relief, Confusion, Fear, Realization."),
     ).toBeVisible();

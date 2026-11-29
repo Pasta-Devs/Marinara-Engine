@@ -100,6 +100,7 @@ import { watchChatSettingsClose } from "./lib/chat-settings-close";
 import { setCustomNotificationSoundUrl } from "./lib/notification-sound";
 import { PHONE_TOAST_TOP_VARIABLE, watchPhoneToastTop } from "./lib/phone-toast-top";
 import { useCombatScreenStore } from "./stores/combat-screen.store";
+import { SpriteGeneratorHost } from "./components/ui/SpriteGeneratorHost";
 
 const VERSION_CHECK_INTERVAL_MS = 5 * 60_000;
 // Against a frozen host the connection opens but is never answered; without a
@@ -1651,6 +1652,7 @@ export function App() {
       )}
       <AppDialogRenderer />
       <AppBannerHost />
+      <SpriteGeneratorHost />
       <div
         ref={toasterHostRef}
         // Sonner slides top toasts upward and extends their hover area above the visible box.

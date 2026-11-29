@@ -219,6 +219,7 @@ export function ConnectionSelect({
   onOpenChange,
   fallback,
   required,
+  inlinePicker = false,
   ...aria
 }: {
   /** A Model id, or `null` for "Default". */
@@ -262,6 +263,8 @@ export function ConnectionSelect({
   fallback?: { value: string | null; onChange: (value: string | null) => void };
   /** The job always has a Model: no "follow the default" row. */
   required?: boolean;
+  /** The picker opens under the field, in the page, instead of a window (the sprite generator's page). */
+  inlinePicker?: boolean;
   id?: string;
   "aria-label"?: string;
 }) {
@@ -371,7 +374,12 @@ export function ConnectionSelect({
         <Suspense fallback={null}>
           <ModelPicker
             open={open}
-            onClose={() => setOpen(false)}
+            inline={inlinePicker}
+            onClose={() => {
+              setOpen(false);
+              // A window gives focus back itself; the inline picker leaves the page, so the field takes it.
+              if (inlinePicker) triggerRef.current?.focus();
+            }}
             title={jobName ? t("connections.picker.modelFor", { job: jobName }) : t("connections.switcher.chooseModel")}
             jobName={jobName || t("connections.picker.model")}
             jobKey={jobKey}
