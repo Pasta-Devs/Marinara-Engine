@@ -475,3 +475,38 @@ for (const style of ["classic", "tactical"] as const) {
     "Tactical and Classic resolver events keep localization metadata",
   );
 }
+{
+  // A miss reads as one in the combat log, never as a hit for "−0 HP" (game panel 6, M2/L12).
+  const fight = createCombatDirector({
+    id: "misses",
+    anchor: "m",
+    party: [{ ...unit("hero", "player"), attack: 1 }],
+    enemies: [{ ...unit("wall", "enemy"), attack: 1, defense: 60, hp: 10000, maxHp: 10000 }],
+    style: "classic",
+    gm: false,
+    difficulty: "normal",
+    seed: 3,
+  });
+  for (let i = 0; i < 40 && !fight.outcome; i++) {
+    if (fight.window)
+      commandCombatDirector(
+        fight,
+        { type: "choose", candidateId: fight.window.kind === "ordinary" ? fight.window.options[0]!.id : "pass" },
+        fight.window.controller === "gm" ? "gm" : "manual",
+      );
+    else if (fight.stage === "action")
+      commandCombatDirector(fight, { type: "classic", action: { type: "attack", targetId: "wall" } });
+    else break;
+  }
+  const blows = fight.log.filter((event) => event.kind === "action" && event.message?.params?.outcome);
+  assert.ok(
+    blows.some((event) => event.message?.params?.outcome === "miss"),
+    "The fight has misses to check",
+  );
+  for (const event of blows) {
+    const missKey =
+      event.message?.key === "game.combat.event.miss" || event.message?.key === "game.combat.event.missSkill";
+    assert.equal(missKey, event.message?.params?.outcome === "miss", event.text);
+    if (missKey) assert.doesNotMatch(event.text, /HP\)/, "A miss's plain text says it missed");
+  }
+}

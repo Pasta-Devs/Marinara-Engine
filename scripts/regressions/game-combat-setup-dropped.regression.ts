@@ -3,7 +3,7 @@
  * failure: the server may finish it, and opening the chat again must not show "Combat generation failed."
  */
 import assert from "node:assert/strict";
-import { isDroppedRequest } from "../../packages/client/src/lib/combat-setup-failures.js";
+import { combatSetupFailureKind, isDroppedRequest } from "../../packages/client/src/lib/combat-setup-failures.js";
 
 assert.ok(isDroppedRequest(new TypeError("Failed to fetch")), "Chrome's dropped fetch");
 assert.ok(isDroppedRequest(new TypeError("NetworkError when attempting to fetch resource.")), "Firefox's");
@@ -13,3 +13,17 @@ assert.ok(!isDroppedRequest(new Error("The model's answer was cut off.")), "a se
 assert.ok(!isDroppedRequest(new Error("Combat generator returned an empty party or enemy list.")), "a bad answer");
 assert.ok(!isDroppedRequest(new TypeError("Cannot read properties of undefined (reading 'enemies')")), "a client bug");
 console.info("Dropped combat setups: a dropped request is told apart from a real failure.");
+
+// A failed setup is told in plain words, with the provider's own text kept for Details (game panel 6, M7).
+assert.equal(
+  combatSetupFailureKind(
+    "Encounter init failed: Custom OpenAI-compatible endpoint error 403: Insufficient user quota, remaining quota: ¥-0.003046 (request id: 2026)",
+  ),
+  "quota",
+  "an out-of-quota 403 reads as no credit, not a refused key",
+);
+assert.equal(combatSetupFailureKind("OpenAI error 401: Invalid API key provided"), "auth");
+assert.equal(combatSetupFailureKind("429 Too Many Requests"), "rateLimit");
+assert.equal(combatSetupFailureKind("The request timed out after 120s"), "timeout");
+assert.equal(combatSetupFailureKind("Combat generator returned an empty party or enemy list."), null);
+console.info("Combat setup failures: provider errors are named plainly.");

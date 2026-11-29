@@ -5892,13 +5892,15 @@ input.ov-edhead__title:focus {
   color: var(--ov-text);
   font-size: 0.8125rem;
 }
-/* No room beside the scene: the pane floats over its right edge instead of squeezing the narration. */
+/* No room beside the scene: the pane floats over its right edge instead of squeezing the narration.
+   On a phone it is the whole width of the scene. */
 .ov-gpane.is-overlay {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
   z-index: 25;
+  max-width: 100%;
   border-left-color: color-mix(in srgb, var(--primary) 45%, var(--ov-line));
   box-shadow:
     -1px 0 0 color-mix(in srgb, var(--primary) 25%, transparent),
@@ -5996,7 +5998,8 @@ input.ov-edhead__title:focus {
   padding: 0.5rem 0.75rem 1rem;
 }
 .ov-gpane__body.is-journal,
-.ov-gpane__body.is-sessions {
+.ov-gpane__body.is-sessions,
+.ov-gpane__body.is-panel {
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -6549,6 +6552,7 @@ input.ov-edhead__title:focus {
   position: absolute;
   left: 2px;
   right: 2px;
+  cursor: pointer;
   display: flex;
   min-height: 2px;
   flex-direction: column;
@@ -19402,4 +19406,15 @@ button.ov-conn-card__name:hover b {
   .ov-pull-refresh__dot {
     transition: none;
   }
+}
+
+/* A toast with a long message and two choices: the message takes the first line, the choices the next. */
+[data-sonner-toast].mari-toast-stacked {
+  flex-wrap: wrap;
+}
+[data-sonner-toast].mari-toast-stacked [data-content] {
+  flex: 1 1 calc(100% - 2rem);
+}
+[data-sonner-toast].mari-toast-stacked [data-button] {
+  margin-top: 0.25rem;
 }

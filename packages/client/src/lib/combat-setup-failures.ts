@@ -63,3 +63,28 @@ export function isDroppedRequest(error: unknown): boolean {
   if (error instanceof DOMException) return error.name === "AbortError";
   return error instanceof TypeError && /fetch|network|load failed/i.test(error.message);
 }
+
+/**
+ * Why a fight could not be set up, in plain words. The raw text is a provider's own error (an HTTP status,
+ * a request id, a quota in yuan), which the player can open under Details but should not have to read
+ * (game panel 6, M7). Returns the localization key of the plain sentence, or null when the reason is not
+ * one of these.
+ */
+export type CombatSetupFailureKind = "quota" | "auth" | "rateLimit" | "timeout" | "network";
+
+export function combatSetupFailureKind(message: string | null | undefined): CombatSetupFailureKind | null {
+  const value = (message ?? "").toLowerCase();
+  if (!value) return null;
+  // Before the status codes: an out-of-quota answer often comes as a 403 or a 429.
+  if (/\b(insufficient|quota|credits?|balance|billing|payment required|402)\b/.test(value)) return "quota";
+  if (/\b(rate limit|too many requests|429|overloaded|529)\b/.test(value)) return "rateLimit";
+  if (/\b(unauthorized|forbidden|invalid api key|api key|401|403|permission denied)\b/.test(value)) return "auth";
+  if (/\b(timed?\s*out|timeout|etimedout|deadline)\b/.test(value)) return "timeout";
+  if (/\b(network|fetch failed|econnrefused|econnreset|enotfound|socket hang up)\b/.test(value)) return "network";
+  return null;
+}
+
+export function combatSetupFailureKey(message: string | null | undefined): string | null {
+  const kind = combatSetupFailureKind(message);
+  return kind ? `game.combat.setupFailed.${kind}` : null;
+}

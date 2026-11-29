@@ -115,6 +115,9 @@ interface GameInventoryProps {
   bags?: InventoryBag[];
   open: boolean;
   onClose: () => void;
+  /** Shown inside the game pane's Inventory tab instead of as a window over the scene (the new layout:
+   *  editors live in panes, not pop-ups). No backdrop, no close button, and Escape is left alone. */
+  embedded?: boolean;
   /** Called when the user adds an item by name, into the open tab's bag (the player's from the shared
    *  view): onto that bag's stack of the item when it has one. Resolves to the stack it went onto. */
   onAddItem?: (name: string, holder?: string, among?: readonly string[]) => Promise<string | null> | string | null;
@@ -207,6 +210,7 @@ export function GameInventory({
   bags = [],
   open,
   onClose,
+  embedded = false,
   onAddItem,
   itemBook,
   rulesetDefinition,
@@ -333,7 +337,7 @@ export function GameInventory({
     onCloseRef.current = onClose;
   }, [onClose]);
   useEffect(() => {
-    if (!open) return;
+    if (!open || embedded) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.isComposing || event.defaultPrevented || isModalOverlayOpen()) return;
       if (event.target instanceof Element && event.target.closest(KEEPS_ESCAPE_SELECTOR)) return;
@@ -342,7 +346,7 @@ export function GameInventory({
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [open]);
+  }, [open, embedded]);
 
   useEffect(() => {
     if (!selectedItem) return;
@@ -649,20 +653,30 @@ export function GameInventory({
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={localizeUi("ui.game.gamecharactersheet.inventory")}
-      className="fixed inset-y-0 z-[80] flex items-center justify-center bg-black/70 p-3 pb-[max(var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)),0.75rem)] pt-[max(env(safe-area-inset-top),0.75rem)] backdrop-blur-sm sm:p-4"
-      style={{
-        left: "var(--mari-chat-ui-inset-left, 0px)",
-        right: "var(--mari-chat-ui-inset-right, 0px)",
-      }}
+      role={embedded ? undefined : "dialog"}
+      aria-modal={embedded ? undefined : "true"}
+      aria-label={embedded ? undefined : localizeUi("ui.game.gamecharactersheet.inventory")}
+      className={
+        embedded
+          ? "flex min-h-0 flex-1 flex-col"
+          : "fixed inset-y-0 z-[80] flex items-center justify-center bg-black/70 p-3 pb-[max(var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)),0.75rem)] pt-[max(env(safe-area-inset-top),0.75rem)] backdrop-blur-sm sm:p-4"
+      }
+      style={
+        embedded
+          ? undefined
+          : {
+              left: "var(--mari-chat-ui-inset-left, 0px)",
+              right: "var(--mari-chat-ui-inset-right, 0px)",
+            }
+      }
     >
       <div
         data-game-section="inventory"
         className={cn(
           GAME_SECTION_CLASS,
-          "relative flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-lg border border-white/10 bg-black shadow-[0_0_40px_rgba(0,0,0,0.8)] supports-[height:100dvh]:max-h-[85dvh]",
+          embedded
+            ? "relative flex min-h-0 flex-1 flex-col overflow-y-auto"
+            : "relative flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-lg border border-white/10 bg-black shadow-[0_0_40px_rgba(0,0,0,0.8)] supports-[height:100dvh]:max-h-[85dvh]",
         )}
       >
         {/* Header */}
@@ -671,10 +685,15 @@ export function GameInventory({
           className="flex items-center justify-between border-b border-white/8 bg-white/[0.02] px-4 py-3"
         >
           <div className="flex items-center gap-2">
-            <Package size={15} className="text-amber-400/80" />
-            <h2 className="text-sm font-semibold tracking-wide text-white/90">
-              {localizeUi("ui.game.gamecharactersheet.inventory")}
-            </h2>
+            {/* In the pane its tab already says Inventory. */}
+            {embedded ? null : (
+              <>
+                <Package size={15} className="text-amber-400/80" />
+                <h2 className="text-sm font-semibold tracking-wide text-white/90">
+                  {localizeUi("ui.game.gamecharactersheet.inventory")}
+                </h2>
+              </>
+            )}
             <span className="rounded bg-white/8 px-1.5 py-0.5 text-[0.6rem] tabular-nums text-white/80">
               {visibleItems.length}{" "}
               {visibleItems.length === 1
@@ -682,14 +701,16 @@ export function GameInventory({
                 : localizeUi("ui.panels.importsettings.items")}
             </span>
           </div>
-          <button
-            onClick={onClose}
-            aria-label={localizeUi("ui.game.gameinventory.closeInventory")}
-            title={localizeUi("ui.game.gameinventory.closeInventory")}
-            className="rounded p-1 text-white/40 transition-colors hover:bg-white/10 hover:text-white/70"
-          >
-            <X size={14} />
-          </button>
+          {embedded ? null : (
+            <button
+              onClick={onClose}
+              aria-label={localizeUi("ui.game.gameinventory.closeInventory")}
+              title={localizeUi("ui.game.gameinventory.closeInventory")}
+              className="rounded p-1 text-white/40 transition-colors hover:bg-white/10 hover:text-white/70"
+            >
+              <X size={14} />
+            </button>
+          )}
         </div>
 
         <DndContext sensors={sensors} onDragEnd={handleDragEnd}>

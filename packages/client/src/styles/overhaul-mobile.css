@@ -5965,3 +5965,8 @@
   white-space: normal;
   text-wrap: balance;
 }
+
+/* The game pane's five tabs fit a phone's width as names alone. */
+[data-overhaul="mobile"] .ov-gpane__tabs svg {
+  display: none;
+}

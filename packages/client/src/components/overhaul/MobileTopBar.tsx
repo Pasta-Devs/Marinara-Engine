@@ -35,6 +35,7 @@ import {
   useTabBookkeeping,
   usePublishTopBarHeight,
   DocumentTitle,
+  GamePaneToggle,
 } from "./OverhaulTopBar";
 import { useTabScrollMemory } from "./use-tab-scroll-memory";
 import { MobileSidePage } from "./SidePane";
@@ -427,6 +428,8 @@ export function OverhaulMobileTopBar() {
             <Settings2 size={22} />
           </button>
         ) : null}
+        {/* Party, Inventory, Journal, Map and Sessions, as on a computer; the pane opens over the scene. */}
+        {chatOnScreen && activeChat?.mode === "game" ? <GamePaneToggle touch /> : null}
         {/* Safari's tabs button: the open-tab count, one tap to All Tabs. */}
         <button
           type="button"

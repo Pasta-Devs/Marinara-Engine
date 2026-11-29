@@ -2719,7 +2719,11 @@ export function ChatSidebar() {
           if (isOverhaulLook()) {
             useUIStore.getState().closeAllDetails();
             useOverhaulStore.getState().openSchedules();
-            if (isOverhaulMobile()) setSidebarOpen(false);
+            // On a phone or tablet the Library page closes too, as opening a chat from it does (game panel 6, L1).
+            if (isOverhaulMobile()) {
+              setSidebarOpen(false);
+              useOverhaulStore.getState().setMobileSidePageOpen(false);
+            }
           } else setScheduleManagerOpen(true);
         }}
       />

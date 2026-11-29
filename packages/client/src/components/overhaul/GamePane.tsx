@@ -268,8 +268,8 @@ function InventoryTab({
         <span>
           {inventory.length}{" "}
           {inventory.length === 1
-            ? localizeUi("ui.overhaul.inventorytab.stack")
-            : localizeUi("ui.overhaul.inventorytab.stacks")}
+            ? localizeUi("ui.game.gameinventory.item")
+            : localizeUi("ui.panels.importsettings.items")}
         </span>
         {onOpenInventory ? (
           <button type="button" className="ov-edbtn" onClick={onOpenInventory}>
@@ -305,6 +305,7 @@ export function OvGamePane({
   inventory,
   playerName,
   onOpenInventory,
+  inventoryPanel,
   onEditSheet,
   heading,
   journal,
@@ -316,6 +317,8 @@ export function OvGamePane({
   inventory: GameInventoryStack[];
   playerName: string;
   onOpenInventory?: () => void;
+  /** The whole inventory (items, bags, the item editor), shown in the Inventory tab in place of its list. */
+  inventoryPanel?: ReactNode;
   /** Opens a member's Game Mode sheet; returns nothing for members without one (NPCs). */
   onEditSheet?: (memberId: string) => (() => void) | undefined;
   /** Day, place and session, shown over the tabs. */
@@ -467,13 +470,18 @@ export function OvGamePane({
           </button>
         ))}
       </div>
-      <div className={cn("ov-gpane__body", `is-${tab}`)} role="tabpanel">
+      <div
+        className={cn("ov-gpane__body", `is-${tab}`, tab === "inventory" && inventoryPanel && "is-panel")}
+        role="tabpanel"
+      >
         {tab === "party" ? (
           <PartyTab members={members} cards={cards} inventory={inventory} onEditSheet={onEditSheet} />
         ) : null}
-        {tab === "inventory" ? (
-          <InventoryTab inventory={inventory} playerName={playerName} onOpenInventory={onOpenInventory} />
-        ) : null}
+        {tab === "inventory"
+          ? (inventoryPanel ?? (
+              <InventoryTab inventory={inventory} playerName={playerName} onOpenInventory={onOpenInventory} />
+            ))
+          : null}
         {tab === "journal" ? journal : null}
         {tab === "map" ? map : null}
         {tab === "sessions" ? sessions : null}

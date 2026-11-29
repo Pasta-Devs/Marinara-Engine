@@ -190,6 +190,7 @@ import { parseChatMetadata } from "../../lib/chat-display";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { api, ApiError, getJsonRepairRequest, type JsonRepairRequest } from "../../lib/api-client";
 import {
+  combatSetupFailureKey,
   forgetCombatSetupFailure,
   isDroppedRequest,
   recalledCombatSetupFailure,
@@ -351,7 +352,7 @@ import { readSetupDismissed, writeSetupDismissed } from "../../lib/game-setup-di
 import { GameStoryboardBackgroundVisual, GameStoryboardInlineViewer } from "./GameStoryboardViewer";
 import { GameVolumeMixer } from "./GameVolumeMixer";
 import { createPortal } from "react-dom";
-import { useOverhaulActive, useOverhaulLook, useOverhaulStore } from "../../stores/overhaul.store";
+import { useOverhaulLook, useOverhaulStore } from "../../stores/overhaul.store";
 import { openLibrarySection } from "../overhaul/library-navigation";
 import { OvGamePane } from "../overhaul/GamePane";
 import { ChatSettingsSection } from "../../features/chat-settings/ChatSettingsSection";
@@ -2462,7 +2463,10 @@ function GameSurfaceComponent({
   isMessagesLoading,
   avatarStage,
 }: GameSurfaceProps) {
-  const overhaulActive = useOverhaulActive();
+  // The new layout's game (the game pane, the game tools in Chat settings > Game) on phones and tablets too:
+  // the old floating game buttons have nowhere to show in the phone top bar, so Journal, Sessions and the
+  // party's HP/MP could not be reached there (game panel 6, H1).
+  const overhaulActive = useOverhaulLook();
   // New layout: New Game setup is the page in the game's own tab (owner 2026-11-22), not a window.
   const setupAsPage = useOverhaulLook();
   const ovGameSettingsSlot = useOverhaulStore((state) => state.gameSettingsSlot);
@@ -3272,7 +3276,27 @@ function GameSurfaceComponent({
   const [pendingInventorySegmentUpdates, setPendingInventorySegmentUpdates] = useState<
     Array<{ segment: number; update: InventoryTag }>
   >([]);
-  const [inventoryOpen, setInventoryOpen] = useState(false);
+  const [inventoryOpenState, setInventoryOpenState] = useState(false);
+  // In the new layout the inventory and its item editor live in the game pane's Inventory tab (owner rule:
+  // no pop-up editors; game panel 6, M5): opening it shows the pane on that tab, over the scene where there
+  // is no room beside it. Closing it after Use or Inspect folds a pane that floats over the scene, so the
+  // turn that follows can be read.
+  const setInventoryOpen = useCallback(
+    (next: boolean) => {
+      if (!overhaulActive) {
+        setInventoryOpenState(next);
+        return;
+      }
+      const pane = useOverhaulStore.getState();
+      if (next) {
+        pane.setGamePaneTab("inventory");
+        if (!pane.gamePaneOpen || pane.gamePaneMadeRoom) pane.setGamePaneForced(true);
+        pane.setGamePaneOpen(true);
+      } else if (pane.gamePaneForced) pane.setGamePaneForced(false);
+    },
+    [overhaulActive],
+  );
+  const inventoryOpen = inventoryOpenState && !overhaulActive;
   const [inventoryItems, setInventoryItems] = useState<GameInventoryStack[]>(() =>
     normalizeGameInventoryStacks(chatMeta.gameInventory),
   );
@@ -6619,7 +6643,7 @@ function GameSurfaceComponent({
         title: "Manual scene illustration",
         prompt,
         characters,
-        reason: "Manual Gallery Illustrate request",
+        // No request label: the prompt review then titles it "Scene illustration" (game panel 6, L8).
         slug: slugBase || undefined,
       },
       illustrationNarration: fullNarration,
@@ -6636,7 +6660,17 @@ function GameSurfaceComponent({
       if (!result) return;
       await applyGeneratedAssets(result, { applyBackgroundToScene: false, applyIllustrationToScene: false });
       if (result.generatedIllustration) {
-        toast.success(localizeUi("ui.game.gamesurfacecomponent.sceneIllustrated"), { duration: 1800 });
+        // It goes to the Gallery, not the scene: say so and offer the way there (game panel 6, L11).
+        toast.success(localizeUi("game.illustrate.savedToGallery"), {
+          duration: 6000,
+          action: {
+            label: localizeUi("game.illustrate.showGallery"),
+            onClick: () => {
+              useUIStore.getState().setChatSettingsSectionExpanded("game-gallery", true);
+              useFloatingWindowStore.getState().openWindow(CHAT_SETTINGS_WINDOW_ID);
+            },
+          },
+        });
       } else {
         toast.error(localizeUi("ui.game.gamesurfacecomponent.illustratorDidNotReturnAnImageForThisScene"));
       }
@@ -10386,8 +10420,11 @@ function GameSurfaceComponent({
           // request passes notify=false and renders its own feedback from combatError, so a failed
           // package request must not surface an Engine toast over the package's UI. #5094.
           if (notify) {
+            const plainKey = combatSetupFailureKey(message);
             toast.error(
-              localizeUi("ui.game.gamesurfacecomponent.value1UseTheCombatButtonToRetry", { value1: message }),
+              plainKey
+                ? localizeUi(plainKey)
+                : localizeUi("ui.game.gamesurfacecomponent.value1UseTheCombatButtonToRetry", { value1: message }),
             );
           }
         })
@@ -10671,8 +10708,9 @@ function GameSurfaceComponent({
     const confirmed = await showConfirmDialog({
       title: localizeUi("ui.game.gamesurfacecomponent.startCombat"),
       message: localizeUi("ui.game.gamesurfacecomponent.generateATacticalCombatEncounterFromTheCurrentGame"),
-      confirmLabel: localizeUi("ui.game.gamesurfacecomponent.yes"),
-      cancelLabel: "No",
+      // The buttons say what they do, in the player's language ("No" was English only; game panel 6, L8).
+      confirmLabel: localizeUi("ui.game.gamenarration.startCombat"),
+      cancelLabel: localizeUi("game.combat.start.notNow"),
       chatStyle: true,
     });
     if (!confirmed) return;
@@ -12477,6 +12515,9 @@ function GameSurfaceComponent({
               },
             },
             cancel: { label: localizeUi("game.combat.partyFallenPlayOn"), onClick: playOn },
+            // The message on its own line, the two choices under it: beside them it wrapped in a column
+            // about 85 px wide (game panel 6, polish).
+            className: "mari-toast-stacked",
             onDismiss: playOn,
             duration: Number.POSITIVE_INFINITY,
           });
@@ -14114,6 +14155,60 @@ function GameSurfaceComponent({
     </>
   );
 
+  /** The inventory: a window over the scene in the old layout, the game pane's Inventory tab in the new one. */
+  const renderInventory = (embedded: boolean) => (
+    <GameInventory
+      items={inventoryShown}
+      bags={inventoryBags}
+      open={embedded || inventoryOpen}
+      embedded={embedded}
+      onClose={() => setInventoryOpen(false)}
+      onAddItem={handleAddInventoryItem}
+      itemBook={inventoryItemBook}
+      rulesetDefinition={gameRuleset.status === "ok" ? gameRuleset.definition : undefined}
+      marinaraPlace={inventoryMarinaraPlace}
+      onAddRulesetItems={handleAddRulesetItems}
+      placeAmong={inventoryPlaceAmong}
+      onWearItem={handleWearInventoryStack}
+      onSwitchItem={handleSwitchInventoryStack}
+      onFormItem={handleFormInventoryStack}
+      onRenameItem={handleRenameInventoryItem}
+      onSetItemQuantity={handleSetInventoryStackQuantity}
+      onSplitItem={handleSplitInventoryStack}
+      onMergeItems={handleMergeInventoryStacks}
+      onGiveItem={handleGiveInventoryStack}
+      onSwapItems={handleSwapInventoryStacks}
+      canInteract={sessionInteractive && narrationDone && !isStreaming}
+      onUseItem={handleUseInventoryStack}
+      onInspectItem={inventorySpotsFakes ? handleInspectInventoryStack : undefined}
+      startingGear={inventoryStartingGear}
+    />
+  );
+
+  // During a fight the Party tab reads HP and MP off the fighters, as the battle shows them; the cards'
+  // own stats often have none, and the tab said "—" beside a battle at 17/30 (game panel 6, M4).
+  // Not a hook: this part of the surface renders after its early returns.
+  const paneCards = (() => {
+    if (gameState !== "combat" || !combatParty?.length) return partyCards;
+    const fighters = new Map(combatParty.map((fighter) => [fighter.name.trim().toLowerCase(), fighter]));
+    const next = { ...partyCards };
+    for (const member of partyMembers) {
+      const fighter = fighters.get(member.name.trim().toLowerCase());
+      const card = next[member.id] ?? { title: member.name };
+      if (!fighter) continue;
+      const kept = (card.stats ?? []).filter((stat) => !/^(hp|health|mp|mana)$/i.test(stat.name.trim()));
+      next[member.id] = {
+        ...card,
+        stats: [
+          { name: "HP", value: fighter.hp, max: fighter.maxHp },
+          ...(fighter.maxMp ? [{ name: "MP", value: fighter.mp ?? 0, max: fighter.maxMp }] : []),
+          ...kept,
+        ],
+      };
+    }
+    return next;
+  })();
+
   const ovHeading = (
     <>
       <span>
@@ -14133,10 +14228,10 @@ function GameSurfaceComponent({
     overhaulActive && !introCinematicActive && !replayActive && !experienceOwnsGame ? (
       <OvGamePane
         members={partyMembers}
-        cards={partyCards}
+        cards={paneCards}
         inventory={inventoryItems}
         playerName={personaInfo?.name ?? "You"}
-        onOpenInventory={activeExperienceChrome?.providesInventory ? undefined : () => setInventoryOpen(true)}
+        inventoryPanel={activeExperienceChrome?.providesInventory ? undefined : renderInventory(true)}
         onEditSheet={(memberId) =>
           characters.some((character) => character.id === memberId)
             ? () => useUIStore.getState().openCharacterDetail(memberId, { initialTab: "stats" })
@@ -15200,32 +15295,8 @@ function GameSurfaceComponent({
 
                 <PinnedImageOverlay activeChatId={activeChatId} includeSceneVideos />
 
-                {/* Inventory overlay */}
-                <GameInventory
-                  items={inventoryShown}
-                  bags={inventoryBags}
-                  open={inventoryOpen}
-                  onClose={() => setInventoryOpen(false)}
-                  onAddItem={handleAddInventoryItem}
-                  itemBook={inventoryItemBook}
-                  rulesetDefinition={gameRuleset.status === "ok" ? gameRuleset.definition : undefined}
-                  marinaraPlace={inventoryMarinaraPlace}
-                  onAddRulesetItems={handleAddRulesetItems}
-                  placeAmong={inventoryPlaceAmong}
-                  onWearItem={handleWearInventoryStack}
-                  onSwitchItem={handleSwitchInventoryStack}
-                  onFormItem={handleFormInventoryStack}
-                  onRenameItem={handleRenameInventoryItem}
-                  onSetItemQuantity={handleSetInventoryStackQuantity}
-                  onSplitItem={handleSplitInventoryStack}
-                  onMergeItems={handleMergeInventoryStacks}
-                  onGiveItem={handleGiveInventoryStack}
-                  onSwapItems={handleSwapInventoryStacks}
-                  canInteract={sessionInteractive && narrationDone && !isStreaming}
-                  onUseItem={handleUseInventoryStack}
-                  onInspectItem={inventorySpotsFakes ? handleInspectInventoryStack : undefined}
-                  startingGear={inventoryStartingGear}
-                />
+                {/* Inventory overlay (the old layout; the new one shows it in the game pane) */}
+                {overhaulActive ? null : renderInventory(false)}
 
                 {/* Readable document display (Notes / Books) */}
                 {activeReadable && (

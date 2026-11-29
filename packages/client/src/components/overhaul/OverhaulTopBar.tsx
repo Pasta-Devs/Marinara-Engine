@@ -628,7 +628,7 @@ export function TabDraftDot({ tab, current }: { tab: OverhaulTab; current: boole
 }
 
 /** Game chats: show or hide the right game pane (Party, Inventory, Journal, Map, Sessions). */
-export function GamePaneToggle() {
+export function GamePaneToggle({ touch = false }: { touch?: boolean }) {
   const { t: localizeUi } = useUiTranslation();
   const paneOpen = useOverhaulStore((state) => state.gamePaneOpen);
   const madeRoom = useOverhaulStore((state) => state.gamePaneMadeRoom);
@@ -648,7 +648,7 @@ export function GamePaneToggle() {
   return (
     <button
       type="button"
-      className={cn("ov-icon-btn ov-game-pane-toggle", open && "is-on")}
+      className={cn(touch ? "ovm-icon-btn" : "ov-icon-btn", "ov-game-pane-toggle", open && "is-on")}
       aria-pressed={open}
       title={
         open ? localizeUi("ui.overhaul.ovgamepane.hideGamePane") : localizeUi("ui.overhaul.gamepanetoggle.showGamePane")
@@ -658,7 +658,7 @@ export function GamePaneToggle() {
       }
       onClick={() => setOpen(!open)}
     >
-      <Gamepad2 aria-hidden="true" size={16} />
+      <Gamepad2 aria-hidden="true" size={touch ? 22 : 16} />
     </button>
   );
 }

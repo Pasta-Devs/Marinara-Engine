@@ -351,7 +351,8 @@ test("a won ruleset fight drops its creature's table, and the screen never asks 
     });
     const sent = await captureSent(page);
     await openGame(page, chatId);
-    await page.getByRole("button", { name: "Continue story", exact: true }).click({ timeout: 40_000 });
+    // The won fight ends with its one Continue (the battle's own on a Classic screen, the strip's on a ruleset one).
+    await page.getByRole("button", { name: /^Continue( story)?$/ }).click({ timeout: 40_000 });
     await expect.poll(sent).toContain("Loot (already in the party's bags): ");
     for (const drop of named(loot)) expect(sent()).toContain(drop);
     await page.screenshot({ path: testInfo.outputPath("loot-ruleset.png"), fullPage: true });
