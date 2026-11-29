@@ -1227,6 +1227,9 @@ export function PresetsLanding() {
     if (failed) selection.set(new Set(failed));
     if (failed && !failed.length) selection.stop();
   };
+  const editableSelected = selection.list.filter(
+    (id) => !isDefaultPreset((data ?? []).find((preset) => preset.id === id)),
+  );
   const kit: ListKit<PresetRow> = {
     selection,
     menu,
@@ -1270,18 +1273,21 @@ export function PresetsLanding() {
     ],
     bulkActions: [
       moveToFolderAction(folders, () => selection.list, null),
-      ...bulkTagsAction(
-        tagCounts.tags.map((entry) => entry.tag),
-        selection.list.map((id) => presetTags.get(id) ?? []),
-        (tag, add) =>
-          void kitToggleTag(
-            selection.list,
-            tag,
-            add,
-            (id) => presetTags.get(id) ?? [],
-            (changes) => saveTagsEach(changes, (id, tags) => updatePreset.mutateAsync({ id, tags })),
-          ),
-      ),
+      // The stock presets are read-only, so Tags leaves them out (like Delete); only stock ones selected: no Tags.
+      ...(editableSelected.length
+        ? bulkTagsAction(
+            tagCounts.tags.map((entry) => entry.tag),
+            editableSelected.map((id) => presetTags.get(id) ?? []),
+            (tag, add) =>
+              void kitToggleTag(
+                editableSelected,
+                tag,
+                add,
+                (id) => presetTags.get(id) ?? [],
+                (changes) => saveTagsEach(changes, (id, tags) => updatePreset.mutateAsync({ id, tags })),
+              ),
+          )
+        : []),
       {
         key: "export",
         label: "Export",
