@@ -14316,10 +14316,6 @@ input.ov-edhead__title:not(#ov-x) {
     flex: 0 0 auto;
     justify-content: center;
   }
-  /* Sort buttons (Favourites, Recently edited) share the row evenly. */
-  .ov-gallery__tools > .ov-btn:not(.ov-btn--icon) {
-    flex: 1 1 0;
-  }
   .ov-gallery__spacer {
     display: none;
   }
@@ -14473,13 +14469,6 @@ input.ov-edhead__title:not(#ov-x) {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.25rem;
   }
-}
-
-/* Quick filters in a gallery toolbar (Favourites, Recently edited) are one set: same width, sized to the
-   longer label so the row still fits (the Tags selector sizes to its own label). */
-.ov-gallery__tools > .ov-btn:not(.ov-btn--icon):not(.ov-tagfilter) {
-  min-width: 7.75rem;
-  justify-content: center;
 }
 
 /* Sidebar footer (status, What's up?, Activity, Schedule): the same solid ring as the top bar (audit H8). */
