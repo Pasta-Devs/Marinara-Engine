@@ -3622,7 +3622,7 @@ function GameSurfaceComponent({
   const closeGameFloatingPanels = useCallback(() => {
     setCombatLogsOpen(false);
     setInventoryOpen(false);
-  }, []);
+  }, [setInventoryOpen]);
 
   useEffect(() => {
     window.addEventListener(CHAT_FLOATING_UI_DISMISS_EVENT, closeGameFloatingPanels);
@@ -9610,7 +9610,7 @@ function GameSurfaceComponent({
           : `I look my ${label} over carefully before trusting it.`,
       );
     },
-    [sendMessage],
+    [sendMessage, setInventoryOpen],
   );
 
   const handleUseInventoryStack = useCallback(
@@ -9709,6 +9709,7 @@ function GameSurfaceComponent({
       localizeUi,
       sendInventory,
       sendMessage,
+      setInventoryOpen,
       showInventoryNotification,
     ],
   );
@@ -9839,7 +9840,15 @@ function GameSurfaceComponent({
         : localizeUi("game.ruleset.startingGear.nudgeWaiting", { names: startingGearWaiting.join(", ") }),
       { action: { label: localizeUi("game.ruleset.startingGear.button"), onClick: () => setInventoryOpen(true) } },
     );
-  }, [startingGearOffered, chat.id, startingGearTaken, startingGearWaiting, inventoryItems, localizeUi]);
+  }, [
+    startingGearOffered,
+    chat.id,
+    startingGearTaken,
+    startingGearWaiting,
+    inventoryItems,
+    localizeUi,
+    setInventoryOpen,
+  ]);
   // A Classic game's items show what they do when picked in the inventory (owner 2026-11-06).
   const inventoryMarinaraPlace = useMemo(
     () =>
