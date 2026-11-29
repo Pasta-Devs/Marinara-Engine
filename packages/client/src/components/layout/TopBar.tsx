@@ -142,6 +142,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
   const setActiveChatId = useChatStore((s) => s.setActiveChatId);
   const closeAllDetails = useUIStore((s) => s.closeAllDetails);
   const setHomeTab = useUIStore((s) => s.setHomeTab);
+  const homeTab = useUIStore((s) => s.homeTab);
   const setSceneOriginFocus = useUIStore((s) => s.setSceneOriginFocus);
   const characterDetailId = useUIStore((s) => s.characterDetailId);
   const lorebookDetailId = useUIStore((s) => s.lorebookDetailId);
@@ -192,7 +193,9 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       (characterLibraryOpen && cardLibraryKind === "personas"),
   };
   const isMobileOverlayActive = mobileTopbarNavigation && (sidebarOpen || rightPanelOpen);
+  // Lit only on Home's own page: in an experience tab (Otome Hearth, another agent's), Home still takes you back.
   const isHomeActive =
+    homeTab === "home" &&
     !activeChatId &&
     !isMobileOverlayActive &&
     !characterDetailId &&
