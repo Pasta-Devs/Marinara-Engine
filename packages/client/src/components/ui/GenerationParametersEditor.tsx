@@ -22,6 +22,7 @@ import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { MacroTextarea, type MacroTextareaProps } from "./MacroTextarea";
 import { HelpTooltip } from "./HelpTooltip";
 import { Select } from "./Select";
+import { cn } from "../../lib/utils";
 import { OvSeg } from "../overhaul/LoreEntryParts";
 import { parseGenerationParameterDraft } from "../../lib/generation-parameter-draft";
 import { parseCustomParametersDraft } from "../../lib/generation-custom-parameters";
@@ -722,7 +723,11 @@ export function GenerationParametersFields({
             />
             <Select
               label={localizeUi("ui.ui.generationparametersfields.reasoningEffort")}
-              className="mari-chrome-field mt-1 w-full rounded-md px-3 py-2 text-xs"
+              // Not sent while its switch is off, so it reads as off (it can still be set first).
+              className={cn(
+                "mari-chrome-field mt-1 w-full rounded-md px-3 py-2 text-xs",
+                !isSendEnabled("reasoningEffort") && "opacity-50",
+              )}
               value={value.reasoningEffort ?? UNSET_CHOICE}
               onChange={(next) =>
                 set("reasoningEffort", next === UNSET_CHOICE ? null : (next as GenerationParameters["reasoningEffort"]))
@@ -751,7 +756,11 @@ export function GenerationParametersFields({
             />
             <Select
               label={localizeUi("ui.ui.generationparametersfields.verbosity")}
-              className="mari-chrome-field mt-1 w-full rounded-md px-3 py-2 text-xs"
+              // Not sent while its switch is off, so it reads as off (it can still be set first).
+              className={cn(
+                "mari-chrome-field mt-1 w-full rounded-md px-3 py-2 text-xs",
+                !isSendEnabled("verbosity") && "opacity-50",
+              )}
               value={value.verbosity ?? UNSET_CHOICE}
               onChange={(next) =>
                 set("verbosity", next === UNSET_CHOICE ? null : (next as GenerationParameters["verbosity"]))
