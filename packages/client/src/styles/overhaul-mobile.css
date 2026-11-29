@@ -1446,6 +1446,15 @@
   padding-right: 0.75rem;
   padding-left: 0.75rem;
 }
+/* A section's page reads at one size: text with no size of its own took the sheet's 1rem (Story choices, the
+   Translation note) and the shared "text-xs" body text was a step above the labels beside it (Memory Recall,
+   Translation's fields). Both now match the pages' labels; fields keep 1rem (iOS zooms into smaller ones). */
+.ov-cs [data-ovm-cs-view="page"] {
+  font-size: 0.6875rem;
+}
+.ov-cs [data-ovm-cs-view="page"] .text-xs:not(input, textarea, select) {
+  font-size: 0.6875rem !important;
+}
 /* A select never runs past the page's edge (Characters' "Avatar display" pushed the page sideways); a long
    choice ends in "…" inside it. */
 .ov-cs [data-ovm-cs-view] select {
