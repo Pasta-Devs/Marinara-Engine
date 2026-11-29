@@ -869,6 +869,8 @@
   .ov-cs.ov-cs.ov-cs [data-ovm-cs-view] .mari-drawer[data-chat-settings-section="connection"] {
     grid-template-columns: minmax(0, 1fr);
     padding-top: 0.625rem !important;
+    --ovm-cs-model-row: 2;
+    --ovm-cs-model-col: 1;
   }
   .ov-cs.ov-cs.ov-cs.ov-cs
     [data-ovm-cs-view]
@@ -904,6 +906,8 @@
     .mari-drawer[data-chat-settings-section="connection"] {
     grid-template-columns: minmax(0, 1fr);
     padding-top: 0.625rem !important;
+    --ovm-cs-model-row: 2;
+    --ovm-cs-model-col: 1;
   }
   :root[data-mari-large-text]
     .ov-cs.ov-cs.ov-cs.ov-cs
@@ -1743,9 +1747,12 @@
   [data-chat-settings-model-field] {
     display: contents;
   }
+  /* Where the row is one column (narrow screens, large text) the model sits under the label, so
+     the chooser's "1 / -1" spans that one column instead of an implicit one (Nov 29: 43-86px wide
+     at 110-125% page zoom in a 390px window). */
   [data-chat-settings-model-field] > button[aria-expanded] {
-    grid-row: 1;
-    grid-column: 2;
+    grid-row: var(--ovm-cs-model-row, 1);
+    grid-column: var(--ovm-cs-model-col, 2);
   }
   [data-chat-settings-model-field] > :not(button[aria-expanded]),
   .mari-drawer__body > * > :not([data-chat-settings-model-field]) {
