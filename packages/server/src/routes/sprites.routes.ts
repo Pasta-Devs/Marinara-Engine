@@ -1103,7 +1103,7 @@ function buildFullBodyExpressionSheetPrompt({
     `target output canvas is ${sheetWidth}x${sheetHeight} pixels, with each cell exactly ${cellWidth}x${cellHeight} pixels,`,
     `strict ${cols} columns by ${rows} rows grid, exactly ${cellCount} equally sized tall rectangular cells,`,
     `all vertical grid cuts are evenly spaced every ${cellWidth} pixels and all horizontal grid cuts every ${cellHeight} pixels,`,
-    `solid white background, cells separated only by even empty background space, no drawn borders, frames or separator lines,`,
+    `solid white background, every cell set apart from its neighbours only by even empty background space, without any drawn line between cells,`,
     `same character in every cell, same outfit, same proportions, same scale, consistent art style,`,
     `first ${readableExpressions.length} cells left-to-right top-to-bottom must match these facial expressions while keeping the same relaxed standing idle pose: ${readableExpressions.join(", ")},`,
     fillerCount > 0

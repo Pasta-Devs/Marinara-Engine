@@ -56,7 +56,7 @@ export const SPRITES_EXPRESSION_SHEET: PromptOverrideKeyDef<SpritesExpressionShe
       ctx.cellWidth && ctx.cellHeight
         ? `all vertical grid cuts are evenly spaced every ${ctx.cellWidth} pixels and all horizontal grid cuts every ${ctx.cellHeight} pixels,`
         : undefined,
-      `solid white background, cells separated only by even empty background space, no drawn borders, frames or separator lines,`,
+      `solid white background, every cell set apart from its neighbours only by even empty background space, without any drawn line between cells,`,
       `same character in every cell, same outfit, same camera distance, same lighting, consistent art style,`,
       `expressions in reading order, left-to-right then top-to-bottom, one cell per expression: ${ctx.expressionList},`,
       `every listed expression exactly once,`,
@@ -253,7 +253,7 @@ export const SPRITES_FULL_BODY_SHEET: PromptOverrideKeyDef<SpritesFullBodySheetC
       `strict ${ctx.cols} columns by ${ctx.rows} rows grid, no extra rows, no extra columns, no extra panels,`,
       `${ctx.cellCount} equally sized tall rectangular cells arranged in one perfectly uniform grid,`,
       `all vertical grid cuts are evenly spaced every ${ctx.cellWidth} pixels and all horizontal grid cuts every ${ctx.cellHeight} pixels,`,
-      `solid white background, cells separated only by even empty background space, no drawn borders, frames or separator lines,`,
+      `solid white background, every cell set apart from its neighbours only by even empty background space, without any drawn line between cells,`,
       `same character in every cell, same outfit, same proportions, same scale, consistent art style,`,
       `first ${ctx.poseCount} cells in reading order, left-to-right then top-to-bottom, one cell per pose: ${ctx.poseList},`,
       `every listed pose exactly once,`,

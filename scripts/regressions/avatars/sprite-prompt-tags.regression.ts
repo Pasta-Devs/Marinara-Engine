@@ -111,7 +111,16 @@ for (const sheetPrompt of [
   SPRITES_FULL_BODY_SHEET.defaultBuilder(SPRITES_FULL_BODY_SHEET.exampleContext),
 ]) {
   assert.doesNotMatch(sheetPrompt, /gutter|thin straight borders|borders? or/iu);
-  assert.match(sheetPrompt, /no drawn borders, frames or separator lines/u);
+  assert.match(sheetPrompt, /only by even empty background space, without any drawn line between cells/u);
+  // Compiled for a prose model (Codex), the layout line still asks for no lines, never for lines.
+  const compiled = compileSpritePrompt(sheetPrompt, {
+    appearance: "mint green hair, red scarf",
+    styleProfiles,
+    imageDefaults: normalizeImageGenerationProfile({}, "openai").profile,
+  });
+  assert.match(compiled.prompt, /set apart from its neighbours only by even empty background space/u);
+  assert.doesNotMatch(compiled.prompt, /(?:^|, )(?:frames|borders|separator lines|gutters|drawn line)\b/u);
+  assert.match(compiled.negativePrompt, /\bdrawn line between cells\b/u);
 }
 
 console.log("sprite prompt tags: ok");
