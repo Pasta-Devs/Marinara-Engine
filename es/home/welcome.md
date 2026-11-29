@@ -25,9 +25,9 @@ La primera vez que abres Marinara, empieza un breve recorrido guiado. Consulta [
 
 La pantalla de inicio aparece cuando no hay ningún chat abierto. Se parece a un navegador web: pestañas y marcadores arriba, y widgets debajo.
 
-- **Pestañas.** **Home** (Inicio) es la página principal. **Professor** abre Professor Mari. Algunos agentes instalados añaden una pestaña propia.
+- **Pestañas.** **Professor** abre Professor Mari. Algunos agentes instalados añaden una pestaña propia. Para volver a la página principal desde cualquier pestaña, haz clic en **Home** (Inicio), arriba a la izquierda de la barra superior. En una computadora con la barra lateral acoplada a la izquierda, **Home** está arriba a la derecha.
 - **Barra de búsqueda.** En una computadora, haz clic en la barra debajo de las pestañas, o pulsa <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> en un Mac), para encontrar chats, personajes, ajustes y más. Los teléfonos, las tabletas y las ventanas estrechas no muestran esta barra.
-- **Marcadores.** Enlaces rápidos a **Discord**, **Support** (Apoyo), **Credits** (Créditos), **Documentation** (Documentación), **Tutorial**, **FAQ**, **Achievements** (Logros) y **Widgets**. **Achievements** solo aparece cuando el ajuste de logros está activado. Los marcadores solo aparecen en la pestaña **Home**. En un teléfono, una tableta o una ventana estrecha, toca el botón de marcadores (**Open bookmarks**, Abrir marcadores) a la izquierda de las pestañas para verlos como una lista.
+- **Marcadores.** Enlaces rápidos a **Discord**, **Support** (Apoyo), **Credits** (Créditos), **Documentation** (Documentación), **Tutorial**, **FAQ**, **Achievements** (Logros) y **Widgets**. **Achievements** solo aparece cuando el ajuste de logros está activado. Los marcadores solo aparecen en la página principal. En un teléfono, una tableta o una ventana estrecha, toca el botón de marcadores (**Open bookmarks**, Abrir marcadores) a la izquierda de las pestañas para verlos como una lista.
 
 En el centro ves el logo, **Marinara Engine** y el número de versión. Debajo, los botones **Conversation**, **Roleplay** y **Game** empiezan cada uno un chat nuevo en ese modo.
 

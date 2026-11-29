@@ -26,9 +26,9 @@ Noodle 是一个可下载的智能体包，安装一次就行。
 1. 打开 **Agents**(智能体) 面板（右侧选项卡里的 Sparkles 图标），点击 **Agent Organizer**(智能体管理器)。
 2. 找到 **Noodle**，点击 **Get**(获取)。
 3. 按提示重启 Marinara Engine，让它的服务器代码能够加载。重启的方法是先关掉它，再按平常的方式重新启动。参见[安装指南](../INSTALLATION.md)。
-4. 打开 **Home**(主页)，点击 **Home** 和 **Professor**(教授) 旁边的 **Noodle** 标签页。
+4. 打开 **Home**(主页)，点击 **Professor**(教授) 旁边的 **Noodle** 标签页。
 
-Noodle 时间线会在 Marinara 的主页浏览器里打开。想离开的话，选择另一个主页标签页，或者打开一个聊天。在手机上或者窗口较窄时，Noodle 会使用移动端布局（参见[手机上的 Noodle](#noodle-on-a-phone)）。
+Noodle 时间线会在 Marinara 的主页浏览器里打开。想离开的话，点击顶栏的 **Home**，选择另一个标签页，或者打开一个聊天。在手机上或者窗口较窄时，Noodle 会使用移动端布局（参见[手机上的 Noodle](#noodle-on-a-phone)）。
 
 ## 时间线
 

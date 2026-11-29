@@ -25,9 +25,9 @@ Przy pierwszym otwarciu aplikacji Marinara Engine uruchamia się krótkie oprowa
 
 Ekran główny widać wtedy, gdy nie jest otwarty żaden czat. Wygląda jak przeglądarka internetowa: u góry są zakładki i skróty, a niżej widgety.
 
-- **Zakładki.** **Home** (ekran główny) to strona główna. **Professor** otwiera asystentkę Professor Mari. Niektórzy zainstalowani agenci dodają własną zakładkę.
+- **Zakładki.** **Professor** otwiera asystentkę Professor Mari. Niektórzy zainstalowani agenci dodają własną zakładkę. Aby z dowolnej zakładki wrócić na stronę główną, kliknij **Home** (ekran główny) w lewym górnym rogu górnego paska. Na komputerze z paskiem bocznym przypiętym po lewej stronie **Home** jest w prawym górnym rogu.
 - **Pasek wyszukiwania.** Na komputerze kliknij pasek pod zakładkami albo naciśnij <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> na Macu), żeby znaleźć czaty, postacie, ustawienia i nie tylko. Na telefonach, tabletach i w wąskich oknach ten pasek się nie pokazuje.
-- **Skróty.** Szybkie linki do **Discord**, **Support** (wsparcie), **Credits** (autorzy), **Documentation** (dokumentacja), **Tutorial** (samouczek), **FAQ** (najczęstsze pytania), **Achievements** (osiągnięcia) i **Widgets** (widgety). Skrót **Achievements** jest widoczny tylko wtedy, gdy ustawienie Achievements jest włączone. Skróty pokazują się tylko na zakładce **Home**. Na telefonie, tablecie albo w wąskim oknie dotknij przycisku skrótów **Open bookmarks** (otwarcie skrótów) po lewej stronie zakładek, żeby zobaczyć je jako listę.
+- **Skróty.** Szybkie linki do **Discord**, **Support** (wsparcie), **Credits** (autorzy), **Documentation** (dokumentacja), **Tutorial** (samouczek), **FAQ** (najczęstsze pytania), **Achievements** (osiągnięcia) i **Widgets** (widgety). Skrót **Achievements** jest widoczny tylko wtedy, gdy ustawienie Achievements jest włączone. Skróty pokazują się tylko na stronie głównej. Na telefonie, tablecie albo w wąskim oknie dotknij przycisku skrótów **Open bookmarks** (otwarcie skrótów) po lewej stronie zakładek, żeby zobaczyć je jako listę.
 
 Na środku widać logo, napis **Marinara Engine** i numer wersji. Pod nimi przyciski **Conversation**, **Roleplay** i **Game** rozpoczynają nowy czat w danym trybie.
 

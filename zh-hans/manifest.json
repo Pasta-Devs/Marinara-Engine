@@ -79,8 +79,8 @@
     },
     {
       "path": "agents/noodle.md",
-      "sha256": "deccd5e998a483baefd5165230a152370093bb0acd738adbcb61b78c47e8c95c",
-      "bytes": 10722
+      "sha256": "9903d42cf91e4e354e8d3722fd747fa819b6bb3495e61fb417586969c077209f",
+      "bytes": 10730
     },
     {
       "path": "appearance/appearance-settings.md",
@@ -569,8 +569,8 @@
     },
     {
       "path": "home/welcome.md",
-      "sha256": "5509df13a9f8b25af7ceda3812e538e423352a9486a38bda36b64c587db2330d",
-      "bytes": 6982
+      "sha256": "12f40a7a85220d042c731c46416c1afb2282a3811ac3907c7b0e486e6ddbdfd1",
+      "bytes": 7099
     },
     {
       "path": "installation/android-termux.md",

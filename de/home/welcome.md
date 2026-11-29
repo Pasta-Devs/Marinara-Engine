@@ -25,9 +25,9 @@ Beim ersten Öffnen von Marinara startet eine kurze geführte Tour. Siehe [Das T
 
 Der Home-Bildschirm erscheint, solange kein Chat geöffnet ist. Er sieht aus wie ein Webbrowser: oben Tabs und Lesezeichen, darunter Widgets.
 
-- **Tabs.** **Home** (Startseite) ist die Hauptseite. **Professor** öffnet Professor Mari. Manche installierten Agenten fügen einen eigenen Tab hinzu.
+- **Tabs.** **Professor** öffnet Professor Mari. Manche installierten Agenten fügen einen eigenen Tab hinzu. Um von einem Tab zurück zur Hauptseite zu kommen, klick oben links in der oberen Leiste auf **Home** (Startseite). Auf dem Computer mit links angedockter Seitenleiste ist **Home** stattdessen oben rechts.
 - **Suchleiste.** Am Computer klickst du auf die Leiste unter den Tabs oder drückst <kbd>Strg</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> auf dem Mac), um Chats, Charaktere, Einstellungen und mehr zu finden. Auf Handys, Tablets und in schmalen Fenstern fehlt diese Leiste.
-- **Lesezeichen.** Schnelllinks zu **Discord**, **Support**, **Credits**, **Documentation** (Dokumentation), **Tutorial**, **FAQ**, **Achievements** (Errungenschaften) und **Widgets**. **Achievements** erscheint nur, wenn die Achievements-Einstellung eingeschaltet ist. Lesezeichen erscheinen nur auf dem Tab **Home**. Auf dem Handy, dem Tablet oder in einem schmalen Fenster tippst du links neben den Tabs auf die Lesezeichen-Schaltfläche **Open bookmarks** (Lesezeichen öffnen), um sie als Liste zu sehen.
+- **Lesezeichen.** Schnelllinks zu **Discord**, **Support**, **Credits**, **Documentation** (Dokumentation), **Tutorial**, **FAQ**, **Achievements** (Errungenschaften) und **Widgets**. **Achievements** erscheint nur, wenn die Achievements-Einstellung eingeschaltet ist. Lesezeichen erscheinen nur auf der Hauptseite. Auf dem Handy, dem Tablet oder in einem schmalen Fenster tippst du links neben den Tabs auf die Lesezeichen-Schaltfläche **Open bookmarks** (Lesezeichen öffnen), um sie als Liste zu sehen.
 
 In der Mitte siehst du das Logo, den Schriftzug **Marinara Engine** und die Versionsnummer. Darunter startet jede der Schaltflächen **Conversation**, **Roleplay** und **Game** einen neuen Chat im jeweiligen Modus.
 

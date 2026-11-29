@@ -25,9 +25,9 @@ Marinara n'inclut pas d'IA en ligne. La plupart des gens se connectent à un ser
 
 L'écran d'accueil s'affiche quand aucun chat n'est ouvert. Il ressemble à un navigateur web : des onglets et des marque-pages en haut, des widgets en dessous.
 
-- **Onglets.** **Home** (accueil) est la page principale. **Professor** ouvre Professor Mari. Certains agents installés ajoutent leur propre onglet.
+- **Onglets.** **Professor** ouvre Professor Mari. Certains agents installés ajoutent leur propre onglet. Pour revenir à la page principale depuis n'importe quel onglet, clique sur **Home** (accueil), en haut à gauche de la barre supérieure. Sur ordinateur, avec la barre latérale ancrée à gauche, **Home** est en haut à droite.
 - **Barre de recherche.** Sur ordinateur, clique sur la barre sous les onglets, ou appuie sur <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> sur un Mac), pour trouver des chats, des personnages, des réglages et plus encore. Les téléphones, les tablettes et les fenêtres étroites n'affichent pas cette barre.
-- **Marque-pages.** Des liens rapides vers **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **FAQ**, **Achievements** (succès) et **Widgets**. **Achievements** n'apparaît que si le réglage Achievements est activé. Les marque-pages ne s'affichent que sur l'onglet **Home**. Sur un téléphone, une tablette ou une fenêtre étroite, touche le bouton des marque-pages, **Open bookmarks** (ouvrir les marque-pages), à gauche des onglets pour les voir sous forme de liste.
+- **Marque-pages.** Des liens rapides vers **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **FAQ**, **Achievements** (succès) et **Widgets**. **Achievements** n'apparaît que si le réglage Achievements est activé. Les marque-pages ne s'affichent que sur la page principale. Sur un téléphone, une tablette ou une fenêtre étroite, touche le bouton des marque-pages, **Open bookmarks** (ouvrir les marque-pages), à gauche des onglets pour les voir sous forme de liste.
 
 Au milieu, tu vois le logo, la mention **Marinara Engine** et le numéro de version. En dessous, les boutons **Conversation**, **Roleplay** et **Game** lancent chacun un nouveau chat dans ce mode.
 

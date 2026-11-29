@@ -26,9 +26,9 @@ Noodle ist ein herunterladbares Agentenpaket. Installiere es einmal.
 1. Öffne das Panel **Agents** (Agenten) über das Symbol mit den Funkeln in den Tabs rechts und klick auf **Agent Organizer** (Agentenverwaltung).
 2. Such **Noodle** und klick auf **Get** (Herunterladen).
 3. Starte Marinara Engine neu, wenn du dazu aufgefordert wirst, damit der Servercode des Pakets geladen werden kann. Schließ Marinara dazu und starte es wieder so, wie du es normalerweise startest. Siehe [Installation](../INSTALLATION.md).
-4. Öffne **Home** und klick auf den Tab **Noodle** neben **Home** und **Professor**.
+4. Öffne **Home** und klick auf den Tab **Noodle** neben **Professor**.
 
-Die Noodle-Timeline öffnet sich im Home-Browser von Marinara. Zum Verlassen wählst du einen anderen Home-Tab oder öffnest einen Chat. Auf dem Handy oder in einem schmalen Fenster nutzt Noodle ein mobiles Layout (siehe [Noodle auf dem Handy](#noodle-on-a-phone)).
+Die Noodle-Timeline öffnet sich im Home-Browser von Marinara. Zum Verlassen klickst du in der oberen Leiste auf **Home**, wählst einen anderen Tab oder öffnest einen Chat. Auf dem Handy oder in einem schmalen Fenster nutzt Noodle ein mobiles Layout (siehe [Noodle auf dem Handy](#noodle-on-a-phone)).
 
 ## Die Timeline
 
