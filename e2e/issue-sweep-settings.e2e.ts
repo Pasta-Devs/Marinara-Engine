@@ -64,7 +64,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
       const section = page.locator('[data-chat-settings-section="advanced-parameters"]');
       const exclusion = section.getByRole("switch", { name: "Exclude past reasoning" });
       const limit = section.getByRole("textbox", { name: "Past reasoning blocks", exact: true });
-      const prefill = section.getByPlaceholder("Understood. I will now proceed with the output.", { exact: true });
+      const prefill = section.getByPlaceholder("Example: Understood. I will now proceed with the output.", { exact: true });
       const readMeta = async () => {
         const saved = await (await request.get(`/api/chats/${chat.id}`)).json();
         return typeof saved.metadata === "string" ? JSON.parse(saved.metadata) : saved.metadata;

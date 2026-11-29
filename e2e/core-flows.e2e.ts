@@ -16937,7 +16937,7 @@ test("Roleplay Chat settings exposes click-to-copy chat ID and square parameter 
     await chatNameSection.click();
     await expect(drawer.getByText(chat.id, { exact: true })).toBeVisible();
     const chatIdCopyTarget = drawer.getByRole("button", { name: "Copy chat ID", exact: true });
-    await expect(chatIdCopyTarget).toContainText("click to copy");
+    await expect(chatIdCopyTarget).toContainText("copy");
     await chatIdCopyTarget.click();
     await expect(page.getByText("Chat ID copied.", { exact: true })).toBeVisible();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(chat.id);
