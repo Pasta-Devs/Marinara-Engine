@@ -205,6 +205,7 @@ Marinara uses a hybrid of tonal layering, soft glow, and selective frosted surfa
 ### Windows (modals and popovers)
 
 - **Settings and editors live inline:** in their pane, page or drawer, never in a popover or modal window. A choice that changes a setting, and any editor (tags, names, schedules, sprites), opens in place.
+- **A multi-step tool becomes a page of its tab,** not a window: the sprite generator, with its prompt review and model picker, is a page of the Sprites tab.
 - **One-shot windows are the exception, and only these so far:**
   - The in-chat background picker (`BackgroundPicker`, opened from Chat settings > Background): you pick a picture and it closes. Managing pictures lives inline on Library > Backgrounds, and switching versions is inline in Chat settings.
   - The character Import window (`ImportCharacterModal`): an action with a few options, run once. Moving it inline would need an import page per Library section.
@@ -238,4 +239,4 @@ Conversation mode can use familiar message bubbles, but roleplay and game mode s
 - **Don't** build developer-only control panels that assume technical confidence. Advanced settings still need clear labels, forgiving defaults, and helpful validation.
 - **Don't** use colored side-stripe borders, decorative gradient text, nested cards, or glassmorphism as the default layout answer.
 - **Don't** rely on hover for important mobile actions.
-- **Don't** open settings or editors in a modal or popover. They live inline in their pane or page; a multi-step tool becomes a page of its tab (the sprite generator, with its prompt review and model picker, is a page of the Sprites tab). The exceptions are one-shot windows that pick or bring in one thing and close: the in-chat background picker, the character Import window, and the shared picker windows under Inputs / Fields.
+- **Don't** open settings or editors in a modal or popover. They live inline in their pane or page; the few one-shot windows allowed are listed under Windows (modals and popovers) above.
