@@ -4172,36 +4172,41 @@ export const ChatMessage = memo(function ChatMessage({
           data-vn="true"
           style={messageHookProps.style}
         >
-          <div
-            data-mari-part="avatar"
-            className="relative shrink-0 self-start overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--secondary)]"
-            style={{ width: `min(${5 * vnPortraitScale}rem, 26vw)`, height: `min(${5 * vnPortraitScale}rem, 26vw)` }}
-          >
-            {displayAvatarUrl ? (
-              <button
-                type="button"
-                className="block h-full w-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]"
-                onClick={() => openImageLightbox(displayAvatarUrl)}
-                aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
-              >
-                <img
-                  src={displayAvatarUrl}
-                  alt={displayName}
-                  className="h-full w-full object-cover"
-                  style={vnAvatarCropStyle}
-                />
-              </button>
-            ) : (
-              <div
-                className="flex h-full items-center justify-center text-[var(--muted-foreground)]"
-                aria-hidden="true"
-                data-mari-part="avatar-placeholder"
-                data-role={isUser ? "user" : "assistant"}
-              >
-                {/* One avatar rule everywhere (audit C2): the name's initial, like the Chats list and Home. */}
-                <span className="text-xl font-bold">{avatarInitial(displayName)}</span>
-              </div>
-            )}
+          {/* The voice button sits under the portrait, in the space the column leaves there, so it adds no row
+              of its own under the text. */}
+          <div className="flex shrink-0 flex-col items-center gap-1 self-start">
+            <div
+              data-mari-part="avatar"
+              className="relative shrink-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--secondary)]"
+              style={{ width: `min(${5 * vnPortraitScale}rem, 26vw)`, height: `min(${5 * vnPortraitScale}rem, 26vw)` }}
+            >
+              {displayAvatarUrl ? (
+                <button
+                  type="button"
+                  className="block h-full w-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]"
+                  onClick={() => openImageLightbox(displayAvatarUrl)}
+                  aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
+                >
+                  <img
+                    src={displayAvatarUrl}
+                    alt={displayName}
+                    className="h-full w-full object-cover"
+                    style={vnAvatarCropStyle}
+                  />
+                </button>
+              ) : (
+                <div
+                  className="flex h-full items-center justify-center text-[var(--muted-foreground)]"
+                  aria-hidden="true"
+                  data-mari-part="avatar-placeholder"
+                  data-role={isUser ? "user" : "assistant"}
+                >
+                  {/* One avatar rule everywhere (audit C2): the name's initial, like the Chats list and Home. */}
+                  <span className="text-xl font-bold">{avatarInitial(displayName)}</span>
+                </div>
+              )}
+            </div>
+            {roleplayTtsControls}
           </div>
           <div className="min-w-0 flex-1">
             <div
@@ -4248,7 +4253,6 @@ export const ChatMessage = memo(function ChatMessage({
                 </>
               )}
             </div>
-            {ttsEnabled && <div className="mt-2 flex flex-wrap items-center gap-2">{roleplayTtsControls}</div>}
           </div>
         </div>
         {imageLightbox && (
