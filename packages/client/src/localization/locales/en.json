@@ -18749,7 +18749,7 @@
   "ui.overhaul.text.closeSplitView": "Close split view",
   "ui.overhaul.text.closeTab": "Close tab",
   "ui.overhaul.text.convoProfile": "Convo profile",
-  "ui.overhaul.text.copiedName": "Copied {{name}}",
+  "ui.overhaul.text.copiedName": "Duplicated {{name}}",
   "ui.overhaul.text.couldnTCopyTheLorebook": "Couldn't copy the lorebook.",
   "ui.overhaul.text.couldnTCopyThePreset": "Couldn't copy the preset.",
   "ui.overhaul.text.couldnTDelete": "Couldn't delete",

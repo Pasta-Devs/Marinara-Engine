@@ -4429,6 +4429,8 @@
 }
 :root[data-overhaul="mobile"] .ov-org__group td:not(#ovm-x) {
   display: block !important;
+  /* The section's line may wrap, so the row grows with it instead of cutting the second line in half. */
+  height: auto !important;
   white-space: normal;
 }
 :root[data-overhaul="mobile"] .ov-org__group b {

@@ -17488,6 +17488,11 @@ input.ov-edhead__title:not(#ov-x) {
   padding: 0 0.5rem;
   white-space: nowrap;
 }
+:root[data-overhaul="mobile"] .ov-assets__tabs > button:not(#ovm-x):not(#ovm-y) {
+  /* Sized by their labels, so "Backgrounds" keeps room inside its pill. */
+  flex: 1 1 auto;
+  padding-inline: 0.5rem;
+}
 :root[data-overhaul="mobile"] .ov-gallery__head:has(.ov-assets__tabs)::after {
   display: none;
 }
