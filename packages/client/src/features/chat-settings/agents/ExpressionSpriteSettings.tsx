@@ -323,11 +323,14 @@ export function ExpressionSpriteSettings({
   );
 }
 
-function SpriteDisplayModeToggle({
+/** Sprite Source, shared by the agent's card in Chat Settings and its setup when it is added. */
+export function SpriteDisplayModeToggle({
   modes,
+  disabled,
   onToggle,
 }: {
   modes: readonly SpriteDisplayMode[];
+  disabled?: boolean;
   onToggle: (mode: SpriteDisplayMode) => void;
 }) {
   const { t: localizeUi } = useTranslation();
@@ -337,7 +340,11 @@ function SpriteDisplayModeToggle({
   ];
 
   return (
-    <div className="space-y-1.5 rounded-lg bg-[var(--background)]/75 px-3 py-2 ring-1 ring-[var(--border)]">
+    <div
+      role="group"
+      aria-label={localizeUi("ui.chat.spritedisplaymodetoggle.spriteSource")}
+      className="space-y-1.5 rounded-lg bg-[var(--background)]/75 px-3 py-2 ring-1 ring-[var(--border)]"
+    >
       <div className="flex items-center justify-between gap-2">
         <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">
           {localizeUi("ui.chat.spritedisplaymodetoggle.spriteSource")}
@@ -355,7 +362,8 @@ function SpriteDisplayModeToggle({
               key={option.id}
               type="button"
               onClick={() => onToggle(option.id)}
-              disabled={isLastActive}
+              disabled={disabled || isLastActive}
+              aria-pressed={active}
               className={cn(
                 "min-w-0 px-2.5 py-1.5 text-[0.625rem] font-medium transition-colors",
                 index > 0 && "border-l border-[var(--border)]",
@@ -363,6 +371,7 @@ function SpriteDisplayModeToggle({
                   ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
                   : "text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
                 isLastActive && "cursor-not-allowed",
+                disabled && "cursor-not-allowed opacity-60",
               )}
               title={
                 isLastActive
