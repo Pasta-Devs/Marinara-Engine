@@ -34,11 +34,13 @@ import {
   FolderTree,
   ImageOff,
   ImagePlus,
+  MinusSquare,
   MoreHorizontal,
   Palette,
   Pencil,
   Pipette,
   Square,
+  Tag,
   Trash2,
   X,
 } from "lucide-react";
@@ -1142,6 +1144,96 @@ export async function kitExport(
 }
 
 /** Ask once, delete each, and report what failed. Resolves to the ids that could not be deleted. */
+/** True when the tag list holds this tag (tags compare without case, as the tag selector does). */
+function hasTag(tags: string[], tag: string) {
+  const key = tag.trim().toLowerCase();
+  return tags.some((own) => own.trim().toLowerCase() === key);
+}
+
+/**
+ * Bulk "Tags ›": every tag the page already uses, each a toggle for the selection. When every selected item has
+ * the tag, picking it takes it off them; otherwise it goes on the ones without it. New tags are made in the editor.
+ * Empty when the page has no tags yet.
+ */
+export function bulkTagsAction(
+  tags: string[],
+  selectedTags: string[][],
+  onToggle: (tag: string, add: boolean) => void,
+): KitAction[] {
+  if (!tags.length) return [];
+  return [
+    {
+      key: "tags",
+      label: "Tags",
+      icon: <Tag size={14} aria-hidden="true" />,
+      submenu: tags.map((tag): KitAction => {
+        const have = selectedTags.filter((own) => hasTag(own, tag)).length;
+        const all = selectedTags.length > 0 && have === selectedTags.length;
+        return {
+          key: `tag:${tag}`,
+          label: `#${tag}`,
+          icon: all ? (
+            <CheckSquare size={14} aria-hidden="true" />
+          ) : have ? (
+            <MinusSquare size={14} aria-hidden="true" />
+          ) : (
+            <Square size={14} aria-hidden="true" />
+          ),
+          onSelect: () => onToggle(tag, !all),
+        };
+      }),
+    },
+  ];
+}
+
+/**
+ * Puts a tag on (or takes it off) the selected items. Only items that change are saved; `save` gets each one's new
+ * tag list and returns the ids it couldn't save. Says what happened in a toast.
+ */
+export async function kitToggleTag(
+  ids: string[],
+  tag: string,
+  add: boolean,
+  tagsOf: (id: string) => string[],
+  save: (changes: Array<{ id: string; tags: string[] }>) => Promise<string[]>,
+) {
+  const changes = ids.flatMap((id) => {
+    const own = tagsOf(id);
+    if (hasTag(own, tag) === add) return [];
+    const key = tag.trim().toLowerCase();
+    return [{ id, tags: add ? [...own, tag] : own.filter((item) => item.trim().toLowerCase() !== key) }];
+  });
+  if (!changes.length) return;
+  let failed: string[];
+  try {
+    failed = await save(changes);
+  } catch {
+    failed = changes.map((change) => change.id);
+  }
+  const done = changes.length - failed.length;
+  if (done)
+    toast.success(
+      translate(add ? "ui.overhaul.text.tagAddedNumber" : "ui.overhaul.text.tagRemovedNumber", { tag, number: done }),
+    );
+  if (failed.length) toast.error(translate("ui.overhaul.text.couldntTagNumber", { number: failed.length }));
+}
+
+/** Saves tag lists one item at a time with the page's own update call. */
+export async function saveTagsEach(
+  changes: Array<{ id: string; tags: string[] }>,
+  update: (id: string, tags: string[]) => Promise<unknown>,
+) {
+  const failed: string[] = [];
+  for (const change of changes) {
+    try {
+      await update(change.id, change.tags);
+    } catch {
+      failed.push(change.id);
+    }
+  }
+  return failed;
+}
+
 export async function kitDelete(
   ids: string[],
   remove: (id: string) => Promise<unknown>,

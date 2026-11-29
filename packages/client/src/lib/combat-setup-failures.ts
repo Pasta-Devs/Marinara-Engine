@@ -68,7 +68,7 @@ export function isDroppedRequest(error: unknown): boolean {
  * Why a fight could not be set up, in plain words. The raw text is a provider's own error (an HTTP status,
  * a request id, a quota in yuan), which the player can open under Details but should not have to read
  * (game panel 6, M7). Returns the localization key of the plain sentence, or null when the reason is not
- * one of these.
+ * one of these. A failed reply in any chat mode uses the same kinds for its toast (`use-generate`).
  */
 export type CombatSetupFailureKind = "quota" | "auth" | "rateLimit" | "timeout" | "network";
 

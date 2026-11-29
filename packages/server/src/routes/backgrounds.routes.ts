@@ -590,6 +590,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
         locationSlug,
         promptOverride,
         debugLog,
+        debugMode: debugOverrideEnabled,
       },
     };
   }
@@ -683,6 +684,8 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       styleProfiles: context.imageSettings.styleProfiles,
       styleProfileId: context.styleProfileId,
       debugLog: context.debugLog,
+      // Debug mode also logs the payload the image provider gets, as the other image routes do (QC panel 8, L4).
+      debugMode: context.debugMode,
       promptOverridesStorage: createPromptOverridesStorage(app.db),
       size: context.imageSettings.background,
       force: input.force,
@@ -813,6 +816,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       size: imageSettings.background,
       providerReadyPrompt: true,
       debugLog: (message: string, ...args: any[]) => logDebugOverride(debugOverrideEnabled, message, ...args),
+      debugMode: debugOverrideEnabled,
     };
     if (input.part === "stencil") {
       const mask = await generateChatBackgroundWindowMask({ ...request, baseFilename: plain });

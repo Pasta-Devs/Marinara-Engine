@@ -322,6 +322,8 @@ The current modal types include (this list is illustrative, not exhaustive):
 | `about-me-viewer`          | `AboutMeViewerModal`          | View a Conversation-mode About Me          |
 | `scene-prompt-preferences` | `ScenePromptPreferencesModal` | Scene prompt preference settings           |
 
+When to use a modal at all: settings and editors live inline, never in a modal. The few allowed one-shot windows are listed in `DESIGN.md` § Windows (modals and popovers).
+
 Modal pattern: all modals accept `{ open, onClose }`, wrap content in the `Modal` base component, use mutations for API calls, and show loading state from `mutation.isPending`.
 
 ### Panel system (`components/panels/`)

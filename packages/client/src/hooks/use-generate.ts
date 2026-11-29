@@ -138,6 +138,22 @@ function showError(msg: string, options?: Pick<ExternalToast, "action" | "id" | 
 }
 
 /**
+ * A failed reply's toast. A provider's own error (an HTTP status, a request id, a quota in yuan) becomes one plain
+ * sentence, like a fight that couldn't start (game panel 6, M7). It carries no Retry of its own: every mode already
+ * shows one where the reply would have been (the "Failed · Retry" line, or the game narration's Retry). The raw text
+ * stays in the console and in the omnibar's "fix this" row. Returns the message for that row.
+ */
+function showReplyError(msg: string, mode: string | null | undefined) {
+  const options = mode === "game" ? undefined : { duration: 6000 };
+  const kind = plainNetworkError(msg) ? null : combatSetupFailureKind(msg);
+  if (!kind) return showError(msg, options);
+  const plain = translate(`generation.errors.plain.${kind}`);
+  console.error("[Generation]", msg);
+  toast.error(plain, { duration: 15000, ...options });
+  return `${plain} Provider message: ${msg}`;
+}
+
+/**
  * So the omnibar's "fix this" context row can answer for a failed reply too
  * (today it only hears about failed connection tests). Scoped to the two
  * main-generation error sites — tool failures and agent-retry failures route
@@ -722,6 +738,7 @@ import {
 import { messageHasPendingPostProcessing, parseMessageExtraRecord } from "../lib/chat-message-extra";
 import { applyMessageTextRewrite } from "../lib/message-rewrite-versions";
 import type { APIConnection, Chat, GameMap, Message } from "@marinara-engine/shared";
+import { combatSetupFailureKind } from "../lib/combat-setup-failures";
 
 function sortMessagesByCreatedAt(messages: Message[]): Message[] {
   return [...messages].sort((a, b) => {
@@ -3486,10 +3503,7 @@ export function useGenerate() {
                 // N1: conversation/roleplay now carry the failure as a persistent "Failed · Retry"
                 // line under the message, so the toast can be brief there. Game mode has no such
                 // line (its own retry UI), so it keeps the long-lived toast.
-                showError(
-                  (event.data as string) || "Generation failed",
-                  chatModeForGeneration === "game" ? undefined : { duration: 6000 },
-                ),
+                showReplyError((event.data as string) || "Generation failed", chatModeForGeneration),
                 params.chatId,
                 qc,
               );
@@ -3670,11 +3684,7 @@ export function useGenerate() {
             ? error.message
             : "Generation failed";
         replyErrorSeen = true;
-        setGenerateReplyError(
-          showError(msg, chatModeForGeneration === "game" ? undefined : { duration: 6000 }),
-          params.chatId,
-          qc,
-        );
+        setGenerateReplyError(showReplyError(msg, chatModeForGeneration), params.chatId, qc);
         window.dispatchEvent(new CustomEvent("marinara:generation-error", { detail: { chatId: params.chatId } }));
         return await confirmDurableSubmittedUserTurn();
       } finally {

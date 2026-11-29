@@ -1296,6 +1296,9 @@ export function ChatSidebar() {
   // ── Renaming a chat in place (desktop new layout: the hover pencil beside the name) ──
   const [renamingChatId, setRenamingChatId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
+  // Tags are edited in the row too (comma-separated, like the Chat settings field), never in a window.
+  const [taggingChatId, setTaggingChatId] = useState<string | null>(null);
+  const [tagDraft, setTagDraft] = useState("");
   // Leaving the inline box by Enter or Escape puts focus back on the row, not on the page (QC Nov 22 K8).
   const focusChatRow = (chatId: string) => {
     requestAnimationFrame(() => {
@@ -1341,20 +1344,23 @@ export function ChatSidebar() {
     );
   };
 
-  // "Tags…": comma-separated, used by the tag filter and by themes (data-chat-tags).
-  const editChatTagsWithSheet = async (chat: Chat) => {
+  // "Tags": comma-separated, used by the tag filter and by themes (data-chat-tags). Edited in the row, like a
+  // rename; started after a menu or sheet has closed and handed focus back, so the field keeps it.
+  const startTagEdit = (chat: Chat) =>
+    window.setTimeout(() => {
+      setRenamingChatId(null);
+      setTagDraft(getChatTags(chat).join(", "));
+      setTaggingChatId(chat.id);
+    }, 0);
+  const commitTags = (chat: Chat) => {
+    if (taggingChatId !== chat.id) return;
+    setTaggingChatId(null);
+    focusChatRow(chat.id);
+    const next = normalizeChatTags(tagDraft.split(","));
     const current = getChatTags(chat);
-    const next = await showPromptDialog({
-      title: localizeUi("theming.tags.editTitle", { defaultValue: "Chat tags" }),
-      message: localizeUi("theming.tags.editHelp", {
-        defaultValue: "Separate tags with commas. Themes can style a chat by its tags.",
-      }),
-      defaultValue: current.join(", "),
-      confirmLabel: localizeUi("theming.tags.save", { defaultValue: "Save tags" }),
-    });
-    if (next == null) return;
+    if (next.length === current.length && next.every((tag, index) => tag === current[index])) return;
     updateChatMetadata.mutate(
-      { id: chat.id, tags: normalizeChatTags(next.split(",")) },
+      { id: chat.id, tags: next },
       {
         onError: () => toast.error(localizeUi("theming.tags.saveFailed", { defaultValue: "Couldn't save the tags." })),
       },
@@ -1487,6 +1493,9 @@ export function ChatSidebar() {
         ? null
         : chatBackgroundMetadataToUrl(chat.metadata?.background, BACKGROUND_THUMBNAIL_WIDTH);
 
+    // Rename and Tags at the row's end (desktop pointer only; touch uses swipe or long-press).
+    const showRowTools =
+      overhaulDesktop && canHover && !multiSelectMode && renamingChatId !== chat.id && taggingChatId !== chat.id;
     const rowActions: SwipeAction[] = [
       {
         key: "pin",
@@ -1507,7 +1516,7 @@ export function ChatSidebar() {
         key: "tags",
         label: localizeUi("theming.tags.short", { defaultValue: "Tags" }),
         icon: <Tag size="1rem" />,
-        onSelect: () => void editChatTagsWithSheet(chat),
+        onSelect: () => startTagEdit(chat),
       },
       {
         key: "delete",
@@ -1528,7 +1537,7 @@ export function ChatSidebar() {
     return (
       <div key={chat.groupId ?? chat.id} className="flex flex-col">
         <SwipeActionsRow
-          enabled={swipeRows && !multiSelectMode && renamingChatId !== chat.id}
+          enabled={swipeRows && !multiSelectMode && renamingChatId !== chat.id && taggingChatId !== chat.id}
           open={swipeOpenChatId === chat.id}
           onOpenChange={(open) => setSwipeOpenChatId(open ? chat.id : null)}
           actions={rowActions}
@@ -1548,7 +1557,7 @@ export function ChatSidebar() {
             onMouseDown={(event) => startMouseDrag(event, chat.id)}
             onPointerEnter={() => void preloadChatSurface(chat.mode)}
             onPointerDown={() => prefetchChatMessages(chat.id)}
-            draggable={renamingChatId !== chat.id}
+            draggable={renamingChatId !== chat.id && taggingChatId !== chat.id}
             onDragStart={(event) => {
               const chatIds = getDragChatIds(chat.id);
               setDraggedChatId(chat.id);
@@ -1576,7 +1585,7 @@ export function ChatSidebar() {
               await openChat(chat.id);
             }}
             onContextMenu={
-              overhaulActive && canHover && !multiSelectMode && renamingChatId !== chat.id
+              overhaulActive && canHover && !multiSelectMode && renamingChatId !== chat.id && taggingChatId !== chat.id
                 ? (event) => {
                     if (event.target !== event.currentTarget && (event.target as HTMLElement).closest("input")) return;
                     const actions = rowActions.map((action): KitAction => ({
@@ -1624,7 +1633,7 @@ export function ChatSidebar() {
               aria-current={isActive ? "true" : undefined}
               aria-pressed={multiSelectMode ? isSelected : undefined}
               aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-              tabIndex={renamingChatId === chat.id ? -1 : 0}
+              tabIndex={renamingChatId === chat.id || taggingChatId === chat.id ? -1 : 0}
               className="ov-chat-row-main absolute inset-0 -z-[5] cursor-[inherit] rounded-[inherit] border-0 bg-transparent p-0"
             />
             <span id={`chat-row-desc-${chat.id}`} hidden>
@@ -1808,7 +1817,7 @@ export function ChatSidebar() {
               })()}
             </div>
 
-            {/* Name (desktop: a pencil beside it on hover renames in place) */}
+            {/* Name (desktop: the pencil at the row's end renames in place) */}
             <div className="min-w-0 flex-1">
               {renamingChatId === chat.id ? (
                 <input
@@ -1849,41 +1858,38 @@ export function ChatSidebar() {
                   {isChatPinned(chat) ? (
                     <Pin size="0.6875rem" className="shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
                   ) : null}
-                  {overhaulDesktop && canHover && !multiSelectMode ? (
-                    <button
-                      type="button"
-                      data-chat-rename=""
-                      aria-label={localizeUi("ui.layout.chatsidebar.renameChat", { defaultValue: "Rename chat" })}
-                      title={localizeUi("ui.layout.chatsidebar.renameChat", { defaultValue: "Rename chat" })}
-                      onMouseDown={(event) => event.stopPropagation()}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setRenameDraft(chat.name);
-                        setRenamingChatId(chat.id);
-                      }}
-                      className="ov-chat-rename-btn shrink-0 rounded p-0.5 text-[var(--muted-foreground)] opacity-0 transition-opacity hover:text-[var(--foreground)] focus-visible:opacity-100 group-hover:opacity-100"
-                    >
-                      <Pencil size="0.6875rem" />
-                    </button>
-                  ) : null}
-                  {overhaulDesktop && canHover && !multiSelectMode ? (
-                    <button
-                      type="button"
-                      data-chat-tags-button=""
-                      aria-label={localizeUi("theming.tags.editTitle", { defaultValue: "Chat tags" })}
-                      title={localizeUi("theming.tags.editTitle", { defaultValue: "Chat tags" })}
-                      onMouseDown={(event) => event.stopPropagation()}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        void editChatTagsWithSheet(chat);
-                      }}
-                      className="ov-chat-rename-btn shrink-0 rounded p-0.5 text-[var(--muted-foreground)] opacity-0 transition-opacity hover:text-[var(--foreground)] focus-visible:opacity-100 group-hover:opacity-100"
-                    >
-                      <Tag size="0.6875rem" />
-                    </button>
-                  ) : null}
                 </span>
               )}
+              {taggingChatId === chat.id ? (
+                <input
+                  autoFocus
+                  value={tagDraft}
+                  aria-label={localizeUi("theming.tags.editTitle", { defaultValue: "Chat tags" })}
+                  title={localizeUi("theming.tags.editHelp", {
+                    defaultValue: "Separate tags with commas. Themes can style a chat by its tags.",
+                  })}
+                  placeholder={localizeUi("theming.tags.placeholder", { defaultValue: "horror, slow burn" })}
+                  onChange={(event) => setTagDraft(event.target.value)}
+                  onClick={(event) => event.stopPropagation()}
+                  onMouseDown={(event) => event.stopPropagation()}
+                  onTouchStart={(event) => event.stopPropagation()}
+                  onKeyDown={(event) => {
+                    event.stopPropagation();
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      commitTags(chat);
+                    } else if (event.key === "Escape") {
+                      event.preventDefault();
+                      setTaggingChatId(null);
+                      focusChatRow(chat.id);
+                    }
+                  }}
+                  onBlur={() => commitTags(chat)}
+                  onFocus={(event) => event.currentTarget.select()}
+                  data-chat-tags-field=""
+                  className="mari-chrome-field ov-chat-tags-field mt-0.5 block w-full rounded px-1 text-xs"
+                />
+              ) : null}
               {chat.metadata?.multiplayer && (
                 <span className="mari-chrome-accent-text-muted block truncate text-[0.6875rem]" aria-hidden="true">
                   {localizeUi(
@@ -1897,7 +1903,7 @@ export function ChatSidebar() {
                   )}
                 </span>
               )}
-              {subtitle && !liveInTimeSlot && (
+              {subtitle && !liveInTimeSlot && taggingChatId !== chat.id && (
                 <span
                   className="mari-chrome-accent-text-muted flex items-center gap-1 truncate text-[0.6875rem] leading-tight"
                   aria-hidden="true"
@@ -1913,7 +1919,7 @@ export function ChatSidebar() {
                   <span className="truncate">{subtitle}</span>
                 </span>
               )}
-              {rowPreview && !(subtitle && !liveInTimeSlot) && (
+              {rowPreview && !(subtitle && !liveInTimeSlot) && taggingChatId !== chat.id && (
                 <span
                   aria-hidden="true"
                   data-mari-part="chat-row-preview"
@@ -1978,8 +1984,48 @@ export function ChatSidebar() {
                 {subtitle}
               </span>
             ) : relativeTime ? (
-              <span className="mari-chrome-accent-text-muted shrink-0 text-[0.625rem] tabular-nums" aria-hidden="true">
+              <span
+                data-chat-row-time={showRowTools ? "hover-hide" : ""}
+                className="mari-chrome-accent-text-muted shrink-0 text-[0.625rem] tabular-nums"
+                aria-hidden="true"
+              >
                 {relativeTime}
+              </span>
+            ) : null}
+
+            {/* Rename and Tags at the row's end, where the time is: shown on hover or keyboard focus, so a click
+                in the middle of a short name's row opens the chat (QC panel 7, M6). Touch uses swipe/long-press. */}
+            {showRowTools ? (
+              <span className="ov-chat-row-tools flex shrink-0 items-center">
+                <button
+                  type="button"
+                  data-chat-rename=""
+                  aria-label={localizeUi("ui.layout.chatsidebar.renameChat", { defaultValue: "Rename chat" })}
+                  title={localizeUi("ui.layout.chatsidebar.renameChat", { defaultValue: "Rename chat" })}
+                  onMouseDown={(event) => event.stopPropagation()}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setRenameDraft(chat.name);
+                    setRenamingChatId(chat.id);
+                  }}
+                  className="ov-chat-rename-btn shrink-0 rounded p-0.5 text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+                >
+                  <Pencil size="0.75rem" />
+                </button>
+                <button
+                  type="button"
+                  data-chat-tags-button=""
+                  aria-label={localizeUi("theming.tags.editTitle", { defaultValue: "Chat tags" })}
+                  title={localizeUi("theming.tags.editTitle", { defaultValue: "Chat tags" })}
+                  onMouseDown={(event) => event.stopPropagation()}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    startTagEdit(chat);
+                  }}
+                  className="ov-chat-rename-btn shrink-0 rounded p-0.5 text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+                >
+                  <Tag size="0.75rem" />
+                </button>
               </span>
             ) : null}
 

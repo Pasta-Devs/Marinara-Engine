@@ -38,10 +38,12 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { api } from "../../lib/api-client";
 import { useLibraryOrder } from "../../hooks/use-library-order";
 import {
+  useBulkEditCharacterTags,
   useDeleteCharacter,
   useDeletePersona,
   useDuplicateCharacter,
   useDuplicatePersona,
+  useUpdatePersona,
 } from "../../hooks/use-characters";
 import {
   KitBulkBar,
@@ -53,12 +55,15 @@ import {
   KitMoreButton,
   KitNewFolderButton,
   KitSelectButton,
+  bulkTagsAction,
   folderActions,
   groupByFolder,
   useOpenFolder,
   kitDelete,
   kitExport,
+  kitToggleTag,
   moveToFolderAction,
+  saveTagsEach,
   useCardFolders,
   useKitMenu,
   useKitRowDrag,
@@ -263,6 +268,8 @@ export function CardGallery({
   const duplicatePersona = useDuplicatePersona();
   const deleteCharacter = useDeleteCharacter();
   const deletePersona = useDeletePersona();
+  const bulkEditCharacterTags = useBulkEditCharacterTags();
+  const updatePersona = useUpdatePersona();
   const filtering = !!search.trim() || favoritesOnly || pickedTags.length > 0 || sort === "recent";
   // Searching or filtering looks inside every folder; otherwise the Folders view lists folders closed.
   const searching = !!search.trim() || favoritesOnly || pickedTags.length > 0;
@@ -326,8 +333,24 @@ export function CardGallery({
       onSelect: () => void removeMany([card.id], `"${card.name}"`),
     },
   ];
+  const tagsOf = (id: string) => byId.get(id)?.tags ?? [];
+  const toggleTag = (tag: string, add: boolean) =>
+    void kitToggleTag(selection.list, tag, add, tagsOf, async (changes) => {
+      if (!isCharacters) return saveTagsEach(changes, (id, tags) => updatePersona.mutateAsync({ id, tags }));
+      // Characters save through the bulk tag call, which versions each card like the classic library did.
+      const result = await bulkEditCharacterTags.mutateAsync({
+        ids: changes.map((change) => change.id),
+        ...(add ? { add: [tag] } : { remove: [tag] }),
+      });
+      return result.failedIds;
+    });
   const bulkActions: KitAction[] = [
     moveToFolderAction(folders, () => selection.list, null),
+    ...bulkTagsAction(
+      tagCounts.tags.map((entry) => entry.tag),
+      selection.list.map(tagsOf),
+      toggleTag,
+    ),
     {
       key: "export",
       label: "Export",
