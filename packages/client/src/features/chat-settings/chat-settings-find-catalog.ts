@@ -3,9 +3,10 @@
 //
 // Section titles come from the sections on screen (they register themselves, see chat-settings-find.tsx), so a
 // new section is found with no change here. A section's body is not rendered while it is closed, so the settings
-// inside it are listed below by their en.json keys. Adding a setting people look for: add a row here. A row whose
-// section the open chat does not show is left out of the results. scripts/regressions/chat/chat-settings-find
-// checks that every key exists.
+// inside it are listed below by their en.json keys, each as the setting shows it on screen (its visible label, or the
+// aria-label of an icon button or group that has none). Adding a setting people look for: add a row here, scoped to
+// the modes that show it. A row whose section the open chat does not show is left out of the results.
+// scripts/regressions/chat/chat-settings-find checks that every key exists.
 // ──────────────────────────────────────────────
 
 export interface ChatSettingsCatalogEntry {
@@ -21,7 +22,13 @@ export interface ChatSettingsCatalogEntry {
   cardTitle?: string;
   /** en.json key of the switch that shows the setting. While it is off, a jump lands on that switch instead. */
   shownBy?: string;
+  /** The chat modes that show it, for a section every mode has (Function Calling, Memory Recall). All when unset. */
+  modes?: readonly ChatSettingsMode[];
+  /** Left out of Marinara Lite, which never shows it. */
+  notInLite?: true;
 }
+
+export type ChatSettingsMode = "conversation" | "roleplay" | "game";
 
 const ADVANCED_MEMORY = "chat.advancedMemory.title";
 const ENABLE_MEMORY_RECALL = "ui.chat.chatsettingsdrawer.enableMemoryRecall";
@@ -48,7 +55,7 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
   },
   { section: "advanced-parameters", label: "ui.chatSettings.advancedparameterssection.imageCaptioning" },
   {
-    section: "persona",
+    section: "roleplay-persona",
     label: "ui.chat.chatsettingsdrawer.colorPersonaNameInText",
     description: "ui.chat.chatsettingsdrawer.colorPersonaNameInTextDescription",
   },
@@ -60,25 +67,25 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
   { section: "characters", label: "ui.chat.chatsettingsdrawer.cardTheming" },
   { section: "game-party", label: "ui.chat.chatsettingsdrawer.cardTheming" },
   {
-    section: "group-chat",
+    section: "roleplay-group-chat",
     label: "ui.chat.chatsettingsdrawer.colorDialogues",
     description: "ui.chat.chatsettingsdrawer.colorCharacterDialoguesDifferentlyUsingTheSpecialTagsThe",
   },
   { section: "group-chat", label: "ui.chat.chatsettingsdrawer.addTurnToPrompt" },
-  { section: "group-chat", label: "ui.chat.chatsettingsdrawer.namePrefixHistory" },
-  { section: "group-chat", label: "ui.chat.chatsettingsdrawer.othersPublicFaces" },
-  { section: "group-chat", label: "ui.chat.chatsettingsdrawer.groupScenarioOverride" },
+  { section: "roleplay-group-chat", label: "ui.chat.chatsettingsdrawer.namePrefixHistory" },
+  { section: "roleplay-group-chat", label: "ui.chat.chatsettingsdrawer.othersPublicFaces" },
+  { section: "roleplay-group-chat", label: "ui.chat.chatsettingsdrawer.scenarioOverride" },
   {
     section: "scoped-regex",
     label: "chat.settings.regex.usePreset",
   },
   {
-    section: "connected-chats",
+    section: "conversation-connected-chats",
     label: "ui.chat.chatsettingsdrawer.crossChatAwareness",
     description: "ui.chat.chatsettingsdrawer.charactersKnowWhatHappensInTheirOtherChats",
   },
   {
-    section: "connected-chats",
+    section: "roleplay-connected-chats",
     label: "ui.chat.chatsettingsdrawer.allowCharacterDms",
     description: "roleplay.commands.dm.shortcutDescription",
   },
@@ -103,9 +110,14 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
     description: "chat.memoryRecall.wholeChat.description",
     shownBy: ENABLE_MEMORY_RECALL,
   },
-  { section: "memory-recall", label: ADVANCED_MEMORY, description: "chat.advancedMemory.description" },
   {
     section: "memory-recall",
+    label: ADVANCED_MEMORY,
+    description: "chat.advancedMemory.description",
+    modes: ["roleplay", "game"],
+  },
+  {
+    section: "roleplay-memory-recall",
     label: "chat.advancedMemory.characterRecollections",
     description: "chat.advancedMemory.characterRecollectionsHelp",
     shownBy: ADVANCED_MEMORY,
@@ -115,14 +127,20 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
     label: "chat.advancedMemory.decisionEnabled",
     description: "chat.advancedMemory.decisionDescription",
     shownBy: ADVANCED_MEMORY,
+    modes: ["roleplay", "game"],
   },
   {
-    section: "memory-recall",
+    section: "roleplay-memory-recall",
     label: "chat.advancedMemory.autoMessageVisibility",
     description: "chat.advancedMemory.autoMessageVisibilityHelp",
     shownBy: ADVANCED_MEMORY,
   },
-  { section: "memory-recall", label: "chat.advancedMemory.initialModel", shownBy: ADVANCED_MEMORY },
+  {
+    section: "memory-recall",
+    label: "chat.advancedMemory.initialModel",
+    shownBy: ADVANCED_MEMORY,
+    modes: ["roleplay", "game"],
+  },
   {
     section: "function-calling",
     label: "ui.chatSettings.functioncallingsection.enableToolUse",
@@ -132,26 +150,32 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
     section: "function-calling",
     label: "ui.chatSettings.functioncallingsection.forceToCallTool",
     description: "ui.chatSettings.functioncallingsection.forceToCallToolDescription",
+    shownBy: "ui.chatSettings.functioncallingsection.enableToolUse",
   },
   {
     section: "function-calling",
     label: "chat.settings.tools.oneRequestDice",
     description: "chat.settings.tools.oneRequestDiceHelp",
+    modes: ["game"],
   },
   {
     section: "function-calling",
     label: "chat.settings.tools.dicePool",
     description: "chat.settings.tools.dicePoolHelp",
+    shownBy: "chat.settings.tools.oneRequestDice",
+    modes: ["game"],
   },
   {
     section: "function-calling",
     label: "chat.settings.tools.diceOutcomeNarration",
     description: "chat.settings.tools.diceOutcomeNarrationHelp",
+    modes: ["game"],
   },
   {
     section: "function-calling",
     label: "chat.settings.tools.loreSearch",
     description: "chat.settings.tools.loreSearchHelp",
+    modes: ["game"],
   },
   {
     section: "translation",
@@ -208,7 +232,11 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
     label: "ui.chat.chatsettingsdrawer.autonomousMessages",
     description: "ui.chat.chatsettingsdrawer.charactersMessageYouWhenYouReInactiveEvenWithout",
   },
-  { section: "conversation-autonomous-messaging", label: "ui.chat.chatsettingsdrawer.chatCheckInCapMode" },
+  {
+    section: "conversation-autonomous-messaging",
+    label: "ui.chat.chatsettingsdrawer.chatCheckInCap",
+    shownBy: "ui.chat.chatsettingsdrawer.autonomousMessages",
+  },
   {
     section: "conversation-autonomous-messaging",
     label: "ui.chat.chatsettingsdrawer.characterExchanges",
@@ -223,6 +251,7 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
     section: "conversation-automatic-summarization",
     label: "ui.chat.chatsettingsdrawer.semanticSummaryRetrieval",
     description: "ui.chat.chatsettingsdrawer.keepRecentSummariesInContextAndRetrieveOnlyRelevantOlder",
+    notInLite: true,
   },
   { section: "conversation-automatic-summarization", label: "ui.chat.summarypopover.summaryConnection_febe5c4" },
   { section: "conversation-automatic-summarization", label: "ui.chat.chatsettingsdrawer.dayRolloverHour" },
@@ -250,6 +279,7 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
     description: "ui.chat.chatsettingsdrawer.letGameModeAutomaticallyRequestBackgroundsNpcPortraitsAnd",
     card: "illustrator",
     cardTitle: ILLUSTRATOR,
+    shownBy: "ui.chat.chatsettingsdrawer.gameIllustrator",
   },
   {
     section: "game-agents",
@@ -257,6 +287,7 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
     description: "ui.chat.chatsettingsdrawer.addThisGameSSetupGeneratedArtDirectionAs",
     card: "illustrator",
     cardTitle: ILLUSTRATOR,
+    shownBy: "ui.chat.chatsettingsdrawer.gameIllustrator",
   },
   {
     section: "game-agents",
@@ -284,6 +315,7 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
     description: "ui.chat.chatsettingsdrawer.attachLorebooksToTrackersDescription",
     card: "trackers-control",
     cardTitle: TRACKERS_CONTROL,
+    shownBy: ENABLE_AGENTS,
   },
   { section: "roleplay-agents", label: ILLUSTRATOR, card: "illustrator", shownBy: ENABLE_AGENTS },
   {
@@ -417,6 +449,8 @@ export function searchChatSettings(
   query: string,
   sections: readonly ChatSettingsFindSection[],
   localize: (key: string) => string,
+  /** The open chat's mode and whether this is Marinara Lite: rows they never show are left out. */
+  options: { mode?: ChatSettingsMode; lite?: boolean } = {},
   catalog: readonly ChatSettingsCatalogEntry[] = CHAT_SETTINGS_CATALOG,
 ): ChatSettingsFindResult[] {
   const wanted = normalize(query);
@@ -436,6 +470,8 @@ export function searchChatSettings(
     ]);
     catalog.forEach((entry, index) => {
       if (!catalogSectionMatches(section.id, entry.section)) return;
+      if (entry.modes && options.mode && !entry.modes.includes(options.mode)) return;
+      if (entry.notInLite && options.lite) return;
       const label = localize(entry.label);
       const cardTitle = entry.cardTitle ? localize(entry.cardTitle) : null;
       consider(

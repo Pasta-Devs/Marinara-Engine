@@ -1781,7 +1781,7 @@ export function ChatSettingsDrawer({
           )}
         >
           {/* Search this chat's settings, and the sections pinned to Quick Access (#9955). */}
-          <ChatSettingsFind />
+          <ChatSettingsFind mode={chatMode} />
 
           {/* Settings profile bar — hidden in Game Mode. Scene chats keep it, but scene instructions stay chat-owned. */}
           {modeSettingsSurfaces.showSettingsProfiles && (

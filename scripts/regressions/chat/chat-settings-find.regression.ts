@@ -16,6 +16,7 @@ const en = JSON.parse(
 ) as Record<string, string>;
 const localize = (key: string) => en[key] ?? key;
 
+const roleplay = { mode: "roleplay" } as const;
 const roleplaySections: ChatSettingsFindSection[] = [
   { id: "connection", title: en["ui.chatSettings.connectionsection.connection"]! },
   { id: "roleplay-memory-recall", title: en["ui.chat.chatsettingsdrawer.memoryRecall"]!, help: "Explains zymurgy" },
@@ -38,7 +39,7 @@ await runNamedCases([
   {
     name: "a nested setting is found by its own words, with its section path and the switch that shows it",
     run: () => {
-      const [first] = searchChatSettings("character recollections", roleplaySections, localize);
+      const [first] = searchChatSettings("character recollections", roleplaySections, localize, roleplay);
       assert.ok(first);
       assert.equal(first.label, "Character recollections");
       assert.equal(first.sectionId, "roleplay-memory-recall");
@@ -49,10 +50,10 @@ await runNamedCases([
   {
     name: "a section is found by its title or its help, and a section result has no setting",
     run: () => {
-      const [byTitle] = searchChatSettings("memory recall", roleplaySections, localize);
+      const [byTitle] = searchChatSettings("memory recall", roleplaySections, localize, roleplay);
       assert.equal(byTitle?.sectionId, "roleplay-memory-recall");
       assert.equal(byTitle?.setting, undefined);
-      const byHelp = searchChatSettings("zymurgy", roleplaySections, localize);
+      const byHelp = searchChatSettings("zymurgy", roleplaySections, localize, roleplay);
       assert.deepEqual(
         byHelp.map((result) => result.key),
         ["roleplay-memory-recall"],
@@ -62,12 +63,12 @@ await runNamedCases([
   {
     name: "every word must match, accents and case aside, and a label that starts with the query comes first",
     run: () => {
-      const results = searchChatSettings("TRANSLATE", roleplaySections, localize);
+      const results = searchChatSettings("TRANSLATE", roleplaySections, localize, roleplay);
       assert.ok(results.length > 1);
       assert.ok(results[0]!.label.toLowerCase().startsWith("translate"), results[0]!.label);
-      assert.deepEqual(searchChatSettings("translate zebra", roleplaySections, localize), []);
+      assert.deepEqual(searchChatSettings("translate zebra", roleplaySections, localize, roleplay), []);
       assert.deepEqual(
-        searchChatSettings("recolléctions", roleplaySections, localize).map((result) => result.label),
+        searchChatSettings("recolléctions", roleplaySections, localize, roleplay).map((result) => result.label),
         ["Character recollections"],
       );
     },
@@ -75,13 +76,44 @@ await runNamedCases([
   {
     name: "a setting in a card carries the card, and settings of sections this chat lacks stay out",
     run: () => {
-      const weather = searchChatSettings("weather versions", roleplaySections, localize);
+      const weather = searchChatSettings("weather versions", roleplaySections, localize, roleplay);
       assert.equal(weather[0]?.setting?.card, "illustrator");
       assert.deepEqual(weather[0]?.path, ["Agents", "Illustrator"]);
       // Generated Selfies belongs to Conversation's agents, and Game's sequential tasks to Game's.
-      assert.deepEqual(searchChatSettings("generated selfies", roleplaySections, localize), []);
-      assert.deepEqual(searchChatSettings("one at a time", roleplaySections, localize), []);
-      assert.deepEqual(searchChatSettings("", roleplaySections, localize), []);
+      assert.deepEqual(searchChatSettings("generated selfies", roleplaySections, localize, roleplay), []);
+      assert.deepEqual(searchChatSettings("one at a time", roleplaySections, localize, roleplay), []);
+      assert.deepEqual(searchChatSettings("", roleplaySections, localize, roleplay), []);
+    },
+  },
+  {
+    name: "a row for a section every mode has shows only in the modes that show it, and Lite drops what it never shows",
+    run: () => {
+      const functionCalling = [{ id: "function-calling", title: "Function Calling" }];
+      const dice = (mode: "roleplay" | "game") =>
+        searchChatSettings("dice", functionCalling, localize, { mode }).map((result) => result.label);
+      // Enable Tool Use is in every mode (its description mentions dice rolls); the dice switches are Game's.
+      assert.deepEqual(dice("roleplay"), ["Enable Tool Use"]);
+      assert.ok(dice("game").includes("Narrate dice outcomes immediately"), dice("game").join(", "));
+      const memory = (mode: "conversation" | "game") =>
+        searchChatSettings("advanced memory", [{ id: `${mode}-memory-recall`, title: "Memory Recall" }], localize, {
+          mode,
+        }).map((result) => result.label);
+      assert.deepEqual(memory("conversation"), []);
+      assert.ok(memory("game").includes("Advanced Memory Recall"));
+      // Character recollections is Roleplay's alone; Game's Memory Recall never shows it.
+      assert.deepEqual(memory("game").includes("Character recollections"), false);
+      const summaries = [{ id: "conversation-automatic-summarization", title: "Automatic Summarization" }];
+      const semantic = (lite: boolean) =>
+        searchChatSettings("semantic", summaries, localize, { mode: "conversation", lite }).length;
+      assert.equal(semantic(false), 1);
+      assert.equal(semantic(true), 0);
+      // Roleplay-only rows stay out of Conversation's sections of the same kind.
+      assert.deepEqual(
+        searchChatSettings("color persona", [{ id: "conversation-persona", title: "Persona" }], localize, {
+          mode: "conversation",
+        }),
+        [],
+      );
     },
   },
 ]);

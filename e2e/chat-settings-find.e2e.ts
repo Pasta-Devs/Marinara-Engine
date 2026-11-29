@@ -56,6 +56,8 @@ test("Chat Settings search opens settings, and Quick Access keeps pinned section
   page,
   request,
 }, testInfo) => {
+  // Three reloads and two chat switches: more than the default budget on a loaded phone runner.
+  test.slow();
   const suffix = testInfo.project.name;
   let roleplay: Fixture | undefined;
   let conversation: Fixture | undefined;
@@ -114,6 +116,18 @@ test("Chat Settings search opens settings, and Quick Access keeps pinned section
     await expect(pastReasoning).toBeInViewport();
     await page.screenshot({ path: testInfo.outputPath("01-found-setting.png") });
 
+    // A setting that is a field, not a switch: the keyboard lands in its field.
+    await search.fill("model language");
+    await search.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(
+      settings.locator('[data-chat-settings-section="translation"] [data-chat-settings-found] input'),
+    ).toBeFocused();
+    // Fold it again: the Quick Access chip below opens it from closed.
+    const translationToggle = drawerToggle(settings.locator('[data-chat-settings-section="translation"]'));
+    await translationToggle.click();
+    await expect(translationToggle).toHaveAttribute("aria-expanded", "false");
+
     // Character recollections sits behind Advanced Memory Recall, which is off: the jump lands on that switch.
     await search.fill("character recollections");
     const recollections = results.getByRole("button").first();
@@ -153,6 +167,8 @@ test("Chat Settings search opens settings, and Quick Access keeps pinned section
     await expect(chips).toHaveText(["Memory Recall", "Translation"]);
     await quickAccess.getByRole("button", { name: "Move Memory Recall later" }).click();
     await expect(chips).toHaveText(["Translation", "Memory Recall"]);
+    // The keyboard stays on the moved chip: its other arrow, now that it is last.
+    await expect(quickAccess.getByRole("button", { name: "Move Memory Recall earlier" })).toBeFocused();
     await quickAccess.getByRole("button", { name: "Done" }).click();
     await page.screenshot({ path: testInfo.outputPath("03-quick-access.png") });
 
@@ -181,6 +197,8 @@ test("Chat Settings search opens settings, and Quick Access keeps pinned section
     await quickAccess.getByRole("button", { name: "Edit" }).click();
     await quickAccess.getByRole("button", { name: "Remove Translation from Quick Access" }).click();
     await expect(chips).toHaveText(["Lorebooks", "Memory Recall"]);
+    // Translation was last, so the keyboard moves to the chip before it.
+    await expect(quickAccess.getByRole("button", { name: "Remove Memory Recall from Quick Access" })).toBeFocused();
     await expect(translation.getByRole("button", { name: "Pin Translation to Quick Access" })).toHaveAttribute(
       "aria-pressed",
       "false",
@@ -235,6 +253,10 @@ test("Chat Settings search opens a chat control that lives in its own window", a
     await settings.locator('[data-chat-settings-result="control:connected-chat"]').click();
     await expect(control).toBeVisible();
     await expect(control).toHaveAttribute("data-chat-settings-found", "");
+    await expect(control).toBeFocused();
+    // A phone shows one sheet at a time: Chat Settings steps aside rather than covering the control's sheet.
+    if (testInfo.project.name.includes("mobile")) await expect(settings).toBeHidden();
+    else await expect(settings).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("04-control-window.png") });
   } finally {
     await removeFixtures(request, [roleplay, partner]);

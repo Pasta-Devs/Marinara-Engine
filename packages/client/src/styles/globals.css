@@ -1323,16 +1323,17 @@
 }
 
 /* Chat Settings search and Quick Access mark the setting they opened for a moment (#9955). */
+/* Inset, so a full-width section header inside the scrolling area keeps all four sides. */
 [data-chat-settings-found] {
-  outline: 2px solid var(--marinara-chat-chrome-focus-ring, var(--primary));
-  outline-offset: 2px;
+  outline: 2px solid var(--mari-window-focus-ring, var(--mari-widget-accent, var(--primary)));
+  outline-offset: -2px;
   animation: mari-chat-settings-found 2s ease-out forwards;
 }
 
 @keyframes mari-chat-settings-found {
   0%,
   60% {
-    outline-color: var(--marinara-chat-chrome-focus-ring, var(--primary));
+    outline-color: var(--mari-window-focus-ring, var(--mari-widget-accent, var(--primary)));
   }
   100% {
     outline-color: transparent;
