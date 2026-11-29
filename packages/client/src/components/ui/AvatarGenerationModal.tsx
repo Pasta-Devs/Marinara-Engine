@@ -45,6 +45,7 @@ import { sentImageReferences } from "../../lib/image-references";
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { GallerySheetCells, useGallerySheetCells, type GallerySheetCut } from "./GallerySheetCells";
 import type { GalleryImageUploadMetadata } from "../../lib/gallery-image-upload";
+import { rowUsesMediaSource } from "../../lib/media-source";
 
 const NO_KEYS: ReadonlySet<string> = new Set();
 
@@ -72,6 +73,17 @@ export type GalleryCreateOptions = {
 
 const DEFAULT_STICKER_NAMES = "happy, laughing, sad, angry, surprised, love, thinking, sleepy, thumbs up";
 const DEFAULT_EMOJI_NAMES = "smile, laugh, cry, angry, shocked, heart eyes, thinking, sleepy, wink";
+/**
+ * NovelAI draws a sheet one sticker at a time (tags can't hold it to a grid), so each name costs a whole picture.
+ * Its sheets start with four names instead of nine; the field still takes as many as you like.
+ */
+const NOVELAI_STICKER_NAMES = "happy, sad, angry, surprised";
+const NOVELAI_EMOJI_NAMES = "smile, cry, angry, shocked";
+
+function defaultSheetNames(kind: "sticker-sheet" | "emoji-sheet", drawnEach: boolean) {
+  if (kind === "emoji-sheet") return drawnEach ? NOVELAI_EMOJI_NAMES : DEFAULT_EMOJI_NAMES;
+  return drawnEach ? NOVELAI_STICKER_NAMES : DEFAULT_STICKER_NAMES;
+}
 
 const GALLERY_KIND_LABEL_KEY: Record<GalleryCreateKind, string> = {
   "character-sheet": "ui.ui.avatargenerationmodal.kindCharacterSheet",
@@ -106,6 +118,9 @@ type ImageConnectionOption = {
   name: string;
   model?: string;
   provider?: string;
+  baseUrl?: string | null;
+  imageGenerationSource?: string | null;
+  imageService?: string | null;
   defaultForAgents?: boolean | string;
 };
 
@@ -198,9 +213,10 @@ export function AvatarGenerationModal({
   const mode = galleryCreate ? galleryKind : fixedMode;
   /** Each type keeps its own prompt draft while the dialog is open, so switching back loses nothing. */
   const galleryDraftsRef = useRef<Partial<Record<GalleryCreateKind, string>>>({});
-  const [stickerNames, setStickerNames] = useState<Record<"sticker-sheet" | "emoji-sheet", string>>({
-    "sticker-sheet": DEFAULT_STICKER_NAMES,
-    "emoji-sheet": DEFAULT_EMOJI_NAMES,
+  /** The names typed for each kind of sheet; null until edited, so the default follows the chosen connection. */
+  const [stickerNames, setStickerNames] = useState<Record<"sticker-sheet" | "emoji-sheet", string | null>>({
+    "sticker-sheet": null,
+    "emoji-sheet": null,
   });
   const debugMode = useUIStore((s) => s.debugMode);
   const [appearance, setAppearance] = useState(defaultAppearance ?? "");
@@ -243,10 +259,12 @@ export function AvatarGenerationModal({
   const isBackground = mode === "background";
   const isStickerSheet = mode === "sticker-sheet" || mode === "emoji-sheet";
   const isWide = isCharacterSheet || isBackground;
-  const sheetNames = useMemo(
-    () => (isStickerSheet ? parseGallerySheetNames(stickerNames[mode]) : []),
-    [isStickerSheet, mode, stickerNames],
-  );
+  const sheetDrawnEach = useMemo(() => {
+    const connection = imageConnections.find((row) => row.id === effectiveConnectionId);
+    return !!connection && rowUsesMediaSource(connection, "novelai");
+  }, [effectiveConnectionId, imageConnections]);
+  const sheetNamesText = isStickerSheet ? (stickerNames[mode] ?? defaultSheetNames(mode, sheetDrawnEach)) : "";
+  const sheetNames = useMemo(() => parseGallerySheetNames(sheetNamesText), [sheetNamesText]);
   const sheetGrid = gallerySheetGrid(sheetNames.length);
   const canvasWidth = isCharacterSheet
     ? imageCharacterSheetWidth
@@ -421,7 +439,7 @@ export function AvatarGenerationModal({
   useEffect(() => {
     if (!open) return;
     galleryDraftsRef.current = {};
-    setStickerNames({ "sticker-sheet": DEFAULT_STICKER_NAMES, "emoji-sheet": DEFAULT_EMOJI_NAMES });
+    setStickerNames({ "sticker-sheet": null, "emoji-sheet": null });
     setGalleryKind("character-sheet");
     sheetCells.reset();
     setAppearance(galleryCreate ? galleryCreate.seeds["character-sheet"] : (defaultAppearance ?? ""));
@@ -945,14 +963,14 @@ export function AvatarGenerationModal({
                     </span>
                     <input
                       type="text"
-                      value={stickerNames[mode]}
+                      value={sheetNamesText}
                       onChange={(event) => {
                         const value = event.target.value;
                         setStickerNames((prev) => ({ ...prev, [mode]: value }));
                       }}
                       disabled={generating || saving}
                       className="mari-chrome-field h-9 w-full rounded-lg px-3 py-0 text-xs max-sm:min-h-11 max-sm:text-base [@media(pointer:coarse)]:min-h-11"
-                      placeholder={mode === "emoji-sheet" ? DEFAULT_EMOJI_NAMES : DEFAULT_STICKER_NAMES}
+                      placeholder={defaultSheetNames(mode, sheetDrawnEach)}
                     />
                   </label>
                 )}
