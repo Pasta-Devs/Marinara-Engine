@@ -318,7 +318,7 @@ export function AutonomousMessagingSection({
           </div>
 
           <div className="rounded-lg bg-[var(--secondary)]/55 px-3 py-2.5 ring-1 ring-[var(--border)]/80">
-            <ConversationTimeZoneSelect compact containerQueries />
+            <ConversationTimeZoneSelect compact />
           </div>
 
           {hasGeneratedConversationSchedules && onOpenScheduleEditor && (

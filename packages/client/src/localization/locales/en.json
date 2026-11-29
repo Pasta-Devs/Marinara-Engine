@@ -12961,7 +12961,7 @@
   "ui.chat.conversationtimezoneselect.availabilityAndAutonomousMessagesFollowThisTimezoneYourDevice": "Availability and autonomous messages follow this timezone. Your device currently reports",
   "ui.chat.conversationtimezoneselect.failedToSaveTheConversationTimezone": "Failed to save the Conversation timezone",
   "ui.chat.conversationtimezoneselect.scheduleTimezone": "Schedule timezone",
-  "ui.chat.conversationtimezoneselect.useDevice": "Use device",
+  "ui.chat.conversationtimezoneselect.useDevice": "Use device timezone",
   "ui.chat.conversationview.sayHi": ". Say hi!",
   "ui.chat.conversationview.thisIsTheStartOfYourConversationWith": "This is the start of your conversation with",
   "ui.chat.conversationview.typing": "typing…",
