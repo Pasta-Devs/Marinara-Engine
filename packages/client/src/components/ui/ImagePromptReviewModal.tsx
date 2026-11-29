@@ -1,5 +1,5 @@
 import { Send, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Modal } from "./Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "./neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -84,6 +84,8 @@ export function ImagePromptReviewModal({
   onConfirm,
 }: ImagePromptReviewModalProps) {
   const { t: localizeUi } = useUiTranslation();
+  // Unique per review: two generators kept open at once each show one.
+  const titleId = useId();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [negativeDrafts, setNegativeDrafts] = useState<Record<string, string>>({});
   const initializedSourceKeyRef = useRef<string | null>(null);
@@ -272,8 +274,8 @@ export function ImagePromptReviewModal({
   if (inline) {
     if (!open) return null;
     return (
-      <section aria-labelledby="image-prompt-review-title" data-image-prompt-review className="space-y-4">
-        <h3 id="image-prompt-review-title" className="text-sm font-semibold text-[var(--foreground)]">
+      <section aria-labelledby={titleId} data-image-prompt-review className="space-y-4">
+        <h3 id={titleId} className="text-sm font-semibold text-[var(--foreground)]">
           {title}
         </h3>
         {body}

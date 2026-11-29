@@ -5,7 +5,7 @@
 // slices it into individual sprites, and lets the user label/save them.
 // A page of the Sprites tab (and of a 2D avatar's face maker): it replaces the sprite library while open, and its
 // prompt review and model picker open inside it, not in windows over it (owner rule: no modals for editors).
-import { useState, useRef, useMemo, useCallback, useEffect } from "react";
+import { useState, useRef, useMemo, useCallback, useEffect, useId } from "react";
 import {
   X,
   Check,
@@ -651,6 +651,8 @@ export function SpriteGenerationModal({
   savedFacesStatus,
   initialExpressions,
 }: SpriteGenerationModalProps) {
+  // Unique per generator: several can be open at once, kept by SpriteGeneratorHost.
+  const titleId = useId();
   const { t: localizeUi } = useUiTranslation();
   // Step: 0 = configure, 1 = generating, 2 = preview & label
   const [step, setStep] = useState<0 | 1 | 2>(0);
@@ -2374,7 +2376,7 @@ export function SpriteGenerationModal({
   return (
     <section
       ref={pageRef}
-      aria-labelledby="sprite-generator-title"
+      aria-labelledby={titleId}
       data-sprite-generator
       className="mari-editor-shell scroll-mt-4 space-y-4 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 [overflow-wrap:anywhere]"
     >
@@ -2388,7 +2390,7 @@ export function SpriteGenerationModal({
           <ArrowLeft size={14} aria-hidden />
           {localizeUi("common.back")}
         </button>
-        <h3 id="sprite-generator-title" className="min-w-0 truncate text-sm font-semibold text-[var(--foreground)]">
+        <h3 id={titleId} className="min-w-0 truncate text-sm font-semibold text-[var(--foreground)]">
           {localizeUi("ui.ui.spritegenerationmodal.generateSprites")}
         </h3>
       </div>

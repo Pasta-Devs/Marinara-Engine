@@ -67,6 +67,18 @@ export function closeSpriteGenerator(key: string) {
   queueMicrotask(() => session.node.remove());
 }
 
+/**
+ * Ends every session of a character or persona that was deleted: its Sprites tab generator and its face maker
+ * (keys "character:<id>", "persona:<id>", "avatar-faces:<id>"). A parked run would otherwise go on, out of sight,
+ * for an owner that is gone.
+ */
+export function closeSpriteGeneratorsFor(ownerId: string) {
+  if (!ownerId) return;
+  for (const key of Object.keys(useSpriteGeneratorStore.getState().sessions)) {
+    if (key.endsWith(`:${ownerId}`)) closeSpriteGenerator(key);
+  }
+}
+
 /** Whether a generator is open (running, reviewing or showing a result) for `key`. */
 export function useSpriteGeneratorOpen(key: string) {
   return useSpriteGeneratorStore((state) => key in state.sessions);
