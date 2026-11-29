@@ -22,8 +22,20 @@ async function createChat(request: APIRequestContext, mode: "roleplay" | "conver
   expect(character.ok()).toBeTruthy();
   const characterId = ((await character.json()) as { id: string }).id;
   const chat = await request.post("/api/chats", { data: { name: `${name} chat`, mode, characterIds: [characterId] } });
+  if (!chat.ok()) await request.delete(`/api/characters/${characterId}`);
   expect(chat.ok()).toBeTruthy();
   return { chatId: ((await chat.json()) as { id: string }).id, characterId };
+}
+
+type Fixture = Awaited<ReturnType<typeof createChat>>;
+
+/** Deletes the fixtures that were created, so one that failed to create leaves none of the others behind. */
+async function removeFixtures(request: APIRequestContext, fixtures: Array<Fixture | undefined>) {
+  for (const fixture of fixtures) {
+    if (!fixture) continue;
+    await request.delete(`/api/chats/${fixture.chatId}`);
+    await request.delete(`/api/characters/${fixture.characterId}`);
+  }
 }
 
 async function readMetadata(request: APIRequestContext, chatId: string) {
@@ -45,9 +57,11 @@ test("Chat Settings search opens settings, and Quick Access keeps pinned section
   request,
 }, testInfo) => {
   const suffix = testInfo.project.name;
-  const roleplay = await createChat(request, "roleplay", `Find Ada ${suffix}`);
-  const conversation = await createChat(request, "conversation", `Find Bo ${suffix}`);
+  let roleplay: Fixture | undefined;
+  let conversation: Fixture | undefined;
   try {
+    roleplay = await createChat(request, "roleplay", `Find Ada ${suffix}`);
+    conversation = await createChat(request, "conversation", `Find Bo ${suffix}`);
     await page.route("**/api/app-settings/ui", (route) =>
       route.fulfill({ json: route.request().method() === "GET" ? { value: "" } : { success: true } }),
     );
@@ -176,10 +190,7 @@ test("Chat Settings search opens settings, and Quick Access keeps pinned section
     expect(await readMetadata(request, roleplay.chatId)).toEqual(before);
     expect(pageErrors).toEqual([]);
   } finally {
-    await request.delete(`/api/chats/${roleplay.chatId}`);
-    await request.delete(`/api/chats/${conversation.chatId}`);
-    await request.delete(`/api/characters/${roleplay.characterId}`);
-    await request.delete(`/api/characters/${conversation.characterId}`);
+    await removeFixtures(request, [roleplay, conversation]);
   }
 });
 
@@ -187,9 +198,11 @@ test("Chat Settings search opens settings, and Quick Access keeps pinned section
 // is marked, rather than the jump waiting on a section that never shows.
 test("Chat Settings search opens a chat control that lives in its own window", async ({ page, request }, testInfo) => {
   const suffix = testInfo.project.name;
-  const roleplay = await createChat(request, "roleplay", `Find Cy ${suffix}`);
-  const partner = await createChat(request, "conversation", `Find Di ${suffix}`);
+  let roleplay: Fixture | undefined;
+  let partner: Fixture | undefined;
   try {
+    roleplay = await createChat(request, "roleplay", `Find Cy ${suffix}`);
+    partner = await createChat(request, "conversation", `Find Di ${suffix}`);
     const connect = await request.post(`/api/chats/${roleplay.chatId}/connect`, {
       data: { targetChatId: partner.chatId },
     });
@@ -224,9 +237,6 @@ test("Chat Settings search opens a chat control that lives in its own window", a
     await expect(control).toHaveAttribute("data-chat-settings-found", "");
     await page.screenshot({ path: testInfo.outputPath("04-control-window.png") });
   } finally {
-    await request.delete(`/api/chats/${roleplay.chatId}`);
-    await request.delete(`/api/chats/${partner.chatId}`);
-    await request.delete(`/api/characters/${roleplay.characterId}`);
-    await request.delete(`/api/characters/${partner.characterId}`);
+    await removeFixtures(request, [roleplay, partner]);
   }
 });

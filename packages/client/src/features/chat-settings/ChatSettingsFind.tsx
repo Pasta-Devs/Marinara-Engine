@@ -127,14 +127,20 @@ function markFound(element: HTMLElement, focusTarget: HTMLElement | null) {
   window.setTimeout(() => element.removeAttribute(FOUND_ATTRIBUTE), FOUND_MS);
 }
 
+/** Counts jumps, so only the latest one acts once its waits end. */
+let latestJump = 0;
+
 /**
  * Opens what a result points at: the section (its window first if it is popped out), then the agent card, then
  * scrolls to the setting and marks it. A setting this chat does not show lands on what shows it, with a note.
+ * A jump that a newer one overtook while it waited stops there: it never scrolls, focuses or shows a note.
  */
 export async function jumpToChatSettings(
   result: Pick<ChatSettingsFindResult, "sectionId" | "setting">,
   t: (key: string, options?: Record<string, unknown>) => string,
 ) {
+  const jump = ++latestJump;
+  const overtaken = () => jump !== latestJump;
   const { sectionId, setting } = result;
   const windows = useFloatingWindowStore.getState();
   if (!findShownSection(sectionId)) {
@@ -148,7 +154,7 @@ export async function jumpToChatSettings(
     else if (sectionId.startsWith("control:")) windows.openWindow(sectionId);
   }
   const root = await waitFor(() => findShownSection(sectionId));
-  if (!root) return;
+  if (!root || overtaken()) return;
   const header = root.querySelector<HTMLElement>(":scope > .mari-drawer__header");
   const sectionToggle = header?.querySelector<HTMLElement>("[data-drawer-toggle]") ?? null;
   openToggle(sectionToggle);
@@ -158,11 +164,13 @@ export async function jumpToChatSettings(
   }
 
   const body = await waitFor(() => root.querySelector<HTMLElement>(":scope > .mari-drawer__body"));
+  if (overtaken()) return;
   let scope: HTMLElement = body ?? root;
   if (setting.card) {
     const card = await waitFor(() =>
       scope.querySelector<HTMLElement>(`[id$="-${CSS.escape(setting.card!)}"], [id$=":${CSS.escape(setting.card!)}"]`),
     );
+    if (overtaken()) return;
     if (card) {
       openToggle(card.querySelector<HTMLElement>("button[aria-expanded]"));
       scope = card;
@@ -170,6 +178,7 @@ export async function jumpToChatSettings(
   }
 
   const label = await waitFor(() => findText(scope, setting.label));
+  if (overtaken()) return;
   if (label) {
     markFound(settingRow(label, scope), controlFor(label));
     return;
