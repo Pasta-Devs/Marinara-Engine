@@ -8,6 +8,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { lintThemeCss, type CssLintIssue } from "../../../lib/theme-css-lint";
+import { themeShowsInScheme, themeUnscopedSchemeColors } from "../../../lib/theme-css";
+import { useUIStore } from "../../../stores/ui.store";
 import type { ThemeGuardProblem } from "../../../lib/theme-safety";
 import { problemText } from "../../layout/ThemeSafetyHost";
 import { SETTINGS_BUTTON_CLASS } from "./SettingControls";
@@ -16,29 +18,49 @@ const LINT_DELAY_MS = 350;
 const SHOWN_ISSUES = 8;
 
 function useCssLint(css: string) {
-  const [issues, setIssues] = useState<CssLintIssue[]>([]);
+  const [result, setResult] = useState<{ issues: CssLintIssue[]; schemeColors: string[] }>({
+    issues: [],
+    schemeColors: [],
+  });
   useEffect(() => {
-    const timer = window.setTimeout(() => setIssues(lintThemeCss(css)), LINT_DELAY_MS);
+    const timer = window.setTimeout(
+      () => setResult({ issues: lintThemeCss(css), schemeColors: themeUnscopedSchemeColors(css) }),
+      LINT_DELAY_MS,
+    );
     return () => window.clearTimeout(timer);
   }, [css]);
-  return issues;
+  return result;
 }
+
+type MadeFor = "dark" | "light" | "both" | undefined;
 
 export function ThemeEditorChecks({
   css,
+  madeFor,
+  onMadeForChange,
   previewProblems,
   saveProblems,
   onSaveAnyway,
   onJumpToLine,
 }: {
   css: string;
+  /** Pictures and sharing details > Made for. */
+  madeFor: MadeFor;
+  onMadeForChange: (madeFor: MadeFor) => void;
   previewProblems: ThemeGuardProblem[];
   saveProblems: ThemeGuardProblem[];
   onSaveAnyway: () => void;
   onJumpToLine: (line: number) => void;
 }) {
   const { t } = useTranslation();
-  const issues = useCssLint(css);
+  const { issues, schemeColors } = useCssLint(css);
+  const scheme = useUIStore((s) => s.theme);
+  const schemeName = (value: "dark" | "light") =>
+    value === "light" ? t("theming.editor.madeForLight", "Light") : t("theming.editor.madeForDark", "Dark");
+  // QC Nov 28 p3-H1: page colours set on :root land in Dark and Light alike, and in the other scheme they mix
+  // with the app's own colours for it. Ask what the theme is made for; a one-scheme theme then stays off in the other.
+  const askMadeFor = !madeFor && schemeColors.length > 0;
+  const offHere = (madeFor === "dark" || madeFor === "light") && !themeShowsInScheme(madeFor, scheme);
 
   const lintText = (issue: CssLintIssue) => {
     const subject = issue.subject ?? "";
@@ -125,6 +147,49 @@ export function ThemeEditorChecks({
           )}
         </div>
       )}
+
+      {askMadeFor || offHere ? (
+        <div
+          className="flex flex-col gap-1.5 rounded-lg bg-[var(--secondary)]/50 px-3 py-2 text-[0.6875rem] ring-1 ring-[var(--border)]"
+          data-theme-editor-scheme=""
+        >
+          {offHere ? (
+            <p className="text-[var(--muted-foreground)]">
+              {t(
+                "theming.editor.madeForOtherPreview",
+                "Made for {{madeFor}}, so the preview is off while the app is {{scheme}}.",
+                {
+                  madeFor: schemeName(madeFor),
+                  scheme: schemeName(scheme),
+                },
+              )}
+            </p>
+          ) : (
+            <>
+              <p className="text-[var(--muted-foreground)]">
+                {t(
+                  "theming.editor.schemeColorsBoth",
+                  "{{tokens}} apply in Dark and Light alike. If this theme is made for one of them, say which, and it stays off in the other.",
+                  { tokens: schemeColors.join(", ") },
+                )}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <span>{t("theming.editor.madeFor", "Made for")}</span>
+                {(["dark", "light", "both"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={SETTINGS_BUTTON_CLASS}
+                    onClick={() => onMadeForChange(value)}
+                  >
+                    {value === "both" ? t("theming.editor.madeForBoth", "Dark and Light") : schemeName(value)}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      ) : null}
 
       <div
         className="rounded-lg bg-[var(--secondary)]/50 px-3 py-2 text-[0.6875rem] ring-1 ring-[var(--border)]"

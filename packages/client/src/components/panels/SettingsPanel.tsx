@@ -11,6 +11,7 @@ import {
   SHARED_SIDEBAR_WIDTH_MAX,
   selectSharedSidebarWidth,
   getDefaultAppAccentColor,
+  getVisualStyleDefaultAccent,
   getDefaultAppBackgroundColor,
   getDefaultChatChromeTextColor,
   getDefaultChatTextColor,
@@ -32,6 +33,7 @@ import {
   type ImageSettingsTab,
   type VisualTheme,
   selectChatChromeTextColor,
+  selectTextStrokeColor,
   selectChatFontColor,
   selectDefaultDialogueColor,
 } from "../../stores/ui.store";
@@ -83,7 +85,13 @@ import {
   isMarinaraAndroidShell,
 } from "../../lib/android-bridge";
 import { chatBackgroundUrlToMetadata } from "../../lib/backgrounds";
-import { extractImportantThemeCss, normalizeThemeCss, sanitizeAppCss, themeSetsVariable } from "../../lib/theme-css";
+import {
+  extractImportantThemeCss,
+  normalizeThemeCss,
+  sanitizeAppCss,
+  themeSetsVariable,
+  themeShowsInScheme,
+} from "../../lib/theme-css";
 import { cssContrast, fixContrast } from "../../lib/color-contrast";
 import { checkProtectedChrome, checkThemeCssReady } from "../../lib/theme-guard";
 import { contentProblemsAsGuard } from "../../lib/theme-content-check";
@@ -659,7 +667,7 @@ const VISUAL_STYLE_OPTIONS = [
   {
     id: "stage" as VisualTheme,
     label: "Stage",
-    desc: "Plum, brass and crimson from the UI overhaul",
+    desc: "Plum, brass and crimson",
   },
 ] as const;
 
@@ -3497,6 +3505,40 @@ function ChatWidgetStylePreview({
 }
 
 /**
+ * A custom theme made for the other colour scheme is off until the app is back in its scheme (lib/theme-css.ts
+ * themeShowsInScheme). This says so where it would otherwise look broken: under Color scheme and on the theme's row.
+ */
+function ThemeSchemeNote({ theme, className }: { theme: Pick<Theme, "name" | "meta"> | null; className?: string }) {
+  const { t: localizeUi } = useUiTranslation();
+  const scheme = useUIStore((s) => s.theme);
+  const setTheme = useUIStore((s) => s.setTheme);
+  const madeFor = theme?.meta?.colorScheme;
+  if (!theme || (madeFor !== "dark" && madeFor !== "light") || themeShowsInScheme(madeFor, scheme)) return null;
+  const schemeName = (value: "dark" | "light") =>
+    localizeUi(value === "light" ? "ui.panels.appearancesettings.light" : "ui.panels.appearancesettings.dark");
+  return (
+    <p
+      className={cn(
+        "flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.625rem] text-[var(--muted-foreground)]",
+        className,
+      )}
+      data-theme-scheme-note=""
+    >
+      <span>
+        {localizeUi("theming.scheme.madeForOther", {
+          name: theme.name,
+          madeFor: schemeName(madeFor),
+          scheme: schemeName(scheme),
+        })}
+      </span>
+      <button type="button" className={SETTINGS_BUTTON_CLASS} onClick={() => setTheme(madeFor)}>
+        {localizeUi("theming.scheme.switchTo", { scheme: schemeName(madeFor) })}
+      </button>
+    </p>
+  );
+}
+
+/**
  * Under the Background and Accent pickers: a live contrast check with "Fix for me", and a note when
  * the active custom theme sets the same colour (the theme wins over the picker).
  */
@@ -3616,6 +3658,11 @@ function AppearanceSettings({
   const setAppAccentColor = useUIStore((s) => (s.theme === "light" ? s.setAppAccentColorLight : s.setAppAccentColor));
   const { data: appearanceThemes = [] } = useThemes();
   const appearanceCustomTheme = appearanceThemes.find((item) => item.isActive) ?? null;
+  // Only a theme that is on in this scheme sets the picker colours (a Dark-only theme is off in Light).
+  const appearanceThemeShowing =
+    appearanceCustomTheme && themeShowsInScheme(appearanceCustomTheme.meta?.colorScheme, theme)
+      ? appearanceCustomTheme
+      : null;
   const appAccentPulseMode = useUIStore((s) => s.appAccentPulseMode);
   const setAppAccentPulseMode = useUIStore((s) => s.setAppAccentPulseMode);
   const appAccentRgbMode = useUIStore((s) => s.appAccentRgbMode);
@@ -3633,6 +3680,8 @@ function AppearanceSettings({
   const displayedAppAccentColor =
     appAccentColor.trim().toLowerCase() === defaultAppAccentColor.toLowerCase() ? "" : appAccentColor;
   const visualTheme = useUIStore((s) => s.visualTheme);
+  // What the empty Accent picker shows: the visual style's own accent, as the buttons on screen show it.
+  const styleDefaultAccent = getVisualStyleDefaultAccent(visualTheme, theme);
   const setVisualTheme = useUIStore((s) => s.setVisualTheme);
   const localize = useLocalizedUiText();
   const overhaulDesktop = useOverhaulActive();
@@ -3854,7 +3903,8 @@ function AppearanceSettings({
       s.theme === "light" &&
       ((!s.chatFontColorLight && !!s.chatFontColor) ||
         (!s.defaultDialogueColorLight && !!s.defaultDialogueColor) ||
-        (!s.chatChromeTextColorLight && !!s.chatChromeTextColor)),
+        (!s.chatChromeTextColorLight && !!s.chatChromeTextColor) ||
+        (!s.textStrokeColorLight && s.textStrokeWidth > 0)),
   );
   const schemeSuffix = ` (${localizeUi(lightTextScheme ? "ui.panels.appearancesettings.light" : "ui.panels.appearancesettings.dark")})`;
   const chatFontOpacity = useUIStore((s) => s.chatFontOpacity);
@@ -3903,8 +3953,8 @@ function AppearanceSettings({
   const setGameFullBodySpriteScale = useUIStore((s) => s.setGameFullBodySpriteScale);
   const textStrokeWidth = useUIStore((s) => s.textStrokeWidth);
   const setTextStrokeWidth = useUIStore((s) => s.setTextStrokeWidth);
-  const textStrokeColor = useUIStore((s) => s.textStrokeColor);
-  const setTextStrokeColor = useUIStore((s) => s.setTextStrokeColor);
+  const textStrokeColor = useUIStore(selectTextStrokeColor);
+  const setTextStrokeColor = useUIStore((s) => (lightTextScheme ? s.setTextStrokeColorLight : s.setTextStrokeColor));
 
   // Custom fonts — query is pre-warmed in App.tsx, no fetch here
   const { data: customFonts } = useQuery<CustomFontFace[]>({
@@ -4162,6 +4212,7 @@ function AppearanceSettings({
                   </option>
                 </select>
               </label>
+              <ThemeSchemeNote theme={appearanceCustomTheme} />
               {themeAuto === "time" ? (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs" data-theme-day-hours>
                   <label className="inline-flex items-center gap-1.5">
@@ -4213,9 +4264,9 @@ function AppearanceSettings({
                   })}
                   helpText={localizeUi("settings.controls.accentColor.help")}
                   emptyText={localizeUi("ui.panels.trackerpanelappearancedrawer.defaultValue1", {
-                    value1: localizeUi("ui.ui.colorpicker.marinaraGradient"),
+                    value1: localizeUi(styleDefaultAccent.nameKey),
                   })}
-                  emptyPreviewValue={defaultAppAccentColor}
+                  emptyPreviewValue={styleDefaultAccent.color}
                   clearLabel="Reset to default"
                 />
                 {theme === "light" && !useUIStore.getState().appAccentColorLight.trim() && darkAccentColor.trim() ? (
@@ -4225,10 +4276,10 @@ function AppearanceSettings({
                 ) : null}
                 <ThemeColorNotes
                   kind="accent"
-                  value={displayedAppAccentColor || defaultAppAccentColor}
+                  value={displayedAppAccentColor || styleDefaultAccent.color}
                   background={displayedAppBackgroundColor || defaultAppBackgroundColor}
-                  themeCss={appearanceCustomTheme?.css ?? null}
-                  themeName={appearanceCustomTheme?.name ?? null}
+                  themeCss={appearanceThemeShowing?.css ?? null}
+                  themeName={appearanceThemeShowing?.name ?? null}
                   onFix={handleAppAccentColorChange}
                 />
               </SearchableSettingTarget>
@@ -4533,12 +4584,12 @@ function AppearanceSettings({
                 </span>
                 <ColorPicker
                   value={textStrokeColor || "#000000"}
-                  onChange={(value) => setTextStrokeColor(value || "#000000")}
+                  onChange={(value) => setTextStrokeColor(value || (lightTextScheme ? "" : "#000000"))}
                   compact
-                  label={localizeUi("settings.colors.textOutline")}
+                  label={`${localizeUi("settings.colors.textOutline")}${schemeSuffix}`}
                   helpText="Controls the outline color used when text stroke width is above 0."
                   clearLabel="Reset to default"
-                  clearValue="#000000"
+                  clearValue={lightTextScheme ? "" : "#000000"}
                 />
                 <label className="flex flex-col gap-1">
                   <span className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -5968,6 +6019,7 @@ function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
     syncedThemes.find((theme) => theme.isActive) ??
     null;
   const isSavingTheme = createTheme.isPending || updateTheme.isPending || setActiveTheme.isPending;
+  const scheme = useUIStore((s) => s.theme);
 
   // Editor state
   const [editorOpen, setEditorOpen] = useState(false);
@@ -5991,7 +6043,8 @@ function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
     const previewStyleId = "marinara-css-editor-preview";
     const existingStyle = document.getElementById(previewStyleId) as HTMLStyleElement | null;
 
-    if (!editorOpen || !livePreview) {
+    // A theme made for the other scheme previews the way it will be: off (the checks below the CSS say why).
+    if (!editorOpen || !livePreview || !themeShowsInScheme(themeMeta.colorScheme, scheme)) {
       existingStyle?.remove();
       document.getElementById(`${previewStyleId}-important`)?.remove();
       setPreviewProblems([]);
@@ -6049,7 +6102,7 @@ function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
       window.clearTimeout(previewTimeout);
       window.clearTimeout(guardTimeout);
     };
-  }, [editorOpen, livePreview, themeCss, themeMeta]);
+  }, [editorOpen, livePreview, themeCss, themeMeta, scheme]);
 
   useEffect(
     () => () => {
@@ -6250,6 +6303,7 @@ function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
           </button>
         }
       </span>
+      {activeCustomTheme?.id === t.id ? <ThemeSchemeNote theme={t} className="basis-full" /> : null}
     </div>
   );
 
@@ -6295,7 +6349,7 @@ function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
             installedAt: new Date().toISOString(),
           });
           await activateTheme(theme);
-          toast.success(localizeUi("ui.panels.themessettings.themeValue1SavedAndActivated", { value1: name }));
+          toast.success(localizeUi("ui.panels.themessettings.themeValue1SavedKeepIt", { value1: name }));
         }
         setEditorOpen(false);
       } catch (err) {
@@ -6525,6 +6579,7 @@ function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
             value={themeName}
             onChange={(e) => setThemeName(e.target.value)}
             placeholder={localizeUi("settings.placeholders.themeName")}
+            aria-label={localizeUi("theming.editor.themeName", { defaultValue: "Theme name" })}
             className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50"
           />
 
@@ -6616,6 +6671,8 @@ function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
 
           <ThemeEditorChecks
             css={themeCss}
+            madeFor={themeMeta.colorScheme}
+            onMadeForChange={(colorScheme) => setThemeMeta((meta) => ({ ...meta, colorScheme }))}
             previewProblems={previewProblems}
             saveProblems={saveProblems}
             onSaveAnyway={() => void handleSave(true)}
@@ -6837,12 +6894,14 @@ function ThemePackageDetails({
         <span>{t("theming.editor.author", "Author")}</span>
         <input
           className={field}
+          aria-label={t("theming.editor.author", "Author")}
           value={meta.author ?? ""}
           onChange={(e) => set({ author: e.target.value || undefined })}
         />
         <span>{t("theming.editor.version", "Version")}</span>
         <input
           className={field}
+          aria-label={t("theming.editor.version", "Version")}
           value={meta.version ?? ""}
           placeholder="1.0"
           onChange={(e) => set({ version: e.target.value || undefined })}
@@ -6850,6 +6909,7 @@ function ThemePackageDetails({
         <span>{t("theming.editor.madeFor", "Made for")}</span>
         <select
           className={field}
+          aria-label={t("theming.editor.madeFor", "Made for")}
           value={meta.colorScheme ?? ""}
           onChange={(e) => set({ colorScheme: (e.target.value || undefined) as ThemeMeta["colorScheme"] })}
         >
@@ -6861,6 +6921,7 @@ function ThemePackageDetails({
         <span className="self-start pt-1">{t("theming.editor.description", "Description")}</span>
         <textarea
           className={cn(field, "min-h-12 resize-y")}
+          aria-label={t("theming.editor.description", "Description")}
           value={meta.description ?? ""}
           onChange={(e) => set({ description: e.target.value || undefined })}
         />
@@ -7051,7 +7112,9 @@ const CSS_TEMPLATE = `/* ══════════════════�
   /* --mari-app-backdrop: url("data:image/webp;base64,…"); */
 }
 
-/* Dark and light can differ. Colours are full CSS colours, never a bare "270 25% 8%". */
+/* Page colours go here, one block per scheme: one set in :root above lands in Dark and Light alike.
+   A theme for one scheme only: set Made for under Pictures and sharing details, and it stays off in the other.
+   Colours are full CSS colours, never a bare "270 25% 8%". */
 [data-theme="dark"] {
   /* --background: #0a0a0f; */
   /* --foreground: #e4e4e7; */

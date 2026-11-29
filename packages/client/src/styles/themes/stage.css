@@ -163,11 +163,16 @@
   /* Cursor — disabled via class overrides; no custom cursor SVG */
   --cursor-pink: none;
 
-  /* Font: Noto Sans is SillyTavern's house font, but respect user's custom font choice */
+  --app-font-size: 0.875rem;
+}
+
+/* ─── Font, in Dark and Light ───
+   Figtree is Stage's font, but the user's own font choice wins. :root raises this above the app's own
+   `:root, [data-theme="dark"]` font, which comes later; in Light nothing else would bring it back. */
+:root[data-visual-theme="stage"] {
   --font-y2k:
     "Straight Quotes", var(--font-user, "Figtree Variable", "Figtree"), -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, sans-serif;
-  --app-font-size: 0.875rem;
 }
 
 /* ─── Light-mode overrides for ST theme ─── */

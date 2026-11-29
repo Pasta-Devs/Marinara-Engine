@@ -515,6 +515,24 @@ export function getDefaultAppAccentColor() {
   return MARINARA_GRADIENT_PRESET;
 }
 
+/**
+ * The accent the visual style shows while the Accent picker is empty: Stage and SillyTavern bring their own
+ * (`--primary` in styles/themes/stage.css and sillytavern.css), Marinara its gradient. `nameKey` names it in the
+ * picker ("Default Stage brass"), so the picker matches the buttons on screen.
+ */
+export function getVisualStyleDefaultAccent(visualTheme: VisualTheme, theme: "dark" | "light") {
+  if (visualTheme === "stage")
+    return theme === "light"
+      ? { color: "#a8322f", nameKey: "theming.pickers.defaultAccent.stageCrimson" }
+      : { color: "#d9a441", nameKey: "theming.pickers.defaultAccent.stageBrass" };
+  if (visualTheme === "sillytavern")
+    return {
+      color: theme === "light" ? "#3a609a" : "#4a72b0",
+      nameKey: "theming.pickers.defaultAccent.sillytavernBlue",
+    };
+  return { color: getDefaultAppAccentColor(), nameKey: "ui.ui.colorpicker.marinaraGradient" };
+}
+
 export type ThemeAutoMode = "off" | "system" | "time";
 
 /** "H:MM" or "HH:MM" (24 h) to "HH:MM"; anything else is the fallback. */
@@ -1400,6 +1418,8 @@ export interface UIState {
   textStrokeWidth: number;
   /** Text outline/stroke color */
   textStrokeColor: string;
+  /** Light mode's own text outline color; "" uses textStrokeColor. */
+  textStrokeColorLight: string;
 
   // ── Visual Theme ──
   visualTheme: VisualTheme;
@@ -1863,6 +1883,7 @@ export interface UIState {
   setGameFullBodySpriteScale: (v: number) => void;
   setTextStrokeWidth: (v: number) => void;
   setTextStrokeColor: (v: string) => void;
+  setTextStrokeColorLight: (v: string) => void;
   setCenterCompact: (v: boolean) => void;
   requestChatModeShortcut: (mode: ChatModeShortcut) => void;
   setOmnibarOpen: (open: boolean) => void;
@@ -2328,6 +2349,7 @@ export function pickSyncedSettings(state: UIState) {
     gameFullBodySpriteScale: state.gameFullBodySpriteScale,
     textStrokeWidth: state.textStrokeWidth,
     textStrokeColor: state.textStrokeColor,
+    textStrokeColorLight: state.textStrokeColorLight,
     visualTheme: state.visualTheme,
     convoGradient: state.convoGradient,
     weatherEffects: state.weatherEffects,
@@ -2635,6 +2657,7 @@ export function pickPersistedUIState(state: UIState) {
     gameFullBodySpriteScale: state.gameFullBodySpriteScale,
     textStrokeWidth: state.textStrokeWidth,
     textStrokeColor: state.textStrokeColor,
+    textStrokeColorLight: state.textStrokeColorLight,
     visualTheme: state.visualTheme,
     convoGradient: state.convoGradient,
     enterToSendRP: state.enterToSendRP,
@@ -3018,6 +3041,7 @@ export const useUIStore = create<UIState>()(
         gameFullBodySpriteScale: 1.35,
         textStrokeWidth: 0.5,
         textStrokeColor: "#000000",
+        textStrokeColorLight: "",
         visualTheme: "default" as VisualTheme,
         convoGradient: {
           dark: { from: "#0a0a0e", to: "#1c2133" },
@@ -3916,6 +3940,7 @@ export const useUIStore = create<UIState>()(
         setGameFullBodySpriteScale: (v) => set({ gameFullBodySpriteScale: Math.max(0.75, Math.min(2.75, v)) }),
         setTextStrokeWidth: (v) => set({ textStrokeWidth: Math.max(0, Math.min(5, v)) }),
         setTextStrokeColor: (v) => set({ textStrokeColor: v }),
+        setTextStrokeColorLight: (v) => set({ textStrokeColorLight: v }),
         setCenterCompact: (v) => set({ centerCompact: v }),
         setVisualTheme: (v) => set({ visualTheme: v }),
         setConvoGradientField: (scheme, field, value) =>
@@ -4031,6 +4056,7 @@ export const useUIStore = create<UIState>()(
             gameFullBodySpriteScale: 1.35,
             textStrokeWidth: 0.5,
             textStrokeColor: "#000000",
+            textStrokeColorLight: "",
             visualTheme: "default" as VisualTheme,
             convoGradient: {
               dark: { from: "#0a0a0e", to: "#1c2133" },
@@ -4864,6 +4890,8 @@ export const useUIStore = create<UIState>()(
         persisted.defaultDialogueColorLight =
           typeof persisted.defaultDialogueColorLight === "string" ? persisted.defaultDialogueColorLight : "";
         persisted.chatChromeTextColorLight = normalizeChatChromeTextColor(persisted.chatChromeTextColorLight);
+        persisted.textStrokeColorLight =
+          typeof persisted.textStrokeColorLight === "string" ? persisted.textStrokeColorLight : "";
         persisted.hideMessageNameRule = persisted.hideMessageNameRule === true;
         persisted.allowThemeHtml = persisted.allowThemeHtml === true;
         persisted.themeAuto =
@@ -4963,3 +4991,5 @@ export const selectDefaultDialogueColor = (state: UIState) =>
   schemeTextColor(state.theme, state.defaultDialogueColor, state.defaultDialogueColorLight);
 export const selectChatChromeTextColor = (state: UIState) =>
   schemeTextColor(state.theme, state.chatChromeTextColor, state.chatChromeTextColorLight);
+export const selectTextStrokeColor = (state: UIState) =>
+  schemeTextColor(state.theme, state.textStrokeColor, state.textStrokeColorLight);

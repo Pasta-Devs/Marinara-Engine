@@ -122,6 +122,7 @@ import {
   useUIStore,
   selectChatFontColor,
   selectDefaultDialogueColor,
+  selectTextStrokeColor,
 } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
@@ -1957,7 +1958,7 @@ export function RoleplayMessagePreview({
         defaultDialogueColor: selectDefaultDialogueColor(state),
         theme: state.theme,
         textStrokeWidth: state.textStrokeWidth,
-        textStrokeColor: state.textStrokeColor,
+        textStrokeColor: selectTextStrokeColor(state),
         boldDialogue: state.boldDialogue ?? true,
         quoteFormat: state.quoteFormat,
       })),
@@ -2154,7 +2155,7 @@ export const ChatMessage = memo(function ChatMessage({
       showRoleplayThinkingInMessages: s.showRoleplayThinkingInMessages,
       keepRoleplayThinkingExpanded: s.keepRoleplayThinkingExpanded,
       textStrokeWidth: s.textStrokeWidth,
-      textStrokeColor: s.textStrokeColor,
+      textStrokeColor: selectTextStrokeColor(s),
       showModelName: s.showModelName,
       showTokenUsage: s.showTokenUsage,
       showMessageNumbers: s.showMessageNumbers,

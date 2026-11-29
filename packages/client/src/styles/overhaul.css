@@ -33,6 +33,14 @@
   --mari-selected-bg: color-mix(in srgb, var(--mari-selected-tint) 10%, transparent);
   --mari-selected-ring: color-mix(in srgb, var(--mari-selected-tint) 18%, transparent);
 }
+/* The mode colours are text too (the tab strip's CO / RP / GM and other mode labels): on light looks the
+   bright ones fell to about 2:1, so Light gets the same hues dark enough for 4.5:1 on Marinara, SillyTavern and
+   Stage light (QC Nov 28 p3-M3). */
+:root[data-theme="light"] {
+  --ov-mode-conversation: #136f7e;
+  --ov-mode-roleplay: #b02f4a;
+  --ov-mode-game: #845a0b;
+}
 /* QC Nov 21 A11Y12: the faint text colour let the page show through it, which took small grey text under 4.5:1
    on light looks (3.97 on Light, about 3.5-3.8 on SillyTavern and Stage light) and on SillyTavern dark (4.38).
    There it is the solid muted colour; size and weight keep the hierarchy. Dark looks that pass keep the softer one. */
@@ -2101,6 +2109,11 @@
   padding: 0.4375rem 0.125rem;
   border-bottom: 1px solid color-mix(in srgb, var(--ov-line) 55%, transparent);
   border-radius: 0;
+}
+/* A row that holds a toggle with a note under it (Effects > Dynamic weather effects): the row pads it, so the
+   toggle's own padding would push its label 4px right of the rows around it (QC Nov 28 p3-P7). */
+[data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > .flex-col > .p-1\.5 {
+  padding-inline: 0;
 }
 /* A list of rows already pads itself: its first and last row take the card's room instead. */
 [data-ov-settings-sections]
@@ -18074,7 +18087,8 @@ input.ov-edhead__title:not(#ov-x) {
   align-items: center;
   column-gap: 0.75rem;
   row-gap: 0.375rem;
-  padding: 0.25rem !important;
+  /* No side padding: its box is gone, so its label lines up with the rows around it (QC Nov 28 p3-P7). */
+  padding: 0.25rem 0 !important;
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;

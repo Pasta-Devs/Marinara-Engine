@@ -16,12 +16,22 @@
   --ovm-raised: color-mix(in srgb, var(--foreground) 5%, var(--ovm-surface));
   --ovm-line: color-mix(in srgb, var(--foreground) 12%, transparent);
   --ov-active-bg: color-mix(in srgb, var(--foreground) 9%, var(--ovm-surface));
+  /* Row dividers: half a pixel is one device pixel on a phone; on a 1x screen it fell between pixels and
+     only some lines showed (QC Nov 28 p3-P3). */
+  --ovm-hairline: 0.5px;
 }
+@media (max-resolution: 1.5dppx) {
+  [data-overhaul="mobile"] {
+    --ovm-hairline: 1px;
+  }
+}
+/* Settings is listed too: its row lines took the accent-tinted --border (pink in Marinara Dark). */
 .ovm-topbar,
 .ovm-stack-menu,
 .ovm-alltabs,
 .ovm-sheet,
-.ovm-jump-top {
+.ovm-jump-top,
+[data-overhaul="mobile"] .ovm-settings {
   --ov-line: var(--ovm-line);
 }
 
@@ -4570,7 +4580,7 @@
   > .flex-col
   > :not(.mari-chrome-control) {
   padding-block: 0.5rem;
-  border-bottom: 0.5px solid var(--ov-line);
+  border-bottom: var(--ovm-hairline) solid var(--ov-line);
 }
 :root[data-overhaul="mobile"]
   .ovm-settings
@@ -4636,7 +4646,7 @@
   background: none;
 }
 .ovm-settings__rows > .ovm-drill-row + .ovm-drill-row {
-  box-shadow: inset 0 0.5px 0 var(--ov-line);
+  box-shadow: inset 0 var(--ovm-hairline) 0 var(--ov-line);
 }
 .ovm-settings__rows:has(> .ovm-drill-help) {
   background: none;
@@ -4713,7 +4723,7 @@
   > div:last-child
   div:is(.rounded-lg, .rounded-xl).border:not(:has(div:is(.rounded-lg, .rounded-xl).border)):not(#ovm-x) {
   padding-inline: 0;
-  border-width: 0 0 0.5px;
+  border-width: 0 0 var(--ovm-hairline);
   border-radius: 0;
   background: none;
 }

@@ -183,3 +183,44 @@ export function themeSetsVariable(css: string, name: string): boolean {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`(^|[\\s;{])${escaped}\\s*:`, "m").test(clean);
 }
+
+/**
+ * Whether a theme is applied in this colour scheme. A theme "Made for" Dark or Light (Pictures and sharing details)
+ * stays off in the other one, where its colours would mix with the app's tokens for that scheme and leave text
+ * dark on dark or pale on white (QC Nov 28 p3-H1). Not set and "Dark and Light" apply in both.
+ */
+export function themeShowsInScheme(madeFor: "dark" | "light" | "both" | undefined, scheme: "dark" | "light") {
+  return madeFor !== (scheme === "dark" ? "light" : "dark");
+}
+
+/** The page colours a theme has to give per scheme: the app gives each its own Dark and Light value. */
+const SCHEME_COLOR_TOKENS = [
+  "--background",
+  "--foreground",
+  "--card",
+  "--card-foreground",
+  "--popover",
+  "--popover-foreground",
+  "--secondary",
+  "--muted",
+  "--muted-foreground",
+  "--border",
+  "--sidebar",
+  "--sidebar-foreground",
+];
+
+/**
+ * The page colours the theme sets on :root or html without naming a scheme, so the same value lands in Dark and
+ * Light. The editor asks what such a theme is made for.
+ */
+export function themeUnscopedSchemeColors(css: string): string[] {
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const found = new Set<string>();
+  for (const match of clean.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+    const selectors = match[1]!.split(",").map((selector) => selector.trim());
+    const unscoped = selectors.some((selector) => /^(?::root|html)$/i.test(selector));
+    if (!unscoped) continue;
+    for (const token of SCHEME_COLOR_TOKENS) if (themeSetsVariable(`{${match[2]!}`, token)) found.add(token);
+  }
+  return SCHEME_COLOR_TOKENS.filter((token) => found.has(token));
+}
