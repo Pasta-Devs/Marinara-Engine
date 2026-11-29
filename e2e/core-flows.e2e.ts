@@ -5901,7 +5901,7 @@ test("character schedules export the live draft and import safely", async ({ pag
       .filter({ hasText: /^Monday/ })
       .first();
     await monday.getByRole("button").first().click();
-    return dialog.getByLabel("Monday block activity");
+    return dialog.getByLabel("Monday activity", { exact: true });
   };
 
   await page.addInitScript((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);

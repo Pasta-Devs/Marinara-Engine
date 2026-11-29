@@ -98,22 +98,22 @@ Open **Schedule AI** to have the model rewrite the schedule. Pick one **Week act
 
 If it did not work: your draft is kept. A failed call is not retried, so click the button again. Click **Stop** or close the editor to cancel a running request. If the editor shows **Edit generated schedule JSON**, the model returned text it could not read. Correct the text there and click **Apply to draft**.
 
-### Daily blocks
+### Daily activities
 
-Each day from Monday to Sunday has its own row. An empty day shows **No blocks scheduled for this day**. Each block has a status, a time range such as `09:00-11:30` and a short activity such as `at work`.
+Each day from Monday to Sunday has its own row. An empty day shows **No activities planned for this day**. Each activity has a status, a time range such as `09:00-11:30` and a short activity such as `at work`.
 
-1. Click **Add block** under a day.
+1. Click **Add activity** under a day.
 2. Pick a status: **Online**, **Away**, **Busy** or **Offline**.
 3. Type the time range and the activity.
 4. Click **Save schedule**. **Cancel** closes the editor without saving.
 
-Use the trash icon to remove a block. To redraft one day, type a hint in **Guide Monday** (or the day you want) and click **Regenerate Monday**.
+Use the trash icon to remove an activity. To redraft one day, type a hint in **Guide Monday** (or the day you want) and click **Regenerate Monday**.
 
-During an **Offline** block the character never messages first. During a **Busy** block it waits three times longer than usual.
+During an **Offline** activity the character never messages first. During a **Busy** activity it waits three times longer than usual.
 
 ### Move a schedule between characters
 
-Click **Export schedule** to download the draft as a JSON file (weekly blocks, summary, talkativeness, check-in moments and timing). In another character's editor, click **Import schedule** to load it. Marinara checks the file and moves the schedule to the current week. Nothing is saved until you click **Save schedule**.
+Click **Export schedule** to download the draft as a JSON file (weekly activities, summary, talkativeness, check-in moments and timing). In another character's editor, click **Import schedule** to load it. Marinara checks the file and moves the schedule to the current week. Nothing is saved until you click **Save schedule**.
 
 ## Set a status with /status
 
