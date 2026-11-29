@@ -20,19 +20,21 @@ const LOREBOOK_ENTRY_STATUS_STYLE: Record<
     labelKey: "chat.activeContext.status.normal",
     dot: "bg-emerald-400",
     row: "border border-emerald-400/20 bg-emerald-400/10 hover:bg-emerald-400/15",
-    badge: "bg-emerald-400/15 text-emerald-300 ring-1 ring-emerald-400/20",
+    badge:
+      "bg-emerald-400/15 text-emerald-800 ring-1 ring-emerald-400/30 dark:text-emerald-300 dark:ring-emerald-400/20",
   },
   constant: {
     labelKey: "chat.activeContext.status.constant",
     dot: "bg-yellow-300",
     row: "border border-yellow-300/25 bg-yellow-300/10 hover:bg-yellow-300/15",
-    badge: "bg-yellow-300/15 text-yellow-200 ring-1 ring-yellow-300/20",
+    badge:
+      "bg-yellow-300/25 text-yellow-900 ring-1 ring-yellow-500/40 dark:bg-yellow-300/15 dark:text-yellow-200 dark:ring-yellow-300/20",
   },
   selective: {
     labelKey: "chat.activeContext.status.selective",
     dot: "bg-red-400",
     row: "border border-red-400/25 bg-red-400/10 hover:bg-red-400/15",
-    badge: "bg-red-400/15 text-red-200 ring-1 ring-red-400/20",
+    badge: "bg-red-400/15 text-red-800 ring-1 ring-red-400/30 dark:text-red-200 dark:ring-red-400/20",
   },
 };
 
@@ -101,12 +103,15 @@ function ActiveLorebookEntryRow({
     >
       <div className="flex items-center gap-2">
         <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", isSemanticMatch ? "bg-cyan-300" : statusStyle.dot)} />
-        <span className="truncate font-medium text-[var(--foreground)]/80">{entry.name}</span>
+        {/* Two lines before it is cut: the badges and Open beside it left a phone about 160px (m1 M7). */}
+        <span className="line-clamp-2 min-w-0 font-medium text-[var(--foreground)]/80 [overflow-wrap:anywhere]">
+          {entry.name}
+        </span>
         <span className={cn("shrink-0 rounded px-1 py-0.5 text-[0.5rem] font-semibold", statusStyle.badge)}>
           {localizeUi(statusStyle.labelKey)}
         </span>
         {isSemanticMatch && (
-          <span className="inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[0.5rem] font-semibold text-cyan-100 ring-1 ring-cyan-300/25">
+          <span className="inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[0.5rem] font-semibold text-cyan-800 ring-1 ring-cyan-300/40 dark:text-cyan-100 dark:ring-cyan-300/25">
             <Sparkles size="0.55rem" />
             {semanticScoreLabel
               ? localizeUi("chat.activeContext.vectorScore", { score: semanticScoreLabel })
@@ -114,7 +119,7 @@ function ActiveLorebookEntryRow({
           </span>
         )}
         {isCurrentLocation && (
-          <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-sky-400/15 px-1 py-0.5 text-[0.5rem] font-semibold text-sky-200 ring-1 ring-sky-400/25">
+          <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-sky-400/15 px-1 py-0.5 text-[0.5rem] font-semibold text-sky-800 ring-1 ring-sky-400/40 dark:text-sky-200 dark:ring-sky-400/25">
             <MapPin size="0.55rem" /> {localizeUi("ui.noodle.noodleprofilesurface.location")}
           </span>
         )}
@@ -151,7 +156,7 @@ function ActiveLorebookEntryRow({
         </p>
       )}
       {isSemanticMatch && (
-        <p className="mt-0.5 truncate text-[0.625rem] text-cyan-100/75">
+        <p className="mt-0.5 truncate text-[0.625rem] text-cyan-800 dark:text-cyan-100/75">
           {semanticScoreLabel
             ? localizeUi("chat.activeContext.semanticMatchScore", { score: semanticScoreLabel })
             : localizeUi("ui.chat.activelorebookentryrow.semanticVectorMatch")}
@@ -210,7 +215,7 @@ function BudgetSkippedEntryRow({ entry }: { entry: BudgetSkippedLorebookEntry })
         {expanded ? <ChevronDown size="0.75rem" /> : <ChevronRight size="0.75rem" />}
         <span className="min-w-0 flex-1 truncate font-medium">{entry.name}</span>
         {isSemanticMatch && (
-          <span className="inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[0.5rem] font-semibold text-cyan-100 ring-1 ring-cyan-300/25">
+          <span className="inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[0.5rem] font-semibold text-cyan-800 ring-1 ring-cyan-300/40 dark:text-cyan-100 dark:ring-cyan-300/25">
             <Sparkles size="0.55rem" />
             {semanticScoreLabel
               ? localizeUi("chat.activeContext.vectorScore", { score: semanticScoreLabel })
