@@ -10,6 +10,8 @@ import { AdvancedMemoryInspector } from "../../../components/chat/AdvancedMemory
 import { ChatSettingsSection } from "../ChatSettingsSection";
 
 interface MemoryRecallSectionProps {
+  /** Its place in the list (CHAT_SETTINGS_ORDER.memoryRecall): with Memory, not after the last section. */
+  order: number;
   chat: Chat;
   metadata: Record<string, any>;
   chatMode: ChatMode;
@@ -29,6 +31,7 @@ interface MemoryRecallSectionProps {
 }
 
 export function MemoryRecallSection({
+  order,
   chat,
   metadata,
   chatMode,
@@ -134,6 +137,7 @@ export function MemoryRecallSection({
   return (
     <ChatSettingsSection
       id={`${chatMode}-memory-recall`}
+      style={{ order }}
       // Only Roleplay and Game open on the memory-recall link; Conversation never did.
       forceOpen={isConversation ? undefined : initialSection === "memory-recall"}
       label={localizeUi("ui.chat.chatsettingsdrawer.memoryRecall")}

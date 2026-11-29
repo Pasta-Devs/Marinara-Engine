@@ -444,13 +444,20 @@ const CLASSIC_CHAT_SETTINGS_ORDER = {
  * The new layout opens on what people change most (QC panel 2, D8): Connection, Prompt preset, Persona,
  * Characters, Lorebooks, then the rest as before; Chat name, Branches and Search messages move to the end (Ctrl+K
  * searches messages too). The phone's quick page already leads this way. A saved Edit order still wins.
+ * Each section sits with its kind, under the phone list's group headers (Nov 29, m1 M4): Advanced Parameters with
+ * the model, Memory Recall with Memory, Function Calling with the agents, then Appearance and Writing.
  */
 const OVERHAUL_CHAT_SETTINGS_ORDER = {
   ...CLASSIC_CHAT_SETTINGS_ORDER,
+  advancedParameters: -1195,
   persona: -1190,
   characters: -1180,
   cardFieldAlternatives: -1175,
   lorebooks: -1170,
+  memoryRecall: -570,
+  functionCalling: -496,
+  authorNotes: -420,
+  translation: -390,
   search: 900,
   chatName: 910,
   chatBranches: 920,
@@ -3190,6 +3197,18 @@ export function ChatSettingsDrawer({
                 <MobileChatSettingsGroup
                   order={CHAT_SETTINGS_ORDER.agents - 1}
                   label={localizeUi("chat.settings.groups.more", { defaultValue: "Agents and tools" })}
+                />
+                <MobileChatSettingsGroup
+                  order={CHAT_SETTINGS_ORDER.background - 1}
+                  label={localizeUi("chat.settings.groups.appearance", { defaultValue: "Appearance" })}
+                />
+                <MobileChatSettingsGroup
+                  order={CHAT_SETTINGS_ORDER.authorNotes - 1}
+                  label={localizeUi("chat.settings.groups.writing", { defaultValue: "Writing" })}
+                />
+                <MobileChatSettingsGroup
+                  order={CHAT_SETTINGS_ORDER.search - 1}
+                  label={localizeUi("chat.settings.groups.thisChat", { defaultValue: "This chat" })}
                 />
               </>
             )}
