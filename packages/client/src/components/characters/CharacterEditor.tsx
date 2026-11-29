@@ -4604,12 +4604,7 @@ function CharacterSheetSection({
         ) : (
           <Image size={20} className="shrink-0 text-[var(--muted-foreground)]" />
         )}
-        <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold">{localizeUi("ui.characters.charactersheet.title")}</h3>
-          <p className="text-xs text-[var(--muted-foreground)]">
-            {localizeUi("ui.characters.charactersheet.description")}
-          </p>
-        </div>
+        <h3 className="min-w-0 flex-1 text-sm font-semibold">{localizeUi("ui.characters.charactersheet.title")}</h3>
         <button
           type="button"
           className="mari-editor-action min-h-[44px]! shrink-0 px-3 md:min-h-9!"
@@ -4621,6 +4616,11 @@ function CharacterSheetSection({
           {localizeUi(expanded ? "sprites.library.close" : "sprites.library.manage")}
         </button>
       </div>
+      {/* Under the row, full width: between the picture and Manage it was a 140px column five lines tall on a
+          phone (mobile QC m3 L5). */}
+      <p className="-mt-2 text-xs text-[var(--muted-foreground)]">
+        {localizeUi("ui.characters.charactersheet.description")}
+      </p>
       {expanded && (
         <div
           id={referenceId}
