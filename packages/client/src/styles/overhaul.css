@@ -16915,6 +16915,15 @@ input.ov-edhead__title:not(#ov-x) {
     padding-bottom: var(--mari-safe-area-inset-bottom, 0px);
   }
 }
+/* A picture with nothing to show under it (an avatar, on a phone): the title row and the picture only. */
+:root[data-overhaul] .ov-viewer.ov-viewer--bare {
+  grid-template-areas:
+    "head"
+    "stage"
+    "strip";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
 /* Small phones: Cancel, Revise prompt and Generate stay on one row. */
 @media (max-width: 420px) {
   :root[data-overhaul] .ov-viewer .img-panel__foot {
