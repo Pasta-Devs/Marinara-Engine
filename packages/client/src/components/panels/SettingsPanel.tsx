@@ -3904,7 +3904,7 @@ function AppearanceSettings({
       ((!s.chatFontColorLight && !!s.chatFontColor) ||
         (!s.defaultDialogueColorLight && !!s.defaultDialogueColor) ||
         (!s.chatChromeTextColorLight && !!s.chatChromeTextColor) ||
-        (!s.textStrokeColorLight && s.textStrokeWidth > 0)),
+        (!s.textStrokeColorLight && s.textStrokeWidth > 0 && s.textStrokeColor !== "#000000")),
   );
   const schemeSuffix = ` (${localizeUi(lightTextScheme ? "ui.panels.appearancesettings.light" : "ui.panels.appearancesettings.dark")})`;
   const chatFontOpacity = useUIStore((s) => s.chatFontOpacity);
@@ -4586,7 +4586,7 @@ function AppearanceSettings({
                   value={textStrokeColor || "#000000"}
                   onChange={(value) => setTextStrokeColor(value || (lightTextScheme ? "" : "#000000"))}
                   compact
-                  label={`${localizeUi("settings.colors.textOutline")}${schemeSuffix}`}
+                  label={localizeUi("settings.colors.textOutline") + schemeSuffix}
                   helpText="Controls the outline color used when text stroke width is above 0."
                   clearLabel="Reset to default"
                   clearValue={lightTextScheme ? "" : "#000000"}
