@@ -20564,6 +20564,7 @@
   "ui.presets.sectionstab.groups": "Groups (",
   "ui.presets.sectionstab.groupsWrapAdjacentSectionsInASingleXmlMarkdown": "Groups wrap adjacent sections in a single XML/Markdown container. Assign sections to groups below.",
   "ui.presets.sectionstab.helpTopic": "prompt sections",
+  "ui.presets.sectionstab.holdToMove": "Hold a section, then drag it to move it.",
   "ui.presets.sectionstab.idMacroCards": "ID macro cards",
   "ui.presets.sectionstab.idMacroCardsDescription": "Inserts character cards referenced by exact 21-character ID macros. Without this marker, they use the default prompt position.",
   "ui.presets.sectionstab.macroWillBeReplacedWithTheLatestOutputFrom": "macro will be replaced with the latest output from the agent at assembly time. You can add additional instructions around it.",

@@ -2686,6 +2686,12 @@ function SectionsTab({
           </div>
         )}
       </div>
+      {/* Touch screens move a section by holding its row (there are no drag handles); say so while editing (m1 M8). */}
+      {touchLayout && touchEditing && (
+        <p role="status" className="px-1 text-[0.6875rem] text-[var(--marinara-editor-muted)]">
+          {localizeUi("ui.presets.sectionstab.holdToMove")}
+        </p>
+      )}
 
       {/* ── Groups Management Panel ── */}
       {showGroupsPanel && (
