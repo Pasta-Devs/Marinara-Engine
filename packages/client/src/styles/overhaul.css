@@ -19332,3 +19332,14 @@ button.ov-conn-card__name:hover b {
     transition: none;
   }
 }
+
+/* A toast with a long message and two choices: the message takes the first line, the choices the next. */
+[data-sonner-toast].mari-toast-stacked {
+  flex-wrap: wrap;
+}
+[data-sonner-toast].mari-toast-stacked [data-content] {
+  flex: 1 1 calc(100% - 2rem);
+}
+[data-sonner-toast].mari-toast-stacked [data-button] {
+  margin-top: 0.25rem;
+}

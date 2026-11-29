@@ -12515,6 +12515,9 @@ function GameSurfaceComponent({
               },
             },
             cancel: { label: localizeUi("game.combat.partyFallenPlayOn"), onClick: playOn },
+            // The message on its own line, the two choices under it: beside them it wrapped in a column
+            // about 85 px wide (game panel 6, polish).
+            className: "mari-toast-stacked",
             onDismiss: playOn,
             duration: Number.POSITIVE_INFINITY,
           });
