@@ -880,10 +880,13 @@ function useWindowFullscreen() {
       setFullscreen(
         !touch.matches &&
           (Boolean(document.fullscreenElement) ||
-            media.matches ||
             // Browser fullscreen (F11): no toolbars, so the page is the whole window and the whole screen.
-            (Math.abs(window.outerHeight - window.innerHeight) <= 1 &&
-              Math.abs(window.outerWidth - window.innerWidth) <= 1 &&
+            // Chrome on macOS also reports display-mode: fullscreen for a full-screen window that keeps its
+            // toolbar ("Always Show Toolbar in Full Screen"). The page doesn't reach the screen's top edge
+            // there, so the bar stays.
+            ((media.matches ||
+              (Math.abs(window.outerHeight - window.innerHeight) <= 1 &&
+                Math.abs(window.outerWidth - window.innerWidth) <= 1)) &&
               window.innerHeight >= window.screen.height - 1)),
       );
     check();
