@@ -44,7 +44,13 @@ export function isHardwareKeyPress(
 function onKeyDown(event: KeyboardEvent) {
   if (seen) return;
   const path = typeof event.composedPath === "function" ? event.composedPath() : [event.target];
-  if (!isHardwareKeyPress(event, path.some((node) => isTypingTarget(node)))) return;
+  if (
+    !isHardwareKeyPress(
+      event,
+      path.some((node) => isTypingTarget(node)),
+    )
+  )
+    return;
   seen = true;
   try {
     localStorage.setItem(SEEN_KEY, "1");
@@ -71,7 +77,8 @@ function hasKeyboardNow(): boolean {
 
 function subscribe(onChange: () => void) {
   listeners.add(onChange);
-  const media = typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia(FINE_POINTER) : null;
+  const media =
+    typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia(FINE_POINTER) : null;
   media?.addEventListener("change", onChange);
   return () => {
     listeners.delete(onChange);

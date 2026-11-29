@@ -90,7 +90,18 @@ import { formatRelativeContact } from "../../lib/relative-time";
 import { isSetupKeptForLater, isUnfinishedSetup } from "../../hooks/use-setup-drafts";
 import { ChatRowPeek } from "./ChatRowPeek";
 import { useMenuKeyboard } from "../../hooks/use-menu-keyboard";
-import { Fragment, lazy, memo, Suspense, useState, useCallback, useMemo, useRef, useEffect, type ReactNode } from "react";
+import {
+  Fragment,
+  lazy,
+  memo,
+  Suspense,
+  useState,
+  useCallback,
+  useMemo,
+  useRef,
+  useEffect,
+  type ReactNode,
+} from "react";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { usePresenceClock } from "../../hooks/use-presence-clock";
 import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";

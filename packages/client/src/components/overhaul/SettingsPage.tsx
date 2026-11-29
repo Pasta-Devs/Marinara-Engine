@@ -193,17 +193,18 @@ function useSettingsSearch(
             .toLowerCase()
             .includes(needle),
       );
-    return overhaulSettingsSearchTabs(tabs).flatMap((item) =>
-      item.sections.flatMap((id): SettingsSearchHit[] => {
-        // A setting's own name wins over its section's words, so the result names the setting asked for.
-        const control = matchingControl(id);
-        if (control && control.label.toLowerCase().includes(needle)) {
-          return [{ tab: item, id, control: { id: control.id, label: control.label } }];
-        }
-        if (sectionMatches(id)) return [{ tab: item, id }];
-        return control ? [{ tab: item, id, control: { id: control.id, label: control.label } }] : [];
-      }),
-    )
+    return overhaulSettingsSearchTabs(tabs)
+      .flatMap((item) =>
+        item.sections.flatMap((id): SettingsSearchHit[] => {
+          // A setting's own name wins over its section's words, so the result names the setting asked for.
+          const control = matchingControl(id);
+          if (control && control.label.toLowerCase().includes(needle)) {
+            return [{ tab: item, id, control: { id: control.id, label: control.label } }];
+          }
+          if (sectionMatches(id)) return [{ tab: item, id }];
+          return control ? [{ tab: item, id, control: { id: control.id, label: control.label } }] : [];
+        }),
+      )
       .concat(
         ELSEWHERE.filter((item) => sectionMatches(item.id)).map((item) => ({
           tab: { id: item.page, label: item.label } as unknown as (typeof OVERHAUL_SETTINGS_TABS)[number],

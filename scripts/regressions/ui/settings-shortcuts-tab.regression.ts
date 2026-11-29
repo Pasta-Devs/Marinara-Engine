@@ -40,7 +40,8 @@ assert.equal(general.sections.at(-1), "touch-gestures", "Touch gestures moves to
 assert.ok(!OVERHAUL_SETTINGS_TABS.find((tab) => tab.id === "general")!.sections.includes("touch-gestures"));
 
 const searched = overhaulSettingsSearchTabs(OVERHAUL_SETTINGS_TABS_NO_KEYBOARD);
-const owners = (section: string) => searched.filter((tab) => tab.sections.includes(section as never)).map((tab) => tab.id);
+const owners = (section: string) =>
+  searched.filter((tab) => tab.sections.includes(section as never)).map((tab) => tab.id);
 assert.deepEqual(owners("touch-gestures"), ["general"], "search finds Touch gestures once, under General");
 assert.deepEqual(owners("keyboard-shortcuts"), ["shortcuts"], "…and still finds Keyboard shortcuts");
 assert.equal(overhaulSettingsSearchTabs(OVERHAUL_SETTINGS_TABS), OVERHAUL_SETTINGS_TABS);
