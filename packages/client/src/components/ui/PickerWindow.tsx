@@ -173,6 +173,8 @@ export function PickerWindow({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.isComposing || !layer.isTopmost()) return;
       if (panelRef.current?.contains(event.target as Node)) return;
+      // Claim the press: a host window (Chat settings) closes on an Escape nobody claimed.
+      event.preventDefault();
       onCloseRef.current();
     };
     document.addEventListener("keydown", onKeyDown);
@@ -242,6 +244,7 @@ export function PickerWindow({
       onPointerDown={(event) => event.stopPropagation()}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+        event.preventDefault();
         event.stopPropagation();
         onClose();
       }}
