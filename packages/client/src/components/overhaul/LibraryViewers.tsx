@@ -894,7 +894,7 @@ export function OvConnectionsViewer({ children }: { children: ReactNode }) {
       id: row.id,
       name: row.name || row.model || localize("Untitled connection"),
       sub: [accountName, row.model].filter((part) => part && part !== row.name).join(" · "),
-      trail: flag(row.isDefault) ? <span className="ov-vw__badge">{localize("Default")}</span> : undefined,
+      trail: flag(row.isDefault) ? <span className="ov-vw__badge">{localize("Main")}</span> : undefined,
     });
     const hit = (row: Partial<APIConnection>, accountName = "") =>
       !needle || `${row.name ?? ""} ${row.model ?? ""} ${accountName}`.toLowerCase().includes(needle);

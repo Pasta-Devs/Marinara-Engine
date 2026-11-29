@@ -14311,7 +14311,7 @@ input.ov-edhead__title:not(#ov-x) {
     flex-wrap: wrap;
   }
   /* Header buttons keep their own width: stretched to fill the line, Import read as a wide empty pill on a
-     tablet (QC Nov 28). */
+     tablet. */
   .ov-gallery__head > .ov-btn:not(.ov-btn--icon) {
     flex: 0 0 auto;
     justify-content: center;
@@ -18500,14 +18500,20 @@ button.ov-conn-card__name:hover b {
 }
 .ov-conn-card__foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
   border-top: 1px solid var(--ov-line);
 }
+/* A narrow card: the two links take a line each rather than wrapping inside ("Browse all 156 / models"). */
 .ov-conn-card__foot > .ov-conn-card__browse {
   flex: 1 1 auto;
   width: auto;
   justify-content: flex-start;
   border-radius: 0 0 0 0.75rem;
+  white-space: nowrap;
+}
+.ov-conn-card__foot > .ov-conn-card__account {
+  margin-left: auto;
 }
 .ov-conn-card__chev {
   transition: transform 0.15s ease;
@@ -18706,6 +18712,17 @@ button.ov-conn-card__name:hover b {
   align-items: center;
   gap: 0.375rem;
 }
+/* A narrow card (a phone, a split side): the chips drop under the model name instead of squeezing it to "d…". */
+.ov-conn-row:not(.ov-conn-row--device) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.ov-conn-row:not(.ov-conn-row--device) .ov-conn-row__name {
+  flex: 1 1 7rem;
+}
+.ov-conn-row:not(.ov-conn-row--device) .ov-conn-row__trail {
+  margin-left: auto;
+}
 .ov-conn-row__ctx {
   font-size: 0.75rem;
   white-space: nowrap;
@@ -18719,6 +18736,9 @@ button.ov-conn-card__name:hover b {
   flex: 1 1 12rem;
 }
 .ov-conn-row--device .ov-conn-row__trail {
+  /* May shrink, so its own wrap applies instead of the Download link running off a narrow card. */
+  flex: 0 1 auto;
+  min-width: 0;
   flex-wrap: wrap;
   justify-content: flex-end;
   margin-left: auto;
