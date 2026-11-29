@@ -11,7 +11,7 @@
 // This file is the light part (state and actions). The second side, its frame
 // and the drop targets are in SplitView.tsx, loaded when first needed.
 // ──────────────────────────────────────────────
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SplitPage } from "../../lib/split-view-env";
 import { overhaulTabKey, useOverhaulStore, type OverhaulTab } from "../../stores/overhaul.store";
 import { activateTab, currentTabNow, goHome } from "./OverhaulTopBar";
@@ -128,6 +128,30 @@ export function openInMain(page: SplitPage) {
 
 export function closeSplit() {
   useOverhaulStore.getState().setSplit(null);
+}
+
+/** How long the second side stays loaded while it can't be shown (a narrower window, the tablet turned upright). */
+export const SPLIT_KEEP_HIDDEN_MS = 3 * 60_000;
+
+/**
+ * Whether the second side's frame is there: while it shows, and for a while after it stops fitting. The
+ * frame is a whole app; loading it again costs about 50 server calls, so a window that is snapped narrower
+ * and back (or a tablet turned upright and back) finds the second side as it left it. A split that has not
+ * shown yet is not loaded hidden.
+ */
+export function useSplitSideKept(open: boolean, shown: boolean) {
+  const seen = useRef(false);
+  const [expired, setExpired] = useState(false);
+  if (!open) seen.current = false;
+  else if (shown) seen.current = true;
+  useEffect(() => {
+    setExpired(false);
+    if (!open || shown) return;
+    const timer = setTimeout(() => setExpired(true), SPLIT_KEEP_HIDDEN_MS);
+    return () => clearTimeout(timer);
+  }, [open, shown]);
+  if (open && !shown && expired) seen.current = false;
+  return open && (shown || seen.current);
 }
 
 /** Room for the two pages: the window minus the chat list and the Library pane. */

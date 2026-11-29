@@ -93,7 +93,7 @@ import { watchPlaceHistory } from "../overhaul/place-history";
 import { openShortcutsPage } from "../overhaul/shortcuts-page";
 import { installEdgeSwipeBack } from "../../lib/edge-swipe-back";
 import { SPLIT_PANE } from "../../lib/split-view-env";
-import { SPLIT_DIVIDER, SPLIT_MIN_ROOM, clampSplitSize, useSplitRoom } from "../overhaul/split-view";
+import { SPLIT_DIVIDER, SPLIT_MIN_ROOM, clampSplitSize, useSplitRoom, useSplitSideKept } from "../overhaul/split-view";
 import { LIBRARY_SECTIONS, openLibrarySection } from "../overhaul/library-navigation";
 import { OverhaulMobileTopBar } from "../overhaul/MobileTopBar";
 import { OverhaulMobileTrackerStrip } from "../overhaul/MobileTrackerStrip";
@@ -836,6 +836,7 @@ export function AppShell({
   const splitFits = overhaulActive && !SPLIT_PANE && splitRoom >= SPLIT_MIN_ROOM;
   const splitOn = splitFits && split !== null;
   const splitSize = split ? clampSplitSize(split.size, splitRoom) : 0.5;
+  const splitKept = useSplitSideKept(overhaulEnabled && !SPLIT_PANE && split !== null, splitOn);
   // Opening, closing or resizing the Library pane leaves the second side as wide as it was: the main side
   // takes the change. Sharing it made the second side cross its touch-layout width, so the page there
   // swapped layouts each time the pane opened or closed and looked like it reloaded (Nov 14 finding).
@@ -2350,9 +2351,9 @@ export function AppShell({
           )}
         </main>
 
-        {splitOn && split ? (
+        {splitKept && split ? (
           <Suspense fallback={null}>
-            <SplitSide split={split} size={splitSize} />
+            <SplitSide split={split} size={splitSize} hidden={!splitOn} />
           </Suspense>
         ) : null}
         {splitOn && chatSettingsTakesSlot ? (

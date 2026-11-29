@@ -113,8 +113,11 @@ function startQuerySync() {
 
 // ── Main window: the second side ──
 
-/** The divider and the second side's frame. Rendered by AppShell beside the main page. */
-export function SplitSide({ split, size }: { split: OverhaulSplit; size: number }) {
+/**
+ * The divider and the second side's frame. Rendered by AppShell beside the main page. `hidden`: the split
+ * doesn't fit for now; the frame stays loaded, out of the way at its last width, and comes back as it was.
+ */
+export function SplitSide({ split, size, hidden = false }: { split: OverhaulSplit; size: number; hidden?: boolean }) {
   const localize = useLocalizedUiText();
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const paneRef = useRef<HTMLElement | null>(null);
@@ -144,6 +147,20 @@ export function SplitSide({ split, size }: { split: OverhaulSplit; size: number 
   }, []);
 
   const post = (message: SplitMessage) => frameRef.current?.contentWindow?.postMessage(message, origin());
+
+  // Hidden, the second side goes quiet and the main window plays sound. Its last width stays, so the app in
+  // the frame keeps its layout instead of laying itself out again for an empty box.
+  const [hiddenWidth, setHiddenWidth] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!hidden) return;
+    setSplitSideQuiet(false);
+    post({ type: "ov-split", sound: "mine" });
+  }, [hidden]);
+  useLayoutEffect(() => {
+    if (hidden) return;
+    const width = paneRef.current?.getBoundingClientRect().width;
+    if (width) setHiddenWidth(width);
+  }, [hidden, size]);
 
   // The frame's news: the page it is on, and its bar's buttons.
   useEffect(() => {
@@ -269,7 +286,8 @@ export function SplitSide({ split, size }: { split: OverhaulSplit; size: number 
         aria-valuenow={Math.round(size * 100)}
         tabIndex={0}
         className={cn("ov-split-divider", resizing && "is-resizing")}
-        style={{ order: left ? -1 : 0, flexBasis: SPLIT_DIVIDER }}
+        hidden={hidden}
+        style={{ order: left ? -1 : 0, flexBasis: SPLIT_DIVIDER, ...(hidden ? { display: "none" } : null) }}
         onPointerDown={startResize}
         onDoubleClick={() => useOverhaulStore.getState().setSplit({ ...split, size: 0.5 })}
         onKeyDown={nudge}
@@ -280,7 +298,24 @@ export function SplitSide({ split, size }: { split: OverhaulSplit; size: number 
         data-side={split.side}
         aria-label={localize("Second page")}
         className={cn("ov-split-pane", resizing && "is-resizing")}
-        style={{ order: left ? -2 : 0, flex: `${size} 1 0px` } as CSSProperties}
+        aria-hidden={hidden || undefined}
+        inert={hidden || undefined}
+        style={
+          (hidden
+            ? {
+                // Under the main side, so it never widens the page.
+                position: "absolute",
+                top: 0,
+                bottom: 0,
+                left: 0,
+                width: hiddenWidth ?? 480,
+                maxWidth: "100%",
+                zIndex: -1,
+                visibility: "hidden",
+                pointerEvents: "none",
+              }
+            : { order: left ? -2 : 0, flex: `${size} 1 0px` }) as CSSProperties
+        }
       >
         <iframe ref={frameRef} src={src} title={localize("Second page")} className="ov-split-pane__frame" />
         {ready ? null : <div className="ov-split-pane__loading" aria-hidden="true" />}
