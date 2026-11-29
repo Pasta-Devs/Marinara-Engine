@@ -2410,6 +2410,11 @@ export function ChatSettingsDrawer({
     // A modeless editor must not silently retarget another chat's profile.
     setProfileBuilder(null);
   }, [chat.id]);
+  // New layout: the editor is Chat settings' page; leaving the page (back, Escape) ends it.
+  const profilePageOpen = activeSubpage === "settings-profile";
+  useEffect(() => {
+    if (overhaulActive && !profilePageOpen) setProfileBuilder(null);
+  }, [overhaulActive, profilePageOpen]);
 
   const saveName = () => {
     if (nameVal.trim() && nameVal !== chat.name) {
@@ -3112,6 +3117,8 @@ export function ChatSettingsDrawer({
                     activeLorebookIds={activeLorebookIds}
                     profileBuilder={profileBuilder}
                     setProfileBuilder={setProfileBuilder}
+                    builderAsPage={overhaulActive}
+                    builderPageOpen={activeSubpage === "settings-profile"}
                   />
                 );
                 // Overhaul: the profile bar lives behind Edit, so it is not in the way every time.
@@ -5911,6 +5918,7 @@ const SUBPAGE_TITLE_KEYS: Record<ChatSettingsSubpageId, string> = {
   "agent-suite": "ui.chat.agentsuitemodal.agentSuite",
   memories: "ui.chat.memoryrecallmemoriesmodal.memoriesForThisChat",
   summaries: "ui.chat.chatsettingsdrawer.automaticSummarization",
+  "settings-profile": "ui.overhaul.ovchatsettingseditor.settingsProfile",
 };
 
 /**

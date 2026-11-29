@@ -17881,6 +17881,10 @@ input.ov-edhead__title:not(#ov-x) {
 }
 
 /* ── windows-to-pages E3: Chat settings editor pages (Chat Variables, Agent Suite, Memories, Summaries) ── */
+/* An editor page opened from Edit (the settings profile editor) covers Edit's panel too. */
+.ov-cs:has(.ov-cs-sub) .ov-cs-edit {
+  display: none;
+}
 .ov-cs-sub {
   display: flex;
   min-height: 0;

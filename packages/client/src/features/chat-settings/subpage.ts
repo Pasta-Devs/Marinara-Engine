@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // New layout: per-chat editors as pages inside Chat settings
 //
-// Chat Variables, Agent Suite, Memories and Summaries used to open as windows over the chat. In the new
+// Chat Variables, Agent Suite, Memories, Summaries and the settings profile editor used to open as windows over the chat. In the new
 // layout they open as a full-height page inside Chat settings instead (desktop drawer, iPad and phone
 // sheet alike), with a "‹ Chat settings" back button. The classic layout keeps the windows.
 // ──────────────────────────────────────────────
@@ -10,7 +10,7 @@ import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/fl
 import { registerChatSwitchGate } from "../../lib/chat-switch-gate";
 import { useChatStore } from "../../stores/chat.store";
 
-export type ChatSettingsSubpageId = "variables" | "agent-suite" | "memories" | "summaries";
+export type ChatSettingsSubpageId = "variables" | "agent-suite" | "memories" | "summaries" | "settings-profile";
 
 /** What an open editor tells the page about unsaved edits. */
 export interface ChatSettingsSubpageGuard {
