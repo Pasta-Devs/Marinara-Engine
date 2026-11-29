@@ -166,7 +166,7 @@ const CharacterScheduleManagerModal = lazy(async () => ({
   default: (await import("../chat/CharacterScheduleManagerModal")).CharacterScheduleManagerModal,
 }));
 
-type ChatSortOption = "custom" | "recent" | "newest" | "oldest" | "name-asc" | "name-desc";
+type ChatSortOption = "recent" | "newest" | "oldest" | "name-asc" | "name-desc";
 
 /** One row of the list: the chat, plus its branches when the group has recorded lineage. */
 type ChatListEntry = {
@@ -813,7 +813,9 @@ export const ChatSidebar = memo(function ChatSidebar() {
       ).map((f) => f.id),
     );
   }, [folders, activeTab]);
-  const folderOrder = sort === "custom" ? localFolderOrder : modeFolders.map((folder) => folder.id);
+  // Manual order is the one hand-arranged order: chats as dragged and folders as dragged. A separate "Custom"
+  // choice kept only the folders' order, and the menu listed both (mobile QC m3 L8).
+  const folderOrder = manualOrderActive ? localFolderOrder : modeFolders.map((folder) => folder.id);
 
   useEffect(() => {
     const allChats = chats ?? [];
@@ -1109,11 +1111,11 @@ export const ChatSidebar = memo(function ChatSidebar() {
 
   const handleFolderReorder = useCallback(
     (newOrder: string[]) => {
-      setSort("custom");
+      if (!manualOrderActive) manualOrder.setActive(true);
       setLocalFolderOrder(newOrder);
       reorderFoldersMut.mutate(newOrder);
     },
-    [reorderFoldersMut],
+    [manualOrder, manualOrderActive, reorderFoldersMut],
   );
   const folderDrag = useLibraryFolderDrag("chat", (ids, target, edge) => {
     handleFolderReorder(insertLibraryItems(folderOrder, ids, target, edge));
@@ -2386,7 +2388,6 @@ export const ChatSidebar = memo(function ChatSidebar() {
               title={localize("Sort chats")}
               aria-label={localize("Sort chats")}
             >
-              <option value="custom">{localizeUi("ui.layout.chatsidebar.customOrder")}</option>
               <option value="manual" title={localizeUi("dragDrop.manualOrderHelp")}>
                 {localizeUi("dragDrop.manualOrder")}
               </option>
@@ -2454,13 +2455,12 @@ export const ChatSidebar = memo(function ChatSidebar() {
                   <p className="ovm-chats-menu__label">{localize("Sort")}</p>
                   {(
                     [
-                      ["custom", localizeUi("ui.layout.chatsidebar.customOrder")],
                       ["manual", localizeUi("dragDrop.manualOrder")],
                       ["recent", localizeUi("ui.layout.chatsidebar.recent")],
                       ["newest", localize("Newest")],
                       ["oldest", localize("Oldest")],
-                      ["name-asc", localizeUi("ui.panels.backgroundpicker.aZ")],
-                      ["name-desc", localizeUi("ui.panels.backgroundpicker.zA")],
+                      ["name-asc", localize("A to Z")],
+                      ["name-desc", localize("Z to A")],
                     ] as const
                   ).map(([value, label]) => {
                     const checked = (manualOrderActive ? "manual" : sort) === value;
@@ -2689,10 +2689,16 @@ export const ChatSidebar = memo(function ChatSidebar() {
             <button
               onClick={handleNewChatFromTab}
               disabled={createChat.isPending}
-              className={cn(
-                "mari-chrome-control mari-chrome-control--compact mari-chat-mode-action mt-1",
-                activeModeConfig.logoModeClass,
-              )}
+              // New layout: the same filled button as "+ New" above it, in the theme's colours and at its height;
+              // the mode's logo gradient read as a stray cyan pill (mobile QC m3 L6).
+              className={
+                overhaulActive
+                  ? "ov-btn ov-btn--primary mt-1"
+                  : cn(
+                      "mari-chrome-control mari-chrome-control--compact mari-chat-mode-action mt-1",
+                      activeModeConfig.logoModeClass,
+                    )
+              }
             >
               <span>+</span>
               {t(`navigation.chatSidebar.new.${activeTab}`)}

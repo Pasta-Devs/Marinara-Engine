@@ -3585,10 +3585,11 @@ html[data-mari-ios-webkit] :is([data-component="RightPanelMobile"], [data-compon
   color: var(--marinara-editor-text);
 }
 
+/* Not a search field's own input (SearchInput): the field around it is the box. */
 .mari-editor-legacy-bridge
   input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not(.mari-editor-title-input):not(
     .mari-editor-subtitle-input
-  ),
+  ):not(.mari-chrome-field input),
 .mari-editor-legacy-bridge textarea,
 .mari-editor-legacy-bridge select {
   border: 1px solid var(--marinara-editor-border);

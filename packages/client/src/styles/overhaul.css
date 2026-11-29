@@ -1901,6 +1901,30 @@
   .ov-kit-bulk .ov-btn:not(.ov-btn--icon) {
     padding: 0 0.625rem;
   }
+  /* Two even rows instead of a ragged wrap (mobile QC m3 L4): the count, Select all and Done, then the actions
+     sharing the second row. */
+  .ov-kit-bulk__count {
+    order: 1;
+  }
+  .ov-kit-bulk__count + .ov-btn {
+    order: 2;
+  }
+  .ov-kit-bulk > .ov-btn--icon {
+    order: 3;
+    margin-left: auto;
+  }
+  .ov-kit-bulk__spacer {
+    order: 4;
+    flex-basis: 100%;
+    height: 0;
+    /* Its own zero-height line would add a second gap between the rows. */
+    margin-block: -0.25rem;
+  }
+  .ov-kit-bulk__spacer ~ .ov-btn:not(.ov-btn--icon) {
+    order: 5;
+    flex: 1 1 0;
+    justify-content: center;
+  }
 }
 
 /* ─── Settings ─── */
@@ -4644,8 +4668,12 @@ input.ov-edhead__title:focus {
 .ov-row__control > .ov-grow {
   flex: 1 1 12rem;
 }
+/* A search field's own input (SearchInput) is left alone: its box is the field around it, and a second box
+   inside it read as a box in a box (Sprites; mobile QC m3 P5). */
 .ov-ed
-  input:not([type="checkbox"]):not([type="range"]):not([type="color"]):not(.ov-edhead__title):not(.ov-chipbox input),
+  input:not([type="checkbox"]):not([type="range"]):not([type="color"]):not(.ov-edhead__title):not(
+    .ov-chipbox input
+  ):not(.mari-chrome-field input),
 .ov-ed select,
 .ov-ed textarea {
   min-width: 0;
@@ -18423,6 +18451,41 @@ input.ov-edhead__title:not(#ov-x) {
   content: "";
   position: absolute;
   inset: min(0px, calc((100% - 2.75rem) / 2));
+}
+/* Mobile QC m3 M9: the small buttons left under a fingertip. They keep their look; the hit area grows. */
+/* A tag's × in the character and persona editors (10 px). */
+:root[data-overhaul][data-marinara-touch-device="true"] .ov-tag[data-ov-tag] > button:not(#ov-hit) {
+  position: relative;
+}
+:root[data-overhaul][data-marinara-touch-device="true"] .ov-tag[data-ov-tag] > button:not(#ov-hit)::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem -0.5rem;
+}
+/* Help "?" buttons (12 px). */
+:root[data-marinara-touch-device="true"] button.cursor-help:not(#ov-hit) {
+  position: relative;
+}
+:root[data-marinara-touch-device="true"] button.cursor-help:not(#ov-hit)::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((100% - 2.25rem) / 2));
+}
+/* Professor Mari's Copy, Edit, Regenerate and Delete under a message (22 px): 36 px buttons, with the row
+   keeping its height. */
+:root[data-marinara-touch-device="true"] .mari-message-action:not(#ov-hit) {
+  display: inline-flex;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  margin-block: -0.4375rem;
+}
+/* A toast's × (20 px). */
+:root[data-marinara-touch-device="true"] [data-sonner-toast] [data-close-button]::after {
+  content: "";
+  position: absolute;
+  inset: -0.625rem;
 }
 
 /* Assets on phones and tablets upright: the three tabs' headers start at the same height and keep the same gap above

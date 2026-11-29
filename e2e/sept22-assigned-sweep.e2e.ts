@@ -220,7 +220,9 @@ for (const theme of ["light", "dark"] as const) {
           favorites: "Favorites",
           tokens: "Most tokens",
           recent: "Recent",
-          custom: kind === "chat" ? "Custom" : "Manual order",
+          custom: "Manual order",
+          // Chats have one hand-arranged order, Manual order, which keeps the folders as dragged too.
+          manual: "Manual order",
         };
         // The Connections panel sorts from its More actions menu unless it is two columns wide (#8456). The choices
         // read "Sort: A–Z" (#9760).
@@ -262,7 +264,7 @@ for (const theme of ["light", "dark"] as const) {
           await expect.poll(async () => (await order())[0]).toBe(ids[2]);
         }
         if (kind === "connection" || kind === "chat") {
-          await sort.selectOption("custom");
+          await sort.selectOption(kind === "chat" ? "manual" : "custom");
           await expect.poll(order).toEqual(ids);
         }
         const saved = await (await request.get(`/api/${listPath}`)).json();
@@ -289,7 +291,7 @@ for (const theme of ["light", "dark"] as const) {
             await page.mouse.move(start.x + start.width / 2, target.y + 2);
             await expect(rows.first()).toHaveAttribute("data-drag-insert", "before");
             await page.mouse.up();
-            await expectSort("custom");
+            await expectSort(kind === "chat" ? "manual" : "custom");
             await expect.poll(order).toEqual(ids);
             await expect
               .poll(async () => {

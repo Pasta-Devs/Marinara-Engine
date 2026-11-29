@@ -2123,8 +2123,21 @@
 .ovm-drill-row__title + * {
   margin-left: auto;
 }
+/* A short value ("Default", "On") keeps its word; a long title wraps to a second line for it instead
+   ("Chat buttons & windows  Defa…", mobile QC m3 L7). */
+.ovm-drill-row__title:not(#ovm-x) {
+  flex: 0 0 auto;
+  max-width: 60%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  padding-block: 0.375rem;
+}
 .ovm-drill-row__value {
-  min-width: 0;
+  min-width: min(4.5em, 40%);
+  text-align: right;
   flex: 0 100 auto;
   overflow: hidden;
   color: var(--ov-muted);
@@ -3140,6 +3153,9 @@
   border-radius: 0;
   padding-top: env(safe-area-inset-top);
   padding-bottom: var(--ovm-kb, 0px);
+  /* The sheet covers the whole screen, so it is solid: a theme's see-through card colour (93% in MARI to the
+     Moon and the dark default) showed the page's titles and buttons through the results (mobile QC m3 M6). */
+  background: linear-gradient(var(--card), var(--card)), linear-gradient(var(--background), var(--background)), Canvas;
 }
 [data-ovm-omni] [data-component="GlobalOmnibar.Panel"] > header {
   order: 10;
@@ -4796,6 +4812,12 @@
 :root[data-overhaul="mobile"] .ovm-settings-tablet .ov-settings__tabs [role="tablist"] {
   flex-wrap: wrap;
 }
+/* One column on a tablet, as sideways already gets: two 355px columns upright squeezed every section
+   (mobile QC m2 L5), and balancing the columns made WebKit lay all of General's text out several times,
+   a 0.67 s frame each time Settings opened (m2 H3). */
+:root[data-overhaul="mobile"] .ovm-settings-tablet .ov-settings__sections {
+  columns: auto;
+}
 /* Bordered cards inside a section box (Chat Layout, Avatar Shape, Visual Novel...) sit flat as rows. */
 :root[data-overhaul="mobile"]
   .ovm-settings
@@ -5852,17 +5874,25 @@
   :root[data-ov-split-pane][data-overhaul="mobile"] .ov-libbar:not(#ovm-x):not(#ovm-y) {
     flex-wrap: wrap;
   }
-  :root[data-overhaul="mobile"] .ov-libbar:has(> .ovm-lp-filter--tools) > .ov-search:not(#ovm-x):not(#ovm-y),
-  :root[data-ov-split-pane][data-overhaul="mobile"] .ov-libbar > .ov-search:not(#ovm-x):not(#ovm-y) {
+  /* Every Library page's search gets its own line, as on Lorebooks: Characters and Personas shared it with the
+     tag, folder and sort buttons and left "Search …" 78px wide (mobile QC m3 M8). */
+  :root[data-overhaul="mobile"] .ov-libbar > .ov-search:not(#ovm-x):not(#ovm-y) {
     flex: 1 1 100%;
   }
-  :root[data-overhaul="mobile"] .ov-libbar:has(> .ovm-lp-filter--tools) > .ov-select:not(#ovm-x):not(#ovm-y),
-  :root[data-ov-split-pane][data-overhaul="mobile"] .ov-libbar > .ov-select:not(#ovm-x):not(#ovm-y) {
-    flex: 3 1 0;
+  /* Sort's labels are short ("A to Z", "Recent"); the kind filters' are longer ("All sources"), so the filters
+     take the larger share: the other way round cut "All sources" to "All sourc" beside a roomy "A to Z"
+     (mobile QC m3 L7). */
+  :root[data-overhaul="mobile"]
+    .ov-libbar:has(> .ovm-lp-filter--tools)
+    > .ov-select:not(.ovm-lp-filter--tools):not(#ovm-x):not(#ovm-y),
+  :root[data-ov-split-pane][data-overhaul="mobile"]
+    .ov-libbar
+    > .ov-select:not(.ovm-lp-filter--tools):not(#ovm-x):not(#ovm-y) {
+    flex: 2 1 0;
     min-width: 5rem;
   }
   :root[data-overhaul="mobile"] .ov-libbar > .ovm-lp-filter--tools:not(#ovm-x):not(#ovm-y) {
-    flex: 2 1 0;
+    flex: 3 1 0;
     min-width: 5rem;
   }
 }
@@ -6050,4 +6080,22 @@
 /* The game pane's five tabs fit a phone's width as names alone. */
 [data-overhaul="mobile"] .ov-gpane__tabs svg {
   display: none;
+}
+
+/* The top bar's title is the one name on screen, so on a branch the chat's name stays and "· branch 2" gives way
+   (mobile QC m3 L1: "Zi… · branch 2"). Tabs in a strip keep the suffix in view instead (overhaul.css). */
+.ovm-title__text .ov-tab__label--split {
+  min-width: 0;
+  max-width: 100%;
+}
+.ovm-title__text .ov-tab__label-head:not(#ovm-x) {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.ovm-title__text .ov-tab__label-tail:not(#ovm-x) {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
