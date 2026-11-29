@@ -6,9 +6,21 @@
 // a session kept by the host at the app root, rendered through a portal into its own container node. The page shows
 // it by moving that node into a slot; when the page unmounts the node moves to a hidden parking spot and the run goes
 // on. Coming back moves it into the new slot with its progress, review or result, its React state untouched.
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, type ComponentProps } from "react";
+import {
+  Component,
+  Suspense,
+  lazy,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ComponentProps,
+  type ErrorInfo,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
+import { toast } from "sonner";
 import { create } from "zustand";
+import { translate } from "../../localization/i18n";
 import type { SpriteGenerationModal as SpriteGenerator } from "./SpriteGenerationModal";
 
 // Loaded with the first generator opened, so the app's first load doesn't carry it.
@@ -60,6 +72,28 @@ export function useSpriteGeneratorOpen(key: string) {
   return useSpriteGeneratorStore((state) => key in state.sessions);
 }
 
+/**
+ * A generator that fails to load (its code chunk gone after an update) or to render ends its own session, instead of
+ * taking the whole app down with it: it lives at the app root now, not inside the editor.
+ */
+class SpriteGeneratorBoundary extends Component<{ onClose: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown, info: ErrorInfo) {
+    console.error("[SpriteGenerator] failed", error, info.componentStack);
+    toast.error(translate("sprites.generator.loadFailed"));
+    this.props.onClose();
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
 /** Mounted once at the app root: keeps every open generator alive whether or not its page is shown. */
 export function SpriteGeneratorHost() {
   const sessions = useSpriteGeneratorStore((state) => state.sessions);
@@ -67,9 +101,11 @@ export function SpriteGeneratorHost() {
     <>
       {Object.entries(sessions).map(([key, session]) =>
         createPortal(
-          <Suspense fallback={null}>
-            <SpriteGenerationModal {...session.props} open onClose={() => closeSpriteGenerator(key)} />
-          </Suspense>,
+          <SpriteGeneratorBoundary onClose={() => closeSpriteGenerator(key)}>
+            <Suspense fallback={null}>
+              <SpriteGenerationModal {...session.props} open onClose={() => closeSpriteGenerator(key)} />
+            </Suspense>
+          </SpriteGeneratorBoundary>,
           session.node,
           key,
         ),

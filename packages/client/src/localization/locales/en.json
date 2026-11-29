@@ -9472,6 +9472,7 @@
   "shortcuts.settingOffLink": "Settings › General › Input & Editing.",
   "shortcuts.then": "then",
   "shortcuts.title": "Keyboard shortcuts",
+  "sprites.generator.loadFailed": "The sprite generator didn't open. Reload the page and try again.",
   "sprites.library.addSprites": "Add sprites",
   "sprites.library.cancel": "Cancel",
   "sprites.library.catalogIgnored": "Folder information could not be read.",
