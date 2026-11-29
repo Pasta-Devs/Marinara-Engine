@@ -249,7 +249,12 @@ export function ChatControlWindow({
       className={cn("marinara-chat-popover", NEUTRAL_SURFACE_VARIABLES)}
       headerClassName="marinara-chat-popover__header"
       titleClassName="marinara-chat-popover__title text-xs font-semibold leading-tight"
-      rootAttributes={{ "data-chat-help": helpTarget, "data-chat-control-window": id }}
+      // The section attribute lets Chat Settings search and Quick Access find it in its own window too.
+      rootAttributes={{
+        "data-chat-help": helpTarget,
+        "data-chat-control-window": id,
+        "data-chat-settings-section": id,
+      }}
       ignoreOutsidePointer={ignoreControlWindowOutsidePointer}
       onDragMove={handleDragMove}
     >

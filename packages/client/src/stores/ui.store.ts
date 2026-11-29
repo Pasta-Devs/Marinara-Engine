@@ -1630,8 +1630,8 @@ export interface UIState {
   setChatSettingsSectionExpanded: (id: string, open: boolean) => void;
   /** Pins a Chat Settings section to Quick Access, or unpins it. */
   toggleChatSettingsQuickAccess: (id: string) => void;
-  /** Moves a pinned section one place earlier (-1) or later (1) in Quick Access. */
-  moveChatSettingsQuickAccess: (id: string, offset: -1 | 1) => void;
+  /** Swaps two pinned sections in Quick Access (a chip and the one beside it on screen). */
+  swapChatSettingsQuickAccess: (id: string, otherId: string) => void;
   setConfirmBeforeDelete: (v: boolean) => void;
   setIncludeReasoningInExports: (v: boolean) => void;
   setIncludePrivateNotesInExports: (v: boolean) => void;
@@ -3456,12 +3456,12 @@ export const useUIStore = create<UIState>()(
               ? state.chatSettingsQuickAccess.filter((entry) => entry !== id)
               : [...state.chatSettingsQuickAccess, id],
           })),
-        moveChatSettingsQuickAccess: (id, offset) =>
+        swapChatSettingsQuickAccess: (id, otherId) =>
           set((state) => {
             const list = [...state.chatSettingsQuickAccess];
             const from = list.indexOf(id);
-            const to = from + offset;
-            if (from < 0 || to < 0 || to >= list.length) return state;
+            const to = list.indexOf(otherId);
+            if (from < 0 || to < 0 || from === to) return state;
             [list[from], list[to]] = [list[to]!, list[from]!];
             return { chatSettingsQuickAccess: list };
           }),

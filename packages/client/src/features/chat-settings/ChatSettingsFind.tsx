@@ -57,11 +57,14 @@ function sectionSelector(id: string) {
   return `[data-chat-settings-section="${CSS.escape(id)}"]`;
 }
 
-/** The section's drawer where it is shown: docked in Chat Settings, or in its own popped-out window. */
+/**
+ * The section where it is shown: docked in Chat Settings, or in its own window (a popped-out drawer, a chat control).
+ * A window shrunk to a bubble carries the same attributes, but the bubble is not the section.
+ */
 function findShownSection(id: string) {
   return (
     Array.from(document.querySelectorAll<HTMLElement>(sectionSelector(id))).find(
-      (element) => element.getClientRects().length > 0,
+      (element) => !element.classList.contains("mari-window-bubble") && element.getClientRects().length > 0,
     ) ?? null
   );
 }
@@ -135,9 +138,13 @@ export async function jumpToChatSettings(
   const { sectionId, setting } = result;
   const windows = useFloatingWindowStore.getState();
   if (!findShownSection(sectionId)) {
-    // Popped out: its window may be shrunk to a bubble. A chat control that lives in its own window opens there.
+    // Popped out: its window may be shrunk to a bubble. A chat control that lives in its own window opens there,
+    // from its bubble as a tap would (a window never opened has no saved place for openWindow to restore), or from
+    // the phone's chat tools menu.
     const drawerWindow = getDrawerWindowId(CHAT_SETTINGS_WINDOW_ID, sectionId);
+    const bubble = document.querySelector<HTMLElement>(`.mari-window-bubble${sectionSelector(sectionId)}`);
     if (windows.detached[drawerWindow]) windows.openWindow(drawerWindow, null, { focus: false });
+    else if (bubble) bubble.click();
     else if (sectionId.startsWith("control:")) windows.openWindow(sectionId);
   }
   const root = await waitFor(() => findShownSection(sectionId));
@@ -213,7 +220,7 @@ export function ChatSettingsFind() {
   const sections = useChatSettingsSectionRegistry((state) => state.sections);
   const pinnedIds = useUIStore((state) => state.chatSettingsQuickAccess);
   const toggleQuickAccess = useUIStore((state) => state.toggleChatSettingsQuickAccess);
-  const moveQuickAccess = useUIStore((state) => state.moveChatSettingsQuickAccess);
+  const swapQuickAccess = useUIStore((state) => state.swapChatSettingsQuickAccess);
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -313,7 +320,8 @@ export function ChatSettingsFind() {
                       disabled={index === 0}
                       aria-label={t("chat.settings.quickAccess.moveEarlier", { title: section.title })}
                       title={t("chat.settings.quickAccess.moveEarlier", { title: section.title })}
-                      onClick={() => moveQuickAccess(section.id, -1)}
+                      // With the neighbour shown here: a pin this chat hides keeps its place between them.
+                      onClick={() => swapQuickAccess(section.id, quickAccess[index - 1]!.id)}
                     >
                       <ArrowLeft size="0.75rem" />
                     </button>
@@ -323,7 +331,7 @@ export function ChatSettingsFind() {
                       disabled={index === quickAccess.length - 1}
                       aria-label={t("chat.settings.quickAccess.moveLater", { title: section.title })}
                       title={t("chat.settings.quickAccess.moveLater", { title: section.title })}
-                      onClick={() => moveQuickAccess(section.id, 1)}
+                      onClick={() => swapQuickAccess(section.id, quickAccess[index + 1]!.id)}
                     >
                       <ArrowRight size="0.75rem" />
                     </button>

@@ -4,7 +4,8 @@
 // - A setting hidden behind a switch that is off (Character recollections behind Advanced Memory Recall) lands on
 //   that switch and says so. Escape clears the search and brings Quick Access back.
 // - Pinned sections show as Quick Access chips in the order set with Edit, survive a reload, open their section,
-//   and come off again. A chat of another mode shows only its own pins.
+//   and come off again. A chat of another mode shows only its own pins, and moving a chip there passes over the pins
+//   it hides.
 // - None of it changes a chat value.
 // The search itself (ranking, the catalog) is covered in scripts/regressions/chat/chat-settings-find.regression.ts.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
@@ -136,26 +137,36 @@ test("Chat Settings search opens settings, and Quick Access keeps pinned section
     await quickAccess.getByRole("button", { name: "Edit" }).click();
     await quickAccess.getByRole("button", { name: "Move Memory Recall earlier" }).click();
     await expect(chips).toHaveText(["Memory Recall", "Translation"]);
+    await quickAccess.getByRole("button", { name: "Move Memory Recall later" }).click();
+    await expect(chips).toHaveText(["Translation", "Memory Recall"]);
     await quickAccess.getByRole("button", { name: "Done" }).click();
     await page.screenshot({ path: testInfo.outputPath("03-quick-access.png") });
 
     await page.reload();
     await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
     await openChatSettings(page);
-    await expect(chips).toHaveText(["Memory Recall", "Translation"]);
+    await expect(chips).toHaveText(["Translation", "Memory Recall"]);
     await expect(drawerToggle(translation)).toHaveAttribute("aria-expanded", "false");
     await chips.filter({ hasText: "Translation" }).click();
     await expect(drawerToggle(translation)).toHaveAttribute("aria-expanded", "true");
     await expect(translation.locator(":scope > .mari-drawer__header")).toHaveAttribute("data-chat-settings-found", "");
 
-    // A Conversation chat has its own Memory Recall section, so only the shared Translation pin shows there.
+    // A Conversation chat has its own Memory Recall section, so only the shared Translation pin shows there. Pinned
+    // there, Lorebooks lands after Roleplay's Memory Recall; moving it earlier passes over that hidden pin.
     await openChatAfterReload(page, conversation.chatId, "conversation");
     await expect(chips).toHaveText(["Translation"]);
+    const lorebooks = settings.locator('[data-chat-settings-section="lorebooks"]');
+    await lorebooks.getByRole("button", { name: "Pin Lorebooks to Quick Access" }).click();
+    await expect(chips).toHaveText(["Translation", "Lorebooks"]);
+    await quickAccess.getByRole("button", { name: "Edit" }).click();
+    await quickAccess.getByRole("button", { name: "Move Lorebooks earlier" }).click();
+    await expect(chips).toHaveText(["Lorebooks", "Translation"]);
     await openChatAfterReload(page, roleplay.chatId, "roleplay");
+    await expect(chips).toHaveText(["Lorebooks", "Memory Recall", "Translation"]);
 
     await quickAccess.getByRole("button", { name: "Edit" }).click();
     await quickAccess.getByRole("button", { name: "Remove Translation from Quick Access" }).click();
-    await expect(chips).toHaveText(["Memory Recall"]);
+    await expect(chips).toHaveText(["Lorebooks", "Memory Recall"]);
     await expect(translation.getByRole("button", { name: "Pin Translation to Quick Access" })).toHaveAttribute(
       "aria-pressed",
       "false",
@@ -169,5 +180,53 @@ test("Chat Settings search opens settings, and Quick Access keeps pinned section
     await request.delete(`/api/chats/${conversation.chatId}`);
     await request.delete(`/api/characters/${roleplay.characterId}`);
     await request.delete(`/api/characters/${conversation.characterId}`);
+  }
+});
+
+// A chat control lives in its own window unless docked. Search finds it there: its window opens from the bubble and
+// is marked, rather than the jump waiting on a section that never shows.
+test("Chat Settings search opens a chat control that lives in its own window", async ({ page, request }, testInfo) => {
+  const suffix = testInfo.project.name;
+  const roleplay = await createChat(request, "roleplay", `Find Cy ${suffix}`);
+  const partner = await createChat(request, "conversation", `Find Di ${suffix}`);
+  try {
+    const connect = await request.post(`/api/chats/${roleplay.chatId}/connect`, {
+      data: { targetChatId: partner.chatId },
+    });
+    expect(connect.ok()).toBeTruthy();
+    await page.route("**/api/app-settings/ui", (route) =>
+      route.fulfill({ json: route.request().method() === "GET" ? { value: "" } : { success: true } }),
+    );
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      rightPanelOpen: false,
+      chatHelpSeenModes: ["conversation", "roleplay", "game"],
+    });
+    await page.addInitScript(
+      ({ chatId, version }) => {
+        localStorage.setItem("marinara:whats-new:seen-version", version);
+        localStorage.setItem("marinara-active-chat-id", chatId);
+      },
+      { chatId: roleplay.chatId, version: APP_VERSION },
+    );
+    await page.goto("/");
+    await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
+    // The window, not the bubble it shrinks to (which carries the same attributes).
+    const control = page.locator('.mari-window[data-window="control:connected-chat"]');
+    await expect(control).toBeHidden();
+
+    const settings = await openChatSettings(page);
+    const search = settings.getByRole("searchbox", { name: "Search Chat Settings" });
+    await search.fill("connected chat");
+    await settings.locator('[data-chat-settings-result="control:connected-chat"]').click();
+    await expect(control).toBeVisible();
+    await expect(control).toHaveAttribute("data-chat-settings-found", "");
+    await page.screenshot({ path: testInfo.outputPath("04-control-window.png") });
+  } finally {
+    await request.delete(`/api/chats/${roleplay.chatId}`);
+    await request.delete(`/api/chats/${partner.chatId}`);
+    await request.delete(`/api/characters/${roleplay.characterId}`);
+    await request.delete(`/api/characters/${partner.characterId}`);
   }
 });
