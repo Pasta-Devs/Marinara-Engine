@@ -210,11 +210,6 @@ export function ExpressionSpriteSettings({
                       {owner.title}
                     </span>
                   )}
-                  <span className="block text-[0.625rem] text-[var(--muted-foreground)]">
-                    {owner.kind === "persona"
-                      ? localizeUi("ui.chat.chatsettingsdrawer.personaSpritesAvailable")
-                      : localizeUi("ui.chat.chatsettingsdrawer.uploadedSpritesAvailable")}
-                  </span>
                 </div>
               </button>
 
