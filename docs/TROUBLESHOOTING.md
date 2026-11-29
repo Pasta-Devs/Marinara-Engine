@@ -387,7 +387,7 @@ Marinara reads `.charx` cards, `.marinara` packages, agent packages and custom a
 
 ### Conversation schedules or Noodle use the wrong timezone, or show `Etc/Unknown`
 
-For Conversation schedules, choose **Schedule timezone** in Conversation Chat settings or a character's schedule editor. **Use device** resets it.
+For Conversation schedules, choose **Schedule timezone** in Conversation Chat settings or a character's schedule editor. **Use device timezone** resets it.
 
 For Noodle or other server jobs, remove any blank `TZ=` line from `.env` and restart Marinara so it uses the host timezone. To set one, use an IANA name such as `TZ=Europe/Warsaw`.
 

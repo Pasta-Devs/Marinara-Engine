@@ -36,7 +36,7 @@ See [Getting Started with Marinara Engine](home/welcome.md#choose-a-chat-mode) t
 
 ## How do I change the timezone used by Conversation schedules?
 
-Open a Conversation, then choose **Schedule timezone** in Chat settings. **Use device** resets it to your device's timezone. It is one global setting for all Conversation chats and syncs to other devices on the same server. See [Conversation Mode: Getting Started](conversation/getting-started.md).
+Open a Conversation, then choose **Schedule timezone** in Chat settings. **Use device timezone**, at the end of its note, resets it to your device's timezone. It is one global setting for all Conversation chats and syncs to other devices on the same server. See [Conversation Mode: Getting Started](conversation/getting-started.md).
 
 ## Does each Conversation chat have its own schedule?
 
