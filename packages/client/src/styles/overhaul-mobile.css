@@ -1845,6 +1845,11 @@
   min-height: 2.25rem !important;
   height: auto !important;
 }
+/* A name that is its own button (a prompt section's name) is a plain block: the taller target above left its
+   text on the top edge, out of line with the row's icons. Centre it in that height. */
+.ov-cs.ov-cs .ovm-cs-page__body.ovm-cs-page__body:not(#ovm-x) span[role="button"] {
+  align-content: center;
+}
 .ov-cs.ov-cs
   .ovm-cs-page__body.ovm-cs-page__body:not(#ovm-x)
   :is(button, [role="button"]):is([aria-label], [title], [data-preset-section-toggle]):has(> svg:only-child):not(

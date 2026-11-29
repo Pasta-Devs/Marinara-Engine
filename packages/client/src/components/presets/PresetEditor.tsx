@@ -2630,6 +2630,25 @@ function SectionsTab({
           <FolderOpen size="0.8125rem" /> {localizeUi("ui.presets.sectionstab.groups")}
           {groupMap.size})
         </button>
+        <span
+          data-preset-token-total
+          className={cn(
+            "mari-editor-chip shrink-0 whitespace-nowrap px-2 py-1 tabular-nums",
+            // Touch: the count shares its line with Edit (Edit after it, at the end) instead of a line each.
+            touchLayout ? "min-w-0 shrink" : "ml-auto",
+            compact
+              ? cn(
+                  "text-[0.625rem] @max-[40rem]/preset-order:whitespace-normal @max-[40rem]/preset-order:px-1.5",
+                  !touchLayout && "@max-[40rem]/preset-order:basis-full",
+                )
+              : "text-[0.6875rem]",
+          )}
+          title={localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1TokensDescription")}
+        >
+          {localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1Tokens", {
+            value1: enabledStaticTokens.toLocaleString(),
+          })}
+        </span>
         {touchLayout ? (
           <button
             type="button"
@@ -2637,7 +2656,7 @@ function SectionsTab({
             aria-pressed={touchEditing}
             data-preset-touch-edit
             className={cn(
-              "mari-editor-action mari-editor-action--primary inline-flex",
+              "mari-editor-action mari-editor-action--primary ml-auto inline-flex shrink-0",
               touchEditing && "mari-chrome-accent-surface mari-accent-animated",
             )}
           >
@@ -2651,20 +2670,6 @@ function SectionsTab({
             )}
           </button>
         ) : null}
-        <span
-          data-preset-token-total
-          className={cn(
-            "mari-editor-chip ml-auto shrink-0 whitespace-nowrap px-2 py-1 tabular-nums",
-            compact
-              ? "text-[0.625rem] @max-[40rem]/preset-order:basis-full @max-[40rem]/preset-order:whitespace-normal @max-[40rem]/preset-order:px-1.5"
-              : "text-[0.6875rem]",
-          )}
-          title={localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1TokensDescription")}
-        >
-          {localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1Tokens", {
-            value1: enabledStaticTokens.toLocaleString(),
-          })}
-        </span>
         {!hasLorebookMarker && parentChatHasLorebook && !lorebookWarningDismissed && (
           <div className="mari-editor-chip mari-editor-chip--warning shrink px-2.5 py-1.5 text-[0.6875rem]">
             <AlertTriangle size="0.75rem" className="shrink-0" />
