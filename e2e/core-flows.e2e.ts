@@ -294,7 +294,8 @@ async function openEditorSection(editor: Locator, label: string) {
       .click();
     return;
   }
-  await navigation.getByRole("button", { name: label, exact: true }).click();
+  // The side list adds a count to a section's name ("Entries 3").
+  await navigation.getByRole("button", { name: new RegExp(`^${label}(?: .*)?$`, "u") }).click();
 }
 
 /** Sheet, Sprites and Gallery live in the Images tab since #9191: open it, then jump to the sub-section. */
@@ -4267,25 +4268,28 @@ for (const { panel, endpoint, sections } of [
       const editor = page.locator(".mari-editor-shell");
       const header = editor.locator(".mari-editor-header");
       await expect(header).toBeVisible();
-      const compact = header.getByRole("button", { name: "Editor sections", exact: true });
-      const tabs = header.getByRole("navigation", { name: "Editor sections", exact: true });
+      // Wide layouts list the sections beside the content; narrow layouts show the switcher above it.
+      const compact = editor.getByRole("button", { name: "Editor sections", exact: true });
+      const tabs = editor.getByRole("navigation", { name: "Editor sections", exact: true });
       const mobile = testInfo.project.name.includes("mobile");
       if (mobile) {
         await expect(compact).toBeVisible();
+        await expect(tabs).toBeHidden();
       } else {
         await expect(compact).toBeHidden();
+        await expect(tabs).toBeVisible();
         await expect(tabs.getByRole("button")).toHaveCount(sections.length);
-        const [identity, navigation] = await Promise.all([
-          header.locator(".mari-editor-header-main").boundingBox(),
+        const [headerBox, navigation, content] = await Promise.all([
+          header.boundingBox(),
           tabs.boundingBox(),
+          editor.locator(".mari-editor-content").boundingBox(),
         ]);
-        expect(identity).not.toBeNull();
+        expect(headerBox).not.toBeNull();
         expect(navigation).not.toBeNull();
-        if (identity && navigation) {
-          expect(
-            Math.abs(identity.y + identity.height / 2 - (navigation.y + navigation.height / 2)),
-          ).toBeLessThanOrEqual(1);
-          expect(identity.x + identity.width).toBeLessThanOrEqual(navigation.x);
+        expect(content).not.toBeNull();
+        if (headerBox && navigation && content) {
+          expect(navigation.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height - 1);
+          expect(navigation.x + navigation.width).toBeLessThanOrEqual(content.x + 1);
         }
       }
       for (const section of sections) await openEditorSection(editor, section);
@@ -4385,37 +4389,33 @@ test("Character and Persona avatar actions stay separated and visually balanced"
     await expect(editor.locator(".mari-editor-secondary-line .mari-editor-meta")).toHaveCount(0);
 
     const header = editor.locator(".mari-editor-header");
-    const navigation = header.locator(".mari-editor-navigation");
     const actions = header.locator(".mari-editor-actions");
-    const compactMenuButton = navigation.getByRole("button", { name: "Editor sections" });
-    const desktopTabs = navigation.getByRole("navigation", { name: "Editor sections" });
+    // Wide layouts list the sections beside the content; narrow ones show a switcher above it, inside the body.
+    const switcher = editor.locator(".mari-editor-body .mari-editor-navigation--switcher");
+    const compactMenuButton = switcher.getByRole("button", { name: "Editor sections" });
+    const desktopTabs = editor.getByRole("navigation", { name: "Editor sections" });
     const verifyCompactNavigation = async () => {
       await expect(compactMenuButton).toBeVisible();
       await expect(desktopTabs).toBeHidden();
       await expect(compactMenuButton).toHaveClass(/mari-editor-action/u);
-      const [menuButtonBox, firstActionBox] = await Promise.all([
+      // The button shows the section and its place in the list ("Card", "2 of 10").
+      await expect(compactMenuButton).toContainText(/\d+ of \d+/u);
+      const [headerBox, editorBox, menuButtonBox] = await Promise.all([
+        header.boundingBox(),
+        editor.boundingBox(),
         compactMenuButton.boundingBox(),
-        actions.locator(".mari-editor-action").first().boundingBox(),
       ]);
+      expect(headerBox).not.toBeNull();
+      expect(editorBox).not.toBeNull();
       expect(menuButtonBox).not.toBeNull();
-      expect(firstActionBox).not.toBeNull();
-      if (menuButtonBox && firstActionBox) {
-        expect(menuButtonBox.width).toBeLessThanOrEqual(137);
-        expect(Math.abs(menuButtonBox.height - firstActionBox.height)).toBeLessThanOrEqual(1);
-        expect(
-          Math.abs(menuButtonBox.y + menuButtonBox.height / 2 - (firstActionBox.y + firstActionBox.height / 2)),
-        ).toBeLessThanOrEqual(1);
-        // Linux WebKit's font metrics push the compact button into the first
-        // action by up to ~13px on the persona editor — likely a real overlap
-        // on tight viewports worth a layout follow-up. Keep the precise
-        // separation contract on the Chromium lanes and skip it on webkit
-        // until the layout question is settled.
-        if (!testInfo.project.name.includes("webkit")) {
-          expect(menuButtonBox.x + menuButtonBox.width).toBeLessThanOrEqual(firstActionBox.x);
-        }
+      if (headerBox && editorBox && menuButtonBox) {
+        expect(menuButtonBox.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height - 1);
+        expect(menuButtonBox.x).toBeGreaterThanOrEqual(editorBox.x);
+        expect(menuButtonBox.x + menuButtonBox.width).toBeLessThanOrEqual(editorBox.x + editorBox.width);
+        expect(menuButtonBox.height).toBeGreaterThanOrEqual(40);
       }
       await compactMenuButton.click();
-      const compactMenu = navigation.getByRole("menu", { name: "Editor sections" });
+      const compactMenu = switcher.getByRole("menu", { name: "Editor sections" });
       const compactMenuBox = await compactMenu.boundingBox();
       expect(compactMenuBox).not.toBeNull();
       if (menuButtonBox && compactMenuBox) {
@@ -4476,51 +4476,48 @@ test("Character and Persona avatar actions stay separated and visually balanced"
         await expect(desktopTabs).toBeVisible();
         await expect(compactMenuButton).toBeHidden();
         await expect(editor.locator(".mari-editor-tab-rail")).toHaveCount(0);
+        // The sections left the header: no tab strip is left in it.
+        await expect(header.locator(".mari-editor-navigation-tabs")).toHaveCount(0);
         await expect(desktopTabs.getByRole("button")).toHaveCount(panel === "characters" ? 10 : 7);
-        const [headerBox, identityBox, navigationBox, firstActionBox, tabBoxes] = await Promise.all([
+        const [headerBox, navigationBox, contentBox, itemBoxes] = await Promise.all([
           header.boundingBox(),
-          header.locator(".mari-editor-header-main").boundingBox(),
-          navigation.boundingBox(),
-          actions.locator(".mari-editor-action").first().boundingBox(),
-          desktopTabs.locator(".mari-editor-tab").evaluateAll((tabs) =>
-            tabs.map((tab) => {
-              const box = tab.getBoundingClientRect();
-              const label = tab.querySelector("span")!;
+          desktopTabs.boundingBox(),
+          editor.locator(".mari-editor-content").boundingBox(),
+          desktopTabs.locator(".mari-editor-section-item").evaluateAll((items) =>
+            items.map((item) => {
+              const box = item.getBoundingClientRect();
+              const label = item.querySelector<HTMLElement>(".mari-editor-section-item-label")!;
               return {
                 left: box.left,
                 right: box.right,
                 top: box.top,
-                height: box.height,
+                bottom: box.bottom,
                 labelFits: label.scrollWidth <= label.clientWidth,
               };
             }),
           ),
         ]);
         expect(headerBox).not.toBeNull();
-        expect(identityBox).not.toBeNull();
         expect(navigationBox).not.toBeNull();
-        if (identityBox && navigationBox) {
-          expect(
-            Math.abs(identityBox.y + identityBox.height / 2 - (navigationBox.y + navigationBox.height / 2)),
-          ).toBeLessThanOrEqual(1);
-          expect(identityBox.x + identityBox.width).toBeLessThanOrEqual(navigationBox.x);
+        expect(contentBox).not.toBeNull();
+        if (headerBox && navigationBox && contentBox) {
+          // The side list sits below the header and to the left of the content.
+          expect(navigationBox.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height - 1);
+          expect(navigationBox.x + navigationBox.width).toBeLessThanOrEqual(contentBox.x + 1);
         }
-        if (headerBox && navigationBox) {
-          expect(navigationBox.y).toBeGreaterThanOrEqual(headerBox.y);
-          expect(navigationBox.y + navigationBox.height).toBeLessThanOrEqual(headerBox.y + headerBox.height);
+        for (let index = 1; index < itemBoxes.length; index += 1) {
+          expect(itemBoxes[index]!.left).toBe(itemBoxes[0]!.left);
+          expect(itemBoxes[index]!.top, "sections stack in one column").toBeGreaterThanOrEqual(
+            itemBoxes[index - 1]!.bottom - 0.5,
+          );
         }
-        if (navigationBox && firstActionBox) {
-          expect(navigationBox.x + navigationBox.width).toBeLessThanOrEqual(firstActionBox.x);
+        if (navigationBox) {
+          for (const itemBox of itemBoxes) {
+            expect(itemBox.left).toBeGreaterThanOrEqual(navigationBox.x);
+            expect(itemBox.right).toBeLessThanOrEqual(navigationBox.x + navigationBox.width + 0.5);
         }
-        for (let index = 1; index < tabBoxes.length; index += 1) {
-          expect(tabBoxes[index]!.left - tabBoxes[index - 1]!.right).toBeGreaterThanOrEqual(-0.5);
-          expect(tabBoxes[index]!.left - tabBoxes[index - 1]!.right).toBeLessThanOrEqual(5);
-          expect(tabBoxes[index]!.top).toBe(tabBoxes[0]!.top);
         }
-        for (const tabBox of tabBoxes) expect(tabBox.labelFits).toBe(true);
-        if (firstActionBox) {
-          for (const tabBox of tabBoxes) expect(Math.abs(tabBox.height - firstActionBox.height)).toBeLessThanOrEqual(1);
-        }
+        for (const itemBox of itemBoxes) expect(itemBox.labelFits).toBe(true);
         await expect(header.evaluate((element) => element.scrollWidth <= element.clientWidth)).resolves.toBe(true);
       }
       await desktopTabs.getByRole("button", { name: "Card", exact: true }).click();
@@ -4528,11 +4525,11 @@ test("Character and Persona avatar actions stay separated and visually balanced"
         "aria-current",
         "page",
       );
-      await expect(desktopTabs.locator(".mari-editor-tab svg").first()).toBeVisible();
+      await expect(desktopTabs.locator(".mari-editor-section-item svg").first()).toBeVisible();
 
       await page.setViewportSize({ width: 56 * rootFontSize + 319, height: 900 });
       await expect(compactMenuButton).toBeVisible();
-      await expect(compactMenuButton).toHaveText("Card");
+      await expect(compactMenuButton).toContainText("Card");
       await openEditorSection(editor, "Metadata");
       // Finish the animated jump before testing which item receives initial focus.
       // During the jump the scroll spy can still select Card, then change to Metadata.
@@ -4593,9 +4590,9 @@ test("Character and Persona avatar actions stay separated and visually balanced"
       );
       if ((page.viewportSize()?.width ?? 768) >= 768) {
         expect(bylineBox.x - (titleInputBox.x + titleInputBox.width)).toBeLessThanOrEqual(10);
-        const navigationBox = await navigation.boundingBox();
-        expect(navigationBox).not.toBeNull();
-        if (navigationBox) expect(navigationBox.x - (bylineBox.x + bylineBox.width)).toBeLessThanOrEqual(24);
+        const actionsBox = await actions.boundingBox();
+        expect(actionsBox).not.toBeNull();
+        if (actionsBox) expect(bylineBox.x + bylineBox.width).toBeLessThanOrEqual(actionsBox.x);
         const creatorFits = await byline
           .locator(".mari-editor-byline-creator")
           .evaluate((element) => element.scrollWidth <= element.clientWidth);
@@ -19591,7 +19588,7 @@ test("selected Lorebook entries mirror safe edits and choose a move destination 
     await page.getByTitle("Select entries for batch editing, copying, moving, or deletion").click();
     await page.getByRole("button", { name: "Select all", exact: true }).click();
     await expect(page.getByText("2 selected", { exact: true })).toBeVisible();
-    await expect(page.getByRole("status")).toContainText(
+    await expect(page.getByRole("status").filter({ hasText: "You are in batch editing mode." })).toContainText(
       "You are in batch editing mode. Change applied to one entry will apply to all the selected ones.",
     );
     await expect(page.getByLabel("Setting to apply to selected entries")).toHaveCount(0);
@@ -19653,7 +19650,7 @@ test("selected Lorebook entries mirror safe edits and choose a move destination 
         },
       ]);
 
-    const batchToolbar = page.getByRole("status").locator("..");
+    const batchToolbar = page.getByRole("status").filter({ hasText: "You are in batch editing mode." }).locator("..");
     const moveButton = batchToolbar.getByRole("button", { name: "Move", exact: true });
     const deleteButton = batchToolbar.getByRole("button", { name: "Delete", exact: true });
     await expect(moveButton).toHaveClass(/mari-editor-action/);

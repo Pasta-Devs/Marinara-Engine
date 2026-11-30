@@ -47,7 +47,8 @@ async function openSection(editor: Locator, label: string) {
   } else {
     await editor
       .getByRole("navigation", { name: "Editor sections" })
-      .getByRole("button", { name: label, exact: true })
+      // The side list adds a count to a section's name ("Entries 3").
+      .getByRole("button", { name: new RegExp(`^${label}(?: .*)?$`, "u") })
       .click();
   }
 }
@@ -171,11 +172,15 @@ for (const spec of [
       const last = editor.locator(`[data-editor-section="${spec.lastId}"]`);
       await expect(last).toBeInViewport();
       await expect
-        .poll(() => editor.locator(".mari-editor-navigation-tabs [data-active]").getAttribute("aria-label"))
+        .poll(() =>
+          editor.locator(".mari-editor-section-nav [data-active] .mari-editor-section-item-label").textContent(),
+        )
         .toBe(spec.last);
       await editor.locator(".mari-editor-content").evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
       await expect
-        .poll(() => editor.locator(".mari-editor-navigation-tabs [data-active]").getAttribute("aria-label"))
+        .poll(() =>
+          editor.locator(".mari-editor-section-nav [data-active] .mari-editor-section-item-label").textContent(),
+        )
         .not.toBe(spec.last);
       await title.fill(`${name} edited`);
       await page.route(`**${spec.path}/${entity.id}`, (route) =>

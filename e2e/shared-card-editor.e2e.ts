@@ -31,9 +31,9 @@ for (const kind of ["characters", "personas"] as const) {
         await clickTopbarPanel(page, kind);
         await page.getByText(label, { exact: true }).first().click();
       };
-      // Desktop shows a tab strip; narrow layouts fold the tabs into a menu.
+      // Wide layouts show a side list of sections; narrow layouts fold them into a switcher menu.
       const openCardTab = async () => {
-        const tab = page.locator(".mari-editor-navigation-tabs").getByRole("button", { name: "Card", exact: true });
+        const tab = page.locator(".mari-editor-section-nav").getByRole("button", { name: "Card", exact: true });
         if (await tab.isVisible()) await tab.click();
         else {
           await page.locator(".mari-editor-navigation-select").click();

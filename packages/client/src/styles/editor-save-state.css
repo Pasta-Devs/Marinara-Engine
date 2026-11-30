@@ -1,0 +1,72 @@
+/* The shared editor save state: the header status and the failed-save banner (components/ui/EditorSaveState.tsx).
+   Imported by globals.css after the editor container rules. */
+
+.mari-editor-status[data-state] {
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.mari-editor-status[data-state="clean"] {
+  color: var(--marinara-editor-muted);
+}
+
+.mari-editor-status[data-state="dirty"] {
+  color: var(--marinara-editor-text);
+}
+
+.mari-editor-status[data-state="saving"] {
+  color: var(--marinara-editor-muted);
+}
+
+.mari-editor-status[data-state="failed"] {
+  color: var(--marinara-editor-danger, var(--destructive));
+}
+
+.mari-editor-status > svg {
+  flex: 0 0 auto;
+}
+
+/* On a narrow editor only the icon stays; the text remains for screen readers. */
+@container (max-width: 47.999rem) {
+  .mari-editor-status[data-state] .mari-editor-status-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.mari-editor-save-banner {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.625rem;
+  border-bottom: 1px solid var(--marinara-editor-danger-line, color-mix(in srgb, var(--destructive) 45%, transparent));
+  background: var(--marinara-editor-danger-soft, color-mix(in srgb, var(--destructive) 14%, transparent));
+  padding: 0.5rem 1rem;
+  color: var(--marinara-editor-text);
+  font-size: 0.8125rem;
+}
+
+.mari-editor-save-banner > svg {
+  flex: 0 0 auto;
+  color: var(--marinara-editor-danger, var(--destructive));
+}
+
+.mari-editor-save-banner-text {
+  min-width: 0;
+  flex: 1 1 0%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.mari-editor-save-banner-detail {
+  color: var(--marinara-editor-muted);
+}
+
+.mari-editor-save-banner .mari-editor-action {
+  flex: 0 0 auto;
+}

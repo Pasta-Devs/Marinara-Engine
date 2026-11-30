@@ -583,7 +583,7 @@ export function RegexScriptEditor() {
                 setLocalEnabled(checked);
                 markDirty();
               }}
-              className="mari-editor-action inline-flex p-1.5 max-md:mr-auto hover:bg-[var(--accent)]"
+              className="mari-editor-action inline-flex p-1.5 max-md:mr-auto"
             />
             {saveError && (
               <span className="mari-editor-status mr-2 text-red-400">

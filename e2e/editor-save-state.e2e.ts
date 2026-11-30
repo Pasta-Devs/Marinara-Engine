@@ -1,0 +1,75 @@
+import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { clickTopbarPanel } from "./topbar-navigation.js";
+import { seedUIState } from "./ui-state-fixture.js";
+
+const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
+
+test("editor save states: clean, unsaved, reverted, failed and retried", async ({ page, request }, testInfo) => {
+  // The mobile projects share one server, so each project gets its own persona.
+  const name = "Save State " + testInfo.project.name;
+  const res = await request.post("/api/characters/personas", { data: { name, description: "Keeps a ledger." } });
+  expect(res.ok(), await res.text()).toBeTruthy();
+  const { id } = await res.json();
+  const path = "/api/characters/personas/" + id;
+  try {
+    await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+    await page.route("**/api/app-settings/ui", (route) =>
+      route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
+    );
+    await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+    await page.goto("/");
+    await clickTopbarPanel(page, "personas");
+    await page.getByText(name, { exact: true }).first().click();
+
+    const header = page.locator(".mari-editor-header");
+    const title = header.locator(".mari-editor-title-input");
+    const status = header.locator(".mari-editor-status");
+    const save = header.locator(".mari-editor-action--save");
+    const revert = header.getByRole("button", { name: "Revert", exact: true });
+    await expect(title).toHaveValue(name);
+    await expect(status).toHaveAttribute("data-state", "clean");
+    await expect(save).toBeDisabled();
+    await expect(revert).toBeDisabled();
+
+    await title.fill(name + " edited");
+    await expect(status).toHaveAttribute("data-state", "dirty");
+    await expect(save).toBeEnabled();
+    await revert.click();
+    const confirm = page.getByRole("dialog").filter({ hasText: "Discard your changes?" });
+    // The confirmation owns the keyboard: Ctrl+S must not save behind it.
+    let patches = 0;
+    page.on("request", (req) => {
+      if (req.method() === "PATCH" && new URL(req.url()).pathname === path) patches += 1;
+    });
+    await page.keyboard.press("Control+s");
+    await confirm.getByRole("button", { name: "Discard changes", exact: true }).click();
+    await expect(title).toHaveValue(name);
+    await expect(status).toHaveAttribute("data-state", "clean");
+    await expect(save).toBeDisabled();
+    expect(patches).toBe(0);
+
+    let fail = true;
+    await page.route("**" + path, (route) =>
+      fail && route.request().method() === "PATCH"
+        ? route.fulfill({ status: 500, json: { error: "Synthetic save failure" } })
+        : route.continue(),
+    );
+    const finalName = name + " final";
+    await title.fill(finalName);
+    await page.keyboard.press("Control+s");
+    const banner = page.locator(".mari-editor-save-banner");
+    await expect(banner).toContainText("Your changes were not saved.");
+    await expect(status).toHaveAttribute("data-state", "failed");
+    await expect(title).toHaveValue(finalName);
+
+    fail = false;
+    await banner.getByRole("button", { name: "Try again", exact: true }).click();
+    await expect(status).toHaveAttribute("data-state", "clean");
+    await expect(banner).toHaveCount(0);
+    await expect(save).toBeDisabled();
+    expect((await (await request.get(path)).json()).name).toBe(finalName);
+  } finally {
+    await request.delete(path);
+  }
+});

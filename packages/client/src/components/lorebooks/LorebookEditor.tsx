@@ -125,7 +125,6 @@ import { LorebookScanTest, type LorebookScanPreviewMatch } from "./LorebookScanT
 import { ExpandableTextarea } from "./LorebookFormFields";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { LorebookTextImportDialog } from "./LorebookTextImportDialog";
-import { EditorTabNavigation } from "../ui/EditorTabNavigation";
 import { useEditorSections } from "../../hooks/use-editor-sections";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
 import { leaveWithoutSaving } from "../../lib/editor-leave";
@@ -136,7 +135,10 @@ import { AvatarCropWidget } from "../ui/AvatarCropWidget";
 import { AvatarReplaceActions } from "../ui/AvatarReplaceActions";
 import { AvatarGenerationModal } from "../ui/AvatarGenerationModal";
 import { SHEET_BUTTON_QUIET, SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
-import { EditorHeader, EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
+import { EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
+import { EditorShell } from "../ui/EditorShell";
+import { EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
+import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { Select } from "../ui/Select";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { Spinner } from "../ui/Spinner";
@@ -1869,6 +1871,23 @@ export function LorebookEditor() {
 
   useEditorLeaveSave(`lorebookDetailId:${lorebookId}`, lorebookDirty, handleSaveLorebook, saving);
 
+  // `handleSaveLorebook` also resolves false when there is no lorebook, or when it saved but the user typed during
+  // the save (it then replaced `loadedFormRef`). Neither is a failed save, so the status hook sees them as `void`.
+  const saveForState = async (): Promise<boolean | void> => {
+    if (!lorebookId) return;
+    const loadedBefore = loadedFormRef.current;
+    const saved = await handleSaveLorebook();
+    if (!saved && loadedFormRef.current !== loadedBefore) return;
+    return saved;
+  };
+  const saveState = useEditorSaveState({
+    dirty: lorebookDirty,
+    saving,
+    save: saveForState,
+    // A modal over the editor takes Ctrl+S out of the lorebook's reach.
+    enabled: !exportDialogOpen && !textImportOpen && entryTransferOperation === null && !imageGeneratorOpen,
+  });
+
   // Prof. Mari and the lorebook's fields, as in the Character editor. An entry's fields anchor as
   // `entries.<entryId>.<key>` and belong to the entry's own record, so the entries are members here.
   const entryIds = useMemo(() => new Set(entries.map((entry) => entry.id)), [entries]);
@@ -2379,10 +2398,34 @@ export function LorebookEditor() {
             onUseAvatar={handleGeneratedImage}
           />
 
-          {/* Header */}
-          <EditorHeader
+          <EditorShell
+            sections={TABS}
+            activeSection={activeTab}
+            onSectionChange={scrollToSection}
+            getSectionStatus={(tabId) => (tabId === "entries" ? entries.length : null)}
+            contentRef={contentRef}
+            contentInnerClassName="mari-editor-content-inner--wide"
+            bodyOverlay={
+              workingOffscreen && (
+                <button
+                  type="button"
+                  className="mari-topbar-status mari-field-chip"
+                  data-state="working"
+                  data-edge={workingOffscreen}
+                  onClick={revealWorkingField}
+                >
+                  {workingOffscreen === "above" ? (
+                    <ArrowUp size="0.75rem" aria-hidden="true" />
+                  ) : (
+                    <ArrowDown size="0.75rem" aria-hidden="true" />
+                  )}
+                  {localizeUi("ui.characters.charactereditor.mariIsHere")}
+                </button>
+              )
+            }
             onBack={handleClose}
             busy={saving}
+            banner={<EditorSaveFailedBanner state={saveState} />}
             icon={
               lorebook.imagePath ? (
                 <img
@@ -2402,22 +2445,15 @@ export function LorebookEditor() {
                 {entries.length} {localizeUi("ui.lorebooks.lorebookeditor.entries")} {lorebook.category}
               </>
             }
-            nav={
-              <EditorTabNavigation
-                tabs={TABS}
-                activeId={activeTab}
-                onChange={scrollToSection}
-                getBadge={(tabId) => (tabId === "entries" ? entries.length : null)}
-              />
-            }
             actions={
               <>
+                <EditorSaveStatus status={saveState.status} />
                 <EditorSaveButton
                   label={
                     saving ? localizeUi("chat.settings.inlineEditor.saving") : localizeUi("ui.noodle.noodlehome.save")
                   }
-                  onClick={handleSaveLorebook}
-                  disabled={!lorebookDirty || saving}
+                  onClick={() => void saveState.requestSave()}
+                  disabled={!saveState.canSave}
                 />
                 <EditorHeaderAction
                   icon={<FileUp size="0.9375rem" />}
@@ -2436,29 +2472,7 @@ export function LorebookEditor() {
                 />
               </>
             }
-          />
-
-          {/* Body */}
-          <div className="mari-editor-body relative">
-            {workingOffscreen && (
-              <button
-                type="button"
-                className="mari-topbar-status mari-field-chip"
-                data-state="working"
-                data-edge={workingOffscreen}
-                onClick={revealWorkingField}
               >
-                {workingOffscreen === "above" ? (
-                  <ArrowUp size="0.75rem" aria-hidden="true" />
-                ) : (
-                  <ArrowDown size="0.75rem" aria-hidden="true" />
-                )}
-                {localizeUi("ui.characters.charactereditor.mariIsHere")}
-              </button>
-            )}
-            {/* Tab Content */}
-            <div ref={contentRef} className="mari-editor-content @max-5xl:p-4">
-              <div className="mari-editor-content-inner mari-editor-content-inner--wide">
                 <section data-editor-section="overview">
                   <div className="space-y-4">
                     {/* Image */}
@@ -2572,10 +2586,7 @@ export function LorebookEditor() {
                       </label>
                       <div className="flex flex-wrap gap-1.5 mb-2">
                         {formTags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="mari-editor-chip mari-editor-chip--accent px-2 py-1 text-[0.6875rem]"
-                          >
+                      <span key={tag} className="mari-editor-chip mari-editor-chip--accent px-2 py-1 text-[0.6875rem]">
                             {tag}
                             <button
                               onClick={() => {
@@ -2752,9 +2763,7 @@ export function LorebookEditor() {
                       {scopeSummary && (
                         <div className="mari-editor-panel flex h-[10.25rem] items-start overflow-hidden px-4 py-3 md:row-span-2">
                           <div className="min-w-0 overflow-hidden">
-                            <p className="text-xs font-medium mb-1">
-                              {localizeUi("ui.lorebooks.lorebookeditor.linkedTo")}
-                            </p>
+                        <p className="text-xs font-medium mb-1">{localizeUi("ui.lorebooks.lorebookeditor.linkedTo")}</p>
                             {"text" in scopeSummary ? (
                               <p className="text-[0.6875rem] text-[var(--muted-foreground)]">{scopeSummary.text}</p>
                             ) : (
@@ -2812,9 +2821,7 @@ export function LorebookEditor() {
                         <label className="mb-1.5 flex items-center gap-1 text-xs font-medium">
                           {localizeUi("ui.lorebooks.lorebookeditor.scanDepth")}{" "}
                           <HelpTooltip
-                            text={localizeUi(
-                              "ui.lorebooks.lorebookeditor.howManyRecentMessagesToScanForKeywordMatches",
-                            )}
+                        text={localizeUi("ui.lorebooks.lorebookeditor.howManyRecentMessagesToScanForKeywordMatches")}
                           />
                         </label>
                         <input
@@ -2832,9 +2839,7 @@ export function LorebookEditor() {
                         <label className="mb-1.5 flex items-center gap-1 text-xs font-medium">
                           {localizeUi("ui.lorebooks.lorebookeditor.tokenBudget")}{" "}
                           <HelpTooltip
-                            text={localizeUi(
-                              "ui.lorebooks.lorebookeditor.maximumNumberOfTokensThisLorebookCanInjectPer",
-                            )}
+                        text={localizeUi("ui.lorebooks.lorebookeditor.maximumNumberOfTokensThisLorebookCanInjectPer")}
                           />
                         </label>
                         <input
@@ -2989,10 +2994,7 @@ export function LorebookEditor() {
                         className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-medium transition-colors hover:bg-[var(--accent)]/30"
                         aria-expanded={keywordPreviewOpen}
                       >
-                        <FlaskConical
-                          size="0.8125rem"
-                          className="mari-chrome-accent-icon mari-accent-animated shrink-0"
-                        />
+                    <FlaskConical size="0.8125rem" className="mari-chrome-accent-icon mari-accent-animated shrink-0" />
                         <span className="flex-1">{localizeUi("ui.lorebooks.lorebookeditor.keywordTest")}</span>
                         {previewActive && (
                           <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[0.625rem] font-medium text-emerald-300 ring-1 ring-emerald-400/25">
@@ -3017,9 +3019,7 @@ export function LorebookEditor() {
                             <textarea
                               value={keywordPreviewText}
                               onChange={(e) => setKeywordPreviewText(e.target.value)}
-                              placeholder={localizeUi(
-                                "ui.lorebooks.lorebookeditor.pasteAParagraphOrSampleMessagesHere",
-                              )}
+                          placeholder={localizeUi("ui.lorebooks.lorebookeditor.pasteAParagraphOrSampleMessagesHere")}
                               rows={4}
                               className="mari-editor-field w-full resize-y px-3 py-2 pr-8 text-xs"
                             />
@@ -3300,9 +3300,7 @@ export function LorebookEditor() {
                             lorebookId={lorebookId}
                             selectedIds={selectedEntryIds}
                             folders={folders}
-                            busy={
-                              transferEntries.isPending || bulkUpdateEntries.isPending || bulkDeleteEntries.isPending
-                            }
+                        busy={transferEntries.isPending || bulkUpdateEntries.isPending || bulkDeleteEntries.isPending}
                           />
                         )}
                       </div>
@@ -3402,8 +3400,7 @@ export function LorebookEditor() {
                           </div>
                         )}
 
-                        {(draggingFolderIdx !== null ||
-                          (draggingEntryIdx !== null && dragSourceContainer !== null)) && (
+                    {(draggingFolderIdx !== null || (draggingEntryIdx !== null && dragSourceContainer !== null)) && (
                           <div
                             data-lorebook-entry-root
                             className="rounded-xl border border-dashed border-[var(--marinara-editor-border-strong)] bg-[var(--marinara-editor-control-bg-hover)] px-3 py-2 text-center text-[0.625rem] italic text-[var(--marinara-editor-accent)]"
@@ -3605,9 +3602,7 @@ export function LorebookEditor() {
                     )}
                   </div>
                 </section>
-              </div>
-            </div>
-          </div>
+          </EditorShell>
         </div>
       </LorebookEntryDraftContext.Provider>
     </MariFieldReviewProvider>

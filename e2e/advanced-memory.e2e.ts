@@ -371,7 +371,8 @@ test("preset editor offers one combined Recalled Scenes marker and reads the leg
     } else {
       await editor
         .getByRole("navigation", { name: "Editor sections" })
-        .getByRole("button", { name: "Sections", exact: true })
+        // The side list adds the section count to the name ("Sections 5").
+        .getByRole("button", { name: /^Sections(?: .*)?$/u })
         .click();
     }
     await expect(editor.getByText("Recalled Scenes", { exact: true })).toBeVisible();

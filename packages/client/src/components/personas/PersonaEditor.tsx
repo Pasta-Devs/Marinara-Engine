@@ -170,6 +170,7 @@ import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mar
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
 import { useEditorSections } from "../../hooks/use-editor-sections";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
+import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { LazyEditorSection } from "../ui/LazyEditorSection";
 import { leaveWithoutSaving } from "../../lib/editor-leave";
 import { EditorSectionJumps } from "../ui/EditorSectionJumps";
@@ -1989,6 +1990,28 @@ export function PersonaEditor() {
 
   useEditorLeaveSave(`personaDetailId:${personaId}`, dirty, handleSave, mutationBusy);
 
+  // handleSave also resolves false when the save went through but the user typed during it; only a refusal or a
+  // failed request is a "Not saved". A saved persona replaces the baseline, so an unchanged baseline marks the failure.
+  const saveForState = async () => {
+    const baselineBefore = baselineFormRef.current;
+    const saved = await handleSave();
+    return saved || baselineFormRef.current === baselineBefore ? saved : undefined;
+  };
+  const takenOverRef = useRef<{ personaId: string; values: Record<string, string> } | null>(null);
+  const revertForm = useCallback(() => {
+    const base = baselineFormRef.current;
+    if (!base || mutationKindRef.current) return;
+    takenOverRef.current = null;
+    fieldVersionsRef.current.clear();
+    commitFormData(structuredClone(base));
+  }, [commitFormData]);
+  const saveState = useEditorSaveState({
+    dirty,
+    saving: mutationBusy || saving,
+    save: saveForState,
+    revert: revertForm,
+  });
+
   // Prof. Mari and the persona's fields, as in the Character editor: focused field, reveal and
   // working glow, the companion panel or sheet, and her change reviewed in the fields.
   const editorReady = !isLoading && !!formData;
@@ -2001,7 +2024,6 @@ export function PersonaEditor() {
   useMariCompanionEditor(contentRef, editorReady);
   // Her change lands on a saved persona and Undo restores that saved text. Fields the user took over
   // with Edit get the user's text back after her change lands, unsaved, for the user's own Save.
-  const takenOverRef = useRef<{ personaId: string; values: Record<string, string> } | null>(null);
   useEffect(() => {
     takenOverRef.current = null;
   }, [personaId]);
@@ -2068,7 +2090,7 @@ export function PersonaEditor() {
     );
   }
 
-  const saveDisabled = !dirty || mutationBusy;
+  const saveDisabled = !saveState.canSave;
   const saveLabel = localizeUi(saving ? "editor.save.saving" : "editor.save.action");
   const saveButtonClass = cn(
     "mari-editor-action mari-editor-action--primary mari-editor-action--save inline-flex",
@@ -2227,7 +2249,8 @@ export function PersonaEditor() {
         saveLabel={saveLabel}
         saveDisabled={saveDisabled}
         saveButtonClassName={saveButtonClass}
-        onSave={handleSave}
+        onSave={() => void saveState.requestSave()}
+        saveState={saveState}
         contentRef={contentRef}
         workingOffscreen={workingOffscreen}
         onRevealWorkingField={revealWorkingField}

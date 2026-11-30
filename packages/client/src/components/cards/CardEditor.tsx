@@ -1,10 +1,13 @@
 import { useState, type ChangeEventHandler, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { ArrowDown, ArrowUp, MoreHorizontal, User } from "lucide-react";
 import { cn } from "../../lib/utils";
-import { EditorTabNavigation, type EditorTabItem } from "../ui/EditorTabNavigation";
+import type { EditorTabItem } from "../ui/EditorTabNavigation";
 import { useTranslation } from "react-i18next";
-import { EditorHeader, EditorSaveButton } from "../ui/EditorHeader";
+import { EditorSaveButton } from "../ui/EditorHeader";
+import { EditorShell } from "../ui/EditorShell";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
+import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
+import type { EditorSaveState } from "../../hooks/use-editor-save-state";
 
 interface CardEditorProps<T extends string> {
   variant: "character" | "persona";
@@ -44,6 +47,10 @@ interface CardEditorProps<T extends string> {
   /** The rest of the card actions, behind a "…" button so the section pills keep their room. */
   menuItems?: ContextMenuItem[];
   wrapContent?: (content: ReactNode) => ReactNode;
+  /** Shown between the header and the body, such as a failed-save notice. */
+  banner?: ReactNode;
+  /** The editor's save state: adds the header status, Revert and the failed-save banner. */
+  saveState?: EditorSaveState;
 }
 
 export function CardEditor<T extends string>({
@@ -75,6 +82,8 @@ export function CardEditor<T extends string>({
   actionsSlot,
   menuItems,
   wrapContent,
+  banner,
+  saveState,
 }: CardEditorProps<T>) {
   const { t } = useTranslation();
   const [actionsMenu, setActionsMenu] = useState<{ x: number; y: number; keyboard: boolean } | null>(null);
@@ -100,137 +109,26 @@ export function CardEditor<T extends string>({
       ? "ui.characters.charactereditor.titleCommentEGModernAuVersion"
       : "ui.personas.personaeditor.titleCommentEGModernAuVersion",
   );
-  const content = (
-    <div ref={contentRef} className="mari-editor-content @max-5xl:p-4">
-      <div className="mari-editor-content-inner">{children}</div>
-    </div>
-  );
 
   return (
-    <>
-      <EditorHeader
-        onBack={onBack}
-        busy={busy}
-        className={cn("mari-editor-header--card", variant === "character" && "mari-editor-header--dense")}
-        mainClassName="mari-editor-header-main--identity"
-        tile={
-          <div
-            className={cn(
-              "mari-editor-avatar-tile group relative",
-              !avatarUrl && `mari-avatar-placeholder mari-avatar-placeholder--${variant}`,
-              busy && "pointer-events-none opacity-60",
-            )}
-          >
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={busy}
-              className="absolute inset-0 overflow-hidden rounded-[inherit]"
-              aria-label={t("editor.avatar.upload")}
-            >
-              {avatarUrl ? (
-                <img
-                  src={avatarUrl}
-                  alt={name}
-                  className="pointer-events-none h-full w-full object-cover"
-                  style={avatarCropStyle}
-                />
-              ) : (
-                <span className="flex h-full w-full items-center justify-center">
-                  <User size="1.375rem" className="text-white" />
-                </span>
-              )}
-            </button>
-            {avatarActions}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              tabIndex={-1}
-              disabled={busy}
-              onChange={onAvatarFileChange}
-            />
-          </div>
-        }
-        title={
-          <div className="min-w-0 flex-1">
-            <div className="mari-editor-title-line">
-              <input
-                value={name}
-                onChange={(event) => onNameChange(event.target.value)}
-                onBlur={() => {
-                  const trimmedName = name.trim();
-                  if (character && trimmedName !== name) onNameChange(trimmedName);
-                }}
-                className="mari-editor-title-input"
-                data-mari-field="name"
-                title={name || undefined}
-                aria-label={nameLabel}
-                placeholder={nameLabel}
-                size={Math.max(1, Math.min(name.length || (character ? 14 : 12), 80))}
-              />
-              <p className="mari-editor-meta mari-editor-byline" title={bylineTitle}>
-                <span className="mari-editor-byline-creator">{creatorText}</span>
-                <span aria-hidden="true">·</span>
-                <span className="mari-editor-byline-version">{versionText}</span>
-              </p>
-            </div>
-            <div className="mari-editor-secondary-line">
-              <input
-                value={comment}
-                onChange={(event) => onCommentChange(event.target.value)}
-                className="mari-editor-subtitle-input"
-                aria-label={commentLabel}
-                placeholder={commentLabel}
-              />
-            </div>
-          </div>
-        }
-        nav={<EditorTabNavigation tabs={tabs} activeId={activeTab} onChange={onTabChange} />}
-        actions={
+    <EditorShell
+      sections={tabs}
+      activeSection={activeTab}
+      onSectionChange={onTabChange}
+      banner={
+        saveState ? (
           <>
-            <EditorSaveButton
-              label={saveLabel}
-              onClick={onSave}
-              disabled={saveDisabled}
-              className={saveButtonClassName}
-            />
-            {actionsSlot}
-            {menuItems && menuItems.length > 0 && (
-              <button
-                type="button"
-                onClick={(event) => {
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  setActionsMenu({ x: rect.right, y: rect.bottom + 4, keyboard: event.detail === 0 });
-                }}
-                className="mari-editor-action inline-flex"
-                title={moreLabel}
-                aria-label={moreLabel}
-                aria-haspopup="menu"
-                aria-expanded={!!actionsMenu}
-                data-card-editor-more
-              >
-                <MoreHorizontal size="1rem" />
-              </button>
-            )}
-            {actionsMenu && menuItems && (
-              <ContextMenu
-                x={actionsMenu.x}
-                y={actionsMenu.y}
-                autoFocus={actionsMenu.keyboard}
-                align="end"
-                items={menuItems}
-                onClose={() => setActionsMenu(null)}
-              />
-            )}
+            {banner}
+            <EditorSaveFailedBanner state={saveState} />
           </>
-        }
-      />
-
-      {/* Body */}
-      <div className="mari-editor-body relative">
-        {workingOffscreen && (
+        ) : (
+          banner
+        )
+      }
+      contentRef={contentRef}
+      wrapContent={wrapContent}
+      bodyOverlay={
+        workingOffscreen && (
           <button
             type="button"
             className="mari-topbar-status mari-field-chip"
@@ -245,9 +143,132 @@ export function CardEditor<T extends string>({
             )}
             {t("ui.characters.charactereditor.mariIsHere")}
           </button>
-        )}
-        {wrapContent ? wrapContent(content) : content}
-      </div>
-    </>
+        )
+      }
+      onBack={onBack}
+      busy={busy}
+      className={cn("mari-editor-header--card", variant === "character" && "mari-editor-header--dense")}
+      mainClassName="mari-editor-header-main--identity"
+      tile={
+        <div
+          className={cn(
+            "mari-editor-avatar-tile group relative",
+            !avatarUrl && `mari-avatar-placeholder mari-avatar-placeholder--${variant}`,
+            busy && "pointer-events-none opacity-60",
+          )}
+        >
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={busy}
+            className="absolute inset-0 overflow-hidden rounded-[inherit]"
+            aria-label={t("editor.avatar.upload")}
+          >
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={name}
+                className="pointer-events-none h-full w-full object-cover"
+                style={avatarCropStyle}
+              />
+            ) : (
+              <span className="flex h-full w-full items-center justify-center">
+                <User size="1.375rem" className="text-white" />
+              </span>
+            )}
+          </button>
+          {avatarActions}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            tabIndex={-1}
+            disabled={busy}
+            onChange={onAvatarFileChange}
+          />
+        </div>
+      }
+      title={
+        <div className="min-w-0 flex-1">
+          <div className="mari-editor-title-line">
+            <input
+              value={name}
+              onChange={(event) => onNameChange(event.target.value)}
+              onBlur={() => {
+                const trimmedName = name.trim();
+                if (character && trimmedName !== name) onNameChange(trimmedName);
+              }}
+              className="mari-editor-title-input"
+              data-mari-field="name"
+              title={name || undefined}
+              aria-label={nameLabel}
+              placeholder={nameLabel}
+              size={Math.max(1, Math.min(name.length || (character ? 14 : 12), 80))}
+            />
+            <p className="mari-editor-meta mari-editor-byline" title={bylineTitle}>
+              <span className="mari-editor-byline-creator">{creatorText}</span>
+              <span aria-hidden="true">·</span>
+              <span className="mari-editor-byline-version">{versionText}</span>
+            </p>
+          </div>
+          <div className="mari-editor-secondary-line">
+            <input
+              value={comment}
+              onChange={(event) => onCommentChange(event.target.value)}
+              className="mari-editor-subtitle-input"
+              aria-label={commentLabel}
+              placeholder={commentLabel}
+            />
+          </div>
+        </div>
+      }
+      actions={
+        <>
+          {saveState && (
+            <>
+              <EditorSaveStatus status={saveState.status} />
+              <EditorRevertButton state={saveState} />
+            </>
+          )}
+          <EditorSaveButton
+            label={saveLabel}
+            onClick={onSave}
+            disabled={saveDisabled}
+            className={saveButtonClassName}
+          />
+          {actionsSlot}
+          {menuItems && menuItems.length > 0 && (
+            <button
+              type="button"
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect();
+                setActionsMenu({ x: rect.right, y: rect.bottom + 4, keyboard: event.detail === 0 });
+              }}
+              className="mari-editor-action inline-flex"
+              title={moreLabel}
+              aria-label={moreLabel}
+              aria-haspopup="menu"
+              aria-expanded={!!actionsMenu}
+              data-card-editor-more
+            >
+              <MoreHorizontal size="1rem" />
+            </button>
+          )}
+          {actionsMenu && menuItems && (
+            <ContextMenu
+              x={actionsMenu.x}
+              y={actionsMenu.y}
+              autoFocus={actionsMenu.keyboard}
+              align="end"
+              items={menuItems}
+              onClose={() => setActionsMenu(null)}
+            />
+          )}
+        </>
+      }
+    >
+      {children}
+    </EditorShell>
   );
 }

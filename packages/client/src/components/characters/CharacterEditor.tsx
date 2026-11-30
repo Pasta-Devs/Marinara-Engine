@@ -214,6 +214,7 @@ import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatD
 import { useEditorSections } from "../../hooks/use-editor-sections";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
+import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { LazyEditorSection } from "../ui/LazyEditorSection";
 import { leaveWithoutSaving } from "../../lib/editor-leave";
 import { EditorSectionAnchor, EditorSectionJumps } from "../ui/EditorSectionJumps";
@@ -1011,53 +1012,30 @@ export function CharacterEditor() {
     saving || updateSheet.isPending || avatarUploading || lorebookEmbedding,
   );
 
-  const cardUpdate = useCharacterCardUpdate({
-    characterId,
-    name: formData?.name ?? "",
-    botBrowserSource: formData?.extensions.botBrowserSource,
-    dirty,
-  });
-
-  /**
-   * A PNG avatar can carry a character card. Using it only as a picture is the default; updating the card from it
-   * is an explicit choice that opens the same update as ⋯ → Update from card file… (#10056). Resolves "image",
-   * "card", or null when the question is dismissed (nothing is uploaded then).
-   */
-  const askAboutEmbeddedCard = async (file: File): Promise<"image" | "card" | null> => {
-    if (!formData || !(file.type === "image/png" || file.name.toLowerCase().endsWith(".png"))) return "image";
-    let card: Awaited<ReturnType<typeof parsePngCharacterCard>>;
-    try {
-      card = await parsePngCharacterCard(file);
-    } catch {
-      return "image"; // Ordinary PNG avatars carry no card.
-    }
-    const changes = listEmbeddedCardChanges(formData, card.json);
-    if (changes.length === 0) return "image";
-    const cardData = readCharacterCardData(card.json);
-    // Same precedence as the merge: `name` when the card has it, else a legacy card's `char_name`.
-    const embeddedName = Object.hasOwn(cardData, "name") ? cardData.name : cardData.char_name;
-    const message = localizeUi("editor.avatar.cardChoice.message", {
-      name:
-        typeof embeddedName === "string" && embeddedName.trim()
-          ? embeddedName
-          : localizeUi("editor.avatar.cardChoice.unnamed"),
-      fields: new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language, { type: "conjunction" }).format(
-        changes.map((field) => localizeUi(`editor.avatar.cardChoice.field.${field}`)),
-      ),
-    });
-    // The card update refuses to run over unsaved edits, so with edits pending it isn't offered at all.
-    const hasEdits = dirtyRef.current;
-    const choice = await showChoiceDialog({
-      title: localizeUi("editor.avatar.cardChoice.title"),
-      message: hasEdits ? `${message} ${localizeUi("editor.avatar.cardChoice.saveFirst")}` : message,
-      choices: [
-        // Tinted chrome like the delete confirm's button, not the bright filled primary.
-        { key: "image", label: localizeUi("editor.avatar.cardChoice.imageOnly"), tone: "accent" as const },
-        ...(hasEdits ? [] : [{ key: "card", label: localizeUi("editor.avatar.cardChoice.updateCard") }]),
-      ],
-    });
-    return choice === "image" || choice === "card" ? choice : null;
+  // handleSave also resolves false when the save went through but the user typed during it; only a refusal or a
+  // failed request is a "Not saved". A saved card replaces loadedDataRef, so an unchanged baseline marks the failure.
+  const saveForState = async () => {
+    const loadedBefore = loadedDataRef.current;
+    const revision = editRevisionRef.current;
+    const saved = await handleSave();
+    if (saved || editRevisionRef.current === revision || loadedDataRef.current === loadedBefore) return saved;
+    return undefined;
   };
+  const revertForm = useCallback(() => {
+    const loaded = loadedDataRef.current;
+    if (!loaded) return;
+    takenOverRef.current = null;
+    editRevisionRef.current += 1;
+    setFormData(structuredClone(loaded));
+    setCharacterComment((rawCharacter as ParsedCharacter | undefined)?.comment ?? "");
+    setDirtyState(false);
+  }, [rawCharacter, setFormData, setDirtyState]);
+  const saveState = useEditorSaveState({
+    dirty,
+    saving: saving || updateSheet.isPending || avatarUploading || lorebookEmbedding,
+    save: saveForState,
+    revert: revertForm,
+  });
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1387,8 +1365,7 @@ export function CharacterEditor() {
         ? { field: "first_mes", value: formData.first_mes ?? "" }
         : null;
 
-  const saveDisabled =
-    !dirty || unreadableOnboarding || saving || updateSheet.isPending || avatarUploading || lorebookEmbedding;
+  const saveDisabled = !saveState.canSave || unreadableOnboarding;
   const saveLabel = avatarUploading
     ? localizeUi("editor.save.uploading")
     : lorebookEmbedding
@@ -1588,7 +1565,8 @@ export function CharacterEditor() {
           saveLabel={saveLabel}
           saveDisabled={saveDisabled}
           saveButtonClassName={saveButtonClass}
-          onSave={handleSave}
+          onSave={() => void saveState.requestSave()}
+          saveState={saveState}
           contentRef={contentRef}
           workingOffscreen={workingOffscreen}
           onRevealWorkingField={revealWorkingField}
