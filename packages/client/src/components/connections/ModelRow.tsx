@@ -358,13 +358,9 @@ export function ModelRow({
                   </span>
                 )}
                 {details}
-                {plainCostShown && (
-                  <>
-                    {(id || pill) && <span aria-hidden="true">·</span>}
-                    <CostBadge cost={cost} showPaid={showPaid} pricing={pricing} plain />
-                  </>
-                )}
               </span>
+              {/* Plain text after the account while both fit; under it, whole, when they don't (large text). */}
+              {plainCostShown && <CostBadge cost={cost} showPaid={showPaid} pricing={pricing} plain />}
               {/* After the id while both fit; a long account name keeps its words and the badges wrap under it. */}
               {badgesInLine2 && (badge || costChip) && (
                 <span data-connection-badges className="flex shrink-0 items-center gap-1">
