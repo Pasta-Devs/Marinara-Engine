@@ -130,14 +130,23 @@ test("Chat Settings drafts survive collapsing and popping out their section", as
       await expect(name.locator(":scope > .mari-drawer__body input")).toHaveValue(typedName);
     }
 
-    // Scene instructions: typed in the box.
+    // Scene instructions: typed in the box, not saved. Clicking the toggle would leave the box, and leaving it saves
+    // the text, so the section collapses through the store while the text is still only a draft.
     const sceneText = "A scene typed in the box";
     const scene = settings.locator('[data-drawer="scene-instructions"]');
+    const sceneBox = scene.locator(":scope > .mari-drawer__body textarea");
     await setOpen(scene, true);
-    await scene.locator(":scope > .mari-drawer__body textarea").fill(sceneText);
-    await setOpen(scene, false);
+    await sceneBox.fill(sceneText);
+    await page.evaluate(async () => {
+      const module = (await import("/src/stores/ui.store.ts" as string)) as {
+        useUIStore: { getState(): { setChatSettingsSectionExpanded(id: string, open: boolean): void } };
+      };
+      module.useUIStore.getState().setChatSettingsSectionExpanded("scene-instructions", false);
+    });
+    await expect(sceneBox).toHaveCount(0);
     await setOpen(scene, true);
-    await expect(scene.locator(":scope > .mari-drawer__body textarea")).toHaveValue(sceneText);
+    await expect(sceneBox).toHaveValue(sceneText);
+    expect((await readMetadata(request, roleplayId)).sceneSystemPrompt).toBe("The stored scene");
 
     // Group chat's scenario override: typed, not yet saved by leaving the box.
     const scenarioText = "A harbour town at dusk, typed but not left yet";
@@ -217,11 +226,25 @@ test("Chat Settings drafts stay with the chat they were typed in", async ({ page
     await expect(scenarioBox).toHaveValue("");
     await expect(sceneBox).toHaveValue("The second scene");
 
-    // Leaving the second chat's boxes saves nothing of the first chat's into it.
+    // Leaving the second chat's boxes saves nothing of the first chat's into it. A save would be a PATCH sent after
+    // the blur, so the test waits a moment for one before it reads the server.
+    const straySave = page
+      .waitForRequest(
+        (sent) =>
+          sent.method() === "PATCH" &&
+          sent.url().endsWith(`/api/chats/${secondId}/metadata`) &&
+          ["groupScenarioText", "sceneSystemPrompt"].some((key) => Object.hasOwn(sent.postDataJSON() ?? {}, key)),
+        { timeout: 1_000 },
+      )
+      .then(
+        () => true,
+        () => false,
+      );
     for (const box of [scenarioBox, sceneBox]) {
       await box.focus();
       await box.blur();
     }
+    expect(await straySave, "leaving the second chat's boxes sends no save").toBe(false);
     const second = await readMetadata(request, secondId);
     expect([second.groupScenarioText ?? "", second.sceneSystemPrompt]).toEqual(["", "The second scene"]);
 

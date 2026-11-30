@@ -1810,8 +1810,8 @@ export function ChatSettingsDrawer({
             />
           )}
 
-          {/* Sections that keep a draft of this chat's text are keyed by the chat, so switching chats never carries
-              one chat's draft into the next (#9967). Sibling keys must differ, so each names its section. */}
+          {/* Sections that seed a draft once from this chat's text are keyed by the chat, so switching chats never
+              carries one chat's draft into the next (#9967). Sibling keys must differ, so each names its section. */}
           <ChatNameSection
             key={`chat-name:${chat.id}`}
             chatId={chat.id}
