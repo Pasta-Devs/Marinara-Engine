@@ -153,6 +153,7 @@ Turn on **Roleplay speaker extractor** to see **Enable emotion indicators**. It 
 Once a model is on the **Voice** job, a **Speak** button (a microphone icon) appears in the toolbar under each character or narrator message.
 
 - Click **Speak** to read it. The button shows a loading state while it fetches audio.
+- With **Roleplay speaker extractor** on, **Speak** on a Roleplay reply first asks the extractor who says each line, unless Auto-play already did. That is one extra request, and the loading state covers the wait.
 - Click it again while it plays to stop. The tooltip reads **Stop speaking**.
 - A message with no readable text, such as only an image, shows **No dialogue to speak** and stays disabled.
 
