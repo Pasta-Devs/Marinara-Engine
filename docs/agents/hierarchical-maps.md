@@ -1,6 +1,6 @@
 # World Maps: Setup, Authoring, and Travel
 
-> **Current compatibility:** This guide matches World Maps **1.3.1**, which supports Marinara Engine **2.3.5 through 3.x** in Roleplay and Game chats. Engine **2.4.1** adds movement-stream cleanup and an immediate Lorebooks refresh after portable imports. Engine 2.3.5 through 2.4.0 still works, but needs a manual Lorebooks refresh after an import.
+> **Current compatibility:** This guide matches World Maps **1.8.1**, which supports Marinara Engine **2.5.2 through 3.x** in Roleplay and Game chats.
 
 World Maps gives your story a map of places that can sit inside each other, such as a coast, a town, a district and an inn. Marinara always knows where the party is, and the AI uses that to stay consistent. To try it: install **World Maps** in **Agent Organizer**, restart, then follow [Quick start](#quick-start).
 
@@ -21,10 +21,11 @@ Maps can be independent per chat or linked to one account-owned shared world. Te
 
 ## Feature overview
 
-World Maps 1.3.1 gives you:
+World Maps gives you:
 
 - nested regions, settlements, places, buildings, floors and rooms, with breadcrumbs and an authoritative current story location;
-- list, positioned-map and ordered-layer views, parent/child travel, direct links and multi-turn routes;
+- list, positioned-map and ordered-layer views, parent/child travel and direct links;
+- travel to any connected place, one stop per turn or the whole route in one turn;
 - validated movement and discovery established by your latest message;
 - account-wide templates and shared worlds you can link across Roleplay and Game chats, with reviewed per-chat drafts;
 - AI-assisted map drafts and expansions, public descriptions, private model memory and exact-location lore;
@@ -36,7 +37,7 @@ Available destinations are in the model's context. With CYOA choices on, the mod
 
 ## Choose the right map relationship
 
-The library contains two reusable account-owned resources, while every chat keeps its own runtime location and history. A resource's friendly name is not its identity; World Maps 1.3.1 adds **(copy)** or a number when a newly saved resource would otherwise have the same name.
+The library contains two reusable account-owned resources, while every chat keeps its own runtime location and history. A resource's friendly name is not its identity; World Maps adds **(copy)** or a number when a newly saved resource would otherwise have the same name.
 
 | Resource or state             | Owned by                        | Choose it when                                                                    | What later edits affect                       |
 | ----------------------------- | ------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------- |
@@ -55,7 +56,7 @@ Copying is not linking. **Use template**, **Add to chat**, and **Independent cop
 3. Open **Agents → World Maps** (or the World Maps globe when your Engine has one) and enable it for the chat. You can also enable it in **Chat Settings → Agents**.
 4. Create the map with **Use template**, **Create with AI** or **Build manually**. Existing chats can also import a map file.
 5. Review the working hierarchy, choose a starting location, turn on **Enabled** and click **Save**.
-6. Open the **Story map** while chatting. Select a reachable destination and send your next turn, or state the party's movement in your message so Maps can validate and apply the arrival.
+6. Open the **Story map** while chatting. Select a place, choose **Step by step** or **Travel now**, and send your next message. You can also state the party's movement in your message so Maps can validate and apply the arrival.
 7. Optional: assign Gallery artwork to locations, or use **Location artwork** to review and generate missing images.
 
 Applying a template, AI draft or imported file changes only the editor's working copy. It does not affect replies until the hierarchy is enabled and saved.
@@ -127,7 +128,7 @@ These actions answer different questions:
 - To replace an independent chat map, open its editor and choose **Replace / start over**. You can save a template or export a backup first, then choose **Create with AI**, **Use template or shared world**, **Import map file**, or **Start blank**.
 - To give a chat an unrelated map, use the same replacement flow. Removing and re-adding the Agent is not a map reset.
 
-Replacement remains a working copy until **Save**. Saving a replacement clears any queued destination or route. Once message history refers to location IDs, Maps may reject an unrelated replacement to preserve historical breadcrumbs; in that case, keep an independent copy and expand or archive the existing map.
+Replacement remains a working copy until **Save**. Saving a replacement clears any queued travel. Once message history refers to location IDs, Maps may reject an unrelated replacement to preserve historical breadcrumbs; in that case, keep an independent copy and expand or archive the existing map.
 
 ## Understand the map editor
 
@@ -147,7 +148,7 @@ Each location can have:
 - a Region, Settlement, Place, Building, Floor, or Room type;
 - a name and icon;
 - a public description and private model memory;
-- a short awareness summary;
+- an awareness summary, which is saved with the map but not sent to the model (see [Which location text the model reads](#which-location-text-the-model-reads));
 - exact-location lorebook links;
 - one-way or two-way direct links to other locations;
 - a List, Map, or Layers child presentation;
@@ -206,40 +207,50 @@ Every generation with an enabled saved map receives one authoritative spatial-co
 - the current breadcrumb path;
 - the exact current location ID and public description;
 - the exact current location's private model memory, when present;
-- destinations currently reachable in one move; and
-- a bounded index of active known locations and their exact IDs.
+- destinations currently reachable in one move;
+- a bounded index of active known locations and their exact IDs; and
+- on a turn that uses queued travel, the route the party took and the stops that remain.
 
 The known-location index lets the response recognize an arrival elsewhere in the saved world. Nearby destinations can also inform ordinary prose or CYOA choices.
 
 Parent names provide orientation, but parent descriptions, parent private memory, parent artwork, and parent-linked lore are not inherited. If the current location is `Tower → Floor 7 → Alchemy Lab`, the lab's details are active while the tower and floor contribute only their names to the breadcrumb.
 
-**Private model memory** is a saved AI-only note, not self-updating memory. Use it for secrets, atmosphere, persistent hazards, local rules, or facts that should be active only at that exact place. Put information that must reach the model in the public description or private model memory rather than relying on the awareness summary alone.
+### Which location text the model reads
+
+Besides its name, each location has three description fields in the editor's **Details** pane. Only two of them reach the model during a story.
+
+| Field                    | Sent with Roleplay and Game turns | Also used by                                                            |
+| ------------------------ | --------------------------------- | ----------------------------------------------------------------------- |
+| **Public description**   | Yes, for the current location     | The story map, AI expansions and the automatic artwork prompt           |
+| **Private model memory** | Yes, for the current location     | AI expansions of that location. Only the model sees it.                 |
+| **Awareness summary**    | No                                | Nothing outside the editor. AI drafts can fill it, and exports keep it. |
+
+If **Public description** is empty, the model is told that no description is set. It does not receive the awareness summary in its place. Put anything the model must know in **Public description** or **Private model memory**.
+
+**Private model memory** is a saved AI-only note, not self-updating memory. Use it for secrets, atmosphere, persistent hazards, local rules, or facts that should be active only at that exact place.
 
 ## Move during a story
 
-Maps supports queued travel, planned routes, and validated user-led arrival. Movement is saved with the turn so the location follows the selected message history and swipe. Restarting Marinara does not intentionally reset the current location; switching to a message branch or swipe restores the spatial snapshot saved with that selected history.
+Maps moves the party in two ways: travel you choose on the map, and arrival that your message describes. Movement is saved with the turn so the location follows the selected message history and swipe. Restarting Marinara does not intentionally reset the current location; switching to a message branch or swipe restores the spatial snapshot saved with that selected history.
 
-### Queue an explicit destination
+### Choose a destination and how to travel
 
-Selecting a destination queues a move; it does not move immediately. The move is committed with the next message you send, keeping the location and turn in sync.
+Select a place in the **Story map** or in the **Story location** bar, then choose how the party gets there:
 
-One-move destinations are:
+| Button           | What happens when you send your next message                                                                   |
+| ---------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Step by step** | The party moves one stop along the shortest route. Each later message moves it one more stop until it arrives. |
+| **Travel now**   | The party follows the whole route and arrives at the destination in that turn.                                 |
 
-- the current location's parent;
-- active children of the current location; and
-- locations connected by an available direct link.
+Nothing moves until you send a message, which keeps the location and the turn in sync. The reply is told which route the party took and, for step-by-step travel, which stops remain.
 
-Only one hierarchical step can be committed with a turn. Use the X on the pending destination to cancel it. If the map revision or current location changes before sending, the pending move becomes **Needs review**.
+A route can use parents, children and available direct links. When the destination is more than one move away, the story map lists its stops under **Shortest route**. When no route connects the two places, it shows **No available route from here**.
 
-Guided generation, regeneration, and continuation do not create a new user turn, so they do not consume a queued destination or route step. **Impersonate** does create a user message. A successful impersonated turn therefore commits its queued movement once; a provider failure commits nothing, and a stale move returns to review instead of changing the location.
+While travel is queued, the **Story location** bar shows the destination and the travel mode, plus the **Next stop** for step-by-step travel. Click the X next to it to cancel. Choosing a different destination first asks whether to **Replace move**. If the map or the current location changes before you send, the queued travel shows **Needs review**, and Maps does not guess a new path.
 
-### Plan a multi-turn route
+Guided generation, regeneration, and continuation do not create a new user turn, so they do not use queued travel. **Impersonate** does create a user message. A successful impersonated turn therefore moves the party once; a provider failure moves nothing, and a stale move returns to review instead of changing the location.
 
-Select a distant active location on the world map. If the parent/child and available-link graph contains a path, Maps shows the shortest route and offers **Plan route**.
-
-A route queues its first step. Sending each subsequent user turn commits one step and queues the next until the target is reached; there is no separate advance button. Cancel the route at any time. If the map or current location changes unexpectedly, the route becomes **Needs review** instead of guessing a new path.
-
-For example, travel from Floor 1 to its sibling Floor 25 normally takes one turn to leave for the tower and another to enter Floor 25. A direct link can make that journey one step.
+For example, going from Floor 1 to its sibling Floor 25 with **Step by step** takes two turns: one to leave for the tower and one to enter Floor 25. **Travel now** makes the same trip in one turn. A direct link between the two floors makes it a single stop.
 
 ### Follow user-led travel and discover new places
 
@@ -250,31 +261,36 @@ The latest user message is the authority for automatic map changes:
 - The visible response may narrate the consequence, but AI narration alone never authorizes a move or new location.
 - Future intentions, failed or unfinished travel, mentions, NPC-only movement, imagined places, temporary camps, hallways, vehicles, and other transient details do not create or move locations.
 
-The model still has to interpret the user's phrasing and emit a hidden Maps directive, which the application validates. Different language models may vary on ambiguous prose. Use **Set destination** for a deterministic next-turn move, or **Set current story location** to correct already-saved state.
+The model still has to interpret the user's phrasing and emit a hidden Maps directive, which the application validates. Different language models may vary on ambiguous prose. Use **Travel now** for a move that does not depend on the model, or **Set current story location** to correct already-saved state.
 
-With Marinara Engine **2.4.1** or later, complete Maps movement and discovery directives are removed from streaming text and saved messages. Ordinary bracketed prose and its spacing remain unchanged. If a raw Maps directive appears in a message, update both Marinara Engine and World Maps, restart when prompted, and regenerate or remove the affected message so it is not replayed in later context.
+Complete Maps movement and discovery directives are removed from streaming text and saved messages. Ordinary bracketed prose and its spacing remain unchanged. If a raw Maps directive appears in a message, update both Marinara Engine and World Maps, restart when prompted, and regenerate or remove the affected message so it is not replayed in later context.
 
-A validated user-led arrival can bypass one-step reachability: Maps records an available direct link from the current location when necessary. If a destination was already queued, that queued move is first saved with the user message, then the user-led arrival becomes the final location on the assistant response; the one-shot queue is cleared. On a planned route, arrival at the next planned step advances normally. Arrival elsewhere, including a jump to a later route step, puts the route in **Needs review** so Maps does not silently rewrite the plan. Cancel or re-plan that route from the resulting current location.
+A user-led arrival does not have to be one move away. When your message takes the party to a known place further off, such as a boat to the next town, the map follows the shortest route there in that turn. A known place that no route reaches does not move the party; add a direct link to it in the editor first.
+
+When you send a message with travel queued, the queued travel moves the party, and Maps ignores any other move that turn, including one your message describes. To let your message decide where the party goes, cancel the queued travel before sending. If the location then changes another way while step-by-step travel is still queued, that travel shows **Needs review**. Cancel it or choose the destination again from the new location.
 
 ### Starting location versus current story location
 
 The **starting location** is the default when a new story begins. The **current story location** is where this particular chat is now. Changing the starting location does not repair an existing chat's current position.
 
-To correct saved state, select an active location in the editor's **Details** pane and choose **Set current story location**. This is an administrative correction, not narrated travel. It takes effect when you click **Save**, clears the queued destination or route, and does not rewrite earlier messages.
+To correct saved state, select an active location in the editor's **Details** pane and choose **Set current story location**. This is an administrative correction, not narrated travel. It takes effect when you click **Save**, clears any queued travel, and does not rewrite earlier messages.
 
 ### Roleplay travel
 
-The **Story location** control appears above the message box.
+The **Story location** bar appears above the message box and shows where the story is now.
 
-1. Open the story map to inspect the hierarchy and current breadcrumb.
-2. Select a location to read its description.
-3. Use **Explore inside**, **Browse up**, or the breadcrumb to browse without moving.
-4. Click **Set destination** for a reachable place, or **Plan route** for a reachable distant target.
-5. Send the next message to commit the queued step.
+1. Click the map button at the right end of the bar to open the **Story map**, or click the bar itself to list only the places one move away under **Leave**, **Enter** and **Nearby**.
+2. Select a place to read its description. In the story map, use **Explore inside**, the back arrow or the breadcrumb to look around without moving.
+3. Click **Step by step** or **Travel now**.
+4. Send your next message. The party moves as described in [Choose a destination and how to travel](#choose-a-destination-and-how-to-travel).
+
+On a phone, the bar is a map button. Tap it to open the story map, then tap the pin at the top of the map for the list of nearby places.
+
+The bar keeps your current place in view in a deep map, and starts with "…" when places above it do not fit. Click the bar and choose what it shows under **Show in bar**: **As much as fits**, **Current place only**, **Current and two above** or **Full path**. The choice is kept on this device, and the full path is always shown under **Full path** in the same panel.
 
 ### Game travel
 
-Game Mode adds a **Hierarchical world map**. **You are here** marks the current story location. Browsing, centering, and inspecting do not move the party. Queue a destination or route and then send the next Game turn.
+Game Mode adds a **Hierarchical world map**. **You are here** marks the current story location. Browsing, centering, and inspecting do not move the party. Select a place, choose **Step by step** or **Travel now**, and then send the next Game turn with **Talk to Party** and **Talk to GM** turned off.
 
 When the latest user message establishes the party's arrival, the generated Game response can emit the hidden command that updates the hierarchical location. Current location details then ground the GM, party, scene art, and eligible Storyboard reference.
 
@@ -416,7 +432,7 @@ Choose the overall import strategy after reviewing the expected outcome:
 - **Import separate copies** reuses no entries. It creates independent provenance-labelled lorebooks such as `Original Lorebook - Map Name (World Map)`, adding **(copy)** or **(copy N)** to avoid a library name collision.
 - **Reuse matches & import the rest** keeps exact and unique matches, applies your choices for ambiguous rows, and creates new lorebooks only for entries that still need importing.
 
-After import, Maps lists the concrete lorebooks it reused and created. Created copies remain in the Lorebooks library if the map is later deleted. On Engine **2.4.1** or later, the main Lorebooks view refreshes immediately. On Engine **2.3.5 through 2.4.0**, refresh Marinara once after restoring portable lore.
+After import, Maps lists the concrete lorebooks it reused and created. Created copies remain in the Lorebooks library if the map is later deleted. The main Lorebooks view refreshes immediately.
 
 Bundled artwork is also restored and its image links are remapped. Chat-owned artwork returns to the destination chat's Gallery. Shared artwork is reused from the Global Gallery when the same image already exists, or added there once when a template or shared reference needs it.
 
@@ -432,7 +448,7 @@ Archiving preserves old references. Before archiving a location:
 - choose another active starting location if needed; and
 - choose an active replacement if it is the current runtime location.
 
-Archived locations can be restored from the Details pane. World Maps 1.3.1 also offers **Delete permanently** for an archived location or fully archived branch when it is safe to remove. The editor disables that action when the location is the saved starting or current story location, appears in message history, has a Game map binding, participates in a queued destination or route, or belongs to a chat that is still linked to a shared world. The shared-world and template editors do not offer permanent location deletion. Resolve the named dependency first, detach the linked chat when appropriate, or keep the location archived.
+Archived locations can be restored from the Details pane. World Maps also offers **Delete permanently** for an archived location or fully archived branch when it is safe to remove. The editor disables that action when the location is the saved starting or current story location, appears in message history, has a Game map binding, is the destination of queued travel, or belongs to a chat that is still linked to a shared world. The shared-world and template editors do not offer permanent location deletion. Resolve the named dependency first, detach the linked chat when appropriate, or keep the location archived.
 
 Permanent deletion removes the location from the working draft and cleans up its hierarchy and direct-link references when you click **Save**. Closing without saving still discards the deletion. Deleted locations no longer appear in exports; archived locations that remain protected continue to be exported so their stable IDs can support history and linked data. Do not edit exported JSON to bypass these protections.
 
@@ -467,27 +483,27 @@ Create at least one active location and set an active starting location. Fix eve
 
 ### The current location did not follow a message
 
-Automatic movement needs your latest message to directly establish the party's arrival, and the model to produce a valid hidden Maps directive. AI narration alone, intent, discussion, failed travel, NPC-only movement and temporary places do not move the marker. Try a direct phrase such as "We go to the Kitchen." Use **Set destination** for a deterministic next-turn move.
+Automatic movement needs your latest message to directly establish the party's arrival, and the model to produce a valid hidden Maps directive. AI narration alone, intent, discussion, failed travel, NPC-only movement and temporary places do not move the marker. A known place moves the marker only when a route on the map reaches it. Try a direct phrase such as "We go to the Kitchen." To move without relying on the model, select the place in the **Story map**, click **Travel now** and send your message.
 
 ### The current location changed after reopening the chat
 
 Check which message branch and swipe are selected. The location follows the snapshot saved with that history. If the history is right but the marker is wrong, open the editor, select the correct active location, choose **Set current story location** and click **Save**.
 
-### A destination or route says Needs review
+### Queued travel says Needs review
 
-The map revision or current location changed after the move was queued. Open the story map, check the path and select the destination or route again. Cancel a still-displayed destination before selecting it again.
+The map or the current location changed after you queued the travel. Click the X to cancel it, open the story map, check the route and choose **Step by step** or **Travel now** again.
 
-### A planned route does not advance
+### Step-by-step travel does not advance
 
-Each user turn commits the displayed step and queues the next. If a turn does not advance it, cancel and re-plan from the current location. If the saved location is wrong, use **Set current story location** and **Save**, which clears the stale route.
+Each message you send moves the party one stop, and the **Story location** bar then shows the **Next stop**. Regeneration, continuation and guided generation do not send a new message, so they do not move the party. In Game, a message sent with **Talk to Party** or **Talk to GM** turned on does not use queued travel. Turn it off and send again. If a sent message does not advance it, cancel the travel and choose the destination again from the current location. If the saved location is wrong, use **Set current story location** and **Save**, which clears the queued travel.
 
 ### This chat should use a completely different map
 
 Open the editor and choose **Replace / start over**. Save a template or export first if needed. If the chat is linked and should keep its hierarchy, use **Detach and keep copy** first. Removing and re-adding World Maps does not erase its map.
 
-### A distant location cannot be selected
+### A place shows No available route from here
 
-Use **Plan route** if an active parent, child or link path exists. Otherwise add a direct link or travel through reachable places one turn at a time. Browsing never moves the story.
+No path of active parents, children and available direct links connects the current location to that place. Add a direct link in the editor, or restore an archived place on the way. Browsing never moves the story.
 
 ### Automatic artwork prompts include unwanted material
 
@@ -502,11 +518,11 @@ Check that the Gallery image still exists and **Use for Roleplay illustrations a
 
 ### The model ignores the map
 
-Check that World Maps is active for the chat, the hierarchy is **Enabled**, your changes are saved and a current location shows in the Story location control. The **Turn prompt insert** resolved preview helps with diagnosis.
+Check that World Maps is active for the chat, the hierarchy is **Enabled**, your changes are saved and a current location shows in the **Story location** bar. The **Turn prompt insert** resolved preview helps with diagnosis.
 
 ### Linked lore does not activate
 
-Check that the entry is attached to the exact current location and that the entry and lorebook are enabled and not excluded from the chat. Parent-linked lore is not inherited. For an imported map, check the import summary. **Map only** carries no lorebook content, so import a file exported with **Map + linked entries** or **Map + complete lorebooks**, then choose the exact match, ambiguous destination or separate copy. On Engine 2.3.5 through 2.4.0, refresh Marinara once after restoring lore.
+Check that the entry is attached to the exact current location and that the entry and lorebook are enabled and not excluded from the chat. Parent-linked lore is not inherited. For an imported map, check the import summary. **Map only** carries no lorebook content, so import a file exported with **Map + linked entries** or **Map + complete lorebooks**, then choose the exact match, ambiguous destination or separate copy.
 
 ## Related guides
 
