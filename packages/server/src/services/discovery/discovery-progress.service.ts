@@ -8,6 +8,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { BUILT_IN_AGENTS, PROFESSOR_MARI_ID, type DiscoveryProgressResponse } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
+import { builtinEmbeddingService } from "../sidecar/builtin-embedding.service.js";
 import {
   achievementUnlocks,
   agentConfigs,
@@ -32,6 +33,10 @@ import { DATA_DIR } from "../../utils/data-dir.js";
 
 const NON_CHAT_PROVIDERS = new Set(["image_generation", "video_generation", "audio_generation", "audio", "decision"]);
 const SPRITE_FILE = /\.(png|jpg|jpeg|gif|webp|avif|svg)$/iu;
+/** Professor Mari's own chat (Ask Professor Mari) is not a chat the person started. */
+const INTERNAL_ASSISTANT = "professor-mari";
+/** Every Roleplay starts on this background, so it is not one the person picked. */
+const DEFAULT_BACKGROUND = /(^|\/)Black\.jpg$/iu;
 
 function parseObject(value: unknown): Record<string, unknown> {
   if (typeof value !== "string" || !value) return {};
@@ -126,29 +131,41 @@ export function createDiscoveryProgressService(db: DB) {
       if (when) done.add(id);
     };
 
-    // Chats
-    const chatMeta = chatRows.map((chat) => ({ chat, meta: parseObject(chat.metadata) }));
+    // Chats. Professor Mari's own chat is left out everywhere, and a chat whose setup was never finished doesn't
+    // count as started.
+    const chatMeta = chatRows
+      .map((chat) => ({ chat, meta: parseObject(chat.metadata) }))
+      .filter(({ meta }) => meta.internalAssistant !== INTERNAL_ASSISTANT);
+    const ownChatRows = chatMeta.map(({ chat }) => chat);
     const byMode = (mode: string) => chatMeta.filter((row) => row.chat.mode === mode);
+    const started = (mode: string) =>
+      byMode(mode).filter(({ meta }) => meta.setupPending !== true && meta.setupUnfinished !== true);
     const agentsOn = (type: string) =>
       chatMeta.some(
         ({ meta }) => meta.enableAgents === true && parseArray(meta.activeAgentIds).some((id) => id === type),
       );
     const anyMeta = (test: (meta: Record<string, unknown>) => unknown) => chatMeta.some(({ meta }) => !!test(meta));
 
-    mark("C2", byMode("conversation").length);
-    mark("C3", byMode("roleplay").length);
-    mark("C4", byMode("game").length);
-    mark(
-      "P3",
-      chatRows.some((chat) => !!chat.personaId),
+    mark("C2", started("conversation").length);
+    mark("C3", started("roleplay").length);
+    // A Game counts once its world is made, not when the setup opens.
+    const builtGames = byMode("game").filter(
+      ({ meta }) =>
+        filled(meta.gameWorldOverview) || (filled(meta.gameSessionStatus) && meta.gameSessionStatus !== "setup"),
     );
+    mark("C4", builtGames.length);
+    mark(
+      "C12",
+      anyMeta((meta) => filled(meta.importFingerprint)),
+    );
+    mark("P3", personaRows.length || ownChatRows.some((chat) => !!chat.personaId));
     mark(
       "P4",
-      chatRows.some((chat) => !!chat.personaCharacterId),
+      ownChatRows.some((chat) => !!chat.personaCharacterId),
     );
     mark(
       "P7",
-      chatRows.some((chat) => parseArray(chat.characterIds).length >= 2),
+      ownChatRows.some((chat) => parseArray(chat.characterIds).length >= 2),
     );
     mark(
       "V13",
@@ -160,7 +177,12 @@ export function createDiscoveryProgressService(db: DB) {
     );
     mark(
       "R1",
-      anyMeta((meta) => filled(meta.background)),
+      anyMeta(
+        (meta) =>
+          typeof meta.background === "string" &&
+          filled(meta.background) &&
+          !DEFAULT_BACKGROUND.test(meta.background.trim()),
+      ),
     );
     mark("R2", agentsOn("background"));
     mark("R3", agentsOn("world-state"));
@@ -202,7 +224,7 @@ export function createDiscoveryProgressService(db: DB) {
     );
     mark(
       "S8",
-      chatRows.some((chat) => !!chat.connectedChatId),
+      ownChatRows.some((chat) => !!chat.connectedChatId),
     );
     mark(
       "S9",
@@ -336,6 +358,11 @@ export function createDiscoveryProgressService(db: DB) {
       connectionRows.some((row) => row.provider === "audio"),
     );
     mark(
+      "M10",
+      connectionRows.some((row) => filled(row.embeddingModel) || filled(row.embeddingConnectionId)) ||
+        builtinEmbeddingService.getActiveModel(),
+    );
+    mark(
       "M7",
       connectionRows.some((row) => parseArray(row.pinnedModels).length > 0),
     );
@@ -359,7 +386,11 @@ export function createDiscoveryProgressService(db: DB) {
     );
 
     // Lorebooks
-    mark("L1", entryRows.length);
+    // An entry counts once it has text or a keyword, not when "New entry" makes an empty one.
+    mark(
+      "L1",
+      entryRows.some((row) => filled(row.content) || parseArray(row.keys).some(filled)),
+    );
     mark("L2", linkRows.length || lorebookRows.some((row) => !!row.characterId));
     mark(
       "L4",
@@ -389,9 +420,9 @@ export function createDiscoveryProgressService(db: DB) {
     return {
       done: [...done].sort(),
       modes: {
-        conversation: byMode("conversation").length,
-        roleplay: byMode("roleplay").length,
-        game: byMode("game").length,
+        conversation: started("conversation").length,
+        roleplay: started("roleplay").length,
+        game: builtGames.length,
       },
     };
   }
