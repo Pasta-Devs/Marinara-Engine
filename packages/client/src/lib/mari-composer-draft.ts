@@ -5,6 +5,13 @@
  * message never comes back after a reload. A store value other than the one saved last was written elsewhere (the
  * omnibar's handoff) and replaces the draft, unsaved typing included, as it did when the store held every keystroke.
  */
+/**
+ * Her tab's composer draft: the Mari page and the omnibar's Mari pane (both `embeddedTab`). The sheet opened from an
+ * editor keeps its own (PN19). Ctrl+K's "Ask Professor Mari" writes the question here, or it never reached her
+ * composer and the send had nothing to send (CA-4).
+ */
+export const PROFESSOR_MARI_TAB_DRAFT_KEY = "__home_professor_mari__:tab";
+
 export function createMariDraftPersist(saved: string, save: (value: string) => void, delayMs = 300) {
   let draft = saved;
   let timer: ReturnType<typeof setTimeout> | null = null;
