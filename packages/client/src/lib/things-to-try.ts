@@ -65,7 +65,13 @@ const surface = (
 ): FeatureStep => ({ kind: "target", target: { kind: "surface", surface: name } });
 const settings = (
   tab: "general" | "appearance" | "generations" | "addons" | "import" | "advanced",
-  sectionId?: "chat-backgrounds" | "text-scale" | "theme-library" | "image-generation" | "backup-export",
+  sectionId?:
+    | "chat-backgrounds"
+    | "text-scale"
+    | "theme-library"
+    | "image-generation"
+    | "backup-export"
+    | "sillytavern-import",
 ): FeatureStep => ({ kind: "target", target: { kind: "settings", tab, sectionId } });
 const start = (mode: "conversation" | "roleplay" | "game"): FeatureStep => ({ kind: "start-chat", mode });
 const search: ThingsToTryShow = { kind: "search" };
@@ -99,7 +105,8 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "",
       "data",
       "data/importing-from-sillytavern.md",
-      settings("import"),
+      // The section, not just the tab: a phone opened the Settings list and stopped there.
+      settings("import", "sillytavern-import"),
     ],
     [
       "P3",
