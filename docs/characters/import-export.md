@@ -9,7 +9,7 @@ Before you start: have a character card file on your device. To find cards onlin
 1. Open **Library**, then **Characters**.
 2. Click **Import** at the top. The **Import character** window opens.
 3. Set the import options below. They apply to every file in this batch.
-4. Drop your files on the window, or click **Browse…** to open your device's file picker. You can pick several files, and the types can be mixed.
+4. Drop your files on the window, or click **Browse…** to open your device's file picker. You can pick several files, and the types can be mixed. To import from a Chub or JannyAI page instead, paste its link in **Link** and click **Open**: the card opens in [Browse online](bot-browser.md#open-a-card-from-a-link), where **Import** downloads it.
 5. Wait for the result list. Each file shows a green check, or a red mark with an error. The text is `Imported "Name"`, `Imported "Name" with its embedded lorebook`, or `Imported "Name" without creating the embedded lorebook`.
 6. Find the new character in **Characters**.
 

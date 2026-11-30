@@ -17,7 +17,7 @@ If you close it and open it again, your last search, filters and selected charac
 
 ## Choose a source
 
-Click the source button at the top right (it shows the current source, such as **ChubAI**). The menu lists, in order: **ChubAI**, **JannyAI**, **CharacterTavern**, **Pygmalion**, **Wyvern**, **DataCat**, **PlotLight** and **PlotLight Personas**. **ChubAI** is selected the first time. Switching source clears your search text, tags and filters. Each source keeps its own adult-content setting and login.
+Click the source button at the top right (it shows the current source, such as **ChubAI**). The menu lists, in order: **ChubAI**, **JannyAI (JanitorAI cards)**, **CharacterTavern**, **Pygmalion**, **Wyvern**, **DataCat**, **PlotLight** and **PlotLight Personas**. **ChubAI** is selected the first time. Switching source clears your search text, tags and filters. Each source keeps its own adult-content setting and login.
 
 | Source | Adult content (NSFW) |
 | --- | --- |
@@ -58,9 +58,13 @@ Some cards cannot be downloaded, for example when the creator does not allow it.
 
 ## Search, sort and pages
 
-Type in **Search characters**. You do not need to press <kbd>Enter</kbd>. Marinara searches a moment after you stop typing, and again when you clear the box or change a filter. Each source has its own sort dropdown. Click the **Refresh** button (circular arrow) to run the search again.
+Type in the search box. You do not need to press <kbd>Enter</kbd>. Marinara searches a moment after you stop typing, and again when you clear the box or change a filter. Each source has its own sort dropdown. Click the **Refresh** button (circular arrow) to run the search again.
 
 Below the results are **Previous** and **Next** with a label such as **Page 2**. When a source cannot report a total, only the current page shows. **PlotLight** never reports a total, so the header reads **Browsing PlotLight**. A PlotLight page can hold few cards, or none, and still have more pages. **Next** stays on, so you can keep going.
+
+### Open a card from a link
+
+On **ChubAI** or **JannyAI**, paste a character page link into the search box (**Search, or paste a Chub or JannyAI link**), such as `chub.ai/characters/…` or `jannyai.com/characters/…`. The card opens in its detail view, where **Import** adds it. The **Link** field in the **Import character** window does the same. A link that is not a character page says so.
 
 ## Filter by tags
 

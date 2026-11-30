@@ -21,7 +21,7 @@ If you already have a card file, click **Import** instead. See [Importing and Ex
 
 Click **Chat** at the top of the editor. With no chats yet, it asks which chat mode to start: **Conversation**, **Roleplay** or **Game**. Once the character has chats, **Chat** lists the recent ones, with a new chat below them.
 
-**Chat** does not save the card. If the top says **Unsaved changes**, click **Save** first, or the chat uses the last saved version. The editor stays open in its tab with your edits.
+If the top says **Unsaved changes**, **Chat** saves the card first, so the chat uses your edits. If saving fails, you stay on the card with the error, and no chat opens.
 
 You can also pick the character when you start a chat. See [Roleplay Mode: Getting Started](../roleplay/getting-started.md) or [Conversation Mode: Getting Started](../conversation/getting-started.md).
 

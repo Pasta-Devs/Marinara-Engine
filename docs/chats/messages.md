@@ -2,7 +2,7 @@
 
 Every message, yours or the AI's, has a toolbar. Use it to edit, delete, regenerate, hide or branch from one message.
 
-On a computer, point at a message and its toolbar appears. In Roleplay it shows **Edit**, **Copy**, **Branch from here** and **⋯** (**More actions**), with **Regenerate** and the swipe arrows under the reply. In Conversation it shows quick reactions, **Reply** and **⋯**, and **Edit** is inside **⋯**. On a phone or tablet, long-press a message: the same actions open in a sheet.
+On a computer, point at a message and its toolbar appears. In Roleplay it shows **Edit**, **Copy**, **Branch from here** and **⋯** (**More actions**), with **Regenerate** and the swipe arrows under the reply. In Conversation it shows quick reactions, **Reply** and **⋯**, and **Edit** is inside **⋯**. On the newest reply, **Regenerate** and the swipe arrows stay in view without pointing at it. On a phone or tablet, long-press a message: the same actions open in a sheet.
 
 ## The message toolbar
 
@@ -42,7 +42,7 @@ More: [Peek Prompt](peek-prompt.md), [Chat Branches](branches.md), [Scenes](../r
    - In Conversation, click **⋯** (**More actions**) on the message, then **Edit**.
    - On a phone or tablet, long-press the message and tap **Edit**.
 2. Change the text.
-3. Save it. In Roleplay, click **Save**, or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac). In Conversation, click **save** under the box.
+3. Click **Save** (**save** in Conversation), or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac). <kbd>Enter</kbd> alone starts a new line. On a computer, the buttons show the keys: **Esc cancel** and **Ctrl+Enter save**.
 4. To stop without saving, click **Cancel** (**cancel** in Conversation) or press <kbd>Esc</kbd>.
 
 Two settings in **Settings → Chatting → Editing & Swipes** start an edit faster. Both are on by default.

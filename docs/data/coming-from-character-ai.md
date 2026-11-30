@@ -17,7 +17,7 @@ New to AI chat in general? [AI Basics](../home/ai-basics.md) explains models, to
 
 ## Where characters come from
 
-- **Browse online.** Open **Library**, then **Characters**, and click **Browse online**. It searches public character sites from inside Marinara. **ChubAI** is the first source. **JannyAI** lists characters from JanitorAI, so most JanitorAI bots can be found and imported there. Click a character, then **Import**. See [Card Browser](../characters/bot-browser.md).
+- **Browse online.** Open **Library**, then **Characters**, and click **Browse online**. It searches public character sites from inside Marinara. **ChubAI** is the first source. **JannyAI** lists characters from JanitorAI, so most JanitorAI bots can be found and imported there. Click a character, then **Import**. You can also paste a Chub or JannyAI character link into its search box to open that card. With no characters yet, **Find characters** on the Home screen opens the same page. See [Card Browser](../characters/bot-browser.md).
 - **Import a card file.** If you have a character card file (`.png`, `.json` or `.charx`), click **Import** on the **Characters** page. Cards from Chub, JannyAI, SillyTavern and similar apps work. See [Importing and Exporting Character Cards](../characters/import-export.md).
 - **Make your own.** Click **New character**, or ask Professor Mari, the built-in assistant, to write one with you. Character.AI does not let you download its characters as card files, so to bring one over, copy its greeting and description into a new character. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
 
@@ -38,7 +38,7 @@ Start either one from the Home screen.
 
 - **Swipes.** Each AI reply can have several versions, called swipes. Use the arrows under the newest reply to move between them; going past the last one makes a new one. On a phone, swipe the reply sideways. This is the reroll you know.
 - **Regenerate** makes a new version of a reply and keeps the old ones.
-- **Edit** any message, yours or the AI's. In Roleplay, the pencil is on the message. In Conversation, it is in the message's **⋯** menu. On a phone, press and hold the message.
+- **Edit** any message, yours or the AI's. In Roleplay, the pencil is on the message. In Conversation, it is in the message's **⋯** menu. On a phone, press and hold the message. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> saves the edit.
 - **Delete** and **Branch from here** (start a new chat from that point) are there too.
 
 See [Message Actions: Edit, Delete, Swipe, Regenerate](../chats/messages.md).
