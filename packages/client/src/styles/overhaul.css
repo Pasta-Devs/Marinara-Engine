@@ -9795,6 +9795,12 @@ input.ov-edhead__title:focus {
   color: var(--ov-muted);
   font-size: 0.75rem;
 }
+.ov-imp__link {
+  justify-self: stretch;
+}
+.ov-imp__desc[role="alert"] {
+  color: var(--destructive);
+}
 .ov-imp__check .ov-imp__label {
   padding-top: 0;
 }

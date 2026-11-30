@@ -42,6 +42,8 @@ import {
 import { Spinner } from "../ui/Spinner";
 import { Checkbox } from "../ui/Checkbox";
 import { ImportOptionPicker } from "./ImportOptionPicker";
+import { parseCardLink } from "../../lib/card-link";
+import { useUIStore } from "../../stores/ui.store";
 
 interface Props {
   open: boolean;
@@ -159,6 +161,9 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
   const [regexScriptScope, setRegexScriptScope] = useState<RegexScriptScope>("character");
   const [embeddedLorebookMode, setEmbeddedLorebookMode] = useState<EmbeddedLorebookMode>("ask");
   const [splitDescription, setSplitDescription] = useState(false);
+  // A pasted Chub or JannyAI page link; Open shows that card in the card browser, whose Import downloads it.
+  const [cardLink, setCardLink] = useState("");
+  const [cardLinkError, setCardLinkError] = useState(false);
   const importTags = useImportTagChoice(initialImportTags);
   // The row whose split summary is shown; kept after closing so the dialog does not empty while it fades.
   const [splitSummary, setSplitSummary] = useState<ImportResultRow | null>(null);
@@ -487,7 +492,20 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
     requestMariDescriptionSplit({ id, name }, localizeUi("ui.characters.descriptionsplitdialog.mariDraft", { name }));
   };
 
+  const openCardLink = () => {
+    const link = parseCardLink(cardLink);
+    if (!link || link === "unsupported") {
+      setCardLinkError(true);
+      return;
+    }
+    reset();
+    onClose();
+    useUIStore.getState().openBotBrowserCard(link);
+  };
+
   const reset = () => {
+    setCardLink("");
+    setCardLinkError(false);
     setStatus("idle");
     setResults([]);
     setSplitSummary(null);
@@ -685,6 +703,42 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
               <button type="button" className="ov-btn" onClick={() => fileRef.current?.click()}>
                 {localizeUi("ui.modals.importcharactermodal.ovBrowse")}
               </button>
+            </div>
+            <div className="ov-imp__pick">
+              <label htmlFor="import-card-link" className="ov-imp__label">
+                {localizeUi("ui.modals.importcharactermodal.ovLink")}
+              </label>
+              <span className="ov-imp__choice">
+                <span className="ov-stimp__pathrow ov-imp__link">
+                  <input
+                    id="import-card-link"
+                    type="url"
+                    inputMode="url"
+                    value={cardLink}
+                    onChange={(e) => {
+                      setCardLink(e.target.value);
+                      setCardLinkError(false);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") openCardLink();
+                    }}
+                    placeholder={localizeUi("ui.modals.importcharactermodal.linkPlaceholder")}
+                    aria-invalid={cardLinkError || undefined}
+                    aria-describedby="import-card-link-hint"
+                    className="ov-stimp__path"
+                  />
+                  <button type="button" className="ov-btn" disabled={!cardLink.trim()} onClick={openCardLink}>
+                    {localizeUi("ui.modals.importcharactermodal.openLink")}
+                  </button>
+                </span>
+                <p id="import-card-link-hint" className="ov-imp__desc" role={cardLinkError ? "alert" : undefined}>
+                  {localizeUi(
+                    cardLinkError
+                      ? "ui.botBrowser.botbrowserview.linkNotACharacterPage"
+                      : "ui.modals.importcharactermodal.linkHint",
+                  )}
+                </p>
+              </span>
             </div>
             <ImportOptionPicker
               label={localizeUi("ui.modals.importcharactermodal.ovCardTags")}
