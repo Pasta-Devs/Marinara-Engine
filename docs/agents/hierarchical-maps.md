@@ -1,6 +1,6 @@
 # World Maps: Setup, Authoring, and Travel
 
-> **Current compatibility:** This guide matches World Maps **1.8.1**, which supports Marinara Engine **2.5.1 through 3.x** in Roleplay and Game chats.
+> **Current compatibility:** This guide matches World Maps **1.8.1**, which supports Marinara Engine **2.5.2 through 3.x** in Roleplay and Game chats.
 
 World Maps gives your story a map of places that can sit inside each other, such as a coast, a town, a district and an inn. Marinara always knows where the party is, and the AI uses that to stay consistent. To try it: install **World Maps** in **Agent Organizer**, restart, then follow [Quick start](#quick-start).
 
@@ -217,7 +217,7 @@ Parent names provide orientation, but parent descriptions, parent private memory
 
 ### Which location text the model reads
 
-Each location has three text fields in the editor's **Details** pane. Only two of them reach the model during a story.
+Besides its name, each location has three description fields in the editor's **Details** pane. Only two of them reach the model during a story.
 
 | Field                    | Sent with Roleplay and Game turns | Also used by                                                            |
 | ------------------------ | --------------------------------- | ----------------------------------------------------------------------- |
@@ -267,7 +267,7 @@ Complete Maps movement and discovery directives are removed from streaming text 
 
 A user-led arrival does not have to be one move away. When your message takes the party to a known place further off, such as a boat to the next town, the map follows the shortest route there in that turn. A known place that no route reaches does not move the party; add a direct link to it in the editor first.
 
-When you send a message with travel queued, the queued travel moves the party, and the reply is told not to move the party again that turn. If the location then changes another way while step-by-step travel is still queued, that travel shows **Needs review**. Cancel it or choose the destination again from the new location.
+When you send a message with travel queued, the queued travel moves the party, and Maps ignores any other move that turn, including one your message describes. To let your message decide where the party goes, cancel the queued travel before sending. If the location then changes another way while step-by-step travel is still queued, that travel shows **Needs review**. Cancel it or choose the destination again from the new location.
 
 ### Starting location versus current story location
 
@@ -290,7 +290,7 @@ The bar keeps your current place in view in a deep map, and starts with "…" wh
 
 ### Game travel
 
-Game Mode adds a **Hierarchical world map**. **You are here** marks the current story location. Browsing, centering, and inspecting do not move the party. Select a place, choose **Step by step** or **Travel now**, and then send the next Game turn.
+Game Mode adds a **Hierarchical world map**. **You are here** marks the current story location. Browsing, centering, and inspecting do not move the party. Select a place, choose **Step by step** or **Travel now**, and then send the next Game turn with **Talk to Party** and **Talk to GM** turned off.
 
 When the latest user message establishes the party's arrival, the generated Game response can emit the hidden command that updates the hierarchical location. Current location details then ground the GM, party, scene art, and eligible Storyboard reference.
 
@@ -495,7 +495,7 @@ The map or the current location changed after you queued the travel. Click the X
 
 ### Step-by-step travel does not advance
 
-Each message you send moves the party one stop, and the **Story location** bar then shows the **Next stop**. Regeneration, continuation and guided generation do not send a new message, so they do not move the party. If a sent message does not advance it, cancel the travel and choose the destination again from the current location. If the saved location is wrong, use **Set current story location** and **Save**, which clears the queued travel.
+Each message you send moves the party one stop, and the **Story location** bar then shows the **Next stop**. Regeneration, continuation and guided generation do not send a new message, so they do not move the party. In Game, a message sent with **Talk to Party** or **Talk to GM** turned on does not use queued travel. Turn it off and send again. If a sent message does not advance it, cancel the travel and choose the destination again from the current location. If the saved location is wrong, use **Set current story location** and **Save**, which clears the queued travel.
 
 ### This chat should use a completely different map
 
