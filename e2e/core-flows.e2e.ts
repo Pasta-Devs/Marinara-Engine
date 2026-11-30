@@ -9322,11 +9322,9 @@ test("Gallery Illustrate offers active custom image agents", async ({ page, requ
           expect(box!.x).toBeGreaterThanOrEqual(tileBox!.x);
           expect(box!.x + box!.width).toBeLessThanOrEqual(tileBox!.x + tileBox!.width + 1);
         }
-        const pin = tile.getByRole("button", { name: "Pin image to chat", exact: true });
-        await expect(tile.getByRole("button", { name: "Delete gallery image", exact: true })).toHaveCSS(
-          "color",
-          await pin.evaluate((element) => getComputedStyle(element).color),
-        );
+        // One actions button per picture (mobile QC m1 M9): no row of six over the art.
+        await expect(tile.getByRole("button", { name: "Image actions", exact: true })).toHaveCount(1);
+        await expect(tile.getByRole("button", { name: "Delete gallery image", exact: true })).toHaveCount(0);
       }
     };
     await expectMobileGalleryControls("roleplay");
@@ -9684,7 +9682,8 @@ test("iPhone gallery image saves return through the system share sheet", async (
 
     await page.goto("/");
     const drawer = await openChatSettingsTool(page, "gallery");
-    await drawer.getByRole("button", { name: "Download gallery image", exact: true }).click();
+    await drawer.getByRole("button", { name: "Image actions", exact: true }).first().click();
+    await page.getByRole("menuitem", { name: "Download image", exact: true }).click();
     const lightbox = page.getByRole("dialog", { name: "Image preview", exact: true });
     await expect(lightbox).toBeVisible();
     const appUrl = page.url();
