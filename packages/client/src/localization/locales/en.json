@@ -1318,7 +1318,6 @@
   "chat.settings.searchMessagesHelp": "Search for messages in the chat history, bookmarks, or removed messages.",
   "chat.settings.sectionCount_one": "{{count}} section",
   "chat.settings.sectionCount_other": "{{count}} sections",
-  "chat.settings.sheetTitle": "Settings",
   "chat.settings.subpage.back": "Chat settings",
   "chat.settings.subpage.backTo": "Back to {{name}}",
   "chat.settings.summary": "Chat Summary",
