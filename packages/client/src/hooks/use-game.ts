@@ -192,7 +192,7 @@ interface UpdateGameWidgetsResponse {
 
 // Mirror a guarded snapshot into the active-chat store when it targets the
 // active chat: several game surfaces read useChatStore.activeChat directly,
-// and ChatArea only re-syncs it from the detail cache in a later effect —
+// and AppShell only re-syncs it from the detail cache in a later effect —
 // without this, that gap serves stale metadata (#5641 review).
 function syncActiveChatIfCurrent(chat: Chat) {
   const chatStore = useChatStore.getState();

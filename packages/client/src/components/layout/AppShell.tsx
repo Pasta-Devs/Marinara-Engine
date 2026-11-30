@@ -26,7 +26,7 @@ import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import { useChatStore } from "../../stores/chat.store";
 import { useDialogStore } from "../../stores/dialog.store";
 import { useBackgroundAutonomousPolling } from "../../hooks/use-background-autonomous";
-import { useClearAutonomousUnread, useUpdateChatMetadata } from "../../hooks/use-chats";
+import { useChat, useClearAutonomousUnread, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { useIdleDetection } from "../../hooks/use-idle-detection";
 import { dispatchChatVisualViewportChange } from "../../hooks/use-visual-viewport-chat-bottom";
@@ -812,6 +812,12 @@ export function AppShell({
     },
     [activeChatId, discardNewChatSetup, localizeUi],
   );
+  // The store follows the open chat here, not in ChatArea: on desktop an editor or agent page replaces ChatArea, and a
+  // page opened before its lazy chunk mounted, or restored by a reload, would otherwise never get the chat (#9968).
+  const { data: activeChatDetail } = useChat(activeChatId);
+  useEffect(() => {
+    if (activeChatDetail) useChatStore.getState().setActiveChat(activeChatDetail);
+  }, [activeChatDetail]);
   const activeChat = useChatStore((s) => s.activeChat);
   const clearUnread = useChatStore((s) => s.clearUnread);
   const { mutate: clearAutonomousUnread, isPending: isClearingAutonomousUnread } = useClearAutonomousUnread();
