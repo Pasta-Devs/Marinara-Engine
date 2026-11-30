@@ -22,6 +22,7 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -2193,7 +2194,7 @@ function SectionsTab({
     () => new Set(),
   );
   const [showAddMenu, setShowAddMenu] = useState(false);
-  const addMenuRef = useRef<HTMLDivElement>(null);
+  const addListId = useId();
   const [showGroupsPanel, setShowGroupsPanel] = useState(false);
   const [draggingIdx, setDraggingIdx] = useState<number | null>(null);
   const [dragReady, setDragReady] = useState<number | null>(null); // index of section ready to drag (grip held)
@@ -2226,26 +2227,17 @@ function SectionsTab({
     }
   }, [presetId]);
 
+  // The Add section list sits in the page under the toolbar (no floating menu, mobile QC m1 L12). Escape folds it
+  // away; claimed, so the Chat Settings window around the quick editor stays open.
   useEffect(() => {
     if (!showAddMenu) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (target && addMenuRef.current?.contains(target)) return;
-      setShowAddMenu(false);
-    };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      // Claimed, so the Chat Settings window around the quick editor stays open.
+      if (event.key !== "Escape" || event.defaultPrevented) return;
       event.preventDefault();
       setShowAddMenu(false);
     };
-
-    window.addEventListener("pointerdown", handlePointerDown, true);
     window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("pointerdown", handlePointerDown, true);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [showAddMenu]);
 
   const dismissLorebookWarning = useCallback(() => {
@@ -2567,58 +2559,18 @@ function SectionsTab({
             buttonClassName={compact ? "p-1" : undefined}
           />
         )}
-        <div ref={addMenuRef} className="relative">
-          <button
-            onClick={() => setShowAddMenu(!showAddMenu)}
-            className="mari-editor-action mari-editor-action--primary inline-flex"
-          >
-            <Plus size="0.8125rem" /> {localizeUi("ui.presets.sectionstab.addSection")}
-          </button>
-          {showAddMenu && (
-            <div className="mari-editor-panel absolute left-0 top-full z-50 mt-1 max-h-80 w-56 overflow-y-auto p-1 shadow-xl">
-              <button
-                onClick={() => handleAddSection()}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
-              >
-                <MessageSquare size="0.8125rem" /> {localizeUi("ui.presets.sectionstab.promptBlock")}
-              </button>
-              <div className="my-1 border-t border-[var(--border)]" />
-              <p className="px-3 py-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-                {localizeUi("ui.presets.sectionstab.markers")}
-              </p>
-              {(Object.keys(MARKER_LABELS) as MarkerType[])
-                .filter((t) => t !== "agent_data" && t !== "recalled_messages")
-                .map((type) => (
-                  <button
-                    key={type}
-                    onClick={() => handleAddSection({ isMarker: true, markerType: type })}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
-                  >
-                    <Layers size="0.8125rem" className="mari-chrome-accent-icon mari-accent-animated" />{" "}
-                    {markerLabel(type)}
-                  </button>
-                ))}
-              {injectableAgents.length > 0 && (
-                <>
-                  <div className="my-1 border-t border-[var(--border)]" />
-                  <p className="px-3 py-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-                    {localizeUi("ui.presets.sectionstab.agentSections")}
-                  </p>
-                  {injectableAgents.map((agent) => (
-                    <button
-                      key={agent.id}
-                      onClick={() => handleAddSection({ agentType: agent.type, agentName: agent.name })}
-                      className="flex w-full items-center justify-start gap-2 rounded-lg px-3 py-2 text-left text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
-                    >
-                      <Sparkles size="0.8125rem" className="mari-chrome-accent-icon mari-accent-animated" />{" "}
-                      {agent.name} {localizeUi("ui.presets.sectionstab.agent")}
-                    </button>
-                  ))}
-                </>
-              )}
-            </div>
+        <button
+          type="button"
+          onClick={() => setShowAddMenu(!showAddMenu)}
+          aria-expanded={showAddMenu}
+          aria-controls={addListId}
+          className={cn(
+            "mari-editor-action mari-editor-action--primary inline-flex",
+            showAddMenu && "mari-chrome-accent-surface mari-accent-animated",
           )}
-        </div>
+        >
+          <Plus size="0.8125rem" /> {localizeUi("ui.presets.sectionstab.addSection")}
+        </button>
         <button
           onClick={() => setShowGroupsPanel(!showGroupsPanel)}
           aria-expanded={showGroupsPanel}
@@ -2691,6 +2643,60 @@ function SectionsTab({
         <p role="status" className="px-1 text-[0.6875rem] text-[var(--marinara-editor-muted)]">
           {localizeUi("ui.presets.sectionstab.holdToMove")}
         </p>
+      )}
+
+      {/* ── Add section: a list in the page, in place of the section list, not a floating menu ── */}
+      {showAddMenu && (
+        <div
+          id={addListId}
+          role="group"
+          aria-label={localizeUi("ui.presets.sectionstab.addSection")}
+          data-preset-add-section
+          className="mari-editor-panel mb-2 grid grid-cols-1 p-1 @lg/preset-order:grid-cols-2"
+        >
+          <button
+            type="button"
+            onClick={() => handleAddSection()}
+            className="flex min-h-9 w-full [@media(pointer:coarse)]:min-h-11 items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
+          >
+            <MessageSquare size="0.8125rem" /> {localizeUi("ui.presets.sectionstab.promptBlock")}
+          </button>
+          <div className="col-span-full my-1 border-t border-[var(--border)]" />
+          <p className="col-span-full px-3 py-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+            {localizeUi("ui.presets.sectionstab.markers")}
+          </p>
+          {(Object.keys(MARKER_LABELS) as MarkerType[])
+            .filter((t) => t !== "agent_data" && t !== "recalled_messages")
+            .map((type) => (
+              <button
+                type="button"
+                key={type}
+                onClick={() => handleAddSection({ isMarker: true, markerType: type })}
+                className="flex min-h-9 w-full [@media(pointer:coarse)]:min-h-11 items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
+              >
+                <Layers size="0.8125rem" className="mari-chrome-accent-icon mari-accent-animated" /> {markerLabel(type)}
+              </button>
+            ))}
+          {injectableAgents.length > 0 && (
+            <>
+              <div className="col-span-full my-1 border-t border-[var(--border)]" />
+              <p className="col-span-full px-3 py-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+                {localizeUi("ui.presets.sectionstab.agentSections")}
+              </p>
+              {injectableAgents.map((agent) => (
+                <button
+                  type="button"
+                  key={agent.id}
+                  onClick={() => handleAddSection({ agentType: agent.type, agentName: agent.name })}
+                  className="flex min-h-9 w-full [@media(pointer:coarse)]:min-h-11 items-center justify-start gap-2 rounded-lg px-3 py-1.5 text-left text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
+                >
+                  <Sparkles size="0.8125rem" className="mari-chrome-accent-icon mari-accent-animated" /> {agent.name}{" "}
+                  {localizeUi("ui.presets.sectionstab.agent")}
+                </button>
+              ))}
+            </>
+          )}
+        </div>
       )}
 
       {/* ── Groups Management Panel ── */}
@@ -2780,10 +2786,11 @@ function SectionsTab({
         </div>
       )}
 
-      {/* ── Section list with drag & drop ── */}
+      {/* ── Section list with drag & drop ── (the Add section list takes its place while open) */}
       <div
         ref={containerRef}
         data-preset-section-root
+        hidden={showAddMenu}
         className="space-y-1"
         onDragOver={handleContainerDragOver}
         onDrop={commitDrop}
