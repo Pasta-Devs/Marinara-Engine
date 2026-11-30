@@ -110,7 +110,7 @@ import { useApplyRegex } from "../../hooks/use-apply-regex";
 import { getDefaultChatTextColor, useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
-import { parseChatMetadata } from "../../lib/chat-display";
+import { getChatDisplayName, parseChatMetadata } from "../../lib/chat-display";
 import { useTranslate } from "../../hooks/use-translate";
 import { api } from "../../lib/api-client";
 import { applyTextareaQuoteFormat } from "../../lib/textarea-quotes";
@@ -123,7 +123,9 @@ import {
   getTTSPersonaVoice,
   resolveTTSMessagePersona,
   withTTSVoiceRequestCacheKeys,
+  type TTSVoiceRequest,
 } from "../../lib/tts-dialogue";
+import { buildMessageTTSVoiceRequests } from "../../lib/tts-roleplay-speaker-extractor";
 import { DIALOGUE_QUOTE_PATTERN_SOURCE, HTML_SAFE_DIALOGUE_QUOTE_PATTERN_SOURCE } from "../../lib/dialogue-quotes";
 import { resolveMessageRewriteVersions } from "../../lib/message-rewrite-versions";
 import { convertChatHtmlNewlines } from "../../lib/chat-html-newlines";
@@ -2757,26 +2759,37 @@ export const ChatMessage = memo(function ChatMessage({
     (speaker?: string | null) => isTTSSpeakerAmbiguous(speaker, characterMap ?? [], ttsPersona),
     [characterMap, ttsPersona],
   );
+  // The visual novel's paragraphs, then the cache keys Auto-play gives the same lines.
+  const keyTTSVoiceRequests = useCallback(
+    (requests: TTSVoiceRequest[]) =>
+      ttsConfig
+        ? withTTSVoiceRequestCacheKeys(
+            visualNovel || followSpeechParagraphs
+              ? withRoleplayTTSParagraphs(requests, spokenContent, ttsConfig)
+              : requests,
+            ttsConfig,
+            message.id,
+          )
+        : [],
+    [followSpeechParagraphs, message.id, spokenContent, ttsConfig, visualNovel],
+  );
   const ttsVoiceRequests = useMemo(() => {
     if (!ttsConfig) return [];
-    const requests = buildTTSVoiceRequests(
-      spokenContent,
-      ttsConfig,
-      ttsSpeakerName,
-      ttsFallbackId,
-      resolveTTSCharacterId,
-      message.role === "user" && !mappedUserPersona ? undefined : ttsPersona,
-      ambiguousTTSSpeaker,
-    );
-    return withTTSVoiceRequestCacheKeys(
-      visualNovel || followSpeechParagraphs ? withRoleplayTTSParagraphs(requests, spokenContent, ttsConfig) : requests,
-      ttsConfig,
-      message.id,
+    return keyTTSVoiceRequests(
+      buildTTSVoiceRequests(
+        spokenContent,
+        ttsConfig,
+        ttsSpeakerName,
+        ttsFallbackId,
+        resolveTTSCharacterId,
+        message.role === "user" && !mappedUserPersona ? undefined : ttsPersona,
+        ambiguousTTSSpeaker,
+      ),
     );
   }, [
     spokenContent,
-    message.id,
     ambiguousTTSSpeaker,
+    keyTTSVoiceRequests,
     resolveTTSCharacterId,
     ttsConfig,
     ttsSpeakerName,
@@ -2784,9 +2797,48 @@ export const ChatMessage = memo(function ChatMessage({
     ttsPersona,
     mappedUserPersona,
     message.role,
-    visualNovel,
-    followSpeechParagraphs,
   ]);
+  // With the Roleplay speaker extractor on, a reply is read the way Auto-play read it: split by the extractor, whose
+  // kept answer brings back the clips Auto-play cached. Asking the extractor is a model call, so it waits for a tap.
+  const usesTTSSpeakerExtractor =
+    isRoleplay && message.role !== "user" && Boolean(ttsConfig?.roleplaySpeakerExtractorEnabled);
+  const buildExtractedTTSVoiceRequests = useCallback(
+    async (cachedOnly = false) => {
+      if (!ttsConfig) return { requests: [] };
+      const { requests, speakersCacheKey } = await buildMessageTTSVoiceRequests({
+        text: spokenContent,
+        config: ttsConfig,
+        fallbackSpeaker: ttsSpeakerName,
+        fallbackCharacterId: ttsFallbackId,
+        resolveCharacterIdForSpeaker: resolveTTSCharacterId,
+        persona: ttsPersona,
+        isAmbiguousSpeaker: ambiguousTTSSpeaker,
+        speakers: {
+          chatName: getChatDisplayName(useChatStore.getState().activeChat),
+          characters: (chatCharacterIds ?? []).flatMap((id) => characterMap?.get(id)?.name || []),
+          user: personaInfo?.name,
+          messageAuthor: message.characterId ? characterMap?.get(message.characterId)?.name : undefined,
+          debugMode: useUIStore.getState().debugMode,
+        },
+        cachedOnly,
+      });
+      return { requests: keyTTSVoiceRequests(requests), speakersCacheKey };
+    },
+    [
+      ambiguousTTSSpeaker,
+      characterMap,
+      chatCharacterIds,
+      keyTTSVoiceRequests,
+      message.characterId,
+      personaInfo?.name,
+      resolveTTSCharacterId,
+      spokenContent,
+      ttsConfig,
+      ttsFallbackId,
+      ttsPersona,
+      ttsSpeakerName,
+    ],
+  );
   const hasTTSContent = ttsVoiceRequests.length > 0;
   const [ttsState, setTTSState] = useState(ttsService.getState());
   const [ttsActiveId, setTTSActiveId] = useState<string | null>(ttsService.getActiveId());
@@ -2830,21 +2882,29 @@ export const ChatMessage = memo(function ChatMessage({
       ttsService.stop();
     } else {
       if (!hasTTSContent) return;
-      void ttsService.speakSequence(ttsVoiceRequests, message.id, {
-        chatId: message.chatId,
-        progressive: ttsConfig?.progressivePlayback,
-        volume: ttsLinePlaybackVolume,
-        onChunkStart: (_request, index) =>
-          notifyRoleplayTTSParagraph(message.chatId, message.id, ttsVoiceRequests, index),
-      });
+      let spoken = ttsVoiceRequests;
+      void ttsService.speakSequence(
+        usesTTSSpeakerExtractor
+          ? buildExtractedTTSVoiceRequests().then(({ requests }) => (spoken = requests))
+          : ttsVoiceRequests,
+        message.id,
+        {
+          chatId: message.chatId,
+          progressive: ttsConfig?.progressivePlayback,
+          volume: ttsLinePlaybackVolume,
+          onChunkStart: (_request, index) => notifyRoleplayTTSParagraph(message.chatId, message.id, spoken, index),
+        },
+      );
     }
   }, [
+    buildExtractedTTSVoiceRequests,
     hasTTSContent,
     message.chatId,
     message.id,
     ttsConfig?.progressivePlayback,
     ttsLinePlaybackVolume,
     ttsVoiceRequests,
+    usesTTSSpeakerExtractor,
   ]);
 
   const handlePauseResumeTTS = useCallback(() => {
@@ -2864,7 +2924,8 @@ export const ChatMessage = memo(function ChatMessage({
 
   // Drop this message's cached clips (primary keys and text aliases) so the
   // next Speak regenerates them instead of replaying audio synthesized by an
-  // older provider or configuration. Deliberately does NOT re-speak: awaiting
+  // older provider or configuration. The speaker extractor's kept answer goes
+  // too, so that Speak asks it again. Deliberately does NOT re-speak: awaiting
   // a full speakSequence parked the spinner until the reply finished playing,
   // and auto-playing audio the user never asked for.
   const handleClearCachedVoice = useCallback(() => {
@@ -2879,7 +2940,12 @@ export const ChatMessage = memo(function ChatMessage({
     setClearingTTS(true);
     void (async () => {
       try {
-        await ttsService.clearCachedAudio(ttsVoiceRequests);
+        const extracted = usesTTSSpeakerExtractor ? await buildExtractedTTSVoiceRequests(true) : null;
+        await ttsService.clearCachedAudio([
+          ...ttsVoiceRequests,
+          ...(extracted?.requests ?? []),
+          ...(extracted?.speakersCacheKey ? [{ cacheKey: extracted.speakersCacheKey }] : []),
+        ]);
       } catch (err) {
         console.warn("[TTS] Clearing the cached voice failed:", err);
         toast.error(localizeUi("ui.chat.chatmessage.clearCachedVoiceFailed"));
@@ -2887,7 +2953,15 @@ export const ChatMessage = memo(function ChatMessage({
         setClearingTTS(false);
       }
     })();
-  }, [clearingTTS, hasTTSContent, localizeUi, message.id, ttsVoiceRequests]);
+  }, [
+    buildExtractedTTSVoiceRequests,
+    clearingTTS,
+    hasTTSContent,
+    localizeUi,
+    message.id,
+    ttsVoiceRequests,
+    usesTTSSpeakerExtractor,
+  ]);
 
   useEffect(() => {
     if (

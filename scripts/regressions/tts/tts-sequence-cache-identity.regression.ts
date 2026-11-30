@@ -5,6 +5,7 @@ import ts from "typescript";
 import { ttsConfigSchema } from "../../../packages/shared/src/types/tts.js";
 import { withTTSVoiceRequestCacheKeys } from "../../../packages/client/src/lib/tts-dialogue.js";
 import { ttsService, type TTSSpeakRequest } from "../../../packages/client/src/lib/tts-service.js";
+import { buildMessageTTSVoiceRequests } from "../../../packages/client/src/lib/tts-roleplay-speaker-extractor.js";
 import {
   __resetTTSMemoryCacheForTests,
   deleteCachedTTSAudioKeys,
@@ -308,6 +309,56 @@ try {
           api.textKey(alternate, { chunk: "Same chunk.", voice: "same-voice" }),
         "Game narration persistent aliases distinguish connections",
       );
+  }
+
+  // #9969: Auto-play and the Speak button build a Roleplay reply's lines with buildMessageTTSVoiceRequests. The speaker
+  // extractor's answer is kept beside the clips, so tapping Speak after Auto-play asks neither it nor the voice again.
+  const extractorConfig = ttsConfigSchema.parse({
+    source: "openai",
+    voice: "same-voice",
+    roleplaySpeakerExtractorEnabled: true,
+    roleplaySpeakerExtractorEmotionsEnabled: true,
+  });
+  const audioFetch = globalThis.fetch;
+  let extractorCalls = 0;
+  globalThis.fetch = async (url, init) => {
+    if (!String(url).endsWith("/tts/roleplay-speaker-extractor")) return audioFetch(url, init);
+    extractorCalls += 1;
+    return Response.json({ segments: [{ kind: "dialogue", speaker: "Mira", text: "[warmly] Welcome back." }] });
+  };
+  try {
+    const reply = {
+      text: 'Mira looks up. "Welcome back."',
+      config: extractorConfig,
+      fallbackSpeaker: "Mira",
+      speakers: { chatName: "Tavern", characters: ["Mira"], user: "Ash", messageAuthor: "Mira", debugMode: false },
+    };
+    const keyed = async (input: typeof reply & { cachedOnly?: boolean }) =>
+      withTTSVoiceRequestCacheKeys((await buildMessageTTSVoiceRequests(input)).requests, extractorConfig, "reply");
+    const autoplay = await keyed(reply);
+    const beforeReplay = sent.length;
+    await ttsService.speakSequence(autoplay, "reply");
+    check(sent.length === beforeReplay + 1, "Auto-play reads the extracted line once");
+    let spokenText = "";
+    await ttsService.speakSequence(keyed(reply), "reply", { onChunkStart: (line) => (spokenText = line.text) });
+    check(extractorCalls === 1, "Speak reuses the extractor answer Auto-play kept");
+    check(spokenText === "[warmly] Welcome back.", "Speak reads the extractor's line, emotion cue included");
+    check(sent.length === beforeReplay + 1, "Speak replays the clip Auto-play cached");
+    const unread = await keyed({ ...reply, text: "Another reply.", cachedOnly: true });
+    check(extractorCalls === 1 && unread[0]?.text === "Another reply.", "a cache-only build never asks the extractor");
+
+    let release!: (lines: TTSSpeakRequest[]) => void;
+    const preparing = ttsService.speakSequence(
+      new Promise<TTSSpeakRequest[]>((resolve) => (release = resolve)),
+      "pending",
+    );
+    check(ttsService.getState() === "loading" && ttsService.getActiveId() === "pending", "preparing lines is loading");
+    ttsService.stop();
+    release([{ text: "Never read.", voice: "same-voice", cacheKey: "never-read" }]);
+    await preparing;
+    check(ttsService.getState() === "idle" && sent.length === beforeReplay + 1, "a stop while preparing reads nothing");
+  } finally {
+    globalThis.fetch = audioFetch;
   }
   assert.deepEqual(failures, [], `Cache identity failures: ${failures.join("; ")}`);
   console.log("TTS sequence cache identity: source, voice, aliases, cleanup and native chat/Game controls passed");

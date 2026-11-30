@@ -575,7 +575,23 @@ class TTSService {
    * Generate every request first, then play the resulting clips in order.
    * This keeps multi-speaker dialogue from starting until the whole spoken queue is ready.
    */
-  async speakSequence(requests: TTSSpeakRequest[], id?: string, options: TTSSpeakSequenceOptions = {}): Promise<void> {
+  async speakSequence(
+    requests: TTSSpeakRequest[] | Promise<TTSSpeakRequest[]>,
+    id?: string,
+    options: TTSSpeakSequenceOptions = {},
+  ): Promise<void> {
+    if (!Array.isArray(requests)) {
+      // Lines still being prepared (by the Roleplay speaker extractor) already count as this reading loading:
+      // a second tap stops it and the other Speak buttons wait. The tap primes playback before it is lost.
+      this.stop();
+      const sequence = ++this.sequence;
+      this.preparePlayback();
+      this.setState("loading", id ?? null);
+      const ready = await requests.catch(() => []);
+      if (!this.isCurrentSequence(sequence)) return;
+      if (!ready.some((request) => request.text.trim())) return this.setState("idle");
+      return this.speakSequence(ready, id, options);
+    }
     const playableRequests = requests.filter((request) => request.text.trim().length > 0);
     if (playableRequests.length === 0) return;
 

@@ -6,7 +6,15 @@ import {
 } from "@marinara-engine/shared";
 import { api } from "./api-client";
 import {
+  getCachedTTSAudioBlob,
+  getOrCreateCachedTTSAudioBlob,
+  TTS_SPEAKER_SEGMENTS_KEY_PREFIX,
+} from "./tts-audio-cache";
+import {
+  buildTTSVoiceRequests,
   cleanTTSInputText,
+  filterTTSText,
+  hashTTSCacheKey,
   normalizeTTSCharacterName,
   getTTSPersonaVoice,
   isTTSPersonaSpeaker,
@@ -31,6 +39,75 @@ export async function extractRoleplayTTSSpeakers(
 ): Promise<TTSRoleplaySpeakerExtractorResponse> {
   const response = await api.post<unknown>("/tts/roleplay-speaker-extractor", input);
   return ttsRoleplaySpeakerExtractorResponseSchema.parse(response);
+}
+
+export type MessageTTSVoiceRequestsInput = {
+  text: string;
+  config: TTSConfig;
+  fallbackSpeaker?: string | null;
+  fallbackCharacterId?: string | null;
+  resolveCharacterIdForSpeaker?: (speaker?: string | null) => string | null | undefined;
+  persona?: TTSVoicePersona | null;
+  isAmbiguousSpeaker?: (speaker?: string | null) => boolean;
+  /** Given for a Roleplay reply: while the speaker extractor is on, it splits the text by speaker. */
+  speakers?: {
+    chatName?: string | null;
+    characters: string[];
+    user?: string | null;
+    messageAuthor?: string | null;
+    debugMode: boolean;
+  } | null;
+  /** Only reuse an answer the extractor already gave for this text; never ask it. */
+  cachedOnly?: boolean;
+};
+
+/**
+ * The voice requests for one chat message. Auto-play and the Speak button both build them here, so they reach the same
+ * cached clips. The speaker extractor's answer is kept beside the clips: reading the reply again asks neither the
+ * extractor nor the voice provider. `speakersCacheKey` names that answer, so clearing the message's voice forgets it.
+ */
+export async function buildMessageTTSVoiceRequests(
+  input: MessageTTSVoiceRequestsInput,
+): Promise<{ requests: TTSVoiceRequest[]; speakersCacheKey?: string }> {
+  const { text, config, speakers } = input;
+  const voiceArgs = [
+    input.fallbackSpeaker,
+    input.fallbackCharacterId,
+    input.resolveCharacterIdForSpeaker,
+    input.persona,
+    input.isAmbiguousSpeaker,
+  ] as const;
+  const standardRequests = () => buildTTSVoiceRequests(text, config, ...voiceArgs);
+  if (!speakers || !config.roleplaySpeakerExtractorEnabled) return { requests: standardRequests() };
+
+  const extractorInput: ExtractRoleplayTTSSpeakersInput = {
+    message: filterTTSText(text, config),
+    group: speakers.chatName || speakers.characters.join(", "),
+    user: speakers.user || "User",
+    characters: speakers.characters,
+    messageAuthor: speakers.messageAuthor ?? undefined,
+    debugMode: speakers.debugMode,
+  };
+  // Everything the extractor's prompt is built from, so the same reply in the same chat reuses its answer.
+  const { debugMode: _debugMode, ...prompt } = extractorInput;
+  const speakersCacheKey = `${TTS_SPEAKER_SEGMENTS_KEY_PREFIX}${hashTTSCacheKey(
+    JSON.stringify([config.roleplaySpeakerExtractorEmotionsEnabled, prompt]),
+  )}`;
+  try {
+    const saved = input.cachedOnly
+      ? await getCachedTTSAudioBlob(speakersCacheKey)
+      : await getOrCreateCachedTTSAudioBlob(
+          speakersCacheKey,
+          async () =>
+            new Blob([JSON.stringify(await extractRoleplayTTSSpeakers(extractorInput))], { type: "application/json" }),
+        );
+    if (!saved) return { requests: standardRequests(), speakersCacheKey };
+    const { segments } = ttsRoleplaySpeakerExtractorResponseSchema.parse(JSON.parse(await saved.text()));
+    return { requests: buildExtractedRoleplayTTSVoiceRequests(segments, config, ...voiceArgs), speakersCacheKey };
+  } catch (error) {
+    console.warn("[TTS] Roleplay speaker extractor failed; reading the message without it.", error);
+    return { requests: standardRequests(), speakersCacheKey };
+  }
 }
 
 export function buildExtractedRoleplayTTSVoiceRequests(
