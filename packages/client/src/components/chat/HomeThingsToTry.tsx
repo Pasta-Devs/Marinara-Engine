@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { DISCOVERY_TRAILS, type DiscoveryTrailId } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
+import { isApplePlatform } from "../../lib/command-center";
 import {
   THINGS_TO_TRY_BY_ID,
   THINGS_TO_TRY_TASKS,
@@ -76,9 +77,11 @@ export const THINGS_TO_TRY_TRAIL_ICONS: Record<DiscoveryTrailId, ComponentType<L
 
 function useTaskText() {
   const { t } = useTranslation();
+  // The search task names the shortcut this keyboard uses (⌘K on a Mac, iPad or iPhone).
+  const keys = isApplePlatform() ? "⌘K" : "Ctrl+K";
   return {
     t,
-    title: (task: ThingsToTryTask) => t(thingsToTryTaskKey(task.id), task.title),
+    title: (task: ThingsToTryTask) => t(thingsToTryTaskKey(task.id), task.title, { keys }),
     trail: (trail: DiscoveryTrailId) => t(thingsToTryTrailKey(trail), THINGS_TO_TRY_TRAIL_NAMES[trail]),
   };
 }
@@ -88,8 +91,13 @@ function useShowTask(beforeRun?: () => void) {
   const runStep = useRunFeatureStep();
   return (task: ThingsToTryTask) => {
     beforeRun?.();
+    if (task.show?.kind === "search") {
+      useUIStore.getState().setOmnibarOpen(true);
+      return;
+    }
     if (task.show && runStep(task.show)) return;
-    useUIStore.getState().openModal("docs-viewer", { initialDoc: task.guide });
+    const touch = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
+    useUIStore.getState().openModal("docs-viewer", { initialDoc: (touch && task.touchGuide) || task.guide });
   };
 }
 
@@ -173,7 +181,9 @@ export function ThingsToTryWidget({ fallback }: { fallback: ReactNode }) {
                   <Icon size="0.95rem" aria-hidden="true" />
                 </span>
                 <span className="min-w-0">
-                  <span className="mari-home-widget-shortcut__title line-clamp-1 text-xs font-bold">{label}</span>
+                  <span className="mari-home-widget-shortcut__title line-clamp-1 text-xs font-bold max-md:line-clamp-2">
+                    {label}
+                  </span>
                   <span className="mari-home-widget-shortcut__description line-clamp-1 text-[0.65rem] text-[var(--muted-foreground)]">
                     {basics
                       ? t("guideQuests.tabBasics", "AI basics")
@@ -222,7 +232,10 @@ export function ThingsToTryWidget({ fallback }: { fallback: ReactNode }) {
                 <Icon size="0.95rem" aria-hidden="true" />
               </span>
               <span className="min-w-0">
-                <span className="mari-home-widget-shortcut__title line-clamp-1 text-xs font-bold">{title(task)}</span>
+                {/* Phones: a long task wraps to two lines instead of being cut (PH-9). */}
+                <span className="mari-home-widget-shortcut__title line-clamp-1 text-xs font-bold max-md:line-clamp-2">
+                  {title(task)}
+                </span>
                 <span className="mari-home-widget-shortcut__description line-clamp-1 text-[0.65rem] text-[var(--muted-foreground)]">
                   {trail(task.trail)}
                 </span>
@@ -296,7 +309,8 @@ function TaskRow({
   return (
     <li
       className={cn(
-        "flex items-center gap-2 rounded-xl px-2 py-1.5",
+        // Phones: the actions go under the title, so a long title isn't squeezed into a narrow column (PH-9).
+        "flex items-center gap-2 rounded-xl px-2 py-1.5 max-md:flex-wrap max-md:gap-y-0.5",
         (done || skipped) && "text-[var(--muted-foreground)]",
       )}
       data-things-to-try-task={task.id}
@@ -325,7 +339,7 @@ function TaskRow({
           <span className="block text-[0.7rem]">{t("thingsToTry.skipped", "Skipped")}</span>
         ) : null}
       </span>
-      <span className="flex shrink-0 items-center gap-1">
+      <span className="flex shrink-0 items-center gap-1 max-md:basis-full max-md:pl-7 max-md:[[dir=rtl]_&]:pl-0 max-md:[[dir=rtl]_&]:pr-7">
         {!done ? (
           <button
             type="button"

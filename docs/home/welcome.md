@@ -77,11 +77,13 @@ Professor Mari can make a personal widget for you if you ask her. Installed agen
 
 The **Things to try** widget suggests the next three features to try. Each task builds on the one before it: a gallery picture becomes a sticker, and the sticker gets sent in a chat.
 
-- Click a task to open the spot in the app. If it has no spot, its guide opens.
+It starts with the **Core** trail, the first things a new user needs: connect an AI provider, find a character (browse online or import a card file), make a persona, start a Conversation and a Roleplay chat, swipe to another reply, edit a message, and find things with search. If you're coming from SillyTavern, **Coming from SillyTavern? Import your data** shows from the start; it is optional, so skip it if it isn't for you. Starting a Game opens the **Game mode** trail, and adding Home widgets and saving a Chat settings layout are in **Your workspace**.
+
+- Click a task to open the spot in the app. A search task opens search, and a Start task starts that chat's setup. If a task has no spot, its guide opens; on a phone or tablet, swiping and editing open the touch gestures.
 - Click the check to mark it done, or the cross to skip it. A skipped task never shows again.
-- Most tasks tick themselves when Marinara sees you've done them, such as a chat in that mode or a sticker label. Tick the others yourself.
+- Most tasks tick themselves when Marinara sees you've done them, such as a chat in that mode, a swipe or an edit, or a sticker label. Tick the others yourself.
 - **See all** lists every task by trail, with **Show me**. A trail's tasks show once the tasks they build on are done. Trails under **Only in this layout** cover features of the new layout.
-- Finishing a trail unlocks its **Explorer** achievement.
+- Finishing a trail unlocks its **Explorer** achievement. Optional tasks aren't needed for it.
 
 The widget follows **Feature tips** in **Settings > General > Confirmations & Help**. With tips off, it shows the guide links. Progress is saved in this browser.
 

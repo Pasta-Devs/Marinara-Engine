@@ -1704,6 +1704,9 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     const control = result.control;
     if (!control || control.type !== "toggle") return;
     markTry("command");
+    // Things to try: a setting turned on from search, by the row or by its switch.
+    markThingTried("C8");
+    markThingTried("C9");
     if (!result.id.startsWith("settings-control:")) {
       control.onChange(nextValue);
       return;
@@ -1757,10 +1760,6 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     }
     autoSelectionRef.current = false;
     setActiveResultId(result.id);
-    if (result.control?.type === "toggle") {
-      markThingTried("C8");
-      markThingTried("C9");
-    }
     // A preset row opens the preset; its "Set default preset" button is the toggle (user panel 2, N8).
     if (result.category === "preset" && result.control?.type === "toggle") choose(result);
     else if (result.control?.type === "toggle") flipToggleControl(result, result.control.value !== true);

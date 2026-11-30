@@ -73,6 +73,7 @@ import { useRollingBackfillStore } from "../stores/backfill.store";
 import { homeFeedKeys } from "./use-home-feed";
 import { defaultNewChatPersonaId } from "../lib/new-chat-persona";
 import { personaCacheKeys } from "../lib/persona-cache";
+import { markThingTried } from "../lib/things-to-try-progress";
 
 export const chatKeys = {
   all: ["chats"] as const,
@@ -1886,6 +1887,7 @@ export function useUpdateMessage(chatId: string | null) {
       return { previous, revision };
     },
     onSuccess: (updated, { messageId, content }, context) => {
+      markThingTried("C6");
       if (chatId && context) {
         confirmRecentMessageContentEdit(
           chatId,
@@ -2380,6 +2382,7 @@ export function useSetActiveSwipe(chatId: string | null) {
       return { previous };
     },
     onSuccess: (updated, { messageId }) => {
+      markThingTried("C5");
       if (!chatId) return;
       if (!updated) {
         qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });

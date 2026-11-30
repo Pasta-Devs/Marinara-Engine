@@ -101,7 +101,9 @@ function parsePackageDocPath(path: string | null): { id: string; guide: string }
 
 export function OverhaulDocsPage({ tabId }: { tabId: string }) {
   const localize = useLocalizedUiText();
-  const path = useOverhaulStore((s) => s.docsTabs[tabId] ?? null);
+  // "guide.md#heading" opens the guide at that heading (Things to try's touch-screen passages).
+  const fullPath = useOverhaulStore((s) => s.docsTabs[tabId] ?? null);
+  const [path, anchor] = fullPath?.includes("#") ? (fullPath.split("#", 2) as [string, string]) : [fullPath, null];
   const setDocsPath = useOverhaulStore((s) => s.setDocsPath);
   // Phones show one pane at a time (the guide replaces the list, with its own back): back goes to the list first
   // (QC panel 3: Android's back skipped it).
@@ -218,13 +220,25 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
     });
     setOutline(items);
     setActiveHeading(null);
+    if (anchor) {
+      const slug = (text: string) =>
+        text
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}_\-\s]/gu, "")
+          .replace(/\s/gu, "-");
+      const target = [...contentEl.querySelectorAll<HTMLElement>("h2, h3")].find(
+        (heading) => slug(heading.textContent ?? "") === anchor,
+      );
+      target?.scrollIntoView({ block: "start" });
+      setDocsPath(tabId, path);
+    }
     // "> **Note:** …" blockquotes read as tinted callouts, as on the website.
     contentEl.querySelectorAll<HTMLElement>("blockquote.mari-md-blockquote").forEach((quote) => {
       const label = quote.querySelector("strong")?.textContent?.trim().toLowerCase() ?? "";
       const kind = label.match(/^(note|tip|warning|important|caution)\b/)?.[1];
       if (kind && quote.textContent?.trim().toLowerCase().startsWith(kind)) quote.dataset.callout = kind;
     });
-  }, [contentEl, rendered]);
+  }, [contentEl, rendered, anchor, path, setDocsPath, tabId]);
 
   // Highlight the outline entry for the section being read.
   useEffect(() => {

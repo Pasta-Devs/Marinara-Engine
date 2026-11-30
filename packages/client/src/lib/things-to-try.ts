@@ -11,6 +11,9 @@
  *   - "data": the server sees it in saved data (GET /api/discovery/progress).
  *   - "app": this app sees it (a setting, open tabs, a split); once seen it stays ticked here.
  *   - "hand": nothing saved shows it (it lives in a chat's messages, say), so the person ticks it.
+ *
+ * Task ids are stored in each browser's progress, so a task keeps its id when it moves to another trail
+ * (P2 and P3 lead Core, C4 opens Game mode, C10 and C11 are in Your workspace).
  */
 import { DISCOVERY_TRAILS, type DiscoveryTrailId } from "@marinara-engine/shared";
 import type { FeatureStep } from "./feature-finder";
@@ -27,11 +30,31 @@ export interface ThingsToTryTask {
   done: ThingsToTryDetection;
   /** Its guide, relative to the docs folder. */
   guide: string;
+  /** On a touch screen, Show me opens this guide passage instead (a guide path with a #heading). */
+  touchGuide?: string;
   /** What Show me does. Without one, Show me opens the guide. */
-  show?: FeatureStep;
+  show?: ThingsToTryShow;
+  /** Offered, but finishing the trail doesn't need it (only some people have SillyTavern data). */
+  optional?: boolean;
 }
 
-type Row = [id: string, title: string, after: string, done: ThingsToTryDetection, guide: string, show?: FeatureStep];
+/** A feature step, or opening search (the omnibar). */
+export type ThingsToTryShow = FeatureStep | { kind: "search" };
+
+type Row = [
+  id: string,
+  title: string,
+  after: string,
+  done: ThingsToTryDetection,
+  guide: string,
+  show?: ThingsToTryShow,
+];
+
+const TOUCH_GUIDES: Partial<Record<string, string>> = {
+  C5: "chats/messages.md#touch-gestures",
+  C6: "chats/messages.md#touch-gestures",
+};
+const OPTIONAL_TASKS = new Set(["C12"]);
 
 const lib = (panel: "characters" | "personas" | "lorebooks" | "presets" | "connections" | "agents"): FeatureStep => ({
   kind: "target",
@@ -44,7 +67,8 @@ const settings = (
   tab: "general" | "appearance" | "generations" | "addons" | "import" | "advanced",
   sectionId?: "chat-backgrounds" | "app-style" | "theme-library" | "image-generation" | "backup-export",
 ): FeatureStep => ({ kind: "target", target: { kind: "settings", tab, sectionId } });
-const start = (mode: "conversation" | "roleplay"): FeatureStep => ({ kind: "start-chat", mode });
+const start = (mode: "conversation" | "roleplay" | "game"): FeatureStep => ({ kind: "start-chat", mode });
+const search: ThingsToTryShow = { kind: "search" };
 const peek: FeatureStep = { kind: "chat-tool", tool: "peek-prompt" };
 const recall: FeatureStep = { kind: "chat-tool", tool: "memory-recall" };
 const mari: FeatureStep = { kind: "target", target: { kind: "professor" } };
@@ -62,6 +86,30 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
   core: [
     ["C1", "Connect an AI provider", "", "data", "connections/connecting-to-a-provider.md", lib("connections")],
     [
+      "P2",
+      "Find a character: browse online or import a card file",
+      "",
+      "data",
+      "characters/bot-browser.md",
+      surface("card-downloads"),
+    ],
+    [
+      "C12",
+      "Coming from SillyTavern? Import your data",
+      "",
+      "data",
+      "data/importing-from-sillytavern.md",
+      settings("import"),
+    ],
+    [
+      "P3",
+      "Make a persona, the one you play in chats",
+      "",
+      "data",
+      "characters/personas.md",
+      surface("persona-library"),
+    ],
+    [
       "C2",
       "Start a Conversation chat, texting like a DM",
       "C1",
@@ -77,20 +125,18 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "roleplay/getting-started.md",
       start("roleplay"),
     ],
-    ["C4", "Start a Game, where a game master runs the world", "C1", "data", "game/getting-started.md"],
-    ["C5", "Swipe to another version of a reply", "C2/C3", "hand", "chats/messages.md"],
-    ["C6", "Edit a message, yours or the AI's", "C2/C3", "hand", "chats/messages.md"],
-    ["C7", "Ask Professor Mari a question", "", "data", "home/professor-mari.md", mari],
+    ["C5", "Swipe to another version of a reply", "C2/C3", "app", "chats/messages.md"],
+    ["C6", "Edit a message, yours or the AI's", "C2/C3", "app", "chats/messages.md"],
     [
       "C8",
-      "Find something with search (Ctrl+K, or tap the title on a phone)",
+      "Find something with search ({{keys}}, or tap the title on a phone)",
       "",
       "app",
       "settings/settings-overview.md",
+      search,
     ],
-    ["C9", "Turn a setting on straight from search", "C8", "app", "settings/settings-overview.md"],
-    ["C10", "Rearrange Home: add Character of the Day or the Discovery desk", "", "app", "home/welcome.md"],
-    ["C11", "Rearrange Chat settings and save it as your favorite layout", "C3", "app", "chats/chat-settings.md"],
+    ["C9", "Turn a setting on straight from search", "C8", "app", "settings/settings-overview.md", search],
+    ["C7", "Ask Professor Mari a question", "", "data", "home/professor-mari.md", mari],
   ],
   characters: [
     [
@@ -100,22 +146,6 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "data",
       "characters/creating-and-editing-characters.md",
       surface("character-library"),
-    ],
-    [
-      "P2",
-      "Find and import a character in the Card Browser",
-      "",
-      "data",
-      "characters/bot-browser.md",
-      surface("card-downloads"),
-    ],
-    [
-      "P3",
-      "Make a persona and pick it in a chat",
-      "C2/C3",
-      "data",
-      "characters/personas.md",
-      surface("persona-library"),
     ],
     ["P4", "Play as one of your characters", "P1, P3", "data", "characters/choosing-your-persona.md"],
     [
@@ -272,7 +302,7 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
     ],
     ["L5", "Turn on Memory Recall in a long chat", "C3", "data", "agents/memory.md", recall],
     ["L6", "Make a chat summary", "C3", "data", "agents/memory.md"],
-    ["L7", "Turn on semantic search for a lorebook", "L1, M5", "data", "lorebooks/semantic-search.md"],
+    ["L7", "Turn on semantic search for a lorebook", "L1, M10", "data", "lorebooks/semantic-search.md"],
     [
       "L8",
       "Add a Knowledge agent and give it a file to look things up in",
@@ -308,6 +338,7 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
     ["S10", "Export part of a chat", "C3", "hand", "chats/export-import.md"],
   ],
   game: [
+    ["C4", "Start a Game, where a game master runs the world", "C1", "data", "game/getting-started.md", start("game")],
     ["Gm1", "Play your first turn", "C4", "hand", "game/getting-started.md"],
     ["Gm2", "Roll dice and make a skill check", "Gm1", "hand", "game/dice-and-skill-checks.md"],
     ["Gm3", "Pick MRPG class trees for a character", "Gm1", "hand", "game/mrpg-classes.md"],
@@ -347,6 +378,14 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
     ],
     ["M6", "Make a lorebook entry fire on a Decision statement", "M5, L1", "hand", "connections/decision-models.md"],
     [
+      "M10",
+      "Set up an embedding model, for search by meaning",
+      "C1",
+      "data",
+      "lorebooks/semantic-search.md",
+      lib("connections"),
+    ],
+    [
       "M7",
       "Star a model in a connection's model list",
       "C1",
@@ -382,7 +421,14 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "appearance/custom-css-themes.md",
       settings("addons", "theme-library"),
     ],
-    ["T2", "Pick a different font", "", "app", "appearance/fonts.md", settings("appearance", "app-style")],
+    [
+      "T2",
+      "Add a font (a Google Font by name, or your own file) and pick it",
+      "",
+      "app",
+      "appearance/fonts.md",
+      settings("appearance", "app-style"),
+    ],
     [
       "T3",
       "Set a default Roleplay background and blur",
@@ -419,6 +465,8 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
     ["X10", "Open Achievements", "", "app", "home/achievements.md"],
   ],
   workspace: [
+    ["C10", "Add a widget to Home, like Daily encounter or Discovery desk", "", "app", "home/welcome.md"],
+    ["C11", "Rearrange Chat settings and save it as your favorite layout", "C3", "app", "chats/chat-settings.md"],
     ["KW1", "Keep two things open as tabs and switch between them", "C2/C3", "app", "home/tabs-and-drafts.md"],
     ["KW2", "Put tabs in a group, then rename the group", "KW1", "app", "home/tabs-and-drafts.md"],
     ["KW3", "Close a tab, then bring it back with Reopen closed tab", "KW1", "app", "home/tabs-and-drafts.md"],
@@ -497,6 +545,8 @@ export const THINGS_TO_TRY_TASKS: readonly ThingsToTryTask[] = DISCOVERY_TRAILS.
     done,
     guide,
     show,
+    ...(TOUCH_GUIDES[id] ? { touchGuide: TOUCH_GUIDES[id] } : {}),
+    ...(OPTIONAL_TASKS.has(id) ? { optional: true } : {}),
   })),
 );
 
@@ -567,8 +617,9 @@ export function rankTrails(modes: ChatModeCounts | null, hotTrail: DiscoveryTrai
 }
 
 /**
- * The next tasks to show: unlocked, not done, not skipped. One from each trail in rank order,
- * then a second pass, so the list mixes trails instead of draining one.
+ * The next tasks to show: unlocked, not done, not skipped. Core's open tasks come first, since they are what a
+ * new person needs; then one from each trail in rank order, then a second pass, so the list mixes trails
+ * instead of draining one.
  */
 export function pickNextTasks(
   done: ReadonlySet<string>,
@@ -577,8 +628,13 @@ export function pickNextTasks(
   count = 3,
 ): ThingsToTryTask[] {
   const open = (task: ThingsToTryTask) => !done.has(task.id) && !skipped.has(task.id) && isTaskUnlocked(task, done);
-  const queues = trails.map((trail) => THINGS_TO_TRY_TASKS.filter((task) => task.trail === trail && open(task)));
-  const picked: ThingsToTryTask[] = [];
+  const picked: ThingsToTryTask[] = THINGS_TO_TRY_TASKS.filter((task) => task.trail === "core" && open(task)).slice(
+    0,
+    count,
+  );
+  const queues = trails
+    .filter((trail) => trail !== "core")
+    .map((trail) => THINGS_TO_TRY_TASKS.filter((task) => task.trail === trail && open(task)));
   for (let round = 0; picked.length < count && queues.some((queue) => queue.length > round); round++) {
     for (const queue of queues) {
       const task = queue[round];
@@ -589,9 +645,9 @@ export function pickNextTasks(
   return picked;
 }
 
-/** Trails whose every task is done (skipped ones don't count). */
+/** Trails whose every task is done (skipped ones don't count; optional ones aren't needed). */
 export function finishedTrails(done: ReadonlySet<string>): DiscoveryTrailId[] {
   return DISCOVERY_TRAILS.filter((trail) =>
-    THINGS_TO_TRY_TASKS.filter((task) => task.trail === trail.id).every((task) => done.has(task.id)),
+    THINGS_TO_TRY_TASKS.filter((task) => task.trail === trail.id && !task.optional).every((task) => done.has(task.id)),
   ).map((trail) => trail.id);
 }
