@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Reorder, useDragControls } from "framer-motion";
 import { Lock, MoreHorizontal, Unlock } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -19,11 +19,17 @@ import {
   type ChatToolsMenuEntry,
 } from "../../stores/chat-tools-menu.store";
 
+/** A touch that moves this far is a drag, not a tap. */
+const TOUCH_DRAG_PX = 10;
+/** A touch this soon after the list scrolled may be stopping a fling, so the browser's click decides. */
+const SCROLL_SETTLE_MS = 150;
+
 function ToolButton({
   entry,
   position,
   count,
   locked,
+  scrolledAt,
   onOpen,
   onMove,
 }: {
@@ -31,6 +37,7 @@ function ToolButton({
   position: number;
   count: number;
   locked: boolean;
+  scrolledAt: RefObject<number>;
   onOpen: () => void;
   onMove: (direction: -1 | 1) => void;
 }) {
@@ -38,6 +45,8 @@ function ToolButton({
   const dragControls = useDragControls();
   const hintId = useId();
   const suppressClick = useRef(false);
+  /** Where a one-finger touch started, until it moves far enough to be a drag. */
+  const tapStart = useRef<{ x: number; y: number } | null>(null);
   return (
     <Reorder.Item
       value={entry.id}
@@ -75,7 +84,30 @@ function ToolButton({
         }}
         onPointerDown={(event) => {
           if (!locked && event.button === 0)
-            dragControls.start(event, { distanceThreshold: event.pointerType === "touch" ? 10 : 4 });
+            dragControls.start(event, { distanceThreshold: event.pointerType === "touch" ? TOUCH_DRAG_PX : 4 });
+        }}
+        onTouchStart={(event) => {
+          const touch = event.touches.length === 1 ? event.touches[0] : undefined;
+          const flinging = performance.now() - scrolledAt.current < SCROLL_SETTLE_MS;
+          tapStart.current = touch && !flinging ? { x: touch.clientX, y: touch.clientY } : null;
+        }}
+        onTouchMove={(event) => {
+          const start = tapStart.current;
+          const touch = event.touches[0];
+          if (start && touch && Math.hypot(touch.clientX - start.x, touch.clientY - start.y) >= TOUCH_DRAG_PX)
+            tapStart.current = null;
+        }}
+        onTouchCancel={() => {
+          tapStart.current = null;
+        }}
+        onTouchEnd={(event) => {
+          const start = tapStart.current;
+          tapStart.current = null;
+          if (!start || suppressClick.current) return;
+          // A touch tap opens here, not from the browser's click: Chromium sends no click for a tap made just after
+          // a touch drag. Its click is cancelled too, since the menu closes and it would land on whatever was below.
+          if (event.cancelable) event.preventDefault();
+          onOpen();
         }}
         onKeyDown={(event) => {
           if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
@@ -111,6 +143,7 @@ export function ChatToolsMenu() {
   const [placed, setPlaced] = useState<WindowPoint>(() => getPhoneBubbleSlot(bounds, 1, size));
   const bubbleRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const scrolledAt = useRef(-Infinity);
   const locked = menu?.locked === true;
   const ids = orderChatTools(Object.keys(entries), menu?.order ?? [], points);
   const hasEntries = ids.length > 0;
@@ -226,6 +259,9 @@ export function ChatToolsMenu() {
             values={ids}
             onReorder={reorder}
             layoutScroll
+            onScroll={() => {
+              scrolledAt.current = performance.now();
+            }}
             className="flex min-h-0 w-full flex-col overflow-x-hidden overflow-y-auto overscroll-contain px-4"
           >
             {ids.map((id, index) => (
@@ -235,6 +271,7 @@ export function ChatToolsMenu() {
                 position={index + 1}
                 count={ids.length}
                 locked={locked}
+                scrolledAt={scrolledAt}
                 onOpen={() => {
                   close(false);
                   useFloatingWindowStore.getState().openWindow(id, bubbleRef.current);
