@@ -979,10 +979,14 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
     // Regenerate while the prompt loads cancels it with its run: the review never opens over the settings, and the
     // next run's failed picture can be reviewed and retried at once.
     const releaseSecondPreview = await holdPreview();
+    const previewSent = page.waitForRequest((sent) => sent.url().endsWith("/api/sprites/generate-sheet/preview"));
     const previewCancelled = page.waitForEvent("requestfailed", (failed) =>
       failed.url().endsWith("/api/sprites/generate-sheet/preview"),
     );
     await reviewPrompt.click();
+    // The cancel still reaches the request after a garbage collection (#9968).
+    await previewSent;
+    await page.requestGC();
     await dialog.getByRole("button", { name: "Regenerate", exact: true }).click();
     await expect(dialog.getByText("29 faces in 5 pictures.", { exact: true })).toBeVisible();
     sheets.length = 0;
