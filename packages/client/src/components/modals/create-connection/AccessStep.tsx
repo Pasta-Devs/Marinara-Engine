@@ -1,7 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { AlertCircle, Check, ChevronRight, Eye, EyeOff, ExternalLink } from "lucide-react";
 import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
-import { type APIProvider, type ProviderDefinition } from "@marinara-engine/shared";
+import {
+  LOCAL_SERVER_DEFAULT_PARALLEL,
+  isLocalServerAddress,
+  type APIProvider,
+  type ProviderDefinition,
+} from "@marinara-engine/shared";
 import { cn } from "../../../lib/utils";
 import { SECTION_HEADING_CLASS } from "../../connections/ConnectionBalance";
 import { CheckIcon, CheckLine, checkBorderClass, type FieldCheck } from "../../connections/AccessCheck";
@@ -305,7 +310,12 @@ export function AccessStep(props: AccessStepProps) {
                       min={1}
                       max={16}
                       value={props.maxJobs}
-                      placeholder={t("connections.accounts.editor.noLimit")}
+                      // A server of your own takes two at a time unless this says otherwise (as in the account editor).
+                      placeholder={
+                        props.provider === "custom" && isLocalServerAddress(props.baseUrl)
+                          ? String(LOCAL_SERVER_DEFAULT_PARALLEL)
+                          : t("connections.accounts.editor.noLimit")
+                      }
                       onChange={(event) => props.setMaxJobs(event.target.value)}
                       className={inputClass}
                     />
