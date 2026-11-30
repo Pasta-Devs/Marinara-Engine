@@ -147,6 +147,8 @@ export interface ChatOptions {
   onRateLimitPause?: (info: { attempt: number; delayMs: number; reason: "rate_limit" | "throttle" }) => void;
   /** Callback to receive the full response parts (for providers that return structured metadata like Gemini thought signatures) */
   onResponseParts?: (parts: unknown[]) => void;
+  /** Receives each chat completions request body as it goes out (Peek prompt's "Copy request JSON"). */
+  onRequestBody?: (body: Record<string, unknown>) => void;
   /** OpenRouter: preferred provider for model routing */
   openrouterProvider?: string | null;
   /** Encrypted reasoning items from a previous Responses API turn to replay for reasoning continuity */

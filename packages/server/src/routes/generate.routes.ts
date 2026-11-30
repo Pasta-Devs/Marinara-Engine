@@ -1373,6 +1373,9 @@ const SENT_SELFIE_MIME_TYPES: Record<string, string> = {
   gif: "image/gif",
 };
 
+/** A saved request body longer than this (pictures, a huge history) is left out; Peek prompt still shows its messages. */
+const MAX_CACHED_REQUEST_BODY_CHARS = 2_000_000;
+
 export async function generateRoutes(app: FastifyInstance, options: GenerateRouteOptions = {}) {
   const pendingTranslations = new Map<string, number>();
   registerSequentialGameTasks(app, ["/", "/retry-agents"]);
@@ -9936,6 +9939,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             );
           }
           let finalPromptSent: ChatMessage[] = [];
+          // The last chat completions body sent for this reply, for Peek prompt's "Copy request JSON".
+          let sentRequestBody: Record<string, unknown> | null = null;
+          const rememberRequestBody = (body: Record<string, unknown>) => {
+            sentRequestBody = body;
+          };
           const rememberMainPromptPreviewForAgents = (messages: ChatMessage[]) => {
             agentContext.memory._mainPromptPreview = promptPreviewForAgents(agentRoleplayPrompt ?? messages);
           };
@@ -10162,6 +10170,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   encryptedReasoningItems = items;
                 },
             onChatCompletionsReasoning: rememberChatCompletionsReasoning,
+            onRequestBody: rememberRequestBody,
           };
 
           let narratorMessages = initialProviderMessages;
@@ -10236,6 +10245,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                           encryptedReasoningItems = items;
                         },
                     onChatCompletionsReasoning: rememberChatCompletionsReasoning,
+                    onRequestBody: rememberRequestBody,
                   };
                 },
                 streaming: input.streaming,
@@ -12547,6 +12557,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 ...(m.providerMetadata ? { providerMetadata: m.providerMetadata } : {}),
               }),
             );
+            // The request body as it went out, bounded so a prompt full of pictures is not stored twice.
+            const requestBodyJson = sentRequestBody ? JSON.stringify(sentRequestBody) : "";
+            extraUpdate.cachedRequestBody =
+              requestBodyJson && requestBodyJson.length <= MAX_CACHED_REQUEST_BODY_CHARS ? sentRequestBody : null;
             // Cache the lorebook scan that produced the prompt so Active Context
             // reflects the last generation instead of a best-effort rescan.
             extraUpdate.lorebookScan = lorebookScanSnapshot;
@@ -12761,13 +12775,13 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               const staleExtra =
                 typeof staleMsg.extra === "string" ? JSON.parse(staleMsg.extra) : (staleMsg.extra ?? {});
               if (!staleExtra.cachedPrompt) continue;
-              await chats.updateMessageExtra(staleMsg.id, { cachedPrompt: null });
+              await chats.updateMessageExtra(staleMsg.id, { cachedPrompt: null, cachedRequestBody: null });
               // Also clean swipes
               const swipes = await chats.getSwipes(staleMsg.id);
               for (const sw of swipes) {
                 const swExtra = typeof sw.extra === "string" ? JSON.parse(sw.extra) : (sw.extra ?? {});
                 if (swExtra.cachedPrompt) {
-                  await chats.updateSwipeExtra(staleMsg.id, sw.index, { cachedPrompt: null });
+                  await chats.updateSwipeExtra(staleMsg.id, sw.index, { cachedPrompt: null, cachedRequestBody: null });
                 }
               }
             }

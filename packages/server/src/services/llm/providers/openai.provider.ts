@@ -1172,14 +1172,17 @@ export class OpenAIProvider extends BaseLLMProvider {
     for (const field of refusedParameterFields(refusalService, options.model)) {
       if (!isExplicit(field)) delete body[field];
     }
-    const send = () =>
-      llmFetch(url, {
+    const send = () => {
+      const json = JSON.stringify(body);
+      options.onRequestBody?.(JSON.parse(json) as Record<string, unknown>);
+      return llmFetch(url, {
         method: "POST",
         headers: this.buildHeaders(),
-        body: JSON.stringify(body),
+        body: json,
         bufferResponse: !stream,
         ...(options.signal ? { signal: options.signal } : {}),
       });
+    };
     let response = await send();
     if (response.ok) return response;
     let errorText = await response.text();

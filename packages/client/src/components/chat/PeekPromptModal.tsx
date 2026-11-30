@@ -12,7 +12,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { X, ChevronRight, ChevronDown, Copy, Search, ArrowUp, ArrowDown, List } from "lucide-react";
+import { X, ChevronRight, ChevronDown, Copy, Braces, Search, ArrowUp, ArrowDown, List } from "lucide-react";
 import { toast } from "sonner";
 import { cn, copyToClipboard } from "../../lib/utils";
 import { generationLevelLabel } from "../../lib/generation-level-label";
@@ -81,6 +81,8 @@ interface PeekPromptModalProps {
     exact?: boolean;
     generationInfo?: GenerationInfo | null;
     gameToolPlanning?: GameToolPlanningInfo | null;
+    /** The saved reply's request body as it went out, when the service takes chat completions. */
+    requestBody?: Record<string, unknown> | null;
     agentNote?: string;
     decisions?: { unanswered: string[]; dropped?: string[]; decisionModelSet: boolean };
     /** R2: the checkup of the reply this prompt produced. */
@@ -88,6 +90,9 @@ interface PeekPromptModalProps {
   };
   onClose: () => void;
 }
+
+/** Request body fields that are the prompt or the transport, not a setting: the pills leave them out. */
+const REQUEST_BODY_NON_SETTINGS = new Set(["messages", "tools", "stream", "stream_options"]);
 
 function sourceLabel(data: PeekPromptModalProps["data"]): string {
   if (data.exact) return "Exact Text Model Request";
@@ -909,10 +914,18 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
   const planner = data.gameToolPlanning;
   const params = data.parameters as Record<string, unknown> | null;
 
-  // Build parameter pills from generationInfo (cached) or assembled parameters
+  const requestBody = data.requestBody ?? null;
+  // Build parameter pills from the sent request body, generationInfo (cached) or assembled parameters
   const paramPills = useMemo(() => {
     const pills: Array<{ label: string; value: string }> = [];
-    if (gen) {
+    if (requestBody) {
+      // Every setting exactly as the request carried it, under its request key.
+      for (const [key, value] of Object.entries(requestBody)) {
+        if (REQUEST_BODY_NON_SETTINGS.has(key) || value === undefined) continue;
+        const text = typeof value === "string" ? value : JSON.stringify(value);
+        pills.push({ label: key, value: text.length > 80 ? `${text.slice(0, 79)}…` : text });
+      }
+    } else if (gen) {
       if (gen.temperature != null) pills.push({ label: "Temperature", value: String(gen.temperature) });
       if (gen.maxTokens != null) pills.push({ label: "Max Output Tokens", value: fmtTokens(gen.maxTokens) });
       if (gen.showThoughts) pills.push({ label: "Thinking", value: "On" });
@@ -941,7 +954,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
       if (params.assistantPrefill) pills.push({ label: "Assistant Prefill", value: "On" });
     }
     return pills;
-  }, [gen, params, localizeUi]);
+  }, [requestBody, gen, params, localizeUi]);
 
   const sectionRoleColor = (role: string, label: string) => {
     if (/last.?message/i.test(label) || role === "assistant") return PROMPT_TAG_ACTIVE_CLASS;
@@ -954,6 +967,15 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
     const text = data.messages.map((message) => `[${message.role}]\n${message.content}`).join("\n\n");
     if (await copyToClipboard(text)) {
       toast.success(localizeUi("ui.chat.peekpromptmodal.promptCopied"));
+    } else {
+      toast.error(localizeUi("ui.chat.peekpromptmodal.promptCopyFailed"));
+    }
+  };
+
+  const handleCopyRequest = async () => {
+    if (!requestBody) return;
+    if (await copyToClipboard(JSON.stringify(requestBody, null, 2))) {
+      toast.success(localizeUi("ui.chat.peekpromptmodal.requestCopied"));
     } else {
       toast.error(localizeUi("ui.chat.peekpromptmodal.promptCopyFailed"));
     }
@@ -1260,6 +1282,17 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                 )}
               </button>
             ) : null}
+            {requestBody ? (
+              <button
+                type="button"
+                onClick={() => void handleCopyRequest()}
+                className="ov-peek__iconbtn"
+                title={localizeUi("ui.chat.peekpromptmodal.copyRequest")}
+                aria-label={localizeUi("ui.chat.peekpromptmodal.copyRequest")}
+              >
+                <Braces size="0.875rem" />
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() => void handleCopyPrompt()}
@@ -1526,6 +1559,17 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
+            {requestBody ? (
+              <button
+                type="button"
+                onClick={() => void handleCopyRequest()}
+                className="mari-chat-style-control mari-chrome-control mari-chrome-control--small p-1.5"
+                title={localizeUi("ui.chat.peekpromptmodal.copyRequest")}
+                aria-label={localizeUi("ui.chat.peekpromptmodal.copyRequest")}
+              >
+                <Braces size="1rem" />
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() => void handleCopyPrompt()}

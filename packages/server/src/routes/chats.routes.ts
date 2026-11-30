@@ -4032,6 +4032,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       messages: Array<{ role: string; content: string; parts?: PeekPromptPart[] }>;
       generationInfo?: Record<string, unknown>;
       gameToolPlanning?: GameToolPlanningInfo;
+      requestBody?: Record<string, unknown>;
     } | null> => {
       const cachedPrompt = Array.isArray(extra.cachedPrompt)
         ? extra.cachedPrompt
@@ -4086,6 +4087,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       return {
         messages: cachedPrompt,
         generationInfo: isRecord(extra.generationInfo) ? extra.generationInfo : undefined,
+        requestBody: isRecord(extra.cachedRequestBody) ? extra.cachedRequestBody : undefined,
         gameToolPlanning:
           isRecord(planner) && typeof planner.model === "string" && typeof planner.provider === "string"
             ? {
@@ -4142,6 +4144,8 @@ export async function chatsRoutes(app: FastifyInstance) {
           characterId: promptSourceMessage.characterId ?? null,
           generationInfo: cached.generationInfo ?? null,
           gameToolPlanning: cached.gameToolPlanning ?? null,
+          // The request body exactly as it went out, with every sampler value (chat completions services).
+          requestBody: cached.requestBody ?? null,
           agentNote: requestedMessage
             ? "This is the exact cached text prompt sent for the selected turn."
             : "This is the cached text prompt saved after provider preparation for the active assistant swipe.",
@@ -5227,6 +5231,7 @@ export async function chatsRoutes(app: FastifyInstance) {
   const INTERNAL_EXPORT_EXTRA_KEYS = new Set([
     "advancedMemoryReceipt",
     "cachedPrompt",
+    "cachedRequestBody",
     "chatCompletionsReasoning",
     "chatSummaryFingerprint",
     "contextInjections",
