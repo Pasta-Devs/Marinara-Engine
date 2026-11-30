@@ -676,6 +676,7 @@ export interface STBulkImportResult {
     personas?: number;
     presets?: number;
     lorebooks?: number;
+    regexScripts?: number;
   };
   /** What came along beyond the counts, and what could not. */
   report?: STBulkImportReport;
@@ -964,7 +965,7 @@ export async function runSTBulkImport(
   const existingTagKeys =
     tagImportMode === "existing" && selectedCharacters.length > 0 ? await getExistingCharacterTagKeys(db) : undefined;
   const skipAlreadyImported = options.skipAlreadyImported !== false;
-  const skipped = { characters: 0, chats: 0, groupChats: 0, personas: 0, presets: 0, lorebooks: 0 };
+  const skipped = { characters: 0, chats: 0, groupChats: 0, personas: 0, presets: 0, lorebooks: 0, regexScripts: 0 };
   const report = emptyBulkImportReport();
   const missingPersonas = new Set<string>();
   const presetLeftOut = new Set<STPresetLeftOut>();
@@ -1506,7 +1507,17 @@ export async function runSTBulkImport(
       imported.regexScripts = 0;
       const converted = convertStRegexScripts(picked, {}, orderBase);
       report.regexSkipped += picked.length - converted.length;
+      // A global script with the same name and pattern is already here, e.g. from an earlier run.
+      const existingGlobal = new Set(
+        existing
+          .filter((script) => !script.targetCharacterIds || script.targetCharacterIds === "[]")
+          .map((script) => regexScriptFingerprint(script.name, script.findRegex)),
+      );
       for (const input of converted) {
+        if (skipAlreadyImported && existingGlobal.has(regexScriptFingerprint(input.name, input.findRegex))) {
+          skipped.regexScripts++;
+          continue;
+        }
         try {
           await regexStorage.create(input);
           imported.regexScripts++;

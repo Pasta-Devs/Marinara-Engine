@@ -596,6 +596,11 @@ try {
         world_info_max_recursion_steps: 0,
         world_info_budget_cap: 900,
       },
+      extension_settings: {
+        regex: [
+          { scriptName: "Fog to mist", findRegex: "/fog/g", replaceString: "mist", placement: [2], disabled: false },
+        ],
+      },
     }),
   );
   const wrenHeader = (meta: Record<string, unknown> = {}) => ({
@@ -667,6 +672,9 @@ try {
   assert.equal(again4.imported.presets + again4.imported.lorebooks, 0);
   assert.equal(again4.skipped?.presets, 1);
   assert.equal(again4.skipped?.lorebooks, 4);
+  assert.equal(folder4.imported.regexScripts, 1);
+  assert.equal(again4.imported.regexScripts, 0, "the global regex script is already here");
+  assert.equal(again4.skipped?.regexScripts, 1);
 
   // A single World Info file: recursion is SillyTavern's global setting, so the import says what it did.
   const recursive = await importSTLorebook(
