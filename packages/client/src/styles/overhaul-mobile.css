@@ -1970,6 +1970,14 @@
   position: absolute;
   inset: -0.75rem;
 }
+/* The touch screens' 44 px hit area (overhaul.css) outranks the rule above. At the page's 1.2 zoom it reached past
+   the padding of a row that ends in help (Agents' cost line) and scrolled the page sideways by 2 px: here it grows
+   sideways only within that padding. */
+:root[data-overhaul][data-marinara-touch-device="true"]
+  .ovm-cs-page__body
+  .cursor-help:not(#ov-hit):not(#ovm-x)::after {
+  inset: min(0px, calc((100% - 2.75rem) / 2)) -0.5rem;
+}
 /* Rows of icon buttons get room between them so a thumb hits only one. */
 .ov-cs.ov-cs .ovm-cs-page__body :is(.gap-0\.5, .gap-1):has(> button > svg:only-child) {
   gap: 0.25rem !important;
