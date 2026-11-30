@@ -5,7 +5,7 @@ import { useOverlayFocus } from "../../hooks/use-overlay-focus";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
-import { APP_VERSION } from "@marinara-engine/shared";
+import { APP_VERSION, type SettingsSectionId } from "@marinara-engine/shared";
 import { useMobileShellMediaQuery, useUIStore, type ChatModeShortcut } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
 import { useTrackAchievement } from "../../hooks/use-achievements";
@@ -71,6 +71,8 @@ interface TourStep {
   overhaulSettingsTab?: OverhaulSettingsTab;
   /** New layout: place the card beside its target by `side` alone, never on top of the pane it describes */
   besideTarget?: boolean;
+  /** New layout on phones and tablets: the Settings section to open, since their Settings page starts on a list */
+  phoneSettingsSection?: SettingsSectionId;
   /** New layout on phones: show the sidebar page on its Library view instead of opening `openPanel`'s page */
   phoneLibraryPage?: boolean;
 }
@@ -277,6 +279,8 @@ const OVERHAUL_STEPS: TourStep[] = [
   },
   {
     target: "panel-connections",
+    // Phones: the section's row is inside the closed Library page, so its Library button lights instead (PH-15).
+    highlightTargets: ["panel-buttons"],
     titleKey: "onboarding.overhaul.connections.title",
     bodyKey: "onboarding.overhaul.connections.body",
     side: "left",
@@ -286,6 +290,8 @@ const OVERHAUL_STEPS: TourStep[] = [
   },
   {
     target: "panel-agents",
+    // Phones: the section's row is inside the closed Library page, so its Library button lights instead (PH-15).
+    highlightTargets: ["panel-buttons"],
     titleKey: "onboarding.overhaul.agents.title",
     bodyKey: "onboarding.overhaul.agents.body",
     side: "left",
@@ -295,12 +301,15 @@ const OVERHAUL_STEPS: TourStep[] = [
   },
   {
     target: "panel-settings",
+    // Phones: the section's row is inside the closed Library page, so its Library button lights instead (PH-15).
+    highlightTargets: ["panel-buttons"],
     titleKey: "onboarding.overhaul.settings.title",
     bodyKey: "onboarding.overhaul.settings.body",
     side: "left",
     besideTarget: true,
     openPanel: "settings",
     overhaulSettingsTab: "data",
+    phoneSettingsSection: "sillytavern-import",
     sprite: { pose: "thinking" },
   },
   {
@@ -983,6 +992,8 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       // New layout: the section's page opens in the main area too, as the step says (Characters, Connections,
       // Agents, Settings on Data); the classic panel alone left Home on screen (NB-6, AU-11).
       if (useOverhaulStore.getState().enabled) openLibrarySection(currentStep.openPanel);
+      if (currentStep.phoneSettingsSection && useOverhaulStore.getState().enabled && !useOverhaulStore.getState().desktop)
+        useUIStore.getState().setSettingsTargetSectionId(currentStep.phoneSettingsSection);
       if (currentStep.settingsTab) {
         setSettingsTab(currentStep.settingsTab);
       }

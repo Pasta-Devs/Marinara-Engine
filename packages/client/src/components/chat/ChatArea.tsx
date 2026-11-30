@@ -728,10 +728,9 @@ const LocalChatArea = memo(function LocalChatArea({
   const regenerateMessageId = useChatStore((s) => s.regenerateMessageId);
   const chatBackground = useUIStore((s) => s.chatBackground);
   const pendingNewChatSetupId = useChatStore((s) => s.pendingNewChatSetups[activeChatId ?? ""]?.id ?? null);
-  // Phones and tablets in portrait: the Chat settings tip is the help's first step instead of a popup of its own (MOB12).
-  const chatIntroInHelp = useOverhaulMobile();
+  const overhaulLayoutMobile = useOverhaulMobile();
   const overhaulLayoutDesktop = useOverhaulActive();
-  const overhaulLayoutActive = overhaulLayoutDesktop || chatIntroInHelp;
+  const overhaulLayoutActive = overhaulLayoutDesktop || overhaulLayoutMobile;
   // One first-run surface at a time, and never over a sheet, page or window (MOB12, ONB-2).
   const chatCovered = useChatCovered();
   const helpSlotTaken = useFirstRunSlotTaken("chat-help");
@@ -1004,28 +1003,20 @@ const LocalChatArea = memo(function LocalChatArea({
     () => flattenLoadedMessagePages(msgData?.pages, messagePageSize),
     [messagePageSize, msgData?.pages],
   );
-  // First-run order in a chat (QC panel 2, D1): the mode's help goes first in a fresh chat, and the "This chat's
-  // settings live here" tip waits for a later visit; when the tip showed first, the help waits instead.
+  // First-run order in a chat (QC panel 2, D1; NB-11): the mode's help goes first in a fresh chat, and the "This
+  // chat's settings live here" tip waits for the first reply; when the tip showed first, the help waits instead.
   const chatIsFirstOfMode = (allChats ?? []).filter((candidate) => candidate.mode === chatMode).length === 1;
   const chatHasUserMessages = useMemo(
     () => (messages ?? []).some((message) => message.role === "user" && !isMessageHiddenFromUser(message)),
     [messages],
   );
   const chatHelpDue = useChatHelpDue(readChatHelpMode(chatMode), chatIsFirstOfMode, chatHasUserMessages);
-  const [firstRunVisit, setFirstRunVisit] = useState<{ chatId: string | null; help: boolean; intro: boolean }>({
+  const [firstRunVisit, setFirstRunVisit] = useState<{ chatId: string | null; intro: boolean }>({
     chatId: null,
-    help: false,
     intro: false,
   });
   const visitOf = (current: typeof firstRunVisit) =>
-    current.chatId === activeChatId ? current : { chatId: activeChatId, help: false, intro: false };
-  useEffect(() => {
-    if (!activeChatId || isLoading || !messages || !chatHelpDue) return;
-    setFirstRunVisit((current) => (visitOf(current).help ? current : { ...visitOf(current), help: true }));
-    // visitOf only reads activeChatId.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeChatId, chatHelpDue, isLoading, messages]);
-  const helpClaimsVisit = chatHelpDue || (firstRunVisit.chatId === activeChatId && firstRunVisit.help);
+    current.chatId === activeChatId ? current : { chatId: activeChatId, intro: false };
   const chatIntroOpen = firstRunVisit.chatId === activeChatId && firstRunVisit.intro;
   const handleChatWindowIntroOpenChange = useCallback(
     (open: boolean) => {
@@ -4459,8 +4450,11 @@ const LocalChatArea = memo(function LocalChatArea({
     <ChatWindowWelcomeModal
       presentationAllowed={
         chatWindowIntroAllowed &&
-        !chatIntroInHelp &&
-        !helpClaimsVisit &&
+        // One help item at a time: the mode's help first, this tip only after a reply has landed here, so it
+        // never opens over the greeting or while the first message is being typed (NB-11, PH-7, AU-20).
+        replyLandedChatId === activeChatId &&
+        !isTextStreaming &&
+        !chatHelpDue &&
         !chatCovered &&
         !introSlotTaken &&
         chat?.id === activeChatId &&
@@ -4492,7 +4486,7 @@ const LocalChatArea = memo(function LocalChatArea({
         autoOpenBlocked={
           // One onboarding thing per visit: the help goes first in a fresh chat; when the "Got it" tip already
           // showed on this visit, the help waits for a later one rather than swallowing the first tap (AC18).
-          (!chatIntroInHelp && chatIntroOpen) ||
+          chatIntroOpen ||
           // The app's own first-run windows (What's new, the AI basics offer...) go first.
           !chatWindowIntroAllowed ||
           chatCovered ||
