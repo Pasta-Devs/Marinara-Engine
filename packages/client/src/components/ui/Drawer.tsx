@@ -244,6 +244,15 @@ export function Drawer({
     });
   };
 
+  // A drag's first move can already be past the header, before or after the threshold. Capture the pointer there,
+  // so the drag's later moves and its release still reach the header.
+  const handleHeaderPointerLeave = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (dragRef.current?.pointerId === event.pointerId && event.buttons & 1) {
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+    handleHeaderPointerMove(event);
+  };
+
   const handleHeaderPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
@@ -293,6 +302,7 @@ export function Drawer({
         onClick={handleHeaderClick}
         onPointerDown={handleHeaderPointerDown}
         onPointerMove={handleHeaderPointerMove}
+        onPointerLeave={handleHeaderPointerLeave}
         onPointerUp={handleHeaderPointerUp}
         onPointerCancel={handleHeaderPointerCancel}
         className={cn(

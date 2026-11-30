@@ -7003,6 +7003,8 @@ test("empty focused chat composers keep keyboard swipe navigation", async ({ pag
     await seedUIState(page, {
       intuitiveSwipeNavigation: true,
       intuitiveSwipeRerollLatest: false,
+      // The chat can be the only Roleplay chat, and the first-chat help would take the composer's focus.
+      chatHelpSeenModes: ["conversation", "roleplay", "game"],
     });
     await page.addInitScript((chatId) => {
       localStorage.setItem("marinara-active-chat-id", chatId);
@@ -7157,6 +7159,8 @@ test("goto keeps stale CYOA choices out of the chat tail", async ({ page, reques
       messagesPerPage: 100,
       sidebarOpen: false,
       rightPanelOpen: false,
+      // The imported chat can be the only Roleplay chat, and the first-chat help would cover Send.
+      chatHelpSeenModes: ["conversation", "roleplay", "game"],
     });
     await page.addInitScript((chatId) => {
       localStorage.setItem("marinara-active-chat-id", chatId);
@@ -7209,6 +7213,8 @@ test("CYOA choices go to the message box when the add-to-message setting is on",
       sidebarOpen: false,
       rightPanelOpen: false,
       addCyoaChoicesToMessage: true,
+      // The imported chat can be the only Roleplay chat, and the first-chat help would cover the choices.
+      chatHelpSeenModes: ["conversation", "roleplay", "game"],
     });
     await page.addInitScript((chatId) => {
       localStorage.setItem("marinara-active-chat-id", chatId);
