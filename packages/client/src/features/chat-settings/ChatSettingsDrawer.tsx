@@ -209,6 +209,7 @@ import { useDefaultPreset, usePresetFull, usePresets } from "../../hooks/use-pre
 import { useConnections } from "../../hooks/use-connections";
 import { NeedsModelChip, agentModelNeed } from "../../components/connections/NeedsModelChip";
 import { ConnectionSelect } from "../../components/connections/ConnectionSelect";
+import { useChatOffersLocalModel } from "../../components/connections/ConnectionSwitcherBody";
 import {
   isCapabilityPackageAvailable,
   useCapabilityAgentRegistry,
@@ -692,17 +693,13 @@ export function ChatSettingsDrawer({
   // usage meter, so keep these rows typed instead of casting fields away.
   const connectionRows = useMemo(() => (connections as ChatConnectionOption[] | undefined) ?? [], [connections]);
   const textConnectionsList = useMemo(() => filterLanguageGenerationConnections(connectionRows), [connectionRows]);
-  const sidecarModelDownloaded = useSidecarStore((state) => state.modelDownloaded);
+  // One rule with the composer's model lists (downloaded, not a game, not Lite), so both choosers agree (m2 M11).
+  const offersLocalModel = useChatOffersLocalModel(isGame);
   const sidecarModelDisplayName = useSidecarStore((state) => state.modelDisplayName);
   const sidecarMaxContext = useSidecarStore((state) => state.config.contextSize);
   const chatGenerationConnectionsList = useMemo(
-    () =>
-      appendLocalSidecarConnectionOption(
-        textConnectionsList,
-        !isGame && sidecarModelDownloaded,
-        sidecarModelDisplayName,
-      ),
-    [isGame, sidecarModelDisplayName, sidecarModelDownloaded, textConnectionsList],
+    () => appendLocalSidecarConnectionOption(textConnectionsList, offersLocalModel, sidecarModelDisplayName),
+    [offersLocalModel, sidecarModelDisplayName, textConnectionsList],
   );
   const gameContextMessagesQuery = useChatMessagePeek(chat.id, 20, open && isGame && showContextUsage);
   const gameContextBudget = useMemo(
@@ -1845,7 +1842,7 @@ export function ChatSettingsDrawer({
     <IllustratorPromptConnectionSelect
       chat={chat}
       connectionId={illustratorPromptConnectionId}
-      includeLocalSidecar={!isGame && sidecarModelDownloaded}
+      includeLocalSidecar={offersLocalModel}
     />
   );
   const renderIllustratorImageConnectionSelect = () => (
