@@ -1019,13 +1019,53 @@
     border-bottom-right-radius: inherit;
   }
 
-  /* #9818: the app's room for Prof. Mari docked at a side; it slides like the sidebar. */
+  /* #9818, #10004: the app's room for a window docked at a side (Prof. Mari); it slides like the sidebar. */
   .mari-dock-space {
     transition: width 200ms ease-out;
   }
 
+  /* Where a drop at this edge would snap a floating window: it grows out of the window into the zone, like
+     Windows Snap (FloatZonePreview moves it). Fill and outline follow the chat chrome accent. */
+  .mari-snap-zone-preview {
+    position: fixed;
+    left: var(--mari-snap-zone-left, 0);
+    top: var(--mari-snap-zone-top, 0);
+    width: var(--mari-snap-zone-width, 0);
+    height: var(--mari-snap-zone-height, 0);
+    border-radius: 1rem;
+    background: color-mix(in oklab, var(--marinara-chat-chrome-accent) 14%, transparent);
+    pointer-events: none;
+    opacity: 0;
+    /* Hidden, it only fades: it rides along with the window without moving visibly. */
+    transition: opacity 120ms ease-out;
+  }
+  .mari-snap-zone-preview[data-shown="true"] {
+    opacity: 1;
+    transition:
+      left 180ms ease-out,
+      top 180ms ease-out,
+      width 180ms ease-out,
+      height 180ms ease-out,
+      opacity 150ms ease-out;
+  }
+  .mari-snap-zone-preview::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 2px;
+    border-radius: inherit;
+    /* The solid accent: it follows the theme and the accent pulse. The accent-gradient token is a fixed
+       rainbow when the pulse is off, which ignored the theme. */
+    background: var(--marinara-chat-chrome-accent);
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .mari-dock-space {
+    .mari-dock-space,
+    .mari-snap-zone-preview,
+    .mari-snap-zone-preview[data-shown="true"] {
       transition: none;
     }
   }

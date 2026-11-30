@@ -5615,52 +5615,19 @@ html[data-marinara-effects-paused="true"] .mari-workspace-portrait img {
   pointer-events: auto;
 }
 
-/* Where a drop at this edge would snap her: it grows out of her window into the zone, like Windows Snap.
-   Fill and outline follow the chat chrome accent. */
+/* Where a drop at this edge would snap her: the shared outline (.mari-snap-zone-preview, globals.css), under her
+   window, which comes first in the overlay. Until a drag first moves it, it sits on her window (the overlay's
+   --mari-float-* rect), so the first zone grows out of her and not out of the screen corner. */
 .mari-float-zone-preview {
-  position: fixed;
-  /* Under her window, which comes first in the overlay. */
   z-index: -1;
-  left: var(--mari-float-left, 0);
-  top: var(--mari-float-top, 0);
-  width: var(--mari-float-width, 0);
-  height: var(--mari-float-height, 0);
-  border-radius: 1rem;
-  background: color-mix(in oklab, var(--marinara-chat-chrome-accent) 14%, transparent);
-  pointer-events: none;
-  opacity: 0;
-  /* Hidden, it only fades: it rides along with her without moving visibly (use-mari-float). */
-  transition: opacity 120ms ease-out;
-}
-.mari-float-zone-preview[data-shown="true"] {
-  transition:
-    left 180ms ease-out,
-    top 180ms ease-out,
-    width 180ms ease-out,
-    height 180ms ease-out,
-    opacity 150ms ease-out;
-}
-.mari-float-zone-preview::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: 2px;
-  border-radius: inherit;
-  /* The solid accent: it follows the theme and the accent pulse. The accent-gradient token is a fixed
-     rainbow when the pulse is off, which ignored the theme. */
-  background: var(--marinara-chat-chrome-accent);
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-}
-.mari-float-zone-preview[data-shown="true"] {
-  opacity: 1;
+  left: var(--mari-snap-zone-left, var(--mari-float-left, 0));
+  top: var(--mari-snap-zone-top, var(--mari-float-top, 0));
+  width: var(--mari-snap-zone-width, var(--mari-float-width, 0));
+  height: var(--mari-snap-zone-height, var(--mari-float-height, 0));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-mari-float][data-float-settling] > :is(.mari-float-panel, .mari-float-frame),
-  .mari-float-zone-preview,
-  .mari-float-zone-preview[data-shown="true"] {
+  [data-mari-float][data-float-settling] > :is(.mari-float-panel, .mari-float-frame) {
     transition: none;
   }
 }
