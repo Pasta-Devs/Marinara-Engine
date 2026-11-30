@@ -31,6 +31,19 @@ export const TTS_SOURCE_DEFAULTS: Record<TTSSource, { baseUrl: string; model: st
 };
 export const TTS_SOURCES: readonly TTSSource[] = ["openai", "elevenlabs", "pockettts", "xai", "builtin"];
 
+/**
+ * A picker value for a source the TTS card's own settings speak with, not an Audio connection: the Voice job's
+ * sources on this device, and the narrator's own source (#9970), such as `tts-source:builtin`.
+ */
+export const TTS_SOURCE_CONNECTION_PREFIX = "tts-source:";
+
+/** The source a `tts-source:` value names, or null for an Audio connection's ID. */
+export function ttsSourceOfConnectionId(id: string | null | undefined): TTSSource | null {
+  if (!id?.startsWith(TTS_SOURCE_CONNECTION_PREFIX)) return null;
+  const source = ttsSourceSchema.safeParse(id.slice(TTS_SOURCE_CONNECTION_PREFIX.length));
+  return source.success ? source.data : null;
+}
+
 export const ttsAudioFormatSchema = z.enum(["mp3", "wav", "pcm"]);
 export type TTSAudioFormat = z.infer<typeof ttsAudioFormatSchema>;
 
@@ -201,6 +214,13 @@ const ttsConfigBaseSchema = z.object({
   voiceAssignments: z.array(ttsVoiceAssignmentSchema).default([]),
   narratorVoiceEnabled: z.boolean().default(false),
   narratorVoice: z.string().default(""),
+  /**
+   * The narrator's own source while the separate narrator voice is on (#9970): an Audio connection's ID, or a
+   * `tts-source:` value for a source on this device. Empty, or a source that is gone, uses the main source.
+   */
+  narratorSource: z.string().default(""),
+  /** The narrator's voice on `narratorSource`. Empty uses that source's own default voice. */
+  narratorSourceVoice: z.string().default(""),
   npcDefaultVoicesEnabled: z.boolean().default(false),
   npcDefaultMaleVoices: z.array(z.string()).default([]),
   npcDefaultFemaleVoices: z.array(z.string()).default([]),
@@ -262,6 +282,8 @@ export const ttsSourceProfileSchema = ttsConfigBaseSchema.pick({
   voiceAssignments: true,
   narratorVoiceEnabled: true,
   narratorVoice: true,
+  narratorSource: true,
+  narratorSourceVoice: true,
   npcDefaultVoicesEnabled: true,
   npcDefaultMaleVoices: true,
   npcDefaultFemaleVoices: true,
@@ -312,6 +334,11 @@ export type TTSConfig = z.infer<typeof ttsConfigSchema>;
 export type TTSConfigResponse = TTSConfig & {
   /** PocketTTS, or a source at a loopback, private-network or LAN address: listed On this device (#8921). */
   local: boolean;
+  /**
+   * The narrator's own source (#9970) while narration can be read there: its adapter, address, model and own voice.
+   * Null while narration reads with the main source: none is chosen, it is gone, or it is ElevenLabs with no voice.
+   */
+  narratorSourceIdentity?: Pick<TTSConfig, "source" | "baseUrl" | "model" | "voice"> | null;
 };
 
 export function ttsConnectionProfileFromConfig(config: TTSConfig): TTSConnectionProfile {
@@ -341,11 +368,29 @@ export function ttsSourceProfileFromConfig(config: TTSConfig): TTSSourceProfile 
     voiceAssignments: config.voiceAssignments,
     narratorVoiceEnabled: config.narratorVoiceEnabled,
     narratorVoice: config.narratorVoice,
+    narratorSource: config.narratorSource,
+    narratorSourceVoice: config.narratorSourceVoice,
     npcDefaultVoicesEnabled: config.npcDefaultVoicesEnabled,
     npcDefaultMaleVoices: config.npcDefaultMaleVoices,
     npcDefaultFemaleVoices: config.npcDefaultFemaleVoices,
     audioFormat: config.audioFormat,
   };
+}
+
+/** A source's own settings: the top-level ones while the card speaks with it and no Audio connection, else its profile. */
+export function ttsSourceProfileOf(config: TTSConfig, source: TTSSource): TTSSourceProfile | undefined {
+  return source === config.source && !config.connectionId.trim() ? config : config.sourceProfiles?.[source];
+}
+
+/**
+ * Whether a source speaks with the card's own settings, without an Audio connection: PocketTTS always, the built-in
+ * model once one of its models is downloaded, and any other source with its own key or server.
+ */
+export function ttsSourceSpeaksOnItsOwn(config: TTSConfig, source: TTSSource, builtinInstalled: boolean): boolean {
+  if (source === "pockettts") return true;
+  if (source === "builtin") return builtinInstalled;
+  const profile = ttsSourceProfileOf(config, source);
+  return !!profile?.apiKey || (!!profile?.baseUrl && profile.baseUrl !== TTS_SOURCE_DEFAULTS[source].baseUrl);
 }
 
 export const TTS_SETTINGS_KEY = "tts";

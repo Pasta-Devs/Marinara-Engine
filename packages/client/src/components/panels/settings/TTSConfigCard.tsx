@@ -6,7 +6,15 @@ import { useState, useEffect, useId, useMemo, useRef } from "react";
 import { Volume2, Check, RefreshCw, Play, Square, Plus, X, Download, UserRound, AlertTriangle } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { toast } from "sonner";
-import { useTTSConfig, useUpdateTTSConfig, useTTSModels, useTTSVoices, useVoiceJobMoved } from "../../../hooks/use-tts";
+import {
+  useTTSConfig,
+  useUpdateTTSConfig,
+  useTTSModels,
+  useTTSSourceVoices,
+  useTTSVoices,
+  useVoiceJobMoved,
+} from "../../../hooks/use-tts";
+import { useBuiltinTts } from "../../../hooks/use-builtin-tts";
 import { useCharacters, usePersonas } from "../../../hooks/use-characters";
 import { useConnections } from "../../../hooks/use-connections";
 import { ConnectionSelect } from "../../connections/ConnectionSelect";
@@ -18,6 +26,7 @@ import {
 } from "../../../lib/tts-audio-cache";
 import { parseCharacterDisplayData } from "../../../lib/character-display";
 import { filterTTSConnections } from "../../../lib/connection-filters";
+import { voiceSources } from "../../../lib/connection-jobs";
 import type {
   TTSConfig,
   TTSConnectionProfile,
@@ -37,7 +46,9 @@ import {
   TTS_DIALOGUE_PAUSE_MAX_SECONDS,
   TTS_DIALOGUE_PAUSE_MIN_SECONDS,
   TTS_REQUEST_TIMEOUT_MS,
+  TTS_SOURCE_CONNECTION_PREFIX,
   isChatProvider,
+  ttsSourceOfConnectionId,
 } from "@marinara-engine/shared";
 import { DraftNumberInput } from "../../ui/DraftNumberInput";
 import { HelpTooltip } from "../../ui/HelpTooltip";
@@ -700,6 +711,9 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const [voiceAssignments, setVoiceAssignments] = useState<TTSVoiceAssignment[]>([]);
   const [narratorVoiceEnabled, setNarratorVoiceEnabled] = useState(false);
   const [narratorVoice, setNarratorVoice] = useState("");
+  /** The narrator's own source (#9970): "" for the character voices' source, an Audio connection or the built-in model. */
+  const [narratorSource, setNarratorSource] = useState("");
+  const [narratorSourceVoice, setNarratorSourceVoice] = useState("");
   const [npcDefaultVoicesEnabled, setNpcDefaultVoicesEnabled] = useState(false);
   const [npcDefaultMaleVoices, setNpcDefaultMaleVoices] = useState<string[]>([]);
   const [npcDefaultFemaleVoices, setNpcDefaultFemaleVoices] = useState<string[]>([]);
@@ -750,6 +764,31 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const isConnectionMissing = (id: string) =>
     !!id && connections !== undefined && !audioConnectionOptions.some((connection) => connection.id === id);
   const selectedConnection = audioConnectionOptions.find((option) => option.id === connectionId);
+  const builtinTts = useBuiltinTts();
+  const builtinTtsAvailable = Boolean(builtinTts.data?.activeModelId);
+  // The Voice job's sources on this device can read narration too, as `tts-source:` values.
+  const narratorDeviceSources = savedConfig ? voiceSources(savedConfig, builtinTtsAvailable) : [];
+  const narratorDeviceSource = ttsSourceOfConnectionId(narratorSource);
+  // The kind of the narrator's own source while it can speak; null for the main source or a source that is gone.
+  const narratorSourceKind: TTSSource | null = narratorDeviceSource
+    ? narratorDeviceSources.includes(narratorDeviceSource)
+      ? narratorDeviceSource
+      : null
+    : (audioConnectionOptions.find((option) => option.id === narratorSource)?.source ?? null);
+  // Only once its list has loaded, so a chosen source is not reported missing while it loads.
+  const narratorSourceMissing =
+    !!narratorSource &&
+    !narratorSourceKind &&
+    (narratorDeviceSource === "builtin"
+      ? builtinTts.fetchStatus === "idle"
+      : narratorDeviceSource
+        ? !!savedConfig
+        : connections !== undefined);
+  const {
+    data: narratorSourceVoicesData,
+    isFetching: fetchingNarratorSourceVoices,
+    refetch: refetchNarratorSourceVoices,
+  } = useTTSSourceVoices(narratorSource, narratorVoiceEnabled && narratorSourceKind !== null);
 
   // Voice fetch — keyed on the *saved* baseUrl so it only refetches when saved
   const savedSource = savedConfig?.source ?? "openai";
@@ -796,6 +835,8 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     setVoiceAssignments(savedConfig.voiceAssignments ?? []);
     setNarratorVoiceEnabled(savedConfig.narratorVoiceEnabled ?? false);
     setNarratorVoice(savedConfig.narratorVoice ?? "");
+    setNarratorSource(savedConfig.narratorSource ?? "");
+    setNarratorSourceVoice(savedConfig.narratorSourceVoice ?? "");
     setNpcDefaultVoicesEnabled(savedConfig.npcDefaultVoicesEnabled ?? false);
     setNpcDefaultMaleVoices(savedConfig.npcDefaultMaleVoices ?? []);
     setNpcDefaultFemaleVoices(savedConfig.npcDefaultFemaleVoices ?? []);
@@ -885,6 +926,8 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     voiceAssignments,
     narratorVoiceEnabled,
     narratorVoice,
+    narratorSource,
+    narratorSourceVoice,
     npcDefaultVoicesEnabled,
     npcDefaultMaleVoices,
     npcDefaultFemaleVoices,
@@ -1249,6 +1292,27 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
     mark({ narratorVoice: nextVoice });
   };
 
+  // Another source has other voices, so its voice starts at that source's own default.
+  const handleNarratorSourceChange = (nextSource: string) => {
+    setNarratorSource(nextSource);
+    setNarratorSourceVoice("");
+    mark({ narratorSource: nextSource, narratorSourceVoice: "" });
+  };
+
+  const handleNarratorSourceVoiceChange = (nextVoice: string) => {
+    setNarratorSourceVoice(nextVoice);
+    mark({ narratorSourceVoice: nextVoice });
+  };
+
+  // While the narrator's own source can speak, the narrator voice is one of its voices; otherwise the main source's.
+  const narratorVoiceSource = narratorSourceKind ?? source;
+  const narratorVoiceValue = narratorSourceKind ? narratorSourceVoice : narratorVoice;
+  const narratorVoiceOptions = narratorSourceKind
+    ? buildTTSVoiceOptions(narratorSourceVoicesData, narratorSourceKind, [narratorSourceVoice])
+    : voiceOptions;
+  const fetchingNarratorVoices = narratorSourceKind ? fetchingNarratorSourceVoices : fetchingVoices;
+  const changeNarratorVoice = narratorSourceKind ? handleNarratorSourceVoiceChange : handleNarratorVoiceChange;
+
   const toggleNpcDefaultVoices = (enabled: boolean) => {
     const poolsAreUnpartitioned = sameStringSet(npcDefaultMaleVoices, npcDefaultFemaleVoices);
     const nextMaleVoices =
@@ -1461,47 +1525,70 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
             onChange={toggleNarratorVoice}
           />
           {narratorVoiceEnabled && (
+            <FieldRow label={localizeUi("tts.narratorSource.label")} help={localizeUi("tts.narratorSource.help")}>
+              <ConnectionSelect
+                kind="audio"
+                job={localizeUi("connections.picker.job.narration")}
+                value={narratorSource || null}
+                onChange={(id) => handleNarratorSourceChange(id ?? "")}
+                defaultLabel={localizeUi("tts.narratorSource.sameAsCharacters")}
+                extraOptions={[
+                  ...new Set([...narratorDeviceSources, ...(narratorDeviceSource ? [narratorDeviceSource] : [])]),
+                ].map((deviceSource) => ({
+                  value: `${TTS_SOURCE_CONNECTION_PREFIX}${deviceSource}`,
+                  label: localizeUi("connections.defaults.onThisDevice", {
+                    name: localizeUi(`connections.device.ttsSource.${deviceSource}`),
+                  }),
+                }))}
+                className={cn(INPUT_CLS, "h-auto cursor-pointer")}
+              />
+            </FieldRow>
+          )}
+          {narratorVoiceEnabled && narratorSourceMissing && (
+            <TtsNotice>{localizeUi("tts.narratorSource.missing")}</TtsNotice>
+          )}
+          {narratorVoiceEnabled && (
             <div className="flex gap-2 max-sm:flex-col">
-              {source === "pockettts" ? (
+              {narratorVoiceSource === "pockettts" ? (
                 <PocketTTSVoiceControl
-                  value={narratorVoice}
-                  options={voiceOptions}
-                  fetching={fetchingVoices}
+                  value={narratorVoiceValue}
+                  options={narratorVoiceOptions}
+                  fetching={fetchingNarratorVoices}
                   selectLabel="PocketTTS narrator server voice"
                   inputLabel="PocketTTS narrator voice ID, URL, or path"
-                  onChange={handleNarratorVoiceChange}
+                  onChange={changeNarratorVoice}
                 />
-              ) : source === "openai" ? (
+              ) : narratorVoiceSource === "openai" ? (
                 <CustomizableVoiceInput
-                  value={narratorVoice}
-                  options={voiceOptions}
+                  value={narratorVoiceValue}
+                  options={narratorVoiceOptions}
                   placeholder={localizeUi("ui.panels.ttsconfigcard.customVoiceOrKokoroMix")}
                   ariaLabel={localizeUi("ui.panels.ttsconfigcard.narratorVoice")}
                   testId="tts-custom-voice-input-narrator"
-                  onChange={handleNarratorVoiceChange}
+                  onChange={changeNarratorVoice}
                 />
               ) : (
                 <VoiceSelect
-                  value={narratorVoice}
-                  onChange={handleNarratorVoiceChange}
-                  disabled={fetchingVoices || voiceOptions.length === 0}
-                  options={voiceOptions}
+                  value={narratorVoiceValue}
+                  onChange={changeNarratorVoice}
+                  disabled={fetchingNarratorVoices || narratorVoiceOptions.length === 0}
+                  options={narratorVoiceOptions}
                   placeholder={localizeUi("ui.panels.ttsconfigcard.selectNarratorVoice")}
                   ariaLabel={localizeUi("ui.panels.ttsconfigcard.narratorVoice")}
                 />
               )}
               <button
                 type="button"
-                onClick={() => void handleRefreshVoices()}
-                disabled={fetchingVoices || !canRefreshVoices}
+                onClick={() => void (narratorSourceKind ? refetchNarratorSourceVoices() : handleRefreshVoices())}
+                disabled={fetchingNarratorVoices || (!narratorSourceKind && !canRefreshVoices)}
                 className="mari-chrome-control mari-chrome-control--small shrink-0 text-xs"
                 title={localizeUi("ui.panels.ttsconfigcard.refreshVoicesFromProvider")}
               >
-                <RefreshCw size="0.75rem" className={cn(fetchingVoices && "animate-spin")} />
+                <RefreshCw size="0.75rem" className={cn(fetchingNarratorVoices && "animate-spin")} />
               </button>
             </div>
           )}
-          {narratorVoiceEnabled && source === "elevenlabs" && !narratorVoice && (
+          {narratorVoiceEnabled && narratorVoiceSource === "elevenlabs" && !narratorVoiceValue && (
             <p className="text-[0.625rem] leading-relaxed text-amber-300/80">
               {localizeUi("ui.panels.ttsconfigcard.selectANarratorVoiceOrNarrationWillFallBack")}
             </p>

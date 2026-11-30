@@ -20,6 +20,8 @@ export interface TTSSpeakOptions {
   voice?: string;
   /** Explicit audio connection to synthesize with. Empty string forces the legacy TTS settings blob. */
   audioConnectionId?: string;
+  /** Read by the separate narrator voice, so the server speaks it with the narrator's own source when one is set. */
+  narrator?: boolean;
   signal?: AbortSignal;
   throwOnError?: boolean;
   cacheKey?: string;
@@ -37,6 +39,8 @@ export interface TTSSpeakRequest {
   characterId?: string;
   tone?: string;
   voice?: string;
+  /** Read by the separate narrator voice (TTSSpeakOptions.narrator). */
+  narrator?: boolean;
   pauseAfterMs?: number;
   cacheKey?: string;
   cacheAliases?: string[];
@@ -53,7 +57,7 @@ export interface TTSSpeakSequenceOptions extends Pick<
 }
 
 function speechCacheIdentity(
-  options: Pick<TTSSpeakOptions, "audioConnectionId" | "voice" | "speaker" | "tone">,
+  options: Pick<TTSSpeakOptions, "audioConnectionId" | "voice" | "speaker" | "tone" | "narrator">,
 ): string {
   // Caller keys describe the line; the synthesis request also owns its source and voice.
   return JSON.stringify([
@@ -61,6 +65,8 @@ function speechCacheIdentity(
     options.voice || null,
     options.speaker || null,
     options.tone || null,
+    // Only narration sent to the narrator's source differs, so every other line keeps its cached clip.
+    ...(options.narrator ? ["narrator"] : []),
   ]);
 }
 
@@ -417,6 +423,7 @@ class TTSService {
         ...(options.speaker ? { speaker: options.speaker } : {}),
         ...(options.tone ? { tone: options.tone } : {}),
         ...(options.voice ? { voice: options.voice } : {}),
+        ...(options.narrator ? { narrator: true } : {}),
         // "" is meaningful (legacy-blob sentinel), so gate on undefined.
         ...(options.audioConnectionId !== undefined ? { audioConnectionId: options.audioConnectionId } : {}),
       }),
@@ -624,6 +631,7 @@ class TTSService {
           speaker: request.speaker,
           tone: request.tone,
           voice: request.voice,
+          narrator: request.narrator,
           audioConnectionId: options.audioConnectionId,
           signal: abortController.signal,
           cacheKey: request.cacheKey,

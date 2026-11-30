@@ -17,6 +17,7 @@ import {
   hashTTSCacheKey,
   normalizeTTSCharacterName,
   getTTSPersonaVoice,
+  isTTSNarratorSourceLine,
   isTTSPersonaSpeaker,
   resolveTTSNarratorVoice,
   resolveTTSVoiceForSpeaker,
@@ -125,11 +126,13 @@ export function buildExtractedRoleplayTTSVoiceRequests(
   return spokenSegments.flatMap<TTSVoiceRequest>((segment, segmentIndex) => {
     if (segment.kind === "narration") {
       const voice = resolveTTSNarratorVoice(config);
-      if (config.source === "elevenlabs" && !voice) return [];
+      const narrator = isTTSNarratorSourceLine(config, "Narrator");
+      if (config.source === "elevenlabs" && !voice && !narrator) return [];
       return splitTTSChunks(cleanTTSInputText(segment.text, config), config).map((text) => ({
         text,
         speaker: "Narrator",
         voice,
+        ...(narrator ? { narrator } : {}),
       }));
     }
 
@@ -159,7 +162,8 @@ export function buildExtractedRoleplayTTSVoiceRequests(
         npcFallbackHint,
         !characterId && Boolean(isAmbiguousSpeaker?.(speaker)),
       );
-    if (config.source === "elevenlabs" && !voice) return [];
+    const narrator = isTTSNarratorSourceLine(config, speaker, personaVoice);
+    if (config.source === "elevenlabs" && !voice && !narrator) return [];
 
     const chunks = splitTTSChunks(segment.text, config);
     return chunks.map((text, chunkIndex) => ({
@@ -167,6 +171,7 @@ export function buildExtractedRoleplayTTSVoiceRequests(
       speaker,
       ...(characterId ? { characterId } : {}),
       voice,
+      ...(narrator ? { narrator } : {}),
       ...(config.dialogueOnly &&
       segmentIndex < spokenSegments.length - 1 &&
       chunkIndex === chunks.length - 1 &&

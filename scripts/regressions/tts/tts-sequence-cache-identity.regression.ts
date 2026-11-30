@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { ttsConfigSchema } from "../../../packages/shared/src/types/tts.js";
-import { withTTSVoiceRequestCacheKeys } from "../../../packages/client/src/lib/tts-dialogue.js";
+import {
+  getTTSNarratorSourceCacheKeyParts,
+  withTTSVoiceRequestCacheKeys,
+} from "../../../packages/client/src/lib/tts-dialogue.js";
 import { ttsService, type TTSSpeakRequest } from "../../../packages/client/src/lib/tts-service.js";
 import { buildMessageTTSVoiceRequests } from "../../../packages/client/src/lib/tts-roleplay-speaker-extractor.js";
 import {
@@ -297,8 +300,9 @@ try {
     const signature = file === "GameNarration.tsx" ? "buildVoiceConfigSignature" : "buildCombatVoiceConfigSignature";
     const compiled = ts.transpileModule(code.join("\n"), { compilerOptions: { target: ts.ScriptTarget.ES2022 } });
     const api = new Function(
+      "getTTSNarratorSourceCacheKeyParts",
       `${compiled.outputText};return {signature:${signature}${file === "GameNarration.tsx" ? ",textKey:buildVoiceLineTextCacheKey" : ""}};`,
-    )() as {
+    )(getTTSNarratorSourceCacheKeyParts) as {
       signature: (value: typeof config) => string;
       textKey?: (value: typeof config, job: { chunk: string; voice: string }) => string;
     };
