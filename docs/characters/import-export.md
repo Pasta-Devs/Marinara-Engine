@@ -6,10 +6,10 @@ A character card is one file that holds one character: name, description, person
 
 Before you start: have a character card file on your device. To find cards online instead, see [Card Browser](bot-browser.md).
 
-1. Click **Characters** in the top navigation bar. If you do not see it, open **More** first.
-2. Click **Import** in the toolbar (the icon with a download arrow). The **Import Character** window opens.
+1. Open **Library**, then **Characters**.
+2. Click **Import** at the top. The **Import character** window opens.
 3. Set the import options below. They apply to every file in this batch.
-4. Drop your files on the window, or tap or click it to open your device's file picker. You can pick several files, and the types can be mixed.
+4. Drop your files on the window, or click **Browse…** to open your device's file picker. You can pick several files, and the types can be mixed. To import from a Chub or JannyAI page instead, paste its link in **Link** and click **Open**: the card opens in [Browse online](bot-browser.md#open-a-card-from-a-link), where **Import** downloads it.
 5. Wait for the result list. Each file shows a green check, or a red mark with an error. The text is `Imported "Name"`, `Imported "Name" with its embedded lorebook`, or `Imported "Name" without creating the embedded lorebook`.
 6. Find the new character in **Characters**.
 
@@ -30,12 +30,16 @@ If it did not work: read the red message next to the file. The other files in th
 
 | Option | Choices |
 | --- | --- |
-| **Imported card tags** | **All tags** (default): keep every tag. |
-| | **No tags**: skip them. |
+| **Card tags** | **All** (default): keep every tag. |
+| | **None**: skip them. |
 | | **Existing only**: keep tags already in your library. |
-| **Imported regex scripts** | **Character only** (default): rules run for this character. |
+| **Regex scripts** | **This character** (default): rules run for this character. |
 | | **Global**: rules go to **Library → Regex scripts** (**Presets → Regexes** in the classic layout) and can run across chats. |
-| **Split description into fields** | Off by default. Tick it to move labelled personality, appearance and similar text out of **Description** into their own fields. |
+| **Lorebooks** | **Ask** (default): ask when a card has a built-in lorebook. See below. |
+| | **All**: import each card's lorebook into your Lorebooks too. |
+| | **Hidden**: import each card's lorebook but keep it out of your Lorebooks list. It still works for its character. |
+| | **None**: keep lorebooks only inside the cards. |
+| **Description** | **Split description into fields**, off by default. Tick it to move labelled personality, appearance and similar text out of **Description** into their own fields. |
 | **Import tags** | **Tag imported** (on by default): adds the tag **Imported**. |
 | | **Tag source** (on by default): adds where the file came from: **ST** for a SillyTavern card, **CharX** for a `.charx`, **Marinara** for a Marinara export. |
 
@@ -47,10 +51,11 @@ Regex scripts are small text-replacement rules. Keep **Character only** unless y
 
 ### Cards with a built-in lorebook
 
-A lorebook is a set of background facts the AI looks up during a chat. If a card has one built in, the import pauses and shows **Embedded lorebook found**. It lists each file and how many entries it has. Choose one option for the whole batch:
+A lorebook is a set of background facts the AI looks up during a chat. If a card has one built in and **Lorebooks** is set to **Ask**, the import pauses and shows **Embedded lorebook found**. It lists each file and how many entries it has. Choose one option for the whole batch:
 
-- **Import Lorebook** also creates a standalone Marinara lorebook linked to the character.
-- **No Import** keeps the lorebook only inside the card.
+- **Import lorebook** also creates a standalone Marinara lorebook linked to the character.
+- **Import hidden** creates it too, but keeps it out of your Lorebooks list. It still works for its character.
+- **Skip lorebook** keeps the lorebook only inside the card.
 
 ### Import a whole SillyTavern folder
 
@@ -76,7 +81,7 @@ When a card's author releases a newer version, you can update your copy in place
 ### From the character editor
 
 1. Open the character and save any changes first.
-2. Click **⋯** next to **Save** and choose **Update from card file…**.
+2. Click **⋯** at the top and choose **Update from card file…**.
 3. Pick the newer card (.png, .json or .charx), check the choices and click **Update**.
 
 For a character downloaded from the [Card Browser](bot-browser.md), the same menu has **Check for update**. It opens that card's page in the Card Browser, where you can compare and import the newer version.
@@ -95,12 +100,12 @@ Cards imported before this feature don't remember their original notes, so the f
 
 ### Undo an update
 
-Open the character, find **Version history** on the **Metadata** tab and restore the version from before the update. See [Version history](creating-and-editing-characters.md#version-history).
+Open the character, find **Version history** under **Details** and restore the version from before the update. See [Version history](creating-and-editing-characters.md#version-history).
 
 ## Export a character
 
 1. Open the character in the editor.
-2. Click **…** in the header, then **Export character**. The **Export Character** window opens.
+2. Click **⋯** at the top, then **Export character**. The **Export Character** window opens.
 3. Pick a format. Marinara downloads the file.
 
 | Format | What you get | Best for |

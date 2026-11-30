@@ -29,7 +29,7 @@ Before you start: you need a Conversation chat with at least one character, and 
 
 If it did not work: when you see "Conversation call audio is not enabled in Chat settings", **Call Audio Pipeline** is off. It is a global setting, so turning it on in one chat turns it on for all Conversation calls.
 
-For a new chat, finish the setup wizard first, then open that chat's **Chat settings**. The Calls settings show only when Calls is installed.
+For a new chat, finish the setup page first, then open that chat's **Chat settings**. The Calls settings show only when Calls is installed.
 
 Two switches look alike but do different things:
 

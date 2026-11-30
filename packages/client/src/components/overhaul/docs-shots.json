@@ -99,7 +99,7 @@
     {
       "name": "lorebook-entries",
       "guide": "lorebooks/entries.md",
-      "heading": "The Entries tab",
+      "heading": "The entry list",
       "alt": "The Saltmere Harbor lorebook open on its entries.",
       "width": 1600,
       "height": 1240
@@ -171,7 +171,7 @@
     {
       "name": "lorebook-settings",
       "guide": "lorebooks/overview.md",
-      "heading": "The Overview tab settings",
+      "heading": "The Book settings",
       "alt": "Book settings for the Saltmere Harbor lorebook.",
       "width": 2240,
       "height": 1240

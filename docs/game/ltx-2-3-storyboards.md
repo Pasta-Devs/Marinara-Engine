@@ -95,7 +95,7 @@ A text-only connection test cannot exercise `%reference_image_name%`. Test image
 
 ## Set up the Game Mode chat
 
-Open the Game Mode chat, then **Chat settings → Agents**. Turn on **Enable agents** and **Enable storyboards** first. The wizard's Storyboard Optimized presentation does not turn on the agent.
+Open the Game Mode chat, then **Chat settings → Agents**. Turn on **Enable agents** and **Enable storyboards** first. The setup page's Storyboard Optimized presentation does not turn on the agent.
 
 ### Illustrator
 

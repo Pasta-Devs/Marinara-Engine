@@ -164,7 +164,7 @@ const SHOTS = [
   {
     name: "lorebook-entries",
     guide: "lorebooks/entries.md",
-    heading: "The Entries tab",
+    heading: "The entry list",
     alt: "The Saltmere Harbor lorebook open on its entries.",
     steps: [...library("Lorebooks"), { click: ':text-is("Saltmere Harbor")' }, { wait: 1500 }],
     clip: CENTER,
@@ -238,7 +238,7 @@ const SHOTS = [
   {
     name: "lorebook-settings",
     guide: "lorebooks/overview.md",
-    heading: "The Overview tab settings",
+    heading: "The Book settings",
     alt: "Book settings for the Saltmere Harbor lorebook.",
     steps: [
       ...library("Lorebooks"),

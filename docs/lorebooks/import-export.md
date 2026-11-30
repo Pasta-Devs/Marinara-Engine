@@ -11,11 +11,11 @@ Marinara detects the file type for you. Both kinds are `.json` files, and you ne
 
 ## Import a lorebook
 
-1. Open the **Lorebooks** panel.
-2. Click the download-arrow icon in the top row, the middle of three icons. Its tooltip is **Import**. The plus icon is **New** and the check-mark icon is **Select**.
-3. In the **Import Lorebook** window, tap or click the box that says **Drop one or more lorebook files here or click to browse**, and pick your `.json` files. On a computer you can also drop files on the box. You can pick several at once, and mix Marinara and World Info files.
+1. Open **Library → Lorebooks**.
+2. Click **Import** at the top, between **Browse online** and **New lorebook**.
+3. In the **Import lorebook** window, click **Browse…** and pick your `.json` files. On a computer you can also drop files on the box that says **Drop files here**. (In the classic layout the box says **Drop one or more lorebook files here or click to browse**.) You can pick several at once, and mix Marinara and World Info files.
 4. Wait for the results. Each file shows a green check with **Imported lorebook**, or a red mark with an error. With several files, a summary line shows how many succeeded and failed.
-5. Click **Close**. The new lorebooks are in the **Lorebooks** panel.
+5. Click **Close**. The new lorebooks are on the **Lorebooks** page.
 
 Marinara keeps the file's own date as the created date.
 
@@ -38,8 +38,8 @@ An imported lorebook works with keywords right away. If you use semantic search,
 
 ## Export a lorebook
 
-1. In the **Lorebooks** panel, click a lorebook to open it.
-2. Click the export icon in the editor header, near the top right. Its tooltip is **Export lorebook**.
+1. In **Library → Lorebooks**, click a lorebook to open it.
+2. Click **Export** at the top of the lorebook page.
 3. In the **Export Lorebook** window, pick a format. Your browser downloads the file.
 
 | Format | What you get | Use it for |
@@ -51,7 +51,7 @@ An imported lorebook works with keywords right away. If you use semantic search,
 
 ## Export many lorebooks at once
 
-1. In the **Lorebooks** panel, click the check-mark icon (**Select**).
+1. On the **Lorebooks** page, click **Select** (the check icon next to the title). In the classic **Lorebooks** panel, click the check-mark icon.
 2. Check each lorebook you want.
 3. Click **Export** in the bar at the bottom.
 

@@ -6,10 +6,10 @@ There is no separate "group chat" button. A chat becomes a group chat when you a
 
 ## Create a group chat
 
-1. In the **Chats** panel, click the **+** button for the mode you want (**New Conversation** or **New Roleplay**).
-2. A setup wizard opens. In the step **Persona & Characters**, type in **Search characters...** and click a character to add it.
-3. Add a second character the same way.
-4. Finish the wizard to open the chat.
+1. Start a new chat in the mode you want: **Conversation** or **Roleplay** on the Home screen, or **New** in the **Chats** list.
+2. The setup page opens. Under **Who**, open the character field (**Messaging** in Conversation, **Characters** in Roleplay), search, and click a character to add it.
+3. Add a second character the same way, then click **Done**.
+4. Click **Start chatting** or **Start roleplay** to open the chat.
 
 The label above the picker changes. In Conversation it reads **Group Chat** and the member count. In Roleplay it reads **Characters** and the count. If you do not rename the chat, Marinara names it after the characters, such as "Alice, Bob, Carol".
 
@@ -79,7 +79,7 @@ Use the **Trigger Response** picker to choose a speaker. On a computer it is a b
 
 - **Add turn to prompt** is on by default. It adds a short instruction naming which character should reply.
 - **Name prefix history** (Roleplay only) is off by default. It changes how past messages are labeled with speaker names. Leave it off unless a character keeps mixing up who said what.
-- **Others' Public Faces** (Roleplay only) is off by default. Each character gets only its own character card, so it knows the others only from the chat. Turn this on to add the other active characters' **Public Face** text to each character's turn: what anyone in the scene could know about them, without their secrets. Characters with an empty Public Face, and inactive characters, are left out. To write one, see [Card tab](../characters/creating-and-editing-characters.md#card-tab).
+- **Others' Public Faces** (Roleplay only) is off by default. Each character gets only its own character card, so it knows the others only from the chat. Turn this on to add the other active characters' **Public Face** text to each character's turn: what anyone in the scene could know about them, without their secrets. Characters with an empty Public Face, and inactive characters, are left out. To write one, see [Card tab](../characters/creating-and-editing-characters.md#card).
 
 In Roleplay Individual mode, each character's turn sends only its own character card, with its Example Dialogue, Depth Prompt, and Post-History Instructions. The lorebook entries that apply to that character, the Author's Note, and preset sections stay whole, even when they describe another character, so use them for what every character should know. To give the characters another member's card, put that member's card ID macro in a preset section. This needs a chat with a prompt preset. See [Reference another card by its ID](../prompts/macros.md#reference-another-card-by-its-id).
 

@@ -495,7 +495,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "DK3",
       "System prompt, post-history or depth prompt",
       "characters/creating-and-editing-characters.md",
-      "Advanced tab",
+      "Advanced",
       "",
       "Three places to steer one character. System Prompt sits with the character's block. Post-History Instructions land right before the model writes, the strongest spot. A Depth Prompt slips a reminder a few messages back (4 by default): quieter, but hard to forget.",
       "Add a one-line Post-History Instruction to a character.",

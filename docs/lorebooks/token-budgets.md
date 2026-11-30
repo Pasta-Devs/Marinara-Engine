@@ -13,9 +13,9 @@ Marinara applies two budgets every time it builds a prompt. An entry is skipped 
 
 ## Setting a lorebook's Token Budget and Entry Limit
 
-1. Open a lorebook from the **Lorebooks** panel.
-2. Click the **Overview** tab.
-3. Set **Token Budget** and **Entry Limit**.
+1. Open a lorebook from **Library → Lorebooks**.
+2. Click **Book settings** (the **Overview** tab in the classic layout).
+3. Set **Token budget** and **Entry limit**, then click **Save**.
 
 | Setting | Default | What it does |
 | --- | --- | --- |

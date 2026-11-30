@@ -41,7 +41,7 @@ A character can also have its own **Daily safety limit** (set in its schedule). 
 
 Before you start: turn on **Autonomous Messages**.
 
-1. In **Chat settings → Autonomous Messaging**, turn on **Schedules**. (In the new-chat wizard the same option is called **Generate Schedules**.) Schedules that already exist appear at once.
+1. In **Chat settings → Autonomous Messaging**, turn on **Schedules**. (On the new chat's setup page, under **More options**, the same option is called **Generate Schedules**.) Schedules that already exist appear at once.
 2. Pick your time zone in the field below it.
 3. Click **Generate** to make schedules for characters that have none. The button reads **Regenerate** once schedules exist.
 4. Wait for it to finish. An **Edit schedules** list then appears with one row per character. A row says how many days are filled (for example **3 days scheduled**) or **Create schedule**. The list shows only once schedules exist.

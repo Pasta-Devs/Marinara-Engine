@@ -2,7 +2,7 @@
 
 HUD widgets are small panels at the left and right edges of the game screen. They track things such as a health bar, a gold counter or an ally's trust level. HUD stands for heads-up display. Each game has its own widgets, separate from the Roleplay HUD trackers (see [Roleplay HUD and Trackers](../roleplay/hud-and-trackers.md)).
 
-A game can have up to 4 widgets in total, split between the left and right sides however you like. Widgets are used only when **Custom HUD Widgets** is on for the game. It is on by default in the setup wizard. The Game Master (GM) then designs a starting set while it builds your world.
+A game can have up to 4 widgets in total, split between the left and right sides however you like. Widgets are used only when **Custom HUD Widgets** is on for the game. It is on by default on the setup page (under **More options → Features**). The Game Master (GM) then designs a starting set while it builds your world.
 
 ## Widget types
 
@@ -56,7 +56,7 @@ On a phone, widgets show as small pills instead of full panels. Tap a pill to op
 
 You can design widgets yourself instead of letting the GM create them. Open the manual editor in either place:
 
-- In the setup wizard: turn on **Custom HUD Widgets**, then turn on **Build Widget Setup**. The editor appears below.
+- On the setup page, under **More options → Features**: turn on **Custom HUD Widgets**, then turn on **Build Widget Setup**. The editor appears below.
 - In an existing game: open **Chat settings**, then the **Widgets** section.
 
 1. Pick a widget type from the dropdown and press **Add**.
@@ -68,7 +68,7 @@ The editor shows how many of the 4 allowed widgets you have used.
 
 ## Sharing widgets with import and export
 
-You can save a widget layout to a file and load it into another game. The setup wizard and the **Widgets** section of **Chat settings** both have these buttons.
+You can save a widget layout to a file and load it into another game. The setup page and the **Widgets** section of **Chat settings** both have these buttons.
 
 1. Press **Export Widgets** to download your widgets as a JSON file (a plain text data format).
 2. In another game, press **Import Widgets** and pick that file.

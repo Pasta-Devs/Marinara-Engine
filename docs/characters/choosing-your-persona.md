@@ -38,7 +38,7 @@ In a Roleplay chat, the **Persona** section has **Color persona name in text**. 
 
 ## When you create a chat
 
-The New Chat setup wizard has a **Your Persona** field. It uses the same searchable picker and a **None** option. In the New Game Setup wizard, the field is called **Player's Persona**, and the chat keeps that choice.
+A new chat's setup page has a **Your persona** field. It uses the same searchable picker and a **None** option. On the **New Game** page it is under **Party**, and the chat keeps that choice.
 
 In a Roleplay chat, the picker can also offer **Create your persona**, which asks the character card's questions and builds a persona. See [Interactive Onboarding](interactive-onboarding.md).
 

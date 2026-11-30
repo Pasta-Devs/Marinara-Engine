@@ -2,7 +2,7 @@
 
 Every message, yours or the AI's, has a toolbar. Use it to edit, delete, regenerate, hide or branch from one message.
 
-On a computer, point at a message and its toolbar appears. On a phone or tablet, long-press a message: the same actions open in a sheet.
+On a computer, point at a message and its toolbar appears. In Roleplay it shows **Edit**, **Copy**, **Branch from here** and **⋯** (**More actions**), with **Regenerate** and the swipe arrows under the reply. In Conversation it shows quick reactions, **Reply** and **⋯**, and **Edit** is inside **⋯**. On the newest reply, **Regenerate** and the swipe arrows stay in view without pointing at it. On a phone or tablet, long-press a message: the same actions open in a sheet.
 
 ## The message toolbar
 
@@ -37,10 +37,13 @@ More: [Peek Prompt](peek-prompt.md), [Chat Branches](branches.md), [Scenes](../r
 
 ## Edit a message
 
-1. Click **Edit** on the message. The text becomes an editable box.
+1. Open the message for editing:
+   - In Roleplay, click **Edit** (the pencil) on the message.
+   - In Conversation, click **⋯** (**More actions**) on the message, then **Edit**.
+   - On a phone or tablet, long-press the message and tap **Edit**.
 2. Change the text.
-3. Click **Save**, or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac).
-4. To stop without saving, click **Cancel** or press <kbd>Esc</kbd>.
+3. Click **Save** (**save** in Conversation), or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac). <kbd>Enter</kbd> alone starts a new line. On a computer, the buttons show the keys: **Esc cancel** and **Ctrl+Enter save**.
+4. To stop without saving, click **Cancel** (**cancel** in Conversation) or press <kbd>Esc</kbd>.
 
 Two settings in **Settings → Chatting → Editing & Swipes** start an edit faster. Both are on by default.
 
@@ -84,9 +87,9 @@ In the new layout on a phone or tablet, swipes and long-presses replace the butt
 - **Long-press a message** for its actions: Regenerate, Edit, Copy, Branch and the rest. Holding a message doesn't select its text. To copy part of a message, open **Edit** and select the words there.
 - **Long-press a chat** in the chat list for the same actions.
 
-Turn the swipes off with **Swipe gestures on touch screens** in Settings > Chatting > Editing & Swipes. Long-press keeps working either way.
+Turn the swipes off with **Swipe gestures on touch screens** in **Settings › Shortcuts › Touch Gestures**. Long-press keeps working either way. See [Shortcuts and Gestures](../home/shortcuts-and-gestures.md#turning-swipes-off).
 
-The first time Marinara opens on a phone, tablet or computer, a short walkthrough shows where things are on that kind of device, including these gestures on touch screens. Each chat mode also shows its tips the first time it opens there. Replay any of them from Settings > General > Walkthroughs.
+The first time Marinara opens on a phone, tablet or computer, a short walkthrough shows where things are on that kind of device, including these gestures on touch screens. Each chat mode also shows its tips the first time it opens there. Replay any of them from **Settings › General › Confirmations & Help › Walkthroughs**.
 
 ## Regenerate, continue and retry
 
@@ -94,7 +97,7 @@ These three look alike and do different things.
 
 | Action                        | Result                                                                                                                                                                            |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Regenerate**                | A new swipe. The original is kept. On a touch screen the app first asks "Regenerate this message as a new swipe?". With guidance armed, the button reads **Regenerate (guided)**. |
+| **Regenerate**                | A new swipe. The original is kept. On a touch screen the app first asks "Generate a new reply?". With guidance armed, the button reads **Regenerate (guided)**. |
 | **Continue** (or `/continue`) | More text on the same message, with no new swipe.                                                                                                                                 |
 | Empty **Send**                | A fresh reply.                                                                                                                                                                    |
 

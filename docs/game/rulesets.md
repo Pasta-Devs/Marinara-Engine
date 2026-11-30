@@ -23,9 +23,9 @@ A ruleset's own text, such as skill names, spells and Game Master (GM) text, fol
 
 ## Choose a ruleset for a game
 
-**Rules** appears on the wizard's **World** step only when at least one ruleset is installed, and only for a new game. It is separate from **Combat Preference**: **Rules** sets how checks and sheets work, and **Combat Preference** sets how battles are shown.
+**Rules** appears under **World** on the setup page only when at least one ruleset is installed, and only for a new game. It is separate from **Combat**: **Rules** sets how checks and sheets work, and **Combat** sets how battles are shown.
 
-1. In the setup wizard, open the **World** step.
+1. On the **New Game** setup page, find **World**.
 2. Under **Rules**, keep **Marinara's own rules** (the built-in d20 checks and six-attribute sheet), or pick a ruleset such as **5e (SRD 5.1)**.
 3. Read the summary. It lists what the ruleset covers and one line about battles (see [What happens in battles](#what-happens-in-battles)).
 4. Optional: turn on **layers** (see below).
@@ -41,15 +41,15 @@ The ruleset is set when the game is created. You cannot change it or add one lat
 - change what shops sell and what treasure drops,
 - give the GM extra instructions, including for the world it builds.
 
-Some layers rule each other out, and the wizard disables the one you cannot have. Layers are fixed once the game starts. A sheet that already uses something a layer removes keeps it.
+Some layers rule each other out, and the setup page disables the one you cannot have. Layers are fixed once the game starts. A sheet that already uses something a layer removes keeps it.
 
 A sheet is added under **Stats** in the character or persona editor (see [Ruleset sheets](../characters/colors-and-stats.md#ruleset-sheets)). The game copies each sheet when it generates the world, and nothing you change in the game goes back to the character or persona. A member without a sheet gets a blank one with every value at the ruleset's default. World generation never makes up scores.
 
-A shared setup file remembers its ruleset. If you import one and do not have that ruleset, or have an older version, the wizard says which ruleset it was, and the game uses Marinara's own rules unless you install it and pick it.
+A shared setup file remembers its ruleset. If you import one and do not have that ruleset, or have an older version, the setup page says which ruleset it was, and the game uses Marinara's own rules unless you install it and pick it.
 
 ## What happens in battles
 
-What a ruleset does in a fight depends on how it was written. The wizard's line under the ruleset says which row applies.
+What a ruleset does in a fight depends on how it was written. The line under the ruleset says which row applies.
 
 | The ruleset | Battles |
 | --- | --- |
