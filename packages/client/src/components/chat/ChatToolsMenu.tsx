@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Reorder, useDragControls } from "framer-motion";
 import { Lock, MoreHorizontal, Unlock } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -21,12 +21,15 @@ import {
 
 /** A touch that moves this far is a drag, not a tap. */
 const TOUCH_DRAG_PX = 10;
+/** A touch this soon after the list scrolled may be stopping a fling, so the browser's click decides. */
+const SCROLL_SETTLE_MS = 150;
 
 function ToolButton({
   entry,
   position,
   count,
   locked,
+  scrolledAt,
   onOpen,
   onMove,
 }: {
@@ -34,6 +37,7 @@ function ToolButton({
   position: number;
   count: number;
   locked: boolean;
+  scrolledAt: RefObject<number>;
   onOpen: () => void;
   onMove: (direction: -1 | 1) => void;
 }) {
@@ -84,7 +88,8 @@ function ToolButton({
         }}
         onTouchStart={(event) => {
           const touch = event.touches.length === 1 ? event.touches[0] : undefined;
-          tapStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+          const flinging = performance.now() - scrolledAt.current < SCROLL_SETTLE_MS;
+          tapStart.current = touch && !flinging ? { x: touch.clientX, y: touch.clientY } : null;
         }}
         onTouchMove={(event) => {
           const start = tapStart.current;
@@ -138,6 +143,7 @@ export function ChatToolsMenu() {
   const [placed, setPlaced] = useState<WindowPoint>(() => getPhoneBubbleSlot(bounds, 1, size));
   const bubbleRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const scrolledAt = useRef(-Infinity);
   const locked = menu?.locked === true;
   const ids = orderChatTools(Object.keys(entries), menu?.order ?? [], points);
   const hasEntries = ids.length > 0;
@@ -253,6 +259,9 @@ export function ChatToolsMenu() {
             values={ids}
             onReorder={reorder}
             layoutScroll
+            onScroll={() => {
+              scrolledAt.current = performance.now();
+            }}
             className="flex min-h-0 w-full flex-col overflow-x-hidden overflow-y-auto overscroll-contain px-4"
           >
             {ids.map((id, index) => (
@@ -262,6 +271,7 @@ export function ChatToolsMenu() {
                 position={index + 1}
                 count={ids.length}
                 locked={locked}
+                scrolledAt={scrolledAt}
                 onOpen={() => {
                   close(false);
                   useFloatingWindowStore.getState().openWindow(id, bubbleRef.current);
