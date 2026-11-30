@@ -16,6 +16,24 @@ Du kannst die Schieberegler-Schaltfläche an eine passendere Stelle ziehen. Beim
 
 Beim ersten Öffnen eines Chats zeigt ein kurzes Video, wie du Schaltflächen und Fenster anordnest. Klick auf **Got it** (verstanden). Danach bleibt es auch in deinen anderen Chats und nach dem Neuladen geschlossen. Um die Hinweise zur Anordnung in einem Chat ausgeblendet zu lassen, klick auf das **X** daneben (**Hide these tips for this chat**, Hinweise für diesen Chat ausblenden).
 
+## Eine Einstellung finden
+
+Das Suchfeld oben in Chat Settings findet Abschnitte und die Einstellungen darin, auch in zugeklappten Abschnitten.
+
+1. Gib ein paar Wörter in **Search settings…** (Einstellungen durchsuchen) ein, etwa `recollections`.
+2. Wähl ein Ergebnis. Unter jedem Ergebnis steht der Abschnitt, in dem es liegt.
+
+Was du siehst: Der Abschnitt klappt auf, Chat Settings scrollt zur Einstellung, und ein Rahmen markiert sie kurz. Verbirgt ein ausgeschalteter Schalter die Einstellung, markiert der Rahmen diesen Schalter, und ein Hinweis sagt dir, welchen Schalter du einschalten musst. Die Suche ändert nie eine Einstellung.
+
+Mit der Tastatur kommst du mit <kbd>↓</kbd> zu den Ergebnissen und wählst mit <kbd>Enter</kbd> eines aus. <kbd>Esc</kbd> leert die Suche.
+
+## Abschnitte in Quick Access ablegen
+
+1. Klick auf die Stecknadel neben dem Namen eines Abschnitts, etwa **Pin Translation to Quick Access** (Übersetzung an den Schnellzugriff anheften).
+2. Der Abschnitt erscheint als Schaltfläche unter dem Suchfeld. Klick darauf, um ihn zu öffnen.
+
+Um die Reihenfolge zu ändern oder einen Abschnitt zu entfernen, klick neben den Schaltflächen auf **Edit** (Bearbeiten) und nutze dann die Pfeile oder das **X**. Zum Schluss klickst du auf **Done** (Fertig). Quick Access wird mit deinen anderen Einstellungen gespeichert und bleibt deshalb auch nach dem Neuladen erhalten. Jeder Chat zeigt nur die angehefteten Abschnitte, die er hat.
+
 ## Die Abschnitte auf einen Blick
 
 Welche Abschnitte du siehst, hängt vom Chat-Modus ab. Den Abschnitt **Impersonate** beschreibt [Geführte Generierung und Impersonate](guided-and-impersonate.md).
@@ -88,7 +106,7 @@ Ein Einstellungsprofil ist ein gespeichertes Bündel von Chat-Einstellungen, das
 
 Am Computer schwebt Chat Settings über dem Chat, und sein Inhalt ordnet sich passend zur Fenstergröße an. Ein Fenster öffnet sich beim ersten Mal unter seiner Schaltfläche, sonst an seiner gespeicherten Position.
 
-- Verschieben: Zieh die Titelleiste. Oder fokussiere die Titelleiste und nutze die Pfeiltasten, mit <kbd>Umschalt</kbd> für größere Schritte.
+- Verschieben: Zieh die Titelleiste. Oder fokussiere die Titelleiste und nutze die Pfeiltasten, mit <kbd>Shift</kbd> für größere Schritte.
 - Größe ändern: Zieh eine Kante oder Ecke. Oder fokussiere den Griff unten rechts und nutze die Pfeiltasten.
 - Anheften: Klick auf **Pin** (anheften). Ein angeheftetes Fenster bleibt offen, wenn du woanders klickst, und öffnet sich nach dem Neuladen wieder. Ein nicht angeheftetes Fenster schließt sich, wenn du außerhalb klickst oder <kbd>Esc</kbd> drückst, außer du schreibst gerade oder nutzt ein geöffnetes Menü.
 - Sperren: Klick auf **Lock** (sperren). Das Fenster lässt sich weder verschieben noch in der Größe ändern, und seine Schaltfläche bleibt an ihrem Platz. Öffnen kannst du es weiterhin.

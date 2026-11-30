@@ -37,7 +37,7 @@ O cliente fica em `packages/client`. Ele conversa com um servidor de API Fastify
 - Celulares e tablets: quando `isMobileShellViewport()` é verdadeiro (`MOBILE_SHELL_MEDIA_QUERY`, ou uma janela estreita demais para o layout acoplado), a barra lateral é um painel de tela cheia que vem da direita, renderizado como `ChatSidebarPanel` ou `RightPanelMobile`. `sidebarSide` não se aplica nesse caso.
 - Painel central: a superfície do chat ativo ou um editor de tela cheia (personagem, lorebook, preset e assim por diante). Só um aparece de cada vez. Os editores substituem a área do chat.
 - Painéis (`components/layout/RightPanel.tsx`): encaminha `rightPanel` para um componente de painel e mantém os painéis visitados montados. Veja [Sistema de painéis](#panel-system-componentspanels).
-- Barra superior (`components/layout/TopBar.tsx`): Início e as informações do chat de um lado. No lado da barra lateral, `[data-tour="panel-buttons"]` contém primeiro o botão Chats (`[data-tour="sidebar-toggle"]`), seguido por um botão para cada painel. Com `sidebarSide: "left"`, a barra fica espelhada (`flex-row-reverse`): os botões dos painéis ficam à esquerda, e Início na ponta direita. Em celulares e tablets, Chats fica ao lado de Início; em celulares, Chats e os botões dos painéis passam para o menu **Mais**.
+- Barra superior (`components/layout/TopBar.tsx`): Início e as informações do chat de um lado. No lado da barra lateral, `[data-tour="panel-buttons"]` contém primeiro o botão Chats (`[data-tour="sidebar-toggle"]`), seguido por um botão para cada painel. Com `sidebarSide: "left"`, a barra fica espelhada (`flex-row-reverse`): os botões dos painéis ficam à esquerda, e Início na ponta direita. Chats fica junto dos botões dos painéis em todos os dispositivos e, em um celular na vertical, Chats e os botões dos painéis passam para o menu **Mais**. Início não tem aba na faixa de abas do navegador de Início: o botão Início da barra superior volta para a página principal de Início a partir de qualquer aba, e o logo de macarrão da faixa é movido para ficar centralizado embaixo dele.
 
 ### Navegação
 
@@ -323,6 +323,8 @@ Os tipos de janela atuais incluem (a lista é ilustrativa, não completa):
 | `scene-prompt-preferences` | `ScenePromptPreferencesModal` | Preferências de prompt de cena          |
 
 Padrão das janelas: todas aceitam `{ open, onClose }`, envolvem o conteúdo no componente base `Modal`, usam mutações para as chamadas de API e mostram o estado de carregamento a partir de `mutation.isPending`.
+
+<a id="panel-system-componentspanels"></a>
 
 ### Sistema de painéis (`components/panels/`)
 

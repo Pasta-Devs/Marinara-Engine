@@ -1,6 +1,6 @@
 # World Maps: Einrichten, Erstellen und Reisen
 
-> **Aktuelle Kompatibilität:** Diese Anleitung beschreibt World Maps **1.3.1**. Diese Version unterstützt Marinara Engine **2.3.5 bis 3.x** in Roleplay- und Game-Chats. Engine **2.4.1** ergänzt die Bereinigung des Bewegungs-Streams und aktualisiert die Lorebooks nach portablen Importen sofort. Engine 2.3.5 bis 2.4.0 funktioniert weiterhin, braucht nach einem Import aber eine manuelle Aktualisierung der Lorebooks.
+> **Aktuelle Kompatibilität:** Diese Anleitung beschreibt World Maps **1.8.1**. Diese Version unterstützt Marinara Engine **2.5.2 bis 3.x** in Roleplay- und Game-Chats.
 
 World Maps gibt deiner Geschichte eine Karte aus Orten, die ineinander liegen können, etwa eine Küste, eine Stadt, ein Viertel und ein Gasthaus. Marinara weiß immer, wo die Party gerade ist, und die KI nutzt das, um stimmig zu bleiben. Zum Ausprobieren: Installiere **World Maps** im **Agent Organizer** (Agentenverwaltung), starte neu und folge dann dem [Schnellstart](#quick-start).
 
@@ -21,10 +21,11 @@ Karten können pro Chat eigenständig sein oder mit einer gemeinsamen, kontoeige
 
 ## Funktionsübersicht
 
-World Maps 1.3.1 bietet dir:
+World Maps bietet dir:
 
 - verschachtelte Regionen, Siedlungen, Orte, Gebäude, Stockwerke und Räume, mit Breadcrumbs und einem maßgeblichen aktuellen Story-Ort;
-- Ansichten als Liste, als positionierte Karte und als geordnete Ebenen, Reisen zwischen über- und untergeordneten Orten, Direktverknüpfungen und Routen über mehrere Züge;
+- Ansichten als Liste, als positionierte Karte und als geordnete Ebenen, Reisen zwischen über- und untergeordneten Orten und Direktverknüpfungen;
+- Reisen zu jedem verbundenen Ort, eine Station pro Zug oder die ganze Route in einem Zug;
 - geprüfte Bewegung und Entdeckung, die deine letzte Nachricht festlegt;
 - kontoweite Vorlagen und gemeinsame Welten, die du über Roleplay- und Game-Chats hinweg verknüpfen kannst, mit geprüften Entwürfen pro Chat;
 - KI-gestützte Kartenentwürfe und Erweiterungen, öffentliche Beschreibungen, privates Modellgedächtnis und Lore für genau einen Ort;
@@ -36,7 +37,7 @@ Die verfügbaren Ziele stehen im Kontext des Modells. Sind CYOA-Auswahlen aktiv,
 
 ## Die richtige Kartenbeziehung wählen
 
-Die Bibliothek enthält zwei wiederverwendbare, kontoeigene Ressourcen. Jeder Chat führt daneben seinen eigenen Laufzeit-Ort und seinen eigenen Verlauf. Der sprechende Name einer Ressource ist nicht ihre Identität: World Maps 1.3.1 hängt **(copy)** oder eine Zahl an, wenn eine neu gespeicherte Ressource sonst denselben Namen hätte.
+Die Bibliothek enthält zwei wiederverwendbare, kontoeigene Ressourcen. Jeder Chat führt daneben seinen eigenen Laufzeit-Ort und seinen eigenen Verlauf. Der sprechende Name einer Ressource ist nicht ihre Identität: World Maps hängt **(copy)** oder eine Zahl an, wenn eine neu gespeicherte Ressource sonst denselben Namen hätte.
 
 | Ressource oder Zustand | Gehört zu | Wähle das, wenn | Worauf spätere Änderungen wirken |
 | --- | --- | --- | --- |
@@ -57,7 +58,7 @@ Kopieren ist kein Verknüpfen. **Use template**, **Add to chat** und **Independe
 3. Öffne **Agents → World Maps** (oder den Globus von World Maps, falls deine Engine einen hat) und aktiviere World Maps für den Chat. Du kannst es auch unter **Chat Settings → Agents** aktivieren.
 4. Leg die Karte mit **Use template**, **Create with AI** oder **Build manually** an. Bestehende Chats können außerdem eine Kartendatei importieren.
 5. Prüf die Arbeitshierarchie, wähl einen Startort, schalte **Enabled** ein und klick auf **Save** (Speichern).
-6. Öffne beim Chatten die **Story map**. Wähl ein erreichbares Ziel und schick deinen nächsten Zug ab – oder nenn die Bewegung der Party in deiner Nachricht, damit Maps die Ankunft prüfen und übernehmen kann.
+6. Öffne beim Chatten die **Story map**. Wähl einen Ort, nimm **Step by step** oder **Travel now** und schick deine nächste Nachricht ab. Du kannst die Bewegung der Party auch in deiner Nachricht nennen, damit Maps die Ankunft prüfen und übernehmen kann.
 7. Optional: Weise Orten Grafiken aus der Galerie zu oder nutze **Location artwork**, um fehlende Bilder zu prüfen und zu generieren.
 
 Wendest du eine Vorlage, einen KI-Entwurf oder eine importierte Datei an, ändert das nur die Arbeitskopie im Editor. Auf die Antworten wirkt sich das erst aus, wenn die Hierarchie aktiviert und gespeichert ist.
@@ -129,7 +130,7 @@ Diese Aktionen beantworten unterschiedliche Fragen:
 - Willst du eine unabhängige Chat-Karte ersetzen, öffne ihren Editor und wähl **Replace / start over**. Vorher kannst du eine Vorlage speichern oder ein Backup exportieren; danach wählst du **Create with AI**, **Use template or shared world**, **Import map file** oder **Start blank**.
 - Willst du einem Chat eine völlig andere Karte geben, nimm denselben Weg zum Ersetzen. Den Agenten zu entfernen und neu hinzuzufügen setzt die Karte nicht zurück.
 
-Der Ersatz bleibt eine Arbeitskopie, bis du **Save** klickst. Speicherst du einen Ersatz, verfallen vorgemerkte Ziele und Routen. Sobald der Nachrichtenverlauf auf Orts-IDs verweist, lehnt Maps einen unpassenden Ersatz womöglich ab, um die historischen Breadcrumbs zu erhalten. Behalte in diesem Fall eine unabhängige Kopie und erweitere oder archiviere die vorhandene Karte.
+Der Ersatz bleibt eine Arbeitskopie, bis du **Save** klickst. Speicherst du einen Ersatz, verfällt jede vorgemerkte Reise. Sobald der Nachrichtenverlauf auf Orts-IDs verweist, lehnt Maps einen unpassenden Ersatz womöglich ab, um die historischen Breadcrumbs zu erhalten. Behalte in diesem Fall eine unabhängige Kopie und erweitere oder archiviere die vorhandene Karte.
 
 ## Den Karteneditor verstehen
 
@@ -149,7 +150,7 @@ Jeder Ort kann Folgendes haben:
 - einen Typ: Region, Settlement, Place, Building, Floor oder Room;
 - einen Namen und ein Symbol;
 - eine öffentliche Beschreibung und ein privates Modellgedächtnis;
-- eine kurze Orientierungs-Zusammenfassung;
+- eine Orientierungs-Zusammenfassung, die mit der Karte gespeichert, aber nicht an das Modell gesendet wird (siehe [Welchen Ortstext das Modell liest](#which-location-text-the-model-reads));
 - Lorebook-Verknüpfungen für genau diesen Ort;
 - Direktverknüpfungen zu anderen Orten, in eine oder in beide Richtungen;
 - eine Darstellung der untergeordneten Orte als List, Map oder Layers;
@@ -208,40 +209,54 @@ Jede Generierung mit einer aktivierten, gespeicherten Karte erhält genau einen 
 - der aktuelle Breadcrumb-Pfad;
 - die genaue ID und die öffentliche Beschreibung des aktuellen Ortes;
 - das private Modellgedächtnis genau dieses Ortes, falls vorhanden;
-- die Ziele, die aktuell in einem Schritt erreichbar sind; und
-- ein begrenzter Index der aktiven bekannten Orte samt ihrer genauen IDs.
+- die Ziele, die aktuell in einem Schritt erreichbar sind;
+- ein begrenzter Index der aktiven bekannten Orte samt ihrer genauen IDs; und
+- in einem Zug, der eine vorgemerkte Reise nutzt, die Route, die die Party genommen hat, und die Stationen, die noch vor ihr liegen.
 
 Über den Index bekannter Orte kann die Antwort auch eine Ankunft an anderer Stelle der gespeicherten Welt erkennen. Ziele in der Nähe können außerdem in gewöhnliche Prosa oder in CYOA-Auswahlen einfließen.
 
 Namen übergeordneter Orte geben Orientierung. Vererbt werden dagegen weder deren Beschreibungen noch deren privates Modellgedächtnis, deren Grafiken oder deren verknüpfte Lore. Steht der aktuelle Ort auf `Tower → Floor 7 → Alchemy Lab`, sind nur die Details des Labors aktiv; Turm und Stockwerk steuern lediglich ihre Namen zum Breadcrumb bei.
 
-**Privates Modellgedächtnis** ist eine gespeicherte Notiz nur für die KI, kein Gedächtnis, das sich selbst fortschreibt. Nutze es für Geheimnisse, Atmosphäre, dauerhafte Gefahren, lokale Regeln oder Fakten, die nur an genau diesem Ort gelten sollen. Was das Modell unbedingt erreichen muss, gehört in die öffentliche Beschreibung oder ins private Modellgedächtnis – verlass dich nicht allein auf die Orientierungs-Zusammenfassung.
+<a id="which-location-text-the-model-reads"></a>
+
+### Welchen Ortstext das Modell liest
+
+Neben seinem Namen hat jeder Ort im Panel **Details** des Editors drei Beschreibungsfelder. Nur zwei davon erreichen während einer Geschichte das Modell.
+
+| Feld | Bei Roleplay- und Game-Zügen gesendet | Weitere Verwendung |
+| --- | --- | --- |
+| **Public description** (öffentliche Beschreibung) | Ja, für den aktuellen Ort | In der Story map, in KI-Erweiterungen und im automatischen Grafik-Prompt |
+| **Private model memory** (privates Modellgedächtnis) | Ja, für den aktuellen Ort | In KI-Erweiterungen dieses Ortes. Nur das Modell sieht es. |
+| **Awareness summary** (Orientierungs-Zusammenfassung) | Nein | Keine außerhalb des Editors. KI-Entwürfe können das Feld füllen, und Exporte behalten es. |
+
+Ist **Public description** leer, erfährt das Modell, dass keine Beschreibung gesetzt ist. Die Orientierungs-Zusammenfassung bekommt es nicht ersatzweise. Was das Modell wissen muss, gehört in **Public description** oder **Private model memory**.
+
+**Privates Modellgedächtnis** ist eine gespeicherte Notiz nur für die KI, kein Gedächtnis, das sich selbst fortschreibt. Nutze es für Geheimnisse, Atmosphäre, dauerhafte Gefahren, lokale Regeln oder Fakten, die nur an genau diesem Ort gelten sollen.
 
 ## Während der Geschichte reisen
 
-Maps unterstützt vorgemerkte Reisen, geplante Routen und geprüfte Ankünfte, die du selbst anstößt. Die Bewegung wird zusammen mit dem Zug gespeichert; der Ort folgt damit dem ausgewählten Nachrichtenverlauf und dem ausgewählten Swipe (alternative Antwort). Ein Neustart von Marinara setzt den aktuellen Ort nicht absichtlich zurück. Wechselst du zu einer Verzweigung oder zu einem anderen Swipe, stellt Maps den Snapshot des Raumzustands wieder her, der zu diesem Verlauf gespeichert wurde.
+Maps bewegt die Party auf zwei Arten: durch Reisen, die du auf der Karte wählst, und durch Ankünfte, die deine Nachricht beschreibt. Die Bewegung wird zusammen mit dem Zug gespeichert; der Ort folgt damit dem ausgewählten Nachrichtenverlauf und dem ausgewählten Swipe (alternative Antwort). Ein Neustart von Marinara setzt den aktuellen Ort nicht absichtlich zurück. Wechselst du zu einer Verzweigung oder zu einem anderen Swipe, stellt Maps den Snapshot des Raumzustands wieder her, der zu diesem Verlauf gespeichert wurde.
 
-### Ein Ziel ausdrücklich vormerken
+<a id="choose-a-destination-and-how-to-travel"></a>
 
-Wählst du ein Ziel aus, wird die Bewegung nur vorgemerkt – sofort bewegt sich nichts. Übernommen wird sie mit der nächsten Nachricht, die du abschickst. So bleiben Ort und Zug im Gleichtakt.
+### Ein Ziel und die Art der Reise wählen
 
-In einem Schritt erreichbar sind:
+Wähl in der **Story map** oder in der Leiste **Story location** einen Ort aus und entscheide dann, wie die Party dorthin kommt:
 
-- der übergeordnete Ort des aktuellen Ortes;
-- die aktiven untergeordneten Orte des aktuellen Ortes; und
-- Orte, die über eine verfügbare Direktverknüpfung verbunden sind.
+| Schaltfläche | Was passiert, wenn du deine nächste Nachricht abschickst |
+| --- | --- |
+| **Step by step** | Die Party rückt auf der kürzesten Route eine Station vor. Jede weitere Nachricht bewegt sie eine Station weiter, bis sie ankommt. |
+| **Travel now** | Die Party folgt der ganzen Route und kommt in diesem Zug am Ziel an. |
 
-Pro Zug lässt sich nur ein hierarchischer Schritt übernehmen. Über das X am vorgemerkten Ziel brichst du es ab. Ändert sich vor dem Absenden die Kartenrevision oder der aktuelle Ort, wechselt die vorgemerkte Bewegung auf **Needs review**.
+Bis du eine Nachricht abschickst, bewegt sich nichts. So bleiben Ort und Zug im Gleichtakt. Für die Antwort erfährt das Modell, welche Route die Party genommen hat und – bei einer Reise Schritt für Schritt – welche Stationen noch vor ihr liegen.
 
-Geführte Generierung, Regenerierung und Fortsetzung erzeugen keinen neuen Nutzerzug und verbrauchen daher kein vorgemerktes Ziel und keinen Routenschritt. **Impersonate** erzeugt dagegen eine Nutzernachricht. Ein erfolgreicher Impersonate-Zug übernimmt seine vorgemerkte Bewegung also einmal; ein Fehler beim Anbieter übernimmt nichts, und eine veraltete Bewegung geht zurück in die Prüfung, statt den Ort zu ändern.
+Eine Route kann über übergeordnete und untergeordnete Orte sowie verfügbare Direktverknüpfungen führen. Liegt das Ziel mehr als einen Schritt entfernt, listet die Story map seine Stationen unter **Shortest route** auf. Verbindet keine Route die beiden Orte, zeigt sie **No available route from here**.
 
-### Eine Route über mehrere Züge planen
+Solange eine Reise vorgemerkt ist, zeigt die Leiste **Story location** das Ziel und die Reiseart, bei einer Reise Schritt für Schritt außerdem die nächste Station (**Next stop**). Über das X daneben brichst du die Reise ab. Wählst du ein anderes Ziel, fragt Maps zuerst, ob die vorgemerkte Bewegung ersetzt werden soll (**Replace move**). Ändert sich vor dem Absenden die Karte oder der aktuelle Ort, zeigt die vorgemerkte Reise **Needs review**, und Maps rät keinen neuen Weg.
 
-Wähl auf der Weltkarte einen weiter entfernten aktiven Ort. Gibt es im Graph aus über- und untergeordneten Orten und verfügbaren Verknüpfungen einen Weg, zeigt Maps die kürzeste Route und bietet **Plan route** an.
+Geführte Generierung, Regenerierung und Fortsetzung erzeugen keinen neuen Nutzerzug und nutzen daher keine vorgemerkte Reise. **Impersonate** erzeugt dagegen eine Nutzernachricht. Ein erfolgreicher Impersonate-Zug bewegt die Party also einmal; ein Fehler beim Anbieter bewegt nichts, und eine veraltete Bewegung geht zurück in die Prüfung, statt den Ort zu ändern.
 
-Eine Route merkt ihren ersten Schritt vor. Jeder weitere Zug, den du abschickst, übernimmt einen Schritt und merkt den nächsten vor, bis das Ziel erreicht ist; eine eigene Schaltfläche zum Weiterschalten gibt es nicht. Die Route lässt sich jederzeit abbrechen. Ändert sich die Karte oder der aktuelle Ort unerwartet, wechselt die Route auf **Needs review**, statt einen neuen Weg zu raten.
-
-Ein Beispiel: Von Stockwerk 1 zum Geschwister-Stockwerk 25 braucht es normalerweise einen Zug hinaus in den Turm und einen zweiten hinein in Stockwerk 25. Eine Direktverknüpfung macht daraus einen einzigen Schritt.
+Ein Beispiel: Von Stockwerk 1 zum Geschwister-Stockwerk 25 braucht es mit **Step by step** zwei Züge – einen hinaus in den Turm und einen hinein in Stockwerk 25. **Travel now** schafft dieselbe Strecke in einem Zug. Eine Direktverknüpfung zwischen den beiden Stockwerken macht daraus eine einzige Station.
 
 ### Nutzergeführte Reisen übernehmen und neue Orte entdecken
 
@@ -252,31 +267,36 @@ Für automatische Kartenänderungen ist deine letzte Nachricht maßgeblich:
 - Die sichtbare Antwort darf die Folge erzählen. Eine KI-Erzählung allein rechtfertigt aber nie eine Bewegung oder einen neuen Ort.
 - Absichten für später, gescheiterte oder abgebrochene Reisen, bloße Erwähnungen, Bewegungen reiner NPCs (Nicht-Spieler-Charaktere), vorgestellte Orte, Lager auf Zeit, Flure, Fahrzeuge und andere flüchtige Details erzeugen und bewegen keine Orte.
 
-Trotzdem muss das Modell deine Formulierung deuten und eine verborgene Maps-Anweisung ausgeben, die die App anschließend prüft. Bei mehrdeutiger Prosa können sich Sprachmodelle unterschiedlich verhalten. Nimm **Set destination** für eine eindeutige Bewegung im nächsten Zug oder **Set current story location**, um bereits gespeicherten Zustand zu korrigieren.
+Trotzdem muss das Modell deine Formulierung deuten und eine verborgene Maps-Anweisung ausgeben, die die App anschließend prüft. Bei mehrdeutiger Prosa können sich Sprachmodelle unterschiedlich verhalten. Nimm **Travel now** für eine Bewegung, die nicht vom Modell abhängt, oder **Set current story location**, um bereits gespeicherten Zustand zu korrigieren.
 
-Mit Marinara Engine **2.4.1** oder neuer werden vollständige Bewegungs- und Entdeckungsanweisungen von Maps aus gestreamtem Text und gespeicherten Nachrichten entfernt. Gewöhnliche Prosa in Klammern und ihre Abstände bleiben unverändert. Erscheint eine rohe Maps-Anweisung in einer Nachricht, aktualisiere Marinara Engine und World Maps, starte bei Aufforderung neu und regeneriere oder entferne die betroffene Nachricht, damit sie in späterem Kontext nicht erneut auftaucht.
+Vollständige Bewegungs- und Entdeckungsanweisungen von Maps werden aus gestreamtem Text und gespeicherten Nachrichten entfernt. Gewöhnliche Prosa in Klammern und ihre Abstände bleiben unverändert. Erscheint eine rohe Maps-Anweisung in einer Nachricht, aktualisiere Marinara Engine und World Maps, starte bei Aufforderung neu und regeneriere oder entferne die betroffene Nachricht, damit sie in späterem Kontext nicht erneut auftaucht.
 
-Eine geprüfte, von dir angestoßene Ankunft darf die Ein-Schritt-Regel umgehen: Maps trägt dafür bei Bedarf eine verfügbare Direktverknüpfung vom aktuellen Ort ein. War bereits ein Ziel vorgemerkt, wird diese Bewegung zuerst mit deiner Nachricht gespeichert; die von dir angestoßene Ankunft wird dann zum endgültigen Ort an der KI-Antwort, und die einmalige Vormerkung ist erledigt. Auf einer geplanten Route rückt die Ankunft am nächsten geplanten Schritt normal vor. Eine Ankunft anderswo – auch ein Sprung zu einem späteren Routenschritt – setzt die Route auf **Needs review**, damit Maps den Plan nicht stillschweigend umschreibt. Brich die Route dann ab oder plane sie vom neuen aktuellen Ort aus neu.
+Eine von dir angestoßene Ankunft muss nicht in einem Schritt erreichbar sein. Bringt deine Nachricht die Party zu einem weiter entfernten bekannten Ort, etwa mit dem Boot in die nächste Stadt, folgt die Karte in diesem Zug der kürzesten Route dorthin. Zu einem bekannten Ort, den keine Route erreicht, bewegt sich die Party nicht; ergänze im Editor zuerst eine Direktverknüpfung dorthin.
+
+Schickst du eine Nachricht ab, während eine Reise vorgemerkt ist, bewegt die vorgemerkte Reise die Party, und Maps ignoriert in diesem Zug jede andere Bewegung, auch eine, die deine Nachricht beschreibt. Soll deine Nachricht entscheiden, wohin die Party geht, brich die vorgemerkte Reise vor dem Absenden ab. Ändert sich der Ort danach auf anderem Weg, während noch eine Reise Schritt für Schritt vorgemerkt ist, zeigt diese Reise **Needs review**. Brich sie ab oder wähl das Ziel vom neuen Ort aus erneut.
 
 ### Startort im Vergleich zum aktuellen Story-Ort
 
 Der **Startort** ist der Standard, wenn eine neue Geschichte beginnt. Der **aktuelle Story-Ort** ist der Ort, an dem genau dieser Chat gerade steht. Änderst du den Startort, repariert das nicht die aktuelle Position eines bestehenden Chats.
 
-Zum Korrigieren des gespeicherten Zustands wählst du im Panel **Details** des Editors einen aktiven Ort aus und klickst auf **Set current story location**. Das ist eine administrative Korrektur, keine erzählte Reise. Wirksam wird sie beim Klick auf **Save**; sie löscht vorgemerktes Ziel oder Route und schreibt frühere Nachrichten nicht um.
+Zum Korrigieren des gespeicherten Zustands wählst du im Panel **Details** des Editors einen aktiven Ort aus und klickst auf **Set current story location**. Das ist eine administrative Korrektur, keine erzählte Reise. Wirksam wird sie beim Klick auf **Save**; sie löscht jede vorgemerkte Reise und schreibt frühere Nachrichten nicht um.
 
 ### Reisen in Roleplay
 
-Das Bedienelement **Story location** sitzt über dem Nachrichtenfeld.
+Die Leiste **Story location** sitzt über dem Nachrichtenfeld und zeigt, wo die Geschichte gerade spielt.
 
-1. Öffne die Story map, um Hierarchie und aktuellen Breadcrumb zu prüfen.
-2. Wähl einen Ort aus, um seine Beschreibung zu lesen.
-3. Nutze **Explore inside**, **Browse up** oder den Breadcrumb, um dich umzusehen, ohne dich zu bewegen.
-4. Klick auf **Set destination** für einen erreichbaren Ort oder auf **Plan route** für ein erreichbares, weiter entferntes Ziel.
-5. Schick die nächste Nachricht ab, um den vorgemerkten Schritt zu übernehmen.
+1. Klick auf die Kartenschaltfläche am rechten Ende der Leiste, um die **Story map** zu öffnen, oder klick auf die Leiste selbst, um nur die Orte aufzulisten, die einen Schritt entfernt sind – unter **Leave**, **Enter** und **Nearby**.
+2. Wähl einen Ort aus, um seine Beschreibung zu lesen. In der Story map nutzt du **Explore inside**, den Zurück-Pfeil oder den Breadcrumb, um dich umzusehen, ohne dich zu bewegen.
+3. Klick auf **Step by step** oder **Travel now**.
+4. Schick deine nächste Nachricht ab. Die Party bewegt sich wie unter [Ein Ziel und die Art der Reise wählen](#choose-a-destination-and-how-to-travel) beschrieben.
+
+Am Handy ist die Leiste eine Kartenschaltfläche. Tipp darauf, um die Story map zu öffnen, und tipp dann oben auf der Karte auf die Stecknadel, um die Liste der Orte in der Nähe zu sehen.
+
+In einer tiefen Karte bleibt dein aktueller Ort in der Leiste sichtbar, und sie beginnt mit „…“, wenn die Orte darüber nicht hineinpassen. Klick auf die Leiste und wähl unter **Show in bar**, was sie zeigt: **As much as fits**, **Current place only**, **Current and two above** oder **Full path**. Die Auswahl wird auf diesem Gerät gespeichert, und im selben Panel steht unter **Full path** immer der vollständige Pfad.
 
 ### Reisen in Game
 
-Game Mode ergänzt eine **Hierarchical world map**. **You are here** markiert den aktuellen Story-Ort. Umsehen, Zentrieren und Prüfen bewegen die Party nicht. Merk ein Ziel oder eine Route vor und schick dann den nächsten Game-Zug ab.
+Game Mode ergänzt eine **Hierarchical world map**. **You are here** markiert den aktuellen Story-Ort. Umsehen, Zentrieren und Prüfen bewegen die Party nicht. Wähl einen Ort, nimm **Step by step** oder **Travel now** und schick dann den nächsten Game-Zug ab. Schalte dabei **Talk to Party** (mit der Party sprechen) und **Talk to GM** (mit dem GM sprechen) aus.
 
 Legt deine letzte Nachricht die Ankunft der Party fest, darf die generierte Game-Antwort den verborgenen Befehl ausgeben, der den hierarchischen Ort aktualisiert. Die Details des aktuellen Ortes dienen dann dem GM, der Party, der Szenengrafik und der infrage kommenden Storyboard-Referenz als Grundlage.
 
@@ -419,7 +439,7 @@ Wähl die Gesamtstrategie für den Import, nachdem du das erwartete Ergebnis gep
 - **Import separate copies** verwendet keine Einträge wieder. Es erzeugt unabhängige Lorebooks mit Herkunftsangabe im Namen, etwa `Original Lorebook - Map Name (World Map)`, und hängt **(copy)** oder **(copy N)** an, damit es keine Namenskollision in der Bibliothek gibt.
 - **Reuse matches & import the rest** behält genaue und eindeutige Treffer, übernimmt deine Auswahl bei mehrdeutigen Zeilen und erstellt neue Lorebooks nur für Einträge, die noch importiert werden müssen.
 
-Nach dem Import listet Maps die konkreten Lorebooks auf, die es wiederverwendet und erstellt hat. Erstellte Kopien bleiben in der Lorebooks-Bibliothek, auch wenn die Karte später gelöscht wird. Unter Engine **2.4.1** oder neuer aktualisiert sich die Lorebooks-Hauptansicht sofort. Unter Engine **2.3.5 bis 2.4.0** lädst du Marinara nach der Wiederherstellung portabler Lore einmal neu.
+Nach dem Import listet Maps die konkreten Lorebooks auf, die es wiederverwendet und erstellt hat. Erstellte Kopien bleiben in der Lorebooks-Bibliothek, auch wenn die Karte später gelöscht wird. Die Lorebooks-Hauptansicht aktualisiert sich sofort.
 
 Mitgelieferte Grafiken werden ebenfalls wiederhergestellt, und ihre Bildverknüpfungen werden neu zugeordnet. Chat-eigene Grafiken landen wieder in der Galerie des Zielchats. Gemeinsame Grafiken werden aus der Global Gallery wiederverwendet, wenn dasselbe Bild dort schon existiert, oder dort einmal ergänzt, wenn eine Vorlage oder ein gemeinsamer Verweis es braucht.
 
@@ -435,7 +455,7 @@ Archivieren erhält alte Verweise. Bevor du einen Ort archivierst:
 - wähl bei Bedarf einen anderen aktiven Startort; und
 - wähl einen aktiven Ersatz, falls es der aktuelle Laufzeit-Ort ist.
 
-Archivierte Orte lassen sich im Panel Details wiederherstellen. World Maps 1.3.1 bietet zusätzlich **Delete permanently** für einen archivierten Ort oder einen vollständig archivierten Zweig, sofern das gefahrlos möglich ist. Der Editor sperrt diese Aktion, wenn der Ort der gespeicherte Startort oder aktuelle Story-Ort ist, im Nachrichtenverlauf vorkommt, eine Bindung zur Game-Karte hat, an einem vorgemerkten Ziel oder einer Route beteiligt ist oder zu einem Chat gehört, der noch mit einer gemeinsamen Welt verknüpft ist. Die Editoren für gemeinsame Welten und Vorlagen bieten kein endgültiges Löschen von Orten an. Löse also zuerst die genannte Abhängigkeit, koppel bei Bedarf den verknüpften Chat ab oder lass den Ort archiviert.
+Archivierte Orte lassen sich im Panel Details wiederherstellen. World Maps bietet zusätzlich **Delete permanently** für einen archivierten Ort oder einen vollständig archivierten Zweig, sofern das gefahrlos möglich ist. Der Editor sperrt diese Aktion, wenn der Ort der gespeicherte Startort oder aktuelle Story-Ort ist, im Nachrichtenverlauf vorkommt, eine Bindung zur Game-Karte hat, das Ziel einer vorgemerkten Reise ist oder zu einem Chat gehört, der noch mit einer gemeinsamen Welt verknüpft ist. Die Editoren für gemeinsame Welten und Vorlagen bieten kein endgültiges Löschen von Orten an. Löse also zuerst die genannte Abhängigkeit, koppel bei Bedarf den verknüpften Chat ab oder lass den Ort archiviert.
 
 Endgültiges Löschen entfernt den Ort aus dem Arbeitsentwurf und räumt beim Klick auf **Save** seine Hierarchie- und Direktverknüpfungs-Verweise auf. Schließt du ohne zu speichern, verfällt auch die Löschung. Gelöschte Orte tauchen in Exporten nicht mehr auf; geschützte archivierte Orte werden weiterhin exportiert, damit ihre stabilen IDs Verlauf und verknüpfte Daten tragen können. Bearbeite die exportierte JSON-Datei nicht, um diese Schutzmechanismen zu umgehen.
 
@@ -472,27 +492,27 @@ Leg mindestens einen aktiven Ort an und setz einen aktiven Startort. Behebe jede
 
 ### Der aktuelle Ort ist einer Nachricht nicht gefolgt
 
-Automatische Bewegung setzt zweierlei voraus: Deine letzte Nachricht muss die Ankunft der Party direkt festlegen, und das Modell muss eine gültige verborgene Maps-Anweisung erzeugen. KI-Erzählung allein, Absichten, Besprechungen, gescheiterte Reisen, Bewegungen reiner NPCs und Orte auf Zeit verschieben die Markierung nicht. Versuch es mit einer direkten Formulierung wie „Wir gehen in die Küche.“ Nimm **Set destination** für eine eindeutige Bewegung im nächsten Zug.
+Automatische Bewegung setzt zweierlei voraus: Deine letzte Nachricht muss die Ankunft der Party direkt festlegen, und das Modell muss eine gültige verborgene Maps-Anweisung erzeugen. KI-Erzählung allein, Absichten, Besprechungen, gescheiterte Reisen, Bewegungen reiner NPCs und Orte auf Zeit verschieben die Markierung nicht. Zu einem bekannten Ort wandert die Markierung nur, wenn eine Route auf der Karte ihn erreicht. Versuch es mit einer direkten Formulierung wie „Wir gehen in die Küche.“ Um die Party zu bewegen, ohne dich auf das Modell zu verlassen, wähl den Ort in der **Story map** aus, klick auf **Travel now** und schick deine Nachricht ab.
 
 ### Der aktuelle Ort hat sich nach dem erneuten Öffnen des Chats geändert
 
 Prüf, welche Verzweigung und welcher Swipe ausgewählt sind. Der Ort folgt dem Snapshot, der zu diesem Verlauf gespeichert wurde. Stimmt der Verlauf, die Markierung aber nicht, öffne den Editor, wähl den richtigen aktiven Ort, nimm **Set current story location** und klick auf **Save**.
 
-### Ein Ziel oder eine Route meldet Needs review
+### Eine vorgemerkte Reise meldet Needs review
 
-Nach dem Vormerken haben sich die Kartenrevision oder der aktuelle Ort geändert. Öffne die Story map, prüf den Pfad und wähl Ziel oder Route erneut. Brich ein noch angezeigtes Ziel ab, bevor du es erneut auswählst.
+Nachdem du die Reise vorgemerkt hast, haben sich die Karte oder der aktuelle Ort geändert. Brich sie über das X ab, öffne die Story map, prüf die Route und nimm erneut **Step by step** oder **Travel now**.
 
-### Eine geplante Route rückt nicht vor
+### Eine Reise Schritt für Schritt kommt nicht voran
 
-Jeder Zug von dir übernimmt den angezeigten Schritt und merkt den nächsten vor. Rückt die Route nach einem Zug nicht vor, brich sie ab und plane sie vom aktuellen Ort aus neu. Ist der gespeicherte Ort falsch, nimm **Set current story location** und **Save**; das räumt die veraltete Route gleich mit weg.
+Jede Nachricht, die du abschickst, bewegt die Party eine Station weiter, und die Leiste **Story location** zeigt danach **Next stop**. Regenerierung, Fortsetzung und geführte Generierung schicken keine neue Nachricht ab und bewegen die Party daher nicht. In Game nutzt eine Nachricht, die mit eingeschaltetem **Talk to Party** oder **Talk to GM** abgeschickt wird, keine vorgemerkte Reise. Schalte es aus und schick erneut ab. Bringt eine abgeschickte Nachricht die Reise nicht voran, brich sie ab und wähl das Ziel vom aktuellen Ort aus erneut. Ist der gespeicherte Ort falsch, nimm **Set current story location** und **Save**; das räumt die vorgemerkte Reise gleich mit weg.
 
 ### Dieser Chat soll eine völlig andere Karte nutzen
 
 Öffne den Editor und wähl **Replace / start over**. Sichere vorher bei Bedarf eine Vorlage oder einen Export. Ist der Chat verknüpft und soll seine Hierarchie behalten, nimm zuerst **Detach and keep copy**. World Maps zu entfernen und neu hinzuzufügen löscht seine Karte nicht.
 
-### Ein weit entfernter Ort lässt sich nicht auswählen
+### Ein Ort zeigt No available route from here
 
-Nutze **Plan route**, wenn es einen aktiven Weg über übergeordnete oder untergeordnete Orte oder über Verknüpfungen gibt. Andernfalls ergänze eine Direktverknüpfung oder reise Zug für Zug über erreichbare Orte. Umsehen bewegt die Geschichte nie.
+Kein Weg über aktive über- oder untergeordnete Orte und verfügbare Direktverknüpfungen verbindet den aktuellen Ort mit diesem Ziel. Ergänze im Editor eine Direktverknüpfung oder stell einen archivierten Ort auf dem Weg wieder her. Umsehen bewegt die Geschichte nie.
 
 ### Automatische Grafik-Prompts enthalten unerwünschtes Material
 
@@ -507,11 +527,11 @@ Prüf, ob das Galeriebild noch existiert und **Use for Roleplay illustrations an
 
 ### Das Modell ignoriert die Karte
 
-Prüf, ob World Maps für den Chat aktiv ist, die Hierarchie auf **Enabled** steht, deine Änderungen gespeichert sind und im Bedienelement Story location ein aktueller Ort erscheint. Bei der Diagnose hilft die aufgelöste Vorschau von **Turn prompt insert**.
+Prüf, ob World Maps für den Chat aktiv ist, die Hierarchie auf **Enabled** steht, deine Änderungen gespeichert sind und in der Leiste **Story location** ein aktueller Ort erscheint. Bei der Diagnose hilft die aufgelöste Vorschau von **Turn prompt insert**.
 
 ### Verknüpfte Lore wird nicht aktiv
 
-Prüf, ob der Eintrag an genau dem aktuellen Ort hängt und ob Eintrag und Lorebook aktiviert und nicht vom Chat ausgeschlossen sind. Lore, die an einem übergeordneten Ort hängt, wird nicht vererbt. Prüf bei einer importierten Karte die Importzusammenfassung. **Map only** bringt keinen Lorebook-Inhalt mit. Importiere deshalb eine Datei, die mit **Map + linked entries** oder **Map + complete lorebooks** exportiert wurde, und wähl dann den genauen Treffer, das mehrdeutige Ziel oder die getrennte Kopie. Unter Engine 2.3.5 bis 2.4.0 lädst du Marinara nach der Wiederherstellung der Lore einmal neu.
+Prüf, ob der Eintrag an genau dem aktuellen Ort hängt und ob Eintrag und Lorebook aktiviert und nicht vom Chat ausgeschlossen sind. Lore, die an einem übergeordneten Ort hängt, wird nicht vererbt. Prüf bei einer importierten Karte die Importzusammenfassung. **Map only** bringt keinen Lorebook-Inhalt mit. Importiere deshalb eine Datei, die mit **Map + linked entries** oder **Map + complete lorebooks** exportiert wurde, und wähl dann den genauen Treffer, das mehrdeutige Ziel oder die getrennte Kopie.
 
 ## Verwandte Anleitungen
 

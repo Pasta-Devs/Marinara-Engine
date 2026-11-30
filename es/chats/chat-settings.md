@@ -16,6 +16,24 @@ Puedes arrastrar el botón de controles deslizantes a un lugar mejor. Se alinea 
 
 La primera vez que abres un chat, un video corto muestra cómo organizar los botones y las ventanas. Haz clic en **Got it** (Entendido). No vuelve a aparecer en tus otros chats ni tras actualizar la página. Para mantener ocultos los consejos de diseño en un chat, haz clic en la **X** que hay junto a ellos (**Hide these tips for this chat**, Ocultar estos consejos en este chat).
 
+## Encontrar un ajuste
+
+El campo de búsqueda de la parte superior de Chat Settings encuentra secciones y los ajustes que contienen, incluso en secciones cerradas.
+
+1. Escribe unas palabras en **Search settings…** (Buscar en la configuración…), como `recollections`.
+2. Elige un resultado. Debajo de cada uno ves la sección en la que está.
+
+Lo que ves: la sección se abre, Chat Settings se desplaza hasta el ajuste y un contorno lo marca durante un momento. Si un interruptor desactivado oculta el ajuste, el contorno marca ese interruptor y una nota indica qué interruptor hay que activar. Buscar nunca cambia un ajuste.
+
+Con el teclado, pulsa <kbd>↓</kbd> para llegar a los resultados y <kbd>Enter</kbd> para elegir uno. <kbd>Esc</kbd> borra la búsqueda.
+
+## Mantener secciones en Quick Access
+
+1. Haz clic en la chincheta junto al nombre de una sección, como **Pin Translation to Quick Access** (Fijar Traducción en Acceso rápido).
+2. La sección aparece como un botón debajo del campo de búsqueda. Haz clic en él para abrir esa sección.
+
+Para cambiar el orden o quitar una sección, haz clic en **Edit** (Editar) junto a los botones y luego usa las flechas o la **X**. Haz clic en **Done** (Listo) cuando termines. Quick Access se guarda con tus demás ajustes, así que se conserva tras actualizar la página. Cada chat muestra solo las secciones fijadas que tiene.
+
 ## Las secciones de un vistazo
 
 Las secciones que ves dependen del modo del chat. La sección **Impersonate** se explica en [Generación guiada e Impersonate](guided-and-impersonate.md).

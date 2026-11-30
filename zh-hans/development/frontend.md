@@ -37,7 +37,7 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 - 手机和平板：当 `isMobileShellViewport()` 为 true 时（满足 `MOBILE_SHELL_MEDIA_QUERY`，或窗口窄到无法容纳停靠布局），侧边栏是从右侧滑入的全屏浮层，以 `ChatSidebarPanel` 或 `RightPanelMobile` 渲染。这里不应用 `sidebarSide`。
 - 中间区域：要么是当前聊天界面，要么是某个完整编辑器（角色、世界书、预设等）。同一时刻只显示一个，编辑器会顶掉聊天区域。
 - 面板（`components/layout/RightPanel.tsx`）：将 `rightPanel` 路由到面板组件，并保持访问过的面板处于挂载状态。见[面板系统](#panel-system-componentspanels)。
-- 顶栏（`components/layout/TopBar.tsx`）：主页和聊天信息在一侧。在侧边栏所在的另一侧，`[data-tour="panel-buttons"]` 先放聊天按钮（`[data-tour="sidebar-toggle"]`），再放各个面板的按钮。设为 `sidebarSide: "left"` 时，顶栏镜像排列（`flex-row-reverse`）：面板按钮在左侧，主页在最右侧。在手机和平板上，聊天按钮始终在主页旁边；在手机上，聊天和面板按钮会移入**更多**菜单。
+- 顶栏（`components/layout/TopBar.tsx`）：主页和聊天信息在一侧。在侧边栏所在的另一侧，`[data-tour="panel-buttons"]` 先放聊天按钮（`[data-tour="sidebar-toggle"]`），再放各个面板的按钮。设为 `sidebarSide: "left"` 时，顶栏镜像排列（`flex-row-reverse`）：面板按钮在左侧，主页在最右侧。在所有设备上，聊天按钮都和面板按钮放在一起；在竖屏手机上，聊天和面板按钮会移入**更多**菜单。主页浏览器的标签栏里没有主页自己的标签页：无论在哪个标签页，顶栏的主页按钮都能回到主页的主页面，标签栏里的意面标志也挪到了这个按钮正下方居中的位置。
 
 ### 导航
 
@@ -323,6 +323,8 @@ AI 游戏主持人（GM）界面。它不在 chat 文件夹里，而是位于 `c
 | `scene-prompt-preferences` | `ScenePromptPreferencesModal` | 场景提示词偏好设置 |
 
 窗口的通用写法：所有窗口都接收 `{ open, onClose }`，把内容包在 `Modal` 基础组件里，用 mutation 调 API，并根据 `mutation.isPending` 显示加载状态。
+
+<a id="panel-system-componentspanels"></a>
 
 ### 面板系统（`components/panels/`）
 
