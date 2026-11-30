@@ -612,7 +612,8 @@ export function GenerationParametersFields({
             {localizeUi("generationParameters.selfHosted.label")}
             <HelpTooltip text={localizeUi("generationParameters.selfHosted.help")} size="0.625rem" />
           </span>
-          <div className="mt-1 grid grid-cols-2 gap-2">{selfHostedControls.map(managedControl)}</div>
+          {/* Room for the switches' taller touch target, which otherwise reaches over the help button above. */}
+          <div className="mt-3 grid grid-cols-2 gap-2">{selfHostedControls.map(managedControl)}</div>
         </div>
       )}
       <div className="space-y-2">

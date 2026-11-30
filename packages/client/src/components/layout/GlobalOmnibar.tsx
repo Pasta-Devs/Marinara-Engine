@@ -1163,7 +1163,11 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     // A Feature row on top means the words were understood ("chat preset" -> Settings profiles), so a
     // ghost guess from a lower row ("Preset Editor…") would only contradict it.
     if (results[0]?.group === "features") return "";
-    const candidates = results.flatMap((result) => (result.id === "ask-professor-mari" ? [] : [result.title]));
+    // Guide titles are not names: now that a title hit ranks a guide high, "set" became "Settings Overview",
+    // and on a phone that long tappable guess covered the field where a tap should move the caret.
+    const candidates = results.flatMap((result) =>
+      result.id === "ask-professor-mari" || result.category === "docs" ? [] : [result.title],
+    );
     return completeInline(query, candidates);
   }, [mariSurface, query, results]);
   const resultIdsKey = results.map((result) => result.id).join("\u0000");
