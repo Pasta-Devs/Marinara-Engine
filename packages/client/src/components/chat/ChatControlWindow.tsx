@@ -39,6 +39,7 @@ import {
   useFloatingWindowStore,
 } from "../../stores/floating-window.store";
 import { readChatWindowArea, readCssPixels } from "./chat-settings-window";
+import { ChatSettingsPinButton, useRegisterChatSettingsSection } from "../../features/chat-settings/ChatSettingsFind";
 
 const TRACKER_CLEARANCE_VARIABLE = "--tracker-panel-overlay-clearance";
 
@@ -138,6 +139,8 @@ export function ChatControlWindow({
   const setSectionExpanded = useUIStore((state) => state.setChatSettingsSectionExpanded);
   const focusDockRef = useRef(false);
   const docked = savedLayout?.docked === true;
+  // Docked in Chat settings, Find a setting offers it and it can be pinned to Quick.
+  useRegisterChatSettingsSection(docked ? id : undefined, title);
 
   useEffect(() => {
     if (!docked || !dockHost || !focusDockRef.current) return;
@@ -195,6 +198,7 @@ export function ChatControlWindow({
             open={sectionOpen}
             onOpenChange={(open) => setSectionExpanded(id, open)}
             onPopOut={popOut}
+            actions={<ChatSettingsPinButton sectionId={id} title={title} />}
             bodyClassName={cn("pt-3", !scroll && "flex h-96 min-h-0 flex-col")}
             rootAttributes={{ "data-chat-settings-section": id, "data-docked-chat-control": id }}
           >

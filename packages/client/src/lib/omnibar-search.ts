@@ -1,3 +1,4 @@
+import type { ChatSettingsFindResult, ChatSettingsMode } from "../features/chat-settings/chat-settings-find-catalog";
 import type { AddJob } from "./add-connection";
 import { isLibraryPageCommand, libraryPageCommandFor } from "./library-section-commands";
 import {
@@ -62,6 +63,12 @@ export type OmnibarAction =
   | { kind: "start-character-chat"; characterId: string; characterName: string }
   /** `profile`: the setup opens on Use a Profile (Roleplay). */
   | { kind: "start-chat"; mode: "conversation" | "roleplay" | "game"; profile?: boolean }
+  | {
+      kind: "open-chat-setting";
+      chatId: string;
+      mode: ChatSettingsMode;
+      result: ChatSettingsFindResult;
+    }
   | {
       kind: "open-chat-tool";
       chatId: string;

@@ -7,13 +7,19 @@
 // movable, resizable window. The arrangement is kept per chat mode.
 // ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { Check, ExternalLink, Eye, EyeOff, GripVertical, Pencil, Undo2 } from "lucide-react";
+import { Check, ExternalLink, Eye, EyeOff, GripVertical, Pencil, Pin, Undo2 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { getDrawerWindowId } from "../../lib/floating-window-layout";
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { useOverhaulMobile, useOverhaulStore, type OverhaulChatSettingsLayout } from "../../stores/overhaul.store";
 import { SHARED_SIDEBAR_WIDTH_DEFAULT, setSharedSidebarDisplayWidth, useUIStore } from "../../stores/ui.store";
 import { OvSeg } from "./LoreEntryParts";
+import {
+  isQuickPinned,
+  quickSectionSelector,
+  toggleQuickPin,
+  useQuickPinCount,
+} from "../../features/chat-settings/ChatSettingsFind";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 const MODE_LABELS: Record<string, string> = {
@@ -47,6 +53,8 @@ function popOutSection(id: string) {
 export function OvChatSettingsStyle({ mode }: { mode: string }) {
   const layout = useLayout(mode);
   const editing = useOverhaulStore((state) => state.chatSettingsEditing);
+  const revealed = useOverhaulStore((state) => state.chatSettingsRevealed);
+  const savedLayout = useOverhaulStore((state) => state.chatSettingsLayouts[mode]);
   const css = useMemo(() => {
     const scope = ':root[data-overhaul="on"] .ov-cs';
     const target = (id: string) => {
@@ -58,12 +66,31 @@ export function OvChatSettingsStyle({ mode }: { mode: string }) {
       rules.push(`${target(id)} { order: ${index - 5000} !important; }`);
     });
     if (!editing) {
+      // A section a search result opened shows for this visit, though Edit hides it.
       for (const id of layout.hidden) {
-        rules.push(`${target(id)} { display: none !important; }`);
+        if (id !== revealed) rules.push(`${target(id)} { display: none !important; }`);
       }
     }
+    // Quick: on computers the Quick view shows only the pinned sections (in Edit's order). Pins also fill the phone's
+    // Quick page once they differ from the built-in set (connection, preset, persona, lorebooks).
+    const pinned = quickSectionSelector(savedLayout);
+    const notPinned = `:not(:is(${pinned}), :has(${pinned}))`;
+    rules.push(
+      `${scope} .ov-cs__scroll[data-ov-cs-quick] > ${notPinned}:not([data-ov-cs-quick-foot]):not([data-ov-contents]) { display: none !important; }`,
+      `${scope} .ov-cs__scroll[data-ov-cs-quick] > [data-ov-contents] > ${notPinned} { display: none !important; }`,
+    );
+    if (savedLayout?.quick) {
+      const mobile = ':root[data-overhaul="mobile"] .ov-cs [data-ovm-cs-view="quick"]';
+      // In the app's layer: an important rule there outranks an unlayered one, and the quick page's own hiding rule
+      // is in it.
+      rules.push(
+        `@layer mari-app { ${mobile} > ${notPinned}:not(.ovm-csq) { display: none !important; } ` +
+          `${mobile} > :is(${pinned}, :has(${pinned})) { display: block !important; } ` +
+          `${mobile} > .ovm-csq { order: 100000 !important; } }`,
+      );
+    }
     return rules.join("\n");
-  }, [layout, editing]);
+  }, [layout, editing, revealed, savedLayout]);
   return css ? <style data-ov-chat-settings>{css}</style> : null;
 }
 
@@ -190,6 +217,8 @@ export function OvChatSettingsEditor({
   const { t: localizeUi } = useUiTranslation();
   const layout = useLayout(mode);
   const setLayout = useOverhaulStore((state) => state.setChatSettingsLayout);
+  const savedLayout = useOverhaulStore((state) => state.chatSettingsLayouts[mode]);
+  const quickCount = useQuickPinCount(mode);
   const floating = useOverhaulStore((state) => state.chatSettingsFloating);
   const setFloating = useOverhaulStore((state) => state.setChatSettingsFloating);
   const overhaulMobile = useOverhaulMobile();
@@ -219,7 +248,11 @@ export function OvChatSettingsEditor({
   }, [sections, layout.order]);
 
   const save = (next: Partial<OverhaulChatSettingsLayout>) =>
-    setLayout(mode, { order: next.order ?? layout.order, hidden: next.hidden ?? layout.hidden });
+    setLayout(mode, {
+      ...savedLayout,
+      order: next.order ?? layout.order,
+      hidden: next.hidden ?? layout.hidden,
+    });
 
   const drop = (index: number) => {
     if (!dragId) return;
@@ -270,6 +303,10 @@ export function OvChatSettingsEditor({
           {layout.hidden.length} {localizeUi("ui.overhaul.ovchatsettingsheader.hidden")}
         </p>
       ) : null}
+      <p className="ov-cs-edit__quick-count">
+        <Pin size={11} className="fill-current" aria-hidden="true" />
+        {localizeUi("chat.settings.quick.editCount", { count: quickCount })}
+      </p>
       <ul className="ov-cs-edit__list" onDragOver={(event) => event.preventDefault()}>
         {ordered.map((section, index) => {
           const hidden = layout.hidden.includes(section.id);
@@ -322,6 +359,22 @@ export function OvChatSettingsEditor({
                 }
               >
                 {hidden ? <EyeOff size={14} /> : <Eye size={14} />}
+              </button>
+              <button
+                type="button"
+                className={cn("ov-cs-edit__pin", isQuickPinned(savedLayout, section.id) && "is-on")}
+                aria-pressed={isQuickPinned(savedLayout, section.id)}
+                aria-label={localizeUi(
+                  isQuickPinned(savedLayout, section.id) ? "chat.settings.quick.unpin" : "chat.settings.quick.pin",
+                  { title: section.label },
+                )}
+                title={localizeUi(
+                  isQuickPinned(savedLayout, section.id) ? "chat.settings.quick.unpin" : "chat.settings.quick.pin",
+                  { title: section.label },
+                )}
+                onClick={() => toggleQuickPin(mode, section.id)}
+              >
+                <Pin size={13} className={cn(isQuickPinned(savedLayout, section.id) && "fill-current")} />
               </button>
               {section.poppedOut ? (
                 <button

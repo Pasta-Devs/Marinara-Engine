@@ -24,6 +24,7 @@ import { CHOICE_SCORE_PENALTY, buildChoiceOptionResults, readChoiceOptionId } fr
 /** Extra damping for "use for this chat" option rows, so the matching item's own (Open) row leads. */
 const CHAT_USE_SCORE_PENALTY = 80;
 import { frecencyBoost, type OmnibarFrecencyEntry } from "./omnibar-frecency";
+import { buildOmnibarChatSettingsResults } from "./omnibar-chat-settings-rows";
 import { buildOmnibarFeatureResults } from "./omnibar-feature-rows";
 import { readNamedRow } from "./omnibar-row-readers";
 import { parseChatMetadata } from "./chat-display";
@@ -783,9 +784,15 @@ export function buildOmnibarSearchResults({
   const featureTargets = new Set(
     featureRows.flatMap((row) => (row.target?.kind === "panel" ? [`panel:${row.target.panel}`] : [])),
   );
+  const chatSettingsRows = buildOmnibarChatSettingsResults({
+    query: trimmedQuery,
+    activeChat: omnibarContext.activeChat,
+    t,
+  });
   const preBoostResults = [
     ...openMariRows,
     ...featureRows,
+    ...chatSettingsRows,
     ...searchOmnibar(query, {
       ...data,
       controls: [...controls, ...chatControls, ...controlChoices],

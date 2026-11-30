@@ -31,8 +31,10 @@ import { type OmnibarResult, isDirectActiveChatAction, type OmnibarAction } from
 import { activatePersonalExtensionCommand } from "../../../lib/personal-extension-contributions";
 import type { ProfessorMariNavigationTarget } from "../../../lib/professor-mari-navigation";
 import { useChatStore } from "../../../stores/chat.store";
-import type { useUIStore } from "../../../stores/ui.store";
+import { useUIStore } from "../../../stores/ui.store";
 import { chatResourceBlockedKey } from "../../chat/ChatResourceDropOverlay";
+import { jumpToChatSettings } from "../../../features/chat-settings/ChatSettingsFind";
+import { isOverhaulMobile } from "../../../stores/overhaul.store";
 import { CHAT_RESOURCE_KIND } from "./omnibar-dialog-rules";
 import { getOmnibarResourceId } from "./omnibar-result-view";
 
@@ -302,6 +304,23 @@ export function createOmnibarResultActions({
         recordUse(result.id);
         onClose();
         return;
+      case "open-chat-setting": {
+        recordUse(result.id);
+        onClose();
+        // Chat settings opens on that section (its page on phones and tablets), then lands on the setting.
+        const { chatId, mode, result: found } = action;
+        useUIStore.setState({
+          chatSettingsRequest: {
+            chatId,
+            section: found.sectionId,
+            mobileNav: isOverhaulMobile() ? { view: "page", page: found.sectionId, back: "all" } : undefined,
+          },
+        });
+        requestAnimationFrame(() => {
+          void jumpToChatSettings(found, (key, options) => t(key, options ?? {}), { mode, opening: true });
+        });
+        return;
+      }
       case "open-chat-tool":
         recordUse(result.id);
         onClose();
