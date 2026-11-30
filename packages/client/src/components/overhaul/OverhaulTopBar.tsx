@@ -559,7 +559,7 @@ export function useTabLabelText(tab: OverhaulTab, chats: Chat[]): string {
   const docsIndex = useDocsIndex(tab.kind === "docs");
   const homeApps = useHomeApps();
   const docsTitle = (path: string | null) =>
-    path ? (docsIndex.data?.docs.find((entry) => entry.path === path)?.title ?? null) : null;
+    path ? (docsIndex.data?.docs.find((entry) => entry.path === path.split("#")[0])?.title ?? null) : null;
   let label: string | null = null;
   if (tab.kind === "chat") {
     const chat = chats.find((entry) => entry.id === tab.id);

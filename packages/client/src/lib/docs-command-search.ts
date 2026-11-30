@@ -134,11 +134,13 @@ export function extractDocsSearchQuery(query: string): string {
 export function toDocsCommandPassages(search: DocsSearchResponse | undefined): DocsCommandSearchPassage[] {
   // One row per doc — the best snippet — not one per matching line. A single doc
   // with many hits used to explode into dozens of identical-titled rows.
+  // The server's order stands: a title hit before a body hit, guides for developers and ruleset or theme
+  // authors after user guides (AU-18). Re-sorting by hit count put long reference pages first.
+  const needles = (search?.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
   return (search?.results ?? [])
-    .slice()
-    .sort((a, b) => b.matches - a.matches)
     .slice(0, DOCS_COMMAND_SEARCH_MAX_RESULTS)
-    .map((result) => {
+    .map((result, rank) => {
+      const titleHit = needles.length > 0 && needles.some((needle) => result.title.toLowerCase().includes(needle));
       const snippet = result.snippets[0] ?? { line: null, text: result.title };
       return {
         id: `docs:${result.path}`,
@@ -154,7 +156,8 @@ export function toDocsCommandPassages(search: DocsSearchResponse | undefined): D
           kind: "resource" as const,
           icon: "documentation" as const,
         },
-        score: 100 + result.matches,
+        // Descending with the server's rank, title hits above body hits; all stay under a title-only match (200).
+        score: (titleHit ? 160 : 120) - rank,
       };
     });
 }
@@ -162,7 +165,12 @@ export function toDocsCommandPassages(search: DocsSearchResponse | undefined): D
 /** Drops inline Markdown marks (bold, italics, code, links) from a one-line excerpt. */
 export function stripInlineMarkdown(text: string): string {
   return text
+    .replace(/<kbd>([^<]*)<\/kbd>/gi, "$1")
+    .replace(/<[^>]+>/g, "")
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    // A link cut by the snippet's edge: "…the guide](../x.md) says" or "[Read th…".
+    .replace(/\]\([^)\s]*\)?/g, "")
+    .replace(/!?\[(?=[^\]]*$)/g, "")
     .replace(/(\*\*|__)(.+?)\1/g, "$2")
     .replace(/`([^`]*)`/g, "$1")
     .replace(/(^|[\s(])[*_]([^*_\s][^*_]*?)[*_](?=[\s).,;:!?]|$)/g, "$1$2")

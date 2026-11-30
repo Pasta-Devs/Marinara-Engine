@@ -22,6 +22,9 @@ import { LIBRARY_SECTIONS, openLibrarySection } from "./library-navigation";
 import { batchBackLayers } from "../../lib/back-navigation";
 
 /** The Chats | Library switch at the top of the sidebar. */
+/** PH-13: the first Library > Docs of a visit opens the guide list, not a guide left open last time. */
+let docsIndexShown = false;
+
 function SidePaneSwitch() {
   const localize = useLocalizedUiText();
   const view = useOverhaulStore((s) => s.sidePane);
@@ -131,6 +134,8 @@ function MobileLibraryList() {
           className="ovm-stack-menu__tile"
           onClick={pick(() => {
             useUIStore.getState().closeAllDetails();
+            if (!docsIndexShown) useOverhaulStore.getState().setDocsPath("main", null);
+            docsIndexShown = true;
             useOverhaulStore.getState().openDocs(null);
           })}
         >

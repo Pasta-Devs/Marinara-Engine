@@ -662,6 +662,8 @@ function findTopHit<T extends CommandCenterPresentableResult>(
     eligible.find((result) => name(result).startsWith(typed)) ??
     eligible.find((result) => name(result).includes(` ${typed}`));
   if (!candidate) return null;
+  // ST-11: an exact title is lifted above a Feature row too (see presentCommandCenterResults).
+  if (name(candidate) === typed && ranked.some((result) => groupOf(result) === "features")) return candidate;
   const firstShown = COMMAND_CENTER_SEARCH_GROUP_ORDER.filter((id) => !NEVER_TOP_HIT.has(id))
     .map((id) => ranked.find((result) => groupOf(result) === id))
     .find(Boolean);
@@ -745,9 +747,18 @@ export function presentCommandCenterResults<T extends CommandCenterPresentableRe
   for (const result of results) {
     addToGroup(result === topHit ? "top-hit" : groupOf(result), result);
   }
-  const groupOrder = isQuestionShaped(options.query)
+  const baseGroupOrder = isQuestionShaped(options.query)
     ? COMMAND_CENTER_QUESTION_GROUP_ORDER
     : COMMAND_CENTER_SEARCH_GROUP_ORDER;
+  // ST-11: a row named exactly what was typed (a chat called "Seraphina - checkpoint 1") leads, above a
+  // feature row that only matched a word inside it ("checkpoint").
+  const exactTopHit =
+    topHit !== null && normalizeTextForMatch(topHit.title) === normalizeTextForMatch(options.query.trim());
+  const groupOrder = exactTopHit
+    ? baseGroupOrder.flatMap((id) =>
+        id === "features" ? (["top-hit", id] as const) : id === "top-hit" ? [] : [id],
+      )
+    : baseGroupOrder;
   const presentedGroups = groupOrder.flatMap((id) => {
     const groupResults = groups.get(id);
     if (!groupResults) return [];

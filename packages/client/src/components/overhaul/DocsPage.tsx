@@ -34,6 +34,7 @@ import { useOverhaulMobile, useOverhaulStore } from "../../stores/overhaul.store
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { useBackSteps } from "../../hooks/use-back-steps";
 import { dirLabel, prepareDocMarkdown } from "../modals/DocsViewerModal";
+import { findDocHeading, splitDocTarget } from "../../lib/docs-anchors";
 import { splitDocAtShots, type DocShot } from "./docs-shots";
 import { useFeatureShow } from "../../hooks/use-feature-show";
 import { GuideCardMount } from "../docs/GuideCard";
@@ -101,9 +102,10 @@ function parsePackageDocPath(path: string | null): { id: string; guide: string }
 
 export function OverhaulDocsPage({ tabId }: { tabId: string }) {
   const localize = useLocalizedUiText();
-  // "guide.md#heading" opens the guide at that heading (Things to try's touch-screen passages).
-  const fullPath = useOverhaulStore((s) => s.docsTabs[tabId] ?? null);
-  const [path, anchor] = fullPath?.includes("#") ? (fullPath.split("#", 2) as [string, string]) : [fullPath, null];
+  const target = useOverhaulStore((s) => s.docsTabs[tabId] ?? null);
+  // "guide.md#heading" (a link, Things to try, a guide card) opens the guide at that heading (AU-15).
+  const { path: targetPath, fragment } = target ? splitDocTarget(target) : { path: null, fragment: null };
+  const path = targetPath || null;
   const setDocsPath = useOverhaulStore((s) => s.setDocsPath);
   // Phones show one pane at a time (the guide replaces the list, with its own back): back goes to the list first
   // (QC panel 3: Android's back skipped it).
@@ -220,25 +222,13 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
     });
     setOutline(items);
     setActiveHeading(null);
-    if (anchor) {
-      const slug = (text: string) =>
-        text
-          .toLowerCase()
-          .replace(/[^\p{L}\p{N}_\-\s]/gu, "")
-          .replace(/\s/gu, "-");
-      const target = [...contentEl.querySelectorAll<HTMLElement>("h2, h3")].find(
-        (heading) => slug(heading.textContent ?? "") === anchor,
-      );
-      target?.scrollIntoView({ block: "start" });
-      setDocsPath(tabId, path);
-    }
     // "> **Note:** …" blockquotes read as tinted callouts, as on the website.
     contentEl.querySelectorAll<HTMLElement>("blockquote.mari-md-blockquote").forEach((quote) => {
       const label = quote.querySelector("strong")?.textContent?.trim().toLowerCase() ?? "";
       const kind = label.match(/^(note|tip|warning|important|caution)\b/)?.[1];
       if (kind && quote.textContent?.trim().toLowerCase().startsWith(kind)) quote.dataset.callout = kind;
     });
-  }, [contentEl, rendered, anchor, path, setDocsPath, tabId]);
+  }, [contentEl, rendered]);
 
   // Highlight the outline entry for the section being read.
   useEffect(() => {
@@ -261,6 +251,13 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
     scrollEl.addEventListener("scroll", onScroll, { passive: true });
     return () => scrollEl.removeEventListener("scroll", onScroll);
   }, [scrollEl, outline]);
+
+  // Land on the linked heading once the guide has rendered, then drop the fragment so it doesn't pull back.
+  useEffect(() => {
+    if (!fragment || !contentEl || !rendered || !doc || doc.path !== path) return;
+    findDocHeading(contentEl, doc.content, fragment)?.scrollIntoView({ block: "start" });
+    setDocsPath(tabId, path);
+  }, [fragment, contentEl, rendered, doc, path, tabId, setDocsPath]);
 
   const find = useDocsFind(contentEl, rendered, searching && path ? term.slice(0, 200) : "");
   const findFirst = find.first;
@@ -319,10 +316,11 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
       return;
     }
     if (!url.pathname.endsWith("/api/docs/content")) return;
-    const target = url.searchParams.get("path");
-    if (!target) return;
+    const linked = url.searchParams.get("path");
+    if (!linked) return;
     event.preventDefault();
-    select(target);
+    if (url.hash.length > 1) setDocsPath(tabId, `${linked}${url.hash}`);
+    else select(linked);
   };
 
   const clearSearch = () => {

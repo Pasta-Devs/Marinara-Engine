@@ -29,8 +29,15 @@ export function useRunFeatureStep() {
           return executeStateNavigation(step.target);
         case "chat-tool":
           if (!chatId) return false;
-          if (step.tool === "peek-prompt") requestChatPeekPrompt(chatId);
-          else requestChatSettingsSectionOpen(chatId, step.tool);
+          // ST-9: from Docs (or any page in front of the chat) the chat comes forward first, or the tool
+          // opens in the hidden chat. Two frames let the chat view take over before it hears the request.
+          executeStateNavigation({ kind: "chat", chatId });
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              if (step.tool === "peek-prompt") requestChatPeekPrompt(chatId);
+              else requestChatSettingsSectionOpen(chatId, step.tool);
+            }),
+          );
           return true;
       }
     },

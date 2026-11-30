@@ -57,7 +57,8 @@ export function buildOmnibarFeatureResults({
     const base = FEATURE_ROW_SCORE - matchIndex * 10;
     // A feature that is a place in the app (Connections, Lorebooks) opens that place on Enter, and its guide
     // becomes a row of its own: typing a page's name and pressing Enter opened a docs article (QC Nov 21 IA14).
-    const pageAction = feature.actions.find((action) => action.step.kind === "target");
+    const pageAction =
+      feature.enter === "guide" ? undefined : feature.actions.find((action) => action.step.kind === "target");
     const pageTarget = pageAction?.step.kind === "target" ? pageAction.step.target : undefined;
     rows.push({
       id: `feature:${feature.id}`,

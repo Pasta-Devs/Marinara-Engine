@@ -153,7 +153,7 @@ import {
   mariFieldText,
 } from "../../lib/mari-editor-fields";
 import { rafThrottle } from "../../lib/raf-throttle";
-import { createMariDraftPersist, onlyInsertedInto } from "../../lib/mari-composer-draft";
+import { createMariDraftPersist, onlyInsertedInto, PROFESSOR_MARI_TAB_DRAFT_KEY } from "../../lib/mari-composer-draft";
 import { useStableCallback } from "../../hooks/use-stable-callback";
 import {
   cachedMariThread,
@@ -371,7 +371,7 @@ export function HomeProfessorMariChat({
   const [messages, setMessages] = useState<Message[]>(cachedThread?.messages ?? []);
   // The Mari tab keeps its own unsent question: it never turns up pre-filled in the sheet you open from an
   // editor, which asks about something else (keyboard QC round 2, PN19).
-  const draftKey = embeddedTab ? `${PROFESSOR_MARI_DRAFT_KEY}:tab` : PROFESSOR_MARI_DRAFT_KEY;
+  const draftKey = embeddedTab ? PROFESSOR_MARI_TAB_DRAFT_KEY : PROFESSOR_MARI_DRAFT_KEY;
   // #9340: the draft is this component's state while you type and reaches the shared store in a pause
   // (mari-composer-draft); the omnibar's handoff still writes the store, and that write replaces it here.
   const draftPersist = useMemo(

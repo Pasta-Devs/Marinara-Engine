@@ -75,10 +75,46 @@ function scrollToSection(id: SettingsSectionId, attempt = 0, controlId?: string 
       if (attempt < 20) window.setTimeout(() => scrollToSection(id, attempt + 1, controlId), 100);
       return;
     }
-    const top = target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-    scroller.scrollTo({ top: Math.max(0, top - 8), behavior: "smooth" });
+    const targetTop = () =>
+      Math.max(0, target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 8);
+    scroller.scrollTo({ top: targetTop(), behavior: "smooth" });
     highlightJumpTarget(target, scroller);
+    followTargetWhileLoading(scroller, target, targetTop);
   });
+}
+
+/**
+ * TB-7: sections above the row are still loading when the jump starts (lazy sections, pictures, lists), and
+ * each one that arrives pushes the row down; on a tablet it landed ~900 px off. For a short while, every time
+ * the list's size changes the row is scrolled back into place, until you scroll yourself.
+ */
+function followTargetWhileLoading(scroller: HTMLElement, target: HTMLElement, targetTop: () => number) {
+  if (typeof ResizeObserver === "undefined") return;
+  let frame = 0;
+  // The first call only reports the sizes things already have.
+  let first = true;
+  const observer = new ResizeObserver(() => {
+    if (first) {
+      first = false;
+      return;
+    }
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      if (target.isConnected && Math.abs(scroller.scrollTop - targetTop()) > 4) scroller.scrollTop = targetTop();
+    });
+  });
+  const stop = () => {
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+    window.clearTimeout(timer);
+    for (const type of ["wheel", "touchstart", "keydown", "pointerdown"] as const)
+      scroller.removeEventListener(type, stop);
+  };
+  for (const child of Array.from(scroller.children)) observer.observe(child);
+  observer.observe(target);
+  for (const type of ["wheel", "touchstart", "keydown", "pointerdown"] as const)
+    scroller.addEventListener(type, stop, { passive: true, once: true });
+  const timer = window.setTimeout(stop, 2500);
 }
 
 /**

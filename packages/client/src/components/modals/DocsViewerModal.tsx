@@ -1,5 +1,6 @@
 import { useCodeBlockCopy } from "../../hooks/use-code-block-copy";
 import { useFeatureShow } from "../../hooks/use-feature-show";
+import { findDocHeading, splitDocTarget } from "../../lib/docs-anchors";
 // ──────────────────────────────────────────────
 // DocsViewerModal: Browse the guides shipped in docs/
 // ──────────────────────────────────────────────
@@ -34,6 +35,7 @@ import { docsLanguageDirection } from "@marinara-engine/shared";
 const DIR_LABELS_BY_DOCS_LANG: Record<string, Record<string, string>> = {
   en: {
     "": "Guides",
+    home: "Getting started",
     installation: "Installation",
     integrations: "Integrations",
   },
@@ -314,11 +316,16 @@ export function prepareDocMarkdown(raw: string, docPath: string, sourceUrl?: str
       markdown
         // "Show me" links (#show-<feature>) run that feature's step in the app (lib/feature-finder.ts).
         .replace(/\[([^\]]+)\]\(#show-([A-Za-z0-9]+)\)/g, "[$1](/api/docs/show?feature=$2)")
-        .replace(/\[([^\]]+)\]\(#[^)]*\)/g, "$1")
+        // Same-page anchors and cross-doc links keep their #fragment, so the viewer can land on that heading (AU-15).
         .replace(
-          /\[([^\]]+)\]\((?!(?:https?|card):\/\/|\/api\/|#|mailto:)([^()\s#]+\.md)(?:#[^)]*)?\)/gi,
-          (_match, text: string, target: string) =>
-            `[${text}](/api/docs/content?path=${encodeURIComponent(resolveDocPath(docPath, target))})`,
+          /\[([^\]]+)\]\(#([^)\s]+)\)/g,
+          (_match, text: string, fragment: string) =>
+            `[${text}](/api/docs/content?path=${encodeURIComponent(docPath)}#${fragment})`,
+        )
+        .replace(
+          /\[([^\]]+)\]\((?!(?:https?|card):\/\/|\/api\/|#|mailto:)([^()\s#]+\.md)(#[^)\s]*)?\)/gi,
+          (_match, text: string, target: string, fragment?: string) =>
+            `[${text}](/api/docs/content?path=${encodeURIComponent(resolveDocPath(docPath, target))}${fragment && fragment.length > 1 ? fragment : ""})`,
         )
     );
   };
@@ -362,11 +369,6 @@ export function prepareDocMarkdown(raw: string, docPath: string, sourceUrl?: str
   );
 }
 
-const headingSlug = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}_\-\s]/gu, "")
-    .replace(/\s/gu, "-");
 function guideUrlIdentity(value: string): string {
   const url = new URL(value);
   if (url.hostname === "github.com" && /^\/[^/]+\/[^/]+\/blob\//u.test(url.pathname)) {
@@ -465,16 +467,14 @@ export function DocsViewerModal({
   const savedPlaceRef = useRef(readSavedPlace());
   const showFeature = useFeatureShow();
   // "guide.md#heading" opens the guide at that heading.
-  const [initialPath, initialHeading] = initialDoc?.includes("#")
-    ? (initialDoc.split("#", 2) as [string, string])
-    : [initialDoc, null];
+  const initialTarget = initialDoc ? splitDocTarget(initialDoc) : null;
   const [selected, setSelectedState] = useState<string | null>(
-    packageId ? "overview" : (initialPath ?? savedPlaceRef.current.doc),
+    packageId ? "overview" : (initialTarget?.path ?? savedPlaceRef.current.doc),
   );
   const [searchQuery, setSearchQuery] = useState(initialSearchTerm);
   const [debouncedQuery, setDebouncedQuery] = useState(initialSearchTerm);
   const [pendingScrollTerm, setPendingScrollTerm] = useState<string | null>(initialSearchTerm.trim() || null);
-  const [pendingHeading, setPendingHeading] = useState<string | null>(initialHeading);
+  const [pendingHeading, setPendingHeading] = useState<string | null>(initialTarget?.fragment ?? null);
   // State (not a plain ref) so effects re-run when the reader actually mounts:
   // the Modal shell renders null on its first frame while its enter animation
   // arms, and a cached doc means no later dep change would re-fire them.
@@ -667,10 +667,7 @@ export function DocsViewerModal({
   useEffect(() => {
     if (!scrollEl || !rendered) return;
     if (pendingHeading && doc?.path === selected) {
-      const heading = Array.from(scrollEl.querySelectorAll<HTMLElement>("h1,h2,h3,h4,h5,h6")).find(
-        (node) => headingSlug(node.textContent ?? "") === pendingHeading,
-      );
-      heading?.scrollIntoView({ block: "start" });
+      findDocHeading(scrollEl, doc.content, pendingHeading)?.scrollIntoView({ block: "start" });
       setPendingHeading(null);
       return;
     }
@@ -743,7 +740,7 @@ export function DocsViewerModal({
     const target = url.searchParams.get("path");
     if (!target) return;
     event.preventDefault();
-    selectDoc(target);
+    selectDoc(target, null, splitDocTarget(url.hash).fragment);
   };
 
   const searchResults = search?.results ?? [];

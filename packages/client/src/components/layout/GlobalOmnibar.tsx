@@ -119,6 +119,7 @@ import {
   PROFESSOR_MARI_OPEN_EVENT,
   type ProfessorMariOpenDetail,
 } from "../../lib/professor-mari-open";
+import { PROFESSOR_MARI_TAB_DRAFT_KEY } from "../../lib/mari-composer-draft";
 import type { ProfessorMariNavigationTarget } from "../../lib/professor-mari-navigation";
 import { executeStateNavigation, openProfessorMariChatPage } from "../../lib/state-navigation";
 import { isPullHandoffPending, takePullHandoff } from "../../lib/pull-to-open";
@@ -187,7 +188,6 @@ const OmnibarDetailPane = lazy(() =>
 export const OmnibarMariPane = preloadedLazy(() => import("./omnibar/OmnibarMariPane").then((m) => m.OmnibarMariPane));
 const OmnibarAside = lazy(() => import("./omnibar/OmnibarAside").then((m) => ({ default: m.OmnibarAside })));
 
-const PROFESSOR_MARI_DRAFT_KEY = "__home_professor_mari__";
 /** How long loading sources may hold an Enter pressed before the list caught up (QC Nov 22 K3). */
 const RESULTS_LOADING_WAIT_MS = 1500;
 /**
@@ -324,7 +324,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const pendingDraft = session.mariHandoff?.draft;
     if (!pendingDraft) return;
-    useChatStore.getState().setInputDraft(PROFESSOR_MARI_DRAFT_KEY, pendingDraft);
+    useChatStore.getState().setInputDraft(PROFESSOR_MARI_TAB_DRAFT_KEY, pendingDraft);
     // Clear it once applied: `mariHandoff` is persisted session state, so leaving
     // the draft in place would write it back into the composer on every future
     // mount, overwriting whatever the user typed since.
@@ -1904,7 +1904,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     // brings no text, and the open chat travels as its own facet, not also as a
     // "Current chat" resource.
     const draft = options.arrival ? "" : parseOmnibarScope(query.trim()).query;
-    if (draft) useChatStore.getState().setInputDraft(PROFESSOR_MARI_DRAFT_KEY, draft);
+    if (draft) useChatStore.getState().setInputDraft(PROFESSOR_MARI_TAB_DRAFT_KEY, draft);
     if (draft && options.submitDraft) markTry("mari");
     // A deliberate pick of the Fix row — not the fallback landing on the same id — is what opens
     // the chat-error door (A5/N6): `selectedResult` is only set on an actual pick.
@@ -1948,7 +1948,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       return;
     }
     const draft = question ?? asideState.query;
-    if (draft) useChatStore.getState().setInputDraft(PROFESSOR_MARI_DRAFT_KEY, draft);
+    if (draft) useChatStore.getState().setInputDraft(PROFESSOR_MARI_TAB_DRAFT_KEY, draft);
     markTry("mari");
     const focusResult = mariFallbackFocus(contextResults);
     rememberMariReturn(focusResult);
