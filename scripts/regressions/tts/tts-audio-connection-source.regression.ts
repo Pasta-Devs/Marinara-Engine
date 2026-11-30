@@ -23,12 +23,15 @@ type TTSConfig = import("../../../packages/shared/src/types/tts.js").TTSConfig;
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { TTS_API_KEY_MASK, TTS_SETTINGS_KEY } = await import("../../../packages/shared/src/types/tts.js");
+const { BUILTIN_TTS_CONNECTION_ID } = await import("../../../packages/shared/src/types/builtin-tts.js");
 const { createConnectionSchema } = await import("../../../packages/shared/src/schemas/connection.schema.js");
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { apiConnections } = await import("../../../packages/server/src/db/schema/index.js");
 const { eq } = await import("../../../packages/server/src/db/file-query.js");
-const { createAppSettingsStorage } = await import("../../../packages/server/src/services/storage/app-settings.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createAppSettingsStorage } =
+  await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { decryptApiKey } = await import("../../../packages/server/src/utils/crypto.js");
 const { errorHandler } = await import("../../../packages/server/src/middleware/error-handler.js");
 const { ttsRoutes } = await import("../../../packages/server/src/routes/tts.routes.js");
@@ -251,6 +254,38 @@ try {
   assert.equal(gameViaA.sent[0]!.path, "/a/v1/audio/speech");
   assert.equal(gameViaA.sent[0]!.body?.voice, "alpha-1");
   assert.equal(gameViaA.sent[0]!.body?.speed, 1.5);
+
+  // ── #9970: narration goes to the narrator's own source with its own voice; dialogue keeps B. ──
+  const speakLine = async (payload: Record<string, unknown>) => {
+    const before = providerRequests.length;
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/tts/speak",
+      payload: { text: "Rain.", ...payload },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return providerRequests.slice(before)[0]!;
+  };
+  const setNarrator = async (narrator: Partial<TTSConfig>) => putConfig({ ...(await readConfig()), ...narrator });
+  await setNarrator({ narratorVoiceEnabled: true, narratorSource: connectionA.id, narratorSourceVoice: "alpha-2" });
+  const narration = await speakLine({ narrator: true, voice: "beta-1" });
+  assert.equal(narration.path, "/a/v1/audio/speech");
+  assert.equal(narration.authorization, "Bearer key-a-rotated");
+  assert.equal(narration.body?.voice, "alpha-2", "the narrator's own voice on its own source");
+  assert.equal((await speakLine({ voice: "beta-1" })).path, "/b/v1/audio/speech", "dialogue keeps the main source");
+  // A source that is gone, the built-in model with nothing downloaded, or the narrator voice switched off: narration
+  // reads with the main source and the voice it was sent with.
+  for (const narrator of [
+    { narratorSource: "deleted-connection" },
+    { narratorSource: BUILTIN_TTS_CONNECTION_ID },
+    { narratorSource: connectionA.id, narratorVoiceEnabled: false },
+  ]) {
+    await setNarrator(narrator);
+    const fallback = await speakLine({ narrator: true, voice: "beta-1" });
+    assert.equal(fallback.path, "/b/v1/audio/speech", JSON.stringify(narrator));
+    assert.equal(fallback.body?.voice, "beta-1");
+  }
+  await setNarrator({ narratorSource: "", narratorSourceVoice: "" });
 
   // ── B is deleted. The choice stays, and nothing speaks with another connection's key instead. ──
   await connections.remove(connectionB.id);

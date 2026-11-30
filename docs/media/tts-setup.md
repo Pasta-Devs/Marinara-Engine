@@ -96,9 +96,14 @@ A character without a personal voice uses the voice of a card with a matching na
 Narration is text no single character speaks, such as scene description or a game master's lines.
 
 1. In **Narrator voice**, turn on **Use separate narrator voice**.
-2. Pick a voice.
+2. Leave **Narrator source** on **Same as character voices**, or pick another voice model for narration.
+3. Pick a voice.
 
-It is used when a line's speaker is Narrator, GM, Game Master or System, in Roleplay and Conversation messages, and for Game Mode narration with no named speaker. With ElevenLabs, pick a narrator voice here. If you leave it empty, narration falls back only when a global voice is set.
+It is used when a line's speaker is Narrator, GM, Game Master or System, in Roleplay and Conversation messages, for the narration that **Roleplay speaker extractor** separates from dialogue, and for Game Mode narration with no named speaker. With ElevenLabs, pick a narrator voice here. If you leave it empty, narration falls back only when a global voice is set.
+
+**Narrator source** lists the voice models of your Audio accounts. It also lists **Built-in model (TTS)** once a built-in voice model is downloaded. Narration then speaks through that model and the voice you pick below it, while characters and personas keep the main voice model. For example, the built-in model can read narration for free while ElevenLabs reads the dialogue. Leave the voice empty to use that model's own default voice.
+
+If that account is deleted or the built-in model is removed, narration goes back to the character voices' model and narrator voice. **Voice settings** says so under **Narrator source** until you choose another source.
 
 ### Random NPC voices (Game Mode only)
 

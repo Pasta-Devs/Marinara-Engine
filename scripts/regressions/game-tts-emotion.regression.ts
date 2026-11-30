@@ -11,7 +11,9 @@ import { normalizeGameTtsEmotion } from "../../packages/client/src/lib/game-tts-
 import {
   buildTTSVoiceRequests,
   extractDialogueUtterances,
+  getTTSNarratorSource,
   getTTSPersonaVoice,
+  isTTSNarratorSourceLine,
   resolveTTSNarratorVoice,
   resolveTTSVoiceForSpeaker,
   splitTTSChunks,
@@ -44,7 +46,7 @@ function declarations(source: ts.SourceFile, names: string[]): string {
     .join("\n");
 }
 
-type VoiceMetadata = { speaker?: string; tone?: string; voice?: string; signal?: AbortSignal };
+type VoiceMetadata = { speaker?: string; tone?: string; voice?: string; narrator?: boolean; signal?: AbortSignal };
 type VoiceRequest = VoiceMetadata & { chunks: string[] };
 type VoiceJob = VoiceMetadata & { chunk: string; cacheKey: string; textCacheKey: string };
 const generated: Array<{ text: string; options: VoiceMetadata }> = [];
@@ -59,7 +61,9 @@ const dependencies = {
   normalizeSpriteExpressionKey,
   normalizeGameTtsEmotion,
   splitTTSChunks,
+  getTTSNarratorSource,
   getTTSPersonaVoice,
+  isTTSNarratorSourceLine,
   resolveTTSNarratorVoice,
   resolveTTSVoiceForSpeaker,
   ttsService,
@@ -264,6 +268,14 @@ assert.equal(
   )?.voice,
   "game-narrator-voice",
   "Game narration keeps its dedicated voice alongside the assigned persona",
+);
+// #9970: with a narrator source of its own, Game narration goes there even with no voice on the main source.
+assert.equal(
+  game.request(
+    { ...main, type: "narration", content: "The room grows quiet." },
+    { ...config, voice: "", narratorVoiceEnabled: true, narratorSource: "narrator-connection" },
+  )?.narrator,
+  true,
 );
 
 // Execute the component's actual blocking effect with finished and interrupted playback state.

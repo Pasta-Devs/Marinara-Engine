@@ -201,6 +201,13 @@ const ttsConfigBaseSchema = z.object({
   voiceAssignments: z.array(ttsVoiceAssignmentSchema).default([]),
   narratorVoiceEnabled: z.boolean().default(false),
   narratorVoice: z.string().default(""),
+  /**
+   * The narrator's own source while the separate narrator voice is on (#9970): an Audio connection's ID, or
+   * BUILTIN_TTS_CONNECTION_ID for the built-in model. Empty, or a source that is gone, uses the main source.
+   */
+  narratorSource: z.string().default(""),
+  /** The narrator's voice on `narratorSource`. Empty uses that source's own default voice. */
+  narratorSourceVoice: z.string().default(""),
   npcDefaultVoicesEnabled: z.boolean().default(false),
   npcDefaultMaleVoices: z.array(z.string()).default([]),
   npcDefaultFemaleVoices: z.array(z.string()).default([]),
@@ -262,6 +269,8 @@ export const ttsSourceProfileSchema = ttsConfigBaseSchema.pick({
   voiceAssignments: true,
   narratorVoiceEnabled: true,
   narratorVoice: true,
+  narratorSource: true,
+  narratorSourceVoice: true,
   npcDefaultVoicesEnabled: true,
   npcDefaultMaleVoices: true,
   npcDefaultFemaleVoices: true,
@@ -341,6 +350,8 @@ export function ttsSourceProfileFromConfig(config: TTSConfig): TTSSourceProfile 
     voiceAssignments: config.voiceAssignments,
     narratorVoiceEnabled: config.narratorVoiceEnabled,
     narratorVoice: config.narratorVoice,
+    narratorSource: config.narratorSource,
+    narratorSourceVoice: config.narratorSourceVoice,
     npcDefaultVoicesEnabled: config.npcDefaultVoicesEnabled,
     npcDefaultMaleVoices: config.npcDefaultMaleVoices,
     npcDefaultFemaleVoices: config.npcDefaultFemaleVoices,

@@ -22,6 +22,8 @@ export interface TTSVoiceRequest {
   characterId?: string;
   tone?: string;
   voice?: string;
+  /** Read by the narrator voice on the narrator's own source (getTTSNarratorSource). */
+  narrator?: boolean;
   pauseAfterMs?: number;
 }
 
@@ -226,6 +228,8 @@ export function withTTSVoiceRequestCacheKeys(
       request.speaker ?? "",
       request.tone ?? "",
       request.text,
+      // Narration on the narrator's own source is keyed by that source; every other line keeps its key.
+      ...(request.narrator ? [getTTSNarratorSource(config), config.narratorSourceVoice] : []),
     ].join("\n");
     const textHash = hashTTSCacheKey(requestSignature);
     const messageHash = hashTTSCacheKey(`${messageId}\n${index}\n${requestSignature}`);
@@ -382,6 +386,26 @@ export function resolveTTSNarratorVoice(
 ): string {
   const fallbackVoice = config.voice ?? "";
   return config.narratorVoiceEnabled ? config.narratorVoice || fallbackVoice : fallbackVoice;
+}
+
+/**
+ * The narrator's own source (#9970) while the separate narrator voice is on: an Audio connection's ID or
+ * BUILTIN_TTS_CONNECTION_ID, or "" while narration speaks with the main source. The server reads narration
+ * there with the narrator's own voice, and with the main source again once that source is gone.
+ */
+export function getTTSNarratorSource(
+  config: Partial<Pick<TTSConfig, "narratorVoiceEnabled" | "narratorSource">>,
+): string {
+  return config.narratorVoiceEnabled ? (config.narratorSource ?? "").trim() : "";
+}
+
+/** Whether the narrator voice reads a speaker's line on the narrator's own source; a persona's own voice wins. */
+export function isTTSNarratorSourceLine(
+  config: Partial<Pick<TTSConfig, "narratorVoiceEnabled" | "narratorSource">>,
+  speaker: string | null | undefined,
+  personaVoice = "",
+): boolean {
+  return !personaVoice && Boolean(getTTSNarratorSource(config)) && isTTSNarratorSpeaker(speaker);
 }
 
 const VN_TTS_LINE_PREFIX_RE =
@@ -601,7 +625,9 @@ export function buildTTSVoiceRequests(
         undefined,
         !resolvedCharacterId && Boolean(isAmbiguousSpeaker?.(speaker)),
       );
-    if (config.source === "elevenlabs" && !voice) return [];
+    // The narrator's own source has voices of its own, so the main source's missing voice does not silence it.
+    const narrator = isTTSNarratorSourceLine(config, speaker, personaVoice);
+    if (config.source === "elevenlabs" && !voice && !narrator) return [];
 
     const chunks = splitTTSChunks(utterance.text, config);
     return chunks.map((chunk, chunkIndex) => ({
@@ -610,6 +636,7 @@ export function buildTTSVoiceRequests(
       ...(resolvedCharacterId ? { characterId: resolvedCharacterId } : {}),
       tone: utterance.tone,
       voice,
+      ...(narrator ? { narrator } : {}),
       ...(config.dialogueOnly &&
       utteranceIndex < utterances.length - 1 &&
       chunkIndex === chunks.length - 1 &&

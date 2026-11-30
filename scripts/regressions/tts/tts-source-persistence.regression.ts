@@ -20,6 +20,7 @@ import {
   findTTSCharacterIdBySpeakerName,
   isTTSSpeakerAmbiguous,
   getCharacterNameVoice,
+  withTTSVoiceRequestCacheKeys,
   getCharacterVoiceAssignment,
   getTTSPersonaVoice,
   resolveTTSMessagePersona,
@@ -717,6 +718,32 @@ assert.deepEqual(
     { speaker: "Mari", voice: "mari-voice", text: '[chuckle] "Skill issue,"' },
     { speaker: "Narrator", voice: "narrator-voice", text: "Mari chuckles." },
   ],
+);
+// #9970: with a narrator source of its own, narration is marked for it and its clips are keyed by it.
+const narratorSourceKeys = (narratorSource: string) => {
+  const config = { ...extractedVoiceConfig, narratorSource };
+  const requests = buildExtractedRoleplayTTSVoiceRequests(
+    extractedSegments,
+    config,
+    "Dottore",
+    "dottore-id",
+    (speaker) => extractedCharacterIds[speaker ?? ""],
+  );
+  return withTTSVoiceRequestCacheKeys(requests, config, "message-id").map(({ narrator, cacheKey }) => ({
+    narrator,
+    cacheKey,
+  }));
+};
+const [narratorOnA, narratorOnB] = [narratorSourceKeys("connection-a"), narratorSourceKeys("connection-b")];
+assert.deepEqual(
+  narratorOnA.map(({ narrator }) => narrator),
+  [true, undefined, true, undefined, true],
+);
+assert.notEqual(narratorOnA[0]!.cacheKey, narratorOnB[0]!.cacheKey, "narration from two sources never shares a clip");
+assert.equal(narratorOnA[1]!.cacheKey, narratorOnB[1]!.cacheKey, "dialogue keeps its clip");
+assert.ok(
+  narratorSourceKeys("").every(({ narrator }) => narrator === undefined),
+  "without a narrator source no line is marked",
 );
 const extractedGlobalNarrationRequests = buildExtractedRoleplayTTSVoiceRequests(
   extractedSegments,

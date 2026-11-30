@@ -733,6 +733,12 @@ export interface BuiltinTtsBlend {
 /** The TTS source that speaks with the built-in voice model. */
 export const BUILTIN_TTS_SOURCE = "builtin";
 
+/**
+ * Pseudo-connection id for the built-in voice model where a voice source is picked by connection id, such as the
+ * narrator's own source (#9970). An `audioConnectionId` of this value speaks with the built-in model.
+ */
+export const BUILTIN_TTS_CONNECTION_ID = "__builtin_tts__";
+
 export interface BuiltinTtsSettings {
   /** Supertonic's reading language; "auto" picks it from the text's script. */
   language: BuiltinTtsReadingLanguage;
