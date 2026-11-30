@@ -226,7 +226,11 @@ export async function loadLorebookKeeperExistingEntries(
 ): Promise<ExistingLorebookEntrySummary[]> {
   if (!targetLorebookId) return [];
 
-  const entries = (await lorebooksStore.listEntries(targetLorebookId)) as Array<{
+  // #9999: Keeper sees the book as the active swipes read it. Shown lore a swipe the chat has left wrote, it would
+  // write it back under the new swipe, and the abandoned reply's facts would stay for good.
+  const entries = (await lorebooksStore.withActiveSwipes(
+    (await lorebooksStore.listEntries(targetLorebookId)) as unknown as Array<{ id: string }>,
+  )) as Array<{
     id?: string | null;
     name?: string | null;
     content?: string | null;
@@ -651,10 +655,33 @@ export async function persistLorebookKeeperUpdates(args: {
     locked?: unknown;
   }>;
   signal?.throwIfAborted();
+  // #9999: an entry a swipe the chat has left wrote is updated from what the active swipes read: its earlier version
+  // (content, keys and tag), or nothing when that swipe created it, so the left swipe's facts, and keys naming them,
+  // are never merged into the new entry.
+  const swipeStates = await lorebooksStore.readAgentLoreSwipeStates(
+    existingEntries as Array<{ id: string; sourceMessageRefs?: SourceMessageRef[] | null }>,
+  );
+  signal?.throwIfAborted();
   const entryByName = new Map<string, (typeof existingEntries)[number]>();
   for (const entry of existingEntries) {
     const name = typeof entry.name === "string" ? entry.name.trim().toLowerCase() : "";
-    if (name) entryByName.set(name, entry);
+    if (!name) continue;
+    const state = swipeStates.get(entry.id);
+    // A name the active swipes still read wins over one only a left swipe wrote.
+    if (state?.view === "hidden" && entryByName.has(name)) continue;
+    entryByName.set(
+      name,
+      state?.view === "hidden"
+        ? { ...entry, content: "", keys: [], tag: "" }
+        : state?.view === "previous"
+          ? {
+              ...entry,
+              content: state.content,
+              ...(state.keys ? { keys: state.keys } : {}),
+              ...(state.tag !== null ? { tag: state.tag } : {}),
+            }
+          : entry,
+    );
   }
 
   for (const update of updates) {

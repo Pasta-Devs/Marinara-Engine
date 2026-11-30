@@ -37,3 +37,69 @@ export function parseSourceMessageRefs(value: unknown): SourceMessageRef[] {
     return [];
   }
 }
+
+/**
+ * #9999: how an agent-written entry reads while its chat sits on the active swipes. A regenerate keeps the message and
+ * switches its swipe, so lore an agent wrote from the swipe left behind must not steer the next reply, nor reach an
+ * agent as something it already knows (Lorebook Keeper would write it back under the new swipe, and it would stay for
+ * good). The entry reads as its depth-1 snapshot when that still holds (an older entry the left swipe rewrote), and is
+ * hidden when nothing does (one the left swipe created). Swiping back brings that swipe's version back.
+ */
+export type AgentLoreSwipeState =
+  | { view: "current" }
+  | {
+      view: "previous";
+      content: string;
+      sourceMessageRefs: SourceMessageRef[];
+      sourceAgentId: string | null;
+      /** The snapshot's keys and tag; null for a snapshot taken before they were kept (the entry's own stay). */
+      keys: string[] | null;
+      tag: string | null;
+    }
+  | { view: "hidden" };
+
+/** Whether refs hold for the active swipes (message id → active swipe index); a missing message never holds. */
+export function sourceRefsHold(refs: readonly SourceMessageRef[], activeSwipes: ReadonlyMap<string, number>): boolean {
+  return refs.every((ref) => {
+    const active = activeSwipes.get(ref.id);
+    return active !== undefined && (ref.swipeIndex === null || active === ref.swipeIndex);
+  });
+}
+
+/** The view of one entry from its refs, its stored snapshot columns and the active swipes of every ref'd message. */
+export function agentLoreSwipeState(
+  sourceMessageRefs: readonly SourceMessageRef[],
+  snapshot:
+    | {
+        previousContent: unknown;
+        previousSourceMessageRefs: unknown;
+        previousSourceAgentId: unknown;
+        previousKeys?: unknown;
+        previousTag?: unknown;
+      }
+    | undefined,
+  activeSwipes: ReadonlyMap<string, number>,
+): AgentLoreSwipeState {
+  if (sourceMessageRefs.length === 0 || sourceRefsHold(sourceMessageRefs, activeSwipes)) return { view: "current" };
+  if (!snapshot || typeof snapshot.previousContent !== "string") return { view: "hidden" };
+  const previousRefs = parseSourceMessageRefs(snapshot.previousSourceMessageRefs);
+  if (!sourceRefsHold(previousRefs, activeSwipes)) return { view: "hidden" };
+  return {
+    view: "previous",
+    content: snapshot.previousContent,
+    sourceMessageRefs: previousRefs,
+    sourceAgentId: typeof snapshot.previousSourceAgentId === "string" ? snapshot.previousSourceAgentId : null,
+    keys: parseSnapshotKeys(snapshot.previousKeys),
+    tag: typeof snapshot.previousTag === "string" ? snapshot.previousTag : null,
+  };
+}
+
+function parseSnapshotKeys(value: unknown): string[] | null {
+  if (typeof value !== "string") return null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.filter((key): key is string => typeof key === "string") : null;
+  } catch {
+    return null;
+  }
+}

@@ -210,6 +210,9 @@ export const lorebookEntries = fileTable("lorebook_entries", {
   previousSourceMessageRefs: text("previous_source_message_refs"),
   /** The snapshot's own author (agent id or NULL for human content), restored on revert. */
   previousSourceAgentId: text("previous_source_agent_id"),
+  /** #9999: the snapshot's keys (JSON array) and tag, restored with its content; NULL for snapshots taken before them. */
+  previousKeys: text("previous_keys"),
+  previousTag: text("previous_tag"),
 
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),

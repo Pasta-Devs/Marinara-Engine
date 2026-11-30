@@ -10,6 +10,7 @@ import {
   lorebookEntries,
   lorebookFolders,
   lorebookPersonaLinks,
+  messages,
 } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { defaultNewLorebookExcludeFromVectorization } from "../features/feature-settings.js";
@@ -47,7 +48,12 @@ import { normalizeTimestampOverrides, type TimestampOverrides } from "../import/
 import { toPaginatedList } from "../../utils/list-pagination.js";
 import { createChatsStorage } from "./chats.storage.js";
 import { createLibraryFoldersStorage, LOREBOOK_ITEM_SCOPES } from "./library-folders.storage.js";
-import { parseSourceMessageRefs } from "./lorebook-provenance.js";
+import {
+  agentLoreSwipeState,
+  parseSourceMessageRefs,
+  sourceRefsHold,
+  type AgentLoreSwipeState,
+} from "./lorebook-provenance.js";
 import { createCharactersStorage } from "./characters.storage.js";
 
 function normalizeLorebookEntryLimit(value: unknown): number {
@@ -271,6 +277,8 @@ function parseEntryRow(row: Record<string, unknown>) {
   delete (parsed as Record<string, unknown>).previousContent;
   delete (parsed as Record<string, unknown>).previousSourceMessageRefs;
   delete (parsed as Record<string, unknown>).previousSourceAgentId;
+  delete (parsed as Record<string, unknown>).previousKeys;
+  delete (parsed as Record<string, unknown>).previousTag;
   return parsed;
 }
 
@@ -477,6 +485,61 @@ export function createLorebooksStorage(db: DB) {
     if (!folderRow || folderRow.lorebookId !== lorebookId) {
       throw new Error("folderId does not belong to this lorebook");
     }
+  };
+
+  // #9999: active swipe index of each message id (a regenerate keeps the message and switches its swipe).
+  const activeSwipesFor = async (ids: Iterable<string>, into = new Map<string, number>()) => {
+    const missing = [...new Set(ids)].filter((id) => !into.has(id));
+    if (missing.length > 0) {
+      const rows = await db
+        .select({ id: messages.id, activeSwipeIndex: messages.activeSwipeIndex })
+        .from(messages)
+        .where(inArray(messages.id, missing));
+      for (const row of rows) into.set(row.id, row.activeSwipeIndex ?? 0);
+    }
+    return into;
+  };
+
+  /** #9999: how agent-written entries read for the active swipes; entries that read as current are left out. */
+  const readAgentLoreSwipeStates = async (
+    entries: ReadonlyArray<{ id: string; sourceMessageRefs?: readonly SourceMessageRef[] | null }>,
+  ): Promise<Map<string, AgentLoreSwipeState>> => {
+    const states = new Map<string, AgentLoreSwipeState>();
+    const attributed = entries.filter((entry) => (entry.sourceMessageRefs?.length ?? 0) > 0);
+    if (attributed.length === 0) return states;
+    const swipes = await activeSwipesFor(attributed.flatMap((entry) => entry.sourceMessageRefs!.map((ref) => ref.id)));
+    const stale = attributed.filter((entry) => !sourceRefsHold(entry.sourceMessageRefs!, swipes));
+    if (stale.length === 0) return states;
+    const snapshots = new Map(
+      (
+        await db
+          .select({
+            id: lorebookEntries.id,
+            previousContent: lorebookEntries.previousContent,
+            previousSourceMessageRefs: lorebookEntries.previousSourceMessageRefs,
+            previousSourceAgentId: lorebookEntries.previousSourceAgentId,
+            previousKeys: lorebookEntries.previousKeys,
+            previousTag: lorebookEntries.previousTag,
+          })
+          .from(lorebookEntries)
+          .where(
+            inArray(
+              lorebookEntries.id,
+              stale.map((entry) => entry.id),
+            ),
+          )
+      ).map((row) => [row.id, row]),
+    );
+    await activeSwipesFor(
+      [...snapshots.values()].flatMap((row) =>
+        parseSourceMessageRefs(row.previousSourceMessageRefs).map((ref) => ref.id),
+      ),
+      swipes,
+    );
+    for (const entry of stale) {
+      states.set(entry.id, agentLoreSwipeState(entry.sourceMessageRefs!, snapshots.get(entry.id), swipes));
+    }
+    return states;
   };
 
   return {
@@ -1090,6 +1153,37 @@ export function createLorebooksStorage(db: DB) {
       return this.getEntry(id);
     },
 
+    readAgentLoreSwipeStates,
+
+    /**
+     * #9999: entries as they read for the chat's active swipes. An agent-written entry from a swipe the chat has left
+     * reads as its earlier version when that still holds (its embedding was made from the left version, so it goes)
+     * and is dropped when nothing does. Prompts, lore search and Lorebook Keeper's own view of the book all read this.
+     */
+    async withActiveSwipes<T extends { id: string; sourceMessageRefs?: readonly SourceMessageRef[] | null }>(
+      entries: T[],
+    ): Promise<T[]> {
+      const states = await readAgentLoreSwipeStates(entries);
+      if (states.size === 0) return entries;
+      return entries.flatMap((entry) => {
+        const state = states.get(entry.id);
+        if (!state || state.view === "current") return [entry];
+        if (state.view === "hidden") return [];
+        return [
+          {
+            ...entry,
+            content: state.content,
+            ...(state.keys ? { keys: state.keys } : {}),
+            ...(state.tag !== null ? { tag: state.tag } : {}),
+            sourceMessageRefs: state.sourceMessageRefs,
+            sourceAgentId: state.sourceAgentId,
+            embedding: null,
+            embeddingSpaceId: null,
+          } as T,
+        ];
+      });
+    },
+
     async updateEntry(
       id: string,
       input: UpdateLorebookEntryInput & EntryProvenanceInput,
@@ -1211,9 +1305,21 @@ export function createLorebooksStorage(db: DB) {
               current.sourceAgentId !== input.sourceAgentId ||
               current.sourceMessageRefs !== serializeMessageRefs(input.sourceMessageRefs))
           ) {
-            updates.previousContent = current.content;
-            updates.previousSourceMessageRefs = current.sourceMessageRefs ?? "[]";
-            updates.previousSourceAgentId = current.sourceAgentId ?? null;
+            // #9999: over content from a swipe the chat has left, the snapshot that still holds stays the undo, so
+            // the left swipe's lore never becomes what a later delete or swipe switch reverts to (and deleting the
+            // message cannot take the older entry with it).
+            const currentState = (
+              await readAgentLoreSwipeStates([
+                { id, sourceMessageRefs: parseSourceMessageRefs(current.sourceMessageRefs) },
+              ])
+            ).get(id);
+            if (currentState?.view !== "previous") {
+              updates.previousContent = current.content;
+              updates.previousSourceMessageRefs = current.sourceMessageRefs ?? "[]";
+              updates.previousSourceAgentId = current.sourceAgentId ?? null;
+              updates.previousKeys = current.keys ?? "[]";
+              updates.previousTag = current.tag ?? "";
+            }
           }
         }
         updates.sourceAgentId = input.sourceAgentId;
@@ -1227,6 +1333,8 @@ export function createLorebooksStorage(db: DB) {
         updates.previousContent = null;
         updates.previousSourceMessageRefs = null;
         updates.previousSourceAgentId = null;
+        updates.previousKeys = null;
+        updates.previousTag = null;
       }
 
       await db

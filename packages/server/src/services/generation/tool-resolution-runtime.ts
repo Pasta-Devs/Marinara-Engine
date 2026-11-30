@@ -73,6 +73,8 @@ type ChatsStore = {
 
 type LorebooksStore = {
   listActiveEntries(args: Record<string, unknown>): Promise<any[]>;
+  /** #9999: entries as they read for the chat's active swipes (lorebooks.storage). */
+  withActiveSwipes<T extends { id: string }>(entries: T[]): Promise<T[]>;
   getById(id: string): Promise<any | null>;
   listEntries(lorebookId: string): Promise<any[]>;
   createEntry(entry: Record<string, unknown>, writerOrder?: LorebookWriterOrder): Promise<any>;
@@ -981,14 +983,17 @@ async function resolveToolRuntime(
   const searchLorebookForTools = async (query: string, category?: string | null, requireVectors = false) => {
     const normalizedQuery = query.trim().toLowerCase();
     if (!normalizedQuery) return [];
-    const entries = await lorebooksStore.listActiveEntries({
-      chatId,
-      characterIds: resolveToolLorebookCharacterIds(promptCharacterIds, lorebookCharacterIds),
-      personaId,
-      activeLorebookIds,
-      excludedLorebookIds,
-      excludedSourceAgentIds,
-    });
+    // #9999: lore an agent wrote from a swipe the chat has left is not found (or reads as its earlier version).
+    const entries = await lorebooksStore.withActiveSwipes(
+      await lorebooksStore.listActiveEntries({
+        chatId,
+        characterIds: resolveToolLorebookCharacterIds(promptCharacterIds, lorebookCharacterIds),
+        personaId,
+        activeLorebookIds,
+        excludedLorebookIds,
+        excludedSourceAgentIds,
+      }),
+    );
     const eligible = entries.filter(
       (entry: any) =>
         (!category || entry.tag === category) &&

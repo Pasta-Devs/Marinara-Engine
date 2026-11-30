@@ -16,6 +16,12 @@ const store = {
     createdBooks.push(input);
     return { id: "new-book", ...input };
   },
+  async withActiveSwipes<T>(entries: T[]) {
+    return entries;
+  },
+  async readAgentLoreSwipeStates() {
+    return new Map();
+  },
   async listEntries(id: string) {
     return id === "chosen" ? [{ id: "locked", name: "Locked", content: "Preserve", locked: true }] : [];
   },

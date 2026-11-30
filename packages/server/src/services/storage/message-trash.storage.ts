@@ -48,11 +48,15 @@ const loreRefIds = (entry: LoreRow) =>
 
 const PROVENANCE_COLUMNS = [
   "content",
+  "keys",
+  "tag",
   "sourceAgentId",
   "sourceMessageRefs",
   "previousContent",
   "previousSourceMessageRefs",
   "previousSourceAgentId",
+  "previousKeys",
+  "previousTag",
 ] as const;
 
 const RETENTION_MS = MESSAGE_TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000;
@@ -159,11 +163,15 @@ export function createMessageTrashStorage(db: DB) {
       const keepUndo = parseSourceMessageRefs(entry.previousSourceMessageRefs).every((ref) => present.has(ref.id));
       const provenance = {
         content: entry.content,
+        keys: entry.keys,
+        tag: entry.tag,
         sourceAgentId: entry.sourceAgentId,
         sourceMessageRefs: entry.sourceMessageRefs,
         previousContent: keepUndo ? entry.previousContent : null,
         previousSourceMessageRefs: keepUndo ? entry.previousSourceMessageRefs : null,
         previousSourceAgentId: keepUndo ? entry.previousSourceAgentId : null,
+        previousKeys: keepUndo ? (entry.previousKeys ?? null) : null,
+        previousTag: keepUndo ? (entry.previousTag ?? null) : null,
         embedding: null,
         embeddingSpaceId: null,
         updatedAt: now(),
