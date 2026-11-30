@@ -1476,6 +1476,10 @@ export function useGenerate() {
         } else if (params.continueMessageId) {
           event = { kind: "continued", names: named, chatName: chat?.name, onScreen };
         } else {
+          // Things to try: a Conversation or Roleplay counts as started once it has a reply to a message,
+          // not when it is made (her call, Nov 30).
+          if (chat?.mode === "conversation") markThingTried("C2");
+          else if (chat?.mode === "roleplay") markThingTried("C3");
           event = { kind: "replied", names: named, chatName: chat?.name, onScreen };
         }
         queueAnnouncement(replyAnnouncementText(event, i18n.language || "en", translate));

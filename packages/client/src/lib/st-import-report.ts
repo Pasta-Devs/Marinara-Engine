@@ -12,7 +12,9 @@ export type STChatImportNote =
   | { kind: "personaMissing"; name: string }
   | { kind: "hiddenMessages"; count: number }
   | { kind: "groupIndividual" }
-  | { kind: "variables"; count: number };
+  | { kind: "variables"; count: number }
+  | { kind: "chatLorebook"; name: string }
+  | { kind: "chatLorebookMissing"; name: string };
 
 /** A preset setting with no place in a Marinara preset (STPresetLeftOut on the server). */
 export type STPresetLeftOut =
@@ -64,6 +66,7 @@ export interface STBulkImportReport {
   personasAlreadyHere?: string[];
   lorebooksLinkedToCharacters?: number;
   lorebooksLinkedToPersonas?: number;
+  lorebooksLinkedToChats?: number;
   globalLorebooks?: string[];
   lorebooksNotFound?: string[];
   worldInfoSettings?: boolean;
@@ -112,6 +115,9 @@ export function describeChatImportNotes(notes: STChatImportNote[] | undefined, t
     else if (note.kind === "hiddenMessages") lines.push(t("ui.import.streport.hiddenMessages", { count: note.count }));
     else if (note.kind === "groupIndividual") lines.push(t("ui.import.streport.groupIndividual"));
     else if (note.kind === "variables") lines.push(t("ui.import.streport.chatVariables", { count: note.count }));
+    else if (note.kind === "chatLorebook") lines.push(t("ui.import.streport.chatLorebook", { name: note.name }));
+    else if (note.kind === "chatLorebookMissing")
+      lines.push(t("ui.import.streport.chatLorebookMissing", { name: note.name }));
   }
   return lines;
 }
@@ -264,6 +270,9 @@ export function describeBulkImportReport(report: STBulkImportReport | undefined,
   }
   if ((report.lorebooksLinkedToPersonas ?? 0) > 0) {
     lines.push(t("ui.import.streport.bulkPersonaLorebooks", { count: report.lorebooksLinkedToPersonas }));
+  }
+  if ((report.lorebooksLinkedToChats ?? 0) > 0) {
+    lines.push(t("ui.import.streport.bulkChatLorebooks", { count: report.lorebooksLinkedToChats }));
   }
   if ((report.globalLorebooks?.length ?? 0) > 0) {
     lines.push(t("ui.import.streport.bulkGlobalLorebooks", { names: report.globalLorebooks!.join(", ") }));

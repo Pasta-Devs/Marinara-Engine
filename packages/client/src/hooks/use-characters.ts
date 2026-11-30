@@ -16,6 +16,7 @@ import { forgetDeletedEditorItem } from "./use-editor-leave-save";
 import { closeSpriteGeneratorsFor } from "../components/ui/SpriteGeneratorHost";
 import { isSpriteImageFile } from "../lib/sprite-folder-import";
 import { chatKeys } from "./use-chats";
+import { regexKeys } from "./use-regex-scripts";
 import { applyGroupEdits, type CachedGroup, type GroupEdit } from "../lib/character-group-cache";
 import {
   spriteCatalogSchema,
@@ -570,6 +571,8 @@ export function useDeleteCharacter() {
       qc.invalidateQueries({ queryKey: characterKeys.summariesRoot() });
       qc.invalidateQueries({ queryKey: characterKeys.groups });
       qc.invalidateQueries({ queryKey: chatKeys.all });
+      // Its scoped regex scripts are deleted with it.
+      qc.invalidateQueries({ queryKey: regexKeys.all });
     },
   });
 }

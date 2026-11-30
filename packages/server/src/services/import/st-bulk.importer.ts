@@ -720,6 +720,8 @@ export interface STBulkImportReport {
   lorebooksLinkedToCharacters: number;
   /** Lorebooks linked to personas (a persona's lorebook in SillyTavern). */
   lorebooksLinkedToPersonas: number;
+  /** Chats with their SillyTavern chat lorebook turned on. */
+  lorebooksLinkedToChats: number;
   /** Books SillyTavern had on for every chat, now global here (up to 20 names). */
   globalLorebooks: string[];
   /** Books a card, persona or settings.json names that are not here, so nothing was linked (up to 20 names). */
@@ -752,6 +754,7 @@ function emptyBulkImportReport(): STBulkImportReport {
     personasAlreadyHere: [],
     lorebooksLinkedToCharacters: 0,
     lorebooksLinkedToPersonas: 0,
+    lorebooksLinkedToChats: 0,
     globalLorebooks: [],
     lorebooksNotFound: [],
     worldInfoSettings: false,
@@ -1219,6 +1222,8 @@ export async function runSTBulkImport(
   // SillyTavern checkpoints (chat_metadata.main_chat names the chat they came from), joined as branches below.
   const chatsByFile = new Map<string, string>();
   const checkpoints: Array<{ chatId: string; parentKey: string; groupId: string }> = [];
+  // SillyTavern's chat lorebook (chat_metadata.world_info), turned on in the imported chat once the books are in.
+  const chatWorlds: Array<{ chatId: string; book: string }> = [];
   const chatFileKey = (groupKey: string, fileName: string) =>
     `${groupKey}\u0001${normalizeTextForMatch(fileName.replace(/\.jsonl$/i, ""))}`;
 
@@ -1280,12 +1285,15 @@ export async function runSTBulkImport(
           sourceFingerprint: fingerprint,
           timestampOverrides: getFileTimestampOverrides(fileInfo),
           importTags,
+          skipChatLorebook: true,
         });
         importedOrThrow(chatResult);
         if ("importNotes" in chatResult) noteChatImport(chatResult.importNotes);
         remember(known?.chats, `fp:${fingerprint}`);
         if ("chatId" in chatResult && chatResult.chatId) {
           chatsByFile.set(chatFileKey(groupKey, basename(ct.path)), chatResult.chatId);
+          const chatWorld = readChatWorld(content);
+          if (chatWorld) chatWorlds.push({ chatId: chatResult.chatId, book: chatWorld });
           const mainChat = readCheckpointParent(content);
           if (mainChat)
             checkpoints.push({ chatId: chatResult.chatId, parentKey: chatFileKey(groupKey, mainChat), groupId });
@@ -1350,10 +1358,15 @@ export async function runSTBulkImport(
           sourceFingerprint: fingerprint,
           timestampOverrides: getFileTimestampOverrides(fileInfo),
           importTags,
+          skipChatLorebook: true,
         });
         importedOrThrow(chatResult);
         if ("importNotes" in chatResult) noteChatImport(chatResult.importNotes);
         remember(known?.chats, `fp:${fingerprint}`);
+        if ("chatId" in chatResult && chatResult.chatId) {
+          const chatWorld = readChatWorld(content);
+          if (chatWorld) chatWorlds.push({ chatId: chatResult.chatId, book: chatWorld });
+        }
         imported.groupChats++;
         await releaseWrittenChats();
       } catch (err) {
@@ -1468,6 +1481,7 @@ export async function runSTBulkImport(
     personas: scanResult.personas,
     personaIds: importedPersonaAvatars,
     importedLorebookIds,
+    chatWorlds,
     report,
     errors,
   });
@@ -1539,6 +1553,20 @@ export async function runSTBulkImport(
   return { success: true, imported, ...(skipAlreadyImported ? { skipped } : {}), report, errors };
 }
 
+/** The chat's own lorebook in SillyTavern (`chat_metadata.world_info`, a book name), or null. */
+function readChatWorld(content: string): string | null {
+  const newline = content.indexOf("\n");
+  try {
+    const header = JSON.parse(newline >= 0 ? content.slice(0, newline) : content) as {
+      chat_metadata?: { world_info?: unknown };
+    };
+    const book = header?.chat_metadata?.world_info;
+    return typeof book === "string" && book.trim() ? book.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The chat a SillyTavern checkpoint came from (`chat_metadata.main_chat`, a file name), or null. */
 function readCheckpointParent(content: string): string | null {
   const newline = content.indexOf("\n");
@@ -1602,6 +1630,7 @@ async function linkSTLorebooks(input: {
   personas: Array<{ path: string }>;
   personaIds: Map<string, string>;
   importedLorebookIds: string[];
+  chatWorlds: Array<{ chatId: string; book: string }>;
   report: STBulkImportReport;
   errors: string[];
 }) {
@@ -1623,7 +1652,8 @@ async function linkSTLorebooks(input: {
     input.cardWorlds.length === 0 &&
     links.characterBooks.length === 0 &&
     links.globalBooks.length === 0 &&
-    personaBooks.length === 0
+    personaBooks.length === 0 &&
+    input.chatWorlds.length === 0
   ) {
     return;
   }
@@ -1664,6 +1694,9 @@ async function linkSTLorebooks(input: {
   report.lorebooksLinkedToCharacters = linkedCharacterBooks.size;
   for (const { personaId, book } of personaBooks) {
     if (await attempt(book, () => linker.linkPersona(book, personaId))) report.lorebooksLinkedToPersonas++;
+  }
+  for (const { chatId, book } of input.chatWorlds) {
+    if (await attempt(book, () => linker.linkChat(book, chatId))) report.lorebooksLinkedToChats++;
   }
   for (const book of links.globalBooks) {
     if (await attempt(book, () => linker.makeGlobal(book))) {

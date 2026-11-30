@@ -60,7 +60,7 @@ Before you start: the wizard reads files on the server computer. If SillyTavern 
 4. Click **Scan folder**. Marinara shows how many items it found in each category.
 5. On **Choose exactly what to import**, check the items you want. Each category has **All** and **None** buttons and an arrow that shows or hides its single items.
 6. Click **Import Selected**. A progress bar shows the current item and a count per category.
-7. When you see **Import complete!**, read the count for each category and click **Done**. Each row says how many came in and how many were skipped because you already had them. Below the counts, **Not brought over** names what the folder holds with no matching feature here, and a short list says how many chats kept their Author's Note, persona and chat variables, which SillyTavern user names had no persona here, how presets place World Info, which preset settings were left out, and which lorebooks were linked or made global.
+7. When you see **Import complete!**, read the count for each category and click **Done**. Each row says how many came in and how many were skipped because you already had them. Below the counts, **Not brought over** names what the folder holds with no matching feature here, and a short list says how many chats kept their Author's Note, persona and chat variables, which SillyTavern user names had no persona here, how presets place World Info, which preset settings were left out, and which lorebooks were linked or made global. A chat's own lorebook (SillyTavern's chat lore) is turned on in that chat when the folder has that lorebook. A single chat import turns it on when a lorebook of that name is already here; otherwise the result names it, and you can add it in **Chat settings > Lorebooks** after importing it.
 
 **Skip what's already here** (on by default) leaves out characters, chats, personas, presets and lorebooks you already have, whether they came from an earlier folder import or one file at a time. A preset or lorebook counts as already here when one of the same name has the file's date, so a file you changed in SillyTavern comes in again as a new copy. A SillyTavern persona with the same name as one of yours is not copied: its chats are linked to yours. Chats imported one at a time before this change aren't recognised and come in once more.
 
@@ -116,7 +116,6 @@ The wizard reads only the categories in the first table. Other SillyTavern data,
 
 Also left behind:
 
-- A chat's own lorebook (SillyTavern's chat lore) is not linked to the chat. Link it in the chat's lorebook settings.
 - Regex scripts that run only on slash commands, World Info or reasoning, which regex scripts here don't cover. The import counts them.
 - The Author's Note frequency, position and role. The note goes in every reply at its depth.
 - STscript, logit bias and CFG, which have no match here. See [Coming from SillyTavern](coming-from-sillytavern.md#not-available-or-different).

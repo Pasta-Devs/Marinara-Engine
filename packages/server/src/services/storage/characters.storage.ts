@@ -19,6 +19,7 @@ import {
   personaGroups,
   lorebooks,
   lorebookCharacterLinks,
+  regexScripts,
 } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import {
@@ -987,6 +988,25 @@ export function createCharactersStorage(db: DB) {
             .where(eq(lorebooks.id, lorebookId));
         }
         await tx.delete(characters).where(eq(characters.id, id));
+        // Regex scripts scoped to this character go with it (her call, Nov 30: an imported card's scripts were
+        // left behind and a re-import doubled them). A script shared with other characters only drops this one;
+        // an empty list would make it apply to every chat.
+        for (const script of await tx.select().from(regexScripts)) {
+          let targets: unknown;
+          try {
+            targets = JSON.parse(script.targetCharacterIds);
+          } catch {
+            continue;
+          }
+          if (!Array.isArray(targets) || !targets.includes(id)) continue;
+          const rest = targets.filter((target) => target !== id);
+          if (rest.length === 0) await tx.delete(regexScripts).where(eq(regexScripts.id, script.id));
+          else
+            await tx
+              .update(regexScripts)
+              .set({ targetCharacterIds: JSON.stringify(rest), updatedAt: now() })
+              .where(eq(regexScripts.id, script.id));
+        }
         // Every chat, not only Game: otherwise a deleted card's id stays in a Roleplay or
         // Conversation chat's member list and Chat Settings counts it (#6084). The Game
         // party/setup branches below are no-ops for the other modes.

@@ -38,6 +38,7 @@ import {
 } from "./import-timestamps.js";
 import { isRecord } from "../../utils/large-json.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
+import { createSTLorebookLinker } from "./st-world-links.js";
 
 interface STChatHeader {
   user_name?: string;
@@ -88,6 +89,8 @@ interface ParsedSTChatMessageInput {
 }
 
 export interface ImportSTChatOptions {
+  /** Leave SillyTavern's chat lorebook (`chat_metadata.world_info`) unlinked; a folder import links it after its books are in. */
+  skipChatLorebook?: boolean;
   /** Link chat to this character ID */
   characterId?: string | null;
   /** Multi-character override; takes precedence over characterId when provided */
@@ -278,7 +281,9 @@ export type STChatImportNote =
   | { kind: "personaMissing"; name: string }
   | { kind: "hiddenMessages"; count: number }
   | { kind: "groupIndividual" }
-  | { kind: "variables"; count: number };
+  | { kind: "variables"; count: number }
+  | { kind: "chatLorebook"; name: string }
+  | { kind: "chatLorebookMissing"; name: string };
 
 /** SillyTavern's `chat_metadata.variables`, as chat variables: text values, names the chat variables accept. */
 function readSillyTavernVariables(meta: Record<string, unknown>): Record<string, string> {
@@ -902,6 +907,17 @@ async function importSTChatInto(
       transitionCommandId: null,
       transitionPayloadHash: null,
     });
+  }
+
+  // SillyTavern's chat lorebook: turned on in this chat when a lorebook of that name is here.
+  const chatWorld = typeof headerMetadata.world_info === "string" ? headerMetadata.world_info.trim() : "";
+  if (chatWorld && !opts?.skipChatLorebook) {
+    try {
+      const linked = await (await createSTLorebookLinker(db)).linkChat(chatWorld, chat.id);
+      importNotes.push(linked ? { kind: "chatLorebook", name: linked } : { kind: "chatLorebookMissing", name: chatWorld });
+    } catch (err) {
+      logger.warn(err, "[import] Could not turn on the chat's SillyTavern lorebook");
+    }
   }
 
   return {

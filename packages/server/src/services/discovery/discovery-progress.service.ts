@@ -146,8 +146,18 @@ export function createDiscoveryProgressService(db: DB) {
       );
     const anyMeta = (test: (meta: Record<string, unknown>) => unknown) => chatMeta.some(({ meta }) => !!test(meta));
 
-    mark("C2", started("conversation").length);
-    mark("C3", started("roleplay").length);
+    // Started means talked in, not only made (her call, Nov 30): the app ticks these when the first reply comes
+    // back. Messages aren't read here, so for chats from before that, one whose last message came well after it
+    // was made counts (a greeting alone is written when the chat is made).
+    const talkedIn = (mode: string) =>
+      started(mode).filter(({ chat }) => {
+        if (!chat.lastMessageAt) return false;
+        const made = Date.parse(chat.createdAt);
+        const last = Date.parse(chat.lastMessageAt);
+        return Number.isFinite(made) && Number.isFinite(last) && last - made > 2 * 60_000;
+      });
+    mark("C2", talkedIn("conversation").length);
+    mark("C3", talkedIn("roleplay").length);
     // A Game counts once its world is made, not when the setup opens.
     const builtGames = byMode("game").filter(
       ({ meta }) =>

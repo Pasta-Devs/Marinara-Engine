@@ -7,6 +7,7 @@ import type { DB } from "../../db/connection.js";
 import { normalizeTextForMatch } from "@marinara-engine/shared";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
+import { createChatsStorage } from "../storage/chats.storage.js";
 
 type LorebookRow = { id: string; name: string; characterIds: string[]; personaIds: string[]; isGlobal: boolean };
 
@@ -77,6 +78,16 @@ export async function createSTLorebookLinker(db: DB, preferIds: Iterable<string>
         book.personaIds = [...book.personaIds, personaId];
         await storage.update(book.id, { personaIds: book.personaIds });
       }
+      return book.name;
+    },
+    /** Turns the book on in one chat, as SillyTavern's chat lorebook (`chat_metadata.world_info`) is. */
+    async linkChat(name: string, chatId: string) {
+      const book = byName.get(stBookKey(name));
+      if (!book) return null;
+      await createChatsStorage(db).patchMetadata(chatId, (current) => {
+        const active = Array.isArray(current.activeLorebookIds) ? (current.activeLorebookIds as unknown[]) : [];
+        return active.includes(book.id) ? {} : { activeLorebookIds: [...active, book.id] };
+      });
       return book.name;
     },
     /** Turns the book on for every chat, as SillyTavern's globally selected books are. */
