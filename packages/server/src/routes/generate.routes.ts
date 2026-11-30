@@ -157,6 +157,7 @@ import {
   type AdvancedMemorySnapshot,
 } from "../services/generation/advanced-memory-context.js";
 import { measureContextBudget } from "../services/llm/base-provider.js";
+import { localAbortAddress, sendLocalAbort } from "../services/llm/local-context-limit.js";
 import {
   resolveAdvancedMemoryPrompt,
   createAdvancedMemoryPlacement,
@@ -1981,7 +1982,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       abortController.abort();
       return rejectGenerationOutput(reply, 409, { error: "Generation ownership changed during setup" });
     }
-    activeGeneration.backendUrl = baseUrl;
+    // Stop also asks a self-hosted server to end the reply; no other service gets that request.
+    activeGeneration.backendUrl = localAbortAddress({ ...conn, baseUrl });
 
     // Set up SSE headers
     startSseReply(reply, { "X-Accel-Buffering": "no" });
@@ -17197,11 +17199,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
     // An agent tail may overlap a newer reply on the same backend. Its scoped
     // AbortSignal is safe; a backend-wide abort endpoint is not.
     if (body.agentsOnly !== true && activeGeneration?.backendUrl) {
-      const backendRoot = activeGeneration.backendUrl.replace(/\/v1\/?$/, "");
-      const abortUrl = backendRoot + "/api/extra/abort";
+      const abortUrl = activeGeneration.backendUrl;
       logger.info("[abort] Sending abort to backend: %s", abortUrl);
       try {
-        await fetch(abortUrl, { method: "POST", signal: AbortSignal.timeout(5000) });
+        await sendLocalAbort(abortUrl);
         logger.info("[abort] Backend abort sent successfully");
       } catch (err) {
         logger.warn(err, "[abort] Backend abort failed");
