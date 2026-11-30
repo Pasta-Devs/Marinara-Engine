@@ -11,7 +11,8 @@ export type STChatImportNote =
   | { kind: "persona"; name: string }
   | { kind: "personaMissing"; name: string }
   | { kind: "hiddenMessages"; count: number }
-  | { kind: "groupIndividual" };
+  | { kind: "groupIndividual" }
+  | { kind: "variables"; count: number };
 
 /** A preset setting with no place in a Marinara preset (STPresetLeftOut on the server). */
 export type STPresetLeftOut =
@@ -61,6 +62,23 @@ export interface STBulkImportReport {
   presetSettingsLeftOut: STPresetLeftOut[];
   presetWorldInfo?: Partial<Record<STPresetWorldInfo, number>>;
   personasAlreadyHere?: string[];
+  lorebooksLinkedToCharacters?: number;
+  lorebooksLinkedToPersonas?: number;
+  globalLorebooks?: string[];
+  lorebooksNotFound?: string[];
+  worldInfoSettings?: boolean;
+  checkpointBranches?: number;
+  chatVariables?: number;
+}
+
+/** A card import's result (importSTCharacter on the server), for the lines beyond "Imported". */
+export interface STCharacterImportResult {
+  regexImported?: number;
+  regexScope?: "character" | "global";
+  regexSkipped?: number;
+  depthPrompt?: number;
+  worldLorebook?: { name: string; linked: boolean };
+  lorebook?: { notes?: LorebookImportNote[] };
 }
 
 const PARAMETER_LABEL_KEYS: Record<string, string> = {
@@ -93,18 +111,72 @@ export function describeChatImportNotes(notes: STChatImportNote[] | undefined, t
     else if (note.kind === "personaMissing") lines.push(t("ui.import.streport.personaMissing", { name: note.name }));
     else if (note.kind === "hiddenMessages") lines.push(t("ui.import.streport.hiddenMessages", { count: note.count }));
     else if (note.kind === "groupIndividual") lines.push(t("ui.import.streport.groupIndividual"));
+    else if (note.kind === "variables") lines.push(t("ui.import.streport.chatVariables", { count: note.count }));
   }
+  return lines;
+}
+
+/** A card import's lines: its regex scripts, Character's Note, World Info lorebook and moved lorebook entries. */
+export function describeCharacterImport(result: STCharacterImportResult, t: Translate): string[] {
+  const lines: string[] = [];
+  const regex = result.regexImported ?? 0;
+  if (regex > 0) {
+    lines.push(
+      t(
+        result.regexScope === "global"
+          ? "ui.import.streport.characterRegexGlobal"
+          : "ui.import.streport.characterRegex",
+        {
+          count: regex,
+        },
+      ),
+    );
+  }
+  if ((result.regexSkipped ?? 0) > 0) lines.push(t("ui.import.streport.regexSkipped", { count: result.regexSkipped }));
+  if (typeof result.depthPrompt === "number") {
+    lines.push(t("ui.import.streport.characterDepthPrompt", { depth: result.depthPrompt }));
+  }
+  if (result.worldLorebook) {
+    lines.push(
+      t(
+        result.worldLorebook.linked
+          ? "ui.import.streport.characterWorldLinked"
+          : "ui.import.streport.characterWorldMissing",
+        {
+          name: result.worldLorebook.name,
+        },
+      ),
+    );
+  }
+  const notes = result.lorebook?.notes ?? [];
+  lines.push(
+    ...describeLorebookNotes(
+      notes.filter((note) => note.from === "authorsNote").reduce((sum, note) => sum + note.count, 0),
+      notes.filter((note) => note.from === "exampleMessages").reduce((sum, note) => sum + note.count, 0),
+      t,
+    ),
+  );
   return lines;
 }
 
 /** The lorebook import's lines: entries in, and any moved to the closest place. */
 export function describeLorebookImport(
-  result: { entriesImported?: number; notes?: LorebookImportNote[] },
+  result: {
+    entriesImported?: number;
+    notes?: LorebookImportNote[];
+    scanSettings?: "recursionOn" | "defaults";
+    linkedCharacters?: string[];
+  },
   t: Translate,
 ): string[] {
   return [
     ...(typeof result.entriesImported === "number"
       ? [t("ui.import.streport.lorebookEntries", { count: result.entriesImported })]
+      : []),
+    ...(result.scanSettings === "recursionOn" ? [t("ui.import.streport.lorebookRecursionOn")] : []),
+    ...(result.scanSettings === "defaults" ? [t("ui.import.streport.lorebookDefaultScan")] : []),
+    ...((result.linkedCharacters?.length ?? 0) > 0
+      ? [t("ui.import.streport.lorebookLinkedCharacters", { names: result.linkedCharacters!.join(", ") })]
       : []),
     ...describeLorebookNotes(
       (result.notes ?? []).filter((note) => note.from === "authorsNote").reduce((sum, note) => sum + note.count, 0),
@@ -181,6 +253,25 @@ export function describeBulkImportReport(report: STBulkImportReport | undefined,
     lines.push(t("ui.import.streport.hiddenMessages", { count: report.hiddenMessages }));
   }
   if ((report.groupChatsIndividual ?? 0) > 0) lines.push(t("ui.import.streport.groupIndividual"));
+  if ((report.chatVariables ?? 0) > 0) {
+    lines.push(t("ui.import.streport.bulkChatVariables", { count: report.chatVariables }));
+  }
+  if ((report.checkpointBranches ?? 0) > 0) {
+    lines.push(t("ui.import.streport.bulkCheckpoints", { count: report.checkpointBranches }));
+  }
+  if ((report.lorebooksLinkedToCharacters ?? 0) > 0) {
+    lines.push(t("ui.import.streport.bulkLorebooksLinked", { count: report.lorebooksLinkedToCharacters }));
+  }
+  if ((report.lorebooksLinkedToPersonas ?? 0) > 0) {
+    lines.push(t("ui.import.streport.bulkPersonaLorebooks", { count: report.lorebooksLinkedToPersonas }));
+  }
+  if ((report.globalLorebooks?.length ?? 0) > 0) {
+    lines.push(t("ui.import.streport.bulkGlobalLorebooks", { names: report.globalLorebooks!.join(", ") }));
+  }
+  if ((report.lorebooksNotFound?.length ?? 0) > 0) {
+    lines.push(t("ui.import.streport.bulkLorebooksNotFound", { names: report.lorebooksNotFound!.join(", ") }));
+  }
+  if (report.worldInfoSettings) lines.push(t("ui.import.streport.bulkWorldInfoSettings"));
   if (report.presetsWithSettings > 0) {
     lines.push(t("ui.import.streport.bulkPresetSettings", { count: report.presetsWithSettings }));
   }

@@ -428,7 +428,70 @@ export interface LorebookImportResult {
   category: LorebookCategory;
   entriesImported: number;
   reimported: boolean;
+  /**
+   * A book that doesn't carry its own recursion setting (SillyTavern keeps it in its global settings, which this
+   * import didn't have): "recursionOn" when it was turned on because the entries use the recursion switches,
+   * "defaults" when the book got this Engine's defaults (scan depth 2, recursion off).
+   */
+  scanSettings?: "recursionOn" | "defaults";
   notes: LorebookImportNote[];
+}
+
+/** SillyTavern's global World Info settings, as lorebook settings here (see readSTWorldInfoSettings). */
+export interface STWorldInfoSettings {
+  scanDepth?: number;
+  tokenBudget?: number;
+  recursiveScanning?: boolean;
+  maxRecursionDepth?: number;
+}
+
+/**
+ * SillyTavern's World Info settings from its settings.json (`world_info_settings`, or the same keys at the top in
+ * older files): scan depth, recursion and its step limit, and the token budget cap. Its main budget is a share of
+ * the context, which has no equal here, so only a set cap comes over.
+ */
+export function readSTWorldInfoSettings(settings: unknown): STWorldInfoSettings | null {
+  if (!settings || typeof settings !== "object") return null;
+  const root = settings as Record<string, unknown>;
+  const nested = root.world_info_settings;
+  const source = nested && typeof nested === "object" ? (nested as Record<string, unknown>) : root;
+  const whole = (value: unknown) =>
+    typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : undefined;
+  const result: STWorldInfoSettings = {};
+  const depth = whole(source.world_info_depth);
+  if (depth !== undefined) result.scanDepth = depth;
+  const cap = whole(source.world_info_budget_cap);
+  if (cap) result.tokenBudget = cap;
+  if (typeof source.world_info_recursive === "boolean") result.recursiveScanning = source.world_info_recursive;
+  const steps = whole(source.world_info_max_recursion_steps);
+  // 0 is "no limit" there; 10 is the most here.
+  if (steps !== undefined) result.maxRecursionDepth = steps === 0 ? 10 : Math.min(Math.max(steps, 1), 10);
+  return Object.keys(result).length > 0 ? result : null;
+}
+
+/** SillyTavern's lorebook links from settings.json: books on for every chat, and extra books per character. */
+export function readSTWorldInfoLinks(settings: unknown): {
+  globalBooks: string[];
+  characterBooks: Array<{ character: string; books: string[] }>;
+} {
+  const root = settings && typeof settings === "object" ? (settings as Record<string, unknown>) : {};
+  const nested = root.world_info_settings;
+  const source = nested && typeof nested === "object" ? (nested as Record<string, unknown>) : root;
+  const worldInfo =
+    source.world_info && typeof source.world_info === "object" ? (source.world_info as Record<string, unknown>) : {};
+  const names = (value: unknown) =>
+    Array.isArray(value)
+      ? value.filter((name): name is string => typeof name === "string" && name.trim().length > 0)
+      : [];
+  const characterBooks = (Array.isArray(worldInfo.charLore) ? worldInfo.charLore : []).flatMap((item: unknown) => {
+    if (!item || typeof item !== "object") return [];
+    const record = item as Record<string, unknown>;
+    const books = names(record.extraBooks);
+    return typeof record.name === "string" && record.name.trim() && books.length > 0
+      ? [{ character: record.name, books }]
+      : [];
+  });
+  return { globalBooks: names(worldInfo.globalSelect), characterBooks };
 }
 
 /**
@@ -452,6 +515,11 @@ export async function importSTLorebook(
     source?: string;
     /** Runs with the imported rows, before commit and chat-reference cleanup. */
     beforeCommit?: (tx: DB, result: LorebookImportResult) => Promise<void>;
+    /**
+     * SillyTavern's global World Info settings (settings.json), for what the book itself doesn't say: SillyTavern
+     * keeps scan depth, budget and recursion there, not in the book.
+     */
+    worldInfoSettings?: STWorldInfoSettings | null;
   },
 ): Promise<LorebookImportResult> {
   const wi = raw as unknown as STWorldInfo;
@@ -485,12 +553,23 @@ export async function importSTLorebook(
         : [];
       // Only the settings the book carries; a reimport keeps the linked lorebook's own value for the rest.
       const recursiveScanning = wi.recursive_scanning ?? wi.recursiveScanning;
+      const globalSettings = options?.worldInfoSettings ?? null;
+      // A book without its own recursion setting whose entries use the recursion switches was written for
+      // recursive scanning, which SillyTavern has on by default; without the global settings it is turned on.
+      const recursionFromEntries =
+        recursiveScanning == null &&
+        globalSettings?.recursiveScanning === undefined &&
+        entryList.some((entry) => entry.preventRecursion || entry.excludeRecursion || entry.delayUntilRecursion);
       const bookSettings = {
         description: nonEmptyString(wi.description) ?? undefined,
-        scanDepth: asNullableNumber(wi.scan_depth ?? wi.scanDepth) ?? undefined,
-        tokenBudget: asNullableNumber(wi.token_budget ?? wi.tokenBudget) ?? undefined,
-        recursiveScanning: recursiveScanning == null ? undefined : Boolean(recursiveScanning),
-        maxRecursionDepth: asNullableNumber(wi.max_recursion_depth ?? wi.maxRecursionDepth) ?? undefined,
+        scanDepth: asNullableNumber(wi.scan_depth ?? wi.scanDepth) ?? globalSettings?.scanDepth,
+        tokenBudget: asNullableNumber(wi.token_budget ?? wi.tokenBudget) ?? globalSettings?.tokenBudget,
+        recursiveScanning:
+          recursiveScanning == null
+            ? recursionFromEntries || globalSettings?.recursiveScanning
+            : Boolean(recursiveScanning),
+        maxRecursionDepth:
+          asNullableNumber(wi.max_recursion_depth ?? wi.maxRecursionDepth) ?? globalSettings?.maxRecursionDepth,
       };
       const lorebookInput = {
         name: lbName,
@@ -651,6 +730,11 @@ export async function importSTLorebook(
         category: detectedCategory,
         entriesImported: imported,
         reimported: !!existingLorebookId,
+        ...(recursionFromEntries
+          ? { scanSettings: "recursionOn" as const }
+          : recursiveScanning == null && !globalSettings
+            ? { scanSettings: "defaults" as const }
+            : {}),
         notes: [
           ...(movedFromAuthorsNote > 0
             ? [{ kind: "positionMoved" as const, from: "authorsNote" as const, count: movedFromAuthorsNote }]

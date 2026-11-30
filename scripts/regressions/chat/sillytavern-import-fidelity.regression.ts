@@ -550,6 +550,135 @@ try {
   assert.equal(noSkip3.imported.chats, 3);
   assert.equal(noSkip3.imported.personas, 2);
 
+  // ── Round 4: lorebook links, World Info settings, chat variables, reasoning, checkpoints, card regex ──
+  const dir4 = join(scratch, "ST4", "data", "default-user");
+  for (const folder of ["characters", "worlds", "chats/Wren", "User Avatars", "OpenAI Settings"]) {
+    await mkdir(join(dir4, folder), { recursive: true });
+  }
+  await writeFile(
+    join(dir4, "characters", "Wren.json"),
+    JSON.stringify({
+      spec: "chara_card_v2",
+      data: {
+        name: "Wren",
+        description: "A moor guide.",
+        first_mes: "The fog is thick.",
+        extensions: {
+          world: "Moor Lore",
+          depth_prompt: { prompt: "Wren speaks softly.", depth: 2, role: "system" },
+          regex_scripts: [{ scriptName: "Tilde", findRegex: "/~/g", replaceString: "-", placement: [2] }],
+        },
+      },
+    }),
+  );
+  const book4 = (key: string, extra: Record<string, unknown> = {}) =>
+    JSON.stringify({ entries: { 0: { uid: 0, key: [key], content: `${key} lore`, ...extra } } });
+  await writeFile(join(dir4, "worlds", "Moor Lore.json"), book4("moor"));
+  await writeFile(join(dir4, "worlds", "Extra.json"), book4("extra"));
+  await writeFile(join(dir4, "worlds", "Common.json"), book4("common"));
+  await writeFile(join(dir4, "worlds", "Kit Book.json"), book4("kit"));
+  await writeFile(join(dir4, "User Avatars", "user-kit.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+  await writeFile(
+    join(dir4, "OpenAI Settings", "Plain.json"),
+    JSON.stringify({ prompts: [{ identifier: "main", name: "Main Prompt", role: "system", content: "Hi." }] }),
+  );
+  await writeFile(
+    join(dir4, "settings.json"),
+    JSON.stringify({
+      power_user: {
+        personas: { "user-kit.png": "Kit" },
+        persona_descriptions: { "user-kit.png": { description: "", lorebook: "Kit Book" } },
+      },
+      world_info_settings: {
+        world_info: { globalSelect: ["Common"], charLore: [{ name: "Wren", extraBooks: ["Extra", "Missing Book"] }] },
+        world_info_depth: 5,
+        world_info_recursive: true,
+        world_info_max_recursion_steps: 0,
+        world_info_budget_cap: 900,
+      },
+    }),
+  );
+  const wrenHeader = (meta: Record<string, unknown> = {}) => ({
+    user_name: "Kit",
+    character_name: "Wren",
+    chat_metadata: meta,
+  });
+  const wrenMessages = [
+    { name: "Wren", is_user: false, mes: "The fog is thick." },
+    { name: "Kit", is_user: true, mes: "Lead on." },
+    { name: "Wren", is_user: false, mes: "This way.", extra: { reasoning: "Kit trusts me." } },
+  ];
+  await writeFile(
+    join(dir4, "chats", "Wren", "Wren - main.jsonl"),
+    jsonl(wrenHeader({ variables: { mood: "calm", steps: 3 } }), wrenMessages),
+  );
+  await writeFile(
+    join(dir4, "chats", "Wren", "Wren - checkpoint 1.jsonl"),
+    jsonl(wrenHeader({ main_chat: "Wren - main" }), [
+      ...wrenMessages.slice(0, 2),
+      { name: "Wren", is_user: false, mes: "Another way." },
+    ]),
+  );
+  const all4 = { ...all3, regexScripts: true } as const;
+  const folder4 = await runSTBulkImport(join(scratch, "ST4"), all4, db);
+  assert.equal(folder4.success, true, JSON.stringify(folder4));
+  assert.deepEqual(folder4.errors, []);
+  const books4 = (await createLorebooksStorage(db).list()) as unknown as Array<Record<string, unknown>>;
+  const book4Named = (name: string) => books4.find((candidate) => candidate.name === name)!;
+  const wren = (await characters.list()).find((row) => JSON.parse(row.data).name === "Wren")!;
+  const kit = (await characters.listPersonas()).find((persona) => persona.name === "Kit")!;
+  assert.deepEqual(book4Named("Moor Lore").characterIds, [wren.id], "the card's World Info book is linked");
+  assert.deepEqual(book4Named("Extra").characterIds, [wren.id], "settings.json's extra book is linked");
+  assert.deepEqual(book4Named("Kit Book").personaIds, [kit.id], "the persona's lorebook is linked");
+  assert.equal(book4Named("Common").isGlobal, true, "a globally selected book is global");
+  assert.equal(book4Named("Moor Lore").scanDepth, 5, "settings.json's scan depth");
+  assert.equal(book4Named("Moor Lore").recursiveScanning, true);
+  assert.equal(book4Named("Moor Lore").maxRecursionDepth, 10, "no step limit there is the most here");
+  assert.equal(book4Named("Moor Lore").tokenBudget, 900);
+  assert.equal(folder4.report?.lorebooksLinkedToCharacters, 2);
+  assert.equal(folder4.report?.lorebooksLinkedToPersonas, 1);
+  assert.deepEqual(folder4.report?.globalLorebooks, ["Common"]);
+  assert.deepEqual(folder4.report?.lorebooksNotFound, ["Missing Book"]);
+  assert.equal(folder4.report?.worldInfoSettings, true);
+  assert.equal(folder4.report?.chatVariables, 1);
+  assert.equal(folder4.report?.checkpointBranches, 1);
+  const mainChat = await chatNamed("Wren - main");
+  const checkpointChat = await chatNamed("Wren - checkpoint 1");
+  const mainMeta = JSON.parse(String(mainChat!.metadata)) as Record<string, unknown>;
+  assert.deepEqual(mainMeta.macroVariables, { mood: "calm", steps: "3" }, "chat variables come along as text");
+  assert.equal(mainMeta.scopedRegexMode, "exclusive", "the card's own regex runs in its chats");
+  const mainMessages = await chats.listMessages(mainChat!.id);
+  assert.equal(JSON.parse(String(mainMessages[2]!.extra ?? "{}")).thinking, "Kit trusts me.");
+  const checkpointMeta = JSON.parse(String(checkpointChat!.metadata)) as Record<string, unknown>;
+  assert.equal(checkpointMeta.branchParentChatId, mainChat!.id, "the checkpoint is a branch of its chat");
+  assert.equal(checkpointMeta.branchParentMessageId, mainMessages[1]!.id, "forked after the shared messages");
+  const freshChat = await chats.create({
+    name: "Fresh",
+    mode: "roleplay",
+    characterIds: [wren.id],
+    personaId: null,
+    promptPresetId: null,
+    connectionId: null,
+    groupId: null,
+  });
+  assert.equal(JSON.parse(String(freshChat!.metadata)).scopedRegexMode, "exclusive");
+  // Running it again brings no second copy of the preset or the lorebooks.
+  const again4 = await runSTBulkImport(join(scratch, "ST4"), all4, db);
+  assert.equal(again4.imported.presets + again4.imported.lorebooks, 0);
+  assert.equal(again4.skipped?.presets, 1);
+  assert.equal(again4.skipped?.lorebooks, 4);
+
+  // A single World Info file: recursion is SillyTavern's global setting, so the import says what it did.
+  const recursive = await importSTLorebook(
+    { entries: { 0: { uid: 0, key: ["a"], content: "a", delayUntilRecursion: true } } },
+    db,
+    { fallbackName: "Moor Lore" },
+  );
+  assert.equal(recursive.scanSettings, "recursionOn");
+  assert.equal((await createLorebooksStorage(db).getById(recursive.lorebookId))?.recursiveScanning, true);
+  const plain = await importSTLorebook({ entries: { 0: { uid: 0, key: ["b"], content: "b" } } }, db);
+  assert.equal(plain.scanSettings, "defaults");
+
   console.log("sillytavern import fidelity: OK");
 } finally {
   await rm(scratch, { recursive: true, force: true });

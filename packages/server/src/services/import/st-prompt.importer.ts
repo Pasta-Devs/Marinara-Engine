@@ -534,7 +534,7 @@ async function detectAndCreateGroups(
   return map;
 }
 
-function guessPresetName(raw: Record<string, unknown>, fileName?: string): string {
+export function guessPresetName(raw: Record<string, unknown>, fileName?: string): string {
   if (typeof raw.name === "string" && raw.name.trim()) return raw.name;
   // Try to find a Read-Me prompt with a name embedded in a comment
   const prompts = (raw.prompts ?? []) as STPromptEntry[];

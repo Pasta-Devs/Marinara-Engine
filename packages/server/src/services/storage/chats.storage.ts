@@ -60,6 +60,7 @@ import {
   type Chat,
   type CreateMessageInput,
   type RoleplayCommandActivity,
+  resolveScopedRegexMode,
 } from "@marinara-engine/shared";
 import { prepareRoleplayInterruption } from "../generation/roleplay-interrupt.js";
 import { prepareUserRoleplayCommands } from "../generation/roleplay-commands.js";
@@ -586,6 +587,12 @@ function readCardExtension(rawData: unknown, key: string): unknown {
   } catch {
     return undefined;
   }
+}
+
+/** A card imported from SillyTavern with "Character only" regex scripts asks its chats to run them (Exclusive). */
+function readCardScopedRegexMode(rawData: unknown): "exclusive" | null {
+  const importMetadata = readCardExtension(rawData, "importMetadata");
+  return isPlainRecord(importMetadata) && importMetadata.scopedRegexMode === "exclusive" ? "exclusive" : null;
 }
 
 function readCharacterSchedule(rawData: unknown): WeekSchedule | null {
@@ -1418,6 +1425,27 @@ export function createChatsStorage(db: DB) {
     return collected;
   }
 
+  /**
+   * "exclusive" when a card in the chat asks for its scoped regex scripts (see readCardScopedRegexMode) and the
+   * chat's prompt preset would leave them off.
+   */
+  async function cardScopedRegexMode(characterIds: string[], promptPresetId: string | null | undefined) {
+    const wanted = Array.from(new Set(characterIds));
+    if (wanted.length === 0) return null;
+    const rows = await characterStorage.getByIds(wanted);
+    if (!rows.some((row) => readCardScopedRegexMode(row.data))) return null;
+    if (promptPresetId) {
+      const preset = (
+        await db
+          .select({ scopedRegexMode: promptPresets.scopedRegexMode })
+          .from(promptPresets)
+          .where(eq(promptPresets.id, promptPresetId))
+      )[0];
+      if (resolveScopedRegexMode(preset?.scopedRegexMode) !== "disabled") return null;
+    }
+    return "exclusive" as const;
+  }
+
   /** Copy one chat-cached value onto a card that has no such extension yet. True when it was written. */
   async function hoistCardExtension(characterId: string, key: string, value: unknown): Promise<boolean> {
     try {
@@ -1663,6 +1691,10 @@ export function createChatsStorage(db: DB) {
         if (scheduleWeekStart) metadata.scheduleWeekStart = scheduleWeekStart;
       }
       if (conversationTimeZone) metadata.conversationTimeZone = conversationTimeZone;
+      if (metadata.scopedRegexMode == null) {
+        const cardRegexMode = await cardScopedRegexMode(input.characterIds, input.promptPresetId);
+        if (cardRegexMode) metadata.scopedRegexMode = cardRegexMode;
+      }
       // A chat from a New chat launcher is a draft until its setup finishes (see discard-unfinished-setup).
       if (input.setupPending) metadata.setupPending = true;
       await db.insert(chats).values({

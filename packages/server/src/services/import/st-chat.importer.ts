@@ -25,6 +25,9 @@ import {
   omitChatMetadataLocalDestinations,
   withImportTags,
   type ImportTagOptions,
+  CHAT_VARIABLE_STORED_NAME_RE,
+  MAX_CHAT_VARIABLES,
+  MAX_CHAT_VARIABLE_VALUE_LENGTH,
 } from "@marinara-engine/shared";
 import { copyAdvancedMemoryRecords, remapAdvancedMemoryMetadata } from "../advanced-memory-transfer.js";
 import {
@@ -274,7 +277,23 @@ export type STChatImportNote =
   | { kind: "persona"; name: string }
   | { kind: "personaMissing"; name: string }
   | { kind: "hiddenMessages"; count: number }
-  | { kind: "groupIndividual" };
+  | { kind: "groupIndividual" }
+  | { kind: "variables"; count: number };
+
+/** SillyTavern's `chat_metadata.variables`, as chat variables: text values, names the chat variables accept. */
+function readSillyTavernVariables(meta: Record<string, unknown>): Record<string, string> {
+  if (!isRecord(meta.variables)) return {};
+  const variables: Record<string, string> = {};
+  for (const [name, value] of Object.entries(meta.variables)) {
+    if (value === null || value === undefined || !CHAT_VARIABLE_STORED_NAME_RE.test(name)) continue;
+    variables[name] = (typeof value === "string" ? value : JSON.stringify(value)).slice(
+      0,
+      MAX_CHAT_VARIABLE_VALUE_LENGTH,
+    );
+    if (Object.keys(variables).length >= MAX_CHAT_VARIABLES) break;
+  }
+  return variables;
+}
 
 // SillyTavern's extension prompt positions: 0 after the story string, 1 in the chat at a depth, 2 before it.
 const ST_NOTE_IN_CHAT = 1;
@@ -495,7 +514,14 @@ async function importSTChatInto(
   // Marinara's own exports carry their note in marinara_metadata, which wins below.
   const authorsNote = readSillyTavernAuthorsNote(headerMetadata);
   if (authorsNote && marinaraMetadata.authorNotes === undefined) importNotes.push(authorsNote.note);
-  const sillyTavernMetadata = authorsNote && marinaraMetadata.authorNotes === undefined ? authorsNote.metadata : {};
+  const sillyTavernMetadata: Record<string, unknown> =
+    authorsNote && marinaraMetadata.authorNotes === undefined ? { ...authorsNote.metadata } : {};
+  // SillyTavern's chat variables ({{setvar}}/{{getvar}}) become this chat's variables.
+  const stVariables = Object.keys(marinaraMetadata).length === 0 ? readSillyTavernVariables(headerMetadata) : {};
+  if (Object.keys(stVariables).length > 0) {
+    sillyTavernMetadata.macroVariables = stVariables;
+    importNotes.push({ kind: "variables", count: Object.keys(stVariables).length });
+  }
 
   // The persona SillyTavern spoke as: its persona lock (an avatar file), else the user's name.
   let personaId = opts?.personaId;
@@ -571,7 +597,9 @@ async function importSTChatInto(
       const exportedThinking =
         normalizeImportedThinking(stMsg.thinking) ??
         normalizeImportedThinking(stMsg.reasoning) ??
-        normalizeImportedThinking(stMsg.reasoning_content);
+        normalizeImportedThinking(stMsg.reasoning_content) ??
+        // SillyTavern keeps a reply's reasoning in its extra.
+        normalizeImportedThinking(stMsg.extra?.reasoning);
       if (exportedThinking && typeof messageExtra.thinking !== "string") {
         messageExtra.thinking = exportedThinking;
       }
