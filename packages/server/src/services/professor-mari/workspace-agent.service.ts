@@ -144,6 +144,7 @@ import {
   workspacePathAccessPolicy,
 } from "./workspace-change-review.service.js";
 import { WorkspaceCommands } from "./workspace-commands.js";
+import { mariShellAllowNetwork } from "./workspace-shell-sandbox.js";
 import { activeHandbookIds, parseHandbookTurn, renderActiveHandbooksPrompt } from "./sticky-handbooks.js";
 import { mariWorkspaceSessionId } from "./mari-session.js";
 import {
@@ -801,7 +802,7 @@ export const WORKSPACE_TOOL_DEFINITIONS: WorkspaceToolDefinition[] = [
   {
     name: "bash",
     description:
-      "Run a simple shell command in an OS sandbox with network access denied and filesystem writes confined to the workspace. Prefer structured tools. Exception: a `mari ...` command sent alone (no ; | && or redirection) skips the sandbox and runs against the app, so `mari ... --apply` writes are yours to run.",
+      "Run a simple shell command in an OS sandbox with network access denied and filesystem writes confined to the workspace. Prefer structured tools. Exception: a `mari ...` command sent alone (no ; | && or redirection) skips the sandbox and runs against the app, so `mari ... --apply` writes are yours to run. If MARI_SHELL_ALLOW_NETWORK is set, the command runs in the host shell instead - network and filesystem unrestricted, so act as if the command runs as the user.",
     parameters: {
       type: "object",
       properties: { command: { type: "string" }, timeout: { type: "integer", minimum: 1, maximum: 300 } },
@@ -978,6 +979,9 @@ const WINDOWS_POSIX_COMMAND_PATTERNS: Array<{ label: string; pattern: RegExp }> 
 
 export function windowsShellCompatibilityIssue(command: string): string | null {
   if (process.platform !== "win32") return null;
+  // MARI_SHELL_ALLOW_NETWORK opts out of the sandbox entirely (host shell with network);
+  // the Windows cmd-vs-bash gate is part of the sandboxed story, so it goes with it.
+  if (mariShellAllowNetwork()) return null;
   const matches = WINDOWS_POSIX_COMMAND_PATTERNS.filter(({ pattern }) => pattern.test(command)).map(
     ({ label }) => label,
   );

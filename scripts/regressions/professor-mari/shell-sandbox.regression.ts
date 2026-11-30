@@ -13,9 +13,11 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  MARI_SHELL_ALLOW_NETWORK_ENV,
   buildMacosWorkspaceShellProfile,
   getWorkspaceShellSandboxStatus,
   linuxBubblewrapArgs,
+  mariShellAllowNetwork,
   sanitizeWorkspaceShellEnv,
   spawnWorkspaceSandboxedShell,
 } from "../../../packages/server/src/services/professor-mari/workspace-shell-sandbox.js";
@@ -70,6 +72,54 @@ assert.match(workspaceSource, /write\|copy\|move\|remove\|bash/u);
 assert.match(workspaceSource, /Final prompt messages/u);
 assert.match(sandboxSource, /copy, move, remove/u);
 assert.doesNotMatch(workspaceSource, /spawn\(shell,\s*shellArgs/u);
+
+// MARI_SHELL_ALLOW_NETWORK: per-call opt-in to run the shell outside the OS sandbox with network.
+{
+  const envKey = MARI_SHELL_ALLOW_NETWORK_ENV;
+  assert.equal(envKey, "MARI_SHELL_ALLOW_NETWORK");
+  const previousEnv = process.env[envKey];
+  try {
+    delete process.env[envKey];
+    assert.equal(mariShellAllowNetwork(), false);
+    for (const value of ["1", "true", "TRUE", "yes", "on", " True "]) {
+      process.env[envKey] = value;
+      assert.equal(mariShellAllowNetwork(), true, value);
+    }
+    for (const value of ["0", "false", "no", "off", "", "maybe", "TRUE2"]) {
+      process.env[envKey] = value;
+      assert.equal(mariShellAllowNetwork(), false, value);
+    }
+    delete process.env[envKey];
+    assert.equal(mariShellAllowNetwork(), false);
+  } finally {
+    if (previousEnv === undefined) delete process.env[envKey];
+    else process.env[envKey] = previousEnv;
+  }
+
+  const networkWorkspace = mkdtempSync(join(tmpdir(), "marinara-mari-network-optin-"));
+  try {
+    process.env[envKey] = "1";
+    const shell = await spawnWorkspaceSandboxedShell({
+      command: process.platform === "win32" ? "echo network-optin-1" : "echo network-optin-1",
+      workspaceRoot: networkWorkspace,
+      env: process.env,
+      allowNetwork: true,
+    });
+    assert.equal(shell.backend, "host-shell");
+    const output = await new Promise<string>((resolveOut, rejectOut) => {
+      let stdout = "";
+      shell.child.stdout?.on("data", (chunk) => (stdout += String(chunk)));
+      shell.child.on("error", rejectOut);
+      shell.child.on("close", (code) => resolveOut(stdout));
+    }).finally(() => shell.cleanup());
+    assert.match(output, /network-optin-1/u);
+    delete process.env[envKey];
+  } finally {
+    if (previousEnv === undefined) delete process.env[envKey];
+    else process.env[envKey] = previousEnv;
+    rmSync(networkWorkspace, { recursive: true, force: true });
+  }
+}
 
 const structuredWorkspace = mkdtempSync(join(tmpdir(), "marinara-mari-structured-workspace-"));
 try {

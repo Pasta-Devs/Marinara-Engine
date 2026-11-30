@@ -168,6 +168,7 @@ On the server's own computer, these actions usually work without the secret. A r
 | `HAPTICS_ALLOW_REMOTE` | `false` | Lets a remote device run haptic actions, with a valid secret. |
 | `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | Turns on custom script tools. Keep off for untrusted or imported tools. |
 | `MARI_DB_ALLOW_UNSAFE_TRANSFORMS` | `false` | Lets Professor Mari's database transform scripts run on hosts with no OS sandbox (macOS Seatbelt or Linux Bubblewrap, used when present). Keep off unless you reviewed the script. |
+| `MARI_SHELL_ALLOW_NETWORK` | `false` | Runs Professor Mari's bash tool in the host shell instead of the OS sandbox - network access and full filesystem, as the server user. Read per command, no restart needed. On Windows this also removes the Windows shell gate. Off by default: a model-run command reaches the network and every file the user can read. Keep off unless you want Mari to fetch from or talk to the network. |
 | `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Turns on manual GitHub agent-repository preview and sync in Agent Organizer. See [Custom agent repositories](#custom-agent-repositories). |
 | `ENABLE_EXTERNAL_EXTENSIONS` | `false` | First of two gates for third-party extension imports. See [External Extensions](#external-extensions). |
 | `IMPORT_ALLOWED_ROOTS` | empty | Folders bulk import may read without a picker token. |

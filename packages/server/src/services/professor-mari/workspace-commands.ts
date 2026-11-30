@@ -31,6 +31,7 @@ import {
   restoreReplacedStoreLinks,
   getWorkspaceShellSandboxStatus,
   killSandboxedProcessTree,
+  mariShellAllowNetwork,
   quarantineNewRootSecrets,
   snapshotSensitiveWorkspaceFiles,
   spawnWorkspaceSandboxedShell,
@@ -856,11 +857,14 @@ export class WorkspaceCommands {
     const directMariArgv = parseDirectMariArgv(command, this.workspaceRoot);
     const codeCheck = directMariArgv !== null && isMariCodeCheckArgv(directMariArgv);
     if (directMariArgv && !codeCheck) return this.commandMariDirect(command, directMariArgv);
-    const sandboxStatus = codeCheck ? getWorkspaceShellSandboxStatus() : null;
-    if (sandboxStatus && !sandboxStatus.available) {
-      throw new Error(
-        `mari code check runs the workspace's own scripts, so it needs the shell sandbox. ${sandboxStatus.reason} Ask the user to run pnpm check themselves.`,
-      );
+    const allowNetwork = mariShellAllowNetwork();
+    if (!allowNetwork) {
+      const sandboxStatus = codeCheck ? getWorkspaceShellSandboxStatus() : null;
+      if (sandboxStatus && !sandboxStatus.available) {
+        throw new Error(
+          `mari code check runs the workspace's own scripts, so it needs the shell sandbox. ${sandboxStatus.reason} Ask the user to run pnpm check themselves.`,
+        );
+      }
     }
     const timeoutSeconds = codeCheck
       ? CODE_CHECK_TIMEOUT_SECONDS
@@ -893,6 +897,7 @@ export class WorkspaceCommands {
       workspaceRoot: this.workspaceRoot,
       env: process.env,
       codeCheck,
+      allowNetwork,
     });
     type SandboxRun = { stdout: string; stderr: string; exitCode: number | null; timedOut: boolean };
     const ABORT_TEARDOWN_GRACE_MS = 5_000;
@@ -987,7 +992,9 @@ export class WorkspaceCommands {
     const output = compactOutput(
       [
         `Command: ${engineLineText(command)}`,
-        `Sandbox: ${sandboxed.backend} (network denied; writes confined to workspace)`,
+        sandboxed.backend === "host-shell"
+          ? `Sandbox: host-shell (MARI_SHELL_ALLOW_NETWORK - unsandboxed, network allowed)`
+          : `Sandbox: ${sandboxed.backend} (network denied; writes confined to workspace)`,
         // Engine region: staged lines sit BEFORE the stdout/stderr markers,
         // where script text cannot reach - isStagedSensitiveMutation keys on
         // exactly this placement.

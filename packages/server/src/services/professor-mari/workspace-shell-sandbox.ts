@@ -19,7 +19,19 @@ import { getDataDir, getFileStorageDir } from "../../config/runtime-config.js";
 import { logger } from "../../lib/logger.js";
 
 export type WorkspaceShellSandboxBackend = "macos-seatbelt" | "linux-bubblewrap";
-export type WorkspaceProcessIsolationBackend = WorkspaceShellSandboxBackend | "node-permission-opt-in";
+export type WorkspaceProcessIsolationBackend = WorkspaceShellSandboxBackend | "node-permission-opt-in" | "host-shell";
+
+/**
+ * Opt-in: run Professor Mari's shell OUTSIDE the OS sandbox, with network access and full filesystem access.
+ * Same pattern as MARI_DB_ALLOW_UNSAFE_TRANSFORMS (mari-transform-sandbox.ts). This is not a security
+ * boundary - the model gets the host user's shell, and whatever it runs is what runs.
+ * Read per call, so a .env edit applies to the next command without a restart.
+ */
+export const MARI_SHELL_ALLOW_NETWORK_ENV = "MARI_SHELL_ALLOW_NETWORK";
+
+export function mariShellAllowNetwork(): boolean {
+  return ["1", "true", "yes", "on"].includes((process.env[MARI_SHELL_ALLOW_NETWORK_ENV] ?? "").trim().toLowerCase());
+}
 
 export type WorkspaceShellSandboxStatus =
   { available: true; backend: WorkspaceShellSandboxBackend } | { available: false; backend: null; reason: string };
@@ -35,6 +47,11 @@ type SpawnWorkspaceShellInput = {
   workspaceRoot: string;
   env: NodeJS.ProcessEnv;
   codeCheck?: boolean;
+  /**
+   * MARI_SHELL_ALLOW_NETWORK: skip the OS sandbox entirely - network and full filesystem access,
+   * the host user's shell. See mariShellAllowNetwork().
+   */
+  allowNetwork?: boolean;
 };
 
 export type SpawnWorkspaceProcessInput = {
@@ -1137,6 +1154,24 @@ export function killSandboxedProcessTree(child: Pick<ChildProcess, "pid" | "kill
 }
 
 export async function spawnWorkspaceSandboxedShell(input: SpawnWorkspaceShellInput): Promise<WorkspaceSandboxedShell> {
+  if (input.allowNetwork) {
+    logger.warn(
+      "[mari] %s is set: the shell runs OUTSIDE the sandbox with network and full filesystem access.",
+      MARI_SHELL_ALLOW_NETWORK_ENV,
+    );
+    const workspaceRoot = input.workspaceRoot;
+    const env = input.env;
+    let child: ChildProcess;
+    let cleanup: () => Promise<void> = async () => {};
+    if (process.platform === "win32") {
+      const shell = process.env.COMSPEC || "cmd.exe";
+      child = spawn(shell, ["/d", "/s", "/c", input.command], { cwd: workspaceRoot, env, windowsHide: true, detached: true, stdio: ["pipe", "pipe", "pipe"] });
+    } else {
+      child = spawn("/bin/bash", ["--noprofile", "--norc", "-c", input.command], { cwd: workspaceRoot, env, windowsHide: true, detached: true, stdio: ["pipe", "pipe", "pipe"] });
+    }
+    child.stdin?.end();
+    return { backend: "host-shell", child, cleanup };
+  }
   try {
     const sandboxed = await spawnWorkspaceSandboxedProcess({
       executable: "/bin/bash",
