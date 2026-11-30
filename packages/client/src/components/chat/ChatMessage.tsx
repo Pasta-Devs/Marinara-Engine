@@ -2839,7 +2839,9 @@ export const ChatMessage = memo(function ChatMessage({
       ttsSpeakerName,
     ],
   );
-  const hasTTSContent = ttsVoiceRequests.length > 0;
+  // The extractor can give a line to a voiced character that the plain split leaves unvoiced, so a reply it reads
+  // keeps Speak and Clear cached voice; a reply with nothing to voice goes back to idle.
+  const hasTTSContent = ttsVoiceRequests.length > 0 || (usesTTSSpeakerExtractor && spokenContent.trim().length > 0);
   const [ttsState, setTTSState] = useState(ttsService.getState());
   const [ttsActiveId, setTTSActiveId] = useState<string | null>(ttsService.getActiveId());
   const [clearingTTS, setClearingTTS] = useState(false);
