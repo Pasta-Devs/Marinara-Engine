@@ -19,6 +19,9 @@ import {
   type ChatToolsMenuEntry,
 } from "../../stores/chat-tools-menu.store";
 
+/** A touch that moves this far is a drag, not a tap. */
+const TOUCH_DRAG_PX = 10;
+
 function ToolButton({
   entry,
   position,
@@ -38,6 +41,8 @@ function ToolButton({
   const dragControls = useDragControls();
   const hintId = useId();
   const suppressClick = useRef(false);
+  /** Where a one-finger touch started, until it moves far enough to be a drag. */
+  const tapStart = useRef<{ x: number; y: number } | null>(null);
   return (
     <Reorder.Item
       value={entry.id}
@@ -75,7 +80,29 @@ function ToolButton({
         }}
         onPointerDown={(event) => {
           if (!locked && event.button === 0)
-            dragControls.start(event, { distanceThreshold: event.pointerType === "touch" ? 10 : 4 });
+            dragControls.start(event, { distanceThreshold: event.pointerType === "touch" ? TOUCH_DRAG_PX : 4 });
+        }}
+        onTouchStart={(event) => {
+          const touch = event.touches.length === 1 ? event.touches[0] : undefined;
+          tapStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+        }}
+        onTouchMove={(event) => {
+          const start = tapStart.current;
+          const touch = event.touches[0];
+          if (start && touch && Math.hypot(touch.clientX - start.x, touch.clientY - start.y) >= TOUCH_DRAG_PX)
+            tapStart.current = null;
+        }}
+        onTouchCancel={() => {
+          tapStart.current = null;
+        }}
+        onTouchEnd={(event) => {
+          const start = tapStart.current;
+          tapStart.current = null;
+          if (!start || suppressClick.current) return;
+          // A touch tap opens here, not from the browser's click: Chromium sends no click for a tap made just after
+          // a touch drag. Its click is cancelled too, since the menu closes and it would land on whatever was below.
+          if (event.cancelable) event.preventDefault();
+          onOpen();
         }}
         onKeyDown={(event) => {
           if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
