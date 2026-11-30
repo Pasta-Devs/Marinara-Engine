@@ -4,17 +4,27 @@
 // ──────────────────────────────────────────────
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { finishedGuideQuestGroups, pickDeepDives, rankDeepDiveGroups } from "../lib/guide-quests";
+import { isChatProvider } from "@marinara-engine/shared";
+import {
+  AI_BASICS_SETUP_ID,
+  finishedGuideQuestGroups,
+  pickDeepDives,
+  rankDeepDiveGroups,
+} from "../lib/guide-quests";
 import { sendGuideQuestAwards } from "../lib/guide-quests-awards";
 import {
   GUIDE_QUESTS_CHANGED_EVENT,
+  markGuideQuestDone,
   readGuideQuests,
   readGuideQuestsRaw,
   type GuideQuestsState,
 } from "../lib/guide-quests-progress";
 import { THINGS_TO_TRY_BY_ID } from "../lib/things-to-try";
 import { readThingsToTry } from "../lib/things-to-try-progress";
+import { isConnectionFlagTrue } from "../lib/connection-filters";
+import { useSidecarStore } from "../stores/sidecar.store";
 import { achievementKeys } from "./use-achievements";
+import { useConnections } from "./use-connections";
 import { useThingsToTry } from "./use-things-to-try";
 
 let snapshot: { raw: string | null; state: GuideQuestsState } | null = null;
@@ -38,6 +48,18 @@ export function useGuideQuestsState(): GuideQuestsState {
   return useSyncExternalStore(subscribe, readSnapshot, () => readGuideQuests());
 }
 
+/** A Main chat model is set (a chat connection marked Main, or Sidecar as Main): chatting works. */
+export function useHasMainModel(): boolean {
+  const { data } = useConnections();
+  const sidecarMain = useSidecarStore((state) => state.config.useAsMainDefault);
+  return (
+    sidecarMain ||
+    ((data ?? []) as Record<string, unknown>[]).some(
+      (row) => isChatProvider(String(row.provider ?? "")) && isConnectionFlagTrue(row.isDefault),
+    )
+  );
+}
+
 export function useGuideQuests() {
   const queryClient = useQueryClient();
   const state = useGuideQuestsState();
@@ -58,6 +80,13 @@ export function useGuideQuests() {
     [things.modes, things.done, state.done],
   );
   const finished = useMemo(() => finishedGuideQuestGroups(done), [done]);
+
+  // AI basics' setup stop ticks itself once a Main model exists, so the tour moves on to its last stops.
+  const hasMain = useHasMainModel();
+  const setupDone = done.has(AI_BASICS_SETUP_ID);
+  useEffect(() => {
+    if (hasMain && !setupDone) markGuideQuestDone(AI_BASICS_SETUP_ID);
+  }, [hasMain, setupDone]);
 
   // Explorer achievements are sent by the app-wide watcher (lib/guide-quests-awards.ts); this refreshes
   // the Achievements list after any send it makes from here.

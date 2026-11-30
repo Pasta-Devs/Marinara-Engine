@@ -160,6 +160,8 @@ function MainLine({ connectionsList, onJobs }: { connectionsList: ConnectionRowD
         ) : null}
       </div>
       <p className="ov-conn-main__jobs">
+        {/* Plain words first: with a Main model, chatting works (PH-8); the jobs sentence is the detail. */}
+        {!unset && !warn ? <span data-conn-ready>{t("connections.home.ready")} </span> : null}
         <span>{sentence}</span>{" "}
         <button type="button" className="ov-conn__link" onClick={onJobs} data-conn-jobs-link>
           {t("connections.home.jobs")} ›

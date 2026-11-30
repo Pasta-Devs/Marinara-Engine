@@ -681,7 +681,7 @@ function measurementsSignature(rootRect: Rect | null, surfaces: Rect[], targets:
  * Whether a mode's help would open by itself in this chat (QC panel 2, D1). It opens at most once, right after a
  * chat starts: on a computer only in a chat you have not written in yet (a long-running chat never gets it), and on
  * a phone or tablet the first time the mode opens there. ChatArea uses this so the "settings live here" tip waits
- * for a later visit instead of taking the help's place.
+ * for the first reply instead of taking the help's place.
  */
 export function useChatHelpDue(mode: ChatMode | null, isFirstChat: boolean, hasUserMessages: boolean): boolean {
   const seenModes = useUIStore((state) => state.chatHelpSeenModes ?? []);
@@ -948,25 +948,14 @@ function ChatHelpOverlayInner({
     if (overlayShown) overlayRef.current?.focus({ preventScroll: true });
   }, [overlayShown]);
 
-  // New layout on phones and tablets: the Chat settings tip a computer shows on its own is part of the help
-  // instead, so a first chat gets one surface rather than two in a row (QC Nov 21, MOB12).
+  // One help item at a time: the Chat settings tip is no longer a card inside the help on phones and tablets; it
+  // shows on its own after the first reply, as on a computer (NB-11, PH-7).
   const overhaulMobile = useOverhaulMobile();
   const overhaulLook = useOverhaulLook();
-  const chatIntroDismissed = useUIStore((state) => state.chatWindowIntroDismissed);
-  const dismissChatIntro = useUIStore((state) => state.dismissChatWindowIntro);
-  const chatIntroInHelp = overhaulMobile && !chatIntroDismissed;
   const dismiss = useCallback(() => {
     markChatHelpSeen(mode);
-    if (chatIntroInHelp) dismissChatIntro();
     closeChatHelp(mode);
-  }, [chatIntroInHelp, dismissChatIntro, markChatHelpSeen, mode]);
-  // Its button sits in the top bar, outside the chat the help darkens: ring it like the computer's tip does.
-  useEffect(() => {
-    if (!open || !chatIntroInHelp) return;
-    const button = document.querySelector<HTMLElement>(`.ovm-topbar [data-window-opener="${CHAT_SETTINGS_WINDOW_ID}"]`);
-    button?.setAttribute("data-ov-tip-target", "");
-    return () => button?.removeAttribute("data-ov-tip-target");
-  }, [chatIntroInHelp, open]);
+  }, [markChatHelpSeen, mode]);
   const hideHelpButton = useCallback(() => {
     setChatHelpButtonHidden(true);
     closeChatHelp(mode);
@@ -1211,18 +1200,6 @@ function ChatHelpOverlayInner({
               {t("chat.help.done")}
             </button>
           </div>
-          {chatIntroInHelp ? (
-            <div
-              data-chat-help-chat-settings
-              className="pointer-events-auto rounded-lg border border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--card)] px-3 py-2 text-xs leading-4 text-[var(--foreground)] shadow-lg"
-              onPointerDown={(event) => event.stopPropagation()}
-            >
-              <strong className="font-semibold">{t("chatWindowIntro.ovTitle")}</strong>
-              <p className="mt-0.5 text-[var(--marinara-chat-chrome-panel-muted)]">
-                {t("chatWindowIntro.ovPhoneBody")}
-              </p>
-            </div>
-          ) : null}
         </div>
       )}
 

@@ -1,6 +1,6 @@
 # AI Basics: Models, Tokens and Context
 
-New to AI chat? This page explains the few words the rest of the guides use. You don't need an account to read it. The **AI basics** tour on the Home screen walks through it step by step.
+New to AI chat? This page explains the few words the rest of the guides use. You don't need an account to read it. The **AI basics** tour on the Home screen walks through it in 12 short stops, about 7 minutes, and helps you set up a model on the way.
 
 ## What an AI model is
 
@@ -13,9 +13,12 @@ It does not look things up while it writes. Everything it knows comes from what 
 Marinara is the app you chat in. It does not contain a big model itself. It sends your chat to one:
 
 - **A service on the internet**, such as OpenRouter, NanoGPT, OpenAI or Anthropic. You make an account there, get an API key (a secret code that lets Marinara use your account), and the service runs the model. Most services charge per use. Some have free models.
-- **A model on your own computer**, such as the [Built-in model](../connections/local-model.md). It needs no account and costs nothing, but it is smaller and slower than the big services, and your computer does the work.
+- **A server you run yourself**, such as Ollama, LM Studio, KoboldCpp or llama.cpp, on your computer or another one you own. It costs nothing per message, but a good chat model needs a strong graphics card. See [Connecting a Local or Self-Hosted Model](../connections/local-self-hosted.md).
+- **Sidecar**, the built-in model that runs on the computer Marinara runs on. It needs no account and costs nothing, but it is small: it suits helper jobs such as trackers and decisions, not your main chat. See [Sidecar](../connections/local-model.md).
 
-See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md) to add either one.
+To chat for free, use **AI Horde** (no account needed; volunteers run the models, so a reply can take a while) or a free model on **OpenRouter** (a free account and key; pick a model marked free). Paid services are usually faster and write better.
+
+See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md) to add one.
 
 ## Tokens
 
@@ -23,7 +26,7 @@ Models read and write in tokens, small pieces of text. A token is about three qu
 
 ## The context window
 
-A model can read only a limited number of tokens at once. That limit is its context window. Every reply, Marinara sends the model the instructions, the character card, your persona, any lore, and as much of the chat as fits.
+A model can read only a limited number of tokens at once. That limit is its context window. Every reply, Marinara sends the model the instructions, the character card, your persona, any lore, and as much of the chat as fits. The reply has to fit in the same window, so Marinara keeps room for it.
 
 In a long chat the oldest messages no longer fit, so the model forgets them. Marinara can bring the important parts back with summaries and Memory Recall. See [Memory Recall and Chat Summaries](../agents/memory.md).
 
@@ -43,7 +46,7 @@ You can use one chat model for everything to start, and add the others when a fe
 
 ## Prompts and presets
 
-The prompt is everything Marinara sends the model for one reply. A preset decides what goes in the prompt and in what order. **Peek prompt** in a chat shows the exact prompt that was sent. See [Preset Editor and Prompt Manager](../prompts/presets.md).
+The prompt is everything Marinara sends the model for one reply. A preset decides what goes in the prompt and in what order. **Peek prompt** in a chat shows the prompt Marinara builds. See [Preset Editor and Prompt Manager](../prompts/presets.md).
 
 ## Related guides
 

@@ -565,7 +565,10 @@ export function CreateConnectionModalContent({
   const accountFields = () => ({
     ...(name.trim() || autoName
       ? { name: name.trim() || autoName }
-      : // The server would name a voice or decision Connection "Audio" / "Decision", and an image or
+      : // A local server's own tile (LM Studio, Ollama...) names the account, not "Custom · host" (TB-16).
+        presetName
+        ? { name: presetName }
+        : // The server would name a voice or decision Connection "Audio" / "Decision", and an image or
         // video one before its source is saved (SD Web UI became "OpenAI (DALL-E)"); name it for its service.
         selectedMedia && service
         ? { name: serviceName(service) }

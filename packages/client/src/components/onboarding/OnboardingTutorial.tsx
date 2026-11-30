@@ -5,7 +5,7 @@ import { useOverlayFocus } from "../../hooks/use-overlay-focus";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
-import { APP_VERSION } from "@marinara-engine/shared";
+import { APP_VERSION, type SettingsSectionId } from "@marinara-engine/shared";
 import { useMobileShellMediaQuery, useUIStore, type ChatModeShortcut } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
 import { useTrackAchievement } from "../../hooks/use-achievements";
@@ -27,6 +27,7 @@ import { useOverhaulStore, type OverhaulSettingsTab } from "../../stores/overhau
 import { useWalkthroughDevice, type WalkthroughDevice } from "../../lib/walkthroughs";
 import { answerAiBasicsOffer } from "../../lib/guide-quests-progress";
 import { useDeviceWalkthroughDue } from "../../hooks/use-device-walkthrough-due";
+import { openLibrarySection } from "../overhaul/library-navigation";
 
 // ─── Step definitions ─────────────────────────
 
@@ -64,10 +65,14 @@ interface TourStep {
   phoneBodyKey?: string;
   /** Body used on a phone or tablet (a touch screen), whichever shell it shows; wins over phoneBodyKey */
   touchBodyKey?: string;
+  /** Body used on a tablet, which has both layouts (upright and sideways); wins over touchBodyKey */
+  tabletBodyKey?: string;
   /** New layout: Settings tab to show while the Library's Settings page is open */
   overhaulSettingsTab?: OverhaulSettingsTab;
   /** New layout: place the card beside its target by `side` alone, never on top of the pane it describes */
   besideTarget?: boolean;
+  /** New layout on phones and tablets: the Settings section to open, since their Settings page starts on a list */
+  phoneSettingsSection?: SettingsSectionId;
   /** New layout on phones: show the sidebar page on its Library view instead of opening `openPanel`'s page */
   phoneLibraryPage?: boolean;
 }
@@ -236,6 +241,7 @@ const OVERHAUL_STEPS: TourStep[] = [
     titleKey: "onboarding.overhaul.welcome.title",
     bodyKey: "onboarding.overhaul.welcome.body",
     touchBodyKey: "onboarding.overhaul.welcome.touchBody",
+    tabletBodyKey: "onboarding.overhaul.welcome.tabletBody",
     sprite: { pose: "wave" },
   },
   {
@@ -273,6 +279,8 @@ const OVERHAUL_STEPS: TourStep[] = [
   },
   {
     target: "panel-connections",
+    // Phones: the section's row is inside the closed Library page, so its Library button lights instead (PH-15).
+    highlightTargets: ["panel-buttons"],
     titleKey: "onboarding.overhaul.connections.title",
     bodyKey: "onboarding.overhaul.connections.body",
     side: "left",
@@ -282,6 +290,8 @@ const OVERHAUL_STEPS: TourStep[] = [
   },
   {
     target: "panel-agents",
+    // Phones: the section's row is inside the closed Library page, so its Library button lights instead (PH-15).
+    highlightTargets: ["panel-buttons"],
     titleKey: "onboarding.overhaul.agents.title",
     bodyKey: "onboarding.overhaul.agents.body",
     side: "left",
@@ -291,12 +301,15 @@ const OVERHAUL_STEPS: TourStep[] = [
   },
   {
     target: "panel-settings",
+    // Phones: the section's row is inside the closed Library page, so its Library button lights instead (PH-15).
+    highlightTargets: ["panel-buttons"],
     titleKey: "onboarding.overhaul.settings.title",
     bodyKey: "onboarding.overhaul.settings.body",
     side: "left",
     besideTarget: true,
     openPanel: "settings",
     overhaulSettingsTab: "data",
+    phoneSettingsSection: "sillytavern-import",
     sprite: { pose: "thinking" },
   },
   {
@@ -586,6 +599,21 @@ function computeTooltipStyle(rect: Rect, step: TourStep): React.CSSProperties {
     };
   }
 
+  // A target that fills most of the screen (a tablet's Library or Chats page, held upright) leaves no side to sit
+  // beside: the card sits at the bottom, as tall as its text needs, instead of a squeezed box that cut it off (TB-8).
+  if (rect.height > vh * 0.6 && rect.width > vw * 0.6) {
+    return {
+      position: "fixed",
+      bottom: VIEWPORT_MARGIN,
+      left: (vw - TOOLTIP_W) / 2,
+      width: TOOLTIP_W,
+      maxHeight: `${Math.round(availableViewportHeight * 0.75)}px`,
+      overflowY: "auto",
+      overflowX: "hidden",
+      overscrollBehavior: "contain",
+    };
+  }
+
   const minScrollableHeight = Math.min(340, availableViewportHeight);
   const preferredVerticalSide = available.bottom >= available.top ? "bottom" : "top";
   let placement = side;
@@ -664,8 +692,10 @@ function TourCardContent({
   onSkip,
   pickerSlot,
   device,
+  kind,
   sprite: spriteOverride,
 }: {
+  kind: TourKind;
   device: WalkthroughDevice;
   /** The step's sprite turned toward its target (see aimSprite) */
   sprite?: TourStep["sprite"];
@@ -684,7 +714,9 @@ function TourCardContent({
   // UX-06: the phone shell (landscape too) has no search field to point at; the same step tells the user about the pull-down.
   const mobileShell = useMatchMedia(useMobileShellMediaQuery());
   const bodyKey =
-    currentStep.touchBodyKey && device !== "desktop"
+    currentStep.tabletBodyKey && device === "tablet"
+      ? currentStep.tabletBodyKey
+      : currentStep.touchBodyKey && device !== "desktop"
       ? currentStep.touchBodyKey
       : currentStep.phoneBodyKey && mobileShell
         ? currentStep.phoneBodyKey
@@ -762,7 +794,8 @@ function TourCardContent({
         {/* Buttons */}
         <div className="flex items-center justify-between">
           <button type="button" onClick={onSkip} className={TUTORIAL_SECONDARY_BUTTON_CLASS}>
-            {localize(step === 0 ? "Skip Tutorial" : "Skip")}
+            {/* A device's own short walkthrough is no tutorial: its first card says Skip too (AU-14). */}
+            {localize(step === 0 && kind === "full" ? "Skip Tutorial" : "Skip")}
           </button>
           <button type="button" data-tour-primary="" onClick={onNext} className={TUTORIAL_PRIMARY_BUTTON_CLASS}>
             {localize(isLast ? "Get Started" : "Next")}
@@ -950,14 +983,19 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       // section's own page shows).
       useOverhaulStore.getState().setSidePane("library");
       useOverhaulStore.getState().setMobileSidePageOpen(false);
-      openRightPanel(currentStep.openPanel);
-      if (currentStep.settingsTab) {
-        setSettingsTab(currentStep.settingsTab);
-      }
       if (currentStep.overhaulSettingsTab) {
         // Remember the tab the user had, so finishing the tour doesn't leave Settings on the tour's tab.
         tourSettingsTabRef.current ??= useOverhaulStore.getState().settingsTab;
         useOverhaulStore.getState().setSettingsTab(currentStep.overhaulSettingsTab);
+      }
+      openRightPanel(currentStep.openPanel);
+      // New layout: the section's page opens in the main area too, as the step says (Characters, Connections,
+      // Agents, Settings on Data); the classic panel alone left Home on screen (NB-6, AU-11).
+      if (useOverhaulStore.getState().enabled) openLibrarySection(currentStep.openPanel);
+      if (currentStep.phoneSettingsSection && useOverhaulStore.getState().enabled && !useOverhaulStore.getState().desktop)
+        useUIStore.getState().setSettingsTargetSectionId(currentStep.phoneSettingsSection);
+      if (currentStep.settingsTab) {
+        setSettingsTab(currentStep.settingsTab);
       }
     }
   }, [
@@ -970,6 +1008,14 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
     setSettingsTab,
     setSidebarOpen,
   ]);
+
+  // Fullscreen hides the top bar until the pointer reaches the top edge; the tour points into it, so it stays
+  // in view while the tour shows (NB-7, AU-12).
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute("data-ov-topbar-pinned", "");
+    return () => root.removeAttribute("data-ov-topbar-pinned");
+  }, []);
 
   // Track the target element position (handles resize/scroll)
   const lastSpotlightRectsRef = useRef<SpotlightRect[]>([]);
@@ -1006,7 +1052,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
   }, [updateRect]);
 
   // Skip (and Escape) end the tour without its achievement, and do not follow it with the "New to AI chat?"
-  // offer: the AI basics tour stays in Home's Things to try.
+  // offer right away: it asks once later, after the first Main model is set. The tour also stays in Things to try.
   const finish = useCallback(
     (skipped: boolean) => {
       // Phones and tablets: a step may have slid the sidebar page open; the tour leaves the screen clear.
@@ -1026,8 +1072,8 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       if (kind === "device") return;
       setCompleted(true);
       if (skipped) {
-        answerAiBasicsOffer("skipped");
-        useUIStore.setState({ aiBasicsOfferAnswered: true });
+        // Puts the "New to AI chat?" offer off until the first Main model is set, so it asks once then (CA-5).
+        answerAiBasicsOffer("later");
         return;
       }
       trackAchievement.mutate("tutorial_completed");
@@ -1212,6 +1258,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
               onSkip={skip}
               pickerSlot={pickerSlot}
               device={device}
+              kind={kind}
               sprite={aimedSprite}
             />
           </motion.div>
@@ -1244,6 +1291,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
             onSkip={skip}
             pickerSlot={pickerSlot}
             device={device}
+            kind={kind}
             sprite={aimedSprite}
           />
         </motion.div>

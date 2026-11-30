@@ -11,6 +11,7 @@ import {
 } from "../../../packages/shared/src/constants/discovery-trails.js";
 import {
   AI_BASICS_QUESTS,
+  AI_BASICS_SETUP_ID,
   DEEP_DIVES,
   DEEP_DIVE_GROUPS,
   GUIDE_QUESTS,
@@ -34,6 +35,16 @@ assert.ok(
 );
 assert.equal(nextBasicsQuest("AB1")?.id, "AB2");
 assert.equal(nextBasicsQuest("AB12"), null);
+// Model setup comes right after "where a model runs" (third stop), before the theory (NB-3, AU-19).
+assert.equal(AI_BASICS_QUESTS[2]?.id, AI_BASICS_SETUP_ID, "model setup is the third stop");
+assert.equal(AI_BASICS_QUESTS[2]?.special, "setup");
+assert.equal(nextBasicsQuest("AB2")?.id, AI_BASICS_SETUP_ID);
+assert.equal(nextBasicsQuest(AI_BASICS_SETUP_ID)?.id, "AB3");
+// Sidecar is for helper jobs: no AI basics card offers it as the way to chat (NB-3).
+for (const quest of AI_BASICS_QUESTS)
+  assert.ok(!/Built-in model/.test(quest.note + quest.more), `${quest.id} uses the UI name Sidecar`);
+// The image-reading stop opens a guide about image reading, not the stickers guide (TB-14).
+assert.notEqual(GUIDE_QUEST_BY_ID.get("AB8")?.guide, "conversation/emoji-stickers-gifs.md");
 
 // Each quest's heading exists in its guide, and its quote sits under that heading.
 const plain = (text: string) =>

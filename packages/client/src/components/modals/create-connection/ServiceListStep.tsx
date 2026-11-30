@@ -6,6 +6,7 @@ import { cn } from "../../../lib/utils";
 import { decisionCannotRun, useDecisionSidecar } from "../../../hooks/use-decision-sidecar";
 import { useUIStore } from "../../../stores/ui.store";
 import { useSidecarStore } from "../../../stores/sidecar.store";
+import { isLoopbackHostname } from "../../../lib/keep-alive";
 import { ListStatus } from "../../connections/ListFrame";
 import { SearchInput } from "../../ui/SearchInput";
 import { ProviderIcon } from "../../connections/ProviderIcon";
@@ -161,7 +162,7 @@ export function ServiceListStep({
   // A built-in model the user already has is no longer a recommendation; it stays under Built-in in a search.
   const sidecarDownloaded = useSidecarStore((state) => state.modelDownloaded);
   // The compact menu has no "All" tab: it opens on Text, the usual reason to add an account.
-  const [type, setType] = useState<ModelType | "all" | "decision">(
+  const [pickedType, setType] = useState<ModelType | "all" | "decision">(
     kind === "chat"
       ? "text"
       : kind === "decision"
@@ -174,6 +175,9 @@ export function ServiceListStep({
             : "all"
           : kind,
   );
+  // The compact menu has no "All" tab: a list that first rendered before the menu knew it was compact (its anchor
+  // measures a frame later) still opens on Text, not on every type with no tab lit (NB-15).
+  const type = compact && pickedType === "all" ? "text" : pickedType;
   const [onDevice, setOnDevice] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const needle = query.trim().toLowerCase();
@@ -182,12 +186,17 @@ export function ServiceListStep({
   const tagOf = (key: ServiceId) => {
     const media = mediaBackendOf(key);
     if (key === "local_model") return t("connections.add.tag.offline");
-    if (key === "openrouter" || key === "aihorde" || key === "beavernet") return t("connections.add.tag.free");
+    if (key === "aihorde") return t("connections.add.tag.noAccount");
+    if (key === "openrouter" || key === "beavernet") return t("connections.add.tag.free");
     if (key === "openai_chatgpt" || key === "claude_subscription" || key === "grok_subscription")
       return t("connections.add.tag.signIn");
     if (media && SELF_HOSTED.has(media.source)) return t("connections.add.tag.selfHosted");
     return null;
   };
+  // Engines on this device run on the computer that runs Marinara, which is not this one on a phone or another
+  // computer reaching it over the network (PH-1).
+  const hostHere = isLoopbackHostname(window.location.hostname);
+  const deviceTag = hostHere ? t("connections.accounts.section.device") : t("connections.add.tag.onHost");
   type Tile = {
     id: string;
     name: string;
@@ -199,6 +208,8 @@ export function ServiceListStep({
     group?: string;
     /** Answers decision questions only (TypeSafe, own decision server, the built-in decision model). */
     decisionOnly?: boolean;
+    /** A model on this device: listed after the chat services in Recommended (NB-15). */
+    device?: boolean;
   };
   const tiles: Tile[] = [];
   // The Decision job can also run on this machine; the tile opens the built-in model's page, where it installs.
@@ -218,6 +229,7 @@ export function ServiceListStep({
     const model = recommendedBuiltinTtsModel(i18n.language);
     tiles.push({
       id: "device:builtin-tts",
+      device: true,
       name: ttsName,
       tag: builtinTts.data.models.find((entry) => entry.id === model)?.label ?? null,
       good: true,
@@ -231,8 +243,10 @@ export function ServiceListStep({
   if (compact && !isLite && !sidecarDownloaded && matches(`${sidecarName} local offline device sidecar gemma chat`)) {
     tiles.push({
       id: "device:local-model",
+      device: true,
       name: sidecarName,
-      tag: t("connections.accounts.section.device"),
+      // Sidecar is small: it is for helper jobs, not the main chat (NB-3, CA-6).
+      tag: hostHere ? t("connections.add.tag.sidecarHere") : t("connections.add.tag.sidecarHost"),
       good: true,
       icon: <ProviderIcon provider="local-model" size="add" />,
       open: () => openDevice("device:local-model"),
@@ -243,8 +257,9 @@ export function ServiceListStep({
   if (compact && decisionEngine && !decisionEngine.installed && matches(`${decisionEngine.name} local offline device decision`)) {
     tiles.push({
       id: DECISION_DEVICE_ID,
+      device: true,
       name: decisionEngine.name,
-      tag: t("connections.accounts.section.device"),
+      tag: deviceTag,
       good: true,
       icon: <ProviderIcon provider="decision" size="add" />,
       open: () => openDevice(DECISION_DEVICE_ID),
@@ -263,8 +278,9 @@ export function ServiceListStep({
   ) {
     tiles.push({
       id: ON_DEVICE,
+      device: true,
       name: builtInName,
-      tag: t("connections.accounts.section.device"),
+      tag: deviceTag,
       good: true,
       icon: <ServiceTile service="local_model" />,
       open: () => setOnDevice(true),
@@ -319,6 +335,15 @@ export function ServiceListStep({
     if (group.sorted) groupTiles.sort((a, b) => a.name.localeCompare(b.name));
     tiles.push(...groupTiles);
   }
+  // A search mixes every type: a service that can't chat says what it does (NovelAI makes pictures only, TB-1).
+  if (needle)
+    for (const tile of tiles)
+      if (!tile.tag && tile.types.length && !tile.types.includes("text"))
+        tile.tag = t("connections.add.tag.only", {
+          types: tile.types.map((option) => t(`connections.add.type.${option}`)).join(", "),
+        });
+  // Models on this device follow the services (stable sort: each group keeps its own order).
+  tiles.sort((a, b) => Number(!!a.device) - Number(!!b.device));
   // Typing searches every type; otherwise the filter (the compact menu's tab) picks one.
   const visible = tiles.filter(
     (tile) =>
@@ -370,6 +395,11 @@ export function ServiceListStep({
           )}
         </div>
         <div className="ov-add-list__body">
+          {type === "text" && !needle && (
+            <p className="ov-add-list__note" data-add-connection-free-hint>
+              {t("connections.add.freeHint")}
+            </p>
+          )}
           {type === "decision" && !needle && (
             <p className="ov-add-list__note" data-add-connection-decision-note>
               {t("connections.add.decisionNote")}

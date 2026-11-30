@@ -71,11 +71,20 @@ const BASICS: Row[] = [
   [
     "AB2",
     "Where the model lives",
+    "home/ai-basics.md",
+    "Where a model runs",
+    "It sends your chat to one",
+    "Marinara is the app you chat in; the model runs somewhere else. A service on the internet (OpenRouter, NanoGPT, OpenAI and others) runs big models for you with an API key. A server you run yourself (Ollama, LM Studio, KoboldCpp, llama.cpp) costs nothing per message but needs a strong computer. Sidecar, the small built-in model, is for helper jobs, not your main chat. To chat for free, try AI Horde or a free model on OpenRouter.",
+    "Marinara is the stage, the model is the actor. A service rents you an actor over the internet; your own server is an actor who lives in your house; Sidecar is the stagehand: always there and free, but not the lead.",
+  ],
+  [
+    "AB11",
+    "Set up a model (optional)",
     "connections/connecting-to-a-provider.md",
-    "",
-    "To chat, Marinara Engine needs an AI model",
-    "Marinara is the app you chat in; the model runs somewhere else. A service on the internet (OpenRouter, NanoGPT, OpenAI and others) runs big models for you with an API key. The Built-in model runs a small one on your own computer with no key.",
-    "Marinara is the stage, the model is the actor. A service rents you an actor over the internet; the Built-in model is an actor who lives in your house: always free, a bit less polished.",
+    "Adding an account",
+    "get an API key from a service you want to use",
+    "Pick a service, paste its key, and test it. No key yet? AI Horde needs no account, and OpenRouter has free models. Not ready? That's fine: choose Not now, and everything else still works except chatting.",
+    "Hiring your actor. You can do it now, or later from Library, Connections.",
   ],
   [
     "AB3",
@@ -110,7 +119,7 @@ const BASICS: Row[] = [
     "connections/decision-models.md",
     "",
     "answers short questions about your chat for Marinara",
-    'A Decision model answers small questions about the chat instead of writing replies: usually yes or no, like "did the scene move to a new place?", but it can also pick one of a few options or give a score, and some can look at pictures shared in the chat. Its answers are never shown in the chat; they switch features on and off. It\'s optional, and the Built-in model can do it for free.',
+    'A Decision model answers small questions about the chat instead of writing replies: usually yes or no, like "did the scene move to a new place?", but it can also pick one of a few options or give a score, and some can look at pictures shared in the chat. Its answers are never shown in the chat; they switch features on and off. It\'s optional, and Sidecar can do it for free.',
     "A referee who makes quick calls: yes or no, which one, how much. Small and fast, so it can check every single reply without slowing the game down.",
   ],
   [
@@ -125,9 +134,9 @@ const BASICS: Row[] = [
   [
     "AB8",
     "Reading pictures vs making them",
-    "conversation/emoji-stickers-gifs.md",
-    "Describe emojis and stickers",
-    "looks at each picture and writes a short description",
+    "home/ai-basics.md",
+    "Different models for different jobs",
+    "A model that can look at a picture and describe it",
     "Some models can look at a picture and describe it (Image reading). Making new pictures is a separate kind of service (Image generation). A chat model that can read pictures still can't paint one.",
     "One friend can describe a painting to you; another can paint one. Different skills, often different people.",
   ],
@@ -137,7 +146,7 @@ const BASICS: Row[] = [
     "prompts/presets.md",
     "",
     "A preset is a saved blueprint for the prompt",
-    'Every reply, Marinara hands the model a script: the rules, the character sheet, the story so far, then "your line". That script is the prompt, and a preset decides what goes in it and in what order. Peek prompt in a chat shows the real one.',
+    'Every reply, Marinara hands the model a script: the rules, the character sheet, the story so far, then "your line". That script is the prompt, and a preset decides what goes in it and in what order. Peek prompt in a chat shows it.',
     "A preset is the stage manager's running order: who's introduced first, which notes go where, and when the actor gets their cue.",
   ],
   [
@@ -148,15 +157,6 @@ const BASICS: Row[] = [
     "Lower is more focused and predictable",
     "Temperature is how adventurous the model is. Low plays it safe and can repeat itself; high surprises you and sometimes goes off the rails. Most people never need the other dials; the defaults are fine.",
     "A cook with the spice jar: low temperature sticks to the recipe, high tries something new every time, not always something good.",
-  ],
-  [
-    "AB11",
-    "Set up a model (optional)",
-    "connections/connecting-to-a-provider.md",
-    "Adding an account",
-    "get an API key from a service you want to use",
-    "Pick a service, paste its key, and test it. No account? The Built-in model runs on your computer for free. Not ready yet? That's fine: choose Not now, and everything else still works except chatting.",
-    "Hiring your actor. You can do it now, or later from Library, Connections.",
   ],
   [
     "AB12",
@@ -356,7 +356,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "Story style, violence and content boundaries",
       "",
       "What each setup field changes in how the game master tells the story, and how to change them mid-game.",
-      "Start a game and read the Story style step closely.",
+      "Start a game and read the Story style field in the World section closely.",
     ],
     [
       "DG2",
@@ -985,8 +985,11 @@ const toQuest =
     note,
     more,
     show,
-    special: id === "AB11" ? "setup" : id === "AB12" ? "mari" : undefined,
+    special: id === AI_BASICS_SETUP_ID ? "setup" : id === "AB12" ? "mari" : undefined,
   });
+
+/** The AI basics stop that sets up a model (third, right after "where a model runs"; the id is older than the order). */
+export const AI_BASICS_SETUP_ID = "AB11";
 
 export const AI_BASICS_QUESTS: readonly GuideQuest[] = BASICS.map(toQuest("basics", "aiBasics"));
 
