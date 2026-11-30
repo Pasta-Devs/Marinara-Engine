@@ -7717,18 +7717,6 @@ strong {
   .mari-gallery-generation-actions > div > button > span {
     @apply max-w-full whitespace-normal break-words;
   }
-
-  .mari-gallery-image-actions {
-    @apply grid grid-cols-[repeat(auto-fit,minmax(24px,1fr))] gap-0.5 p-1;
-  }
-
-  .mari-gallery-image-actions button {
-    @apply flex min-h-8 min-w-0 items-center justify-center px-0;
-  }
-
-  .mari-gallery-image-actions .mari-chrome-accent-surface {
-    @apply border-transparent bg-white/20 text-white hover:bg-white/30;
-  }
 }
 
 /* The left and right safe areas: where the camera sits on a phone turned sideways. env() is read here
