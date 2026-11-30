@@ -20,7 +20,14 @@ assert.equal(isProfessorMariTranscriptNearBottom(professorMariTranscript), true)
 // #9115: opening her console left the transcript mid-history. The turns below the fold measure frames
 // after the first pin, and the landing must keep pinning through that, not stop at the first settle.
 {
-  const frame = { clientHeight: 600, scrollHeight: 4000, scrollTop: 0 };
+  const frame = {
+    clientHeight: 600,
+    scrollHeight: 4000,
+    scrollTop: 0,
+    addEventListener() {},
+    removeEventListener() {},
+    contains: () => false,
+  };
   const pending: Array<() => void> = [];
   const run = landProfessorMariTranscript(
     frame,
@@ -48,7 +55,14 @@ assert.equal(isProfessorMariTranscriptNearBottom(professorMariTranscript), true)
   run();
   assert.equal(pending.length, 0, "the landing stops when the node or chat goes");
   // Once the geometry holds still for a few frames the loop lets go, so it cannot pin the reader forever.
-  const held = { clientHeight: 600, scrollHeight: 4000, scrollTop: 0 };
+  const held = {
+    clientHeight: 600,
+    scrollHeight: 4000,
+    scrollTop: 0,
+    addEventListener() {},
+    removeEventListener() {},
+    contains: () => false,
+  };
   const frames: Array<() => void> = [];
   landProfessorMariTranscript(
     held,
@@ -60,6 +74,44 @@ assert.equal(isProfessorMariTranscriptNearBottom(professorMariTranscript), true)
   );
   for (let frame = 0; frame < 6; frame += 1) frames.shift()?.();
   assert.equal(frames.length, 0, "a settled transcript stops the landing");
+}
+// #9991: a disclosure the reader opens in her newest reply while she is still landing grows the transcript without
+// moving it. The click shows it was the reader, so the landing stops and the panel stays where they opened it; a click
+// on her reply text is not a disclosure and the landing goes on.
+{
+  let click = (_event: { target: unknown }) => {};
+  let removed = false;
+  const summary = {};
+  const opening = {
+    clientHeight: 600,
+    scrollHeight: 4000,
+    scrollTop: 0,
+    addEventListener: (type: string, listener: typeof click) => {
+      if (type === "click") click = listener;
+    },
+    removeEventListener: () => {
+      removed = true;
+    },
+    contains: (element: unknown) => element === summary,
+  };
+  const pending: Array<() => void> = [];
+  landProfessorMariTranscript(
+    opening as unknown as HTMLElement,
+    (callback) => pending.push(callback),
+    () => {},
+  );
+  pending.shift()?.();
+  assert.equal(opening.scrollTop, 4000, "the first frame pins to the newest line");
+  click({ target: { closest: () => null } });
+  opening.scrollHeight = 4100; // a turn below the fold took its real height
+  pending.shift()?.();
+  assert.equal(opening.scrollTop, 4100, "a click on her reply text does not stop the landing");
+  click({ target: { closest: (selector: string) => (selector.includes("summary") ? summary : null) } });
+  opening.scrollHeight = 4253; // the opened panel adds its height below where the reader opened it
+  pending.shift()?.();
+  assert.equal(opening.scrollTop, 4100, "a disclosure opened mid-landing is not scrolled away");
+  assert.equal(pending.length, 0, "the reader's disclosure ends the landing");
+  assert.equal(removed, true, "the landing lets go of its click listener when it ends");
 }
 professorMariTranscript.scrollTop = 200;
 assert.equal(
