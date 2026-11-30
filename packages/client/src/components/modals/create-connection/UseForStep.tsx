@@ -102,8 +102,8 @@ interface UseForStepProps {
   /** Closes the window; `applied` is false when nothing was set, so it still says the account was added. */
   onFinish: (applied: boolean) => void;
   /**
-   * What closing the window (X, Escape, "Skip for now") runs: with no Main model yet, the account's chat model
-   * becomes Main (with Undo), so a first-time user is never left without one.
+   * What closing the window (X, Escape) runs: with Main ticked it is Done; otherwise, with no Main model yet, the
+   * account's chat model becomes Main (with Undo), so a first-time user is never left without one.
    */
   skipRef?: MutableRefObject<(() => Promise<void>) | null>;
 }
@@ -284,9 +284,15 @@ export function UseForStep({
     if (mainUse && !currentOf(mainUse) && !loading && !errors.main) return apply([mainUse]);
     onFinish(false);
   };
+  // Closing the window (× or Escape) with Main ticked does what Done does: a ticked Main that closing dropped left
+  // no Main behind (NB-17, LX-16). "Skip for now" stays the way to leave without setting anything.
+  const close = async () => {
+    if (!busy && !loading && mainUse && isTicked(mainUse)) return done();
+    return skip();
+  };
   useEffect(() => {
     if (!skipRef) return;
-    skipRef.current = skip;
+    skipRef.current = close;
     return () => {
       skipRef.current = null;
     };
@@ -295,7 +301,11 @@ export function UseForStep({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-3 py-4">
-        <p className="text-sm text-[var(--muted-foreground)]">{t("connections.add.foundIn", { name: accountName })}</p>
+        <p className="text-sm text-[var(--muted-foreground)]">
+          {catalog.data?.models?.length
+            ? t("connections.add.foundCount", { name: accountName, count: catalog.data.models.length })
+            : t("connections.add.foundIn", { name: accountName })}
+        </p>
         {catalog.isError && (
           <p role="alert" className="flex flex-wrap items-center gap-2 text-sm text-[var(--destructive)]">
             {t("connections.modelPicker.loadFailed")}

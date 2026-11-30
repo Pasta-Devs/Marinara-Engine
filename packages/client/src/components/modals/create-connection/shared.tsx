@@ -201,7 +201,8 @@ export type ServiceGroupDefinition = {
   sorted?: boolean;
 };
 export const SERVICE_GROUPS: ServiceGroupDefinition[] = [
-  { id: "popular", services: ["linkapi", "nanogpt", "openrouter", "openai", "anthropic", "google", "custom"] },
+  // AI Horde: the free way to chat with no account, next to OpenRouter's free models (NB-2).
+  { id: "popular", services: ["linkapi", "nanogpt", "openrouter", "aihorde", "openai", "anthropic", "google", "custom"] },
   { id: "plan", services: ["openai_chatgpt", "claude_subscription", "grok_subscription"] },
   {
     id: "local",
@@ -211,7 +212,7 @@ export const SERVICE_GROUPS: ServiceGroupDefinition[] = [
     id: "all",
     sorted: true,
     services: [
-      ...(["xai", "mistral", "cohere", "deepseek", "zai", "arli", "aihorde", "beavernet"] as const),
+      ...(["xai", "mistral", "cohere", "deepseek", "zai", "arli", "beavernet"] as const),
       "google_vertex",
       ...MEDIA_BACKENDS.filter((backend) => !SELF_HOSTED.has(backend.source)).map((backend) => backend.id),
       "tts",
