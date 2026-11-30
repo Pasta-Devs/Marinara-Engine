@@ -14965,6 +14965,7 @@
   "ui.layout.userstatusfooter.changeActivityStatus": "Change activity status",
   "ui.layout.userstatusfooter.customActivity": "Custom activity",
   "ui.layout.userstatusfooter.recentStatus": "Recent status",
+  "ui.layout.userstatusfooter.removeRecentStatus": "Remove recent status: {{activity}}",
   "ui.layout.userstatusfooter.whatAreYouDoing": "What's up?",
   "ui.lib.decisionimportnotice.modelUnknown": "This import uses decisions, and Marinara couldn't check whether you've picked a Decision model. Check Decision model in Connections, or open the guide to learn more.",
   "ui.lib.decisionimportnotice.noModel": "This import uses decisions, but you haven't picked a Decision model. Until you do, every decision counts as no: prompts use their else part, entries that need a decision won't activate, and agents run on their keywords and Trigger Cadence alone. Choose a Decision model in Connections.",
