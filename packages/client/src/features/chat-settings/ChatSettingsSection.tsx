@@ -69,7 +69,8 @@ function inView(placeholder: HTMLElement, root: HTMLElement | null) {
 
 function DeferredSectionBody({ defer: deferWanted, children }: { defer: boolean; children: ReactNode }) {
   // A search reads current values from every section, so it loads the rest.
-  const defer = deferWanted && !useLoadAllChatSettingsBodies();
+  const loadAll = useLoadAllChatSettingsBodies();
+  const defer = deferWanted && !loadAll;
   const [reached, setReached] = useState(!defer);
   const show = reached || !defer;
   const placeholderRef = useRef<HTMLDivElement>(null);
