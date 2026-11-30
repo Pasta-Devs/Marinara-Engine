@@ -1,34 +1,51 @@
 // ──────────────────────────────────────────────
-// The frame of a full-page editor with sections: the header, an optional banner, a side list of the sections
-// (a compact switcher on narrow screens) and the scrolling content.
+// The frame of a full-page editor with sections: the header, an optional banner, a searchable side panel of grouped
+// sections (a drawer behind a switcher on narrow editors) and the section on show.
 // ──────────────────────────────────────────────
-import type { ComponentProps, ReactNode, RefObject } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { ChevronDown, Search, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { EditorHeader } from "./EditorHeader";
-import { EditorTabNavigation, type EditorTabItem } from "./EditorTabNavigation";
+import type { EditorTabItem } from "./EditorTabNavigation";
+import { HelpTooltip } from "./HelpTooltip";
 
-/** What the side list shows at the right of a section: a count or short text, red with `tone: "bad"`. */
+/** A section's status: a count or short text, red with `tone: "bad"`. */
 export type EditorSectionStatus = { text: string; tone?: "bad" } | string | number | null;
 
 type EditorHeaderProps = ComponentProps<typeof EditorHeader>;
 
 interface EditorShellProps<T extends string> extends Pick<
   EditorHeaderProps,
-  "onBack" | "busy" | "icon" | "iconClassName" | "tile" | "title" | "meta" | "actions" | "className" | "mainClassName"
+  "onBack" | "busy" | "icon" | "iconClassName" | "tile" | "title" | "meta" | "actions" | "className"
 > {
   sections: readonly EditorTabItem<T>[];
   activeSection: T;
   /** Usually the `scrollToSection` of the editor's `useEditorSections`. */
   onSectionChange: (id: T) => void;
   getSectionStatus?: (id: T) => EditorSectionStatus | undefined;
+  /** Beside the section's heading: a help tooltip, and a line at the right. */
+  getSectionHead?: (id: T) => { help?: string; aside?: ReactNode } | undefined;
   /** Between the header and the body, such as a failed-save notice. */
   banner?: ReactNode;
+  /** At the top of the sections drawer on narrow editors, such as the card's picture and name. */
+  drawerHead?: ReactNode;
+  /** Pinned under the content on narrow editors. */
+  dock?: ReactNode;
   /** The scroll root from the editor's `useEditorSections`. */
   contentRef: RefObject<HTMLDivElement | null>;
   contentInnerClassName?: string;
-  /** Floats inside the body, over the content, such as the "Mari is here" chip. */
+  /** Floats over the content, such as the "Mari is here" chip. */
   bodyOverlay?: ReactNode;
   wrapContent?: (content: ReactNode) => ReactNode;
   children: ReactNode;
@@ -37,55 +54,6 @@ interface EditorShellProps<T extends string> extends Pick<
 function resolveStatus(status: EditorSectionStatus | undefined): { text: string; tone?: "bad" } | null {
   if (status == null || status === "") return null;
   return typeof status === "object" ? status : { text: String(status) };
-}
-
-function EditorSectionNav<T extends string>({
-  sections,
-  activeSection,
-  onSectionChange,
-  getSectionStatus,
-}: Pick<EditorShellProps<T>, "sections" | "activeSection" | "onSectionChange" | "getSectionStatus">) {
-  const { t } = useTranslation();
-  const localize = useLocalizedUiText();
-  const groups: { label: string | undefined; items: EditorTabItem<T>[] }[] = [];
-  for (const section of sections) {
-    const last = groups.at(-1);
-    if (last && last.label === section.group) last.items.push(section);
-    else groups.push({ label: section.group, items: [section] });
-  }
-
-  return (
-    <nav aria-label={t("editor.navigation.sections")} className="mari-editor-section-nav">
-      {groups.map((group, index) => (
-        <div key={`${index}:${group.label ?? ""}`} className="mari-editor-section-group">
-          {group.label && <div className="mari-editor-section-eyebrow">{localize(group.label)}</div>}
-          {group.items.map((section) => {
-            const Icon = section.icon;
-            const active = section.id === activeSection;
-            const status = resolveStatus(getSectionStatus?.(section.id));
-            return (
-              <button
-                type="button"
-                key={section.id}
-                aria-current={active ? "page" : undefined}
-                data-active={active ? "true" : undefined}
-                onClick={() => onSectionChange(section.id)}
-                className="mari-editor-section-item"
-              >
-                <Icon aria-hidden="true" size="1rem" className="mari-editor-section-item-icon shrink-0" />
-                <span className="mari-editor-section-item-label">{localize(section.label)}</span>
-                {status && (
-                  <span className="mari-editor-section-item-status" data-tone={status.tone}>
-                    {status.text}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      ))}
-    </nav>
-  );
 }
 
 /**
@@ -102,28 +70,110 @@ export function EditorShell<T extends string>({
   meta,
   actions,
   className,
-  mainClassName,
   sections,
   activeSection,
   onSectionChange,
   getSectionStatus,
+  getSectionHead,
   banner,
+  drawerHead,
+  dock,
   contentRef,
   contentInnerClassName,
   bodyOverlay,
   wrapContent,
   children,
 }: EditorShellProps<T>) {
+  const { t } = useTranslation();
+  const localize = useLocalizedUiText();
+  const panelId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const switcherRef = useRef<HTMLButtonElement>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const active = sections.find((section) => section.id === activeSection) ?? sections[0];
+  const ActiveIcon = active?.icon;
+  const activeStatus = active ? resolveStatus(getSectionStatus?.(active.id)) : null;
+  const activeHead = active ? getSectionHead?.(active.id) : undefined;
+  const navigationLabel = t("editor.navigation.sections");
+
+  const needle = query.trim().toLowerCase();
+  const matches = needle
+    ? sections.filter((section) =>
+        `${localize(section.label)} ${section.keywordsKey ? t(section.keywordsKey) : ""}`
+          .toLowerCase()
+          .includes(needle),
+      )
+    : sections;
+  const groups: { label: string | undefined; items: EditorTabItem<T>[] }[] = [];
+  for (const section of matches) {
+    const last = groups.at(-1);
+    if (last && last.label === section.group) last.items.push(section);
+    else groups.push({ label: section.group, items: [section] });
+  }
+
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    switcherRef.current?.focus();
+  };
+  const select = (id: T) => {
+    onSectionChange(id);
+    setQuery("");
+    if (drawerOpen) closeDrawer();
+  };
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const panel = panelRef.current;
+    panel?.querySelector<HTMLElement>('[aria-current="page"]')?.focus();
+    // The editor can grow past the drawer's width while it is open; the panel is then an ordinary side panel.
+    const observer = new ResizeObserver(() => {
+      if (!switcherRef.current?.offsetParent) setDrawerOpen(false);
+    });
+    if (panel?.parentElement) observer.observe(panel.parentElement);
+    return () => observer.disconnect();
+  }, [drawerOpen]);
+
+  const onPanelKeyDown = (event: ReactKeyboardEvent) => {
+    if (!drawerOpen) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeDrawer();
+    } else if (event.key === "Tab") {
+      const stops = panelRef.current?.querySelectorAll<HTMLElement>("button, input");
+      const edge = event.shiftKey ? stops?.[0] : stops?.[stops.length - 1];
+      if (!stops || document.activeElement !== edge) return;
+      event.preventDefault();
+      stops[event.shiftKey ? stops.length - 1 : 0]?.focus();
+    }
+  };
+
   const content = (
-    <div ref={contentRef} className="mari-editor-content @max-5xl:p-4">
-      <div className={cn("mari-editor-content-inner", contentInnerClassName)}>{children}</div>
+    <div ref={contentRef} className="mari-editor-content">
+      <div className={cn("mari-editor-content-inner", contentInnerClassName)}>
+        {active && (
+          <div className="mari-editor-section-head">
+            <h2 className="mari-editor-section-title">{localize(active.label)}</h2>
+            {activeHead?.help && <HelpTooltip text={activeHead.help} />}
+            {activeStatus && (
+              <span className="mari-editor-section-chip" data-tone={activeStatus.tone}>
+                {activeStatus.text}
+              </span>
+            )}
+            {activeHead?.aside && <div className="mari-editor-section-aside">{activeHead.aside}</div>}
+          </div>
+        )}
+        {children}
+      </div>
     </div>
   );
 
   return (
     <>
-      {/* A null nav (not undefined) keeps the header's with-nav layout while the sections move into the body. */}
       <EditorHeader
+        shell
         onBack={onBack}
         busy={busy}
         icon={icon}
@@ -131,28 +181,114 @@ export function EditorShell<T extends string>({
         tile={tile}
         title={title}
         meta={meta}
-        nav={null}
         actions={actions}
         className={className}
-        mainClassName={mainClassName}
       />
       {banner}
       <div className="mari-editor-body mari-editor-body--sections relative">
-        {bodyOverlay}
-        <EditorSectionNav
-          sections={sections}
-          activeSection={activeSection}
-          onSectionChange={onSectionChange}
-          getSectionStatus={getSectionStatus}
-        />
-        <EditorTabNavigation
-          switcher
-          tabs={sections}
-          activeId={activeSection}
-          onChange={onSectionChange}
-          getBadge={(id) => resolveStatus(getSectionStatus?.(id))?.text ?? null}
-        />
-        {wrapContent ? wrapContent(content) : content}
+        {drawerOpen && <div className="mari-editor-section-scrim" onClick={closeDrawer} />}
+        <div
+          ref={panelRef}
+          id={panelId}
+          className="mari-editor-section-panel"
+          data-open={drawerOpen ? "true" : undefined}
+          role={drawerOpen ? "dialog" : undefined}
+          aria-modal={drawerOpen || undefined}
+          aria-label={drawerOpen ? navigationLabel : undefined}
+          onKeyDown={onPanelKeyDown}
+        >
+          <div className="mari-editor-drawer-head">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">{drawerHead}</div>
+            <button
+              type="button"
+              onClick={closeDrawer}
+              className="mari-editor-drawer-close"
+              aria-label={t("editor.sections.close")}
+              title={t("editor.sections.close")}
+            >
+              <X size="1.125rem" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="mari-editor-section-search">
+            <Search size="0.9375rem" aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && needle && matches[0]) select(matches[0].id);
+              }}
+              aria-label={t("editor.sections.find")}
+              placeholder={t("editor.sections.find")}
+              className="mari-editor-field"
+            />
+          </div>
+          <nav aria-label={navigationLabel} className="mari-editor-section-nav">
+            {groups.map((group, index) => (
+              <div key={`${index}:${group.label ?? ""}`} className="mari-editor-section-group">
+                {group.label && <div className="mari-editor-section-eyebrow">{localize(group.label)}</div>}
+                {group.items.map((section) => {
+                  const Icon = section.icon;
+                  const current = section.id === active?.id;
+                  const status = resolveStatus(getSectionStatus?.(section.id));
+                  return (
+                    <button
+                      type="button"
+                      key={section.id}
+                      aria-current={current ? "page" : undefined}
+                      data-active={current ? "true" : undefined}
+                      onClick={() => select(section.id)}
+                      className="mari-editor-section-item"
+                    >
+                      <Icon aria-hidden="true" size="1rem" className="mari-editor-section-item-icon shrink-0" />
+                      <span className="mari-editor-section-item-label">{localize(section.label)}</span>
+                      {status && (
+                        <span className="mari-editor-section-item-status" data-tone={status.tone}>
+                          {status.text}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+            {matches.length === 0 && <p className="mari-editor-section-empty">{t("editor.sections.noMatch")}</p>}
+          </nav>
+        </div>
+        <div className="mari-editor-main relative">
+          {bodyOverlay}
+          <div className="mari-editor-section-switcher">
+            <button
+              ref={switcherRef}
+              type="button"
+              aria-label={navigationLabel}
+              aria-describedby={`${panelId}-section ${panelId}-position`}
+              aria-haspopup="dialog"
+              aria-expanded={drawerOpen}
+              aria-controls={panelId}
+              onClick={() => setDrawerOpen(true)}
+            >
+              {ActiveIcon && (
+                <ActiveIcon aria-hidden="true" size="1rem" className="mari-editor-section-item-icon shrink-0" />
+              )}
+              <span id={`${panelId}-section`} className="min-w-0 truncate font-semibold">
+                {active ? localize(active.label) : ""}
+              </span>
+              <span className="mari-editor-section-item-status" data-tone={activeStatus?.tone}>
+                {activeStatus?.text}
+              </span>
+              <span id={`${panelId}-position`} className="mari-editor-section-position">
+                {t("editor.sections.position", {
+                  current: active ? sections.indexOf(active) + 1 : 0,
+                  total: sections.length,
+                })}
+              </span>
+              <ChevronDown aria-hidden="true" size="0.875rem" className="shrink-0" />
+            </button>
+          </div>
+          {wrapContent ? wrapContent(content) : content}
+          {dock && <div className="mari-editor-dock">{dock}</div>}
+        </div>
       </div>
     </>
   );

@@ -30,7 +30,9 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
     await expect(title).toHaveValue(name);
     await expect(status).toHaveAttribute("data-state", "clean");
     await expect(save).toBeDisabled();
-    await expect(revert).toBeDisabled();
+    // With nothing to revert, the phone header drops the button.
+    if (testInfo.project.name.includes("mobile")) await expect(revert).toBeHidden();
+    else await expect(revert).toBeDisabled();
 
     await title.fill(name + " edited");
     await expect(status).toHaveAttribute("data-state", "dirty");

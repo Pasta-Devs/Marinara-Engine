@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
+import { openEditorSection } from "./editor-sections.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -78,6 +79,7 @@ test("lorebook tools lint, preview scans, and bulk-enable selected books", async
     await search.fill("");
     await page.getByRole("button", { name: "Exit lorebook selection", exact: true }).click();
     await page.getByText(book.name, { exact: true }).click();
+    await openEditorSection(page, "Entries");
     await page.getByRole("button", { name: "Check lorebook", exact: true }).click();
     await expect(page.getByText("Keyless sample entry", { exact: true })).toBeVisible();
 
@@ -86,7 +88,8 @@ test("lorebook tools lint, preview scans, and bulk-enable selected books", async
     await page.getByRole("button", { name: "Run scanner", exact: true }).click();
     await expect(page.getByText("Lantern watcher", { exact: true })).toBeVisible();
 
-    await page.getByRole("button", { name: "Import entries from Markdown or CSV", exact: true }).click();
+    await page.locator(".mari-editor-shell [data-card-editor-more]").click();
+    await page.getByRole("menuitem", { name: "Import entries from Markdown or CSV", exact: true }).click();
     const importDialog = page.getByRole("dialog", { name: "Import entries", exact: true });
     await importDialog
       .getByRole("textbox", { name: "Markdown or CSV text", exact: true })

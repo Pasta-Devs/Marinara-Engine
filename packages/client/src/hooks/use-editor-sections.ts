@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 /** Scroll offset that puts `target` 16px below the top of `root`. WebKit keeps whole-pixel scroll offsets and drops
  *  a fraction (9017.73 lands on 9017, leaving the target up to 1px low), so round to the nearest pixel ourselves. */
@@ -6,68 +6,103 @@ function anchorTop(root: HTMLElement, target: HTMLElement) {
   return Math.round(root.scrollTop + target.getBoundingClientRect().top - root.getBoundingClientRect().top - 16);
 }
 
-/** The editor's existing topbar is a table of contents for one scrollable form. */
+const SECTION = "[data-editor-section]";
+
+/** Finds a section by id, or a sub-section (`data-editor-subsection`) and the section that holds it. Ids can come
+ *  from packages (Capability API `openCharacter(id, { tab })`), so they are escaped. */
+function findSection(root: HTMLElement, id: string) {
+  const escaped = CSS.escape(id);
+  const section = root.querySelector<HTMLElement>(`[data-editor-section="${escaped}"]`);
+  if (section) return { section, target: section };
+  const target = root.querySelector<HTMLElement>(`[data-editor-subsection="${escaped}"]`);
+  const parent = target?.closest<HTMLElement>(SECTION);
+  return target && parent ? { section: parent, target } : null;
+}
+
+/** An editor shows one section at a time. The others stay mounted but hidden, so drafts, running generations and
+ *  jump targets survive a switch. */
 export function useEditorSections<T extends string>(
   editorKey: string | null,
   ready: boolean,
   initialSection: T,
+  activeSection: T,
   onSectionChange: (section: T) => void,
 ) {
   const contentRef = useRef<HTMLDivElement>(null);
   const navigationTargetRef = useRef<HTMLElement | null>(null);
+  const shownRef = useRef<HTMLElement | null>(null);
 
-  /** Scroll to an element and keep it anchored while content around it grows, until the user scrolls. */
-  const scrollToElement = useCallback((target: HTMLElement, smooth = true) => {
+  /** Returns whether a different section came into view. */
+  const show = useCallback((section: HTMLElement) => {
     const root = contentRef.current;
-    if (!root?.contains(target)) return;
-    navigationTargetRef.current = target;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    root.scrollTo({
-      top: anchorTop(root, target),
-      behavior: smooth && !reducedMotion ? "smooth" : "auto",
-    });
+    if (!root) return false;
+    for (const element of root.querySelectorAll<HTMLElement>(SECTION)) element.hidden = element !== section;
+    if (shownRef.current === section) return false;
+    shownRef.current = section;
+    navigationTargetRef.current = null;
+    root.scrollTop = 0;
+    return true;
   }, []);
 
-  /** Accepts a tab id or a sub-section id (`data-editor-subsection`): a sub-section lights up the tab that holds
-   *  it, so old tab ids that became sub-sections (Sprites, Gallery → Images) still land in the right place. */
-  const scrollToSection = useCallback(
-    (section: string, smooth = true) => {
+  // On every render, so a section that mounts later starts hidden too.
+  useLayoutEffect(() => {
+    const root = contentRef.current;
+    if (!root || !ready) return;
+    const section = findSection(root, activeSection)?.section ?? root.querySelector<HTMLElement>(SECTION);
+    if (section) show(section);
+  });
+
+  /** Show the section that holds `target`, scroll to it and keep it anchored while content around it grows, until
+   *  the user scrolls. */
+  const scrollToElement = useCallback(
+    (target: HTMLElement, smooth = true) => {
       const root = contentRef.current;
-      // Ids can come from packages (Capability API `openCharacter(id, { tab })`), so escape them.
-      const id = CSS.escape(section);
-      const target =
-        root?.querySelector<HTMLElement>(`[data-editor-section="${id}"]`) ??
-        root?.querySelector<HTMLElement>(`[data-editor-subsection="${id}"]`);
-      if (!target) return;
-      const tab = target.closest<HTMLElement>("[data-editor-section]")?.dataset.editorSection;
-      if (tab) onSectionChange(tab as T);
-      scrollToElement(target, smooth);
+      if (!root?.contains(target)) return;
+      const section = target.closest<HTMLElement>(SECTION);
+      let switched = false;
+      if (section) {
+        switched = show(section);
+        onSectionChange(section.dataset.editorSection as T);
+      }
+      navigationTargetRef.current = target;
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      root.scrollTo({
+        top: anchorTop(root, target),
+        behavior: smooth && !switched && !reducedMotion ? "smooth" : "auto",
+      });
     },
-    [onSectionChange, scrollToElement],
+    [onSectionChange, show],
+  );
+
+  /** Accepts a section id or a sub-section id: a sub-section opens the section that holds it, so old ids that
+   *  became sub-sections (Sprites, Gallery → Images) still land in the right place. Returns whether it exists. */
+  const scrollToSection = useCallback(
+    (id: string, smooth = true) => {
+      const root = contentRef.current;
+      const found = root ? findSection(root, id) : null;
+      if (!root || !found) return false;
+      if (found.target !== found.section) {
+        scrollToElement(found.target, smooth);
+        return true;
+      }
+      show(found.section);
+      navigationTargetRef.current = null;
+      root.scrollTop = 0;
+      onSectionChange(found.section.dataset.editorSection as T);
+      return true;
+    },
+    [onSectionChange, scrollToElement, show],
   );
 
   useEffect(() => {
     const root = contentRef.current;
     if (!root || !ready) return;
-    let frame = 0;
-    const sync = () => {
-      frame = 0;
-      const sections = Array.from(root.querySelectorAll<HTMLElement>("[data-editor-section]"));
-      const threshold = root.getBoundingClientRect().top + Math.min(120, root.clientHeight / 4);
-      const atBottom = root.scrollTop > 0 && root.scrollTop + root.clientHeight >= root.scrollHeight - 2;
-      const current = atBottom
-        ? sections.at(-1)
-        : (sections.filter((section) => section.getBoundingClientRect().top <= threshold).at(-1) ?? sections[0]);
-      if (current) onSectionChange(current.dataset.editorSection as T);
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(sync);
-    };
-    scrollToSection(initialSection, false);
-    sync();
-    root.addEventListener("scroll", onScroll, { passive: true });
-    // Deferred media sections can grow during a topbar jump. Keep its destination
-    // anchored until the user resumes scrolling or editing the form directly.
+    if (!scrollToSection(initialSection, false)) {
+      const first = root.querySelector<HTMLElement>(SECTION)?.dataset.editorSection;
+      if (first) scrollToSection(first, false);
+    }
+    // Deferred media can grow during a jump. Keep its destination anchored until the user resumes scrolling or
+    // editing the form directly.
     const releaseNavigation = () => {
       navigationTargetRef.current = null;
     };
@@ -75,24 +110,16 @@ export function useEditorSections<T extends string>(
     for (const gesture of gestures) root.addEventListener(gesture, releaseNavigation, { passive: true });
     const observer = new ResizeObserver(() => {
       const target = navigationTargetRef.current;
-      if (target && root.contains(target)) {
-        root.scrollTo({
-          top: anchorTop(root, target),
-          behavior: "instant",
-        });
-      }
-      onScroll();
+      if (target && root.contains(target)) root.scrollTo({ top: anchorTop(root, target), behavior: "instant" });
     });
     observer.observe(root);
     if (root.firstElementChild) observer.observe(root.firstElementChild);
     return () => {
-      root.removeEventListener("scroll", onScroll);
       for (const gesture of gestures) root.removeEventListener(gesture, releaseNavigation);
       releaseNavigation();
       observer.disconnect();
-      cancelAnimationFrame(frame);
     };
-  }, [editorKey, ready, initialSection, onSectionChange, scrollToSection]);
+  }, [editorKey, ready, initialSection, scrollToSection]);
 
   return { contentRef, scrollToSection, scrollToElement };
 }

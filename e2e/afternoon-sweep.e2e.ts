@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import AdmZip from "adm-zip";
+import { openEditorSection } from "./editor-sections.js";
 import { downloadExport } from "./export-save.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
@@ -49,12 +50,7 @@ test("RPG pool names keep spaces and blank drafts until committed", async ({ pag
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().openCharacterDetail(id);
       }, character.id);
-      if (info.project.name.includes("mobile")) {
-        await page.getByRole("button", { name: "Editor sections", exact: true }).click();
-        await page.getByRole("menuitemradio", { name: "Stats", exact: true }).click();
-      } else {
-        await page.getByRole("button", { name: "Stats", exact: true }).click();
-      }
+      await openEditorSection(page, "Game stats");
     };
     await openEditor();
     const name = page.locator('input[placeholder="Name"]').filter({ visible: true });

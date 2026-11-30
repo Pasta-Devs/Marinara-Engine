@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { openEditorSection } from "./editor-sections.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const APP_VERSION = (
@@ -241,13 +242,17 @@ for (const kind of ["character", "persona"] as const) {
       expect(image.ok(), await image.text()).toBeTruthy();
       await prepare(page);
       const editor = await open(page, kind, id);
+      // Basics shows the picture band; the crop controls (Full, Reset) open with Adjust crop.
+      await editor.getByRole("button", { name: "Adjust crop", exact: true }).click();
       const full = editor.getByRole("button", { name: "Full", exact: true });
-      const remove = editor.getByTitle("Remove avatar", { exact: true });
+      // The band's Remove button has no title; its trash icon is intended, so only its words are checked.
+      const remove = editor.locator('[data-editor-section="metadata"] .mari-editor-band-actions button').filter({
+        hasText: "Remove",
+      });
       await full.scrollIntoViewIfNeeded();
       await expect(full).toBeVisible();
       await expect(full.locator("svg")).toHaveCount(0);
-      await expect(remove.locator("svg")).toHaveCount(0);
-      await expectAccent(remove);
+      await expect(remove).toBeVisible();
       const geometry = await full.evaluate((element) => {
         const range = document.createRange();
         range.selectNodeContents(element);
@@ -258,25 +263,15 @@ for (const kind of ["character", "persona"] as const) {
       expect(geometry.left).toBeGreaterThanOrEqual(0);
       expect(geometry.right).toBeLessThanOrEqual(geometry.viewport);
       await page.screenshot({ path: info.outputPath(`${kind}-avatar.png`), animations: "disabled" });
+      const tags = editor.getByRole("button", { name: "Remove All", exact: true });
+      await tags.scrollIntoViewIfNeeded();
+      await expect(tags).toBeVisible();
+      // The version history sits in Card details.
+      await openEditorSection(page, "Card details");
       const deleteVersion = editor.getByRole("button", { name: "Delete this saved version", exact: true }).first();
       await deleteVersion.scrollIntoViewIfNeeded();
       await expectAccent(deleteVersion);
-      const tags = editor.getByRole("button", { name: "Remove All", exact: true });
-      await tags.scrollIntoViewIfNeeded();
-      await expect(tags).toHaveClass(/mari-editor-action/u);
-      const compact = editor.getByRole("button", { name: "Editor sections", exact: true });
-      if (await compact.isVisible()) {
-        await compact.click();
-        await editor
-          .getByRole("menu", { name: "Editor sections", exact: true })
-          .getByRole("menuitemradio", { name: "Card", exact: true })
-          .click();
-      } else {
-        await editor
-          .getByRole("navigation", { name: "Editor sections", exact: true })
-          .getByRole("button", { name: "Card", exact: true })
-          .click();
-      }
+      await openEditorSection(page, "Personality & story");
       const summary = editor.locator(`#${kind}-card-summary`);
       await summary.getByRole("button", { name: "Add Alternative Field", exact: true }).click();
       const status = summary.locator("summary").filter({ hasText: "Active in 0 chats" });
@@ -289,6 +284,7 @@ for (const kind of ["character", "persona"] as const) {
       expect(Math.abs(centers.outer - centers.text)).toBeLessThanOrEqual(1);
       await page.screenshot({ path: info.outputPath(`${kind}-alternative.png`), animations: "disabled" });
       if (kind === "character") {
+        await openEditorSection(page, "Greetings & dialogue");
         const add = editor.getByRole("button", { name: "Add Alternate Greeting", exact: true });
         await add.scrollIntoViewIfNeeded();
         await expect(add).toHaveClass(/mari-editor-action/u);
@@ -319,7 +315,9 @@ test("persona avatar removal preserves unsaved fields and survives reload", asyn
     await prepare(page);
     const editor = await open(page, "persona", id);
     const name = editor.locator(".mari-editor-title-input");
-    const remove = editor.getByTitle("Remove avatar", { exact: true });
+    // The picture band's Remove button has no title; it is the only destructive button in the band.
+    const removeButton = (scope: Locator) => scope.locator('.mari-editor-band-actions button[class*="destructive"]');
+    const remove = removeButton(editor);
     let releaseSave = () => {};
     const pendingSave = new Promise<void>((resolve) => {
       releaseSave = resolve;
@@ -365,7 +363,7 @@ test("persona avatar removal preserves unsaved fields and survives reload", asyn
       .toBe("Unsaved persona name");
     await page.reload();
     const reloaded = await open(page, "persona", id);
-    await expect(reloaded.getByTitle("Remove avatar", { exact: true })).toHaveCount(0);
+    await expect(removeButton(reloaded)).toHaveCount(0);
     persisted = await (await request.get(`${paths.persona}/${id}`)).json();
     expect(persisted.avatarPath).toBeNull();
   } finally {
@@ -403,7 +401,7 @@ test("persona avatar removal progress belongs to the active editor session", asy
       if (route.request().method() === "DELETE") await pendingRemoval;
       await route.continue();
     });
-    const remove = editor.getByTitle("Remove avatar", { exact: true });
+    const remove = editor.locator('.mari-editor-band-actions button[class*="destructive"]');
     await remove.click();
     await page
       .getByRole("dialog")
@@ -412,10 +410,9 @@ test("persona avatar removal progress belongs to the active editor session", asy
       .click();
     await expect(remove).toHaveText(/Removing/u);
     await expect(remove).toBeDisabled();
-    // The fieldset starts with the "Go to Gallery" link since #9621.
+    // The one fieldset holds the whole picture band, Go to Gallery included.
     const replace = editor
       .locator('[data-editor-section="metadata"] fieldset')
-      .nth(1)
       .getByRole("button", { name: "Upload avatar", exact: true });
     await expect(replace).toBeDisabled();
     await expect(replace).toHaveAttribute("aria-busy", "false");
@@ -431,22 +428,21 @@ test("persona avatar removal progress belongs to the active editor session", asy
           const fields = document.querySelectorAll<HTMLFieldSetElement>('[data-editor-section="metadata"] fieldset');
           resolve({
             disabled: [...fields].map((field) => field.disabled),
-            removeLabel: document.querySelector('[title="Remove avatar"]')?.textContent,
+            removeLabel: document.querySelector('.mari-editor-band-actions button[class*="destructive"]')?.textContent,
           });
         });
       });
     }, next);
-    expect(firstFrame.disabled).toEqual([false, false]);
+    expect(firstFrame.disabled).toEqual([false]);
     expect(firstFrame.removeLabel).toBe("Remove");
     const nextEditor = await open(page, "persona", next);
     await expect(nextEditor.locator(".mari-editor-title-input")).toHaveValue("Next persona");
-    const nextRemove = nextEditor.getByTitle("Remove avatar", { exact: true });
+    const nextRemove = nextEditor.locator('.mari-editor-band-actions button[class*="destructive"]');
     await expect(nextRemove).toHaveText("Remove");
     await expect(nextRemove).toBeEnabled();
     const nextAvatarFieldsets = nextEditor.locator('[data-editor-section="metadata"] fieldset');
-    await expect(nextAvatarFieldsets).toHaveCount(2);
+    await expect(nextAvatarFieldsets).toHaveCount(1);
     await expect(nextAvatarFieldsets.nth(0)).toBeEnabled();
-    await expect(nextAvatarFieldsets.nth(1)).toBeEnabled();
     await nextRemove.click();
     const nextConfirmation = page.getByRole("dialog").filter({ hasText: "Remove the avatar from" });
     await expect(nextConfirmation).toBeVisible();
@@ -475,7 +471,6 @@ test("persona avatar removal progress belongs to the active editor session", asy
       });
     const nextReplace = nextEditor
       .locator('[data-editor-section="metadata"] fieldset')
-      .nth(1)
       .getByRole("button", { name: /^Upload(ing)? avatar/u });
     await expect(nextReplace).toHaveText("Uploading avatar…");
     await expect(nextReplace).toBeDisabled();
@@ -509,7 +504,7 @@ test("greeting image conversion reuses its saved mapping after reverting and sav
   try {
     await prepare(page);
     let editor = await open(page, "character", id);
-    await editor.getByRole("button", { name: "Dialogue", exact: true }).click();
+    await openEditorSection(page, "Greetings & dialogue");
     await editor.getByRole("button", { name: "Save images locally", exact: true }).click();
     await expect(editor.getByRole("button", { name: "Restore web links", exact: true })).toBeVisible();
     await editor.getByRole("button", { name: "Save", exact: true }).click();
@@ -519,7 +514,7 @@ test("greeting image conversion reuses its saved mapping after reverting and sav
     await expect.poll(async () => (await readCard()).first_mes).toBe(`![image](${url})`);
     await page.reload();
     editor = await open(page, "character", id);
-    await editor.getByRole("button", { name: "Dialogue", exact: true }).click();
+    await openEditorSection(page, "Greetings & dialogue");
     await expect(editor.getByRole("button", { name: "Restore web links", exact: true })).toHaveCount(0);
     await editor.getByRole("button", { name: "Save images locally", exact: true }).click();
     await expect.poll(() => requests.length).toBe(2);

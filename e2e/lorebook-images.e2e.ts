@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { seedUIState } from "./ui-state-fixture.js";
+import { openEditorSection } from "./editor-sections.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const png = Buffer.from(
@@ -45,6 +46,7 @@ test("reference uploads, captions, removal and wardrobe keyword preserve entry t
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openLorebookDetail(id);
     }, book.id);
+    await openEditorSection(page, "Entries");
     const row = page.locator(`[data-lorebook-entry-row-id="${entry.id}"]`);
     await row.getByRole("button", { name: "Expand entry", exact: true }).click();
     const references = row.getByRole("region", { name: "Reference images" });

@@ -38,11 +38,14 @@ test("character editor shows the whole name when it fits beside the byline", asy
     };
 
     if (testInfo.project.name.includes("mobile")) {
-      await expectFullName();
+      // The phone header leaves the byline to Basics and shortens a long name; the Name field in Basics has all of it.
+      await expect(titleLine.locator(".mari-editor-byline")).toBeHidden();
+      await expect(nameInput).toHaveCSS("text-overflow", "ellipsis");
+      expect((await nameInput.boundingBox())!.width).toBeGreaterThanOrEqual(100);
       // The Onboarding section (#7308) and Ask Professor Mari (#7312) pushed the actions onto a row of their own.
       // The sections left the header (#9227): the header holds the actions, the section switcher sits under it.
       const header = page.locator(".mari-editor-shell .mari-editor-header");
-      const switcher = page.locator(".mari-editor-shell .mari-editor-body .mari-editor-navigation--switcher");
+      const switcher = page.locator(".mari-editor-shell .mari-editor-body .mari-editor-section-switcher");
       await expect(switcher.getByRole("button", { name: "Editor sections", exact: true })).toBeVisible();
       const [headerBox, switcherBox] = await Promise.all([header.boundingBox(), switcher.boundingBox()]);
       expect(headerBox).not.toBeNull();
@@ -53,7 +56,7 @@ test("character editor shows the whole name when it fits beside the byline", asy
         );
       }
       const row = await header.evaluate((element) => {
-        const controls = [...element.querySelectorAll(".mari-editor-actions > *")]
+        const controls = [...element.querySelectorAll(".mari-editor-actions > :not(.mari-editor-status)")]
           .filter((item): item is HTMLElement => item instanceof HTMLElement && item.getBoundingClientRect().width > 0)
           .map((item) => {
             const bounds = item.getBoundingClientRect();

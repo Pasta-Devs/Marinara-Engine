@@ -1,11 +1,14 @@
 import { useState, type ChangeEventHandler, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { ArrowDown, ArrowUp, MoreHorizontal, User } from "lucide-react";
+import { ArrowDown, ArrowUp, User } from "lucide-react";
 import { cn } from "../../lib/utils";
 import type { EditorTabItem } from "../ui/EditorTabNavigation";
 import { useTranslation } from "react-i18next";
-import { EditorSaveButton } from "../ui/EditorHeader";
-import { EditorShell } from "../ui/EditorShell";
-import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
+import { EditorMoreMenu, EditorSaveButton } from "../ui/EditorHeader";
+import { EditorShell, type EditorSectionStatus } from "../ui/EditorShell";
+import { Modal } from "../ui/Modal";
+import { CardChatPreview, CardPreviewAvatar } from "./CardChatPreview";
+import { nameStyle } from "./CardColors";
+import type { ContextMenuItem } from "../ui/ContextMenu";
 import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
 import type { EditorSaveState } from "../../hooks/use-editor-save-state";
 
@@ -31,6 +34,13 @@ interface CardEditorProps<T extends string> {
   tabs: readonly EditorTabItem<T>[];
   activeTab: T;
   onTabChange: (id: T) => void;
+  getSectionStatus?: (id: T) => EditorSectionStatus | undefined;
+  getSectionHead?: (id: T) => { help?: string; aside?: ReactNode } | undefined;
+
+  /** What the card says in the chat preview, with its text colours. */
+  previewText: string;
+  nameColor?: string;
+  dialogueColor?: string;
 
   saveLabel: string;
   saveDisabled?: boolean;
@@ -71,6 +81,11 @@ export function CardEditor<T extends string>({
   tabs,
   activeTab,
   onTabChange,
+  getSectionStatus,
+  getSectionHead,
+  previewText,
+  nameColor,
+  dialogueColor,
   saveLabel,
   saveDisabled = false,
   saveButtonClassName,
@@ -86,8 +101,7 @@ export function CardEditor<T extends string>({
   saveState,
 }: CardEditorProps<T>) {
   const { t } = useTranslation();
-  const [actionsMenu, setActionsMenu] = useState<{ x: number; y: number; keyboard: boolean } | null>(null);
-  const moreLabel = t("editor.actions.more");
+  const [previewOpen, setPreviewOpen] = useState(false);
   const character = variant === "character";
   const resolvedVersion = version || "1.0";
   const creatorText = creator
@@ -115,6 +129,40 @@ export function CardEditor<T extends string>({
       sections={tabs}
       activeSection={activeTab}
       onSectionChange={onTabChange}
+      getSectionStatus={getSectionStatus}
+      getSectionHead={getSectionHead}
+      drawerHead={
+        <>
+          <CardPreviewAvatar avatarUrl={avatarUrl} cropStyle={avatarCropStyle} />
+          <span className="min-w-0 truncate text-[0.9375rem] font-bold">{name}</span>
+        </>
+      }
+      dock={
+        <>
+          <CardPreviewAvatar avatarUrl={avatarUrl} cropStyle={avatarCropStyle} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[0.8125rem] font-semibold" style={nameStyle(nameColor ?? "", "inherit")}>
+              {name}
+            </div>
+            <div className="truncate text-xs text-[var(--marinara-editor-muted)]">
+              {previewText || t("editor.preview.empty")}
+            </div>
+          </div>
+          <button type="button" onClick={() => setPreviewOpen(true)} className="mari-editor-action">
+            {t("editor.preview.open")}
+          </button>
+          <Modal open={previewOpen} onClose={() => setPreviewOpen(false)} title={t("editor.preview.title")}>
+            <CardChatPreview
+              name={name}
+              avatarUrl={avatarUrl}
+              cropStyle={avatarCropStyle}
+              text={previewText}
+              nameColor={nameColor}
+              dialogueColor={dialogueColor}
+            />
+          </Modal>
+        </>
+      }
       banner={
         saveState ? (
           <>
@@ -147,8 +195,7 @@ export function CardEditor<T extends string>({
       }
       onBack={onBack}
       busy={busy}
-      className={cn("mari-editor-header--card", variant === "character" && "mari-editor-header--dense")}
-      mainClassName="mari-editor-header-main--identity"
+      className="mari-editor-header--card"
       tile={
         <div
           className={cn(
@@ -238,33 +285,7 @@ export function CardEditor<T extends string>({
             className={saveButtonClassName}
           />
           {actionsSlot}
-          {menuItems && menuItems.length > 0 && (
-            <button
-              type="button"
-              onClick={(event) => {
-                const rect = event.currentTarget.getBoundingClientRect();
-                setActionsMenu({ x: rect.right, y: rect.bottom + 4, keyboard: event.detail === 0 });
-              }}
-              className="mari-editor-action inline-flex"
-              title={moreLabel}
-              aria-label={moreLabel}
-              aria-haspopup="menu"
-              aria-expanded={!!actionsMenu}
-              data-card-editor-more
-            >
-              <MoreHorizontal size="1rem" />
-            </button>
-          )}
-          {actionsMenu && menuItems && (
-            <ContextMenu
-              x={actionsMenu.x}
-              y={actionsMenu.y}
-              autoFocus={actionsMenu.keyboard}
-              align="end"
-              items={menuItems}
-              onClose={() => setActionsMenu(null)}
-            />
-          )}
+          {menuItems && <EditorMoreMenu items={menuItems} />}
         </>
       }
     >

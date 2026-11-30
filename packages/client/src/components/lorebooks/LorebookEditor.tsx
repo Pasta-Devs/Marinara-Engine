@@ -135,7 +135,7 @@ import { AvatarCropWidget } from "../ui/AvatarCropWidget";
 import { AvatarReplaceActions } from "../ui/AvatarReplaceActions";
 import { AvatarGenerationModal } from "../ui/AvatarGenerationModal";
 import { SHEET_BUTTON_QUIET, SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
-import { EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
+import { EditorMoreMenu, EditorSaveButton } from "../ui/EditorHeader";
 import { EditorShell } from "../ui/EditorShell";
 import { EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
 import { useEditorSaveState } from "../../hooks/use-editor-save-state";
@@ -221,8 +221,20 @@ function getKeywordPreviewMatches(entries: LorebookEntry[], text: string) {
 
 // ── Types ──
 const TABS = [
-  { id: "overview", label: "Overview", icon: Settings2 },
-  { id: "entries", label: "Entries", icon: FileText },
+  {
+    id: "overview",
+    label: "Overview",
+    icon: Settings2,
+    group: "This lorebook",
+    keywordsKey: "editor.keywords.lorebookOverview",
+  },
+  {
+    id: "entries",
+    label: "Entries",
+    icon: FileText,
+    group: "What it knows",
+    keywordsKey: "editor.keywords.lorebookEntries",
+  },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -479,6 +491,7 @@ export function LorebookEditor() {
     lorebookId,
     !isLoading,
     (useUIStore.getState().lorebookDetailInitialTab as TabId | null) ?? "overview",
+    activeTab,
     setActiveTab,
   );
   const [lorebookDirty, setLorebookDirty] = useState(false);
@@ -1165,11 +1178,13 @@ export function LorebookEditor() {
         });
       }
       setExpandedEntryId(entryId);
+      // The rows live in the Entries section, which is hidden while another one is on show.
+      if (activeTab !== "entries") void scrollToSection("entries", false);
       // Windowed rows: mount the target before anything looks for it.
       snapToEntryRef.current = scroll;
       setScrollToEntryId(entryId);
     },
-    [entries, folders, lorebookId],
+    [activeTab, entries, folders, lorebookId, scrollToSection],
   );
 
   // Open the entry an opener asked for once, e.g. one just made from selected chat text (#6899).
@@ -2402,7 +2417,18 @@ export function LorebookEditor() {
             sections={TABS}
             activeSection={activeTab}
             onSectionChange={scrollToSection}
-            getSectionStatus={(tabId) => (tabId === "entries" ? entries.length : null)}
+            getSectionStatus={(tabId) =>
+              tabId === "entries"
+                ? entries.length
+                : !formEnabled
+                  ? { text: localizeUi("ui.agents.agenteditor.disabled"), tone: "bad" }
+                  : formIsGlobal
+                    ? localizeUi("ui.lorebooks.lorebookeditor.global")
+                    : null
+            }
+            getSectionHead={(tabId) => ({
+              help: t(tabId === "entries" ? "lorebook.editor.help.entries" : "lorebook.editor.help.overview"),
+            })}
             contentRef={contentRef}
             contentInnerClassName="mari-editor-content-inner--wide"
             bodyOverlay={
@@ -2455,29 +2481,35 @@ export function LorebookEditor() {
                   onClick={() => void saveState.requestSave()}
                   disabled={!saveState.canSave}
                 />
-                <EditorHeaderAction
-                  icon={<FileUp size="0.9375rem" />}
-                  label={t("lorebook.textImport.open")}
-                  onClick={() => setTextImportOpen(true)}
-                />
-                <EditorHeaderAction
-                  icon={<Upload size="0.9375rem" />}
-                  label={localizeUi("ui.lorebooks.lorebookeditor.exportLorebook_8e0ea30")}
-                  onClick={() => setExportDialogOpen(true)}
-                />
-                <EditorHeaderAction
-                  icon={<Trash2 size="0.9375rem" />}
-                  label={localizeUi("ui.lorebooks.lorebookeditor.deleteLorebook")}
-                  onClick={handleDelete}
+                <EditorMoreMenu
+                  items={[
+                    {
+                      label: t("lorebook.textImport.open"),
+                      icon: <FileUp size="0.75rem" />,
+                      onSelect: () => setTextImportOpen(true),
+                    },
+                    {
+                      label: localizeUi("ui.lorebooks.lorebookeditor.exportLorebook_8e0ea30"),
+                      icon: <Upload size="0.75rem" />,
+                      onSelect: () => setExportDialogOpen(true),
+                    },
+                    {
+                      label: localizeUi("ui.lorebooks.lorebookeditor.deleteLorebook"),
+                      icon: <Trash2 size="0.75rem" />,
+                      destructive: true,
+                      onSelect: () => void handleDelete(),
+                    },
+                  ]}
                 />
               </>
             }
               >
                 <section data-editor-section="overview">
-                  <div className="space-y-4">
+              <div className="mari-editor-stack">
+                <div className="mari-editor-grid">
                     {/* Image */}
-                    <div className="mari-editor-panel space-y-1.5 p-3">
-                      <span className="inline-flex items-center gap-1 text-xs font-medium">
+                  <div className="mari-editor-card">
+                    <span className="mari-editor-label inline-flex items-center gap-1">
                         {t("lorebook.editor.image.label")}
                         <HelpTooltip text={t("lorebook.editor.image.help")} />
                       </span>
@@ -2520,9 +2552,10 @@ export function LorebookEditor() {
                       />
                     </div>
 
+                  <div className="mari-editor-card">
                     {/* Name */}
-                    <div className="mari-editor-panel p-3" data-mari-field="name">
-                      <label className="mb-1.5 block text-xs font-medium">
+                    <div data-mari-field="name">
+                      <label className="mari-editor-label mb-1.5 block">
                         {localizeUi("ui.lorebooks.lorebookeditor.name")}
                       </label>
                       <MariFieldReview field="name">
@@ -2537,26 +2570,8 @@ export function LorebookEditor() {
                       </MariFieldReview>
                     </div>
 
-                    {/* Description */}
-                    <div className="mari-editor-panel p-3" data-mari-field="description">
-                      <label className="mb-1.5 block text-xs font-medium">
-                        {localizeUi("chat.settings.inlineEditor.fields.description")}
-                      </label>
-                      <MariFieldReview field="description">
-                        <ExpandableTextarea
-                          value={formDescription}
-                          onChange={(value) => {
-                            setFormDescription(value);
-                            markLorebookDirty();
-                          }}
-                          rows={3}
-                          title={localizeUi("ui.lorebooks.lorebookeditor.editLorebookDescription")}
-                        />
-                      </MariFieldReview>
-                    </div>
-
                     {/* Lorebook ID */}
-                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/70 px-3 py-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
                         {localizeUi("ui.lorebooks.lorebookeditor.lorebookId")}
                       </span>
@@ -2578,15 +2593,39 @@ export function LorebookEditor() {
                         {localizeUi("lorebook.editor.batch.copy")}
                       </button>
                     </div>
+                  </div>
+                </div>
 
+                {/* Description */}
+                <div className="mari-editor-card" data-mari-field="description">
+                  <label className="mari-editor-label block">
+                    {localizeUi("chat.settings.inlineEditor.fields.description")}
+                  </label>
+                  <MariFieldReview field="description">
+                    <ExpandableTextarea
+                      value={formDescription}
+                      onChange={(value) => {
+                        setFormDescription(value);
+                        markLorebookDirty();
+                      }}
+                      rows={3}
+                      title={localizeUi("ui.lorebooks.lorebookeditor.editLorebookDescription")}
+                    />
+                  </MariFieldReview>
+                </div>
+
+                <div className="mari-editor-grid">
                     {/* Tags */}
-                    <div className="mari-editor-panel p-3" data-mari-field="tags">
-                      <label className="mb-1.5 flex items-center gap-1 text-xs font-medium">
+                  <div className="mari-editor-card" data-mari-field="tags">
+                    <label className="mari-editor-label flex items-center gap-1">
                         <Tag size="0.75rem" /> {localizeUi("ui.lorebooks.lorebookeditor.tags")}
                       </label>
-                      <div className="flex flex-wrap gap-1.5 mb-2">
+                    <div className="flex flex-wrap gap-1.5">
                         {formTags.map((tag) => (
-                      <span key={tag} className="mari-editor-chip mari-editor-chip--accent px-2 py-1 text-[0.6875rem]">
+                        <span
+                          key={tag}
+                          className="mari-editor-chip mari-editor-chip--accent px-2 py-1 text-[0.6875rem]"
+                        >
                             {tag}
                             <button
                               onClick={() => {
@@ -2620,10 +2659,8 @@ export function LorebookEditor() {
                     </div>
 
                     {/* Category */}
-                    <div className="mari-editor-panel p-3">
-                      <div className="mb-1.5 block text-xs font-medium">
-                        {localizeUi("ui.lorebooks.lorebookeditor.category")}
-                      </div>
+                  <div className="mari-editor-card">
+                    <div className="mari-editor-label">{localizeUi("ui.lorebooks.lorebookeditor.category")}</div>
                       <div className="relative md:hidden">
                         <Select
                           id="lorebook-editor-category"
@@ -2637,7 +2674,7 @@ export function LorebookEditor() {
                           options={CATEGORY_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
                         />
                       </div>
-                      <div className="hidden gap-2 md:flex">
+                    <div className="hidden flex-wrap gap-2 md:flex">
                         {CATEGORY_OPTIONS.map((opt) => {
                           const Icon = opt.icon;
                           return (
@@ -2663,10 +2700,11 @@ export function LorebookEditor() {
                         })}
                       </div>
                     </div>
+                </div>
 
                     {!formIsGlobal && (
-                      <div className="mari-editor-panel p-4">
-                        <div className="mb-3 flex flex-wrap gap-2">
+                  <div className="mari-editor-card">
+                    <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
                             onClick={handleCopyLinks}
@@ -2691,7 +2729,7 @@ export function LorebookEditor() {
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                           {/* Character Link */}
                           <div>
-                            <label className="mb-1.5 flex items-center gap-1 text-xs font-medium">
+                        <label className="mari-editor-label mb-1.5 flex items-center gap-1">
                               {localizeUi("ui.lorebooks.lorebookeditor.linkedCharacters")}{" "}
                               <HelpTooltip
                                 text={localizeUi(
@@ -2715,7 +2753,7 @@ export function LorebookEditor() {
 
                           {/* Persona Link */}
                           <div>
-                            <label className="mb-1.5 flex items-center gap-1 text-xs font-medium">
+                        <label className="mari-editor-label mb-1.5 flex items-center gap-1">
                               {localizeUi("ui.lorebooks.lorebookeditor.linkedPersonas")}{" "}
                               <HelpTooltip
                                 text={localizeUi(
@@ -2741,8 +2779,9 @@ export function LorebookEditor() {
                     )}
 
                     {/* Status cards */}
-                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                      <div className="mari-editor-panel flex min-h-[4.75rem] items-center justify-between px-4 py-3">
+                <div className="mari-editor-grid">
+                  <div className="mari-editor-card">
+                    <div className="flex items-center justify-between gap-3">
                         <div>
                           <p className="text-xs font-medium">{localizeUi("ui.noodle.noodlehome.enabled")}</p>
                           <p className="text-[0.6875rem] text-[var(--muted-foreground)]">
@@ -2759,11 +2798,30 @@ export function LorebookEditor() {
                           className="p-0 hover:bg-transparent"
                         />
                       </div>
-
+                  </div>
+                  <div className="mari-editor-card">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-medium">{localizeUi("ui.lorebooks.lorebookeditor.global")}</p>
+                        <p className="text-[0.6875rem] text-[var(--muted-foreground)]">
+                          {localizeUi("ui.lorebooks.lorebookeditor.activeInEveryChatWhenThisLorebookIsEnabled")}
+                        </p>
+                      </div>
+                      <SettingsSwitch
+                        ariaLabel={formIsGlobal ? "Disable global lorebook" : "Enable global lorebook"}
+                        checked={formIsGlobal}
+                        onChange={(checked) => {
+                          setFormIsGlobal(checked);
+                          markLorebookDirty();
+                        }}
+                        className="p-0 hover:bg-transparent"
+                      />
+                    </div>
+                  </div>
                       {scopeSummary && (
-                        <div className="mari-editor-panel flex h-[10.25rem] items-start overflow-hidden px-4 py-3 md:row-span-2">
-                          <div className="min-w-0 overflow-hidden">
-                        <p className="text-xs font-medium mb-1">{localizeUi("ui.lorebooks.lorebookeditor.linkedTo")}</p>
+                    <div className="mari-editor-card">
+                      <div className="max-h-[10.25rem] min-w-0 overflow-hidden">
+                        <p className="mari-editor-label mb-1">{localizeUi("ui.lorebooks.lorebookeditor.linkedTo")}</p>
                             {"text" in scopeSummary ? (
                               <p className="text-[0.6875rem] text-[var(--muted-foreground)]">{scopeSummary.text}</p>
                             ) : (
@@ -2795,30 +2853,14 @@ export function LorebookEditor() {
                           </div>
                         </div>
                       )}
-
-                      <div className="mari-editor-panel flex min-h-[4.75rem] items-center justify-between px-4 py-3">
-                        <div>
-                          <p className="text-xs font-medium">{localizeUi("ui.lorebooks.lorebookeditor.global")}</p>
-                          <p className="text-[0.6875rem] text-[var(--muted-foreground)]">
-                            {localizeUi("ui.lorebooks.lorebookeditor.activeInEveryChatWhenThisLorebookIsEnabled")}
-                          </p>
-                        </div>
-                        <SettingsSwitch
-                          ariaLabel={formIsGlobal ? "Disable global lorebook" : "Enable global lorebook"}
-                          checked={formIsGlobal}
-                          onChange={(checked) => {
-                            setFormIsGlobal(checked);
-                            markLorebookDirty();
-                          }}
-                          className="p-0 hover:bg-transparent"
-                        />
-                      </div>
                     </div>
 
                     {/* Scan settings */}
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                <div className="mari-editor-card">
+                  <h3 className="mari-editor-card-title">{t("lorebook.editor.cards.scan")}</h3>
+                  <div className="mari-editor-grid mari-editor-grid--fields">
                       <div>
-                        <label className="mb-1.5 flex items-center gap-1 text-xs font-medium">
+                      <label className="mari-editor-label mb-1.5 flex items-center gap-1">
                           {localizeUi("ui.lorebooks.lorebookeditor.scanDepth")}{" "}
                           <HelpTooltip
                         text={localizeUi("ui.lorebooks.lorebookeditor.howManyRecentMessagesToScanForKeywordMatches")}
@@ -2836,7 +2878,7 @@ export function LorebookEditor() {
                         />
                       </div>
                       <div data-lorebook-field="token-budget">
-                        <label className="mb-1.5 flex items-center gap-1 text-xs font-medium">
+                      <label className="mari-editor-label mb-1.5 flex items-center gap-1">
                           {localizeUi("ui.lorebooks.lorebookeditor.tokenBudget")}{" "}
                           <HelpTooltip
                         text={localizeUi("ui.lorebooks.lorebookeditor.maximumNumberOfTokensThisLorebookCanInjectPer")}
@@ -2854,7 +2896,7 @@ export function LorebookEditor() {
                         />
                       </div>
                       <div>
-                        <label className="mb-1.5 flex items-center gap-1 text-xs font-medium">
+                      <label className="mari-editor-label mb-1.5 flex items-center gap-1">
                           {localizeUi("ui.lorebooks.lorebookeditor.entryLimit")}{" "}
                           <HelpTooltip
                             text={localizeUi(
@@ -2923,11 +2965,10 @@ export function LorebookEditor() {
                           />
                         </div>
                       </div>
-                    </div>
 
                     {formRecursive && (
-                      <div className="max-w-[12rem]">
-                        <label className="mb-1.5 flex items-center gap-1 text-xs font-medium">
+                      <div>
+                        <label className="mari-editor-label mb-1.5 flex items-center gap-1">
                           {localizeUi("ui.lorebooks.lorebookeditor.maxDepth")}{" "}
                           <HelpTooltip
                             text={localizeUi(
@@ -2948,6 +2989,8 @@ export function LorebookEditor() {
                         />
                       </div>
                     )}
+                  </div>
+                </div>
 
                     {/* Vectorize (Embeddings) */}
                     <VectorizeSection

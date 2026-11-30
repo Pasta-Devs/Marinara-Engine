@@ -8,6 +8,7 @@ import {
   type TestInfo,
 } from "@playwright/test";
 import { createHash } from "node:crypto";
+import { openEditorSection } from "./editor-sections.js";
 import { readFileSync } from "node:fs";
 import { createServer, type ServerResponse } from "node:http";
 import type { AdvancedMemoryStatus, Message } from "@marinara-engine/shared";
@@ -364,17 +365,7 @@ test("preset editor offers one combined Recalled Scenes marker and reads the leg
     }, preset.id);
     const editor = page.locator(".mari-editor-shell");
     await expect(editor.locator(".mari-editor-title-input")).toBeVisible();
-    const compact = editor.getByRole("button", { name: "Editor sections", exact: true });
-    if (await compact.isVisible()) {
-      await compact.click();
-      await editor.getByRole("menuitemradio", { name: "Sections", exact: true }).click();
-    } else {
-      await editor
-        .getByRole("navigation", { name: "Editor sections" })
-        // The side list adds the section count to the name ("Sections 5").
-        .getByRole("button", { name: /^Sections(?: .*)?$/u })
-        .click();
-    }
+    await openEditorSection(page, "Sections");
     await expect(editor.getByText("Recalled Scenes", { exact: true })).toBeVisible();
     await expect(editor.getByText("Recalled Messages", { exact: true })).toHaveCount(0);
     await editor.getByRole("button", { name: "Add Section", exact: true }).click();

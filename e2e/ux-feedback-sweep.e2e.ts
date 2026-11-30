@@ -2,6 +2,7 @@ import { clickTopbarPanel } from "./topbar-navigation.js";
 import { expect, test, type Page, type Locator } from "@playwright/test";
 import { chooseBackgroundCardAction, openBackgroundCardMenu } from "./background-card-actions.js";
 import { readFileSync } from "node:fs";
+import { openEditorSection } from "./editor-sections.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 // Since #8719 the pick shows in the big preview (named Browse library), with a small round Clear selection button
@@ -38,20 +39,6 @@ test.beforeEach(async ({ page }) => {
     "if-missing",
   );
 });
-
-async function openSection(editor: Locator, label: string) {
-  const compact = editor.getByRole("button", { name: "Editor sections", exact: true });
-  if (await compact.isVisible()) {
-    await compact.click();
-    await editor.getByRole("menuitemradio", { name: label, exact: true }).click();
-  } else {
-    await editor
-      .getByRole("navigation", { name: "Editor sections" })
-      // The side list adds a count to a section's name ("Entries 3").
-      .getByRole("button", { name: new RegExp(`^${label}(?: .*)?$`, "u") })
-      .click();
-  }
-}
 
 async function openEditor(page: Page, kind: string, id: string) {
   await page.evaluate(
@@ -138,13 +125,46 @@ test("UX sweep: achievement highlights stay inside the widget with padding", asy
 });
 
 for (const spec of [
-  // Onboarding added a section (#7308); one Images section replaced Sprites and Gallery (#9193).
-  { kind: "Character", path: "/api/characters", sections: 10, last: "Advanced", lastId: "advanced" },
-  { kind: "Persona", path: "/api/characters/personas", sections: 7, last: "Stats", lastId: "stats" },
-  { kind: "Lorebook", path: "/api/lorebooks", sections: 2, last: "Entries", lastId: "entries" },
-  { kind: "Preset", path: "/api/prompts", sections: 5, last: "Regex", lastId: "regex" },
+  // Onboarding added a section (#7308); one Images section replaced Sprites and Gallery (#9193); Card details holds
+  // the ID, version and creator notes.
+  {
+    kind: "Character",
+    path: "/api/characters",
+    sections: 11,
+    first: "Basics",
+    firstId: "metadata",
+    last: "Card details",
+    lastId: "details",
+  },
+  {
+    kind: "Persona",
+    path: "/api/characters/personas",
+    sections: 9,
+    first: "Basics",
+    firstId: "metadata",
+    last: "Card details",
+    lastId: "details",
+  },
+  {
+    kind: "Lorebook",
+    path: "/api/lorebooks",
+    sections: 2,
+    first: "Overview",
+    firstId: "overview",
+    last: "Entries",
+    lastId: "entries",
+  },
+  {
+    kind: "Preset",
+    path: "/api/prompts",
+    sections: 5,
+    first: "Overview",
+    firstId: "overview",
+    last: "Regex",
+    lastId: "regex",
+  },
 ]) {
-  test(`UX sweep: ${spec.kind} sections scroll and leaving saves without discarding a failed draft`, async ({
+  test(`UX sweep: ${spec.kind} shows one section at a time and leaving saves without discarding a failed draft`, async ({
     page,
     request,
   }, testInfo) => {
@@ -167,21 +187,22 @@ for (const spec of [
       await expect(title).toHaveValue(name);
       await expect(editor.locator("[data-editor-section]")).toHaveCount(spec.sections);
       if (spec.kind === "Character") await expect(editor.locator('[data-editor-section="onboarding"]')).toHaveCount(1);
-      await openSection(editor, spec.last);
-      await expect.poll(() => editor.locator(".mari-editor-content").evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      const activeLabel = () =>
+        editor.locator(".mari-editor-section-nav [data-active] .mari-editor-section-item-label").textContent();
+      // Only the first section shows at the start; the others stay mounted but hidden.
+      const first = editor.locator(`[data-editor-section="${spec.firstId}"]`);
       const last = editor.locator(`[data-editor-section="${spec.lastId}"]`);
-      await expect(last).toBeInViewport();
-      await expect
-        .poll(() =>
-          editor.locator(".mari-editor-section-nav [data-active] .mari-editor-section-item-label").textContent(),
-        )
-        .toBe(spec.last);
-      await editor.locator(".mari-editor-content").evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
-      await expect
-        .poll(() =>
-          editor.locator(".mari-editor-section-nav [data-active] .mari-editor-section-item-label").textContent(),
-        )
-        .not.toBe(spec.last);
+      await expect(first).toBeVisible();
+      await expect(last).toBeHidden();
+      await expect.poll(activeLabel).toBe(spec.first);
+      await openEditorSection(page, spec.last);
+      await expect(last).toBeVisible();
+      await expect(first).toBeHidden();
+      await expect.poll(activeLabel).toBe(spec.last);
+      await openEditorSection(page, spec.first);
+      await expect(first).toBeVisible();
+      await expect(last).toBeHidden();
+      await expect.poll(activeLabel).toBe(spec.first);
       await title.fill(`${name} edited`);
       await page.route(`**${spec.path}/${entity.id}`, (route) =>
         route.request().method() === "PATCH" || route.request().method() === "PUT"
@@ -247,8 +268,9 @@ test("UX sweep: Character Voice names a same-name card's voice and keeps typing 
     await page.goto("/");
     await openEditor(page, "Character", auId);
     const editor = page.locator(".mari-editor-shell");
-    await openSection(editor, "Voice");
-    const input = editor.locator('[data-editor-section="voice"]').getByTestId("character-voice-input");
+    // Voice sits inside Conversation since the editors show one section at a time.
+    await openEditorSection(page, "Conversation & voice");
+    const input = editor.locator('[data-editor-subsection="voice"]').getByTestId("character-voice-input");
     // Without a voice of its own, the copy speaks with the original card's voice, so it must not say "Default voice".
     await expect(input).toHaveAttribute("placeholder", "echo (from a card with a matching name)");
 
@@ -866,7 +888,7 @@ test("UX sweep: leaving a focused preset prompt flushes its pending autosave", a
     await page.goto("/");
     await openEditor(page, "Preset", preset.id);
     const editor = page.locator(".mari-editor-shell");
-    await openSection(editor, "Sections");
+    await openEditorSection(page, "Sections");
     await editor.getByText("Prompt draft section", { exact: true }).click();
     const prompt = editor.locator('[data-editor-section="sections"] textarea').filter({ visible: true });
     await expect(prompt).toHaveValue("Original prompt");
@@ -955,7 +977,7 @@ for (const spec of [
       await expect(gallery).toHaveAttribute("aria-busy", "true");
       expect(galleryRequests).toBe(0);
       // Gallery sits inside the Images tab since #9191.
-      await openSection(editor, "Images");
+      await openEditorSection(page, "Images");
       await editor
         .locator('[data-editor-section="images"]')
         .getByRole("navigation")
@@ -1045,6 +1067,7 @@ test("UX sweep: adding a lorebook entry reveals the new row in a long list", asy
     );
     await page.goto("/");
     await openEditor(page, "Lorebook", book.id);
+    await openEditorSection(page, "Entries");
     const response = page.waitForResponse(
       (r) => r.url().endsWith(`/api/lorebooks/${book.id}/entries`) && r.request().method() === "POST",
     );

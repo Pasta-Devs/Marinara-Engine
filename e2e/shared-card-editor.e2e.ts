@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { openEditorSection } from "./editor-sections.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
@@ -31,15 +32,7 @@ for (const kind of ["characters", "personas"] as const) {
         await clickTopbarPanel(page, kind);
         await page.getByText(label, { exact: true }).first().click();
       };
-      // Wide layouts show a side list of sections; narrow layouts fold them into a switcher menu.
-      const openCardTab = async () => {
-        const tab = page.locator(".mari-editor-section-nav").getByRole("button", { name: "Card", exact: true });
-        if (await tab.isVisible()) await tab.click();
-        else {
-          await page.locator(".mari-editor-navigation-select").click();
-          await page.getByRole("menuitemradio", { name: "Card", exact: true }).click();
-        }
-      };
+      const openCardTab = () => openEditorSection(page, "Personality & story");
       await open(name);
       const title = page.locator(".mari-editor-shell .mari-editor-title-input");
       const save = page.locator(".mari-editor-header .mari-editor-action--save");
@@ -147,15 +140,19 @@ for (const kind of ["characters", "personas"] as const) {
       };
       const save = page.locator(".mari-editor-header .mari-editor-action--save");
       await open();
-      // One field, in Metadata, right after Name (the Colors tab no longer has one).
+      // One field, in Basics, after Name (the Colors tab no longer has one).
       const field = page.locator('[data-card-field="other-names"]');
       await expect(field).toHaveCount(1);
       expect(
         await field.evaluate((element) => {
-          const previous = element.parentElement?.previousElementSibling;
-          return previous?.getAttribute("data-mari-field") ?? null;
+          const section = element.closest("[data-editor-section]");
+          const name = section?.querySelector('[data-mari-field="name"]');
+          return {
+            section: section?.getAttribute("data-editor-section") ?? null,
+            afterName: !!name && !!(name.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING),
+          };
         }),
-      ).toBe("name");
+      ).toEqual({ section: "metadata", afterName: true });
       const input = field.getByRole("textbox", { name: "Other names" });
       await input.fill("Kal-El, Mr. Kent, kal-el");
       await input.press("Enter");

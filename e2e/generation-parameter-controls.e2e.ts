@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { openEditorSection } from "./editor-sections.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -83,6 +84,7 @@ test("provider-aware controls narrow to model capabilities while presets omit to
     }, preset.id);
     const editor = page.locator(".mari-editor-shell");
     await expect(editor.locator(".mari-editor-title-input")).toBeVisible();
+    await openEditorSection(page, "Parameters");
     const presetParameters = editor.locator('[data-editor-section="parameters"]');
     await expect(presetParameters.getByRole("textbox", { name: "Max Output Tokens", exact: true })).toHaveCount(0);
     await expect(presetParameters.getByRole("textbox", { name: "Temperature", exact: true })).toBeVisible();

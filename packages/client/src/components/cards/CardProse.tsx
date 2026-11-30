@@ -25,8 +25,6 @@ export type CardProseSectionHeaderProps = {
   helpWide?: boolean;
   /** Extra classes on the wrapper, e.g. spacing for a mid-tab group heading. */
   className?: string;
-  /** Character is the default so character callsites stay unchanged. */
-  variant?: CardProseVariant;
 };
 
 export function CardProseSectionHeader({
@@ -35,22 +33,13 @@ export function CardProseSectionHeader({
   helpText,
   helpWide = true,
   className,
-  variant = "character",
 }: CardProseSectionHeaderProps) {
-  const persona = variant === "persona";
-  const headingClass = cn("inline-flex items-center gap-1.5", persona ? "text-sm font-semibold" : "text-lg font-bold");
-  const content = (
-    <>
-      {title}
-      {helpText && (
-        <HelpTooltip text={helpText} side="bottom" wide={helpWide} size={persona ? "0.8125rem" : "0.875rem"} />
-      )}
-    </>
-  );
-
   return (
-    <div className={cn("mb-4", className)}>
-      {persona ? <h3 className={headingClass}>{content}</h3> : <h2 className={headingClass}>{content}</h2>}
+    <div className={className}>
+      <h3 className="inline-flex items-center gap-1.5 text-sm font-semibold">
+        {title}
+        {helpText && <HelpTooltip text={helpText} side="bottom" wide={helpWide} size="0.8125rem" />}
+      </h3>
       {subtitle && <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{subtitle}</p>}
     </div>
   );
@@ -106,7 +95,7 @@ export function CardProseTextarea({
   return (
     <div className="mari-editor-panel space-y-3 p-3" data-mari-field={mariField}>
       <div className="flex items-start justify-between gap-3">
-        <CardProseSectionHeader variant={variant} title={title} subtitle={subtitle} helpText={helpText} />
+        <CardProseSectionHeader title={title} subtitle={subtitle} helpText={helpText} />
         {actions}
       </div>
       {belowHeader}

@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { openEditorSection } from "./editor-sections";
 import { chooseOption } from "./select-field";
 import { seedUIState } from "./ui-state-fixture";
 
@@ -26,17 +27,8 @@ async function openPreset(page: Page, id: string) {
     useUIStore.getState().openPresetDetail(presetId);
   }, id);
   const editor = page.locator(".mari-editor-shell");
-  const compact = editor.getByRole("button", { name: "Editor sections", exact: true });
   await expect(editor.locator(".mari-editor-title-input")).toBeVisible();
-  if (await compact.isVisible()) {
-    await compact.click();
-    await editor.getByRole("menuitemradio", { name: "Regex", exact: true }).click();
-  } else {
-    await editor
-      .getByRole("navigation", { name: "Editor sections" })
-      .getByRole("button", { name: "Regex", exact: true })
-      .click();
-  }
+  await openEditorSection(page, "Regex");
   return editor;
 }
 

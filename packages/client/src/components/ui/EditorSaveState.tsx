@@ -42,7 +42,7 @@ export function EditorRevertButton({ state }: { state: EditorSaveState }) {
       type="button"
       onClick={() => void state.requestRevert()}
       disabled={!state.canRevert}
-      className="mari-editor-action inline-flex disabled:opacity-50"
+      className="mari-editor-action mari-editor-revert inline-flex disabled:opacity-50"
       aria-label={label}
       title={label}
     >

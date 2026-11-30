@@ -1,19 +1,112 @@
 /* ──────────────────────────────────────────────
-   EditorShell: the side list of sections (wide containers) and the section switcher (narrow ones).
+   EditorShell: the header, the side panel of sections (a drawer on narrow containers) and the section on show.
    The switch uses the 56rem container query the header navigation already uses.
    ────────────────────────────────────────────── */
 
-.mari-editor-section-nav {
+/* Header */
+.mari-editor-header--shell {
+  height: auto;
+  min-height: 4.25rem;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: 0.625rem;
+  padding: 0.75rem 1.5rem;
+}
+
+.mari-editor-header--shell .mari-editor-header-main {
+  flex: 1 1 0%;
+  gap: 0.75rem;
+}
+
+.mari-editor-header--shell .mari-editor-back {
+  flex: none;
+  padding-inline: 0.75rem;
+}
+
+.mari-editor-header--shell .mari-editor-avatar-tile {
+  height: 2.75rem;
+  width: 2.75rem;
+  border-radius: 9999px;
+}
+
+.mari-editor-header--shell .mari-editor-title,
+.mari-editor-header--shell .mari-editor-title-input {
+  font-size: 1.0625rem;
+}
+
+.mari-editor-header--shell .mari-editor-meta {
+  font-size: 0.75rem;
+}
+
+.mari-editor-header--shell .mari-editor-subtitle-input {
+  color: var(--marinara-editor-accent);
+  font-size: 0.75rem;
+}
+
+.mari-editor-header--shell .mari-editor-subtitle-input::placeholder {
+  color: var(--marinara-editor-accent);
+  opacity: 1;
+}
+
+.mari-editor-header--shell .mari-surface-close .mari-editor-action {
+  border-color: transparent;
+  background: none;
+}
+
+.mari-editor-header--shell .mari-editor-actions {
+  width: auto;
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* Side panel */
+.mari-editor-section-panel {
   display: flex;
   width: 16.75rem;
+  min-height: 0;
   flex: 0 0 16.75rem;
   flex-direction: column;
   gap: 0.625rem;
-  min-height: 0;
-  overflow-y: auto;
   border-right: 1px solid var(--marinara-editor-divider);
   background: color-mix(in srgb, var(--marinara-editor-surface-bg) 76%, transparent);
   padding: 0.875rem 0.75rem;
+}
+
+.mari-editor-drawer-head,
+.mari-editor-section-switcher,
+.mari-editor-dock {
+  display: none;
+}
+
+.mari-editor-section-search {
+  position: relative;
+  flex: none;
+}
+
+.mari-editor-section-search > svg {
+  position: absolute;
+  top: 50%;
+  left: 0.6875rem;
+  color: var(--marinara-editor-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.mari-editor-section-search > input {
+  width: 100%;
+  height: 2.25rem;
+  border-radius: 0.65625rem;
+  padding: 0 0.75rem 0 2rem;
+  font-size: 0.8125rem;
+}
+
+.mari-editor-section-nav {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 0%;
+  flex-direction: column;
+  gap: 0.125rem;
+  overflow-y: auto;
 }
 
 .mari-editor-section-group {
@@ -31,10 +124,18 @@
   text-transform: uppercase;
 }
 
+.mari-editor-section-empty {
+  margin: 0;
+  padding: 0.5rem 0.625rem;
+  color: var(--marinara-editor-muted);
+  font-size: 0.75rem;
+}
+
 .mari-editor-section-item {
   display: flex;
   width: 100%;
   min-height: 2.25rem;
+  flex: none;
   align-items: center;
   gap: 0.625rem;
   border: 1px solid transparent;
@@ -51,7 +152,9 @@
   background: var(--marinara-editor-control-bg-hover);
 }
 
-.mari-editor-section-item:focus-visible {
+.mari-editor-section-item:focus-visible,
+.mari-editor-section-switcher > button:focus-visible,
+.mari-editor-drawer-close:focus-visible {
   outline: 2px solid var(--marinara-editor-focus-ring);
   outline-offset: -2px;
 }
@@ -63,10 +166,6 @@
 }
 
 .mari-editor-section-item-icon {
-  color: var(--marinara-editor-muted);
-}
-
-.mari-editor-section-item[data-active="true"] .mari-editor-section-item-icon {
   color: var(--marinara-editor-accent);
 }
 
@@ -83,74 +182,505 @@
   color: var(--marinara-editor-muted);
   font-size: 0.71875rem;
   font-variant-numeric: tabular-nums;
+  font-weight: 400;
   white-space: nowrap;
 }
 
-.mari-editor-section-item-status[data-tone="bad"] {
-  color: var(--destructive);
+.mari-editor-section-item-status[data-tone="bad"],
+.mari-editor-section-chip[data-tone="bad"] {
+  color: var(--marinara-editor-danger, var(--destructive));
   font-weight: 600;
 }
 
-/* The switcher shows only where the side list does not. */
-.mari-editor-navigation--switcher {
-  display: none;
+/* Content: one section at a time, so the rule between stacked sections goes. */
+.mari-editor-main {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 0%;
+  flex-direction: column;
 }
 
-.mari-editor-navigation--switcher .mari-editor-navigation-select {
-  min-height: 2.75rem;
-  gap: 0.5rem;
-  border-color: var(--marinara-editor-border-strong);
-  border-radius: 0.75rem;
-  background: var(--marinara-editor-control-bg-hover);
-  padding: 0.375rem 0.75rem;
-  font-size: 0.875rem;
+.mari-editor-main .mari-editor-content {
+  padding: 1.25rem 1.5rem 1.75rem;
 }
 
-.mari-editor-navigation--switcher .mari-editor-navigation-icon {
+.mari-editor-main .mari-editor-content-inner {
+  max-width: 74rem;
+}
+
+.mari-editor-main [data-editor-section] + [data-editor-section] {
+  margin-block-start: 0;
+  border-top: 0;
+  padding-block-start: 0;
+}
+
+.mari-editor-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 1rem;
+}
+
+.mari-editor-section-title {
+  margin: 0;
+  color: var(--marinara-editor-text);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.mari-editor-section-chip {
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--marinara-editor-accent) 14%, transparent);
+  padding: 0.125rem 0.625rem;
   color: var(--marinara-editor-accent);
+  font-size: 0.71875rem;
+  font-weight: 600;
 }
 
-.mari-editor-navigation-status,
-.mari-editor-navigation-position {
+.mari-editor-section-chip[data-tone="bad"] {
+  background: var(--marinara-editor-danger-soft, transparent);
+}
+
+.mari-editor-section-aside {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-left: auto;
   color: var(--marinara-editor-muted);
   font-size: 0.75rem;
-  font-weight: 400;
 }
 
-.mari-editor-navigation-position {
-  font-variant-numeric: tabular-nums;
+/* The blocks sections are laid out with */
+.mari-editor-stack {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.mari-editor-grid {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+
+.mari-editor-grid--fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+
+.mari-editor-grid > * {
+  min-width: 0;
+}
+
+.mari-editor-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+  border: 1px solid var(--marinara-editor-border);
+  border-radius: 0.875rem;
+  padding: 0.875rem;
+}
+
+.mari-editor-card,
+.mari-editor-band,
+.mari-editor-main .mari-editor-panel {
+  background: color-mix(in srgb, var(--foreground) 4%, var(--marinara-editor-control-bg));
+}
+
+.mari-editor-card-title {
+  margin: 0;
+  color: var(--marinara-editor-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.mari-editor-label {
+  color: var(--marinara-editor-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.mari-editor-hint {
+  margin: 0;
+  color: var(--marinara-editor-muted);
+  font-size: 0.73125rem;
+}
+
+/* Basics: the picture, its actions and how the card looks in chat */
+.mari-editor-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.25rem;
+  border: 1px solid var(--marinara-editor-border);
+  border-radius: 0.875rem;
+  padding: 1rem;
+}
+
+.mari-editor-band-portrait {
+  position: relative;
+  display: flex;
+  height: 10.5rem;
+  width: 10.5rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--marinara-editor-border);
+  border-radius: 0.875rem;
+  background: var(--secondary);
+  color: var(--marinara-editor-muted);
+}
+
+.mari-editor-band-portrait img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.mari-editor-band-actions {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.625rem;
+}
+
+.mari-editor-band-eyebrow {
+  margin: 0 0 0.625rem;
+  color: var(--marinara-editor-muted);
+  font-size: 0.65625rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.mari-editor-labeled {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+/* Names and tags: the chips sit in the box they are typed into. */
+.mari-editor-chipbox {
+  position: relative;
+  display: flex;
+  min-height: 2.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  border: 1px solid var(--marinara-editor-border);
+  border-radius: 0.65625rem;
+  background: var(--marinara-editor-control-bg);
+  padding: 0.3125rem 0.625rem;
+}
+
+.mari-editor-chipbox:focus-within {
+  border-color: var(--marinara-editor-border-strong);
+}
+
+.mari-editor-chipbox .mari-editor-chipbox-input {
+  min-width: 7rem;
+  flex: 1 1 7rem;
+  border: 0;
+  background: transparent;
+  padding: 0.25rem 0;
+  font-size: 0.8125rem;
+  outline: none;
+  box-shadow: none;
+}
+
+.mari-editor-band-divider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--marinara-editor-divider);
+}
+
+.mari-editor-band-preview {
+  min-width: 14rem;
+  flex: 1 1 14rem;
+}
+
+/* In-chat preview */
+.mari-card-preview-avatar {
+  display: inline-flex;
+  height: 2.25rem;
+  width: 2.25rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--marinara-editor-control-bg-hover);
+  color: var(--marinara-editor-muted);
+}
+
+.mari-card-preview-avatar > img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+
+.mari-card-preview {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+}
+
+.mari-card-preview-name {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.mari-editor-navigation--switcher .mari-editor-navigation-menu {
-  width: 100%;
-  max-width: none;
-  max-height: min(60vh, 24rem);
+.mari-card-preview-bubble {
+  max-height: 10rem;
+  margin-top: 0.25rem;
   overflow-y: auto;
+  border-radius: 0.25rem 0.875rem 0.875rem;
+  background: var(--marinara-editor-control-bg-hover);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
-.mari-editor-navigation--switcher .mari-editor-navigation-menu-item {
-  min-height: 2.75rem;
-  font-size: 0.875rem;
-}
-
-.mari-editor-navigation--switcher .mari-editor-navigation-menu-item .mari-editor-navigation-icon {
+.mari-card-preview-hint {
+  margin: 0.375rem 0 0;
   color: var(--marinara-editor-muted);
+  font-size: 0.73125rem;
 }
 
-@container not (min-width: 56rem) {
-  .mari-editor-body--sections {
-    flex-direction: column;
+@container (min-width: 56rem) and (max-width: 64rem) {
+  .mari-editor-header--shell {
+    padding-inline: 1rem;
   }
 
-  .mari-editor-body--sections > .mari-editor-section-nav {
+  .mari-editor-header--shell .mari-editor-byline,
+  .mari-editor-header--shell .mari-editor-more-label {
     display: none;
   }
 
-  .mari-editor-body--sections > .mari-editor-navigation--switcher {
+  .mari-editor-header--shell .mari-editor-title-line .mari-editor-title-input {
+    max-width: 100%;
+  }
+}
+
+@container not (min-width: 56rem) {
+  .mari-editor-header--shell {
+    min-height: 3.5rem;
+    gap: 0.375rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .mari-editor-header--shell .mari-editor-header-main {
+    gap: 0.5rem;
+  }
+
+  .mari-editor-header--shell .mari-editor-action {
+    min-width: 2.25rem;
+    padding-inline: 0.5rem;
+  }
+
+  .mari-editor-header--shell .mari-editor-back-label,
+  .mari-editor-header--shell .mari-editor-more-label,
+  .mari-editor-header--shell .mari-editor-avatar-tile,
+  .mari-editor-header--shell .mari-editor-icon-tile,
+  .mari-editor-header--shell .mari-editor-byline,
+  .mari-editor-header--shell .mari-editor-secondary-line,
+  .mari-editor-header--shell .mari-editor-save-label,
+  .mari-editor-header--shell .mari-editor-revert:disabled,
+  .mari-editor-section-chip {
+    display: none;
+  }
+
+  /* The switcher already shows the name and status; the row keeps the help and the section's own actions, and the
+     heading stays for screen readers. */
+  .mari-editor-section-head {
+    position: relative;
+    margin-bottom: 0.5rem;
+  }
+
+  .mari-editor-section-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .mari-editor-header--shell .mari-editor-title,
+  .mari-editor-header--shell .mari-editor-title-input,
+  .mari-editor-header--shell .mari-editor-title-line .mari-editor-title-input {
+    width: 100%;
+    max-width: 100%;
+    flex: 1 1 auto;
+    font-size: 0.90625rem;
+  }
+
+  /* Save stays labelled where there is room for it beside the name. */
+  .mari-editor-header--shell .mari-editor-action--primary .mari-editor-save-label {
+    display: inline;
+  }
+
+  .mari-editor-header--shell .mari-editor-title-input {
+    text-overflow: ellipsis;
+  }
+
+  /* The save state has a line of its own under the name, so no label can reach the buttons. */
+  .mari-editor-header--shell:has(.mari-editor-status) {
+    position: relative;
+    padding-block: 0.375rem 1.25rem;
+  }
+
+  .mari-editor-header--shell .mari-editor-status[data-state] {
+    position: absolute;
+    bottom: 0.375rem;
+    left: 3.5rem;
+    font-size: 0.6875rem;
+    pointer-events: none;
+  }
+
+  .mari-editor-header--shell .mari-editor-status[data-state] .mari-editor-status-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .mari-editor-section-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    background: rgb(0 0 0 / 0.62);
+  }
+
+  .mari-editor-section-panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 41;
+    width: min(19.5rem, 86%);
+    background: var(--marinara-editor-bg, var(--background));
+    visibility: hidden;
+    transform: translateX(-102%);
+    transition:
+      transform 200ms ease,
+      visibility 200ms;
+  }
+
+  .mari-editor-section-panel[data-open="true"] {
+    visibility: visible;
+    transform: none;
+    /* Visible at once, so focus can move into the panel as it opens. */
+    transition: transform 200ms ease;
+  }
+
+  .mari-editor-drawer-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.625rem;
+  }
+
+  .mari-editor-drawer-close {
+    display: inline-flex;
+    height: 2.75rem;
+    width: 2.75rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.75rem;
+    color: var(--marinara-editor-muted);
+  }
+
+  .mari-editor-section-item {
+    min-height: 2.75rem;
+    font-size: 0.875rem;
+  }
+
+  .mari-editor-section-search > input {
+    height: 2.75rem;
+  }
+
+  .mari-editor-section-switcher {
     display: block;
     flex: none;
-    border-bottom: 1px solid var(--marinara-editor-divider);
     padding: 0.5rem 1rem;
+  }
+
+  .mari-editor-section-switcher > button {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px solid var(--marinara-editor-border-strong);
+    border-radius: 0.75rem;
+    background: var(--marinara-editor-control-bg-hover);
+    padding: 0.375rem 0.75rem;
+    color: var(--marinara-editor-text);
+    font-size: 0.875rem;
+    text-align: left;
+  }
+
+  .mari-editor-section-position {
+    flex: none;
+    margin-left: auto;
+    color: var(--marinara-editor-muted);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .mari-editor-main .mari-editor-content {
+    padding: 0.75rem 1rem 1.25rem;
+  }
+
+  .mari-editor-band-portrait {
+    height: auto;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+  }
+
+  .mari-editor-band-divider,
+  .mari-editor-band-preview {
+    display: none;
+  }
+
+  .mari-editor-dock {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.625rem;
+    border-top: 1px solid var(--marinara-editor-divider);
+    background: color-mix(in srgb, var(--marinara-editor-surface-bg) 76%, transparent);
+    padding: 0.5rem 1rem;
+  }
+}
+
+@container (max-width: 22.5rem) {
+  .mari-editor-header--shell .mari-editor-action--primary .mari-editor-save-label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mari-editor-section-panel {
+    transition: none;
   }
 }

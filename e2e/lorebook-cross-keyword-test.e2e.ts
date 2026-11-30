@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { readFileSync } from "node:fs";
 import type { Lorebook, LorebookEntry } from "../packages/shared/src/types/lorebook.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
+import { openEditorSection } from "./editor-sections.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -67,6 +68,7 @@ async function open(page: Page, book: Lorebook, theme: "dark" | "light") {
   await clickTopbarPanel(page, "lorebooks");
   await page.getByPlaceholder("Search lorebooks", { exact: true }).fill(book.name);
   await page.getByText(book.name, { exact: true }).click();
+  await openEditorSection(page, "Entries");
   const keyword = page.getByRole("button", { name: /^Keyword test(?:\s|$)/ });
   await expect(keyword).toBeVisible();
   const text = page.getByPlaceholder("Paste a paragraph or sample messages here…", { exact: true });
