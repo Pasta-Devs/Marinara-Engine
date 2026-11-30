@@ -74,7 +74,9 @@ test("mobile: Mari's composer sits on the bottom edge right after the keyboard c
             ),
           ),
       );
-    expect(await dockGap()).toBe(0);
+    // Her pane springs in from 14 px up at 98.5% scale for about 350 ms, and the textarea counts as visible from
+    // its first, transparent frame, so the starting position is read once she has landed.
+    await expect.poll(dockGap).toBe(0);
 
     for (let round = 0; round < 2; round += 1) {
       await composer.focus();
