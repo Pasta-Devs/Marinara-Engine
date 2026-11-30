@@ -54,10 +54,10 @@ import type { MariFieldReview } from "../lib/mari-editor-fields";
 import {
   isMariFloatZone,
   normalizeMariFloatRect,
-  type MariFloatDock,
   type MariFloatRect,
   type MariFloatZone,
 } from "../lib/mari-float-layout";
+import type { FloatDock, FloatDocks } from "../lib/snap-dock-layout";
 import {
   readSeasonalPreview,
   seasonalThemeFor,
@@ -842,8 +842,11 @@ export interface UIState {
   mariFloatZone: MariFloatZone | null;
   /** A side dock's width in CSS px, once resized there; null is the default. This device only. */
   mariFloatDockWidth: number | null;
-  /** Where she is docked while her pane shows, so the app shell makes room. Not persisted. */
-  mariFloatDock: MariFloatDock | null;
+  /**
+   * Floating windows docked at a side right now, by id (Prof. Mari is "mari"), so the app shell makes room
+   * (#9818, #10004). Each window publishes its own dock while it shows docked. Not persisted.
+   */
+  floatDocks: FloatDocks;
   /** Desktop: Prof. Mari docks as a companion panel beside an open editor (header toggle). */
   mariCompanionDocked: boolean;
   /** Companion panel width in rem. */
@@ -1468,7 +1471,8 @@ export interface UIState {
   setMariFloating: (floating: boolean) => void;
   setMariFloatPlace: (rect: MariFloatRect | null, zone: MariFloatZone | null) => void;
   setMariFloatDockWidth: (width: number | null) => void;
-  setMariFloatDock: (dock: MariFloatDock | null) => void;
+  /** Publishes (or clears, with null) where window `id` is docked, for AppShell to make room (#10004). */
+  setFloatDock: (id: string, dock: FloatDock | null) => void;
   setMariCompanionDocked: (docked: boolean) => void;
   setMariCompanionWidthRem: (width: number) => void;
   setMariCompanionRoot: (root: HTMLElement | null) => void;
@@ -2562,7 +2566,7 @@ export const useUIStore = create<UIState>()(
         mariFloatRect: null,
         mariFloatZone: null,
         mariFloatDockWidth: null,
-        mariFloatDock: null,
+        floatDocks: {},
         mariCompanionDocked: true,
         mariCompanionWidthRem: MARI_COMPANION_WIDTH_DEFAULT_REM,
         mariCompanionRoot: null,
@@ -3028,7 +3032,15 @@ export const useUIStore = create<UIState>()(
         setMariFloatPlace: (rect, zone) => set({ mariFloatRect: rect, mariFloatZone: zone }),
         setMariFloatDockWidth: (width) =>
           set({ mariFloatDockWidth: typeof width === "number" && Number.isFinite(width) ? Math.round(width) : null }),
-        setMariFloatDock: (dock) => set({ mariFloatDock: dock }),
+        setFloatDock: (id, dock) =>
+          set((state) => {
+            const current = state.floatDocks[id];
+            if (dock ? current?.side === dock.side && current.width === dock.width : !current) return state;
+            const floatDocks = { ...state.floatDocks };
+            if (dock) floatDocks[id] = dock;
+            else delete floatDocks[id];
+            return { floatDocks };
+          }),
         setMariCompanionDocked: (docked) => set({ mariCompanionDocked: docked }),
         setMariCompanionWidthRem: (width) => set({ mariCompanionWidthRem: normalizeMariCompanionWidthRem(width) }),
         setMariCompanionRoot: (root) => set({ mariCompanionRoot: root }),
@@ -4506,7 +4518,7 @@ export const useUIStore = create<UIState>()(
             typeof persisted.mariFloatDockWidth === "number" && Number.isFinite(persisted.mariFloatDockWidth)
               ? persisted.mariFloatDockWidth
               : null,
-          mariFloatDock: null,
+          floatDocks: {},
           mariCompanionDocked: persisted.mariCompanionDocked !== false,
           mariCompanionWidthRem: normalizeMariCompanionWidthRem(persisted.mariCompanionWidthRem),
           omnibarWindowWidthRem: normalizeOmnibarWindowWidthRem(persisted.omnibarWindowWidthRem),

@@ -4,6 +4,7 @@ import { useMatchMedia } from "../../../hooks/use-match-media";
 import {
   clampMariFloatRect,
   drawnMariFloatRect,
+  MARI_DOCK_ID,
   MARI_FLOAT_EDGE_PX,
   mariFloatDockWidth,
   mariFloatZoneAt,
@@ -18,6 +19,7 @@ import {
   type MariFloatZone,
 } from "../../../lib/mari-float-layout";
 import { useUIStore } from "../../../stores/ui.store";
+import { floatDockSpace, writeFloatZonePreview } from "../../ui/FloatZonePreview";
 import { WindowResizeGrip, isWindowResizeCorner } from "../../ui/WindowResizeGrip";
 import { mariCompanionDockRect } from "./use-mari-companion";
 
@@ -34,8 +36,6 @@ const readView = (): MariFloatView => ({
   height: window.innerHeight,
   top: document.querySelector('[data-component="TopBar"]')?.getBoundingClientRect().bottom ?? 0,
 });
-/** The app shell's room for her side dock (AppShell). A dock resize moves it by hand; the store commits on release. */
-const dockSpace = () => document.querySelector<HTMLElement>('[data-component="MariDockSpace"]');
 
 /**
  * Her rectangle goes on the omnibar overlay, not on her panel: the panel and the frame of resize handles beside it
@@ -49,28 +49,6 @@ function writeRect(panel: HTMLElement | null, rect: MariFloatRect) {
   panel.style.setProperty("--mari-float-top", `${rect.top}px`);
   panel.style.setProperty("--mari-float-width", `${rect.width}px`);
   panel.style.setProperty("--mari-float-height", `${rect.height}px`);
-}
-
-/** How long the outline takes to fade (matches the CSS transition); it stays put meanwhile. */
-const PREVIEW_FADE_MS = 120;
-
-/**
- * The zone outline grows out of her window into the zone, like Windows Snap (CSS transitions it while shown).
- * Leaving the zone, it fades where it is instead of shrinking back across the screen; once faded it rides along
- * with her, hidden, so the next zone grows out of her window again.
- */
-function writePreview(preview: HTMLElement | null, rect: MariFloatRect, shown: boolean) {
-  if (!preview) return;
-  if (!shown) {
-    if (preview.dataset.shown === "true") {
-      preview.dataset.shown = "false";
-      preview.dataset.hiddenAt = String(performance.now());
-      return;
-    }
-    if (performance.now() - Number(preview.dataset.hiddenAt ?? 0) < PREVIEW_FADE_MS) return;
-  }
-  writeRect(preview, rect);
-  preview.dataset.shown = shown ? "true" : "false";
 }
 
 /** How far her companion panel has to be pulled before it tears off into a floating window: a deliberate pull. */
@@ -133,8 +111,8 @@ export function useMariFloat(
   const dockSide = active && (zone === "left" || zone === "right") ? zone : null;
   useLayoutEffect(() => {
     if (!dockSide) return;
-    useUIStore.getState().setMariFloatDock({ side: dockSide, width });
-    return () => useUIStore.getState().setMariFloatDock(null);
+    useUIStore.getState().setFloatDock(MARI_DOCK_ID, { side: dockSide, width });
+    return () => useUIStore.getState().setFloatDock(MARI_DOCK_ID, null);
   }, [dockSide, width]);
 
   // One gesture at a time: a second press (another finger, a pen) while one runs is ignored.
@@ -195,7 +173,7 @@ export function useMariFloat(
       }
       writeRect(host, settled);
       // The outline melts into where she landed.
-      writePreview(previewRef.current, settled, false);
+      writeFloatZonePreview(previewRef.current, settled, false);
     };
     handle.addEventListener("pointermove", move);
     handle.addEventListener("pointerup", end);
@@ -276,7 +254,7 @@ export function useMariFloat(
           store.setMariCompanionDocked(false);
         }
         if (!moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return null;
-        if (!moved && fromDock) useUIStore.getState().setMariFloatDock(null);
+        if (!moved && fromDock) useUIStore.getState().setFloatDock(MARI_DOCK_ID, null);
         moved = true;
         if (move.clientY > MARI_FLOAT_EDGE_PX) topArmed = true;
         target = mariFloatZoneAt(move.clientX, move.clientY, view, topArmed);
@@ -291,7 +269,7 @@ export function useMariFloat(
             : target
               ? mariFloatZoneRect(target, view, dock)
               : next;
-        writePreview(previewRef.current, zoneRect, target !== null);
+        writeFloatZonePreview(previewRef.current, zoneRect, target !== null);
         return next;
       },
       (last) => {
@@ -307,14 +285,17 @@ export function useMariFloat(
         // Back into a side dock (the same one too, which changes nothing the publishing effect watches): the app
         // makes room again.
         if ((target === "left" || target === "right") && activeRef.current) {
-          ui.setMariFloatDock({ side: target, width: mariFloatDockWidth(ui.mariFloatDockWidth, view, remPx()) });
+          ui.setFloatDock(MARI_DOCK_ID, {
+            side: target,
+            width: mariFloatDockWidth(ui.mariFloatDockWidth, view, remPx()),
+          });
         }
       },
       () => {
         // A cancelled drag out of a dock leaves her docked: the app gets its room back.
         const now = useUIStore.getState();
         if (moved && fromDock && activeRef.current && (now.mariFloatZone === "left" || now.mariFloatZone === "right")) {
-          now.setMariFloatDock({
+          now.setFloatDock(MARI_DOCK_ID, {
             side: now.mariFloatZone,
             width: mariFloatDockWidth(now.mariFloatDockWidth, view, remPx()),
           });
@@ -334,7 +315,7 @@ export function useMariFloat(
     const side = useUIStore.getState().mariFloatZone;
     // Docked, only her inner edge resizes her, and the app's room for her follows it without its slide.
     if (side === "left" || side === "right") {
-      const space = dockSpace();
+      const space = floatDockSpace(MARI_DOCK_ID);
       if (space) space.style.transition = "none";
       track(
         event,

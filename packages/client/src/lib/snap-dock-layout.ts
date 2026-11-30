@@ -1,0 +1,225 @@
+/**
+ * Snap zones and side docks for floating windows (#10004), first built for Prof. Mari (#9818). Pure, so the
+ * regressions can drive it without a DOM.
+ *
+ * A float has a free rectangle (dragged and resized by hand) and, optionally, a snap zone. While a zone is set,
+ * the zone decides the drawn rectangle and the free one is kept for when the window is dragged out of it.
+ * The side zones dock a window like a sidebar: full height, flush with the screen edge (or with the docks outside
+ * it), and the app makes room for it (AppShell reads the dock registry). The top zone fills the screen below the
+ * app's top bar, which stays in view.
+ */
+
+import type { ResizeEdge } from "./floating-window-layout";
+
+export type SnapZone = "left" | "right" | "max";
+export type DockSide = "left" | "right";
+
+/** Where a window is docked right now, for the app shell to make room: published while it shows in a side zone. */
+export interface FloatDock {
+  side: DockSide;
+  width: number;
+}
+
+/** Every window docked right now, by id (`ui.store` `floatDocks`). */
+export type FloatDocks = Readonly<Record<string, FloatDock>>;
+
+export interface FloatRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface FloatView {
+  width: number;
+  height: number;
+  /** The bottom of the app's top bar: the top zone starts below it. */
+  top?: number;
+}
+
+/** The smallest size a window can be dragged or docked to. */
+export interface FloatLimits {
+  minWidth: number;
+  minHeight: number;
+}
+
+/** Room kept between a window and the screen edge in the top zone. */
+export const SNAP_GAP_PX = 12;
+/**
+ * How close to an edge the pointer has to be for that edge's zone. Windows snaps when the cursor hits the screen
+ * edge, where it stops; in a browser the pointer runs on past the page, so the band is wider (about 1cm at 96dpi,
+ * a little over GTK's 20px Aero Snap edge region).
+ */
+export const SNAP_EDGE_PX = 36;
+/** A side dock's width until it is resized there: about the Chats sidebar's. */
+export const DOCK_DEFAULT_REM = 28;
+/** The top zone's distance below the top bar. */
+const MAX_TOP_GAP_PX = 6;
+/**
+ * Docks listed here sit outside the others on their side, in this order. Prof. Mari keeps the screen edge: she is
+ * the one you talk to. Windows not listed follow, by id, so the order never depends on which docked first.
+ */
+export const FLOAT_DOCK_ORDER: readonly string[] = ["mari"];
+
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
+
+export function isSnapZone(value: unknown): value is SnapZone {
+  return value === "left" || value === "right" || value === "max";
+}
+
+export function isDockSide(value: unknown): value is DockSide {
+  return value === "left" || value === "right";
+}
+
+export function normalizeFloatRect(value: unknown): FloatRect | null {
+  if (!value || typeof value !== "object") return null;
+  const { left, top, width, height } = value as Record<string, unknown>;
+  const numbers = [left, top, width, height];
+  if (!numbers.every((n) => typeof n === "number" && Number.isFinite(n))) return null;
+  return { left: left as number, top: top as number, width: width as number, height: height as number };
+}
+
+/** Keeps a free window on screen and at least the minimum size, shrinking it when the screen got smaller. */
+export function clampFloatRect(rect: FloatRect, view: FloatView, limits: FloatLimits): FloatRect {
+  const width = clamp(rect.width, Math.min(limits.minWidth, view.width), view.width);
+  const height = clamp(rect.height, Math.min(limits.minHeight, view.height), view.height);
+  return {
+    left: Math.round(clamp(rect.left, 0, view.width - width)),
+    top: Math.round(clamp(rect.top, 0, view.height - height)),
+    width: Math.round(width),
+    height: Math.round(height),
+  };
+}
+
+/** A side dock's width: the saved one (or the default), at least the minimum and at most half the screen. */
+export function floatDockWidth(saved: number | null, view: FloatView, remPx: number, limits: FloatLimits): number {
+  const width = saved ?? DOCK_DEFAULT_REM * remPx;
+  const max = Math.floor(view.width / 2);
+  return Math.round(clamp(width, Math.min(limits.minWidth, max), max));
+}
+
+/**
+ * A zone's rectangle. `dockWidth` is the side dock's width (floatDockWidth); `outside` is the width of the docks
+ * that sit between this one and the screen edge (outsideDockWidth).
+ */
+export function snapZoneRect(zone: SnapZone, view: FloatView, dockWidth: number, outside = 0): FloatRect {
+  if (zone === "max") {
+    const gap = SNAP_GAP_PX;
+    const top = view.top ? Math.round(view.top + MAX_TOP_GAP_PX) : gap;
+    return { left: gap, top, width: view.width - 2 * gap, height: Math.max(0, view.height - top - gap) };
+  }
+  return {
+    left: zone === "left" ? outside : view.width - outside - dockWidth,
+    top: 0,
+    width: dockWidth,
+    height: view.height,
+  };
+}
+
+/** Dragging a side dock's inner edge by dx: the left dock grows to the right, the right one to the left. */
+export function resizeFloatDock(
+  start: number,
+  side: DockSide,
+  dx: number,
+  view: FloatView,
+  limits: FloatLimits,
+): number {
+  return Math.round(clamp(side === "left" ? start + dx : start - dx, limits.minWidth, Math.floor(view.width / 2)));
+}
+
+/**
+ * The zone a drag would land in with the pointer here; the top edge wins in the corners. `allowTop` is false until
+ * the pointer has been below the top band during this drag: a header can start inside it (docked, or full screen),
+ * and a sideways pull must not fill the screen.
+ */
+export function snapZoneAt(x: number, y: number, view: FloatView, allowTop = true): SnapZone | null {
+  if (allowTop && y <= SNAP_EDGE_PX) return "max";
+  if (x <= SNAP_EDGE_PX) return "left";
+  if (x >= view.width - 1 - SNAP_EDGE_PX) return "right";
+  return null;
+}
+
+/**
+ * Dragging a snapped window out of its zone gives it back its free size, under the pointer at the same share of
+ * its width it was grabbed at, like a snapped window in Windows.
+ */
+export function unsnapFloatRect(free: FloatRect, snapped: FloatRect, pointer: { x: number; y: number }): FloatRect {
+  const share = snapped.width > 0 ? (pointer.x - snapped.left) / snapped.width : 0.5;
+  return {
+    ...free,
+    left: pointer.x - share * free.width,
+    // The header stays under the pointer: same distance from the top as when it was grabbed.
+    top: snapped.top,
+  };
+}
+
+/** A resize from `edge` by (dx, dy), never smaller than the minimum and never past the screen. */
+export function resizeFloatRect(
+  start: FloatRect,
+  edge: ResizeEdge,
+  dx: number,
+  dy: number,
+  view: FloatView,
+  limits: FloatLimits,
+): FloatRect {
+  let { left, top, width, height } = start;
+  const right = left + width;
+  const bottom = top + height;
+  if (edge.includes("e")) {
+    width = clamp(width + dx, Math.min(limits.minWidth, view.width - left), view.width - left);
+  }
+  if (edge.includes("s")) {
+    height = clamp(height + dy, Math.min(limits.minHeight, view.height - top), view.height - top);
+  }
+  if (edge.includes("w")) {
+    left = clamp(left + dx, 0, right - limits.minWidth);
+    width = right - left;
+  }
+  if (edge.includes("n")) {
+    top = clamp(top + dy, 0, bottom - limits.minHeight);
+    height = bottom - top;
+  }
+  return { left: Math.round(left), top: Math.round(top), width: Math.round(width), height: Math.round(height) };
+}
+
+const dockRank = (id: string) => {
+  const index = FLOAT_DOCK_ORDER.indexOf(id);
+  return index === -1 ? FLOAT_DOCK_ORDER.length : index;
+};
+
+/** The docks on one side, outermost first (FLOAT_DOCK_ORDER, then by id). */
+export function docksOnSide(docks: FloatDocks, side: DockSide): { id: string; width: number }[] {
+  return Object.entries(docks)
+    .filter(([, dock]) => dock.side === side)
+    .map(([id, dock]) => ({ id, width: dock.width }))
+    .sort((a, b) => dockRank(a.id) - dockRank(b.id) || a.id.localeCompare(b.id));
+}
+
+/** How much room the docks take on each side. */
+export function floatDockInsets(docks: FloatDocks): { left: number; right: number } {
+  const sum = (side: DockSide) => docksOnSide(docks, side).reduce((total, dock) => total + dock.width, 0);
+  return { left: sum("left"), right: sum("right") };
+}
+
+/**
+ * The width of the docks between window `id` and the screen edge on `side`, whether or not `id` is docked there
+ * yet: where its side zone starts.
+ */
+export function outsideDockWidth(docks: FloatDocks, id: string, side: DockSide): number {
+  const others = docksOnSide(Object.fromEntries(Object.entries(docks).filter(([other]) => other !== id)), side);
+  const rank = dockRank(id);
+  return others
+    .filter((dock) => dockRank(dock.id) < rank || (dockRank(dock.id) === rank && dock.id.localeCompare(id) < 0))
+    .reduce((total, dock) => total + dock.width, 0);
+}
+
+/**
+ * The flex `order` of a dock's room in the AppShell row: left docks before the sidebar (order -1), right docks
+ * after everything; the outermost furthest out.
+ */
+export function floatDockOrder(docks: FloatDocks, id: string): number | undefined {
+  const dock = docks[id];
+  if (!dock) return undefined;
+  const position = docksOnSide(docks, dock.side).findIndex((entry) => entry.id === id);
+  return dock.side === "left" ? -10 + position : 10 - position;
+}

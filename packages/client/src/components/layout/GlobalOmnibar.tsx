@@ -167,6 +167,7 @@ import { buildOmnibarPreviewActions } from "./omnibar/omnibar-preview-actions";
 import { createOmnibarKeyHandlers } from "./omnibar/omnibar-keyboard";
 import { MariCompanionResizeHandle, MariSheetHandle, useMariCompanion } from "./omnibar/use-mari-companion";
 import { MariFloatResizeHandles, useMariFloat } from "./omnibar/use-mari-float";
+import { FloatZonePreview } from "../ui/FloatZonePreview";
 import { useOmnibarEntityRows } from "./omnibar/use-omnibar-entity-rows";
 import { useOmnibarMessageSearch } from "./omnibar/use-omnibar-message-search";
 import { useOmnibarScreenContext } from "./omnibar/use-omnibar-screen-context";
@@ -2505,9 +2506,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
 
       {float.active ? <MariFloatResizeHandles onResizePointerDown={float.onResizePointerDown} /> : null}
       {/* Where a drag would snap her, drawn under her window while she is held over that edge. use-mari-float moves it. */}
-      {float.active ? (
-        <div ref={float.previewRef} aria-hidden="true" data-shown="false" className="mari-float-zone-preview" />
-      ) : null}
+      {float.active ? <FloatZonePreview ref={float.previewRef} className="mari-float-zone-preview" /> : null}
 
       <AnimatePresence>
         {fieldFlight ? (
