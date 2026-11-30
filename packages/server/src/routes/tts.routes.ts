@@ -31,8 +31,10 @@ import {
   type TTSVoicesResponse,
   TTS_SOURCE_DEFAULTS,
   TTS_SOURCES,
-  BUILTIN_TTS_CONNECTION_ID,
   BUILTIN_TTS_DEFAULT_VOICE,
+  ttsSourceOfConnectionId,
+  ttsSourceProfileOf,
+  ttsSourceSpeaksOnItsOwn,
 } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { builtinTtsService } from "../services/sidecar/builtin-tts.service.js";
@@ -484,16 +486,24 @@ export async function resolveAudioConfig(
   requestedConnectionId?: string | null,
 ): Promise<ResolvedAudioConfig> {
   const cfg = await loadConfig(storage);
-  // The built-in voice model has no connection row; while none of its models is downloaded it resolves as a
-  // missing connection does.
-  if (requestedConnectionId === BUILTIN_TTS_CONNECTION_ID && builtinTtsService.isDownloaded()) {
-    const profile = withActiveSourceProfile(cfg).sourceProfiles.builtin;
+  // A source on this device (`tts-source:`) has no connection row and speaks with its own settings. One that cannot
+  // speak now, such as the built-in model with nothing downloaded or a source with no key left, is unavailable.
+  const ownSource = ttsSourceOfConnectionId(requestedConnectionId);
+  if (ownSource) {
+    if (!ttsSourceSpeaksOnItsOwn(cfg, ownSource, builtinTtsService.isDownloaded())) {
+      return { ...cfg, apiKey: "", connectionUnavailable: true };
+    }
+    const profile = ttsSourceProfileOf(cfg, ownSource);
     return {
       ...cfg,
+      ...profile,
       enabled: true,
-      source: "builtin",
+      source: ownSource,
+      // A profile's key is stored encrypted; the card's own source's key was decrypted above.
+      apiKey: profile === cfg ? cfg.apiKey : decryptApiKey(profile?.apiKey ?? ""),
+      baseUrl: profile?.baseUrl || TTS_SOURCE_DEFAULTS[ownSource].baseUrl,
+      model: profile?.model || TTS_SOURCE_DEFAULTS[ownSource].model,
       voice: profile?.voice ?? "",
-      speed: profile?.speed ?? cfg.speed,
     };
   }
   const chosenConnectionId = cfg.connectionId.trim();
@@ -568,24 +578,27 @@ export async function resolveAudioConfig(
 }
 
 /**
- * The narrator's own source (#9970) for a narration line, or null while narration uses the main source: none is
- * set, the separate narrator voice is off, or the chosen connection or built-in model is gone.
+ * The narrator's own source (#9970), resolved, or null while narration reads with the main source: none is set, the
+ * separate narrator voice is off, the chosen source is gone, or it is ElevenLabs with no voice to read with.
  */
-async function usableNarratorSource(
+async function resolveNarratorSource(
+  storage: ReturnType<typeof createAppSettingsStorage>,
   connections: ReturnType<typeof createConnectionsStorage>,
   config: TTSConfig,
-): Promise<string | null> {
+): Promise<ResolvedAudioConfig | null> {
   const id = config.narratorVoiceEnabled ? config.narratorSource.trim() : "";
   if (!id) return null;
-  if (id === BUILTIN_TTS_CONNECTION_ID) return builtinTtsService.isDownloaded() ? id : null;
-  const row = await connections.getWithKey(id);
-  if (row?.provider === "audio") return id;
-  // Every narration line asks again, so a missing source is reported once a minute, not once a line.
+  // resolveAudioConfig answers a missing row with another connection, so a deleted narrator row stops here.
+  const exists = !!ttsSourceOfConnectionId(id) || (await connections.getById(id))?.provider === "audio";
+  const narrator = exists ? await resolveAudioConfig(storage, connections, id) : null;
+  const voiced = narrator?.source !== "elevenlabs" || !!(config.narratorSourceVoice || narrator.voice);
+  if (narrator && !narrator.connectionUnavailable && voiced) return narrator;
+  // Every narration line asks again, so this is reported once a minute, not once a line.
   logRateLimited(
     "warn",
     `tts-narrator-source:${id}`,
     { connectionId: id },
-    "The narrator's audio connection is missing or unavailable; narrating with the main source",
+    "The narrator's voice source is missing, unavailable or has no voice; narrating with the main source",
   );
   return null;
 }
@@ -1308,8 +1321,19 @@ export async function ttsRoutes(app: FastifyInstance) {
     const cfg = parseStoredConfig(raw);
     // With an Audio connection chosen, every reader sees the adapter, address and model it speaks with.
     const identity = await readChosenConnectionIdentity(connections, cfg.connectionId.trim());
+    // Readers key the narrator's clips by its source's identity, and leave narration to the main source without one.
+    const narrator = await resolveNarratorSource(storage, connections, cfg);
     const view = { ...maskTTSConfigForResponse(cfg), ...identity };
-    return { ...view, local: ttsRunsLocally(view) } satisfies TTSConfigResponse;
+    return {
+      ...view,
+      local: ttsRunsLocally(view),
+      narratorSourceIdentity: narrator && {
+        source: narrator.source,
+        baseUrl: narrator.baseUrl,
+        model: narrator.model,
+        voice: narrator.voice,
+      },
+    } satisfies TTSConfigResponse;
   });
 
   /**
@@ -1584,8 +1608,8 @@ export async function ttsRoutes(app: FastifyInstance) {
     }
 
     // Narration goes to the narrator's own source with its own voice; without one it reads as before.
-    const narratorSource = narrator ? await usableNarratorSource(connections, mainCfg) : null;
-    const cfg = narratorSource ? await resolveAudioConfig(storage, connections, narratorSource) : mainCfg;
+    const narratorCfg = narrator ? await resolveNarratorSource(storage, connections, mainCfg) : null;
+    const cfg = narratorCfg ?? mainCfg;
 
     if (cfg.connectionUnavailable) {
       return reply.status(409).send({ error: TTS_CONNECTION_UNAVAILABLE });
@@ -1599,7 +1623,7 @@ export async function ttsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "xAI API key is not configured" });
     }
 
-    const requestVoice = resolveTTSRequestVoice(cfg.voice, narratorSource ? mainCfg.narratorSourceVoice : voice);
+    const requestVoice = resolveTTSRequestVoice(cfg.voice, narratorCfg ? mainCfg.narratorSourceVoice : voice);
 
     // The built-in voice model runs inside Marinara: no address, key or request to a server.
     if (cfg.source === "builtin") {

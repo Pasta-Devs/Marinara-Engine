@@ -34,6 +34,8 @@ function settle(qc: ReturnType<typeof useQueryClient>, status?: BuiltinTtsStatus
   if (status) qc.setQueryData(builtinTtsKey, status);
   void qc.invalidateQueries({ queryKey: builtinTtsKey });
   void qc.invalidateQueries({ queryKey: ["tts", "voices"] });
+  // The TTS settings say whether the narrator's own source can still read (#9970), and it can be this model.
+  void qc.invalidateQueries({ queryKey: ["tts", "config"] });
 }
 
 function useBuiltinTtsAction<TInput>(run: (input: TInput) => Promise<BuiltinTtsStatus>) {

@@ -12,6 +12,7 @@ import {
   buildTTSVoiceRequests,
   extractDialogueUtterances,
   getTTSNarratorSource,
+  getTTSNarratorSourceCacheKeyParts,
   getTTSPersonaVoice,
   isTTSNarratorSourceLine,
   resolveTTSNarratorVoice,
@@ -62,6 +63,7 @@ const dependencies = {
   normalizeGameTtsEmotion,
   splitTTSChunks,
   getTTSNarratorSource,
+  getTTSNarratorSourceCacheKeyParts,
   getTTSPersonaVoice,
   isTTSNarratorSourceLine,
   resolveTTSNarratorVoice,
@@ -270,13 +272,25 @@ assert.equal(
   "Game narration keeps its dedicated voice alongside the assigned persona",
 );
 // #9970: with a narrator source of its own, Game narration goes there even with no voice on the main source.
-assert.equal(
-  game.request(
-    { ...main, type: "narration", content: "The room grows quiet." },
-    { ...config, voice: "", narratorVoiceEnabled: true, narratorSource: "narrator-connection" },
-  )?.narrator,
-  true,
-);
+const gameNarration: NarrationSegment = { ...main, type: "narration", content: "The room grows quiet." };
+const narratorIdentity = { source: "openai" as const, baseUrl: "http://narrator/v1", model: "kokoro", voice: "" };
+const narratorSourceConfig = {
+  ...config,
+  voice: "",
+  narratorVoiceEnabled: true,
+  narratorSource: "narrator-connection",
+  narratorSourceIdentity: narratorIdentity,
+};
+const narratorRequest = game.request(gameNarration, narratorSourceConfig);
+assert.equal(narratorRequest?.narrator, true);
+// A source the server no longer reports leaves narration to the main source: ElevenLabs with no voice skips it.
+const narratorSourceGone = { ...narratorSourceConfig, narratorSourceIdentity: null };
+assert.equal(game.request(gameNarration, narratorSourceGone), null);
+// A new model on the narrator's source makes new narration clips.
+const narratorOnNewModel = { ...narratorSourceConfig, narratorSourceIdentity: { ...narratorIdentity, model: "v4" } };
+assert.notEqual(game.signature(narratorOnNewModel), game.signature(narratorSourceConfig));
+const narratorJob = game.jobs("narration", [narratorRequest!], narratorSourceConfig)[0]!;
+assert.notEqual(game.textKey(narratorOnNewModel, narratorJob), game.textKey(narratorSourceConfig, narratorJob));
 
 // Execute the component's actual blocking effect with finished and interrupted playback state.
 function mentionsIdentifier(node: ts.Node, name: string): boolean {

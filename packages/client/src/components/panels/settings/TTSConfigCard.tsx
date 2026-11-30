@@ -26,6 +26,7 @@ import {
 } from "../../../lib/tts-audio-cache";
 import { parseCharacterDisplayData } from "../../../lib/character-display";
 import { filterTTSConnections } from "../../../lib/connection-filters";
+import { voiceSources } from "../../../lib/connection-jobs";
 import type {
   TTSConfig,
   TTSConnectionProfile,
@@ -38,7 +39,6 @@ import type {
   TTSConversationCallAudioInputMode,
 } from "@marinara-engine/shared";
 import {
-  BUILTIN_TTS_CONNECTION_ID,
   ELEVENLABS_TTS_LANGUAGE_OPTIONS,
   elevenLabsModelSupportsSpeed,
   TTS_API_KEY_MASK,
@@ -46,7 +46,9 @@ import {
   TTS_DIALOGUE_PAUSE_MAX_SECONDS,
   TTS_DIALOGUE_PAUSE_MIN_SECONDS,
   TTS_REQUEST_TIMEOUT_MS,
+  TTS_SOURCE_CONNECTION_PREFIX,
   isChatProvider,
+  ttsSourceOfConnectionId,
 } from "@marinara-engine/shared";
 import { DraftNumberInput } from "../../ui/DraftNumberInput";
 import { HelpTooltip } from "../../ui/HelpTooltip";
@@ -764,18 +766,24 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
   const selectedConnection = audioConnectionOptions.find((option) => option.id === connectionId);
   const builtinTts = useBuiltinTts();
   const builtinTtsAvailable = Boolean(builtinTts.data?.activeModelId);
+  // The Voice job's sources on this device can read narration too, as `tts-source:` values.
+  const narratorDeviceSources = savedConfig ? voiceSources(savedConfig, builtinTtsAvailable) : [];
+  const narratorDeviceSource = ttsSourceOfConnectionId(narratorSource);
   // The kind of the narrator's own source while it can speak; null for the main source or a source that is gone.
-  const narratorSourceKind: TTSSource | null =
-    narratorSource === BUILTIN_TTS_CONNECTION_ID
-      ? builtinTtsAvailable
-        ? "builtin"
-        : null
-      : (audioConnectionOptions.find((option) => option.id === narratorSource)?.source ?? null);
+  const narratorSourceKind: TTSSource | null = narratorDeviceSource
+    ? narratorDeviceSources.includes(narratorDeviceSource)
+      ? narratorDeviceSource
+      : null
+    : (audioConnectionOptions.find((option) => option.id === narratorSource)?.source ?? null);
   // Only once its list has loaded, so a chosen source is not reported missing while it loads.
   const narratorSourceMissing =
     !!narratorSource &&
     !narratorSourceKind &&
-    (narratorSource === BUILTIN_TTS_CONNECTION_ID ? builtinTts.fetchStatus === "idle" : connections !== undefined);
+    (narratorDeviceSource === "builtin"
+      ? builtinTts.fetchStatus === "idle"
+      : narratorDeviceSource
+        ? !!savedConfig
+        : connections !== undefined);
   const {
     data: narratorSourceVoicesData,
     isFetching: fetchingNarratorSourceVoices,
@@ -1524,18 +1532,14 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                 value={narratorSource || null}
                 onChange={(id) => handleNarratorSourceChange(id ?? "")}
                 defaultLabel={localizeUi("tts.narratorSource.sameAsCharacters")}
-                extraOptions={
-                  builtinTtsAvailable || narratorSource === BUILTIN_TTS_CONNECTION_ID
-                    ? [
-                        {
-                          value: BUILTIN_TTS_CONNECTION_ID,
-                          label: localizeUi("connections.defaults.onThisDevice", {
-                            name: localizeUi("connections.device.ttsSource.builtin"),
-                          }),
-                        },
-                      ]
-                    : []
-                }
+                extraOptions={[
+                  ...new Set([...narratorDeviceSources, ...(narratorDeviceSource ? [narratorDeviceSource] : [])]),
+                ].map((deviceSource) => ({
+                  value: `${TTS_SOURCE_CONNECTION_PREFIX}${deviceSource}`,
+                  label: localizeUi("connections.defaults.onThisDevice", {
+                    name: localizeUi(`connections.device.ttsSource.${deviceSource}`),
+                  }),
+                }))}
                 className={cn(INPUT_CLS, "h-auto cursor-pointer")}
               />
             </FieldRow>

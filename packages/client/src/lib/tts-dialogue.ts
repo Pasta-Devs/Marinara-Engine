@@ -3,6 +3,7 @@ import {
   isShortFormOfCharacterName,
   setCharacterVoiceAssignment,
   type TTSConfig,
+  type TTSConfigResponse,
   type TTSVoiceAssignment,
 } from "@marinara-engine/shared";
 import { DIALOGUE_QUOTE_CAPTURE_GROUP_PATTERN_SOURCE, stripSurroundingDialogueQuotes } from "./dialogue-quotes";
@@ -229,7 +230,7 @@ export function withTTSVoiceRequestCacheKeys(
       request.tone ?? "",
       request.text,
       // Narration on the narrator's own source is keyed by that source; every other line keeps its key.
-      ...(request.narrator ? [getTTSNarratorSource(config), config.narratorSourceVoice] : []),
+      ...(request.narrator ? getTTSNarratorSourceCacheKeyParts(config) : []),
     ].join("\n");
     const textHash = hashTTSCacheKey(requestSignature);
     const messageHash = hashTTSCacheKey(`${messageId}\n${index}\n${requestSignature}`);
@@ -388,20 +389,31 @@ export function resolveTTSNarratorVoice(
   return config.narratorVoiceEnabled ? config.narratorVoice || fallbackVoice : fallbackVoice;
 }
 
+type TTSNarratorSourceConfig = Partial<
+  Pick<TTSConfigResponse, "narratorVoiceEnabled" | "narratorSource" | "narratorSourceVoice" | "narratorSourceIdentity">
+>;
+
 /**
- * The narrator's own source (#9970) while the separate narrator voice is on: an Audio connection's ID or
- * BUILTIN_TTS_CONNECTION_ID, or "" while narration speaks with the main source. The server reads narration
- * there with the narrator's own voice, and with the main source again once that source is gone.
+ * The narrator's own source (#9970) while narration can be read there: an Audio connection's ID or a `tts-source:`
+ * value, or "" while narration speaks with the main source. GET /tts/config sends narratorSourceIdentity only while
+ * that source can read, so a source that is gone, or ElevenLabs with no voice, leaves narration to the main source
+ * and its own checks.
  */
-export function getTTSNarratorSource(
-  config: Partial<Pick<TTSConfig, "narratorVoiceEnabled" | "narratorSource">>,
-): string {
-  return config.narratorVoiceEnabled ? (config.narratorSource ?? "").trim() : "";
+export function getTTSNarratorSource(config: TTSNarratorSourceConfig): string {
+  return config.narratorVoiceEnabled && config.narratorSourceIdentity ? (config.narratorSource ?? "").trim() : "";
+}
+
+/** What a clip read on the narrator's own source is keyed by: the source, its adapter, address and model, and voices. */
+export function getTTSNarratorSourceCacheKeyParts(config: TTSNarratorSourceConfig): string[] {
+  const source = getTTSNarratorSource(config);
+  const identity = config.narratorSourceIdentity;
+  if (!source || !identity) return [];
+  return [source, config.narratorSourceVoice ?? "", identity.source, identity.baseUrl, identity.model, identity.voice];
 }
 
 /** Whether the narrator voice reads a speaker's line on the narrator's own source; a persona's own voice wins. */
 export function isTTSNarratorSourceLine(
-  config: Partial<Pick<TTSConfig, "narratorVoiceEnabled" | "narratorSource">>,
+  config: TTSNarratorSourceConfig,
   speaker: string | null | undefined,
   personaVoice = "",
 ): boolean {

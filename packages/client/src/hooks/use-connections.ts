@@ -270,6 +270,8 @@ export function useDeleteConnection() {
       // Connection: refetch rather than clear the cached Model, which would drop that pick.
       qc.invalidateQueries({ queryKey: chatKeys.list() });
       qc.invalidateQueries({ queryKey: [...chatKeys.all, "detail"] });
+      // The TTS settings say whether the narrator's own source can still read (#9970), and it can be this Model.
+      qc.invalidateQueries({ queryKey: ["tts", "config"] });
     },
   });
 }

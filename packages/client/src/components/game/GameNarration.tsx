@@ -82,6 +82,7 @@ import {
   findTTSCharacterIdBySpeakerName,
   isTTSSpeakerAmbiguous,
   getTTSNarratorSource,
+  getTTSNarratorSourceCacheKeyParts,
   getTTSPersonaVoice,
   isTTSNarratorSourceLine,
   resolveTTSNarratorVoice,
@@ -698,9 +699,7 @@ function buildVoiceConfigSignature(config?: TTSConfig | null): string {
     "all",
     "",
     // Only a narrator source of its own adds to the key, so every other key stays valid.
-    ...(config.narratorVoiceEnabled && config.narratorSource
-      ? [config.narratorSource, config.narratorSourceVoice]
-      : []),
+    ...getTTSNarratorSourceCacheKeyParts(config),
   ].join("|");
 }
 
@@ -720,7 +719,7 @@ function buildVoiceLineTextCacheKey(
     job.speaker ?? "",
     job.tone ?? "",
     job.chunk,
-    ...(job.narrator ? [config.narratorSource, config.narratorSourceVoice] : []),
+    ...(job.narrator ? getTTSNarratorSourceCacheKeyParts(config) : []),
   ].join("\n");
   return `game-voice-line-v2:${rawKey.length}:${hashVoiceKey(rawKey)}`;
 }

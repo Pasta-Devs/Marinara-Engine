@@ -25,6 +25,7 @@ import {
   isAgentConfigDeleted,
   isChatProvider,
   parseConnectionImageCaptioningDefaults,
+  TTS_SOURCE_CONNECTION_PREFIX,
   type TTSSource,
   isRetiredBuiltInAgentId,
   type ConnectionAccountListItem,
@@ -503,7 +504,7 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
 }
 
 /** Voice job picker values for a built-in text to speech source, not a Model. */
-export const DEVICE_VOICE = "tts-source:";
+export const DEVICE_VOICE = TTS_SOURCE_CONNECTION_PREFIX;
 
 type RoleField = (typeof FLAG_JOBS)[number]["flag"] | (typeof FLAG_JOBS)[number]["fallback"];
 
