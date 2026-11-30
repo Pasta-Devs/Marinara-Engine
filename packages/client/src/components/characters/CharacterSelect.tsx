@@ -4,9 +4,9 @@
 // all (`controlled`, the caller's button opens it). The window is the shared PickerWindow
 // (popover on desktop, bottom sheet on a phone). Multiple picks apply on each tap.
 // ──────────────────────────────────────────────
-import { useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { avatarInitial } from "../../lib/avatar-initial";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, FileUp, Globe, MessageCircleQuestion, Plus } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { Persona } from "@marinara-engine/shared";
 import { useCharacters, usePersonas } from "../../hooks/use-characters";
@@ -15,6 +15,9 @@ import { parseCharacterDisplayData } from "../../lib/character-display";
 import type { CharacterIdentityChoice } from "../../lib/character-identity-groups";
 import { PickerWindow } from "../ui/PickerWindow";
 import { CharacterPickerList, type CharacterPickerListProps, type PickerDefaultChoice } from "./CharacterPickerList";
+import { useUIStore } from "../../stores/ui.store";
+import { awaitNewCharacter, takeNewCharacter } from "../../lib/pending-character-pick";
+import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
 
 /** A persona pick: a persona, a character played as the persona, or `null` for None. */
 export type PersonaChoice = { persona: string } | { character: string } | null;
@@ -41,6 +44,12 @@ type CommonProps = Pick<
   defaultChoice?: PickerDefaultChoice;
   /** Extra rows above the list, such as onboarding templates. */
   header?: ReactNode;
+  /**
+   * Character kind, for a new chat's setup: an empty library offers New character, Import a card file, Browse
+   * online and Ask Professor Mari, and the character added through them is picked here, also after the setup page
+   * is left and opened again. The value names this picker (such as the chat id and the field).
+   */
+  getCharactersFor?: string;
   /** `controlled`: open state, and the element the popover sits next to. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -190,6 +199,56 @@ export function CharacterSelect(props: CharacterSelectProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rawPersonas, rawCharacters, personaIds.join(","), characterIds.join(",")]);
   const names = items.map((item) => item.name).join(", ");
+
+  // A character made, imported or downloaded from this picker's empty state is picked here once it is in the list.
+  const getCharactersFor = kind === "character" ? props.getCharactersFor : undefined;
+  useEffect(() => {
+    if (!getCharactersFor || !rawCharacters) return;
+    const added = takeNewCharacter(getCharactersFor, rawCharacters as Array<{ id: string; createdAt?: string | null }>);
+    if (!added || props.kind !== "character") return;
+    if (props.multiple) {
+      if (!props.value.includes(added)) props.onChange([...props.value, added]);
+    } else props.onChange(added);
+    // Runs when the list changes; the props it reads are the current render's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [getCharactersFor, rawCharacters]);
+  const getCharacter = (run: () => void) => () => {
+    if (!getCharactersFor) return;
+    awaitNewCharacter(
+      getCharactersFor,
+      ((rawCharacters ?? []) as Array<{ id: string }>).map((character) => character.id),
+    );
+    setOpen(false);
+    run();
+  };
+  const emptyActions = getCharactersFor
+    ? [
+        {
+          key: "new",
+          icon: <Plus size="0.875rem" />,
+          label: t("ui.characterselect.newCharacter"),
+          run: () => useUIStore.getState().openModal("create-character"),
+        },
+        {
+          key: "import",
+          icon: <FileUp size="0.875rem" />,
+          label: t("ui.characterselect.importCardFile"),
+          run: () => useUIStore.getState().openModal("import-character"),
+        },
+        {
+          key: "browse",
+          icon: <Globe size="0.875rem" />,
+          label: t("ui.characterselect.browseOnline"),
+          run: () => useUIStore.getState().openBotBrowser(),
+        },
+        {
+          key: "mari",
+          icon: <MessageCircleQuestion size="0.875rem" />,
+          label: t("ui.characterselect.askMari"),
+          run: () => requestProfessorMariOpen(t("ui.characterselect.askMariDraft")),
+        },
+      ].map((action) => ({ ...action, run: getCharacter(action.run) }))
+    : undefined;
   const emptyText =
     placeholder ??
     (props.allowNone || isPersona ? t("ui.game.gamesurfacecomponent.none") : t("ui.characterselect.choose"));
@@ -259,6 +318,7 @@ export function CharacterSelect(props: CharacterSelectProps) {
       unavailable={props.unavailable}
       badge={props.badge}
       onCreate={props.onCreate}
+      emptyActions={emptyActions}
       autoFocusSearch={typeof window !== "undefined" && !!window.matchMedia?.("(pointer: fine)").matches}
     />
   );

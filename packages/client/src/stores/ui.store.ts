@@ -1752,6 +1752,8 @@ export interface UIState {
   openBotBrowser: () => void;
   /** The card browser on one card's page (its source and id, as `extensions.botBrowserSource` stores them). */
   openBotBrowserCard: (lookup: BotBrowserCardLookup) => void;
+  /** The card browser on one source, such as PlotLight Personas from the Personas page. */
+  openBotBrowserSource: (source: string) => void;
   clearBotBrowserCardLookup: () => void;
   /** The browser in lorebook mode (Chub lorebooks); a separate action because callers pass openBotBrowser to onClick. */
   openLorebookBrowser: () => void;
@@ -3630,6 +3632,14 @@ export const useUIStore = create<UIState>()(
             ...enterMainSurface(s, { botBrowserOpen: true }),
             botBrowserKind: "cards",
             botBrowserCardLookup,
+            ...getMobileDetailReturnState(s),
+          })),
+        // A lookup without a card id only switches the source (the browser opens a card only by its id).
+        openBotBrowserSource: (source) =>
+          set((s) => ({
+            ...enterMainSurface(s, { botBrowserOpen: true }),
+            botBrowserKind: "cards",
+            botBrowserCardLookup: { source, id: "", name: "" },
             ...getMobileDetailReturnState(s),
           })),
         clearBotBrowserCardLookup: () => set({ botBrowserCardLookup: null }),

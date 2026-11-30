@@ -1636,7 +1636,15 @@ export function CharacterEditor() {
       title={formData.name}
       onTitleChange={(value) => updateField("name", value)}
       titlePlaceholder={localizeUi("ui.characters.charactereditor.characterName")}
-      actions={characterId ? <CharacterChatButton characterId={characterId} characterName={formData.name} /> : null}
+      actions={
+        characterId ? (
+          <CharacterChatButton
+            characterId={characterId}
+            characterName={formData.name}
+            saveFirst={dirty ? handleSave : undefined}
+          />
+        ) : null
+      }
       save={{ dirty, onSave: handleSave, disabled: saveDisabled }}
       menu={[
         {

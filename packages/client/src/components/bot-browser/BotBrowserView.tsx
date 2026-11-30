@@ -83,6 +83,7 @@ import { Spinner } from "../ui/Spinner";
 import { Checkbox } from "../ui/Checkbox";
 import { useOverhaulLook, useOverhaulMobile } from "../../stores/overhaul.store";
 import { EditorCrumbs } from "../overhaul/EditorRail";
+import { parseCardLink } from "../../lib/card-link";
 import { openLibraryPane, openLibrarySection } from "../overhaul/library-navigation";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
@@ -181,6 +182,55 @@ interface BrowseCard {
   blurCover?: boolean;
   externalUrl: string;
   _raw: unknown;
+}
+
+/** The card page a lookup opens before its details load, or null when the source cannot open a card by id. */
+function lookupBrowseCard(lookup: { source: string; id: string; name: string }): BrowseCard | null {
+  const base = {
+    id: lookup.id,
+    name: lookup.name,
+    tagline: "",
+    tags: [],
+    stat2: 0,
+    stat3: 0,
+    nsfw: false,
+    _raw: null,
+  };
+  if (lookup.source === "chub") {
+    return {
+      ...base,
+      creator: lookup.id.split("/")[0] ?? "",
+      avatarUrl: `/api/bot-browser/chub/avatar/${encodeProxyPath(lookup.id)}`,
+      stat1: 0,
+      stat1Label: "Downloads",
+      stat1Icon: "download",
+      stat2Label: "Chats",
+      stat2Icon: "message",
+      stat3Label: "Tokens",
+      stat3Icon: "hash",
+      externalUrl: `https://chub.ai/characters/${lookup.id}`,
+    };
+  }
+  if (lookup.source === "janny") {
+    const slug = lookup.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    return {
+      ...base,
+      creator: "",
+      avatarUrl: "",
+      stat1: 0,
+      stat1Label: "Tokens",
+      stat1Icon: "hash",
+      stat2Label: "",
+      stat2Icon: "star",
+      stat3Label: "",
+      stat3Icon: "star",
+      externalUrl: `https://jannyai.com/characters/${lookup.id}_character-${slug}`,
+    };
+  }
+  return null;
 }
 
 interface SortOption {
@@ -700,6 +750,8 @@ const chubProvider: ProviderConfig = {
 const jannyProvider: ProviderConfig = {
   id: "janny",
   name: "JannyAI",
+  // Plain name says where the cards come from: JannyAI mirrors JanitorAI's characters (new-user panel CA-3).
+  nameKey: "ui.botBrowser.janny.source",
   icon: "🤖",
   siteName: "JannyAI",
   defaultSort: "newest",
@@ -2072,11 +2124,13 @@ export function BotBrowserView() {
 
   useEffect(() => {
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    // A pasted link opens its card (or says it can't) instead of searching for the link's text.
+    if (browserKind === "cards" && parseCardLink(query) !== null) return;
     searchTimerRef.current = setTimeout(doSearch, query ? 400 : 0);
     return () => {
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     };
-  }, [doSearch, query]);
+  }, [browserKind, doSearch, query]);
 
   useLayoutEffect(() => {
     const scrollContainer = mainScrollRef.current;
@@ -2460,46 +2514,36 @@ export function BotBrowserView() {
     }
   };
 
-  // "Check for update" in a character's editor: switch to its source, search its name, and open its page when the
-  // source can open a card by id (Chub). Import then finds the character by this page and offers to update it.
+  // "Check for update" in a character's editor, or a pasted Chub/JannyAI page link: switch to its source, search its
+  // name, and open its page when the source can open a card by id (Chub, JannyAI). Import then finds the character by
+  // this page and offers to update it.
   const cardLookup = useUIStore((s) => s.botBrowserCardLookup);
-  const [lookupCard, setLookupCard] = useState<BrowseCard | null>(null);
+  const [lookupCard, setLookupCard] = useState<{ source: string; card: BrowseCard } | null>(null);
+  const openCardLookup = useCallback(
+    (lookup: { source: string; id: string; name: string }) => {
+      const target = ALL_PROVIDERS.find((entry) => entry.id === lookup.source);
+      if (!target || providerKind(target) !== "cards") return;
+      if (target.id !== sourceIdRef.current) performSwitch(target.id);
+      setQuery(lookup.name);
+      const card = lookup.id ? lookupBrowseCard(lookup) : null;
+      if (card) setLookupCard({ source: target.id, card });
+    },
+    [performSwitch],
+  );
   useEffect(() => {
     if (!cardLookup || !botBrowserOpen) return;
     useUIStore.getState().clearBotBrowserCardLookup();
-    const target = ALL_PROVIDERS.find((entry) => entry.id === cardLookup.source);
-    if (!target || providerKind(target) !== "cards") return;
-    if (target.id !== sourceIdRef.current) performSwitch(target.id);
-    setQuery(cardLookup.name);
-    if (target.id !== chubProvider.id) return;
-    setLookupCard({
-      id: cardLookup.id,
-      name: cardLookup.name,
-      creator: cardLookup.id.split("/")[0] ?? "",
-      tagline: "",
-      tags: [],
-      avatarUrl: `/api/bot-browser/chub/avatar/${encodeProxyPath(cardLookup.id)}`,
-      stat1: 0,
-      stat1Label: "Downloads",
-      stat1Icon: "download",
-      stat2: 0,
-      stat2Label: "Chats",
-      stat2Icon: "message",
-      stat3: 0,
-      stat3Label: "Tokens",
-      stat3Icon: "hash",
-      nsfw: false,
-      externalUrl: `https://chub.ai/characters/${cardLookup.id}`,
-      _raw: null,
-    });
-  }, [cardLookup, botBrowserOpen, performSwitch]);
+    openCardLookup(cardLookup);
+  }, [cardLookup, botBrowserOpen, openCardLookup]);
   useEffect(() => {
-    if (!lookupCard || provider.id !== chubProvider.id) return;
+    if (!lookupCard || provider.id !== lookupCard.source) return;
     setLookupCard(null);
-    void openDetail(lookupCard);
+    void openDetail(lookupCard.card);
     // openDetail reads the current provider, which this waits for.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lookupCard, provider]);
+  // A pasted link that is not a Chub or JannyAI character page: say what works instead of searching the link's text.
+  const pastedLink = browserKind === "cards" ? parseCardLink(query) : null;
 
   const handleImport = (card: BrowseCard) => {
     setSourceOpen(false);
@@ -2827,7 +2871,20 @@ export function BotBrowserView() {
             />
           )}
           <div className={overhaulMobile ? "ov-bb__bar" : "ov-gallery__head"}>
-            {overhaulMobile ? null : <h1 data-mari-part="page-title">{localizeText("Browse online")}</h1>}
+            {/* Phones: the top bar's left button stays Home, so Back to where this opened from is here (PH-11). */}
+            {overhaulMobile ? (
+              <button
+                type="button"
+                className="ov-btn ov-btn--icon"
+                aria-label={localizeUi("navigation.common.back")}
+                title={localizeUi("navigation.common.back")}
+                onClick={() => useUIStore.getState().closeBotBrowser()}
+              >
+                <ArrowLeft size={16} aria-hidden="true" />
+              </button>
+            ) : (
+              <h1 data-mari-part="page-title">{localizeText("Browse online")}</h1>
+            )}
             <small className="ov-bb__status">{browseStatus}</small>
             {sourceId === "pygmalion" && pygLoggedIn && (
               <span className="ov-bb__auth">
@@ -3097,13 +3154,17 @@ export function BotBrowserView() {
                     type="text"
                     value={query}
                     onChange={(e) => {
-                      setQuery(e.target.value);
+                      const link = browserKind === "cards" ? parseCardLink(e.target.value) : null;
                       setPage(1);
+                      if (link && link !== "unsupported") openCardLookup(link);
+                      else setQuery(e.target.value);
                     }}
                     placeholder={localizeUi(
                       browserKind === "lorebooks"
                         ? "search.panels.lorebooks"
-                        : "ui.botBrowser.botbrowserview.searchCharacters",
+                        : provider.id === "plotlight-personas"
+                          ? "ui.characterselect.searchPersonas"
+                          : "ui.botBrowser.botbrowserview.searchCharactersOrPasteLink",
                     )}
                     className={
                       overhaulLook ? "ov-bb__query" : "mari-chrome-field h-10 w-full py-0 pl-9 pr-8 text-sm md:h-9"
@@ -3423,7 +3484,14 @@ export function BotBrowserView() {
               )}
 
               {/* ═══ Results ═══ */}
-              {loading ? (
+              {pastedLink === "unsupported" ? (
+                <div
+                  role="status"
+                  className="mari-chrome-text-muted flex flex-1 items-center justify-center px-4 py-12 text-center text-sm"
+                >
+                  {localizeUi("ui.botBrowser.botbrowserview.linkNotACharacterPage")}
+                </div>
+              ) : loading ? (
                 <div className="flex flex-1 items-center justify-center py-12">
                   <Spinner size="lg" className="text-[var(--muted-foreground)]" />
                 </div>

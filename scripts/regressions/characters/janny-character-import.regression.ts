@@ -7,6 +7,7 @@ import { fetchJannyCharacterCard } from "../../../packages/server/src/services/b
 import { parsePngCharacterCard } from "../../../packages/client/src/lib/png-parser.js";
 import { readCharacterCardDetailFields } from "../../../packages/client/src/lib/character-import.js";
 import { MAX_FILE_SIZES } from "../../../packages/shared/src/constants/defaults.js";
+import { parseCardLink } from "../../../packages/client/src/lib/card-link.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
@@ -176,5 +177,30 @@ assert.match(
   /description: descriptionText \|\| personalityText,[\s\S]{0,500}post_history_instructions: cardDetail\?\.postHistoryInstructions \|\| ""/u,
   "Recovered Janny page imports must preserve the supported definition fields",
 );
+
+// A pasted page link opens that card in the card browser (Import, and the browser's search box).
+assert.deepEqual(parseCardLink("https://jannyai.com/characters/5f0b2c1e-9a7d-4c2b-8e11-0a1b2c3d4e5f_character-ada-the-clockmaker"), {
+  source: "janny",
+  id: "5f0b2c1e-9a7d-4c2b-8e11-0a1b2c3d4e5f",
+  name: "ada the clockmaker",
+});
+assert.deepEqual(parseCardLink("janitorai.com/characters/5f0b2c1e-9a7d-4c2b-8e11-0a1b2c3d4e5f_character-ada?ref=x"), {
+  source: "janny",
+  id: "5f0b2c1e-9a7d-4c2b-8e11-0a1b2c3d4e5f",
+  name: "ada",
+});
+assert.deepEqual(parseCardLink("  https://www.chub.ai/characters/someone/clockwork-tutor-4f2a1b9c/main#top  "), {
+  source: "chub",
+  id: "someone/clockwork-tutor-4f2a1b9c",
+  name: "clockwork tutor 4f2a1b9c",
+});
+assert.deepEqual(parseCardLink("characterhub.org/characters/a%20b/c"), { source: "chub", id: "a b/c", name: "c" });
+assert.equal(parseCardLink("https://chub.ai/users/someone"), "unsupported");
+assert.equal(parseCardLink("https://chub.ai/characters/someone"), "unsupported");
+assert.equal(parseCardLink("https://jannyai.com/characters/bad*id_character-x"), "unsupported");
+assert.equal(parseCardLink("https://example.com/characters/a/b"), "unsupported");
+assert.equal(parseCardLink("clockwork tutor"), null, "words stay a search");
+assert.equal(parseCardLink("Dr.Who"), null, "a dotted name without http is still a search");
+assert.equal(parseCardLink(""), null);
 
 console.info("Janny character-import regression passed.");

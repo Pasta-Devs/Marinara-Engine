@@ -1782,6 +1782,7 @@ function ConversationQuickSetup({
           if (id) toggleCharacter(id);
         }}
         onPickGroup={addCharacterIds}
+        getCharactersFor={`${chat.id}:characters`}
       />
       {available.length > 0 && (
         <div className="mt-1.5 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--secondary)]/50">
@@ -3239,6 +3240,7 @@ function RoleplaySetupWizard({
           }}
           badge={onboardingMarker}
           onPickGroup={addCharacterIds}
+          getCharactersFor={`${chat.id}:characters`}
         />
         {available.length > 0 && (
           <div className="mt-1.5 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--secondary)]/50">
@@ -3990,6 +3992,7 @@ function RoleplaySetupWizard({
               chatId={chat.id}
               existingChoices={metadata.presetChoices as Record<string, string | string[]> | undefined}
               onUnansweredChange={setUnansweredChoices}
+              characterCount={chatCharIds.length}
             />
             <OvRow label={localizeUi("chat.settings.background")} top>
               <div className="ov-grow ov-setup__field">

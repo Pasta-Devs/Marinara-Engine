@@ -560,7 +560,12 @@ export function ConversationMessageActions({
           ) : null}
         </div>
         {hasBottom ? (
-          <div ref={bottomBarRef} className={cn("ov-cvb", (visible || moreAnchor) && "is-on")} data-mari-part="actions">
+          // The newest reply keeps its bottom icons (Regenerate) in view; older ones show them on hover (CA-17).
+          <div
+            ref={bottomBarRef}
+            className={cn("ov-cvb", (visible || moreAnchor || (isLastAssistantMessage && !isUser)) && "is-on")}
+            data-mari-part="actions"
+          >
             {bottomSpeak}
             {show("translate") ? translateAction : null}
             {bottomContinue}

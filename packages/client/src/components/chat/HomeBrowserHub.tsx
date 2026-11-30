@@ -30,6 +30,7 @@ import {
   Eye,
   EyeOff,
   ExternalLink,
+  Globe,
   GraduationCap,
   Pencil,
   Heart,
@@ -2675,6 +2676,15 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                             {t("home.connectModel.cta")}
                           </button>
                         )}
+                        {/* Where characters come from, for someone with none yet (new-user panel CA-1). */}
+                        <button
+                          type="button"
+                          className="ov-btn"
+                          onClick={() => useUIStore.getState().openBotBrowser()}
+                        >
+                          <Globe size={14} aria-hidden="true" />
+                          {t("home.findCharacters")}
+                        </button>
                         {/* Her symbol from her tab, like the icons on its siblings (mobile QC m3 P1). */}
                         <button type="button" className="ov-btn" onClick={openProfessor}>
                           <GraduationCap size={14} aria-hidden="true" />

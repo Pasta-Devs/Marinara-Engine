@@ -53,7 +53,10 @@ export function getChatDisplayName(chat: ChatDisplaySource | null | undefined): 
 
   const branchName = metadata.branchName.trim();
   if (branchName === PLACEHOLDER_BRANCH_NAME) return placeholderBranchLabel(chat);
-  return branchName || chat.name;
+  // A SillyTavern group chat imports with its file's date ("2024-06-02@21h00m00s") as its branch: that is not a
+  // name, so the chat's own name shows (ST-17).
+  if (!branchName.replace(TRAILING_CHAT_DATE, "").trim()) return chat.name;
+  return branchName;
 }
 
 /**

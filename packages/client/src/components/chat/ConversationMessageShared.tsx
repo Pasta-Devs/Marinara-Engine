@@ -12,6 +12,7 @@ import {
   type QuoteFormat,
 } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
+import { isApplePlatform } from "../../lib/command-center";
 import type { ReactionSegmentTarget } from "../../lib/reactions";
 import { applyInlineMarkdown, renderMarkdownBlocks } from "../../lib/markdown";
 import { RemoteImageGate } from "../../lib/remote-image-placeholder";
@@ -541,19 +542,28 @@ export function ConversationMessageEditForm({
         className="w-full resize-none rounded-lg border border-[var(--border)] bg-[var(--secondary)] p-2.5 text-[0.9375rem] leading-relaxed outline-none"
         rows={1}
         style={{ overflow: "auto", ...messageTextStyle }}
+        aria-keyshortcuts="Escape Control+Enter Meta+Enter"
         onKeyDown={(e) => {
           if (e.key === "Escape") {
             e.preventDefault();
             onCancel();
+          } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
+            // Like the Roleplay editor: Enter is a new line, Ctrl/Cmd+Enter saves (new-user panel CA-7).
+            e.preventDefault();
+            onSave();
           }
         }}
       />
       <div className="mari-edit-actions flex items-center gap-2 text-[0.6875rem] text-[var(--muted-foreground)]">
         <button onClick={onCancel} className="text-foreground/70 hover:underline hover:text-foreground">
+          <span className="max-md:hidden">{localizeUi("ui.chat.edittextarea.escKey")} </span>
           {localizeUi("ui.chat.conversationmessageeditform.cancel")}
         </button>
         <span>·</span>
         <button onClick={onSave} data-edit-save className="text-foreground/70 hover:underline hover:text-foreground">
+          <span className="max-md:hidden">
+            {localizeUi("ui.chat.edittextarea.saveKey", { mod: isApplePlatform() ? "⌘" : "Ctrl" })}{" "}
+          </span>
           {localizeUi("ui.chat.conversationmessageeditform.save")}
         </button>
       </div>

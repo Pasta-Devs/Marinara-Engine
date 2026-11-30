@@ -9,7 +9,7 @@
 import { toggleChatSettings as toggleChatSettingsWindow } from "../../lib/chat-settings-close";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUp, Check, ChevronLeft, Home, Layers, Plus, Search, Settings2, X } from "lucide-react";
+import { ArrowUp, Check, Home, Layers, Plus, Search, Settings2, X } from "lucide-react";
 import { PancakeIcon } from "../../lib/pancake-icon";
 import type { Chat } from "@marinara-engine/shared";
 import { useUIStore } from "../../stores/ui.store";
@@ -295,9 +295,8 @@ export function OverhaulMobileTopBar() {
   const allTabsOpen = useOverhaulStore((s) => s.allTabsOpen);
   const tabCount = useOverhaulStore((s) => s.tabs.length);
   const swipeGestures = useUIStore((s) => s.swipeGestures);
-  // Browse online covers the Characters or Lorebooks page: the bar names it and ‹ goes back to that page.
+  // Browse online covers the Characters or Lorebooks page: the bar names it, and the page has its own Back.
   const botBrowserOpen = useUIStore((s) => s.botBrowserOpen);
-  const botBrowserKind = useUIStore((s) => s.botBrowserKind);
   const browsingOnline = botBrowserOpen && !sidebarOpen;
   // Swiping the title moves through the open tabs in strip order (Home sits before the first).
   const tabSteps = (direction: SwipeDirection) => {
@@ -348,30 +347,19 @@ export function OverhaulMobileTopBar() {
       <DocumentTitle tab={current} chats={chats} />
       {/* Three columns with equal sides, so the title sits in the true centre. */}
       <div className="ovm-topbar__side">
-        {browsingOnline ? (
-          <button
-            type="button"
-            className="ovm-icon-btn"
-            aria-label={localize(botBrowserKind === "lorebooks" ? "Lorebooks" : "Characters")}
-            title={localize(botBrowserKind === "lorebooks" ? "Lorebooks" : "Characters")}
-            onClick={() => useUIStore.getState().closeBotBrowser()}
-          >
-            <ChevronLeft size={24} />
-          </button>
-        ) : (
-          <button
-            type="button"
-            className={cn("ovm-icon-btn", !current && !sidebarOpen && "is-on")}
-            aria-label={localize("Home")}
-            title={localize("Home")}
-            onClick={() => {
-              closeMobilePanels();
-              goHome();
-            }}
-          >
-            <Home size={22} />
-          </button>
-        )}
+        {/* Home stays one tap away on Browse online too; the page has its own Back (new-user panel PH-11). */}
+        <button
+          type="button"
+          className={cn("ovm-icon-btn", !current && !sidebarOpen && !browsingOnline && "is-on")}
+          aria-label={localize("Home")}
+          title={localize("Home")}
+          onClick={() => {
+            closeMobilePanels();
+            goHome();
+          }}
+        >
+          <Home size={22} />
+        </button>
       </div>
       <button
         type="button"

@@ -2978,6 +2978,7 @@ export function GameSetupWizard({
               value={partyCharacterIds}
               onChange={setPartyCharacterIds}
               exclude={gmCharacterId ? [gmCharacterId] : undefined}
+              getCharactersFor={`${activeChatId}:party`}
             />
             {characterFolders.length > 0 && (
               <div className="mt-1.5 overflow-hidden rounded-lg bg-[var(--card)] ring-1 ring-[var(--border)]">
@@ -5008,6 +5009,7 @@ export function GameSetupWizard({
             value={partyCharacterIds}
             onChange={setPartyCharacterIds}
             exclude={gmCharacterId ? [gmCharacterId] : undefined}
+            getCharactersFor={`${activeChatId}:party`}
           />
           {characterFolders.length > 0 && (
             <div className="ov-gsp__folderadd">

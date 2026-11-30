@@ -16,6 +16,7 @@ import {
   getMergedAvatarBorderStyle,
   isLegacyAvatarCrop,
 } from "../../lib/utils";
+import { isApplePlatform } from "../../lib/command-center";
 import { queueAnnouncement } from "../../lib/reply-announcer";
 import {
   normalizeAvatarCrop,
@@ -1039,6 +1040,10 @@ const EditTextarea = memo(function EditTextarea({
         ref={actionsRef}
         className="ov-edit-actions pointer-events-auto relative z-30 flex items-center justify-end gap-1.5"
       >
+        {/* The keys, said once where a keyboard is likely (new-user panel CA-7); the buttons keep them as tooltips. */}
+        <span className="mr-auto text-[0.6875rem] text-[var(--muted-foreground)] max-md:hidden" aria-hidden="true">
+          {localizeUi("ui.chat.edittextarea.keysHint", { mod: isApplePlatform() ? "⌘" : "Ctrl" })}
+        </span>
         <button
           type="button"
           onClick={onCancel}

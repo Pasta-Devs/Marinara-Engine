@@ -178,7 +178,7 @@ export function createResourceCommandDefinitions(source: CommandCenterTitleSourc
       kind: "resource",
       icon: "character",
       aliases: ["download cards", "browse bots", "character browser"],
-      keywords: ["discover characters", "find bots"],
+      keywords: ["discover characters", "find bots", "chub", "jannyai", "janitorai", "janitor"],
       availability: AVAILABLE,
       action: { kind: "navigate", target: { kind: "surface", surface: "card-downloads" } },
     }),

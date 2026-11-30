@@ -20,7 +20,16 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 
 const RECENT_LIMIT = 5;
 
-export function CharacterChatButton({ characterId, characterName }: { characterId: string; characterName: string }) {
+export function CharacterChatButton({
+  characterId,
+  characterName,
+  saveFirst,
+}: {
+  characterId: string;
+  characterName: string;
+  /** The editor's unsaved edits: saved before the chat opens, so the chat uses them (new-user panel NB-13). */
+  saveFirst?: () => Promise<boolean>;
+}) {
   const { t: localizeUi } = useUiTranslation();
   const localize = useLocalizedUiText();
   const [open, setOpen] = useState(false);
@@ -34,8 +43,18 @@ export function CharacterChatButton({ characterId, characterName }: { characterI
     [chats, characterId],
   );
 
-  const newChat = () => useUIStore.getState().openModal("start-character-chat", { characterId, characterName });
-  const openChat = (chatId: string) => {
+  // A failed save stays on the card with its message, instead of chatting with the old version.
+  const afterSave = (go: () => void) => () => {
+    if (!saveFirst) return go();
+    void saveFirst().then((saved) => {
+      if (saved) go();
+    });
+  };
+  const newChat = afterSave(() =>
+    useUIStore.getState().openModal("start-character-chat", { characterId, characterName }),
+  );
+  const openChat = (chatId: string) => afterSave(() => showChat(chatId))();
+  const showChat = (chatId: string) => {
     const ui = useUIStore.getState();
     ui.closeAllDetails();
     const overhaul = useOverhaulStore.getState();

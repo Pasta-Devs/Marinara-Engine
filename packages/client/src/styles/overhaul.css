@@ -5571,6 +5571,14 @@ input.ov-edhead__title:focus {
     pointer-events: auto;
   }
 }
+/* The newest reply keeps Regenerate and its swipes in view; older replies show them on hover (new-user panel
+   CA-17: a first-time player didn't find reroll). Its header tools stay on hover. */
+.ov-rpf.ov-rpf--generate.is-pinned {
+  opacity: 1;
+}
+.ov-rpf.ov-rpf--below.ov-rpf--generate.is-pinned {
+  pointer-events: auto;
+}
 /* The bar under a reply hangs below the message's box, so the pointer can reach its lower part without being
    over the message. Its buttons answer the pointer while hidden (the bar is only as wide as its buttons), so
    pointing at any part of them shows them; a playtester could only bring them back from their top part. */
@@ -9794,6 +9802,12 @@ input.ov-edhead__title:focus {
   padding-left: 0.25rem;
   color: var(--ov-muted);
   font-size: 0.75rem;
+}
+.ov-imp__link {
+  justify-self: stretch;
+}
+.ov-imp__desc[role="alert"] {
+  color: var(--destructive);
 }
 .ov-imp__check .ov-imp__label {
   padding-top: 0;
@@ -19023,6 +19037,24 @@ button.ov-conn-card__name:hover b {
 }
 .ov-conn-row:not(.ov-conn-row--device) .ov-conn-row__trail {
   margin-left: auto;
+}
+/* An empty Characters or Personas page: what to do first, with Find online first. */
+.ov-gallery__start {
+  flex-direction: column;
+  gap: 0.75rem;
+  text-align: center;
+}
+.ov-gallery__start p {
+  margin: 0;
+}
+.ov-gallery__start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.ov-gallery > .ov-gallery__start {
+  margin-bottom: 1rem;
 }
 /* A search that finds nothing: the note keeps a gap above the grid's New tile. */
 .ov-gallery > .ov-list__empty {
