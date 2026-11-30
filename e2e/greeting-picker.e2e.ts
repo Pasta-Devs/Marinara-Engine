@@ -78,7 +78,8 @@ test("greeting picker previews safely and keeps its reading action reachable", a
     }
     await expect(useGreeting).toBeInViewport();
     await expect(modal).toBeInViewport();
-    await page.screenshot({ path: testInfo.outputPath(`greeting-picker-${width}.png`) });
+    // At CSS pixels: an iPhone's 3x screenshot of the 1440px page takes seconds on a busy runner.
+    await page.screenshot({ path: testInfo.outputPath(`greeting-picker-${width}.png`), scale: "css" });
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const visualTheme of ["default", "sillytavern"]) {
@@ -92,7 +93,10 @@ test("greeting picker previews safely and keeps its reading action reachable", a
         { visualTheme, theme },
       );
       await expect(useGreeting).toBeInViewport();
-      await page.screenshot({ path: testInfo.outputPath(`greeting-picker-${visualTheme}-${theme}.png`) });
+      await page.screenshot({
+        path: testInfo.outputPath(`greeting-picker-${visualTheme}-${theme}.png`),
+        scale: "css",
+      });
     }
   }
   const search = modal.getByRole("combobox");

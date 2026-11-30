@@ -366,8 +366,9 @@ export function DungeonMapView({
         data-tiles={drawTile.loading ? "loading" : drawTile.image ? "image" : "plain"}
         data-walking={walking ? "true" : "false"}
         data-can-walk={canWalk ? "true" : "false"}
-        data-scale={scale}
-        data-camera={`${Math.round(resting.x)},${Math.round(resting.y)}`}
+        // Until the view is measured, its scale and camera are for an empty view: none is shown.
+        data-scale={size.width > 0 ? scale : undefined}
+        data-camera={size.width > 0 ? `${Math.round(resting.x)},${Math.round(resting.y)}` : undefined}
       >
         <canvas
           ref={canvasRef}
