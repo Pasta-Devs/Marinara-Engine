@@ -1436,10 +1436,12 @@ export async function lorebooksRoutes(app: FastifyInstance) {
         messages = [{ role: "user", content: text }];
       }
 
-      const [entries, folders] = await Promise.all([
+      const [storedEntries, folders] = await Promise.all([
         storage.listEntries(lorebook.id),
         storage.listFolders(lorebook.id),
       ]);
+      // #9999: against a chat, agent lore reads as that chat's swipes read it, as in generation.
+      const entries = chatId ? await storage.withActiveSwipes(storedEntries) : storedEntries;
       return runLorebookTestScan({
         lorebook,
         entries: entries as unknown as LorebookEntry[],

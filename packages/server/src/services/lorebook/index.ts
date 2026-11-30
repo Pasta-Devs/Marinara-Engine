@@ -18,6 +18,7 @@ import type {
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
+import type { SwipeOverride } from "../storage/lorebook-provenance.js";
 import { resolveLorebookScopeExclusions } from "./game-lorebook-scope.js";
 import {
   recursiveScan,
@@ -392,11 +393,20 @@ export function filterRelevantLorebooks(lorebooks: RelevantLorebook[], filters?:
  * Every lorebook and entry `{{include::...}}` can read (#6912). With a chat, the short
  * form looks for names in the lorebooks that chat uses: its own and the ones added to it,
  * its characters' and persona's, and global ones. Loaded only when some text uses it.
+ * Agent lore reads as the active swipes read it (#9999), so an include cannot bring back
+ * what a swiped-away reply wrote.
  */
-export async function loadLorebookIncludes(db: DB, chatId?: string): Promise<LorebookIncludeSource> {
+export async function loadLorebookIncludes(
+  db: DB,
+  chatId?: string,
+  swipeOverride?: SwipeOverride,
+): Promise<LorebookIncludeSource> {
   const storage = createLorebooksStorage(db);
   const books = (await storage.list()) as unknown as RelevantLorebook[];
-  const entries = (await storage.listEntriesByLorebooks(books.map((book) => book.id))) as unknown as LorebookEntry[];
+  const entries = (await storage.withActiveSwipes(
+    await storage.listEntriesByLorebooks(books.map((book) => book.id)),
+    swipeOverride,
+  )) as unknown as LorebookEntry[];
   const chat = chatId ? await createChatsStorage(db).getById(chatId) : null;
   const metadata = parseJsonOrNull(chat?.metadata);
   const meta = metadata && typeof metadata === "object" ? (metadata as Record<string, unknown>) : {};
@@ -1260,6 +1270,8 @@ export async function processLorebooks(
     resolveDecisions?: LorebookDecisionResolver;
     /** Optional random source for probability and weighted group selection. */
     random?: () => number;
+    /** #9999: a regenerate's swipe override, so the reply being replaced steers nothing (see SwipeOverride). */
+    swipeOverride?: SwipeOverride;
   },
 ): Promise<LorebookScanResult> {
   const storage = createLorebooksStorage(db);
@@ -1324,9 +1336,10 @@ export async function processLorebooks(
   // Lazy staleness for agent-authored entries (deleted-turn lore must not keep steering generations). The storage
   // cascade handles message DELETION; this covers the regenerate path, where a swipe switch changes the active content
   // without deleting any row. An entry an agent wrote from a swipe that is no longer active reads as its earlier version
-  // when that still holds, and is left out when nothing does (#9999); swiping back brings it back. Anchors are looked up
-  // by message id, not by chat: agent books can be shared, so an entry injected into chat B may come from chat A's turn.
-  allEntries = await storage.withActiveSwipes(allEntries);
+  // when that still holds, and is left out when nothing does (#9999); swiping back brings it back. A regenerate reads
+  // the reply it replaces as gone before its new swipe exists (swipeOverride). Anchors are looked up by message id, not
+  // by chat: agent books can be shared, so an entry injected into chat B may come from chat A's turn.
+  allEntries = await storage.withActiveSwipes(allEntries, options?.swipeOverride);
 
   // Apply per-chat entry state overrides — an entry that was disabled by ephemeral
   // countdown in *this* chat should be excluded, and ephemeral values should
@@ -1357,7 +1370,7 @@ export async function processLorebooks(
     try {
       // ponytail: reads every lorebook once per scan, and only when an entry uses include. If chats
       // with includes get slow, load this once per request and pass it in through the scan options.
-      const includes = await loadLorebookIncludes(db);
+      const includes = await loadLorebookIncludes(db, undefined, options?.swipeOverride);
       allEntries = allEntries.map((entry) => ({
         ...entry,
         content: expandLorebookIncludes(entry.content, includes, {

@@ -141,6 +141,12 @@ try {
       async listActiveEntries() {
         return [];
       },
+      async withActiveSwipes<T>(entries: T[]) {
+        return entries;
+      },
+      async readAgentLoreSwipeStates() {
+        return new Map();
+      },
       async getById() {
         return null;
       },

@@ -1269,10 +1269,12 @@ async function buildRetryAgentContext(args: {
     !Array.isArray(lastAssistantExtra.lorebookScan)
       ? (lastAssistantExtra.lorebookScan as Record<string, unknown>)
       : {};
-  // Scans compacted by the opt-in LOREBOOK_COMPACT_STORED_SCANS keep no entry text; use the stored entry text.
-  const storedLoreContentById = await storedContentForTextlessScanEntries(rawLorebookScan, (id) =>
-    lorebooksStore.getEntry(id),
-  );
+  // Scans compacted by the opt-in LOREBOOK_COMPACT_STORED_SCANS keep no entry text; use the stored entry text, as the
+  // active swipes read it (#9999), as the scan did.
+  const storedLoreContentById = await storedContentForTextlessScanEntries(rawLorebookScan, async (id) => {
+    const entry = await lorebooksStore.getEntry(id);
+    return entry ? ((await lorebooksStore.withActiveSwipes([entry]))[0] ?? null) : null;
+  });
   // Stored scan text was resolved when it was generated; the stored entry text still holds its macros.
   const scanEntryContent = (row: Record<string, unknown>): string | undefined => {
     if (typeof row.content === "string") return row.content;
@@ -1880,7 +1882,9 @@ async function buildRetryAgentContext(args: {
         source === "chat_active" ? ids.filter((id) => scopedLorebookIds.has(id)) : ids,
       gameState: agentContext.gameState as GameStateForScanning | null,
       generationTriggers: args.lorebookGenerationTriggers,
-      listEntriesByLorebookIds: async (ids) => (await lorebooksStore.listEntriesByLorebooks(ids)) as LorebookEntry[],
+      // #9999: agents read lore as the active swipes do, not what a swiped-away reply wrote.
+      listEntriesByLorebookIds: async (ids) =>
+        (await lorebooksStore.withActiveSwipes(await lorebooksStore.listEntriesByLorebooks(ids))) as LorebookEntry[],
       listLorebooks: async () => (await lorebooksStore.list()) as unknown as Lorebook[],
       resolveContent: (value) => resolveMacros(value, promptMacroContext, { trimResult: false }),
       tokenBudget: resolveLorebookTokenBudget(chatMeta),

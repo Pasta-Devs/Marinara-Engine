@@ -155,7 +155,10 @@ export function createCapabilityResourceHost(db: DB, permissions: readonly strin
           excludedSourceAgentIds: selection.excludedSourceAgentIds,
         },
       )) as unknown as LorebookEntrySource[];
-      const eligibleById = new Map(eligibleEntries.map((entry) => [entry.id, entry]));
+      // #9999: what play would read includes the swipe view: not what a swiped-away reply wrote.
+      const eligibleById = new Map(
+        (await lorebooks.withActiveSwipes(eligibleEntries)).map((entry) => [entry.id, entry]),
+      );
       const orderedEntries = requestedEntries.flatMap((entry) => eligibleById.get(entry.id) ?? []);
       const books = (await lorebooks.list()) as unknown as Array<{ id: string; name: string }>;
       const bookNameById = new Map(books.map((book) => [book.id, book.name]));

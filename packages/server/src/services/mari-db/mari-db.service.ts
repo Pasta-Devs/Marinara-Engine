@@ -5014,9 +5014,11 @@ export class MariDbService {
           lorebooksStorage.listEntries(lorebookId),
           lorebooksStorage.listFolders(lorebookId),
         ]);
+        // #9999: against a chat, agent lore reads as that chat's swipes read it, as in generation.
+        const scannedEntries = chatId ? await lorebooksStorage.withActiveSwipes(entries) : entries;
         const result = runLorebookTestScan({
           lorebook,
-          entries: entries as unknown as LorebookEntry[],
+          entries: scannedEntries as unknown as LorebookEntry[],
           folders: folders as unknown as LorebookFolder[],
           messages,
           activeCharacterIds,
@@ -5069,6 +5071,7 @@ export class MariDbService {
               output: { status: "blocked", ...blocked },
             };
           }
+          const swipedAway = entryName !== undefined && !scannedEntries.some((entry) => entry.id === entryId);
           return {
             ok: true,
             mode: "read",
@@ -5077,7 +5080,9 @@ export class MariDbService {
               entryId,
               name: entryName ?? null,
               status: "no_match",
-              reason: "no key matched in the scanned messages",
+              reason: swipedAway
+                ? "an agent wrote it from a reply swipe this chat has left, so generation leaves it out"
+                : "no key matched in the scanned messages",
               scannedMessages: result.scannedMessages,
             },
           };

@@ -52,7 +52,9 @@ import {
   agentLoreSwipeState,
   parseSourceMessageRefs,
   sourceRefsHold,
+  swipeOverrideFromRefs,
   type AgentLoreSwipeState,
+  type SwipeOverride,
 } from "./lorebook-provenance.js";
 import { createCharactersStorage } from "./characters.storage.js";
 
@@ -220,6 +222,8 @@ export type EntryProvenanceInput = {
   sourceMessageRefs?: SourceMessageRef[];
   /** Repeated tool writes in one turn retain the snapshot taken by its first write. */
   preserveProvenanceSnapshot?: boolean;
+  /** #9999: the request's swipe override (a regenerate's message), under the write's own refs. */
+  swipeOverride?: SwipeOverride;
 };
 
 function serializeMessageRefs(refs: SourceMessageRef[] | undefined): string {
@@ -229,6 +233,7 @@ function serializeMessageRefs(refs: SourceMessageRef[] | undefined): string {
 function parseEntryRow(row: Record<string, unknown>) {
   const parsed = {
     ...row,
+    id: row.id as string,
     enabled: row.enabled === "true",
     constant: row.constant === "true",
     selective: row.selective === "true",
@@ -500,14 +505,21 @@ export function createLorebooksStorage(db: DB) {
     return into;
   };
 
-  /** #9999: how agent-written entries read for the active swipes; entries that read as current are left out. */
+  /**
+   * #9999: how agent-written entries read for the active swipes; entries that read as current are left out.
+   * `swipeOverride` replaces the stored active swipe of the messages it names (see SwipeOverride).
+   */
   const readAgentLoreSwipeStates = async (
     entries: ReadonlyArray<{ id: string; sourceMessageRefs?: readonly SourceMessageRef[] | null }>,
+    swipeOverride?: SwipeOverride,
   ): Promise<Map<string, AgentLoreSwipeState>> => {
     const states = new Map<string, AgentLoreSwipeState>();
     const attributed = entries.filter((entry) => (entry.sourceMessageRefs?.length ?? 0) > 0);
     if (attributed.length === 0) return states;
-    const swipes = await activeSwipesFor(attributed.flatMap((entry) => entry.sourceMessageRefs!.map((ref) => ref.id)));
+    const swipes = await activeSwipesFor(
+      attributed.flatMap((entry) => entry.sourceMessageRefs!.map((ref) => ref.id)),
+      new Map(swipeOverride),
+    );
     const stale = attributed.filter((entry) => !sourceRefsHold(entry.sourceMessageRefs!, swipes));
     if (stale.length === 0) return states;
     const snapshots = new Map(
@@ -1162,8 +1174,9 @@ export function createLorebooksStorage(db: DB) {
      */
     async withActiveSwipes<T extends { id: string; sourceMessageRefs?: readonly SourceMessageRef[] | null }>(
       entries: T[],
+      swipeOverride?: SwipeOverride,
     ): Promise<T[]> {
-      const states = await readAgentLoreSwipeStates(entries);
+      const states = await readAgentLoreSwipeStates(entries, swipeOverride);
       if (states.size === 0) return entries;
       return entries.flatMap((entry) => {
         const state = states.get(entry.id);
@@ -1307,11 +1320,13 @@ export function createLorebooksStorage(db: DB) {
           ) {
             // #9999: over content from a swipe the chat has left, the snapshot that still holds stays the undo, so
             // the left swipe's lore never becomes what a later delete or swipe switch reverts to (and deleting the
-            // message cannot take the older entry with it).
+            // message cannot take the older entry with it). Judged by the swipes this write came from, not the one
+            // shown now: the user may have swiped back while the agent ran.
             const currentState = (
-              await readAgentLoreSwipeStates([
-                { id, sourceMessageRefs: parseSourceMessageRefs(current.sourceMessageRefs) },
-              ])
+              await readAgentLoreSwipeStates(
+                [{ id, sourceMessageRefs: parseSourceMessageRefs(current.sourceMessageRefs) }],
+                swipeOverrideFromRefs(input.sourceMessageRefs, input.swipeOverride),
+              )
             ).get(id);
             if (currentState?.view !== "previous") {
               updates.previousContent = current.content;

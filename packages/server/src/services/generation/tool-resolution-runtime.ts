@@ -25,6 +25,12 @@ import { resolveSpotifyCredentials, spotifyHasScope } from "../spotify/spotify.s
 import { logger } from "../../lib/logger.js";
 import { semanticShortlistLorebookEntries, type LorebookEmbeddingOptions } from "../lorebook/embeddings.js";
 import {
+  agentLoreWriteBase,
+  swipeOverrideFromRefs,
+  type AgentLoreSwipeState,
+  type SwipeOverride,
+} from "../storage/lorebook-provenance.js";
+import {
   agentWriteApprovalRequired,
   buildLorebookWriteApprovalProposal,
 } from "../../routes/generate/agent-write-approval.js";
@@ -74,7 +80,8 @@ type ChatsStore = {
 type LorebooksStore = {
   listActiveEntries(args: Record<string, unknown>): Promise<any[]>;
   /** #9999: entries as they read for the chat's active swipes (lorebooks.storage). */
-  withActiveSwipes<T extends { id: string }>(entries: T[]): Promise<T[]>;
+  withActiveSwipes<T extends { id: string }>(entries: T[], swipeOverride?: SwipeOverride): Promise<T[]>;
+  readAgentLoreSwipeStates(entries: any[], swipeOverride?: SwipeOverride): Promise<Map<string, AgentLoreSwipeState>>;
   getById(id: string): Promise<any | null>;
   listEntries(lorebookId: string): Promise<any[]>;
   createEntry(entry: Record<string, unknown>, writerOrder?: LorebookWriterOrder): Promise<any>;
@@ -129,6 +136,8 @@ export type ResolveGenerationToolsArgs = {
   nativeToolsAvailable?: boolean;
   getLorebookSourceMessageRefs?: (agent: ResolvedAgent) => SourceMessageRef[];
   lorebookEmbeddingOptions?: LorebookEmbeddingOptions;
+  /** #9999: a regenerate's swipe override, for lore search and lore writes (see SwipeOverride). */
+  swipeOverride?: SwipeOverride;
 };
 
 export type ResolveAgentGenerationToolsArgs = ResolveGenerationToolsArgs & {
@@ -679,6 +688,7 @@ function createLorebookEntryWriter(
     requireApproval: boolean;
     chatId: string;
     sourceMessageRefs: () => SourceMessageRef[];
+    swipeOverride?: SwipeOverride;
     onWrite: (entry: any) => void;
   },
 ) {
@@ -733,14 +743,23 @@ function createLorebookEntryWriter(
     }
 
     const existingEntries = await lorebooksStore.listEntries(writableLorebookId);
+    const sourceMessageRefs = options.sourceMessageRefs();
     const normalizedName = entry.name.trim().toLocaleLowerCase();
-    const existing = existingEntries.find(
+    const named = existingEntries.filter(
       (candidate: any) =>
         typeof candidate.name === "string" && candidate.name.trim().toLocaleLowerCase() === normalizedName,
-    ) as any;
+    );
+    // #9999: as with Lorebook Keeper, an entry a swipe the chat has left wrote is built on as this write's swipes
+    // read it: its earlier version, or blank when that swipe created it (so "create" may take its place).
+    const swipeStates = await lorebooksStore.readAgentLoreSwipeStates(
+      named,
+      swipeOverrideFromRefs(sourceMessageRefs, options.swipeOverride),
+    );
+    const match = named.find((candidate: any) => swipeStates.get(candidate.id)?.view !== "hidden") ?? named[0];
+    const existing = match ? (agentLoreWriteBase(match, swipeStates.get(match.id)) as any) : undefined;
     const keys = Array.from(new Set(entry.keys.map((key) => key.trim()).filter(Boolean)));
 
-    if (existing && entry.mode === "create") {
+    if (existing && entry.mode === "create" && swipeStates.get(existing.id)?.view !== "hidden") {
       return {
         applied: false,
         action: "exists",
@@ -768,7 +787,7 @@ function createLorebookEntryWriter(
           depth: 4,
           role: "system",
           sourceAgentId: agent.id,
-          sourceMessageRefs: options.sourceMessageRefs(),
+          sourceMessageRefs,
         },
         writerOrder,
       );
@@ -799,17 +818,18 @@ function createLorebookEntryWriter(
       content: nextContent,
       description: entry.description ?? existing.description ?? "",
       keys: Array.from(new Set([...existingKeys, ...keys])),
-      ...(entry.tag !== undefined ? { tag: entry.tag } : {}),
+      tag: entry.tag ?? existing.tag ?? "",
       enabled: true,
       sourceAgentId: agent.id,
-      sourceMessageRefs: options.sourceMessageRefs(),
+      sourceMessageRefs,
+      swipeOverride: options.swipeOverride,
       preserveProvenanceSnapshot: writtenEntryIds.has(existing.id),
     });
     options.onWrite(updated);
     if (updated?.id) writtenEntryIds.add(updated.id);
     return {
       applied: true,
-      action: entry.mode === "append" ? "appended" : "replaced",
+      action: entry.mode === "append" ? "appended" : entry.mode === "create" ? "created" : "replaced",
       lorebookId: writableLorebookId,
       lorebookName: (targetLorebook as any).name,
       entryId: (updated as any)?.id ?? existing.id,
@@ -892,6 +912,7 @@ async function resolveToolRuntime(
     lorebookEmbeddingOptions,
     nativeToolsAvailable = true,
     getLorebookSourceMessageRefs,
+    swipeOverride,
   }: ResolveAgentGenerationToolsArgs,
   options: {
     enableChatTools: boolean;
@@ -993,6 +1014,7 @@ async function resolveToolRuntime(
         excludedLorebookIds,
         excludedSourceAgentIds,
       }),
+      swipeOverride,
     );
     const eligible = entries.filter(
       (entry: any) =>
@@ -1180,6 +1202,7 @@ async function resolveToolRuntime(
       requireApproval: agentWriteApprovalRequired(chatMetadata),
       chatId,
       sourceMessageRefs,
+      swipeOverride,
       onWrite: (entry) => {
         if (!entry?.id || typeof entry.updatedAt !== "string") return;
         pendingLorebookWrites.set(entry.id, () =>

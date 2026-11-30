@@ -141,7 +141,7 @@ export function createMessageTrashStorage(db: DB) {
     const retained = await db.select().from(messageTrash).where(eq(messageTrash.chatId, chatId));
     const handedOn = new Map<string, TrashSnapshot>();
     for (const { entry, deletedIds } of pending) {
-      const change = agentLoreCascadeChange(entry, new Set(deletedIds));
+      const change = agentLoreCascadeChange(entry, (ref) => deletedIds.includes(ref.id));
       const [current] = await db.select().from(lorebookEntries).where(eq(lorebookEntries.id, entry.id));
       const expected: Record<string, unknown> | null = change === "delete" ? null : { ...entry, ...change };
       const untouched =
@@ -265,7 +265,7 @@ export function createMessageTrashStorage(db: DB) {
         // decides, so the ids go with each entry); keep it so restore can put it back.
         const batchIds = new Set(rows.map((row) => row.id));
         const touchedLore = (await db.select().from(lorebookEntries).where(isNotNull(lorebookEntries.sourceAgentId)))
-          .filter((entry) => agentLoreCascadeChange(entry, batchIds))
+          .filter((entry) => agentLoreCascadeChange(entry, (ref) => batchIds.has(ref.id)))
           .map((entry) => ({
             // Embeddings are rebuilt after a restore; they would only bloat the snapshot.
             entry: { ...entry, embedding: null, embeddingSpaceId: null },

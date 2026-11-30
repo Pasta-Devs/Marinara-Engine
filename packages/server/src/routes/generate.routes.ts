@@ -2244,6 +2244,13 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         chatMessages = chatMessages.filter((m: any) => m.id !== input.regenerateMessageId);
         lorebookKeeperMessages = lorebookKeeperMessages.filter((m: any) => m.id !== input.regenerateMessageId);
       }
+      // #9999: until its new swipe is saved, the reply being regenerated still sits on the swipe it replaces, so every
+      // lore read in this request treats it as having none: lore that reply's agents wrote must not steer its
+      // replacement, reach an agent as known, or be written back under the new swipe. Once the new swipe is saved it
+      // is the one that holds (set where the reply is saved), even if the user swipes back while agents still run.
+      const loreSwipeOverride = input.regenerateMessageId
+        ? new Map<string, number>([[input.regenerateMessageId, -1]])
+        : undefined;
 
       const regenerateContextCutoff =
         input.regenerateMessageId && typeof regenMsg?.createdAt === "string" ? regenMsg.createdAt : null;
@@ -3111,6 +3118,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               app.db,
               input.chatId,
               characterActivityAgents.flatMap((agent) => [agent.promptTemplate, JSON.stringify(agent.settings)]),
+              loreSwipeOverride,
             ),
             writableLorebookIds: null,
             chatSummary: null,
@@ -3714,6 +3722,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             resolvedPreset ? JSON.stringify(resolvedPreset) : "",
           ],
           nameCharacterReferences: !(presetId && resolvedPreset && chatMode !== "conversation" && chatMode !== "game"),
+          swipeOverride: loreSwipeOverride,
         });
         const referencedCharacterIds = new Set(Object.keys(promptMacroContext.characterReferences ?? {}));
         const conversationMacroFieldsByCharacterId = new Map<string, NonNullable<MacroContext["convoFields"]>>();
@@ -4064,6 +4073,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             activeLorebookIds: chatActiveLorebookIds,
             excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
             excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+            swipeOverride: loreSwipeOverride,
             tokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
             semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
@@ -4280,6 +4290,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             forcedLorebookEntryIds: ownerSpatialProjection?.lorebookEntryIds ?? [],
             excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
             excludedLorebookSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+            swipeOverride: loreSwipeOverride,
             lorebookTokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
             semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
@@ -4879,6 +4890,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               ownerSpatialProjection?.ownerMode === "roleplay" ? ownerSpatialProjection.lorebookEntryIds : [],
             excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
             excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+            swipeOverride: loreSwipeOverride,
             tokenBudget: resolveLorebookTokenBudget(chatMeta),
             chatEmbedding: chatContextEmbedding,
             semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
@@ -5632,6 +5644,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   ownerSpatialProjection?.ownerMode === "game" ? ownerSpatialProjection.lorebookEntryIds : [],
                 excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
                 excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+                swipeOverride: loreSwipeOverride,
                 tokenBudget: resolveLorebookTokenBudget(chatMeta),
                 chatEmbedding: chatContextEmbedding,
                 semanticEmbeddingsByLorebookId: lorebookSemanticEmbeddingsById,
@@ -6680,8 +6693,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           filterSourceLorebookIds: filterChatActiveLorebookSourceIdsForPrompt,
           gameState: gameState as GameStateForScanning | null,
           generationTriggers: lorebookGenerationTriggers,
+          // #9999: agents read lore as the active swipes do, not what a swiped-away reply wrote.
           listEntriesByLorebookIds: async (sourceIds) =>
-            (await lorebooksStore.listEntriesByLorebooks(sourceIds)) as LorebookEntry[],
+            (await lorebooksStore.withActiveSwipes(
+              await lorebooksStore.listEntriesByLorebooks(sourceIds),
+              loreSwipeOverride,
+            )) as LorebookEntry[],
           listLorebooks: async () => (await lorebooksStore.list()) as unknown as Lorebook[],
           resolveContent: (value) => resolvePromptMacrosForLorebook(value).content,
           signal: generationSignal,
@@ -7120,7 +7137,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // ── Feed existing target-lorebook entries to the agent for deduplication ──
           if (resolvedAgents.some((a) => a.type === "lorebook-keeper")) {
             try {
-              const existingEntries = await loadLorebookKeeperExistingEntries(lorebooksStore, targetLorebookId);
+              const existingEntries = await loadLorebookKeeperExistingEntries(
+                lorebooksStore,
+                targetLorebookId,
+                loreSwipeOverride,
+              );
               if (existingEntries.length > 0) {
                 agentContext.memory._existingLorebookEntries = existingEntries;
               }
@@ -7362,7 +7383,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             });
             const sourceIds = await filterChatActiveLorebookSourceIdsForPrompt(rawSourceIds, source);
             if (sourceIds.length > 0) {
-              const entries = await lorebooksStore.listEntriesByLorebooks(sourceIds);
+              // #9999: as the active swipes read it, like the prompt.
+              const entries = await lorebooksStore.withActiveSwipes(
+                await lorebooksStore.listEntriesByLorebooks(sourceIds),
+                loreSwipeOverride,
+              );
               const activeEntries = entries.filter((e: any) => e.enabled !== false);
               if (activeEntries.length > 0) {
                 const formatted = activeEntries
@@ -7428,7 +7453,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             });
             const sourceIds = await filterChatActiveLorebookSourceIdsForPrompt(rawSourceIds, source);
             if (sourceIds.length > 0) {
-              const entries = (await lorebooksStore.listEntriesByLorebooks(sourceIds)) as LorebookEntry[];
+              // #9999: as the active swipes read it, like the prompt: an entry a swiped-away reply wrote is not a
+              // candidate, and one it rewrote reads as its earlier version.
+              const entries = (await lorebooksStore.withActiveSwipes(
+                await lorebooksStore.listEntriesByLorebooks(sourceIds),
+                loreSwipeOverride,
+              )) as LorebookEntry[];
               // Honor per-chat entry state overrides — a user can disable an entry for
               // this chat without touching the global lorebook, and ephemeral entries
               // carry per-chat countdown state. Mirrors the projection the standard
@@ -7804,6 +7834,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           agentContext,
           responderInput: responderToolInput,
           getLorebookSourceMessageRefs,
+          swipeOverride: loreSwipeOverride,
           emitMetadataPatch: (patch) => sendSseEvent(reply, { type: "metadata_patch", data: patch }),
           // Game Mode rolls its dice for real. This does not turn the chat's tool toggle on —
           // only roll_dice is attached, and everything keyed on enableChatTools stays quiet.
@@ -11586,6 +11617,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // covers only a reply it never received.
           let clientGoneAtDelivery = clientDisconnected;
           const savedSwipeIndex = savedReply.savedSwipeIndex;
+          // #9999: the regenerated reply's new swipe now exists; lore reads in the rest of this request take it.
+          if (loreSwipeOverride && savedMsg?.id === input.regenerateMessageId && typeof savedSwipeIndex === "number") {
+            loreSwipeOverride.set(savedMsg.id, savedSwipeIndex);
+          }
           const replyParts = savedReply.replyParts;
           fullResponse = savedReply.fullResponse;
           if (savedReply.continuedSource !== null) continuedMessageRewriteSource = savedReply.continuedSource;
