@@ -506,6 +506,119 @@ try {
     assert.ok(combined.includes("secret from swipe 0"), "swiping back re-arms the keeper entry");
   }
 
+  // ── part 5 (#9999): a regenerate rolls agent lore back to what the active swipe reads ──
+  // Lorebook Keeper was shown a left swipe's lore as what it already knew, wrote it back under the new swipe, and the
+  // abandoned reply's facts stayed for good. Prompts, lore search and Keeper now read the book as the active swipes do:
+  // an older entry the left swipe rewrote reads as its earlier version, one the left swipe created is gone, and a Keeper
+  // write on the new swipe builds on that and keeps the earlier version as its undo.
+  {
+    const { processLorebooks } = await import("../../../packages/server/src/services/lorebook/index.js");
+    const { loadLorebookKeeperExistingEntries, persistLorebookKeeperUpdates } =
+      await import("../../../packages/server/src/routes/generate/lorebook-keeper-utils.js");
+    const chat = await chats.create({ name: "Rollback chat", mode: "conversation", characterIds: [] });
+    assert.ok(chat);
+    await chats.createMessage({ chatId: chat.id, role: "user", content: "who is clara" });
+    const earlierReply = await chats.createMessage({ chatId: chat.id, role: "assistant", content: "clara" });
+    await chats.createMessage({ chatId: chat.id, role: "user", content: "clara and the tower" });
+    const reply = await chats.createMessage({ chatId: chat.id, role: "assistant", content: "clara tower" });
+    const book = await lorebooks.create({ name: "Rollback book", chatId: chat.id });
+    assert.ok(earlierReply && reply && book);
+    const keeper = (messageId: string, swipeIndex: number) => ({
+      sourceAgentId: "lorebook-keeper",
+      sourceMessageRefs: [{ id: messageId, swipeIndex }],
+    });
+    // Clara is from an earlier turn; swipe 0 of the newest reply rewrote her and invented the tower.
+    const clara = await lorebooks.createEntry({
+      lorebookId: book.id,
+      name: "Clara",
+      content: "Clara is a courier.",
+      keys: ["clara"],
+      ...keeper(earlierReply.id, 0),
+    });
+    assert.ok(clara);
+    await lorebooks.updateEntry(clara.id, {
+      content: "Clara is a courier.\n\n- Clara burned the tower.",
+      ...keeper(reply.id, 0),
+    });
+    const tower = await lorebooks.createEntry({
+      lorebookId: book.id,
+      name: "Burned tower",
+      content: "The tower burned down.",
+      keys: ["tower"],
+      ...keeper(reply.id, 0),
+    });
+    assert.ok(tower);
+
+    await chats.addSwipe(reply.id, "regenerated away from swipe 0");
+    await chats.setActiveSwipe(reply.id, 1);
+    const injected = async () => {
+      const result = await processLorebooks(db, [{ role: "user", content: "clara tower" }] as never, null, {
+        chatId: chat.id,
+        activeLorebookIds: [book.id],
+      });
+      return `${result.worldInfoBefore}\n${result.worldInfoAfter}`;
+    };
+    let combined = await injected();
+    assert.ok(combined.includes("Clara is a courier."), "the rewritten entry reads as its earlier version");
+    assert.ok(!combined.includes("burned the tower"), "the left swipe's rewrite does not reach the prompt");
+    assert.ok(!combined.includes("tower burned down"), "the left swipe's new entry does not reach the prompt");
+    assert.deepEqual(
+      (await loadLorebookKeeperExistingEntries(lorebooks, book.id)).map((entry) => [entry.name, entry.content]),
+      [["Clara", "Clara is a courier."]],
+      "Keeper is shown the book as the active swipe reads it",
+    );
+    const searched = await lorebooks.withActiveSwipes(await lorebooks.listEntries(book.id));
+    assert.deepEqual(
+      searched.map((entry) => entry.content),
+      ["Clara is a courier."],
+      "lore search reads the same view",
+    );
+
+    await persistLorebookKeeperUpdates({
+      lorebooksStore: lorebooks,
+      chatId: chat.id,
+      chatName: "Rollback chat",
+      preferredTargetLorebookId: book.id,
+      writableLorebookIds: [book.id],
+      ...keeper(reply.id, 1),
+      updates: [
+        { name: "Clara", newFacts: ["Clara met the player at the docks."] },
+        { name: "Burned tower", content: "The tower still stands." },
+      ],
+    });
+    const rows = async () =>
+      new Map(
+        (await db.select().from(lorebookEntries)).map((row: { id: string; previousContent: string | null }) => [
+          row.id,
+          row,
+        ]),
+      );
+    const claraNow = await lorebooks.getEntry(clara.id);
+    assert.equal(
+      claraNow?.content,
+      "Clara is a courier.\n\n- Clara met the player at the docks.",
+      "Keeper's write on the new swipe builds on the earlier version, without the left swipe's facts",
+    );
+    assert.equal(
+      (await rows()).get(clara.id)?.previousContent,
+      "Clara is a courier.",
+      "the earlier version stays the undo",
+    );
+    assert.equal((await lorebooks.getEntry(tower.id))?.content, "The tower still stands.");
+
+    // Swiping back brings swipe 0's tower back (its write is the tower's undo); Clara keeps her earlier version.
+    await chats.setActiveSwipe(reply.id, 0);
+    combined = await injected();
+    assert.ok(combined.includes("tower burned down"), "swiping back brings back the entry that swipe wrote");
+    assert.ok(!combined.includes("docks"), "the new swipe's write does not reach the old swipe");
+    await chats.setActiveSwipe(reply.id, 1);
+
+    // Deleting the reply reverts Clara to her earlier version instead of deleting her; the tower goes.
+    await chats.removeMessages([reply.id], chat.id);
+    assert.equal((await lorebooks.getEntry(clara.id))?.content, "Clara is a courier.");
+    assert.equal(await lorebooks.getEntry(tower.id), null);
+  }
+
   // ── an explicit-but-empty refs array still stamps (agent rewrite on a turn
   //    whose anchors were unavailable keeps its attribution + snapshot, so a
   //    later anchored rewrite can still be unwound) ──
