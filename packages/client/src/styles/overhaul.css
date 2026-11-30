@@ -14796,7 +14796,7 @@ input.ov-edhead__title:not(#ov-x) {
    for it, and a label that doesn't fit ends in "…". Themes that draw their own chevron
    (background-image !important) still win. */
 :root[data-overhaul]
-  :is(select.ov-select, [data-component="OverhaulSettingsPage"] select):not(
+  :is(select.ov-select, [data-component="OverhaulSettingsPage"] select, .ov-cs .mari-window__body select):not(
     [multiple],
     [size],
     .mari-chrome-sort-field
@@ -15000,6 +15000,68 @@ input.ov-edhead__title:not(#ov-x) {
   min-height: 2rem !important;
   padding: 0.25rem 0.75rem !important;
   border-radius: var(--ov-cs-field-radius, 0.5rem) !important;
+}
+/* One dropdown look in Chat settings (mobile QC m1 M6, m2 P4): the shared Select, the model and Connection pickers
+   and the native dropdowns that are left all take the field look (the chat chrome's field colours and border, the
+   field corner) with Settings' chevron, so "Preset" and "Connection" one above the other no longer look like two
+   different controls. A value shown at the end of an inline row keeps its quiet row look. */
+.ov-cs.ov-cs.ov-cs.ov-cs
+  .mari-window__body
+  :is(
+    select:not([multiple], [size], .mari-chrome-sort-field),
+    button[role="combobox"][aria-haspopup="dialog"],
+    button.mari-chrome-field[aria-haspopup="dialog"],
+    button.mari-preset-native-select
+  ):not(.cursor-help, .ovm-cs-row__control *) {
+  min-height: 2.25rem !important;
+  border: 1px solid var(--marinara-chat-chrome-input-border, var(--border)) !important;
+  border-radius: var(--ov-cs-field-radius, 0.5rem) !important;
+  background-color: var(--marinara-chat-chrome-input-bg, var(--secondary)) !important;
+  box-shadow: none !important;
+  color: var(--marinara-chat-chrome-panel-title, var(--foreground));
+  font-size: 0.8125rem !important;
+  font-weight: 400;
+  text-align: left;
+}
+.ov-cs.ov-cs.ov-cs.ov-cs
+  .mari-window__body
+  :is(
+    button[role="combobox"][aria-haspopup="dialog"],
+    button.mari-chrome-field[aria-haspopup="dialog"],
+    button.mari-preset-native-select
+  ):not(.cursor-help, .ovm-cs-row__control *) {
+  padding: 0.25rem 0.75rem !important;
+}
+/* A dropdown meant to span its line does, like Connection's: the rule that shrinks boxed action buttons (Change
+   persona, Chat ID) to their content caught the shared Select too, so "Preset" hugged its text over a full-width
+   "Connection". Its chevron is drawn at full strength like the others'. */
+.ov-cs.ov-cs.ov-cs.ov-cs
+  .mari-window__body
+  :is(button[role="combobox"][aria-haspopup="dialog"], button.mari-preset-native-select)[class*="w-full"]:not(
+    .cursor-help,
+    .ovm-cs-row__control *
+  ) {
+  width: 100% !important;
+  align-self: stretch;
+  justify-self: stretch;
+}
+.ov-cs .mari-window__body button.mari-chrome-field[aria-haspopup="dialog"] > svg:last-child {
+  opacity: 1;
+}
+.ov-cs.ov-cs.ov-cs.ov-cs
+  .mari-window__body
+  select:not([multiple], [size], .mari-chrome-sort-field, .ovm-cs-row__control *) {
+  padding: 0.25rem 1.75rem 0.25rem 0.75rem !important;
+}
+.ov-cs.ov-cs.ov-cs.ov-cs
+  .mari-window__body
+  :is(
+    select:not([multiple], [size], .mari-chrome-sort-field),
+    button[role="combobox"][aria-haspopup="dialog"],
+    button.mari-chrome-field[aria-haspopup="dialog"],
+    button.mari-preset-native-select
+  ):not(.cursor-help, .ovm-cs-row__control *):focus-visible {
+  border-color: var(--marinara-chat-chrome-accent, var(--primary)) !important;
 }
 .ov-cs.ov-cs.ov-cs .mari-drawer__body :is(.ov-cb-io__btn, .mari-editor-action, .mari-agent-settings-action) {
   border-radius: var(--ov-cs-pill-radius, 999px) !important;
@@ -15883,7 +15945,8 @@ input.ov-edhead__title:not(#ov-x) {
 /* Staging's shared Select (a button that opens a picker window) sits next to native dropdowns in
    Settings and the editors: its chevron is drawn like theirs (DD9), in the text colour and a little
    heavier, instead of a thin grey icon. Themes that colour the native chevron colour this one too. */
-:root[data-overhaul] button[role="combobox"][aria-haspopup="dialog"] > svg:last-child {
+:root[data-overhaul] button[role="combobox"][aria-haspopup="dialog"] > svg:last-child,
+:root[data-overhaul] .ov-cs .mari-window__body button.mari-chrome-field[aria-haspopup="dialog"] > svg:last-child {
   width: 0.9375rem;
   height: 0.9375rem;
   margin-right: -0.125rem;
