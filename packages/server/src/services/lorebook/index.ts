@@ -393,20 +393,20 @@ export function filterRelevantLorebooks(lorebooks: RelevantLorebook[], filters?:
  * Every lorebook and entry `{{include::...}}` can read (#6912). With a chat, the short
  * form looks for names in the lorebooks that chat uses: its own and the ones added to it,
  * its characters' and persona's, and global ones. Loaded only when some text uses it.
- * Agent lore reads as the active swipes read it (#9999), so an include cannot bring back
- * what a swiped-away reply wrote.
+ *
+ * With `swipeView`, agent lore an include reaches reads as the active swipes read it (#9999), so an include cannot
+ * bring back what a swiped-away reply wrote. `expand` runs the caller's includes once against the stored entries to
+ * find what they reach; only reached entries that carry source refs are looked up, so includes that reach no agent
+ * lore load no other chat.
  */
 export async function loadLorebookIncludes(
   db: DB,
   chatId?: string,
-  swipeOverride?: SwipeOverride,
+  swipeView?: { expand: (source: LorebookIncludeSource) => unknown; swipeOverride?: SwipeOverride },
 ): Promise<LorebookIncludeSource> {
   const storage = createLorebooksStorage(db);
   const books = (await storage.list()) as unknown as RelevantLorebook[];
-  const entries = (await storage.withActiveSwipes(
-    await storage.listEntriesByLorebooks(books.map((book) => book.id)),
-    swipeOverride,
-  )) as unknown as LorebookEntry[];
+  const entries = (await storage.listEntriesByLorebooks(books.map((book) => book.id))) as unknown as LorebookEntry[];
   const chat = chatId ? await createChatsStorage(db).getById(chatId) : null;
   const metadata = parseJsonOrNull(chat?.metadata);
   const meta = metadata && typeof metadata === "object" ? (metadata as Record<string, unknown>) : {};
@@ -420,10 +420,47 @@ export async function loadLorebookIncludes(
         ...resolveLorebookScopeExclusions(chat.mode, meta),
       })
     : [];
-  return {
+  const source = {
     books: books.map(({ id, name }) => ({ id, name })),
     entries: entries.map(({ id, lorebookId, name, content }) => ({ id, lorebookId, name, content })),
     currentBookIds: chatBooks.map((book) => book.id),
+  };
+  if (!swipeView) return source;
+
+  // ponytail: an include reached only through an entry's earlier version reads as stored. Probing again after the view
+  // would cover it.
+  const attributed = new Set(entries.filter((entry) => entry.sourceMessageRefs?.length).map((entry) => entry.id));
+  const reached = new Set<string>();
+  swipeView.expand({
+    ...source,
+    entries: source.entries.map((entry) =>
+      attributed.has(entry.id)
+        ? {
+            ...entry,
+            get content() {
+              reached.add(entry.id);
+              return entry.content;
+            },
+          }
+        : entry,
+    ),
+  });
+  if (reached.size === 0) return source;
+  const viewed = new Map(
+    (
+      await storage.withActiveSwipes(
+        entries.filter((entry) => reached.has(entry.id)),
+        swipeView.swipeOverride,
+      )
+    ).map((entry) => [entry.id, entry.content]),
+  );
+  return {
+    ...source,
+    entries: source.entries.flatMap((entry) => {
+      if (!reached.has(entry.id)) return [entry];
+      const content = viewed.get(entry.id);
+      return content === undefined ? [] : [{ ...entry, content }];
+    }),
   };
 }
 
@@ -1339,7 +1376,19 @@ export async function processLorebooks(
   // when that still holds, and is left out when nothing does (#9999); swiping back brings it back. A regenerate reads
   // the reply it replaces as gone before its new swipe exists (swipeOverride). Anchors are looked up by message id, not
   // by chat: agent books can be shared, so an entry injected into chat B may come from chat A's turn.
+  const storedEntries = allEntries;
   allEntries = await storage.withActiveSwipes(allEntries, options?.swipeOverride);
+  // A regenerate that saves no swipe leaves the reply it replaces shown, so an entry hidden only for this request keeps
+  // the timing (sticky, cooldown, delay) it had instead of losing it (#9999).
+  const viewedIds = new Set(allEntries.map((entry) => entry.id));
+  const hiddenEntryTiming = Object.fromEntries(
+    options?.swipeOverride && options.entryTimingStates
+      ? storedEntries.flatMap((entry) => {
+          const state = options.entryTimingStates![entry.id];
+          return state && !viewedIds.has(entry.id) ? [[entry.id, state] as const] : [];
+        })
+      : [],
+  );
 
   // Apply per-chat entry state overrides — an entry that was disabled by ephemeral
   // countdown in *this* chat should be excluded, and ephemeral values should
@@ -1368,16 +1417,21 @@ export async function processLorebooks(
   // budgets and macros all see the included text.
   if (allEntries.some((entry) => usesLorebookIncludes(entry.content))) {
     try {
+      const expandAll = (includes: LorebookIncludeSource) =>
+        allEntries.map((entry) => ({
+          ...entry,
+          content: expandLorebookIncludes(entry.content, includes, {
+            currentBookIds: [entry.lorebookId],
+            seen: new Set([entry.id]),
+          }),
+        }));
       // ponytail: reads every lorebook once per scan, and only when an entry uses include. If chats
       // with includes get slow, load this once per request and pass it in through the scan options.
-      const includes = await loadLorebookIncludes(db, undefined, options?.swipeOverride);
-      allEntries = allEntries.map((entry) => ({
-        ...entry,
-        content: expandLorebookIncludes(entry.content, includes, {
-          currentBookIds: [entry.lorebookId],
-          seen: new Set([entry.id]),
-        }),
-      }));
+      const includes = await loadLorebookIncludes(db, undefined, {
+        expand: expandAll,
+        swipeOverride: options?.swipeOverride,
+      });
+      allEntries = expandAll(includes);
     } catch (err) {
       logger.warn(err, "Failed to load lorebooks for include macros; leaving them as written");
     }
@@ -1400,7 +1454,7 @@ export async function processLorebooks(
       activatedEntries: [],
       budgetSkippedEntries: [],
       ...(!previewOnly && hasSerializedTimingStates(options?.entryTimingStates)
-        ? { updatedEntryTimingStates: {} }
+        ? { updatedEntryTimingStates: hiddenEntryTiming }
         : {}),
     };
   }
@@ -1696,7 +1750,7 @@ export async function processLorebooks(
     : updateTimingStatesForScan(allEntries, finalActivated, timingStates, currentMessageIndex);
   const updatedEntryTimingStates =
     updatedTimingMap && (timingStates.size > 0 || updatedTimingMap.size > 0)
-      ? serializeTimingStateMap(updatedTimingMap)
+      ? { ...hiddenEntryTiming, ...serializeTimingStateMap(updatedTimingMap) }
       : undefined;
 
   const result = processActivatedEntries(finalActivated, 0);

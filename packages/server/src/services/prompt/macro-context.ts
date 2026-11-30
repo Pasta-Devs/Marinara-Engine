@@ -13,6 +13,7 @@ import {
   parseDeferredConditionalPayload,
   selectConditionalPayloadBranch,
   CHAT_VARIABLE_STORED_NAME_RE,
+  expandLorebookIncludes,
   MAX_CHAT_VARIABLES,
   PERSONA_REFERENCE_ID_PATTERN,
   formatRpgStatsForPrompt,
@@ -1028,7 +1029,10 @@ export async function loadLorebookIncludesFor(
 ): Promise<LorebookIncludeSource | undefined> {
   if (!sources.some(usesLorebookIncludes)) return undefined;
   try {
-    return await loadLorebookIncludes(db, chatId, swipeOverride);
+    return await loadLorebookIncludes(db, chatId, {
+      expand: (source) => sources.forEach((text) => expandLorebookIncludes(text, source)),
+      swipeOverride,
+    });
   } catch (err) {
     logger.warn(err, "Failed to load lorebooks for include macros; leaving them as written");
     return undefined;

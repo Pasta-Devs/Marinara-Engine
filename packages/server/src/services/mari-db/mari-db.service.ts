@@ -5081,7 +5081,7 @@ export class MariDbService {
               name: entryName ?? null,
               status: "no_match",
               reason: swipedAway
-                ? "an agent wrote it from a reply swipe this chat has left, so generation leaves it out"
+                ? "an agent wrote it from a reply swipe that is no longer active, so generation leaves it out"
                 : "no key matched in the scanned messages",
               scannedMessages: result.scannedMessages,
             },

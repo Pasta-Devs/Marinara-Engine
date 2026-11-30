@@ -30,7 +30,6 @@ import {
   type AgentLoreSwipeState,
   type SwipeOverride,
 } from "../storage/lorebook-provenance.js";
-import type { AgentWriteProvenance } from "../storage/lorebooks.storage.js";
 import {
   agentWriteApprovalRequired,
   buildLorebookWriteApprovalProposal,
@@ -86,10 +85,16 @@ type LorebooksStore = {
   getById(id: string): Promise<any | null>;
   listEntries(lorebookId: string): Promise<any[]>;
   createEntry(entry: Record<string, unknown>, writerOrder?: LorebookWriterOrder): Promise<any>;
-  updateEntry(id: string, entry: Record<string, unknown>, expectedProvenance?: AgentWriteProvenance): Promise<any>;
-  /** #9999: for a regenerate's writes that are not kept (lorebooks.storage). */
-  getStoredEntry(id: string): Promise<any | null>;
-  revertAgentWrite(id: string, before: any | null, written: AgentWriteProvenance): Promise<void>;
+  updateEntry(
+    id: string,
+    entry: Record<string, unknown>,
+    expectedProvenance?: {
+      sourceAgentId: string;
+      sourceMessageRefs: SourceMessageRef[];
+      updatedAt: string;
+      content: string;
+    },
+  ): Promise<any>;
 };
 
 type AgentsStore = {
@@ -153,12 +158,19 @@ export type ResolvedGenerationTools = {
   updateChatMetadataForTools: (patchOrUpdater: MetadataPatchInput) => Promise<MetadataPatch>;
   finalizeLorebookWrites: () => Promise<void>;
   /**
-   * #9999: for a regenerate that ends without saving its swipe (stopped, failed or empty). Its agents' writes judged
-   * the reply it replaces as gone, which it is not, so each entry goes back to how it was before them while nothing
-   * else has changed it since, and an entry they created goes.
+   * #9999: writes the save_lorebook_entry calls a regenerate held until its new swipe was saved (see
+   * HeldLorebookWrites), in the order they came, with the refs they take now; later calls write as they come.
    */
-  discardLorebookWrites: () => Promise<void>;
+  applyHeldLorebookWrites: () => Promise<void>;
 };
+
+/**
+ * #9999: while a regenerate's swipe override reads its reply as having no swipe, the new swipe does not exist yet and
+ * the reply it replaces is still shown. Lore written then would judge that reply as gone, and a regenerate that stops
+ * or fails would leave it without its own lore, so save_lorebook_entry calls wait here instead of storage. The tool
+ * still answers as for a write. A regenerate that saves no swipe never applies them.
+ */
+type HeldLorebookWrites = { writes: Array<() => Promise<unknown>>; names: Set<string> };
 
 export function resolveToolLorebookCharacterIds(
   promptCharacterIds: string[],
@@ -690,27 +702,119 @@ function createLorebookEntryWriter(
     chatId: string;
     sourceMessageRefs: () => SourceMessageRef[];
     swipeOverride?: SwipeOverride;
-    /** #9999: in a regenerate, each entry's stored row before its first write (null when a write created it). */
-    rowsBeforeWrites?: Map<string, unknown>;
+    /** #9999: the request's held writes while a regenerate has not saved its swipe yet. */
+    heldWrites: () => HeldLorebookWrites | null;
     onWrite: (entry: any) => void;
   },
 ) {
   const writableLorebookId = resolveAgentWritableLorebookId(agentSettings);
   if (!writableLorebookId) return undefined;
   const writtenEntryIds = new Set<string>();
+  const writerOrder = parseLorebookWriterOrder(agentSettings.newLorebookEntryOrder);
 
-  return async (entry: {
+  type LorebookToolEntry = {
     name: string;
     content: string;
     description?: string;
     keys: string[];
     tag?: string;
     mode: "create" | "replace" | "append";
-  }) => {
+  };
+  /** Writes `entry`, or with `preview` only answers what the write would do. */
+  const write = async (entry: LorebookToolEntry, preview = false) => {
+    const targetLorebook = await lorebooksStore.getById(writableLorebookId);
+    if (!targetLorebook) {
+      return { error: "Selected lorebook is no longer available.", lorebookId: writableLorebookId };
+    }
+
+    const existingEntries = await lorebooksStore.listEntries(writableLorebookId);
+    const sourceMessageRefs = options.sourceMessageRefs();
+    const normalizedName = entry.name.trim().toLocaleLowerCase();
+    const named = existingEntries.filter(
+      (candidate: any) =>
+        typeof candidate.name === "string" && candidate.name.trim().toLocaleLowerCase() === normalizedName,
+    );
+    // #9999: as with Lorebook Keeper, an entry a swipe the chat has left wrote is built on as this write's swipes
+    // read it: its earlier version, or blank when that swipe created it (so "create" may take its place).
+    const swipeStates = await lorebooksStore.readAgentLoreSwipeStates(
+      named,
+      swipeOverrideFromRefs(sourceMessageRefs, options.swipeOverride),
+    );
+    const match = named.find((candidate: any) => swipeStates.get(candidate.id)?.view !== "hidden") ?? named[0];
+    const existing = match ? (agentLoreWriteBase(match, swipeStates.get(match.id)) as any) : undefined;
+    const keys = Array.from(new Set(entry.keys.map((key) => key.trim()).filter(Boolean)));
+    const applied = (action: string, entryId: string | null) => ({
+      applied: true,
+      action,
+      lorebookId: writableLorebookId,
+      lorebookName: (targetLorebook as any).name,
+      entryId,
+      name: entry.name,
+      sourceAgentId: agent.id,
+    });
+
+    if (existing && entry.mode === "create" && swipeStates.get(existing.id)?.view !== "hidden") {
+      return { ...applied("exists", existing.id), applied: false };
+    }
+
+    if (!existing) {
+      if (preview) return applied("created", null);
+      const created = await lorebooksStore.createEntry(
+        {
+          lorebookId: writableLorebookId,
+          name: entry.name,
+          content: entry.content,
+          description: entry.description ?? "",
+          keys,
+          tag: entry.tag ?? "",
+          enabled: true,
+          constant: false,
+          selective: false,
+          position: 0,
+          depth: 4,
+          role: "system",
+          sourceAgentId: agent.id,
+          sourceMessageRefs,
+        },
+        writerOrder,
+      );
+      options.onWrite(created);
+      if (created?.id) writtenEntryIds.add(created.id);
+      return applied("created", (created as any)?.id ?? null);
+    }
+
+    const action = entry.mode === "append" ? "appended" : entry.mode === "create" ? "created" : "replaced";
+    if (preview) return applied(action, existing.id);
+    const existingContent = typeof existing.content === "string" ? existing.content : "";
+    const nextContent =
+      entry.mode === "append" && existingContent.trim()
+        ? existingContent.includes(entry.content)
+          ? existingContent
+          : `${existingContent.trim()}\n\n${entry.content}`
+        : entry.content;
+    const existingKeys = Array.isArray(existing.keys)
+      ? existing.keys.filter((key: unknown): key is string => typeof key === "string")
+      : [];
+    const updated = await lorebooksStore.updateEntry(existing.id, {
+      content: nextContent,
+      description: entry.description ?? existing.description ?? "",
+      keys: Array.from(new Set([...existingKeys, ...keys])),
+      tag: entry.tag ?? existing.tag ?? "",
+      enabled: true,
+      sourceAgentId: agent.id,
+      sourceMessageRefs,
+      swipeOverride: options.swipeOverride,
+      preserveProvenanceSnapshot: writtenEntryIds.has(existing.id),
+    });
+    options.onWrite(updated);
+    if (updated?.id) writtenEntryIds.add(updated.id);
+    return applied(action, (updated as any)?.id ?? existing.id);
+  };
+
+  return async (entry: LorebookToolEntry) => {
     // When agent write-approval is required, never write inline — surface a proposal
     // envelope (mirroring the structured lorebook_update gate) so the user approves
     // the write before it touches the lorebook DB.
-    const writerOrder = parseLorebookWriterOrder(agentSettings.newLorebookEntryOrder);
     if (options.requireApproval) {
       const existingEntries = await lorebooksStore.listEntries(writableLorebookId).catch(() => []);
       return {
@@ -740,109 +844,18 @@ function createLorebookEntryWriter(
       };
     }
 
-    const targetLorebook = await lorebooksStore.getById(writableLorebookId);
-    if (!targetLorebook) {
-      return { error: "Selected lorebook is no longer available.", lorebookId: writableLorebookId };
-    }
-
-    const existingEntries = await lorebooksStore.listEntries(writableLorebookId);
-    const sourceMessageRefs = options.sourceMessageRefs();
-    const normalizedName = entry.name.trim().toLocaleLowerCase();
-    const named = existingEntries.filter(
-      (candidate: any) =>
-        typeof candidate.name === "string" && candidate.name.trim().toLocaleLowerCase() === normalizedName,
-    );
-    // #9999: as with Lorebook Keeper, an entry a swipe the chat has left wrote is built on as this write's swipes
-    // read it: its earlier version, or blank when that swipe created it (so "create" may take its place).
-    const swipeStates = await lorebooksStore.readAgentLoreSwipeStates(
-      named,
-      swipeOverrideFromRefs(sourceMessageRefs, options.swipeOverride),
-    );
-    const match = named.find((candidate: any) => swipeStates.get(candidate.id)?.view !== "hidden") ?? named[0];
-    const existing = match ? (agentLoreWriteBase(match, swipeStates.get(match.id)) as any) : undefined;
-    const keys = Array.from(new Set(entry.keys.map((key) => key.trim()).filter(Boolean)));
-
-    if (existing && entry.mode === "create" && swipeStates.get(existing.id)?.view !== "hidden") {
-      return {
-        applied: false,
-        action: "exists",
-        lorebookId: writableLorebookId,
-        lorebookName: (targetLorebook as any).name,
-        entryId: existing.id,
-        name: entry.name,
-        sourceAgentId: agent.id,
-      };
-    }
-
-    if (!existing) {
-      const created = await lorebooksStore.createEntry(
-        {
-          lorebookId: writableLorebookId,
-          name: entry.name,
-          content: entry.content,
-          description: entry.description ?? "",
-          keys,
-          tag: entry.tag ?? "",
-          enabled: true,
-          constant: false,
-          selective: false,
-          position: 0,
-          depth: 4,
-          role: "system",
-          sourceAgentId: agent.id,
-          sourceMessageRefs,
-        },
-        writerOrder,
-      );
-      if (created?.id) options.rowsBeforeWrites?.set(created.id, null);
-      options.onWrite(created);
-      if (created?.id) writtenEntryIds.add(created.id);
-      return {
-        applied: true,
-        action: "created",
-        lorebookId: writableLorebookId,
-        lorebookName: (targetLorebook as any).name,
-        entryId: (created as any)?.id ?? null,
-        name: entry.name,
-        sourceAgentId: agent.id,
-      };
-    }
-
-    const existingContent = typeof existing.content === "string" ? existing.content : "";
-    const nextContent =
-      entry.mode === "append" && existingContent.trim()
-        ? existingContent.includes(entry.content)
-          ? existingContent
-          : `${existingContent.trim()}\n\n${entry.content}`
-        : entry.content;
-    const existingKeys = Array.isArray(existing.keys)
-      ? existing.keys.filter((key: unknown): key is string => typeof key === "string")
-      : [];
-    if (options.rowsBeforeWrites && !options.rowsBeforeWrites.has(existing.id)) {
-      options.rowsBeforeWrites.set(existing.id, await lorebooksStore.getStoredEntry(existing.id));
-    }
-    const updated = await lorebooksStore.updateEntry(existing.id, {
-      content: nextContent,
-      description: entry.description ?? existing.description ?? "",
-      keys: Array.from(new Set([...existingKeys, ...keys])),
-      tag: entry.tag ?? existing.tag ?? "",
-      enabled: true,
-      sourceAgentId: agent.id,
-      sourceMessageRefs,
-      swipeOverride: options.swipeOverride,
-      preserveProvenanceSnapshot: writtenEntryIds.has(existing.id),
-    });
-    options.onWrite(updated);
-    if (updated?.id) writtenEntryIds.add(updated.id);
-    return {
-      applied: true,
-      action: entry.mode === "append" ? "appended" : entry.mode === "create" ? "created" : "replaced",
-      lorebookId: writableLorebookId,
-      lorebookName: (targetLorebook as any).name,
-      entryId: (updated as any)?.id ?? existing.id,
-      name: entry.name,
-      sourceAgentId: agent.id,
-    };
+    const held = options.heldWrites();
+    if (!held) return write(entry);
+    // Held (see HeldLorebookWrites): answered from storage as it is now, except that a create of a name an earlier
+    // held call makes finds it, as the write will when it is applied.
+    const heldName = `${writableLorebookId}\n${entry.name.trim().toLocaleLowerCase()}`;
+    const madeEarlier = held.names.has(heldName);
+    held.names.add(heldName);
+    held.writes.push(() => write(entry));
+    const answer = await write(entry, true);
+    return madeEarlier && entry.mode === "create" && "applied" in answer && answer.applied
+      ? { ...answer, applied: false, action: "exists" }
+      : answer;
   };
 }
 
@@ -1161,8 +1174,11 @@ async function resolveToolRuntime(
     });
   }
 
-  const pendingLorebookWrites = new Map<string, { written: AgentWriteProvenance; restamp: () => Promise<unknown> }>();
-  const rowsBeforeWrites = swipeOverride ? new Map<string, unknown>() : undefined;
+  const pendingLorebookWrites = new Map<string, () => Promise<unknown>>();
+  // #9999: a regenerate's override reads its reply as -1 until the new swipe is saved (SwipeOverride).
+  let heldLorebookWrites: HeldLorebookWrites | null = [...(swipeOverride?.values() ?? [])].includes(-1)
+    ? { writes: [], names: new Set() }
+    : null;
   for (const agent of resolvedAgents) {
     if (agent.toolContext) continue;
 
@@ -1211,24 +1227,24 @@ async function resolveToolRuntime(
       chatId,
       sourceMessageRefs,
       swipeOverride,
-      rowsBeforeWrites,
+      heldWrites: () => heldLorebookWrites,
       onWrite: (entry) => {
         if (!entry?.id || typeof entry.updatedAt !== "string") return;
-        const written = {
-          sourceAgentId: agent.id,
-          sourceMessageRefs: entry.sourceMessageRefs,
-          updatedAt: entry.updatedAt,
-          content: entry.content,
-        };
-        pendingLorebookWrites.set(entry.id, {
-          written,
-          restamp: () =>
-            lorebooksStore.updateEntry(
-              entry.id,
-              { sourceAgentId: agent.id, sourceMessageRefs: sourceMessageRefs() },
-              written,
-            ),
-        });
+        pendingLorebookWrites.set(entry.id, () =>
+          lorebooksStore.updateEntry(
+            entry.id,
+            {
+              sourceAgentId: agent.id,
+              sourceMessageRefs: sourceMessageRefs(),
+            },
+            {
+              sourceAgentId: agent.id,
+              sourceMessageRefs: entry.sourceMessageRefs,
+              updatedAt: entry.updatedAt,
+              content: entry.content,
+            },
+          ),
+        );
       },
     });
     const replaceChatMessageContentForAgent = customAgentHasCapability(agentSettings, "edit_messages")
@@ -1344,16 +1360,17 @@ async function resolveToolRuntime(
     async finalizeLorebookWrites() {
       // Pre/parallel tools can write before the assistant exists. Bind them after save,
       // conditionally, so a later human edit or another agent's write keeps ownership.
-      for (const write of pendingLorebookWrites.values()) await write.restamp();
+      for (const write of pendingLorebookWrites.values()) await write();
       pendingLorebookWrites.clear();
     },
-    async discardLorebookWrites() {
-      for (const [id, write] of pendingLorebookWrites) {
-        if (!rowsBeforeWrites?.has(id)) continue;
-        await lorebooksStore.revertAgentWrite(id, rowsBeforeWrites.get(id), write.written);
+    async applyHeldLorebookWrites() {
+      const held = heldLorebookWrites;
+      if (!held) return;
+      // A call that comes in meanwhile still joins the queue, so it lands after the ones before it.
+      while (held.writes.length > 0) {
+        await held.writes.shift()!().catch((err) => logger.warn(err, "[agents] Could not write a held lorebook entry"));
       }
-      pendingLorebookWrites.clear();
-      rowsBeforeWrites?.clear();
+      heldLorebookWrites = null;
     },
   };
 }

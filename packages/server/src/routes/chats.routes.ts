@@ -7,6 +7,7 @@ import { z } from "zod";
 import { parseLorebookWriterOrder, partialInput } from "@marinara-engine/shared";
 import { chatResourceRequestOptions } from "./chat-request-validation.js";
 import { logger } from "../lib/logger.js";
+import { sleep } from "../utils/sleep.js";
 import { prepareJsonResponse } from "../middleware/compress-json.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { getMariDbService } from "../services/mari-db/mari-db.service.js";
@@ -278,6 +279,8 @@ const MEMORY_RECALL_IMPORT_BATCH_SIZE = 500;
 const PROFESSOR_MARI_INTERNAL_CHAT_MARKER = "professor-mari";
 const SUMMARY_COMBINE_DEFAULT_CONTEXT_TOKENS = 32_768;
 const SUMMARY_COMBINE_MESSAGE_OVERHEAD_TOKENS = 64;
+/** How long a swipe delete waits for the agent runs it cancelled to unwind (as generate waits for a stopped run). */
+const CANCELLED_AGENT_RUN_WAIT_MS = 10_000;
 
 function createChatSummaryAbortTracker(reply: FastifyReply) {
   const controller = new AbortController();
@@ -4850,21 +4853,29 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   /**
    * #9999: deleting swipe `from` of a message renumbers the swipes after it, so agents still working for that swipe or
-   * a later one would write their lore under a number that is gone or now names another swipe. They are cancelled.
+   * a later one would write their lore under a number that is gone or now names another swipe. They are cancelled,
+   * and the delete waits (a bounded while) for them to unwind, so a write already on its way lands before the refs are
+   * renumbered and moves with them.
    */
-  const cancelAgentRunsFromSwipe = (chatId: string, messageId: string, from: number) => {
-    const runs = (
+  const cancelAgentRunsFromSwipe = async (chatId: string, messageId: string, from: number) => {
+    const activeAgentRuns = (
       app as unknown as {
         activeAgentRuns?: Map<
           string,
           Set<{ abortController: AbortController; messageId: string | null; swipeIndex: number | null }>
         >;
       }
-    ).activeAgentRuns?.get(chatId);
-    for (const run of runs ?? []) {
-      if (run.messageId !== messageId || (run.swipeIndex ?? 0) < from) continue;
+    ).activeAgentRuns;
+    const cancelled = [...(activeAgentRuns?.get(chatId) ?? [])].filter(
+      (run) => run.messageId === messageId && (run.swipeIndex ?? 0) >= from,
+    );
+    for (const run of cancelled) {
       logger.info("[agents] Cancelling work for %s:%d before deleting swipe %d", messageId, run.swipeIndex ?? 0, from);
       run.abortController.abort();
+    }
+    const deadline = performance.now() + CANCELLED_AGENT_RUN_WAIT_MS;
+    while (cancelled.some((run) => activeAgentRuns?.get(chatId)?.has(run)) && performance.now() < deadline) {
+      await sleep(100);
     }
   };
 
@@ -4890,7 +4901,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         }
 
         const previous = await storage.getMessage(req.params.messageId);
-        cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, index);
+        await cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, index);
         const updated = await storage.removeSwipe(req.params.messageId, index);
         if (!updated) {
           return notFound(reply, "Message not found");
@@ -4929,7 +4940,7 @@ export async function chatsRoutes(app: FastifyInstance) {
 
         // Descending indexes keep the selected swipe stable until lower rows are
         // removed, after which the existing removal path shifts it safely to 0.
-        cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, keepIndex === 0 ? 1 : 0);
+        await cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, keepIndex === 0 ? 1 : 0);
         let shown = message.activeSwipeIndex ?? 0;
         for (const swipe of [...swipes].sort((a: any, b: any) => b.index - a.index)) {
           if (swipe.index === keepIndex) continue;

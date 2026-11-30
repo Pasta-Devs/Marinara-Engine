@@ -114,9 +114,12 @@ export function agentLoreSwipeState(
   };
 }
 
-/** What an agent write builds on: the entry as its view reads it, or blank (keys and tag too) when it is hidden. */
+/**
+ * What an agent write builds on: the entry as its view reads it, or blank (keys, tag and description too) when it is
+ * hidden.
+ */
 export function agentLoreWriteBase<T extends object>(entry: T, state: AgentLoreSwipeState | undefined): T {
-  if (state?.view === "hidden") return { ...entry, content: "", keys: [], tag: "" };
+  if (state?.view === "hidden") return { ...entry, content: "", keys: [], tag: "", description: "" };
   if (state?.view !== "previous") return entry;
   return {
     ...entry,

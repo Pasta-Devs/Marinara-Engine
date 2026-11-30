@@ -1620,14 +1620,6 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           input.forCharacterId = regenCandidate.characterId;
         }
       }
-      // #9999: agents still working for the reply being regenerated would write its replaced swipe's lore after this
-      // request's agents wrote the new swipe's, and the new swipe would lose its own. A new turn cancels agents of
-      // abandoned swipes the same way.
-      for (const run of activeAgentRuns.get(input.chatId) ?? []) {
-        if (run.messageId !== input.regenerateMessageId) continue;
-        logger.info("[agents] Cancelling work for %s:%d before regenerating it", run.messageId, run.swipeIndex ?? 0);
-        run.abortController.abort();
-      }
     }
     const requestedNarrativeDirectorMode =
       input.narrativeDirectorMode === "random" || input.narrativeDirectorMode === "natural"
@@ -2062,8 +2054,6 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         }
       })();
     };
-    // #9999: set once a regenerate's agent tools exist; the finally runs it when the regenerate saved no swipe.
-    let discardUnkeptLoreWrites: (() => Promise<void>) | null = null;
 
     try {
       // ── Turn-game bot seats (UNO, etc.): drive the active game's bot players and
@@ -7598,11 +7588,17 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           if (historical) return [{ id: historical.messageId, swipeIndex: historical.swipeIndex }];
           if (agent.type === "lorebook-keeper" && lorebookKeeperProcessedMessageRef)
             return [lorebookKeeperProcessedMessageRef];
+          // #9999: a regenerated reply's new swipe counts from when it is saved (the override switches to it there).
+          const regeneratedSwipe = input.regenerateMessageId
+            ? (loreSwipeOverride?.get(input.regenerateMessageId) ?? -1)
+            : -1;
           return [
             ...(currentTurnUserMessageId ? [{ id: currentTurnUserMessageId, swipeIndex: null }] : []),
             ...(currentIterationSavedMsg?.id
               ? [{ id: currentIterationSavedMsg.id, swipeIndex: lastSavedSwipeIndex ?? 0 }]
-              : []),
+              : regeneratedSwipe >= 0
+                ? [{ id: input.regenerateMessageId!, swipeIndex: regeneratedSwipe }]
+                : []),
           ];
         };
         const markLorebookResultForApproval = (result: AgentResult): AgentResult => {
@@ -7822,7 +7818,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           baseToolExecutionContext,
           updateChatMetadataForTools,
           finalizeLorebookWrites,
-          discardLorebookWrites,
+          applyHeldLorebookWrites,
         } = await resolveGenerationTools({
           requestBody: input as Record<string, unknown>,
           // A message-box draft runs no tools, so nothing changes before it is sent.
@@ -7859,11 +7855,24 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // `gameDiceToolAutoAttached` above, which the format reminder reads from too.
           autoAttachToolNames: gameDiceToolAutoAttached ? GAME_MODE_AUTO_ATTACH_TOOL_NAMES : [],
         });
-        // #9999: a regenerate that saved no swipe (the override still reads its reply as having none) keeps none of
-        // its agents' lore writes: they judged the reply it replaces as gone, and that reply is still the one shown.
-        const regenerateSavedNoSwipe = () => loreSwipeOverride?.get(input.regenerateMessageId!) === -1;
-        discardUnkeptLoreWrites = async () => {
-          if (regenerateSavedNoSwipe()) await discardLorebookWrites();
+        // #9999: the regenerate saved `savedMsg`'s new swipe. Lore reads take it from here on, agents still working for
+        // the swipe it replaced stop (they would write that swipe's lore after this request's agents wrote the new
+        // one's), and the lore writes held for it are written under it. A regenerate that stops, fails or is refused
+        // before this point cancels nothing and writes none of them.
+        const regeneratedSwipeSaved = async (savedMsg: { id?: unknown } | null | undefined, swipeIndex: unknown) => {
+          const messageId = input.regenerateMessageId;
+          if (!loreSwipeOverride || !messageId || savedMsg?.id !== messageId || typeof swipeIndex !== "number") return;
+          loreSwipeOverride.set(messageId, swipeIndex);
+          for (const run of activeAgentRuns.get(input.chatId) ?? []) {
+            if (run.messageId !== messageId) continue;
+            logger.info(
+              "[agents] Cancelling work for %s:%d, replaced by its regenerate",
+              messageId,
+              run.swipeIndex ?? 0,
+            );
+            run.abortController.abort();
+          }
+          await applyHeldLorebookWrites();
         };
         const eligiblePipelineAgents: typeof pipelineAgents = [];
         for (const agent of pipelineAgents) {
@@ -11525,13 +11534,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 encryptedReasoningItems,
               });
               // #9999: as for a saved reply, the anchor's new swipe is the regenerated reply's from here on.
-              if (
-                loreSwipeOverride &&
-                anchoredMsg?.id === input.regenerateMessageId &&
-                typeof anchoredMsg?.activeSwipeIndex === "number"
-              ) {
-                loreSwipeOverride.set(anchoredMsg.id, anchoredMsg.activeSwipeIndex);
-              }
+              await regeneratedSwipeSaved(anchoredMsg, anchoredMsg?.activeSwipeIndex);
               if (sceneRequest && anchoredMsg?.id) {
                 sendSseEvent(reply, { type: "message_saved", data: anchoredMsg });
               }
@@ -11645,10 +11648,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // covers only a reply it never received.
           let clientGoneAtDelivery = clientDisconnected;
           const savedSwipeIndex = savedReply.savedSwipeIndex;
-          // #9999: the regenerated reply's new swipe now exists; lore reads in the rest of this request take it.
-          if (loreSwipeOverride && savedMsg?.id === input.regenerateMessageId && typeof savedSwipeIndex === "number") {
-            loreSwipeOverride.set(savedMsg.id, savedSwipeIndex);
-          }
+          await regeneratedSwipeSaved(savedMsg, savedSwipeIndex);
           const replyParts = savedReply.replyParts;
           fullResponse = savedReply.fullResponse;
           if (savedReply.continuedSource !== null) continuedMessageRewriteSource = savedReply.continuedSource;
@@ -13666,7 +13666,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
         }
 
-        if (!regenerateSavedNoSwipe()) await finalizeLorebookWrites();
+        await finalizeLorebookWrites();
         // The reply is written: what this generation still sends the built-in model ranks below the next reply.
         lowerLocalModelPriorityAfterReply();
         const hasPostProcessingAgents = resolvedAgents.some((a) => a.phase === "post_processing");
@@ -16854,9 +16854,6 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           : "Generation failed";
       sendSseEvent(reply, { type: "error", data: message });
     } finally {
-      await discardUnkeptLoreWrites?.().catch((err) => {
-        logger.warn(err, "[agents] Could not undo lore writes of a regenerate that saved no reply");
-      });
       dispatchAutomaticTranslations(translationAfterFailure);
       if (restoredRoleplayInterruption && input.regenerateMessageId) {
         try {

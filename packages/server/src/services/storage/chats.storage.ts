@@ -3866,22 +3866,19 @@ export function createChatsStorage(db: DB) {
             .where(and(eq(gameDicePools.chatId, msg.chatId), eq(gameDicePools.id, poolRow.id)));
         }
         // #9999: agent lore follows the renumbering too. What the deleted swipe wrote reverts or goes, as for a deleted
-        // message, and refs to the later swipes move down with them. Lore the trash keeps from earlier message deletes
-        // takes the same change, so a restore brings back nothing from this swipe and nothing under a stale index.
-        let loreChanged = false;
-        const removedLore = await applyAgentLoreChanges((entry) => {
-          const change = agentLoreSwipeRemovalChange(entry, messageId, index);
-          loreChanged ||= change !== null;
-          return change;
-        });
-        // Only a row that names this message can hold its lore. Agent books can be shared, so another chat's trash can
-        // hold it too, but such a row is only restored while the book still has this message's lore as that delete
-        // left it. So other chats' rows are read only when this delete changed lore in the book.
-        const namesMessage = like(messageTrash.snapshot, `%${messageId}%`);
+        // message, and refs to the later swipes move down with them. Lore this chat's trash keeps from earlier message
+        // deletes takes the same change (only a row that names this message can hold its lore), so a restore brings
+        // back nothing from this swipe and nothing under a stale index.
+        // ponytail: another chat's trash can hold this message's lore too (agent books can be shared); it is left as
+        // it is, since reading it means loading every chat's trash. Restoring it puts back only lore the book still
+        // has as that delete left it, so at worst its older version is lost. A trash index by message would cover it.
+        const removedLore = await applyAgentLoreChanges((entry) =>
+          agentLoreSwipeRemovalChange(entry, messageId, index),
+        );
         const trashRows = await db
           .select()
           .from(messageTrash)
-          .where(loreChanged ? namesMessage : and(eq(messageTrash.chatId, msg.chatId), namesMessage));
+          .where(and(eq(messageTrash.chatId, msg.chatId), like(messageTrash.snapshot, `%${messageId}%`)));
         for (const row of trashRows) {
           let snapshot: { lore?: Array<{ entry?: AgentLoreProvenance }> } | null;
           try {
