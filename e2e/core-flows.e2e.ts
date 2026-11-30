@@ -18609,18 +18609,24 @@ test("Professor Mari transcript preserves server message order after reload", as
 
   const assertTurnOrder = async () => {
     const transcript = page.locator('[data-component="HomeProfessorMariChat.Transcript"]');
-    const offsets = await Promise.all(
-      turns.map(async ({ content }) => {
-        const message = transcript.getByText(content, { exact: true });
-        await expect(message).toBeVisible();
-        return message.evaluate((node) => {
-          let index = 0;
-          let cursor: Node | null = node;
-          while ((cursor = cursor.previousSibling)) index += 1;
-          return node.getBoundingClientRect().top + index / 1_000;
-        });
-      }),
-    );
+    const messages = turns.map(({ content }) => transcript.getByText(content, { exact: true }));
+    for (const message of messages) await expect(message).toBeVisible();
+    // #9968: the turns can show before her transcript lands on its newest line (landProfessorMariTranscript).
+    // Read every position in one call: separate reads can fall on both sides of that scroll.
+    const offsets = await messages
+      .reduce((all, message) => all.or(message))
+      .evaluateAll(
+        (nodes, contents) =>
+          contents.map((content) => {
+            const node = nodes.find((candidate) => candidate.textContent === content);
+            if (!node) throw new Error(`"${content}" is not in her transcript`);
+            let index = 0;
+            let cursor: Node | null = node;
+            while ((cursor = cursor.previousSibling)) index += 1;
+            return node.getBoundingClientRect().top + index / 1_000;
+          }),
+        turns.map(({ content }) => content),
+      );
     expect(offsets).toEqual([...offsets].sort((left, right) => left - right));
   };
 
