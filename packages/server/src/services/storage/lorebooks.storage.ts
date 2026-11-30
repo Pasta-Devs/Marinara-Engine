@@ -277,6 +277,8 @@ function parseEntryRow(row: Record<string, unknown>) {
   delete (parsed as Record<string, unknown>).previousContent;
   delete (parsed as Record<string, unknown>).previousSourceMessageRefs;
   delete (parsed as Record<string, unknown>).previousSourceAgentId;
+  delete (parsed as Record<string, unknown>).previousKeys;
+  delete (parsed as Record<string, unknown>).previousTag;
   return parsed;
 }
 
@@ -516,6 +518,8 @@ export function createLorebooksStorage(db: DB) {
             previousContent: lorebookEntries.previousContent,
             previousSourceMessageRefs: lorebookEntries.previousSourceMessageRefs,
             previousSourceAgentId: lorebookEntries.previousSourceAgentId,
+            previousKeys: lorebookEntries.previousKeys,
+            previousTag: lorebookEntries.previousTag,
           })
           .from(lorebookEntries)
           .where(
@@ -1169,6 +1173,8 @@ export function createLorebooksStorage(db: DB) {
           {
             ...entry,
             content: state.content,
+            ...(state.keys ? { keys: state.keys } : {}),
+            ...(state.tag !== null ? { tag: state.tag } : {}),
             sourceMessageRefs: state.sourceMessageRefs,
             sourceAgentId: state.sourceAgentId,
             embedding: null,
@@ -1311,6 +1317,8 @@ export function createLorebooksStorage(db: DB) {
               updates.previousContent = current.content;
               updates.previousSourceMessageRefs = current.sourceMessageRefs ?? "[]";
               updates.previousSourceAgentId = current.sourceAgentId ?? null;
+              updates.previousKeys = current.keys ?? "[]";
+              updates.previousTag = current.tag ?? "";
             }
           }
         }
@@ -1325,6 +1333,8 @@ export function createLorebooksStorage(db: DB) {
         updates.previousContent = null;
         updates.previousSourceMessageRefs = null;
         updates.previousSourceAgentId = null;
+        updates.previousKeys = null;
+        updates.previousTag = null;
       }
 
       await db

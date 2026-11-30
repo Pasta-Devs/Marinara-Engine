@@ -816,7 +816,8 @@ async function countSwipesByMessageId(db: DB, ids: string[]): Promise<Map<string
 type AgentLoreProvenance = Pick<
   typeof lorebookEntries.$inferSelect,
   "sourceMessageRefs" | "previousContent" | "previousSourceMessageRefs" | "previousSourceAgentId"
->;
+> &
+  Partial<Pick<typeof lorebookEntries.$inferSelect, "previousKeys" | "previousTag">>;
 
 /**
  * What deleting `deletedIds` does to one agent-authored lorebook entry (the rules are on
@@ -830,11 +831,20 @@ export function agentLoreCascadeChange(entry: AgentLoreProvenance, deletedIds: R
     deletedIds.has(ref.id),
   );
   if (!currentHit && !snapshotPoisoned) return null;
-  const clearedSnapshot = { previousContent: null, previousSourceMessageRefs: null, previousSourceAgentId: null };
+  const clearedSnapshot = {
+    previousContent: null,
+    previousSourceMessageRefs: null,
+    previousSourceAgentId: null,
+    previousKeys: null,
+    previousTag: null,
+  };
   if (!currentHit) return clearedSnapshot;
   if (snapshotPoisoned || typeof entry.previousContent !== "string") return "delete" as const;
   return {
     content: entry.previousContent,
+    // #9999: the snapshot's keys and tag go back with its content (older snapshots have none and keep the entry's).
+    ...(typeof entry.previousKeys === "string" ? { keys: entry.previousKeys } : {}),
+    ...(typeof entry.previousTag === "string" ? { tag: entry.previousTag } : {}),
     embedding: null,
     embeddingSpaceId: null,
     sourceMessageRefs: entry.previousSourceAgentId ? (entry.previousSourceMessageRefs ?? "[]") : "[]",
@@ -1326,6 +1336,8 @@ export function createChatsStorage(db: DB) {
         previousContent: lorebookEntries.previousContent,
         previousSourceMessageRefs: lorebookEntries.previousSourceMessageRefs,
         previousSourceAgentId: lorebookEntries.previousSourceAgentId,
+        previousKeys: lorebookEntries.previousKeys,
+        previousTag: lorebookEntries.previousTag,
       })
       .from(lorebookEntries)
       .where(isNotNull(lorebookEntries.sourceAgentId));

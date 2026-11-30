@@ -47,7 +47,15 @@ export function parseSourceMessageRefs(value: unknown): SourceMessageRef[] {
  */
 export type AgentLoreSwipeState =
   | { view: "current" }
-  | { view: "previous"; content: string; sourceMessageRefs: SourceMessageRef[]; sourceAgentId: string | null }
+  | {
+      view: "previous";
+      content: string;
+      sourceMessageRefs: SourceMessageRef[];
+      sourceAgentId: string | null;
+      /** The snapshot's keys and tag; null for a snapshot taken before they were kept (the entry's own stay). */
+      keys: string[] | null;
+      tag: string | null;
+    }
   | { view: "hidden" };
 
 /** Whether refs hold for the active swipes (message id → active swipe index); a missing message never holds. */
@@ -62,7 +70,14 @@ export function sourceRefsHold(refs: readonly SourceMessageRef[], activeSwipes: 
 export function agentLoreSwipeState(
   sourceMessageRefs: readonly SourceMessageRef[],
   snapshot:
-    { previousContent: unknown; previousSourceMessageRefs: unknown; previousSourceAgentId: unknown } | undefined,
+    | {
+        previousContent: unknown;
+        previousSourceMessageRefs: unknown;
+        previousSourceAgentId: unknown;
+        previousKeys?: unknown;
+        previousTag?: unknown;
+      }
+    | undefined,
   activeSwipes: ReadonlyMap<string, number>,
 ): AgentLoreSwipeState {
   if (sourceMessageRefs.length === 0 || sourceRefsHold(sourceMessageRefs, activeSwipes)) return { view: "current" };
@@ -74,5 +89,17 @@ export function agentLoreSwipeState(
     content: snapshot.previousContent,
     sourceMessageRefs: previousRefs,
     sourceAgentId: typeof snapshot.previousSourceAgentId === "string" ? snapshot.previousSourceAgentId : null,
+    keys: parseSnapshotKeys(snapshot.previousKeys),
+    tag: typeof snapshot.previousTag === "string" ? snapshot.previousTag : null,
   };
+}
+
+function parseSnapshotKeys(value: unknown): string[] | null {
+  if (typeof value !== "string") return null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.filter((key): key is string => typeof key === "string") : null;
+  } catch {
+    return null;
+  }
 }

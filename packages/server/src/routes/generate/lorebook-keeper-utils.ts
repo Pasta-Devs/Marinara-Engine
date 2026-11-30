@@ -655,9 +655,9 @@ export async function persistLorebookKeeperUpdates(args: {
     locked?: unknown;
   }>;
   signal?.throwIfAborted();
-  // #9999: an entry a swipe the chat has left wrote is updated from what the active swipes read: its earlier version,
-  // or no content when that swipe created it, so the left swipe's facts are never merged into the new content. Its
-  // keys and tag stay: they say when the entry fires, not what happened.
+  // #9999: an entry a swipe the chat has left wrote is updated from what the active swipes read: its earlier version
+  // (content, keys and tag), or nothing when that swipe created it, so the left swipe's facts, and keys naming them,
+  // are never merged into the new entry.
   const swipeStates = await lorebooksStore.readAgentLoreSwipeStates(
     existingEntries as Array<{ id: string; sourceMessageRefs?: SourceMessageRef[] | null }>,
   );
@@ -672,9 +672,14 @@ export async function persistLorebookKeeperUpdates(args: {
     entryByName.set(
       name,
       state?.view === "hidden"
-        ? { ...entry, content: "" }
+        ? { ...entry, content: "", keys: [], tag: "" }
         : state?.view === "previous"
-          ? { ...entry, content: state.content }
+          ? {
+              ...entry,
+              content: state.content,
+              ...(state.keys ? { keys: state.keys } : {}),
+              ...(state.tag !== null ? { tag: state.tag } : {}),
+            }
           : entry,
     );
   }

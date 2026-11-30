@@ -538,6 +538,7 @@ try {
     assert.ok(clara);
     await lorebooks.updateEntry(clara.id, {
       content: "Clara is a courier.\n\n- Clara burned the tower.",
+      keys: ["clara", "burned tower"],
       ...keeper(reply.id, 0),
     });
     const tower = await lorebooks.createEntry({
@@ -563,9 +564,13 @@ try {
     assert.ok(!combined.includes("burned the tower"), "the left swipe's rewrite does not reach the prompt");
     assert.ok(!combined.includes("tower burned down"), "the left swipe's new entry does not reach the prompt");
     assert.deepEqual(
-      (await loadLorebookKeeperExistingEntries(lorebooks, book.id)).map((entry) => [entry.name, entry.content]),
-      [["Clara", "Clara is a courier."]],
-      "Keeper is shown the book as the active swipe reads it",
+      (await loadLorebookKeeperExistingEntries(lorebooks, book.id)).map((entry) => [
+        entry.name,
+        entry.content,
+        entry.keys,
+      ]),
+      [["Clara", "Clara is a courier.", ["clara"]]],
+      "Keeper is shown the book as the active swipe reads it, keys included",
     );
     const searched = await lorebooks.withActiveSwipes(await lorebooks.listEntries(book.id));
     assert.deepEqual(
@@ -583,7 +588,7 @@ try {
       ...keeper(reply.id, 1),
       updates: [
         { name: "Clara", newFacts: ["Clara met the player at the docks."] },
-        { name: "Burned tower", content: "The tower still stands." },
+        { name: "Burned tower", content: "The tower still stands.", keys: ["tower"] },
       ],
     });
     const rows = async () =>
@@ -599,6 +604,7 @@ try {
       "Clara is a courier.\n\n- Clara met the player at the docks.",
       "Keeper's write on the new swipe builds on the earlier version, without the left swipe's facts",
     );
+    assert.deepEqual(claraNow?.keys, ["clara"], "the left swipe's keys are not merged into the new write either");
     assert.equal(
       (await rows()).get(clara.id)?.previousContent,
       "Clara is a courier.",
@@ -616,6 +622,7 @@ try {
     // Deleting the reply reverts Clara to her earlier version instead of deleting her; the tower goes.
     await chats.removeMessages([reply.id], chat.id);
     assert.equal((await lorebooks.getEntry(clara.id))?.content, "Clara is a courier.");
+    assert.deepEqual((await lorebooks.getEntry(clara.id))?.keys, ["clara"], "the revert restores the earlier keys");
     assert.equal(await lorebooks.getEntry(tower.id), null);
   }
 
