@@ -644,7 +644,12 @@ export function CharacterLibraryView() {
         }
         onNew={() => openModal(isPersonaLibrary ? "create-persona" : "create-character")}
         onImport={() => openModal(isPersonaLibrary ? "import-persona" : "import-character")}
-        onBrowse={isPersonaLibrary ? undefined : () => useUIStore.getState().openBotBrowser()}
+        // Personas open the browser on PlotLight Personas, its persona source (new-user panel CA-16).
+        onBrowse={() =>
+          isPersonaLibrary
+            ? useUIStore.getState().openBotBrowserSource("plotlight-personas")
+            : useUIStore.getState().openBotBrowser()
+        }
         serverSort={sort}
         onServerSort={handleSortChange}
         onFiltersChange={setGalleryFilters}

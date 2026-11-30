@@ -19030,6 +19030,24 @@ button.ov-conn-card__name:hover b {
 .ov-conn-row:not(.ov-conn-row--device) .ov-conn-row__trail {
   margin-left: auto;
 }
+/* An empty Characters or Personas page: what to do first, with Find online first. */
+.ov-gallery__start {
+  flex-direction: column;
+  gap: 0.75rem;
+  text-align: center;
+}
+.ov-gallery__start p {
+  margin: 0;
+}
+.ov-gallery__start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.ov-gallery > .ov-gallery__start {
+  margin-bottom: 1rem;
+}
 /* A search that finds nothing: the note keeps a gap above the grid's New tile. */
 .ov-gallery > .ov-list__empty {
   margin-bottom: 1rem;

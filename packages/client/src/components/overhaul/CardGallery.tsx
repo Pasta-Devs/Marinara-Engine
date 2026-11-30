@@ -621,16 +621,11 @@ export function CardGallery({
     </tr>
   );
 
+  // Labelled on phones too: a bare globe among the header icons was missed (new-user panel PH-10, CA-1).
   const browseButton = onBrowse ? (
-    <button
-      type="button"
-      className={cn("ov-btn", mobile && "ov-btn--icon")}
-      onClick={onBrowse}
-      aria-label={localizeUi("ui.overhaul.text.browseOnline")}
-      title={localizeUi("ui.overhaul.text.browseOnline")}
-    >
+    <button type="button" className="ov-btn ov-gallery__browse" onClick={onBrowse}>
       <Globe size={14} aria-hidden="true" />
-      {mobile ? null : localizeUi("ui.overhaul.text.browseOnline")}
+      {localizeUi("ui.overhaul.text.browseOnline")}
     </button>
   ) : null;
 
@@ -694,6 +689,25 @@ export function CardGallery({
         : localize(kind === "characters" ? "No characters here." : "No personas here.")}
     </p>
   );
+  // An empty library says where cards come from, with the online browser first (new-user panel CA-1).
+  const libraryEmpty = !searching && !loading && cards.length === 0 && !openFolder;
+  const emptyStart = (
+    <div className="ov-list__empty ov-gallery__start">
+      <p>{localizeUi(isCharacters ? "ui.overhaul.gallery.noCharactersYet" : "ui.overhaul.gallery.noPersonasYet")}</p>
+      <div className="ov-gallery__start-actions">
+        {onBrowse ? (
+          <button type="button" className="ov-btn ov-btn--primary" onClick={onBrowse}>
+            <Globe size={14} aria-hidden="true" />
+            {localizeUi(isCharacters ? "ui.overhaul.gallery.findCharactersOnline" : "ui.overhaul.gallery.findPersonasOnline")}
+          </button>
+        ) : null}
+        <button type="button" className="ov-btn" onClick={onImport}>
+          <Download size={14} aria-hidden="true" />
+          {localizeUi("ui.overhaul.gallery.importCardFile")}
+        </button>
+      </div>
+    </div>
+  );
   const listBody = (
     <>
       {openFolder ? (
@@ -709,7 +723,9 @@ export function CardGallery({
           />
         </div>
       ) : null}
-      {loading && cards.length === 0 ? null : nothingShown ? (
+      {loading && cards.length === 0 ? null : libraryEmpty ? (
+        emptyStart
+      ) : nothingShown ? (
         emptyNote
       ) : (
         <div className="ov-table-wrap ov-cl" data-kind={kind}>
@@ -840,6 +856,7 @@ export function CardGallery({
       {listView ? listBody : null}
       {/* The grid keeps its New tile, so a search that finds nothing says so above it. */}
       {!listView && searching && !(loading && cards.length === 0) && nothingShown ? emptyNote : null}
+      {!listView && libraryEmpty ? emptyStart : null}
       {/* First load: the grid (with its New card) waits for the cards, so they appear together instead of the
           New card first and the rest popping in around it (QC round 2). */}
       <div
@@ -911,7 +928,7 @@ export function CardGallery({
           <button type="button" className="ov-card__name" onClick={onNew}>
             {localize(`New ${singular}`)}
           </button>
-          <p className="ov-card__tags">{localize("Blank or from a template")}</p>
+          <p className="ov-card__tags">{localizeUi("ui.overhaul.gallery.newCardHint")}</p>
         </div>
       </div>
       {loading ? (
