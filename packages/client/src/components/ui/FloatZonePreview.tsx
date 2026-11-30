@@ -6,10 +6,10 @@ import type { FloatRect } from "../../lib/snap-dock-layout";
 const PREVIEW_FADE_MS = 120;
 
 function writePreviewRect(preview: HTMLElement, rect: FloatRect) {
-  preview.style.setProperty("--float-zone-left", `${rect.left}px`);
-  preview.style.setProperty("--float-zone-top", `${rect.top}px`);
-  preview.style.setProperty("--float-zone-width", `${rect.width}px`);
-  preview.style.setProperty("--float-zone-height", `${rect.height}px`);
+  preview.style.setProperty("--mari-snap-zone-left", `${rect.left}px`);
+  preview.style.setProperty("--mari-snap-zone-top", `${rect.top}px`);
+  preview.style.setProperty("--mari-snap-zone-width", `${rect.width}px`);
+  preview.style.setProperty("--mari-snap-zone-height", `${rect.height}px`);
 }
 
 /**
@@ -35,10 +35,10 @@ export function writeFloatZonePreview(preview: HTMLElement | null, rect: FloatRe
 /**
  * Where a drop at this edge would snap a floating window, drawn while it is held over that edge. Moved by hand with
  * writeFloatZonePreview, never by React state. The fill and outline follow the chat chrome accent
- * (`.float-zone-preview`, globals.css).
+ * (`.mari-snap-zone-preview`, globals.css).
  */
 export function FloatZonePreview({ ref, className }: { ref?: Ref<HTMLDivElement>; className?: string }) {
-  return <div ref={ref} aria-hidden="true" data-shown="false" className={cn("float-zone-preview", className)} />;
+  return <div ref={ref} aria-hidden="true" data-shown="false" className={cn("mari-snap-zone-preview", className)} />;
 }
 
 /** The app shell's room for a docked window (AppShell). A dock resize moves it by hand; the store commits on release. */

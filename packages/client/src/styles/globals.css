@@ -1020,18 +1020,18 @@
   }
 
   /* #9818, #10004: the app's room for a window docked at a side (Prof. Mari); it slides like the sidebar. */
-  .float-dock-space {
+  .mari-dock-space {
     transition: width 200ms ease-out;
   }
 
   /* Where a drop at this edge would snap a floating window: it grows out of the window into the zone, like
      Windows Snap (FloatZonePreview moves it). Fill and outline follow the chat chrome accent. */
-  .float-zone-preview {
+  .mari-snap-zone-preview {
     position: fixed;
-    left: var(--float-zone-left, 0);
-    top: var(--float-zone-top, 0);
-    width: var(--float-zone-width, 0);
-    height: var(--float-zone-height, 0);
+    left: var(--mari-snap-zone-left, 0);
+    top: var(--mari-snap-zone-top, 0);
+    width: var(--mari-snap-zone-width, 0);
+    height: var(--mari-snap-zone-height, 0);
     border-radius: 1rem;
     background: color-mix(in oklab, var(--marinara-chat-chrome-accent) 14%, transparent);
     pointer-events: none;
@@ -1039,7 +1039,7 @@
     /* Hidden, it only fades: it rides along with the window without moving visibly. */
     transition: opacity 120ms ease-out;
   }
-  .float-zone-preview[data-shown="true"] {
+  .mari-snap-zone-preview[data-shown="true"] {
     opacity: 1;
     transition:
       left 180ms ease-out,
@@ -1048,7 +1048,7 @@
       height 180ms ease-out,
       opacity 150ms ease-out;
   }
-  .float-zone-preview::before {
+  .mari-snap-zone-preview::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -1063,9 +1063,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .float-dock-space,
-    .float-zone-preview,
-    .float-zone-preview[data-shown="true"] {
+    .mari-dock-space,
+    .mari-snap-zone-preview,
+    .mari-snap-zone-preview[data-shown="true"] {
       transition: none;
     }
   }

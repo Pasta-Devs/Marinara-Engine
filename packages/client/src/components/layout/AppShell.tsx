@@ -141,12 +141,12 @@ const TOP_BAR_SELECTOR = '[data-component="TopBar"]';
 const MOBILE_SHELL_PANEL_TOP_CLASS = "top-[calc(env(safe-area-inset-top)_+_var(--mari-topbar-height,3rem))]";
 // Phone sheets fill the width the shell has: a phone turned sideways keeps its camera insets clear.
 // Overlay sheets keep out of the camera side and of docked floating windows (#9818, #10004: they dock from 1024px,
-// where a wide sidebar setting already switches the shell to this layout). AppShell sets --float-dock-left/right
+// where a wide sidebar setting already switches the shell to this layout). AppShell sets --mari-dock-left/right
 // while a window is docked.
-const MOBILE_SHELL_INSET_LEFT = "calc(var(--mari-shell-inset-left) + var(--float-dock-left, 0px))";
-const MOBILE_SHELL_INSET_RIGHT = "calc(var(--mari-shell-inset-right) + var(--float-dock-right, 0px))";
+const MOBILE_SHELL_INSET_LEFT = "calc(var(--mari-shell-inset-left) + var(--mari-dock-left, 0px))";
+const MOBILE_SHELL_INSET_RIGHT = "calc(var(--mari-shell-inset-right) + var(--mari-dock-right, 0px))";
 const MOBILE_SHELL_PANEL_X_CLASS =
-  "left-[calc(var(--mari-shell-inset-left)+var(--float-dock-left,0px))] right-[calc(var(--mari-shell-inset-right)+var(--float-dock-right,0px))]";
+  "left-[calc(var(--mari-shell-inset-left)+var(--mari-dock-left,0px))] right-[calc(var(--mari-shell-inset-right)+var(--mari-dock-right,0px))]";
 const MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS =
   "pb-[min(max(var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)),0.5rem),3rem)]";
 const CENTER_COMPACT_WIDTH = 768;
@@ -1464,8 +1464,8 @@ export function AppShell({
       style={
         floatDockLeft || floatDockRight
           ? ({
-              "--float-dock-left": `${floatDockLeft}px`,
-              "--float-dock-right": `${floatDockRight}px`,
+              "--mari-dock-left": `${floatDockLeft}px`,
+              "--mari-dock-right": `${floatDockRight}px`,
             } as CSSProperties)
           : undefined
       }
@@ -1824,7 +1824,7 @@ export function AppShell({
           aria-hidden="true"
           data-component="FloatDockSpace"
           data-dock-id={id}
-          className="float-dock-space shrink-0"
+          className="mari-dock-space shrink-0"
           style={{ width: dock.width, order: floatDockOrder(floatDocks, id) }}
         />
       ))}

@@ -5615,15 +5615,15 @@ html[data-marinara-effects-paused="true"] .mari-workspace-portrait img {
   pointer-events: auto;
 }
 
-/* Where a drop at this edge would snap her: the shared outline (.float-zone-preview, globals.css), under her
+/* Where a drop at this edge would snap her: the shared outline (.mari-snap-zone-preview, globals.css), under her
    window, which comes first in the overlay. Until a drag first moves it, it sits on her window (the overlay's
    --mari-float-* rect), so the first zone grows out of her and not out of the screen corner. */
 .mari-float-zone-preview {
   z-index: -1;
-  left: var(--float-zone-left, var(--mari-float-left, 0));
-  top: var(--float-zone-top, var(--mari-float-top, 0));
-  width: var(--float-zone-width, var(--mari-float-width, 0));
-  height: var(--float-zone-height, var(--mari-float-height, 0));
+  left: var(--mari-snap-zone-left, var(--mari-float-left, 0));
+  top: var(--mari-snap-zone-top, var(--mari-float-top, 0));
+  width: var(--mari-snap-zone-width, var(--mari-float-width, 0));
+  height: var(--mari-snap-zone-height, var(--mari-float-height, 0));
 }
 
 @media (prefers-reduced-motion: reduce) {
