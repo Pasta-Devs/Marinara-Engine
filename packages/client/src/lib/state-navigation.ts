@@ -122,6 +122,15 @@ export function executeStateNavigation(target: ProfessorMariNavigationTarget): b
           : target.surface === "lorebook-library"
             ? "lorebooks"
             : null;
+    // The Docs page sits in front of the card browser and the Agent Organizer, so a Show me from a guide
+    // steps out of it first (ST-9: Agents' Show me did nothing).
+    if (
+      isOverhaulLook() &&
+      (target.surface === "card-downloads" ||
+        target.surface === "lorebook-downloads" ||
+        target.surface === "agent-catalog")
+    )
+      useOverhaulStore.getState().leaveDocs();
     if (page && isOverhaulLook()) openLibrarySection(page);
     else if (target.surface === "card-downloads") ui.openBotBrowser();
     else if (target.surface === "lorebook-downloads") ui.openLorebookBrowser();
