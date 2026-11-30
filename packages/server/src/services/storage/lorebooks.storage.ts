@@ -230,6 +230,24 @@ function serializeMessageRefs(refs: SourceMessageRef[] | undefined): string {
   return JSON.stringify(refs ?? []);
 }
 
+/** An agent write as it was stored: a later write only touches the entry while it is still exactly this. */
+export type AgentWriteProvenance = {
+  sourceAgentId: string;
+  sourceMessageRefs: SourceMessageRef[];
+  updatedAt: string;
+  content: string;
+};
+
+function unchangedSince(id: string, written: AgentWriteProvenance) {
+  return and(
+    eq(lorebookEntries.id, id),
+    eq(lorebookEntries.sourceAgentId, written.sourceAgentId),
+    eq(lorebookEntries.sourceMessageRefs, serializeMessageRefs(written.sourceMessageRefs)),
+    eq(lorebookEntries.updatedAt, written.updatedAt),
+    eq(lorebookEntries.content, written.content),
+  );
+}
+
 function parseEntryRow(row: Record<string, unknown>) {
   const parsed = {
     ...row,
@@ -1200,12 +1218,7 @@ export function createLorebooksStorage(db: DB) {
     async updateEntry(
       id: string,
       input: UpdateLorebookEntryInput & EntryProvenanceInput,
-      expectedProvenance?: {
-        sourceAgentId: string;
-        sourceMessageRefs: SourceMessageRef[];
-        updatedAt: string;
-        content: string;
-      },
+      expectedProvenance?: AgentWriteProvenance,
     ) {
       const updates: Record<string, unknown> = { updatedAt: now() };
       // Must cover EXACTLY the fields buildLorebookEntryEmbeddingText embeds
@@ -1310,12 +1323,13 @@ export function createLorebooksStorage(db: DB) {
       if (input.sourceAgentId !== undefined) {
         // Agent write: snapshot the immediate pre-write state (depth-1 undo,
         // mirroring addSwipe's outgoing-swipe backfill) and take the new refs.
+        // #9999: a write from the refs the entry already has is the same turn's, whichever agent makes it, so the
+        // turn's first write keeps the undo; taking the turn's own lore as the undo lost the version before it.
         if (input.content !== undefined) {
           const current = (await db.select().from(lorebookEntries).where(eq(lorebookEntries.id, id)))[0];
           if (
             current &&
             ((!input.sourceMessageRefs?.length && !input.preserveProvenanceSnapshot) ||
-              current.sourceAgentId !== input.sourceAgentId ||
               current.sourceMessageRefs !== serializeMessageRefs(input.sourceMessageRefs))
           ) {
             // #9999: over content from a swipe the chat has left, the snapshot that still holds stays the undo, so
@@ -1355,18 +1369,30 @@ export function createLorebooksStorage(db: DB) {
       await db
         .update(lorebookEntries)
         .set(updates)
-        .where(
-          expectedProvenance
-            ? and(
-                eq(lorebookEntries.id, id),
-                eq(lorebookEntries.sourceAgentId, expectedProvenance.sourceAgentId),
-                eq(lorebookEntries.sourceMessageRefs, serializeMessageRefs(expectedProvenance.sourceMessageRefs)),
-                eq(lorebookEntries.updatedAt, expectedProvenance.updatedAt),
-                eq(lorebookEntries.content, expectedProvenance.content),
-              )
-            : eq(lorebookEntries.id, id),
-        );
+        .where(expectedProvenance ? unchangedSince(id, expectedProvenance) : eq(lorebookEntries.id, id));
       return this.getEntry(id);
+    },
+
+    /** #9999: an entry's stored row, undo columns included, for revertAgentWrite. */
+    async getStoredEntry(id: string) {
+      return (await db.select().from(lorebookEntries).where(eq(lorebookEntries.id, id)))[0] ?? null;
+    },
+
+    /**
+     * #9999: undoes an agent write a request does not keep. Puts back `before` (getStoredEntry from before the write),
+     * or deletes the entry the write created when `before` is null, while the entry is still exactly as `written`.
+     */
+    async revertAgentWrite(
+      id: string,
+      before: typeof lorebookEntries.$inferSelect | null,
+      written: AgentWriteProvenance,
+    ) {
+      if (before) {
+        const { id: _id, ...row } = before;
+        await db.update(lorebookEntries).set(row).where(unchangedSince(id, written));
+      } else {
+        await db.delete(lorebookEntries).where(unchangedSince(id, written));
+      }
     },
 
     async bulkUpdateEntries(

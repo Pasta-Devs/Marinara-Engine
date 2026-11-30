@@ -887,6 +887,386 @@ try {
     );
   }
 
+  // ── parts 10–15 (#9999 second review): undoing a regenerate that saves no swipe (10, and through the generate route
+  //    in 15), cancelling agents a regenerate or a swipe delete would leave writing under the wrong swipe (11, 14),
+  //    another chat's trash (12), and two agents in one turn (13). ──
+  const toolWriter = async (args: {
+    chatId: string;
+    bookId: string;
+    swipeOverride: ReadonlyMap<string, number>;
+    sourceMessageRefs: Array<{ id: string; swipeIndex: number | null }>;
+  }) => {
+    const { resolveGenerationTools } =
+      await import("../../../packages/server/src/services/generation/tool-resolution-runtime.js");
+    const agent = {
+      id: "tool-writer",
+      type: "tool-writer",
+      name: "Tool writer",
+      phase: "pre_generation",
+      promptTemplate: "Save facts",
+      connectionId: null,
+      settings: { enabledTools: ["save_lorebook_entry"], writableLorebookId: args.bookId },
+      isCustomAgent: true,
+      provider: {},
+      model: "fixture",
+    } as any;
+    const tools = await resolveGenerationTools({
+      requestBody: {},
+      chatId: args.chatId,
+      chatMetadata: {},
+      chats,
+      agentsStore: {},
+      customToolsStore: { listEnabled: async () => [] },
+      lorebooksStore: lorebooks,
+      resolvedAgents: [agent],
+      enabledConfigs: [],
+      promptCharacterIds: [],
+      personaId: null,
+      activeLorebookIds: [],
+      excludedLorebookIds: [],
+      excludedSourceAgentIds: [],
+      gameState: null,
+      gameSpotifyMusicEnabled: false,
+      agentContext: {
+        chatId: args.chatId,
+        chatMode: "conversation",
+        recentMessages: [],
+        mainResponse: null,
+        gameState: null,
+        characters: [],
+        persona: null,
+        memory: {},
+        writableLorebookIds: [args.bookId],
+        chatSummary: null,
+      },
+      emitMetadataPatch() {},
+      getLorebookSourceMessageRefs: () => args.sourceMessageRefs,
+      swipeOverride: args.swipeOverride,
+    } as any);
+    const save = async (name: string, content: string, mode: string) =>
+      JSON.parse(
+        await agent.toolContext.executeToolCall({
+          id: name,
+          type: "function",
+          function: { name: "save_lorebook_entry", arguments: JSON.stringify({ name, content, keys: ["x"], mode }) },
+        }),
+      );
+    return { tools, save };
+  };
+
+  // ── part 10: a regenerate that saves no swipe keeps none of its agents' lore writes ──
+  // They judged the reply it replaces as gone, but a stopped or failed regenerate leaves that reply shown, so the lore
+  // its swipe wrote must still be there.
+  {
+    const { chat, reply, book, clara, tower } = await rollbackFixture("Stopped regenerate");
+    const before = { clara: await storedRow(clara.id), tower: await storedRow(tower.id) };
+    // A regenerate has no user message and no saved reply yet, so its tool writes carry no refs.
+    const { tools, save } = await toolWriter({
+      chatId: chat.id,
+      bookId: book.id,
+      swipeOverride: new Map([[reply.id, -1]]),
+      sourceMessageRefs: [],
+    });
+    await save("Burned tower", "The tower still stands.", "create");
+    await save("Clara", "Clara met the player at the docks.", "append");
+    const docks = await save("Docks", "Ships dock at dawn.", "create");
+    const bell = await save("Bell", "The bell rang.", "create");
+    await lorebooks.updateEntry(bell.entryId, { content: "The bell rang twice." });
+    await tools.discardLorebookWrites();
+
+    assert.deepEqual(await storedRow(clara.id), before.clara, "Clara is back as the shown swipe wrote her");
+    assert.deepEqual(await storedRow(tower.id), before.tower, "so is the tower the shown swipe invented");
+    assert.equal(await lorebooks.getEntry(docks.entryId), null, "an entry the regenerate created goes");
+    assert.equal(
+      (await lorebooks.getEntry(bell.entryId))?.content,
+      "The bell rang twice.",
+      "one someone changed since stays",
+    );
+    assert.deepEqual(
+      (await lorebooks.withActiveSwipes(await lorebooks.listEntries(book.id)))
+        .filter((entry) => entry.name !== "Bell")
+        .map((entry) => entry.content),
+      ["Clara is a courier.\n\n- Clara burned the tower.", "The tower burned down."],
+      "the reply still shown reads its own lore",
+    );
+  }
+
+  // ── part 11: a regenerate cancels agents still working for the reply it replaces ──
+  // Lorebook Keeper of the replaced swipe would otherwise land after the new swipe's, and the new swipe would read only
+  // the replaced swipe's view.
+  {
+    const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+    const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
+    const chat = (await chats.create({ name: "Regenerate cancels", mode: "roleplay", characterIds: [] }))!;
+    const other = (await chats.createMessage({ chatId: chat.id, role: "assistant", content: "an older reply" }))!;
+    await chats.createMessage({ chatId: chat.id, role: "user", content: "go on" });
+    const reply = (await chats.createMessage({ chatId: chat.id, role: "assistant", content: "swipe 0" }))!;
+    const app = Fastify();
+    app.decorate("db", db);
+    await generateRoutes(app as never);
+    const runs = (app as unknown as { activeAgentRuns: Map<string, Set<unknown>> }).activeAgentRuns;
+    const run = (messageId: string) => ({
+      abortController: new AbortController(),
+      backendUrl: null,
+      messageId,
+      swipeIndex: 0,
+    });
+    const replaced = run(reply.id);
+    const unrelated = run(other.id);
+    runs.set(chat.id, new Set([replaced, unrelated]));
+    try {
+      await app.inject({ method: "POST", url: "/", payload: { chatId: chat.id, regenerateMessageId: reply.id } });
+      assert.equal(replaced.abortController.signal.aborted, true, "the replaced reply's agents stop");
+      assert.equal(unrelated.abortController.signal.aborted, false, "other replies' agents go on");
+    } finally {
+      runs.clear();
+      await app.close();
+    }
+  }
+
+  // ── part 12: a swipe delete updates the lore another chat's trash keeps ──
+  // A shared book: World was written from chat A's reply, then rewritten from chat B's, whose delete reverted it to
+  // chat A's and kept chat B's version in chat B's trash.
+  {
+    const { createMessageTrashStorage } =
+      await import("../../../packages/server/src/services/storage/message-trash.storage.js");
+    const trash = createMessageTrashStorage(db);
+    const chatA = (await chats.create({ name: "Shared book A", mode: "conversation", characterIds: [] }))!;
+    const chatB = (await chats.create({ name: "Shared book B", mode: "conversation", characterIds: [] }))!;
+    const replyA = (await chats.createMessage({ chatId: chatA.id, role: "assistant", content: "a0" }))!;
+    await chats.addSwipe(replyA.id, "a1");
+    const replyB = (await chats.createMessage({ chatId: chatB.id, role: "assistant", content: "b0" }))!;
+    const shared = (await lorebooks.create({ name: "Shared book" }))!;
+    const world = (await lorebooks.createEntry({
+      lorebookId: shared.id,
+      name: "World",
+      content: "From chat A's swipe 1.",
+      keys: ["world"],
+      sourceAgentId: "lorebook-keeper",
+      sourceMessageRefs: [{ id: replyA.id, swipeIndex: 1 }],
+    }))!;
+    await lorebooks.updateEntry(world.id, {
+      content: "From chat B.",
+      sourceAgentId: "lorebook-keeper",
+      sourceMessageRefs: [{ id: replyB.id, swipeIndex: 0 }],
+    });
+    await trash.trashMessages(chatB.id, [replyB.id]);
+    assert.equal((await lorebooks.getEntry(world.id))?.content, "From chat A's swipe 1.");
+    await chats.removeSwipe(replyA.id, 0);
+    const trashed = (await trash.list(chatB.id)).find((item) => item.messageId === replyB.id)!;
+    await trash.restore(chatB.id, [trashed.id]);
+    assert.equal((await lorebooks.getEntry(world.id))?.content, "From chat B.", "restoring chat B's reply restores it");
+    assert.deepEqual(
+      JSON.parse((await storedRow(world.id))!.previousSourceMessageRefs!),
+      [{ id: replyA.id, swipeIndex: 0 }],
+      "with chat A's version as its undo, under its new number",
+    );
+  }
+
+  // ── part 13: a second agent writing an entry in the same turn keeps the turn's undo ──
+  // Keeper writes the tower from swipe 1 over swipe 0's; a custom agent then writes it from the same swipe.
+  {
+    const { persistLorebookKeeperUpdates } =
+      await import("../../../packages/server/src/routes/generate/lorebook-keeper-utils.js");
+    const { chat, reply, book, tower } = await rollbackFixture("Two agents one turn");
+    await chats.addSwipe(reply.id, "swipe 1");
+    const write = (sourceAgentId: string, update: Record<string, unknown>) =>
+      persistLorebookKeeperUpdates({
+        lorebooksStore: lorebooks,
+        chatId: chat.id,
+        chatName: "Two agents one turn",
+        preferredTargetLorebookId: book.id,
+        writableLorebookIds: [book.id],
+        sourceAgentId,
+        sourceMessageRefs: [{ id: reply.id, swipeIndex: 1 }],
+        updates: [update],
+      });
+    await write("lorebook-keeper", { name: "Burned tower", content: "Keeper: the tower still stands." });
+    await write("custom-agent", { name: "Burned tower", newFacts: ["Custom: the bell rang."] });
+    assert.equal(
+      (await storedRow(tower.id))?.previousContent,
+      "The tower burned down.",
+      "swipe 0's tower stays the undo",
+    );
+    await chats.setActiveSwipe(reply.id, 0);
+    assert.deepEqual(
+      (await lorebooks.withActiveSwipes(await lorebooks.listEntries(book.id)))
+        .filter((entry) => entry.name === "Burned tower")
+        .map((entry) => entry.content),
+      ["The tower burned down."],
+      "swiping back reads swipe 0's tower",
+    );
+  }
+
+  // ── part 14: deleting a swipe cancels agents still working for it or a later swipe ──
+  // Their refs name the swipe numbers from before the delete, so their lore would land under a number that is gone or
+  // now names another swipe.
+  {
+    const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
+    const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
+    const chat = (await chats.create({ name: "Delete cancels", mode: "roleplay", characterIds: [] }))!;
+    const reply = (await chats.createMessage({ chatId: chat.id, role: "assistant", content: "swipe 0" }))!;
+    const other = (await chats.createMessage({ chatId: chat.id, role: "assistant", content: "other" }))!;
+    await chats.addSwipe(reply.id, "swipe 1");
+    await chats.addSwipe(reply.id, "swipe 2");
+    const runs = new Map<string, Set<{ abortController: AbortController; messageId: string; swipeIndex: number }>>();
+    const app = Fastify();
+    app.decorate("db", db);
+    app.decorate("activeAgentRuns", runs);
+    await app.register(chatsRoutes, { prefix: "/api/chats" });
+    const run = (messageId: string, swipeIndex: number) => ({
+      abortController: new AbortController(),
+      messageId,
+      swipeIndex,
+    });
+    try {
+      const [onZero, onTwo, onOther] = [run(reply.id, 0), run(reply.id, 2), run(other.id, 2)];
+      runs.set(chat.id, new Set([onZero, onTwo, onOther]));
+      const deleted = await app.inject({
+        method: "DELETE",
+        url: `/api/chats/${chat.id}/messages/${reply.id}/swipes/1`,
+      });
+      assert.equal(deleted.statusCode, 200, deleted.body);
+      assert.equal(onTwo.abortController.signal.aborted, true, "a later swipe's agents stop");
+      assert.equal(onZero.abortController.signal.aborted, false, "an earlier swipe keeps its number and its agents");
+      assert.equal(onOther.abortController.signal.aborted, false, "another message's agents go on");
+
+      const kept = run(reply.id, 1);
+      runs.set(chat.id, new Set([kept]));
+      const others = await app.inject({
+        method: "DELETE",
+        url: `/api/chats/${chat.id}/messages/${reply.id}/swipes/others/1`,
+      });
+      assert.equal(others.statusCode, 200, others.body);
+      assert.equal(kept.abortController.signal.aborted, true, "the kept swipe moves down to 0, so its agents stop");
+    } finally {
+      await app.close();
+    }
+  }
+
+  // ── part 15: the generate route keeps a regenerate's tool writes only when it saves a swipe ──
+  // A custom agent saves the tower before the reply is written. A reply of commands only still adds a swipe (its hidden
+  // anchor), so the write moves to it; a failed reply adds none, so the write is undone.
+  {
+    const { createServer } = await import("node:http");
+    const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
+    const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+    const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
+    const { createConnectionsStorage } =
+      await import("../../../packages/server/src/services/storage/connections.storage.js");
+    let mainReply: string | null = null;
+    const provider = createServer(async (request, response) => {
+      const chunks: Buffer[] = [];
+      for await (const chunk of request) chunks.push(Buffer.from(chunk));
+      const body = JSON.parse(Buffer.concat(chunks).toString());
+      const agentCall = (body.tools ?? []).length > 0 || body.messages.some((m: { role: string }) => m.role === "tool");
+      if (!agentCall && mainReply === null) {
+        response.writeHead(500, { "content-type": "application/json" });
+        response.end(JSON.stringify({ error: { message: "provider down" } }));
+        return;
+      }
+      const toolCall = {
+        index: 0,
+        id: "call_save",
+        type: "function",
+        function: {
+          name: "save_lorebook_entry",
+          arguments: JSON.stringify({ name: "Burned tower", content: "The tower still stands.", mode: "create" }),
+        },
+      };
+      const [delta, finish] = !agentCall
+        ? [{ content: mainReply }, "stop"]
+        : body.messages.some((m: { role: string }) => m.role === "tool")
+          ? [{ content: "{}" }, "stop"]
+          : [{ tool_calls: [toolCall] }, "tool_calls"];
+      response.writeHead(200, { "content-type": "text/event-stream" });
+      response.end(
+        [
+          { choices: [{ index: 0, delta, finish_reason: null }] },
+          { choices: [{ index: 0, delta: {}, finish_reason: finish }] },
+        ]
+          .map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`)
+          .join("") + "data: [DONE]\n\n",
+      );
+    });
+    const app = Fastify();
+    app.decorate("db", db);
+    await app.register(generateRoutes, { prefix: "/api/generate" });
+    try {
+      await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
+      const { port } = provider.address() as { port: number };
+      const connection = await createConnectionsStorage(db).create({
+        name: "Local fixture",
+        provider: "custom",
+        baseUrl: `http://127.0.0.1:${port}/v1`,
+        model: "fixture",
+        apiKey: "fixture",
+      });
+      const regenerate = async (label: string) => {
+        const chat = (await chats.create({
+          name: label,
+          mode: "conversation",
+          characterIds: [],
+          connectionId: connection.id,
+          promptPresetId: null,
+        }))!;
+        await chats.createMessage({ chatId: chat.id, role: "user", content: "Begin." });
+        const reply = (await chats.createMessage({ chatId: chat.id, role: "assistant", content: "It burned." }))!;
+        const book = (await lorebooks.create({ name: `${label} book`, chatId: chat.id }))!;
+        const tower = (await lorebooks.createEntry({
+          lorebookId: book.id,
+          name: "Burned tower",
+          content: "The tower burned down.",
+          keys: ["tower"],
+          sourceAgentId: "lorebook-keeper",
+          sourceMessageRefs: [{ id: reply.id, swipeIndex: 0 }],
+        }))!;
+        const saver = (await createAgentsStorage(db).create({
+          type: `${label.toLowerCase().replace(/\W+/g, "-")}-saver`,
+          name: "Saver",
+          phase: "pre_generation",
+          connectionId: connection.id,
+          promptTemplate: "Save the tower.",
+          settings: { enabledTools: ["save_lorebook_entry"], writableLorebookId: book.id },
+        }))!;
+        await chats.patchMetadata(chat.id, { enableAgents: true, activeAgentIds: [saver.type] });
+        await app.inject({
+          method: "POST",
+          url: "/api/generate/",
+          payload: { chatId: chat.id, regenerateMessageId: reply.id },
+        });
+        const entry = await lorebooks.getEntry(tower.id);
+        return {
+          swipe: (await chats.getMessage(reply.id))?.activeSwipeIndex,
+          entry: [entry?.content, entry?.sourceMessageRefs],
+          reply,
+        };
+      };
+
+      mainReply = '[react: emoji="😂"]';
+      const anchored = await regenerate("Commands-only regenerate");
+      assert.equal(anchored.swipe, 1, "the hidden anchor is the new swipe");
+      assert.deepEqual(
+        anchored.entry,
+        ["The tower still stands.", [{ id: anchored.reply.id, swipeIndex: 1 }]],
+        "the agent's write is kept, on the new swipe",
+      );
+
+      mainReply = null;
+      const failed = await regenerate("Failed regenerate");
+      assert.equal(failed.swipe, 0, "a failed regenerate adds no swipe");
+      assert.deepEqual(
+        failed.entry,
+        ["The tower burned down.", [{ id: failed.reply.id, swipeIndex: 0 }]],
+        "the agent's write is undone, so the reply still shown keeps its lore",
+      );
+    } finally {
+      provider.closeAllConnections();
+      await new Promise<void>((done) => provider.close(() => done()));
+      await app.close();
+    }
+  }
+
   // ── an explicit-but-empty refs array still stamps (agent rewrite on a turn
   //    whose anchors were unavailable keeps its attribution + snapshot, so a
   //    later anchored rewrite can still be unwound) ──

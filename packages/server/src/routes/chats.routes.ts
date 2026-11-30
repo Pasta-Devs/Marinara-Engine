@@ -4848,6 +4848,26 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
   };
 
+  /**
+   * #9999: deleting swipe `from` of a message renumbers the swipes after it, so agents still working for that swipe or
+   * a later one would write their lore under a number that is gone or now names another swipe. They are cancelled.
+   */
+  const cancelAgentRunsFromSwipe = (chatId: string, messageId: string, from: number) => {
+    const runs = (
+      app as unknown as {
+        activeAgentRuns?: Map<
+          string,
+          Set<{ abortController: AbortController; messageId: string | null; swipeIndex: number | null }>
+        >;
+      }
+    ).activeAgentRuns?.get(chatId);
+    for (const run of runs ?? []) {
+      if (run.messageId !== messageId || (run.swipeIndex ?? 0) < from) continue;
+      logger.info("[agents] Cancelling work for %s:%d before deleting swipe %d", messageId, run.swipeIndex ?? 0, from);
+      run.abortController.abort();
+    }
+  };
+
   // Delete a swipe without deleting the parent message
   app.delete<{ Params: { chatId: string; messageId: string; index: string } }>(
     "/:chatId/messages/:messageId/swipes/:index",
@@ -4870,6 +4890,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         }
 
         const previous = await storage.getMessage(req.params.messageId);
+        cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, index);
         const updated = await storage.removeSwipe(req.params.messageId, index);
         if (!updated) {
           return notFound(reply, "Message not found");
@@ -4908,6 +4929,7 @@ export async function chatsRoutes(app: FastifyInstance) {
 
         // Descending indexes keep the selected swipe stable until lower rows are
         // removed, after which the existing removal path shifts it safely to 0.
+        cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, keepIndex === 0 ? 1 : 0);
         let shown = message.activeSwipeIndex ?? 0;
         for (const swipe of [...swipes].sort((a: any, b: any) => b.index - a.index)) {
           if (swipe.index === keepIndex) continue;

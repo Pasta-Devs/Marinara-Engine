@@ -1358,7 +1358,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
   const activeGenerations =
     (app as unknown as { activeGenerations?: Map<string, ActiveGeneration> }).activeGenerations ??
     new Map<string, ActiveGeneration>();
-  const activeAgentRuns = new Map<string, Set<ActiveGeneration>>();
+  // Shared with sibling routes like activeGenerations: deleting a swipe cancels agents still working for it (#9999).
+  const activeAgentRuns =
+    (app as unknown as { activeAgentRuns?: Map<string, Set<ActiveGeneration>> }).activeAgentRuns ??
+    new Map<string, Set<ActiveGeneration>>();
   const activeCustomLorebookReadBehindRuns = new Set<string>();
 
   /**
@@ -1616,6 +1619,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         ) {
           input.forCharacterId = regenCandidate.characterId;
         }
+      }
+      // #9999: agents still working for the reply being regenerated would write its replaced swipe's lore after this
+      // request's agents wrote the new swipe's, and the new swipe would lose its own. A new turn cancels agents of
+      // abandoned swipes the same way.
+      for (const run of activeAgentRuns.get(input.chatId) ?? []) {
+        if (run.messageId !== input.regenerateMessageId) continue;
+        logger.info("[agents] Cancelling work for %s:%d before regenerating it", run.messageId, run.swipeIndex ?? 0);
+        run.abortController.abort();
       }
     }
     const requestedNarrativeDirectorMode =
@@ -2051,6 +2062,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         }
       })();
     };
+    // #9999: set once a regenerate's agent tools exist; the finally runs it when the regenerate saved no swipe.
+    let discardUnkeptLoreWrites: (() => Promise<void>) | null = null;
 
     try {
       // ── Turn-game bot seats (UNO, etc.): drive the active game's bot players and
@@ -7809,6 +7822,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           baseToolExecutionContext,
           updateChatMetadataForTools,
           finalizeLorebookWrites,
+          discardLorebookWrites,
         } = await resolveGenerationTools({
           requestBody: input as Record<string, unknown>,
           // A message-box draft runs no tools, so nothing changes before it is sent.
@@ -7845,6 +7859,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // `gameDiceToolAutoAttached` above, which the format reminder reads from too.
           autoAttachToolNames: gameDiceToolAutoAttached ? GAME_MODE_AUTO_ATTACH_TOOL_NAMES : [],
         });
+        // #9999: a regenerate that saved no swipe (the override still reads its reply as having none) keeps none of
+        // its agents' lore writes: they judged the reply it replaces as gone, and that reply is still the one shown.
+        const regenerateSavedNoSwipe = () => loreSwipeOverride?.get(input.regenerateMessageId!) === -1;
+        discardUnkeptLoreWrites = async () => {
+          if (regenerateSavedNoSwipe()) await discardLorebookWrites();
+        };
         const eligiblePipelineAgents: typeof pipelineAgents = [];
         for (const agent of pipelineAgents) {
           const readBehindMessages = getCustomLorebookReadBehindMessages(agent.settings);
@@ -11504,6 +11524,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 conversationCommandContent,
                 encryptedReasoningItems,
               });
+              // #9999: as for a saved reply, the anchor's new swipe is the regenerated reply's from here on.
+              if (
+                loreSwipeOverride &&
+                anchoredMsg?.id === input.regenerateMessageId &&
+                typeof anchoredMsg?.activeSwipeIndex === "number"
+              ) {
+                loreSwipeOverride.set(anchoredMsg.id, anchoredMsg.activeSwipeIndex);
+              }
               if (sceneRequest && anchoredMsg?.id) {
                 sendSseEvent(reply, { type: "message_saved", data: anchoredMsg });
               }
@@ -13638,7 +13666,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
         }
 
-        await finalizeLorebookWrites();
+        if (!regenerateSavedNoSwipe()) await finalizeLorebookWrites();
         // The reply is written: what this generation still sends the built-in model ranks below the next reply.
         lowerLocalModelPriorityAfterReply();
         const hasPostProcessingAgents = resolvedAgents.some((a) => a.phase === "post_processing");
@@ -15091,6 +15119,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                         : (resultAgent as { id: string }).id,
                     sourceMessageRefs: getLorebookSourceMessageRefs({ id: result.agentId, type: result.agentType }),
                     updates,
+                    // A run cancelled for its reply (regenerated, or a swipe deleted) writes nothing more (#9999).
+                    signal: agentSignal,
                     revectorizeEntry: memoryRecallVectorizerAvailable
                       ? async (entry) => {
                           await warmLorebookEntryEmbeddings(app.db, [entry], {
@@ -16824,6 +16854,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           : "Generation failed";
       sendSseEvent(reply, { type: "error", data: message });
     } finally {
+      await discardUnkeptLoreWrites?.().catch((err) => {
+        logger.warn(err, "[agents] Could not undo lore writes of a regenerate that saved no reply");
+      });
       dispatchAutomaticTranslations(translationAfterFailure);
       if (restoredRoleplayInterruption && input.regenerateMessageId) {
         try {
@@ -16890,6 +16923,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
   // Expose the active generation registry for status/abort routes and other
   // external consumers that read the decorated Fastify property.
   if (!app.hasDecorator("activeGenerations")) app.decorate("activeGenerations", activeGenerations);
+  if (!app.hasDecorator("activeAgentRuns")) app.decorate("activeAgentRuns", activeAgentRuns);
 
   /**
    * GET /api/generate/status/:chatId
