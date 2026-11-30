@@ -37,7 +37,7 @@ Marinara Engineは、Conversation、Roleplay、Game Modeの3つのモードを�
 - スマートフォンとタブレット: `isMobileShellViewport()`がtrueのとき(`MOBILE_SHELL_MEDIA_QUERY`に該当するか、ウィンドウが固定レイアウトには狭すぎる場合)、サイドバーは右から開く全画面シートとなり、`ChatSidebarPanel`または`RightPanelMobile`として描画されます。そこには`sidebarSide`は適用されません。
 - 中央ペイン: アクティブなチャット画面か、全画面のエディター(キャラクター、ロアブック、プリセットなど)のどちらかです。同時に表示するのは片方だけで、エディターを開くとチャット領域と入れ替わります。
 - パネル(`components/layout/RightPanel.tsx`): `rightPanel`に対応するパネルコンポーネントを表示し、訪問済みのパネルはマウントしたままにします。[パネルの仕組み](#panel-system-componentspanels)を参照してください。
-- トップバー(`components/layout/TopBar.tsx`): 片側にホームとチャット情報を配置します。サイドバー側では、`[data-tour="panel-buttons"]`の先頭にチャットボタン(`[data-tour="sidebar-toggle"]`)があり、その後に各パネルのボタンが1つずつ並びます。`sidebarSide: "left"`のときはバーが反転し(`flex-row-reverse`)、パネルボタンが左、ホームが右端になります。スマートフォンとタブレットではチャットはホームの隣に置かれ、スマートフォンではチャットとパネルボタンが**More**(その他)メニューに移ります。
+- トップバー(`components/layout/TopBar.tsx`): 片側にホームとチャット情報を配置します。サイドバー側では、`[data-tour="panel-buttons"]`の先頭にチャットボタン(`[data-tour="sidebar-toggle"]`)があり、その後に各パネルのボタンが1つずつ並びます。`sidebarSide: "left"`のときはバーが反転し(`flex-row-reverse`)、パネルボタンが左、ホームが右端になります。どのデバイスでもチャットはパネルボタンと一緒に置かれ、縦向きのスマートフォンではチャットとパネルボタンが**More**(その他)メニューに移ります。ホームのブラウザーのタブ列には、ホーム自体のタブがありません。トップバーのホームボタンを押すと、どのタブからでもホームのメインページに戻ります。タブ列のパスタのロゴは、そのボタンの真下で中央がそろう位置に移しています。
 
 ### ナビゲーション
 
@@ -323,6 +323,8 @@ AIゲームマスター(GM)の画面です。chatフォルダーの外、`compon
 | `scene-prompt-preferences` | `ScenePromptPreferencesModal` | シーンプロンプトの設定                     |
 
 ウィンドウの共通パターン: どのウィンドウも`{ open, onClose }`を受け取り、中身を`Modal`ベースコンポーネントで包み、API呼び出しにはミューテーションを使い、`mutation.isPending`から読み込み中の表示を出します。
+
+<a id="panel-system-componentspanels"></a>
 
 ### パネルシステム(`components/panels/`)
 

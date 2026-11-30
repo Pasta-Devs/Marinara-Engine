@@ -37,7 +37,7 @@ El cliente vive en `packages/client`. Se comunica con un servidor de API en Fast
 - Teléfonos y tabletas: cuando `isMobileShellViewport()` es verdadero (`MOBILE_SHELL_MEDIA_QUERY`, o una ventana demasiado estrecha para el diseño acoplado), la barra lateral es una hoja a pantalla completa que aparece desde la derecha, renderizada como `ChatSidebarPanel` o `RightPanelMobile`. `sidebarSide` no se aplica ahí.
 - Panel central: o la superficie del chat activo, o un editor de página completa (personaje, lorebook, preset, etc.). Solo se muestra uno a la vez. Los editores reemplazan el área de chat.
 - Paneles (`components/layout/RightPanel.tsx`): dirige `rightPanel` a un componente de panel y mantiene montados los paneles visitados. Consulta [Sistema de paneles](#panel-system-componentspanels).
-- Barra superior (`components/layout/TopBar.tsx`): Inicio y la información del chat en un lado. En el lado de la barra lateral, `[data-tour="panel-buttons"]` contiene primero el botón Chats (`[data-tour="sidebar-toggle"]`) y después un botón para cada panel. Con `sidebarSide: "left"`, la barra se invierte (`flex-row-reverse`): los botones de paneles quedan a la izquierda e Inicio en el extremo derecho. En teléfonos y tabletas, Chats permanece junto a Inicio, y en teléfonos, Chats y los botones de paneles pasan al menú **More** (Más).
+- Barra superior (`components/layout/TopBar.tsx`): Inicio y la información del chat en un lado. En el lado de la barra lateral, `[data-tour="panel-buttons"]` contiene primero el botón Chats (`[data-tour="sidebar-toggle"]`) y después un botón para cada panel. Con `sidebarSide: "left"`, la barra se invierte (`flex-row-reverse`): los botones de paneles quedan a la izquierda e Inicio en el extremo derecho. Chats permanece junto a los botones de paneles en todos los dispositivos, y en un teléfono en vertical, Chats y los botones de paneles pasan al menú **More** (Más). Inicio no tiene pestaña en la tira de pestañas del navegador de Inicio: el botón Inicio de la barra superior vuelve a la página principal de Inicio desde cualquier pestaña, y el logo de pasta de la tira se desplaza para quedar centrado debajo de él.
 
 ### Navegación
 
@@ -323,6 +323,8 @@ Los tipos de ventana modal actuales incluyen (esta lista es ilustrativa, no exha
 | `scene-prompt-preferences` | `ScenePromptPreferencesModal` | Ajustes de preferencia del prompt de escena |
 
 Patrón de las ventanas modales: todas aceptan `{ open, onClose }`, envuelven el contenido en el componente base `Modal`, usan mutaciones para las llamadas a la API y muestran el estado de carga desde `mutation.isPending`.
+
+<a id="panel-system-componentspanels"></a>
 
 ### Sistema de paneles (`components/panels/`)
 

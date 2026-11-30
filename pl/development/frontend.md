@@ -37,7 +37,7 @@ Kod klienta znajduje się w `packages/client`. Komunikuje się z serwerem API op
 - Telefony i tablety: gdy `isMobileShellViewport()` zwraca prawdę (`MOBILE_SHELL_MEDIA_QUERY` albo okno zbyt wąskie na układ z zadokowanym paskiem), pasek boczny jest pełnoekranowym panelem wysuwanym z prawej, renderowanym jako `ChatSidebarPanel` lub `RightPanelMobile`. `sidebarSide` nie ma tam zastosowania.
 - Środkowa kolumna: albo aktywna powierzchnia czatu, albo pełnoekranowy edytor (postaci, lorebooka, presetu i tak dalej). Zawsze widać tylko jedno. Edytory zastępują obszar czatu.
 - Panele (`components/layout/RightPanel.tsx`): kieruje `rightPanel` do komponentu panelu i utrzymuje odwiedzone panele zamontowane. Zobacz [System paneli](#panel-system-componentspanels).
-- Górny pasek (`components/layout/TopBar.tsx`): Strona główna i informacje o czacie po jednej stronie. Po stronie paska bocznego `[data-tour="panel-buttons"]` zawiera najpierw przycisk Czaty (`[data-tour="sidebar-toggle"]`), a następnie po jednym przycisku dla każdego panelu. Przy `sidebarSide: "left"` pasek odwraca układ (`flex-row-reverse`): przyciski paneli są po lewej, a Strona główna na skraju po prawej. Na telefonach i tabletach Czaty pozostają obok przycisku Strona główna, a na telefonach Czaty i przyciski paneli trafiają do menu **Więcej**.
+- Górny pasek (`components/layout/TopBar.tsx`): Strona główna i informacje o czacie po jednej stronie. Po stronie paska bocznego `[data-tour="panel-buttons"]` zawiera najpierw przycisk Czaty (`[data-tour="sidebar-toggle"]`), a następnie po jednym przycisku dla każdego panelu. Przy `sidebarSide: "left"` pasek odwraca układ (`flex-row-reverse`): przyciski paneli są po lewej, a Strona główna na skraju po prawej. Czaty na każdym urządzeniu pozostają przy przyciskach paneli, a na telefonie trzymanym pionowo Czaty i przyciski paneli trafiają do menu **Więcej**. Strona główna nie ma własnej zakładki na pasku zakładek przeglądarki Home: przycisk Strona główna na górnym pasku z dowolnej zakładki wraca na stronę główną ekranu Home, a logo z makaronem z paska zakładek jest przesunięte tak, że stoi wyśrodkowane pod tym przyciskiem.
 
 ### Nawigacja
 
@@ -323,6 +323,8 @@ Obecne typy okien modalnych obejmują (lista jest poglądowa, nie wyczerpująca)
 | `scene-prompt-preferences` | `ScenePromptPreferencesModal` | Ustawienia preferencji promptu sceny       |
 
 Wzorzec okna modalnego: każde okno przyjmuje `{ open, onClose }`, opakowuje treść w komponent bazowy `Modal`, korzysta z mutacji przy wywołaniach API i pokazuje stan ładowania na podstawie `mutation.isPending`.
+
+<a id="panel-system-componentspanels"></a>
 
 ### System paneli (`components/panels/`)
 

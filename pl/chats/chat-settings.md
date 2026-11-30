@@ -16,6 +16,24 @@ Przycisk z suwakami da się przeciągnąć w wygodniejsze miejsce. Podczas przec
 
 Przy pierwszym otwarciu czatu krótki film pokazuje, jak rozmieszczać przyciski i okna. Kliknij **Got it** (rozumiem). Film pozostanie zamknięty w innych czatach i po odświeżeniu strony. Aby wskazówki dotyczące układu pozostały ukryte w jednym czacie, kliknij **X** obok nich, z podpowiedzią **Hide these tips for this chat** (ukrycie wskazówek dla tego czatu).
 
+## Wyszukiwanie ustawień
+
+Pole wyszukiwania u góry panelu Chat Settings znajduje sekcje i ustawienia w nich, także w zwiniętych sekcjach.
+
+1. Wpisz kilka słów w polu **Search settings…** (wyszukiwanie ustawień), na przykład `recollections`.
+2. Wybierz wynik. Pod każdym wynikiem widać sekcję, w której się znajduje.
+
+Co zobaczysz: sekcja się rozwinie, panel Chat Settings przewinie się do ustawienia, a obramowanie na chwilę je wyróżni. Jeśli ustawienie ukrywa wyłączony przełącznik, obramowanie wyróżni ten przełącznik, a komunikat podpowie, który przełącznik trzeba włączyć. Wyszukiwanie nigdy nie zmienia ustawień.
+
+Na klawiaturze naciśnij <kbd>↓</kbd>, aby przejść do wyników, i <kbd>Enter</kbd>, aby wybrać jeden z nich. <kbd>Esc</kbd> czyści wyszukiwanie.
+
+## Przypinanie sekcji do paska Quick Access
+
+1. Kliknij pinezkę obok nazwy sekcji, na przykład **Pin Translation to Quick Access** (przypięcie tłumaczenia do szybkiego dostępu).
+2. Sekcja pojawi się jako przycisk pod polem wyszukiwania. Kliknij go, aby otworzyć tę sekcję.
+
+Aby zmienić kolejność albo usunąć sekcję z paska, kliknij **Edit** (edycja) obok przycisków, a potem użyj strzałek albo **X**. Na koniec kliknij **Done** (gotowe). Pasek Quick Access zapisuje się razem z innymi ustawieniami, więc zostaje po odświeżeniu strony. Każdy czat pokazuje tylko te przypięte sekcje, które ma.
+
 ## Sekcje w skrócie
 
 To, które sekcje widać, zależy od trybu czatu. Sekcję **Impersonate** opisuje przewodnik [Sterowane generowanie i Impersonate](guided-and-impersonate.md).

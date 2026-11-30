@@ -1,6 +1,6 @@
 {
   "language": "pl",
-  "sourceCommit": "3de51df2136302957096e32d861560135ffd3ec7",
+  "sourceCommit": "4fde7f0e34a5f9132ec9181497d3e4ad1c5eef93",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -59,8 +59,8 @@
     },
     {
       "path": "agents/hierarchical-maps.md",
-      "sha256": "8c6b0d0a1a6c21e6a783f928260c8bbd444959dee9977de0913ff228ec8a936c",
-      "bytes": 52582
+      "sha256": "f3fbd5a5002a1f4ee1930b8e5e179605bcb5ef558e9b3386d40f1a0a6bac2b51",
+      "bytes": 55274
     },
     {
       "path": "agents/knowledge-sources.md",
@@ -164,8 +164,8 @@
     },
     {
       "path": "chats/chat-settings.md",
-      "sha256": "5e5aaf3ea35e4dd15e44b0d506b31987787eec31327c8f637a4a3461364423c8",
-      "bytes": 20011
+      "sha256": "2be4b32f3e7a313bad1fd5dba5c5d5eccd54d54506c7b7ac6b108395e56847f4",
+      "bytes": 21436
     },
     {
       "path": "chats/connected-chats.md",
@@ -344,8 +344,8 @@
     },
     {
       "path": "development/frontend.md",
-      "sha256": "4f91e5dc079a2fe34ca83c9b229650096c13f76e3df89b9a9fcfff09222c25aa",
-      "bytes": 61246
+      "sha256": "d7184d3f38add2b2b752c0678337298760c8c78a0a6605046b40618bbb2f1ac4",
+      "bytes": 61585
     },
     {
       "path": "development/game-combat-ai.md",

@@ -37,7 +37,7 @@ Marinara Engine은 Conversation(대화), Roleplay(롤플레이), Game(게임) �
 - 휴대전화와 태블릿: `isMobileShellViewport()`가 true이면(`MOBILE_SHELL_MEDIA_QUERY`에 해당하거나 창이 고정 레이아웃에 비해 너무 좁으면) 사이드바는 오른쪽에서 열리는 전체 화면 시트이며, `ChatSidebarPanel` 또는 `RightPanelMobile`로 렌더링됩니다. 여기에는 `sidebarSide`가 적용되지 않습니다.
 - 가운데 영역: 현재 채팅 화면이거나 전체 화면 편집기(캐릭터, 로어북, 프리셋 등)입니다. 한 번에 하나만 보이며, 편집기를 열면 채팅 영역을 대신합니다.
 - 패널(`components/layout/RightPanel.tsx`): `rightPanel`을 패널 컴포넌트로 연결하고 열어 본 패널의 마운트를 유지합니다. [패널 시스템](#panel-system-componentspanels)을 참고하세요.
-- 상단 막대(`components/layout/TopBar.tsx`): 한쪽에는 Home(홈)과 채팅 정보가 있습니다. 사이드바 쪽의 `[data-tour="panel-buttons"]`에는 Chats 버튼(`[data-tour="sidebar-toggle"]`)이 먼저 오고, 그 뒤에 각 패널의 버튼이 있습니다. `sidebarSide: "left"`이면 막대가 좌우 반전되어(`flex-row-reverse`) 패널 버튼은 왼쪽에, Home은 맨 오른쪽에 놓입니다. 휴대전화와 태블릿에서는 Chats가 Home 옆에 유지되며, 휴대전화에서는 Chats와 패널 버튼이 **More**(더보기) 메뉴로 이동합니다.
+- 상단 막대(`components/layout/TopBar.tsx`): 한쪽에는 Home(홈)과 채팅 정보가 있습니다. 사이드바 쪽의 `[data-tour="panel-buttons"]`에는 Chats 버튼(`[data-tour="sidebar-toggle"]`)이 먼저 오고, 그 뒤에 각 패널의 버튼이 있습니다. `sidebarSide: "left"`이면 막대가 좌우 반전되어(`flex-row-reverse`) 패널 버튼은 왼쪽에, Home은 맨 오른쪽에 놓입니다. Chats는 모든 기기에서 패널 버튼과 함께 있으며, 세로 화면의 휴대전화에서는 Chats와 패널 버튼이 **More**(더보기) 메뉴로 이동합니다. Home 브라우저의 탭 줄에는 Home 탭이 없습니다. 상단 막대의 Home 버튼이 어느 탭에서든 Home의 메인 페이지로 돌아가게 하며, 탭 줄의 파스타 로고는 그 버튼 아래 가운데에 오도록 옮겨져 있습니다.
 
 ### 화면 이동
 

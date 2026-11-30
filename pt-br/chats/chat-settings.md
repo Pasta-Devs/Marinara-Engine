@@ -16,6 +16,24 @@ Você pode arrastar o botão de controles deslizantes para um lugar melhor. Ele 
 
 Na primeira vez que você abre um chat, um vídeo curto mostra como organizar os botões e as janelas. Clique em **Got it** (entendi). Ele continua dispensado nos seus outros chats e depois de recarregar a página. Para manter as dicas de layout ocultas em um chat, clique no **X** ao lado delas (**Hide these tips for this chat**).
 
+## Encontrar uma configuração
+
+O campo de busca no topo de Chat Settings encontra seções e as configurações dentro delas, mesmo em seções fechadas.
+
+1. Digite algumas palavras em **Search settings…** (buscar nas configurações), como `recollections`.
+2. Escolha um resultado. Embaixo de cada um aparece a seção em que ele está.
+
+O que você vê: a seção abre, Chat Settings rola até a configuração e um contorno a destaca por um instante. Se um botão liga/desliga desligado esconder a configuração, o contorno marca esse botão, e uma nota diz qual botão ligar. A busca nunca muda uma configuração.
+
+Com o teclado, pressione <kbd>↓</kbd> para chegar aos resultados e <kbd>Enter</kbd> para escolher um. <kbd>Esc</kbd> limpa a busca.
+
+## Manter seções no Quick Access
+
+1. Clique no alfinete ao lado do nome de uma seção, como **Pin Translation to Quick Access** (fixar tradução no acesso rápido).
+2. A seção aparece como um botão abaixo do campo de busca. Clique nele para abrir essa seção.
+
+Para mudar a ordem ou tirar uma seção, clique em **Edit** (editar) ao lado dos botões e use as setas ou o **X**. Clique em **Done** (concluir) quando terminar. O Quick Access é salvo junto com as suas outras configurações, então continua lá depois de recarregar a página. Cada chat mostra só as seções fixadas que ele tem.
+
 ## As seções em resumo
 
 As seções que você vê dependem do modo do chat. A seção **Impersonate** é explicada em [Geração guiada e Impersonate](guided-and-impersonate.md).

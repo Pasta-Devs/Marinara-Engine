@@ -39,7 +39,7 @@ Le client se trouve dans `packages/client`. Il dialogue avec un serveur d'API Fa
 - Téléphones et tablettes : lorsque `isMobileShellViewport()` vaut true (`MOBILE_SHELL_MEDIA_QUERY`, ou une fenêtre trop étroite pour la disposition ancrée), la barre latérale est un panneau plein écran qui arrive de la droite, rendu sous forme de `ChatSidebarPanel` ou de `RightPanelMobile`. `sidebarSide` ne s'y applique pas.
 - Panneau central : soit la surface du chat actif, soit un éditeur plein écran (personnage, lorebook, preset, etc.). Un seul s'affiche à la fois. Les éditeurs remplacent la zone de chat.
 - Panneaux (`components/layout/RightPanel.tsx`) : dirige `rightPanel` vers un composant de panneau et garde les panneaux visités montés. Voir [Système de panneaux](#panel-system-componentspanels).
-- Barre du haut (`components/layout/TopBar.tsx`) : Accueil et les informations du chat d'un côté. Du côté de la barre latérale, `[data-tour="panel-buttons"]` contient d'abord le bouton Chats (`[data-tour="sidebar-toggle"]`), puis un bouton par panneau. Avec `sidebarSide: "left"`, la barre s'inverse (`flex-row-reverse`) : les boutons des panneaux se placent à gauche et Accueil tout à droite. Sur téléphone et tablette, Chats reste à côté d'Accueil ; sur téléphone, Chats et les boutons des panneaux passent dans le menu **Plus**.
+- Barre du haut (`components/layout/TopBar.tsx`) : Accueil et les informations du chat d'un côté. Du côté de la barre latérale, `[data-tour="panel-buttons"]` contient d'abord le bouton Chats (`[data-tour="sidebar-toggle"]`), puis un bouton par panneau. Avec `sidebarSide: "left"`, la barre s'inverse (`flex-row-reverse`) : les boutons des panneaux se placent à gauche et Accueil tout à droite. Chats reste avec les boutons des panneaux sur tous les appareils ; sur un téléphone tenu à la verticale, Chats et les boutons des panneaux passent dans le menu **Plus**. Accueil n'a pas d'onglet dans la barre d'onglets du navigateur Home : le bouton Accueil de la barre du haut ramène à la page principale d'Accueil depuis n'importe quel onglet, et le logo en forme de pâtes de la barre d'onglets est déplacé pour être centré sous ce bouton.
 
 ### Navigation
 
@@ -325,6 +325,8 @@ Les types de fenêtre actuels comprennent notamment (cette liste est indicative,
 | `scene-prompt-preferences` | `ScenePromptPreferencesModal` | Réglages des préférences de prompt de scène |
 
 Le schéma commun à toutes les fenêtres : elles acceptent `{ open, onClose }`, encapsulent leur contenu dans le composant de base `Modal`, passent par des mutations pour les appels d'API et affichent un état de chargement à partir de `mutation.isPending`.
+
+<a id="panel-system-componentspanels"></a>
 
 ### Système de panneaux (`components/panels/`)
 

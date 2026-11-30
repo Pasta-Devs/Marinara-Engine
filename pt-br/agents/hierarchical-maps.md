@@ -1,6 +1,6 @@
 # World Maps: instalação, criação e viagem
 
-> **Compatibilidade atual:** este guia corresponde ao World Maps **1.3.1**, que é compatível com o Marinara Engine **2.3.5 a 3.x** em chats de Roleplay e Game. O Engine **2.4.1** acrescenta a limpeza do fluxo de movimento e a atualização imediata de Lorebooks após importações portáteis. O Engine 2.3.5 a 2.4.0 continua funcionando, mas exige atualizar Lorebooks manualmente depois de uma importação.
+> **Compatibilidade atual:** este guia corresponde ao World Maps **1.8.1**, que é compatível com o Marinara Engine **2.5.2 a 3.x** em chats de Roleplay e Game.
 
 O World Maps dá à sua história um mapa de lugares que podem ficar uns dentro dos outros, como um litoral, uma cidade, um bairro e uma estalagem. Marinara sempre sabe onde a equipe está, e a IA usa isso para se manter coerente. Para experimentar: instale o **World Maps** no **Agent Organizer** (organizador de agentes), reinicie e siga o [Início rápido](#quick-start).
 
@@ -21,10 +21,11 @@ Os mapas podem ser independentes em cada chat ou ficar vinculados a um mundo com
 
 ## Visão geral do recurso
 
-O World Maps 1.3.1 oferece:
+O World Maps oferece:
 
 - regiões, assentamentos, lugares, edifícios, andares e cômodos aninhados, com trilhas de navegação e um local atual oficial da história;
-- visualização em lista, em mapa posicionado e em camadas ordenadas, viagem entre pai e filho, ligações diretas e rotas de vários turnos;
+- visualização em lista, em mapa posicionado e em camadas ordenadas, viagem entre pai e filho e ligações diretas;
+- viagem até qualquer lugar conectado, uma parada por turno ou a rota inteira em um turno só;
 - movimento validado e descoberta estabelecidos na sua última mensagem;
 - modelos da conta e mundos compartilhados que você pode vincular a chats de Roleplay e Game, com rascunhos revisados por chat;
 - rascunhos e expansões de mapa feitos com IA, descrições públicas, memória privada do modelo e lore do local exato;
@@ -36,7 +37,7 @@ Os destinos disponíveis estão no contexto do modelo. Com as escolhas CYOA ativ
 
 ## Escolher a relação certa entre o chat e o mapa
 
-A biblioteca guarda dois recursos reutilizáveis que pertencem à conta, enquanto cada chat mantém o próprio local em tempo de execução e o próprio histórico. O nome amigável de um recurso não é a identidade dele: o World Maps 1.3.1 acrescenta **(copy)** ou um número quando um recurso recém-salvo ficaria com um nome já usado.
+A biblioteca guarda dois recursos reutilizáveis que pertencem à conta, enquanto cada chat mantém o próprio local em tempo de execução e o próprio histórico. O nome amigável de um recurso não é a identidade dele: o World Maps acrescenta **(copy)** ou um número quando um recurso recém-salvo ficaria com um nome já usado.
 
 | Recurso ou estado | Pertence a | Escolha quando | O que as edições posteriores afetam |
 | --- | --- | --- | --- |
@@ -57,7 +58,7 @@ Copiar não é vincular. As opções **Use template**, **Add to chat** e **Indep
 3. Abra **Agents → World Maps** (ou o globo do World Maps, quando o seu Engine tiver um) e ative-o para o chat. Você também pode ativá-lo em **Chat Settings → Agents** (configurações do chat → agentes).
 4. Crie o mapa com **Use template**, **Create with AI** ou **Build manually**. Chats já existentes também podem importar um arquivo de mapa.
 5. Revise a hierarquia de trabalho, escolha um local inicial, ative **Enabled** (ativado) e clique em **Save** (salvar).
-6. Abra o **Story map** durante o chat. Selecione um destino alcançável e envie o seu próximo turno, ou descreva o movimento da equipe na sua mensagem, para que o Maps possa validar e aplicar a chegada.
+6. Abra o **Story map** durante o chat. Selecione um lugar, escolha **Step by step** (passo a passo) ou **Travel now** (viajar agora) e envie a sua próxima mensagem. Você também pode descrever o movimento da equipe na sua mensagem, para que o Maps possa validar e aplicar a chegada.
 7. Opcional: atribua artes da galeria aos locais ou use **Location artwork** para revisar e gerar as imagens que faltam.
 
 Aplicar um modelo, um rascunho de IA ou um arquivo importado muda apenas a cópia de trabalho do editor. Isso não afeta as respostas enquanto a hierarquia não for ativada e salva.
@@ -129,7 +130,7 @@ Cada uma dessas ações responde a uma pergunta diferente:
 - Para substituir o mapa de um chat independente, abra o editor dele e escolha **Replace / start over**. Antes disso, você pode salvar um modelo ou exportar um backup; depois, escolha **Create with AI**, **Use template or shared world**, **Import map file** ou **Start blank**.
 - Para dar a um chat um mapa sem relação com o anterior, use esse mesmo fluxo de substituição. Remover e adicionar o agente de novo não zera o mapa.
 
-A substituição continua sendo uma cópia de trabalho até você usar **Save**. Salvar uma substituição limpa qualquer destino ou rota em fila. Depois que o histórico de mensagens passa a citar IDs de local, o Maps pode recusar uma substituição sem relação, para preservar as trilhas de navegação históricas. Nesse caso, mantenha uma cópia independente e expanda ou arquive o mapa existente.
+A substituição continua sendo uma cópia de trabalho até você usar **Save**. Salvar uma substituição limpa qualquer viagem na fila. Depois que o histórico de mensagens passa a citar IDs de local, o Maps pode recusar uma substituição sem relação, para preservar as trilhas de navegação históricas. Nesse caso, mantenha uma cópia independente e expanda ou arquive o mapa existente.
 
 ## Entender o editor de mapas
 
@@ -149,7 +150,7 @@ Cada local pode ter:
 - um tipo Region, Settlement, Place, Building, Floor ou Room;
 - um nome e um ícone;
 - uma descrição pública e uma memória privada do modelo;
-- um resumo curto de percepção;
+- um resumo de percepção, que é salvo com o mapa, mas não é enviado ao modelo (veja [Qual texto do local o modelo lê](#which-location-text-the-model-reads));
 - ligações com entradas de lorebook do local exato;
 - ligações diretas de mão única ou de mão dupla com outros locais;
 - uma apresentação dos filhos em List, Map ou Layers;
@@ -208,40 +209,54 @@ Toda geração feita com um mapa salvo e ativado recebe um bloco oficial de cont
 - a trilha de navegação atual;
 - o ID exato do local atual e a descrição pública;
 - a memória privada do modelo do local atual exato, quando houver;
-- os destinos alcançáveis em um movimento; e
-- um índice limitado dos locais conhecidos ativos e dos IDs exatos deles.
+- os destinos alcançáveis em um movimento;
+- um índice limitado dos locais conhecidos ativos e dos IDs exatos deles; e
+- em um turno que usa uma viagem na fila, a rota que a equipe fez e as paradas que faltam.
 
 O índice de locais conhecidos permite que a resposta reconheça uma chegada em outro ponto do mundo salvo. Os destinos próximos também podem alimentar a prosa comum ou as escolhas CYOA.
 
 Os nomes dos pais dão orientação, mas as descrições, a memória privada, a arte e o lore vinculado dos pais não são herdados. Se o local atual for `Tower → Floor 7 → Alchemy Lab`, os detalhes do laboratório ficam ativos, enquanto a torre e o andar contribuem apenas com os nomes na trilha de navegação.
 
-A **Private model memory** (memória privada do modelo) é uma nota salva só para a IA, e não uma memória que se atualiza sozinha. Use esse campo para segredos, atmosfera, perigos permanentes, regras locais ou fatos que só devem valer naquele lugar exato. Coloque na descrição pública ou na memória privada do modelo tudo que precisa chegar ao modelo, em vez de depender só do resumo de percepção.
+<a id="which-location-text-the-model-reads"></a>
+
+### Qual texto do local o modelo lê
+
+Além do nome, cada local tem três campos de descrição no painel **Details** do editor. Só dois deles chegam ao modelo durante uma história.
+
+| Campo | Enviado nos turnos de Roleplay e Game | Também usado por |
+| --- | --- | --- |
+| **Public description** (descrição pública) | Sim, para o local atual | O mapa da história, as expansões com IA e o prompt automático de arte |
+| **Private model memory** (memória privada do modelo) | Sim, para o local atual | As expansões com IA desse local. Só o modelo vê esse campo. |
+| **Awareness summary** (resumo de percepção) | Não | Nada fora do editor. Os rascunhos de IA podem preenchê-lo, e as exportações o mantêm. |
+
+Se **Public description** estiver vazio, o modelo é avisado de que não há descrição definida. Ele não recebe o resumo de percepção no lugar dela. Coloque tudo que o modelo precisa saber em **Public description** ou **Private model memory**.
+
+A **Private model memory** é uma nota salva só para a IA, e não uma memória que se atualiza sozinha. Use esse campo para segredos, atmosfera, perigos permanentes, regras locais ou fatos que só devem valer naquele lugar exato.
 
 ## Mover-se durante a história
 
-O Maps aceita viagem em fila, rotas planejadas e chegada validada conduzida pelo usuário. O movimento é salvo junto com o turno, então o local acompanha o histórico de mensagens selecionado e o swipe. Reiniciar Marinara não foi pensado para zerar o local atual; ao trocar de ramificação ou de swipe, o Maps restaura o instantâneo espacial salvo com aquele histórico selecionado.
+O Maps move a equipe de duas formas: pela viagem que você escolhe no mapa e pela chegada que a sua mensagem descreve. O movimento é salvo junto com o turno, então o local acompanha o histórico de mensagens selecionado e o swipe. Reiniciar Marinara não foi pensado para zerar o local atual; ao trocar de ramificação ou de swipe, o Maps restaura o instantâneo espacial salvo com aquele histórico selecionado.
 
-### Colocar um destino explícito na fila
+<a id="choose-a-destination-and-how-to-travel"></a>
 
-Selecionar um destino coloca o movimento na fila; nada acontece na hora. O movimento é confirmado com a próxima mensagem que você enviar, o que mantém local e turno em sincronia.
+### Escolher um destino e como viajar
 
-Os destinos alcançáveis em um movimento são:
+Selecione um lugar no **Story map** ou na barra **Story location** e escolha como a equipe chega lá:
 
-- o pai do local atual;
-- os filhos ativos do local atual; e
-- os locais conectados por uma ligação direta disponível.
+| Botão | O que acontece quando você envia a próxima mensagem |
+| --- | --- |
+| **Step by step** | A equipe avança uma parada pela rota mais curta. Cada mensagem seguinte a leva mais uma parada adiante, até a chegada. |
+| **Travel now** | A equipe percorre a rota inteira e chega ao destino naquele turno. |
 
-Só um passo hierárquico pode ser confirmado por turno. Use o X no destino pendente para cancelá-lo. Se a revisão do mapa ou o local atual mudar antes do envio, o movimento pendente passa para **Needs review**.
+Nada se move até você enviar uma mensagem, o que mantém local e turno em sincronia. Ao responder, o modelo sabe qual rota a equipe fez e, na viagem passo a passo, quais paradas faltam.
 
-Geração guiada, regeneração e continuação não criam um novo turno do usuário, então não consomem um destino ou um passo de rota na fila. **Impersonate** cria uma mensagem do usuário. Por isso, um turno de Impersonate bem-sucedido confirma o movimento na fila uma vez; uma falha do provedor não confirma nada, e um movimento desatualizado volta para revisão em vez de mudar o local.
+Uma rota pode usar pais, filhos e ligações diretas disponíveis. Quando o destino está a mais de um movimento de distância, o mapa da história lista as paradas em **Shortest route** (rota mais curta). Quando nenhuma rota liga os dois lugares, ele mostra **No available route from here**.
 
-### Planejar uma rota de vários turnos
+Enquanto houver uma viagem na fila, a barra **Story location** mostra o destino e o modo de viagem, além da **Next stop** (próxima parada) na viagem passo a passo. Clique no X ao lado para cancelar a viagem. Ao escolher outro destino, o Maps pergunta primeiro se você quer **Replace move** (substituir o movimento). Se o mapa ou o local atual mudar antes do envio, a viagem na fila mostra **Needs review**, e o Maps não adivinha um caminho novo.
 
-Selecione um local ativo distante no mapa do mundo. Se o grafo de pais, filhos e ligações disponíveis tiver um caminho, o Maps mostra a rota mais curta e oferece **Plan route**.
+Geração guiada, regeneração e continuação não criam um novo turno do usuário, então não usam a viagem na fila. **Impersonate** cria uma mensagem do usuário. Por isso, um turno de Impersonate bem-sucedido move a equipe uma vez; uma falha do provedor não move nada, e um movimento desatualizado volta para revisão em vez de mudar o local.
 
-Uma rota coloca o primeiro passo na fila. Cada turno que o usuário envia depois disso confirma um passo e enfileira o próximo, até chegar ao destino; não existe um botão separado para avançar. Cancele a rota quando quiser. Se o mapa ou o local atual mudar de forma inesperada, a rota passa para **Needs review** em vez de adivinhar um caminho novo.
-
-Por exemplo, viajar do Floor 1 até o irmão Floor 25 normalmente leva um turno para sair rumo à torre e outro para entrar no Floor 25. Uma ligação direta pode transformar essa viagem em um passo só.
+Por exemplo, ir do Floor 1 até o irmão Floor 25 com **Step by step** leva dois turnos: um para sair rumo à torre e outro para entrar no Floor 25. **Travel now** faz a mesma viagem em um turno. Uma ligação direta entre os dois andares transforma isso em uma parada só.
 
 ### Acompanhar a viagem conduzida pelo usuário e descobrir lugares novos
 
@@ -252,31 +267,36 @@ A última mensagem do usuário é a autoridade para as mudanças automáticas no
 - A resposta visível pode narrar a consequência, mas a narração da IA sozinha nunca autoriza um movimento nem um local novo.
 - Intenções futuras, viagens que falharam ou não terminaram, menções, movimento só de NPCs, lugares imaginários, acampamentos temporários, corredores, veículos e outros detalhes passageiros não criam nem movem locais.
 
-Ainda cabe ao modelo interpretar a frase do usuário e emitir uma diretriz oculta do Maps, que o aplicativo valida. Modelos de linguagem diferentes podem reagir de formas distintas a uma prosa ambígua. Use **Set destination** para um movimento garantido no próximo turno, ou **Set current story location** para corrigir um estado já salvo.
+Ainda cabe ao modelo interpretar a frase do usuário e emitir uma diretriz oculta do Maps, que o aplicativo valida. Modelos de linguagem diferentes podem reagir de formas distintas a uma prosa ambígua. Use **Travel now** para um movimento que não dependa do modelo, ou **Set current story location** para corrigir um estado já salvo.
 
-No Marinara Engine **2.4.1** ou mais novo, as diretrizes completas de movimento e descoberta do Maps são removidas do texto em streaming e das mensagens salvas. A prosa comum entre colchetes e os espaços dela continuam iguais. Se uma diretriz bruta do Maps aparecer em uma mensagem, atualize o Marinara Engine e o World Maps, reinicie quando o aplicativo pedir e gere de novo ou remova a mensagem afetada, para que ela não seja repetida no contexto mais tarde.
+As diretrizes completas de movimento e descoberta do Maps são removidas do texto em streaming e das mensagens salvas. A prosa comum entre colchetes e os espaços dela continuam iguais. Se uma diretriz bruta do Maps aparecer em uma mensagem, atualize o Marinara Engine e o World Maps, reinicie quando o aplicativo pedir e gere de novo ou remova a mensagem afetada, para que ela não seja repetida no contexto mais tarde.
 
-Uma chegada validada e conduzida pelo usuário pode ignorar o limite de um passo: quando é preciso, o Maps registra uma ligação direta disponível a partir do local atual. Se já havia um destino na fila, esse movimento é salvo primeiro, junto com a mensagem do usuário; depois, a chegada conduzida pelo usuário vira o local final na resposta do assistente, e a fila de um passo é limpa. Em uma rota planejada, a chegada ao próximo passo previsto avança normalmente. A chegada em outro ponto, inclusive um salto para um passo mais adiante da rota, coloca a rota em **Needs review**, para o Maps não reescrever o plano em silêncio. Cancele ou replaneje essa rota a partir do local atual resultante.
+Uma chegada conduzida pelo usuário não precisa estar a um movimento de distância. Quando a sua mensagem leva a equipe a um lugar conhecido mais distante, como um barco até a cidade seguinte, o mapa segue a rota mais curta até lá naquele turno. Um lugar conhecido que nenhuma rota alcança não move a equipe; antes, acrescente uma ligação direta até ele no editor.
+
+Quando você envia uma mensagem com uma viagem na fila, é a viagem na fila que move a equipe, e o Maps ignora qualquer outro movimento naquele turno, inclusive um que a sua mensagem descreva. Para deixar a sua mensagem decidir para onde a equipe vai, cancele a viagem na fila antes de enviar. Se depois o local mudar de outra forma enquanto uma viagem passo a passo ainda estiver na fila, essa viagem mostra **Needs review**. Cancele-a ou escolha o destino de novo a partir do novo local.
 
 ### Local inicial x local atual da história
 
 O **local inicial** é o padrão quando uma história nova começa. O **local atual da história** é onde este chat está agora. Mudar o local inicial não conserta a posição atual de um chat que já existe.
 
-Para corrigir o estado salvo, selecione um local ativo no painel **Details** do editor e escolha **Set current story location**. Isso é uma correção administrativa, não uma viagem narrada. A correção passa a valer quando você clica em **Save**. Ela limpa o destino ou a rota em fila e não reescreve as mensagens anteriores.
+Para corrigir o estado salvo, selecione um local ativo no painel **Details** do editor e escolha **Set current story location**. Isso é uma correção administrativa, não uma viagem narrada. A correção passa a valer quando você clica em **Save**. Ela limpa qualquer viagem na fila e não reescreve as mensagens anteriores.
 
 ### Viagem no Roleplay
 
-O controle **Story location** aparece acima da caixa de mensagem.
+A barra **Story location** aparece acima da caixa de mensagem e mostra onde a história está agora.
 
-1. Abra o mapa da história para examinar a hierarquia e a trilha de navegação atual.
-2. Selecione um local para ler a descrição dele.
-3. Use **Explore inside**, **Browse up** ou a trilha de navegação para explorar sem se mover.
-4. Clique em **Set destination** para um lugar alcançável, ou em **Plan route** para um alvo distante alcançável.
-5. Envie a próxima mensagem para confirmar o passo em fila.
+1. Clique no botão do mapa, na ponta direita da barra, para abrir o **Story map**, ou clique na própria barra para listar só os lugares a um movimento de distância, em **Leave**, **Enter** e **Nearby**.
+2. Selecione um lugar para ler a descrição dele. No mapa da história, use **Explore inside**, a seta de voltar ou a trilha de navegação para explorar sem se mover.
+3. Clique em **Step by step** ou **Travel now**.
+4. Envie a próxima mensagem. A equipe se move como descrito em [Escolher um destino e como viajar](#choose-a-destination-and-how-to-travel).
+
+No celular, a barra é um botão de mapa. Toque nele para abrir o mapa da história e depois toque no alfinete no topo do mapa para ver a lista de lugares próximos.
+
+A barra mantém o local atual à vista em um mapa profundo e começa com "…" quando os lugares acima dele não cabem. Clique na barra e escolha o que ela mostra em **Show in bar** (mostrar na barra): **As much as fits**, **Current place only**, **Current and two above** ou **Full path**. A escolha fica salva neste dispositivo, e o caminho completo sempre aparece em **Full path** no mesmo painel.
 
 ### Viagem no Game
 
-O Game Mode acrescenta um **Hierarchical world map**. A marcação **You are here** indica o local atual da história. Explorar, centralizar e examinar não movem a equipe. Coloque um destino ou uma rota na fila e depois envie o próximo turno do Game.
+O Game Mode acrescenta um **Hierarchical world map**. A marcação **You are here** indica o local atual da história. Explorar, centralizar e examinar não movem a equipe. Selecione um lugar, escolha **Step by step** ou **Travel now** e depois envie o próximo turno do Game com **Talk to Party** e **Talk to GM** desligados.
 
 Quando a última mensagem do usuário estabelece a chegada da equipe, a resposta gerada do Game pode emitir o comando oculto que atualiza o local hierárquico. Os detalhes do local atual passam então a embasar o GM, a equipe, a arte da cena e a referência elegível do Storyboard.
 
@@ -419,7 +439,7 @@ Depois de revisar o resultado esperado, escolha a estratégia geral de importaç
 - **Import separate copies** (importar cópias separadas) não reaproveita nenhuma entrada. Ela cria lorebooks independentes, identificados pela procedência, como `Original Lorebook - Map Name (World Map)`, e acrescenta **(copy)** ou **(copy N)** para evitar uma colisão de nomes na biblioteca.
 - **Reuse matches & import the rest** (reaproveitar as correspondências e importar o resto) mantém as correspondências exatas e únicas, aplica as suas escolhas nas linhas ambíguas e cria lorebooks novos apenas para as entradas que ainda precisam ser importadas.
 
-Depois da importação, o Maps lista os lorebooks concretos que reaproveitou e os que criou. As cópias criadas continuam na biblioteca de Lorebooks se o mapa for excluído mais tarde. No Engine **2.4.1** ou mais novo, a visualização principal de Lorebooks é atualizada na hora. No Engine **2.3.5 a 2.4.0**, recarregue Marinara uma vez depois de restaurar o lore portátil.
+Depois da importação, o Maps lista os lorebooks concretos que reaproveitou e os que criou. As cópias criadas continuam na biblioteca de Lorebooks se o mapa for excluído mais tarde. A visualização principal de Lorebooks é atualizada na hora.
 
 A arte incluída também é restaurada, e os links das imagens são remapeados. A arte do chat volta para a galeria do chat de destino. A arte compartilhada é reaproveitada da Global Gallery quando a mesma imagem já existe, ou é adicionada lá uma vez quando um modelo ou uma referência compartilhada precisa dela.
 
@@ -435,7 +455,7 @@ O arquivamento preserva as referências antigas. Antes de arquivar um local:
 - escolha outro local inicial ativo, se necessário; e
 - escolha um substituto ativo, caso ele seja o local atual em tempo de execução.
 
-Os locais arquivados podem ser restaurados pelo painel Details. O World Maps 1.3.1 também oferece **Delete permanently** (excluir em definitivo) para um local arquivado ou para um ramo totalmente arquivado, quando é seguro removê-lo. O editor desativa essa ação quando o local é o local inicial ou o local atual da história já salvo, aparece no histórico de mensagens, tem um vínculo com o mapa do Game, participa de um destino ou de uma rota em fila, ou pertence a um chat ainda vinculado a um mundo compartilhado. Os editores de mundo compartilhado e de modelo não oferecem exclusão permanente de local. Resolva antes a dependência apontada, desvincule o chat vinculado quando fizer sentido, ou mantenha o local arquivado.
+Os locais arquivados podem ser restaurados pelo painel Details. O World Maps também oferece **Delete permanently** (excluir em definitivo) para um local arquivado ou para um ramo totalmente arquivado, quando é seguro removê-lo. O editor desativa essa ação quando o local é o local inicial ou o local atual da história já salvo, aparece no histórico de mensagens, tem um vínculo com o mapa do Game, é o destino de uma viagem na fila, ou pertence a um chat ainda vinculado a um mundo compartilhado. Os editores de mundo compartilhado e de modelo não oferecem exclusão permanente de local. Resolva antes a dependência apontada, desvincule o chat vinculado quando fizer sentido, ou mantenha o local arquivado.
 
 A exclusão permanente tira o local do rascunho de trabalho e limpa as referências de hierarquia e de ligação direta quando você clica em **Save**. Fechar sem salvar continua descartando a exclusão. Os locais excluídos não aparecem mais nas exportações; os locais arquivados que continuam protegidos seguem sendo exportados, para que os IDs estáveis deles possam apoiar o histórico e os dados vinculados. Não edite o JSON exportado para burlar essas proteções.
 
@@ -472,27 +492,27 @@ Crie pelo menos um local ativo e defina um local inicial ativo. Corrija todos os
 
 ### O local atual não acompanhou uma mensagem
 
-O movimento automático exige que a sua última mensagem estabeleça diretamente a chegada da equipe e que o modelo produza uma diretriz oculta válida do Maps. A narração da IA sozinha, a intenção, a discussão, a viagem que falhou, o movimento só de NPCs e os lugares temporários não movem o marcador. Tente uma frase direta, como "Vamos para a Kitchen". Use **Set destination** para um movimento garantido no próximo turno.
+O movimento automático exige que a sua última mensagem estabeleça diretamente a chegada da equipe e que o modelo produza uma diretriz oculta válida do Maps. A narração da IA sozinha, a intenção, a discussão, a viagem que falhou, o movimento só de NPCs e os lugares temporários não movem o marcador. Um lugar conhecido só move o marcador quando uma rota do mapa chega até ele. Tente uma frase direta, como "Vamos para a Kitchen". Para se mover sem depender do modelo, selecione o lugar no **Story map**, clique em **Travel now** e envie a sua mensagem.
 
 ### O local atual mudou depois de reabrir o chat
 
 Confira qual ramificação de mensagens e qual swipe estão selecionados. O local acompanha o instantâneo salvo com esse histórico. Se o histórico estiver certo e o marcador não, abra o editor, selecione o local ativo correto, escolha **Set current story location** e clique em **Save**.
 
-### Um destino ou uma rota mostra Needs review
+### A viagem na fila mostra Needs review
 
-A revisão do mapa ou o local atual mudou depois que o movimento entrou na fila. Abra o mapa da história, confira o caminho e selecione o destino ou a rota outra vez. Se um destino ainda aparecer, cancele-o antes de selecioná-lo de novo.
+O mapa ou o local atual mudou depois que você colocou a viagem na fila. Clique no X para cancelá-la, abra o mapa da história, confira a rota e escolha **Step by step** ou **Travel now** de novo.
 
-### Uma rota planejada não avança
+### A viagem passo a passo não avança
 
-Cada turno do usuário confirma o passo mostrado e coloca o próximo na fila. Se um turno não fizer a rota avançar, cancele-a e replaneje a partir do local atual. Se o local salvo estiver errado, use **Set current story location** e **Save**, o que limpa a rota desatualizada.
+Cada mensagem que você envia move a equipe uma parada, e a barra **Story location** passa a mostrar a **Next stop**. Regeneração, continuação e geração guiada não enviam uma mensagem nova, então não movem a equipe. No Game, uma mensagem enviada com **Talk to Party** ou **Talk to GM** ligado não usa a viagem na fila. Desligue a opção e envie de novo. Se uma mensagem enviada não fizer a viagem avançar, cancele a viagem e escolha o destino de novo a partir do local atual. Se o local salvo estiver errado, use **Set current story location** e **Save**, o que limpa a viagem na fila.
 
 ### Este chat deveria usar um mapa completamente diferente
 
 Abra o editor e escolha **Replace / start over**. Se precisar, salve antes um modelo ou uma exportação. Se o chat for vinculado e precisar manter a hierarquia, use antes **Detach and keep copy**. Remover e adicionar o World Maps de novo não zera o mapa dele.
 
-### Um local distante não pode ser selecionado
+### Um lugar mostra No available route from here
 
-Use **Plan route** se existir um caminho ativo de pais, filhos ou ligações. Se não existir, acrescente uma ligação direta ou viaje pelos lugares alcançáveis, um turno por vez. Explorar nunca move a história.
+Nenhum caminho de pais e filhos ativos e de ligações diretas disponíveis liga o local atual a esse lugar. Acrescente uma ligação direta no editor ou restaure um lugar arquivado no caminho. Explorar nunca move a história.
 
 ### Os prompts automáticos de arte incluem material indesejado
 
@@ -507,11 +527,11 @@ Confira se a imagem da galeria ainda existe e se **Use for Roleplay illustration
 
 ### O modelo ignora o mapa
 
-Confira se o World Maps está ativo no chat, se a hierarquia está **Enabled**, se as suas alterações foram salvas e se aparece um local atual no controle Story location. A pré-visualização resolvida do **Turn prompt insert** ajuda no diagnóstico.
+Confira se o World Maps está ativo no chat, se a hierarquia está **Enabled**, se as suas alterações foram salvas e se aparece um local atual na barra **Story location**. A pré-visualização resolvida do **Turn prompt insert** ajuda no diagnóstico.
 
 ### O lore vinculado não é acionado
 
-Confira se a entrada está anexada ao local atual exato e se a entrada e o lorebook estão ativados e não excluídos do chat. O lore vinculado ao pai não é herdado. Em um mapa importado, confira o resumo da importação. **Map only** não traz conteúdo de lorebook, então importe um arquivo exportado com **Map + linked entries** ou **Map + complete lorebooks** e depois escolha a correspondência exata, o destino ambíguo ou a cópia separada. No Engine 2.3.5 a 2.4.0, recarregue Marinara uma vez depois de restaurar o lore.
+Confira se a entrada está anexada ao local atual exato e se a entrada e o lorebook estão ativados e não excluídos do chat. O lore vinculado ao pai não é herdado. Em um mapa importado, confira o resumo da importação. **Map only** não traz conteúdo de lorebook, então importe um arquivo exportado com **Map + linked entries** ou **Map + complete lorebooks** e depois escolha a correspondência exata, o destino ambíguo ou a cópia separada.
 
 ## Guias relacionados
 

@@ -16,6 +16,24 @@ Tu peux faire glisser le bouton de curseurs à un endroit plus pratique. Il s'al
 
 La première fois que tu ouvres un chat, une courte vidéo montre comment disposer les boutons et les fenêtres. Clique sur **Got it** (compris). Elle reste masquée dans tes autres chats et après une actualisation de la page. Pour garder les conseils de disposition masqués dans un chat, clique sur le **X** à côté d'eux (**Hide these tips for this chat**, masquer ces conseils pour ce chat).
 
+## Trouver un réglage
+
+Le champ de recherche en haut de Chat Settings trouve les sections et les réglages qu'elles contiennent, même dans les sections fermées.
+
+1. Tape quelques mots dans **Search settings…** (rechercher dans les réglages), par exemple `recollections`.
+2. Choisis un résultat. Sous chacun, tu vois la section où il se trouve.
+
+Ce que tu vois : la section s'ouvre, Chat Settings défile jusqu'au réglage, et un contour le signale un instant. Si un interrupteur désactivé masque le réglage, le contour signale cet interrupteur, et une note indique quel interrupteur activer. Une recherche ne modifie jamais un réglage.
+
+Au clavier, appuie sur <kbd>↓</kbd> pour atteindre les résultats et sur <kbd>Enter</kbd> pour en choisir un. <kbd>Esc</kbd> efface la recherche.
+
+## Garder des sections dans Quick Access
+
+1. Clique sur l'épingle à côté du nom d'une section, par exemple **Pin Translation to Quick Access** (épingler Translation dans l'accès rapide).
+2. La section apparaît sous forme de bouton sous le champ de recherche. Clique dessus pour ouvrir cette section.
+
+Pour changer l'ordre ou retirer une section, clique sur **Edit** (modifier) à côté des boutons, puis utilise les flèches ou le **X**. Clique sur **Done** (terminé) quand tu as fini. Quick Access est enregistré avec tes autres réglages : il reste donc en place après une actualisation de la page. Chaque chat n'affiche que les sections épinglées qu'il comporte.
+
 ## Les sections en un coup d'œil
 
 Les sections visibles dépendent du mode du chat. La section **Impersonate** est décrite dans [Génération guidée et Impersonate](guided-and-impersonate.md).
