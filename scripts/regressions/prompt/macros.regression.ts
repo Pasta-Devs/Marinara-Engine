@@ -632,6 +632,30 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "SillyTavern's comma random and pick macros choose from the list",
+    run() {
+      const context = { user: "Mari", char: "Dottore", characters: ["Dottore"], variables: {}, chatId: "chat-1" };
+      for (let index = 0; index < 25; index += 1) {
+        assert.ok(["rain", "fog", "snow"].includes(resolveMacros("{{random:rain,fog,snow}}", context)));
+        assert.ok(["rain", "fog", "snow"].includes(resolveMacros("{{random: rain, fog , snow}}", context)));
+        assert.ok(["a, b", "c"].includes(resolveMacros("{{random:a\\, b,c}}", context)), "an escaped comma stays");
+        assert.ok(["Dottore", "Mari"].includes(resolveMacros("{{random:{{char}},{{user}}}}", context)));
+        assert.ok(["x,y", "z"].includes(resolveMacros("{{random::x,y::z}}", context)), "the :: form keeps commas");
+        const range = Number(resolveMacros("{{random:2:4}}", context));
+        assert.ok(Number.isInteger(range) && range >= 2 && range <= 4, "the numeric range form is unchanged");
+      }
+      assert.equal(resolveMacros("{{random:only}}", context), "only");
+      // {{pick}} keeps one choice for the chat, whatever message seed is used.
+      const picks = new Set(
+        ["m1", "m2", "m3", "m4", "m5", "m6"].map((seed) =>
+          resolveMacros("{{pick:a,b,c,d,e,f,g,h}}", context, { randomSeed: seed }),
+        ),
+      );
+      assert.equal(picks.size, 1);
+      assert.ok(["a", "b"].includes(resolveMacros("{{pick::a::b}}", context)));
+    },
+  },
+  {
     name: "a seeded roll macro throws the same faces it did before the shared roller",
     run() {
       const context = { user: "Mari", char: "Dottore", characters: ["Dottore"], variables: {} };
