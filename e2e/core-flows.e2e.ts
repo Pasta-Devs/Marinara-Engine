@@ -17993,6 +17993,11 @@ test("World Maps stays in Agents and Chat Settings", async ({ page, request }, t
     await expect(page.getByTestId("hierarchical-maps-detail")).toContainText(
       "roleplay Hierarchical Maps Agent Menu Smoke",
     );
+    // #9968: the agent page covers the chat on desktop, so the open chat reaches it without ChatArea, as after a reload.
+    await page.reload();
+    await expect(page.getByTestId("hierarchical-maps-detail")).toContainText(
+      "roleplay Hierarchical Maps Agent Menu Smoke",
+    );
     await expect(page.getByText("System Prompt", { exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Back to Agents" }).click();
     await expect(page.getByTestId("hierarchical-maps-detail")).toHaveCount(0);
