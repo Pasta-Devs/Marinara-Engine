@@ -293,6 +293,8 @@ export function Drawer({
         onClick={handleHeaderClick}
         onPointerDown={handleHeaderPointerDown}
         onPointerMove={handleHeaderPointerMove}
+        // A quick drag's first move can already be past the header, where only this leave reaches the header.
+        onPointerLeave={handleHeaderPointerMove}
         onPointerUp={handleHeaderPointerUp}
         onPointerCancel={handleHeaderPointerCancel}
         className={cn(

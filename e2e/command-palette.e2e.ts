@@ -15,6 +15,8 @@ async function prepareFreshClient(page: Page) {
     hasCompletedOnboarding: true,
     rightPanelOpen: false,
     sidebarOpen: false,
+    // A test's chat can be the only one of its mode, and the first-chat help would open over Search and take its focus.
+    chatHelpSeenModes: ["conversation", "roleplay", "game"],
   });
 }
 
