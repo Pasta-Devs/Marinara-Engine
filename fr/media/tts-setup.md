@@ -100,9 +100,14 @@ Un personnage sans voix personnelle utilise la voix d'une fiche au nom correspon
 La narration, c'est le texte qu'aucun personnage ne prononce, comme une description de scène ou les répliques d'un Game Master (le maître du jeu).
 
 1. Dans **Narrator voice** (voix du narrateur), active **Use separate narrator voice** (utiliser une voix de narrateur distincte).
-2. Choisis une voix.
+2. Laisse **Narrator source** (source du narrateur) sur **Same as character voices** (comme les voix des personnages), ou choisis un autre modèle vocal pour la narration.
+3. Choisis une voix.
 
-Elle sert quand le locuteur d'une réplique est Narrator, GM, Game Master ou System, dans les messages Roleplay et Conversation, ainsi que pour la narration de Game Mode sans locuteur nommé. Avec ElevenLabs, choisis une voix de narrateur ici. Si tu laisses ce champ vide, la narration ne se rabat sur une autre voix que si une voix globale est définie.
+Elle sert quand le locuteur d'une réplique est Narrator, GM, Game Master ou System, dans les messages Roleplay et Conversation, pour la narration que **Roleplay speaker extractor** (identification des locuteurs en Roleplay) sépare du dialogue, ainsi que pour la narration de Game Mode sans locuteur nommé. Avec ElevenLabs, choisis une voix de narrateur ici. Si tu laisses ce champ vide, la narration ne se rabat sur une autre voix que si une voix globale est définie.
+
+**Narrator source** liste les modèles vocaux de tes comptes Audio et les services vocaux que le sélecteur **Voice** marque **This device** (cet appareil), comme **Local PocketTTS** (PocketTTS local) et, une fois un modèle vocal intégré téléchargé, **Built-in model (TTS)** (modèle intégré). La narration passe alors par cette source et par la voix que tu choisis en dessous, tandis que les personnages et les personas gardent le modèle vocal principal. Par exemple, le modèle intégré peut lire la narration gratuitement pendant qu'ElevenLabs lit les dialogues. Si tu laisses la voix vide, la narration utilise la voix par défaut de cette source. ElevenLabs n'en a aucune, donc pour ElevenLabs, choisis une voix ici ou définis **Default voice** sur son modèle. Sans voix, la narration revient au modèle des voix des personnages.
+
+Si ce compte est supprimé ou si cette source n'est plus proposée, par exemple après la suppression du modèle intégré, la narration revient au modèle des voix des personnages et à la voix du narrateur. **Voice settings** le signale sous **Narrator source** jusqu'à ce que tu choisisses une autre source.
 
 ### Voix aléatoires des PNJ (Game Mode uniquement)
 
@@ -150,13 +155,14 @@ Ces filtres s'appliquent à la lecture manuelle et à la lecture automatique, y 
 - **Skip fenced code blocks** (ignorer les blocs de code délimités).
 - **Skip text inside square brackets** (ignorer le texte entre crochets).
 
-Active **Roleplay speaker extractor** (identification des locuteurs en Roleplay) pour afficher **Enable emotion indicators** (activer les indications d'émotion). Ce réglage ajoute des consignes vocales sans changer les mots du dialogue. Quand les indications d'émotion sont activées, le texte entre crochets est envoyé au service de synthèse vocale même si **Skip text inside square brackets** est activé. Cela peut inclure des notes. Pour que les notes entre crochets ne soient pas lues, désactive les indications d'émotion et laisse l'option d'exclusion activée. Les consignes comme `[Low, steady voice, restrained urgency]` restent entières quand une longue réplique est découpée. Les étiquettes de locuteur et de scène reconnues sont toujours retirées. Le modèle vocal décide comment utiliser chaque consigne. Quand un modèle est choisi pour la tâche **Voice** et que **Game narration** et les indications d'émotion sont activés, les dialogues de scène, d'équipe et de combat en Game Mode peuvent aussi contenir des consignes.
+Active **Roleplay speaker extractor** pour afficher **Enable emotion indicators** (activer les indications d'émotion). Ce réglage ajoute des consignes vocales sans changer les mots du dialogue. Quand les indications d'émotion sont activées, le texte entre crochets est envoyé au service de synthèse vocale même si **Skip text inside square brackets** est activé. Cela peut inclure des notes. Pour que les notes entre crochets ne soient pas lues, désactive les indications d'émotion et laisse l'option d'exclusion activée. Les consignes comme `[Low, steady voice, restrained urgency]` restent entières quand une longue réplique est découpée. Les étiquettes de locuteur et de scène reconnues sont toujours retirées. Le modèle vocal décide comment utiliser chaque consigne. Quand un modèle est choisi pour la tâche **Voice** et que **Game narration** et les indications d'émotion sont activés, les dialogues de scène, d'équipe et de combat en Game Mode peuvent aussi contenir des consignes.
 
 ## Lire un message
 
 Dès qu'un modèle est défini pour la tâche **Voice**, un bouton **Speak** (une icône de micro) apparaît dans la barre d'outils sous chaque message de personnage ou de narrateur.
 
 - Clique sur **Speak** pour le lire. Le bouton affiche un état de chargement pendant la récupération de l'audio.
+- Quand **Roleplay speaker extractor** est activé, **Speak** sur une réponse Roleplay lance d'abord l'identification des locuteurs pour savoir qui dit chaque réplique, sauf si Auto-play l'a déjà fait. Cela ajoute une requête, et le bouton reste en chargement pendant l'attente.
 - Clique de nouveau pendant la lecture pour l'arrêter. L'infobulle indique **Stop speaking**.
 - Un message sans texte lisible, par exemple une image seule, affiche **No dialogue to speak** et reste désactivé.
 

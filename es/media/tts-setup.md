@@ -100,9 +100,14 @@ Un personaje sin una voz personal usa la voz de una tarjeta con un nombre coinci
 La narración es texto que no dice ningún personaje concreto, como la descripción de una escena o las líneas de un game master.
 
 1. En **Narrator voice** (Voz del narrador), activa **Use separate narrator voice** (Usar una voz de narrador aparte).
-2. Elige una voz.
+2. Deja **Narrator source** (Fuente del narrador) en **Same as character voices** (Igual que las voces de los personajes) o elige otro modelo de voz para la narración.
+3. Elige una voz.
 
-Se usa cuando el hablante de una línea es Narrator, GM, Game Master o System, en los mensajes de Roleplay y de Conversation, y para la narración de Game Mode sin un hablante con nombre. Con ElevenLabs, elige aquí una voz de narrador. Si lo dejas vacío, la narración solo recurre a una voz de reserva cuando hay una voz global configurada.
+Se usa cuando el hablante de una línea es Narrator, GM, Game Master o System, en los mensajes de Roleplay y de Conversation, para la narración que separa del diálogo **Roleplay speaker extractor** (Identificación de hablantes en Roleplay), y para la narración de Game Mode sin un hablante con nombre. Con ElevenLabs, elige aquí una voz de narrador. Si lo dejas vacío, la narración solo recurre a una voz de reserva cuando hay una voz global configurada.
+
+**Narrator source** muestra los modelos de voz de tus cuentas Audio y los servicios de voz que el selector **Voice** marca como **This device** (Este dispositivo), como **Local PocketTTS** (PocketTTS local) y, cuando ya has descargado un modelo de voz integrado, **Built-in model (TTS)** (Modelo integrado). La narración se lee entonces con esa fuente y con la voz que elijas debajo, mientras que los personajes y las personas mantienen el modelo de voz principal. Por ejemplo, el modelo integrado puede leer la narración gratis mientras ElevenLabs lee los diálogos. Si dejas la voz vacía, la narración usa la voz predeterminada de esa fuente. ElevenLabs no tiene una propia, así que con ElevenLabs elige aquí una voz o configura **Default voice** en su modelo. Sin ninguna, la narración vuelve al modelo de las voces de los personajes.
+
+Si esa cuenta se elimina o esa fuente deja de ofrecerse, por ejemplo después de quitar el modelo integrado, la narración vuelve al modelo de las voces de los personajes y a la voz del narrador. **Voice settings** lo indica debajo de **Narrator source** hasta que elijas otra fuente.
 
 ### Voces aleatorias para NPC (solo en Game Mode)
 
@@ -150,13 +155,14 @@ Estos filtros se aplican a la reproducción manual y a la automática, incluidas
 - **Skip fenced code blocks** (Omitir los bloques de código delimitados).
 - **Skip text inside square brackets** (Omitir el texto entre corchetes).
 
-Activa **Roleplay speaker extractor** (Identificación de hablantes en Roleplay) para ver **Enable emotion indicators** (Activar indicadores de emoción). Esta opción añade indicaciones de voz sin cambiar las palabras del diálogo. Con los indicadores de emoción activados, el texto entre corchetes llega al servicio de voz incluso si **Skip text inside square brackets** está activado. Esto puede incluir notas. Para que las notas entre corchetes no se lean, desactiva los indicadores de emoción y deja activada la opción de omitir. Las indicaciones como `[Low, steady voice, restrained urgency]` se mantienen completas cuando una línea larga se divide. Se siguen eliminando las etiquetas conocidas de hablante y de escena. El modelo de voz decide cómo usar cada indicación. Con un modelo en la tarea **Voice**, **Game narration** y los indicadores de emoción activados, los diálogos de escena, del grupo y de combate de Game también pueden incluir indicaciones.
+Activa **Roleplay speaker extractor** para ver **Enable emotion indicators** (Activar indicadores de emoción). Esta opción añade indicaciones de voz sin cambiar las palabras del diálogo. Con los indicadores de emoción activados, el texto entre corchetes llega al servicio de voz incluso si **Skip text inside square brackets** está activado. Esto puede incluir notas. Para que las notas entre corchetes no se lean, desactiva los indicadores de emoción y deja activada la opción de omitir. Las indicaciones como `[Low, steady voice, restrained urgency]` se mantienen completas cuando una línea larga se divide. Se siguen eliminando las etiquetas conocidas de hablante y de escena. El modelo de voz decide cómo usar cada indicación. Con un modelo en la tarea **Voice**, **Game narration** y los indicadores de emoción activados, los diálogos de escena, del grupo y de combate de Game también pueden incluir indicaciones.
 
 ## Hablar un solo mensaje
 
 Cuando la tarea **Voice** tiene un modelo, aparece un botón **Speak** (un icono de micrófono) en la barra de herramientas debajo de cada mensaje de personaje o narrador.
 
 - Haz clic en **Speak** para leerlo. El botón muestra un estado de carga mientras obtiene el audio.
+- Con **Roleplay speaker extractor** activado, **Speak** en una respuesta de Roleplay usa primero la identificación de hablantes para saber quién dice cada línea, salvo que Auto-play ya lo haya hecho. Es una solicitud adicional, y el botón muestra el estado de carga durante la espera.
 - Vuelve a hacer clic mientras se reproduce para detenerlo. El tooltip (texto de ayuda) dice **Stop speaking** (Detener la voz).
 - Un mensaje sin texto legible, como uno que solo tiene una imagen, muestra **No dialogue to speak** (No hay diálogo que leer) y permanece desactivado.
 

@@ -100,9 +100,14 @@ Ein Charakter ohne eigene Stimme verwendet die Stimme einer Karte mit passendem 
 Erzählung ist Text, den kein einzelner Charakter spricht, etwa eine Szenenbeschreibung oder die Zeilen eines Game Masters.
 
 1. Schalte in **Narrator voice** (Erzählerstimme) die Option **Use separate narrator voice** (eigene Erzählerstimme verwenden) ein.
-2. Wähle eine Stimme.
+2. Lass **Narrator source** (Erzählerquelle) auf **Same as character voices** (wie die Charakterstimmen) oder wähl ein anderes Sprachmodell für die Erzählung.
+3. Wähle eine Stimme.
 
-Sie wird verwendet, wenn der Sprecher einer Zeile Narrator, GM, Game Master oder System ist, in Nachrichten in Roleplay und Conversation sowie bei Erzählung im Game Mode ohne benannten Sprecher. Bei ElevenLabs wählst du hier eine Erzählerstimme. Lässt du das Feld leer, greift die Erzählung nur dann auf eine Ersatzstimme zurück, wenn eine globale Stimme gesetzt ist.
+Sie wird verwendet, wenn der Sprecher einer Zeile Narrator, GM, Game Master oder System ist, in Nachrichten in Roleplay und Conversation, für den Erzähltext, den **Roleplay speaker extractor** (Sprechererkennung in Roleplay) vom Dialog trennt, sowie bei Erzählung im Game Mode ohne benannten Sprecher. Bei ElevenLabs wählst du hier eine Erzählerstimme. Lässt du das Feld leer, greift die Erzählung nur dann auf eine Ersatzstimme zurück, wenn eine globale Stimme gesetzt ist.
+
+**Narrator source** listet die Sprachmodelle deiner Audio-Konten und die Sprachdienste, die die Auswahl für **Voice** mit **This device** (Dieses Gerät) kennzeichnet, etwa **Local PocketTTS** (Lokales PocketTTS) und, sobald ein eingebautes Sprachmodell heruntergeladen ist, **Built-in model (TTS)** (eingebautes Modell). Die Erzählung spricht dann über diese Quelle und die Stimme, die du darunter wählst, während Charaktere und Personas beim Haupt-Sprachmodell bleiben. So kann etwa das eingebaute Modell die Erzählung kostenlos vorlesen, während ElevenLabs die Dialoge liest. Lässt du die Stimme leer, nutzt die Erzählung die Standardstimme dieser Quelle. ElevenLabs hat keine eigene, wähl für ElevenLabs deshalb hier eine Stimme oder setz **Default voice** an seinem Modell. Ohne eine solche Stimme kehrt die Erzählung zum Modell der Charakterstimmen zurück.
+
+Wird dieses Konto gelöscht oder wird diese Quelle nicht mehr angeboten, etwa nachdem das eingebaute Modell entfernt wurde, kehrt die Erzählung zum Modell der Charakterstimmen und zur Erzählerstimme zurück. **Voice settings** weist unter **Narrator source** darauf hin, bis du eine andere Quelle wählst.
 
 ### Zufällige NPC-Stimmen (nur im Game Mode)
 
@@ -150,13 +155,14 @@ Diese Filter gelten für die manuelle und die automatische Wiedergabe, einschlie
 - **Skip fenced code blocks** (abgegrenzte Codeblöcke überspringen).
 - **Skip text inside square brackets** (Text in eckigen Klammern überspringen).
 
-Schalte **Roleplay speaker extractor** (Sprechererkennung in Roleplay) ein, damit **Enable emotion indicators** (Emotionshinweise aktivieren) erscheint. Damit kommen Sprechanweisungen hinzu, ohne dass sich der Wortlaut der Dialoge ändert. Sind die Emotionshinweise eingeschaltet, geht Text in eckigen Klammern an den Sprachdienst, auch wenn **Skip text inside square brackets** eingeschaltet ist. Das kann auch Notizen einschließen. Sollen Notizen in Klammern nicht vorgelesen werden, schalte die Emotionshinweise aus und lass das Überspringen eingeschaltet. Anweisungen wie `[Low, steady voice, restrained urgency]` bleiben vollständig, wenn eine lange Zeile aufgeteilt wird. Bekannte Sprecher- und Szenenmarkierungen werden weiterhin entfernt. Das Sprachmodell entscheidet, wie es jede Anweisung umsetzt. Ist für die Aufgabe **Voice** ein Modell gewählt und sind **Game narration** und die Emotionshinweise eingeschaltet, können auch Szenen-, Party- und Kampfdialoge im Game Mode Anweisungen enthalten.
+Schalte **Roleplay speaker extractor** ein, damit **Enable emotion indicators** (Emotionshinweise aktivieren) erscheint. Damit kommen Sprechanweisungen hinzu, ohne dass sich der Wortlaut der Dialoge ändert. Sind die Emotionshinweise eingeschaltet, geht Text in eckigen Klammern an den Sprachdienst, auch wenn **Skip text inside square brackets** eingeschaltet ist. Das kann auch Notizen einschließen. Sollen Notizen in Klammern nicht vorgelesen werden, schalte die Emotionshinweise aus und lass das Überspringen eingeschaltet. Anweisungen wie `[Low, steady voice, restrained urgency]` bleiben vollständig, wenn eine lange Zeile aufgeteilt wird. Bekannte Sprecher- und Szenenmarkierungen werden weiterhin entfernt. Das Sprachmodell entscheidet, wie es jede Anweisung umsetzt. Ist für die Aufgabe **Voice** ein Modell gewählt und sind **Game narration** und die Emotionshinweise eingeschaltet, können auch Szenen-, Party- und Kampfdialoge im Game Mode Anweisungen enthalten.
 
 ## Eine einzelne Nachricht vorlesen
 
 Sobald für die Aufgabe **Voice** ein Modell gewählt ist, erscheint in der Werkzeugleiste unter jeder Charakter- oder Erzählernachricht die Schaltfläche **Speak** (ein Mikrofonsymbol).
 
 - Klick auf **Speak**, um die Nachricht vorzulesen. Während das Audio geladen wird, zeigt die Schaltfläche einen Ladezustand.
+- Ist **Roleplay speaker extractor** eingeschaltet, lässt **Speak** bei einer Roleplay-Antwort zuerst die Sprechererkennung ermitteln, wer welche Zeile sagt, sofern Auto-play das nicht schon erledigt hat. Das ist eine zusätzliche Anfrage, und während der Wartezeit zeigt die Schaltfläche den Ladezustand.
 - Ein erneuter Klick während der Wiedergabe stoppt sie. Der Tooltip lautet dann **Stop speaking**.
 - Eine Nachricht ohne lesbaren Text, etwa nur mit einem Bild, zeigt **No dialogue to speak** und bleibt deaktiviert.
 
