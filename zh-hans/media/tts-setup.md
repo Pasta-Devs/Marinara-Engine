@@ -100,9 +100,14 @@ Audio 账号在 **Edit model** 和 **Voice settings** 窗口中均有自己的 *
 旁白是不属于任何单个角色的文字，比如场景描写或游戏主持人的台词。
 
 1. 在 **Narrator voice**(旁白声音) 里开启 **Use separate narrator voice**(使用单独的旁白声音)。
-2. 选一个声音。
+2. 将 **Narrator source**(旁白来源) 保持为 **Same as character voices**(与角色声音相同)，或为旁白选择另一个语音模型。
+3. 选一个声音。
 
-在 Roleplay(角色扮演) 和 Conversation(对话模式) 消息中，某一行的说话人是 Narrator、GM、Game Master 或 System 时，就会使用这个声音；Game Mode(游戏模式) 里没有指明说话人的旁白也会使用它。使用 ElevenLabs 时，请在这里选一个旁白声音。留空的话，只有设置了全局声音，旁白才会退回使用全局声音。
+在 Roleplay(角色扮演) 和 Conversation(对话模式) 消息中，某一行的说话人是 Narrator、GM、Game Master 或 System 时，就会使用这个声音；**Roleplay speaker extractor**(Roleplay 说话人提取器) 从对白中分离出的旁白，以及 Game Mode(游戏模式) 里没有指明说话人的旁白，也会使用它。使用 ElevenLabs 时，请在这里选一个旁白声音。留空的话，只有设置了全局声音，旁白才会退回使用全局声音。
+
+**Narrator source** 列出你的 Audio 账号中的语音模型和 **Voice** 选择器中标有 **This device**(本设备) 的语音服务，例如 **Local PocketTTS**(本地 PocketTTS)，以及下载内置语音模型后出现的 **Built-in model (TTS)**(内置模型)。之后旁白会通过这个来源和在它下方选择的声音朗读，而角色和用户角色仍使用主语音模型。例如，可以让内置模型免费朗读旁白，同时由 ElevenLabs 朗读对白。声音留空时，旁白使用该来源的默认声音。ElevenLabs 没有自己的默认声音，因此使用 ElevenLabs 时，请在这里选一个声音，或在它的模型上设置 **Default voice**。如果都没有，旁白会退回使用角色声音的模型。
+
+如果该账号被删除，或该来源不再提供（例如删除内置模型之后），旁白会退回使用角色声音的模型和旁白声音。在你选择另一个来源之前，**Voice settings** 会在 **Narrator source** 下方提示这一情况。
 
 ### 随机 NPC 声音（仅限 Game Mode）
 
@@ -150,13 +155,14 @@ Audio 账号在 **Edit model** 和 **Voice settings** 窗口中均有自己的 *
 - **Skip fenced code blocks**(跳过围栏代码块)。
 - **Skip text inside square brackets**(跳过方括号内的文字)。
 
-开启 **Roleplay speaker extractor**(Roleplay 说话人提取器) 后，会显示 **Enable emotion indicators**(启用情绪提示)。它会添加朗读提示，不改动对白的字词。启用情绪提示后，即使开启了 **Skip text inside square brackets**，方括号里的文字也会发送给语音服务，其中可能包含备注。要让方括号里的备注不被朗读，就关闭情绪提示，并保持跳过选项开启。较长的一行被拆开时，`[Low, steady voice, restrained urgency]` 这样的朗读提示会保持完整。已知的说话人和场景标签仍会移除。每条提示怎么用，由语音模型决定。如果 **Voice** 工作选有模型，且 **Game narration** 和情绪提示都开启时，Game 的场景、队伍和战斗对白也可以带有朗读提示。
+开启 **Roleplay speaker extractor** 后，会显示 **Enable emotion indicators**(启用情绪提示)。它会添加朗读提示，不改动对白的字词。启用情绪提示后，即使开启了 **Skip text inside square brackets**，方括号里的文字也会发送给语音服务，其中可能包含备注。要让方括号里的备注不被朗读，就关闭情绪提示，并保持跳过选项开启。较长的一行被拆开时，`[Low, steady voice, restrained urgency]` 这样的朗读提示会保持完整。已知的说话人和场景标签仍会移除。每条提示怎么用，由语音模型决定。如果 **Voice** 工作选有模型，且 **Game narration** 和情绪提示都开启时，Game 的场景、队伍和战斗对白也可以带有朗读提示。
 
 ## 朗读单条消息
 
 为 **Voice** 工作选好模型后，每条角色消息或旁白下方的工具栏都会显示 **Speak**(麦克风图标)。
 
 - 点击 **Speak** 朗读这条消息。获取音频期间，按钮会显示加载状态。
+- 开启 **Roleplay speaker extractor** 时，在 Roleplay 回复上点击 **Speak**，会先让提取器判断每一行由谁说出，除非自动朗读已经判断过。这会多发一次请求，等待期间按钮会显示加载状态。
 - 播放时再点一次即可停止。提示文字是 **Stop speaking**。
 - 没有可朗读文字的消息（比如只有一张图片）会显示 **No dialogue to speak**，并保持禁用。
 

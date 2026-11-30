@@ -100,9 +100,14 @@ Postać bez własnego głosu korzysta z głosu karty o pasującej nazwie, na prz
 Narracja to tekst, którego nie wypowiada żadna konkretna postać, na przykład opis sceny albo kwestie mistrza gry.
 
 1. W ramce **Narrator voice** (głos narratora) włącz **Use separate narrator voice** (osobny głos narratora).
-2. Wybierz głos.
+2. Zostaw **Narrator source** (źródło narratora) na **Same as character voices** (tak jak głosy postaci) albo wybierz inny model głosu do narracji.
+3. Wybierz głos.
 
-Aplikacja używa go, gdy mówiącym w danej kwestii jest Narrator, GM, Game Master albo System, w wiadomościach trybu Roleplay i trybu Conversation, a także w narracji trybu Game Mode bez wskazanego mówcy. Przy źródle ElevenLabs wybierz tu głos narratora. Jeśli zostawisz to pole puste, narracja korzysta z głosu zastępczego tylko wtedy, gdy ustawiony jest głos globalny.
+Aplikacja używa go, gdy mówiącym w danej kwestii jest Narrator, GM, Game Master albo System, w wiadomościach trybu Roleplay i trybu Conversation, w narracji, którą **Roleplay speaker extractor** (rozpoznawanie mówców w trybie Roleplay) oddziela od dialogu, a także w narracji trybu Game Mode bez wskazanego mówcy. Przy źródle ElevenLabs wybierz tu głos narratora. Jeśli zostawisz to pole puste, narracja korzysta z głosu zastępczego tylko wtedy, gdy ustawiony jest głos globalny.
+
+**Narrator source** zawiera modele głosu z twoich kont Audio oraz usługi głosowe, które selektor **Voice** oznacza jako **This device** (to urządzenie), na przykład **Local PocketTTS** (lokalny PocketTTS) oraz, po pobraniu wbudowanego modelu głosu, **Built-in model (TTS)** (model wbudowany). Narrację czyta wtedy to źródło głosem wybranym poniżej, a postacie i persony zachowują główny model głosu. Na przykład model wbudowany może za darmo czytać narrację, a ElevenLabs dialogi. Jeśli zostawisz pole głosu puste, narracja używa domyślnego głosu tego źródła. ElevenLabs nie ma własnego, więc przy ElevenLabs wybierz tu głos albo ustaw **Default voice** w jego modelu. Jeśli głosu nie ma, narracja wraca do modelu głosów postaci.
+
+Jeśli to konto zostanie usunięte albo to źródło przestanie być dostępne, na przykład po usunięciu modelu wbudowanego, narracja wraca do modelu głosów postaci i do głosu narratora. **Voice settings** informuje o tym pod **Narrator source**, dopóki nie wybierzesz innego źródła.
 
 ### Losowe głosy postaci NPC (tylko w trybie Game Mode)
 
@@ -150,13 +155,14 @@ Te filtry działają przy ręcznym i automatycznym odtwarzaniu, także dla narra
 - **Skip fenced code blocks** (pomijaj ogrodzone bloki kodu).
 - **Skip text inside square brackets** (pomijaj tekst w nawiasach kwadratowych).
 
-Włącz **Roleplay speaker extractor** (rozpoznawanie mówców w trybie Roleplay), aby zobaczyć opcję **Enable emotion indicators** (włącz oznaczenia emocji). Dodaje ona wskazówki dotyczące głosu bez zmiany słów kwestii. Gdy oznaczenia emocji są włączone, tekst w nawiasach kwadratowych trafia do usługi syntezy mowy nawet przy włączonej opcji **Skip text inside square brackets**. Dotyczy to także notatek. Aby notatki w nawiasach nie były odczytywane, wyłącz oznaczenia emocji i zostaw pomijanie włączone. Wskazówki takie jak `[Low, steady voice, restrained urgency]` pozostają w całości, gdy długa kwestia jest dzielona. Znane oznaczenia mówców i scen nadal są usuwane. O tym, jak wykorzystać daną wskazówkę, decyduje model mowy. Gdy zadanie **Voice** ma wybrany model, a **Game narration** i oznaczenia emocji są włączone, wskazówki mogą też trafiać do dialogów w scenach, w drużynie i podczas walki w trybie Game Mode.
+Włącz **Roleplay speaker extractor**, aby zobaczyć opcję **Enable emotion indicators** (włącz oznaczenia emocji). Dodaje ona wskazówki dotyczące głosu bez zmiany słów kwestii. Gdy oznaczenia emocji są włączone, tekst w nawiasach kwadratowych trafia do usługi syntezy mowy nawet przy włączonej opcji **Skip text inside square brackets**. Dotyczy to także notatek. Aby notatki w nawiasach nie były odczytywane, wyłącz oznaczenia emocji i zostaw pomijanie włączone. Wskazówki takie jak `[Low, steady voice, restrained urgency]` pozostają w całości, gdy długa kwestia jest dzielona. Znane oznaczenia mówców i scen nadal są usuwane. O tym, jak wykorzystać daną wskazówkę, decyduje model mowy. Gdy zadanie **Voice** ma wybrany model, a **Game narration** i oznaczenia emocji są włączone, wskazówki mogą też trafiać do dialogów w scenach, w drużynie i podczas walki w trybie Game Mode.
 
 ## Odczytanie pojedynczej wiadomości
 
 Gdy zadanie **Voice** ma wybrany model, pod każdą wiadomością postaci lub narratora pojawia się przycisk **Speak** (ikona mikrofonu).
 
 - Kliknij **Speak**, żeby odczytać wiadomość. W czasie pobierania dźwięku przycisk pokazuje stan wczytywania.
+- Gdy opcja **Roleplay speaker extractor** jest włączona, **Speak** przy odpowiedzi w trybie Roleplay najpierw ustala przez rozpoznawanie mówców, kto wypowiada każdą kwestię, chyba że zrobiło to już automatyczne odtwarzanie. To jedno dodatkowe żądanie, a w czasie oczekiwania przycisk pokazuje stan wczytywania.
 - Kliknij go ponownie w trakcie odtwarzania, żeby przerwać. Podpowiedź brzmi wtedy **Stop speaking**.
 - Wiadomość bez tekstu do odczytania, na przykład sam obrazek, pokazuje **No dialogue to speak** i pozostaje nieaktywna.
 

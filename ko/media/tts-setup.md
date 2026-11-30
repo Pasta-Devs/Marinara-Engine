@@ -100,9 +100,14 @@ Audio 계정에는 별도의 **Request timeout (seconds)**가 있습니다. 모�
 서술은 어느 한 캐릭터가 말하는 것이 아닌 글입니다. 장면 묘사나 게임 마스터의 대사가 여기에 해당합니다.
 
 1. **Narrator voice**(나레이터 음성)에서 **Use separate narrator voice**(별도 나레이터 음성 사용)를 켜세요.
-2. 목소리를 고르세요.
+2. **Narrator source**는 **Same as character voices**로 두거나, 서술에 쓸 다른 음성 모델을 고르세요.
+3. 목소리를 고르세요.
 
-이 목소리는 Roleplay(롤플레이)와 Conversation(대화) 메시지에서 어떤 줄의 화자가 Narrator, GM, Game Master, System일 때, 그리고 화자 이름이 없는 Game Mode(게임 모드) 서술에 쓰입니다. ElevenLabs를 쓴다면 여기서 서술용 목소리를 고르세요. 비워 두면 전체 공용 목소리가 설정되어 있을 때만 서술이 그 목소리로 대체됩니다.
+이 목소리는 Roleplay(롤플레이)와 Conversation(대화) 메시지에서 어떤 줄의 화자가 Narrator, GM, Game Master, System일 때, **Roleplay speaker extractor**(롤플레이 화자 추출기)가 대사와 분리한 서술, 그리고 화자 이름이 없는 Game Mode(게임 모드) 서술에 쓰입니다. ElevenLabs를 쓴다면 여기서 서술용 목소리를 고르세요. 비워 두면 전체 공용 목소리가 설정되어 있을 때만 서술이 그 목소리로 대체됩니다.
+
+**Narrator source**에는 Audio 계정의 음성 모델과, **Voice** 선택기에 **This device**(이 기기)로 표시되는 음성 서비스가 나옵니다. **Local PocketTTS**(로컬 PocketTTS)와, 내장 음성 모델을 다운로드한 뒤에 나타나는 **Built-in model (TTS)**(내장 모델, TTS)가 그런 서비스입니다. 그러면 서술은 그 소스와 그 아래에서 고른 목소리로 읽히고, 캐릭터와 페르소나는 주 음성 모델을 그대로 씁니다. 예를 들어 서술은 내장 모델이 무료로 읽고 대사는 ElevenLabs가 읽게 할 수 있습니다. 목소리를 비워 두면 서술에는 그 소스의 기본 목소리가 쓰입니다. ElevenLabs에는 자체 기본 목소리가 없으므로, ElevenLabs라면 여기서 목소리를 고르거나 해당 모델에 **Default voice**를 설정하세요. 둘 다 없으면 서술은 캐릭터 목소리에 쓰는 모델로 돌아갑니다.
+
+그 계정이 삭제되거나, 내장 모델을 제거한 뒤처럼 그 소스를 더 이상 고를 수 없게 되면 서술은 캐릭터 목소리에 쓰는 모델과 내레이터 목소리로 돌아갑니다. 다른 소스를 고를 때까지 **Voice settings**의 **Narrator source** 아래에 이 내용이 표시됩니다.
 
 ### 랜덤 NPC 목소리(Game Mode 전용)
 
@@ -150,13 +155,14 @@ Roleplay에서는 주 답변이 저장되는 즉시 음성 준비를 시작합�
 - **Skip fenced code blocks**(코드 블록 건너뛰기).
 - **Skip text inside square brackets**(대괄호 안의 텍스트 건너뛰기).
 
-**Roleplay speaker extractor**(롤플레이 화자 추출기)를 켜면 **Enable emotion indicators**(감정 표시기 활성화)가 나타납니다. 이 옵션은 대사의 단어를 바꾸지 않고 목소리 지시를 더합니다. 감정 표시기를 켜면 **Skip text inside square brackets**가 켜져 있어도 대괄호 안의 텍스트가 음성 서비스로 갑니다. 여기에는 메모가 섞일 수 있습니다. 대괄호 안의 메모를 음성에서 빼려면 감정 표시기는 끄고 대괄호 건너뛰기는 켜 두세요. `[Low, steady voice, restrained urgency]` 같은 지시는 긴 대사를 나눌 때도 끊기지 않습니다. 앱이 아는 화자 표시와 장면 표시는 계속 제거됩니다. 각 지시를 어떻게 쓸지는 음성 모델이 정합니다. **Voice** 작업에 모델이 있고 **Game narration**, 감정 표시기가 모두 켜져 있으면 Game의 장면 대사, 파티 대사, 전투 대사에도 지시가 들어갈 수 있습니다.
+**Roleplay speaker extractor**를 켜면 **Enable emotion indicators**(감정 표시기 활성화)가 나타납니다. 이 옵션은 대사의 단어를 바꾸지 않고 목소리 지시를 더합니다. 감정 표시기를 켜면 **Skip text inside square brackets**가 켜져 있어도 대괄호 안의 텍스트가 음성 서비스로 갑니다. 여기에는 메모가 섞일 수 있습니다. 대괄호 안의 메모를 음성에서 빼려면 감정 표시기는 끄고 대괄호 건너뛰기는 켜 두세요. `[Low, steady voice, restrained urgency]` 같은 지시는 긴 대사를 나눌 때도 끊기지 않습니다. 앱이 아는 화자 표시와 장면 표시는 계속 제거됩니다. 각 지시를 어떻게 쓸지는 음성 모델이 정합니다. **Voice** 작업에 모델이 있고 **Game narration**, 감정 표시기가 모두 켜져 있으면 Game의 장면 대사, 파티 대사, 전투 대사에도 지시가 들어갈 수 있습니다.
 
 ## 메시지 하나 읽기
 
 **Voice** 작업에 모델을 지정하면 각 캐릭터나 내레이터 메시지 아래 도구 모음에 **Speak** 버튼이 마이크 아이콘으로 표시됩니다.
 
 - **Speak**를 클릭하면 메시지를 읽습니다. 음성을 받아 오는 동안 버튼이 로딩 상태로 표시됩니다.
+- **Roleplay speaker extractor**가 켜져 있으면 Roleplay 답변에서 **Speak**를 클릭할 때 먼저 추출기에 각 줄의 화자를 묻습니다. 자동 재생이 이미 물었다면 다시 묻지 않습니다. 요청이 한 번 더 들어가며, 기다리는 동안에는 버튼이 로딩 상태로 표시됩니다.
 - 재생 중에 다시 클릭하면 멈춥니다. 툴팁에는 **Stop speaking**(말하기 중지)이라고 표시됩니다.
 - 이미지만 있는 메시지처럼 읽을 글이 없는 메시지에는 **No dialogue to speak**(말할 대사 없음)가 표시되고, 버튼은 비활성화된 채로 남습니다.
 
