@@ -5571,6 +5571,14 @@ input.ov-edhead__title:focus {
     pointer-events: auto;
   }
 }
+/* The newest reply keeps Regenerate and its swipes in view; older replies show them on hover (new-user panel
+   CA-17: a first-time player didn't find reroll). Its header tools stay on hover. */
+.ov-rpf.ov-rpf--generate.is-pinned {
+  opacity: 1;
+}
+.ov-rpf.ov-rpf--below.ov-rpf--generate.is-pinned {
+  pointer-events: auto;
+}
 /* The bar under a reply hangs below the message's box, so the pointer can reach its lower part without being
    over the message. Its buttons answer the pointer while hidden (the bar is only as wide as its buttons), so
    pointing at any part of them shows them; a playtester could only bring them back from their top part. */
