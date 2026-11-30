@@ -72,11 +72,14 @@ export function CostBadge({
   cost,
   showPaid = false,
   pricing,
+  plain = false,
 }: {
   cost?: ConnectionModelCost;
   showPaid?: boolean;
   /** A pay-per-use model with a known price shows it instead of "Paid". */
   pricing?: ModelCatalogPricing;
+  /** Plain small text instead of a chip, for a line of text such as a model's account line. */
+  plain?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const shown = useUIStore((s) => s.showCostBadges);
@@ -93,6 +96,20 @@ export function CostBadge({
     (multiplier
       ? t("connections.cost.multiplierHint", { multiplier })
       : t(`connections.cost.${cost as "included" | "free" | "paid"}Hint`));
+  if (plain)
+    return (
+      <span
+        data-model-cost={price ? "price" : multiplier ? "multiplier" : cost}
+        title={hint}
+        className={cn(
+          "shrink-0 whitespace-nowrap tabular-nums",
+          // A boosted rate keeps the accent, as its chip does: it draws more from the allowance.
+          multiplier && "text-[var(--marinara-chat-chrome-accent)]",
+        )}
+      >
+        {label}
+      </span>
+    );
   return (
     <span
       data-model-cost={price ? "price" : multiplier ? "multiplier" : cost}
