@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 // #7688: an image pinned from the gallery keeps the place and size it was given across a reload,
@@ -56,8 +57,10 @@ test("a pinned gallery image keeps its place and size after a reload, and a lock
   page,
   request,
 }, testInfo) => {
+  // No connection: the page would request one that does not exist and retry it a second after the 404. In run
+  // 46433954627 that retry started while the first reload was under way, and WebKit reported it as a page error.
   const created = await request.post("/api/chats", {
-    data: { name: "Pinned image layout proof", mode: "roleplay", characterIds: [], connectionId: "synthetic" },
+    data: { name: "Pinned image layout proof", mode: "roleplay", characterIds: [] },
   });
   expect(created.ok()).toBeTruthy();
   const chat = (await created.json()) as { id: string };
@@ -81,6 +84,8 @@ test("a pinned gallery image keeps its place and size after a reload, and a lock
 
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    // WebKit reports each fetch a reload cuts off as a page error (#6677), so each reload waits for the page's fetches.
+    await trackPageFetches(page);
     await openChat(page, chat.id, { ...image, kind: "image" });
 
     const pinned = page.getByLabel("Pinned gallery image. Drag to move.", { exact: true });
@@ -104,6 +109,7 @@ test("a pinned gallery image keeps its place and size after a reload, and a lock
     expect(arranged.width).toBeLessThan(moved.width - 40);
     expect(Math.abs(arranged.width / arranged.height - 1.5)).toBeLessThan(0.02);
 
+    await waitForPageFetchesToSettle(page);
     await page.reload();
     await expect(pinned).toBeVisible();
     expectSameBox(await box(pinned), arranged);
@@ -132,6 +138,7 @@ test("a pinned gallery image keeps its place and size after a reload, and a lock
     await drag(page, { x: arranged.x + arranged.width / 2, y: arranged.y + arranged.height / 2 }, { x: 120, y: 90 });
     expectSameBox(await box(locked), arranged);
 
+    await waitForPageFetchesToSettle(page);
     await page.reload();
     await expect(locked).toBeVisible();
     await expect(lock).toHaveAttribute("aria-pressed", "true");

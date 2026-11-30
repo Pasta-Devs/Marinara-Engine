@@ -302,15 +302,35 @@ test("a disclosure opened at the bottom stays where the reader opened it", async
     const pane = page.locator('[data-component="GlobalOmnibar.Mari"]');
     const reasoning = pane.locator(".mari-reasoning-panel > summary").last();
     await expect(reasoning).toBeInViewport({ timeout: 20_000 });
-    // Her landing has let go.
-    await page.waitForTimeout(1_000);
-    const scrollTop = () =>
-      pane.locator(".mari-transcript-stack").evaluate((stack) => Math.round(stack.parentElement!.scrollTop));
+    const stack = pane.locator(".mari-transcript-stack");
+    // Her landing pins the newest line every frame until her chat has held still for 6 frames, and both the landing
+    // and the follow react to a growth one frame later. Count frames, not time: Linux WebKit on a busy machine drew
+    // frames 100 ms or more apart, so a fixed second could end mid-landing, and the landing then scrolled the
+    // disclosure the test had just opened (run 46433954627).
+    const holdStill = () =>
+      stack.evaluate(
+        (node) =>
+          new Promise<void>((resolve) => {
+            const scroller = node.parentElement!;
+            let last = "";
+            let still = 0;
+            const sample = () => {
+              const next = `${scroller.scrollHeight}:${scroller.clientHeight}:${scroller.scrollTop}`;
+              still = next === last ? still + 1 : 0;
+              last = next;
+              if (still >= 10) resolve();
+              else requestAnimationFrame(sample);
+            };
+            requestAnimationFrame(sample);
+          }),
+      );
+    await holdStill();
+    const scrollTop = () => stack.evaluate((node) => Math.round(node.parentElement!.scrollTop));
     const before = await scrollTop();
     // A DOM click: Playwright's own click may scroll the summary into a better position first.
     await reasoning.evaluate((summary) => (summary as HTMLElement).click());
     await expect(pane.locator(".mari-reasoning-panel").last()).toHaveAttribute("open", "");
-    await page.waitForTimeout(300);
+    await holdStill();
     expect(await scrollTop(), "opening it did not scroll her chat").toBe(before);
     await expect(reasoning).toBeInViewport();
   } finally {
