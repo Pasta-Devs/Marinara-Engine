@@ -60,6 +60,8 @@ export interface CharacterPickerListProps {
   badge?: (id: string) => ReactNode;
   /** Shows a "New character" / "New persona" button when the library is empty. */
   onCreate?: () => void;
+  /** Buttons shown when the library is empty, in place of `onCreate` (a new chat's ways to get a character). */
+  emptyActions?: ReadonlyArray<{ key: string; icon: ReactNode; label: string; run: () => void }>;
   autoFocusSearch?: boolean;
   /** Set false when the caller has a pick the list cannot show, so None is not marked. */
   nonePicked?: boolean;
@@ -147,6 +149,7 @@ export function CharacterPickerList({
   unavailable,
   badge,
   onCreate,
+  emptyActions,
   autoFocusSearch = false,
   nonePicked,
   defaultChoice,
@@ -473,7 +476,21 @@ export function CharacterPickerList({
                 <UserPlus size="1.125rem" />
               </span>
               {t(isPersona ? "ui.characterselect.noPersonasYet" : "ui.characterselect.noCharactersYet")}
-              {onCreate && (
+              {emptyActions ? (
+                <div className="mt-1 flex w-full max-w-[15rem] flex-col gap-1.5">
+                  {emptyActions.map((action) => (
+                    <button
+                      key={action.key}
+                      type="button"
+                      onClick={action.run}
+                      className="inline-flex h-9 w-full items-center gap-2 rounded-lg border border-foreground/20 px-3 text-left text-xs text-foreground hover:bg-foreground/[0.06] max-sm:h-11 max-sm:text-sm"
+                    >
+                      {action.icon}
+                      {action.label}
+                    </button>
+                  ))}
+                </div>
+              ) : onCreate && (
                 <button
                   type="button"
                   onClick={onCreate}

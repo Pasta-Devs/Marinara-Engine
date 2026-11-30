@@ -83,11 +83,13 @@ function readableChoiceText(text: string, localize: (key: string) => string): st
  * so copies of the stock preset get them and custom presets keep their own words. The preset text stays what the
  * model is sent; the original question is the row's tooltip.
  */
+const STOCK_ROLE_QUESTION = "Choose what you want the model to be.";
+
 const PLAIN_STOCK_CHOICES: Record<
   string,
   { labelKey: string; options?: Record<string, { labelKey?: string; hintKey: string }> }
 > = {
-  "Choose what you want the model to be.": {
+  [STOCK_ROLE_QUESTION]: {
     labelKey: "chat.setupPage.plain.role",
     options: {
       "Game Master": { hintKey: "chat.setupPage.plain.role.gameMasterHint" },
@@ -223,12 +225,26 @@ function buildBaseSelections(
   fallbackSelections: Record<string, string | string[]>,
   /** The person chose the saved rating ("Remember these choices"), so it may be reused. */
   ratingRemembered = false,
+  /** A new chat's character count: with one character, the stock "The AI plays" starts on Roleplayer. */
+  characterCount?: number,
 ): Record<string, string | string[]> {
   const initial: Record<string, string | string[]> = {};
   for (const v of variables) {
     const existing = existingChoices[v.variableName];
     const saved = defaultChoices[v.variableName];
-    if (existing !== undefined) {
+    const roleplayer =
+      characterCount === 1 && v.question === STOCK_ROLE_QUESTION
+        ? v.options.find((opt) => opt.label === "Roleplayer")?.value
+        : undefined;
+    if (
+      existing === undefined &&
+      roleplayer !== undefined &&
+      (saved === undefined || sanitizeChoiceSelection(v, saved) === undefined)
+    ) {
+      // One character: the AI plays that character. Game Master (runs the world and everyone in it) stays the
+      // start for a narrator chat or a group, and a role the person saved as the preset's default still wins (CA-8).
+      initial[v.variableName] = roleplayer;
+    } else if (existing !== undefined) {
       initial[v.variableName] = sanitizeChoiceSelection(v, existing) ?? fallbackSelections[v.variableName] ?? "";
     } else if (isContentRatingVariable(v) && !(ratingRemembered && saved !== undefined)) {
       // Never pick mature content for someone: they choose it themselves (Confirm waits for the pick). A rating
@@ -469,9 +485,11 @@ export const InlineStoryChoices = forwardRef<
      * instead of waiting for the chat to start.
      */
     saveOnChange?: boolean;
+    /** A new chat's character count, for the stock "The AI plays" start (Roleplayer with one character). */
+    characterCount?: number;
   }
 >(function InlineStoryChoices(
-  { presetId, chatId, existingChoices = EMPTY_CHOICES, onUnansweredChange, saveOnChange = false },
+  { presetId, chatId, existingChoices = EMPTY_CHOICES, onUnansweredChange, saveOnChange = false, characterCount },
   ref,
 ) {
   const { t: localizeUi } = useUiTranslation();
@@ -496,8 +514,16 @@ export const InlineStoryChoices = forwardRef<
   const fallbackSelections = useMemo(() => buildFallbackSelections(variables), [variables]);
   const ratingRemembered = useMemo(() => readRememberedRating(presetId), [presetId]);
   const baseSelections = useMemo(
-    () => buildBaseSelections(variables, existingChoices, defaultChoices, fallbackSelections, ratingRemembered),
-    [variables, existingChoices, defaultChoices, fallbackSelections, ratingRemembered],
+    () =>
+      buildBaseSelections(
+        variables,
+        existingChoices,
+        defaultChoices,
+        fallbackSelections,
+        ratingRemembered,
+        saveOnChange ? undefined : characterCount,
+      ),
+    [variables, existingChoices, defaultChoices, fallbackSelections, ratingRemembered, saveOnChange, characterCount],
   );
   const selections = useMemo(() => ({ ...baseSelections, ...overrides }), [baseSelections, overrides]);
   const unanswered = variables.filter((variable) => !arePresetChoiceSelectionsComplete([variable], selections));
