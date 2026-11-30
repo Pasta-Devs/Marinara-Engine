@@ -31,7 +31,13 @@ assert.equal(
 assert.match(chatGallerySource, /ui\.gallery\.batch\.toggleImageNamed/u);
 assert.match(chatGallerySource, /asset\.id\.startsWith\("chat-gallery:"\)[\s\S]{0,120}: asset\.id/u);
 assert.doesNotMatch(chatGallerySource, /bg-red-500/u);
-assert.match(chatGallerySource, /ui\.chat\.chatgallery\.deleteGalleryImage[\s\S]{0,180}mari-chrome-accent-surface/u);
+// A picture's actions sit behind one button (mobile QC m1 M9, m2 M12); Delete in that menu keeps the accent tone, not red.
+assert.match(chatGallerySource, /data-gallery-image-menu/u);
+assert.doesNotMatch(chatGallerySource, /mari-gallery-image-actions/u);
+assert.match(
+  chatGallerySource,
+  /destructiveTone="accent"[\s\S]{0,3000}ui\.chat\.chatgallery\.delete"\)[\s\S]{0,120}destructive: true/u,
+);
 assert.match(
   chatGallerySource,
   /handleDeleteVideo\(video\)[\s\S]{0,240}ui\.chat\.chatgallery\.deleteSceneVideo[\s\S]{0,240}mari-chrome-accent-surface/u,
