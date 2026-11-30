@@ -26,9 +26,9 @@ import {
 } from "../../lib/guide-quests";
 import { markGuideQuestDone } from "../../lib/guide-quests-progress";
 import { useRunFeatureStep } from "../../hooks/use-feature-show";
-import { useThingsToTry } from "../../hooks/use-things-to-try";
+import { useHasMainModel } from "../../hooks/use-guide-quests";
 import { executeStateNavigation } from "../../lib/state-navigation";
-import { startGuideQuest, useGuideCardStore } from "../../stores/guide-card.store";
+import { addConnectionFromQuest, startGuideQuest, useGuideCardStore } from "../../stores/guide-card.store";
 
 const norm = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -168,16 +168,16 @@ function placeCard(
   };
 }
 
-function useConnectionReady() {
-  const things = useThingsToTry();
-  return things.done.has("C1");
-}
-
 function CardBody({ quest, onClose }: { quest: GuideQuest; onClose: () => void }) {
   const { t } = useTranslation();
   const runStep = useRunFeatureStep();
-  const connected = useConnectionReady();
+  // A Main chat model, not just any account: that is what chatting (and Professor Mari) needs.
+  const connected = useHasMainModel();
   const basics = quest.set === "basics";
+  // The setup stop ticks itself once a Main model exists, however it was set up.
+  useEffect(() => {
+    if (quest.special === "setup" && connected) markGuideQuestDone(quest.id);
+  }, [connected, quest.id, quest.special]);
   const step = basics ? AI_BASICS_QUESTS.findIndex((entry) => entry.id === quest.id) + 1 : 0;
   const group = DEEP_DIVE_GROUPS.find((entry) => entry.id === quest.group);
   const eyebrow = basics
@@ -197,9 +197,8 @@ function CardBody({ quest, onClose }: { quest: GuideQuest; onClose: () => void }
     onClose();
     executeStateNavigation({ kind: "professor" });
   };
-  const openConnections = () => {
-    executeStateNavigation({ kind: "panel", panel: "connections" });
-  };
+  // The Add connection window opens over the guide; when it closes, the card comes back (GuideCard store).
+  const addConnection = () => addConnectionFromQuest(quest.id);
 
   return (
     <div
@@ -248,14 +247,20 @@ function CardBody({ quest, onClose }: { quest: GuideQuest; onClose: () => void }
       <div className="mari-guide-card__actions">
         {quest.special === "setup" ? (
           <>
-            {!connected ? (
-              <button type="button" className="mari-guide-card__button" onClick={openConnections}>
-                {t("guideQuests.card.addConnection", "Add a connection")}
+            {connected ? (
+              <button type="button" className="mari-guide-card__button is-primary" onClick={gotIt}>
+                {t("guideQuests.card.next", "Next")}
               </button>
-            ) : null}
-            <button type="button" className="mari-guide-card__button is-primary" onClick={gotIt}>
-              {connected ? t("guideQuests.card.next", "Next") : t("guideQuests.card.notNow", "Not now")}
-            </button>
+            ) : (
+              <>
+                <button type="button" className="mari-guide-card__button" onClick={gotIt}>
+                  {t("guideQuests.card.notNow", "Not now")}
+                </button>
+                <button type="button" className="mari-guide-card__button is-primary" onClick={addConnection}>
+                  {t("guideQuests.card.addConnection", "Add a connection")}
+                </button>
+              </>
+            )}
           </>
         ) : quest.special === "mari" ? (
           <>

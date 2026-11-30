@@ -6,6 +6,7 @@
 // quests stay where they are in Home's lists.
 // ──────────────────────────────────────────────
 import { create } from "zustand";
+import { openAddConnection } from "../lib/add-connection";
 import { GUIDE_QUEST_BY_ID } from "../lib/guide-quests";
 import { useUIStore } from "./ui.store";
 
@@ -30,3 +31,28 @@ export function startGuideQuest(id: string) {
   useGuideCardStore.setState({ questId: id, startedAt: Date.now() });
   useUIStore.getState().openModal("docs-viewer", { initialDoc: quest.guide });
 }
+
+/** The quest whose card comes back when the Add connection window it opened closes. */
+let resumeQuestId: string | null = null;
+
+/**
+ * AI basics' setup stop: opens the Add connection window over the guide. When the window closes (Done, Skip or ×),
+ * the tour's card comes back at the same stop, which by then says whether a Main model is set.
+ */
+export function addConnectionFromQuest(id: string) {
+  resumeQuestId = id;
+  openAddConnection();
+}
+
+useUIStore.subscribe((state, previous) => {
+  if (!resumeQuestId || previous.modal?.type !== "create-connection" || state.modal?.type === "create-connection")
+    return;
+  const id = resumeQuestId;
+  resumeQuestId = null;
+  // A moment later, so a step that closes the window to open a page (Sidecar's page) has done so. Another window or
+  // a page in its place keeps the person there; the Home row still resumes the tour.
+  window.setTimeout(() => {
+    const ui = useUIStore.getState();
+    if (!ui.modal && !ui.hasAnyDetailOpen()) startGuideQuest(id);
+  }, 0);
+});

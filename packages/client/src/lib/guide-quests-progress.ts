@@ -9,7 +9,8 @@ import { GUIDE_QUEST_BY_ID } from "./guide-quests";
 const STORAGE_KEY = "marinara:guide-quests:v1";
 export const GUIDE_QUESTS_CHANGED_EVENT = "marinara:guide-quests-changed";
 
-export type AiBasicsOfferAnswer = "taught" | "skipped";
+/** "later": the welcome tour was skipped, so the offer waits until the first Main model is set, then asks once. */
+export type AiBasicsOfferAnswer = "taught" | "skipped" | "later";
 
 export interface GuideQuestsState {
   /** Quest id -> when it was done. */
@@ -34,7 +35,7 @@ export function readGuideQuests(): GuideQuestsState {
       done: record(parsed.done),
       skipped: record(parsed.skipped),
       explorer: record(parsed.explorer),
-      offer: parsed.offer === "taught" || parsed.offer === "skipped" ? parsed.offer : null,
+      offer: parsed.offer === "taught" || parsed.offer === "skipped" || parsed.offer === "later" ? parsed.offer : null,
     };
   } catch {
     return { ...EMPTY };
