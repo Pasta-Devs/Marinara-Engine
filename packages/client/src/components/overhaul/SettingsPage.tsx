@@ -75,8 +75,12 @@ function scrollToSection(id: SettingsSectionId, attempt = 0, controlId?: string 
       if (attempt < 20) window.setTimeout(() => scrollToSection(id, attempt + 1, controlId), 100);
       return;
     }
+    // Held to what the list can scroll: WebKit drops a smooth scroll asked to go past the end (TB-7 on an iPad).
     const targetTop = () =>
-      Math.max(0, target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 8);
+      Math.min(
+        scroller.scrollHeight - scroller.clientHeight,
+        Math.max(0, target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 8),
+      );
     scroller.scrollTo({ top: targetTop(), behavior: "smooth" });
     highlightJumpTarget(target, scroller);
     followTargetWhileLoading(scroller, target, targetTop);
@@ -93,20 +97,27 @@ function followTargetWhileLoading(scroller: HTMLElement, target: HTMLElement, ta
   let frame = 0;
   // The first call only reports the sizes things already have.
   let first = true;
+  const settle = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      if (target.isConnected && Math.abs(scroller.scrollTop - targetTop()) > 4) scroller.scrollTop = targetTop();
+    });
+  };
   const observer = new ResizeObserver(() => {
     if (first) {
       first = false;
       return;
     }
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
-      if (target.isConnected && Math.abs(scroller.scrollTop - targetTop()) > 4) scroller.scrollTop = targetTop();
-    });
+    settle();
   });
+  // The smooth scroll can also stop short with nothing resizing (WebKit, while the tab is still drawing),
+  // so the row is checked once more after the scroll should have finished.
+  const late = window.setTimeout(settle, 900);
   const stop = () => {
     observer.disconnect();
     cancelAnimationFrame(frame);
     window.clearTimeout(timer);
+    window.clearTimeout(late);
     for (const type of ["wheel", "touchstart", "keydown", "pointerdown"] as const)
       scroller.removeEventListener(type, stop);
   };
