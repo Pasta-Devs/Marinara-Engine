@@ -1,26 +1,19 @@
+import { useState } from "react";
 import { Maximize2, Clapperboard } from "lucide-react";
 import { ExpandedTextarea } from "../../../components/ui/ExpandedTextarea";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 interface SceneInstructionsSectionProps {
-  expanded: boolean;
   storedValue: string;
-  value: string;
   onCommit: (value: string) => void;
-  onExpandedChange: (expanded: boolean) => void;
-  onValueChange: (value: string) => void;
 }
 
-export function SceneInstructionsSection({
-  expanded,
-  storedValue,
-  value,
-  onCommit,
-  onExpandedChange,
-  onValueChange,
-}: SceneInstructionsSectionProps) {
+/** The drawer keys this section by chat, so its draft belongs to the chat it was typed in (#9967). */
+export function SceneInstructionsSection({ storedValue, onCommit }: SceneInstructionsSectionProps) {
   const { t: localizeUi } = useUiTranslation();
+  const [value, setValue] = useState(storedValue);
+  const [expanded, setExpanded] = useState(false);
   const commitIfChanged = () => {
     if (value !== storedValue) onCommit(value);
   };
@@ -35,7 +28,7 @@ export function SceneInstructionsSection({
       <div className="relative">
         <textarea
           value={value}
-          onChange={(event) => onValueChange(event.target.value)}
+          onChange={(event) => setValue(event.target.value)}
           onBlur={commitIfChanged}
           placeholder={localizeUi("ui.chatSettings.sceneinstructionssection.sceneSystemPrompt")}
           rows={6}
@@ -44,7 +37,7 @@ export function SceneInstructionsSection({
         <button
           type="button"
           aria-label={localizeUi("ui.chatSettings.sceneinstructionssection.expandSceneInstructionsEditor")}
-          onClick={() => onExpandedChange(true)}
+          onClick={() => setExpanded(true)}
           className="absolute right-1.5 top-1.5 rounded p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
           title={localizeUi("ui.chatSettings.sceneinstructionssection.expandEditor")}
         >
@@ -54,12 +47,12 @@ export function SceneInstructionsSection({
       <ExpandedTextarea
         open={expanded}
         onClose={() => {
-          onExpandedChange(false);
+          setExpanded(false);
           commitIfChanged();
         }}
         title={localizeUi("ui.chatSettings.sceneinstructionssection.sceneInstructions")}
         value={value}
-        onChange={onValueChange}
+        onChange={setValue}
         placeholder={localizeUi("ui.chatSettings.sceneinstructionssection.sceneSystemPrompt")}
         surface="chat"
       />

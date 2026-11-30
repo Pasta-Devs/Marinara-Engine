@@ -105,10 +105,48 @@ test("Chat Settings drafts survive collapsing and popping out their section", as
   const characterIds = [await createCharacter(request, "State Ada"), await createCharacter(request, "State Bo")];
   const roleplayId = await createChat(request, "roleplay", characterIds);
   const gameId = await createChat(request, "game", characterIds);
+  const sceneData = { sceneSystemPrompt: "The stored scene" };
+  expect((await request.patch(`/api/chats/${roleplayId}/metadata`, { data: sceneData })).ok()).toBeTruthy();
   try {
     await openApp(page, roleplayId);
     await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
     const settings = await openChatSettings(page);
+
+    // Chat name: a new name typed but not saved. On desktop it also comes back from its own window.
+    const typedName = "A name typed but not saved";
+    const name = settings.locator('[data-drawer="chat-name"]');
+    await setOpen(name, true);
+    await name.getByRole("button", { name: "roleplay Chat Settings state", exact: true }).click();
+    await name.locator(":scope > .mari-drawer__body input").fill(typedName);
+    await setOpen(name, false);
+    await setOpen(name, true);
+    await expect(name.locator(":scope > .mari-drawer__body input")).toHaveValue(typedName);
+    if (desktop) {
+      const popped = await popOut(page, name, "chat-name");
+      await expect(popped.locator("input")).toHaveValue(typedName);
+      await page
+        .locator('.mari-window[data-window="drawer:chat-settings:chat-name"] [data-window-control="put-back"]')
+        .click();
+      await expect(name.locator(":scope > .mari-drawer__body input")).toHaveValue(typedName);
+    }
+
+    // Scene instructions: typed in the box, not saved. Clicking the toggle would leave the box, and leaving it saves
+    // the text, so the section collapses through the store while the text is still only a draft.
+    const sceneText = "A scene typed in the box";
+    const scene = settings.locator('[data-drawer="scene-instructions"]');
+    const sceneBox = scene.locator(":scope > .mari-drawer__body textarea");
+    await setOpen(scene, true);
+    await sceneBox.fill(sceneText);
+    await page.evaluate(async () => {
+      const module = (await import("/src/stores/ui.store.ts" as string)) as {
+        useUIStore: { getState(): { setChatSettingsSectionExpanded(id: string, open: boolean): void } };
+      };
+      module.useUIStore.getState().setChatSettingsSectionExpanded("scene-instructions", false);
+    });
+    await expect(sceneBox).toHaveCount(0);
+    await setOpen(scene, true);
+    await expect(sceneBox).toHaveValue(sceneText);
+    expect((await readMetadata(request, roleplayId)).sceneSystemPrompt).toBe("The stored scene");
 
     // Group chat's scenario override: typed, not yet saved by leaving the box.
     const scenarioText = "A harbour town at dusk, typed but not left yet";
@@ -145,6 +183,78 @@ test("Chat Settings drafts survive collapsing and popping out their section", as
     expect((await readMetadata(request, gameId)).gameWidgetState ?? []).toEqual([]);
   } finally {
     await Promise.all([roleplayId, gameId].map((id) => request.delete(`/api/chats/${id}?force=true`)));
+    await Promise.all(characterIds.map((id) => request.delete(`/api/characters/${id}`)));
+  }
+});
+
+// #9967: Chat Settings stays open when another chat of the same mode opens, and each draft stays with its own chat.
+test("Chat Settings drafts stay with the chat they were typed in", async ({ page, request }) => {
+  const characterIds = [await createCharacter(request, "Switch Ada"), await createCharacter(request, "Switch Bo")];
+  const firstId = await createChat(request, "roleplay", characterIds, "Draft chat one");
+  const secondId = await createChat(request, "roleplay", characterIds, "Draft chat two");
+  const seed = async (chatId: string, data: Record<string, unknown>) =>
+    expect((await request.patch(`/api/chats/${chatId}/metadata`, { data })).ok()).toBeTruthy();
+  await seed(firstId, { groupScenarioText: "The first harbour", sceneSystemPrompt: "The first scene" });
+  await seed(secondId, { sceneSystemPrompt: "The second scene" });
+  try {
+    await openApp(page, firstId);
+    await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
+    const settings = await openChatSettings(page);
+    const name = settings.locator('[data-drawer="chat-name"]');
+    const group = settings.locator('[data-drawer="roleplay-group-chat"]');
+    const scene = settings.locator('[data-drawer="scene-instructions"]');
+    for (const section of [name, group, scene]) await setOpen(section, true);
+    const nameInput = name.locator(":scope > .mari-drawer__body input");
+    const scenarioBox = group.locator(":scope > .mari-drawer__body textarea").first();
+    const sceneBox = scene.locator(":scope > .mari-drawer__body textarea");
+
+    // The first chat's scenario and scene are saved by leaving their boxes; a new name is still being typed.
+    await scenarioBox.fill("The first harbour, edited");
+    await sceneBox.fill("The first scene, edited");
+    await name.getByRole("button", { name: "Draft chat one", exact: true }).click();
+    await nameInput.fill("A name for the first chat");
+    await expect
+      .poll(async () => {
+        const metadata = await readMetadata(request, firstId);
+        return [metadata.groupScenarioText, metadata.sceneSystemPrompt];
+      })
+      .toEqual(["The first harbour, edited", "The first scene, edited"]);
+
+    await setActiveChat(page, secondId);
+    await expect(name.getByRole("button", { name: "Draft chat two", exact: true })).toBeVisible();
+    await expect(nameInput).toHaveCount(0);
+    await expect(scenarioBox).toHaveValue("");
+    await expect(sceneBox).toHaveValue("The second scene");
+
+    // Leaving the second chat's boxes saves nothing of the first chat's into it. A save would be a PATCH sent after
+    // the blur, so the test waits a moment for one before it reads the server.
+    const straySave = page
+      .waitForRequest(
+        (sent) =>
+          sent.method() === "PATCH" &&
+          sent.url().endsWith(`/api/chats/${secondId}/metadata`) &&
+          ["groupScenarioText", "sceneSystemPrompt"].some((key) => Object.hasOwn(sent.postDataJSON() ?? {}, key)),
+        { timeout: 1_000 },
+      )
+      .then(
+        () => true,
+        () => false,
+      );
+    for (const box of [scenarioBox, sceneBox]) {
+      await box.focus();
+      await box.blur();
+    }
+    expect(await straySave, "leaving the second chat's boxes sends no save").toBe(false);
+    const second = await readMetadata(request, secondId);
+    expect([second.groupScenarioText ?? "", second.sceneSystemPrompt]).toEqual(["", "The second scene"]);
+
+    // Back in the first chat, its own saved text shows again, and the unsaved name is gone.
+    await setActiveChat(page, firstId);
+    await expect(scenarioBox).toHaveValue("The first harbour, edited");
+    await expect(sceneBox).toHaveValue("The first scene, edited");
+    await expect(name.getByRole("button", { name: "Draft chat one", exact: true })).toBeVisible();
+  } finally {
+    await Promise.all([firstId, secondId].map((id) => request.delete(`/api/chats/${id}?force=true`)));
     await Promise.all(characterIds.map((id) => request.delete(`/api/characters/${id}`)));
   }
 });
