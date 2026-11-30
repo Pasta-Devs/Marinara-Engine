@@ -6023,21 +6023,25 @@
 :root[data-overhaul="mobile"] .mari-drawer__actions .ov-cs-pin {
   display: none;
 }
-:root[data-overhaul="mobile"] .ov-cs-pin--page {
-  width: 2.75rem;
-  height: 2.75rem;
-}
-:root[data-overhaul="mobile"] .ov-cs-pin--page.is-on {
-  color: var(--ov-text);
-}
 :root[data-overhaul="mobile"] .ov-cs-edit__pin {
   width: 2.75rem;
   height: 2.75rem;
 }
-/* A section's page: its pin is in the sheet's header, so the page's own actions row loses it (and goes when empty). */
+/* A section's page: its pin sits at the top right of the page (the header keeps back, name, help and close only, so
+   a long name stays whole in every theme). A 44px target. */
 .ovm-cs-page__actions > .ov-cs-pin {
-  display: none;
+  width: 2.75rem;
+  height: 2.75rem;
 }
-.ovm-cs-page__actions:not(:has(> :not(.ov-cs-pin))) {
-  display: none;
+.ovm-cs-page__actions > .ov-cs-pin svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.ovm-cs-page__actions > .ov-cs-pin[data-pinned] {
+  color: var(--ov-text);
+}
+/* A pin on its own keeps the page's first row close under the header. */
+.ovm-cs-page__actions:has(> .ov-cs-pin:only-child) {
+  margin-bottom: -0.75rem;
+  padding-top: 0.25rem;
 }

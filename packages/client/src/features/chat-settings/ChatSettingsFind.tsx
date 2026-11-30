@@ -196,32 +196,6 @@ export function ChatSettingsPinButton({ sectionId, title }: { sectionId: string;
   );
 }
 
-/** Phones and tablets: the pin in the sheet's header while a section's page is open. */
-export function MobileChatSettingsPagePin() {
-  const { t } = useTranslation();
-  const view = useMobileChatSettingsNav((state) => state.view);
-  const page = useMobileChatSettingsNav((state) => state.page);
-  const pageTitle = useMobileChatSettingsNav((state) => state.pageTitle);
-  const { mode, pinned } = useQuickPinned(page ?? "");
-  if (view !== "page" || !page || !mode) return null;
-  const title = typeof pageTitle === "string" ? pageTitle : page;
-  const label = t(pinned ? "chat.settings.quick.unpin" : "chat.settings.quick.pin", { title });
-  return (
-    <button
-      type="button"
-      className={cn("mari-window__control ov-cs-pin ov-cs-pin--page", pinned && "is-on")}
-      data-pinned={pinned ? "true" : undefined}
-      aria-pressed={pinned}
-      aria-label={label}
-      title={label}
-      onPointerDown={(event) => event.stopPropagation()}
-      onClick={() => toggleQuickPin(mode, page)}
-    >
-      <Pin size="1.125rem" className={cn(pinned && "fill-current")} aria-hidden="true" />
-    </button>
-  );
-}
-
 // ── The jump ──
 
 const FOUND_ATTRIBUTE = "data-chat-settings-found";

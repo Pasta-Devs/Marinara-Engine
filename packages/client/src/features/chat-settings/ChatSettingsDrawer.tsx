@@ -26,12 +26,7 @@ import { toast } from "sonner";
 import { RoleplayCommandsSettings } from "./agents/RoleplayCommandsSettings";
 import { ChatBranchesPanel } from "./ChatBranchesPanel";
 import { ChatMessageSearch } from "./ChatMessageSearch";
-import {
-  MobileChatSettingsPagePin,
-  OvChatSettingsFind,
-  OvChatSettingsQuickFooter,
-  useRememberChatSettingsSections,
-} from "./ChatSettingsFind";
+import { OvChatSettingsFind, OvChatSettingsQuickFooter, useRememberChatSettingsSections } from "./ChatSettingsFind";
 import { ChatWindowFavoriteButton } from "./ChatWindowFavoriteButton";
 import { listCombatStyles, resolveCombatStyle } from "../../components/game/combat-styles";
 import { AgentActivitySection } from "../../components/agents/AgentActivitySection";
@@ -3043,19 +3038,7 @@ export function ChatSettingsDrawer({
         }
         // Docked keeps a quiet header; Edit still offers Reset View there. A page on phones and tablets keeps only back,
         // its name, its help and close, so a long page name stays whole (themes may refuse to shorten it).
-        headerControls={
-          ovDocked ? (
-            ovEditing ? (
-              resetViewButton
-            ) : null
-          ) : mobileHeaderTitle ? (
-            subpageInSheetHeader ? null : (
-              <MobileChatSettingsPagePin />
-            )
-          ) : (
-            headerControls
-          )
-        }
+        headerControls={ovDocked ? (ovEditing ? resetViewButton : null) : mobileHeaderTitle ? null : headerControls}
         closeLabel={localizeUi("ui.chat.chatsettingsdrawer.closeChatSettings")}
         {...windowProps}
         // Sidebar presses belong to the modeless profile editor while it is open.
