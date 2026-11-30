@@ -9935,7 +9935,7 @@
   "thingsToTry.task.m2": "Start a chat in one step with Use a Profile",
   "thingsToTry.task.m3": "Star a profile as the default for its mode",
   "thingsToTry.task.m4": "Open a preset and change one section",
-  "thingsToTry.task.m5": "Pick a Decision model (or download the Built-in model)",
+  "thingsToTry.task.m5": "Pick a Decision model (or download one that runs on this computer)",
   "thingsToTry.task.m6": "Make a lorebook entry fire on a Decision statement",
   "thingsToTry.task.m7": "Star a model in a connection's model list",
   "thingsToTry.task.m8": "Save generation parameters as a connection's default",

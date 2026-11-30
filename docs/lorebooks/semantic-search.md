@@ -24,7 +24,7 @@ Option 1: an account with an embedding model.
 
 To send embedding requests through another account's key and address, pick that account under **Embedding provider**. The default is **Same as this provider**. If the chosen account has its own embedding model, Marinara uses it. Otherwise it uses the model name typed here.
 
-Option 2: the built-in model. It runs on your computer with no API key and is named **Built-in model** in the picker. It appears after you download it, and it is hidden on Lite builds. See [Built-in Model Setup](../connections/local-model.md).
+Option 2: the built-in model. It runs on your computer with no API key and is named **Built-in model** in the picker. It appears after you download it, and it is hidden on Lite builds. See [Sidecar Setup](../connections/local-model.md).
 
 To make one source the default for every account that sets none, open **Connections** and choose it in the **Embeddings** job. An account's own setting still wins. The default entry, **Marinara's own search**, keeps the built-in fallback.
 
@@ -82,5 +82,5 @@ When a lorebook is vectorized, the **Knowledge Router** agent also uses meaning 
 
 - [Lorebooks Overview](overview.md)
 - [Connecting to an AI Provider](../connections/connecting-to-a-provider.md)
-- [Built-in Model Setup](../connections/local-model.md)
+- [Sidecar Setup](../connections/local-model.md)
 - [Knowledge Sources: Retrieval and Router Agents](../agents/knowledge-sources.md)

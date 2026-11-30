@@ -137,7 +137,7 @@ A bar shows "All folders included" or how many are excluded. **Reset to all** in
 
 Game Mode can generate sound effects and music through a **Music & Sound Effects** account. Choose ElevenLabs, SunoAPI or a custom compatible server. Each new sound or track uses that service account. Bundled audio stays available without generation.
 
-**Before you start:** you need a **Music & Sound Effects** account. The **Add connection** list has no entry for it. These accounts come from an upgrade or an import (**Import** on the **Connections** page). See [provider setup and limits](../connections/providers-reference.md#music--sound-effects).
+**Before you start:** you need a **Music & Sound Effects** account. The **New connection** list has no entry for it. These accounts come from an upgrade or an import (**Import** on the **Connections** page). See [provider setup and limits](../connections/providers-reference.md#music--sound-effects).
 
 1. In **Connections**, open the account's model with **Edit model**.
 2. Choose the service, enter its key and select the music and sound-effect models. SunoAPI music also needs a public HTTPS callback URL. A custom server needs its endpoint paths.

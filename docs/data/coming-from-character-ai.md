@@ -9,7 +9,7 @@ Marinara Engine (Marinara from here on) does the same job as Character.AI and Ja
 - **It can cost money, but does not have to.** Marinara itself is free. Most AI services charge per use, and the price depends on the model. Free ways to start:
   - **OpenRouter** has free models. Make an account at `openrouter.ai`, then add its key in **Connections**.
   - **AI Horde** runs chat models for free, shared by volunteers, so replies can be slow. See [AI Horde](../connections/providers-reference.md#ai-horde).
-  - **Sidecar**, the built-in model that runs on the computer Marinara runs on. It needs no account, but it is small and slower than the big services. See [Built-in Model Setup](../connections/local-model.md).
+  - **Sidecar**, the built-in model that runs on the computer Marinara runs on. It needs no account, but it is small and slower than the big services. See [Sidecar Setup](../connections/local-model.md).
 - **You set the content rules.** When you start a roleplay you pick **Content**: **NSFW** or **SFW**. What a model is willing to write also depends on the AI service and model you choose.
 - **More to set up, more to change.** Prompts, presets, lorebooks and agents are all yours to edit. You can ignore them at first: the defaults work.
 

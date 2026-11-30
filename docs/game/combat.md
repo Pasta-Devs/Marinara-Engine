@@ -37,7 +37,7 @@ In a Turn-Based battle, **Combat Log** tells each blow as a short line of prose,
 
 The plain line shows first and the prose replaces it a moment later. Marinara asks for the whole round in one request, not one request per blow. The lines come from the first of these that is available:
 
-1. The Built-in model, which runs on your own computer at no cost. See [Built-in Model Setup](../connections/local-model.md).
+1. Sidecar, the built-in model that runs on the computer Marinara runs on, at no cost. See [Sidecar Setup](../connections/local-model.md).
 2. The game's **Scene effects model**.
 3. Lines Marinara writes itself, at no cost.
 

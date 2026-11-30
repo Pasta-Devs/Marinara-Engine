@@ -13,7 +13,7 @@ You need one thing: an AI account for the Game Master. See [Connecting to an AI 
 Everything else is optional and off by default. You can add it later:
 
 - **Images.** The **Illustrator** agent draws NPC portraits, location backgrounds and scene images. Download it from **Library → Agents**. It needs an image account. Without it, you still get the story, state tracking and combat, but the visual areas stay empty.
-- **Scene effects from the Built-in model.** Marinara can run a small model on your own computer to pick backgrounds and music at no cost. It becomes the default **Scene effects model** once you download it. Until then the default is **Skip - use inline tags from GM**. See [Built-in Model Setup](../connections/local-model.md).
+- **Scene effects from Sidecar.** Sidecar, the built-in model, runs on the computer Marinara runs on to pick backgrounds and music at no cost. It becomes the default **Scene effects model** once you download it. Until then the default is **Skip - use inline tags from GM**. See [Sidecar Setup](../connections/local-model.md).
 - **Storyboards.** Download the Storyboard agent, then turn it on for the game. See [Storyboard Agent Guide](storyboard.md).
 - **Video.** A video account is only needed for scene videos or animated Storyboards.
 - **Music.** The **Music DJ** agent plays music from Spotify or a local music folder.
