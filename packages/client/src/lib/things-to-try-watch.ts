@@ -1,22 +1,20 @@
 /**
- * "Things to try" tasks this app can see for itself (a font picked, two tabs open, a split): each is
+ * "Things to try" tasks this app can see for itself (a font picked, a Home widget added, a split): each is
  * recorded the moment it becomes true, wherever it happens, and stays done after that.
  */
+import {
+  DEFAULT_VISIBLE_HOME_WIDGETS,
+  NEW_DEFAULT_HOME_WIDGET_IDS,
+  useHomeWidgetsStore,
+  type HomeWidgetId,
+} from "../stores/home-widgets.store";
 import { useOverhaulStore } from "../stores/overhaul.store";
 import { useUIStore } from "../stores/ui.store";
 import { readThingsToTry, recordThingsDone, THINGS_TO_TRY_CHANGED_EVENT } from "./things-to-try-progress";
 
-const HOME_WIDGET_VISIBILITY_STORAGE_KEY = "marinara:home:widget-visibility:v2";
 const DEFAULT_GROUP_NAME = /^Group \d+$/u;
-
-function homeHasExtraWidget() {
-  try {
-    const visible = JSON.parse(window.localStorage.getItem(HOME_WIDGET_VISIBILITY_STORAGE_KEY) ?? "[]") as unknown;
-    return Array.isArray(visible) && (visible.includes("character") || visible.includes("discovery"));
-  } catch {
-    return false;
-  }
-}
+// Older layouts were given the clock as a default too, so it doesn't count as one the person added.
+const DEFAULT_WIDGETS = new Set<HomeWidgetId>([...DEFAULT_VISIBLE_HOME_WIDGETS, ...NEW_DEFAULT_HOME_WIDGET_IDS]);
 
 /** Task ids the app's own state shows as done right now. Reads stores only, so it is cheap. */
 function storeDoneThings(): string[] {
@@ -30,7 +28,6 @@ function storeDoneThings(): string[] {
   mark("T2", !!ui.fontFamily?.trim());
   mark("T3", ui.chatBackgroundBlur > 0);
   mark("KT2", Object.keys(ui.characterThemeDefaults ?? {}).length > 0);
-  mark("KW1", overhaul.tabs.length >= 2);
   mark(
     "KW2",
     Object.values(overhaul.tabGroups ?? {}).some((group) => !!group.name && !DEFAULT_GROUP_NAME.test(group.name)),
@@ -38,14 +35,17 @@ function storeDoneThings(): string[] {
   mark("KW4", !!overhaul.split);
   mark("KW5", overhaul.split?.page.kind === "library" && overhaul.split.page.id === "settings");
   mark("KW7", overhaul.allTabsOpen && !overhaul.desktop);
+  // A widget shown on Home that isn't there at first (Daily encounter, Discovery desk, a personal one…).
+  mark(
+    "C10",
+    useHomeWidgetsStore.getState().visible.some((id) => !DEFAULT_WIDGETS.has(id)),
+  );
   return done;
 }
 
-/** Everything the app can see, including Home's saved widget list (read from storage, so not per store change). */
+/** Everything the app can see right now. */
 export function appDoneThings(): string[] {
-  const done = storeDoneThings();
-  if (homeHasExtraWidget()) done.push("C10");
-  return done;
+  return storeDoneThings();
 }
 
 let started = false;
@@ -71,4 +71,5 @@ export function watchThingsToTry() {
   window.addEventListener("storage", refresh);
   useOverhaulStore.subscribe(check);
   useUIStore.subscribe(check);
+  useHomeWidgetsStore.subscribe(check);
 }

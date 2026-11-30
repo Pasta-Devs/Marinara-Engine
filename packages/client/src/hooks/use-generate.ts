@@ -84,6 +84,7 @@ import {
   type ResolvedSpatialTravel,
   type ThinkingTagPair,
 } from "@marinara-engine/shared";
+import { markThingTried } from "../lib/things-to-try-progress";
 
 type RetryAgentsOptions = {
   lorebookKeeperBackfill?: boolean;
@@ -1467,6 +1468,7 @@ export function useGenerate() {
           if (!onScreen) return;
           event = { kind: "messaged", names: named };
         } else if (params.regenerateMessageId) {
+          markThingTried("C5");
           const row = assistantRows.find((message) => message.id === params.regenerateMessageId) ?? assistantRows[0]!;
           const index = Math.max(1, (Number(row.activeSwipeIndex) || 0) + 1);
           const total = Math.max(index, Number(row.swipeCount) || 0, swipeCountBefore + 1);

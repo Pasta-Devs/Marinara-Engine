@@ -3,7 +3,7 @@
 // skipped here, and the next tasks to show. Finishing a trail unlocks its Explorer achievement.
 // ──────────────────────────────────────────────
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { explorerAchievementEvent, type DiscoveryProgressResponse } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { finishedTrails, pickNextTasks, rankTrails, THINGS_TO_TRY_TASKS } from "../lib/things-to-try";
@@ -19,6 +19,24 @@ import { appDoneThings, watchThingsToTry } from "../lib/things-to-try-watch";
 import { achievementKeys, trackAchievementEvent } from "./use-achievements";
 
 export const discoveryKeys = { progress: ["discovery", "progress"] as const };
+
+let watchingSaves = false;
+/**
+ * Any saved change (a connection, a chat, a character…) can finish a task, so the saved progress is read again
+ * a moment after each one: at once while Home shows, or the next time it opens.
+ */
+function refreshAfterSaves(queryClient: QueryClient) {
+  if (watchingSaves) return;
+  watchingSaves = true;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  queryClient.getMutationCache().subscribe((event) => {
+    if (event.type !== "updated" || event.action.type !== "success" || timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      void queryClient.invalidateQueries({ queryKey: discoveryKeys.progress });
+    }, 500);
+  });
+}
 
 let snapshot: { raw: string | null; state: ThingsToTryState } | null = null;
 function readSnapshot(): ThingsToTryState {
@@ -43,6 +61,7 @@ function subscribe(onChange: () => void) {
 
 export function useThingsToTry(enabled = true) {
   const queryClient = useQueryClient();
+  refreshAfterSaves(queryClient);
   const query = useQuery({
     queryKey: discoveryKeys.progress,
     queryFn: () => api.get<DiscoveryProgressResponse>("/discovery/progress"),

@@ -282,6 +282,8 @@ export function goHome() {
 export function activateTab(tab: OverhaulTab) {
   const ui = useUIStore.getState();
   const overhaul = useOverhaulStore.getState();
+  // Things to try: switching between open tabs (a click, a key, a swipe), not just having two open.
+  if (overhaul.tabs.length >= 2) markThingTried("KW1");
   if (tab.kind === "docs") {
     ui.closeAllDetails();
     useOverhaulStore.setState({

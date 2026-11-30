@@ -464,13 +464,17 @@ export function DocsViewerModal({
   const { t: localizeUi, i18n: uiI18n } = useUiTranslation();
   const savedPlaceRef = useRef(readSavedPlace());
   const showFeature = useFeatureShow();
+  // "guide.md#heading" opens the guide at that heading.
+  const [initialPath, initialHeading] = initialDoc?.includes("#")
+    ? (initialDoc.split("#", 2) as [string, string])
+    : [initialDoc, null];
   const [selected, setSelectedState] = useState<string | null>(
-    packageId ? "overview" : (initialDoc ?? savedPlaceRef.current.doc),
+    packageId ? "overview" : (initialPath ?? savedPlaceRef.current.doc),
   );
   const [searchQuery, setSearchQuery] = useState(initialSearchTerm);
   const [debouncedQuery, setDebouncedQuery] = useState(initialSearchTerm);
   const [pendingScrollTerm, setPendingScrollTerm] = useState<string | null>(initialSearchTerm.trim() || null);
-  const [pendingHeading, setPendingHeading] = useState<string | null>(null);
+  const [pendingHeading, setPendingHeading] = useState<string | null>(initialHeading);
   // State (not a plain ref) so effects re-run when the reader actually mounts:
   // the Modal shell renders null on its first frame while its enter animation
   // arms, and a cached doc means no later dep change would re-fire them.

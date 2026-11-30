@@ -11,7 +11,7 @@ import type { ProfessorMariNavigationTarget } from "./professor-mari-navigation"
 
 export type FeatureStep =
   | { kind: "docs"; path: string }
-  | { kind: "start-chat"; mode: "conversation" | "roleplay"; profile?: boolean }
+  | { kind: "start-chat"; mode: "conversation" | "roleplay" | "game"; profile?: boolean }
   | { kind: "target"; target: ProfessorMariNavigationTarget }
   /** Needs an open chat: the row is left out without one. */
   | { kind: "chat-tool"; tool: "peek-prompt" | "memory-recall" };
