@@ -51,7 +51,8 @@ try {
       activeGenerations.set("backend-abort", {
         abortController: new AbortController(),
         agentAbortController: new AbortController(),
-        backendUrl: `http://127.0.0.1:${port}/v1`,
+        // The address generation stores for a self-hosted server (localAbortAddress); a cloud service stores none.
+        backendUrl: `http://127.0.0.1:${port}/api/extra/abort`,
         messageId: null,
         swipeIndex: null,
       });
