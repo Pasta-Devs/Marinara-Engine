@@ -65,7 +65,7 @@ const surface = (
 ): FeatureStep => ({ kind: "target", target: { kind: "surface", surface: name } });
 const settings = (
   tab: "general" | "appearance" | "generations" | "addons" | "import" | "advanced",
-  sectionId?: "chat-backgrounds" | "app-style" | "theme-library" | "image-generation" | "backup-export",
+  sectionId?: "chat-backgrounds" | "text-scale" | "theme-library" | "image-generation" | "backup-export",
 ): FeatureStep => ({ kind: "target", target: { kind: "settings", tab, sectionId } });
 const start = (mode: "conversation" | "roleplay" | "game"): FeatureStep => ({ kind: "start-chat", mode });
 const search: ThingsToTryShow = { kind: "search" };
@@ -427,7 +427,7 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "",
       "app",
       "appearance/fonts.md",
-      settings("appearance", "app-style"),
+      settings("appearance", "text-scale"),
     ],
     [
       "T3",
