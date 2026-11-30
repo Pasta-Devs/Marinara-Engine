@@ -3,6 +3,7 @@ import {
   MAX_MANAGED_GENERATION_PARAMETER_DEFINITIONS,
 } from "../schemas/app-settings.schema.js";
 import type { ManagedGenerationParameterDefinition, ManagedGenerationParameterValueMap } from "../types/prompt.js";
+import { isLocalServerAddress } from "./local-server-address.js";
 
 const RESERVED_REQUEST_KEYS = new Set(
   [
@@ -94,4 +95,75 @@ export function resolveManagedGenerationParameters(
     resolved[definition.requestKey] = clampManagedValue(selected.value, definition.min, definition.max);
   }
   return resolved;
+}
+
+/** Id prefix of the built-in definitions below; a user's own definition never has it. */
+export const SELF_HOSTED_PARAMETER_ID_PREFIX = "builtin:";
+
+const selfHosted = (
+  requestKey: string,
+  name: string,
+  min: number,
+  max: number,
+  step: number,
+  initial: number,
+): ManagedGenerationParameterDefinition => ({
+  id: `${SELF_HOSTED_PARAMETER_ID_PREFIX}${requestKey}`,
+  name,
+  requestKey,
+  min,
+  max,
+  step,
+  initial,
+});
+
+/**
+ * Samplers that servers you run yourself (llama.cpp, KoboldCpp, TabbyAPI, text-generation-webui, vLLM) take beside
+ * the OpenAI ones. They show only for a custom endpoint or a server on this computer or network, and each is off
+ * (not sent) until it is turned on. The English names are the fallback; the editor shows localized ones.
+ */
+export const SELF_HOSTED_PARAMETER_DEFINITIONS: readonly ManagedGenerationParameterDefinition[] = [
+  selfHosted("repetition_penalty", "Repetition penalty", 1, 2, 0.01, 1.05),
+  selfHosted("repetition_penalty_range", "Repetition penalty range", 0, 32768, 64, 1024),
+  selfHosted("dry_multiplier", "DRY multiplier", 0, 5, 0.05, 0.8),
+  selfHosted("dry_base", "DRY base", 1, 4, 0.05, 1.75),
+  selfHosted("dry_allowed_length", "DRY allowed length", 1, 20, 1, 2),
+  selfHosted("xtc_threshold", "XTC threshold", 0, 0.5, 0.01, 0.1),
+  selfHosted("xtc_probability", "XTC probability", 0, 1, 0.05, 0.5),
+  selfHosted("typical_p", "Typical P", 0, 1, 0.01, 1),
+  selfHosted("mirostat", "Mirostat mode", 0, 2, 1, 2),
+  selfHosted("mirostat_tau", "Mirostat tau", 0, 10, 0.1, 5),
+  selfHosted("mirostat_eta", "Mirostat eta", 0, 1, 0.01, 0.1),
+  selfHosted("smoothing_factor", "Smoothing factor", 0, 10, 0.05, 0.3),
+];
+
+/** Whether a connection gets the self-hosted samplers: a custom endpoint, or OpenAI pointed at your own server. */
+export function takesSelfHostedParameters(connection: {
+  provider?: string | null;
+  baseUrl?: string | null;
+  treatAsLocalEndpoint?: unknown;
+}): boolean {
+  if (connection.provider === "custom") return true;
+  return (
+    connection.provider === "openai" &&
+    (isLocalServerAddress(connection.baseUrl) ||
+      connection.treatAsLocalEndpoint === true ||
+      connection.treatAsLocalEndpoint === "true")
+  );
+}
+
+/**
+ * The definitions a connection's request uses: the user's own, then the self-hosted samplers where they apply. A
+ * user's definition with the same request key wins, so nothing is sent twice.
+ */
+export function definitionsForConnection(
+  definitions: readonly ManagedGenerationParameterDefinition[],
+  selfHostedApplies: boolean,
+): ManagedGenerationParameterDefinition[] {
+  if (!selfHostedApplies) return [...definitions];
+  const ownKeys = new Set(definitions.map((definition) => definition.requestKey.toLowerCase()));
+  return [
+    ...definitions,
+    ...SELF_HOSTED_PARAMETER_DEFINITIONS.filter((definition) => !ownKeys.has(definition.requestKey.toLowerCase())),
+  ];
 }

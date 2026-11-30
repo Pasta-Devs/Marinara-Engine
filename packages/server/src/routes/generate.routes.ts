@@ -4455,9 +4455,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             if (assembled.parameters.enabledParameters) {
               enabledParameters = { ...(enabledParameters ?? {}), ...assembled.parameters.enabledParameters };
             }
-            stopSequences = (assembled.parameters.stopSequences ?? [])
-              .map((value) => value.trim())
-              .filter((value) => value.length > 0);
+            // Kept as written: a leading newline ("\nUser:") is part of a stop string.
+            stopSequences = (assembled.parameters.stopSequences ?? []).filter((value) => value.trim().length > 0);
           }
 
           Object.assign(

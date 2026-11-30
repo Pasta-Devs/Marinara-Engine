@@ -293,6 +293,21 @@ export function isCustomGatewayReasoningModel(model: string): boolean {
   );
 }
 
+/**
+ * Whether a reasoning level other than Off reaches a server on this computer or network through a custom endpoint
+ * (see applyChatCompletionsReasoning): only for the model families that take one wherever they run. Other local models
+ * get no level; Off still goes out, as reasoning_effort "none" and chat_template_kwargs.enable_thinking=false.
+ */
+export function localCustomEndpointSendsReasoningLevel(model: string): boolean {
+  return (
+    /^kimi-k3(?:$|[-:])/u.test(bareCapabilityModelId(model)) ||
+    isClaudeStrictRequestModel(model) ||
+    isOpenAIGpt6Model(model) ||
+    isOpenAIAlwaysNoSamplingModel(model) ||
+    isOpenAIAlwaysReasoningGpt5Model(model)
+  );
+}
+
 type ChatCompletionsWireMessage = Record<string, unknown> & { role?: unknown; content?: unknown };
 
 /** A message's content as content parts: a string becomes one text part, and an empty one none. */

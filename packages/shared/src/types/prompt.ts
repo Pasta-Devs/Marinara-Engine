@@ -252,6 +252,9 @@ export interface ManagedGenerationParameterDefinition {
   min: number;
   max: number;
   tooltip?: string;
+  /** Built-in definitions only: the field's step and the value it starts at when first turned on. */
+  step?: number;
+  initial?: number;
 }
 
 export interface ManagedGenerationParameterValue {

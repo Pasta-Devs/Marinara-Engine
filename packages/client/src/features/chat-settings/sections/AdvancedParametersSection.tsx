@@ -58,6 +58,7 @@ const EDITABLE_PARAMETER_KEYS: Array<keyof EditableGenerationParameters> = [
   "assistantReasoningPrefill",
   "customThinkingTags",
   "customParameters",
+  "stopSequences",
   "managedCustomParameters",
   "enabledParameters",
 ];

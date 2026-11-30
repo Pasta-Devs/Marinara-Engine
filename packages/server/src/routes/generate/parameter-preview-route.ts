@@ -20,6 +20,8 @@ import { sentOutputBudget } from "../../services/generation/empty-response-reaso
 import { buildGenerationPromptPresetCandidates } from "./prompt-preset-selection.js";
 import { resolveBaseUrl, parseExtra, parseStoredGenerationParameters } from "./generate-route-utils.js";
 import { notFound } from "../../utils/not-found.js";
+import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
+import { localCustomEndpointSendsReasoningLevel } from "../../services/llm/providers/openai.provider.js";
 
 const previewSchema = z.object({ connectionId: z.string().min(1), chatId: z.string().min(1).optional() });
 
@@ -90,6 +92,16 @@ export async function registerParameterPreviewRoute(app: FastifyInstance) {
       maxTokens: cappedOutput,
       reasoningEffort: runtime.providerReasoningEffort,
     };
+    // Unset means Apply, as in postProcessMessages.
+    values.strictRoleFormatting ??= true;
+    values.singleUserMessage ??= false;
+    // A custom endpoint on this computer or network gets a level other than Off only for a few model families.
+    const reasoningLevelUnsent =
+      connection.provider === "custom" &&
+      isLocalInferenceBaseUrl(resolveBaseUrl(connection)) &&
+      !!runtime.providerReasoningEffort &&
+      runtime.providerReasoningEffort !== "none" &&
+      !localCustomEndpointSendsReasoningLevel(connection.model ?? "");
     const sources = runtime.parameterSources;
     for (const key of ["strictRoleFormatting", "singleUserMessage"]) {
       sources[key] =
@@ -139,7 +151,11 @@ export async function registerParameterPreviewRoute(app: FastifyInstance) {
                 : disabled
                   ? (sources[`send:${key}`] ?? (storedPresetParams?.enabledParameters ? "preset" : "defaults"))
                   : (sources[key] ?? "defaults"),
-              enabled: !disabled && !suppressed && (values[key] !== undefined || key === "reasoningEffort"),
+              enabled:
+                !disabled &&
+                !suppressed &&
+                (values[key] !== undefined || key === "reasoningEffort") &&
+                !(key === "reasoningEffort" && reasoningLevelUnsent),
             },
           ];
         }),
