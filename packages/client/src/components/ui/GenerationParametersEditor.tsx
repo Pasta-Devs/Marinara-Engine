@@ -2,7 +2,10 @@ import type { EffectiveGenerationParameters } from "../../hooks/use-effective-ge
 import { useEffect, useRef, useState } from "react";
 import {
   GENERATION_PARAMETER_SEND_KEYS,
+  SELF_HOSTED_PARAMETER_ID_PREFIX,
+  definitionsForConnection,
   isClaudeOpus55Model,
+  takesSelfHostedParameters,
   customRequestHeadersSchema,
   normalizeThinkingTagPairs,
   reasoningEffortChoices,
@@ -51,7 +54,10 @@ export type EditableGenerationParameters = Pick<
   | "customHeaders"
   | "managedCustomParameters"
   | "enabledParameters"
->;
+> & {
+  /** Left out until set, so a preset's or connection's own stop strings keep applying. */
+  stopSequences?: string[];
+};
 
 type EditableGenerationParameterOverrides = Partial<EditableGenerationParameters>;
 
@@ -227,6 +233,9 @@ export function parseEditableGenerationParameters(raw: unknown): EditableGenerat
   }
   const enabledParameters = normalizeEnabledParameters(source.enabledParameters);
   if (enabledParameters) next.enabledParameters = enabledParameters;
+  if (Array.isArray(source.stopSequences) && source.stopSequences.every((item) => typeof item === "string")) {
+    next.stopSequences = source.stopSequences;
+  }
 
   return Object.keys(next).length > 0 ? next : null;
 }
@@ -237,7 +246,7 @@ export function parseEditableGenerationParameters(raw: unknown): EditableGenerat
  */
 export function pickEditableGenerationParameters(source: GenerationParameters): EditableGenerationParameters {
   const picked: Record<string, unknown> = {};
-  for (const key of [...Object.keys(CHAT_PARAMETER_DEFAULTS), "customHeaders"]) {
+  for (const key of [...Object.keys(CHAT_PARAMETER_DEFAULTS), "customHeaders", "stopSequences"]) {
     const value = (source as unknown as Record<string, unknown>)[key];
     if (value !== undefined) picked[key] = value;
   }
@@ -357,7 +366,12 @@ export function GenerationParametersFields({
         {effectiveHint(key, displayValue)}
       </p>
     ) : null;
-  const { data: managedDefinitions = [] } = useCustomGenerationParameters();
+  const { data: ownDefinitions = [] } = useCustomGenerationParameters();
+  // A custom endpoint or your own server also gets the built-in self-hosted samplers, each off until turned on.
+  const managedDefinitions = definitionsForConnection(
+    ownDefinitions,
+    !!provider && takesSelfHostedParameters({ provider, baseUrl }),
+  );
   const context = {
     provider,
     model,
@@ -392,9 +406,10 @@ export function GenerationParametersFields({
   // send. Elsewhere the built-in field, where it shows, takes the custom one's place. Only the exact key overrides it.
   const customMinP = managedDefinitions.find((definition) => definition.requestKey === "min_p");
   const showMinP = show("minP") && !(customMinP && relevant && !provider);
-  const managedControls = showMinP
-    ? managedDefinitions.filter((definition) => definition !== customMinP)
-    : managedDefinitions;
+  const managedControls = (
+    showMinP ? managedDefinitions.filter((definition) => definition !== customMinP) : managedDefinitions
+  ).filter((definition) => !isSelfHostedDefinition(definition));
+  const selfHostedControls = managedDefinitions.filter(isSelfHostedDefinition);
   // Custom parameters are merged over the built-in field, so while a Model's custom min_p is on, the field edits it
   // and it stays on. A preset's custom values are never sent, so its field always edits its own Min P.
   const sentCustomMinP =
@@ -422,12 +437,35 @@ export function GenerationParametersFields({
   ) => {
     const current = value.managedCustomParameters[definition.id] ?? {
       enabled: false,
-      value: definition.min,
+      value: definition.initial ?? definition.min,
     };
     set("managedCustomParameters", {
       ...value.managedCustomParameters,
       [definition.id]: { ...current, ...patch },
     });
+  };
+
+  const managedControl = (definition: ManagedGenerationParameterDefinition) => {
+    const stored = value.managedCustomParameters[definition.id];
+    const builtIn = isSelfHostedDefinition(definition);
+    return (
+      <ParamInput
+        key={definition.id}
+        label={builtIn ? localizeUi(`generationParameters.selfHosted.${definition.requestKey}`) : definition.name}
+        help={
+          builtIn
+            ? localizeUi("generationParameters.selfHosted.fieldHelp", { key: definition.requestKey })
+            : definition.tooltip
+        }
+        value={stored?.value ?? definition.initial ?? definition.min}
+        onChange={(nextValue) => setManagedParameter(definition, { value: nextValue })}
+        sendEnabled={stored?.enabled === true}
+        onSendChange={(enabled) => setManagedParameter(definition, { enabled })}
+        min={definition.min}
+        max={definition.max}
+        step={definition.step ?? Math.max(0.001, Math.min(1, (definition.max - definition.min) / 100))}
+      />
+    );
   };
 
   return (
@@ -566,24 +604,15 @@ export function GenerationParametersFields({
         </div>
       )}
       {show("customParameters") && managedControls.length > 0 && (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {managedControls.map((definition) => {
-            const stored = value.managedCustomParameters[definition.id];
-            return (
-              <ParamInput
-                key={definition.id}
-                label={definition.name}
-                help={definition.tooltip}
-                value={stored?.value ?? definition.min}
-                onChange={(nextValue) => setManagedParameter(definition, { value: nextValue })}
-                sendEnabled={stored?.enabled === true}
-                onSendChange={(enabled) => setManagedParameter(definition, { enabled })}
-                min={definition.min}
-                max={definition.max}
-                step={Math.max(0.001, Math.min(1, (definition.max - definition.min) / 100))}
-              />
-            );
-          })}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{managedControls.map(managedControl)}</div>
+      )}
+      {show("customParameters") && selfHostedControls.length > 0 && (
+        <div data-self-hosted-parameters="">
+          <span className="inline-flex items-center gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+            {localizeUi("generationParameters.selfHosted.label")}
+            <HelpTooltip text={localizeUi("generationParameters.selfHosted.help")} size="0.625rem" />
+          </span>
+          <div className="mt-1 grid grid-cols-2 gap-2">{selfHostedControls.map(managedControl)}</div>
         </div>
       )}
       <div className="space-y-2">
@@ -670,6 +699,12 @@ export function GenerationParametersFields({
           />
         )}
         {show("customThinkingTags") && effectiveLine("customThinkingTags")}
+        {show("customParameters") && (
+          <StopSequencesInput
+            value={value.stopSequences ?? []}
+            onChange={(nextValue) => set("stopSequences", nextValue)}
+          />
+        )}
         {show("customParameters") && (
           <CustomParametersInput
             value={value.customParameters}
@@ -1056,6 +1091,61 @@ export function CustomParametersInput({
             )}
         </p>
       )}
+    </div>
+  );
+}
+
+const isSelfHostedDefinition = (definition: ManagedGenerationParameterDefinition) =>
+  definition.id.startsWith(SELF_HOSTED_PARAMETER_ID_PREFIX);
+
+/** One stop string per line; "\n" stands for a line break, so "\nUser:" stops before a new "User:" line. */
+export function parseStopSequencesDraft(draft: string): string[] {
+  return draft
+    .split("\n")
+    .map((line) => line.replace(/\\n/g, "\n"))
+    .filter((line) => line.trim().length > 0);
+}
+
+export function stringifyStopSequences(value: readonly string[]): string {
+  return value.map((item) => item.replace(/\n/g, "\\n")).join("\n");
+}
+
+function StopSequencesInput({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
+  const { t: localizeUi } = useUiTranslation();
+  const serialized = stringifyStopSequences(value);
+  const [draft, setDraft] = useState(serialized);
+  const [focused, setFocused] = useState(false);
+  const label = localizeUi("generationParameters.stopSequences.label");
+  useEffect(() => {
+    if (!focused) setDraft(serialized);
+  }, [focused, serialized]);
+  const commit = () => {
+    const next = parseStopSequencesDraft(draft);
+    if (JSON.stringify(next) !== JSON.stringify(value)) onChange(next);
+    setDraft(stringifyStopSequences(next));
+  };
+  return (
+    <div data-stop-sequences="">
+      <span className="inline-flex items-center gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+        {label}
+        <HelpTooltip text={localizeUi("generationParameters.stopSequences.help")} size="0.625rem" />
+      </span>
+      <MacroTextarea
+        value={draft}
+        onFocus={() => setFocused(true)}
+        onChange={setDraft}
+        onBlur={() => {
+          setFocused(false);
+          commit();
+        }}
+        onExpandedClose={commit}
+        rows={2}
+        spellCheck={false}
+        title={label}
+        ariaLabel={label}
+        className={PARAM_TEXTAREA_CLASS}
+        placeholder={focused ? "" : localizeUi("generationParameters.stopSequences.placeholder")}
+      />
     </div>
   );
 }

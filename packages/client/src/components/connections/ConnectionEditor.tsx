@@ -1,5 +1,7 @@
 import { revealConnectionField, takeConnectionFieldFocus } from "../../lib/connection-field-focus";
 import {
+  DEFAULT_GENERATION_PARAMS,
+  isLocalServerAddress,
   DECISION_CONNECTION_TIMEOUT_BOUNDS_MS,
   DECISION_TIMEOUT_MS,
   defaultDecisionStateTokens,
@@ -4230,6 +4232,14 @@ export function ConnectionEditor({
                   {formatContext(localMaxContext)} {localizeUi("ui.connections.connectioneditor.tokens")}
                 </span>
               </div>
+              {/* A server of your own that reported no context size keeps the 128K default, which it may not have. */}
+              {localMaxContext === DEFAULT_GENERATION_PARAMS.maxContext &&
+                (localProvider === "custom" || localProvider === "openai") &&
+                (localTreatAsLocalEndpoint || isLocalServerAddress(localBaseUrl)) && (
+                  <p className="mt-1 text-[0.6875rem] text-[var(--muted-foreground)]" data-local-context-hint="">
+                    {t("connections.editor.localContextHint")}
+                  </p>
+                )}
             </FieldGroup>
           )}
           {/* ── Max output tokens: the connection's output ceiling; Professor Mari's cut-off note opens it here ── */}

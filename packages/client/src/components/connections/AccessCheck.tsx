@@ -4,9 +4,11 @@ import { useTranslation } from "react-i18next";
 import type { AccessCheck } from "../../hooks/use-connections";
 import { cn } from "../../lib/utils";
 import { Spinner } from "../ui/Spinner";
+import { useUIStore } from "../../stores/ui.store";
 
 export type FieldCheckState = "idle" | "checking" | "ok" | "warn" | "bad" | "busy";
-export type FieldCheck = { state: FieldCheckState; text: string };
+/** `guide`: a docs page (and a phrase to find in it) that says how to fix what the line reports. */
+export type FieldCheck = { state: FieldCheckState; text: string; guide?: { doc: string; find: string } };
 
 const IDLE: FieldCheck = { state: "idle", text: "" };
 
@@ -26,7 +28,12 @@ export function accessCheckFields(
 
   let address = IDLE;
   if (input.hasAddress) {
-    if (result.blocked) address = { state: "warn", text: t("connections.check.blocked") };
+    if (result.blocked)
+      address = {
+        state: "warn",
+        text: t("connections.check.blocked"),
+        guide: { doc: "connections/local-self-hosted.md", find: "PROVIDER_LOCAL_URLS_ENABLED" },
+      };
     else if (!result.reachable) address = { state: "warn", text: t("connections.check.noAnswer") };
     else if (result.transient)
       address = { state: "busy", text: t("connections.check.busy", { status: result.status ?? "" }) };
@@ -101,6 +108,22 @@ export function CheckLine({ id, check, onRecheck }: { id: string; check: FieldCh
       )}
     >
       {check.text}
+      {check.guide && (
+        <>
+          {" "}
+          <button
+            type="button"
+            onClick={() =>
+              useUIStore
+                .getState()
+                .openModal("docs-viewer", { initialDoc: check.guide!.doc, initialSearchTerm: check.guide!.find })
+            }
+            className="font-medium text-[var(--foreground)] underline decoration-[var(--muted-foreground)] underline-offset-2 hover:decoration-[var(--foreground)]"
+          >
+            {t("connections.check.blockedGuide")}
+          </button>
+        </>
+      )}
       {onRecheck && (check.state === "warn" || check.state === "bad" || check.state === "busy") && (
         <>
           {" · "}

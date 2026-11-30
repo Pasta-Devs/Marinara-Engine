@@ -2095,6 +2095,8 @@ export function usePeekPrompt() {
           finishReason?: string | null;
         } | null;
         gameToolPlanning?: GameToolPlanningInfo | null;
+        /** The saved reply's request body as it went out (chat completions services). */
+        requestBody?: Record<string, unknown> | null;
         agentNote?: string;
         decisions?: { unanswered: string[]; dropped?: string[]; decisionModelSet: boolean };
       }>(`/chats/${chatId}/peek-prompt`, messageId ? { messageId } : current ? { current } : {});

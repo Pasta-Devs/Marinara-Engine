@@ -61,6 +61,7 @@ import {
 import { isDebugAgentsEnabled } from "../../../config/runtime-config.js";
 import { getOpenCodeSessionId } from "../../../utils/opencode-session.js";
 import { isLocalInferenceBaseUrl } from "../../../middleware/ip-allowlist.js";
+import { resolveLoadedLocalModel } from "../local-context-limit.js";
 import { normalizeCachingAtDepth } from "./anthropic.provider.js";
 import {
   applyGlmThinkingParameters,
@@ -289,6 +290,21 @@ export function isCustomGatewayReasoningModel(model: string): boolean {
     /^kimi-k(?:[3-9]|2(?:\.[5-9]|.*thinking))/u.test(id) ||
     id.startsWith("grok-3-mini") ||
     isXaiConfigurableReasoningModel(id)
+  );
+}
+
+/**
+ * Whether a reasoning level other than Off reaches a server on this computer or network through a custom endpoint
+ * (see applyChatCompletionsReasoning): only for the model families that take one wherever they run. Other local models
+ * get no level; Off still goes out, as reasoning_effort "none" and chat_template_kwargs.enable_thinking=false.
+ */
+export function localCustomEndpointSendsReasoningLevel(model: string): boolean {
+  return (
+    /^kimi-k3(?:$|[-:])/u.test(bareCapabilityModelId(model)) ||
+    isClaudeStrictRequestModel(model) ||
+    isOpenAIGpt6Model(model) ||
+    isOpenAIAlwaysNoSamplingModel(model) ||
+    isOpenAIAlwaysReasoningGpt5Model(model)
   );
 }
 
@@ -1171,14 +1187,17 @@ export class OpenAIProvider extends BaseLLMProvider {
     for (const field of refusedParameterFields(refusalService, options.model)) {
       if (!isExplicit(field)) delete body[field];
     }
-    const send = () =>
-      llmFetch(url, {
+    const send = () => {
+      const json = JSON.stringify(body);
+      options.onRequestBody?.(JSON.parse(json) as Record<string, unknown>);
+      return llmFetch(url, {
         method: "POST",
         headers: this.buildHeaders(),
-        body: JSON.stringify(body),
+        body: json,
         bufferResponse: !stream,
         ...(options.signal ? { signal: options.signal } : {}),
       });
+    };
     let response = await send();
     if (response.ok) return response;
     let errorText = await response.text();
@@ -2216,7 +2235,19 @@ export class OpenAIProvider extends BaseLLMProvider {
       });
   }
 
+  /** A Default model (no model id) on a self-hosted Ollama or LM Studio is sent as the model that server has loaded. */
+  private async withLoadedModel(options: ChatOptions): Promise<ChatOptions> {
+    if (options.model?.trim()) return options;
+    const model = await resolveLoadedLocalModel({
+      provider: this.providerKind,
+      baseUrl: this.baseUrl,
+      apiKey: this.apiKey,
+    });
+    return model ? { ...options, model } : options;
+  }
+
   async *chat(messages: ChatMessage[], options: ChatOptions): AsyncGenerator<string, LLMUsage | void, unknown> {
+    options = await this.withLoadedModel(options);
     const suppressModelParameters = this.shouldSuppressModelParameters(options);
     const configuredMaxTokens = this.applyMaxTokensCap(options.maxTokens ?? 4096);
     const contextFit = this.fitMessagesToContext(messages, { ...options, maxTokens: configuredMaxTokens });
@@ -2514,6 +2545,7 @@ export class OpenAIProvider extends BaseLLMProvider {
   }
 
   private async chatCompleteOnce(messages: ChatMessage[], options: ChatOptions): Promise<ChatCompletionResult> {
+    options = await this.withLoadedModel(options);
     const suppressModelParameters = this.shouldSuppressModelParameters(options);
     const configuredMaxTokens = this.applyMaxTokensCap(options.maxTokens ?? 4096);
     const contextFit = this.fitMessagesToContext(messages, { ...options, maxTokens: configuredMaxTokens });

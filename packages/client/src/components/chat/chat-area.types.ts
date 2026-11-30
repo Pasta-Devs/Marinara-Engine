@@ -86,6 +86,8 @@ export type PeekPromptData = {
     durationMs?: number | null;
     finishReason?: string | null;
   } | null;
+  /** The saved reply's request body as it went out (chat completions services). */
+  requestBody?: Record<string, unknown> | null;
   agentNote?: string;
   /** R2: the checkup of the reply this prompt produced, shown in the Peek header. */
   checkup?: { findings: ReplyCheckupFinding[]; onLink: (link: ReplyCheckupLink) => void };

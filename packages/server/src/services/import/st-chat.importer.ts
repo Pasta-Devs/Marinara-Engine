@@ -347,6 +347,7 @@ function sillyTavernUserName(header: STChatHeader, lines: string[]): string | nu
 const INTERNAL_EXTRA_KEYS = new Set([
   "advancedMemoryReceipt",
   "cachedPrompt",
+  "cachedRequestBody",
   "chatCompletionsReasoning",
   "chatSummaryFingerprint",
   "contextInjections",

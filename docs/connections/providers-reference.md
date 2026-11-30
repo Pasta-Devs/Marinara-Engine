@@ -2,7 +2,7 @@
 
 This page is a reference for the main services Marinara Engine can connect to: where to get its API key, its default address, and its quirks. To add an account step by step, read [Connecting to an AI Provider](connecting-to-a-provider.md) first.
 
-You choose a service after **Add connection**, on the tab for what it makes: **Text**, **Image**, **Video**, **Voice**, or **Decision**. Typing in the search box looks through every tab. The list uses the name shown below. The address is the web address Marinara sends requests to. It is called **Address** in the account editor and **Base URL** in the model editor. Marinara fills it in for known services. Change it only for a proxy or a server you run.
+You choose a service after **New connection**, on the tab for what it makes: **Text**, **Image**, **Video**, **Voice**, or **Decision**. Typing in the search box looks through every tab. The list uses the name shown below. The address is the web address Marinara sends requests to. It belongs to the account: click **Key, address, balance** on the account card to open **Edit account**, where it is called **Address**. Marinara fills it in for known services. Change it only for a proxy or a server you run. A model uses its account's address; for a proxy with one path per provider, click **+ Own address** in the model editor to give one model another path on the same server.
 
 Models change often, so this page does not list them. After you connect, the model list loads in the picker. Click **Refresh model list** in the picker to reload it.
 
@@ -164,9 +164,11 @@ The model list shows the models that volunteers run at the moment, so it changes
 
 ### OpenAI-compatible
 
-**OpenAI-compatible** connects a server or proxy that accepts the OpenAI request format, such as Ollama, LM Studio, or KoboldCpp. In the **Add connection** list it appears as **OpenAI-compatible address**. The key can stay empty for most local servers. You enter the address. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md). For the small model Marinara runs by itself, see [Built-in Model Setup](local-model.md).
+**OpenAI-compatible** connects a server or proxy that accepts the OpenAI request format, such as Ollama, LM Studio, or KoboldCpp. In the **New connection** list it appears as **OpenAI-compatible address**. The key can stay empty for most local servers. You enter the address. It takes chat completions only (`/v1/chat/completions`); the server applies its own chat template. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md). For the small model Marinara runs by itself, see [Built-in Model Setup](local-model.md).
 
 ## Images and video
+
+NovelAI is an image service only for now: it has no chat tile.
 
 Under **Images & video**, each tile has its own address and its own rule about whether a key is needed. The tiles are Stability AI, Together AI, NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, and local servers: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things, and Block Entropy. Draw Things, ComfyUI, SwarmUI, SD Web UI, and RunPod are tagged **Self-hosted**.
 
@@ -195,7 +197,7 @@ To choose the speech account Marinara uses by default, click the **Voice (Text t
 
 ## Music & Sound Effects
 
-This account type makes instrumental music and sound effects, separately from speech. The **Add connection** list has no entry for it. These accounts come from an upgrade (see below) or an import. You edit one with **Edit model**, where you pick its service and turn on **Music generation**, **Sound-effect generation**, or both. Game setup asks for one in **Music & Sound Effects account**, and its default choice is **Use the default Music & Sound Effects account**.
+This account type makes instrumental music and sound effects, separately from speech. The **New connection** list has no entry for it. These accounts come from an upgrade (see below) or an import. You edit one with **Edit model**, where you pick its service and turn on **Music generation**, **Sound-effect generation**, or both. Game setup asks for one in **Music & Sound Effects account**, and its default choice is **Use the default Music & Sound Effects account**.
 
 The services:
 

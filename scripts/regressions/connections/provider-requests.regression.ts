@@ -381,6 +381,42 @@ const cases: RegressionCase[] = [
           assert.equal(cohere.model, "command-a-plus-05-2026");
           assert.equal(cohere.reasoning_effort, "high");
         }
+        // Advanced Parameters says a level is not sent to a custom endpoint on your own server exactly when the
+        // request leaves it out (the address here is local).
+        const { localCustomEndpointSendsReasoningLevel } =
+          await import("../../../packages/server/src/services/llm/providers/openai.provider.js");
+        for (const model of [
+          "llama-3-8b",
+          "qwen3-8b",
+          "glm-4.6",
+          "kimi-k3",
+          "gpt-5",
+          "gpt-6.1-sol",
+          "claude-opus-4-6",
+        ]) {
+          const body = await request("custom", model, "high");
+          const sent = body.reasoning_effort !== undefined || body.reasoning !== undefined;
+          assert.equal(localCustomEndpointSendsReasoningLevel(model), sent, `${model}: preview matches the request`);
+        }
+        // Peek prompt's "Copy request JSON" gets the body exactly as it went out.
+        let reported: Record<string, unknown> | undefined;
+        const custom = createLLMProvider("custom", "http://127.0.0.1:7860/v1", "fixture");
+        try {
+          for await (const _chunk of custom.chat([{ role: "user", content: "Hi" }], {
+            model: "llama-3-8b",
+            stream: false,
+            stop: ["\nUser:"],
+            customParameters: { dry_multiplier: 0.8 },
+            onRequestBody: (body) => (reported = body),
+          })) {
+            /* drain */
+          }
+        } catch {
+          /* The stub rejects after capturing the real request. */
+        }
+        assert.deepEqual(reported, captured);
+        assert.deepEqual(reported?.stop, ["\nUser:"]);
+        assert.equal(reported?.dry_multiplier, 0.8);
       } finally {
         globalThis.fetch = originalFetch;
       }

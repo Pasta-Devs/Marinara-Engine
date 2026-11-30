@@ -1,6 +1,8 @@
 import {
   capabilityModelId,
+  definitionsForConnection,
   isClaudeNoSamplingModel,
+  takesSelfHostedParameters,
   normalizeThinkingTagPairs,
   resolveManagedGenerationParameters,
   resolveProviderReasoningEffort,
@@ -45,6 +47,7 @@ type GenerationConnection = {
   defaultParameters?: unknown;
   claudeFastMode?: unknown;
   treatAsLocalEndpoint?: unknown;
+  baseUrl?: string | null;
 };
 
 type GenerationParameterValues = {
@@ -69,7 +72,8 @@ type GenerationParameterValues = {
 };
 
 export type GenerationParameterArgs = {
-  connection: Pick<GenerationConnection, "provider" | "model" | "maxTokensOverride" | "defaultParameters">;
+  connection: Pick<GenerationConnection, "provider" | "model" | "maxTokensOverride" | "defaultParameters"> &
+    Partial<Pick<GenerationConnection, "baseUrl" | "treatAsLocalEndpoint">>;
   chatMode: string;
   isSceneChat: boolean;
   chatParameters: unknown;
@@ -154,7 +158,8 @@ export function resolveGenerationParameters(args: GenerationParameterArgs): Reso
       for (const key of Object.keys(params.enabledParameters)) parameterSources[`send:${key}`] = source;
     }
     if (Array.isArray(params.stopSequences)) {
-      runtime.stopSequences = params.stopSequences.map((value) => value.trim()).filter((value) => value.length > 0);
+      // Kept as written: a leading newline ("\nUser:") is part of a stop string.
+      runtime.stopSequences = params.stopSequences.filter((value) => value.trim().length > 0);
     }
 
     for (const key of Object.keys(runtime) as Array<keyof typeof runtime>) {
@@ -176,7 +181,8 @@ export function resolveGenerationParameters(args: GenerationParameterArgs): Reso
   runtime.customParameters = mergeCustomParameters(
     runtime.customParameters,
     resolveManagedGenerationParameters(
-      args.managedParameterDefinitions,
+      // The self-hosted samplers apply only where the Advanced parameters show them (custom or own-server endpoints).
+      definitionsForConnection(args.managedParameterDefinitions, takesSelfHostedParameters(args.connection)),
       connectionParams?.managedCustomParameters,
       chatParams?.managedCustomParameters,
     ),
@@ -261,7 +267,8 @@ export function resolveGenerationParameters(args: GenerationParameterArgs): Reso
  * early from the base level (the preset's, or the default without one).
  */
 export function resolveReasoningMacroValue(args: {
-  connection: Pick<GenerationConnection, "provider" | "model" | "maxTokensOverride" | "defaultParameters">;
+  connection: Pick<GenerationConnection, "provider" | "model" | "maxTokensOverride" | "defaultParameters"> &
+    Partial<Pick<GenerationConnection, "baseUrl" | "treatAsLocalEndpoint">>;
   chatMode: string;
   isSceneChat: boolean;
   chatParameters: unknown;
