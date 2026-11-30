@@ -37,6 +37,11 @@ export interface FeatureEntry {
   guide: string;
   /** What Show me does: the first action, else the guide. */
   actions: readonly FeatureAction[];
+  /**
+   * "guide": Enter on the row opens the guide even when an action opens a page; the page is a row of its own.
+   * For answers that are explained first ("Coming from Character.AI"), not a place named outright.
+   */
+  enter?: "guide";
 }
 
 const key = (id: string, part: string) => `featureFinder.${id}.${part}`;
@@ -110,14 +115,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     name: "Presets",
     summary:
       "The prompt the AI gets, as sections in order, plus starting sampler settings such as temperature. Library > Presets.",
-    sillyTavern: [
-      "chat completion preset",
-      "ai response configuration",
-      "prompt manager",
-      "sampler",
-      "sampler setting",
-      "completion preset",
-    ],
+    sillyTavern: ["chat completion preset", "ai response configuration", "prompt manager", "completion preset"],
     plain: ["prompt order", "prompt section"],
     guide: "prompts/presets.md",
     actions: [
@@ -145,11 +143,12 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     plain: ["several characters", "multiple characters", "more than one character"],
     guide: "chats/group-chats.md",
   }),
+  // LX-1: Marinara speaks chat completion only. "text completion" used to find Connections, as if it were there.
   feature({
     id: "instruct",
-    name: "Instruct and context templates",
+    name: "Text completion and instruct templates",
     summary:
-      "Not needed here: Marinara sends chat messages and the model's server applies its own template. A preset lays out the prompt.",
+      "Not in Marinara: it uses chat completion only, so there is no text completion, instruct or context template. A local server needs its OpenAI-compatible chat endpoint, and applies the model's own template.",
     sillyTavern: [
       "instruct",
       "instruct mode",
@@ -157,9 +156,11 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
       "context template",
       "advanced formatting",
       "story string",
+      "text completion",
+      "text completion api",
     ],
     plain: [],
-    guide: "data/coming-from-sillytavern.md",
+    guide: "data/coming-from-sillytavern.md#things-that-work-differently",
   }),
   feature({
     id: "authorsNotes",
@@ -188,7 +189,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     id: "quickReplies",
     name: "Quick replies and slash commands",
     summary: "One-click Send alternatives (impersonate, guided replies) next to Send, and commands you type with /.",
-    sillyTavern: ["quick reply", "quick replies", "qr", "stscript"],
+    sillyTavern: ["quick reply", "quick replies", "qr"],
     plain: ["canned reply", "reply button"],
     guide: "chats/guided-and-impersonate.md",
     actions: [
@@ -242,7 +243,19 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     name: "Memory recall and summaries",
     summary: "Bring old messages back when a long chat outgrows what the model can read at once.",
     sillyTavern: ["summarize", "vector storage", "data bank", "chat vectorization"],
-    plain: ["long term memory", "ai forgets", "forgets things", "forgetting", "remember older messages"],
+    plain: [
+      "long term memory",
+      "memory",
+      "ai forgets",
+      "forgets things",
+      "forgetting",
+      "forget",
+      "forgot",
+      "character forget",
+      "remember",
+      "doesnt remember",
+      "remember older messages",
+    ],
     guide: "agents/memory.md",
     actions: [
       {
@@ -256,7 +269,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     id: "connections",
     name: "Connections",
     summary: "Link Marinara to an AI provider or a local model. Each connection keeps its own models.",
-    sillyTavern: ["connection profile", "api connection", "chat completion source", "text completion"],
+    sillyTavern: ["connection profile", "api connection", "chat completion source"],
     plain: ["api key", "ai provider"],
     guide: "connections/connecting-to-a-provider.md",
     actions: [
@@ -304,6 +317,244 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
         step: { kind: "target", target: { kind: "settings", tab: "appearance" } },
       },
     ],
+  }),
+  // AU-18 / CA-10 / ST-8: everyday questions whose first answer was a developer page or the wrong feature.
+  feature({
+    id: "changeModel",
+    name: "Change the model",
+    summary:
+      "A new chat uses your Main model. Pick another for one chat with the model button in the message box, or change Main in Connections.",
+    sillyTavern: [],
+    plain: ["change model", "change the model", "switch model", "different model", "choose a model", "pick a model"],
+    guide: "connections/connecting-to-a-provider.md#choosing-a-model-for-one-chat",
+  }),
+  feature({
+    id: "deleteChat",
+    name: "Delete a chat",
+    summary:
+      "Right-click the chat in the chat list, or press and hold it, and choose Delete. Deleting a chat is permanent.",
+    sillyTavern: [],
+    plain: ["delete chat", "delete a chat", "remove chat", "delete conversation"],
+    guide: "chats/managing-chats.md#delete-a-chat",
+  }),
+  feature({
+    id: "undo",
+    name: "Undo a deleted message",
+    summary:
+      "A deleted message goes to the chat's Trash: press Undo on the notice, or Restore it from the Trash tab of the chat's message search within 30 days.",
+    sillyTavern: [],
+    plain: ["undo", "undelete", "restore message", "deleted message", "deleted by mistake", "recover message"],
+    guide: "chats/messages.md#delete-a-message",
+  }),
+  feature({
+    id: "exportChat",
+    name: "Export a chat",
+    summary:
+      "Chat settings > Chat Branches has the export buttons: JSONL, Text, Markdown or Story. Export a range saves only some messages.",
+    sillyTavern: [],
+    plain: ["export chat", "export a chat", "save chat", "download chat", "chat export"],
+    guide: "chats/export-import.md#export-a-single-chat",
+  }),
+  feature({
+    id: "generationParameters",
+    name: "Temperature and samplers",
+    summary:
+      "Temperature, Top P, penalties and the other sampler settings: in a preset's Parameters, a chat's settings or the account. DRY, XTC and other extras go in Custom Parameters.",
+    sillyTavern: [
+      "sampler",
+      "sampler setting",
+      "dry",
+      "dry sampler",
+      "xtc",
+      "mirostat",
+      "top a",
+      "min p",
+      "repetition penalty",
+      "rep pen",
+    ],
+    plain: ["temperature", "creativity", "randomness", "generation parameter", "generation setting"],
+    guide: "prompts/generation-parameters.md#each-parameter-in-plain-language",
+  }),
+  feature({
+    id: "freeModels",
+    name: "Is it free?",
+    summary:
+      "Marinara is free; you pay what your AI service charges. OpenRouter has free models, and AI Horde runs chat models for free.",
+    sillyTavern: [],
+    plain: ["free", "free model", "is it free", "cost", "price", "pricing", "how much", "do i have to pay"],
+    guide: "FAQ.md#do-i-have-to-pay-to-use-marinara",
+    actions: [
+      {
+        id: "horde",
+        label: "Read about AI Horde",
+        step: { kind: "docs", path: "connections/providers-reference.md#ai-horde" },
+      },
+    ],
+  }),
+  feature({
+    id: "cardBrowser",
+    name: "Find characters online",
+    summary:
+      "The Card browser finds and imports character cards from ChubAI, JannyAI, Pygmalion and more: Library > Characters > Browse online.",
+    sillyTavern: [],
+    plain: [
+      "browse characters",
+      "browse character",
+      "find characters",
+      "find bots",
+      "find bot",
+      "download characters",
+      "more characters",
+      "new characters",
+      "bot browser",
+      "card browser",
+      "chub",
+      "chubai",
+      "chub ai",
+      "jannyai",
+      "pygmalion",
+    ],
+    guide: "characters/bot-browser.md",
+    actions: [
+      {
+        id: "open",
+        label: "Browse characters online",
+        step: { kind: "target", target: { kind: "surface", surface: "card-downloads" } },
+      },
+    ],
+  }),
+  feature({
+    id: "characterAi",
+    name: "Coming from Character.AI or JanitorAI",
+    summary:
+      "How Marinara differs, where to find characters (the Card browser), and which AI service to connect first.",
+    sillyTavern: [],
+    plain: [
+      "character ai",
+      "characterai",
+      "c ai",
+      "cai",
+      "janitor",
+      "janitorai",
+      "janitor ai",
+      "jllm",
+      "coming from character ai",
+      "coming from janitor",
+    ],
+    guide: "data/coming-from-character-ai.md",
+    enter: "guide",
+    actions: [
+      {
+        id: "browse",
+        label: "Browse characters online",
+        step: { kind: "target", target: { kind: "surface", surface: "card-downloads" } },
+      },
+    ],
+  }),
+  feature({
+    id: "walkthroughs",
+    name: "Replay the welcome tour",
+    summary:
+      "Settings > General > Confirmations & Help > Walkthroughs replays the welcome tour, this device's walkthrough or a chat mode's help.",
+    sillyTavern: [],
+    plain: [
+      "replay tutorial",
+      "replay the tutorial",
+      "replay tour",
+      "welcome tour",
+      "tour",
+      "restart tutorial",
+      "tutorial again",
+      "show tutorial",
+    ],
+    guide: "home/tutorial.md",
+    actions: [
+      {
+        id: "open",
+        label: "Open Walkthroughs",
+        step: { kind: "target", target: { kind: "settings", tab: "general", controlId: "replay-walkthroughs" } },
+      },
+    ],
+  }),
+  feature({
+    id: "continueReply",
+    name: "Continue a reply",
+    summary: "Open ⋯ on the last AI reply and pick Continue, or send /continue. The model picks up where it stopped.",
+    sillyTavern: ["continue"],
+    plain: ["continue reply", "continue message", "keep writing", "reply cut off", "unfinished reply"],
+    guide: "chats/messages.md#continue-a-reply",
+  }),
+  feature({
+    id: "impersonate",
+    name: "Impersonate",
+    summary: "In Roleplay, send /impersonate (or /imp) and the model writes your next message as your persona.",
+    sillyTavern: ["impersonate", "impersonation"],
+    plain: ["write as me", "write my reply", "reply for me"],
+    guide: "chats/guided-and-impersonate.md#write-your-reply-with-impersonate",
+  }),
+  feature({
+    id: "hideMessage",
+    name: "Hide a message from the AI",
+    summary:
+      "Hide from AI keeps a message out of the prompt while it stays on screen. /hide and /unhide do a range.",
+    sillyTavern: ["hide message", "ghost message", "unhide"],
+    plain: ["hide from ai", "exclude message", "skip message"],
+    guide: "chats/messages.md#hide-a-message-from-the-ai",
+  }),
+  // ST-8: SillyTavern words with no Marinara equivalent get a short, true answer instead of a near miss.
+  feature({
+    id: "cfg",
+    name: "CFG (classifier-free guidance)",
+    summary:
+      "Not in Marinara: chat replies have no CFG scale or negative prompt. Write standing rules into the preset or an Author's Note instead.",
+    sillyTavern: ["cfg", "cfg scale", "classifier free guidance"],
+    plain: [],
+    guide: "data/coming-from-sillytavern.md#things-that-work-differently",
+  }),
+  feature({
+    id: "logitBias",
+    name: "Logit bias",
+    summary:
+      "Not in Marinara as a setting. For a service that accepts logit_bias, add it as a Custom Parameter (JSON).",
+    sillyTavern: ["logit bias", "banned token", "token bias"],
+    plain: [],
+    guide: "prompts/generation-parameters.md#custom-parameters",
+  }),
+  feature({
+    id: "stscript",
+    name: "STscript",
+    summary:
+      "Not in Marinara: there is no scripting language. Slash commands run one action each, and Quick replies add one-click actions next to Send.",
+    sillyTavern: ["stscript", "st script", "scripting"],
+    plain: [],
+    guide: "chats/slash-commands.md",
+  }),
+  feature({
+    id: "jailbreak",
+    name: "Jailbreak prompt",
+    summary:
+      "There is no separate jailbreak field: put those instructions in a section of your preset, or in the character's System Prompt.",
+    sillyTavern: ["jailbreak", "jailbreak prompt", "jb", "nsfw prompt"],
+    plain: [],
+    guide: "prompts/presets.md",
+  }),
+  feature({
+    id: "characterNote",
+    name: "Character's Note",
+    summary:
+      "It is the character's Depth Prompt here: text put a chosen number of messages back in the chat. In the character editor's Advanced settings.",
+    sillyTavern: ["character note", "characters note"],
+    plain: ["depth prompt"],
+    guide: "characters/creating-and-editing-characters.md#advanced-tab",
+  }),
+  feature({
+    id: "autoMode",
+    name: "Auto mode",
+    summary:
+      "No auto mode: you pick who speaks next with Trigger Response. In a Conversation group, Character Exchanges lets characters talk to each other on their own.",
+    sillyTavern: ["auto mode", "automode", "group auto mode"],
+    plain: [],
+    guide: "chats/group-chats.md",
   }),
   feature({
     id: "sillyTavern",

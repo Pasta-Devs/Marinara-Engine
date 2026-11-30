@@ -356,6 +356,24 @@ assert.deepEqual(
   ["docs", "professor-fallback"],
   "a bare search keeps the docs group above Ask Mari",
 );
+// ST-11: a chat named exactly what was typed leads, above a feature row that matched one word inside it.
+const exactChatPresentation = presentCommandCenterResults(
+  [
+    { id: "feature:branches", title: "Branches", category: "docs", group: "features", score: 900 },
+    { id: "chat:seraphina", title: "Seraphina - checkpoint 1", category: "chat", score: 324 },
+  ],
+  { query: "Seraphina - checkpoint 1" },
+);
+assert.equal(exactChatPresentation.results[0]?.id, "chat:seraphina", "the exact chat title is the first row");
+assert.equal(exactChatPresentation.groups[0]?.id, "top-hit");
+const partialChatPresentation = presentCommandCenterResults(
+  [
+    { id: "feature:branches", title: "Branches", category: "docs", group: "features", score: 900 },
+    { id: "chat:seraphina", title: "Seraphina - checkpoint 1", category: "chat", score: 210 },
+  ],
+  { query: "checkpoint" },
+);
+assert.equal(partialChatPresentation.results[0]?.id, "feature:branches", "a word inside a title keeps the feature");
 assert.equal(
   reconcileActiveResultId(
     null,

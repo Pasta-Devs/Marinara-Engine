@@ -64,6 +64,8 @@ In the selection bar, click messages to add them. **Select all messages above** 
 
 System messages, such as a "joined the chat" line, delete with one click and no dialog.
 
+Deleted messages go to the chat's Trash. To bring one back, click **Undo** on the notice, or **Restore** it in the **Trash** tab of the chat's message search within 30 days.
+
 ## Swipes: alternate replies
 
 A swipe is one version of an AI reply. One message can hold several, so you can compare answers and keep the one you like. A swipe control appears once a message has two or more. It shows the active swipe and the total, such as "2/4".

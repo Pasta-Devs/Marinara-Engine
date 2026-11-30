@@ -218,6 +218,7 @@ const DOC_ORDER: Record<string, string[]> = {
   data: [
     "coming-from-sillytavern.md",
     "importing-from-sillytavern.md",
+    "coming-from-character-ai.md",
     "backup-and-restore.md",
     "where-data-is-stored.md",
     "clearing-data.md",
@@ -273,7 +274,49 @@ interface DocSearchResult extends DocSummary {
 export function rankDocSearchResults(results: DocSearchResult[], needles: string[]): DocSearchResult[] {
   const titleWords = (doc: DocSearchResult) =>
     needles.filter((needle) => doc.title.toLowerCase().includes(needle)).length;
-  return results.sort((a, b) => titleWords(b) - titleWords(a) || b.matches - a.matches || a.path.localeCompare(b.path));
+  // AU-18 / NB-14: guides written for developers, contributors, ruleset and theme authors only mention everyday
+  // words in passing, so they go below the user guides unless their own title is what was searched.
+  const demoted = (doc: DocSearchResult) => (isAuthorDoc(doc.path) && titleWords(doc) === 0 ? 1 : 0);
+  return results.sort(
+    (a, b) =>
+      demoted(a) - demoted(b) || titleWords(b) - titleWords(a) || b.matches - a.matches || a.path.localeCompare(b.path),
+  );
+}
+
+/** Folders and guides written for people who build on Marinara rather than use it. */
+const AUTHOR_DOC_DIRS = ["development/", "contrib/", "evidence/", "pr-evidence/"];
+const AUTHOR_DOC_FILES = new Set([
+  "appearance/theme-author-guide.md",
+  "appearance/card-css-theming.md",
+  "extending/writing-personal-extensions.md",
+  "extending/writing-creature-packs.md",
+  "extending/writing-rulesets.md",
+]);
+export function isAuthorDoc(path: string): boolean {
+  const lower = path.toLowerCase();
+  return (
+    AUTHOR_DOC_DIRS.some((dir) => lower.startsWith(dir)) ||
+    AUTHOR_DOC_FILES.has(lower) ||
+    lower.startsWith("extending/ruleset-")
+  );
+}
+
+/**
+ * A Markdown line as it reads: link targets, images, HTML tags and emphasis marks dropped, so a search snippet
+ * never shows `](../guide.md)` or `<kbd>` (NB-14).
+ */
+export function plainDocLine(line: string): string {
+  return line
+    .replace(/<kbd>([^<]*)<\/kbd>/gi, "$1")
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/<[^>]+>/g, "")
+    .replace(/^\s*(?:#{1,6}|[-*+]|\d+\.|>)\s+/, "")
+    .replace(/\*\*|__|`/g, "")
+    .replace(/^\s*\|\s*|\s*\|\s*$/g, "")
+    .replace(/\s*\|\s*/g, " · ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /** Max snippet lines returned per document */
@@ -359,15 +402,21 @@ function rankIn(list: string[] | undefined, value: string): number {
   return index === -1 ? Number.MAX_SAFE_INTEGER : index;
 }
 
-// Root-level guides first (pinned ones ahead of the rest), then category
-// folders in DIR_ORDER, each folder's docs in DOC_ORDER reading order.
+// Getting started ("home") first, then the root-level FAQ / install / server guides (pinned ones ahead of the
+// rest), then category folders in DIR_ORDER, each folder's docs in DOC_ORDER reading order (CA-15).
 // Alphabetical fallbacks keep unlisted folders and files browsable.
-function docSortKey(doc: DocSummary): [number, number, string, number, string] {
+export function docSortKey(doc: Pick<DocSummary, "dir" | "path">): [number, number, string, number, string] {
   if (doc.dir === "") {
-    return [0, rankIn(PINNED_DOCS, doc.path), "", 0, doc.path];
+    return [1, rankIn(PINNED_DOCS, doc.path), "", 0, doc.path];
   }
   const fileName = doc.path.slice(doc.dir.length + 1);
-  return [1, rankIn(DIR_ORDER, doc.dir), doc.dir, rankIn(DOC_ORDER[doc.dir], fileName), fileName];
+  return [
+    doc.dir === "home" ? 0 : 2,
+    rankIn(DIR_ORDER, doc.dir),
+    doc.dir,
+    rankIn(DOC_ORDER[doc.dir], fileName),
+    fileName,
+  ];
 }
 
 // ──────────────────────────────────────────────
@@ -655,7 +704,10 @@ export async function docsRoutes(app: FastifyInstance) {
           if (!hitNeedle) return;
           matches++;
           if (snippets.length < MAX_SNIPPETS_PER_DOC) {
-            snippets.push({ line: index + 1, text: toSnippet(line, lowerLine.indexOf(hitNeedle)) });
+            // The snippet is the line as it reads; a hit only inside a link target falls back to its start.
+            const plain = plainDocLine(line);
+            const at = plain.toLowerCase().indexOf(hitNeedle);
+            snippets.push({ line: index + 1, text: toSnippet(plain, Math.max(0, at)) });
           }
         });
 

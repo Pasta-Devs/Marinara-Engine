@@ -27,7 +27,7 @@ process.env.DATA_DIR = fixtureRoot;
 
 const { normalizeDocsLanguage, DEFAULT_DOCS_LANGUAGE, DOCS_LANGUAGE_LABELS, docsLanguageDirection } =
   await import("../../../packages/shared/src/constants/docs-languages.ts");
-const { rankDocSearchResults, resolvePhysical, supportedDocLanguages } =
+const { docSortKey, plainDocLine, rankDocSearchResults, resolvePhysical, supportedDocLanguages } =
   await import("../../../packages/server/src/routes/docs.routes.ts");
 const {
   checkDocsPackConsistency,
@@ -263,4 +263,58 @@ try {
     ["Lorebook Empty States", "Lorebooks Overview", "Writing Game Mode Rulesets"],
     "the title with both query words leads, and a body-only match ranks last",
   );
+}
+
+// AU-18 / NB-14: developer, contributor, ruleset and theme author guides go below user guides for an everyday
+// word, unless their own title is what was searched.
+{
+  const doc = (title: string, path: string, matches: number) =>
+    ({ title, path, matches, snippets: [], language: "en" }) as never;
+  const ranked = rankDocSearchResults(
+    [
+      doc("Architecture Map", "development/architecture-map.md", 30),
+      doc("Writing Rulesets", "extending/writing-rulesets.md", 20),
+      doc("Theme Author Guide", "appearance/theme-author-guide.md", 12),
+      doc("Managing Your Chat List", "chats/managing-chats.md", 2),
+      doc("Message Actions", "chats/messages.md", 4),
+    ],
+    ["delete", "chat"],
+  );
+  assert.deepEqual(
+    ranked.map((result) => result.path),
+    [
+      "chats/managing-chats.md",
+      "chats/messages.md",
+      "development/architecture-map.md",
+      "extending/writing-rulesets.md",
+      "appearance/theme-author-guide.md",
+    ],
+    "user guides lead; author guides follow by hits",
+  );
+  const rulesets = rankDocSearchResults(
+    [doc("Game Mode: Combat", "game/combat.md", 9), doc("Writing Rulesets", "extending/writing-rulesets.md", 3)],
+    ["rulesets"],
+  );
+  assert.equal(rulesets[0]!.path, "extending/writing-rulesets.md", "an author guide named by the search still leads");
+}
+
+// NB-14: a snippet is the line as it reads.
+assert.equal(
+  plainDocLine("- See [Chat Branches](../chats/branches.md) and press <kbd>Ctrl</kbd>+<kbd>K</kbd>."),
+  "See Chat Branches and press Ctrl+K.",
+);
+assert.equal(plainDocLine("| **Main** | Writes replies |"), "Main · Writes replies");
+
+// CA-15: Getting started leads the docs index, then the FAQ and install guides, then the folders.
+{
+  const order = [
+    { dir: "connections", path: "connections/local-model.md" },
+    { dir: "", path: "INSTALLATION.md" },
+    { dir: "home", path: "home/welcome.md" },
+    { dir: "", path: "FAQ.md" },
+  ]
+    .map((entry) => ({ entry, key: docSortKey(entry) }))
+    .sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1])
+    .map(({ entry }) => entry.path);
+  assert.deepEqual(order, ["home/welcome.md", "FAQ.md", "INSTALLATION.md", "connections/local-model.md"]);
 }
