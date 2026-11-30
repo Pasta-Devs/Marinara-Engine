@@ -1,0 +1,120 @@
+// ──────────────────────────────────────────────
+// SillyTavern lorebook links: a card's World Info book, a persona's book, extra books per character and the
+// books on for every chat. SillyTavern links them by the book's name; here a lorebook links by id, so an import
+// finds the lorebook of that name and links it.
+// ──────────────────────────────────────────────
+import type { DB } from "../../db/connection.js";
+import { normalizeTextForMatch } from "@marinara-engine/shared";
+import { createCharactersStorage } from "../storage/characters.storage.js";
+import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
+
+type LorebookRow = { id: string; name: string; characterIds: string[]; personaIds: string[]; isGlobal: boolean };
+
+/** A book's name as SillyTavern refers to it: its file name, so a trailing ".json" does not count. */
+export function stBookKey(name: unknown): string {
+  return typeof name === "string" ? normalizeTextForMatch(name.replace(/\.json$/i, "")) : "";
+}
+
+/** The World Info book a card names (`data.extensions.world`), or "" when it names none. */
+export function stCardWorldName(card: unknown): string {
+  if (!card || typeof card !== "object") return "";
+  const record = card as Record<string, unknown>;
+  const inner = record.data && typeof record.data === "object" ? (record.data as Record<string, unknown>) : record;
+  const extensions =
+    inner.extensions && typeof inner.extensions === "object" ? (inner.extensions as Record<string, unknown>) : {};
+  return typeof extensions.world === "string" ? extensions.world.trim() : "";
+}
+
+/** The name of the lorebook a card carries inside it (`character_book.name`), or "". */
+export function stCardEmbeddedBookName(card: unknown): string {
+  if (!card || typeof card !== "object") return "";
+  const record = card as Record<string, unknown>;
+  const inner = record.data && typeof record.data === "object" ? (record.data as Record<string, unknown>) : record;
+  const book = inner.character_book;
+  return book && typeof book === "object" && typeof (book as Record<string, unknown>).name === "string"
+    ? ((book as Record<string, unknown>).name as string).trim()
+    : "";
+}
+
+/**
+ * Lorebooks by SillyTavern name, read once. When two share a name, the one this import made wins (`preferIds`),
+ * else the newest.
+ */
+export async function createSTLorebookLinker(db: DB, preferIds: Iterable<string> = []) {
+  const storage = createLorebooksStorage(db);
+  const preferred = new Set(preferIds);
+  const rows = (await storage.list()) as unknown as Array<LorebookRow & { updatedAt?: string }>;
+  const byName = new Map<string, LorebookRow & { updatedAt?: string }>();
+  for (const row of rows) {
+    const key = stBookKey(row.name);
+    if (!key) continue;
+    const current = byName.get(key);
+    const better =
+      !current ||
+      (preferred.has(row.id) && !preferred.has(current.id)) ||
+      (preferred.has(row.id) === preferred.has(current.id) && (row.updatedAt ?? "") > (current.updatedAt ?? ""));
+    if (better) byName.set(key, row);
+  }
+
+  return {
+    find(name: string) {
+      return byName.get(stBookKey(name)) ?? null;
+    },
+    /** Links the book to the character; the book's name when it is linked now or already was, else null. */
+    async linkCharacter(name: string, characterId: string) {
+      const book = byName.get(stBookKey(name));
+      if (!book) return null;
+      if (!book.characterIds.includes(characterId)) {
+        book.characterIds = [...book.characterIds, characterId];
+        await storage.update(book.id, { characterIds: book.characterIds });
+      }
+      return book.name;
+    },
+    async linkPersona(name: string, personaId: string) {
+      const book = byName.get(stBookKey(name));
+      if (!book) return null;
+      if (!book.personaIds.includes(personaId)) {
+        book.personaIds = [...book.personaIds, personaId];
+        await storage.update(book.id, { personaIds: book.personaIds });
+      }
+      return book.name;
+    },
+    /** Turns the book on for every chat, as SillyTavern's globally selected books are. */
+    async makeGlobal(name: string) {
+      const book = byName.get(stBookKey(name));
+      if (!book) return null;
+      if (!book.isGlobal) {
+        book.isGlobal = true;
+        await storage.update(book.id, { isGlobal: true });
+      }
+      return book.name;
+    },
+  };
+}
+
+/** Links the characters whose card names this book as their World Info. Returns their names. */
+export async function linkSTBookToCards(db: DB, lorebookId: string, bookName: string): Promise<string[]> {
+  const key = stBookKey(bookName);
+  if (!key) return [];
+  const characters = createCharactersStorage(db);
+  const storage = createLorebooksStorage(db);
+  const linked: string[] = [];
+  const ids: string[] = [];
+  for (const row of (await characters.list()) as Array<{ id: string; data: string }>) {
+    let card: unknown;
+    try {
+      card = JSON.parse(row.data);
+    } catch {
+      continue;
+    }
+    if (stBookKey(stCardWorldName(card)) !== key) continue;
+    ids.push(row.id);
+    linked.push(String((card as { name?: unknown }).name ?? ""));
+  }
+  if (ids.length === 0) return [];
+  const book = await storage.getById(lorebookId);
+  if (!book) return [];
+  const current = (book as { characterIds?: string[] }).characterIds ?? [];
+  await storage.update(lorebookId, { characterIds: [...new Set([...current, ...ids])] });
+  return linked;
+}

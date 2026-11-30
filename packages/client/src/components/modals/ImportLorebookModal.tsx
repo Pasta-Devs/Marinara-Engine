@@ -76,6 +76,8 @@ export function ImportLorebookModal({ open, onClose, importTags: initialImportTa
           error?: string;
           entriesImported?: number;
           notes?: LorebookImportNote[];
+          scanSettings?: "recursionOn" | "defaults";
+          linkedCharacters?: string[];
         }>(endpoint, {
           ...payload,
           ...importTagsBody(importTags.choice),

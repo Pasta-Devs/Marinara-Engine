@@ -713,6 +713,16 @@ export const SUPPORTED_MACROS: readonly SupportedMacroDefinition[] = [
   { category: "Random", syntax: "{{random::A::B::C}}", description: "Randomly choose one of the provided options" },
   {
     category: "Random",
+    syntax: "{{random:A,B,C}}",
+    description: "Randomly choose one of the comma-separated options (SillyTavern style)",
+  },
+  {
+    category: "Random",
+    syntax: "{{pick::A::B::C}}",
+    description: "Choose one option and keep the same choice for the whole chat",
+  },
+  {
+    category: "Random",
     syntax: "{{random::A@2::B@0.5}}",
     description: "Weighted random choice; weights are relative and may be decimals",
   },
@@ -3174,11 +3184,22 @@ function attachSectionLineBreaks(
 }
 
 function splitTopLevelDoubleColon(input: string): string[] {
+  return splitTopLevel(input, "::");
+}
+
+/** Splits on a separator outside nested `{{...}}`; with "," a backslash-comma stays a literal comma, as SillyTavern reads it. */
+function splitTopLevel(input: string, separator: "::" | ","): string[] {
   const parts: string[] = [];
   let current = "";
   let depth = 0;
 
   for (let index = 0; index < input.length; index++) {
+    if (separator === "," && depth === 0 && input[index] === "\\" && input[index + 1] === ",") {
+      current += ",";
+      index += 1;
+      continue;
+    }
+
     if (input[index] === "{" && input[index + 1] === "{") {
       depth += 1;
       current += "{{";
@@ -3193,10 +3214,10 @@ function splitTopLevelDoubleColon(input: string): string[] {
       continue;
     }
 
-    if (depth === 0 && input[index] === ":" && input[index + 1] === ":") {
+    if (depth === 0 && input.startsWith(separator, index)) {
       parts.push(current);
       current = "";
-      index += 1;
+      index += separator.length - 1;
       continue;
     }
 
@@ -3407,6 +3428,8 @@ export function expandLorebookIncludes(
  *  - {{random}} — random number 0-100
  *  - {{random:X:Y}} — random number X-Y
  *  - {{random::A::B::C}} — random choice from A, B, C
+ *  - {{random:A,B,C}} — SillyTavern's comma form of the same
+ *  - {{pick::A::B}} / {{pick:A,B}} — a choice that stays the same for the whole chat
  *  - {{random::A@2::B@0.5}} — weighted random choice; weights are relative
  *  - {{roll:XdY}} — dice roll (e.g. {{roll:2d6}}, {{roll:d20}}, {{roll:1d8+3}})
  *  - {{getvar::name}} — read a dynamic variable
@@ -3661,18 +3684,6 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     if (!consumeMacroExpansion(options)) return original;
     return String(randomInteger(options, original, 0, 100));
   });
-  result = replaceBalancedMacros(result, (body, original) => {
-    const match = body.match(/^random::([\s\S]*)$/i);
-    if (!match) return undefined;
-    if (!consumeMacroExpansion(options)) return original;
-
-    const choices = splitTopLevelDoubleColon(match[1] ?? "")
-      .map((choice) => choice.trim())
-      .filter(Boolean);
-    if (choices.length === 0) return "";
-    const choice = pickWeightedRandomChoice(choices, options, original);
-    return resolveMacros(choice, ctx, { ...nestedMacroOptions(options), trimResult: false });
-  });
   result = result.replace(/\{\{random:(\d+):(\d+)\}\}/gi, (original, min, max) => {
     if (!consumeMacroExpansion(options)) return original;
     const first = parseInt(min, 10);
@@ -3680,6 +3691,23 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     const lo = Math.min(first, second);
     const hi = Math.max(first, second);
     return String(randomInteger(options, original, lo, hi));
+  });
+  // {{random::A::B}} splits on "::"; SillyTavern's {{random:A,B,C}} splits on commas (`\,` keeps one).
+  // {{pick}} reads the same lists but keeps its choice for the whole chat, as in SillyTavern.
+  result = replaceBalancedMacros(result, (body, original) => {
+    const match = body.match(/^(random|pick)(::?)([\s\S]*)$/i);
+    if (!match) return undefined;
+    if (!consumeMacroExpansion(options)) return original;
+
+    const list = match[3] ?? "";
+    const choices = splitTopLevel(list, match[2] === "::" ? "::" : ",")
+      .map((choice) => choice.trim())
+      .filter(Boolean);
+    if (choices.length === 0) return "";
+    const isPick = match[1]!.toLowerCase() === "pick";
+    const pickOptions = isPick && ctx.chatId ? { ...options, randomSeed: `pick:${ctx.chatId}` } : options;
+    const choice = pickWeightedRandomChoice(choices, pickOptions, original);
+    return resolveMacros(choice, ctx, { ...nestedMacroOptions(options), trimResult: false });
   });
 
   // ── Dice rolls: {{roll:2d6}}, {{roll:d20}}, {{roll:1d8+3}}: the shared NdM grammar, the macro's own (looser) limits ──

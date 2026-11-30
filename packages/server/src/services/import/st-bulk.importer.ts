@@ -21,10 +21,17 @@ import {
   stChatNameFromFileName,
   type STChatImportNote,
 } from "./st-chat.importer.js";
-import { importSTPreset, type STPresetLeftOut, type STPresetWorldInfo } from "./st-prompt.importer.js";
-import { importSTLorebook } from "./st-lorebook.importer.js";
+import { guessPresetName, importSTPreset, type STPresetLeftOut, type STPresetWorldInfo } from "./st-prompt.importer.js";
+import { importSTLorebook, readSTWorldInfoLinks, readSTWorldInfoSettings } from "./st-lorebook.importer.js";
+import { createSTLorebookLinker, stBookKey, stCardEmbeddedBookName, stCardWorldName } from "./st-world-links.js";
 import { createRegexScriptsStorage } from "../storage/regex-scripts.storage.js";
-import { characters as charactersTable, chats as chatsTable } from "../../db/schema/index.js";
+import {
+  characters as charactersTable,
+  chats as chatsTable,
+  lorebooks as lorebooksTable,
+  promptPresets as promptPresetsTable,
+} from "../../db/schema/index.js";
+import { createChatsStorage } from "../storage/chats.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { logger } from "../../lib/logger.js";
@@ -662,7 +669,15 @@ export interface STBulkImportResult {
     regexScripts?: number;
   };
   /** Left out because this Engine already had them (skipAlreadyImported). */
-  skipped?: { characters: number; chats: number; groupChats: number; personas?: number };
+  skipped?: {
+    characters: number;
+    chats: number;
+    groupChats: number;
+    personas?: number;
+    presets?: number;
+    lorebooks?: number;
+    regexScripts?: number;
+  };
   /** What came along beyond the counts, and what could not. */
   report?: STBulkImportReport;
   errors: string[];
@@ -701,6 +716,20 @@ export interface STBulkImportReport {
   personasAlreadyHere: string[];
   /** Presets per World Info layout (before/after kept apart, one combined spot, or turned off). */
   presetWorldInfo: Partial<Record<STPresetWorldInfo, number>>;
+  /** Lorebooks linked to characters by their card's World Info book or settings.json's extra books. */
+  lorebooksLinkedToCharacters: number;
+  /** Lorebooks linked to personas (a persona's lorebook in SillyTavern). */
+  lorebooksLinkedToPersonas: number;
+  /** Books SillyTavern had on for every chat, now global here (up to 20 names). */
+  globalLorebooks: string[];
+  /** Books a card, persona or settings.json names that are not here, so nothing was linked (up to 20 names). */
+  lorebooksNotFound: string[];
+  /** Whether settings.json's World Info settings (scan depth, recursion, budget cap) were used for the lorebooks. */
+  worldInfoSettings: boolean;
+  /** SillyTavern checkpoints joined to the chat they came from as branches. */
+  checkpointBranches: number;
+  /** Chats that brought their SillyTavern chat variables along. */
+  chatVariables: number;
 }
 
 function emptyBulkImportReport(): STBulkImportReport {
@@ -721,6 +750,13 @@ function emptyBulkImportReport(): STBulkImportReport {
     presetSettingsLeftOut: [],
     presetWorldInfo: {},
     personasAlreadyHere: [],
+    lorebooksLinkedToCharacters: 0,
+    lorebooksLinkedToPersonas: 0,
+    globalLorebooks: [],
+    lorebooksNotFound: [],
+    worldInfoSettings: false,
+    checkpointBranches: 0,
+    chatVariables: 0,
   };
 }
 
@@ -806,7 +842,27 @@ async function existingImportSignatures(db: DB) {
     const legacyNoBranch = legacyChatSignature(row.name, null, createdAt);
     if (legacyNoBranch) chats.add(`legacy:${legacyNoBranch}`);
   }
-  return { characters, chats };
+  // Presets and lorebooks carry their file's time: the same name and time is the same file, unchanged.
+  const presets = new Set<string>();
+  for (const row of await db
+    .select({ name: promptPresetsTable.name, createdAt: promptPresetsTable.createdAt })
+    .from(promptPresetsTable)) {
+    const signature = fileSignature(row.name, parseTrustedTimestamp(row.createdAt));
+    if (signature) presets.add(signature);
+  }
+  const lorebooks = new Set<string>();
+  for (const row of await db
+    .select({ name: lorebooksTable.name, createdAt: lorebooksTable.createdAt })
+    .from(lorebooksTable)) {
+    const signature = fileSignature(row.name, parseTrustedTimestamp(row.createdAt));
+    if (signature) lorebooks.add(signature);
+  }
+  return { characters, chats, presets, lorebooks };
+}
+
+/** A preset or lorebook from a file: its name and the file's time. */
+function fileSignature(name: string, createdAt: string | null | undefined) {
+  return createdAt ? `${normalizeTextForMatch(name)}\u0001${createdAt}` : null;
 }
 
 /** The longest chat header line read while scanning (a header holds the chat's metadata, never its messages). */
@@ -909,7 +965,7 @@ export async function runSTBulkImport(
   const existingTagKeys =
     tagImportMode === "existing" && selectedCharacters.length > 0 ? await getExistingCharacterTagKeys(db) : undefined;
   const skipAlreadyImported = options.skipAlreadyImported !== false;
-  const skipped = { characters: 0, chats: 0, groupChats: 0, personas: 0 };
+  const skipped = { characters: 0, chats: 0, groupChats: 0, personas: 0, presets: 0, lorebooks: 0, regexScripts: 0 };
   const report = emptyBulkImportReport();
   const missingPersonas = new Set<string>();
   const presetLeftOut = new Set<STPresetLeftOut>();
@@ -922,6 +978,7 @@ export async function runSTBulkImport(
       else if (note.kind === "personaMissing") missingPersonas.add(note.name);
       else if (note.kind === "hiddenMessages") report.hiddenMessages += note.count;
       else if (note.kind === "groupIndividual") report.groupChatsIndividual++;
+      else if (note.kind === "variables") report.chatVariables++;
     }
   };
   const noteCharacterImport = (result: Awaited<ReturnType<typeof importSTCharacter>>) => {
@@ -943,6 +1000,27 @@ export async function runSTBulkImport(
     }
   };
   const known = skipAlreadyImported ? await existingImportSignatures(db) : null;
+  // SillyTavern keeps lorebook links and World Info settings in settings.json, not in the books.
+  let stSettings: Record<string, unknown> | null = null;
+  try {
+    const settingsPath = join(scanResult.dataDir, "settings.json");
+    if (existsSync(settingsPath)) stSettings = JSON.parse(await readFile(settingsPath, "utf-8"));
+  } catch (err) {
+    logger.warn(err, "[import] Could not read SillyTavern's settings.json; lorebooks keep their own settings");
+  }
+  const worldInfoSettings = readSTWorldInfoSettings(stSettings);
+  /** Characters this run brought in or found here, with the World Info books their cards name. */
+  const cardWorlds: Array<{ characterId?: string; keys: string[]; world: string; embeddedBook: string }> = [];
+  const noteCardWorld = (card: unknown, scanned: { name: string; path: string }, characterId?: string) => {
+    const world = stCardWorldName(card);
+    if (!world) return;
+    cardWorlds.push({
+      characterId,
+      keys: [normalizeTextForMatch(scanned.name), normalizeTextForMatch(basename(scanned.path, extname(scanned.path)))],
+      world,
+      embeddedBook: importEmbeddedLorebook ? stCardEmbeddedBookName(card) : "",
+    });
+  };
   /**
    * True when this Engine already has it. The first key is a content fingerprint, which `remember` adds once the
    * item is really in, so a folder's own exact copies import once. Later keys (legacy signatures) only match what
@@ -970,38 +1048,15 @@ export async function runSTBulkImport(
           const card = extractCharaFromPng(buf);
           const signature = card ? characterImportSignature(card) : null;
           if (card && alreadyHave(known?.characters, signature)) {
+            noteCardWorld(card, ch);
             skipped.characters++;
           } else if (card) {
             // Attach avatar as data URL
             const b64 = buf.toString("base64");
             const dataUrl = `data:image/png;base64,${b64}`;
             (card as Record<string, unknown>)._avatarDataUrl = dataUrl;
-            noteCharacterImport(
-              importedOrThrow(
-                await importSTCharacter(card as Record<string, unknown>, db, {
-                  timestampOverrides,
-                  tagImportMode,
-                  existingTagKeys,
-                  regexScriptScope,
-                  importTags,
-                  importEmbeddedLorebook,
-                  hideEmbeddedLorebook,
-                }),
-              ),
-            );
-            remember(known?.characters, signature);
-            imported.characters++;
-          }
-        } else {
-          const raw = JSON.parse(await readFile(ch.path, "utf-8"));
-          const signature = characterImportSignature(raw);
-          if (alreadyHave(known?.characters, signature)) {
-            skipped.characters++;
-            continue;
-          }
-          noteCharacterImport(
-            importedOrThrow(
-              await importSTCharacter(raw, db, {
+            const result = importedOrThrow(
+              await importSTCharacter(card as Record<string, unknown>, db, {
                 timestampOverrides,
                 tagImportMode,
                 existingTagKeys,
@@ -1009,9 +1064,36 @@ export async function runSTBulkImport(
                 importTags,
                 importEmbeddedLorebook,
                 hideEmbeddedLorebook,
+                linkWorldLorebook: false,
               }),
-            ),
+            );
+            noteCharacterImport(result);
+            noteCardWorld(card, ch, "characterId" in result ? result.characterId : undefined);
+            remember(known?.characters, signature);
+            imported.characters++;
+          }
+        } else {
+          const raw = JSON.parse(await readFile(ch.path, "utf-8"));
+          const signature = characterImportSignature(raw);
+          if (alreadyHave(known?.characters, signature)) {
+            noteCardWorld(raw, ch);
+            skipped.characters++;
+            continue;
+          }
+          const result = importedOrThrow(
+            await importSTCharacter(raw, db, {
+              timestampOverrides,
+              tagImportMode,
+              existingTagKeys,
+              regexScriptScope,
+              importTags,
+              importEmbeddedLorebook,
+              hideEmbeddedLorebook,
+              linkWorldLorebook: false,
+            }),
           );
+          noteCharacterImport(result);
+          noteCardWorld(raw, ch, "characterId" in result ? result.characterId : undefined);
           remember(known?.characters, signature);
           imported.characters++;
         }
@@ -1134,6 +1216,12 @@ export async function runSTBulkImport(
     }
   }
 
+  // SillyTavern checkpoints (chat_metadata.main_chat names the chat they came from), joined as branches below.
+  const chatsByFile = new Map<string, string>();
+  const checkpoints: Array<{ chatId: string; parentKey: string; groupId: string }> = [];
+  const chatFileKey = (groupKey: string, fileName: string) =>
+    `${groupKey}\u0001${normalizeTextForMatch(fileName.replace(/\.jsonl$/i, ""))}`;
+
   // Import chats (with character linking)
   // Group chats by character, but preserve each imported file's name as a branch label.
   if (selectedChats.length > 0) {
@@ -1196,6 +1284,12 @@ export async function runSTBulkImport(
         importedOrThrow(chatResult);
         if ("importNotes" in chatResult) noteChatImport(chatResult.importNotes);
         remember(known?.chats, `fp:${fingerprint}`);
+        if ("chatId" in chatResult && chatResult.chatId) {
+          chatsByFile.set(chatFileKey(groupKey, basename(ct.path)), chatResult.chatId);
+          const mainChat = readCheckpointParent(content);
+          if (mainChat)
+            checkpoints.push({ chatId: chatResult.chatId, parentKey: chatFileKey(groupKey, mainChat), groupId });
+        }
 
         imported.chats++;
         await releaseWrittenChats();
@@ -1278,6 +1372,14 @@ export async function runSTBulkImport(
       try {
         const raw = JSON.parse(await readFile(pr.path, "utf-8"));
         const fileInfo = await stat(pr.path);
+        const presetSignature = fileSignature(
+          guessPresetName(raw, pr.name),
+          parseTrustedTimestamp(getFileTimestampOverrides(fileInfo)?.createdAt),
+        );
+        if (alreadyHave(known?.presets, presetSignature)) {
+          skipped.presets++;
+          continue;
+        }
         const presetResult = await importSTPreset(raw, db, pr.name, {
           timestampOverrides: getFileTimestampOverrides(fileInfo),
           importTags,
@@ -1289,6 +1391,7 @@ export async function runSTBulkImport(
         }
         report.regexSkipped += presetResult.regexSkipped ?? 0;
         for (const key of presetResult.parametersLeftOut ?? []) presetLeftOut.add(key);
+        remember(known?.presets, presetSignature);
         imported.presets++;
       } catch (err) {
         errors.push(`Preset "${pr.name}": ${(err as Error).message}`);
@@ -1297,6 +1400,7 @@ export async function runSTBulkImport(
   }
 
   // Import lorebooks
+  const importedLorebookIds: string[] = [];
   if (selectedLorebooks.length > 0) {
     const total = selectedLorebooks.length;
     let idx = 0;
@@ -1306,15 +1410,27 @@ export async function runSTBulkImport(
       try {
         const raw = JSON.parse(await readFile(lb.path, "utf-8"));
         const fileInfo = await stat(lb.path);
+        const lorebookSignature = fileSignature(
+          lb.name,
+          parseTrustedTimestamp(getFileTimestampOverrides(fileInfo)?.createdAt),
+        );
+        if (alreadyHave(known?.lorebooks, lorebookSignature)) {
+          skipped.lorebooks++;
+          continue;
+        }
         const lorebookResult = await importSTLorebook(raw, db, {
           fallbackName: lb.name,
           timestampOverrides: getFileTimestampOverrides(fileInfo),
           importTags,
+          worldInfoSettings,
         });
         for (const note of lorebookResult.notes) {
           if (note.from === "authorsNote") report.lorebookEntriesMovedFromAuthorsNote += note.count;
           else report.lorebookEntriesMovedFromExamples += note.count;
         }
+        if (worldInfoSettings) report.worldInfoSettings = true;
+        importedLorebookIds.push(lorebookResult.lorebookId);
+        remember(known?.lorebooks, lorebookSignature);
         imported.lorebooks++;
       } catch (err) {
         errors.push(`Lorebook "${lb.name}": ${(err as Error).message}`);
@@ -1344,6 +1460,27 @@ export async function runSTBulkImport(
     }
   }
 
+  await linkSTLorebooks({
+    db,
+    settings: stSettings,
+    cardWorlds,
+    charNameToId,
+    personas: scanResult.personas,
+    personaIds: importedPersonaAvatars,
+    importedLorebookIds,
+    report,
+    errors,
+  });
+  for (const checkpoint of checkpoints) {
+    const parentChatId = chatsByFile.get(checkpoint.parentKey);
+    if (!parentChatId) continue;
+    try {
+      if (await joinCheckpointToParent(db, checkpoint.chatId, parentChatId)) report.checkpointBranches++;
+    } catch (err) {
+      logger.warn(err, "[import] Could not join a SillyTavern checkpoint to its chat");
+    }
+  }
+
   // Global regex scripts from settings.json, after every script already here in run order.
   const selectedRegex = resolveSelectedItems(scanResult.regexScripts ?? [], options.regexScripts);
   if (selectedRegex.length > 0) {
@@ -1370,7 +1507,17 @@ export async function runSTBulkImport(
       imported.regexScripts = 0;
       const converted = convertStRegexScripts(picked, {}, orderBase);
       report.regexSkipped += picked.length - converted.length;
+      // A global script with the same name and pattern is already here, e.g. from an earlier run.
+      const existingGlobal = new Set(
+        existing
+          .filter((script) => !script.targetCharacterIds || script.targetCharacterIds === "[]")
+          .map((script) => regexScriptFingerprint(script.name, script.findRegex)),
+      );
       for (const input of converted) {
+        if (skipAlreadyImported && existingGlobal.has(regexScriptFingerprint(input.name, input.findRegex))) {
+          skipped.regexScripts++;
+          continue;
+        }
         try {
           await regexStorage.create(input);
           imported.regexScripts++;
@@ -1390,4 +1537,138 @@ export async function runSTBulkImport(
   report.missingPersonas = [...missingPersonas].slice(0, MAX_REPORTED_MISSING_PERSONAS);
   report.presetSettingsLeftOut = [...presetLeftOut];
   return { success: true, imported, ...(skipAlreadyImported ? { skipped } : {}), report, errors };
+}
+
+/** The chat a SillyTavern checkpoint came from (`chat_metadata.main_chat`, a file name), or null. */
+function readCheckpointParent(content: string): string | null {
+  const newline = content.indexOf("\n");
+  try {
+    const header = JSON.parse(newline >= 0 ? content.slice(0, newline) : content) as {
+      chat_metadata?: { main_chat?: unknown };
+    };
+    const mainChat = header?.chat_metadata?.main_chat;
+    return typeof mainChat === "string" && mainChat.trim() ? mainChat.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Makes an imported SillyTavern checkpoint a branch of the chat it came from, forked after the last message the
+ * two share (a checkpoint is a copy of its chat up to that message). False when they share no message.
+ */
+async function joinCheckpointToParent(db: DB, checkpointChatId: string, parentChatId: string): Promise<boolean> {
+  const storage = createChatsStorage(db);
+  const outlines = await storage.listMessageOutlines([checkpointChatId, parentChatId]);
+  const own = outlines.filter((row) => row.chatId === checkpointChatId);
+  const parent = outlines.filter((row) => row.chatId === parentChatId);
+  const pairs = Math.min(own.length, parent.length);
+  const contents = await storage.getMessageContents(
+    [...own.slice(0, pairs), ...parent.slice(0, pairs)].map((row) => row.id),
+  );
+  let shared = 0;
+  while (
+    shared < pairs &&
+    own[shared]!.role === parent[shared]!.role &&
+    contents.get(own[shared]!.id) === contents.get(parent[shared]!.id)
+  ) {
+    shared++;
+  }
+  if (shared === 0) return false;
+  await storage.patchMetadata(
+    checkpointChatId,
+    {
+      branchParentChatId: parentChatId,
+      branchParentMessageId: parent[shared - 1]!.id,
+      branchMessageId: own[shared - 1]!.id,
+    },
+    { touchUpdatedAt: false },
+  );
+  return true;
+}
+
+const MAX_REPORTED_LOREBOOK_NAMES = 20;
+
+/**
+ * SillyTavern's lorebook links, made after the folder's lorebooks are in: each card's World Info book, the extra
+ * books settings.json gives a character (charLore), each persona's lorebook, and the books on for every chat
+ * (globalSelect), which become global here. Books named but not here are reported.
+ */
+async function linkSTLorebooks(input: {
+  db: DB;
+  settings: Record<string, unknown> | null;
+  cardWorlds: Array<{ characterId?: string; keys: string[]; world: string; embeddedBook: string }>;
+  charNameToId: Map<string, string>;
+  personas: Array<{ path: string }>;
+  personaIds: Map<string, string>;
+  importedLorebookIds: string[];
+  report: STBulkImportReport;
+  errors: string[];
+}) {
+  const { settings, report } = input;
+  const links = readSTWorldInfoLinks(settings);
+  const personaDescriptions = (settings?.power_user as { persona_descriptions?: unknown } | undefined)
+    ?.persona_descriptions;
+  const personaBooks = input.personas.flatMap((persona) => {
+    const avatar = basename(persona.path);
+    const entry =
+      personaDescriptions && typeof personaDescriptions === "object"
+        ? (personaDescriptions as Record<string, unknown>)[avatar]
+        : undefined;
+    const book = entry && typeof entry === "object" ? (entry as { lorebook?: unknown }).lorebook : undefined;
+    const personaId = input.personaIds.get(avatar);
+    return typeof book === "string" && book.trim() && personaId ? [{ personaId, book: book.trim() }] : [];
+  });
+  if (
+    input.cardWorlds.length === 0 &&
+    links.characterBooks.length === 0 &&
+    links.globalBooks.length === 0 &&
+    personaBooks.length === 0
+  ) {
+    return;
+  }
+
+  const notFound = new Set<string>();
+  const linkedCharacterBooks = new Set<string>();
+  const linker = await createSTLorebookLinker(input.db, input.importedLorebookIds);
+  const characterId = (keys: string[]) =>
+    keys.map((key) => input.charNameToId.get(key)).find((id): id is string => !!id);
+  const attempt = async (book: string, link: () => Promise<string | null>) => {
+    try {
+      const name = await link();
+      if (name === null) notFound.add(book);
+      return name !== null;
+    } catch (err) {
+      input.errors.push(`Lorebook "${book}": ${(err as Error).message}`);
+      return false;
+    }
+  };
+
+  for (const card of input.cardWorlds) {
+    const id = card.characterId ?? characterId(card.keys);
+    // The embedded book of the same name is that book, imported with the card and linked already.
+    if (!id || (card.embeddedBook && stBookKey(card.embeddedBook) === stBookKey(card.world))) continue;
+    if (await attempt(card.world, () => linker.linkCharacter(card.world, id))) {
+      linkedCharacterBooks.add(`${id}\u0001${stBookKey(card.world)}`);
+    }
+  }
+  for (const entry of links.characterBooks) {
+    const id = characterId([normalizeTextForMatch(entry.character.replace(/\.(png|json)$/i, ""))]);
+    if (!id) continue;
+    for (const book of entry.books) {
+      if (await attempt(book, () => linker.linkCharacter(book, id))) {
+        linkedCharacterBooks.add(`${id}\u0001${stBookKey(book)}`);
+      }
+    }
+  }
+  report.lorebooksLinkedToCharacters = linkedCharacterBooks.size;
+  for (const { personaId, book } of personaBooks) {
+    if (await attempt(book, () => linker.linkPersona(book, personaId))) report.lorebooksLinkedToPersonas++;
+  }
+  for (const book of links.globalBooks) {
+    if (await attempt(book, () => linker.makeGlobal(book))) {
+      if (report.globalLorebooks.length < MAX_REPORTED_LOREBOOK_NAMES) report.globalLorebooks.push(book);
+    }
+  }
+  report.lorebooksNotFound = [...notFound].slice(0, MAX_REPORTED_LOREBOOK_NAMES);
 }

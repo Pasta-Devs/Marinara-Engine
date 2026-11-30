@@ -10,6 +10,7 @@ import { createCharactersStorage, withCharacterUpdateQueue } from "../storage/ch
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
 import { createRegexScriptsStorage } from "../storage/regex-scripts.storage.js";
 import { importSTLorebook, type LorebookImportNote } from "./st-lorebook.importer.js";
+import { createSTLorebookLinker, stBookKey } from "./st-world-links.js";
 import {
   DESCRIPTION_SPLIT_VERSION,
   unassignCardFieldAlternatives,
@@ -143,7 +144,7 @@ export interface STCharacterImportPreview {
   version?: string;
   hasEmbeddedLorebook: boolean;
   embeddedLorebookEntries: number;
-  /** The name the embedded lorebook will get (its own, else "<character>'s Lorebook"). */
+  /** The embedded lorebook's own name (else "<character>'s Lorebook"); the import puts the character's in front. */
   embeddedLorebookName?: string;
   error?: string;
 }
@@ -157,6 +158,11 @@ export interface STCharacterImportOptions {
   existingTagKeys?: ReadonlySet<string>;
   /** Where embedded regex scripts land: scoped to the character (default) or global. */
   regexScriptScope?: "character" | "global";
+  /**
+   * Link the card's World Info book (`extensions.world`) to the lorebook of that name, when there is one (on unless
+   * false). A folder import links after its lorebooks are in instead.
+   */
+  linkWorldLorebook?: boolean;
   /** Split a labelled description into personality, appearance, backstory and the other card fields. */
   splitDescription?: boolean;
   /** The "Tag imported" / "Tag source" checkboxes. Left out, the card gets no import tags (internal imports). */
@@ -501,7 +507,27 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
   }
 
   // Import any regex scripts embedded in the ST card, scoped to this character.
-  if (charId) await importEmbeddedRegexScripts(db, raw, charId, options?.regexScriptScope);
+  const regexImported = charId ? await importEmbeddedRegexScripts(db, raw, charId, options?.regexScriptScope) : 0;
+
+  // The card's World Info book, linked when a lorebook of that name is here. The embedded book is the same book
+  // when it has the same name, and is linked already.
+  const worldName = typeof data.extensions.world === "string" ? data.extensions.world.trim() : "";
+  let worldLorebook: { name: string; linked: boolean } | undefined;
+  if (
+    worldName &&
+    options?.linkWorldLorebook !== false &&
+    !(
+      lorebookResult && stBookKey(worldName) === stBookKey(embeddedBookAsWorldInfo(data.name, rawEmbeddedLorebook).name)
+    )
+  ) {
+    try {
+      const linked = await (await createSTLorebookLinker(db)).linkCharacter(worldName, charId);
+      worldLorebook = { name: linked ?? worldName, linked: linked !== null };
+    } catch (err) {
+      logger.warn(err, "Could not link %s to its World Info lorebook", charId);
+      worldLorebook = { name: worldName, linked: false };
+    }
+  }
 
   if (charId && embeddedMarinaraSprites !== undefined) {
     try {
@@ -545,6 +571,11 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
     ...(lorebookResult ? { lorebook: lorebookResult } : {}),
     ...(descriptionSplit ? { descriptionSplit } : {}),
     regexSkipped: countStRegexScriptsLeftOut(rawCardExtensions(raw).regex_scripts),
+    regexImported,
+    regexScope: options?.regexScriptScope ?? "character",
+    ...(worldLorebook ? { worldLorebook } : {}),
+    // SillyTavern's Character's Note: kept on the card and sent at its depth, as there.
+    ...(data.extensions.depth_prompt?.prompt?.trim() ? { depthPrompt: data.extensions.depth_prompt.depth } : {}),
   };
 }
 
@@ -628,7 +659,9 @@ function rawCardExtensions(raw: Record<string, unknown>): Record<string, unknown
  * so a later update can bring them in line with the newer card. On update the remembered scripts are updated by name
  * (keeping whether you turned them off), the card's new scripts are added, and remembered scripts the card no longer
  * has are removed. Scripts you made yourself are never touched. A character imported before ids were remembered
- * skips scripts it already has, as an exact copy.
+ * skips scripts it already has, as an exact copy. Scripts kept to the character also mark the card
+ * (importMetadata.scopedRegexMode "exclusive"), so its chats run them on its own messages, as SillyTavern does.
+ * Returns how many of the card's scripts are here.
  */
 async function importEmbeddedRegexScripts(
   db: DB,
@@ -706,12 +739,17 @@ async function importEmbeddedRegexScripts(
     }
   }
   if (created > 0) logger.info("Imported %d embedded regex script(s) for character %s", created, charId);
-  if (keptIds.length === 0 && !update?.recordedIds) return;
+  if (keptIds.length === 0 && !update?.recordedIds) return 0;
+  const scoped = keptIds.length > 0 && (scope ?? "character") === "character";
   try {
     await withCharacterUpdateQueue(charId, () =>
       createCharactersStorage(db).update(
         charId,
-        { extensions: { [IMPORT_METADATA_KEY]: { regexScriptIds: keptIds } } },
+        {
+          extensions: {
+            [IMPORT_METADATA_KEY]: { regexScriptIds: keptIds, scopedRegexMode: scoped ? "exclusive" : null },
+          },
+        },
         undefined,
         { skipVersionSnapshot: true },
       ),
@@ -719,6 +757,7 @@ async function importEmbeddedRegexScripts(
   } catch (err) {
     logger.warn(err, "Could not remember the regex scripts imported for character %s", charId);
   }
+  return keptIds.length;
 }
 
 function parseStringArray(value: unknown): string[] {
@@ -1062,8 +1101,8 @@ export function inspectSTCharacter(raw: Record<string, unknown>): STCharacterImp
       embeddedLorebookEntries,
       ...(embeddedLorebookEntries > 0
         ? {
-            // The name the import gives it (importSTLorebook puts the character's name in front).
-            embeddedLorebookName: `${data.name} — ${String(embeddedBookAsWorldInfo(data.name, data.character_book).name)}`,
+            // The book's own name; the import dialog shows it after the character's ("Seraphina — Seraphina's Lore").
+            embeddedLorebookName: String(embeddedBookAsWorldInfo(data.name, data.character_book).name),
           }
         : {}),
     };

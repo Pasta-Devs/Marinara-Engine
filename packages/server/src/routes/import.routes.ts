@@ -33,6 +33,7 @@ import {
   type STCharacterImportPreview,
   type STCharacterTagImportMode,
 } from "../services/import/st-character.importer.js";
+import { linkSTBookToCards } from "../services/import/st-world-links.js";
 import { importSTPreset } from "../services/import/st-prompt.importer.js";
 import { importSTLorebook } from "../services/import/st-lorebook.importer.js";
 import { importMarinara } from "../services/import/marinara.importer.js";
@@ -1302,12 +1303,20 @@ export async function importRoutes(app: FastifyInstance) {
         : undefined;
     delete body.__importSource;
     const fallbackName = typeof body.__filename === "string" ? body.__filename : undefined;
-    return importSTLorebook(body, app.db, {
+    const result = await importSTLorebook(body, app.db, {
       ...(fallbackName ? { fallbackName } : {}),
       timestampOverrides: readTimestampOverridesFromBody(body),
       importTags,
       ...(importSource ? { source: importSource } : {}),
     });
+    // Characters whose SillyTavern card names this book as their World Info get it linked, as there.
+    let linkedCharacters: string[] = [];
+    try {
+      linkedCharacters = await linkSTBookToCards(app.db, result.lorebookId, result.name);
+    } catch (err) {
+      logger.warn(err, "Could not link lorebook %s to the characters that name it", result.lorebookId);
+    }
+    return { ...result, ...(linkedCharacters.length > 0 ? { linkedCharacters } : {}) };
   });
 
   // ═══════════════════════════════════════════════

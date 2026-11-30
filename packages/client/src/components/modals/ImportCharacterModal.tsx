@@ -44,6 +44,11 @@ import { Checkbox } from "../ui/Checkbox";
 import { ImportOptionPicker } from "./ImportOptionPicker";
 import { parseCardLink } from "../../lib/card-link";
 import { useUIStore } from "../../stores/ui.store";
+import {
+  describeCharacterImport,
+  type LorebookImportNote,
+  type STCharacterImportResult,
+} from "../../lib/st-import-report";
 
 interface Props {
   open: boolean;
@@ -59,6 +64,8 @@ type ImportResultRow = {
   characterId?: string;
   name?: string;
   descriptionSplit?: DescriptionSplitResult;
+  /** What the import brought along beyond the card (regex, Character's Note, World Info lorebook). */
+  details?: string[];
 };
 
 type TagImportMode = "all" | "none" | "existing";
@@ -329,19 +336,21 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
 
         const batchResult = await api.upload<{
           success: boolean;
-          results: Array<{
-            filename: string;
-            success: boolean;
-            characterId?: string;
-            name?: string;
-            error?: string;
-            updated?: boolean;
-            lorebookError?: string;
-            lorebook?: { lorebookId?: string };
-            embeddedLorebook?: { hasEmbeddedLorebook?: boolean; skipped?: boolean; entries?: number };
-            usesDecisions?: boolean;
-            descriptionSplit?: DescriptionSplitResult;
-          }>;
+          results: Array<
+            {
+              filename: string;
+              success: boolean;
+              characterId?: string;
+              name?: string;
+              error?: string;
+              updated?: boolean;
+              lorebookError?: string;
+              lorebook?: { lorebookId?: string; notes?: LorebookImportNote[] };
+              embeddedLorebook?: { hasEmbeddedLorebook?: boolean; skipped?: boolean; entries?: number };
+              usesDecisions?: boolean;
+              descriptionSplit?: DescriptionSplitResult;
+            } & STCharacterImportResult
+          >;
         }>("/import/st-character/batch", form);
 
         for (const result of batchResult.results) {
@@ -370,6 +379,7 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
             characterId: result.characterId,
             name: result.name,
             descriptionSplit: result.success ? result.descriptionSplit : undefined,
+            details: result.success ? describeCharacterImport(result, localizeUi) : undefined,
           });
         }
       }
@@ -1024,6 +1034,11 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium">{result.filename}</div>
                     <div className="text-[var(--muted-foreground)]">{result.message}</div>
+                    {result.details?.map((line) => (
+                      <div key={line} className="text-[var(--muted-foreground)]">
+                        {line}
+                      </div>
+                    ))}
                     {result.descriptionSplit && (
                       <div className="mt-1 flex items-center gap-1.5 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                         <Scissors size="0.6875rem" className="shrink-0" />

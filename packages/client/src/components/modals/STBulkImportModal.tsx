@@ -76,7 +76,15 @@ interface ImportResult {
     regexScripts?: number;
   };
   /** Left out because this Engine already had them. */
-  skipped?: { characters: number; chats: number; groupChats: number; personas?: number };
+  skipped?: {
+    characters: number;
+    chats: number;
+    groupChats: number;
+    personas?: number;
+    presets?: number;
+    lorebooks?: number;
+    regexScripts?: number;
+  };
   /** What came along beyond the counts (Author's Notes, personas, preset settings), and what didn't. */
   report?: STBulkImportReport;
   errors: string[];
@@ -1277,11 +1285,15 @@ export function STBulkImportModal({ open, onClose }: Props) {
                     importResult.imported.groupChats,
                     importResult.skipped?.groupChats,
                   ],
-                  ["navigation.topbar.presets", importResult.imported.presets],
-                  ["navigation.topbar.lorebooks", importResult.imported.lorebooks],
+                  ["navigation.topbar.presets", importResult.imported.presets, importResult.skipped?.presets],
+                  ["navigation.topbar.lorebooks", importResult.imported.lorebooks, importResult.skipped?.lorebooks],
                   ["settings.controls.backgroundGeneration.label", importResult.imported.backgrounds],
                   ["navigation.topbar.personas", importResult.imported.personas, importResult.skipped?.personas],
-                  ["ui.modals.stbulkimportmodal.regexScripts", importResult.imported.regexScripts ?? 0],
+                  [
+                    "ui.modals.stbulkimportmodal.regexScripts",
+                    importResult.imported.regexScripts ?? 0,
+                    importResult.skipped?.regexScripts,
+                  ],
                 ]}
               />
             )}

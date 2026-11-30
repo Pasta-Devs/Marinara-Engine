@@ -165,7 +165,7 @@ Character-scoped scripts do not run in every chat on their own. A per-chat setti
 | **Exclusive** | Each scoped script changes only messages from its own character. |
 | **Chat** | Every scoped script changes every message in the chat. |
 
-**Use preset default** follows the prompt preset's **Scoped regex default**. Choosing a mode overrides it for this chat. To start new chats with a mode, use one of these:
+**Use preset default** follows the prompt preset's **Scoped regex default**. Choosing a mode overrides it for this chat. A chat with a character imported from SillyTavern with its scripts kept to it (see below) starts at **Exclusive** when the preset default is **Disabled**. To start new chats with a mode, use one of these:
 
 - Set it as the preset default.
 - Save it in your [default settings profile](../chats/settings-profiles.md#choosing-the-default-profile).
@@ -177,12 +177,16 @@ Below the modes, the panel lists each character's scoped scripts with a switch f
 
 ### Import from SillyTavern
 
-Marinara reads regex scripts bundled in a SillyTavern character card. When you import a card, an **Imported regex scripts** section offers two choices:
+Marinara reads regex scripts bundled in a SillyTavern character card. When you import a card, the **Regex scripts** option offers two choices:
 
-- **Character only** (default): the scripts stay scoped to that character.
-- **Global**: the scripts go to **Library → Regex scripts** (**Presets → Regexes** in the classic layout) and can run across chats.
+- **This character** (**Each character** in the folder import, the default): the scripts stay scoped to that character. Chats with that character start with **Scoped Regex Scripts** set to **Exclusive**, so the scripts change that character's messages, as SillyTavern's character scripts do.
+- **Global**: the scripts go to **Library → Regex scripts** (**Presets → Regexes** in the classic layout) and run in every chat.
 
-The choice appears in the single-character import dialog and in the bulk **Import from SillyTavern Folder** flow. Scripts with an empty pattern or one that fails the safety check are skipped. To import a plain JSON file of scripts, use **Import regexes from JSON** in **Regexes**. See [Importing from SillyTavern](../data/importing-from-sillytavern.md).
+The choice appears in the single-character import window and in the **Import from SillyTavern Folder** flow. Scripts with an empty pattern or one that fails the safety check are skipped, and so are scripts that run only on slash commands, World Info or reasoning. The import report counts them. A folder import also brings SillyTavern's global scripts from `settings.json`.
+
+To import a regex `.json` file exported from SillyTavern, open **Library → Regex scripts** and click **Import** at the top. On a character's **Advanced** tab, **Import regexes from JSON** in the **Regex Scripts** card imports scripts for that character. See [Importing from SillyTavern](../data/importing-from-sillytavern.md).
+
+Every install also has a global script, **Clean HTML (Outgoing Prompt)**. It removes HTML from what is sent to the AI and leaves the shown messages alone. Turn it off if a card's HTML must reach the AI.
 
 **Export regexes to JSON** saves all global scripts to one file. Use **Export** while selecting scripts to save only those scripts. A regex JSON export keeps individual script settings. Use **Export Profile** with **Marinara Native** to keep folder membership and pause settings too. See [Export a profile](../data/backup-and-restore.md#export-a-profile). Scripts imported from regex JSON appear at the top level. Move them into a folder after importing.
 
