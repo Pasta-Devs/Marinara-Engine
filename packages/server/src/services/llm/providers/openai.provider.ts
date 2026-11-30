@@ -61,6 +61,7 @@ import {
 import { isDebugAgentsEnabled } from "../../../config/runtime-config.js";
 import { getOpenCodeSessionId } from "../../../utils/opencode-session.js";
 import { isLocalInferenceBaseUrl } from "../../../middleware/ip-allowlist.js";
+import { resolveLoadedLocalModel } from "../local-context-limit.js";
 import { normalizeCachingAtDepth } from "./anthropic.provider.js";
 import {
   applyGlmThinkingParameters,
@@ -2216,7 +2217,19 @@ export class OpenAIProvider extends BaseLLMProvider {
       });
   }
 
+  /** A Default model (no model id) on a self-hosted Ollama or LM Studio is sent as the model that server has loaded. */
+  private async withLoadedModel(options: ChatOptions): Promise<ChatOptions> {
+    if (options.model?.trim()) return options;
+    const model = await resolveLoadedLocalModel({
+      provider: this.providerKind,
+      baseUrl: this.baseUrl,
+      apiKey: this.apiKey,
+    });
+    return model ? { ...options, model } : options;
+  }
+
   async *chat(messages: ChatMessage[], options: ChatOptions): AsyncGenerator<string, LLMUsage | void, unknown> {
+    options = await this.withLoadedModel(options);
     const suppressModelParameters = this.shouldSuppressModelParameters(options);
     const configuredMaxTokens = this.applyMaxTokensCap(options.maxTokens ?? 4096);
     const contextFit = this.fitMessagesToContext(messages, { ...options, maxTokens: configuredMaxTokens });
@@ -2514,6 +2527,7 @@ export class OpenAIProvider extends BaseLLMProvider {
   }
 
   private async chatCompleteOnce(messages: ChatMessage[], options: ChatOptions): Promise<ChatCompletionResult> {
+    options = await this.withLoadedModel(options);
     const suppressModelParameters = this.shouldSuppressModelParameters(options);
     const configuredMaxTokens = this.applyMaxTokensCap(options.maxTokens ?? 4096);
     const contextFit = this.fitMessagesToContext(messages, { ...options, maxTokens: configuredMaxTokens });
