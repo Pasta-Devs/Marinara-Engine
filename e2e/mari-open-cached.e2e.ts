@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
@@ -45,6 +45,32 @@ async function closeOmnibar(page: Page) {
   await expect(omnibar.locator(":focus")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(omnibar).toHaveCount(0);
+}
+
+/**
+ * Her landing pins the newest line every frame until her chat has held still for 6 frames, and both the landing and the
+ * follow react to a growth one frame later. This waits until her transcript's height, viewport and position have stayed
+ * the same for 10 frames, so the landing has ended. Count frames, not time: Linux WebKit on a busy machine drew frames
+ * 100 ms or more apart, so a fixed wait could end mid-landing, and the landing then scrolled a disclosure the test had
+ * just opened (run 46433954627).
+ */
+function holdStill(stack: Locator) {
+  return stack.evaluate(
+    (node) =>
+      new Promise<void>((resolve) => {
+        const scroller = node.parentElement!;
+        let last = "";
+        let still = 0;
+        const sample = () => {
+          const next = `${scroller.scrollHeight}:${scroller.clientHeight}:${scroller.scrollTop}`;
+          still = next === last ? still + 1 : 0;
+          last = next;
+          if (still >= 10) resolve();
+          else requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+      }),
+  );
 }
 
 test("a long Mari chat opens at its newest turn and reopens at once", async ({ page, request }) => {
@@ -194,24 +220,8 @@ async function picturesLoadAfterLanding(page: Page, request: APIRequestContext, 
     await page.keyboard.press(mariShortcut);
     const pane = page.locator('[data-component="GlobalOmnibar.Mari"]');
     await expect(pane.getByText(newest)).toBeInViewport({ timeout: 20_000 });
-    // Her landing has let go: her chat holds still for 500 ms, and the landing loop ends after 6 still frames.
-    const geometry = () =>
-      pane.locator(".mari-transcript-stack").evaluate((stack) => {
-        const scroller = stack.parentElement!;
-        return `${scroller.scrollHeight}:${scroller.clientHeight}:${scroller.scrollTop}`;
-      });
-    let last = "";
-    await expect
-      .poll(
-        async () => {
-          const next = await geometry();
-          const still = next === last;
-          last = next;
-          return still;
-        },
-        { intervals: [500] },
-      )
-      .toBe(true);
+    // Her landing has let go, so from here only the follow can keep her newest line in view.
+    await holdStill(pane.locator(".mari-transcript-stack"));
     // The pictures near her newest line asked to load (they are lazy, so one scrolled above her chat does not).
     const held = [...heldPictures];
     expect(held.length, "a picture was held across her landing").toBeGreaterThan(0);
@@ -302,15 +312,14 @@ test("a disclosure opened at the bottom stays where the reader opened it", async
     const pane = page.locator('[data-component="GlobalOmnibar.Mari"]');
     const reasoning = pane.locator(".mari-reasoning-panel > summary").last();
     await expect(reasoning).toBeInViewport({ timeout: 20_000 });
-    // Her landing has let go.
-    await page.waitForTimeout(1_000);
-    const scrollTop = () =>
-      pane.locator(".mari-transcript-stack").evaluate((stack) => Math.round(stack.parentElement!.scrollTop));
+    const stack = pane.locator(".mari-transcript-stack");
+    await holdStill(stack);
+    const scrollTop = () => stack.evaluate((node) => Math.round(node.parentElement!.scrollTop));
     const before = await scrollTop();
     // A DOM click: Playwright's own click may scroll the summary into a better position first.
     await reasoning.evaluate((summary) => (summary as HTMLElement).click());
     await expect(pane.locator(".mari-reasoning-panel").last()).toHaveAttribute("open", "");
-    await page.waitForTimeout(300);
+    await holdStill(stack);
     expect(await scrollTop(), "opening it did not scroll her chat").toBe(before);
     await expect(reasoning).toBeInViewport();
   } finally {
