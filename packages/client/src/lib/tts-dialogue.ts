@@ -175,7 +175,7 @@ function stableTTSIndex(seed: string, length: number): number {
   return Math.abs(hash) % length;
 }
 
-function hashTTSCacheKey(value: string): string {
+export function hashTTSCacheKey(value: string): string {
   let h1 = 0xdeadbeef ^ value.length;
   let h2 = 0x41c6ce57 ^ value.length;
   for (let index = 0; index < value.length; index += 1) {

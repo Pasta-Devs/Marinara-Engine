@@ -112,18 +112,13 @@ import {
 import { ttsService } from "../../lib/tts-service";
 import { useTTSConfig } from "../../hooks/use-tts";
 import {
-  buildTTSVoiceRequests,
-  filterTTSText,
   findTTSCharacterIdBySpeakerName,
   isTTSSpeakerAmbiguous,
   getTTSPersonaVoice,
   resolveTTSMessagePersona,
   withTTSVoiceRequestCacheKeys,
 } from "../../lib/tts-dialogue";
-import {
-  buildExtractedRoleplayTTSVoiceRequests,
-  extractRoleplayTTSSpeakers,
-} from "../../lib/tts-roleplay-speaker-extractor";
+import { buildMessageTTSVoiceRequests } from "../../lib/tts-roleplay-speaker-extractor";
 import {
   findLatestTTSAutoplayMessage,
   findSplitReplyEarlierParts,
@@ -3696,52 +3691,26 @@ const LocalChatArea = memo(function LocalChatArea({
                 ? characterMap.get(message.characterId)?.name
                 : undefined;
           const fallbackId = ownUserMessage ? persona?.id : message.characterId;
-          const resolveSpeakerId = (speaker?: string | null) =>
-            findTTSCharacterIdBySpeakerName(speaker, characterMap, persona);
-          const ambiguousSpeaker = (speaker?: string | null) => isTTSSpeakerAmbiguous(speaker, characterMap, persona);
-          let requests;
-          if (mode === "roleplay" && cfg.roleplaySpeakerExtractorEnabled && !ownUserMessage) {
-            try {
-              const extracted = await extractRoleplayTTSSpeakers({
-                message: filterTTSText(text, cfg),
-                group: getChatDisplayName(chat) || characterNames.join(", "),
-                user: personaInfo?.name || "User",
-                characters: characterNames,
-                messageAuthor: message.characterId ? characterMap.get(message.characterId)?.name : undefined,
-                debugMode: useUIStore.getState().debugMode,
-              });
-              requests = buildExtractedRoleplayTTSVoiceRequests(
-                extracted.segments,
-                cfg,
-                fallbackSpeaker,
-                fallbackId,
-                resolveSpeakerId,
-                persona,
-                ambiguousSpeaker,
-              );
-            } catch (error) {
-              console.warn("[TTS] Roleplay speaker extractor failed; using standard autoplay.", error);
-              requests = buildTTSVoiceRequests(
-                text,
-                cfg,
-                fallbackSpeaker,
-                fallbackId,
-                resolveSpeakerId,
-                persona,
-                ambiguousSpeaker,
-              );
-            }
-          } else {
-            requests = buildTTSVoiceRequests(
-              text,
-              cfg,
-              fallbackSpeaker,
-              fallbackId,
-              resolveSpeakerId,
-              persona,
-              ambiguousSpeaker,
-            );
-          }
+          // The Speak button (ChatMessage) builds them the same way, so it replays these clips from the cache.
+          const { requests } = await buildMessageTTSVoiceRequests({
+            text,
+            config: cfg,
+            fallbackSpeaker,
+            fallbackCharacterId: fallbackId,
+            resolveCharacterIdForSpeaker: (speaker) => findTTSCharacterIdBySpeakerName(speaker, characterMap, persona),
+            persona,
+            isAmbiguousSpeaker: (speaker) => isTTSSpeakerAmbiguous(speaker, characterMap, persona),
+            speakers:
+              mode === "roleplay" && !ownUserMessage
+                ? {
+                    chatName: getChatDisplayName(chat),
+                    characters: characterNames,
+                    user: personaInfo?.name,
+                    messageAuthor: message.characterId ? characterMap.get(message.characterId)?.name : undefined,
+                    debugMode: useUIStore.getState().debugMode,
+                  }
+                : null,
+          });
           return visualNovel ? withRoleplayTTSParagraphs(requests, text, cfg) : requests;
         };
         // A reply split at scene breaks (#7481) is read part by part, in order, as one sequence. Its parts are

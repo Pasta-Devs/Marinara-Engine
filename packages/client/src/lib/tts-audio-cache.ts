@@ -16,6 +16,10 @@ const MAX_MEMORY_BYTES = 64 * 1024 * 1024;
 const MAX_PERSISTENT_ENTRIES = 750;
 const MAX_PERSISTENT_BYTES = 100 * 1024 * 1024;
 const PERSISTENT_PRUNE_THROTTLE_MS = 30_000;
+/** Keys under this prefix hold the Roleplay speaker extractor's answer for a message, kept beside its clips under
+ *  the same limits. They are not clips, so the clip listings leave them out. */
+export const TTS_SPEAKER_SEGMENTS_KEY_PREFIX = "tts-speaker-segments-v1:";
+const isVoiceClip = ({ key }: { key: string }) => !key.startsWith(TTS_SPEAKER_SEGMENTS_KEY_PREFIX);
 
 type CachedVoiceLine = {
   key: string;
@@ -300,7 +304,9 @@ export async function listCachedTTSAudioMeta(): Promise<CachedTTSAudioMeta[]> {
     const tx = db.transaction(META_STORE_NAME, "readonly");
     const metas = await requestToPromise<CachedVoiceLineMeta[]>(tx.objectStore(META_STORE_NAME).getAll());
     await transactionDone(tx);
-    return metas.sort((left, right) => (right.lastUsedAt || right.createdAt) - (left.lastUsedAt || left.createdAt));
+    return metas
+      .filter(isVoiceClip)
+      .sort((left, right) => (right.lastUsedAt || right.createdAt) - (left.lastUsedAt || left.createdAt));
   } catch {
     return [];
   }
@@ -315,7 +321,7 @@ export async function listCachedTTSAudioEntries(): Promise<CachedTTSAudioExportE
     const records = await requestToPromise<CachedVoiceLine[]>(tx.objectStore(STORE_NAME).getAll());
     await transactionDone(tx);
     return records
-      .filter((record) => record.blob instanceof Blob)
+      .filter((record) => record.blob instanceof Blob && isVoiceClip(record))
       .map((record) => ({
         key: record.key,
         blob: record.blob,
