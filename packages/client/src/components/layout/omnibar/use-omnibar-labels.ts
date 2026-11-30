@@ -99,6 +99,7 @@ export function useOmnibarLabels(activeChat: Chat | null, activeChatId: string |
       settings: filterLabels.settings,
       docs: filterLabels.docs,
       features: t("commandCenter.groups.features", "Feature"),
+      "chat-settings": t("commandCenter.groups.chatSettings", "This chat's settings"),
       "professor-suggested": t("commandCenter.groups.mariSuggested", "Professor Mari"),
       "top-hit": t("commandCenter.groups.topHit", "Top hit"),
       "professor-fallback": t("commandCenter.groups.askMari", "Ask Professor Mari"),

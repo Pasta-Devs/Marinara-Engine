@@ -31,6 +31,7 @@ import {
 } from "../../../lib/connection-filters";
 import { useEffectiveChatModel } from "../../../components/connections/ConnectionSwitcherBody";
 import { cn } from "../../../lib/utils";
+import { ChatSettingsPinButton, useRegisterChatSettingsSection } from "../ChatSettingsFind";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
   DEFAULT_IMAGE_CAPTIONING_PROMPT,
@@ -119,6 +120,13 @@ export function AdvancedParametersSection({
   onImageCaptioningChange,
 }: AdvancedParametersSectionProps) {
   const { t: localizeUi } = useUiTranslation();
+  const advancedTitle = localizeUi("ui.chatSettings.advancedparameterssection.advancedParameters");
+  const advancedHelp = [
+    localizeUi("ui.chatSettings.advancedparameterssection.overrideGenerationParametersForThisChatOnlyChangeThese"),
+    localizeUi("generationParameters.effective.hint"),
+    localizeUi("settings.customGenerationParameters.availabilityHint"),
+  ].join(" ");
+  useRegisterChatSettingsSection("advanced-parameters", advancedTitle, advancedHelp);
   const dropStep = normalizeHistoryDropStep(historyDropStep);
   // Roleplay with automatic summaries hiding what they cover: a limit below this cuts history between summaries.
   const summaryLimitFloor = useMemo(() => {
@@ -309,16 +317,13 @@ export function AdvancedParametersSection({
     // Starts collapsed on every open, as before, so the parameter preview loads only when asked for.
     <Drawer
       id="advanced-parameters"
-      title={localizeUi("ui.chatSettings.advancedparameterssection.advancedParameters")}
+      title={advancedTitle}
       icon={<Gauge size="0.875rem" />}
       // The how-it-works notes live in the ? tip (and the docs), so the section opens straight on its settings.
-      help={[
-        localizeUi("ui.chatSettings.advancedparameterssection.overrideGenerationParametersForThisChatOnlyChangeThese"),
-        localizeUi("generationParameters.effective.hint"),
-        localizeUi("settings.customGenerationParameters.availabilityHint"),
-      ].join(" ")}
+      help={advancedHelp}
       open={expanded}
       onOpenChange={setExpanded}
+      actions={<ChatSettingsPinButton sectionId="advanced-parameters" title={advancedTitle} />}
       bodyClassName="pt-3 space-y-3"
       rootAttributes={{ "data-chat-settings-section": "advanced-parameters" }}
     >

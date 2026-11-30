@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { RoleplayCommandsSettings } from "./agents/RoleplayCommandsSettings";
 import { ChatBranchesPanel } from "./ChatBranchesPanel";
 import { ChatMessageSearch } from "./ChatMessageSearch";
+import { OvChatSettingsFind, OvChatSettingsQuickFooter, useRememberChatSettingsSections } from "./ChatSettingsFind";
 import { ChatWindowFavoriteButton } from "./ChatWindowFavoriteButton";
 import { listCombatStyles, resolveCombatStyle } from "../../components/game/combat-styles";
 import { AgentActivitySection } from "../../components/agents/AgentActivitySection";
@@ -561,6 +562,11 @@ export function ChatSettingsDrawer({
   const ovEditing = useOverhaulStore((state) => state.chatSettingsEditing) && overhaulActive;
   // New layout on phones and tablets: the sheet opens on its quick page; Edit mode keeps the classic sections.
   const mobileNavView = useMobileChatSettingsNav((state) => state.view);
+  // Computers: the Quick view shows only the sections pinned to Quick (Edit shows them all).
+  const ovQuickView =
+    useOverhaulStore((state) => state.chatSettingsView === "quick") && overhaulDesktop && !overhaulMobile && !ovEditing;
+  // A section hidden in Edit that a search showed stays shown only for this visit.
+  useEffect(() => () => useOverhaulStore.getState().setChatSettingsRevealed(null), []);
   const mobileNavTitle = useMobileChatSettingsHeaderTitle();
   const mobileDrillTitle =
     overhaulMobile && (mobileNavView === "all" || mobileNavView === "page") ? mobileNavTitle : null;
@@ -596,6 +602,13 @@ export function ChatSettingsDrawer({
   // the game instead: squeezing the scene and the game pane left the narration unreadable (user panel 2, N2).
   useChatSettingsReflow(panelRef, ovDocked && windowOpen && (chat as unknown as { mode?: unknown }).mode !== "game");
   const [ovScrollEl, setOvScrollEl] = useState<HTMLDivElement | null>(null);
+  // Quick | All starts the list from its top: the other view's place means nothing here.
+  const ovQuickViewSeen = useRef(ovQuickView);
+  useEffect(() => {
+    if (ovQuickViewSeen.current === ovQuickView) return;
+    ovQuickViewSeen.current = ovQuickView;
+    ovScrollEl?.scrollTo({ top: 0 });
+  }, [ovQuickView, ovScrollEl]);
   // Where the list was scrolled, so coming back from an editor page lands there again.
   const listScrollRef = useRef(0);
   const setOvGameSettingsSlot = useOverhaulStore((state) => state.setGameSettingsSlot);
@@ -618,6 +631,8 @@ export function ChatSettingsDrawer({
       : "roleplay";
   const isConversation = chatMode === "conversation";
   const isGame = chatMode === "game";
+  // Find a setting and the pins work in this chat's mode (on every page of the phone sheet too).
+  useRememberChatSettingsSections(chatMode);
   // QC Nov 22 AX6: Tab and screen readers follow the order on screen (built-in order, then a saved Edit order).
   const savedSectionOrder = useOverhaulStore((state) => state.chatSettingsLayouts[chatMode]?.order);
   useDomOrderFollowsCss(ovScrollEl, `${overhaulActive}:${isGame}:${savedSectionOrder?.join(",") ?? ""}`);
@@ -3087,6 +3102,14 @@ export function ChatSettingsDrawer({
         {/* Arranges the classic chat's floating buttons, which the new layout never shows. */}
         {!overhaulActive && <ChatButtonLayoutSettings />}
 
+        {/* Find a setting (and Quick | All on computers). Phones and tablets: on the Quick page and All settings. */}
+        {overhaulActive &&
+          !ovEditing &&
+          !activeSubpage &&
+          (!overhaulMobile || mobileNavView === "quick" || mobileNavView === "all") && (
+            <OvChatSettingsFind mode={chatMode} />
+          )}
+
         {activeSubpage && <ChatSettingsSubpageFrame id={activeSubpage} inSheetHeader={subpageInSheetHeader} />}
 
         {/* Desktop and iPad landscape: section bodies load as they near the visible list (not on a jump to one). */}
@@ -3104,10 +3127,14 @@ export function ChatSettingsDrawer({
               overhaulActive && "ov-cs__scroll",
             )}
             data-ovm-cs-view={overhaulMobile && mobileNavView !== "off" ? mobileNavView : undefined}
+            data-ov-cs-quick={ovQuickView ? "true" : undefined}
             // Phones and tablets: removing a character, persona or lorebook from the chat asks first,
             // since its small button is easy to hit by accident.
             onClickCapture={overhaulMobile ? confirmMobileResourceRemoval : undefined}
           >
+            {/* Quick view: the way back to every section, after the pinned ones. */}
+            {ovQuickView && <OvChatSettingsQuickFooter mode={chatMode} />}
+
             {/* Settings profile bar — hidden in Game Mode. Scene chats keep it, but scene instructions stay chat-owned. */}
             <div ref={setControlDockHost} data-chat-control-dock style={{ order: CHAT_SETTINGS_ORDER.search + 1 }} />
             {metadata.multiplayer && (

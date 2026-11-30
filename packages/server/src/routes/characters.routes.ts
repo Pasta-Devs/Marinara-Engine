@@ -41,6 +41,10 @@ import {
   imageReferenceRoleNotes,
   parseGallerySheetNames,
   isTagPromptImageService,
+  BUILT_IN_AGENTS,
+  DEFAULT_AGENT_PROMPT_TEMPLATE_ID,
+  getAgentPromptTemplateOptions,
+  resolveDefaultAgentPromptTemplateId,
 } from "@marinara-engine/shared";
 import type {
   CharacterData,
@@ -96,6 +100,14 @@ import {
   buildTaggedGalleryPicturePrompt,
   type TaggedGalleryPicturePurpose,
 } from "../services/image/avatar-generation-prompt.js";
+import {
+  NOVELAI_V5_MAX_CHARACTER_PROMPTS,
+  resolveNovelAiCharacterPromptLimit,
+  sanitizeCharacterPrompts,
+  supportsNovelAiCharacterPrompts,
+} from "../services/image/character-prompts.js";
+import { createAgentsStorage } from "../services/storage/agents.storage.js";
+import { getAgentFallbackPrompt, resolveEffectiveAgentSettings } from "../services/generation/agent-resolution.js";
 import { downloadGreetingImage } from "../services/image/greeting-image-bake.js";
 import { GREETING_IMAGE_BAKE_RATE_LIMIT } from "../middleware/rate-limit.js";
 import {
@@ -534,6 +546,12 @@ type AvatarGenerationBody = {
   styleProfileId?: string | null;
   debugMode?: boolean;
   promptOverrides?: AvatarGenerationPromptOverride[];
+  /**
+   * NovelAI V4+ per-character captions ({ name, prompt, negativePrompt?, position? }), as the Illustrator sends them:
+   * native on a NovelAI connection that takes them (see GET /avatar-generation/prompt-writer), else added to the
+   * prompt as "name: prompt" lines.
+   */
+  characterPrompts?: unknown[];
   /** One looping GIF drawn from the prompt alone; refused with 400 code "animation-unsupported" (see generateImage). */
   animation?: ImageAnimation;
 };
@@ -856,6 +874,11 @@ async function resolveAvatarGenerationConnection(app: FastifyInstance, body: Ava
     return { error: "Image generation connection not found or could not be decrypted" as const };
   }
   return { conn };
+}
+
+/** How many native NovelAI captions a connection takes: 0 for any connection that is not NovelAI V4+ on its own host. */
+function nativeCaptionLimit(conn: { model?: unknown; baseUrl?: unknown }): number {
+  return supportsNovelAiCharacterPrompts(conn) ? resolveNovelAiCharacterPromptLimit(String(conn.model ?? "")) : 0;
 }
 
 type ExportFormat = "native" | "compatible";
@@ -1869,6 +1892,45 @@ export async function charactersRoutes(app: FastifyInstance) {
     }
   });
 
+  /**
+   * What a package's image prompt writer needs to write for this connection as the Illustrator does: an Illustrator
+   * prompt mode in full, `promptModeId` when it names one ("default" is Illustration), else the one selected as the
+   * Illustrator's default (null while the Illustrator is not installed); and the native NovelAI captions the connection
+   * takes (null for any other connection). The connection's own Image prompting instructions are on GET /api/connections.
+   */
+  app.get<{ Querystring: { connectionId?: string; promptModeId?: string } }>(
+    "/avatar-generation/prompt-writer",
+    async (req, reply) => {
+      const conn = req.query.connectionId ? await connections.getById(req.query.connectionId) : null;
+      if (!conn || conn.provider !== "image_generation") {
+        return reply.status(404).send({ error: "Image generation connection not found" });
+      }
+      const limit = nativeCaptionLimit(conn);
+      let illustratorPromptMode: { id: string; name: string; promptTemplate: string } | null = null;
+      if (BUILT_IN_AGENTS.some((agent) => agent.id === "illustrator")) {
+        const config = await createAgentsStorage(app.db).getByType("illustrator");
+        const settings = resolveEffectiveAgentSettings({ agentType: "illustrator", settings: config?.settings ?? {} });
+        const options = getAgentPromptTemplateOptions({
+          promptTemplate: typeof config?.promptTemplate === "string" ? config.promptTemplate : "",
+          fallbackPromptTemplate: getAgentFallbackPrompt("illustrator", settings),
+          settings,
+        });
+        const wanted = req.query.promptModeId?.trim();
+        const selectedId =
+          wanted && options.some((entry) => entry.id === wanted)
+            ? wanted
+            : resolveDefaultAgentPromptTemplateId(settings);
+        const option =
+          options.find((entry) => entry.id === selectedId) ??
+          options.find((entry) => entry.id === DEFAULT_AGENT_PROMPT_TEMPLATE_ID);
+        if (option?.promptTemplate.trim()) {
+          illustratorPromptMode = { id: option.id, name: option.name, promptTemplate: option.promptTemplate };
+        }
+      }
+      return { illustratorPromptMode, characterPrompts: limit > 0 ? { limit } : null };
+    },
+  );
+
   app.post("/avatar-generation/preview", async (req, reply) => {
     const body = req.body as AvatarGenerationBody;
     const resolved = await resolveAvatarGenerationConnection(app, body);
@@ -2019,6 +2081,18 @@ export async function charactersRoutes(app: FastifyInstance) {
           hardNegative: purposeInfo.hardNegative,
         });
 
+    // Any connection keeps them: generateImage sends them natively where NovelAI takes them, else as prompt lines.
+    const captionNames = (Array.isArray(body.characterPrompts) ? body.characterPrompts : []).map((entry) =>
+      entry && typeof entry === "object" && typeof (entry as { name?: unknown }).name === "string"
+        ? (entry as { name: string }).name.trim()
+        : "",
+    );
+    const characterPrompts = sanitizeCharacterPrompts(
+      body.characterPrompts,
+      captionNames.filter(Boolean),
+      nativeCaptionLimit(conn) || NOVELAI_V5_MAX_CHARACTER_PROMPTS,
+    );
+
     const debugOverrideEnabled = body.debugMode === true || isDebugAgentsEnabled();
     logDebugOverride(
       debugOverrideEnabled,
@@ -2026,6 +2100,14 @@ export async function charactersRoutes(app: FastifyInstance) {
       body.purpose ?? "avatar",
       compiled.prompt,
     );
+    if (characterPrompts.length) {
+      logDebugOverride(
+        debugOverrideEnabled,
+        "[debug/characters/%s-generation] character prompts:\n%s",
+        body.purpose ?? "avatar",
+        JSON.stringify(characterPrompts, null, 2),
+      );
+    }
     if (compiled.negativePrompt) {
       logDebugOverride(
         debugOverrideEnabled,
@@ -2122,6 +2204,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         referenceImage: referenceImages[0],
         referenceImages: referenceImages.length > 1 ? referenceImages : undefined,
         ...(body.preferReferenceOutfit === false ? { preferReferenceOutfit: false } : {}),
+        ...(characterPrompts.length ? { characterPrompts } : {}),
         imageEndpointId: conn.imageEndpointId || undefined,
         comfyWorkflow: conn.comfyuiWorkflow || undefined,
         imageDefaults,
@@ -2143,6 +2226,7 @@ export async function charactersRoutes(app: FastifyInstance) {
           negativePrompt: compiled.negativePrompt,
           connectionId: result.effectiveConnection?.connectionId ?? conn.id,
           seed: result.seed,
+          ...(characterPrompts.length ? { characterPrompts } : {}),
         }),
         width: result.width ?? width,
         height: result.height ?? height,

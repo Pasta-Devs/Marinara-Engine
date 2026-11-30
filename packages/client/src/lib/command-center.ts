@@ -75,6 +75,7 @@ export type CommandCenterResultGroupId =
   | "lorebook-entries"
   | Exclude<CommandCenterCategoryFilter, "all">
   | "features"
+  | "chat-settings"
   | "professor-suggested"
   | "top-hit"
   | "professor-fallback";
@@ -195,6 +196,8 @@ export const COMMAND_CENTER_SEARCH_GROUP_ORDER: readonly CommandCenterResultGrou
   // dropped those rows back into their category bucket, where a same-named chat
   // outranked them.
   "current-work",
+  // Chat settings' Find a setting, while a chat is open: the open chat's own settings by name.
+  "chat-settings",
   // The feature finder (lib/feature-finder.ts): the user's own word for a feature ("chat preset")
   // named what Marinara calls it, so that answer leads.
   "features",
@@ -625,6 +628,7 @@ const NEVER_TOP_HIT = new Set<CommandCenterResultGroupId>([
   "context",
   "continue",
   "features",
+  "chat-settings",
   "professor-suggested",
   "professor-fallback",
   "messages",
