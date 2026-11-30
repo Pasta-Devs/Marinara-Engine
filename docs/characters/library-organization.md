@@ -8,7 +8,7 @@ Open **Library → Characters**. The page shows your characters as portrait card
 
 - **Browse online** opens the [Card Browser](bot-browser.md) to find characters on public sites.
 - **Import** brings in a character file. See [Importing and Exporting Character Cards](import-export.md).
-- **New character** opens the **Create Character** window, blank or from a template. The **New character** card in the grid does the same.
+- **New character** opens the **Create character** window, blank or from a template. The **New character** card in the grid does the same.
 - **Search characters or tag:name** filters the cards (see [Search](#search)).
 - **Tags**, beside the search box, narrows the cards to the tags you pick (see [Tags](#tags)).
 - **Favourites** and **Recently edited** narrow the cards. On a phone these are one **Filter** list.
@@ -131,7 +131,7 @@ You can also pick **Favorites** in the sort dropdown to put favorites at the top
 
 ### Tags
 
-Tags are labels such as `fantasy` or `slow burn`. You add them in the character editor. See [Creating and Editing Characters](creating-and-editing-characters.md#metadata-tab). Imports add **Imported** and a tag for where the card came from, such as **ST** or **CharX**. See [Import options](import-export.md#import-options).
+Tags are labels such as `fantasy` or `slow burn`. You add them in the character editor. See [Creating and Editing Characters](creating-and-editing-characters.md#details). Imports add **Imported** and a tag for where the card came from, such as **ST** or **CharX**. See [Import options](import-export.md#import-options).
 
 To filter by tag on the Characters page:
 

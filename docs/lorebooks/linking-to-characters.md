@@ -24,7 +24,7 @@ The character editor and the persona editor both have a **Lorebook** tab.
 
 ## Assign an existing lorebook
 
-Before you start: the picker lists only lorebooks whose **Category** is **Character**, for personas too. If a lorebook is missing, open it, set **Category** to **Character** on the **Overview** tab, and try again.
+Before you start: the picker lists only lorebooks whose **Category** is **Character**, for personas too. If a lorebook is missing, open it, set **Category** to **Character** in **Book settings** (the **Overview** tab in the classic layout), save, and try again.
 
 1. In the **Lorebook** tab, click **Assign Lorebook**.
 2. Type part of the name in the search box.

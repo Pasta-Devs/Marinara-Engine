@@ -106,7 +106,7 @@ These four macros only work in Conversation Mode. In every other mode they alway
 | `{{persona_about}}` | Your persona's current About Me. |
 | `{{convo_behavior}}` | The character's **Convo Behavior** text, but only when its insertion setting is set to place it at this macro. |
 
-You edit these fields on the **Convo** tab of the **Character Editor** and the **Persona Editor**. For the full setup, see [Conversation Mode Profiles](../conversation/profiles.md).
+You edit these fields in the **Convo profile** part of the **Character Editor** and the **Persona Editor**. For the full setup, see [Conversation Mode Profiles](../conversation/profiles.md).
 
 ## Conversation placement macros
 

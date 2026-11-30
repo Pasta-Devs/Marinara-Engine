@@ -131,9 +131,9 @@ Each NPC row also lets you upload or replace the portrait, generate a portrait w
 
 ## Game Master modes
 
-You pick who runs the game in the setup wizard, on the **Party** step, under **Game Master Mode**. The mode is set when you create the game.
+You pick who runs the game on the setup page, under **Party**, in the **Game Master** field. The mode is set when you create the game.
 
-- **Standalone GM** (default): Marinara builds a GM for you. The wizard describes it as "A snarky narrator running the show". You need no character card.
+- **Standalone GM** (default): Marinara builds a GM for you. The setup page describes it as "A snarky narrator running the show". You need no character card.
 - **Character GM**: one of your own character cards is the GM. The model acts as that character while still running the game. Pick this for a specific narrator voice.
 
 If this is your first game, use **Standalone GM**.

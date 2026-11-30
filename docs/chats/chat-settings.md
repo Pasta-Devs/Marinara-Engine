@@ -4,23 +4,20 @@
 
 ## Opening Chat settings
 
-1. Open a chat.
-2. Tap the **Chat settings** button (the sliders icon). A panel opens. On a phone, **Help** (the **?**) shows a guide to the icons.
-3. Tap a section's title to open it. Tap the title again to fold it away.
+Open a chat, then click **Chat settings** at the top right. On a phone, or a tablet held upright, tap the sliders icon at the top right. How the sections open depends on the screen:
 
-Chat settings opens by itself when you create a chat. To close it, tap its **X** or the sliders button again.
+- **Computer, or a tablet turned sideways**: Chat settings opens as a panel on the right, in place of the sidebar. Click a section's title to open it, and click it again to fold it away. **Edit** at the top lets you reorder, hide or pop out sections, choose **Docked** or **Floating** for the panel, and pick a settings profile. Click **Done** when you finish. **X** closes the panel.
+- **Phone, or a tablet held upright**: a sheet opens with the most used rows (**Connection**, **Prompt Preset**, **Persona**, **Lorebooks**), switches for **Agents**, **Trackers** and **Translate**, and **All settings**. **All settings** lists every section in groups: **Model**, **People**, **Memory**, **Agents and tools**, **Appearance**, **Writing** and **This chat**. Tap a row to open that section as its own page, and tap the back arrow to return.
 
-On a computer, the sliders button starts at the top right of the chat. With the Tracker Panel shown on the right, it starts left of that panel. The Tracker Panel is a side panel in Roleplay that shows what agents (helpers that run alongside replies) track, such as characters in the scene.
+Chat settings does not open by itself when you create a chat. The first time you open a chat of each mode, a help overlay numbers the parts of the chat and explains the icons under messages. Click or tap anywhere to close it. A tip then points at **Chat settings**; click **Got it**. **Hide Help button permanently**, at the bottom of the overlay, removes the Help button from your chats.
 
-You can drag the sliders button to a better spot. It lines up with nearby chat buttons as you drag. On a computer, hold <kbd>Alt</kbd> to place it freely. Each chat remembers the position. A small dot on the button means agents are working. In a Roleplay chat with Advanced Memory Recall, a steady dot in the other corner means some scene memories need attention. See [Fixing memory problems](../agents/memory.md#fixing-memory-problems).
-
-The first time you open a chat, a short video shows how to arrange buttons and windows. Click **Got it**. It stays dismissed in your other chats and after a refresh. To keep the layout tips hidden in one chat, click the **X** beside them (**Hide these tips for this chat**).
+In the classic layout, Chat settings opens from a sliders button inside the chat. You can drag that button to a better spot, and each chat remembers its position. A small dot on it means agents are working. In a Roleplay chat with Advanced Memory Recall, a steady dot in the other corner means some scene memories need attention. See [Fixing memory problems](../agents/memory.md#fixing-memory-problems).
 
 ## The sections at a glance
 
 Which sections you see depends on the chat mode. The **Impersonate** section is in [Guided Generation and Impersonate](guided-and-impersonate.md).
 
-- Settings profile bar: Applies or saves a bundle of chat settings. See [Settings Profiles](settings-profiles.md). (Conversation, Roleplay.)
+- Settings profile: Applies or saves a bundle of chat settings. On a computer it is under **Edit**. See [Settings Profiles](settings-profiles.md). (Conversation, Roleplay.)
 - **Search messages**: Finds messages by words, or by `#` and a message number. Its **Bookmarks** and **Trash** tabs list bookmarked and deleted messages. (Not Game.)
 - **Chat name**: The name in your chat list. Click it to rename. It is never sent to the model.
 - **Chat Branches**: Switch, rename, export and import branches. See [Chat Branches](branches.md).
@@ -80,11 +77,11 @@ With many variables, click **Search and edit all in the State Editor**. It lists
 
 ## Settings profiles
 
-A settings profile is a saved bundle of chat settings you can apply to other chats. The profile bar sits at the top of the panel and is not shown in Game. Saving, applying, importing, exporting and choosing a default are in [Settings Profiles](settings-profiles.md).
+A settings profile is a saved bundle of chat settings you can apply to other chats. On a computer, the profile bar is under **Edit** at the top of the panel. It is not shown in Game. Saving, applying, importing, exporting and choosing a default are in [Settings Profiles](settings-profiles.md).
 
 ## Moving, pinning and locking the window
 
-On a computer, Chat settings floats over the chat, and its contents rearrange to fit its size. A window opens below its button the first time, or at its saved position.
+On a computer, Chat settings starts **Docked** on the right. To make it a window that floats over the chat, click **Edit** and choose **Floating**. A docked panel gets wider or narrower when you drag its left edge; **Default width** resets it. A floating window's contents rearrange to fit its size, and it opens at its saved position.
 
 - Move it: Drag its title bar. Or focus the title bar and use the arrow keys, with <kbd>Shift</kbd> for larger steps.
 - Resize it: Drag an edge or corner. Or focus the bottom-right handle and use the arrow keys.

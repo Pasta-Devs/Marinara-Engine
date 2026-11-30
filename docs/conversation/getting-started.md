@@ -6,23 +6,27 @@ Conversation Mode is the messenger-style chat mode: one or more characters, an i
 
 Before you start: add an account in **Connections** (see [Connecting to an AI Provider](../connections/connecting-to-a-provider.md)) and have at least one character. A persona, the character card that stands for you, is optional (see [User Personas](../characters/personas.md)).
 
-1. Open your chats (**Library** at the top right, then **Chats** at the top of the sidebar), open the **Convo** tab and click **New**. A setup wizard with four pages opens.
-2. On the first page, **Name & Connection**, name the chat and pick the account that writes the replies.
-3. On the second page, **Prompt Preset**, pick the preset for the Conversation prompt, or keep the default.
-4. On the third page, **Persona & Characters**, pick your persona and one or more characters.
-5. On the last page, **Automation**, choose how much the characters do on their own (see the table below).
-6. Click **Start Chatting**.
+1. Click **Conversation** on the Home screen. Or open your chats (**Library** at the top right, then **Chats** at the top of the sidebar), pick the **Conversation** tab and click **New**.
+2. The **New Conversation** page opens in its own tab. Click the title at the top to name the chat (optional).
+3. Under **Who**, pick one or more characters in **Messaging**, and your persona in **Your persona**. **Random** adds a character picked by dice.
+4. Under **How they talk**, check the **Model** and the **Prompt** (the prompt preset). The defaults work for most chats.
+5. Optional: click **More options** for **Messages and commands**, **Custom prompt** and **Parameters** (see the table below).
+6. Click **Start chatting** at the bottom.
 
 One character makes a private chat. Two or more make a group chat; no extra mode is needed. See [Group Chats](../chats/group-chats.md) for turn-taking.
 
-If it did not work: **Start Chatting** needs an account and at least one character. You can close the wizard and set everything later in **Chat settings**.
+If it did not work: the bottom bar says what is missing, **Pick a model to start** or **Add someone to message to start**. Everything on the page stays editable later in **Chat settings**. **Save as default** keeps the page as the starting point for new conversations.
+
+A Conversation chat does not start with the character's greeting (its **First message**). You write first, and <kbd>Enter</kbd> sends.
 
 ## Choose Automation options
+
+These are under **More options → Messages and commands**.
 
 | Option | Default | What it does |
 | --- | --- | --- |
 | **Autonomous Messages** | On | Characters message you first when you have been quiet for a while. |
-| **Generate Schedules** | Off | Builds a weekly routine for each character. Shown only when **Autonomous Messages** is on. |
+| **Generate Schedules** | Off | Builds a weekly routine for each character, for availability and delayed replies. |
 | **Commands** | Off | Master switch for actions a character takes on its own. |
 
 Turn **Generate Schedules** on, then pick your time zone in the field that appears. In **Chat settings** the same switch is called **Schedules**. Schedules and check-in limits are in [Character Schedules and Autonomous Messaging](schedules.md).

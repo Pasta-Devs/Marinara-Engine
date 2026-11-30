@@ -146,7 +146,7 @@ Game Mode can generate sound effects and music through a **Music & Sound Effects
 
 Then turn it on when you create a game:
 
-1. On the **Features** step of the setup wizard, find the **Game Audio** card.
+1. On the **New Game** setup page, click **More options** and find **Game Audio** under **Features**.
 2. Under the account choice, pick your account or keep **Use the default Music & Sound Effects account**.
 3. Leave **Sound effects** and **Music** on, or switch off the one you do not want.
 

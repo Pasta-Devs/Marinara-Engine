@@ -38,7 +38,7 @@ Illustrator's image connection repaints the picture from the original (a gallery
 
 The **Background** agent runs after each reply. It reads the scene and picks the picture that fits best from all your backgrounds. It only picks pictures you have; to paint new ones, use Illustrator.
 
-1. Open your Roleplay chat and open **Chat settings** with the sliders button.
+1. Open your Roleplay chat and open **Chat settings** (top right).
 2. Open **Agents** and turn on **Enable agents**.
 3. Add the **Background** agent.
 
@@ -58,7 +58,7 @@ If it did not work: with only one or two backgrounds, the agent keeps picking th
 
 Use this when a place should always look the same: John's bedroom always shows `john-bedroom`, and your own bedroom always shows `my-bedroom`. When the story arrives at a pinned place, its picture shows, whatever the Background agent would have picked.
 
-1. Open **Chat settings** with the sliders button in the chat, and open **Background**.
+1. Open **Chat settings** (top right), and open **Background**.
 2. Under **Pinned places**, click **Add place**.
 3. Click the empty picture and choose the background. Type the place the way the story writes it, such as `John's bedroom`.
 4. Optional: under it, add other names the story might use, separated by commas, such as `John's room, the master bedroom`.

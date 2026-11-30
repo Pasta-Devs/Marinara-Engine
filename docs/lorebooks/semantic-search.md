@@ -32,7 +32,7 @@ To make one source the default for every account that sets none, open **Connecti
 
 Semantic search is off for new lorebooks.
 
-1. Open the lorebook and stay on the **Overview** tab.
+1. Open the lorebook and click **Book settings** (the **Overview** tab in the classic layout).
 2. Turn on **Vectors**. With it on, entries can also be found by meaning. With it off, keywords still work and the lorebook is not vectorized.
 
 While **Vectors** is off, the panel says "Semantic search is disabled by the lorebook-level Vectors toggle."
@@ -47,7 +47,7 @@ If it did not work: with no embedding model on any account, the panel says "No c
 
 ## The Semantic search (embeddings) panel
 
-After you turn on **Vectors**, the panel appears on the **Overview** tab with these settings.
+After you turn on **Vectors**, the panel appears in **Book settings** (the **Overview** tab in the classic layout) with these settings.
 
 | Setting | What it does | Default | Range |
 | --- | --- | --- | --- |

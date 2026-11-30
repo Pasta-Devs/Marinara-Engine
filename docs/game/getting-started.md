@@ -20,35 +20,41 @@ Everything else is optional and off by default. You can add it later:
 
 ## Start a game
 
-1. In the **Chats** sidebar, open the **Game** tab and click **New** (**New Game**). Or click **Game** on the Home screen. The setup wizard opens. See [Managing Chats](../chats/managing-chats.md).
-2. On the first step, pick the **Model** that runs the GM. Choose an account you added before. If the list is empty, add one first. For world generation, pick a strong paid model (see [Choosing a model](#choosing-a-model)).
-3. Click **Next** on each step. Every other field has a default, so you can click through.
-4. On the last step, click **Create world**. The button shows **Generating World…** while Marinara builds your world. This is one large request to your model, so wait until it finishes.
+1. Click **Game** on the Home screen. Or open your chats (**Library** at the top right, then **Chats** at the top of the sidebar), pick the **Game** tab and click **New**. The **New Game** page opens in its own tab. See [Managing Chats](../chats/managing-chats.md).
+2. Under **Game**, check the **Game Master model**, the model that runs the GM. Choose an account you added before. If the list is empty, add one first. For world generation, pick a strong paid model (see [Choosing a model](#choosing-a-model)).
+3. Every other field has a default, so you can leave it as it is. Click the title at the top to name your adventure.
+4. Click **Create world** at the bottom. The button shows **Generating World…** while Marinara builds your world. This is one large request to your model, so wait until it finishes.
 5. When the world is ready, the game screen shows **Start Game**. Click it. The GM then writes the first message.
 
 If custom HUD widgets are on (the default), a **Review Starting Widgets** button sits under **Start Game**. You can skip it, or use it to change the starting widgets first. See [Game Mode: HUD Widgets](hud-widgets.md).
 
-> **Tip:** If you are new to Game Mode, leave **Game Master Mode** on **Standalone GM**. Marinara builds a snarky narrator for you.
+If you close the page before you click **Create world**, the game stays in your chats as **Setup not finished**. Open it to finish the setup.
+
+> **Tip:** If you are new to Game Mode, leave **Game Master** on **Standalone GM**. Marinara builds a snarky narrator for you.
 
 If it did not work, see [World generation fails with a JSON or 422 error](#world-generation-fails-with-a-json-or-422-error).
 
-### The setup wizard
+### The setup page
 
-| Step | What you set |
+The page is one form in four parts, plus **More options** for the rest.
+
+| Part | What you set |
 | --- | --- |
-| **Connection** | **Game Name**, the **Model** that runs the GM, and an optional **Scene effects model**. The **Game Mode** card shows **VN** only for now. |
-| **World** | Genre, setting, tone, difficulty, content rating, story style, violence, content boundaries and language. **Combat Preference** is **Turn-Based** or **Tactical**. Every new game plays on **MRPG** (Marinara RPG) classes (see [MRPG classes](mrpg-classes.md)). When a ruleset is installed, a **Rules** choice appears (see [Choose rules](#choose-rules)). |
-| **Party** | Your persona (the character you play), **Game Master Mode**, party members and **GM intro message** (see [The GM intro message](#the-gm-intro-message)). Each member's starting MRPG tree comes from the **Game Mode** section of their card (see [Choose a character's trees](mrpg-classes.md#choose-a-characters-trees)). |
-| **Goals** | What you want from the adventure. |
-| **Lorebooks** | Lorebooks the GM treats as canon. A lorebook is a set of background world facts. See [Lorebooks](../lorebooks/overview.md). |
-| **Features** | **Enable agents**, then a card for each downloaded agent (**Illustrator**, **Music DJ**, **Lorebook Keeper**), plus **Custom HUD Widgets**, **Quick Time Events** and **Start Muted**. |
-| **GM** | The presentation style and the **GM Prompt**. |
+| **Game** | The **Game Master model**, an optional **Scene effects model**, **Custom parameters** and the **Game Mode** (**VN** only for now). **Experiences** plays the game through a downloaded experience. |
+| **World** | **Genre**, **Setting**, **Tone**, **Difficulty**, **Combat** (**Turn-Based** or **Tactical**), the boss and companion options, **Content rating**, **Story style**, **Violence**, **Content boundaries** and **Language**. Every new game plays on **MRPG** (Marinara RPG) classes (see [MRPG classes](mrpg-classes.md)). When a ruleset is installed, a **Rules** choice appears (see [Choose rules](#choose-rules)). |
+| **Party** | **Your persona** (the character you play), **Game Master** (**Standalone GM** or a character card), **Party members** and **GM intro message** (see [The GM intro message](#the-gm-intro-message)). Each member's starting MRPG tree comes from the **Game Mode** section of their card (see [Choose a character's trees](mrpg-classes.md#choose-a-characters-trees)). |
+| **Goals** | **Your goals** for the adventure, and optional **Preferences**. |
+| **More options** | **Lorebooks** the GM treats as canon (a lorebook is a set of background world facts, see [Lorebooks](../lorebooks/overview.md)). **Features**: **Quick Time Events**, **Enable agents** with a card for each downloaded agent (**Illustrator**, **Music DJ**, **Lorebook Keeper**), **Game Audio**, **Custom HUD Widgets**, **Start Muted** and **Adjust Game Assets for this Game**. **GM instructions**: **Game presentation** and the **GM Prompt**. |
 
-The ideas offered under the setting and goals change each time the wizard opens. In a Tactical game, the GM writes a short brief for each fight and Marinara builds a board from it. See [Combat](combat.md#tactical-battles-and-terrain).
+With no agents downloaded, **Features** shows **No agents downloaded yet.** in place of **Enable agents**, with a button that opens the **Agent Organizer**, where you download them.
 
-The **World** step also has combat options for bosses. **GM directs bosses** is on by default. It lets the GM decide boss turns using your GM connection, which may take a moment. Ordinary enemies decide on their own, unless **GM directs bosses** is on and the game's ruleset gives the opposition to the Game Master (see [Game Master text](../extending/ruleset-sheets.md#game-master-text)). While **GM directs bosses** is on, **Game Master also plays named and brilliant opponents** (on by default) lets the GM play named characters and very clever foes too. Two more options are always shown: **Companions fight on their own** (on by default; turn it off to play the whole party yourself) and **Let cruel opponents strike the fallen** (off by default). A new game also offers **Permadeath** (off by default): a party member who falls in a fight and is not saved before it ends is gone for good. See [Combat](combat.md).
+**Import setup** at the bottom loads a saved setup file. **Download setup** (the download icon beside **Create world**) saves this setup as a file.
 
-With the **Hierarchical Maps** agent downloaded (now called World Maps, see [World Maps](../agents/hierarchical-maps.md)) and **Enable agents** on, the **Features** step can also draft a **Hierarchical world map**, use a saved map template or link a shared world.
+The **Ideas** buttons beside **Setting** and **Your goals** offer suggestions that change each time the page opens. In a Tactical game, the GM writes a short brief for each fight and Marinara builds a board from it. See [Combat](combat.md#tactical-battles-and-terrain).
+
+The **World** part also has combat options for bosses. **GM directs bosses** is on by default. It lets the GM decide boss turns using your GM connection, which may take a moment. Ordinary enemies decide on their own, unless **GM directs bosses** is on and the game's ruleset gives the opposition to the Game Master (see [Game Master text](../extending/ruleset-sheets.md#game-master-text)). While **GM directs bosses** is on, **Game Master also plays named and brilliant opponents** (on by default) lets the GM play named characters and very clever foes too. Two more options are always shown: **Companions fight on their own** (on by default; turn it off to play the whole party yourself) and **Let cruel opponents strike the fallen** (off by default). A new game also offers **Permadeath** (off by default): a party member who falls in a fight and is not saved before it ends is gone for good. See [Combat](combat.md).
+
+With the **Hierarchical Maps** agent downloaded (now called World Maps, see [World Maps](../agents/hierarchical-maps.md)) and **Enable agents** on, **Features** can also draft a **Hierarchical world map**, use a saved map template or link a shared world.
 
 ### Defaults worth knowing
 
@@ -57,28 +63,28 @@ With the **Hierarchical Maps** agent downloaded (now called World Maps, see [Wor
 | Genre | Fantasy | Several allowed, plus your own. |
 | Tone | Heroic | Several allowed. |
 | Difficulty | Normal | **Casual**, **Normal**, **Hard** or **Brutal**. Higher settings make fights harder: more and tougher foes in an MRPG game (see [Battles in an MRPG game](combat.md#battles-in-an-mrpg-game)), harder-hitting enemies in a Legacy game (see [Difficulty scaling](combat.md#difficulty-scaling)). |
-| Content Rating (sexual content) | SFW | **SFW** or **NSFW**. Covers sexual content only. NSFW permits it, it does not force it. |
+| Content rating (sexual content only) | SFW | **SFW** or **NSFW**. Covers sexual content only. NSFW permits it, it does not force it. |
 | Story style | Standard | **Gentle** is a lower-stress GM. See [Story style, violence and content boundaries](#story-style-violence-and-content-boundaries). |
 | Violence | Serious (SFW) or Graphic (NSFW) | **Mild**, **Serious** or **Graphic**. Set apart from the content rating. |
 | Content boundaries | None | Subjects the GM keeps out of the story. |
 | Language | English | All in-game text is written in this language. |
-| Game Master Mode | Standalone GM | **Character GM** uses one of your character cards as the GM. |
+| Game Master | Standalone GM | **Character GM** uses one of your character cards as the GM. |
 | Scene effects model | Built-in model | Only once you download it. Until then the default is **Skip - use inline tags from GM**. |
-| Enable agents | Off | Turn on to see the agent cards. |
+| Enable agents | Off | Shown once you download an agent. Turn on to see the agent cards. |
 | Illustrator | Off | Needs the Illustrator agent and an image account. |
 | Music DJ | Off | Needs Spotify or a local music folder. |
 | Custom HUD Widgets | On | The model designs status widgets for the new world. |
 | Quick Time Events | On | Turn off for screen-reader or untimed play. |
 | Start Muted | Off | Begins the game with all audio muted. |
-| Game Presentation | Standard | See below. |
+| Game presentation | Standard | See below. |
 
 ### Story style, violence and content boundaries
 
-The **World** step has four settings that decide what the story may contain and how hard it hits. They sit together under **Content Rating (sexual content)**. You can change all of them except the content rating after the game starts. See [Change them during a game](#change-them-during-a-game).
+The **World** part has four settings that decide what the story may contain and how hard it hits. They sit together under **Content rating**. You can change all of them except the content rating after the game starts. See [Change them during a game](#change-them-during-a-game).
 
 | Setting | What it decides |
 | --- | --- |
-| **Content Rating (sexual content)** | **SFW**: romance and affection, and sex scenes fade to black. **NSFW**: sex scenes can be written explicitly. It decides nothing else. |
+| **Content rating** | **SFW**: romance and affection, and sex scenes fade to black. **NSFW**: sex scenes can be written explicitly. It decides nothing else. |
 | **Story style** | **Standard**: mistakes and bad luck land with real consequences. **Gentle**: real challenges, but setbacks do not escalate to punishment or trauma. |
 | **Violence** | **Mild**, **Serious** or **Graphic**: how violence is shown. It starts at **Serious** for SFW and **Graphic** for NSFW, which is what each rating always meant. |
 | **Content boundaries** | Subjects you never want in the story, one per line, such as `harm to animals`. |
@@ -111,11 +117,11 @@ A prompt preset can also carry a story style, violence level and boundaries, so 
 
 ### Choose rules
 
-**Rules** appears only for a new game and only when at least one ruleset is installed. **Marinara's own rules** is the default: the built-in d20 checks and the six-attribute sheet. A ruleset such as **5e (SRD 5.1)** replaces them with a tabletop system's own checks and character sheet, and may fight battles by its own rules too. The wizard shows what each ruleset covers. The choice is fixed once the game is created. See [Playing with a Ruleset](rulesets.md).
+**Rules** appears only for a new game and only when at least one ruleset is installed. **Marinara's own rules** is the default: the built-in d20 checks and the six-attribute sheet. A ruleset such as **5e (SRD 5.1)** replaces them with a tabletop system's own checks and character sheet, and may fight battles by its own rules too. The setup page shows what each ruleset covers. The choice is fixed once the game is created. See [Playing with a Ruleset](rulesets.md).
 
 ### The GM intro message
 
-**GM intro message** (on the **Party** step) decides how the game opens:
+**GM intro message** (under **Party**) decides how the game opens:
 
 - **None** (default): the GM opens the game as it sees fit.
 - **Defined**: type the first message exactly as it should read. The game opens with this text, and regenerating gives the same text.
@@ -125,7 +131,7 @@ The text can be up to 8,000 characters. It cannot contain double curly braces, a
 
 ### Storyboard Optimized
 
-On the **GM** step, **Game Presentation** can be **Standard** or **Storyboard Optimized**. **Storyboard Optimized** uses the Storyboard Game Prompt, which shapes GM turns into filmable visual beats. It does not download or turn on the Storyboard agent, turn on image or video generation, or change your accounts. After the game is created, set those up under **Chat settings → Agents → Storyboards**.
+Under **More options → GM instructions**, **Game presentation** can be **Standard** or **Storyboard Optimized**. **Storyboard Optimized** uses the Storyboard Game Prompt, which shapes GM turns into filmable visual beats. It does not download or turn on the Storyboard agent, turn on image or video generation, or change your accounts. After the game is created, set those up under **Chat settings → Agents → Storyboards**.
 
 The **GM Prompt** editor previews the prompt for the selected presentation. If you leave the text unchanged, the built-in preset stays selected. If you edit it, your text overrides the preset.
 
@@ -147,7 +153,7 @@ The active mode shows **On** in the menu. Click the same entry again to turn it 
 
 ## The Game's controls
 
-On a computer, the controls open from buttons near the top right of the chat. On a phone, find them in the movable **Chat tools** three-dot menu.
+On a computer, the controls open from buttons near the top right of the chat. On a phone, find them in the movable **Chat tools** three-dot menu. A tablet follows how you hold it: turned sideways it uses the computer layout and its buttons, and held upright it uses the phone layout and the **Chat tools** menu.
 
 | Control | What it holds |
 | --- | --- |
@@ -178,7 +184,7 @@ For the full parameter reference, see [Generation Parameters](../prompts/generat
 
 Game Mode makes three kinds of AI request:
 
-1. **World generation.** Once, when you click **Start Game**. One large request that returns the world overview, starting map, NPCs, party sheets and widgets.
+1. **World generation.** Once, when you click **Create world**. One large request that returns the world overview, starting map, NPCs, party sheets and widgets.
 2. **Gameplay turns.** Each message builds a fresh prompt with the current state. The GM narrates and updates the world. The engine, not the model, calculates combat round math, so results stay fair.
 3. **Session summaries.** When you end a session, the GM writes a recap and continuity notes. When you start the next one, it writes a short bridging message. Older sessions are compressed into summaries so long campaigns fit the model.
 
@@ -217,7 +223,7 @@ If a call almost worked, Marinara offers a **Repair JSON** window with the model
 
 ### The GM narrates cheerfully although you chose a dark tone
 
-Check that the game's **Story style** is **Standard**: **Gentle** keeps setbacks light on purpose (see [The Gentle story style](#the-gentle-story-style)). Some models stay upbeat. Add a clear instruction in the wizard's preferences field, such as "keep narration grim, do not soften failures". Or switch to a model whose default voice fits the tone.
+Check that the game's **Story style** is **Standard**: **Gentle** keeps setbacks light on purpose (see [The Gentle story style](#the-gentle-story-style)). Some models stay upbeat. Add a clear instruction in the setup's **Preferences** field, such as "keep narration grim, do not soften failures". Or switch to a model whose default voice fits the tone.
 
 ### The model declines a turn
 

@@ -93,7 +93,7 @@ A preset can carry a story style, violence level and content boundaries into Gam
 3. Optional: write **Content boundaries**, one per line.
 4. Click **Save**.
 
-When you pick the preset for a game, in the setup wizard or in **Chat settings → Prompt Preset**, the game takes the preset's story style and violence. The preset's boundaries are added to the ones the game already has, so none of the game's own boundaries are removed. Later edits to the preset do not change games that already picked it. The setting is kept when you duplicate, export or import the preset.
+When you pick the preset for a game, on the setup page or in **Chat settings → Prompt Preset**, the game takes the preset's story style and violence. The preset's boundaries are added to the ones the game already has, so none of the game's own boundaries are removed. Later edits to the preset do not change games that already picked it. The setting is kept when you duplicate, export or import the preset.
 
 #### Game story settings
 
@@ -104,7 +104,7 @@ A preset can carry a story style, violence level and content boundaries into Gam
 3. Optional: write **Content boundaries**, one per line.
 4. Click **Save**.
 
-When you pick the preset for a game, in the setup wizard or in **Chat settings → Prompt Preset**, the game takes the preset's story style and violence. The preset's boundaries are added to the ones the game already has, so none of the game's own boundaries are removed. Later edits to the preset do not change games that already picked it. The setting is kept when you duplicate, export or import the preset.
+When you pick the preset for a game, on the setup page or in **Chat settings → Prompt Preset**, the game takes the preset's story style and violence. The preset's boundaries are added to the ones the game already has, so none of the game's own boundaries are removed. Later edits to the preset do not change games that already picked it. The setting is kept when you duplicate, export or import the preset.
 
 The built-in **Marinara's Universal Preset** supplies prompt text but no generation parameters. Its older saved sampling, reasoning, formatting and token settings are ignored, and your account settings, chat overrides and app defaults apply instead. Make an editable copy to customize it.
 

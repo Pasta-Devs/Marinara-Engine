@@ -14,22 +14,22 @@ Keyword matching works with any model and needs no setup. To match by meaning in
 
 ## Create a lorebook and add an entry
 
-1. Open **Library** > **Lorebooks**. The Library is on the right.
-2. Click **New** (the plus icon). The **Create Lorebook** window opens.
+1. Open **Library**, then **Lorebooks**. On a computer the Library is the sidebar on the right; on a phone, or a tablet held upright, it is a full page that opens from **Library** at the top right.
+2. Click **New lorebook** at the top. The **Create lorebook** window opens.
 3. Type a **Name**. This field is required.
 4. Add a **Description** if you want.
 5. Pick a **Category**. The default is **Other**. If you will link this lorebook to a character, pick **Character**, because the character's picker lists only that category.
-6. Click **Create Lorebook**. The new lorebook appears in the list.
-7. Click the lorebook's row. The full-page editor opens.
-8. Click the **Entries** tab.
-9. Click **Add Entry**. A new, empty entry row appears.
-10. Type a name in the row, such as `Eldoria`, then click the row to open it.
-11. In **Primary Keys**, type `Eldoria` and press <kbd>Enter</kbd>.
-12. In **Content**, write the text for the AI.
+6. Click **Create lorebook**. The new lorebook appears in the list.
+7. Click the lorebook's row. The lorebook opens as a page, with its entries listed on the left. There are no tabs: **Book settings** at the top holds the settings for the whole lorebook.
+8. Click **New entry** above the entry list. The new entry, named **New Entry**, opens in the entry editor. On a computer it fills the right side of the page; on a phone or tablet held upright it opens as a full page.
+9. Type a name in **Name**, such as `Eldoria`.
+10. In **Primary keys**, type `Eldoria` and press <kbd>Enter</kbd>.
+11. In **Content**, write the text for the AI.
+12. Click **Save** at the top. The top reads **Unsaved changes** until you do, and **Saved** after.
 
-The entry saves by itself a moment after you stop typing, and you see **Saved automatically**. Now the entry joins the prompt whenever its keyword matches. For keywords, position and timing, see [Lorebook Entries: Keys, Position, and Timing](entries.md).
+The entry now joins the prompt whenever its keyword matches. For keywords, position and timing, see [Lorebook Entries: Keys, Position, and Timing](entries.md).
 
-If it did not work: check that the lorebook is active in the chat (see below), that its **Enabled** switch is on, and that the keyword appears in the last few messages. Marinara scans only as many messages as the **Scan Depth** setting says.
+If it did not work: check that the lorebook is active in the chat (see below), that its **Enabled** switch is on, and that the keyword appears in the last few messages. Marinara scans only as many messages as the **Scan depth** setting says.
 
 ## Make a lorebook active in a chat
 
@@ -37,31 +37,31 @@ A lorebook feeds the AI only when it is active in the open chat. There are three
 
 | Way | Where you set it | Active in |
 | --- | --- | --- |
-| Global | **Global** switch on the lorebook's **Overview** tab | Every chat |
-| Linked | Lorebook's **Overview** tab, or the character or persona editor | Chats with that character or persona |
+| Global | The **Linked to:** switch in **Book settings**, turned to **Global, every chat** | Every chat |
+| Linked | **Linked Characters** and **Linked Personas** in **Book settings**, or the character or persona editor | Chats with that character or persona |
 | Added to one chat | **Chat settings → Lorebooks** | That chat only |
 
-A lorebook cannot be both global and linked. Turning on **Global** clears its character and persona links when you save.
+A lorebook cannot be both global and linked. With the switch on **Linked only**, **Scope** says where it is active. Turning it to **Global, every chat** clears its character and persona links when you save.
 
 An active lorebook still needs its **Enabled** switch on. For linking, see [Linking Lorebooks to Characters and Personas](linking-to-characters.md).
 
-## The Overview tab settings
+## The Book settings
 
-Open a lorebook and click **Overview** to set how the whole lorebook behaves.
+Open a lorebook and click **Book settings** at the top to set how the whole lorebook behaves. Click **Save** after you change them.
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Scan Depth** | How many recent messages Marinara checks for keywords. 0 scans the whole chat. | 2 |
-| **Token Budget** | The most tokens this lorebook can add to one reply. 0 means no limit. | 2048 |
-| **Entry Limit** | The most entries this lorebook can add to one reply. Range 1 to 1000. | 100 |
+| **Scan depth** | How many recent messages Marinara checks for keywords. 0 scans the whole chat. | 2 |
+| **Token budget** | The most tokens this lorebook can add to one reply. 0 means no limit. | 2048 |
+| **Entry limit** | The most entries this lorebook can add to one reply. Range 1 to 1000. | 100 |
 | **Max Depth** | Extra passes for recursion. Shown only when **Recursive** is on. Range 1 to 10. | 3 |
 
 Tokens are small pieces of text that models count; about three-quarters of a word in English. For what each limit does, and what recursion means, see [Lorebook Token Budgets and Recursion](token-budgets.md).
 
-The tab also has these switches.
+**Book settings** also has these switches.
 
 - **Enabled** turns the whole lorebook on or off. It is on by default.
-- **Global** makes the lorebook active in every chat.
+- **Linked to:** set to **Global, every chat** makes the lorebook active in every chat.
 - **Recursive** lets an activated entry's text trigger more entries. It is off by default.
 - **Vectors** lets entries also match by meaning. It is off by default, and keywords still work either way.
 
@@ -118,13 +118,13 @@ Each row has **Copy** (duplicates the lorebook) and **Delete** buttons. They app
 
 ### Categories
 
-A category is a label for your library. It does not change when the lorebook activates. The tabs are **All**, **Active** (lorebooks relevant to the open chat), **World**, **Character**, **NPC**, **Spellbook** and **Other**. You can change a lorebook's category on its **Overview** tab, where **Other** is called **Uncategorized**.
+A category is a label for your library. It does not change when the lorebook activates. The tabs are **All**, **Active** (lorebooks relevant to the open chat), **World**, **Character**, **NPC**, **Spellbook** and **Other**. You can change a lorebook's category in **Book settings**, where **Other** is called **Uncategorized**.
 
 ### Save a lorebook set
 
 A lorebook set is a named group of lorebooks that you use together, such as the lorebooks for one setting. You pick the whole group at once instead of each lorebook. A set points to your lorebooks and does not copy them.
 
-1. In the **Lorebooks** panel, click **New set**. The new set opens under **Lorebook Sets**.
+1. On the **Lorebooks** page, click **Sets** (beside **Books**), then **New set**. In the classic **Lorebooks** panel, click **New set**; the new set opens under **Lorebook Sets**.
 2. Type a name in **Set name**.
 3. Click **Choose lorebooks** and tick the lorebooks for the set. Each change saves by itself.
 
@@ -132,7 +132,7 @@ To edit a set later, click it under **Lorebook Sets**. Its **Delete set** button
 
 Pick a set in **Use a saved set**, above **Choose lorebooks**. The field appears once you have a set, in these places:
 
-- The **Attach Lorebooks** step of a new roleplay.
+- **More options → Lorebooks** on a new roleplay's setup page.
 - An agent's fixed source lorebooks, such as Knowledge Router's. See [Knowledge Sources: Retrieval and Router Agents](../agents/knowledge-sources.md#choose-the-sources).
 
 Picking a set replaces the lorebooks picked there. You can then add or remove lorebooks for that chat or agent, and the saved set does not change.

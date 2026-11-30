@@ -6,7 +6,7 @@ A combat encounter gives a Roleplay scene a turn-based battle screen with health
 
 An agent is a helper that runs alongside replies. The **Combat** agent adds the battle feature. It is off by default, so you turn it on per chat.
 
-1. Open the chat. Open **Chat settings** with the sliders button in the chat.
+1. Open the chat. Open **Chat settings** (top right).
 2. Go to **Agents**.
 3. Turn on **Enable agents** if it is off.
 4. Add the **Combat** agent from the lists below the switch.

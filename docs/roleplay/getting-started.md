@@ -6,20 +6,42 @@ Pick Roleplay for a story scene. Pick [Conversation](../conversation/getting-sta
 
 ## Start a roleplay
 
-Before you start: add an account in the **Connections** panel. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+Before you start: add an account in **Connections**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
-1. Open your chats (**Library** at the top right, then **Chats** at the top of the sidebar) and click the **Roleplay** tab.
-2. Click **New** at the top of the chat list.
+1. Click **Roleplay** on the Home screen. Or open your chats (**Library** at the top right, then **Chats** at the top of the sidebar), pick the **Roleplay** tab and click **New**.
+2. The **New Roleplay** page opens in its own tab. Click the title at the top to name the roleplay (optional).
+3. Under **Who**, pick your **Characters** and **Your persona**. **Random** adds a character picked by dice.
+4. Under **How it's told**, check the **Model** and the **Preset**. The default preset works for most chats.
+5. Answer the preset's story choices below **Preset**. **Content** has no default, so you must pick **NSFW** or **SFW** before you can start.
+6. Click **Start roleplay** at the bottom.
 
-The chat opens with **Chat settings** and a setup wizard of five steps. Only the account is required. You can change everything later.
+The bottom bar says what is still missing: **Pick a model to start**, or **1 choice left** (click it to jump to the choice). Everything on the page stays editable later in **Chat settings**.
 
-1. **Name & Connection**. Name the roleplay (optional) and choose which connection answers.
-2. **Pick a Preset**. A preset sets the prompt structure and generation values. The default works for most chats.
-3. **Persona & Characters**. Choose your persona and the characters in the scene. In this step, a button named **Create your persona** can build a persona for you from a few questions. See [Interactive Onboarding](../characters/interactive-onboarding.md).
-4. **Attach Lorebooks**. A lorebook is a set of world facts the AI reads when their keywords come up. Optional.
-5. **Enable agents**. Pick which agents run in this chat. You can change this later in **Chat settings → Agents**.
+### The story choices
 
-When you finish, you see the chat with a message box. Type your first message and send it.
+These come from the preset. With the default preset, **Marinara's Universal Preset**, they are:
+
+| Choice | What it sets |
+| --- | --- |
+| **The AI plays** | Who the AI is in the story. See below. |
+| **Content** | **NSFW**: explicit content, adults only. **SFW**: romance is fine, sex fades to black, and violence is not gory. Required. |
+| **Narration** | **Third Person**, **Second Person** or **First Person**. |
+| **Whose view** | **Yours**: only what you see and know. **Character's**: only what the character knows. **Omniscient**: any character's thoughts. |
+| **Tense** | **Past**, **Present** or **Future**. |
+| **Reply length** | From **One Sentence** to **Chapter**. **Flexible** lets the AI choose. |
+| **Reply language** | The language the AI writes in. |
+
+**The AI plays** has three choices:
+
+- **Game Master**: runs the world and every other character. Good for adventures with many people and places.
+- **Roleplayer**: plays the character, like a co-writer. Good for a one-on-one scene with one character.
+- **Writer**: writes the story as its author, like a novelist. Good when you want prose more than back-and-forth.
+
+Tick **Remember these choices for this preset** to start with the same answers next time. **Save as default** keeps the whole page as the starting point for new roleplays. **Use a Profile** opens a page where you pick a saved settings profile and click **Apply and start** (see [Settings Profiles](../chats/settings-profiles.md)).
+
+**Background** sets the chat's background picture. Click **More options** for the rest: **Lorebooks** (sets of world facts the AI reads when their keywords come up), **Agents**, **Parameters** and **Display style** (**Classic** or **Visual Novel**). Agents show here only after you download them from **Library → Agents**.
+
+When the roleplay starts, a short help overlay numbers the parts of the chat. Click anywhere to close it. A tip then points at **Chat settings**. Type your first message in the message box and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac) or the send button. In Roleplay, <kbd>Enter</kbd> starts a new line.
 
 ## The stage: background, sprites and HUD
 
@@ -29,7 +51,7 @@ When you finish, you see the chat with a message box. Type your first message an
 
 ### Sprite display controls
 
-Open **Chat settings** (the sliders button in the chat), go to **Agents**, and find the **Expression Engine** card. This is the agent that picks sprite expressions. These controls appear once at least one character has sprites enabled.
+Open **Chat settings** (top right), go to **Agents**, and find the **Expression Engine** card. This is the agent that picks sprite expressions. These controls appear once at least one character has sprites enabled.
 
 | Control | What it does |
 | --- | --- |
@@ -53,13 +75,13 @@ If it did not work: sprites need an uploaded sprite library on the character. Wi
 
 ## The chat tools
 
-The chat's tools (search, branches, summary, active context, Agent activity, Author's Notes, Gallery) are sections of **Chat settings**. Open it with the sliders button in the chat. See [Chat settings](../chats/chat-settings.md) for what each one does, and [Popping a section out into its own window](../chats/chat-settings.md#popping-a-section-out-into-its-own-window).
+The chat's tools (search, branches, summary, active context, Agent activity, Author's Notes, Gallery) are sections of **Chat settings**. Open it with the **Chat settings** button at the top right (on a phone, the sliders icon). See [Chat settings](../chats/chat-settings.md) for what each one does, and [Popping a section out into its own window](../chats/chat-settings.md#popping-a-section-out-into-its-own-window).
 
 ### Author's Notes
 
 **Author's Notes** is a note the AI reads on every reply. Use it for a standing reminder, such as a tone rule or a hidden fact.
 
-1. Open **Chat settings** and expand **Author's Notes**, under **Agents**.
+1. Open **Chat settings** and open **Author's Notes**. On a phone, or a tablet held upright, it is under **Writing** in **All settings**. On a computer, it comes after **Gallery**.
 2. Type your note, for example: "Keep the tone dark and suspenseful."
 3. Leave **Injection Depth** as it is if you are unsure. It sets where the note sits in the chat: 0 is after the newest message, and 4 is four messages before the end.
 

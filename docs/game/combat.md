@@ -1,6 +1,6 @@
 # Game Mode: Combat
 
-Combat in Game Mode comes in two kinds: **Turn-Based** menu battles and **Tactical** grid battles. You choose between them with **Combat Preference** on the setup wizard's **World** step. To change it later, open **Chat settings**, expand **Combat Style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. The Game Master (GM, the AI that runs the game) sets up the encounter and narrates the result. Marinara resolves the battle actions with fixed dice math, so the AI never decides who hits.
+Combat in Game Mode comes in two kinds: **Turn-Based** menu battles and **Tactical** grid battles. You choose between them with **Combat** under **World** on the **New Game** setup page. To change it later, open **Chat settings**, expand **Combat Style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. The Game Master (GM, the AI that runs the game) sets up the encounter and narrates the result. Marinara resolves the battle actions with fixed dice math, so the AI never decides who hits.
 
 ## Starting an encounter
 
@@ -118,7 +118,7 @@ To change your mind, press **Resume**. It drops the pending interrupt and the na
 
 The GM can trigger a Quick-Time Event (QTE) for fast beats such as dodging or chasing. The overlay shows a shrinking countdown bar, a **React quickly!** prompt and one numbered button per choice. Click the action you want before the timer runs out to earn a bonus. The faster you react, the bigger the bonus. If time runs out, you take a penalty instead. A QTE uses no dice.
 
-To turn QTEs off, for screen-reader or untimed play, turn off **Quick Time Events** on the wizard's **Features** step.
+To turn QTEs off, for screen-reader or untimed play, turn off **Quick Time Events** on the setup page, under **More options → Features**.
 
 ## Combat on a phone
 
@@ -143,7 +143,7 @@ Each round is decided by fixed dice math, not by the AI. This keeps combat fair 
 
 ### Difficulty scaling
 
-In a Legacy game, damage is next scaled by the **Difficulty** you set in the setup wizard. Weather and status-effect modifiers then apply after it. The multiplier applies only to attacks by enemies, so a harder game makes enemies hit harder while your party's damage stays the same.
+In a Legacy game, damage is next scaled by the **Difficulty** you set on the setup page. Weather and status-effect modifiers then apply after it. The multiplier applies only to attacks by enemies, so a harder game makes enemies hit harder while your party's damage stays the same.
 
 | Difficulty | Enemy damage multiplier |
 | --- | --- |

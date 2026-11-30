@@ -94,7 +94,7 @@ For replay, play/pause and mute, open **Game controls** (the game controller but
 
 ### Storyboard Optimized is not the agent switch
 
-The wizard's **Storyboard Optimized** presentation changes the GM narration prompt so turns contain stronger filmable visual anchors. It does not install or turn on Storyboard, turn on automatic media or choose image and video accounts. You can use the agent with either **Standard** or **Storyboard Optimized**. Install and turn on the agent separately.
+The setup page's **Storyboard Optimized** presentation changes the GM narration prompt so turns contain stronger filmable visual anchors. It does not install or turn on Storyboard, turn on automatic media or choose image and video accounts. You can use the agent with either **Standard** or **Storyboard Optimized**. Install and turn on the agent separately.
 
 ### Game Mode recipes
 
@@ -106,7 +106,7 @@ Chain: **Illustration Planner** Still Keyframes, **Animation Planner** Comic Pag
 
 Game checklist:
 
-- **Illustrator**: On (wizard Features step)
+- **Illustrator**: On (setup page, **More options → Features**)
 - Image account: Google/Nano Banana, **Image style**: Default, and keep the setup-generated art style
 - **Automatic storyboard illustrations**: On
 - **Automatic storyboard animations**: Off

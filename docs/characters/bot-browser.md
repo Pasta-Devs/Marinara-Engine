@@ -1,34 +1,34 @@
 # Card Browser: Finding and Importing Characters
 
-The **Card Browser** finds character cards on public sites and imports them into your library from inside Marinara, so you do not download and upload files by hand. Older versions called it the **Bot Browser** or **Browser**.
+The **Card Browser**, the **Browse online** page in your Library, finds character cards on public sites and imports them into your library from inside Marinara, so you do not download and upload files by hand. Older versions called it the **Bot Browser** or **Browser**.
 
 A character card is a file that holds one character's name, personality, greeting and other details. You do not need an account or an API key to browse and import at the default settings.
 
 ## Open the Card Browser
 
-1. Click **Characters** or **Personas** in the top navigation bar. If you do not see them, open **More** first.
-2. Click the **Download** button at the top. Its tooltip reads **Download character cards**.
+1. Open **Library**, then **Characters**.
+2. Click **Browse online** (the globe) at the top.
 
-The Card Browser fills the whole content area, with the title **Browse character cards online**. To leave, click the back arrow at the top left.
+The Card Browser opens as a page titled **Browse online**, with the source beside the title, such as **Browsing ChubAI**. The path at the top reads **Library › Characters › Browse online**; click **Characters** to go back.
 
-The **Download** button in the **Lorebooks** panel opens the same browser on downloadable lorebooks instead. See [Download a lorebook from Chub](../lorebooks/import-export.md#download-a-lorebook-from-chub).
+**Browse online** on the **Lorebooks** page opens the same browser on downloadable lorebooks instead. See [Download a lorebook from Chub](../lorebooks/import-export.md#download-a-lorebook-from-chub).
 
 If you close it and open it again, your last search, filters and selected character are still there. Reloading the app resets them.
 
 ## Choose a source
 
-Click the source button in the header. The menu lists, in order: **ChubAI**, **JannyAI**, **CharacterTavern**, **Pygmalion**, **Wyvern**, **DataCat**, **PlotLight** and **PlotLight Personas**. **ChubAI** is selected the first time. Switching source clears your search text, tags and filters. Each source keeps its own adult-content setting and login.
+Click the source button at the top right (it shows the current source, such as **ChubAI**). The menu lists, in order: **ChubAI**, **JannyAI**, **CharacterTavern**, **Pygmalion**, **Wyvern**, **DataCat**, **PlotLight** and **PlotLight Personas**. **ChubAI** is selected the first time. Switching source clears your search text, tags and filters. Each source keeps its own adult-content setting and login.
 
 | Source | Adult content (NSFW) |
 | --- | --- |
-| **ChubAI** | The **NSFW** checkbox works. Off by default. |
-| **JannyAI** | The **NSFW** checkbox works. Off by default. |
+| **ChubAI** | The **NSFW** switch works. Off by default. |
+| **JannyAI** | The **NSFW** switch works. Off by default. |
 | **Pygmalion** | Greyed out until you [log in](#log-in-to-pygmalion). Then it follows your Pygmalion account settings. |
 | **Wyvern** | Always greyed out. Pick the **🔞 Popular NSFW** sort instead. |
-| **DataCat** | Every card is adult-tagged, so the checkbox is locked on. |
+| **DataCat** | Every card is adult-tagged, so the switch is locked on. |
 | **PlotLight** and **PlotLight Personas** | Always greyed out. PlotLight applies its own rules. Adult-tagged results get an **NSFW** badge. |
 
-Not sure where to start? Use **ChubAI**, the first source. Each source starts on its own sort order, and you can change it in the sort dropdown.
+**JannyAI** lists characters from JanitorAI, so it is where you find JanitorAI cards. Not sure where to start? Use **ChubAI**, the first source. Each source starts on its own sort order, and you can change it in the sort dropdown.
 
 Adult cards show a small red **NSFW** badge on their thumbnail. The menu says **ChubAI**, but a card's outside link reads **View on Chub**, which is the site's own name.
 

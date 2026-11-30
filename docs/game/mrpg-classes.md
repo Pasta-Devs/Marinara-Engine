@@ -112,7 +112,7 @@ The weapon decides what an attack runs on: a staff, wand or focus strikes with M
 
 **Tamed companions.** A Tracker can tame a weakened wild beast in a fight. It joins their companions, shown on the **Status** tab, up to eight. The active companion raises the stat it is strongest in while a Tracker or Huntsmaster class is active, more for higher-level and elite beasts. When the stable is full, release one to keep the newcomer. Companions are swapped outside battle.
 
-**Permadeath.** With **Permadeath** on (a setup option on the wizard's **World** step, off by default), a party member who falls in a fight and is not saved before it ends is gone for good. With it off, the fallen get back up after the fight.
+**Permadeath.** With **Permadeath** on (a setup option under **World** on the setup page, off by default), a party member who falls in a fight and is not saved before it ends is gone for good. With it off, the fallen get back up after the fight.
 
 ## Skill checks
 

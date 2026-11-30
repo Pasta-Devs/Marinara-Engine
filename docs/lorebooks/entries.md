@@ -4,30 +4,30 @@ An entry is one fact in a lorebook, plus the rules that decide when Marinara add
 
 Before you start: create a lorebook and open it. See [Lorebooks Overview](overview.md).
 
-## The Entries tab
+## The entry list
 
-Open a lorebook from the **Lorebooks** panel. The editor has two tabs, **Overview** and **Entries**. Click **Entries** to see the list. The badge on the tab shows how many entries you have.
+Open a lorebook from **Library → Lorebooks**. The lorebook opens as a page: the entries are listed on the left under **Entries**, and the entry you pick opens on the right (on a phone, or a tablet held upright, as its own page). There are no tabs.
 
-The toolbar has these controls.
+Above the list:
 
 - **Search entries…** filters by name, keys or content.
-- The sort menu offers **Order**, **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** and **Oldest**. The ↓ options sort from highest to lowest.
+- **Prompt order** opens the sort menu: **Prompt order**, **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** and **Oldest**. The ↓ options sort from highest to lowest.
 - **Select** turns on multi-select, so you can copy, move or delete several entries.
-- **Add Folder** makes a folder (see [Entry folders](#entry-folders)).
-- **Add Entry** adds a blank entry at the top.
+- **New folder** makes a folder (see [Entry folders](#entry-folders)).
+- **New entry** adds a blank entry and opens it.
 
-A line under the toolbar shows the entry count, the folder count and the estimated token total of all entry content.
+The top of the page shows the entry count and the estimated token total of all entry content.
 
 ## Adding and editing an entry
 
-1. Click **Add Entry**. A new row appears.
-2. Type a name in the row. Every entry needs one. The name is for you and for search, not for the AI.
-3. Click the row, or its arrow. A panel opens under the row with all the fields.
-4. Type a key in **Primary Keys** and press <kbd>Enter</kbd>. Then write the text for the AI in **Content**. See [Content and keys](#content-and-keys).
+1. Click **New entry**. A new entry named **New Entry** opens in the entry editor.
+2. Type a name in **Name**. Every entry needs one. The name is for you and for search, not for the AI.
+3. Type a key in **Primary keys** and press <kbd>Enter</kbd>. Then write the text for the AI in **Content**. See [Content and keys](#content-and-keys).
+4. Click **Save** at the top. Until you do, the top reads **Unsaved changes**. If you leave with unsaved changes, Marinara asks first: **Save**, **Don't save** or **Keep editing**.
 
-Edits save by themselves. The drawer shows **Autosaving…**, then **Saving…**, then **Saved automatically**. If a save fails, your text stays and Marinara retries on your next edit.
+To copy an entry, click **Duplicate entry** at the bottom of the entry editor. To remove it, click **Delete** there and confirm.
 
-To copy an entry, click **Duplicate entry** on its row. To remove it, click **Delete entry** and confirm. On a computer these buttons show when you point at the row.
+In the classic layout, entries are rows in the **Entries** tab. Click **Add Entry**, type a name in the row, then click the row to open its fields. Those edits save by themselves: the row shows **Autosaving…**, then **Saving…**, then **Saved automatically**. If a save fails, your text stays and Marinara retries on your next edit.
 
 ### Content and keys
 
@@ -214,7 +214,7 @@ With **Recursive** on, Marinara re-scans the expanded content of activated entri
 
 ## The Keyword test tool
 
-The **Keyword test** panel at the top of the **Entries** tab checks your keys without a chat.
+The **Keyword test** panel checks your keys without a chat. Open it with **Keyword test** above the entry list (in the classic layout, at the top of the **Entries** tab).
 
 1. Expand **Keyword test**.
 2. Paste a sample paragraph or a few messages into the box.

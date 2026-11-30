@@ -40,7 +40,7 @@ How to fill the slots:
 - On a computer you can open a library sidebar while the editor stays open and drag an item onto its field.
 - **Parameters**, **Memory & summary** and **Translation** only show whether the profile holds them. Change them in Chat settings, then save into the profile.
 
-In the new chat wizard, the **Use a Profile** step has **New** beside the profile field, and **Edit** beside a saved profile. After you save, the wizard selects that profile.
+On the **New Roleplay** setup page, **Use a Profile** at the bottom opens a page to pick a profile, with **New** beside the profile field and **Edit** beside a saved profile. After you save, the setup selects that profile. **Apply and start** applies it and starts the roleplay, and **Back** returns to the setup page.
 
 ## The Profiles tab
 

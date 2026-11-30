@@ -6,7 +6,7 @@ The values come from tracker agents. An agent is a helper that runs alongside re
 
 ## Turn on the HUD
 
-1. Open **Chat settings** with the sliders button in the chat.
+1. Open **Chat settings** (top right).
 2. Go to **Agents** and turn on **Enable agents**.
 3. Add the agents from the lists below the switch. For a basic HUD, add **World State** first. Add **Persona Stats**, **Character Tracker** or **Quest Tracker** for more.
 4. Send a message.
