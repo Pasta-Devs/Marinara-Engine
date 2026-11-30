@@ -164,7 +164,7 @@ The model list shows the models that volunteers run at the moment, so it changes
 
 ### OpenAI-compatible
 
-**OpenAI-compatible** connects a server or proxy that accepts the OpenAI request format, such as Ollama, LM Studio, or KoboldCpp. In the **New connection** list it appears as **OpenAI-compatible address**. The key can stay empty for most local servers. You enter the address. It takes chat completions only (`/v1/chat/completions`); the server applies its own chat template. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md). For the small model Marinara runs by itself, see [Built-in Model Setup](local-model.md).
+**OpenAI-compatible** connects a server or proxy that accepts the OpenAI request format, such as Ollama, LM Studio, or KoboldCpp. In the **New connection** list it appears as **OpenAI-compatible address**. The key can stay empty for most local servers. You enter the address. It takes chat completions only (`/v1/chat/completions`); the server applies its own chat template. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md). For the small model Marinara runs by itself, see [Sidecar Setup](local-model.md).
 
 ## Images and video
 
@@ -193,7 +193,7 @@ Under **Voice**, an audio service speaks character voices and narration. Pick an
 
 Each source fills in a default address and model. **Default voice** is the voice used when nothing more specific, such as a per-character voice, is set. **Request timeout (seconds)** is how long Marinara waits for one spoken line. Raise it for a slow voice server.
 
-To choose the speech account Marinara uses by default, click the **Voice (Text to Speech)** in the **Defaults** box. To read messages aloud with one, pick it as the **Source** in the **Text to Speech** card. See [Text to Speech (TTS) Setup](../media/tts-setup.md) and [Use an Audio connection](../media/tts-setup.md#use-a-voice-model-from-an-account).
+To choose the speech account Marinara uses by default, click **Jobs ›** under the Main model on the Connections page, then **Voice (Text to Speech)**. To read messages aloud with one, pick it as the **Source** in the **Text to Speech** card. See [Text to Speech (TTS) Setup](../media/tts-setup.md) and [Use an Audio connection](../media/tts-setup.md#use-a-voice-model-from-an-account).
 
 ## Music & Sound Effects
 
@@ -221,7 +221,7 @@ Embeddings turn text into lists of numbers so Marinara can find related text. Th
 
 **Anthropic**, **Claude (Subscription)**, **OpenAI (ChatGPT)**, and **Grok CLI (Subscription)** cannot make embeddings. For those, use the **Embedding provider** dropdown to borrow another account, such as an OpenAI-compatible one, **Google Gemini**, or the **Built-in model**.
 
-To use one embedding source for every account that has no embedding settings of its own, click the **Embeddings** in the **Defaults** box. **Marinara's own search** keeps the built-in embedding model. An account's own embedding model or **Embedding provider** still wins. Vectorize your lorebooks and memories again after you change it. See [Semantic Search for Lorebooks](../lorebooks/semantic-search.md).
+To use one embedding source for every account that has no embedding settings of its own, click **Jobs ›** under the Main model on the Connections page, then **Embeddings**. **Marinara's own search** keeps the built-in embedding model. An account's own embedding model or **Embedding provider** still wins. Vectorize your lorebooks and memories again after you change it. See [Semantic Search for Lorebooks](../lorebooks/semantic-search.md).
 
 ## Timeouts
 

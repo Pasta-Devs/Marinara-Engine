@@ -46,7 +46,7 @@ You can use one chat model for everything to start, and add the others when a fe
 
 ## Prompts and presets
 
-The prompt is everything Marinara sends the model for one reply. A preset decides what goes in the prompt and in what order. **Peek prompt** in a chat shows the prompt Marinara builds. See [Preset Editor and Prompt Manager](../prompts/presets.md).
+The prompt is everything Marinara sends the model for one reply. A preset decides what goes in the prompt and in what order. **Peek prompt** in a chat shows the prompt Marinara builds, and the request it last sent. See [Preset Editor and Prompt Manager](../prompts/presets.md).
 
 ## Related guides
 

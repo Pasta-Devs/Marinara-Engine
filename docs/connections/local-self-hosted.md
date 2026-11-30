@@ -1,6 +1,6 @@
 # Connecting a Local or Self-Hosted Model
 
-This guide connects Marinara Engine to an AI model that runs on your own computer or server, through a program such as Ollama, LM Studio, KoboldCpp, or llama.cpp. For the small model Marinara runs by itself, with no separate server, see [Built-in Model Setup](local-model.md).
+This guide connects Marinara Engine to an AI model that runs on your own computer or server, through a program such as Ollama, LM Studio, KoboldCpp, or llama.cpp. For Sidecar, the small built-in model Marinara runs by itself with no separate server, see [Sidecar Setup](local-model.md).
 
 ## Set up a Custom connection
 
@@ -173,6 +173,6 @@ Inside a Docker container, `localhost` is the container itself, not your compute
 ## Related guides
 
 - [Connecting to an AI Provider](connecting-to-a-provider.md)
-- [Built-in Model Setup](local-model.md)
+- [Sidecar Setup](local-model.md)
 - [Decision Models](decision-models.md)
 - [Server Configuration Reference](../CONFIGURATION.md)

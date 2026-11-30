@@ -1,0 +1,768 @@
+[
+ {
+  "id": "AB1",
+  "guide": "home/ai-basics.md",
+  "heading": "What an AI model is",
+  "quote": "learned to predict what comes next",
+  "problems": [],
+  "line": 5,
+  "quoteLine": 5
+ },
+ {
+  "id": "AB2",
+  "guide": "home/ai-basics.md",
+  "heading": "Where a model runs",
+  "quote": "It sends your chat to one",
+  "problems": [],
+  "line": 11,
+  "quoteLine": 11
+ },
+ {
+  "id": "AB11",
+  "guide": "connections/connecting-to-a-provider.md",
+  "heading": "Adding an account",
+  "quote": "get an API key from a service you want to use",
+  "problems": [],
+  "line": 11,
+  "quoteLine": 11
+ },
+ {
+  "id": "AB3",
+  "guide": "home/ai-basics.md",
+  "heading": "The context window",
+  "quote": "That limit is its context window",
+  "problems": [],
+  "line": 27,
+  "quoteLine": 27
+ },
+ {
+  "id": "AB4",
+  "guide": "agents/memory.md",
+  "heading": "",
+  "quote": "In a long chat the oldest messages fall out of it",
+  "problems": [],
+  "line": null,
+  "quoteLine": 0
+ },
+ {
+  "id": "AB5",
+  "guide": "connections/connecting-to-a-provider.md",
+  "heading": "Choosing the model for each job",
+  "quote": "A job is something a model does for you",
+  "problems": [],
+  "line": 76,
+  "quoteLine": 76
+ },
+ {
+  "id": "AB6",
+  "guide": "connections/decision-models.md",
+  "heading": "",
+  "quote": "answers short questions about your chat for Marinara",
+  "problems": [],
+  "line": null,
+  "quoteLine": 0
+ },
+ {
+  "id": "AB7",
+  "guide": "lorebooks/semantic-search.md",
+  "heading": "",
+  "quote": "lists of numbers that capture the meaning of a text",
+  "problems": [],
+  "line": null,
+  "quoteLine": 0
+ },
+ {
+  "id": "AB8",
+  "guide": "home/ai-basics.md",
+  "heading": "Different models for different jobs",
+  "quote": "A model that can look at a picture and describe it",
+  "problems": [],
+  "line": 33,
+  "quoteLine": 33
+ },
+ {
+  "id": "AB9",
+  "guide": "prompts/presets.md",
+  "heading": "",
+  "quote": "A preset is a saved blueprint for the prompt",
+  "problems": [],
+  "line": null,
+  "quoteLine": 0
+ },
+ {
+  "id": "AB10",
+  "guide": "prompts/generation-parameters.md",
+  "heading": "Each parameter in plain language",
+  "quote": "Lower is more focused and predictable",
+  "problems": [],
+  "line": 25,
+  "quoteLine": 25
+ },
+ {
+  "id": "AB12",
+  "guide": "home/professor-mari.md",
+  "heading": "",
+  "quote": "She explains the app, helps you set it up",
+  "problems": [],
+  "line": null,
+  "quoteLine": 0
+ },
+ {
+  "id": "DC1",
+  "guide": "conversation/emoji-stickers-gifs.md",
+  "heading": "Selection preferences",
+  "quote": "",
+  "problems": [],
+  "line": 93
+ },
+ {
+  "id": "DC2",
+  "guide": "conversation/schedules.md",
+  "heading": "Turn on autonomous messages",
+  "quote": "",
+  "problems": [],
+  "line": 9
+ },
+ {
+  "id": "DC3",
+  "guide": "chats/group-chats.md",
+  "heading": "Character Exchanges (Conversation)",
+  "quote": "",
+  "problems": [],
+  "line": 92
+ },
+ {
+  "id": "DC4",
+  "guide": "agents/memory.md",
+  "heading": "Automatic summarization (Conversation)",
+  "quote": "",
+  "problems": [],
+  "line": 140
+ },
+ {
+  "id": "DC5",
+  "guide": "chats/connected-chats.md",
+  "heading": "Cross-chat awareness",
+  "quote": "",
+  "problems": [],
+  "line": 33
+ },
+ {
+  "id": "DC6",
+  "guide": "conversation/profiles.md",
+  "heading": "Chat-specific About Me overrides",
+  "quote": "",
+  "problems": [],
+  "line": 47
+ },
+ {
+  "id": "DC7",
+  "guide": "conversation/schedules.md",
+  "heading": "Schedule AI: redraft the week",
+  "quote": "",
+  "problems": [],
+  "line": 82
+ },
+ {
+  "id": "DC8",
+  "guide": "conversation/calls.md",
+  "heading": "Soundboard",
+  "quote": "",
+  "problems": [],
+  "line": 93
+ },
+ {
+  "id": "DC9",
+  "guide": "conversation/table-games.md",
+  "heading": "Let characters start games on their own",
+  "quote": "",
+  "problems": [],
+  "line": 111
+ },
+ {
+  "id": "DR1",
+  "guide": "agents/memory.md",
+  "heading": "Which memory feature do I want?",
+  "quote": "",
+  "problems": [],
+  "line": 5
+ },
+ {
+  "id": "DR2",
+  "guide": "chats/group-chats.md",
+  "heading": "Choose who speaks",
+  "quote": "",
+  "problems": [],
+  "line": 36
+ },
+ {
+  "id": "DR3",
+  "guide": "prompts/generation-parameters.md",
+  "heading": "Image captioning",
+  "quote": "",
+  "problems": [],
+  "line": 158
+ },
+ {
+  "id": "DR4",
+  "guide": "lorebooks/entries.md",
+  "heading": "Decision activation",
+  "quote": "",
+  "problems": [],
+  "line": 123
+ },
+ {
+  "id": "DR5",
+  "guide": "agents/agents-overview.md",
+  "heading": "When agents run",
+  "quote": "",
+  "problems": [],
+  "line": 49
+ },
+ {
+  "id": "DR6",
+  "guide": "roleplay/backgrounds.md",
+  "heading": "Backgrounds at a glance",
+  "quote": "",
+  "problems": [],
+  "line": 7
+ },
+ {
+  "id": "DR7",
+  "guide": "roleplay/hud-and-trackers.md",
+  "heading": "Lock mode",
+  "quote": "",
+  "problems": [],
+  "line": 64
+ },
+ {
+  "id": "DR8",
+  "guide": "roleplay/getting-started.md",
+  "heading": "Echo Chamber",
+  "quote": "",
+  "problems": [],
+  "line": 192
+ },
+ {
+  "id": "DR9",
+  "guide": "roleplay/getting-started.md",
+  "heading": "Video clips",
+  "quote": "",
+  "problems": [],
+  "line": 180
+ },
+ {
+  "id": "DR10",
+  "guide": "agents/agents-overview.md",
+  "heading": "Give one agent a reference lorebook",
+  "quote": "",
+  "problems": [],
+  "line": 41
+ },
+ {
+  "id": "DG1",
+  "guide": "game/getting-started.md",
+  "heading": "Story style, violence and content boundaries",
+  "quote": "",
+  "problems": [],
+  "line": 81
+ },
+ {
+  "id": "DG2",
+  "guide": "game/dice-and-skill-checks.md",
+  "heading": "How the result is decided",
+  "quote": "",
+  "problems": [],
+  "line": 56
+ },
+ {
+  "id": "DG3",
+  "guide": "agents/memory.md",
+  "heading": "In Game Mode",
+  "quote": "",
+  "problems": [],
+  "line": 294
+ },
+ {
+  "id": "DG4",
+  "guide": "game/dice-and-skill-checks.md",
+  "heading": "Pre-roll your own d20",
+  "quote": "",
+  "problems": [],
+  "line": 107
+ },
+ {
+  "id": "DG5",
+  "guide": "game/combat.md",
+  "heading": "Quick-Time Events",
+  "quote": "",
+  "problems": [],
+  "line": 117
+ },
+ {
+  "id": "DG6",
+  "guide": "game/sessions-and-saves.md",
+  "heading": "See the GM's hidden notes",
+  "quote": "",
+  "problems": [],
+  "line": 107
+ },
+ {
+  "id": "DG7",
+  "guide": "game/sessions-and-saves.md",
+  "heading": "Share the setup that created a game",
+  "quote": "",
+  "problems": [],
+  "line": 94
+ },
+ {
+  "id": "DG8",
+  "guide": "game/sessions-and-saves.md",
+  "heading": "Replay a session",
+  "quote": "",
+  "problems": [],
+  "line": 67
+ },
+ {
+  "id": "DA1",
+  "guide": "prompts/generation-parameters.md",
+  "heading": "How defaults layer and override",
+  "quote": "",
+  "problems": [],
+  "line": 187
+ },
+ {
+  "id": "DA2",
+  "guide": "extending/custom-tools.md",
+  "heading": "Turn on tools for a chat",
+  "quote": "",
+  "problems": [],
+  "line": 145
+ },
+ {
+  "id": "DA3",
+  "guide": "integrations/message-translation.md",
+  "heading": "Turn on automatic translation",
+  "quote": "",
+  "problems": [],
+  "line": 74
+ },
+ {
+  "id": "DA4",
+  "guide": "connections/connecting-to-a-provider.md",
+  "heading": "Choosing the model for each job",
+  "quote": "",
+  "problems": [],
+  "line": 76
+ },
+ {
+  "id": "DA5",
+  "guide": "connections/decision-models.md",
+  "heading": "Thresholds",
+  "quote": "",
+  "problems": [],
+  "line": 234
+ },
+ {
+  "id": "DK1",
+  "guide": "appearance/card-css-theming.md",
+  "heading": "How Card Theming works",
+  "quote": "",
+  "problems": [],
+  "line": 60
+ },
+ {
+  "id": "DK2",
+  "guide": "characters/creating-and-editing-characters.md",
+  "heading": "Use an alternative field in selected chats",
+  "quote": "",
+  "problems": [],
+  "line": 194
+ },
+ {
+  "id": "DK3",
+  "guide": "characters/creating-and-editing-characters.md",
+  "heading": "Advanced",
+  "quote": "",
+  "problems": [],
+  "line": 184
+ },
+ {
+  "id": "DK4",
+  "guide": "characters/creating-and-editing-characters.md",
+  "heading": "Version history",
+  "quote": "",
+  "problems": [],
+  "line": 219
+ },
+ {
+  "id": "DK5",
+  "guide": "extending/regex-scripts.md",
+  "heading": "The per-chat Scoped Regex Scripts setting",
+  "quote": "",
+  "problems": [],
+  "line": 158
+ },
+ {
+  "id": "DK6",
+  "guide": "media/tts-setup.md",
+  "heading": "Phonetic name (pronunciation in calls)",
+  "quote": "",
+  "problems": [],
+  "line": 173
+ },
+ {
+  "id": "DL1",
+  "guide": "lorebooks/entries.md",
+  "heading": "Probability and timing",
+  "quote": "",
+  "problems": [],
+  "line": 108
+ },
+ {
+  "id": "DL2",
+  "guide": "lorebooks/entries.md",
+  "heading": "Groups, filters and other options",
+  "quote": "mutually exclusive",
+  "problems": [],
+  "line": 163,
+  "quoteLine": 163
+ },
+ {
+  "id": "DL3",
+  "guide": "lorebooks/entries.md",
+  "heading": "Outlet",
+  "quote": "",
+  "problems": [],
+  "line": 98
+ },
+ {
+  "id": "DL4",
+  "guide": "lorebooks/token-budgets.md",
+  "heading": "Recursive scanning",
+  "quote": "",
+  "problems": [],
+  "line": 65
+ },
+ {
+  "id": "DL5",
+  "guide": "lorebooks/entries.md",
+  "heading": "Groups, filters and other options",
+  "quote": "Context filters",
+  "problems": [],
+  "line": 163,
+  "quoteLine": 163
+ },
+ {
+  "id": "DL6",
+  "guide": "prompts/macros.md",
+  "heading": "Lorebook include macro",
+  "quote": "",
+  "problems": [],
+  "line": 169
+ },
+ {
+  "id": "DL7",
+  "guide": "configuration/features.md",
+  "heading": "Lorebook activation stats",
+  "quote": "",
+  "problems": [],
+  "line": 51
+ },
+ {
+  "id": "DL8",
+  "guide": "lorebooks/entries.md",
+  "heading": "The Keyword test tool",
+  "quote": "",
+  "problems": [],
+  "line": 215
+ },
+ {
+  "id": "DP1",
+  "guide": "prompts/macros.md",
+  "heading": "Weighted choices",
+  "quote": "",
+  "problems": [],
+  "line": 227
+ },
+ {
+  "id": "DP2",
+  "guide": "prompts/macros.md",
+  "heading": "Dynamic variables",
+  "quote": "",
+  "problems": [],
+  "line": 250
+ },
+ {
+  "id": "DP3",
+  "guide": "prompts/preset-variables.md",
+  "heading": "The kinds of preset variable",
+  "quote": "",
+  "problems": [],
+  "line": 9
+ },
+ {
+  "id": "DP4",
+  "guide": "prompts/conditional-prompts.md",
+  "heading": "Sticky and cooldown",
+  "quote": "",
+  "problems": [],
+  "line": 175
+ },
+ {
+  "id": "DP5",
+  "guide": "prompts/presets.md",
+  "heading": "Decision blocks and prompt caching",
+  "quote": "",
+  "problems": [],
+  "line": 232
+ },
+ {
+  "id": "DP6",
+  "guide": "prompts/conditional-prompts.md",
+  "heading": "Group blocks for multiple characters",
+  "quote": "",
+  "problems": [],
+  "line": 86
+ },
+ {
+  "id": "DP7",
+  "guide": "prompts/presets.md",
+  "heading": "Wrap formats",
+  "quote": "",
+  "problems": [],
+  "line": 177
+ },
+ {
+  "id": "DP8",
+  "guide": "prompts/generation-parameters.md",
+  "heading": "Prefills and thinking tags",
+  "quote": "",
+  "problems": [],
+  "line": 94
+ },
+ {
+  "id": "DP9",
+  "guide": "prompts/generation-parameters.md",
+  "heading": "Exclude past reasoning",
+  "quote": "",
+  "problems": [],
+  "line": 152
+ },
+ {
+  "id": "DP10",
+  "guide": "prompts/generation-parameters.md",
+  "heading": "Custom Parameters",
+  "quote": "",
+  "problems": [],
+  "line": 107
+ },
+ {
+  "id": "DP11",
+  "guide": "prompts/generation-parameters.md",
+  "heading": "Context message limit",
+  "quote": "",
+  "problems": [],
+  "line": 129
+ },
+ {
+  "id": "DM1",
+  "guide": "roleplay/getting-started.md",
+  "heading": "Whispers and secrets",
+  "quote": "",
+  "problems": [],
+  "line": 151
+ },
+ {
+  "id": "DM2",
+  "guide": "roleplay/getting-started.md",
+  "heading": "Your private notes",
+  "quote": "",
+  "problems": [],
+  "line": 168
+ },
+ {
+  "id": "DM3",
+  "guide": "chats/messages.md",
+  "heading": "Hide a message from the AI",
+  "quote": "",
+  "problems": [],
+  "line": 124
+ },
+ {
+  "id": "DM4",
+  "guide": "roleplay/getting-started.md",
+  "heading": "Character interruptions",
+  "quote": "",
+  "problems": [],
+  "line": 186
+ },
+ {
+  "id": "DM5",
+  "guide": "roleplay/getting-started.md",
+  "heading": "Artifacts on demand",
+  "quote": "",
+  "problems": [],
+  "line": 143
+ },
+ {
+  "id": "DM6",
+  "guide": "chats/messages.md",
+  "heading": "Retry with an empty Send",
+  "quote": "",
+  "problems": [],
+  "line": 120
+ },
+ {
+  "id": "DM7",
+  "guide": "chats/branches.md",
+  "heading": "See the branch graph",
+  "quote": "",
+  "problems": [],
+  "line": 42
+ },
+ {
+  "id": "DM8",
+  "guide": "configuration/features.md",
+  "heading": "Recover deleted chat messages",
+  "quote": "",
+  "problems": [],
+  "line": 59
+ },
+ {
+  "id": "DM9",
+  "guide": "chats/export-import.md",
+  "heading": "Include reasoning and private notes in exports",
+  "quote": "",
+  "problems": [],
+  "line": 69
+ },
+ {
+  "id": "DX1",
+  "guide": "agents/custom-agents.md",
+  "heading": "Activation Keywords",
+  "quote": "",
+  "problems": [],
+  "line": 96
+ },
+ {
+  "id": "DX2",
+  "guide": "agents/custom-agents.md",
+  "heading": "Named prompt options",
+  "quote": "",
+  "problems": [],
+  "line": 118
+ },
+ {
+  "id": "DX3",
+  "guide": "connections/organizing-connections.md",
+  "heading": "Shuffle",
+  "quote": "",
+  "problems": [],
+  "line": 72
+ },
+ {
+  "id": "DX4",
+  "guide": "connections/subscription-clis.md",
+  "heading": "Extended token caching",
+  "quote": "",
+  "problems": [],
+  "line": 47
+ },
+ {
+  "id": "DV1",
+  "guide": "media/tts-setup.md",
+  "heading": "Text filters and emotion directions",
+  "quote": "",
+  "problems": [],
+  "line": 141
+ },
+ {
+  "id": "DV2",
+  "guide": "media/tts-setup.md",
+  "heading": "Random NPC voices (Game Mode only)",
+  "quote": "",
+  "problems": [],
+  "line": 103
+ },
+ {
+  "id": "DV3",
+  "guide": "media/style-profiles.md",
+  "heading": "The Test bench",
+  "quote": "",
+  "problems": [],
+  "line": 88
+ },
+ {
+  "id": "DV4",
+  "guide": "media/image-providers.md",
+  "heading": "Queue media generation requests",
+  "quote": "",
+  "problems": [],
+  "line": 251
+ },
+ {
+  "id": "DV5",
+  "guide": "media/music.md",
+  "heading": "DJ Mari: AI playlist maker",
+  "quote": "",
+  "problems": [],
+  "line": 135
+ },
+ {
+  "id": "DV6",
+  "guide": "agents/noodle-settings.md",
+  "heading": "Carryover",
+  "quote": "",
+  "problems": [],
+  "line": 128
+ },
+ {
+  "id": "DT1",
+  "guide": "appearance/theme-author-guide.md",
+  "heading": "Message template (HTML)",
+  "quote": "",
+  "problems": [],
+  "line": 565
+ },
+ {
+  "id": "DT2",
+  "guide": "appearance/theme-author-guide.md",
+  "heading": "Day and night",
+  "quote": "",
+  "problems": [],
+  "line": 608
+ },
+ {
+  "id": "DT3",
+  "guide": "appearance/theme-author-guide.md",
+  "heading": "Per-chat looks",
+  "quote": "",
+  "problems": [],
+  "line": 590
+ },
+ {
+  "id": "DE1",
+  "guide": "extending/custom-tools.md",
+  "heading": "Choose an execution type",
+  "quote": "",
+  "problems": [],
+  "line": 56
+ },
+ {
+  "id": "DE2",
+  "guide": "extending/personal-extensions.md",
+  "heading": "What an extension can do",
+  "quote": "",
+  "problems": [],
+  "line": 40
+ },
+ {
+  "id": "DE3",
+  "guide": "integrations/home-assistant.md",
+  "heading": "Control Marinara from automations",
+  "quote": "",
+  "problems": [],
+  "line": 116
+ }
+]
