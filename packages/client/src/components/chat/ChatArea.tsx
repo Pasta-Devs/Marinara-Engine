@@ -3409,10 +3409,6 @@ const LocalChatArea = memo(function LocalChatArea({
   }, [intuitiveSwipeBlocked, intuitiveSwipeNavigation, navigateLatestSwipe]);
 
   useEffect(() => {
-    if (chat) useChatStore.getState().setActiveChat(chat);
-  }, [chat]);
-
-  useEffect(() => {
     // A remount on the same chat keeps its open wizard; switching chats closes it.
     if (useChatStore.getState().setupWizardChatId !== activeChatId) setWizardOpen(false);
   }, [activeChatId, setWizardOpen]);
