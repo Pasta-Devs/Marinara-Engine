@@ -12,6 +12,11 @@ import {
 import { Drawer } from "../../components/ui/Drawer";
 import { useUIStore } from "../../stores/ui.store";
 import { isOverhaulActive } from "../../stores/overhaul.store";
+import {
+  ChatSettingsPinButton,
+  useLoadAllChatSettingsBodies,
+  useRegisterChatSettingsSection,
+} from "./ChatSettingsFind";
 
 /**
  * True where Chat settings shows every section expanded in one scrolling list (the new layout on desktop and iPad
@@ -62,7 +67,10 @@ function inView(placeholder: HTMLElement, root: HTMLElement | null) {
   return box.bottom > area.top && box.top < area.bottom;
 }
 
-function DeferredSectionBody({ defer, children }: { defer: boolean; children: ReactNode }) {
+function DeferredSectionBody({ defer: deferWanted, children }: { defer: boolean; children: ReactNode }) {
+  // A search reads current values from every section, so it loads the rest.
+  const loadAll = useLoadAllChatSettingsBodies();
+  const defer = deferWanted && !loadAll;
   const [reached, setReached] = useState(!defer);
   const show = reached || !defer;
   const placeholderRef = useRef<HTMLDivElement>(null);
@@ -173,6 +181,8 @@ export function ChatSettingsSection({
     setOpen(true);
     if (id) setSectionExpanded(id, true);
   }, [forceOpen, id, setSectionExpanded]);
+  // Find a setting offers it while it is on screen.
+  useRegisterChatSettingsSection(id, label, help);
   const setOpenRemembered = (next: boolean) => {
     setOpen(next);
     if (id) setSectionExpanded(id, next);
@@ -192,7 +202,16 @@ export function ChatSettingsSection({
       style={style}
       bodyClassName={contentClassName}
       fill={fill}
-      actions={actions}
+      actions={
+        id ? (
+          <>
+            <ChatSettingsPinButton sectionId={id} title={label} />
+            {actions}
+          </>
+        ) : (
+          actions
+        )
+      }
       detachedHeaderControls={detachedHeaderControls}
       rootAttributes={{ "data-chat-settings-section": id }}
     >

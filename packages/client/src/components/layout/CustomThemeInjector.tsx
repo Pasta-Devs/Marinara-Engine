@@ -101,6 +101,8 @@ function ensureStyle(id: string) {
 const GUARD_PASSED_STORAGE = "marinara-theme-guard-passed";
 /** At most this many remembered layouts (a few kilobytes). */
 const GUARD_PASSED_MAX = 120;
+/** At most this many remembered app builds per theme. */
+const GUARD_BUILDS_MAX = 8;
 
 function textHash(text: string) {
   let hash = 0x811c9dc5;
@@ -111,7 +113,7 @@ function textHash(text: string) {
   return (hash >>> 0).toString(36);
 }
 
-/** This theme's exact text and pictures plus this app build (its script and style files). */
+/** This theme's exact text, pictures, fonts and templates. */
 function guardStoreKey(theme: { id: string; css: string; meta?: ThemeMeta | null }) {
   // The theme's own CSS, pictures, fonts and templates: what the check measures. App updates don't
   // reset it (her call, Nov 14): re-checking every screen after each update made the first taps slow.
@@ -121,24 +123,44 @@ function guardStoreKey(theme: { id: string; css: string; meta?: ThemeMeta | null
   return `${theme.id}|${textHash(theme.css)}|${textHash(pictures)}|${textHash(JSON.stringify([theme.meta?.fonts ?? null, theme.meta?.templates ?? null]))}`;
 }
 
-function readPassedLayouts(storeKey: string): string[] {
+/** This app build: its entry script (the first module script in the page), whose name changes with every build. Not
+ *  the stylesheets: they load on demand, so which of them are in the page yet depends on timing. */
+let appBuild: string | null = null;
+function appBuildKey() {
+  appBuild ??= textHash(document.querySelector('script[type="module"][src]')?.getAttribute("src") ?? "");
+  return appBuild;
+}
+
+interface PassedRecord {
+  layouts: string[];
+  /** App builds this theme has already passed the timed start-up checks on (see `settled` below). */
+  builds: string[];
+}
+
+function readPassed(storeKey: string): PassedRecord {
   try {
     const saved = JSON.parse(localStorage.getItem(GUARD_PASSED_STORAGE) ?? "null") as {
       key?: unknown;
       layouts?: unknown;
+      builds?: unknown;
     } | null;
-    if (!saved || saved.key !== storeKey || !Array.isArray(saved.layouts)) return [];
-    return saved.layouts.filter((layout): layout is string => typeof layout === "string");
+    if (!saved || saved.key !== storeKey || !Array.isArray(saved.layouts)) return { layouts: [], builds: [] };
+    const strings = (list: unknown[]) => list.filter((item): item is string => typeof item === "string");
+    return { layouts: strings(saved.layouts), builds: Array.isArray(saved.builds) ? strings(saved.builds) : [] };
   } catch {
-    return [];
+    return { layouts: [], builds: [] };
   }
 }
 
-function savePassedLayouts(storeKey: string, layouts: Set<string>) {
+function savePassed(storeKey: string, layouts: Set<string>, builds: Set<string>) {
   try {
     localStorage.setItem(
       GUARD_PASSED_STORAGE,
-      JSON.stringify({ key: storeKey, layouts: Array.from(layouts).slice(-GUARD_PASSED_MAX) }),
+      JSON.stringify({
+        key: storeKey,
+        layouts: Array.from(layouts).slice(-GUARD_PASSED_MAX),
+        builds: Array.from(builds).slice(-GUARD_BUILDS_MAX),
+      }),
     );
   } catch {
     /* private mode or full storage: the list just lasts until the page reloads */
@@ -443,10 +465,22 @@ export function CustomThemeInjector() {
     // panels, windows, chat mode, colour scheme, window size) isn't checked again when you come back
     // to it; the timed checks and a theme animation starting still always check. A transition that waits
     // can't slip past this: themes with one are refused before they apply (lib/theme-content-check.ts).
-    // The passed layouts are remembered on this device for this exact theme and app build, so a reload
-    // doesn't pay for every screen again; editing the theme or updating the app starts the list over.
+    // The passed layouts are remembered on this device for this exact theme (across app updates, her call
+    // Nov 14), so a reload doesn't pay for every screen again; editing the theme starts the list over.
+    //
+    // The timed checks (and a theme animation starting) used to look again on every load, a second-long
+    // freeze on a tablet each time that could land on a tap (mobile QC, Nov 29). Once this exact theme has
+    // passed them on this app build (the last, at 10 s, with nothing wrong), later loads of the same build
+    // trust it: those checks then only look at a layout, or a theme animation in a layout, not passed yet.
+    // A new build runs them once more; editing the theme starts everything over.
     const passedStoreKey = guardStoreKey(activeTheme);
-    const passedLayouts = new Set<string>(readPassedLayouts(passedStoreKey));
+    const passedRecord = readPassed(passedStoreKey);
+    const passedLayouts = new Set<string>(passedRecord.layouts);
+    const passedBuilds = new Set<string>(passedRecord.builds);
+    const build = appBuildKey();
+    // A theme still being tried ("Keep this theme?") is never trusted yet.
+    const settled = passedBuilds.has(build) && useThemeSafetyStore.getState().pendingKeep?.themeId !== themeId;
+    const savePassedLayouts = () => savePassed(passedStoreKey, passedLayouts, passedBuilds);
     const layoutKey = () => {
       const root = document.documentElement;
       const ui = useUIStore.getState();
@@ -470,14 +504,21 @@ export function CustomThemeInjector() {
       ].join("|");
     };
     let forceNext = false;
+    // The 10 s check: passing it marks this build as checked for this theme.
+    let settleNext = false;
+    // A theme animation's check on a trusted build: remembered with the layout and the animation's name.
+    let animationKey = "";
     const run = () => {
       timer = null;
       if (!samplesRead) {
         void samples.then(() => !cancelled && schedule(0, forceNext));
         return;
       }
-      const key = layoutKey();
-      if (!forceNext && !confirming && passedLayouts.has(key)) return;
+      const key = layoutKey() + animationKey;
+      if (!forceNext && !confirming && passedLayouts.has(key)) {
+        animationKey = "";
+        return;
+      }
       // A panel still sliding in is measured once it settles.
       const sliding = document.querySelectorAll(
         '[data-component="ChatSidebarPanel"], [data-component="RightPanelDesktop"]',
@@ -516,12 +557,16 @@ export function CustomThemeInjector() {
         document.documentElement.dataset.mariTopBarArt = "";
       const problems = checkProtectedChrome(sheets());
       forceNext = false;
+      animationKey = "";
       if (problems.length === 0) {
         confirming = false;
         passedLayouts.add(key);
-        savePassedLayouts(passedStoreKey, passedLayouts);
+        if (settleNext) passedBuilds.add(build);
+        settleNext = false;
+        savePassedLayouts();
         return;
       }
+      settleNext = false;
       // "Covered" and "unreadable" can be a transition caught half-way: look again before acting.
       const certain = problems.some((problem) => problem.kind !== "covered" && problem.kind !== "unreadable");
       if (!certain && !confirming) {
@@ -566,9 +611,12 @@ export function CustomThemeInjector() {
         );
       }, delay);
     };
-    schedule(700, true);
-    const late = setTimeout(() => schedule(0, true), 2500);
-    const later = setTimeout(() => schedule(0, true), 10_000);
+    schedule(700, !settled);
+    const late = setTimeout(() => schedule(0, !settled), 2500);
+    const later = setTimeout(() => {
+      if (!settled) settleNext = true;
+      schedule(0, !settled);
+    }, 10_000);
     const unsubscribe = useUIStore.subscribe((state, previous) => {
       if (
         state.sidebarOpen !== previous.sidebarOpen ||
@@ -615,7 +663,9 @@ export function CustomThemeInjector() {
       const now = Date.now();
       if (now - lastAnimationCheck < 2000) return;
       lastAnimationCheck = now;
-      schedule(400, true);
+      if (!settled) return schedule(400, true);
+      animationKey = `|${event.type}:${event.animationName}`;
+      schedule(400);
     };
     document.addEventListener("animationstart", onAnimation, true);
     document.addEventListener("animationend", onAnimation, true);

@@ -94,6 +94,7 @@ export function ModelRow({
   badgesBelow = false,
   badgesWithNote = false,
   badgesInLine2 = false,
+  plainCost = false,
   status,
   customized = false,
   facts,
@@ -139,6 +140,9 @@ export function ModelRow({
      * phone or in a docked pane) gives the name its whole width instead of a few letters beside the price; a name
      * that still does not fit takes two lines before it is cut. */
     badgesInLine2?: boolean;
+    /** The cost as plain small text after the model id on line 2 instead of a chip, so a narrow row (the
+     * Quick Switcher and the chat's model chooser) gives the name the width (mobile QC m3 M7, m2 M2). */
+    plainCost?: boolean;
     /** Why it cannot run now (its Connection needs a key or is off…); replaces the role badge. With `detail`
      * (a failed try's whole reason), the pill is its own button that opens the reason in full, with Copy. */
     status?: { label: string; state?: string; detail?: string } | null;
@@ -238,7 +242,18 @@ export function ModelRow({
       )}
     </span>
   ) : null;
-  const line2 = !!(pill || id || details || retiring || customized || (badgesInLine2 && (badge || costShown)));
+  // The cost chip goes with the role badge unless it is plain text on line 2.
+  const costChip = costShown && !plainCost;
+  const plainCostShown = costShown && plainCost;
+  const line2 = !!(
+    pill ||
+    id ||
+    details ||
+    retiring ||
+    customized ||
+    plainCostShown ||
+    (badgesInLine2 && (badge || costChip))
+  );
   return (
     <div
       {...rowProps}
@@ -344,11 +359,13 @@ export function ModelRow({
                 )}
                 {details}
               </span>
+              {/* Plain text after the account while both fit; under it, whole, when they don't (large text). */}
+              {plainCostShown && <CostBadge cost={cost} showPaid={showPaid} pricing={pricing} plain />}
               {/* After the id while both fit; a long account name keeps its words and the badges wrap under it. */}
-              {badgesInLine2 && (badge || costShown) && (
+              {badgesInLine2 && (badge || costChip) && (
                 <span data-connection-badges className="flex shrink-0 items-center gap-1">
                   {badge}
-                  <CostBadge cost={cost} showPaid={showPaid} pricing={pricing} />
+                  {costChip && <CostBadge cost={cost} showPaid={showPaid} pricing={pricing} />}
                 </span>
               )}
               {retiring && (
@@ -366,18 +383,18 @@ export function ModelRow({
               {routeId}
             </span>
           )}
-          {badgesBelow && (badge || costShown) && (
+          {badgesBelow && (badge || costChip) && (
             <span data-connection-badges className="mt-1 flex flex-wrap items-center gap-1">
               {badge}
-              <CostBadge cost={cost} showPaid={showPaid} pricing={pricing} />
+              {costChip && <CostBadge cost={cost} showPaid={showPaid} pricing={pricing} />}
             </span>
           )}
         </span>
         {/* Badges: one row at the row end, centred: what the model does (role or status), then its cost. */}
-        {!badgesBelow && !badgesWithNote && !badgesInLine2 && (badge || cost) && (
+        {!badgesBelow && !badgesWithNote && !badgesInLine2 && (badge || (cost && !plainCost)) && (
           <span data-connection-badges className="flex shrink-0 items-center gap-1">
             {badge}
-            {cost && (
+            {cost && !plainCost && (
               <span className="flex items-center">
                 <CostBadge cost={cost} showPaid={showPaid} pricing={pricing} />
               </span>

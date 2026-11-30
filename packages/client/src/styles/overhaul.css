@@ -14796,7 +14796,7 @@ input.ov-edhead__title:not(#ov-x) {
    for it, and a label that doesn't fit ends in "…". Themes that draw their own chevron
    (background-image !important) still win. */
 :root[data-overhaul]
-  :is(select.ov-select, [data-component="OverhaulSettingsPage"] select):not(
+  :is(select.ov-select, [data-component="OverhaulSettingsPage"] select, .ov-cs .mari-window__body select):not(
     [multiple],
     [size],
     .mari-chrome-sort-field
@@ -15000,6 +15000,68 @@ input.ov-edhead__title:not(#ov-x) {
   min-height: 2rem !important;
   padding: 0.25rem 0.75rem !important;
   border-radius: var(--ov-cs-field-radius, 0.5rem) !important;
+}
+/* One dropdown look in Chat settings (mobile QC m1 M6, m2 P4): the shared Select, the model and Connection pickers
+   and the native dropdowns that are left all take the field look (the chat chrome's field colours and border, the
+   field corner) with Settings' chevron, so "Preset" and "Connection" one above the other no longer look like two
+   different controls. A value shown at the end of an inline row keeps its quiet row look. */
+.ov-cs.ov-cs.ov-cs.ov-cs
+  .mari-window__body
+  :is(
+    select:not([multiple], [size], .mari-chrome-sort-field),
+    button[role="combobox"][aria-haspopup="dialog"],
+    button.mari-chrome-field[aria-haspopup="dialog"],
+    button.mari-preset-native-select
+  ):not(.cursor-help, .ovm-cs-row__control *) {
+  min-height: 2.25rem !important;
+  border: 1px solid var(--marinara-chat-chrome-input-border, var(--border)) !important;
+  border-radius: var(--ov-cs-field-radius, 0.5rem) !important;
+  background-color: var(--marinara-chat-chrome-input-bg, var(--secondary)) !important;
+  box-shadow: none !important;
+  color: var(--marinara-chat-chrome-panel-title, var(--foreground));
+  font-size: 0.8125rem !important;
+  font-weight: 400;
+  text-align: left;
+}
+.ov-cs.ov-cs.ov-cs.ov-cs
+  .mari-window__body
+  :is(
+    button[role="combobox"][aria-haspopup="dialog"],
+    button.mari-chrome-field[aria-haspopup="dialog"],
+    button.mari-preset-native-select
+  ):not(.cursor-help, .ovm-cs-row__control *) {
+  padding: 0.25rem 0.75rem !important;
+}
+/* A dropdown meant to span its line does, like Connection's: the rule that shrinks boxed action buttons (Change
+   persona, Chat ID) to their content caught the shared Select too, so "Preset" hugged its text over a full-width
+   "Connection". Its chevron is drawn at full strength like the others'. */
+.ov-cs.ov-cs.ov-cs.ov-cs
+  .mari-window__body
+  :is(button[role="combobox"][aria-haspopup="dialog"], button.mari-preset-native-select)[class*="w-full"]:not(
+    .cursor-help,
+    .ovm-cs-row__control *
+  ) {
+  width: 100% !important;
+  align-self: stretch;
+  justify-self: stretch;
+}
+.ov-cs .mari-window__body button.mari-chrome-field[aria-haspopup="dialog"] > svg:last-child {
+  opacity: 1;
+}
+.ov-cs.ov-cs.ov-cs.ov-cs
+  .mari-window__body
+  select:not([multiple], [size], .mari-chrome-sort-field, .ovm-cs-row__control *) {
+  padding: 0.25rem 1.75rem 0.25rem 0.75rem !important;
+}
+.ov-cs.ov-cs.ov-cs.ov-cs
+  .mari-window__body
+  :is(
+    select:not([multiple], [size], .mari-chrome-sort-field),
+    button[role="combobox"][aria-haspopup="dialog"],
+    button.mari-chrome-field[aria-haspopup="dialog"],
+    button.mari-preset-native-select
+  ):not(.cursor-help, .ovm-cs-row__control *):focus-visible {
+  border-color: var(--marinara-chat-chrome-accent, var(--primary)) !important;
 }
 .ov-cs.ov-cs.ov-cs .mari-drawer__body :is(.ov-cb-io__btn, .mari-editor-action, .mari-agent-settings-action) {
   border-radius: var(--ov-cs-pill-radius, 999px) !important;
@@ -15883,7 +15945,8 @@ input.ov-edhead__title:not(#ov-x) {
 /* Staging's shared Select (a button that opens a picker window) sits next to native dropdowns in
    Settings and the editors: its chevron is drawn like theirs (DD9), in the text colour and a little
    heavier, instead of a thin grey icon. Themes that colour the native chevron colour this one too. */
-:root[data-overhaul] button[role="combobox"][aria-haspopup="dialog"] > svg:last-child {
+:root[data-overhaul] button[role="combobox"][aria-haspopup="dialog"] > svg:last-child,
+:root[data-overhaul] .ov-cs .mari-window__body button.mari-chrome-field[aria-haspopup="dialog"] > svg:last-child {
   width: 0.9375rem;
   height: 0.9375rem;
   margin-right: -0.125rem;
@@ -19589,4 +19652,235 @@ button.ov-conn-card__name:hover b {
 }
 [data-sonner-toast].mari-toast-stacked [data-button] {
   margin-top: 0.25rem;
+}
+
+/* ── Chat settings: Find a setting, Quick | All and pins ── */
+.ov-cs-find {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--ov-line);
+}
+.ov-cs-find__field {
+  flex: 1;
+  min-width: 0;
+}
+.ov-cs-find__view {
+  flex-shrink: 0;
+}
+/* The results take the section list's place; the list comes back as it was on Esc. */
+.ov-cs[data-ov-cs-searching] .ov-cs__scroll {
+  display: none !important;
+}
+.ov-cs-find__results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.25rem 0.5rem 1rem;
+}
+.ov-cs-find__group {
+  padding: 0.625rem 0.5rem 0.25rem;
+  color: var(--ov-dim);
+  font-size: 0.65625rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ov-cs-find__row {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.4375rem;
+  color: var(--ov-text);
+  text-align: left;
+}
+.ov-cs-find__row.is-selected {
+  background: var(--ov-hover);
+}
+.ov-cs-find__row:focus-visible {
+  outline: 2px solid var(--ov-accent);
+  outline-offset: -2px;
+}
+.ov-cs-find__icon {
+  display: flex;
+  justify-content: center;
+  color: var(--ov-dim);
+}
+.ov-cs-find__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ov-cs-find__label,
+.ov-cs-find__path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ov-cs-find__label {
+  font-size: 0.78125rem;
+  font-weight: 600;
+}
+.ov-cs-find__path {
+  margin-top: 1px;
+  color: var(--ov-dim);
+  font-size: 0.6875rem;
+}
+.ov-cs-find__value {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  max-width: 9rem;
+  overflow: hidden;
+  color: var(--ov-muted);
+  font-size: 0.6875rem;
+  white-space: nowrap;
+}
+.ov-cs-find__value > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ov-cs-find__tag {
+  padding: 1px 0.375rem;
+  border: 1px solid var(--ov-line);
+  border-radius: 999px;
+  color: var(--ov-dim);
+  font-size: 0.65625rem;
+}
+.ov-cs-find__empty {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 1rem 0.5rem;
+  color: var(--ov-dim);
+  font-size: 0.8125rem;
+}
+.ov-cs-find__keys {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.875rem;
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--ov-line);
+  color: var(--ov-dim);
+  font-size: 0.65625rem;
+}
+.ov-cs-find__keys-end {
+  margin-left: auto;
+}
+/* The note under a setting that a switch hides, gone on the next press. */
+.ov-cs-found-note {
+  margin: 0.5rem 0 0.25rem;
+  padding: 0.375rem 0.625rem;
+  border-left: 2px solid var(--ov-accent);
+  border-radius: 0 0.375rem 0.375rem 0;
+  background: color-mix(in srgb, var(--ov-text) 4%, transparent);
+  color: var(--ov-text);
+  font-size: 0.71875rem;
+}
+/* Pin in a section's header: shown for pinned sections, else on hover or keyboard focus. Muted, never pink. */
+.ov-cs-pin {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.3125rem;
+  color: var(--ov-dim);
+}
+.mari-drawer__actions .ov-cs-pin:not([data-pinned]) {
+  opacity: 0;
+}
+.mari-drawer:hover .mari-drawer__actions .ov-cs-pin,
+.mari-drawer__actions .ov-cs-pin:focus-visible {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .ov-cs-pin:hover {
+    background: var(--ov-hover);
+    color: var(--ov-text);
+  }
+}
+@media (hover: none) {
+  .mari-drawer__actions .ov-cs-pin:not([data-pinned]) {
+    display: none;
+  }
+}
+/* Edit: the pin beside the eye and pop-out. */
+.ov-cs-edit__pin {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 0.3125rem;
+  color: var(--ov-dim);
+}
+.ov-cs-edit__pin.is-on {
+  color: var(--ov-text);
+}
+@media (hover: hover) {
+  .ov-cs-edit__pin:hover {
+    background: var(--ov-hover);
+    color: var(--ov-text);
+  }
+}
+.ov-cs-edit__quick-count {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.625rem 0.75rem 0.375rem;
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+}
+/* Quick view on computers: "All settings · N sections" after the pinned sections. */
+.ov-cs-quick-foot {
+  display: none;
+}
+.ov-cs__scroll[data-ov-cs-quick] > .ov-cs-quick-foot {
+  display: block;
+  order: 99999;
+  margin: 0.375rem 1rem 0;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--ov-line);
+}
+.ov-cs-quick-foot__empty {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0.5rem 0;
+  color: var(--ov-dim);
+  font-size: 0.75rem;
+}
+.ov-cs-quick-foot__all {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.625rem 0;
+  color: var(--ov-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.ov-cs-quick-foot__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--ov-dim);
+  font-weight: 400;
+}
+/* One focus ring on the field (the box), not a second one on the input inside it. */
+:root[data-overhaul] .ov-cs .ov-cs-find input[data-list-search]:focus-visible {
+  outline: none;
+}
+/* A found setting: the outline sits just outside the row, so its text isn't clipped. */
+.ov-cs [data-chat-settings-found] {
+  border-radius: 0.375rem;
+  outline-offset: 3px;
 }

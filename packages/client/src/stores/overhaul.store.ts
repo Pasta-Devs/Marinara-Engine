@@ -68,7 +68,11 @@ export type OverhaulSettingsTab =
   | "advanced";
 
 /** Chat settings drawer arrangement for one chat mode: section ids in order, and hidden ones. */
-export type OverhaulChatSettingsLayout = { order: string[]; hidden: string[] };
+/**
+ * Chat settings' Edit arrangement for one chat mode. `quick` lists the sections pinned to Quick (the phone's Quick
+ * page, the Quick view on computers); unset means the built-in set (Connection, Prompt Preset, Persona, Lorebooks).
+ */
+export type OverhaulChatSettingsLayout = { order: string[]; hidden: string[]; quick?: string[] };
 
 /** How big the Characters / Personas gallery cards are. */
 export type GalleryCardSize = "small" | "medium" | "large";
@@ -176,6 +180,12 @@ interface OverhaulState {
   setChatSettingsFloating: (floating: boolean) => void;
   chatSettingsEditing: boolean;
   setChatSettingsEditing: (editing: boolean) => void;
+  /** Computers: Chat settings shows every section ("all") or only the ones pinned to Quick. */
+  chatSettingsView: "all" | "quick";
+  setChatSettingsView: (view: "all" | "quick") => void;
+  /** Not kept: a section hidden in Edit that a search result showed for this visit. */
+  chatSettingsRevealed: string | null;
+  setChatSettingsRevealed: (id: string | null) => void;
   /** Game Mode's right pane (Party, Inventory, Journal, Map, Sessions). */
   gamePaneOpen: boolean;
   setGamePaneOpen: (open: boolean) => void;
@@ -469,6 +479,10 @@ export const useOverhaulStore = create<OverhaulState>()(
       setChatSettingsFloating: (chatSettingsFloating) => set({ chatSettingsFloating }),
       chatSettingsEditing: false,
       setChatSettingsEditing: (chatSettingsEditing) => set({ chatSettingsEditing }),
+      chatSettingsView: "all",
+      setChatSettingsView: (chatSettingsView) => set({ chatSettingsView }),
+      chatSettingsRevealed: null,
+      setChatSettingsRevealed: (chatSettingsRevealed) => set({ chatSettingsRevealed }),
       gamePaneOpen: true,
       setGamePaneOpen: (gamePaneOpen) => set({ gamePaneOpen, ...(gamePaneOpen ? {} : { gamePaneForced: false }) }),
       gamePaneMadeRoom: false,
@@ -536,6 +550,7 @@ export const useOverhaulStore = create<OverhaulState>()(
         docsTabs: state.docsTabs,
         chatSettingsLayouts: state.chatSettingsLayouts,
         chatSettingsFloating: state.chatSettingsFloating,
+        chatSettingsView: state.chatSettingsView,
         gamePaneOpen: state.gamePaneOpen,
         gamePaneTab: state.gamePaneTab,
         galleryCardSize: state.galleryCardSize,

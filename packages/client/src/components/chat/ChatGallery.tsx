@@ -21,6 +21,7 @@ import {
   Check,
   Bot,
   ChevronDown,
+  MoreHorizontal,
 } from "lucide-react";
 import {
   useChatAssetBrowser,
@@ -141,6 +142,7 @@ export function ChatGallery({
   const saveDescription = useSaveGalleryDescription({ scope: "chat", ownerId: chatId }, galleryKeys.chat(chatId));
   const assignImage = useAssignGalleryImage(chatId);
   const [assignMenu, setAssignMenu] = useState<{ image: ChatImage; x: number; y: number } | null>(null);
+  const [imageMenu, setImageMenu] = useState<{ image: ChatImage; x: number; y: number } | null>(null);
   const deleteVideo = useDeleteSceneVideo(chatId);
   const [lightbox, setLightbox] = useState<ChatImage | null>(null);
   const [videoLightbox, setVideoLightbox] = useState<GeneratedSceneVideo | null>(null);
@@ -150,12 +152,10 @@ export function ChatGallery({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingVideoId, setDeletingVideoId] = useState<string | null>(null);
   const [assetSearch, setAssetSearch] = useState("");
-  const [copiedPromptImageId, setCopiedPromptImageId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<GalleryTab>("images");
   const [selectedSelfieCharacterId, setSelectedSelfieCharacterId] = useState("");
   const [illustrateMenuOpen, setIllustrateMenuOpen] = useState(false);
   const illustrateMenuRef = useRef<HTMLDivElement | null>(null);
-  const copyResetTimerRef = useRef<number | null>(null);
   const batchOperationPendingRef = useRef(false);
   const previousAssetSearchRef = useRef(assetSearch);
   const isIllustrating = useGalleryStore((s) => s.illustratingChatIds.has(chatId));
@@ -239,14 +239,6 @@ export function ChatGallery({
     if (selectingImages) setSelectedImageIds(new Set());
   }, [assetSearch, selectingImages]);
   useDismiss(illustrateMenuRef, illustrateMenuOpen, () => setIllustrateMenuOpen(false));
-
-  useEffect(() => {
-    return () => {
-      if (copyResetTimerRef.current !== null) {
-        window.clearTimeout(copyResetTimerRef.current);
-      }
-    };
-  }, []);
 
   useEffect(() => {
     if (selfieCharacters.length === 0) {
@@ -494,14 +486,6 @@ export function ChatGallery({
         return;
       }
 
-      setCopiedPromptImageId(image.id);
-      if (copyResetTimerRef.current !== null) {
-        window.clearTimeout(copyResetTimerRef.current);
-      }
-      copyResetTimerRef.current = window.setTimeout(() => {
-        setCopiedPromptImageId(null);
-        copyResetTimerRef.current = null;
-      }, 1400);
       toast.success(localizeUi("ui.chat.chatgallery.promptCopied"));
     },
     [localizeUi],
@@ -1086,86 +1070,29 @@ export function ChatGallery({
                         }
                       />
                     )}
-                    {/* Overlay */}
+                    {/* One button for the picture's actions (pin, download, animate, add to a gallery, copy the
+                        prompt, delete): six buttons over every thumbnail left little picture to see and made
+                        Delete easy to hit by mistake (mobile QC m1 M9, m2 M12). */}
                     {!selectingImages && (
-                      <div className="pointer-events-none absolute inset-0 flex items-end bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 max-md:opacity-100">
-                        <div className="mari-gallery-image-actions flex w-full items-center justify-between p-2">
-                          <div className="flex gap-1 max-md:contents">
-                            <button
-                              type="button"
-                              onClick={() => handlePinImage(img)}
-                              aria-label={localizeUi("ui.chat.chatgallery.pinImageToChat")}
-                              className="pointer-events-auto rounded-md bg-white/20 p-1.5 text-white transition-colors hover:bg-white/30"
-                              title={localizeUi("ui.chat.chatgallery.pinToChat")}
-                            >
-                              <Pin size="0.75rem" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleDownloadImage(img)}
-                              aria-label={localizeUi("ui.chat.chatgallery.downloadGalleryImage")}
-                              className="pointer-events-auto rounded-md bg-white/20 p-1.5 text-white transition-colors hover:bg-white/30"
-                              title={localizeUi("ui.chat.chatgallery.downloadImage")}
-                            >
-                              <Download size="0.75rem" />
-                            </button>
-                            {sceneVideosEnabled && onAnimateImage && (
-                              <button
-                                type="button"
-                                onClick={() => void handleAnimateImage(img)}
-                                disabled={isGeneratingVideo}
-                                aria-label={localizeUi("ui.chat.chatgallery.animateGalleryIllustration")}
-                                className="pointer-events-auto rounded-md bg-white/20 p-1.5 text-white transition-colors hover:bg-white/30 disabled:cursor-wait disabled:opacity-60"
-                                title={localizeUi("ui.chat.chatgallery.animateIllustration")}
-                              >
-                                {isGeneratingVideo ? <Spinner size="sm" /> : <Film size="0.75rem" />}
-                              </button>
-                            )}
-                            {assignTargets.length > 0 && (
-                              <button
-                                type="button"
-                                onClick={(event) => {
-                                  event.preventDefault();
-                                  event.stopPropagation();
-                                  const rect = event.currentTarget.getBoundingClientRect();
-                                  setAssignMenu({ image: img, x: rect.left, y: rect.bottom + 4 });
-                                }}
-                                aria-label={localizeUi("ui.chat.chatgallery.assignToGallery")}
-                                className="pointer-events-auto rounded-md bg-white/20 p-1.5 text-white transition-colors hover:bg-white/30"
-                                title={localizeUi("ui.chat.chatgallery.assignToGallery")}
-                              >
-                                <UserPlus size="0.75rem" />
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={(event) => {
-                                event.preventDefault();
-                                event.stopPropagation();
-                                void handleCopyPrompt(img);
-                              }}
-                              disabled={!img.prompt.trim()}
-                              aria-label={localizeUi("ui.chat.chatgallery.copyImagePrompt")}
-                              className="pointer-events-auto rounded-md bg-white/20 p-1.5 text-white transition-colors hover:bg-white/30 disabled:cursor-not-allowed disabled:opacity-45"
-                              title={
-                                img.prompt.trim()
-                                  ? localizeUi("ui.chat.chatgallery.copyPrompt")
-                                  : localizeUi("ui.chat.chatgallery.noPromptSaved")
-                              }
-                            >
-                              {copiedPromptImageId === img.id ? <Check size="0.75rem" /> : <Copy size="0.75rem" />}
-                            </button>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(img.id)}
-                            aria-label={localizeUi("ui.chat.chatgallery.deleteGalleryImage")}
-                            className="mari-chrome-accent-surface mari-accent-animated pointer-events-auto rounded-md border p-1.5 transition-colors"
-                          >
-                            <Trash2 size="0.75rem" />
-                          </button>
-                        </div>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          const rect = event.currentTarget.getBoundingClientRect();
+                          setImageMenu({ image: img, x: rect.right, y: rect.bottom + 4 });
+                        }}
+                        aria-haspopup="menu"
+                        aria-expanded={imageMenu?.image.id === img.id}
+                        aria-label={localizeUi("ui.chat.chatgallery.imageActions")}
+                        title={localizeUi("ui.chat.chatgallery.imageActions")}
+                        data-gallery-image-menu
+                        className="absolute bottom-1 right-1 z-10 flex h-11 w-11 items-center justify-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white"
+                      >
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 shadow-sm backdrop-blur-sm transition-colors group-hover:bg-black/70">
+                          <MoreHorizontal size="1rem" aria-hidden />
+                        </span>
+                      </button>
                     )}
                   </div>
                 ))}
@@ -1276,6 +1203,60 @@ export function ChatGallery({
         )}
       </div>
 
+      {imageMenu && (
+        <ContextMenu
+          x={imageMenu.x}
+          y={imageMenu.y}
+          align="end"
+          destructiveTone="accent"
+          onClose={() => setImageMenu(null)}
+          items={[
+            {
+              label: localizeUi("ui.chat.chatgallery.pinToChat"),
+              icon: <Pin size="0.875rem" />,
+              onSelect: () => handlePinImage(imageMenu.image),
+            },
+            {
+              label: localizeUi("ui.chat.chatgallery.downloadImage"),
+              icon: <Download size="0.875rem" />,
+              onSelect: () => void handleDownloadImage(imageMenu.image),
+            },
+            ...(sceneVideosEnabled && onAnimateImage
+              ? [
+                  {
+                    label: localizeUi("ui.chat.chatgallery.animateIllustration"),
+                    icon: <Film size="0.875rem" />,
+                    disabled: isGeneratingVideo,
+                    onSelect: () => void handleAnimateImage(imageMenu.image),
+                  },
+                ]
+              : []),
+            ...(assignTargets.length > 0
+              ? [
+                  {
+                    label: localizeUi("ui.chat.chatgallery.assignToGallery"),
+                    icon: <UserPlus size="0.875rem" />,
+                    // The galleries to pick from open where this menu was.
+                    onSelect: () => setAssignMenu(imageMenu),
+                  },
+                ]
+              : []),
+            {
+              label: localizeUi("ui.chat.chatgallery.copyPrompt"),
+              icon: <Copy size="0.875rem" />,
+              disabled: !imageMenu.image.prompt.trim(),
+              hint: imageMenu.image.prompt.trim() ? undefined : localizeUi("ui.chat.chatgallery.noPromptSaved"),
+              onSelect: () => void handleCopyPrompt(imageMenu.image),
+            },
+            {
+              label: localizeUi("ui.chat.chatgallery.delete"),
+              icon: <Trash2 size="0.875rem" />,
+              destructive: true,
+              onSelect: () => setConfirmDeleteId(imageMenu.image.id),
+            },
+          ]}
+        />
+      )}
       {assignMenu && (
         <ContextMenu
           x={assignMenu.x}

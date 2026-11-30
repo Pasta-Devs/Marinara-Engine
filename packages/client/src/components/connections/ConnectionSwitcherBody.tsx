@@ -1480,6 +1480,8 @@ export function ConnectionSwitcherBody({
         showPaid={catalog?.showPaid}
         // The Now strip shares its line with three buttons: its name stays one line, cut at the end.
         badgesInLine2={!now}
+        // The price is plain small text on the account line, not a chip beside the name (mobile QC m3 M7).
+        plainCost
         current={isCurrent}
         dim={!!unavailable}
         trailing={

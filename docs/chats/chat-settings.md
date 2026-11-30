@@ -16,6 +16,31 @@ You can drag the sliders button to a better spot. It lines up with nearby chat b
 
 The first time you open a chat, a short video shows how to arrange buttons and windows. Click **Got it**. It stays dismissed in your other chats and after a refresh. To keep the layout tips hidden in one chat, click the **X** beside them (**Hide these tips for this chat**).
 
+## Finding a setting
+
+Type in **Find a setting** at the top of Chat settings. The section list makes way for the results: sections first, then the settings inside them. Each result says where it lives and, on a computer, its current value (On, Off, the chosen model).
+
+- Use the arrow keys and <kbd>Enter</kbd>, or click a result. Chat settings opens that section, scrolls to the setting and outlines it.
+- A setting that only shows when another switch is on says **Hidden**. Picking it outlines that switch, with a note naming the setting it reveals.
+- A section you hid in **Edit** is still found. It says **Hidden in Edit**, and picking it shows the section until you close Chat settings.
+- <kbd>Esc</kbd> clears the search and brings the sections back where you left them. On a computer, <kbd>/</kbd> moves to the field while Chat settings has the keyboard.
+- Searching never changes a setting.
+
+While a chat is open, <kbd>Ctrl</kbd>+<kbd>K</kbd> lists matches under **This chat's settings**. Pick one to open Chat settings on it.
+
+On a phone or tablet, the field is at the top of the Quick page and **All settings**. A result opens that section's page.
+
+## Quick: your pinned sections
+
+Pin the sections you use most so they are one tap away.
+
+- **Pin a section:** On a computer, point at a section's title and click the pin beside it. On a phone or tablet, open the section's page and tap the pin at the top. In **Edit**, each row has a pin beside the eye.
+- **Phone and tablet:** the Quick page shows your pinned sections, then the Agents, Trackers and Translate switches and **All settings**. It starts with Connection, Prompt Preset, Persona and Lorebooks.
+- **Computer:** switch between **Quick** and **All** beside the search field. Quick shows only your pinned sections, with **All settings** at the end. All is the default.
+- **Order:** drag sections in **Edit**. Quick follows the same order.
+
+Pins are kept per chat mode, like Edit's order and hidden sections. **Reset view** puts the starting pins back too.
+
 ## The sections at a glance
 
 Which sections you see depends on the chat mode. The **Impersonate** section is in [Guided Generation and Impersonate](guided-and-impersonate.md).
