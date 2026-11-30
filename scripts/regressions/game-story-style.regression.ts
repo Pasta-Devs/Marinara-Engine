@@ -45,7 +45,7 @@ assert.equal(resolveGameViolenceLevel({ rating: "nsfw", violence: "odd" }), "gra
 
 // Violence apart from sex.
 const explicitMild = defaultGameRatingGuidelines("nsfw", { violence: "mild" });
-assert.match(explicitMild, /write it explicitly/u);
+assert.match(explicitMild, /should be explicit/u);
 assert.match(explicitMild, /Violence stays light/u);
 assert.doesNotMatch(explicitMild, /graphic|gory|torture, abuse/u);
 const fadeGraphic = defaultGameRatingGuidelines("sfw", { violence: "graphic" });
@@ -114,6 +114,10 @@ type ReminderContext = Parameters<typeof buildGmFormatReminder>[0];
 const reminderBase = { hasSceneModel: true, rating: "nsfw" } as unknown as ReminderContext;
 const standardTurn = buildGmFormatReminder(reminderBase);
 assert.match(standardTurn, /No plot armor/u);
+assert.match(standardTurn, /don.t fade to black or steer away from romantic or sexual threads/u);
+const customTurn = buildGmFormatReminder({ ...reminderBase, ratingGuidelines: "Sex fades to black." });
+assert.doesNotMatch(customTurn, /don.t fade to black/u, "the player's own rating text is not overridden");
+assert.match(customTurn, /follow the rating guidelines in the system prompt/u);
 assert.match(standardTurn, /Player agency is not player immunity/u);
 const gentleTurn = buildGmFormatReminder({ ...reminderBase, storyStyle: "gentle", contentBoundaries: ["spiders"] });
 assert.doesNotMatch(gentleTurn, /No plot armor|Player agency is not player immunity/u);

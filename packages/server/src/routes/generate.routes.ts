@@ -6200,6 +6200,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             characterSprites: gmCtx.characterSprites,
             language: gmCtx.language,
             rating: gmCtx.rating,
+            ratingGuidelines: gmCtx.ratingGuidelines,
             storyStyle: gmCtx.storyStyle,
             contentBoundaries: gmCtx.contentBoundaries,
             enableQuickTimeEvents: gmCtx.enableQuickTimeEvents,
