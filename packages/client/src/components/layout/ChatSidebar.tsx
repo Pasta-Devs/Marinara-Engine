@@ -2386,9 +2386,11 @@ function UserStatusFooter({
   const setUserStatusManual = useUIStore((s) => s.setUserStatusManual);
   const setUserActivity = useUIStore((s) => s.setUserActivity);
   const rememberUserActivity = useUIStore((s) => s.rememberUserActivity);
+  const forgetUserActivity = useUIStore((s) => s.forgetUserActivity);
   const [open, setOpen] = useState(false);
   const [activityFocused, setActivityFocused] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const activityInputRef = useRef<HTMLInputElement>(null);
 
   // Close on click outside
   useEffect(() => {
@@ -2418,6 +2420,7 @@ function UserStatusFooter({
     (activity: string) => {
       setUserActivity(activity);
       rememberUserActivity(activity);
+      activityInputRef.current?.focus();
       setActivityFocused(false);
     },
     [rememberUserActivity, setUserActivity],
@@ -2449,25 +2452,6 @@ function UserStatusFooter({
           ))}
         </div>
       )}
-      {activityFocused && !open && recentActivitySuggestions.length > 0 && (
-        <div className="absolute bottom-full left-2 right-2 mb-1 rounded-xl bg-[var(--popover)] p-1.5 shadow-xl ring-1 ring-[var(--border)]/40">
-          <div className="px-2 pb-1 pt-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-            {localizeUi("ui.layout.userstatusfooter.recentStatus")}
-          </div>
-          {recentActivitySuggestions.map((activity) => (
-            <button
-              key={activity}
-              type="button"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => applyRecentActivity(activity)}
-              className="mari-chrome-control mari-chrome-control--small w-full min-w-0 justify-start text-left text-xs"
-            >
-              <span className="truncate">{activity}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
       <div className="flex min-w-0 items-center gap-1.5">
         <button
           onClick={() => setOpen((v) => !v)}
@@ -2478,28 +2462,72 @@ function UserStatusFooter({
           <span className={`h-2 w-2 shrink-0 rounded-full ${current.color}`} />
           <span className="mari-chrome-text max-w-20 truncate text-xs">{current.label}</span>
         </button>
-        <input
-          value={userActivity}
-          onChange={(event) => setUserActivity(event.target.value)}
-          onFocus={() => setActivityFocused(true)}
-          onBlur={() => {
+        <div
+          className="flex min-w-0 flex-1"
+          onBlur={(event) => {
+            if (event.currentTarget.contains(event.relatedTarget)) return;
             commitCurrentActivity();
             setActivityFocused(false);
           }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.currentTarget.blur();
-            } else if (event.key === "Escape") {
-              event.preventDefault();
-              setActivityFocused(false);
-              event.currentTarget.blur();
-            }
-          }}
-          maxLength={120}
-          placeholder={localizeUi("ui.layout.userstatusfooter.whatAreYouDoing")}
-          aria-label={localizeUi("ui.layout.userstatusfooter.customActivity")}
-          className="mari-chrome-field mari-chrome-field--compact min-w-0 flex-1 px-2 py-1 text-xs max-md:h-9 max-md:min-h-9"
-        />
+        >
+          <input
+            ref={activityInputRef}
+            value={userActivity}
+            onChange={(event) => setUserActivity(event.target.value)}
+            onFocus={() => setActivityFocused(true)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.currentTarget.blur();
+              } else if (event.key === "Escape") {
+                event.preventDefault();
+                setActivityFocused(false);
+                event.currentTarget.blur();
+              }
+            }}
+            maxLength={120}
+            placeholder={localizeUi("ui.layout.userstatusfooter.whatAreYouDoing")}
+            aria-label={localizeUi("ui.layout.userstatusfooter.customActivity")}
+            className="mari-chrome-field mari-chrome-field--compact min-w-0 flex-1 px-2 py-1 text-xs max-md:h-9 max-md:min-h-9"
+          />
+          {activityFocused && !open && recentActivitySuggestions.length > 0 && (
+            <div className="absolute bottom-full left-2 right-2 mb-1 rounded-xl bg-[var(--popover)] p-1.5 shadow-xl ring-1 ring-[var(--border)]/40">
+              <div className="px-2 pb-1 pt-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                {localizeUi("ui.layout.userstatusfooter.recentStatus")}
+              </div>
+              {recentActivitySuggestions.map((activity) => {
+                const removeLabel = localizeUi("ui.layout.userstatusfooter.removeRecentStatus", { activity });
+                return (
+                  <div key={activity} className="mari-recent-status-row relative flex">
+                    <button
+                      type="button"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => applyRecentActivity(activity)}
+                      className="mari-chrome-control mari-chrome-control--small w-full px-8! text-xs max-md:px-9!"
+                    >
+                      <span className="truncate">{activity}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={removeLabel}
+                      title={removeLabel}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        activityInputRef.current?.focus();
+                        forgetUserActivity(activity);
+                      }}
+                      className={cn(
+                        "absolute inset-y-0 right-0 flex w-8 items-center justify-center rounded-lg text-[var(--marinara-chat-chrome-button-text)] transition-colors max-md:w-9 rtl:left-0 rtl:right-auto",
+                        "hover:text-[var(--marinara-chat-chrome-button-text-hover)] focus-visible:text-[var(--marinara-chat-chrome-button-text-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
+                      )}
+                    >
+                      <X size="0.75rem" className="mari-rgb-static-icon" aria-hidden="true" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
         <button
           type="button"
           onClick={openActivityOverview}
