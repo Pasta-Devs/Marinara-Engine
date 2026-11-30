@@ -4,20 +4,22 @@ Marinara Engine is an app for chatting and roleplaying with AI characters. It ru
 
 ## Start your first chat
 
-Before you start: you need an API key (a secret code, like a password) from an AI service, or the **Built-in model** described below.
+Before you start: you need an AI service to write the replies. Most services give you an API key (a secret code, like a password) to paste into Marinara.
+
+> **Is it free?** Marinara is free. The AI service usually is not: most charge for what you use. To start for free, pick **AI Horde** (no sign-up, but replies can wait in a queue) or a free model on **OpenRouter** (free account, limited requests per day). See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 1. Install Marinara Engine and open it in your browser. Pick your platform in [Marinara Engine Installation](../INSTALLATION.md).
-2. Add a connection: one API key for one AI service, or the **Built-in model**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+2. Add a connection: one API key for one AI service. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 3. Pick the models the connection should use. The same guide shows how.
 4. Make or import a character. Open **Library → Characters** (click **Library** at the top right), then click **New character**, or click **Import** to bring in a card from a file. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
-5. Click **Conversation**, **Roleplay** or **Game** on Home. Or open your chats: click **Library** at the top right, pick **Chats** at the top of the sidebar, choose the **Convo**, **Roleplay** or **Game** tab and click **New**.
+5. Click **Conversation**, **Roleplay** or **Game** on Home. Or open your chats: click **Library** at the top right, pick **Chats** at the top of the sidebar, choose the **Conversation**, **Roleplay** or **Game** tab and click **New**.
 6. The setup page opens in the new tab. Pick a character and the **Content** choice, then click **Start roleplay** (or **Start chatting** for a Conversation, **Create world** for a Game).
 
 What you see: the new chat opens, and you can write your first message.
 
 If you have no connection yet, Marinara opens the add-connection window first.
 
-Marinara does not include an online AI. Most people connect to an online service. You can also download the **Built-in model**, a small model that runs on your computer with no API key. It suits light helper jobs, not your main chat. See [Built-in model setup](../connections/local-model.md).
+Marinara does not include an online AI. Most people connect to an online service. You can also download **Sidecar**, the built-in model that runs on the computer Marinara runs on, with no API key. It suits light helper jobs such as trackers, not your chats. See [Sidecar Setup](../connections/local-model.md).
 
 The first time you open Marinara, a short guided tour starts. See [The First-Time Tutorial](tutorial.md). Stuck on a step? Ask Professor Mari, the built-in assistant: [Professor Mari, Your In-App Assistant](professor-mari.md).
 
@@ -26,15 +28,15 @@ The first time you open Marinara, a short guided tour starts. See [The First-Tim
 Marinara has two fixed places, and they stay put whatever theme you use:
 
 - **The top bar.** On the left, **Home** and a tab for each chat, character or page you open. On the right, the search button (or <kbd>Ctrl</kbd>+<kbd>K</kbd>, <kbd>⌘</kbd>+<kbd>K</kbd> on a Mac) finds or opens anything: a chat, a character, a setting, a guide, or a question for Professor Mari. Next to it are **Chat settings** while a chat is open, **Docs** for these guides, and **Library**, which shows or hides the sidebar.
-- **The sidebar** on the right, with a **Chats | Library** switch at its top. **Chats** lists your chats under the **Convo**, **Roleplay** and **Game** tabs (see [Managing Your Chat List](../chats/managing-chats.md)). **Library** lists **Characters**, **Personas**, **Lorebooks**, **Presets**, **Regex scripts**, **Connections**, **Agents** and **Custom tools**, then **Settings** and **Extensions**. Pick one to open its page in the middle.
+- **The sidebar** on the right, with a **Chats | Library** switch at its top. **Chats** lists your chats under the **Conversation**, **Roleplay** and **Game** tabs (see [Managing Your Chat List](../chats/managing-chats.md)). **Library** lists **Characters**, **Personas**, **Lorebooks**, **Presets**, **Settings profiles**, **Regex scripts**, **Connections**, **Agents**, **Custom tools** and **Assets**, then **Settings** and **Extensions**. Pick one to open its page in the middle.
 
 On a computer you can also show two pages side by side. See [Split view](tabs-and-drafts.md#split-view-two-pages-at-once).
 
-On a phone or tablet, **Home** is at the top left and **Library** (the stack button) at the top right. Library slides the sidebar over the page, with the same **Chats | Library** switch; its Library view has **Settings**, **Docs** and **All Tabs** at the bottom. Tap the title in the top bar to search, and the number button to see your open tabs. See [Tabs, Split View and Unsaved Changes](tabs-and-drafts.md) and [Touch gestures](../chats/messages.md#touch-gestures).
+On a phone or tablet, **Home** is at the top left and **Library** (the stack button) at the top right. Library slides the sidebar over the page, with the same **Chats | Library** switch; its Library view has **Settings**, **Docs** and **All tabs** at the bottom. Tap the title in the top bar to search, and the number button to see your open tabs. See [Tabs, Split View and Unsaved Changes](tabs-and-drafts.md) and [Touch gestures](../chats/messages.md#touch-gestures).
 
 ## The Home screen at a glance
 
-Home shows when no chat is open. At the top are a greeting, the version number and **Conversation**, **Roleplay** and **Game**, which each start a new chat in that mode. With no model set up yet, **Connect a model to start chatting** opens the Connections page. **Professor** opens Professor Mari in her own tab, an installed app (such as Story Writer) adds a button here too, and **Widgets** arranges the cards below.
+Home shows when no chat is open. At the top are a greeting, the version number and **Conversation**, **Roleplay** and **Game**, which each start a new chat in that mode. With no model set up yet, **Connect a model to start chatting** opens the Connections page. **Professor** opens Professor Mari in her own tab, an installed app (such as Story Writer) adds a button here too, and **Widgets** chooses which cards show below.
 
 In the classic layout (switched off under **Settings → Appearance → Theme → New layout**), Home looks like a web browser instead, with tabs, a search bar and bookmarks for **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **FAQ**, **Achievements** and **Widgets**.
 
@@ -50,28 +52,30 @@ You pick a mode when you start a chat.
 
 Widgets are small cards you can show, hide and move.
 
-1. Click **Widgets** on Home. The **Home Widgets** window opens. It lists widgets under **Built-in**, **Agents** and **Personal**.
-2. Click the eye button beside a widget to show or hide it. A widget you show again goes to the first free place on Home.
-3. To move a widget, drag the handle in its top-right corner. On a computer, the handle appears when you point at the widget.
+1. Click **Widgets** on Home. **Settings → General → Home** opens. It lists widgets under **Built-in**, **Agents** and **Personal**.
+2. Turn a widget's switch on or off to show or hide it. A widget you show again goes to the first free place on Home.
+3. To move a widget, drag the handle in its top-right corner on Home. On a computer, the handle appears when you point at the widget.
 
-Your layout is saved in this browser. Personal widgets also have buttons to edit or delete them. In the classic layout, **Browser chrome** at the bottom of the window has one switch: **Show URL bar** shows or hides Home's search bar on a computer.
+Your layout is saved in this browser. Personal widgets also have buttons to edit or delete them. In the classic layout, **Browser chrome** at the bottom of the Widgets window has one switch: **Show URL bar** shows or hides Home's search bar on a computer.
 
 Professor Mari can make a personal widget for you if you ask her. Installed agents can add widgets too.
 
 ## Reference: built-in widgets
 
-| Widget                   | What it does                                                                                                                                                                                                       | Shown at first |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
-| **Professor Mari**       | **Ask Professor Mari** opens her chat.                                                                                                                                                                             | Yes            |
-| **Recent chats**         | Your latest chats. Click one to reopen it. Empty: **Your chats will show here**.                                                                                                                                   | Yes            |
-| **Things to try**        | The next three small things to try, one feature each. When you've tried them all, or turn tips off, it shows **Documentation**, **Replay tutorial** and **Read FAQ** instead. See [Things to try](#things-to-try). | Yes            |
-| **What's New**           | **See what's new** and **Read release notes**.                                                                                                                                                                     | Yes            |
-| **Community**            | Links to **Discord**, **Support** and **Credits**.                                                                                                                                                                 | Yes            |
-| **Character Library**    | A fresh selection of your characters each day.                                                                                                                                                                     | No             |
-| **Discovery desk**       | Agents you have not installed. **Browse agents** opens the catalog.                                                                                                                                                | No             |
-| **Character of the Day** | One character from your library, with **Start a chat** and **View character**.                                                                                                                                     | No             |
-| **Clock & calendar**     | Today's date and time.                                                                                                                                                                                             | No             |
-| **Achievements**         | Your latest and closest achievements. Needs the Achievements setting on.                                                                                                                                           | No             |
+The name is the one in **Settings → General → Home**. In brackets is what the card on Home is called, when that differs.
+
+| Widget | What it does | Shown at first |
+| --- | --- | --- |
+| **Your guide** (Professor Mari) | **Ask Professor Mari** opens her chat. | Yes |
+| **Continue chatting** (Recent chats) | Your latest chats. Click one to reopen it. Empty: **Your chats will show here**. | Yes |
+| **Field notes** (Things to try) | The next three small things to try, one feature each. When you've tried them all, or turn tips off, it shows **Documentation**, **Replay tutorial** and **Read FAQ** instead. See [Things to try](#things-to-try). | Yes |
+| **From the kitchen** (What's new) | **See what's new** and **Read release notes**. | Yes |
+| **Community** (Around the table) | Links to **Discord**, **Support** and **Credits**. | Yes |
+| **Character Library** | A fresh selection of your characters each day. | No |
+| **Discovery desk** | Agents you have not installed. **Browse agents** opens the catalog. | No |
+| **Daily encounter** (Character of the Day) | One character from your library, with **Start a chat** and **View character**. | No |
+| **Clock & calendar** (Right now) | Today's date and time. | No |
+| **Your shelf** (Achievements) | Your latest and closest achievements. Needs the Achievements setting on. | No |
 
 ## Things to try
 

@@ -4,13 +4,13 @@ This guide covers keeping your accounts and models tidy on the **Connections** p
 
 ## The account list
 
-Below the **Defaults** box, the page lists your accounts in a table with **Models**, **Status** and **Balance** columns. **On this device** holds the [Built-in model](local-model.md). Click an account to show its saved models under it, and again to fold them away. A model row shows its name and badges such as the job it does (**Main**, **Agents**, **Images**), **Custom settings**, its price, or **Plan** for models included in a subscription. A local or self-hosted account can also list **Default**, which reads "Whatever model the server has loaded" and has no star. See [Use whatever model the server has loaded](local-self-hosted.md#use-whatever-model-the-server-has-loaded).
+Below **Main model**, the page shows one card per account. A card lists the models you starred, with **Browse all … models** and **Key, address, balance ›** at the bottom. **On this device** holds [Sidecar](local-model.md), the built-in model, and the other parts Marinara runs on its own computer. A model row shows its name and badges such as the job it does (**Main**, **Agents**, **Images**), **tuned** for a model with settings of its own, its price, or **Plan** for models included in a subscription. A local or self-hosted account can also list **Default**, which reads "Whatever model the server has loaded" and has no star. See [Use whatever model the server has loaded](local-self-hosted.md#use-whatever-model-the-server-has-loaded).
 
-Above the table:
+Above the cards, more tools appear as your list grows:
 
-- **All kinds** narrows the list to **Chat**, **Images**, **Video** or **Voice** accounts.
-- **Search accounts and models** filters the list as you type.
-- The sort menu offers **Sort: Name**, **Sort: Most models** and **Sort: Recently changed**.
+- **Search accounts and models** filters the list as you type. It shows once you have about eight models or three accounts.
+- **All kinds** narrows the list to **Chat**, **Images**, **Video** or **Voice** accounts. It shows once you have more than one kind.
+- **By account** / **By folder** shows once you make a folder (see [Folders](#folders)).
 
 Some accounts reach models from several makers, such as NanoGPT or a proxy. Their models are grouped under headings such as **via NanoGPT**.
 
@@ -32,15 +32,15 @@ Each account shows its service's icon. The icons come with Marinara and are neve
 
 ## Starred models
 
-A star marks the models you want to find fast. Starred models are listed under **Starred** near the top of every model picker: the **Defaults** box's **Model for** windows, **Model for this chat**, and the model fields in **Chat settings** and the agent editor.
+A star marks the models you want to find fast. Starred models are listed under **Starred** near the top of every model picker: the **Model for** windows of the **Jobs** page, **Model for this chat**, and the model fields in **Chat settings** and the agent editor.
 
 To star a model, click its star on its row, or in the account's **Add model** list. Giving a model a job also saves it.
 
-To unstar a model, click its star again. Marinara removes the model and shows **Undo** for a few seconds. The model stays, without its star, when a chat uses it, it has a job in **Defaults**, it has its own settings, or it is the last model of its account. The message names the reason.
+To unstar a model, click its star again. Marinara removes the model and shows **Undo** for a few seconds. The model stays, without its star, when a chat uses it, it has a job on the **Jobs** page, it has its own settings, or it is the last model of its account. The message names the reason.
 
 ## Editing and removing a model
 
-Click a model row to open **Edit model**, with all of its settings. **Export model** saves it to a file (see [Export and import](#export-and-import)). To give a model a job, click that job in the **Defaults** box and pick it there.
+Click a model row to open **Edit model**, with all of its settings. **Export model** saves it to a file (see [Export and import](#export-and-import)). To give a model a job, click that job on the **Jobs** page (**Jobs ›** under **Main model**) and pick it there.
 
 On a computer, you can drag a model row onto a chat to use that model in the chat.
 
@@ -51,7 +51,7 @@ Click **⋯** at the end of a model row, or right-click the row:
 | Action | What it does |
 | --- | --- |
 | **Edit model** | Opens the model's settings. |
-| **Make default for…** | Gives the model a job, the same as picking it in **Defaults**. A check mark shows the jobs it already has. |
+| **Make default for…** | Gives the model a job, the same as picking it on the **Jobs** page. A check mark shows the jobs it already has. |
 | **Move to account…** | Moves the model to another account. It then uses that account's key. Its name, picture, jobs, and chats move with it, and service options reset. |
 | **Move to folder** | Puts the model in a folder (see [Folders](#folders)). |
 | **Duplicate** | Makes a full copy with the same settings and opens it. |
@@ -80,7 +80,7 @@ Each reply then picks a random model from your Shuffle pool.
 
 If the model a reply picked fails and **Main** has an **If it fails** model, that model writes the reply instead. A notice names the model that failed and a short reason, such as "key rejected", "rate limited", or "not found". The reply keeps a small **Fallback** label. Tap it, or point at it, to see the same line again.
 
-A pick in **Model for this chat** changes only that chat. To change the model for new chats, set **Main** in the **Defaults** box.
+A pick in **Model for this chat** changes only that chat. To change the model for new chats, click **Main model** at the top of the Connections page.
 
 ## In the classic layout
 

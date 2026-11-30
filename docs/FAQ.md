@@ -46,9 +46,9 @@ To get instant replies in one chat, turn **Conversation schedules** off in that 
 
 ## Do I need an API key to use Marinara?
 
-Yes, for online AI services. An **API key** is a secret code from an AI service that lets Marinara use your account there. You need at least one account before you can start a chat. Open **Connections**, click **Add**, choose a service, paste your key and click **Connect**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
+Yes, for online AI services. An **API key** is a secret code from an AI service that lets Marinara use your account there. You need at least one account before you can start a chat. Open **Library → Connections**, click **New connection** (on a phone, **New**), choose a service, paste your key and click **Connect**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
 
-Some options need no key. The subscription options (Claude, ChatGPT and Grok) sign in through a command-line tool. The **Built-in model** runs on your computer. See [Built-in model setup](connections/local-model.md).
+Some options need no key. **AI Horde** works without an account: Marinara fills in its anonymous key. The subscription options (Claude, ChatGPT and Grok) sign in through a command-line tool. **Sidecar**, the built-in model, runs on the computer Marinara runs on, but it is made for helper jobs, not for your chats. See [Sidecar Setup](connections/local-model.md).
 
 ## Which AI providers are supported?
 
@@ -56,7 +56,13 @@ Marinara supports OpenAI, Anthropic, Google Gemini, OpenRouter and many more ser
 
 ## Do I have to pay to use Marinara?
 
-Marinara is free. You pay what your AI service charges. Some options cost nothing to try: **Pollinations** images need no key, **Stable Horde** images are free, **AI Horde** and **BeaverNet** run chat models for free (see [AI Horde](connections/providers-reference.md#ai-horde)), and the **Built-in model** runs on your computer. The subscription options use a paid plan you may already have.
+Marinara is free. The AI service usually is not: you pay what it charges, and many services ask you to add credit before a key works. To start for free:
+
+- **AI Horde** runs chat models for free and needs no sign-up. Volunteers run the models, so replies can wait in a queue. **BeaverNet** is another free volunteer network. See [AI Horde](connections/providers-reference.md#ai-horde).
+- **OpenRouter** has free models. You need a free account, and free models have request limits per minute and per day.
+- For pictures, **Pollinations** needs no key and **Stable Horde** is free.
+
+**Sidecar**, the built-in model, costs nothing, but it is for helper jobs such as trackers, not for your chats. The subscription options use a paid plan you may already have. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
 
 ## Are my API keys safe?
 
@@ -128,14 +134,14 @@ Yes. Add an image generation account, such as **Pollinations** (no key needed) o
 
 Click **Docs** in the top bar. On a phone, the Docs are at the bottom of the Library page (the stack button at the top right). In the classic layout, click **Documentation** in Home's bookmarks. In the Home FAQ, you can also click **Open Documentation**.
 
-- **Search all guides**, at the top right of the Docs page, searches every guide and shows the matching line of each. In the guide you open, every hit is highlighted: press <kbd>Enter</kbd> or the arrows to step through them.
+- **Search all guides**, at the top of the Docs page, searches every guide and shows the matching line of each. In the guide you open, every hit is highlighted: press <kbd>Enter</kbd> or the arrows to step through them.
 - **On this page** lists the open guide's sections. Click one to jump there.
 - **All guides** lists every guide by topic. **Previous** and **Next** at the end of a guide go to its neighbours.
 - To read the guides in another language, pick it in **Settings → General → Language → Documentation Language**.
 
 ## Can I go back to the old layout?
 
-Yes. Turn off **New layout (UI overhaul preview)** in **Settings → Appearance → Theme**. It is saved per browser, so each device can use the layout it suits best. Your chats, characters and settings stay the same either way.
+Yes. Turn off **New layout** in **Settings → Appearance → Theme**. It is saved per browser, so each device can use the layout it suits best. Your chats, characters and settings stay the same either way.
 
 ## Why doesn't my chat list show a chat I started on another device?
 

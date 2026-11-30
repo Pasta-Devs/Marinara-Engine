@@ -153,7 +153,7 @@ The lite image is a smaller download built on Wolfi, a minimal Linux base for co
 
 | Left out of lite | What you lose |
 | --- | --- |
-| Built-in model | You cannot run an AI model on your own hardware. |
+| Sidecar (the built-in model) | Marinara cannot run its own small AI model for helper jobs. |
 | Local embedding model | No on-device text embeddings. |
 | Memory Recall (semantic search) | It depends on the local embedding model. |
 | Local Whisper voice input | No speech-to-text for Conversation calls. |

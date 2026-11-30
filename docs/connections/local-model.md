@@ -1,18 +1,18 @@
-# Built-in Model Setup
+# Sidecar Setup
 
-The **Built-in model** is a small AI model that Marinara downloads and runs on your own computer. It needs no API key and no online account, and nothing leaves your computer.
+**Sidecar** is the built-in model: a small AI model that Marinara downloads and runs on the computer Marinara runs on. It needs no API key and no online account, and nothing leaves that computer. When you open Marinara from a phone, Sidecar still runs on the computer, not on the phone.
 
 It is small, so it suits background helper work: tracker agents (helpers that keep track of story details), Game Mode scene effects, lorebook embeddings, and decision checks. It is too weak for good roleplay or Professor Mari edits. For those, use a stronger account. See [Connecting to an AI Provider](connecting-to-a-provider.md).
 
-If the **Built-in model** card is missing, you have a "Lite" install, a slimmed-down build without the local runtime.
+If **Sidecar** is missing from **On this device**, you have a "Lite" install, a slimmed-down build without the local runtime.
 
-## Download the Built-in model
+## Download Sidecar
 
 Before you start, make sure you have free disk space and memory (RAM) for the model. The sizes are in the table below.
 
 1. Open **Library → Connections**.
-2. Find **Built-in model** under **On this device**. It says **Not downloaded**.
-3. Click the row, or click **Set up**. A window titled **Built-in model** opens.
+2. Click **New connection**, then **Sidecar** (tagged **On this device**). A window titled **Sidecar** opens.
+3. Read **What can it do?** if you are unsure. Sidecar is good for background jobs, and too small for roleplay or Professor Mari.
 4. Under **Which model?**, pick a model. **Gemma 4 E2B — Q8 (Best Quality)** is tagged **Recommended**. If your computer has little memory, pick **Q4_K_M**. It needs about 3.4 GB of RAM instead of 5.4 GB.
 5. Click the **Download** button at the bottom. It shows the model size, for example **Download 5.0 GB**.
 6. Wait. The window shows three steps: **Install runtime**, **Download model**, and **Start and test**. A runtime is the program that runs the model. Marinara installs it first when it is missing.
@@ -27,7 +27,10 @@ If it did not work:
 - **Local runtime failed to start.** See [Troubleshooting](#troubleshooting).
 - **Download failed.** The window shows the error. Check your internet connection and free disk space, then click the download button again.
 
-You can also reach this window from the Connections page: **Built-in model** is listed under **On this device**.
+You can also start from the Connections page. Under **On this device**, **Sidecar** says **Not downloaded**:
+
+- Click **Download** on the row to download the smaller Q4 model straight away.
+- Or click the row. Its page shows **Model** with **Q8** and **Q4** buttons and **Used by**. Pick one, then click **Download now**.
 
 ### Curated presets
 
@@ -45,7 +48,7 @@ Apple Silicon shows two MLX presets instead:
 | 8-bit MLX (Best Quality)    | 5.5 GB   | 7.0 GB            |
 | 4-bit MLX (Smaller, Faster) | 3.4 GB   | 4.5 GB            |
 
-Marinara keeps one Built-in model on disk at a time. Choosing another model replaces the first one. To switch later, open the card and click **Change model** in the **Built-in model** window. On the card's page, the buttons next to **Model** switch between the presets and ask you to confirm the download size first.
+Marinara keeps one Sidecar model on disk at a time. Choosing another model replaces the first one. To switch later, open the card and click **Change model** in the **Sidecar** window. On the card's page, the buttons next to **Model** switch between the presets and ask you to confirm the download size first.
 
 ### Use your own model
 
@@ -58,40 +61,39 @@ Under **Your own model** you can use a GGUF model from Hugging Face (a public mo
 
 On Apple Silicon, **Find files** reads **Validate repo**, and the repository must be MLX-native. A GGUF file on the server still works there and uses llama.cpp instead of MLX.
 
-## Use the Built-in model for helper jobs
+## Use Sidecar for helper jobs
 
-Open the **Built-in model** card after it is downloaded. Its page shows its state, memory use, and **Used by**, and has these controls:
+Click **Sidecar** under **On this device** after it is downloaded. Its page shows its state, memory use, and **Used by**, and has these controls:
 
 | Control | What it does |
 | --- | --- |
 | **Use for tracker agents (roleplay)** | Keeps the model running for tracker agents. Off by default. |
 | **Use for game scene analysis** | Keeps it running for Game Mode scene effects such as backgrounds, music, and weather. On by default. |
 | **Use the built-in model for all tracker agents** | Points every built-in tracker agent at this model. It does not turn the agents on. |
-| **Change in Defaults** | Opens the **Defaults** box, where you can give it other jobs. |
 
-If both switches are off, the model does not start on its own. It starts when you turn one on, or when a chat or job uses it. See [Memory Recall and Chat Summaries](../agents/memory.md) for enabling agents.
+If both switches are off, the model does not start on its own. It starts when you turn one on, or when a chat or job uses it. To give it other jobs, open **Jobs ›** on the Connections page (see [Choosing the model for each job](connecting-to-a-provider.md#choosing-the-model-for-each-job)). See [Memory Recall and Chat Summaries](../agents/memory.md) for enabling agents.
 
-In Game Mode setup, **Scene effects model** can use the Built-in model. See [Game Mode: Getting Started](../game/getting-started.md).
+In Game Mode setup, **Scene effects model** can use Sidecar. See [Game Mode: Getting Started](../game/getting-started.md).
 
 ### Lorebook embeddings
 
-Embeddings are numbers that let a lorebook search by meaning. To use the Built-in model for them, pick **Built-in model (on this device)** as the lorebook's vectorization model. Turn on **Use for tracker agents (roleplay)** or **Use for game scene analysis** first, or the request fails. This path needs the GGUF runtime, so it does not work on Apple Silicon MLX. See [Semantic Search for Lorebooks](../lorebooks/semantic-search.md).
+Embeddings are numbers that let a lorebook search by meaning. To use Sidecar for them, pick it as the lorebook's vectorization model. Turn on **Use for tracker agents (roleplay)** or **Use for game scene analysis** first, or the request fails. This path needs the GGUF runtime, so it does not work on Apple Silicon MLX. See [Semantic Search for Lorebooks](../lorebooks/semantic-search.md).
 
 ### Decision model
 
-You can also pick the Built-in model as your Decision model. See [Decision Models](decision-models.md).
+You can also pick Sidecar as your Decision model. See [Decision Models](decision-models.md).
 
 ### Chat model
 
-To chat with the Built-in model:
+To chat with Sidecar:
 
 1. Open a chat and click the model button in the chat input (the link icon).
-2. In **Model for this chat**, pick **Built-in model (on this device)**. It is at the bottom of the list, and shows once the model is downloaded.
+2. In **Model for this chat**, pick **Sidecar (on device)**. It is at the bottom of the list, and shows once the model is downloaded.
 3. Send a message. A warning says the model is small, so replies can be slow, short, or low quality.
 
 ## Runtime settings
 
-To open them, click **Runtime settings** on the card's page, or click **Settings** in the **Built-in model** window. They sit in four groups. Dropdowns and switches save at once. The number fields save when you click **Apply settings**. **Physical batch size** and **Custom GPU layers** each have their own **Apply**.
+To open them, click **Runtime settings** on the card's page, or click **Settings** in the **Sidecar** window. They sit in four groups. Dropdowns and switches save at once. The number fields save when you click **Apply settings**. **Physical batch size** and **Custom GPU layers** each have their own **Apply**.
 
 **Speed**
 
@@ -145,7 +147,7 @@ Marinara downloads only the llama.cpp, MLX, and uv versions approved for your re
 
 The **Local speech model** turns your voice into text on your own computer for Conversation calls. It is a Whisper model, a speech-to-text model. It needs the **Calls** agent package, which you install in **Library → Agents**.
 
-1. Open the **Connections** panel and click **Local speech model** in the **On this device** card.
+1. Open **Library → Connections**. Under **On this device**, click **Dictation**. If you do not see it, click **… more on this device** first. Its page is titled **Local speech model**.
 2. Under **Local speech model**, pick a model from the dropdown.
 3. Click **Download Whisper**.
 4. Wait for **Ready**. Restart Marinara completely before you use Calls.

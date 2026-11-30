@@ -27,7 +27,7 @@ Memory Recall uses embeddings. An embedding is a numeric fingerprint of what a m
 
 The setting is per chat. It starts on in Conversation chats, and in Roleplay or Game chats that have an active Scene. It starts off in other chats. Turning it off stops recall but does not delete stored memories.
 
-If it did not work: Memory Recall needs an embedding source (next section). If you set none, Marinara uses its built-in model, so most people can skip that section. Check that **Memory Recall** appears at all. Some container builds, known as Marinara Lite, turn it off completely.
+If it did not work: Memory Recall needs an embedding source (next section). If you set none, Marinara uses its built-in embedding model, so most people can skip that section. Check that **Memory Recall** appears at all. Some container builds, known as Marinara Lite, turn it off completely.
 
 ### Set the embedding source (optional)
 
@@ -43,9 +43,9 @@ Before you start: you need an account that offers embeddings. See [Connecting to
 
 Some services offer no embeddings. Marinara then asks you to pick a dedicated embedding account, such as an OpenAI-compatible one, Google, or the built-in model.
 
-To use one source everywhere, choose it on the **Embeddings** job in the **Defaults** box in **Connections**. Accounts with no embedding model of their own use it. An account's own setting still wins.
+To use one source everywhere, choose it for the **Embeddings** job on the **Jobs** page in **Connections** (**Jobs ›** under **Main model**). Accounts with no embedding model of their own use it. An account's own setting still wins.
 
-With no embedding account and no **Embeddings** default, Marinara falls back to a built-in embedding model. It downloads once and runs on your computer with no API key. See [Built-in Model Setup](../connections/local-model.md).
+With no embedding account and no **Embeddings** default, Marinara falls back to a built-in embedding model. It downloads once and runs on your computer with no API key. See [Sidecar Setup](../connections/local-model.md).
 
 The same setting powers lorebook semantic search, so you set it up once for both.
 
@@ -307,7 +307,7 @@ Game Mode chats turn on Advanced Memory Recall in **Chat settings → Memory Rec
 
 | Problem | Fix |
 | --- | --- |
-| Memory Recall recalls nothing | Check that an embedding source is set up. If chunks show **Embedding unavailable**, set a **Semantic search (embeddings)** model or use the built-in model. See [Built-in Model Setup](../connections/local-model.md). |
+| Memory Recall recalls nothing | Check that an embedding source is set up. If chunks show **Embedding unavailable**, set a **Semantic search (embeddings)** model or use the built-in model. See [Sidecar Setup](../connections/local-model.md). |
 | Chunks show **Waiting for vector** | Give them time. Fingerprints are built after replies. |
 | Nothing seems related | Recall adds only closely related memories. Adding nothing is normal. |
 | Memory Recall adds nothing while the chat is short | Expected. Recall adds only messages that no longer fit in the context window. See [What Memory Recall adds](#what-memory-recall-adds). |
@@ -401,7 +401,7 @@ Advanced mode owns retrieval while on, so Standard Recall does not insert a seco
 
 ## Related guides
 
-- [Built-in Model Setup](../connections/local-model.md)
+- [Sidecar Setup](../connections/local-model.md)
 - [Connecting to an AI Provider](../connections/connecting-to-a-provider.md)
 - [Conversation Mode: Getting Started](../conversation/getting-started.md)
 - [Roleplay Mode: Getting Started](../roleplay/getting-started.md)

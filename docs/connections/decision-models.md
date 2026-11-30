@@ -4,7 +4,7 @@ A decision model is a small model that answers short questions about your chat f
 
 Its answers control what Marinara does and are never posted in the chat. See [What a decision model can answer](#what-a-decision-model-can-answer) for the kinds of questions and examples.
 
-Our advice: leave it on **None** if you are unsure. If you want decisions, use the Built-in model you may already have, or a chat model on a server you already run. Both cost nothing extra.
+Our advice: leave it on **None** if you are unsure. If you want decisions, use Sidecar (the built-in model) if you already downloaded it, or a chat model on a server you already run. Both cost nothing extra.
 
 ## What a decision model can answer
 
@@ -63,8 +63,8 @@ The page of each built-in decision model shows two lines:
 
 Before you start, see [Which one to pick](#which-one-to-pick).
 
-1. Open **Library → Connections**. The **Defaults** box is at the top.
-2. Click **Decision**. A list opens.
+1. Open **Library → Connections** and click **Jobs ›** under **Main model**.
+2. Click **Decision**. **Model for Decision** opens.
 3. Pick a model. The list has three groups:
    - **None (decisions off)** is the default. Nothing is asked, and the activation question fields in the agent editor stay disabled.
    - **Built-in model** lists the models Marinara runs on your computer: **Built-in model**, **Built-in model (utility)**, and **Built-in model (decisions)**. Nothing leaves your computer.
@@ -81,7 +81,7 @@ Entries that cannot answer right now stay in the list, gray, with the reason. Ch
 
 ### Which one to pick
 
-- **A model you already run in the Built-in model.** Costs nothing extra. Best for most people who use the Built-in model.
+- **A model you already run in Sidecar.** Costs nothing extra. Best for most people who use Sidecar.
 - **A chat model on your own server** (Ollama, LM Studio, llama.cpp, or another OpenAI-compatible server). Costs nothing extra. Good when your model runs outside Marinara, so it is not loaded twice.
 - **A hosted decision model** (TypeSafe, OpenRouter, NanoGPT, or Google Gemini). Billed per request, and one turn can make several. A NanoGPT subscription includes some decision models, and OpenRouter lists some free ones. Good for phones and computers that run no local model.
 - **The Built-in decision model.** A purpose-built decision model that Marinara downloads and runs beside your chat model, with its own disk space and memory. Most of them run on almost any computer, some on the processor alone. The only choice that can look at pictures and clips. See [Let Marinara install a decision model](#let-marinara-install-a-decision-model).
@@ -94,11 +94,11 @@ On Android (Termux), only JevK5 and Liquid d1 are offered as the **Built-in deci
 
 Write presets, cards, and agents for "a decision model", never "requires Jev". A statement that asks for pictures still works with a model that reads only text: it gets the text alone. They use the same statement syntax with any model, but models can give different answers. When you import content that uses decisions, including custom agents and Agent Organizer installs, Marinara shows a notice that links here. Restoring a whole profile ZIP does not show it.
 
-## Use the Built-in model
+## Use Sidecar
 
-If you have the Built-in model downloaded, you can use it for decisions with no account and no cost. See [Built-in Model Setup](local-model.md).
+If you have Sidecar downloaded, you can use it for decisions with no account and no cost. In the decision list its entries are named **Built-in model**. See [Sidecar Setup](local-model.md).
 
-1. Click **Decision** in the **Defaults** box on the Connections page.
+1. Click **Decision** on the **Jobs** page (**Jobs ›** on the Connections page).
 2. Pick **Built-in model** (or **Built-in model (utility)** if you have one).
 3. Click the **Decision settings** gear, then click **Test**.
 
@@ -120,29 +120,29 @@ A general chat model's yes-or-no probabilities work for a threshold, but they we
 
 If your chat model runs in Ollama, LM Studio, llama.cpp, or another OpenAI-compatible server, it can answer decisions without Marinara loading a second copy.
 
-1. Open **Library → Connections**, click **Add connection**, open the **Decision** tab and choose **Own decision server**. Type the same address and key your chat model uses. (In the classic layout, **⋯** on the model has **Use this model for decisions**, which fills these in.)
+1. Open **Library → Connections**, click **New connection**, open the **Decision** tab and choose **Own decision server**. Type the same address and key your chat model uses. (In the classic layout, **⋯** on the model has **Use this model for decisions**, which fills these in.)
 2. Pick the model, then click **Test decision**. A passing test says whether the server returned log-probabilities and whether the model had to think first. Click **Done**.
-3. Click **Decision** in the **Defaults** box and pick the new model.
+3. Click **Decision** on the **Jobs** page and pick the new model.
 
 You can also create one yourself. Use a Decision account with the source **OpenAI-compatible chat model (Ollama, LM Studio, llama.cpp)**, the same address as your chat account (for example `http://localhost:11434/v1` for Ollama), and the model name the server uses.
 
-It is asked like the Built-in model: one yes-or-no word per statement. Statements go one at a time, because Marinara cannot know how many requests your server handles at once. **Thinking** is always **Auto** for an account. A server on another computer needs `PROVIDER_LOCAL_URLS_ENABLED`. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md).
+It is asked like Sidecar: one yes-or-no word per statement. Statements go one at a time, because Marinara cannot know how many requests your server handles at once. **Thinking** is always **Auto** for an account. A server on another computer needs `PROVIDER_LOCAL_URLS_ENABLED`. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md).
 
 ## Set up a Decision account
 
 A hosted Decision account sends the selected recent messages and statements to the service and can cost money. Smart response order also sends a [character roster](#what-the-model-sees).
 
-1. Open **Library → Connections** and click **Add connection**.
+1. Open **Library → Connections** and click **New connection**.
 2. On the **Decision** tab, click **TypeSafe** or **Own decision server**. For NanoGPT, see [Through NanoGPT](#through-nanogpt). For OpenRouter or Google Gemini, see [Through OpenRouter or Google Gemini](#through-openrouter-or-google-gemini).
 3. Enter the **API key**, or for **Own decision server** the **Server address**. Click **Connect**. The window closes and the Connections page shows the new account.
-4. Click **Decision** in the **Defaults** box and pick the new model.
+4. Click **Decision** on the **Jobs** page and pick the new model.
 5. To test it, click the model on the Connections page to open **Edit model**, then click **Test provider** in the **Provider tests** card. An **Own decision server** model has no **Test provider** button there. Click the account's **⋯**, choose **Edit account** and click **Test account** instead.
 
 A passing **Test provider** shows the probability, how long the answer took, and the account's time limit. **Test account** only says whether it worked and how long it took. The test waits at least 10 seconds, or 5 seconds past a longer limit. If the answer took longer than the limit, the result says so: in chats that answer would count as no answer.
 
 If it did not work, see [Troubleshooting](#troubleshooting).
 
-A decision model has these fields. Click the model in the panel to open **Edit model**, or click the gear on the **Decision** row in the **Defaults** box to open **Decision settings** for the current decision model:
+A decision model has these fields. Click the model in the panel to open **Edit model**, or click the **Decision settings** gear for the current decision model:
 
 | Field | What it does |
 | --- | --- |
@@ -158,7 +158,7 @@ TypeSafe sends to `https://api.typesafe.ai`. You can replace its **Base URL** wi
 
 NanoGPT lists its own decision models, such as Jev Latest, and answers them at its Decisions API with your NanoGPT key. Some are included in a NanoGPT subscription; the rest bill to your balance.
 
-1. Connect NanoGPT as usual. In **Add**, the **Decision** type chip lists it too.
+1. Connect NanoGPT as usual. In **New connection**, the **Decision** tab lists it too.
 2. Under **Found in NanoGPT — use it for:**, tick **Decision**. Marinara picks a decision model included in your plan, Jev Latest first.
 3. To pick another one, click **⋯** on the NanoGPT account, click **Add model**, then the **Decision** tab. It lists only decision models. A **Plan** pill marks the ones in your subscription. Select one and click **Test decision**.
 
@@ -178,7 +178,7 @@ On an OpenRouter account, the chat models that return log-probabilities follow u
 
 An account added before this version may show no **Decision models** at first, because its saved model list predates them. Click the refresh button in the picker, or wait: Marinara refreshes saved model lists once a day.
 
-A standalone **OpenRouter** decision account made in **Add** keeps working. It asks the same API with its own key.
+A standalone **OpenRouter** decision account made in **New connection** keeps working. It asks the same API with its own key.
 
 Some hosted services answer slower than 1.5 seconds at times, which makes decisions look randomly broken. Test a few times and set the limit above the slowest answer. Statements asked before the reply, such as a preset's decisions or an activation question for an agent that runs before the reply, can hold up the reply for up to that long each.
 
@@ -295,7 +295,7 @@ The **Built-in decision model** is a purpose-built decision model that Marinara 
 
 | Model | Download | Reads | Languages | Runs on |
 | --- | --- | --- | --- | --- |
-| **JevK5 4B** | About 2.7 GB | Text | English | Almost any computer: NVIDIA, AMD, Intel or Apple graphics, or the processor alone. Uses the same runtime as the Built-in model. |
+| **JevK5 4B** | About 2.7 GB | Text | English | Almost any computer: NVIDIA, AMD, Intel or Apple graphics, or the processor alone. Uses the same runtime as Sidecar. |
 | **JevK5 2B** | About 2 GB | Text | English | Same as 4B. Faster on a processor or a small graphics card, a little less accurate. |
 | **Liquid d1 3B** | About 2.3 GB | Text, pictures | 16, including Japanese, Chinese, Korean, German, Spanish and Russian | Almost any computer. The pick for chats that are not in English. Free for people and for companies under $10 million a year in revenue. |
 | **Valen-Decision 1.5 4B** | About 5.8 GB | Text, pictures | 8 checked | Linux on a 64-bit Intel or AMD processor, on the processor only. |
@@ -311,10 +311,10 @@ Before anything downloads, Marinara checks that your computer can run the model:
 
 ### Install one
 
-1. Open **Library → Connections**. Under **On this device**, click **Built-in model (decisions)**. You can also reach it from **New connection → Built-in model**.
+1. Open **Library → Connections**. Under **On this device**, click **Decisions**. If you do not see it, click **… more on this device** first.
 2. Pick a model in the **Model** list. Under it you see its description, then **Answers** and **Reads** (see [What a model page lists](#what-a-model-page-lists)), its languages and licenses.
 3. Click **Download** with the model's name and size. Confirm the size, hardware verdict and licenses. Nothing downloads before that.
-4. Click **Use for Decision**, or pick **Built-in model (decisions)** on the **Decision** row in the **Defaults** box.
+4. Click **Use for Decision**, or pick **Built-in model (decisions)** for **Decision** on the **Jobs** page.
 
 Once a model has run, its page also shows **On this computer** with how long it took there: a few turns of chat, a picture, and a clip for models that read them. These times come from your own computer, so they tell you how much slower a statement gets when it asks for a picture.
 
@@ -354,5 +354,5 @@ Its probabilities are calibrated, so the default 0.5 threshold suits it, unlike 
 - [Creating Custom Agents](../agents/custom-agents.md)
 - [Conditional Prompts](../prompts/conditional-prompts.md)
 - [Group Chats](../chats/group-chats.md)
-- [Built-in Model Setup](local-model.md)
+- [Sidecar Setup](local-model.md)
 - [Connecting to an AI Provider](connecting-to-a-provider.md)

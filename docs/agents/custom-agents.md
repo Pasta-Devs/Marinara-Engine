@@ -177,7 +177,7 @@ For safety, Marinara ignores bundled functions, clears tool selections, cleans t
 
 ## Activation questions
 
-An activation question asks whether the recent scene needs your agent. It catches paraphrases that keywords miss. It needs a **Decision model**, a small model that answers yes-or-no questions. Pick one in the **Defaults** box on the Connections page. See [Decision Models](../connections/decision-models.md). With **Decision model** set to **None**, the default, the question fields stay disabled, and an agent with a question runs as if it had none.
+An activation question asks whether the recent scene needs your agent. It catches paraphrases that keywords miss. It needs a **Decision model**, a small model that answers yes-or-no questions. Pick one for the **Decision** job on the **Jobs** page (**Jobs ›** on the Connections page). See [Decision Models](../connections/decision-models.md). With **Decision model** set to **None**, the default, the question fields stay disabled, and an agent with a question runs as if it had none.
 
 1. Open the custom agent.
 2. Type a **Question** of up to 500 characters. The macros `{{user}}` and `{{char}}` work in it.

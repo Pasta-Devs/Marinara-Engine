@@ -8,20 +8,23 @@ Open **Library → Settings**: click **Library** at the top right, then **Settin
 
 **Search all settings** at the top of the page finds a setting by name. Type a word such as `delete`, `streaming` or `quotes`, and Marinara jumps to the matching section. It matches names in your interface language and in English.
 
-Settings has nine tabs. Under the tabs, a row of buttons jumps to each section of the open tab. In these guides a path such as **Settings → Chatting → Message Box** means: the **Chatting** tab, the **Message Box** section.
+Settings has ten tabs. On a tablet with no keyboard it has nine: there is no **Shortcuts** tab, and **Touch Gestures** sits at the end of **General**. Under the tabs, a row of buttons jumps to each section of the open tab. In these guides a path such as **Settings → Chatting → Message Box** means: the **Chatting** tab, the **Message Box** section.
 
 ### I want to…
 
 | I want to… | Go to |
 | --- | --- |
 | Change the language | **Settings → General → Language** |
+| Choose which widgets show on Home | **Settings → General → Home** |
 | Make text bigger | **Settings → Appearance → Fonts & Text Size** |
 | Change the theme or colors | **Settings → Appearance → Theme**, or a ready-made look in **Settings → Appearance → CSS Themes** |
 | Set a notification sound | **Settings → General → Notifications** |
 | Stop the delete confirmation | **Settings → General → Confirmations & Help** |
 | Replay the tour | **Settings → General → Confirmations & Help → Walkthroughs** |
 | Add quick replies | **Settings → Chatting → Message Box** |
-| Turn off touch swipes | **Settings → Chatting → Editing & Swipes** |
+| Choose the buttons on each message | **Settings → Chatting → Message Buttons** |
+| See every keyboard shortcut | **Settings → Shortcuts → Keyboard Shortcuts** |
+| Turn off touch swipes | **Settings → Shortcuts → Touch Gestures** |
 | Import from SillyTavern | **Settings → Data → SillyTavern Import** |
 | Make a backup | **Settings → Data → Backup & Restore** |
 | Delete my data | **Settings → Data → Delete Data** |
@@ -34,8 +37,9 @@ Settings has nine tabs. Under the tabs, a row of buttons jumps to each section o
 
 | Tab | Sections |
 | --- | --- |
-| **General** | **Language**, **Confirmations & Help**, **Extras**, **Professor Mari**, **Notifications** |
-| **Chatting** | **Responses**, **Message Box**, **Editing & Swipes**, **Thinking**, **Text Formatting**, **Message Info** |
+| **General** | **Language**, **Home**, **Confirmations & Help**, **Extras**, **Professor Mari**, **Notifications** |
+| **Chatting** | **Responses**, **Message Box**, **Editing & Swipes**, **Thinking**, **Text Formatting**, **Message Info**, **Message Buttons** |
+| **Shortcuts** | **Keyboard Shortcuts**, **Touch Gestures**. See [Keyboard Shortcuts and Touch Gestures](../home/shortcuts-and-gestures.md). |
 | **Appearance** | **Theme**, **Fonts & Text Size**, **Accessibility**, **Text Colors**, **Layout**, **Effects**, **Backgrounds**, **Chat Buttons & Windows**, **CSS Themes**. See [Appearance Settings](../appearance/appearance-settings.md). |
 | **Conversation** | **Conversation Layout**, **Conversation Background** |
 | **Roleplay** | **Tracker Panel**, **Roleplay Messages**, **Avatars**, **Visual Novel** |
@@ -64,9 +68,10 @@ If you turned off **New layout** in **Settings → Appearance → Theme**, Setti
 | Section | What it controls |
 | --- | --- |
 | **Language** | The interface language and the language of these guides. See [Language](#language). |
-| **Confirmations & Help** | **Confirm before deleting**, **Hide chat Help button** and **Walkthroughs**. |
+| **Home** | One switch per Home widget, under **Built-in**, **Agents** and **Personal**. **Widgets** on Home opens this section. See [Home widgets](../home/welcome.md#home-widgets). |
+| **Confirmations & Help** | **Confirm before deleting**, **Hide chat Help button**, **Feature tips** (with **Show tips again**) and **Walkthroughs**. |
 | **Extras** | **Achievements**, **Disable seasonal Marinara themes** and **Music Player**. |
-| **Professor Mari** | One row, **Search and Professor Mari settings**. Click **Open** for Search, quick answers and Professor Mari. See [Professor Mari](../home/professor-mari.md). |
+| **Professor Mari** | Search, quick answers, the size of the Search and Professor Mari windows, her permissions and how she looks. See [Professor Mari](../home/professor-mari.md). |
 | **Notifications** | Where notices appear, notification sounds, browser and Android notifications, and push notifications through ntfy. See [Notifications](#notifications). |
 
 ### Language
@@ -141,9 +146,19 @@ If the test fails, Marinara shows a message that says why. The most common cause
 | **Double-click edits messages** | Editing & Swipes | Double-click a Roleplay message to edit it. |
 | **Left/Right Arrow move between swipes** | Editing & Swipes | Moves between swipes (several answers kept on one message) with arrow keys or a touch swipe. |
 | **Reroll past the newest swipe** | Editing & Swipes | Makes a new reply when you swipe past the newest one. |
-| **Swipe gestures on touch screens** | Editing & Swipes | The new layout's swipes on phones and tablets. See [Touch gestures](../chats/messages.md#touch-gestures). On by default. |
 | **Guide swipes/regens with chat input** | Editing & Swipes | Uses your draft as direction when you regenerate. |
-| **Always show swipe menu in Conversation** / **in Roleplay** | Editing & Swipes | Keeps the swipe arrows visible instead of only on hover. |
+| **Show swipe arrows from the first reply (Conversation)** / **(Roleplay)** | Editing & Swipes | Shows the swipe arrows and the counter from the first reply. When off, they show only after you regenerate. |
+
+**Swipe gestures on touch screens** is in **Settings → Shortcuts → Touch Gestures**. See [The Shortcuts tab](#the-shortcuts-tab).
+
+### Message Buttons
+
+**Settings → Chatting → Message Buttons** chooses which buttons sit on each message. The rest wait in the **⋯** menu. On phones and tablets, holding a message shows all of them.
+
+- **Always show the buttons**: with a mouse, every message shows its buttons all the time, not only while the pointer is over it.
+- **Roleplay** / **Conversation** picks which mode you set up. Each mode keeps its own buttons.
+- **Show all** and **Only ⋯** set every button at once. **Defaults** goes back to the starting set.
+- A preview message shows the result. Below it the buttons are grouped: **Top of the message** (free, nothing is sent to the AI, such as **Edit**, **Copy** and **Branch from here**) and **Under the message** (these ask the AI or a voice or translation service, so they can cost money, such as **Regenerate** and **Translate**).
 
 The **Responses** section has **Type out replies as they arrive (streaming)**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before Continue text** (on by default) and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md). **Thinking** has **Show Thinking In Messages** and **Don't Collapse Thinking**. For message actions, see [Message Actions](../chats/messages.md).
 
@@ -184,6 +199,13 @@ These switches are in **Settings → Chatting → Message Info**. All are off by
 | **Show "older messages not sent" note** | Shows a note under the newest reply when older messages did not fit the prompt. A cut-off or empty reply still shows its own note. |
 
 **Include reasoning in exports** and **Include private notes in exports** are in **Settings → Data → Chat Exports**. See [Exporting and Importing Chats](../chats/export-import.md).
+
+## The Shortcuts tab
+
+- **Keyboard Shortcuts** lists every key Marinara answers to, grouped by where it works, with **Read the guide**. Press <kbd>?</kbd> while not typing to open it.
+- **Touch Gestures** lists the swipes and pulls on phones and tablets, and holds **Swipe gestures on touch screens** (on by default). Each gesture also has a button that does the same thing.
+
+See [Keyboard Shortcuts and Touch Gestures](../home/shortcuts-and-gestures.md) and [Touch gestures](../chats/messages.md#touch-gestures).
 
 ## The Advanced tab
 

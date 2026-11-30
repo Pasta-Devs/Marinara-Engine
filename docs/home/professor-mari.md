@@ -7,11 +7,11 @@ Professor Mari is the built-in assistant on the Home screen. She explains the ap
 1. Go to the Home screen. It shows when no chat is open.
 2. Click **Ask Professor Mari** in the **Professor Mari** widget, or click **Professor** at the top of Home.
 
-She opens in her own tab. You can also reach her from any screen: press <kbd>Ctrl</kbd>+<kbd>K</kbd>, type your question and pick **Ask Prof. Mari**, press <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> on a Mac) for her pop-up window, or on a phone tap the title in the top bar. Her header reads **Ready to help** when she is idle and **Working on it...** while she works.
+She opens in her own tab. You can also reach her from any screen: press <kbd>Ctrl</kbd>+<kbd>K</kbd>, type your question and pick **Ask Professor Mari: “…”** (the row repeats what you typed), press <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> on a Mac) for her pop-up window, or on a phone tap the title in the top bar. Her header reads **Ready to help** when she is idle and **Working on it...** while she works.
 
 Type your message in plain language and press <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a new line. If you turn off **Enter sends to Professor Mari** in her settings, <kbd>Enter</kbd> adds a new line and <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or the Send button sends. The toggle is saved per device, so you can turn it off on your phone and keep it on at your computer. Your first message unlocks the **Hello World** achievement.
 
-All her settings are under **Settings → General → Professor Mari → Open**, or the gear in Search. On a computer, the **Height** and **Width** sliders under **Professor Mari window** resize her window. On a phone, her window fills the screen.
+All her settings are under **Settings → General → Professor Mari**, or the gear in Search. On a computer, the **Height** and **Width** sliders under **Professor Mari window** resize her window. On a phone, her window fills the screen.
 
 ## Make a character with Mari
 
@@ -51,8 +51,8 @@ When your request leaves real choices open, she can ask on a question card under
 These places open her with an editable draft and a small **Context** chip (a label above the message box) that you can remove before you send:
 
 - The **Character**, **Persona**, **Lorebook** and **Preset** editors.
-- **FAQ** answers: **Ask Prof. Mari about this**.
-- Search: pick a result, then **Ask Prof. Mari**.
+- **FAQ** answers: **Ask Professor Mari about this**.
+- Search: pick a result, then **Ask Professor Mari** (or <kbd>Ctrl</kbd>+<kbd>Enter</kbd>).
 - Error states such as **Try again**: **Ask Professor Mari**.
 
 She does not receive a whole item only because you opened its editor.
@@ -62,8 +62,8 @@ She does not receive a whole item only because you opened its editor.
 Before you start: add an account for text generation. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 1. Click the connection button next to the paperclip. It shows the name of her account, or **Select connection** when none is picked.
-2. Pick a text generation account from the **Connections** list. If you downloaded the **Built-in model**, it shows here too.
-3. Click a model in the list to use it. The model is saved to the account, so your other chats on that account switch too. The **Built-in model** has no model list.
+2. Pick a text generation account from the **Connections** list. If you downloaded **Sidecar**, the built-in model, it shows here too, but it is too small to work well for her.
+3. Click a model in the list to use it. The model is saved to the account, so your other chats on that account switch too. **Sidecar** has no model list.
 
 On a phone, tap an account to use it, or tap the arrow at the end of its row to see its models first. With no accounts yet, the list shows **Add a connection**.
 

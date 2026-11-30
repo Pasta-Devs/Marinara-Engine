@@ -367,7 +367,7 @@ All are off by default, which keeps the old behavior. `STORAGE_CACHE_WINDOWS_BOO
 | `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` | `false` | Windows only. <kbd>Ctrl</kbd>+<kbd>Break</kbd> and closing the console also stop the server cleanly and write pending saves. A console close gets shorter deadlines to fit the roughly 5 s Windows allows. |
 | `SHUTDOWN_FORCE_EXIT_ON_REPEAT` | `false` | Pressing <kbd>Ctrl</kbd>+<kbd>C</kbd> or <kbd>Ctrl</kbd>+<kbd>Break</kbd> again more than 1.5 s after the first ends the server at once. Unwritten saves may be lost. Without it, repeats are ignored and the 8 s shutdown limit applies. |
 | `SHUTDOWN_EARLY_FLUSH` | `false` | Starts writing pending saves when a stop signal arrives, while connections are still closing. The restart in Advanced Settings does not use it. |
-| `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | How long a stop signal waits for background runtimes (packages, extensions, built-in model) before it closes storage. `0` waits for all of them. At most `2500`, so storage closes inside the 8 s limit. The Advanced Settings restart still waits for all. |
+| `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | How long a stop signal waits for background runtimes (packages, extensions, Sidecar) before it closes storage. `0` waits for all of them. At most `2500`, so storage closes inside the 8 s limit. The Advanced Settings restart still waits for all. |
 
 ### Integrations and extras
 
@@ -381,9 +381,9 @@ All are off by default, which keeps the old behavior. `STORAGE_CACHE_WINDOWS_BOO
 | `MARI_WIKI_CONTENT_MAX_BYTES` | `50000` | Largest wiki page content Professor Mari reads before trimming. |
 | `MARI_WIKI_REQUEST_TIMEOUT_MS` | `30000` | Time for one wiki request by Professor Mari. |
 | `MARI_WIKI_CACHE_TTL_MS` | `300000` | How long Professor Mari caches a wiki read. |
-| `SIDECAR_RUNTIME_INSTALL_ENABLED` | `false` (the Windows launcher sets `true`) | Lets the **Built-in model** runtime install without an admin header on loopback. |
+| `SIDECAR_RUNTIME_INSTALL_ENABLED` | `false` (the Windows launcher sets `true`) | Lets the runtime of **Sidecar** (the built-in model) install without an admin header on loopback. |
 
-For the **Built-in model**, see [Built-in model setup](connections/local-model.md).
+For **Sidecar**, the built-in model, see [Sidecar Setup](connections/local-model.md).
 
 ### Outbound HTTP proxy
 

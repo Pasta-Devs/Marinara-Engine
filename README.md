@@ -10,6 +10,10 @@
 
 ---
 
+> **Is it free?** Marinara is free. To chat, it needs an AI service to write the replies, and most AI services charge for what you use. Free ways to start: **AI Horde** (no sign-up; replies can wait in a queue) or a free model on **OpenRouter** (free account, limited requests). **Sidecar**, the small model Marinara can run itself, is free too, but it is for helper jobs, not for chatting. See [Connecting to an AI Provider](docs/connections/connecting-to-a-provider.md).
+
+---
+
 > **⚠️ Beta Software** — Work in progress. Expect rough edges, missing features, and breaking changes. Bug reports and feedback are very welcome!
 
 ---
@@ -134,12 +138,14 @@ See [CHANGELOG.md](CHANGELOG.md) for detailed release notes. Tagged releases use
 
 ## Installation
 
+**The easy path:** on Windows, download the installer from the [Releases](https://github.com/Pasta-Devs/Marinara-Engine/releases) page. On Android, use the APK. Both set everything up for you. Then connect an AI service (see **Is it free?** above).
+
 | Platform                 | Guide                                                                                                                                           |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🐳 Docker / Podman       | [Container Installation Guide](docs/installation/containers.md) — recommended                                                                   |
-| 🪟 Windows               | [Windows Installation Guide](docs/installation/windows.md)                                                                                      |
+| 🪟 Windows               | [Windows Installation Guide](docs/installation/windows.md) — easiest: the installer                                                             |
+| 🐳 Docker / Podman       | [Container Installation Guide](docs/installation/containers.md) — for servers and NAS                                                           |
 | 🍎🐧 macOS / Linux       | [macOS / Linux Installation Guide](docs/installation/macos-linux.md)                                                                            |
-| 🤖 Android APK Bootstrap | [Download APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk) · [Guide](android/README.md) |
+| 🤖 Android APK Bootstrap | [Download APK](https://github.com/Pasta-Devs/Marinara-Engine/releases/latest/download/marinara-engine-android.apk) · [Guide](android/README.md) — easiest on Android |
 | 🤖 Android Manual Termux | [Android (Termux) Installation Guide](docs/installation/android-termux.md) — manual fallback                                                    |
 | 📱 iOS / iPadOS          | [iOS / iPadOS PWA Guide](docs/installation/ios-pwa.md)                                                                                          |
 

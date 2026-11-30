@@ -1,31 +1,41 @@
 # Connecting to an AI Provider
 
-To chat, Marinara Engine needs an AI model. You can add an account for an AI service, paste its API key, and pick a model. An API key is a secret code from the service that lets Marinara use your account there. Treat it like a password. You can also use the [Built-in model](local-model.md), a small model that runs on your computer with no key.
+To chat, Marinara Engine needs an AI model. You can add an account for an AI service, paste its API key, and pick a model. An API key is a secret code from the service that lets Marinara use your account there. Treat it like a password. Marinara also offers **Sidecar**, the built-in model that runs on the computer Marinara runs on. It needs no key, but it is made for helper jobs, not for your chats. See [Sidecar Setup](local-model.md).
+
+> **Is it free?** Marinara is free. The AI service usually is not: most services charge for what you use, or ask you to add credit before a key works. To start for free:
+>
+> - **AI Horde** needs no sign-up. Marinara fills in its anonymous key for you. Volunteers run the models, so replies can wait in a queue. A free AI Horde account waits less.
+> - **OpenRouter** has free models (tagged **Free models** in the list). You need a free account and key, and OpenRouter limits how many requests free models take per minute and per day. See [OpenRouter's limits](https://openrouter.ai/docs/api-reference/limits).
+> - **Sidecar** costs nothing, but it is too small for good chats or roleplay. It is for helper jobs such as trackers and scene effects.
 
 ## Adding an account
 
 Before you start, get an API key from a service you want to use. After you pick a service, the key step has a **Where do I find my key?** link. These are the pages it opens for the common services.
 
-- OpenRouter (has free models): `openrouter.ai/keys`
-- NanoGPT: `nano-gpt.com/api`
-- OpenAI: `platform.openai.com/api-keys`
-- Anthropic: `console.anthropic.com/settings/keys`
-- Google Gemini: `aistudio.google.com/apikey`
+- AI Horde (free, works without an account): [aihorde.net/register](https://aihorde.net/register)
+- OpenRouter (has free models): [openrouter.ai/keys](https://openrouter.ai/keys)
+- LinkAPI: [linkapi.ai](https://linkapi.ai/)
+- NanoGPT: [nano-gpt.com/api](https://nano-gpt.com/api)
+- OpenAI: [platform.openai.com/api-keys](https://platform.openai.com/api-keys)
+- Anthropic: [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys)
+- Google Gemini: [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
 
-Most services ask you to sign up, and some ask you to add credit, before a key works. For other services, see [Supported AI Providers](providers-reference.md). To use a model on your own computer with no key, see [Built-in Model Setup](local-model.md).
+Most services ask you to sign up, and some ask you to add credit, before a key works. For other services, see [Supported AI Providers](providers-reference.md). To use a model on your own computer, see [Connecting a Local or Self-Hosted Model](local-self-hosted.md).
 
-1. Open **Library → Connections**. (Click **Library** at the top right, then **Connections**. Or press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type `connections`.)
-2. Click **Add connection** (on a phone, **New**). A list of services opens, sorted into **Text**, **Image**, **Video**, **Voice** and **Decision**. For a normal chat model, stay on **Text**.
-3. Click the service you want. Type in **Search services** to find one that isn't listed.
-4. Paste your key into **API key**. Click the eye button to check that you pasted all of it.
-5. Click **Connect**. Marinara tests the key. When it works, you see **Connected** with the number of models it found.
-6. Under **Found in … — use it for:**, each row is one job, such as **Main** or **Images**. Tick the jobs that should use the model Marinara found. If the service has no model list, type the model ID in the row. Click **Done**, or click **Skip** to keep the account without giving it a job.
-7. What happens next depends on whether you already have a Main model. Main is the job of writing your chat replies.
-   - **No Main model yet, or you opened Add from a new chat:** the window shows the service's models. **Recommended** models are at the top. Click a model to add it, or type a name in **Search or enter model ID…**. If you do not know which to choose, take a **Recommended** one. You can change it later. Keep **Make … my Main model** checked. It shows only when you have no Main model. When you opened Add from a new chat and already have a Main model, a **Set … as Main** button shows instead. Then click **Done**, or **Start chatting** from a new chat.
-   - **You opened Add from a job picker:** the window closes and Marinara returns you to that job, with the new model in its list.
-   - **You already have a Main model:** the window closes and a message says the account was added with its number of models. To add more models, click **⋯** on the account and choose **Add model**.
+1. Open **Library → Connections**. (Click **Library** at the top right, then **Connections**. Or press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type `connections`. On a phone or tablet, tap the title in the top bar to search.)
+2. Click **New connection** (on a phone, **New**). A list of services opens: **Recommended** first, then **Subscriptions**, **Self-hosted** and **Services A–Z**. The tabs at the top (**Text**, **Image**, **Video**, **Voice** and **Decision**) narrow the list. **Text** holds the chat services.
+3. Click the service you want, or type in **Search services**. Until you have a chat account, the **Text** tab lists only the **Recommended** services. Click **Show all services** for the rest.
+4. Paste your key into **API key**. Click the eye button to check that you pasted all of it. For **AI Horde**, the anonymous key is already filled in.
+5. Click **Connect**. Marinara tests the key and reads the service's models.
+6. A card says **… is connected**. Under **Found in … — use it for:**, each row is one job, such as **Main** or **Images**. Main is the job of writing your chat replies. Tick the jobs that should use the model Marinara found. If the service has no model list, type the model ID in the row.
+7. Click **Done**. A message says which jobs the account now runs, with **Undo**. Or click **Skip for now** to keep the account without giving it a job.
 
-The Connections page shows your account. **Connected** in step 5 already means the key works. If the new model is your Main model, start a chat and send a message: a reply means everything works. If you already had a Main model, new chats still use it. To use the new account, add a model to it (**⋯** → **Add model**), then choose that model for a chat or a job (see [Choosing the model for each job](#choosing-the-model-for-each-job)).
+What you see: the Connections page shows the account's card, and **Main model** at the top shows the model that writes your replies. Start a chat and send a message: a reply means everything works.
+
+Two other places open the same window and end differently:
+
+- **From a new chat**, the window shows the service's models after **Connect**. **Recommended** models are at the top. Click one, or type a name in **Search or enter model ID…**, then click **Start chatting**. The chat uses that model. **Make … my Main model** (or **Set … as Main**) also makes it your Main model.
+- **From a job's model list**, the window returns you to that job, with the new model in its list.
 
 If it did not work:
 
@@ -50,38 +60,46 @@ If you start a chat before you have a model, Marinara opens the **Add account** 
 
 ## The Connections page
 
-You manage accounts on the **Connections** page (**Library → Connections**). From top to bottom it shows:
+You manage accounts on the **Connections** page (**Library → Connections**). The title shows how many accounts and models you have. From top to bottom it shows:
 
-- **Import** (load an account file) and **Add connection**.
-- **All kinds**, which narrows the list to **Chat**, **Images**, **Video** or **Voice** accounts, a search box (**Search accounts and models**) and the sort menu.
-- **Defaults**, the box that says which model does each job. See [Choosing the model for each job](#choosing-the-model-for-each-job).
-- The account table, with **Models**, **Status** and **Balance** columns. **On this device** lists the [Built-in model](local-model.md). Click an account to show its saved models under it.
+- **Import** (load an account file), the export button, and **New connection** (on a phone, **New**).
+- **Main model**: the model that writes your replies. Click it to pick another one. Below it, a sentence says which jobs follow Main and which have a model of their own, with **Jobs ›**. **Jobs ›** opens the **Jobs** page (see [Choosing the model for each job](#choosing-the-model-for-each-job)). If a job needs a model, the line says how many **need attention**.
+- One card per account. The card lists the models you starred, with the jobs each one does (such as **Main** or **Agents**). **Browse all … models** at the bottom of the card opens the account's full list. **Key, address, balance ›** (or **Fix key** when the key is missing) opens the account's page. A card shows **Needs a key** or **Off** only when something is wrong.
+- **On this device**: [Sidecar](local-model.md) and the other parts Marinara can run on its own computer, such as a voice model. Parts you have not set up wait behind **… more on this device**.
 
-Each account has a **⋯** button with **Edit account**, **Replace key** and **Add model**. **Edit account** also holds **Test account**, **Use this account** (turn it off without deleting it) and the [optional fields](#optional-account-fields). To group accounts in folders, see [Organizing Connections](organizing-connections.md).
+More tools appear as your list grows. **Search accounts and models** shows once you have about eight models or three accounts. **All kinds** (**Chat**, **Images**, **Video** or **Voice**) shows once you have more than one kind of account. **By account** / **By folder** shows once you make a folder.
+
+Each account has a **⋯** button with **Edit account**, **Replace key** and **Add model**. **Edit account** also holds **Test account**, **Use this account** (turn it off without deleting it) and the [optional fields](#optional-account-fields). To group models in folders, see [Organizing Connections](organizing-connections.md).
 
 An **account** is one saved key, sign-in, or address for one service. If you use two keys for the same service, you have two accounts. A **model** is one AI model you saved from an account. Each saved model keeps its own settings.
 
 ## Choosing the model for each job
 
-A job is something a model does for you. The **Defaults** box lists them:
+A job is something a model does for you. To see them all, click **Jobs ›** under **Main model** on the Connections page. The **Jobs** page lists every job with what it does:
 
-| Group | Jobs |
+| Job | What it does |
 | --- | --- |
-| **Chat** | **Main** writes replies in your chats. **Agents** runs the helper agents. **Impersonate** writes as you. |
-| **Omnibar** | **Professor Mari** and **Quick answers**. |
-| **Pictures & sound** | **Images**, **Video**, **Voice**, and **Dictation** when it is available. |
-| **Behind the scenes** | **Decision**, **Embeddings**, and **Image reading**. |
+| **Main** | Writes the replies in your chats |
+| **Agents** | Runs the agents' background work |
+| **Impersonate** | Writes a message as you when you ask |
+| **Professor Mari** | Answers you in Professor Mari's chat |
+| **Quick answers** | Answers short questions in search |
+| **Images**, **Video**, **Voice** | Draws pictures, makes video clips, reads replies aloud |
+| **Dictation** | Turns what you say into text |
+| **Decision** | Small yes-or-no checks for agents and the Illustrator |
+| **Embeddings** | Finds old messages and lore by meaning |
+| **Image reading** | Describes pictures you send |
 
-Each one shows the model doing that job, or what the job does without one, such as **Follows Main** or **Off**. A job that needs a model shows **Not set**, and the box counts how many need attention. Click **Defaults** to fold the box.
+The page sorts them into **Main model**, **Own model** (jobs with a model of their own), **Following another job** (most jobs follow Main) and **Off or not set**. A job only needs its own model when it should use something other than Main.
 
-To change the model for a job, click it. **Model for** that job opens, except for three rows. **Decision** and **Embeddings** open their own controls (see [Decision Models](decision-models.md) and [Supported AI Providers](providers-reference.md#embeddings)). **Dictation (Speech to Text)** opens speech setup.
+To change the model for a job, click it on the **Jobs** page. **Model for** that job opens. For **Decision** and **Embeddings**, see also [Decision Models](decision-models.md) and [Supported AI Providers](providers-reference.md#embeddings). **Dictation** opens speech setup.
 
 In **Model for**:
 
 1. Look at the list.
 2. Click a model. The list shows it under **Now**, then your **Starred** models, then your saved models by account. **All models** under an account opens its full list. Type in **Search all models or paste a model ID** to search every account at once. You do not have to save a model first.
 
-**If it fails** at the top of the window picks a second model that answers when the first one fails. **Add account** at the bottom opens the Add window.
+**If it fails** at the top of the window picks a second model that answers when the first one fails. **Add account** at the bottom opens the **Add account** window.
 
 ### When a feature needs a model
 
@@ -106,7 +124,7 @@ A pick changes only that chat. The message after a pick offers **Make it my Main
 
 If a test or a message fails, check these first:
 
-- A wrong or expired key. Click **⋯** on the account, choose **Replace key**, and paste the key again. An account without a key shows **Needs key**.
+- A wrong or expired key. Click **⋯** on the account, choose **Replace key**, and paste the key again. An account without a key shows **Needs a key**.
 - An account that is off. It shows **Off**. Click **⋯**, choose **Edit account** and turn on **Use this account**.
 - A key from another service. Each service needs its own key.
 - A blocked **Address**. Empty uses the service's own address.

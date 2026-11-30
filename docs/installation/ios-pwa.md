@@ -2,6 +2,16 @@
 
 Use Marinara Engine on an iPhone or iPad. Apple does not let the Marinara server run on these devices, so you open a server that runs on another device in Safari. Then you can save it to your Home Screen as a PWA. A PWA (Progressive Web App) is a website that opens in its own window, like an app.
 
+## Someone sent you the address
+
+If Marinara already runs on another device and someone gave you its address and a login, you only need Safari:
+
+1. Open the address in **Safari** and sign in.
+2. Tap **Share** (in some Safari layouts, tap **⋯** first, then **Share**).
+3. Tap **Add to Home Screen**, then **Add**.
+
+That's it. The rest of this guide is for setting up the server yourself. See also [What the Home Screen app keeps](#what-the-home-screen-app-keeps).
+
 ## Quick path
 
 1. Install and start Marinara on a computer, home server or Android phone (see the list below). Keep it running.
@@ -46,11 +56,15 @@ If it did not work: check that the server is still running and that both devices
 ## Add to Home Screen
 
 1. Open your Marinara server in **Safari**.
-2. Tap the Share button, the square icon with an arrow pointing up.
+2. Tap the Share button, the square icon with an arrow pointing up. In some Safari layouts, such as the compact tab bar, tap **⋯** first, then **Share**.
 3. Scroll down the share sheet and tap **Add to Home Screen**.
 4. Change the name if you want, then tap **Add**.
 
 A Marinara icon appears on your Home Screen. Tap it to open Marinara in its own window, without the Safari address bar.
+
+### What the Home Screen app keeps
+
+The Home Screen app keeps its own browser storage, apart from Safari. Your chats, characters and most settings live on the server, so they are all there. What Marinara saves per browser starts fresh in the app: **Things to try** progress, the Home widget layout and the chat mode tips you already saw.
 
 ## Use HTTPS if the app misbehaves
 

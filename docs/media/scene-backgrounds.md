@@ -7,7 +7,7 @@ For the pictures you upload and pick by hand, see [Background Library](../appear
 ## Before you start
 
 - Install **Illustrator** from **Library → Agents**. See [Illustrator Agent](illustrator-agent.md).
-- Give it an image model: set the **Images** job in the **Defaults** box on the Connections page, or pick one on Illustrator's **Open setup** screen. See [Image Generation Providers and Setup](image-providers.md).
+- Give it an image model: set the **Images** job on the **Jobs** page (**Jobs ›** on the Connections page), or pick one on Illustrator's **Open setup** screen. See [Image Generation Providers and Setup](image-providers.md).
 
 Painted backgrounds work in Roleplay and Game chats, not Conversation. In Conversation the app says "Scene background generation is available in Roleplay and Game modes."
 
@@ -108,7 +108,7 @@ In your Background Library, versions sit under their plain picture: its card sho
 
 Illustrator normally looks at the scene only on its run interval, so a new place can wait a few replies for its background. A [Decision model](../connections/decision-models.md), a small yes-or-no model, can check every reply instead.
 
-Before you start: pick a Decision model in the **Defaults** box on the Connections page, and turn on **Generate scene backgrounds**, **Weather versions of backgrounds**, **Time of day versions of backgrounds**, or any mix.
+Before you start: pick a model for the **Decision** job on the **Jobs** page (**Jobs ›** on the Connections page), and turn on **Generate scene backgrounds**, **Weather versions of backgrounds**, **Time of day versions of backgrounds**, or any mix.
 
 1. Open **Chat settings → Agents → Illustrator**.
 2. Under **Decision Model Checks**, pick one check, such as **The scene moved to a new place**, **The weather changed** or **The time of day changed**, or all of the ones that are on, such as **New place, weather and time of day changes**. Only checks for settings that are on are listed. It is **Off** by default.

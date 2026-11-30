@@ -6,13 +6,13 @@ Image generation powers scene illustrations, selfies, scene backgrounds, and gen
 
 An API key is a secret code a service gives you so Marinara can use your account. Marinara fills in each service's web address for you, so you rarely type one.
 
-1. Open **Library → Connections** and click **Add connection**. The list of services opens.
+1. Open **Library → Connections** and click **New connection** (on a phone, **New**). The list of services opens.
 2. Open the **Image** tab and find the service. **Search services** helps you find one.
 3. Paste your key into the **API key** field. Free and local services need none. For a server you run yourself, fill in the address field.
 4. Click **Connect**. Marinara tests the account.
 5. Under **Found in … — use it for:**, tick **Images**. If the service has no model list, type the model ID in the row. Click **Done**.
 6. Open the image model and click **Test image**. Marinara makes a small test picture.
-7. Ticking **Images** in step 5 also sets the **Images** job in the **Defaults** box at the top of the **Connections** panel. To change it later, click the **Images** row.
+7. Ticking **Images** in step 5 also sets the **Images** job. To change it later, click **Jobs ›** under **Main model** on the **Connections** page, then click **Images**.
 
 To add another image model to an account, click **⋯** on the account's row and choose **Add model**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md) for the full window.
 

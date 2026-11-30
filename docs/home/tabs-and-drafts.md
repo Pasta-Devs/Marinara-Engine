@@ -5,7 +5,7 @@ In the new layout, every chat, character, persona, lorebook, preset and app you 
 ## Find your tabs
 
 - **Computer and tablet held sideways:** the tabs sit in the top bar. Click one to go back to it.
-- **Phone and tablet held upright:** tap the number button at the top right. **All Tabs** shows every tab as a card. Tap a card to open it, or tap **Done** to go back.
+- **Phone and tablet held upright:** tap the number button at the top right. **All tabs** shows every tab as a card. Tap a card to open it, or tap **Done** to go back.
 - **Library sections** such as Characters, Presets or Settings don't get a tab by themselves, since they are one click away in the Library. To keep one in the top bar anyway, drag it from the Library list onto the tabs on a computer and drop it where you want it. It stays until you close it, like any other tab.
 - **When tabs don't fit** in the top bar, the **Chat settings** button first hides its mode and model line, then the tabs get narrower, down to their symbol and the first letters of the name. The rest wait in the **More tabs** button (the arrow with a number) at the end of the tabs. Opening one of those shows it in the last spot while you're on it, without changing the order of your tabs.
 - **Swipe the top bar** left or right on a phone to go to the next or previous tab.
@@ -27,11 +27,11 @@ Places are kept until you close the tab or reload the page.
 Right-click a tab on a computer, or press and hold it on a touch screen, to open its menu:
 
 - **Move left** and **Move right** move the tab one place. On a computer you can also drag it.
-- **Add to new group** puts the tab in a group. On a computer you can also drag a tab onto another tab and rest it there for a moment: when the other tab lights up, drop it and the two become a group (drop it on a group to add it). A quick drop only moves the tab. Holding Shift while you drop groups straight away. While you are on a grouped tab, the group's tabs get a whole row of their own under the top bar, like Vivaldi's tab stacks. The row starts with the group's name and how many tabs it holds: click it to rename the group, ungroup its tabs or close it. On a phone or an upright tablet, **All Tabs** shows each group's tabs together under the group's name.
+- **Add to new group** puts the tab in a group. On a computer you can also drag a tab onto another tab and rest it there for a moment: when the other tab lights up, drop it and the two become a group (drop it on a group to add it). A quick drop only moves the tab. Holding Shift while you drop groups straight away. While you are on a grouped tab, the group's tabs get a whole row of their own under the top bar, like Vivaldi's tab stacks. The row starts with the group's name and how many tabs it holds: click it to rename the group, ungroup its tabs or close it. On a phone or an upright tablet, **All tabs** shows each group's tabs together under the group's name.
 - **Close tab** closes it, and **Close other tabs** closes the rest.
 - **Reopen closed tab** brings back the tab you closed last.
 
-On a phone, close a tab with the **X** on its card in **All Tabs**.
+On a phone, close a tab with the **X** on its card in **All tabs**.
 
 ## Split view: two pages at once
 
@@ -56,7 +56,7 @@ Split view needs room for two pages. Phones never split. A tablet held sideways 
 
 When you edit a character, persona, lorebook, preset, agent, connection or regex script and leave it without saving (another tab, a chat, Home or a Library section), your changes wait in that tab. Nothing asks you first:
 
-- The tab shows a small **dot** next to its name, in the top bar and in **All Tabs**, even after a reload.
+- The tab shows a small **dot** next to its name, in the top bar and in **All tabs**, even after a reload.
 - Go back to the tab and your changes are there again, still unsaved. Press **Save** to keep them.
 - Your changes are also kept in this browser about a second after you stop typing (at most five seconds apart while you type), so a reload, a crash or a closed tab loses at most a moment of typing. After a reload, the editor shows a bar with **Restore** and **Discard**.
 

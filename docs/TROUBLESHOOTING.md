@@ -234,9 +234,9 @@ This is almost always a half-finished install. Run the launcher again. For a man
 pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --frozen-lockfile
 ```
 
-## Built-in model problems
+## Sidecar problems
 
-The **Built-in model** runs on your computer with no API key. Some error messages call it the sidecar. For setup, see [Built-in model setup](connections/local-model.md).
+**Sidecar** is the built-in model. It runs on the computer that runs Marinara, with no API key. For setup, see [Sidecar Setup](connections/local-model.md).
 
 - **Sidecar runtime install is disabled.** On your own computer, set `SIDECAR_RUNTIME_INSTALL_ENABLED=true` in `.env`. From another device, save your admin secret in **Settings → Advanced → Security** first.
 - **Model download or setup fails from another device** (a network address or Docker). It may need the admin secret too. On your own computer it does not.
@@ -251,7 +251,7 @@ The **Built-in model** runs on your computer with no API key. Some error message
 1. Open **Chat settings → Memory Recall** and confirm **Enable Memory Recall** is on.
 2. Open **Access memories for this chat**. In **Memories for This Chat**, look at each chunk's status.
 3. **Waiting for vector** means the memory is still being processed. Wait, then chat again.
-4. **Embedding unavailable** means no embedding source works. Set up an embedding account, or let the built-in model load. To use one source for every chat, pick it on the **Embeddings** job in the **Defaults** box in **Connections**.
+4. **Embedding unavailable** means no embedding source works. Set up an embedding account, or let the built-in embedding model load. To use one source for every chat, pick it for the **Embeddings** job on the **Jobs** page in **Connections** (**Jobs ›** under **Main model**).
 
 A memory needs at least 5 new messages before it is created. Recall shows only memories that closely match your new message, so it can return nothing even when memories exist.
 
@@ -559,7 +559,7 @@ Then ask the community:
 - [Remote Access](REMOTE_ACCESS.md)
 - [Upgrading Marinara Engine](UPGRADING.md)
 - [Connecting to an AI Provider](connections/connecting-to-a-provider.md)
-- [Built-in model setup](connections/local-model.md)
+- [Sidecar Setup](connections/local-model.md)
 - [Game Mode: Getting Started](game/getting-started.md)
 - [Settings Overview](settings/settings-overview.md)
 

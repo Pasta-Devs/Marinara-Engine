@@ -4,17 +4,17 @@ Text to speech (TTS) reads chat messages and game narration out loud. This guide
 
 ## Quick start
 
-1. Click **Connections** in the top bar, then click **Add**.
-2. Click **Voice** in the type chips, pick a service, and paste your key into **API key**. Click **Connect**.
+1. Open **Library → Connections** and click **New connection** (on a phone, **New**).
+2. Click the **Voice** tab, pick a service, and paste your key into **API key**. Click **Connect**.
 3. Under **Found in … — use it for:**, tick **Voice**, then click **Done**. Picking a Voice model is the on switch.
-4. Click the gear of the **Voice** row in the **Defaults** box, then click **Preview** to hear a sample. In a chat, click **Speak** under a message.
+4. Click **Jobs ›** under **Main model**, click **Voice**, then click **Voice settings** at the bottom of the window and click **Preview** to hear a sample. In a chat, click **Speak** under a message.
 
 ## Turn on text to speech
 
 Picking a model for the **Voice** job turns text to speech on. It does not make anything speak by itself. It shows the **Speak** button on each message and the **Auto-play** options. You still choose what is read and when.
 
-1. Open **Library → Connections**. In the **Defaults** box, click **Voice**. The **Model for Voice** window opens.
-2. Pick a voice model from one of your accounts, or a voice engine on this device such as **Local PocketTTS**. The **Voice** row shows your pick.
+1. Open **Library → Connections** and click **Jobs ›** under **Main model**. On the **Jobs** page, click **Voice**. The **Model for Voice** window opens.
+2. Pick a voice model from one of your accounts, or a voice engine on this device such as **Local PocketTTS**. The **Voice** job shows your pick.
 3. No voice account yet? Click **Add account** at the bottom of the window, or **New connection** on the Connections page and open the **Voice** tab.
 4. To turn text to speech off, click **Voice** again and choose **Turn voice off**. While it is off, nothing is read aloud.
 
@@ -33,8 +33,8 @@ Requests go through Marinara's own server. Your API key is stored encrypted on t
 
 If you already added an **Audio** account (see [Supported AI Providers](../connections/providers-reference.md#audio)), you do not need to enter its details again. Its voice models appear in the **Voice** picker.
 
-1. Click the **Voice** row in the **Defaults** box and pick the model.
-2. Click the gear of the row. Choose your voices and the other settings.
+1. Click **Voice** on the **Jobs** page and pick the model.
+2. Click **Voice settings** at the bottom of the window. Choose your voices and the other settings.
 
 Marinara then uses that account's address, key, model and **Request timeout (seconds)**, so the voice settings do not show those fields. The key stays in the account and is never copied into the voice settings or sent to your browser. Changes to the account, such as a new key, apply at once.
 
@@ -65,7 +65,7 @@ PocketTTS is not built into Marinara. Install [the official PocketTTS server](ht
 
 ### Request timeout
 
-Marinara waits up to 60 seconds for each spoken line. A voice server on your own computer, especially a laptop, can need longer for a long line. Raise **Request timeout (seconds)** under **More** in **Voice settings** (the gear on the **Voice** row in the **Defaults** box). The range is 10 to 3,600 seconds.
+Marinara waits up to 60 seconds for each spoken line. A voice server on your own computer, especially a laptop, can need longer for a long line. Raise **Request timeout (seconds)** under **More** in **Voice settings** (open **Voice** on the **Jobs** page, then **Voice settings**). The range is 10 to 3,600 seconds.
 
 An Audio account has its own **Request timeout (seconds)**, below **Default voice** in its model's **Edit model** window and in **Voice settings**. Chats that speak through an Audio account, including one picked for the **Voice** job, use that limit. The limit in **Voice settings** covers speech from those settings, including **Preview**. If a line takes too long, the error says how many seconds Marinara waited and which setting to raise.
 
@@ -176,7 +176,7 @@ If the voice mispronounces a character or persona name, add a **Phonetic name** 
 
 ## Troubleshooting
 
-- **Nothing speaks**: check that the **Voice** row in the **Defaults** box is not **Off**. Then check the right **Auto-play** toggle, or use **Speak** on a message.
+- **Nothing speaks**: check that the **Voice** job on the **Jobs** page is not **Off**. Then check the right **Auto-play** toggle, or use **Speak** on a message.
 - **The Voice row shows The voice account is missing**: the account behind the voice model was deleted or cannot be used. Pick another voice model. See [Use a Voice model from an account](#use-a-voice-model-from-an-account).
 - **No voices in the list**: check that the **Voice** row has a model and a valid key, then click **Refresh voices from provider**. The official PocketTTS server uses Marinara's built-in list. For a compatible PocketTTS wrapper, check that `<Base URL>/v1/voices` responds.
 - **ElevenLabs will not speak**: pick a real voice, not the "Select an ElevenLabs voice" placeholder. Check that the voice model is a speech model, not a voice-design model whose ID contains `ttv`.
@@ -190,7 +190,7 @@ These sections are for advanced setups.
 
 ### Game music and sound effects on a compatible audio server
 
-1. In **Connections**, open your **Music & Sound Effects** account with **Edit model** and choose **Custom compatible server**. The **Add connection** list has no entry for this account type; it comes from an upgrade or an import (see [the account reference](../connections/providers-reference.md#music--sound-effects)).
+1. In **Connections**, open your **Music & Sound Effects** account with **Edit model** and choose **Custom compatible server**. The **New connection** list has no entry for this account type; it comes from an upgrade or an import (see [the account reference](../connections/providers-reference.md#music--sound-effects)).
 2. Enter the address, key and model for your music or sound-effect server.
 3. Set **Generation API format** and enter the endpoint paths your server provides. A blank path leaves that capability unavailable.
 4. Turn on **Music generation**, **Sound-effect generation**, or both.

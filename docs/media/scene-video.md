@@ -10,7 +10,7 @@ Scene videos use a separate kind of account, **Video Generation**, not normal im
 
 ## Set up a video service
 
-1. Open **Library → Connections** and click **Add connection**. The list of services opens.
+1. Open **Library → Connections** and click **New connection** (on a phone, **New**). The list of services opens.
 2. Open the **Video** tab and choose a service. The services are listed below.
 3. Paste the API key for a cloud service. Local ComfyUI needs none. SwarmUI needs a Swarm Auth Token only if your server requires an account.
 4. Click **Connect**, then pick a model or keep the default. NanoGPT has no default, so pick one from its list. For ComfyUI, leave the model unset unless the workflow uses `%model%`. For SwarmUI the model is optional.
@@ -37,7 +37,7 @@ For **SwarmUI**, Marinara fills in `http://127.0.0.1:7801`. Paste an API-format 
 
 ### Make it the default video model
 
-To use a video model when a chat has none of its own, set the **Video** job in the **Defaults** box at the top of the **Connections** panel. Chat settings shows it as **Default video provider**. Without a chat model and without a default, video actions warn you to pick one.
+To use a video model when a chat has none of its own, set the **Video** job on the **Jobs** page (**Jobs ›** under **Main model** on the **Connections** page). Chat settings shows it as **Default video provider**. Without a chat model and without a default, video actions warn you to pick one.
 
 ### Video prompting instructions
 
