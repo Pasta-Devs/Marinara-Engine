@@ -1093,15 +1093,17 @@
   /* One back control on phones (audit P15): the same 2.75rem chevron as Settings pages and editors. */
   :root[data-overhaul="mobile"] .ov-docs__back {
     display: inline-flex;
-    width: 2.75rem;
+    min-width: 2.75rem;
     height: 2.75rem;
     align-items: center;
     justify-content: center;
+    gap: 0.125rem;
     /* It shares a line with "Guides · 2 min read" instead of taking a row of its own (Nov 14). */
     float: left;
-    margin: 0 0 0 -0.75rem;
-    padding: 0;
+    margin: 0 0.5rem 0 -0.75rem;
+    padding: 0 0.5rem 0 0.25rem;
     color: var(--ov-accent-text);
+    font-size: 0.875rem;
   }
   :root[data-overhaul="mobile"] .ov-docs__back + .ov-docs__meta {
     min-height: 2.75rem;
@@ -1113,9 +1115,6 @@
   :root[data-overhaul="mobile"] .ov-docs__back > svg {
     width: 1.25rem;
     height: 1.25rem;
-  }
-  :root[data-overhaul="mobile"] .ov-docs__back-label {
-    display: none;
   }
 }
 
