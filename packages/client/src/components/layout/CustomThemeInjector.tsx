@@ -123,17 +123,11 @@ function guardStoreKey(theme: { id: string; css: string; meta?: ThemeMeta | null
   return `${theme.id}|${textHash(theme.css)}|${textHash(pictures)}|${textHash(JSON.stringify([theme.meta?.fonts ?? null, theme.meta?.templates ?? null]))}`;
 }
 
-/** This app build: its script and style files, whose names change with every build. */
+/** This app build: its entry script (the first module script in the page), whose name changes with every build. Not
+ *  the stylesheets: they load on demand, so which of them are in the page yet depends on timing. */
 let appBuild: string | null = null;
 function appBuildKey() {
-  appBuild ??= textHash(
-    Array.from(
-      document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>(
-        'script[type="module"][src], link[rel="stylesheet"][href]',
-      ),
-      (element) => element.getAttribute("src") ?? element.getAttribute("href") ?? "",
-    ).join(","),
-  );
+  appBuild ??= textHash(document.querySelector('script[type="module"][src]')?.getAttribute("src") ?? "");
   return appBuild;
 }
 
