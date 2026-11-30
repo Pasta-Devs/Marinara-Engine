@@ -1213,8 +1213,14 @@ test("novelai edit mode supports img2img, painted mask infill, seed reuse, and s
     await maskCanvas.scrollIntoViewIfNeeded();
     // On a phone the success toast slides over the top of the canvas. Close it first: Sonner pauses a toast's
     // timer while the pointer is over it, so a hover that lands on it as it slides in keeps it there for good.
+    // On a slow run the toast may already have timed out (6 s), so close it only while it is there.
     const resultToast = page.locator("[data-sonner-toast]").filter({ hasText: "Image regenerated." });
-    await resultToast.getByRole("button", { name: "Close toast", exact: true }).click();
+    const closeToast = resultToast.getByRole("button", { name: "Close toast", exact: true });
+    const toastShown = await closeToast
+      .waitFor({ timeout: 2_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (toastShown) await closeToast.click({ timeout: 2_000 }).catch(() => undefined);
     await expect(resultToast).toHaveCount(0);
     // Hover waits for layout to settle before measuring the paint target.
     await maskCanvas.hover({ position: { x: 20, y: 20 } });
