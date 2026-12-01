@@ -370,6 +370,10 @@ bottomObstacles = [composer];
 assert.equal(toastBottom(1044, 1424), 128, "a toast over the chat sits above its composer");
 composer.rect.left = 20;
 composer.rect.right = 1040;
-assert.equal(toastBottom(1044, 1424), 8, "a composer beside the corner (side panel open) leaves the toast at the bottom");
+assert.equal(
+  toastBottom(1044, 1424),
+  8,
+  "a composer beside the corner (side panel open) leaves the toast at the bottom",
+);
 bottomObstacles = [header(700, 890, 300, 1400, "hidden", '[data-mari-part="composer"]')];
 assert.equal(toastBottom(1044, 1424), 8, "a hidden composer does not lift the toast");

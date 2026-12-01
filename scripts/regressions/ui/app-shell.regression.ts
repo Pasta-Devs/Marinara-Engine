@@ -28,7 +28,10 @@ assert.match(
   /swipeDirections=\{\[\s*"left",\s*"right",\s*cornerToasts \|\| \(!omnibarOpen && notificationPosition === "bottom"\) \? "bottom" : "top",\s*\]\}/u,
 );
 assert.match(appSource, /bottom: cornerToasts \? `max\(1rem, var\(\$\{TOAST_BOTTOM_VARIABLE\}, 0px\)\)`/u);
-assert.match(appSource, /if \(!cornerToasts \|\| !toasterHostRef\.current\) return;\s*return watchToastBottom\(toasterHostRef\.current\);/u);
+assert.match(
+  appSource,
+  /if \(!cornerToasts \|\| !toasterHostRef\.current\) return;\s*return watchToastBottom\(toasterHostRef\.current\);/u,
+);
 
 const REPOSITORY_ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const appShellSource = readFileSync(

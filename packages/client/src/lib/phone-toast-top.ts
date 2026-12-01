@@ -213,11 +213,14 @@ export function watchPhoneToastTop(host: HTMLElement): () => void {
 // ──────────────────────────────────────────────
 // Top-centre toasts covered page headings, toolbars and a chat's first message (QC panel Dec 1, #25). Computers and
 // tablets show them in the bottom-right corner instead, kept above the chat's composer (and the Jump to the latest
-// message button over it) when the corner is over the chat; with the side panel open the corner is over the panel.
+// message button over it) when the corner is over the chat, and above the Chats list's status row when it is over the
+// side panel.
 
 export const TOAST_BOTTOM_VARIABLE = "--mari-toast-bottom";
 
-const BOTTOM_OBSTACLES = '[data-mari-part="composer"], .mari-jump-to-latest, [data-toast-bottom-obstacle]';
+// The chat's composer and Jump to latest, and the Chats list's status row at the side panel's foot.
+const BOTTOM_OBSTACLES =
+  '[data-mari-part="composer"], .mari-jump-to-latest, .mari-status-footer, [data-toast-bottom-obstacle]';
 
 /** The clearance in px a bottom-right toast needs from the bottom of the window: above whatever sits under it. */
 export function toastBottom(toastLeft: number, toastRight: number): number {
@@ -265,8 +268,28 @@ export function watchToastBottom(host: HTMLElement): () => void {
     }
     place();
   };
+  // A composer or status row that comes or goes while a toast shows (a chat opening under a lasting toast): measured
+  // once in the frame after, before it paints.
+  let refreshFrame = 0;
+  const holdsObstacle = (node: Node) =>
+    node instanceof Element && (node.matches(BOTTOM_OBSTACLES) || node.querySelector(BOTTOM_OBSTACLES) !== null);
+  const layoutObserver = new MutationObserver((records) => {
+    if (refreshFrame) return;
+    for (const record of records) {
+      if (host.contains(record.target)) continue;
+      if (![...record.addedNodes, ...record.removedNodes].some(holdsObstacle)) continue;
+      refreshFrame = window.requestAnimationFrame(() => {
+        refreshFrame = 0;
+        if (watching) refresh();
+      });
+      return;
+    }
+  });
   const stopWatching = () => {
     watching = false;
+    if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
+    refreshFrame = 0;
+    layoutObserver.disconnect();
     resizeObserver.disconnect();
     observed.clear();
     window.removeEventListener("resize", refresh);
@@ -279,6 +302,7 @@ export function watchToastBottom(host: HTMLElement): () => void {
     }
     if (!watching) {
       watching = true;
+      layoutObserver.observe(document.body, { childList: true, subtree: true });
       window.addEventListener("resize", refresh);
     }
     refresh();
