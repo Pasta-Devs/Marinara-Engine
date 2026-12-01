@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { planBranchNumbers } from "../../packages/shared/src/utils/chat-branch-numbers.js";
+import { planBranchNumbers } from "../../../packages/shared/src/utils/chat-branch-numbers.js";
 
 // The plan: stored numbers stay, older unnamed branches get their place by creation, a new one goes past them all.
 {
@@ -36,7 +36,7 @@ process.env.MARINARA_LITE = "true";
 
 let app: { close(): Promise<void>; inject(options: Record<string, unknown>): Promise<any> } | null = null;
 try {
-  const { buildApp } = await import("../../packages/server/src/app.js");
+  const { buildApp } = await import("../../../packages/server/src/app.js");
   app = await buildApp();
   await app.ready();
   const inject = async (method: string, url: string, payload?: unknown) => {

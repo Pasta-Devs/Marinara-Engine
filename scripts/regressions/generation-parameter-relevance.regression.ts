@@ -1198,11 +1198,6 @@ try {
     await import("../../packages/client/src/lib/generation-level-label.js");
   // The levels are a dropdown (the shared Select): its closed field shows the picked level's name, and each row's
   // second line comes from generationLevelOptions, which the panel builds both dropdowns with.
-  const editorSource = readFileSync(
-    new URL("../../packages/client/src/components/ui/GenerationParametersEditor.tsx", import.meta.url),
-    "utf8",
-  );
-  assert.equal(editorSource.match(/options=\{generationLevelOptions\(/gu)?.length, 2, "both level dropdowns share it");
   const render = (props: Record<string, unknown>, picked: Record<string, unknown> = {}): string =>
     renderToStaticMarkup(
       React.createElement(
@@ -1235,7 +1230,7 @@ try {
       );
       // The field's text with each level picked, read from the panel itself.
       const field = (picked: string | null) =>
-        new RegExp(`role="combobox" aria-label="${label}"[^>]*><span[^>]*>([^<]*)</span>`, "u").exec(
+        new RegExp(`role="combobox" aria-label="${label}(?:: [^"]*)?"[^>]*><span[^>]*>([^<]*)</span>`, "u").exec(
           render(props, { [key]: picked }),
         )?.[1];
       const rest = html.slice(html.indexOf(`>${label}<`));

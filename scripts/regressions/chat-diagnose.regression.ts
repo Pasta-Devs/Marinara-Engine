@@ -125,7 +125,8 @@ try {
   assert.equal(output.preset.name, "Vivid Preset");
   assert.deepEqual(
     output.preset.sends.sort(),
-    ["Temperature", "Max Output Tokens", "Top K", "Frequency", "Presence", "Reasoning Effort", "Verbosity"].sort(),
+    // Min P has its own Send switch and is on by default.
+    ["Temperature", "Max Output Tokens", "Min P", "Top K", "Frequency", "Presence", "Reasoning Effort", "Verbosity"].sort(),
   );
   assert.ok(!output.preset.sends.includes("Top P"), "a sampler disabled on the preset must be excluded");
   const rawKeys = JSON.stringify(output).match(
