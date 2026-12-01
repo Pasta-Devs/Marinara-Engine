@@ -3902,6 +3902,7 @@ const PERSONA_VERSION_COMPARE_FIELDS: Array<{ key: keyof PersonaCardSnapshot; la
   { key: "imageAppearance", label: "Image Appearance Override" },
   { key: "imageAppearanceEnabled", label: "Use Image Appearance Override" },
   { key: "imageNegativeTags", label: "Negative Image Tags", labelKey: "ui.cards.appearanceImageTags.negativeTags" },
+  { key: "wardrobe", label: "Wardrobe", labelKey: "ui.cards.wardrobe.title" },
   { key: "characterSheetImageId", label: "Character Sheet" },
   { key: "useCharacterSheetAsReference", label: "Use Character Sheet as Reference" },
   { key: "avatarCrop", label: "Avatar Crop" },

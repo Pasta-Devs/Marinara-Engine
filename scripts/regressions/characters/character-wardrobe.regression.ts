@@ -126,6 +126,16 @@ assert.deepEqual(splitWardrobeOutfit("1girl, red dress", activeWardrobeOutfitTag
   outfit: "",
 });
 assert.deepEqual(splitWardrobeOutfit("1girl", null), { appearance: "1girl", outfit: "" });
+// Only at a tag boundary: "dress" never cuts "sundress" (CodeRabbit, #10062).
+assert.deepEqual(splitWardrobeOutfit("1girl, sundress", { name: "D", tags: "dress" }), {
+  appearance: "1girl, sundress",
+  outfit: "",
+});
+// The override arrives whitespace-collapsed; authored double spaces or newlines in the outfit tags still match.
+assert.deepEqual(splitWardrobeOutfit("1girl, red hat, white  dress", { name: "W", tags: "red hat,\n white   dress" }), {
+  appearance: "1girl",
+  outfit: "Outfit (W): red hat, white dress",
+});
 
 // Form replaces Appearance, tags and negatives.
 const esper = applyCardWardrobe(card, { formId: "esper" });

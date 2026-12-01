@@ -5331,6 +5331,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           character.systemPrompt = resolveCharacterPromptText(character.systemPrompt);
           character.backstory = resolveCharacterPromptText(character.backstory);
           character.appearance = resolveCharacterPromptText(character.appearance);
+          // Resolved like Appearance, which ends with it, so the writer can still split the outfit off.
+          if (character.outfit) character.outfit = resolveCharacterPromptText(character.outfit);
           character.mesExample = resolveCharacterPromptText(character.mesExample);
           character.firstMes = resolveCharacterPromptText(character.firstMes);
         }

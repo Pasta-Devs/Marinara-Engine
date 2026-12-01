@@ -1229,6 +1229,8 @@ async function buildRetryAgentContext(args: {
     character.systemPrompt = resolveCharacterPromptText(character.systemPrompt);
     character.backstory = resolveCharacterPromptText(character.backstory);
     character.appearance = resolveCharacterPromptText(character.appearance);
+    // Resolved like Appearance, which ends with it, so the writer can still split the outfit off.
+    character.outfit = resolveCharacterPromptText(character.outfit);
     character.mesExample = resolveCharacterPromptText(character.mesExample);
     character.firstMes = resolveCharacterPromptText(character.firstMes);
     character.postHistoryInstructions = resolveCharacterPromptText(character.postHistoryInstructions);

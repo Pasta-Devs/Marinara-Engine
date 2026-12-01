@@ -231,17 +231,21 @@ export function splitWardrobeOutfit(
   outfit: { name?: string; tags?: string } | null | undefined,
   outfitLine?: string | null,
 ): { appearance: string; outfit: string } {
-  const value = appearance.trim();
-  const cut = (tail: string) => {
+  const cut = (value: string, tail: string) => {
     if (!tail || !value.endsWith(tail) || value.length === tail.length) return null;
+    // Only at a tag boundary, so an outfit tag "dress" never cuts "sundress" in two.
+    const before = value[value.length - tail.length - 1]!;
+    if (before !== "," && !/\s/.test(before)) return null;
     const base = trimTagSeparators(value.slice(0, value.length - tail.length));
     return base || null;
   };
-  const tags = text(outfit?.tags);
-  const tagBase = cut(tags);
+  // The image override reaches the writer with whitespace runs collapsed; compare tags the same way.
+  const collapse = (value: string) => value.trim().replace(/\s+/g, " ");
+  const tags = collapse(text(outfit?.tags));
+  const tagBase = cut(collapse(appearance), tags);
   if (tagBase) return { appearance: tagBase, outfit: wardrobeOutfitLine({ name: text(outfit?.name), prose: tags }) };
   const line = text(outfitLine);
-  const proseBase = cut(line);
+  const proseBase = cut(appearance.trim(), line);
   if (proseBase) return { appearance: proseBase, outfit: line };
   return { appearance, outfit: "" };
 }
