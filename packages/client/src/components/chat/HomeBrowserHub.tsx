@@ -1275,20 +1275,27 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   const [gridRowHeight, setGridRowHeight] = useState(HOME_WIDGET_MIN_ROW_HEIGHT);
   const contentRef = useRef<HTMLDivElement | null>(null);
   // Phone Home keeps Conversation / Roleplay / Game on one row. When a theme's font or the phone
-  // is too narrow for icon + label, data-compact drops the icons (styles in overhaul-mobile.css).
+  // is too narrow for icon + label, data-compact drops the icons; when even the labels alone are cut
+  // (Extra large text), data-wrap puts the icons back and lets the pills wrap onto more rows, each
+  // name whole (QC panel 3 p7-04). Styles in overhaul-mobile.css.
   const homeModesRef = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const row = homeModesRef.current;
     if (!overhaulActive || !row || typeof ResizeObserver === "undefined") return;
+    const clipped = () =>
+      row.scrollWidth > row.clientWidth ||
+      Array.from(row.children).some((pill) => {
+        const label = pill.lastElementChild as HTMLElement | null;
+        return !!label && label.scrollWidth > label.clientWidth;
+      });
     const check = () => {
       row.removeAttribute("data-compact");
-      const clipped =
-        row.scrollWidth > row.clientWidth ||
-        Array.from(row.children).some((pill) => {
-          const label = pill.lastElementChild as HTMLElement | null;
-          return !!label && label.scrollWidth > label.clientWidth;
-        });
-      if (clipped) row.setAttribute("data-compact", "");
+      row.removeAttribute("data-wrap");
+      if (!clipped()) return;
+      row.setAttribute("data-compact", "");
+      if (!clipped()) return;
+      row.removeAttribute("data-compact");
+      row.setAttribute("data-wrap", "");
     };
     check();
     const observer = new ResizeObserver(check);

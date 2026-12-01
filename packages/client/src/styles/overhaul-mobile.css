@@ -62,6 +62,17 @@
   background: none;
   border: 0;
 }
+/* The bar's buttons grow with the text size only up to 48 px: at Extra large text four 72 px buttons left the chat's
+   name no room at all (QC panel 3 p7-04). Their icons are a fixed size, so the target stays well over 44 px. */
+.ovm-topbar .ovm-icon-btn,
+.ovm-topbar .ovm-stack-btn:not(.has-label) {
+  width: min(2.75rem, 48px);
+  min-width: min(2.75rem, 48px);
+  height: min(2.75rem, 48px);
+}
+.ovm-topbar .ovm-stack-btn:not(.has-label) {
+  padding: 0;
+}
 .ovm-icon-btn:active,
 .ovm-icon-btn.is-on {
   color: var(--ov-accent-text);
@@ -5331,6 +5342,20 @@
 }
 :root[data-overhaul="mobile"] .ov-home-modes[data-compact] > * > :first-child:not(:last-child) {
   display: none !important;
+}
+/* Even the bare labels are cut (Extra large text): the pills wrap, each keeps its icon and its whole name. */
+:root[data-overhaul="mobile"] .ov-home-modes[data-wrap] {
+  flex-wrap: wrap !important;
+}
+:root[data-overhaul="mobile"] .ov-home-modes[data-wrap] > * {
+  flex: 1 1 auto !important;
+}
+:root[data-overhaul="mobile"] .ov-home-modes[data-wrap] > * > :first-child:not(:last-child) {
+  flex: none;
+}
+:root[data-overhaul="mobile"] .ov-home-modes[data-wrap] > * > span:last-child {
+  overflow: visible;
+  text-overflow: clip;
 }
 
 /* Tag selector (TagFilter.tsx) on phones and tablets: same height as the search line, roomier rows for fingers. */

@@ -289,6 +289,9 @@ export function OverhaulMobileTopBar() {
   const localize = useLocalizedUiText();
   const { data: chats = [] } = useChats();
   const current = useCurrentTab();
+  // A phone's title shows the chat mode's symbol without its CO / RP / GM code, so the chat's name keeps the room
+  // (QC panel 3 p7-04, p8-07); screen readers still hear the mode. A tablet has room for the code.
+  const roomForModeCode = useWideEnoughForLabel();
   const currentKey = current ? overhaulTabKey(current) : null;
   useTabScrollMemory(current && current.kind !== "chat" ? currentKey : null);
   useTabBookkeeping(current, chats);
@@ -391,7 +394,7 @@ export function OverhaulMobileTopBar() {
             </span>
           ) : current?.kind === "chat" && activeChat ? (
             <>
-              <TabIcon tab={current} chats={chats} />
+              <TabIcon tab={current} chats={chats} code={roomForModeCode ? true : "spoken"} />
               <span className="sr-only">, </span>
               <span className="ovm-title__text">
                 <TabLabel tab={current} chats={chats} />
