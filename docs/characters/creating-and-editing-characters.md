@@ -228,7 +228,8 @@ Nothing changes until a chat picks one, so normal play stays the same.
 2. Optional: click its title, such as **Outfit 1**, and type a name such as `Pyjamas`. Names are up to 60 characters.
 3. Write what it looks like on the **Prose** tab. Switch between **Outfit** and **Transformation** at any time.
 4. Optional: open **Image tags** and add tags and **Negative tags** for image prompts, as on Appearance.
-5. Click **Save**.
+5. Optional: if the card has sprite folders, pick one under **Sprites**, such as a `Pyjamas` folder.
+6. Click **Save**.
 
 To choose what a character wears in a chat, open **Chat Settings** and expand **Wardrobe**. Each character and the persona with wardrobe items gets an **Outfit** menu, and a **Form** menu when the card has a transformation. Pick **None** to take the outfit off, or **Original** to drop the transformation. Each menu clears only its own pick, so the card is back as written once both are cleared. The choice is saved to the chat, not the card, and applies from the next reply.
 
@@ -237,6 +238,8 @@ How image prompts use it:
 - When the card uses **Image tags**, an outfit's ticked tags go after them. Without ticked tags, its prose is added instead. Its **Negative tags** are added to the card's.
 - A transformation's ticked tags and negative tags replace the card's. Without them, image prompts use the transformation's prose, never the card's tags.
 - What the scene describes, including the Character Tracker's outfit line, still wins over the wardrobe.
+
+How sprites use it: while a chat wears an item with a sprite folder, the **Expression Engine** picks from that folder first, and from the full-body folder with the same name. An expression the folder lacks comes from your unfiled sprites, or else from another folder. With a transformation and an outfit both worn, the transformation's folder wins. A folder that was deleted counts as none.
 
 Presets can place the outfit on its own with `{{outfit}}` and `{{personaOutfit}}`. They are empty when nothing is worn. Appearance already includes the outfit, so most presets need neither.
 
