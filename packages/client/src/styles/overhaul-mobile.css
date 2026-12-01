@@ -2601,6 +2601,11 @@
   margin-left: 0;
   font-size: 0.8125rem;
   white-space: normal;
+  /* A description under its title starts where the title does (QC panel 9, p9-29: it sat right-aligned). */
+  text-align: left;
+}
+[dir="rtl"] .ovm-settings[data-ovm-level="root"] .ovm-drill-row__value {
+  text-align: right;
 }
 .ovm-settings[data-ovm-level="root"] .ovm-drill-row__chev {
   grid-area: chev;

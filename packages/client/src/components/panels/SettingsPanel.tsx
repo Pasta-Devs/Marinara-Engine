@@ -4445,12 +4445,12 @@ function AppearanceSettings({
                 <Select
                   value={String(fontSize)}
                   options={[
-                    { value: "12", label: localizeUi("ui.panels.appearancesettings.tiny") },
-                    { value: "14", label: localizeUi("ui.panels.appearancesettings.small") },
-                    { value: "16", label: localizeUi("ui.panels.appearancesettings.medium") },
-                    { value: "17", label: localizeUi("ui.noodle.noodlehome.default") },
-                    { value: "19", label: localizeUi("ui.panels.appearancesettings.large") },
-                    { value: "22", label: localizeUi("ui.panels.appearancesettings.huge") },
+                    { value: "12", label: localizeUi("settings.appearance.displaySize.tiny") },
+                    { value: "14", label: localizeUi("settings.appearance.displaySize.small") },
+                    { value: "16", label: localizeUi("settings.appearance.displaySize.medium") },
+                    { value: "17", label: localizeUi("settings.appearance.displaySize.default") },
+                    { value: "19", label: localizeUi("settings.appearance.displaySize.large") },
+                    { value: "22", label: localizeUi("settings.appearance.displaySize.huge") },
                     { value: "26", label: localizeUi("settings.appearance.displaySize.extraLarge") },
                     { value: "30", label: localizeUi("settings.appearance.displaySize.extraExtraLarge") },
                     { value: "34", label: localizeUi("settings.appearance.displaySize.maximum") },
@@ -9007,7 +9007,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
           </div>
 
           {selectedUpdateChannel?.warning && (
-            <div className="flex items-start gap-1.5 rounded-lg bg-[var(--primary)]/10 px-2.5 py-2 text-[0.6875rem] text-[var(--primary)] ring-1 ring-[var(--primary)]/30">
+            <div className="flex items-start gap-1.5 rounded-lg bg-[var(--warning)]/10 px-2.5 py-2 text-[0.6875rem] text-[var(--warning)] ring-1 ring-[var(--warning)]/30">
               <AlertTriangle size="0.8125rem" className="mt-0.5 shrink-0" />
               <span>{selectedUpdateChannel.warning}</span>
             </div>
@@ -9284,7 +9284,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
           />
           <div
             data-settings-toggle-warning
-            className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--primary)]"
+            className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--warning)]"
           >
             <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0" />
             <p>{t("settings.agentImports.warning")}</p>
@@ -9307,7 +9307,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
           />
           <div
             data-settings-toggle-warning
-            className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--primary)]"
+            className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--warning)]"
           >
             <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0" />
             <p>{t("settings.externalExtensions.warning")}</p>
@@ -9432,7 +9432,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                 <div className="min-w-0">
                   <label
                     htmlFor="automatic-backup-retention-count"
-                    className="text-[0.6875rem] font-medium text-[var(--foreground)]"
+                    className="text-xs text-[var(--foreground)]"
                   >
                     {localizeUi("ui.panels.advancedsettings.automaticBackupsKept")}
                   </label>

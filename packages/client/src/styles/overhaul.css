@@ -2217,6 +2217,11 @@
   border: 0;
   background: transparent;
 }
+/* Their toggle rows line up with every other row: no extra 6px inset, the switch ends at the column edge (QC p9-05). */
+[data-ov-settings-sections] section[id^="settings-section-"] div.rounded-lg.border.p-2\.5 > .p-1\.5 {
+  padding-right: 0;
+  padding-left: 0;
+}
 
 /* Boxed sub-groups (avatar and sprite scale, VN art scale) sit flat in the section: their sliders are rows like
    the rest. The preview tile beside the avatar sliders stays (it shows the size). */
@@ -8245,6 +8250,17 @@ input.ov-edhead__title:focus {
   flex-direction: row;
   flex-wrap: wrap;
   align-items: flex-start;
+}
+/* Settings: one size for every in-row action button (QC panel 9, p9-06: 24-34px, two weights). A primary action keeps
+   the accent label; the rest are neutral, so the size no longer says one is more important than another. */
+:root[data-overhaul="on"]
+  [data-ov-settings-sections]
+  .mari-chrome-control:is(.mari-chrome-control--primary, .mari-chrome-control--small):not([role="switch"]) {
+  min-height: 1.875rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.4375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 :root[data-overhaul="on"] .mari-chrome-control--card {
   padding: 0.4375rem 0.625rem;
@@ -18414,16 +18430,37 @@ input.ov-edhead__title:not(#ov-x) {
   text-underline-offset: 0.2em;
 }
 
-/* ── windows-to-pages E3: Omnibar settings inside Settings on phones ──
-   The phone Settings page already boxes each section, so the omnibar's own group cards would nest a box in a box. */
-:root[data-overhaul="mobile"] .omnibar-settings-inline .omnibar-settings-group {
+/* ── windows-to-pages E3: Omnibar settings inside Settings ──
+   The phone Settings page already boxes each section, so the omnibar's own group cards would nest a box in a box.
+   On the computer too (QC panel 9, p9-01): Professor Mari's rows were bordered card groups with small-caps
+   sub-eyebrows beside sections of flat divided rows; they now use the same flat row, label size and group heading
+   as Language, Home and the rest of Settings. */
+:root[data-overhaul] .omnibar-settings-inline .omnibar-settings-group {
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
 }
-:root[data-overhaul="mobile"] .omnibar-settings-inline .omnibar-settings-group > * + * {
+:root[data-overhaul] .omnibar-settings-inline .omnibar-settings-group > * + * {
   border-top: 1px solid var(--ov-line, var(--border));
+}
+:root[data-overhaul="on"] .omnibar-settings-inline .omnibar-settings-menu__row {
+  padding: 0.5rem 0.125rem;
+}
+:root[data-overhaul="on"] .omnibar-settings-inline .omnibar-settings-menu__label {
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+:root[data-overhaul="on"] .omnibar-settings-inline .omnibar-settings-menu__heading {
+  padding: 0.75rem 0.125rem 0.4375rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+:root[data-overhaul="on"] .omnibar-settings-inline :is(.omnibar-settings-section__description, .omnibar-settings-sheet__note) {
+  margin-left: 0.125rem;
+  margin-right: 0.125rem;
 }
 
 /* QC panel 3 AX7: text fields and pickers show a clear 2px accent ring while focused (WCAG 2.4.11), not only a
