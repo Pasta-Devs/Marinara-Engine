@@ -44,6 +44,8 @@ const clientContributionMenuSource = readSource(
   "../../../packages/client/src/components/layout/PersonalExtensionContributionsMenu.tsx",
 );
 const rightPanelSource = readSource("../../../packages/client/src/components/layout/RightPanel.tsx");
+// The panel → contribution surface map, shared by the sidebar and the floating panel window (#10021).
+const panelConfigSource = readSource("../../../packages/client/src/components/layout/panel-config.tsx");
 const chatSidebarSource = readSource("../../../packages/client/src/components/layout/ChatSidebar.tsx");
 const clientSettingsSource = readSource(
   "../../../packages/client/src/components/panels/settings/PersonalExtensionsSettings.tsx",
@@ -131,7 +133,7 @@ for (const [panel, surface] of [
   ["agents", "agents"],
   ["settings", "settings"],
 ]) {
-  assert.match(rightPanelSource, new RegExp(`(?:"${panel}"|${panel}): "${surface}"`, "u"));
+  assert.match(panelConfigSource, new RegExp(`(?:"${panel}"|${panel}): "${surface}"`, "u"));
 }
 for (const position of ["header", "before-content", "after-content"]) {
   assert.match(chatSidebarSource, new RegExp(`surface="chats"[\\s\\S]{0,80}position="${position}"`, "u"));
