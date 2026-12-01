@@ -18516,6 +18516,15 @@ input.ov-edhead__title:not(#ov-x) {
   margin-left: 0.125rem;
   margin-right: 0.125rem;
 }
+/* Phone and tablet keep the taller touch rows but line up with the other Settings rows' left edge too. */
+:root[data-overhaul="mobile"] .omnibar-settings-inline :is(.omnibar-settings-menu__row, .omnibar-settings-menu__heading) {
+  padding-left: 0.125rem;
+  padding-right: 0.125rem;
+}
+:root[data-overhaul="mobile"] .omnibar-settings-inline :is(.omnibar-settings-section__description, .omnibar-settings-sheet__note) {
+  margin-left: 0.125rem;
+  margin-right: 0.125rem;
+}
 
 /* QC panel 3 AX7: text fields and pickers show a clear 2px accent ring while focused (WCAG 2.4.11), not only a
    tinted border. The "Strong focus rings" accessibility option still wins (mari-protected, !important). */
