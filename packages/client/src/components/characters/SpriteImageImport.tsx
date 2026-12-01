@@ -10,10 +10,13 @@ export function SpriteImageImport({
   disabled,
   pending,
   onImport,
+  labelFor,
 }: {
   disabled: boolean;
   pending: boolean;
   onImport: (files: File[]) => Promise<void>;
+  /** The expression each file will import as, listed in the confirm so a wrong name shows before importing. */
+  labelFor?: (file: File) => string;
 }) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
@@ -33,7 +36,16 @@ export function SpriteImageImport({
       if (
         await showConfirmDialog({
           title: t("sprites.library.importImages"),
-          message: t("sprites.library.confirmImageImport", { count }),
+          message: [
+            t("sprites.library.confirmImageImport", { count }),
+            ...(labelFor
+              ? [
+                  "",
+                  ...files.slice(0, 8).map((file) => `${file.name} → ${labelFor(file) || "?"}`),
+                  ...(files.length > 8 ? [t("sprites.library.moreFiles", { count: files.length - 8 })] : []),
+                ]
+              : []),
+          ].join("\n"),
           confirmLabel: t("sprites.library.import"),
           cancelLabel: t("sprites.library.cancel"),
           tone: "accent",

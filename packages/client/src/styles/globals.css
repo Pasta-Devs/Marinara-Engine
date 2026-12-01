@@ -10006,3 +10006,37 @@ html[data-mari-ios-webkit][data-mari-software-keyboard-open] .mari-window.ov-cs-
   background: var(--primary, #6d5dfc);
   color: var(--primary-foreground, #fff);
 }
+
+/* ─── Roleplay sprites in their own column (Nov 30 panel p3-08, p3-23, p3-26) ───
+   Outside Visual Novel, the sprites stand in a column on their side (left, right, or both when characters are
+   set to different sides), between the top chrome and the composer, and the transcript keeps that room free, so
+   a sprite is never drawn over or behind message text: beside the column on a desktop, a narrower column of
+   small figures on a tablet or phone. */
+[data-chat-mode="roleplay"] {
+  --mari-sprite-column-room: clamp(4.5rem, 22cqw, 18rem);
+}
+.mari-sprite-column {
+  position: absolute;
+  top: var(--mari-roleplay-chrome-top, 0px);
+  bottom: var(--mari-roleplay-chrome-bottom, 0px);
+  width: var(--mari-sprite-column-room);
+  overflow: hidden;
+}
+.mari-sprite-column--left {
+  left: 0;
+}
+.mari-sprite-column--right {
+  right: var(--mari-roleplay-scrollbar-width, 0px);
+}
+.mari-sprite-column__img {
+  width: 100%;
+  height: auto;
+  max-height: calc(62vh * var(--game-sprite-scale, 1));
+  object-position: bottom;
+}
+[data-chat-mode="roleplay"][data-sprite-column~="left"] [data-chat-scroll] {
+  padding-left: calc(var(--mari-roleplay-transcript-gutter, 0.75rem) + var(--mari-sprite-column-room));
+}
+[data-chat-mode="roleplay"][data-sprite-column~="right"] [data-chat-scroll] {
+  padding-right: calc(var(--mari-roleplay-transcript-gutter, 0.75rem) + var(--mari-sprite-column-room));
+}

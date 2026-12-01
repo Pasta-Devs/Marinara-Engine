@@ -30,7 +30,7 @@ You can upload PNG, JPEG, GIF, WebP, AVIF and SVG images. Transparent PNG files 
 3. Click **Upload images**, browse into your folder and select its images. You can select several together.
 4. In **Import images**, click **Import**. **Cancel** adds nothing.
 
-Each file name becomes the sprite's name (its label). Open a sprite to rename it later. The new sprites appear in the grid, outside any folder. Subfolders are not scanned. Use **New folder** to organize the imported sprites.
+Each file name becomes the sprite's name (its label). A character's name in front of it is left out, so `wren-happy.png` or `Wren_happy.png` on Wren becomes `happy`, as sprite packs are often named. **Import images** lists each file with the name it gets, so you can cancel before a wrong name goes in. Open a sprite to rename it later. The new sprites appear in the grid, outside any folder. Subfolders are not scanned. Use **New folder** to organize the imported sprites.
 
 In the persona editor, use the **Add Sprite** name field and **Upload** button for a single sprite.
 
@@ -42,7 +42,7 @@ Whole-folder upload is available in the persona editor. For characters, use **Up
 2. In the **Add Sprite** box, click **Upload Folder**.
 3. Choose the folder that holds your images.
 
-Each file name without its suffix becomes the sprite name. A progress line reads "Uploading X/Y sprites". Subfolders become optional sprite folders. A `catalog.json` from an export also restores folders and edited labels. A bad folder entry is reported while usable images still import.
+Each file name without its suffix, and without the persona's name in front, becomes the sprite name. A progress line reads "Uploading X/Y sprites". Subfolders become optional sprite folders. A `catalog.json` from an export also restores folders and edited labels. A bad folder entry is reported while usable images still import.
 
 If it did not work: a failed or partial import reports the failure instead of a success for zero images. Check the file types above.
 
@@ -80,11 +80,15 @@ Open **Chat settings → Agents** and find the **Expression Engine** card:
 
 In Game Mode a full-body sprite shows automatically for whoever is speaking or fighting. You do not need the Expression Engine, only full-body sprites for that character. See [Game Mode: Getting Started](../game/getting-started.md).
 
+### Where sprites stand
+
+In a Roleplay chat (outside Visual Novel), sprites stand in a column of their own on their side of the chat, between the top bar and the box you type in. The messages leave that column free, so a sprite is never drawn over or behind message text. On a desktop the column is wide; on a tablet or phone it is narrower and the sprites are smaller. When characters are set to different sides, each side gets a column. In Visual Novel the sprites stand on the whole scene as before.
+
 ### Move and resize sprites
 
 Once a sprite owner is on, the **Expression Engine** card shows **Sprite Layout**.
 
-1. Click **Arrange**, then drag each sprite where you want it.
+1. Click **Arrange**, then drag each sprite where you want it. Outside Visual Novel a sprite moves within its column.
 2. Click **Done**.
 
 **Reset** clears your positions and goes back to the automatic layout. **Default side** is **Left** or **Right** and starts on Left. Changing it flips your current layout. **Apply to** lets you set the layout for all characters or for one.

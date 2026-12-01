@@ -33,6 +33,44 @@ export function normalizeSpriteExpressionLabel(raw: string, options?: { fullBody
   return label;
 }
 
+/**
+ * A sprite file's name without the character's name in front: sprite packs are usually named
+ * `<character>-<expression>.png` ("wren-happy.png", "Captain_Bramble_angry.webp"), and only the expression part names
+ * the face. `names` are the character's name and other names; the first word of each (at least three letters) counts
+ * too ("wren" for "Wren Ashford"). The longest matching prefix followed by a separator (- _ . space) is removed;
+ * a file that is only the name ("wren.png") is left as it is.
+ */
+export function stripSpriteNamePrefix(fileStem: string, names: readonly string[]): string {
+  const key = (value: string) => normalizeForSpriteLabel(value).replace(/[\s._-]+/gu, "_");
+  const stem = key(fileStem);
+  const prefixes = new Set<string>();
+  for (const name of names) {
+    const full = key(name);
+    if (full) prefixes.add(full);
+    const first = full.split("_")[0] ?? "";
+    if (first.length >= 3) prefixes.add(first);
+  }
+  const match = [...prefixes]
+    .sort((a, b) => b.length - a.length)
+    .find((prefix) => stem.length > prefix.length + 1 && stem.startsWith(`${prefix}_`));
+  if (!match) return fileStem;
+  // Cut the same number of characters from the original stem (key() keeps one character per separator run only,
+  // so walk the original until as many name characters and separators have been passed).
+  let seen = 0;
+  let index = 0;
+  const original = fileStem.normalize("NFKC").trim();
+  while (index < original.length && seen < match.length + 1) {
+    const isSep = /[\s._-]/u.test(original[index]!);
+    if (isSep) {
+      while (index + 1 < original.length && /[\s._-]/u.test(original[index + 1]!)) index += 1;
+    }
+    seen += 1;
+    index += 1;
+  }
+  const rest = original.slice(index).replace(/^[\s._-]+/u, "");
+  return rest || fileStem;
+}
+
 export function normalizeSpriteExpressionKey(raw: string): string {
   return normalizeForSpriteLabel(raw.replace(/_sprite_[a-f0-9]{12}$/iu, ""))
     .normalize("NFKD")
