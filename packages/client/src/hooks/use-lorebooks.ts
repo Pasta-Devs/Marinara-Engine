@@ -661,9 +661,21 @@ export interface BudgetSkippedLorebookEntry {
   blockedBy: "lorebook" | "chat" | "both" | "location";
 }
 
+/** An entry that matched on the last reply but lost its chance roll (its Probability). */
+export interface ChanceSkippedLorebookEntry {
+  id: string;
+  name: string;
+  lorebookId: string;
+  lorebookName: string;
+  probability: number;
+  matchedKeys: string[];
+}
+
 export interface ActiveLorebookScan {
   entries: ActiveLorebookEntry[];
   budgetSkippedEntries: BudgetSkippedLorebookEntry[];
+  /** From the last reply's own scan; absent on a live preview scan, which doesn't roll. */
+  chanceSkippedEntries?: ChanceSkippedLorebookEntry[];
   totalTokens: number;
   totalEntries: number;
 }

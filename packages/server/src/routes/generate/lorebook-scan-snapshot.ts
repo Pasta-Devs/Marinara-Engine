@@ -3,6 +3,8 @@ import type { LorebookScanResult } from "../../services/lorebook/index.js";
 export type LorebookScanSnapshot = {
   activatedEntries: LorebookScanResult["activatedEntries"];
   budgetSkippedEntries: LorebookScanResult["budgetSkippedEntries"];
+  /** Matched but lost the chance roll this turn; left out when there are none. */
+  chanceSkippedEntries?: LorebookScanResult["chanceSkippedEntries"];
   totalTokensEstimate: number;
   totalEntries: number;
 };
@@ -21,6 +23,7 @@ export function toLorebookScanSnapshot(result: LorebookScanResult | null | undef
   return {
     activatedEntries: result.activatedEntries,
     budgetSkippedEntries: result.budgetSkippedEntries,
+    ...(result.chanceSkippedEntries?.length ? { chanceSkippedEntries: result.chanceSkippedEntries } : {}),
     totalTokensEstimate: result.totalTokensEstimate,
     totalEntries: result.totalEntries,
   };

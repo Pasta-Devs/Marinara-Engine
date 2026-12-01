@@ -177,6 +177,27 @@ const cases: RegressionCase[] = [
         scanForActivatedEntries(messages, [entry], { scanDepth: 2, pinnedScanMessages: [messages[0]!] }).length,
         1,
       );
+
+      // p2-19: an entry that matched but lost its chance roll is recorded with what matched, so the generation's
+      // lorebook log can say "skipped by its chance roll" instead of nothing.
+      const chanceSkipped = new Map<string, string[]>();
+      const lucky = { ...entry, id: "entry-lucky", probability: 80 };
+      const unlucky = scanForActivatedEntries(
+        messages,
+        [lucky, { ...entry, id: "entry-constant", constant: true, probability: 10 }],
+        {
+          random: () => 0.95,
+          chanceSkipped,
+        },
+      );
+      assert.equal(unlucky.length, 0);
+      assert.deepEqual(Object.fromEntries(chanceSkipped), {
+        "entry-lucky": ["Sandrone"],
+        "entry-constant": ["[constant]"],
+      });
+      const passed = new Map<string, string[]>();
+      assert.equal(scanForActivatedEntries(messages, [lucky], { random: () => 0.1, chanceSkipped: passed }).length, 1);
+      assert.equal(passed.size, 0, "a won roll is not listed");
     },
   },
   {

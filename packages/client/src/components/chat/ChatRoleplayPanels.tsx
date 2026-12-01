@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { AlertTriangle, ChevronDown, ChevronRight, MapPin, Sparkles } from "lucide-react";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
-import { type BudgetSkippedLorebookEntry, useActiveLorebookEntries } from "../../hooks/use-lorebooks";
+import {
+  type BudgetSkippedLorebookEntry,
+  type ChanceSkippedLorebookEntry,
+  useActiveLorebookEntries,
+} from "../../hooks/use-lorebooks";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { NEUTRAL_PANEL_SUBTITLE } from "../ui/neutral-surface-styles";
@@ -322,11 +326,37 @@ function BudgetSkippedEntriesNotice({ entries }: { entries: BudgetSkippedLoreboo
   );
 }
 
+/** Entries that matched on the last reply but lost their chance roll, so "why didn't it fire?" has an answer (p2-19). */
+function ChanceSkippedEntriesNotice({ entries }: { entries: ChanceSkippedLorebookEntry[] }) {
+  const { t: localizeUi } = useUiTranslation();
+  if (entries.length === 0) return null;
+  return (
+    <div className="mb-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)] p-2 text-xs text-[var(--foreground)]">
+      <span className="block font-medium">
+        {localizeUi("chat.activeContext.chanceSkippedEntries", { count: entries.length })}
+      </span>
+      <ul className="mt-1 space-y-0.5 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
+        {entries.map((entry) => (
+          <li key={entry.id}>
+            {localizeUi("chat.activeContext.chanceSkippedEntry", {
+              name: entry.name || localizeUi("chat.activeContext.emptyEntry"),
+              lorebook: entry.lorebookName,
+              chance: entry.probability,
+              keys: entry.matchedKeys.filter((key) => !key.startsWith("[")).join(", ") || "—",
+            })}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function ActiveLorebookEntriesContent({ chatId }: { chatId: string }) {
   const { t: localizeUi } = useUiTranslation();
   const { data, isLoading } = useActiveLorebookEntries(chatId, true);
   const entries = data?.entries ?? [];
   const skippedEntries = data?.budgetSkippedEntries ?? [];
+  const chanceSkippedEntries = data?.chanceSkippedEntries ?? [];
   const currentLocationEntries = entries.filter((entry) => entry.activationSources.includes("current_location"));
   const otherEntries = entries.filter((entry) => !entry.activationSources.includes("current_location"));
 
@@ -343,6 +373,7 @@ export function ActiveLorebookEntriesContent({ chatId }: { chatId: string }) {
     return (
       <>
         <BudgetSkippedEntriesNotice entries={skippedEntries} />
+        <ChanceSkippedEntriesNotice entries={chanceSkippedEntries} />
         <p className="py-3 text-center text-xs text-[var(--muted-foreground)]">
           {localizeUi("ui.chat.activelorebookentriescontent.noActiveEntriesForThisChat")}
         </p>
@@ -359,6 +390,7 @@ export function ActiveLorebookEntriesContent({ chatId }: { chatId: string }) {
         })}
       </p>
       <BudgetSkippedEntriesNotice entries={skippedEntries} />
+      <ChanceSkippedEntriesNotice entries={chanceSkippedEntries} />
       {currentLocationEntries.length > 0 && (
         <section aria-label={localizeUi("ui.chat.activelorebookentriescontent.currentLocationLore")}>
           <h4 className="mb-1.5 flex items-center gap-1.5 text-[0.625rem] font-semibold uppercase tracking-wide text-sky-200">

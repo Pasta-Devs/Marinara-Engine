@@ -107,7 +107,7 @@ Entries that share a name are joined in **Order**, separated by new lines. Outle
 
 ## Probability and timing
 
-**Probability** is the chance an entry fires when its keys match. The default is 100%. Set 25% for a one-in-four chance each time.
+**Probability** is the chance an entry fires when its keys match. The default is 100%. Set 25% for a one-in-four chance each time. When an entry matched on the last reply but lost its roll, **Active Context** in **Chat settings** lists it under "lost their chance roll on the last reply", with its chance and the keys that matched. The **Keyword test** and the scanner don't roll, so they show it as firing.
 
 The **Timing** fields control behavior over several messages. All four start unset, which means off.
 
