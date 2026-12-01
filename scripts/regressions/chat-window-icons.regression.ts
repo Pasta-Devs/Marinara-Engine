@@ -58,10 +58,16 @@ function record(icon: string, owner: string) {
 }
 
 function collect(path: string, tag: string) {
-  for (const opening of openingTags(read(path), tag)) {
+  const source = read(path);
+  for (const opening of openingTags(source, tag)) {
     const icon = attribute(opening, "icon");
     if (!icon) continue;
-    for (const [, name] of icon.matchAll(/<([A-Z][A-Za-z0-9]*)/gu)) record(name!, identity(opening));
+    let owner = identity(opening);
+    // A title kept in a local (`const advancedTitle = localizeUi("…")`) stands for its key.
+    if (/^[A-Za-z_$][\w$]*$/u.test(owner)) {
+      owner = source.match(new RegExp(`const ${owner} = localizeUi\\("([^"]+)"`, "u"))?.[1] ?? owner;
+    }
+    for (const [, name] of icon.matchAll(/<([A-Z][A-Za-z0-9]*)/gu)) record(name!, owner);
   }
 }
 
@@ -99,7 +105,13 @@ const headerControls = settings.slice(
   settings.indexOf("const headerControls = ("),
   settings.indexOf("const moveTip ="),
 );
-assert.match(headerControls, /data-chat-settings-control="reset-view"[\s\S]*<RotateCcw/u);
+// Reset View is built once as resetViewButton (the docked pane shows it alone while editing).
+const resetViewButton = settings.slice(
+  settings.indexOf("const resetViewButton = ("),
+  settings.indexOf("const headerControls = ("),
+);
+assert.match(headerControls, /\{resetViewButton\}/u);
+assert.match(resetViewButton, /data-chat-settings-control="reset-view"[\s\S]*<RotateCcw/u);
 record("RotateCcw", "Reset view");
 assert.match(headerControls, /data-chat-settings-control="tracker-panel"[\s\S]*<TrackerPanelIcon/u);
 record("TrackerPanelIcon", "Tracker Panel");
