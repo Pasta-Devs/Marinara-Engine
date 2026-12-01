@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   activeWardrobeOutfitTags,
+  activeWardrobeSpriteFolderId,
   activeWardrobeOutfitText,
   applyCardWardrobe,
   applyCharacterCardFieldAlternatives,
@@ -157,7 +158,48 @@ assert.equal(readImageNegativeTags(ext(both)), "standing, shoes");
 assert.deepEqual(ext(both).wardrobeActive, {
   form: { id: "esper", name: "Esper overdrive" },
   outfit: { id: "pj", name: "Pyjamas", prose: "Green cat-print pyjamas.", tags: "pajamas, animal print" },
+  spriteFolderId: null,
 });
+
+// Sprite folders (#10076): the Form's folder wins over the Outfit's; a malformed link drops alone.
+const foldered = {
+  ...card,
+  extensions: {
+    ...card.extensions,
+    wardrobe: {
+      items: card.extensions.wardrobe.items.map((item: { id: string }) =>
+        item.id === "pj"
+          ? { ...item, spriteFolderId: "folder-pj" }
+          : item.id === "esper"
+            ? { ...item, spriteFolderId: "folder-esper" }
+            : item.id === "coat"
+              ? { ...item, spriteFolderId: 42 }
+              : item,
+      ),
+    },
+  },
+};
+assert.equal(activeWardrobeSpriteFolderId(applyCardWardrobe(foldered, { outfitId: "pj" })), "folder-pj");
+assert.equal(
+  activeWardrobeSpriteFolderId(applyCardWardrobe(foldered, { formId: "esper", outfitId: "pj" })),
+  "folder-esper",
+);
+assert.equal(
+  activeWardrobeSpriteFolderId(applyCardWardrobe(foldered, { formId: "wolf", outfitId: "pj" })),
+  "folder-pj",
+  "a Form without a folder leaves the Outfit's",
+);
+assert.equal(
+  activeWardrobeSpriteFolderId(applyCardWardrobe(foldered, { outfitId: "coat" })),
+  null,
+  "a malformed link is dropped",
+);
+assert.equal(
+  normalizeWardrobeItems(foldered.extensions.wardrobe).some((item) => item.id === "coat"),
+  true,
+  "the item survives a malformed link",
+);
+assert.equal(activeWardrobeSpriteFolderId(card), null);
 
 // Legacy top-level appearance follows the projection.
 const legacy = applyCardWardrobe({ ...card, appearance: "old" }, { outfitId: "coat" });

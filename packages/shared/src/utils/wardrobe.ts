@@ -195,6 +195,8 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
     imageNegativeTags: negative,
     wardrobeActive: {
       form: form ? { id: form.id, name: form.name } : null,
+      // The Form's folder wins over the Outfit's (#10076): a transformation changes face and body.
+      spriteFolderId: form?.spriteFolderId || outfit?.spriteFolderId || null,
       outfit: outfit ? { id: outfit.id, name: outfit.name, prose: outfitText, tags: outfitTags } : null,
     },
   };
@@ -209,6 +211,12 @@ export function activeWardrobeOutfitText(data: unknown): string {
   const active = record(record(record(data).extensions).wardrobeActive);
   const outfit = record(active.outfit);
   return wardrobeOutfitLine({ name: text(outfit.name), prose: text(outfit.prose) });
+}
+
+/** The sprite folder the worn Form or Outfit links (the Form's wins), or null. Resolve it against the sprite catalog. */
+export function activeWardrobeSpriteFolderId(data: unknown): string | null {
+  const active = record(record(record(data).extensions).wardrobeActive);
+  return text(active.spriteFolderId) || null;
 }
 
 /** The worn outfit's name and the tag segment it appended to the card's image tags, or null. */
