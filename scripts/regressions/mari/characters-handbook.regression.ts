@@ -98,11 +98,11 @@ await withHandbook("builtin-characters", async ({ commands, mari, run }) => {
   })) as HandbookResult;
   assert.equal(persona.ok, true, `persona.create failed: ${String(persona.error ?? "")}`);
   const readPersona = async () =>
-    ((await mari.executeAction({ action: "persona.get", personaId })) as HandbookResult).output as Record<
-      string,
-      unknown
-    >;
-  assert.equal((await readPersona()).publicFace, "A countess with ink-stained gloves.");
+    // A persona reads as the character shape (#10015 D1): its card in `data`, Public Face under extensions.
+    ((await mari.executeAction({ action: "persona.get", personaId })) as HandbookResult).output as Card & {
+      data: { extensions: Record<string, unknown> };
+    };
+  assert.equal((await readPersona()).data.extensions.publicFace, "A countess with ink-stained gloves.");
   const personaUpdate = (await mari.executeAction({
     action: "persona.update",
     personaId,
@@ -111,7 +111,7 @@ await withHandbook("builtin-characters", async ({ commands, mari, run }) => {
     apply: true,
   })) as HandbookResult;
   assert.equal(personaUpdate.ok, true, `persona.update failed: ${String(personaUpdate.error ?? "")}`);
-  assert.equal((await readPersona()).publicFace, "A countess known for her lectures.");
+  assert.equal((await readPersona()).data.extensions.publicFace, "A countess known for her lectures.");
 
   // The skill says "" clears a persona's Public Face, alone or beside another field.
   for (const patch of [{ publicFace: "" }, { publicFace: "", description: "Mathematician" }]) {
@@ -130,7 +130,7 @@ await withHandbook("builtin-characters", async ({ commands, mari, run }) => {
       apply: true,
     })) as HandbookResult;
     assert.equal(cleared.ok, true, `the persona clear failed: ${String(cleared.error ?? "")}`);
-    assert.equal((await readPersona()).publicFace, "", `"" clears with ${JSON.stringify(patch)}`);
+    assert.equal((await readPersona()).data.extensions.publicFace, "", `"" clears with ${JSON.stringify(patch)}`);
   }
 
   // The --public-face flag the CLI help advertises works for both kinds.
@@ -143,7 +143,7 @@ await withHandbook("builtin-characters", async ({ commands, mari, run }) => {
     argv: ["personas", "update", personaId, "--public-face", "Persona CLI.", "--apply"],
   })) as HandbookResult;
   assert.equal(cliPersona.ok, true, `personas update --public-face failed: ${String(cliPersona.error ?? "")}`);
-  assert.equal((await readPersona()).publicFace, "Persona CLI.");
+  assert.equal((await readPersona()).data.extensions.publicFace, "Persona CLI.");
 });
 
 console.log("Professor Mari characters handbook regression passed.");
