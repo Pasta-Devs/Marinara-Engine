@@ -92,9 +92,20 @@ export function clampFloatRect(rect: FloatRect, view: FloatView, limits: FloatLi
 }
 
 /** A side dock's width: the saved one (or the default), at least the minimum and at most half the screen. */
-export function floatDockWidth(saved: number | null, view: FloatView, remPx: number, limits: FloatLimits): number {
+/** A dock's widest: half the screen, minus the docks outside it on that side (#10004), so two docks leave the app room. */
+function maxDockWidth(view: FloatView, outside: number): number {
+  return Math.floor(Math.max(0, view.width - outside) / 2);
+}
+
+export function floatDockWidth(
+  saved: number | null,
+  view: FloatView,
+  remPx: number,
+  limits: FloatLimits,
+  outside = 0,
+): number {
   const width = saved ?? DOCK_DEFAULT_REM * remPx;
-  const max = Math.floor(view.width / 2);
+  const max = maxDockWidth(view, outside);
   return Math.round(clamp(width, Math.min(limits.minWidth, max), max));
 }
 
@@ -123,8 +134,10 @@ export function resizeFloatDock(
   dx: number,
   view: FloatView,
   limits: FloatLimits,
+  outside = 0,
 ): number {
-  return Math.round(clamp(side === "left" ? start + dx : start - dx, limits.minWidth, Math.floor(view.width / 2)));
+  const max = maxDockWidth(view, outside);
+  return Math.round(clamp(side === "left" ? start + dx : start - dx, Math.min(limits.minWidth, max), max));
 }
 
 /**

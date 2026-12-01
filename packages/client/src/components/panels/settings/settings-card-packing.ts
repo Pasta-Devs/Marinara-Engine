@@ -32,6 +32,11 @@ function clearGrid(grid: HTMLElement) {
   }
 }
 
+/** A page on screen, by its sections' anchors: Appearance's groups reuse one panel, but not their sections. */
+function pageKey(grid: HTMLElement): string {
+  return Array.from(grid.querySelectorAll(":scope > [data-settings-section]"), (section) => section.id).join(",");
+}
+
 export function useSettingsCardPacking(rootRef: RefObject<HTMLElement | null>, enabled: boolean) {
   useEffect(() => {
     const root = rootRef.current;
@@ -49,8 +54,12 @@ export function useSettingsCardPacking(rootRef: RefObject<HTMLElement | null>, e
       packed.add(grid);
       const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
       const bottom = [0, 0];
-      for (const child of Array.from(grid.children) as HTMLElement[]) {
-        const height = child.getBoundingClientRect().height;
+      // Every height first: reading after a write would force a layout per card.
+      const cards = (Array.from(grid.children) as HTMLElement[]).map((child) => ({
+        child,
+        height: child.getBoundingClientRect().height,
+      }));
+      for (const { child, height } of cards) {
         if (height === 0) continue;
         const span = Math.max(1, Math.ceil(height + gap));
         if (!child.hasAttribute("data-settings-section")) {
@@ -74,7 +83,7 @@ export function useSettingsCardPacking(rootRef: RefObject<HTMLElement | null>, e
       const grids = visibleGrids(root);
       // A different page on screen (tab, sub-page) chooses its columns afresh.
       // So does a new width: the cards' heights all change with it.
-      const visible = `${grids.map((grid) => grid.parentElement?.id || grid.childElementCount).join("|")}@${grids[0]?.clientWidth ?? 0}`;
+      const visible = `${grids.map(pageKey).join("|")}@${grids[0]?.clientWidth ?? 0}`;
       if (visible !== lastVisible) {
         lastVisible = visible;
         locked = false;

@@ -133,7 +133,12 @@ export function useSnapFloat({
   const drawnRect = (at: SnapFloatPlace, atView: FloatView, outsideWidth: number): FloatRect => {
     const remPx = floatRemPx();
     if (at.zone)
-      return snapZoneRect(at.zone, atView, floatDockWidth(at.dockWidth, atView, remPx, limits), outsideWidth);
+      return snapZoneRect(
+        at.zone,
+        atView,
+        floatDockWidth(at.dockWidth, atView, remPx, limits, outsideWidth),
+        outsideWidth,
+      );
     return at.rect ? clampFloatRect(at.rect, atView, limits) : startRect(atView, remPx);
   };
   const drawn = drawnRect(place, view, outside);
@@ -159,6 +164,12 @@ export function useSnapFloat({
   // A gesture can outlive floating (Ctrl+K to Search mid-drag): its end must not reserve the dock again.
   const activeRef = useRef(active);
   activeRef.current = active;
+  const abortRef = useRef<(() => void) | null>(null);
+  // Only on leaving: a tear-off becomes active mid-gesture and must keep going.
+  useLayoutEffect(() => {
+    if (!active) return;
+    return () => abortRef.current?.();
+  }, [active]);
 
   /**
    * Runs one pointer gesture on `handle`; `onMove` returns the rectangle to draw, `onEnd` commits it. A gesture
@@ -190,6 +201,7 @@ export function useSnapFloat({
       handle.removeEventListener("pointercancel", end);
       handle.removeEventListener("lostpointercapture", end);
       gestureRef.current = false;
+      abortRef.current = null;
       // Moves are coalesced per frame, so the release point can be past the last move: take it into account.
       const final = up.type === "pointerup" && last ? (onMove(up as globalThis.PointerEvent) ?? last) : null;
       setDragging(false);
@@ -213,6 +225,15 @@ export function useSnapFloat({
     handle.addEventListener("pointercancel", end);
     // Capture can be lost without a pointerup (the window loses focus mid-drag): end the gesture there too.
     handle.addEventListener("lostpointercapture", end);
+    abortRef.current = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+      handle.removeEventListener("lostpointercapture", end);
+      gestureRef.current = false;
+      abortRef.current = null;
+      setDragging(false);
+    };
   };
 
   const onHeaderPointerDown = (event: PointerEvent<HTMLElement>) => {
@@ -282,7 +303,12 @@ export function useSnapFloat({
         // Outside a zone the hidden outline rides along with it, so the next zone grows out of its window.
         const zoneRect = target
           ? (zoneTarget?.preview(target) ??
-            snapZoneRect(target, view, floatDockWidth(at.dockWidth, view, remPx, limits), outsideOf(dockId, target)))
+            snapZoneRect(
+              target,
+              view,
+              floatDockWidth(at.dockWidth, view, remPx, limits, outsideOf(dockId, target)),
+              outsideOf(dockId, target),
+            ))
           : next;
         writeFloatZonePreview(previewRef.current, zoneRect, target !== null);
         return next;
@@ -298,7 +324,7 @@ export function useSnapFloat({
         if ((target === "left" || target === "right") && activeRef.current) {
           useUIStore.getState().setFloatDock(dockId, {
             side: target,
-            width: floatDockWidth(at.dockWidth, view, remPx, limits),
+            width: floatDockWidth(at.dockWidth, view, remPx, limits, outsideOf(dockId, target)),
           });
         }
       },
@@ -308,7 +334,7 @@ export function useSnapFloat({
         if (moved && fromDock && activeRef.current && (now.zone === "left" || now.zone === "right")) {
           useUIStore.getState().setFloatDock(dockId, {
             side: now.zone,
-            width: floatDockWidth(now.dockWidth, view, remPx, limits),
+            width: floatDockWidth(now.dockWidth, view, remPx, limits, outsideOf(dockId, now.zone)),
           });
         }
       },
@@ -335,7 +361,7 @@ export function useSnapFloat({
       track(
         event,
         (move) => {
-          const width = resizeFloatDock(start.width, side, move.clientX - startX, view, limits);
+          const width = resizeFloatDock(start.width, side, move.clientX - startX, view, limits, outsideWidth);
           if (space) space.style.width = `${width}px`;
           if (followers) useUIStore.getState().setFloatDock(dockId, { side, width });
           return snapZoneRect(side, view, width, outsideWidth);
@@ -347,7 +373,7 @@ export function useSnapFloat({
         },
         () => {
           // Cancelled: the room goes back to the saved width (React would not rewrite an unchanged value).
-          const saved = floatDockWidth(readPlace().dockWidth, view, floatRemPx(), limits);
+          const saved = floatDockWidth(readPlace().dockWidth, view, floatRemPx(), limits, outsideWidth);
           if (followers) useUIStore.getState().setFloatDock(dockId, { side, width: saved });
           if (!space) return;
           space.style.width = `${saved}px`;

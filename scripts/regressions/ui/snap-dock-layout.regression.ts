@@ -27,6 +27,11 @@ const limits = { minWidth: 400, minHeight: 300 };
   });
   assert.equal(floatDockWidth(100, view, rem, limits), 400);
   assert.equal(resizeFloatDock(500, "left", -300, view, limits), 400);
+  // A dock further in gets half of what the outer docks leave, so the app keeps that half.
+  assert.equal(floatDockWidth(900, view, rem, limits, 600), 420);
+  assert.equal(resizeFloatDock(500, "right", -600, view, limits, 600), 420);
+  assert.equal(floatDockWidth(900, view, rem, limits), 720, "the outermost dock keeps its half of the screen");
+  assert.equal(floatDockWidth(500, view, rem, limits, 1000), 220, "below its minimum only when nothing else fits");
   assert.equal(
     resizeFloatRect({ left: 100, top: 100, width: 500, height: 500 }, "se", -400, -400, view, limits).width,
     400,
