@@ -758,6 +758,19 @@ assert.equal(
     "a shared Other name names neither",
   );
   assert.deepEqual(
+    selectIllustratorNamedCast(
+      ["Bird"],
+      [
+        { name: "Raven Blackwood", nameAliases: ["Bird"] },
+        { name: "Jayden", nameAliases: ["Bird"] },
+        { name: "Bird Watcher" },
+      ],
+      null,
+    ).characters,
+    [],
+    "an ambiguous Other name does not fall through to another card's name alias",
+  );
+  assert.deepEqual(
     selectIllustratorNamedCast(["Bird"], [...nicknamed, { name: "Wren", nameAliases: ["Bird"] }], null).characters,
     [nicknamed[2]],
     "an exact card name wins over another card's Other name",

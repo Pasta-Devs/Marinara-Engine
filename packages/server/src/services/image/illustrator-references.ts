@@ -416,15 +416,14 @@ export function selectIllustratorNamedCast<T extends { name: string; nameAliases
     const exact = characters.filter((character) => normalizeReferenceName(character.name) === requested);
     const otherName = exact.length
       ? []
-      : unique(characters.filter((character) => normalizedOtherNames(character.nameAliases).includes(requested)));
-    // An alias naming two cards names neither, as in the resolver: "Raven" with "Raven Blackwood" and "Raven Night".
+      : characters.filter((character) => normalizedOtherNames(character.nameAliases).includes(requested));
+    // An Other name or alias naming two cards names neither, as in the resolver, and an ambiguous Other name
+    // stops there instead of falling through to the aliases: "Raven" with "Raven Blackwood" and "Raven Night".
     const nameAlias =
       exact.length || otherName.length
         ? []
-        : unique(
-            characters.filter((character) => illustratorCastNameMatches(requestedName, character.name, "character")),
-          );
-    for (const match of exact.length ? exact : otherName.length ? otherName : nameAlias) picked.add(match);
+        : characters.filter((character) => illustratorCastNameMatches(requestedName, character.name, "character"));
+    for (const match of exact.length ? exact : unique(otherName.length ? otherName : nameAlias)) picked.add(match);
   }
   return {
     characters: characters.filter((character) => picked.has(character)),
