@@ -153,7 +153,7 @@ import {
   type TTSAutoplayVoiceDetail,
 } from "../../lib/tts-autoplay";
 import { CHAT_SCROLL_TO_BOTTOM_EVENT, type ChatScrollToBottomDetail } from "../../lib/chat-scroll-events";
-import { CHAT_RESOURCE_AGENT_SETUP_EVENT } from "../../lib/chat-resource-drag";
+import { CHAT_RESOURCE_AGENT_SETUP_EVENT, hasPendingChatAgentSetup } from "../../lib/chat-resource-drag";
 import {
   blurActiveChatFloatingUiControl,
   CHAT_FLOATING_UI_DISMISS_EVENT,
@@ -929,6 +929,10 @@ const LocalChatArea = memo(function LocalChatArea({
     window.addEventListener(CHAT_RESOURCE_AGENT_SETUP_EVENT, openAgentSetup);
     return () => window.removeEventListener(CHAT_RESOURCE_AGENT_SETUP_EVENT, openAgentSetup);
   }, [handleOpenSettingsPanel]);
+  // A setup asked for before this chat was on screen (the character editor's "Show in this chat") opens on arrival.
+  useEffect(() => {
+    if (activeChatId && hasPendingChatAgentSetup(activeChatId)) handleOpenSettingsPanel();
+  }, [activeChatId, handleOpenSettingsPanel]);
 
   useEffect(() => {
     const openMemorySettings = (event: Event) => {

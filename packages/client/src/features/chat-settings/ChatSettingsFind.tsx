@@ -14,7 +14,14 @@ import { useTranslation } from "react-i18next";
 import { ChevronRight, CornerDownLeft, Info, Pin, Search, SlidersHorizontal } from "lucide-react";
 import { create } from "zustand";
 import { SearchInput } from "../../components/ui/SearchInput";
+import type { BuiltInAgentManifest, StampedCapabilityCatalog } from "@marinara-engine/shared";
+import { capabilityPackageKeys } from "../../hooks/use-capability-packages";
+import { parseChatMetadata } from "../../lib/chat-display";
+import { requestChatAgentSetup } from "../../lib/chat-resource-drag";
 import { getDrawerWindowId } from "../../lib/floating-window-layout";
+import { queryClient } from "../../lib/query-client";
+import { useChatStore } from "../../stores/chat.store";
+import { useUIStore } from "../../stores/ui.store";
 import { cn } from "../../lib/utils";
 import {
   CHAT_SETTINGS_WINDOW_ID,
@@ -308,22 +315,40 @@ function openToggle(toggle: HTMLElement | null | undefined) {
 
 let noteCleanup: (() => void) | null = null;
 
-/** A one-line note under what was found ("Character recollections shows when …"), gone on the next press. */
-function showNote(after: HTMLElement, text: string) {
+/**
+ * A one-line note under what was found ("Character recollections shows when …"), gone on the next press. With an
+ * action, the note carries a button that does what the note says is missing ("Add Expression Engine").
+ */
+function showNote(after: HTMLElement, text: string, action?: { label: string; run: () => void }) {
   noteCleanup?.();
   const note = document.createElement("div");
   note.className = "ov-cs-found-note";
   note.setAttribute("role", "status");
-  note.textContent = text;
+  const line = document.createElement("span");
+  line.textContent = text;
+  note.append(line);
+  if (action) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "ov-cs-found-note__action";
+    button.textContent = action.label;
+    button.addEventListener("click", () => {
+      remove();
+      action.run();
+    });
+    note.append(button);
+  }
   after.insertAdjacentElement("afterend", note);
   let timer = 0;
-  const remove = () => {
+  const remove = (event?: Event) => {
+    // The note's own button acts first, then takes the note away.
+    if (event?.target instanceof Node && action && note.contains(event.target)) return;
     window.clearTimeout(timer);
     document.removeEventListener("click", remove, true);
     note.remove();
     if (noteCleanup === remove) noteCleanup = null;
   };
-  timer = window.setTimeout(remove, NOTE_MS);
+  timer = window.setTimeout(remove, action ? NOTE_MS * 2 : NOTE_MS);
   // After this frame, so the press that picked the result does not take it away. On the click, not the press: the
   // note going shortens a page sized to its content (tablets), which would move the control being pressed.
   requestAnimationFrame(() => document.addEventListener("click", remove, true));
@@ -433,6 +458,31 @@ export async function jumpToChatSettings(
     markFound(settingRow(label, scope), controlFor(label), mayFocus());
     return;
   }
+  // The setting belongs to an agent this chat has not added: say which, and offer to add it (or get it first).
+  const missingAgent = setting.card && scope === (body ?? root) ? findMissingAgent(sectionId, setting.card) : null;
+  if (missingAgent) {
+    markFound(header ?? root, sectionToggle, mayFocus());
+    const chatId = useChatStore.getState().activeChatId;
+    showNote(
+      header ?? root,
+      t(missingAgent.installed ? "chat.settings.find.agentNotAdded" : "chat.settings.find.agentNotInstalled", {
+        setting: setting.label,
+        agent: missingAgent.name,
+      }),
+      missingAgent.installed
+        ? chatId
+          ? {
+              label: t("chat.settings.find.addAgent", { agent: missingAgent.name }),
+              run: () => requestChatAgentSetup(chatId, [missingAgent.id]),
+            }
+          : undefined
+        : {
+            label: t("chat.settings.find.getAgent", { agent: missingAgent.name }),
+            run: () => useUIStore.getState().openAgentDetail(missingAgent.id),
+          },
+    );
+    return;
+  }
   // Not on screen: a switch that is off may be hiding it, or this chat does not use it now.
   const shownBy = setting.shownBy ? findLabel(body ?? root, setting.shownBy) : null;
   const shownBySwitch = shownBy ? controlFor(shownBy) : null;
@@ -444,6 +494,23 @@ export async function jumpToChatSettings(
   }
   markFound(header ?? root, sectionToggle, mayFocus());
   showNote(header ?? root, t("chat.settings.find.notShown", { setting: setting.label }));
+}
+
+/**
+ * The agent an agent card belongs to, when the card is not in an Agents section because the chat has not added it:
+ * its name, and whether it is installed (else it has to be got from Library › Agents first). Null for a card that is
+ * not an agent (Trackers control) or one the Engine does not know.
+ */
+function findMissingAgent(sectionId: string, card: string) {
+  if (!sectionId.endsWith("agents")) return null;
+  const metadata = parseChatMetadata(useChatStore.getState().activeChat?.metadata);
+  if (Array.isArray(metadata.activeAgentIds) && metadata.activeAgentIds.includes(card)) return null;
+  const installed = queryClient.getQueryData<BuiltInAgentManifest[]>(capabilityPackageKeys.agents());
+  const manifest = installed?.find((agent) => agent.id === card);
+  if (manifest) return { id: card, name: manifest.name, installed: true };
+  const catalog = queryClient.getQueryData<StampedCapabilityCatalog>(capabilityPackageKeys.catalog());
+  const entry = catalog?.packages.find((pkg) => pkg.manifest.id === card);
+  return entry ? { id: card, name: entry.manifest.name, installed: false } : null;
 }
 
 // ── Find a setting ──

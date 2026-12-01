@@ -34,7 +34,7 @@ The top of the page holds the parts you use most:
 - **Chat**. See [Start a chat with your character](#start-a-chat-with-your-character).
 - **Save**. It reads **Saved** when there is nothing to save, and **Unsaved changes** with a **Save** button after you change something. While it works, it reads **Uploading…** (an avatar is uploading), **Embedding…** (a lorebook is being added to the card) or **Saving…**. <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Cmd</kbd>+<kbd>S</kbd> on a Mac) saves too.
 - The **⋯** (**More actions**) menu, which holds:
-  - **Add to favorites**.
+  - **Add to favorites** (or **Remove from favorites**). It works like the star on a Library card: it is saved at once, does not count as an unsaved change and does not change the card's version.
   - **Ask Professor Mari**, which asks Professor Mari about this card.
   - **Export character**. See [Importing and Exporting Character Cards](import-export.md).
   - **Update from card file…**. See [Update a character you already have](import-export.md#update-a-character-you-already-have).
@@ -84,7 +84,7 @@ A persona's **Images** has the same parts except **Selfie instructions**.
 - **Name**. The display name. It is `{{char}}` in prompts, a placeholder that Marinara replaces with the character's name.
 - **Other names**. Nicknames, full names or titles the character also goes by, such as `Clark Kent, Kal-El, Mr. Kent`. Type several separated by commas and press <kbd>Enter</kbd> or click **Add**. Roleplay chats can paint them in the name color, and the Character Tracker links a character it tracks under one of these names to the card. See [Character Colors](colors-and-stats.md#the-three-colors).
 - **Creator**. Who made the card, for credit when you share it.
-- **Version**. The card's version number, such as `1.0`, which goes out with exported cards (Chub shows it). A new card starts at `1.0`. You can type a number yourself at any time. With the **Automatic versioning** switch on, the number goes up one step (1.0 → 1.1) each time you click **Save** in the editor and the card changed. Nothing else changes it: not creating the card or setting its first picture, not edits saved from a chat's card editor, not agents, Professor Mari, imports or exports. Version history keeps earlier versions only while this switch is on.
+- **Version**. The card's version number, such as `1.0`, which goes out with exported cards (Chub shows it). A new card starts at `1.0`. You can type a number yourself at any time. With the **Automatic versioning** switch on, the number goes up one step (1.0 → 1.1) each time you click **Save** in the editor and what the card says changed. A change to only its favorite mark, tags, avatar picture or avatar crop is kept in version history but does not raise the number. Nothing else changes it: not creating the card or setting its first picture, not edits saved from a chat's card editor, not agents, Professor Mari, imports or exports. Version history keeps earlier versions only while this switch is on.
 - **Talkativeness**. A slider from 0 to 100 percent. It sets how often this character speaks in group chats. The default is 50 percent.
 - **Tags**. Type tags in the add-tag field and press <kbd>Enter</kbd> or click **Add**. Separate several tags with commas. The field suggests tags your library already uses, most used first. Remove one tag with its X, or all of them with **Remove All**.
 - **Creator Notes**. Private notes that are never sent to the AI.
@@ -142,7 +142,7 @@ Before you start: set up a working text connection. See [Connecting to an AI Pro
 
 1. Write any ideas you want to keep in the field, such as `smart, scientist, handsome`, or leave it empty.
 2. Fill in any other card fields you want the AI to use as reference. You do not need to save first.
-3. Click the field's wand. Marinara asks for 100–300 words for that field, using your text as the starting details. Example Dialogue asks for sample exchanges. **First Message** and each **Alternate Greeting** ask for one opening message that leaves your reply open. **Public Face** has no word range: its wand rewrites the rest of the card without the private parts, so the length follows your card. On the **Image tags** tab of **Appearance**, the wand turns the card's appearance into one line of image tags instead. See [Image tags from the wand](#image-tags-from-the-wand).
+3. Click the field's wand. Marinara asks for 100–300 words for that field (40–150 for **Personality**, which is a concise summary), using your text as the starting details. The wand's tooltip shows the range. Example Dialogue asks for sample exchanges. **First Message** and each **Alternate Greeting** ask for one opening message that leaves your reply open. **Public Face** has no word range: its wand rewrites the rest of the card without the private parts, so the length follows your card. On the **Image tags** tab of **Appearance**, the wand turns the card's appearance into one line of image tags instead. See [Image tags from the wand](#image-tags-from-the-wand).
 4. Edit the result, then click **Save**.
 
 The wand uses your default agent text connection, or your default text connection if there is none. A configured agent fallback connection still applies.

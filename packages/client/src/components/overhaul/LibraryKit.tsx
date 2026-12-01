@@ -59,7 +59,6 @@ import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import { toast } from "sonner";
 import {
-  getNextUnnamedLibraryFolderName,
   useCreateLibraryFolder,
   useDeleteLibraryFolder,
   useLibraryFolders,
@@ -538,6 +537,17 @@ function useFolderBasics(folders: KitFolder[], kindLabel: string) {
     },
     [localize],
   );
+  // A new folder asks for its name first, like Rename, instead of appearing at once as "unnamed" (QC panel 3,
+  // p3-17a). Cancel makes no folder.
+  const askNewName = useCallback(async () => {
+    const name = await showPromptDialog({
+      title: localize("New folder"),
+      message: localize("Folder name"),
+      defaultValue: localize("New folder"),
+      confirmLabel: localize("Create"),
+    });
+    return name?.trim() || null;
+  }, [localize]);
   const confirmDelete = useCallback(
     (folder: KitFolder) =>
       confirmNonEmptyFolderDelete(folder.itemIds.length, {
@@ -550,7 +560,7 @@ function useFolderBasics(folders: KitFolder[], kindLabel: string) {
       }),
     [kindLabel, localize],
   );
-  return { folderOf: (id: string) => folderOfMap.get(id) ?? null, askName, confirmDelete };
+  return { folderOf: (id: string) => folderOfMap.get(id) ?? null, askName, askNewName, confirmDelete };
 }
 
 /** Folders for Lorebooks, Presets and Agents (the shared library folder store). */
@@ -577,7 +587,7 @@ export function useScopeFolders(scope: LibraryFolderScope, kindLabel: string): K
   return {
     folders,
     folderOf: basics.folderOf,
-    create: () => create.mutate({ name: getNextUnnamedLibraryFolderName(folders) }),
+    create: () => void basics.askNewName().then((name) => name && create.mutate({ name })),
     rename: (folder) => void basics.askName(folder.name).then((name) => name && update.mutate({ id: folder.id, name })),
     remove: (folder) => void basics.confirmDelete(folder).then((ok) => ok && remove.mutate(folder.id)),
     move: (itemIds, folderId) => move.mutate({ itemIds, folderId }),
@@ -641,11 +651,12 @@ export function useCardFolders(kind: "characters" | "personas", kindLabel: strin
   return {
     folders,
     folderOf: basics.folderOf,
-    create: () => {
-      const name = getNextUnnamedLibraryFolderName(folders);
-      if (isCharacters) createCharacterGroup.mutate({ name, characterIds: [] });
-      else createPersonaGroup.mutate({ name, personaIds: [] });
-    },
+    create: () =>
+      void basics.askNewName().then((name) => {
+        if (!name) return;
+        if (isCharacters) createCharacterGroup.mutate({ name, characterIds: [] });
+        else createPersonaGroup.mutate({ name, personaIds: [] });
+      }),
     rename: (folder) =>
       void basics.askName(folder.name).then((name) => {
         if (!name) return;

@@ -62,6 +62,25 @@ try {
     (JSON.parse(editedVersionControlCharacter?.data ?? "{}") as { character_version?: string }).character_version,
     "1.1",
   );
+  // A favourite, tags or a new avatar crop saved with Save are library marks and framing, not a new release of the
+  // card: the number stays (QC panel 3, p3-04/p3-05).
+  const markedCharacter = await characterStorage.update(
+    versionControlCharacter.id,
+    {
+      tags: ["lighthouse"],
+      extensions: { fav: true, avatarCrop: { srcX: 0, srcY: 0, srcWidth: 0.5, srcHeight: 1 } },
+    } as never,
+    undefined,
+    { bumpVersion: true },
+  );
+  const markedData = JSON.parse(markedCharacter?.data ?? "{}") as {
+    character_version?: string;
+    tags?: string[];
+    extensions?: { fav?: boolean };
+  };
+  assert.equal(markedData.character_version, "1.1");
+  assert.deepEqual(markedData.tags, ["lighthouse"]);
+  assert.equal(markedData.extensions?.fav, true);
   await characterStorage.update(versionControlCharacter.id, { extensions: { versioningEnabled: false } });
   const characterSavedCountBeforeDisabledEdit = (
     await characterStorage.listVersions(versionControlCharacter.id)
@@ -127,6 +146,13 @@ try {
     { bumpVersion: true },
   );
   assert.equal(editedVersionControlPersona?.personaVersion, "1.1");
+  // A new avatar or tags saved with Save keep the persona's number too.
+  const markedPersona = await characterStorage.updatePersona(
+    versionControlPersona.id,
+    { avatarPath: "/api/avatars/file/persona-new.png", tags: JSON.stringify(["cartographer"]) },
+    { bumpVersion: true },
+  );
+  assert.equal(markedPersona?.personaVersion, "1.1");
   await characterStorage.updatePersona(versionControlPersona.id, { versioningEnabled: "false" });
   const personaSavedCountBeforeDisabledEdit = (
     await characterStorage.listPersonaVersions(versionControlPersona.id)

@@ -36,11 +36,11 @@ Drag a card and drop it before or after another card. The sort menu switches to 
 
 ### Folders
 
-1. Click **New folder** next to the page title. A folder named **unnamed** appears above the cards.
-2. To rename it, click **⋯** on the folder and choose **Rename**.
+1. Click **New folder** next to the page title. A small window asks for the folder's name (**Cancel** makes no folder). The folder appears above the cards.
+2. To rename it later, click **⋯** on the folder and choose **Rename**.
 3. Drag a card onto the folder, or use **Move to folder** in the card's menu.
 
-Click a folder's name to fold or unfold it. The number next to the name is how many characters it holds. **Delete folder** in the folder's **⋯** menu removes the folder only: its characters move back out to the page.
+An open folder with nothing in it says it is empty and how to fill it. Click a folder's name to fold or unfold it. The number next to the name is how many characters it holds. **Delete folder** in the folder's **⋯** menu removes the folder only: its characters move back out to the page.
 
 ### Export or delete many characters
 
@@ -125,7 +125,7 @@ Each folder is also a saved roster for group chats. When you set up a chat with 
 
 ### Favorites
 
-Open a character and click its **Favorite** star to turn it on or off. On the Characters page, the **Favourites** chip shows only favorites. In the classic panel, favorites show a small star badge, and three buttons under the search box filter the list:
+Open a character and click its **Favorite** star (or **⋯ › Add to favorites**) to turn it on or off. It is saved at once, like the star on a Library card, and leaves the card's version alone. On the Characters page a favorite shows a small star after its name, on cards and in the list, and the **Favourites** chip shows only favorites. In the classic panel, favorites show a small star badge, and three buttons under the search box filter the list:
 
 - **All** shows every character.
 - **Favs** shows only favorites.

@@ -98,6 +98,11 @@ export type OvEditorSave = {
   error?: boolean;
   /** Extra reason the Save button can't be pressed (a validation error). */
   disabled?: boolean;
+  /**
+   * Keeps the room of the "Unsaved changes" note while everything is saved, so a tight header's buttons don't
+   * jump to a second row each time it appears (the Lorebook editor, QC panel 3, p3-16).
+   */
+  steady?: boolean;
 };
 
 /**
@@ -407,6 +412,7 @@ export function OvSaveButton({
   saving,
   error,
   disabled,
+  steady,
   quiet,
 }: OvEditorSave & {
   /** Phones: no "Unsaved changes" note; the Save button turning on says it. */
@@ -425,6 +431,10 @@ export function OvSaveButton({
             : saving
               ? t("chat.settings.inlineEditor.saving")
               : t("editor.save.unsaved")}
+        </span>
+      ) : steady && !quiet ? (
+        <span className="ov-savestate is-clean" aria-hidden="true">
+          {t("editor.save.unsaved")}
         </span>
       ) : null}
       <button

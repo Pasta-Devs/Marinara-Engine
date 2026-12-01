@@ -3254,17 +3254,38 @@ function FolderRow({
         {entries.length > 0 && (
           <span className="mari-chrome-text-muted shrink-0 text-[0.5625rem]">{entries.length}</span>
         )}
+        {/* Rename is a button too, not only a double-tap or F2 nobody finds (QC panel 5, p5-07). */}
         <button
+          type="button"
+          aria-label={localizeUi("ui.layout.folderrow.rename", { name: folder.name })}
+          title={localizeUi("ui.layout.folderrow.rename", { name: folder.name })}
+          onClick={(e) => {
+            e.stopPropagation();
+            beginRename();
+          }}
+          className="shrink-0 rounded-md p-1 text-[var(--muted-foreground)] opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100"
+        >
+          <Pencil size="0.75rem" />
+        </button>
+        <button
+          type="button"
+          aria-label={localizeUi("ui.layout.folderrow.delete", { name: folder.name })}
+          title={localizeUi("ui.layout.folderrow.delete", { name: folder.name })}
           onClick={(e) => {
             e.stopPropagation();
             onDelete(folder, chatCount);
           }}
-          className="shrink-0 rounded-md p-1 text-[var(--muted-foreground)] opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] group-hover:opacity-100 max-md:opacity-100"
+          className="shrink-0 rounded-md p-1 text-[var(--muted-foreground)] opacity-0 transition-all hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:opacity-100 group-hover:opacity-100 max-md:opacity-100"
         >
           <Trash2 size="0.75rem" />
         </button>
       </div>
-      {/* Folder contents */}
+      {/* Folder contents. An open empty folder says so, so the chats listed after it don't look like its own. */}
+      {isExpanded && entries.length === 0 && !forceExpanded ? (
+        <p className="mari-chrome-text-muted ml-4 border-l border-[var(--border)]/20 py-1 pl-3 text-[0.6875rem]">
+          {localizeUi("ui.layout.folderrow.empty")}
+        </p>
+      ) : null}
       <SmoothFolderContent
         open={isExpanded && entries.length > 0}
         className="ml-4 border-l border-[var(--border)]/20 pl-1"

@@ -338,7 +338,7 @@ export function LorebookAssignmentSection({
                             "ui.lorebooks.lorebookassignmentsection.rewriteTheCardSEmbeddedCopyFromThisLorebook",
                           )}
                         >
-                          {localizeUi("ui.noodle.noodlehome.refresh")}
+                          {localizeUi("ui.lorebooks.lorebookassignmentsection.updateCardFromLibrary")}
                         </button>
                       </>
                     ) : embeddedLorebookId || slotOccupied ? (

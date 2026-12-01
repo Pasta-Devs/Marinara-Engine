@@ -6199,3 +6199,11 @@
   -webkit-line-clamp: 8;
   line-clamp: 8;
 }
+
+/* An editor's ⋯ menu opens inside the page, under Professor Mari's sheet docked below the editor (it sits on the
+   omnibar layer above every app overlay), so its lower rows were hidden behind her (QC panel 3, p3-07). While such
+   a menu is open the sheet steps out of sight; it is back, as it was, when the menu closes. */
+:root[data-overhaul="mobile"]:has(:is(.ov-edhead .ov-menu-wrap > .ov-menu, .ov-rail__more))
+  [data-component="GlobalOmnibar"][data-mari-companion="sheet"] {
+  visibility: hidden;
+}
