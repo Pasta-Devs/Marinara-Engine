@@ -12,7 +12,6 @@ import {
   relevantGenerationParameters,
   modelIgnoredGenerationParameters,
   verbosityChoices,
-  type GenerationParameterChoice,
   type GenerationParameterKey,
   type GenerationParameterSendKey,
   type GenerationParameterSendMap,
@@ -29,7 +28,7 @@ import { cn } from "../../lib/utils";
 import { OvSeg } from "../overhaul/LoreEntryParts";
 import { parseGenerationParameterDraft } from "../../lib/generation-parameter-draft";
 import { parseCustomParametersDraft } from "../../lib/generation-custom-parameters";
-import { generationLevelLabel } from "../../lib/generation-level-label";
+import { generationLevelLabel, generationLevelOptions } from "../../lib/generation-level-label";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useCustomGenerationParameters } from "../../hooks/use-custom-generation-parameters";
 
@@ -356,10 +355,6 @@ export function GenerationParametersFields({
     const entry = effectiveParameters?.[key];
     return effectiveHint(key, entry?.enabled && typeof entry.value === "string" ? levelLabel(entry.value) : undefined);
   };
-  const choiceTitle = (choice: GenerationParameterChoice<unknown>) =>
-    choice.providerDefault
-      ? localizeUi("generationParameters.providerDefaultLevel", { level: levelLabel(choice.providerDefault) })
-      : choice.description;
   const effectiveLine = (key: string, displayValue?: string) =>
     effectiveParameters?.[key] ? (
       <p className="mt-1 break-words text-[0.625rem] text-[var(--muted-foreground)]" data-effective-parameter={key}>
@@ -777,16 +772,17 @@ export function GenerationParametersFields({
               onChange={(next) =>
                 set("reasoningEffort", next === UNSET_CHOICE ? null : (next as GenerationParameters["reasoningEffort"]))
               }
-              options={effortChoices.map((choice) => ({
-                value: choice.value ?? UNSET_CHOICE,
-                label:
-                  choice.label !== null
-                    ? levelLabel(choice.label)
-                    : choice.kind === "default"
-                      ? localizeUi("ui.noodle.noodlehome.default")
-                      : localizeUi("ui.ui.generationparametersfields.reasoningOff"),
-                description: choiceTitle(choice) || undefined,
-              }))}
+              options={generationLevelOptions(
+                effortChoices,
+                localizeUi,
+                (choice) =>
+                  localizeUi(
+                    choice.kind === "default"
+                      ? "ui.noodle.noodlehome.default"
+                      : "ui.ui.generationparametersfields.reasoningOff",
+                  ),
+                UNSET_CHOICE,
+              )}
             />
           </div>
         )}
@@ -810,12 +806,12 @@ export function GenerationParametersFields({
               onChange={(next) =>
                 set("verbosity", next === UNSET_CHOICE ? null : (next as GenerationParameters["verbosity"]))
               }
-              options={verbosityOptions.map((choice) => ({
-                value: choice.value ?? UNSET_CHOICE,
-                label:
-                  choice.label !== null ? levelLabel(choice.label) : localizeUi("ui.game.gamesurfacecomponent.none"),
-                description: choiceTitle(choice) || undefined,
-              }))}
+              options={generationLevelOptions(
+                verbosityOptions,
+                localizeUi,
+                () => localizeUi("ui.game.gamesurfacecomponent.none"),
+                UNSET_CHOICE,
+              )}
             />
           </div>
         )}
