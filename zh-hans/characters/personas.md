@@ -40,6 +40,10 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 
 在 **Manual order** 下，拖动某一行，或者在获得焦点的行上按 <kbd>Alt</kbd>+<kbd>Up</kbd> 或 <kbd>Alt</kbd>+<kbd>Down</kbd>。在触屏上，长按某一行即可把它拿起来。鼠标悬停在某一行上会出现 **Duplicate**(复制) 和 **Delete**(删除)。用户角色多到一页放不下时，会出现 **Load more**(加载更多) 按钮。一个用户角色都没有时，面板会显示 **No personas yet**。
 
+### 让 Personas 面板浮动（电脑）
+
+点击面板标题栏里的 **Float Personas**(让 Personas 浮动)（画中画按钮），或者用力拖动标题栏，就能让面板在你工作旁边的独立窗口里打开。拉宽后，列表会把行分成两列显示，窗口特别宽时分成三列。移动、停靠和关闭的方式和 Settings 一样：见[让面板浮在你的工作旁边](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)。
+
 ## Persona Editor
 
 打开一个用户角色后，聊天区域会换成整页的 Persona Editor。顶部标题栏里有：

@@ -46,6 +46,10 @@
 
 每一行显示名称、包装格式、小节数量和作者。加了星标的默认预设会带一个 **DEFAULT** 标记。点击一行就能打开它。
 
+### 让 Presets 面板浮动（电脑）
+
+点击面板标题栏里的 **Float Presets**(让 Presets 浮动)（画中画按钮），或者用力拖动标题栏，就能让面板在你工作旁边的独立窗口里打开。拉宽后，每个选项卡的列表会把行分成两列显示，窗口特别宽时分成三列。移动、停靠和关闭的方式和 Settings 一样：见[让面板浮在你的工作旁边](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)。
+
 ## Preset Editor 的选项卡
 
 | 选项卡 | 内容 |
