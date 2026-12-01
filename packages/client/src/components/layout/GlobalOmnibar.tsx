@@ -131,7 +131,7 @@ import { cn } from "../../lib/utils";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useChatStore } from "../../stores/chat.store";
 import { useSidecarStore } from "../../stores/sidecar.store";
-import { selectSettingsInView, useUIStore } from "../../stores/ui.store";
+import { selectSettingsFloatInUse, selectSettingsInView, useUIStore } from "../../stores/ui.store";
 import { InlineGhostText } from "../ui/InlineGhostText";
 import {
   getCommandCenterCategoryVisual,
@@ -408,6 +408,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   const settingsTargetControlId = useUIStore((state) => state.settingsTargetControlId);
   // Where you are: a floating Settings only while you use it (#10004).
   const settingsPanelVisible = useUIStore(selectSettingsInView);
+  const settingsInFront = useUIStore(selectSettingsFloatInUse);
   const agentCatalogOpen = useUIStore((state) => state.agentCatalogOpen);
 
   const { idleGreeting, categoryLabels, chatModeLabels, filterLabels, groupLabels, contextLabels } = useOmnibarLabels(
@@ -440,6 +441,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     openPersonaId,
     openPresetId,
     settingsPanelVisible,
+    settingsInFront,
     settingsTab,
     settingsTargetControlId,
     ranking,

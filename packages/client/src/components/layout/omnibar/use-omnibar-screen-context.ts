@@ -35,6 +35,7 @@ type OmnibarScreenContextInput = {
   openPersonaId: string | null;
   openPresetId: string | null;
   settingsPanelVisible: boolean;
+  settingsInFront: boolean;
   settingsTab: ReturnType<typeof useUIStore.getState>["settingsTab"];
   settingsTargetControlId: string | null;
   ranking: CommandRankingState;
@@ -64,6 +65,7 @@ export function useOmnibarScreenContext({
   openPersonaId,
   openPresetId,
   settingsPanelVisible,
+  settingsInFront,
   settingsTab,
   settingsTargetControlId,
   ranking,
@@ -124,6 +126,7 @@ export function useOmnibarScreenContext({
       connectionDetailId: openConnectionId,
       agentDetailId: openAgentId,
       settingsPanelVisible,
+      settingsInFront,
       gameAssetsBrowserOpen,
       botBrowserOpen,
       characterLibraryOpen,
@@ -205,6 +208,7 @@ export function useOmnibarScreenContext({
     settingsTab,
     settingsTargetControlId,
     settingsPanelVisible,
+    settingsInFront,
     t,
   ]);
   return omnibarContext;

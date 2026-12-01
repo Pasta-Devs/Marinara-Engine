@@ -2251,6 +2251,11 @@ export function selectSettingsInView(
   return state.settingsFloatOpen && state.settingsFloatInUse;
 }
 
+/** The floating Settings is open and in use, so it sits in front of an open editor (#10004). */
+export function selectSettingsFloatInUse(state: Pick<UIState, "settingsFloatOpen" | "settingsFloatInUse">): boolean {
+  return state.settingsFloatOpen && state.settingsFloatInUse;
+}
+
 export function selectSidebarShown(state: Pick<UIState, "sidebarOpen" | "sidebarHiddenForFight" | "rightPanelOpen">) {
   return state.sidebarOpen && !state.sidebarHiddenForFight && !state.rightPanelOpen;
 }

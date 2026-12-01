@@ -215,12 +215,15 @@ export function resolveOmnibarScreen(ui: {
   connectionDetailId: string | null;
   agentDetailId: string | null;
   settingsPanelVisible: boolean;
+  /** A floating Settings you are using sits in front of an open editor (#10004); the sidebar's Settings does not. */
+  settingsInFront?: boolean;
   gameAssetsBrowserOpen: boolean;
   botBrowserOpen: boolean;
   characterLibraryOpen: boolean;
   agentCatalogOpen: boolean;
   activeChatId: string | null;
 }): { surface: OmnibarSurface; openResource?: NonNullable<OmnibarContext["openResource"]> } {
+  if (ui.settingsInFront) return { surface: "settings", openResource: undefined };
   const open = (
     [
       ["character", ui.characterDetailId],
