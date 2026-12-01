@@ -138,7 +138,9 @@ function MainLine({ connectionsList, onJobs }: { connectionsList: ConnectionRowD
           type="button"
           className={cn("ov-conn-main__pick", unset && "is-unset", warn && "is-warn")}
           onClick={() => click(main)}
-          title={[t("connections.defaults.purpose.main"), warn?.text].filter(Boolean).join("\n")}
+          title={[t("connections.defaults.purpose.main"), unset ? null : main.hint, warn?.text]
+            .filter(Boolean)
+            .join("\n")}
         >
           {main.source ? (
             <ProviderIcon

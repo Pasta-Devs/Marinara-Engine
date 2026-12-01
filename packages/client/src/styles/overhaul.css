@@ -15164,11 +15164,21 @@ input.ov-edhead__title:not(#ov-x) {
   white-space: nowrap;
 }
 /* A dropdown that is a direct child of a Settings row list (Notification position) took the rows'
-   flat padding and square corners; it keeps its own field shape (DD9). */
-[data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > select {
+   flat padding and square corners; it keeps its own field shape (DD9). The shared dropdown is a button with
+   role="combobox", which the old `> select` never matched, and `:is()` gives this rule the weight of the rows' rule
+   above, so the text no longer sits against the left border (QC panel 3, p8-17). */
+[data-ov-settings-sections]
+  section[id^="settings-section-"]
+  > div:last-child
+  > .flex-col
+  > :is(select, [role="combobox"]) {
   padding: 0.4375rem 1.75rem 0.4375rem 0.75rem;
   border-bottom: 0;
   border-radius: var(--radius-lg, 0.5rem);
+}
+/* The shared dropdown draws its own chevron, so it needs no room on the right for a native one. */
+[data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > [role="combobox"] {
+  padding-right: 0.75rem;
 }
 /* Library toolbars: search is a pill with no fill, like the buttons and dropdowns in its row (DM7). */
 .ov-gallery__tools > .ov-search {

@@ -5957,6 +5957,23 @@
   }
 }
 
+/* Agents on a phone: its sort ("By section") and two filters share one line by their own label widths, so none is
+   cut to "By secti" under the chevron while another has room to spare (QC panel 3, p9-16). */
+@container mari-main (max-width: 34rem) {
+  :root[data-overhaul="mobile"] .ov-org .ov-libbar > .ov-select:not(#ovm-x):not(#ovm-y):not(#ovm-z) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+/* Connections on a phone: the Main model button names the model only. With the account beside it both were cut
+   ("My AI (OpenAI-… Custom · 127…"); the account is the group the model sits in just below (QC panel 3, p9-16). */
+@container mari-main (max-width: 34rem) {
+  :root[data-overhaul="mobile"] .ov-conn-main__pick > span.ov-conn__dim {
+    display: none;
+  }
+}
+
 /* Typing on a phone held sideways folds the top bar away: that rule lives in index.html's protected layer. */
 /* The "Online" pill floats over the first visible message; with the keyboard up on a phone there is no room
    to spare for it (AC17). */
