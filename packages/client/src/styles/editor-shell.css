@@ -410,7 +410,9 @@
 }
 
 /* In-chat preview */
+/* Positioned because a saved crop makes the picture absolute, sized by this frame. */
 .mari-card-preview-avatar {
+  position: relative;
   display: inline-flex;
   height: 2.25rem;
   width: 2.25rem;
