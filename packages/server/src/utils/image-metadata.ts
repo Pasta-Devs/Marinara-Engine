@@ -71,19 +71,17 @@ function readWebpDimensions(buffer: Buffer): ImageDimensions | null {
     const type = buffer.subarray(offset, offset + 4).toString("ascii");
     const size = buffer.readUInt32LE(offset + 4);
     const dataOffset = offset + 8;
-    if (dataOffset + size > buffer.length) return null;
-
-    if (type === "VP8X" && size >= 10) {
+    if (type === "VP8X" && size >= 10 && dataOffset + 10 <= buffer.length) {
       const width = readUInt24LE(buffer, dataOffset + 4) + 1;
       const height = readUInt24LE(buffer, dataOffset + 7) + 1;
       return width > 0 && height > 0 ? { width, height } : null;
     }
-    if (type === "VP8 " && size >= 10) {
+    if (type === "VP8 " && size >= 10 && dataOffset + 10 <= buffer.length) {
       const width = buffer.readUInt16LE(dataOffset + 6) & 0x3fff;
       const height = buffer.readUInt16LE(dataOffset + 8) & 0x3fff;
       return width > 0 && height > 0 ? { width, height } : null;
     }
-    if (type === "VP8L" && size >= 5 && buffer[dataOffset] === 0x2f) {
+    if (type === "VP8L" && size >= 5 && dataOffset + 5 <= buffer.length && buffer[dataOffset] === 0x2f) {
       const b0 = buffer[dataOffset + 1]!;
       const b1 = buffer[dataOffset + 2]!;
       const b2 = buffer[dataOffset + 3]!;

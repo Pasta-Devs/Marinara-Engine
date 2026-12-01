@@ -1,0 +1,366 @@
+import assert from "node:assert/strict";
+import { randomFillSync } from "node:crypto";
+import { once } from "node:events";
+import { mkdir, mkdtemp, readFile, readdir, rm, utimes, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+
+const directory = await mkdtemp(join(tmpdir(), "marinara-gemini-stream-"));
+process.env.DATA_DIR = directory;
+process.env.FILE_STORAGE_DIR = join(directory, "storage");
+process.env.LOG_LEVEL = "silent";
+process.env.IMAGE_LOCAL_URLS_ENABLED = "true";
+delete process.env.IMAGE_GEN_MAX_RESPONSE_BYTES;
+
+const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
+const Fastify = requireServer("fastify") as typeof import("fastify").default;
+const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { chatImages } = await import("../../../packages/server/src/db/schema/index.js");
+const { galleryRoutes } = await import("../../../packages/server/src/routes/gallery.routes.js");
+const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createGalleryStorage } = await import("../../../packages/server/src/services/storage/gallery.storage.js");
+const { createAppSettingsStorage } =
+  await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+const { generateAndSaveGalleryImage, generateImage } =
+  await import("../../../packages/server/src/services/image/image-generation.js");
+const { applyGeneratedImageFormatUiSettingsValue } =
+  await import("../../../packages/server/src/services/image/generated-image-format.js");
+const { applyMediaQueueUiSettingsValue } =
+  await import("../../../packages/server/src/services/image/image-generation-queue.js");
+const { withGeneratedImageFiles, sweepAbandonedGeneratedImages, MAX_FILE_IMAGE_BYTES } =
+  await import("../../../packages/server/src/services/image/generated-image-files.js");
+const { streamGeminiImage } = await import("../../../packages/server/src/services/image/gemini-image-stream.js");
+const { safeFetch } = await import("../../../packages/server/src/utils/security.js");
+const { getSharp } = await import("../../../packages/server/src/services/image/sharp-runtime.js");
+
+const sharp = await getSharp();
+const shape = { width: 5504, height: 3072, channels: 3 };
+const largePng = await sharp(randomFillSync(Buffer.alloc(shape.width * shape.height * shape.channels)), { raw: shape })
+  .png({ compressionLevel: 0 })
+  .toBuffer();
+const largeData = largePng.toString("base64");
+assert.ok(largeData.length > 30 * 1024 * 1024);
+const smallPng = await sharp({ create: { ...shape, background: "#285b7e" } })
+  .png()
+  .toBuffer();
+
+const inline = (data: string) =>
+  JSON.stringify({
+    candidates: [
+      {
+        content: {
+          parts: [
+            { inlineData: { data: "AQ==", mimeType: "image/png" }, thought: true },
+            { inlineData: { data: "", mimeType: "image/png" } },
+            { inline_data: { data, mime_type: "image/png" } },
+          ],
+        },
+      },
+    ],
+  });
+const requestedConfigs: unknown[] = [];
+let replyMode = "large";
+let countFallback = 0;
+const slowRequestStarted = Promise.withResolvers<void>();
+const provider = createServer(async (request, response) => {
+  if (request.url === "/gzip") {
+    response.writeHead(200, { "Content-Encoding": "gzip" });
+    response.end(gzipSync("x".repeat(64 * 1024)));
+    return;
+  }
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of request) chunks.push(chunk as Buffer);
+  const payload = JSON.parse(Buffer.concat(chunks).toString());
+  if (!request.url?.endsWith(":generateContent")) {
+    countFallback++;
+    response.writeHead(500).end("Fallback should not have been called");
+    return;
+  }
+  requestedConfigs.push(payload.generationConfig);
+  response.writeHead(200, { "Content-Type": "application/json" });
+  if (replyMode === "slow" && payload.contents[0].parts[0].text === "hold the response open") {
+    response.write('{"candidates":[{"content":{"parts":[{"inlineData":{"data":"' + "AAAA".repeat(8192));
+    slowRequestStarted.resolve();
+    return;
+  }
+  if (replyMode === "large") {
+    response.write('{"candidates":[{"content":{"parts":[{"inlineData":{"data":"');
+    for (let offset = 0; offset < largeData.length; offset += 64 * 1024) {
+      if (response.destroyed) return;
+      if (!response.write(largeData.slice(offset, offset + 64 * 1024))) {
+        // A buffered client may reject the body while the fixture is still sending it.
+        const drain = await new Promise<boolean>((resolve) => {
+          const onDrain = () => {
+            response.off("close", onClose);
+            resolve(true);
+          };
+          const onClose = () => {
+            response.off("drain", onDrain);
+            resolve(false);
+          };
+          response.once("drain", onDrain);
+          response.once("close", onClose);
+        });
+        if (!drain) return;
+      }
+    }
+    response.end('","mimeType":"image/png"}}]}}]}');
+  } else if (replyMode === "truncated") {
+    response.end(inline(smallPng.toString("base64")).slice(0, -2));
+  } else if (replyMode === "invalid") {
+    response.end(inline("AAAA&==="));
+  } else if (replyMode === "pixels") {
+    const png = Buffer.from(smallPng);
+    png.writeUInt32BE(20_000, 16);
+    response.end(inline(png.toString("base64")));
+  } else if (replyMode === "short-png") {
+    response.end(inline(smallPng.subarray(0, 32).toString("base64")));
+  } else {
+    response.end(inline(smallPng.toString("base64")));
+  }
+});
+provider.listen(0, "127.0.0.1");
+await once(provider, "listening");
+
+const app = Fastify();
+try {
+  const address = provider.address();
+  assert.ok(address && typeof address === "object");
+  const base = `http://127.0.0.1:${address.port}`;
+  const model = "gemini-3.1-flash-image";
+  const endpoint = `${base}/v1beta/models/${model}:generateContent`;
+  const input = { model, prompt: "A painted valley", width: 3840, height: 2160 };
+  const galleryDir = join(directory, "gallery");
+  const staging = join(galleryDir, ".staging", "generated");
+  const db = await getDB();
+  app.decorate("db", db);
+  await app.register(galleryRoutes, { prefix: "/gallery" });
+  const connection = await createConnectionsStorage(db).create({
+    name: "Native Gemini 4K fixture",
+    provider: "image_generation",
+    imageService: "gemini_image",
+    baseUrl: endpoint,
+    model,
+    apiKey: "fixture",
+    defaultForAgents: true,
+  });
+  const chat = await createChatsStorage(db).create({
+    name: "Gemini 4K fixture",
+    mode: "roleplay",
+    characterIds: [],
+    connectionId: null,
+    promptPresetId: null,
+    personaId: null,
+  });
+  assert.ok(chat);
+  await createChatsStorage(db).updateMetadata(chat.id, { illustratorImageConnectionId: connection.id });
+  await createAppSettingsStorage(db).set(
+    "ui",
+    JSON.stringify({ imageBackgroundWidth: 3840, imageBackgroundHeight: 2160 }),
+  );
+  const generate = () =>
+    app.inject({ method: "POST", url: `/gallery/${chat.id}/generate-image`, payload: { prompt: input.prompt } });
+  const checkDimensions = async (image: { id: string; filePath: string; width: number; height: number }) => {
+    const { width, height } = await sharp(join(galleryDir, image.filePath)).metadata();
+    const gallery = await createGalleryStorage(db).getById(image.id, chat.id);
+    assert.deepEqual([width, height], [shape.width, shape.height]);
+    assert.deepEqual([image.width, image.height], [width, height]);
+    assert.deepEqual([gallery?.width, gallery?.height], [width, height]);
+  };
+  const generated = await generate();
+  assert.equal(generated.statusCode, 200, generated.body);
+  const first = generated.json();
+  await checkDimensions(first);
+  assert.deepEqual(await readFile(join(galleryDir, first.filePath)), largePng);
+  assert.deepEqual(requestedConfigs.at(-1), {
+    responseModalities: ["IMAGE", "TEXT"],
+    imageConfig: { aspectRatio: "16:9", imageSize: "4K" },
+  });
+  assert.deepEqual(await readdir(staging), []);
+
+  await assert.rejects(
+    generateImage("gemini_image", endpoint, "fixture", "gemini_image", input),
+    /Outbound response exceeded 31457280 bytes.*IMAGE_GEN_MAX_RESPONSE_BYTES/,
+  );
+  await assert.rejects(
+    generateAndSaveGalleryImage(chat.id, "gemini_image", endpoint, "fixture", "gemini_image", {
+      ...input,
+      width: 2048,
+      height: 1152,
+    }),
+    /Outbound response exceeded 31457280 bytes/,
+  );
+
+  replyMode = "small";
+  applyGeneratedImageFormatUiSettingsValue(JSON.stringify({ saveGeneratedImagesAsWebp: true }));
+  const regenerated = await app.inject({
+    method: "POST",
+    url: `/gallery/${chat.id}/images/${first.id}/regenerate`,
+    payload: { prompt: "A second valley" },
+  });
+  applyGeneratedImageFormatUiSettingsValue(null);
+  assert.equal(regenerated.statusCode, 200, regenerated.body);
+  const second = regenerated.json().image;
+  assert.match(second.filePath, /^shared\/.*\.webp$/);
+  await checkDimensions(second);
+  assert.deepEqual(await readdir(staging), []);
+
+  const customInput = {
+    ...input,
+    width: 1280,
+    height: 720,
+    imageDefaults: {
+      version: 1,
+      service: "api",
+      seed: -1,
+      customParameters: {
+        generation_config: { image_config: { image_size: "4K" } },
+      },
+    } as const,
+    fallback: {
+      source: "openai",
+      baseUrl: base,
+      apiKey: "fixture",
+      serviceHint: "openai",
+      model: "fixture",
+      provider: "image_generation",
+      connectionId: "fixture",
+      connectionName: "fixture",
+    },
+  };
+  for (const [mode, expected] of [
+    ["truncated", /JSON/],
+    ["invalid", /Invalid base64/],
+    ["pixels", /pixel limit/],
+    ["short-png", /PNG file is incomplete/],
+  ] as const) {
+    replyMode = mode;
+    await assert.rejects(
+      generateAndSaveGalleryImage(chat.id, "gemini_image", endpoint, "fixture", "gemini_image", customInput),
+      expected,
+    );
+    assert.deepEqual(await readdir(staging), []);
+  }
+  assert.deepEqual(await readdir(join(galleryDir, chat.id)), [first.filePath.split("/").at(-1)]);
+  assert.equal(countFallback, 0);
+
+  replyMode = "small";
+  await writeFile(join(galleryDir, "blocked-owner"), "an existing file at the proposed owner directory");
+  await assert.rejects(
+    generateAndSaveGalleryImage("blocked-owner", "gemini_image", endpoint, "fixture", "gemini_image", customInput),
+    /EEXIST|ENOTDIR/,
+  );
+  assert.equal(countFallback, 0, "A local file save failure must not generate another image");
+  assert.deepEqual(await readdir(staging), []);
+
+  const insert = db.insert;
+  db.insert = ((table: Parameters<typeof insert>[0]) => {
+    if (table === chatImages) throw new Error("Fixture rejected the gallery row");
+    return insert.call(db, table);
+  }) as typeof insert;
+  try {
+    const failed = await generate();
+    assert.equal(failed.statusCode, 502);
+    assert.match(failed.body, /Fixture rejected the gallery row/);
+  } finally {
+    db.insert = insert;
+  }
+  assert.deepEqual(await readdir(join(galleryDir, chat.id)), [first.filePath.split("/").at(-1)]);
+  assert.deepEqual(await readdir(staging), []);
+
+  replyMode = "slow";
+  applyMediaQueueUiSettingsValue(JSON.stringify({ queueImageGenerationRequests: false }));
+  const controller = new AbortController();
+  const countBefore = requestedConfigs.length;
+  const waiting = generateAndSaveGalleryImage(chat.id, "gemini_image", endpoint, "fixture", "gemini_image", {
+    ...customInput,
+    prompt: "hold the response open",
+    signal: controller.signal,
+  });
+  const aborted = assert.rejects(waiting, /fixture cancelled/);
+  await slowRequestStarted.promise;
+  const secondWait = generateAndSaveGalleryImage(
+    chat.id,
+    "gemini_image",
+    endpoint,
+    "other-fixture",
+    "gemini_image",
+    input,
+  );
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.equal(requestedConfigs.length, countBefore + 1, "4K streams share one slot even with provider queuing off");
+  controller.abort(new Error("fixture cancelled"));
+  await aborted;
+  await secondWait;
+  assert.equal(requestedConfigs.length, countBefore + 2);
+  assert.equal(countFallback, 0);
+  assert.deepEqual(await readdir(staging), []);
+
+  let chunksRead = 0;
+  const gzip = await safeFetch(`${base}/gzip`, {
+    bufferResponse: false,
+    maxResponseBytes: 4096,
+    decodeCompressedResponse: true,
+    policy: { allowLoopback: true, allowedProtocols: ["http:"] },
+    onResponseData: () => chunksRead++,
+  });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.equal(chunksRead, 0, "Returning a stream must not drain the body before the caller reads it");
+  await assert.rejects(gzip.text(), /Outbound response exceeded 4096 bytes/);
+
+  // The same parser must work if every byte, including a JSON escape, is split across reads.
+  const encoded = Buffer.from(inline(smallPng.subarray(0, 32).toString("base64")).replace("iVB", "\\u0069VB"));
+  await withGeneratedImageFiles(async (files) => {
+    let index = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(stream) {
+        if (index === encoded.length) stream.close();
+        else stream.enqueue(encoded.subarray(index, ++index));
+      },
+    });
+    const file = await streamGeminiImage(body, files.stagePath, AbortSignal.timeout(5000));
+    assert.deepEqual(await readFile(file), smallPng.subarray(0, 32));
+  });
+  await withGeneratedImageFiles(async ({ stagePath }) => {
+    let remaining = MAX_FILE_IMAGE_BYTES;
+    const block = Buffer.from("A".repeat(64 * 1024));
+    const body = new ReadableStream<Uint8Array>({
+      start(stream) {
+        stream.enqueue(Buffer.from('{"inlineData":{"data":"'));
+      },
+      pull(stream) {
+        stream.enqueue(block);
+        remaining -= (block.length / 4) * 3;
+        if (remaining < 0) stream.close();
+      },
+    });
+    await assert.rejects(streamGeminiImage(body, stagePath, AbortSignal.timeout(15000)), /decoded image size limit/);
+  });
+  assert.deepEqual(await readdir(staging), []);
+
+  // Startup cleanup only targets temp images owned by a dead process.
+  const name = "12345678-1234-1234-1234-123456789abc.tmp";
+  await mkdir(staging, { recursive: true });
+  await writeFile(join(staging, `2147483647-${name}`), "abandoned");
+  const recycled = join(staging, `${process.pid}-12345678-aaaa-aaaa-aaaa-123456789abc.tmp`);
+  await writeFile(recycled, "abandoned before a container restart");
+  const past = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  await utimes(recycled, past, past);
+  await writeFile(join(staging, `${process.pid}-${name}`), "active");
+  await sweepAbandonedGeneratedImages();
+  assert.deepEqual(await readdir(staging), [`${process.pid}-${name}`]);
+} finally {
+  await app.close();
+  await closeDB();
+  provider.closeAllConnections();
+  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  assert.equal(directory.startsWith(join(tmpdir(), "marinara-gemini-stream-")), true);
+  await rm(directory, { recursive: true, force: true });
+}
+
+console.info("Native Gemini 4K streaming regression passed.");

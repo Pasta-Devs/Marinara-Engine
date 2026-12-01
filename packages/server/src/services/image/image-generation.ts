@@ -8,10 +8,9 @@ import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
 import { sleep } from "../../utils/sleep.js";
 import { createHash, createHmac, randomBytes, randomUUID } from "crypto";
 import { existsSync, mkdirSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "fs";
-import { dirname, join } from "path";
+import { dirname } from "path";
 import { inflateRawSync, inflateSync } from "zlib";
 import { WebSocket } from "undici";
-import { DATA_DIR } from "../../utils/data-dir.js";
 import { newId } from "../../utils/id-generator.js";
 import {
   CODEX_IMAGE_MODEL,
@@ -57,7 +56,6 @@ import { runSharedGpuTurn } from "../generation/shared-gpu-turns.js";
 import { generateRunPodComfyUI } from "./runpod-comfyui.service.js";
 import { debugJson, logger, logDebugOverride } from "../../lib/logger.js";
 import {
-  assertInsideDir,
   normalizeLoopbackUrl,
   parseImageDataUrl,
   resolveInside,
@@ -99,6 +97,13 @@ import {
 } from "../media/atlas-cloud.js";
 import { generateToAPIsImage, isToAPIsMediaUrl, ToAPIsSubmittedTaskError } from "../media/toapis-media.js";
 import { formatGeneratedImageForStorage } from "./generated-image-format.js";
+import {
+  GALLERY_DIR,
+  galleryImageDestination,
+  withGeneratedImageFiles,
+  type SavedImageGenResult,
+} from "./generated-image-files.js";
+import { findGeminiImageData, MAX_GEMINI_IMAGE_RESPONSE_BYTES, streamGeminiImage } from "./gemini-image-stream.js";
 import { requestedImageTier } from "./image-sizing.js";
 import {
   OPENAI_CHATGPT_CODEX_BASE_URL,
@@ -144,7 +149,6 @@ async function resizeBase64ToExactSize(b64: string, width: number, height: numbe
   }
 }
 
-const GALLERY_DIR = join(DATA_DIR, "gallery");
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 /** Strip HTML tags and collapse whitespace — keeps error messages readable when APIs return HTML error pages. */
@@ -297,9 +301,63 @@ export function imageAdmissionKey(normalizedBaseUrl: string, resolvedSource: str
   return normalizedBaseUrl;
 }
 
+type GalleryImageTarget = {
+  chatId: string;
+  options: SaveImageToDiskOptions;
+  savedPath?: string;
+};
+
+type SaveProviderImageFile = (
+  writeImage: (stagePath: () => string) => Promise<string>,
+  signal: AbortSignal,
+) => Promise<SavedImageGenResult>;
+
+export async function generateImage(
+  source: string,
+  baseUrl: string,
+  apiKey: string,
+  serviceHint: string,
+  request: ImageGenRequest,
+): Promise<ImageGenResult> {
+  const result = await generateImageResult(source, baseUrl, apiKey, serviceHint, request);
+  if ("base64" in result) return result;
+  throw new Error("A file-backed result requires a gallery save destination");
+}
+
+/** Save generated images without forcing file-backed provider output through base64. */
+export async function generateAndSaveGalleryImage(
+  chatId: string,
+  source: string,
+  baseUrl: string,
+  apiKey: string,
+  serviceHint: string,
+  request: ImageGenRequest,
+  options: SaveImageToDiskOptions = {},
+): Promise<SavedImageGenResult> {
+  const target: GalleryImageTarget = { chatId, options };
+  try {
+    const result = await generateImageResult(source, baseUrl, apiKey, serviceHint, request, target);
+    if ("filePath" in result) {
+      request.signal?.throwIfAborted();
+      return result;
+    }
+    const { base64, ...image } = result;
+    return { ...image, filePath: saveImageToDisk(chatId, base64, image.ext, options) };
+  } catch (error) {
+    if (target.savedPath) {
+      try {
+        removeSavedImageFromDisk(target.savedPath);
+      } catch (cleanupError) {
+        logger.warn(cleanupError, "[image-gen] Could not remove a generated gallery image");
+      }
+    }
+    throw error;
+  }
+}
+
 /**
  * Generate an image using the configured image generation connection.
- * Returns the base64 data and metadata needed to save it.
+ * Returns the buffered image or saves to a caller-provided gallery destination.
  *
  * Self-wrapped in the global media-generation concurrency ceiling (#5097), the
  * way generateVideo already is, so EVERY image path is capped at this single
@@ -318,13 +376,14 @@ export function imageAdmissionKey(normalizedBaseUrl: string, resolvedSource: str
  * Only the primary attempt holds the lane and permit: the fallback connection
  * queues after both are released, so opposite fallbacks never wait on each other.
  */
-export async function generateImage(
+async function generateImageResult(
   source: string,
   baseUrl: string,
   apiKey: string,
   serviceHint: string,
   request: ImageGenRequest,
-): Promise<ImageGenResult> {
+  target?: GalleryImageTarget,
+): Promise<ImageGenResult | SavedImageGenResult> {
   const resolvedSource = resolveImageBackend(source, baseUrl, serviceHint, request.model);
   const normalizedBaseUrl = normalizeImageUrl(baseUrl);
   const editError = imageEditValidationError(
@@ -363,10 +422,32 @@ export async function generateImage(
   );
   let outcome: ConnectionAttemptOutcome = "failed";
   let toAPIsSubmissionStarted = false;
+  let streamedResponseAccepted = false;
 
   try {
+    const nativeGemini =
+      resolvedSource === "gemini_image" ? prepareGeminiNativeRequest(normalizedBaseUrl, request) : null;
+    const streamTarget = nativeGemini?.requests4K ? target : undefined;
+    const saveProviderFile: SaveProviderImageFile | undefined = streamTarget
+      ? async (writeImage, signal) => {
+          streamedResponseAccepted = true;
+          return withGeneratedImageFiles(async (files) => {
+            const path = await writeImage(files.stagePath);
+            const saved = await files.save(
+              path,
+              streamTarget.chatId,
+              streamTarget.options,
+              signal,
+              request.preserveProviderOutput === true,
+            );
+            streamTarget.savedPath = saved.filePath;
+            return saved;
+          });
+        }
+      : undefined;
+    const deadlineOptions = { signal: request.signal, waitForWorker: Boolean(streamTarget) };
     const physicalRequest = () =>
-      withImageGenerationDeadline(request, generationTimeoutMs, async (signal) => {
+      withImageGenerationDeadline(deadlineOptions, generationTimeoutMs, async (signal) => {
         const allowLocalUrls =
           request.allowLocalUrls ?? (await shouldAllowLocalUrlsForImageConnection(normalizedBaseUrl, resolvedSource));
         const scopedRequest = {
@@ -427,7 +508,7 @@ export async function generateImage(
           case "automatic1111":
             return generateAutomatic1111(normalizedBaseUrl, scopedRequest, serviceHint, apiKey);
           case "gemini_image":
-            return generateGeminiImage(normalizedBaseUrl, apiKey, scopedRequest);
+            return generateGeminiImage(normalizedBaseUrl, apiKey, scopedRequest, nativeGemini, saveProviderFile);
           case "openai":
           default:
             return generateOpenAI(normalizedBaseUrl, apiKey, scopedRequest, () => {
@@ -446,20 +527,38 @@ export async function generateImage(
     // GPU never hold permits or admission other providers could use. The turn sits outside the
     // request deadline, so waiting for it costs no render time.
     const admissionKey = imageAdmissionKey(normalizedBaseUrl, resolvedSource, request.imageEndpointId);
+    const requestWithPermit = () =>
+      runMediaGenerationRequest({
+        connectionKey: `image:${baseUrl || source}`,
+        queue: false,
+        signal: request.signal,
+        priority: request.admissionMode?.kind === "background" ? "background" : "foreground",
+        aroundPermit: (work) => runSharedGpuTurn("media", normalizedBaseUrl, work, request.signal),
+        task: () => withConnectionAdmission(admissionKey, primaryMode, physicalRequest),
+      });
     const primaryResult = await runInMediaProviderLane({
       laneKey: mediaProviderLaneKey(admissionKey, apiKey),
       gapMs: mediaProviderLaneGapMs(resolvedSource),
       signal: request.signal,
-      task: () =>
-        runMediaGenerationRequest({
-          connectionKey: `image:${baseUrl || source}`,
-          queue: false,
-          signal: request.signal,
-          priority: request.admissionMode?.kind === "background" ? "background" : "foreground",
-          aroundPermit: (work) => runSharedGpuTurn("media", normalizedBaseUrl, work, request.signal),
-          task: () => withConnectionAdmission(admissionKey, primaryMode, physicalRequest),
-        }),
+      // Take the single large-file turn before the shared media permit, even if provider queuing is off.
+      task: streamTarget
+        ? () =>
+            runMediaGenerationRequest({
+              connectionKey: "gallery:file-backed-image",
+              queue: true,
+              taskTakesPermit: true,
+              signal: request.signal,
+              task: requestWithPermit,
+            })
+        : requestWithPermit,
     });
+    if ("filePath" in primaryResult) {
+      outcome = "completed";
+      return {
+        ...primaryResult,
+        ...(flattenedPrompt ? { effectivePrompt: primaryResult.effectivePrompt ?? flattenedPrompt } : {}),
+      };
+    }
     // A still is never saved as a GIF. It was paid for, so the attempt failed and a fallback that makes GIFs may run.
     // The bytes decide: a provider's label can be wrong either way.
     if (request.animation && detectImageMimeType(primaryResult.base64) !== "image/gif") {
@@ -480,7 +579,14 @@ export async function generateImage(
     };
   } catch (error) {
     const fallback = request.fallback;
-    if (error instanceof ToAPIsSubmittedTaskError || error instanceof NovelAiEditInputError) throw error;
+    // Reading or saving a successful response must not submit another paid generation.
+    if (
+      streamedResponseAccepted ||
+      error instanceof ToAPIsSubmittedTaskError ||
+      error instanceof NovelAiEditInputError
+    ) {
+      throw error;
+    }
     // The deadline races the worker, so it can arrive before the worker wraps its aborted task.
     if (error instanceof ImageGenerationDeadlineError && toAPIsSubmissionStarted) {
       throw new ToAPIsSubmittedTaskError(error);
@@ -528,20 +634,27 @@ export async function generateImage(
     } catch (noticeError) {
       logger.warn(noticeError, "[illustrator-fallback] Failed to report fallback activation");
     }
-    const result = await generateImage(fallback.source, fallback.baseUrl, fallback.apiKey, fallback.serviceHint, {
-      ...request,
-      fallback: undefined,
-      admissionMode: fallbackMode,
-      prompt: fallback.prompt ?? request.prompt,
-      negativePrompt:
-        fallback.negativePrompt === null ? undefined : (fallback.negativePrompt ?? request.negativePrompt),
-      model: fallback.model,
-      imageEndpointId: fallback.imageEndpointId,
-      comfyWorkflow: fallback.comfyWorkflow,
-      imageDefaults: fallback.imageDefaults,
-      quality: fallback.quality,
-      allowLocalUrls: undefined,
-    });
+    const result = await generateImageResult(
+      fallback.source,
+      fallback.baseUrl,
+      fallback.apiKey,
+      fallback.serviceHint,
+      {
+        ...request,
+        fallback: undefined,
+        admissionMode: fallbackMode,
+        prompt: fallback.prompt ?? request.prompt,
+        negativePrompt:
+          fallback.negativePrompt === null ? undefined : (fallback.negativePrompt ?? request.negativePrompt),
+        model: fallback.model,
+        imageEndpointId: fallback.imageEndpointId,
+        comfyWorkflow: fallback.comfyWorkflow,
+        imageDefaults: fallback.imageDefaults,
+        quality: fallback.quality,
+        allowLocalUrls: undefined,
+      },
+      target,
+    );
     outcome = "completed";
     return {
       ...result,
@@ -574,15 +687,12 @@ export function saveImageToDisk(
   ext: string,
   options: SaveImageToDiskOptions = {},
 ): string {
-  const ownerDir = options.shared ? "shared" : chatId;
-  const dir = resolveInside(GALLERY_DIR, ownerDir);
-  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   const detectedMime = detectImageMimeType(base64);
   const effectiveExt = (detectedMime ? imageExtensionFromMimeType(detectedMime) : null) ?? ext;
-  const filename = `${newId()}.${effectiveExt}`;
-  const filePath = assertInsideDir(GALLERY_DIR, join(dir, filename));
-  writeFileAtomicSync(filePath, Buffer.from(base64, "base64"));
-  return `${ownerDir}/${filename}`;
+  const { absolutePath, filePath } = galleryImageDestination(chatId, effectiveExt, options);
+  mkdirSync(dirname(absolutePath), { recursive: true });
+  writeFileAtomicSync(absolutePath, Buffer.from(base64, "base64"));
+  return filePath;
 }
 
 export function removeSavedImageFromDisk(filePath: string): void {
@@ -682,7 +792,7 @@ class ImageGenerationDeadlineError extends Error {
 }
 
 function withImageGenerationDeadline<T>(
-  request: Pick<ImageGenRequest, "signal">,
+  request: { signal?: AbortSignal; waitForWorker: boolean },
   timeoutMs: number,
   run: (signal: AbortSignal) => Promise<T>,
 ): Promise<T> {
@@ -699,12 +809,26 @@ function withImageGenerationDeadline<T>(
     timeout = setTimeout(() => {
       const error = new ImageGenerationDeadlineError(timeoutMs);
       controller.abort(error);
-      reject(error);
+      if (!request.waitForWorker) reject(error);
     }, timeoutMs);
     timeout.unref?.();
   });
 
-  return Promise.race([run(controller.signal), deadline]).finally(() => {
+  const work = run(controller.signal);
+  // File-backed work must close and clean up staging before its place in the queue is released.
+  const result = request.waitForWorker
+    ? work.then(
+        (value) => {
+          throwIfAborted(controller.signal);
+          return value;
+        },
+        (error: unknown) => {
+          throwIfAborted(controller.signal);
+          throw error;
+        },
+      )
+    : Promise.race([work, deadline]);
+  return result.finally(() => {
     request.signal?.removeEventListener("abort", abortFromRequest);
     if (timeout) clearTimeout(timeout);
   });
@@ -785,6 +909,7 @@ type ImageFetchOptions = {
   allowedOrigins?: string[];
   agentOptions?: SafeFetchOptions["agentOptions"];
   keepAliveInitialDelayMs?: number;
+  streamMaxResponseBytes?: number;
 };
 
 function imageFetch(url: string | URL, init?: RequestInit, options: ImageFetchOptions = {}) {
@@ -804,7 +929,8 @@ function imageFetch(url: string | URL, init?: RequestInit, options: ImageFetchOp
       ...options.agentOptions,
     },
     keepAliveInitialDelayMs: options.keepAliveInitialDelayMs,
-    maxResponseBytes: MAX_IMAGE_RESPONSE_BYTES,
+    maxResponseBytes: options.streamMaxResponseBytes ?? MAX_IMAGE_RESPONSE_BYTES,
+    bufferResponse: options.streamMaxResponseBytes === undefined,
     decodeCompressedResponse: true,
   }).catch((err: unknown) => {
     // No `cause`: route error formatters append cause.message and would print the limit twice.
@@ -4443,28 +4569,10 @@ function geminiNativeImageEndpoint(baseUrl: string, request: ImageGenRequest) {
   return { url, compatibilityFallback: linkApi && !explicit && !nativeBase };
 }
 
-async function generateGeminiImage(baseUrl: string, apiKey: string, request: ImageGenRequest): Promise<ImageGenResult> {
+function prepareGeminiNativeRequest(baseUrl: string, request: ImageGenRequest) {
   const endpoint = geminiNativeImageEndpoint(baseUrl, request);
+  if (!endpoint) return null;
   const aspectRatio = imageAspectRatio(request.model ?? "", request.width, request.height);
-  const generateCompatible = () => {
-    const prompt =
-      aspectRatio && !hasCustomImageSize(request)
-        ? `${request.prompt}\n\nCompose the image in a ${aspectRatio} aspect ratio.`
-        : request.prompt;
-    return generateViaChatCompletions(baseUrl, apiKey, { ...request, prompt });
-  };
-  if (!endpoint) return generateCompatible();
-
-  const prompt = request.negativePrompt
-    ? `${request.prompt}\n\nAvoid in the image: ${request.negativePrompt}`
-    : request.prompt;
-  const parts = [
-    ...openAIReferenceImages(request).map((reference) => {
-      const { mimeType, base64 } = decodeReferenceImage(reference);
-      return { inlineData: { mimeType, data: base64 } };
-    }),
-    { text: prompt },
-  ];
   const {
     generationConfig: camelConfig,
     generation_config: snakeConfig,
@@ -4484,6 +4592,42 @@ async function generateGeminiImage(baseUrl: string, apiKey: string, request: Ima
       ...customImage,
     },
   };
+  const outputFormat = customConfig.responseFormat ?? customConfig.response_format;
+  const outputImage = isRecord(outputFormat) && isRecord(outputFormat.image) ? outputFormat.image : undefined;
+  const formatSize = outputImage?.imageSize ?? outputImage?.image_size;
+  const size = customImage.image_size ?? generationConfig.imageConfig.imageSize;
+  return { endpoint, generationConfig, customBody, requests4K: size === "4K" || formatSize === "IMAGE_SIZE_FOUR_K" };
+}
+
+async function generateGeminiImage(
+  baseUrl: string,
+  apiKey: string,
+  request: ImageGenRequest,
+  native: ReturnType<typeof prepareGeminiNativeRequest>,
+  saveProviderFile?: SaveProviderImageFile,
+): Promise<ImageGenResult | SavedImageGenResult> {
+  const generateCompatible = () => {
+    const aspectRatio = imageAspectRatio(request.model ?? "", request.width, request.height);
+    const prompt =
+      aspectRatio && !hasCustomImageSize(request)
+        ? `${request.prompt}\n\nCompose the image in a ${aspectRatio} aspect ratio.`
+        : request.prompt;
+    return generateViaChatCompletions(baseUrl, apiKey, { ...request, prompt });
+  };
+  if (!native) return generateCompatible();
+
+  const prompt = request.negativePrompt
+    ? `${request.prompt}\n\nAvoid in the image: ${request.negativePrompt}`
+    : request.prompt;
+  const parts = [
+    ...openAIReferenceImages(request).map((reference) => {
+      const { mimeType, base64 } = decodeReferenceImage(reference);
+      return { inlineData: { mimeType, data: base64 } };
+    }),
+    { text: prompt },
+  ];
+  const { endpoint, customBody, generationConfig } = native;
+  const signal = imageRequestSignal(request);
   const body = { contents: [{ role: "user", parts }], ...customBody, generationConfig };
   logDebugOverride(
     request.debugMode === true,
@@ -4496,31 +4640,55 @@ async function generateGeminiImage(baseUrl: string, apiKey: string, request: Ima
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify(body),
-      signal: imageRequestSignal(request),
+      signal,
     },
-    { allowLocal: request.allowLocalUrls, allowedOrigins: [endpoint.url.origin] },
+    {
+      allowLocal: request.allowLocalUrls,
+      allowedOrigins: [endpoint.url.origin],
+      streamMaxResponseBytes: saveProviderFile ? MAX_GEMINI_IMAGE_RESPONSE_BYTES : undefined,
+    },
   );
   if (!resp.ok) {
     if (endpoint.compatibilityFallback && (resp.status === 404 || resp.status === 405)) {
       await resp.body?.cancel().catch(() => undefined);
       return generateCompatible();
     }
-    const error = await resp.text().catch(() => "Unknown error");
+    const error = await (saveProviderFile ? readGeminiStreamError(resp) : resp.text()).catch(() => "Unknown error");
     throw new Error(`Gemini image generation failed (${resp.status}): ${sanitizeErrorText(error)}`);
   }
-  type InlineImage = { data?: string; mimeType?: string; mime_type?: string };
-  const result = (await resp.json()) as {
-    candidates?: Array<{
-      content?: { parts?: Array<{ thought?: boolean; inlineData?: InlineImage; inline_data?: InlineImage }> };
-    }>;
-  };
-  const image = result.candidates
-    ?.flatMap((candidate) => candidate.content?.parts ?? [])
-    .filter((part) => !part.thought)
-    .map((part) => part.inlineData ?? part.inline_data)
-    .find((part) => part?.data && (part.mimeType ?? part.mime_type)?.startsWith("image/"));
-  if (!image?.data) throw new Error("No image data in Gemini response");
-  return imageResultFromBase64Field(image.data);
+  if (saveProviderFile) {
+    const responseBody = resp.body;
+    try {
+      return await saveProviderFile(async (stagePath) => {
+        if (!responseBody) throw new Error("No image data in Gemini response");
+        return streamGeminiImage(responseBody, stagePath, signal);
+      }, signal);
+    } finally {
+      await responseBody?.cancel().catch(() => undefined);
+    }
+  }
+  const image = findGeminiImageData((await resp.json()) as Parameters<typeof findGeminiImageData>[0]);
+  if (!image) throw new Error("No image data in Gemini response");
+  return imageResultFromBase64Field(image);
+}
+
+async function readGeminiStreamError(response: Response): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return response.statusText;
+  const decoder = new TextDecoder();
+  let remaining = 2048;
+  let text = "";
+  try {
+    while (remaining > 0) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value.subarray(0, remaining), { stream: true });
+      remaining -= value.byteLength;
+    }
+    return text + decoder.decode() || response.statusText;
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
 }
 
 /** Compatibility endpoints may return the generated image as a markdown link. */
