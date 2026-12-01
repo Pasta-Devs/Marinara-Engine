@@ -33,17 +33,12 @@ export function imageTagsInUse(state: Pick<AppearanceImageTagsState, "enabled" |
   return positiveTagsInUse(state) || (state.enabled && state.negative.trim() !== "");
 }
 
-/** Typing into empty tags ticks the checkmark, or filled-in tags would silently do nothing. */
-export function shouldAutoTick(state: Pick<AppearanceImageTagsState, "enabled" | "value">, next: string) {
-  return !state.enabled && !state.value.trim() && next.trim() !== "";
-}
-
-/** The same for negatives, while both fields are empty; a tab someone filled and switched off stays off. */
-export function shouldAutoTickNegative(
-  state: Pick<AppearanceImageTagsState, "enabled" | "value" | "negative">,
-  next: string,
-) {
-  return shouldAutoTick(state, next) && !state.negative.trim();
+/**
+ * Typing into an empty Image tags tab (tags and negatives) ticks the checkmark, or filled-in tags would silently do
+ * nothing. A tab someone filled and switched off stays off, whichever field they type into next.
+ */
+export function shouldAutoTick(state: Pick<AppearanceImageTagsState, "enabled" | "value" | "negative">, next: string) {
+  return !state.enabled && !state.value.trim() && !state.negative.trim() && next.trim() !== "";
 }
 
 /** For setters that compose (the editors' drafts); a single-write owner checks `shouldAutoTick` itself. */
@@ -54,7 +49,7 @@ export function changeImageTags(state: AppearanceImageTagsState, next: string) {
 
 /** `changeImageTags` for the negative field. */
 export function changeNegativeImageTags(state: AppearanceImageTagsState, next: string) {
-  if (shouldAutoTickNegative(state, next)) state.onToggle(true);
+  if (shouldAutoTick(state, next)) state.onToggle(true);
   state.onNegativeChange(next);
 }
 

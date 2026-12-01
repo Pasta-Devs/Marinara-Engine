@@ -19,7 +19,6 @@ import {
   AppearanceTabs,
   NegativeImageTagsField,
   shouldAutoTick,
-  shouldAutoTickNegative,
   type AppearanceImageTagsState,
   type AppearanceTab,
 } from "../cards/AppearanceImageTags";
@@ -211,7 +210,7 @@ function AlternativeField({
   const changeNegative = (value: string) =>
     update({
       imageNegativeTags: value,
-      ...(imageTags && shouldAutoTickNegative(imageTags, value) ? { imageAppearanceEnabled: true } : {}),
+      ...(imageTags && shouldAutoTick(imageTags, value) ? { imageAppearanceEnabled: true } : {}),
     });
   const showImageTags = imageTags !== null && tab === "imageTags";
   return (

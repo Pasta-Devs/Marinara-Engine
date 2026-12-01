@@ -1448,7 +1448,16 @@ try {
     includeOutfit: false,
     negativeTags: "NEG_TAG_X",
   });
-  assert.match(imagePrompts.at(-1)!, /NEG_TAG_X/, "the card's negative tags join the portrait's negative");
+  assert.match(
+    imagePrompts.at(-1)!,
+    /\n\nDo not include: [^\n]*NEG_TAG_X/,
+    "the card's negative tags join the portrait's negative",
+  );
+  assert.doesNotMatch(
+    imagePrompts.at(-1)!.split("\n\nDo not include:")[0]!,
+    /NEG_TAG_X/,
+    "the negative tags stay out of the positive",
+  );
 
   console.info(
     "Game image appearance route regression passed (5 plain-text and 8 macro preview/dispatch pairs; 2 historical storyboard planner cases).",
