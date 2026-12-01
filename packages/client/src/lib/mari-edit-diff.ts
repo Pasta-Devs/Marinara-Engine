@@ -200,6 +200,8 @@ const LABEL_OVERRIDES: Record<string, string> = {
   "data.creator_notes": "Creator notes",
   "data.alternate_greetings": "Alternate greetings",
   "data.character_book": "Lorebook entries",
+  // extensions.onboarding: the feature's user-facing name (#10059).
+  onboarding: "Player Setup",
   name: "Name",
   description: "Description",
   content: "Content",

@@ -267,7 +267,7 @@ import { Spinner } from "../ui/Spinner";
 const TABS = [
   { id: "metadata", label: "Metadata", icon: User },
   { id: "card", label: "Card", icon: IdCard },
-  { id: "onboarding", label: "Onboarding", icon: UserPlus },
+  { id: "onboarding", label: "Player Setup", icon: UserPlus },
   { id: "convo", label: "Convo", icon: MessageCircle },
   { id: "lorebook", label: "Lorebook", icon: Library },
   { id: "images", label: "Images", icon: Image },
