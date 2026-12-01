@@ -40,10 +40,11 @@ function runChild(body: string, timeoutMs: number) {
   return { ...result, elapsedMs: Date.now() - startedAt };
 }
 
-// Budget arithmetic: the lane runner gives this whole file 30 s. Each child
-// carries an 8 s in-child hang sentinel (exit 7) inside a 9 s spawnSync
-// timeout, plus a 2 s managed-restart check, so worst-case children (29 s) report their own
-// assertion messages before the runner would kill the lane tree bare.
+// Budget arithmetic: the runner gives this whole file 45 s (REGRESSION_TIMEOUTS_MS). Each of the four children
+// carries an 8 s in-child hang sentinel (exit 7) inside a 9 s spawnSync timeout, so worst-case children (36 s)
+// report their own assertion messages before the runner would kill the lane tree bare. Every child needs the same
+// room: tsx alone can take over 2 s to start on a busy machine, and a spawnSync timeout there kills the child,
+// which tsx reports as 143 (SIGTERM) instead of the code under test.
 
 // ── Stage 2: a close stuck past the force deadline exits 0 on its own ───────
 {
@@ -117,8 +118,9 @@ armShutdownDeadline({ server: { closeAllConnections() {} } }, "managed restart",
   connectionDeadlineMs: 10,
   forceExitDeadlineMs: 40,
   exitCode: 75,
-});`,
-    2_000,
+});
+setTimeout(() => process.exit(7), 8_000);`,
+    9_000,
   );
   assert.equal(child.status, 75, "A forced managed restart must retain the supervisor exit code");
 }
