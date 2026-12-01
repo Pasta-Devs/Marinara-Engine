@@ -6,13 +6,19 @@ import { professorMariChatsQuery } from "../../hooks/use-chats";
 
 import {
   DEFAULT_COMMAND_CENTER_SESSION_STATE,
+  isApplePlatform,
   isAskMariShortcut,
   isOmnibarShortcut,
   readCommandCenterSessionState,
   writeCommandCenterSessionState,
 } from "../../lib/command-center";
 import { openProfessorMariChatPage } from "../../lib/state-navigation";
-import { askMariKeyStaysInField, isShortcutsHelpKey, takesLetterKeys } from "../../lib/keyboard-shortcuts";
+import {
+  askMariKeyStaysInField,
+  isShortcutsHelpKey,
+  shortcutKeyTypesText,
+  takesLetterKeys,
+} from "../../lib/keyboard-shortcuts";
 import { captureMariFieldDraft } from "../../hooks/use-mari-editor-fields";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { parseOmnibarScope } from "../../lib/omnibar-scope";
@@ -154,7 +160,10 @@ export const GlobalOmnibar = memo(function GlobalOmnibar() {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       const ui = useUIStore.getState();
       if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
-      if (isOmnibarShortcut(event)) {
+      // On a Mac or an iPad, Ctrl works too while nothing is being typed in, for people who switch between a PC and an
+      // Apple keyboard (QC panel 3, p6-18). In a text box Ctrl+K stays the box's "delete to end of line".
+      const appleCtrlAlias = isApplePlatform() && !shortcutKeyTypesText(event);
+      if (isOmnibarShortcut(event) || (appleCtrlAlias && isOmnibarShortcut(event, false))) {
         // L8: ⌘K opens on top of any dialog or the game setup wizard. While the
         // omnibar is open, a dialog opened above it (a confirm from Mari, say)
         // keeps the keyboard: ⌘K there does not close the omnibar beneath it.
@@ -167,7 +176,11 @@ export const GlobalOmnibar = memo(function GlobalOmnibar() {
           startOmnibarKeyBuffer();
         }
         setOpen(!ui.omnibarOpen);
-      } else if (isAskMariShortcut(event) && !ui.omnibarOpen && !askMariKeyStaysInField(event)) {
+      } else if (
+        (isAskMariShortcut(event) || (appleCtrlAlias && isAskMariShortcut(event, false))) &&
+        !ui.omnibarOpen &&
+        !askMariKeyStaysInField(event)
+      ) {
         // M18: ⌘J opens Mari with this screen's context, over any dialog like ⌘K (L8). #9129: not while a
         // field is being typed in - there Ctrl+J is the IME's own key (SKK's on switch), so the field keeps it.
         event.preventDefault();
