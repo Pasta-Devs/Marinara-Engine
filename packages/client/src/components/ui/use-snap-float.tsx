@@ -58,7 +58,7 @@ const SPRING_BACK_MS = 450;
 /** Torn off, the new window pops in this long. */
 const TEAR_POP_MS = 220;
 /** Torn out of a button, the new window grows out of it to under the pointer this long (#10047). */
-const TEAR_GROW_MS = 180;
+const TEAR_GROW_MS = 260;
 /**
  * Out of a button, a fast pull has to go further before it tears, so a quick swipe across the top bar never pulls a
  * panel out: from the slow speed up to the fast one (px/ms), the tear distance grows by up to this share.
@@ -105,39 +105,50 @@ function swallowClick(element: HTMLElement) {
   window.setTimeout(() => element.removeEventListener("click", swallow, { capture: true }), 0);
 }
 
+/** A tear-off's entrance, waiting for its window to render: `out` is where it grows out of (a button pull). */
+interface PendingPop {
+  out?: { x: number; y: number };
+}
+
 /**
  * The window that just tore off pops in under the pointer; torn out of a button, it grows out of that button instead
- * (`out`, the stretched button's centre), so it visibly comes from there. The last keyframe is left out, so it settles
- * at whatever scale its CSS gives it (the held lift while moved, or none). Reduced motion: it is just there.
+ * (`out`, the stretched button's centre), so it visibly comes from there. It starts when its window renders: in the
+ * layout effect that draws it, before its first paint, so it never shows at full size first; or two frames on, for a
+ * window that was already showing. The last keyframe is left out, so it settles at whatever scale its CSS gives it
+ * (the held lift while moved, or none). Reduced motion: it is just there.
  */
-function popIn(hostRef: RefObject<HTMLElement | null>, out?: { x: number; y: number }) {
+function popIn(hostRef: RefObject<HTMLElement | null>, pendingRef: { current: PendingPop | null }, pop: PendingPop) {
   if (prefersReducedMotion()) return;
-  // Its window renders on the next frames, after the store change that opened it.
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      const panel = hostRef.current?.querySelector<HTMLElement>(
-        ":scope > .mari-snap-float__panel, :scope > .mari-float-panel",
-      );
-      if (!panel) return;
-      if (!out) {
-        panel.animate([{ scale: "0.9" }, { scale: "1.02", offset: 0.6 }], {
-          duration: TEAR_POP_MS,
-          easing: "ease-out",
-        });
-        return;
-      }
-      // It scales from its top centre (CSS), so that point starts on the button.
-      const rect = panel.getBoundingClientRect();
-      const dx = out.x - (rect.left + rect.width / 2);
-      const dy = out.y - rect.top;
-      panel.animate(
-        [
-          { translate: `${dx}px ${dy}px`, scale: "0.2", opacity: 0.5 },
-          { translate: "0px 0px", scale: "1.02", offset: 0.75 },
-        ],
-        { duration: TEAR_GROW_MS, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
-      );
-    }),
+  pendingRef.current = pop;
+  requestAnimationFrame(() => requestAnimationFrame(() => runPop(hostRef, pendingRef)));
+}
+
+function runPop(hostRef: RefObject<HTMLElement | null>, pendingRef: { current: PendingPop | null }) {
+  const pop = pendingRef.current;
+  const panel = hostRef.current?.querySelector<HTMLElement>(
+    ":scope > .mari-snap-float__panel, :scope > .mari-float-panel",
+  );
+  if (!pop || !panel) return;
+  pendingRef.current = null;
+  if (!pop.out) {
+    panel.animate([{ scale: "0.9" }, { scale: "1.02", offset: 0.6 }], {
+      duration: TEAR_POP_MS,
+      easing: "ease-out",
+    });
+    return;
+  }
+  // It scales from its top centre (CSS), so that point starts on the button. The easing is per leg, not on the whole
+  // run: eased as a whole, the grow leg was over in ~45ms of the 180 (#10047, Ylli's recording). Now the grow takes
+  // about 190ms, and it settles to the held scale in the rest.
+  const rect = panel.getBoundingClientRect();
+  const dx = pop.out.x - (rect.left + rect.width / 2);
+  const dy = pop.out.y - rect.top;
+  panel.animate(
+    [
+      { translate: `${dx}px ${dy}px`, scale: "0.28", opacity: 0.35, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      { translate: "0px 0px", scale: "0.995", opacity: 1, offset: 0.72, easing: "ease-in-out" },
+    ],
+    { duration: TEAR_GROW_MS },
   );
 }
 /** How long a dropped window glides into its place (matches the CSS transition). */
@@ -390,6 +401,8 @@ export function useSnapFloat({
   const gestureRef = useRef(false);
   // What the running gesture last drew, and whether it lifts the window (held while moved).
   const liveRef = useRef<{ rect: FloatRect | null; moving: boolean }>({ rect: null, moving: false });
+  // A tear-off's entrance, started when its window renders (popIn).
+  const pendingPopRef = useRef<PendingPop | null>(null);
   // A zone change that is not this window's own gesture (another panel took its zone, #10024) glides it to its new
   // place instead of jumping. Runs before the rect is written, in the same commit.
   const zoneRef = useRef(zone);
@@ -410,6 +423,8 @@ export function useSnapFloat({
       const live = liveRef.current;
       if (live.rect) writeRect(hostRef.current, live.rect);
       if (live.moving && hostRef.current) hostRef.current.dataset.snapFloatMoving = "";
+      // After the handler that tore it has drawn it where the pointer is, still before its first paint.
+      queueMicrotask(() => runPop(hostRef, pendingPopRef));
       return;
     }
     writeRect(hostRef.current, { left, top, width, height });
@@ -675,7 +690,11 @@ export function useSnapFloat({
           else releaseGive();
           endPull();
           tearOff?.onTear(origin);
-          popIn(hostRef, button ? { x: button.left + button.width / 2, y: button.top + button.height / 2 } : undefined);
+          popIn(
+            hostRef,
+            pendingPopRef,
+            button ? { out: { x: button.left + button.width / 2, y: button.top + button.height / 2 } } : {},
+          );
         }
         if (!moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return null;
         if (!moved) {
