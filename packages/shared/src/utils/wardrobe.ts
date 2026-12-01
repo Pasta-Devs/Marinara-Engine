@@ -1,0 +1,196 @@
+import {
+  wardrobeItemSchema,
+  wardrobePickSchema,
+  WARDROBE_ITEMS_MAX,
+  type WardrobeItem,
+  type WardrobePick,
+} from "../schemas/wardrobe.schema.js";
+
+/** Chat metadata key holding every pick in that chat, keyed by `wardrobePickKey`. */
+export const CHAT_WARDROBE_METADATA_KEY = "wardrobe";
+
+export type WardrobeEntityKind = "character" | "persona";
+
+function record(value: unknown): Record<string, unknown> {
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return {};
+    }
+  }
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** Joins tag lists or prose pieces with a comma, skipping empty ones. */
+function joinTags(...parts: string[]): string {
+  return parts
+    .map((part) => part.trim().replace(/^[,\s]+|[,\s]+$/g, ""))
+    .filter(Boolean)
+    .join(", ");
+}
+
+/**
+ * The card's wardrobe items. Lenient per item: one malformed entry (an import from another
+ * frontend, a hand edit) drops alone instead of taking the whole wardrobe with it.
+ */
+export function normalizeWardrobeItems(value: unknown): WardrobeItem[] {
+  const items = record(value).items;
+  if (!Array.isArray(items)) return [];
+  const seen = new Set<string>();
+  const result: WardrobeItem[] = [];
+  for (const raw of items) {
+    const parsed = wardrobeItemSchema.safeParse(raw);
+    if (!parsed.success || seen.has(parsed.data.id)) continue;
+    seen.add(parsed.data.id);
+    result.push(parsed.data);
+    if (result.length >= WARDROBE_ITEMS_MAX) break;
+  }
+  return result;
+}
+
+export function wardrobePickKey(kind: WardrobeEntityKind, entityId: string): string {
+  return `${kind}:${entityId}`;
+}
+
+/** This chat's pick for one entity, read from the chat's metadata (object or serialized). */
+export function readChatWardrobePick(
+  chatMetadata: unknown,
+  kind: WardrobeEntityKind,
+  entityId: string,
+): WardrobePick | null {
+  const picks = record(record(chatMetadata)[CHAT_WARDROBE_METADATA_KEY]);
+  const parsed = wardrobePickSchema.safeParse(picks[wardrobePickKey(kind, entityId)]);
+  if (!parsed.success || (!parsed.data.formId && !parsed.data.outfitId)) return null;
+  return parsed.data;
+}
+
+/**
+ * The chat metadata with one slot changed (`null` clears it). Returns a new object; an entity
+ * with both slots cleared leaves the map, and an empty map leaves the metadata.
+ */
+export function setChatWardrobePick(
+  chatMetadata: unknown,
+  kind: WardrobeEntityKind,
+  entityId: string,
+  slot: "form" | "outfit",
+  itemId: string | null,
+): Record<string, unknown> {
+  const metadata = { ...record(chatMetadata) };
+  const picks = { ...record(metadata[CHAT_WARDROBE_METADATA_KEY]) };
+  const key = wardrobePickKey(kind, entityId);
+  const current = wardrobePickSchema.safeParse(picks[key]);
+  const next: WardrobePick = { ...(current.success ? current.data : {}) };
+  const field = slot === "form" ? "formId" : "outfitId";
+  if (itemId) next[field] = itemId;
+  else delete next[field];
+  if (next.formId || next.outfitId) picks[key] = next;
+  else delete picks[key];
+  if (Object.keys(picks).length > 0) metadata[CHAT_WARDROBE_METADATA_KEY] = picks;
+  else delete metadata[CHAT_WARDROBE_METADATA_KEY];
+  return metadata;
+}
+
+/** What a chat is wearing, resolved against the card. Unknown ids and mismatched modes are ignored. */
+export interface ActiveWardrobe {
+  form: WardrobeItem | null;
+  outfit: WardrobeItem | null;
+}
+
+export function resolveActiveWardrobe(wardrobe: unknown, pick: WardrobePick | null | undefined): ActiveWardrobe {
+  if (!pick) return { form: null, outfit: null };
+  const items = normalizeWardrobeItems(wardrobe);
+  const find = (id: string | undefined, mode: WardrobeItem["mode"]) =>
+    (id && items.find((item) => item.id === id && item.mode === mode)) || null;
+  return { form: find(pick.formId, "transformation"), outfit: find(pick.outfitId, "outfit") };
+}
+
+/** The outfit line added to Appearance: `Outfit (Pyjamas): …`. Empty prose adds nothing. */
+export function wardrobeOutfitLine(outfit: Pick<WardrobeItem, "name" | "prose">): string {
+  const prose = text(outfit.prose);
+  if (!prose) return "";
+  const name = text(outfit.name);
+  return name ? `Outfit (${name}): ${prose}` : `Outfit: ${prose}`;
+}
+
+function itemTagsOn(item: WardrobeItem): boolean {
+  return item.imageTagsEnabled === true;
+}
+
+/**
+ * Pure projection of a card (character data or a persona card) through what one chat wears.
+ * Runs after Card Field Alternatives, so an Appearance alternative is the base.
+ *
+ * - Form (a transformation) replaces Appearance, and its image tags and negatives replace the
+ *   card's. Without its own ticked tags, image prompts fall back to its prose, never to the
+ *   card's tags, which describe a different look (same rule as Appearance alternatives).
+ * - Outfit adds `Outfit (<name>): <prose>` after whatever Appearance is active. When that
+ *   Appearance is sent as image tags, the outfit's ticked tags (else its prose) are appended;
+ *   when it is sent as prose, the outfit line is already in it. Its ticked negatives are merged.
+ *
+ * `extensions.wardrobeActive` records the resolved items for later consumers (`{{outfit}}`,
+ * sprite folders). The authored card is never mutated.
+ */
+export function applyCardWardrobe<T extends Record<string, unknown>>(
+  data: T,
+  pick: WardrobePick | null | undefined,
+): T {
+  if (!pick) return data;
+  const extensions = record(data.extensions);
+  const { form, outfit } = resolveActiveWardrobe(extensions.wardrobe, pick);
+  if (!form && !outfit) return data;
+
+  let appearance = text(extensions.appearance) || text(data.appearance);
+  let tagsOn = extensions.imageAppearanceEnabled === true;
+  let tags = text(extensions.imageAppearance);
+  let negative = text(extensions.imageNegativeTags);
+
+  if (form) {
+    appearance = text(form.prose);
+    tagsOn = itemTagsOn(form);
+    tags = tagsOn ? text(form.imageTags) : "";
+    negative = tagsOn ? text(form.imageNegativeTags) : "";
+  }
+
+  if (outfit) {
+    appearance = [appearance, wardrobeOutfitLine(outfit)].filter(Boolean).join("\n\n");
+    const outfitOn = itemTagsOn(outfit);
+    if (tagsOn && tags) tags = joinTags(tags, (outfitOn && text(outfit.imageTags)) || text(outfit.prose));
+    const outfitNegative = outfitOn ? text(outfit.imageNegativeTags) : "";
+    if (outfitNegative) {
+      negative = joinTags(tagsOn ? negative : "", outfitNegative);
+      // Negatives only count under the checkmark. Ticking it with empty tags keeps the prose fallback.
+      if (!tagsOn) {
+        tagsOn = true;
+        tags = "";
+      }
+    }
+  }
+
+  const projectedExtensions: Record<string, unknown> = {
+    ...extensions,
+    appearance,
+    imageAppearanceEnabled: tagsOn,
+    imageAppearance: tags,
+    imageNegativeTags: negative,
+    wardrobeActive: {
+      form: form ? { id: form.id, name: form.name } : null,
+      outfit: outfit ? { id: outfit.id, name: outfit.name, prose: text(outfit.prose) } : null,
+    },
+  };
+  const projected: Record<string, unknown> = { ...data, extensions: projectedExtensions };
+  // Legacy imports also carry Appearance at the top level; keep older readers on the same text.
+  if (Object.hasOwn(data, "appearance")) projected.appearance = appearance;
+  return projected as T;
+}
+
+/** The `{{outfit}}` text for a projected card: the worn outfit's line, or "". */
+export function activeWardrobeOutfitText(data: unknown): string {
+  const active = record(record(record(data).extensions).wardrobeActive);
+  const outfit = record(active.outfit);
+  return wardrobeOutfitLine({ name: text(outfit.name), prose: text(outfit.prose) });
+}

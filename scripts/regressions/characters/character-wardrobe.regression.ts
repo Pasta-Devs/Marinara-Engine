@@ -1,0 +1,149 @@
+import assert from "node:assert/strict";
+import {
+  activeWardrobeOutfitText,
+  applyCardWardrobe,
+  applyCharacterCardFieldAlternatives,
+  normalizeWardrobeItems,
+  readChatWardrobePick,
+  readImageAppearanceOverride,
+  readImageNegativeTags,
+  setChatWardrobePick,
+} from "../../../packages/shared/src/index.js";
+
+const wardrobe = {
+  items: [
+    {
+      id: "pj",
+      name: "Pyjamas",
+      mode: "outfit",
+      prose: "Green cat-print pyjamas.",
+      imageTags: "pajamas, animal print",
+      imageNegativeTags: "shoes",
+      imageTagsEnabled: true,
+    },
+    { id: "coat", name: "Coat", mode: "outfit", prose: "A long grey coat." },
+    {
+      id: "esper",
+      name: "Esper overdrive",
+      mode: "transformation",
+      prose: "Floating, eyes glowing green.",
+      imageTags: "levitation, glowing eyes",
+      imageNegativeTags: "standing",
+      imageTagsEnabled: true,
+    },
+    { id: "wolf", name: "Wolf", mode: "transformation", prose: "A grey wolf." },
+  ],
+};
+const card = {
+  name: "Tatsumaki",
+  extensions: {
+    appearance: "Petite, green hair.",
+    imageAppearance: "1girl, petite, green hair",
+    imageNegativeTags: "bangs",
+    imageAppearanceEnabled: true,
+    wardrobe,
+  },
+};
+const ext = (data: Record<string, unknown>) => data.extensions as Record<string, unknown>;
+const imageTags = (data: Record<string, unknown>) =>
+  readImageAppearanceOverride(ext(data), ext(data).appearance as string);
+
+// Nothing picked, or only unknown / mismatched ids: the very same card object.
+assert.equal(applyCardWardrobe(card, null), card);
+assert.equal(applyCardWardrobe(card, { outfitId: "missing" }), card);
+assert.equal(applyCardWardrobe(card, { formId: "pj", outfitId: "esper" }), card, "mode must match the slot");
+
+// Outfit with ticked tags: Appearance gains the line, tags and negatives are appended / merged.
+const pj = applyCardWardrobe(card, { outfitId: "pj" });
+assert.equal(ext(pj).appearance, "Petite, green hair.\n\nOutfit (Pyjamas): Green cat-print pyjamas.");
+assert.equal(imageTags(pj), "1girl, petite, green hair, pajamas, animal print");
+assert.equal(readImageNegativeTags(ext(pj)), "bangs, shoes");
+assert.equal(activeWardrobeOutfitText(pj), "Outfit (Pyjamas): Green cat-print pyjamas.");
+assert.equal(card.extensions.appearance, "Petite, green hair.", "the authored card is not mutated");
+
+// Outfit without tags: its prose is appended to the card's tags so the picture still shows it.
+const coat = applyCardWardrobe(card, { outfitId: "coat" });
+assert.equal(imageTags(coat), "1girl, petite, green hair, A long grey coat.");
+assert.equal(readImageNegativeTags(ext(coat)), "bangs");
+
+// Card tags off: image prompts read the prose, which already carries the outfit line.
+const proseCard = { ...card, extensions: { ...card.extensions, imageAppearanceEnabled: false } };
+const proseCoat = applyCardWardrobe(proseCard, { outfitId: "coat" });
+assert.equal(imageTags(proseCoat), "Petite, green hair.\n\nOutfit (Coat): A long grey coat.");
+assert.equal(readImageNegativeTags(ext(proseCoat)), null);
+// ...and an outfit's negatives tick the checkmark without replacing the prose with empty tags.
+const prosePj = applyCardWardrobe(proseCard, { outfitId: "pj" });
+assert.equal(imageTags(prosePj), "Petite, green hair.\n\nOutfit (Pyjamas): Green cat-print pyjamas.");
+assert.equal(readImageNegativeTags(ext(prosePj)), "shoes", "the card's switched-off negatives stay out");
+
+// Form replaces Appearance, tags and negatives.
+const esper = applyCardWardrobe(card, { formId: "esper" });
+assert.equal(ext(esper).appearance, "Floating, eyes glowing green.");
+assert.equal(imageTags(esper), "levitation, glowing eyes");
+assert.equal(readImageNegativeTags(ext(esper)), "standing");
+assert.equal(activeWardrobeOutfitText(esper), "");
+
+// Form without its own tags falls back to its prose, never the card's tags (another look).
+const wolf = applyCardWardrobe(card, { formId: "wolf" });
+assert.equal(imageTags(wolf), "A grey wolf.");
+assert.equal(readImageNegativeTags(ext(wolf)), null);
+
+// Form + outfit: the outfit goes on top of the form.
+const both = applyCardWardrobe(card, { formId: "esper", outfitId: "pj" });
+assert.equal(ext(both).appearance, "Floating, eyes glowing green.\n\nOutfit (Pyjamas): Green cat-print pyjamas.");
+assert.equal(imageTags(both), "levitation, glowing eyes, pajamas, animal print");
+assert.equal(readImageNegativeTags(ext(both)), "standing, shoes");
+assert.deepEqual(ext(both).wardrobeActive, {
+  form: { id: "esper", name: "Esper overdrive" },
+  outfit: { id: "pj", name: "Pyjamas", prose: "Green cat-print pyjamas." },
+});
+
+// Legacy top-level appearance follows the projection.
+const legacy = applyCardWardrobe({ ...card, appearance: "old" }, { outfitId: "coat" });
+assert.equal(legacy.appearance, ext(legacy).appearance);
+
+// An Appearance alternative is the base an outfit adds to.
+const withAlternative = {
+  ...card,
+  extensions: {
+    ...card.extensions,
+    cardFieldAlternatives: [{ id: "alt", field: "appearance", value: "Older, long hair.", chatIds: ["c1"] }],
+  },
+};
+const altThenOutfit = applyCardWardrobe(applyCharacterCardFieldAlternatives(withAlternative, "c1"), {
+  outfitId: "coat",
+});
+assert.equal(ext(altThenOutfit).appearance, "Older, long hair.\n\nOutfit (Coat): A long grey coat.");
+
+// Lenient normalization: a broken item drops alone, duplicates keep the first.
+assert.deepEqual(
+  normalizeWardrobeItems({
+    items: [
+      { id: "a", name: "A", mode: "outfit" },
+      { id: "b", mode: "hat" },
+      { id: "a", name: "dup", mode: "outfit" },
+    ],
+  }).map((item) => [item.id, item.name, item.prose]),
+  [["a", "A", ""]],
+);
+assert.deepEqual(normalizeWardrobeItems("not json"), []);
+assert.equal(
+  normalizeWardrobeItems({ items: [{ id: "x", name: "y".repeat(80), mode: "outfit" }] })[0]!.name.length,
+  60,
+);
+
+// Chat picks: per entity and slot, cleared slots and empty maps leave the metadata.
+let metadata: Record<string, unknown> = { other: 1 };
+metadata = setChatWardrobePick(metadata, "character", "t", "outfit", "pj");
+metadata = setChatWardrobePick(metadata, "character", "t", "form", "esper");
+metadata = setChatWardrobePick(metadata, "persona", "t", "outfit", "gym");
+assert.deepEqual(readChatWardrobePick(metadata, "character", "t"), { outfitId: "pj", formId: "esper" });
+assert.deepEqual(readChatWardrobePick(JSON.stringify(metadata), "persona", "t"), { outfitId: "gym" });
+metadata = setChatWardrobePick(metadata, "character", "t", "form", null);
+assert.deepEqual(readChatWardrobePick(metadata, "character", "t"), { outfitId: "pj" });
+metadata = setChatWardrobePick(metadata, "character", "t", "outfit", null);
+metadata = setChatWardrobePick(metadata, "persona", "t", "outfit", null);
+assert.deepEqual(metadata, { other: 1 });
+assert.equal(readChatWardrobePick(null, "character", "t"), null);
+
+console.log("character wardrobe regression passed");
