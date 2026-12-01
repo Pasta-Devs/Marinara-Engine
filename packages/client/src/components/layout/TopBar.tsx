@@ -30,7 +30,7 @@ import {
 import { createPortal } from "react-dom";
 import { preloadRightPanel } from "./right-panel-panels";
 import { useTranslation } from "react-i18next";
-import { selectSidebarShown, useUIStore } from "../../stores/ui.store";
+import { selectSettingsShown, selectSidebarShown, useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
 import { cn } from "../../lib/utils";
 import { SpotifyMiniPlayer } from "../spotify/SpotifyMiniPlayer";
@@ -136,6 +136,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
   const closeRightPanel = useUIStore((s) => s.closeRightPanel);
   const rightPanel = useUIStore((s) => s.rightPanel);
   const rightPanelOpen = useUIStore((s) => s.rightPanelOpen);
+  const settingsShown = useUIStore(selectSettingsShown);
   // Desktop only: with the sidebar docked on the left, the bar mirrors (panel buttons left, Home right).
   const sidebarOnLeft = useUIStore((s) => s.sidebarSide === "left") && !mobileTopbarNavigation;
   const activeChatId = useChatStore((s) => s.activeChatId);
@@ -349,7 +350,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       icon: <Settings size={16} />,
       iconClassName: "mari-panel-gradient--settings text-[var(--mari-panel-gradient-start)]",
       label: localize("Settings"),
-      active: rightPanelOpen && rightPanel === "settings",
+      active: settingsShown,
       onSelect: () => handleRightPanelClick("settings"),
     },
   ];
@@ -603,11 +604,11 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
           onClick={() => handleRightPanelClick("settings")}
           data-tour="panel-settings"
           data-topbar-hover-key="settings"
-          aria-pressed={rightPanelOpen && rightPanel === "settings"}
+          aria-pressed={settingsShown}
           className={cn(
             TOPBAR_PANEL_BUTTON_CLASS,
             PHONE_OVERFLOW_HIDDEN_CLASS,
-            rightPanelOpen && rightPanel === "settings"
+            settingsShown
               ? cn(TOPBAR_ACTIVE_BUTTON_CLASS, "text-gray-300")
               : cn(
                   "text-[var(--muted-foreground)] hover:text-gray-300",
@@ -617,7 +618,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
           title={localize("Settings")}
         >
           <Settings size={15} className={TOPBAR_ACCENT_ICON_CLASS} />
-          {rightPanelOpen && rightPanel === "settings" && (
+          {settingsShown && (
             <span className="absolute -bottom-0.5 left-1/2 h-0.5 w-3 -translate-x-1/2 rounded-full bg-gradient-to-r from-gray-400 to-gray-500" />
           )}
         </button>

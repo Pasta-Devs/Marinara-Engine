@@ -131,7 +131,7 @@ import { cn } from "../../lib/utils";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useChatStore } from "../../stores/chat.store";
 import { useSidecarStore } from "../../stores/sidecar.store";
-import { useUIStore } from "../../stores/ui.store";
+import { selectSettingsShown, useUIStore } from "../../stores/ui.store";
 import { InlineGhostText } from "../ui/InlineGhostText";
 import {
   getCommandCenterCategoryVisual,
@@ -406,7 +406,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   const openAgentId = useUIStore((state) => state.agentDetailId);
   const settingsTab = useUIStore((state) => state.settingsTab);
   const settingsTargetControlId = useUIStore((state) => state.settingsTargetControlId);
-  const settingsPanelVisible = useUIStore((state) => state.rightPanelOpen && state.rightPanel === "settings");
+  const settingsPanelVisible = useUIStore(selectSettingsShown);
   const agentCatalogOpen = useUIStore((state) => state.agentCatalogOpen);
 
   const { idleGreeting, categoryLabels, chatModeLabels, filterLabels, groupLabels, contextLabels } = useOmnibarLabels(
