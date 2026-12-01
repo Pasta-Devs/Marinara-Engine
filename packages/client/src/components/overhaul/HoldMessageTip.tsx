@@ -100,6 +100,17 @@ export function HoldMessageTip({ armed, mode }: { armed: boolean; mode: string }
   useEffect(() => {
     if (open && (covered || keyboardOpen)) setOpen(false);
   }, [covered, keyboardOpen, open]);
+  // A press anywhere else means you are busy with something (the persona picker opened under it and both were half
+  // hidden, QC panel Dec 1, p1-08): it steps aside without counting as read.
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && tipRef.current?.contains(event.target)) return;
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [open]);
 
   const dismiss = () => {
     markHoldTipSeen();

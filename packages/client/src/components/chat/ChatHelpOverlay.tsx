@@ -47,7 +47,6 @@ import {
   CHAT_HELP_OPEN_REQUEST_EVENT,
   closeChatHelp,
   readChatHelpEventMode,
-  requestChatHelp,
 } from "../../lib/chat-help-events";
 import { getChatHelpTargets, type ChatHelpTargetDefinition, type ChatHelpTargetId } from "../../lib/chat-help-targets";
 import { orderChatTools, useChatToolsMenuStore } from "../../stores/chat-tools-menu.store";
@@ -56,8 +55,6 @@ import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import { useOverhaulLook, useOverhaulMobile } from "../../stores/overhaul.store";
 import { releaseFirstRunSlot, useFirstRunQueue } from "../../lib/first-run-queue";
 import { useUIStore } from "../../stores/ui.store";
-import { useDeviceWalkthroughDue } from "../../hooks/use-device-walkthrough-due";
-import { hasSeenModeWalkthrough, useWalkthroughDevice, useWalkthroughRecord } from "../../lib/walkthroughs";
 import { NEUTRAL_PANEL_SHELL } from "../ui/neutral-surface-styles";
 import { TrackerPanelIcon } from "../ui/TrackerPanelIcon";
 
@@ -678,45 +675,15 @@ function measurementsSignature(rootRect: Rect | null, surfaces: Rect[], targets:
 }
 
 /**
- * Whether a mode's help would open by itself in this chat (QC panel 2, D1). It opens at most once, right after a
- * chat starts: on a computer only in a chat you have not written in yet (a long-running chat never gets it), and on
- * a phone or tablet the first time the mode opens there. ChatArea uses this so the "settings live here" tip waits
- * for the first reply instead of taking the help's place.
+ * A mode's help, opened only by its ? button (or a request such as a Settings > Replay). It used to open by itself the
+ * first time a mode was used, on top of the tour and the first reply's tips; a newcomer met three teaching layers in
+ * the first minute of a chat (QC panel Dec 1, #6), so it now waits to be asked.
  */
-export function useChatHelpDue(mode: ChatMode | null, isFirstChat: boolean, hasUserMessages: boolean): boolean {
-  const seenModes = useUIStore((state) => state.chatHelpSeenModes ?? []);
-  const hidden = useUIStore((state) => state.chatHelpButtonHidden ?? false);
-  const device = useWalkthroughDevice();
-  useWalkthroughRecord();
-  if (!mode || hidden || hasSeenModeWalkthrough(mode, device)) return false;
-  if (device !== "desktop") return true;
-  return !hasUserMessages && (isFirstChat || !seenModes.includes(mode));
-}
-
-function ChatHelpOverlayInner({
-  mode,
-  activeChatId,
-  isFirstChat,
-  hasUserMessages,
-  autoOpenBlocked,
-}: {
-  mode: ChatMode;
-  activeChatId: string;
-  isFirstChat: boolean;
-  /** The chat already holds a message you wrote: on a computer the help no longer opens by itself. */
-  hasUserMessages: boolean;
-  autoOpenBlocked: boolean;
-}) {
+function ChatHelpOverlayInner({ mode }: { mode: ChatMode; activeChatId?: string }) {
   const { t } = useTranslation();
-  const seenModes = useUIStore((state) => state.chatHelpSeenModes ?? []);
   const chatHelpButtonHidden = useUIStore((state) => state.chatHelpButtonHidden ?? false);
   const markChatHelpSeen = useUIStore((state) => state.markChatHelpSeen);
   const setChatHelpButtonHidden = useUIStore((state) => state.setChatHelpButtonHidden);
-  const walkthroughDevice = useWalkthroughDevice();
-  // Read so a Settings > Replay re-arms the help without a reload.
-  const walkthroughRecord = useWalkthroughRecord();
-  // The device walkthrough goes first; this mode's help waits until it is done.
-  const deviceTourDue = useDeviceWalkthroughDue();
   const [open, setOpen] = useState(false);
   const [rootRect, setRootRect] = useState<Rect | null>(null);
   const [surfaces, setSurfaces] = useState<Rect[]>([]);
@@ -727,27 +694,7 @@ function ChatHelpOverlayInner({
   const overlayRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const measurementSignatureRef = useRef("");
-  const autoOpenedChatRef = useRef<string | null>(null);
-  // Turning a tablet changes which device's walkthrough applies; that is not the moment to open help over
-  // whatever you are doing (it popped over a character editor: keyboard QC round 2, TP13).
-  const firstWalkthroughDeviceRef = useRef(walkthroughDevice);
   const maskId = `chat-help-mask-${useId().replace(/:/gu, "")}`;
-  // Typing in this chat's composer (or sending) on this visit means you are busy: the help never pops up over that
-  // (QC panel 2, D1: it opened after about 20 messages in a long session).
-  const [actedInChat, setActedInChat] = useState<string | null>(null);
-  const actedThisVisit = actedInChat === activeChatId;
-  useEffect(() => {
-    if (actedThisVisit) return;
-    const handleInput = (event: Event) => {
-      const target = event.target;
-      if (!(target instanceof HTMLElement) || !target.matches("textarea, input, [contenteditable='true']")) return;
-      if (!target.closest(`[data-chat-mode="${mode}"]`)) return;
-      setActedInChat(activeChatId);
-    };
-    document.addEventListener("input", handleInput, true);
-    return () => document.removeEventListener("input", handleInput, true);
-  }, [actedThisVisit, activeChatId, mode]);
-
   useEffect(() => {
     const handleOpen = (event: Event) => {
       if (chatHelpButtonHidden || readChatHelpEventMode(event) !== mode) return;
@@ -763,72 +710,6 @@ function ChatHelpOverlayInner({
       window.removeEventListener(CHAT_HELP_CLOSE_EVENT, handleClose);
     };
   }, [chatHelpButtonHidden, mode]);
-
-  const autoOpenBlockedRef = useRef(autoOpenBlocked);
-  autoOpenBlockedRef.current = autoOpenBlocked;
-  const hasUserMessagesRef = useRef(hasUserMessages);
-  hasUserMessagesRef.current = hasUserMessages;
-  useEffect(() => {
-    // Each kind of device shows a mode's help once. A computer keeps the original rule (the first chat of
-    // that mode, or a replay from Settings); a phone or tablet shows it the first time that mode opens there,
-    // so someone who has used the mode on a PC for months still learns where its controls sit on touch.
-    // A computer leaves out chats you have already written in, without marking the help seen, so your next new
-    // chat of this mode still gets it (QC panel 2, D1).
-    const seenHere = hasSeenModeWalkthrough(mode, walkthroughDevice);
-    const due = walkthroughDevice !== "desktop" || (!hasUserMessages && (isFirstChat || !seenModes.includes(mode)));
-    if (
-      chatHelpButtonHidden ||
-      autoOpenBlocked ||
-      actedThisVisit ||
-      walkthroughDevice !== firstWalkthroughDeviceRef.current ||
-      deviceTourDue ||
-      seenHere ||
-      !due ||
-      autoOpenedChatRef.current === activeChatId
-    ) {
-      return;
-    }
-    // The chat can still be sliding in (the phone layout opens it from the chat list), so wait for it to
-    // have a size instead of giving up on the first look.
-    let tries = 0;
-    let timer = 0;
-    const attempt = () => {
-      // Read again at open time: messages that finished loading during the wait cancel it (QC panel 3, H1).
-      if (autoOpenBlockedRef.current || (walkthroughDevice === "desktop" && hasUserMessagesRef.current)) return;
-      const root = document.querySelector<HTMLElement>(`[data-chat-mode="${mode}"]`);
-      if (!root || root.getBoundingClientRect().width <= 1) {
-        if (++tries < 20) timer = window.setTimeout(attempt, 300);
-        return;
-      }
-      // Only over the chat you are looking at: not a kept-alive tab behind an editor, and never while you
-      // type somewhere else.
-      const focused = document.activeElement;
-      const typingElsewhere =
-        focused instanceof HTMLElement &&
-        focused.matches("input, textarea, [contenteditable='true']") &&
-        !root.contains(focused);
-      if (root.getClientRects().length === 0 || typingElsewhere) return;
-      autoOpenedChatRef.current = activeChatId;
-      // It opens by itself only once: leaving without its own exit must not bring it back on every visit.
-      markChatHelpSeen(mode);
-      requestChatHelp(mode);
-    };
-    timer = window.setTimeout(attempt, 600);
-    return () => window.clearTimeout(timer);
-  }, [
-    activeChatId,
-    actedThisVisit,
-    autoOpenBlocked,
-    chatHelpButtonHidden,
-    hasUserMessages,
-    deviceTourDue,
-    isFirstChat,
-    markChatHelpSeen,
-    mode,
-    seenModes,
-    walkthroughDevice,
-    walkthroughRecord,
-  ]);
 
   useEffect(() => {
     if (!open) return;

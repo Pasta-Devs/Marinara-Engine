@@ -91,7 +91,7 @@ In the new layout on a phone or tablet, swipes and long-presses replace the butt
 
 Turn the swipes off with **Swipe gestures on touch screens** in **Settings › Shortcuts › Touch Gestures**. Long-press keeps working either way. See [Shortcuts and Gestures](../home/shortcuts-and-gestures.md#turning-swipes-off).
 
-The first time Marinara opens on a phone, tablet or computer, a short walkthrough shows where things are on that kind of device, including these gestures on touch screens. Each chat mode also shows its tips the first time it opens there. Replay any of them from **Settings › General › Confirmations & Help › Walkthroughs**.
+The first time Marinara opens on a phone, tablet or computer, a short walkthrough shows where things are on that kind of device, including these gestures on touch screens. After a chat's first reply, one small tip may show; a chat shows at most one a visit. Each chat mode's help opens from the **?** button in the chat. Replay any of them from **Settings › General › Confirmations & Help › Walkthroughs**.
 
 ## Regenerate, continue and retry
 

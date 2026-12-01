@@ -12,7 +12,7 @@ import { useTrackAchievement } from "../../hooks/use-achievements";
 import { docsLanguageKeys, useDocsLanguage, type DocsLanguageStatus } from "../../hooks/use-docs-language";
 import { api } from "../../lib/api-client";
 import { motion } from "framer-motion";
-import { BookOpen, ChevronRight } from "lucide-react";
+import { BookOpen, ChevronRight, GraduationCap } from "lucide-react";
 import { toast } from "sonner";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -26,6 +26,8 @@ import { LanguagePicker } from "../ui/LanguagePicker";
 import { useOverhaulStore, type OverhaulSettingsTab } from "../../stores/overhaul.store";
 import { useWalkthroughDevice, type WalkthroughDevice } from "../../lib/walkthroughs";
 import { answerAiBasicsOffer } from "../../lib/guide-quests-progress";
+import { AI_BASICS_QUESTS } from "../../lib/guide-quests";
+import { startGuideQuest } from "../../stores/guide-card.store";
 import { useDeviceWalkthroughDue } from "../../hooks/use-device-walkthrough-due";
 import { openLibrarySection } from "../overhaul/library-navigation";
 
@@ -308,7 +310,8 @@ const OVERHAUL_STEPS: TourStep[] = [
     side: "left",
     besideTarget: true,
     openPanel: "settings",
-    overhaulSettingsTab: "data",
+    // General, not Data: Data's page ends in Delete data, no place to land a newcomer (QC panel Dec 1, p1-04).
+    overhaulSettingsTab: "general",
     phoneSettingsSection: "sillytavern-import",
     sprite: { pose: "thinking" },
   },
@@ -1054,7 +1057,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
   // Skip (and Escape) end the tour without its achievement, and do not follow it with the "New to AI chat?"
   // offer right away: it asks once later, after the first Main model is set. The tour also stays in Things to try.
   const finish = useCallback(
-    (skipped: boolean) => {
+    (skipped: boolean, teachBasics = false) => {
       // Phones and tablets: a step may have slid the sidebar page open; the tour leaves the screen clear.
       useOverhaulStore.getState().setMobileSidePageOpen(false);
       if (tourSettingsTabRef.current) {
@@ -1076,7 +1079,12 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
         answerAiBasicsOffer("later");
         return;
       }
+      // The tour's last card already offered the AI basics, so the "New to AI chat?" window does not open
+      // right after it as a second layer (QC panel Dec 1, #6). The basics stay in Home's Things to try.
+      answerAiBasicsOffer(teachBasics ? "taught" : "skipped");
+      useUIStore.setState({ aiBasicsOfferAnswered: true });
       trackAchievement.mutate("tutorial_completed");
+      if (teachBasics) startGuideQuest(AI_BASICS_QUESTS[0]!.id);
     },
     [device, kind, setCompleted, trackAchievement],
   );
@@ -1091,6 +1099,10 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       setStep((s) => s + 1);
     }
   }, [isLast, commitDocsLanguage, finish]);
+  const teachBasics = useCallback(() => {
+    commitDocsLanguage();
+    finish(false, true);
+  }, [commitDocsLanguage, finish]);
 
   // A step whose control isn't on screen yet (the sidebar is still switching views) keeps the card where
   // the last step put it for that moment, instead of centering it and then jumping beside the control
@@ -1178,6 +1190,13 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
         onChange={setDocsLanguagePick}
         options={docsLanguageOptions.length > 0 ? docsLanguageOptions : [{ code: "en", label: "English" }]}
       />
+      {kind === "full" && isLast ? (
+        // The AI basics offer, inside the tour's last card instead of a window of its own after it.
+        <button type="button" onClick={teachBasics} className={TUTORIAL_DOCUMENTATION_BUTTON_CLASS}>
+          <GraduationCap size="1rem" />
+          {localizeUi("onboarding.aiBasics.button")}
+        </button>
+      ) : null}
     </div>
   ) : undefined;
 

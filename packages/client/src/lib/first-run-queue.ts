@@ -13,17 +13,38 @@ import { useUIStore } from "../stores/ui.store";
 import { useOverhaulStore } from "../stores/overhaul.store";
 import { useDialogStore } from "../stores/dialog.store";
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../stores/floating-window.store";
+import { useChatStore } from "../stores/chat.store";
+import { isAnyLayerOpen } from "./layer-stack";
 
 /** Surfaces that open by themselves. */
 export type FirstRunSurface = "chat-settings-tip" | "chat-help" | "hold-tip" | "rp-enter-tip" | "ai-basics-offer";
 
 export const useFirstRunQueue = create<{ showing: FirstRunSurface | null }>(() => ({ showing: null }));
 
-/** Takes the slot for `id`. False while another surface holds it. */
+/**
+ * Tips that open by themselves after a reply. One of them per chat per session: on a phone the "settings live here"
+ * tip and the "Hold a message for more" tip came one after the other over the first reply (QC panel Dec 1, #6). The
+ * other waits for another chat or a later visit.
+ */
+const CHAT_TIPS: ReadonlySet<FirstRunSurface> = new Set(["chat-settings-tip", "hold-tip"]);
+const chatsWithTip = new Set<string>();
+
+/**
+ * Takes the slot for `id`. False while another surface holds it, while a menu, popover or window is open (a tip
+ * opened beside the persona picker and both were half hidden, QC panel Dec 1, p1-08), or, for a chat tip, when this
+ * chat already showed one this session.
+ */
 export function claimFirstRunSlot(id: FirstRunSurface): boolean {
   const { showing } = useFirstRunQueue.getState();
-  if (showing && showing !== id) return false;
-  if (showing !== id) useFirstRunQueue.setState({ showing: id });
+  if (showing === id) return true;
+  if (showing) return false;
+  if (isAnyLayerOpen()) return false;
+  if (CHAT_TIPS.has(id)) {
+    const chatId = useChatStore.getState().activeChatId;
+    if (chatId && chatsWithTip.has(chatId)) return false;
+    if (chatId) chatsWithTip.add(chatId);
+  }
+  useFirstRunQueue.setState({ showing: id });
   return true;
 }
 
