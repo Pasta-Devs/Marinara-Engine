@@ -6,6 +6,8 @@ import {
 // ──────────────────────────────────────────────
 // Routes: Backup
 // ──────────────────────────────────────────────
+import { personaWriteFromEncoded } from "../services/personas/persona-card-storage.js";
+import { flatPersonaRow } from "../services/storage/characters.storage.js";
 import {
   maskConnectionHeaderSecrets,
   resolveConnectionHeaderPlaceholders,
@@ -1778,7 +1780,8 @@ async function buildProfileExportEnvelope(
     }),
   );
 
-  const allPersonaRows = await chars.listPersonas();
+  // Profile exports keep the flat persona row (legacy readers import it).
+  const allPersonaRows = (await chars.listPersonas()).map(flatPersonaRow);
   const allPersonas = await Promise.all(
     (allPersonaRows as any[]).map(async (p: any) => {
       let avatarBase64: string | null = null;
@@ -4678,10 +4681,9 @@ export async function backupRoutes(app: FastifyInstance) {
             try {
               emitLegacyProgress("personas", "Importing personas");
               const created = await chars.createPersona(
-                p.name,
-                p.description ?? "",
-                undefined,
-                {
+                personaWriteFromEncoded({
+                  name: p.name,
+                  description: p.description ?? "",
                   comment: p.comment,
                   creator: p.creator,
                   personaVersion: p.personaVersion,
@@ -4718,8 +4720,8 @@ export async function backupRoutes(app: FastifyInstance) {
                   aboutMe: typeof p.aboutMe === "string" ? p.aboutMe : "",
                   convoBehavior: typeof p.convoBehavior === "string" ? p.convoBehavior : "",
                   avatarCrop: typeof p.avatarCrop === "string" ? p.avatarCrop : JSON.stringify(p.avatarCrop ?? null),
-                },
-                normalizeTimestampOverrides({ createdAt: p.createdAt, updatedAt: p.updatedAt }),
+                }),
+                { timestampOverrides: normalizeTimestampOverrides({ createdAt: p.createdAt, updatedAt: p.updatedAt }) },
               );
               stats.personas++;
 

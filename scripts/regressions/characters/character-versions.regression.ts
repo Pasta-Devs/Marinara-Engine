@@ -8,7 +8,9 @@ import { characterDataSchema } from "../../../packages/shared/src/schemas/charac
 import {
   bumpCardVersion,
   createCharactersStorage,
+  flatPersonaRow,
 } from "../../../packages/server/src/services/storage/characters.storage.js";
+import { personaWriteFromEncoded } from "../../../packages/server/src/services/personas/persona-card-storage.js";
 import { createChatPresetsStorage } from "../../../packages/server/src/services/storage/chat-presets.storage.js";
 
 const storageRoot = mkdtempSync(join(tmpdir(), "marinara-character-versions-"));
@@ -85,38 +87,41 @@ try {
   assert.equal(characterVersionsAfterReset.length, 1);
   assert.equal(characterVersionsAfterReset[0]?.isCurrent, true);
   assert.equal(characterVersionsAfterReset[0]?.revision, 1);
-  const versionControlPersona = await characterStorage.createPersona(
-    "Version control persona",
-    "Regression fixture",
-    undefined,
-    { personaVersion: "1.0" },
-  );
-  assert.ok(versionControlPersona);
-  assert.equal(versionControlPersona.personaVersion, "1.0");
-  assert.equal(versionControlPersona.versioningEnabled, "true");
-  const editedVersionControlPersona = await characterStorage.updatePersona(versionControlPersona.id, {
-    description: "First automatic version bump",
+  const versionControlPersona = await characterStorage.createPersona({
+    persona: { name: "Version control persona", description: "Regression fixture", personaVersion: "1.0" },
   });
-  assert.equal(editedVersionControlPersona?.personaVersion, "1.1");
-  await characterStorage.updatePersona(versionControlPersona.id, { versioningEnabled: "false" });
+  assert.ok(versionControlPersona);
+  assert.equal(versionControlPersona.data.character_version, "1.0");
+  assert.equal(flatPersonaRow(versionControlPersona).versioningEnabled, "true");
+  const editedVersionControlPersona = await characterStorage.updatePersona(versionControlPersona.id, {
+    persona: { description: "First automatic version bump" },
+  });
+  assert.equal(editedVersionControlPersona?.data.character_version, "1.1");
+  await characterStorage.updatePersona(
+    versionControlPersona.id,
+    personaWriteFromEncoded({ versioningEnabled: "false" }),
+  );
   const personaSavedCountBeforeDisabledEdit = (
     await characterStorage.listPersonaVersions(versionControlPersona.id)
   ).filter((version) => !version.isCurrent).length;
   const disabledVersionControlPersona = await characterStorage.updatePersona(versionControlPersona.id, {
-    personality: "This edit is deliberately not versioned",
+    persona: { personality: "This edit is deliberately not versioned" },
   });
-  assert.equal(disabledVersionControlPersona?.personaVersion, "1.1");
+  assert.equal(disabledVersionControlPersona?.data.character_version, "1.1");
   assert.equal(
     (await characterStorage.listPersonaVersions(versionControlPersona.id)).filter((version) => !version.isCurrent)
       .length,
     personaSavedCountBeforeDisabledEdit,
   );
-  await characterStorage.updatePersona(versionControlPersona.id, { versioningEnabled: "true" });
+  await characterStorage.updatePersona(
+    versionControlPersona.id,
+    personaWriteFromEncoded({ versioningEnabled: "true" }),
+  );
   const reenabledVersionControlPersona = await characterStorage.updatePersona(versionControlPersona.id, {
-    scenario: "Automatic versioning is active again",
+    persona: { scenario: "Automatic versioning is active again" },
   });
-  assert.equal(reenabledVersionControlPersona?.personaVersion, "1.2");
-  await characterStorage.updatePersona(versionControlPersona.id, { personaVersion: "2.0" });
+  assert.equal(reenabledVersionControlPersona?.data.character_version, "1.2");
+  await characterStorage.updatePersona(versionControlPersona.id, { persona: { personaVersion: "2.0" } });
   const personaVersionsBeforeReset = await characterStorage.listPersonaVersions(versionControlPersona.id);
   const savedPersonaVersion = personaVersionsBeforeReset.find((version) => !version.isCurrent);
   assert.ok(savedPersonaVersion);
@@ -128,7 +133,7 @@ try {
   assert.equal(renamedPersonaVersion?.version, "1.0-fixed");
   assert.equal(renamedPersonaVersion?.data.personaVersion, "1.0-fixed");
   const resetPersona = await characterStorage.resetPersonaVersions(versionControlPersona.id);
-  assert.equal(resetPersona?.personaVersion, "1.0");
+  assert.equal(resetPersona?.data.character_version, "1.0");
   const personaVersionsAfterReset = await characterStorage.listPersonaVersions(versionControlPersona.id);
   assert.equal(personaVersionsAfterReset.length, 1);
   assert.equal(personaVersionsAfterReset[0]?.isCurrent, true);

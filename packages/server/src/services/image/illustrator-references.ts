@@ -1,4 +1,9 @@
-import { readImageAppearanceOverride, stripMacroComments, type ImagePromptMode } from "@marinara-engine/shared";
+import {
+  readCardFields,
+  readImageAppearanceOverride,
+  stripMacroComments,
+  type ImagePromptMode,
+} from "@marinara-engine/shared";
 import { readPreferredFullBodySpriteBase64 } from "../game/sprite.service.js";
 import { readAvatarBase64 } from "../game/game-asset-generation.js";
 import { readFile } from "node:fs/promises";
@@ -517,12 +522,8 @@ export async function readRecordedReferenceImages(args: {
   lorebookImagePaths?: readonly string[];
   charactersStore: {
     getById: (id: string) => Promise<CharacterRowLike | null>;
-    getPersona: (id: string) => Promise<{
-      id: string;
-      avatarPath?: string | null;
-      characterSheetImageId?: string | null;
-      useCharacterSheetAsReference?: unknown;
-    } | null>;
+    /** A persona card row: `data` is the card, object or JSON text. */
+    getPersona: (id: string) => Promise<{ id: string; avatarPath?: string | null; data: unknown } | null>;
   };
   characterGallery?: CharacterGalleryReferenceStore;
   personaGallery?: PersonaGalleryReferenceStore;
@@ -558,9 +559,8 @@ export async function readRecordedReferenceImages(args: {
         ? await readPreferredPersonaReferenceImage({
             personaId: persona.id,
             avatarPath: persona.avatarPath,
-            characterSheetImageId: persona.characterSheetImageId ?? null,
-            useCharacterSheetAsReference:
-              persona.useCharacterSheetAsReference === true || persona.useCharacterSheetAsReference === "true",
+            characterSheetImageId: readCardFields(persona.data).characterSheetImageId,
+            useCharacterSheetAsReference: readCardFields(persona.data).useCharacterSheetAsReference,
             personaGallery: args.personaGallery,
             ...(args.personaSource === "sprite" ? { loaders: { avatar: () => undefined } } : {}),
           })

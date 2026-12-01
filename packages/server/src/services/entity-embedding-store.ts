@@ -15,15 +15,11 @@
 //    routes through the entity's update() path (no version snapshot, no JSON
 //    merge) and never touches updatedAt (so recency-ordered lists and the chat
 //    sidebar are not churned by background vectorization).
-import { PROFESSOR_MARI_ID, type CharacterData } from "@marinara-engine/shared";
+import { PROFESSOR_MARI_ID, readCardFields, type CharacterData } from "@marinara-engine/shared";
 import { eq } from "../db/file-query.js";
 import type { DB } from "../db/connection.js";
 import { characters, chats, lorebooks, personas, promptPresets } from "../db/schema/index.js";
-import {
-  personaRowFromStored,
-  type PersonaStorageRow,
-  type StoredPersonaRow,
-} from "./personas/persona-card-storage.js";
+import { personaRowFromStored, storedPersonaFromRow, type StoredPersonaRow } from "./personas/persona-card-storage.js";
 import { logger } from "../lib/logger.js";
 import type { EntityCandidate, EntitySearchType } from "./entity-semantic-search.js";
 
@@ -145,10 +141,14 @@ function projectCharacter(row: Row): Projection | null {
 }
 
 function projectPersona(stored: Row): Projection | null {
-  // Authored persona fields live in `data`; read them through the flat view.
-  let row: PersonaStorageRow;
+  // Authored persona fields live in the `data` card; a pre-format-11 flat row is folded first.
+  let row: ReturnType<typeof readCardFields>;
   try {
-    row = personaRowFromStored(stored as StoredPersonaRow);
+    const data =
+      typeof stored.data === "string"
+        ? stored.data
+        : storedPersonaFromRow(personaRowFromStored(stored as StoredPersonaRow)).data;
+    row = readCardFields(data);
   } catch {
     return null;
   }
@@ -163,7 +163,7 @@ function projectPersona(stored: Row): Projection | null {
       ["Scenario", row.scenario],
       ["Backstory", row.backstory],
       ["Appearance", row.appearance],
-      ["Tags", parseJsonStringArray(row.tags)],
+      ["Tags", row.tags],
     ]),
     blurb: blurb(name, row.description),
   };

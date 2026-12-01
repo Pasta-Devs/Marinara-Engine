@@ -75,7 +75,7 @@ try {
   );
   const [alice, bob, narrator] = participants;
   assert(alice && bob && narrator);
-  const persona = await characters.createPersona("Mari", "The player.");
+  const persona = await characters.createPersona({ persona: { name: "Mari", description: "The player." } });
   assert(persona);
   const presets = createPromptsStorage(db);
   const preset = await presets.create({

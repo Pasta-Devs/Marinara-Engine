@@ -162,6 +162,11 @@ import {
 } from "../services/multiplayer/fight-players.js";
 import { logger } from "../lib/logger.js";
 import { resolveVisibleGameStateAnchor } from "./generate/generate-route-utils.js";
+import { readPersonaFields } from "@marinara-engine/shared";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 /** Where a chat keeps who plays each of its party in a fight (the player or the Engine). */
 const COMBAT_CONTROLLERS_KEY = "combatControllers";
@@ -1208,7 +1213,9 @@ export async function combatDirectorRoutes(
             return reply.code(400).send({ error: "This game's ruleset does not resolve its own fights." });
           const setupPersonaId = (setup as { personaId?: string | null }).personaId ?? null;
           const personaId = chat.personaId || setupPersonaId;
-          const persona = personaId ? await createCharactersStorage(app.db).getPersona(personaId) : null;
+          const persona = personaId
+            ? await createCharactersStorage(app.db).getPersona(personaId).then(personaFieldsOrNull)
+            : null;
           const cards = meta.gameCharacterCards;
           const builds = rulesetSheetBuildsByName(definition, cards, persona?.name ?? null);
           const itemBook = rulesetReadsItems(definition)

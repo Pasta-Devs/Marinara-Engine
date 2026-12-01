@@ -198,7 +198,9 @@ try {
   // ── A persona called by a shorter name than its card ──
   // The player is never on the party list: only the roster's seed keeps their card present, so every
   // path seeds it with the card a check finds for the persona, not the persona's own name.
-  const lethariel = await createCharactersStorage(db).createPersona("Lethariel", "The player.");
+  const lethariel = await createCharactersStorage(db).createPersona({
+    persona: { name: "Lethariel", description: "The player." },
+  });
   assert.ok(lethariel);
   const ridge = await chats.create({ name: "The ridge", mode: "game", characterIds: [], personaId: lethariel.id });
   await chats.patchMetadata(ridge.id, {
@@ -220,7 +222,9 @@ try {
   // ── A persona that no longer names a card, in a game set up with it and a party ──
   // The setup asked for the player's card before the party's (gm-prompts' characterCardTargets), so the
   // first card stays the player's once the persona is renamed or deleted, or the card renamed.
-  const kae = await createCharactersStorage(db).createPersona("Kae", "The player, renamed since the setup.");
+  const kae = await createCharactersStorage(db).createPersona({
+    persona: { name: "Kae", description: "The player, renamed since the setup." },
+  });
   assert.ok(kae);
   for (const personaId of [kae.id, "a-deleted-persona"]) {
     const camp = await chats.create({ name: "The camp", mode: "game", characterIds: [], personaId });

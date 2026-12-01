@@ -254,7 +254,7 @@ export async function buildPersonaLookup(db: DB): Promise<Map<string, string>> {
   const lookup = new Map<string, string>();
   // listPersonas is newest first.
   for (const persona of await createCharactersStorage(db).listPersonas()) {
-    const key = personaLookupKey(persona.name);
+    const key = personaLookupKey(persona.data.name);
     if (key && !lookup.has(key)) lookup.set(key, persona.id);
   }
   return lookup;
@@ -510,7 +510,7 @@ async function importSTChatInto(
         : null;
       importNotes.push(
         personaId
-          ? { kind: "persona", name: (linked as { name?: string } | null)?.name || stUserName }
+          ? { kind: "persona", name: linked?.data.name || stUserName }
           : { kind: "personaMissing", name: stUserName },
       );
     }

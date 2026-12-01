@@ -1077,11 +1077,8 @@ export async function runSTBulkImport(
         try {
           const fileInfo = await stat(p.path);
           persona = await storage.createPersona(
-            p.name,
-            p.description,
-            avatarPath,
-            undefined,
-            getFileTimestampOverrides(fileInfo),
+            { persona: { name: p.name, description: p.description }, avatarPath },
+            { timestampOverrides: getFileTimestampOverrides(fileInfo) },
           );
           if (!persona) throw new Error("Failed to create persona");
         } catch (err) {

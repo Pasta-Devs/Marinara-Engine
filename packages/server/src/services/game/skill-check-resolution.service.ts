@@ -110,6 +110,11 @@ import {
   readContextAttributeScore,
   resolveSkillCheck,
 } from "./skill-check.service.js";
+import { readPersonaFields } from "@marinara-engine/shared";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 /** A check that names its difficulty only by a ladder step no ladder here has, so there is no number
  *  to roll it against. Its own class so the endpoint can answer it as the caller's mistake. */
@@ -420,7 +425,7 @@ async function findPlayerCharacterCardMatch(
 
   let personaName = "";
   try {
-    const persona = await createCharactersStorage(db).getPersona(personaId);
+    const persona = await createCharactersStorage(db).getPersona(personaId).then(personaFieldsOrNull);
     personaName = readTrimmedString(persona?.name);
   } catch (err) {
     // An unreadable persona costs the check its identity lookup, never the turn.

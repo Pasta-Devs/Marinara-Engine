@@ -20,10 +20,14 @@ import {
 import { MariDbService } from "../../../packages/server/src/services/mari-db/mari-db.service.js";
 import { sanitizeProfileTableRows } from "../../../packages/server/src/routes/backup.routes.js";
 import { projectPersona } from "../../../packages/server/src/services/personas/persona-projector.js";
-import { createCharactersStorage } from "../../../packages/server/src/services/storage/characters.storage.js";
+import {
+  createCharactersStorage,
+  flatPersonaRow,
+} from "../../../packages/server/src/services/storage/characters.storage.js";
 import {
   completePersonaRow,
   personaRowFromStored,
+  personaWriteFromEncoded,
   storedPersonaFromRow,
   type PersonaStorageRow,
   type StoredPersonaRow,
@@ -382,15 +386,15 @@ try {
     await db.insert(personas).values(storedPersonaFromRow(row));
     const storage = createCharactersStorage(db);
     await Promise.all([
-      storage.updatePersona(row.id, { description: "from the editor" }),
-      storage.updatePersona(row.id, { backstory: "from Mari" }),
-      storage.updatePersona(row.id, { appearance: "from the gallery" }),
+      storage.updatePersona(row.id, { persona: { description: "from the editor" } }),
+      storage.updatePersona(row.id, { persona: { backstory: "from Mari" } }),
+      storage.updatePersona(row.id, { persona: { appearance: "from the gallery" } }),
     ]);
     const after = await storage.getPersona(row.id);
     await db._fileStore.close();
-    assert.equal(after?.description, "from the editor", "the first concurrent update survives");
-    assert.equal(after?.backstory, "from Mari", "the second concurrent update survives");
-    assert.equal(after?.appearance, "from the gallery", "the third concurrent update survives");
+    assert.equal(after?.data.description, "from the editor", "the first concurrent update survives");
+    assert.equal(after?.data.extensions.backstory, "from Mari", "the second concurrent update survives");
+    assert.equal(after?.data.extensions.appearance, "from the gallery", "the third concurrent update survives");
   }
 
   // 13. Mari's persona.create and persona.update carry other names (they used to drop the key).
@@ -405,8 +409,12 @@ try {
     });
     assert.equal(created.ok, true, JSON.stringify(created));
     const storage = createCharactersStorage(db);
-    const [made] = (await storage.listPersonas()).filter((persona) => persona.name === "Clark");
-    assert.deepEqual(projectPersona(made!).nameAliases, ["Kal-El", "Mr. Kent"], "persona.create keeps other names");
+    const [made] = (await storage.listPersonas()).filter((persona) => persona.data.name === "Clark");
+    assert.deepEqual(
+      projectPersona(flatPersonaRow(made!)).nameAliases,
+      ["Kal-El", "Mr. Kent"],
+      "persona.create keeps other names",
+    );
     const updated = await mari.executeAction({
       action: "persona.update",
       personaId: made!.id,
@@ -416,7 +424,11 @@ try {
     assert.equal(updated.ok, true, JSON.stringify(updated));
     const after = await storage.getPersona(made!.id);
     await db._fileStore.close();
-    assert.deepEqual(projectPersona(after!).nameAliases, ["Superman"], "persona.update replaces other names");
+    assert.deepEqual(
+      projectPersona(flatPersonaRow(after!)).nameAliases,
+      ["Superman"],
+      "persona.update replaces other names",
+    );
   }
 
   // 14. Other names are versioned: changing them snapshots the card, and a restore brings them back.
@@ -426,14 +438,24 @@ try {
     const db = await createFileNativeDB();
     await db.insert(personas).values(storedPersonaFromRow({ ...row, nameAliases: '["Old name"]' }));
     const storage = createCharactersStorage(db);
-    await storage.updatePersona(row.id, { nameAliases: '["New name"]' });
+    await storage.updatePersona(row.id, personaWriteFromEncoded({ nameAliases: '["New name"]' }));
+    const edited = await storage.getPersona(row.id);
+    assert.deepEqual(
+      projectPersona(flatPersonaRow(edited!)).nameAliases,
+      ["New name"],
+      "the edit replaces the other names before the restore",
+    );
     const versions = await storage.listPersonaVersions(row.id);
     const before = versions.find((version) => version.data.nameAliases === '["Old name"]');
     assert.ok(before, "changing other names snapshots the earlier ones");
     await storage.restorePersonaVersion(row.id, before!.id);
     const after = await storage.getPersona(row.id);
     await db._fileStore.close();
-    assert.deepEqual(projectPersona(after!).nameAliases, ["Old name"], "a restore brings back the other names");
+    assert.deepEqual(
+      projectPersona(flatPersonaRow(after!)).nameAliases,
+      ["Old name"],
+      "a restore brings back the other names",
+    );
   }
 
   console.info("Persona card migration regression passed.");

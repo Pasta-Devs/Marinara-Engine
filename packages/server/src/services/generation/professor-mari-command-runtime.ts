@@ -3,6 +3,7 @@ import {
   normalizeTextForMatch,
   sanitizeMariGuidedPlan,
   sanitizeMariSuggestionChips,
+  readCardFields,
 } from "@marinara-engine/shared";
 
 import type { DB } from "../../db/connection.js";
@@ -131,10 +132,14 @@ export async function handleProfessorMariCommand(args: {
 
 async function createPersona(command: CreatePersonaCommand, args: Parameters<typeof handleProfessorMariCommand>[0]) {
   try {
-    const persona = await args.stores.chars.createPersona(command.name, command.description ?? "", undefined, {
-      personality: command.personality,
-      appearance: command.appearance,
-      aboutMe: command.aboutMe,
+    const persona = await args.stores.chars.createPersona({
+      persona: {
+        name: command.name,
+        description: command.description ?? "",
+        ...(command.personality !== undefined && { personality: command.personality }),
+        ...(command.appearance !== undefined && { appearance: command.appearance }),
+        ...(command.aboutMe !== undefined && { aboutMe: command.aboutMe }),
+      },
     });
     args.sendAssistantAction({ action: "persona_created", id: persona?.id, name: command.name });
     logger.info('[commands] Assistant created persona: "%s" (%s)', command.name, persona?.id);
@@ -266,7 +271,8 @@ async function updatePersona(command: UpdatePersonaCommand, args: Parameters<typ
   try {
     const allPersonas = await args.stores.chars.listPersonas();
     const targetPersona = allPersonas.find(
-      (persona: any) => normalizeTextForMatch(persona.name) === normalizeTextForMatch(command.name),
+      (persona: any) =>
+        normalizeTextForMatch(readCardFields(persona.data).name) === normalizeTextForMatch(command.name),
     );
     if (!targetPersona) {
       logger.warn('[commands] Update persona: "%s" not found', command.name);
@@ -280,7 +286,7 @@ async function updatePersona(command: UpdatePersonaCommand, args: Parameters<typ
     if (command.scenario !== undefined) sets.scenario = command.scenario;
     if (command.backstory !== undefined) sets.backstory = command.backstory;
     if (command.aboutMe !== undefined) sets.aboutMe = command.aboutMe;
-    await args.stores.chars.updatePersona(targetPersona.id, sets);
+    await args.stores.chars.updatePersona(targetPersona.id, { persona: sets });
     args.sendAssistantAction({ action: "persona_updated", id: targetPersona.id, name: command.name });
     logger.info('[commands] Assistant updated persona: "%s" (%s)', command.name, targetPersona.id);
   } catch (err) {
@@ -866,12 +872,13 @@ async function fetchPersonaContent(
   args: Parameters<typeof handleProfessorMariCommand>[0],
 ) {
   const allPersonasList = await args.stores.chars.listPersonas();
-  const found = allPersonasList.find((persona: any) =>
+  const foundRow = allPersonasList.find((persona: any) =>
     command.resolvedId
       ? persona.id === command.resolvedId
-      : normalizeTextForMatch(persona.name) === normalizeTextForMatch(command.name),
+      : normalizeTextForMatch(readCardFields(persona.data).name) === normalizeTextForMatch(command.name),
   );
-  if (!found) return "";
+  if (!foundRow) return "";
+  const found = readCardFields(foundRow.data);
 
   const parts = [`Name: ${found.name}`];
   if (found.description) parts.push(`Description: ${found.description}`);

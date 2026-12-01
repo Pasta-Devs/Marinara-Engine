@@ -1307,12 +1307,22 @@ const cases: RegressionCase[] = [
       });
       const enabledPersonaRow = {
         id: "persona-fel",
-        name: "Fel Lockheart",
-        appearance: personaProse,
-        imageAppearanceEnabled: "true",
-        imageAppearance: personaOverrideTags,
+        data: {
+          name: "Fel Lockheart",
+          extensions: {
+            appearance: personaProse,
+            imageAppearanceEnabled: true,
+            imageAppearance: personaOverrideTags,
+          },
+        },
       };
-      const disabledPersonaRow = { ...enabledPersonaRow, imageAppearanceEnabled: "false" };
+      const disabledPersonaRow = {
+        ...enabledPersonaRow,
+        data: {
+          ...enabledPersonaRow.data,
+          extensions: { ...enabledPersonaRow.data.extensions, imageAppearanceEnabled: false },
+        },
+      };
 
       const enabledMaps = gamePersonaMaps();
       const enabledName = await addChatPersonaIllustrationAssets({

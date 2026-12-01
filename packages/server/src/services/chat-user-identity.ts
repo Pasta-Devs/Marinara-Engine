@@ -1,6 +1,8 @@
 import {
   characterDataSchema,
   normalizeAvatarCrop,
+  personaStatsFromCard,
+  readCardFields,
   readImageAppearanceOverride,
   readImageNegativeTags,
   resolveChatPersonaCandidate,
@@ -110,48 +112,31 @@ export async function resolveChatUserIdentity(
     ? await storage.getPersona(chat.personaId, chat.id)
     : resolveChatPersonaCandidate(preloadedPersonas ?? (await storage.listPersonas()), chat.personaId);
   if (!persona) return null;
+  const fields = readCardFields(persona.data);
   return {
     source: "persona",
     id: persona.id,
-    name: persona.name,
-    phoneticName: persona.phoneticName ?? "",
-    description: persona.description ?? "",
-    mesExample: persona.mes_example ?? "",
-    personality: persona.personality ?? "",
-    scenario: persona.scenario ?? "",
-    backstory: persona.backstory ?? "",
-    appearance: persona.appearance ?? "",
-    publicFace: persona.publicFace ?? "",
-    // Personas store the override as TOP-LEVEL fields (no extensions bag), so
-    // the helper is fed an object literal (#7053, task-7).
-    //
-    // `listPersonas()` returns RAW storage rows, not projected Personas, so the
-    // flag is the table's text convention here — coerce it exactly as
-    // `projectPersona` does. The helper's strict `=== true` would otherwise
-    // treat a stored "true" as disabled and silently drop the override.
-    imageAppearanceOverride:
-      readImageAppearanceOverride(
-        {
-          imageAppearanceEnabled: persona.imageAppearanceEnabled === "true",
-          imageAppearance: persona.imageAppearance,
-        },
-        null,
-      ) ?? "",
-    imageNegativeTags:
-      readImageNegativeTags({
-        imageAppearanceEnabled: persona.imageAppearanceEnabled === "true",
-        imageNegativeTags: persona.imageNegativeTags,
-      }) ?? "",
+    name: fields.name,
+    phoneticName: fields.phoneticName,
+    description: fields.description,
+    mesExample: fields.mesExample,
+    personality: fields.personality,
+    scenario: fields.scenario,
+    backstory: fields.backstory,
+    appearance: fields.appearance,
+    publicFace: fields.publicFace,
+    imageAppearanceOverride: fields.imageAppearanceOverride,
+    imageNegativeTags: fields.activeImageNegativeTags,
     avatarPath: persona.avatarPath ?? null,
-    avatarCrop: normalizeAvatarCrop(persona.avatarCrop),
-    nameColor: persona.nameColor ?? null,
-    dialogueColor: persona.dialogueColor ?? null,
-    boxColor: persona.boxColor ?? null,
-    personaStats: persona.personaStats,
-    tags: Array.isArray(persona.tags) ? persona.tags : [],
-    aboutMe: persona.aboutMe ?? "",
-    convoDisplayName: persona.convoDisplayName ?? "",
-    characterSheetImageId: persona.characterSheetImageId ?? null,
-    useCharacterSheetAsReference: persona.useCharacterSheetAsReference === "true",
+    avatarCrop: fields.avatarCrop,
+    nameColor: fields.nameColor,
+    dialogueColor: fields.dialogueColor,
+    boxColor: fields.boxColor,
+    personaStats: personaStatsFromCard(persona.data),
+    tags: fields.tags,
+    aboutMe: fields.aboutMe,
+    convoDisplayName: fields.convoDisplayName,
+    characterSheetImageId: fields.characterSheetImageId,
+    useCharacterSheetAsReference: fields.useCharacterSheetAsReference,
   };
 }

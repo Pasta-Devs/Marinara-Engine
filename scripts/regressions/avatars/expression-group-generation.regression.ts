@@ -18,11 +18,13 @@ const { getDB, closeDB } = await import("../../../packages/server/src/db/connect
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { playerTurnAwaitsExpression } =
   await import("../../../packages/server/src/routes/generate/expression-agent-utils.js");
-const { resolveLatestSpriteExpressionTurn } = await import("../../../packages/client/src/lib/sprite-expression-state.js");
+const { resolveLatestSpriteExpressionTurn } =
+  await import("../../../packages/client/src/lib/sprite-expression-state.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { characterDataSchema, replaceBuiltInAgentDefinitions } = await import("../../../packages/shared/dist/index.js");
 replaceBuiltInAgentDefinitions([
   {
@@ -250,7 +252,7 @@ try {
   await chats.update(chat.id, { characterIds: [alice.id] });
   await chats.patchMetadata(chat.id, { groupChatMode: "merged" });
   await run([alice.id]);
-  const persona = await characters.createPersona("Mari", "The player.");
+  const persona = await characters.createPersona({ persona: { name: "Mari", description: "The player." } });
   assert(persona);
   const personaSprites = join(dir, "sprites", persona.id);
   mkdirSync(personaSprites, { recursive: true });

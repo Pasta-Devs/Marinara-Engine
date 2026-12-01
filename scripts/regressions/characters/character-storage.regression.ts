@@ -106,18 +106,17 @@ try {
     }),
   );
   const knownPersonaReferenceId = "PriorPersonaRef123456";
-  const referencedPersona = await characterStorage.createPersona(
-    "Professor Mari",
-    "A brilliant engineer who understands every machine in the laboratory.",
-    undefined,
-    {
+  const referencedPersona = await characterStorage.createPersona({
+    persona: {
+      name: "Professor Mari",
+      description: "A brilliant engineer who understands every machine in the laboratory.",
       personality: "Warm, incisive, and knowingly amused.",
       backstory: "She designed the laboratory's most reliable systems.",
       appearance: "Pink hair, a lab coat, and a knowing smile.",
       scenario: `She is visiting the cafe after a long experiment with {{persona-${knownPersonaReferenceId}}}.`,
       creatorNotes: "PERSONA_CREATOR_NOTES_MUST_STAY_OUT",
     },
-  );
+  });
   assert.ok(referencedPersona);
   const hiddenPersonaLorebook = await lorebookStorage.create(
     createLorebookSchema.parse({
@@ -140,10 +139,12 @@ try {
       description: `This card can see ${"{{"}lorebooksize::${hiddenCharacterLorebook.id}}} saved memory.`,
     }),
   );
-  const countOnlyReferencedPersona = await characterStorage.createPersona(
-    "Count-only Persona reference",
-    `This Persona can see ${"{{"}lorebooksize::${hiddenPersonaLorebook.id}}} saved memory.`,
-  );
+  const countOnlyReferencedPersona = await characterStorage.createPersona({
+    persona: {
+      name: "Count-only Persona reference",
+      description: `This Persona can see ${"{{"}lorebooksize::${hiddenPersonaLorebook.id}}} saved memory.`,
+    },
+  });
   assert.ok(countOnlyReferencedPersona);
   const countOnlyCharacterContext = await buildReferencedCharacterContext({
     db,
@@ -227,7 +228,9 @@ try {
   const concurrentCharacterOwner = await characterStorage.create(
     characterDataSchema.parse({ name: "Concurrent owner" }),
   );
-  const concurrentPersonaOwner = await characterStorage.createPersona("Concurrent persona", "Regression fixture");
+  const concurrentPersonaOwner = await characterStorage.createPersona({
+    persona: { name: "Concurrent persona", description: "Regression fixture" },
+  });
   const concurrentlyUnlinkedLorebook = await lorebookStorage.create(
     createLorebookSchema.parse({
       name: "Concurrently unlinked notes",
@@ -545,11 +548,10 @@ try {
       },
     }),
   );
-  const fieldedPersona = await characterStorage.createPersona(
-    "Fielded persona",
-    "PERSONA_FIELDED_DESCRIPTION",
-    undefined,
-    {
+  const fieldedPersona = await characterStorage.createPersona({
+    persona: {
+      name: "Fielded persona",
+      description: "PERSONA_FIELDED_DESCRIPTION",
       personality: "PERSONA_FIELDED_PERSONALITY",
       backstory: "PERSONA_FIELDED_BACKSTORY",
       appearance: "{{user}} wears PERSONA_FIELDED_APPEARANCE.",
@@ -558,7 +560,7 @@ try {
       creator: "PERSONA_FIELDED_CREATOR",
       aboutMe: "PERSONA_FIELDED_ABOUT_ME",
     },
-  );
+  });
   assert.ok(fieldedPersona);
   const instructionFields =
     /FIELDED_(SYSTEM_PROMPT|POST_HISTORY|DEPTH_PROMPT|ABOUT_ME|CONVO_BEHAVIOR|CREATOR|TAG)|character_version/u;
@@ -701,7 +703,9 @@ try {
   // left a persona still gets its name and fields.
   const namedPersonas = await Promise.all(
     Array.from({ length: MAX_REFERENCED_PERSONAS }, (_, index) =>
-      characterStorage.createPersona(`Named persona ${index + 1}`, `NAMED_PERSONA_${index + 1}_CARD`),
+      characterStorage.createPersona({
+        persona: { name: `Named persona ${index + 1}`, description: `NAMED_PERSONA_${index + 1}_CARD` },
+      }),
     ),
   );
   const namesThenCard = await referencedPersonaCard(

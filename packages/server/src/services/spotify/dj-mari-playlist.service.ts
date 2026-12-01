@@ -1,5 +1,5 @@
 // DJ Mari - Spotify playlist composer
-import { PROVIDERS, localAuthProviderBaseUrl } from "@marinara-engine/shared";
+import { PROVIDERS, localAuthProviderBaseUrl, readCardFields } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createLLMProvider } from "../llm/provider-registry.js";
@@ -535,7 +535,8 @@ async function buildDjMariContext(db: DB, credentials: SpotifyCredentialsResult)
   ]);
   const characters = characterRows.map(parseCharacter);
   const characterNames = new Map(characters.map((character) => [character.id, character.name]));
-  const persona = await resolveMostRecentPersona(chats, charactersStorage);
+  const personaRow = await resolveMostRecentPersona(chats, charactersStorage);
+  const persona = personaRow ? readCardFields(personaRow.data) : null;
   const recentChats = await buildRecentChatContext({
     chats,
     chatsStorage,

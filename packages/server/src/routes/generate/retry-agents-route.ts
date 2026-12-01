@@ -356,6 +356,11 @@ import {
   readSpotifyTrackUris,
   type SpotifyRuntimeAgent,
 } from "../../services/generation/spotify-agent-runtime.js";
+import { readPersonaFields } from "@marinara-engine/shared";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 type PersonaContext = {
   // Persona-store ID only. A character-backed user identity keeps this null so
@@ -840,7 +845,10 @@ async function retryIllustratorClipCast(
       appearanceOverride: readIllustratorImageAppearanceOverride(agentContext.memory, identityId),
     });
   }
-  const personaRow = identitySource === "persona" && identityId ? await chars.getPersona(identityId, chatId) : null;
+  const personaRow =
+    identitySource === "persona" && identityId
+      ? await chars.getPersona(identityId, chatId).then(personaFieldsOrNull)
+      : null;
   const persona: IllustratorPersonaReference | null =
     identitySource === "persona" && identityId && agentContext.persona
       ? {
@@ -855,7 +863,7 @@ async function retryIllustratorClipCast(
               : null,
           characterSheetImageId:
             typeof personaRow?.characterSheetImageId === "string" ? personaRow.characterSheetImageId : null,
-          useCharacterSheetAsReference: personaRow?.useCharacterSheetAsReference === "true",
+          useCharacterSheetAsReference: personaRow?.useCharacterSheetAsReference === true,
         }
       : null;
   return { chatCharacters, persona };
