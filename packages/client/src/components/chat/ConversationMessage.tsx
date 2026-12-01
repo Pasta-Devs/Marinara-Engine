@@ -1382,7 +1382,8 @@ export const ConversationMessage = memo(function ConversationMessage({
           <ConversationMessageSwipes ctx={ctx} />
         </div>
         <div className="px-4">
-          {overhaulMobile && !overhaulDesktopShell && isLastAssistantMessage && !isUser && !editing ? (
+          {/* Touch screens, a tablet held sideways included: the newest reply's touch bar (QC p2-06, p4-09). */}
+          {overhaulMobile && isLastAssistantMessage && !isUser && !editing ? (
             <TouchReplyBar
               index={message.activeSwipeIndex ?? 0}
               count={message.swipeCount ?? 1}

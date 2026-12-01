@@ -16898,6 +16898,19 @@ input.ov-edhead__title:not(#ov-x) {
   ):not(#ov-hit):not(#ov-hit2):not(#ov-hit3) {
   min-width: 2.75rem;
 }
+/* Composer icons (attach, model, emoji, send) and "Jump to the latest message" on a touch device in either layout:
+   a 44 px hit area without changing their look. The `(hover: none)` pass above misses an iPad with a keyboard or
+   trackpad, which reports a fine pointer (QC p7-06: 34x34 in landscape). */
+:root[data-overhaul][data-marinara-touch-device="true"]
+  .mari-chat-input-box button:has(> svg):not([class*="absolute"]):not(#ov-hit) {
+  position: relative;
+}
+:root[data-overhaul][data-marinara-touch-device="true"]
+  :is(.mari-chat-input-box button:has(> svg), .mari-jump-to-latest):not(#ov-hit)::after {
+  content: "";
+  position: absolute;
+  inset: min(-0.25rem, calc((100% - 2.75rem) / 2));
+}
 /* iPad sideways: Chat settings' header buttons (phones size them in overhaul-mobile.css). */
 :root[data-overhaul="on"][data-marinara-touch-device="true"] .ov-cs > .mari-window__header .mari-window__control {
   min-width: 2.75rem;

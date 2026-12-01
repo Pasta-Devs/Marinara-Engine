@@ -4949,8 +4949,10 @@ export const ChatMessage = memo(function ChatMessage({
       (!showThinkingAction || rpOnBars.has("thinking")) &&
       (!onBranch || rpOnBars.has("branch")) &&
       (!onContinueMessage || rpOnBars.has("continue"));
+    // Touch screens get no hover bars in either layout (a tablet held sideways included): the newest reply has the
+    // touch bar with Regenerate, swipes and ⋯, and a hold opens the same sheet on any message (QC p2-06, p4-09).
     const rpActions = (part: "tools" | "generate") =>
-      overhaulActive && !editing ? (
+      overhaulActive && !editing && !overhaulMobile ? (
         <OvRpMessageFooter
           id={part === "tools" ? rpToolsId : undefined}
           part={part}
@@ -5423,7 +5425,7 @@ export const ChatMessage = memo(function ChatMessage({
               />
             )}
 
-            {overhaulMobile && !overhaulActive && isLastAssistantMessage && !isUser && !editing ? (
+            {overhaulMobile && isLastAssistantMessage && !isUser && !editing ? (
               <TouchReplyBar
                 index={message.activeSwipeIndex ?? 0}
                 count={swipeCount}
