@@ -433,9 +433,12 @@ export function useSnapFloat({
     };
     if (tearing) {
       springs.get(panel)?.cancel();
-      // Let go before it tore, it springs back; once, whichever of the three ends the press.
+      // Let go before it tore, it springs back; once, whichever of the three ends this pointer's press (another
+      // finger or pen lifting off the header does not).
       const ends = new AbortController();
-      const settle = () => {
+      const pointerId = event.pointerId;
+      const settle = (end: Event) => {
+        if (end instanceof globalThis.PointerEvent && end.pointerId !== pointerId) return;
         ends.abort();
         if (torn || !panel) {
           releaseGive();
