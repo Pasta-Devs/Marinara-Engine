@@ -7722,7 +7722,8 @@ async function dryRunPrompt(chatId) {
     meta: {
       mode: "live",
       wrapFormat: data && data.prompt && data.prompt.wrapFormat,
-      provider: p.provider,
+      // The account as the Connections page names it (KoboldCpp, Ollama), not the provider id "custom".
+      provider: p.accountName || p.provider,
       model: p.model,
       maxContext: p.maxContext,
       sentSettings: describeSentSettings(p),

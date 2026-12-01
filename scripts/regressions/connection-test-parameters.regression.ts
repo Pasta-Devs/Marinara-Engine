@@ -57,6 +57,7 @@ const provider = createServer(async (request, response) => {
       choices: [
         { message: { content: body.model === "long-translation" ? longTranslation : "hello" }, finish_reason: "stop" },
       ],
+      usage: { prompt_tokens: 3, completion_tokens: 1 },
     }),
   );
 });
@@ -130,6 +131,9 @@ try {
     await storage.updateDefaultParameters(id, defaults);
     const tested = await app.inject({ method: "POST", url: `/api/connections/${id}/test-message` });
     assert.equal(tested.json().success, true, tested.body);
+    // The test says how long the reply was and why it ended (QC panel 3 p4-20).
+    assert.equal(tested.json().outputTokens, 1, tested.body);
+    assert.equal(tested.json().finishReason, "stop", tested.body);
     const sent = requests.at(-1)!;
     assert.equal(
       sent.temperature,

@@ -393,10 +393,14 @@ export function useTestConnection(accountId?: string) {
 export function useTestMessage() {
   return useMutation({
     mutationFn: (id: string) =>
-      api.post<{ success: boolean; response: string; latencyMs: number; error?: string }>(
-        `/connections/${id}/test-message`,
-        { debugMode: useUIStore.getState().debugMode },
-      ),
+      api.post<{
+        success: boolean;
+        response: string;
+        latencyMs: number;
+        error?: string;
+        outputTokens?: number | null;
+        finishReason?: string | null;
+      }>(`/connections/${id}/test-message`, { debugMode: useUIStore.getState().debugMode }),
     onError: (error, id) => recordConnectionFailure(id, "Send test message", error),
     onSuccess: (result, id) =>
       result.success

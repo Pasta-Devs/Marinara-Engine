@@ -14,7 +14,13 @@ export function buildGenerationInfoExtra(o: {
   marketWorldPlace: string | null | undefined;
   gameToolPlan: { usage?: LLMUsage | null } | null | undefined;
   gameToolConnection: { id: string; model: string; provider: string } | null | undefined;
-  generationProviderOrigin: { model: string; provider: string; fallback?: GenerationFallbackNotice };
+  generationProviderOrigin: {
+    model: string;
+    provider: string;
+    /** The account as the Connections page names it (KoboldCpp, Ollama), for the prompt views' headers. */
+    accountName?: string | null;
+    fallback?: GenerationFallbackNotice;
+  };
   /** A continuation keeps the fallback that wrote the existing part of its swipe. */
   continuedFallback?: GenerationFallbackNotice | null;
   temperature: number | undefined;
@@ -97,6 +103,7 @@ export function buildGenerationInfoExtra(o: {
     generationInfo: {
       model: generationProviderOrigin.model,
       provider: generationProviderOrigin.provider,
+      accountName: generationProviderOrigin.accountName ?? null,
       temperature: temperature ?? null,
       maxTokens: effectiveMaxTokensForSend ?? null,
       maxContext: suppressModelParameters ? null : (effectiveMaxContext ?? connectionMaxContext ?? null),

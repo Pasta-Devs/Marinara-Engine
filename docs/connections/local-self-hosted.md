@@ -59,7 +59,7 @@ On Windows, a running server can still be blocked. If Marinara does not detect i
 **Connect** already checked the address. To check that the model answers:
 
 1. Click your model in the **Connections** panel. The model editor opens.
-2. Under **Provider tests**, click **Send test message**. It sends a short message and shows the reply.
+2. Under **Provider tests**, click **Send test message**. It sends a short message and shows the reply, with how many tokens it took and why it ended. **Cut off at the output limit** means **Max output tokens** stopped it.
 
 If it passes, open a chat and pick the model in **Model for this chat**. See [Choosing a model for one chat](connecting-to-a-provider.md#choosing-a-model-for-one-chat).
 

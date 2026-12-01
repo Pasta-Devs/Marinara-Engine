@@ -1,4 +1,5 @@
 import { withLorebookImageCompatibility } from "../../services/llm/lorebook-image-provider.js";
+import { connectionAccountNameFor } from "../../services/connections/connection-account-name.js";
 import { longTermMemoryStoredThroughMessageId } from "../../services/generation/long-term-memory-runtime.js";
 import {
   labelInjectedParts,
@@ -2861,6 +2862,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         // out, so this preview agrees with Peek prompt's record of a real reply.
         parameters: {
           provider: conn.provider,
+          accountName: await connectionAccountNameFor(app.db, conn),
           model: conn.model,
           temperature: sentParameter("temperature", temperature),
           maxTokens: enabledParameters?.maxTokens === false ? undefined : maxTokensForSend,

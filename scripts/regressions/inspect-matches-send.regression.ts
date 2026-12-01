@@ -12,6 +12,8 @@ const requireServer = createRequire(new URL("../../packages/server/package.json"
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../packages/server/src/routes/generate.routes.js");
+const { createConnectionAccountsStorage } =
+  await import("../../packages/server/src/services/storage/connection-accounts.storage.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
@@ -50,6 +52,11 @@ try {
     apiKey: "fixture",
     maxContext: 32768,
   });
+  // A server of your own, saved under the name the Connections page heads it with.
+  const accountId = (await createConnectionsStorage(db).getById(connection.id))?.accountId;
+  assert(accountId, "a new Model gets an account");
+  await createConnectionAccountsStorage(db).update(accountId, { name: "KoboldCpp" });
+  const accountName = "KoboldCpp";
   const characters = createCharactersStorage(db);
   const persona = await characters.createPersona("Sam", "SAM_QUIET_DOCKHAND_PERSONA");
   assert(persona);
@@ -96,6 +103,8 @@ try {
     const inspected = (JSON.parse(preview.body).prompt.messages as Msg[]) ?? [];
     assert.match(JSON.stringify(inspected), /WREN_CARTOGRAPHER_CARD/, `${mode}: Inspect includes the character card`);
     assert.match(JSON.stringify(inspected), /SAM_QUIET_DOCKHAND_PERSONA/, `${mode}: Inspect includes the persona`);
+    // The views name the account as the Connections page does, not "custom" (QC panel 3 p4-16).
+    assert.equal(JSON.parse(preview.body).parameters?.accountName, accountName, preview.body.slice(0, 400));
 
     const before = sent.length;
     const result = await app.inject({ method: "POST", url: "/api/generate/", payload: { chatId: chat.id } });
@@ -104,6 +113,9 @@ try {
     assert(sent.length > before, `${mode}: generation reaches the provider`);
     const real = sent[before]!;
     assert.deepEqual(normalize(inspected), normalize(real), `${mode}: Inspect shows the request a send makes`);
+    const reply = (await createChatsStorage(db).listMessages(chat.id)).at(-1);
+    const info = JSON.parse(String(reply?.extra ?? "{}")).generationInfo;
+    assert.equal(info?.accountName, accountName, `${mode}: Peek's header names the account`);
   }
 } finally {
   await app.close();

@@ -39,6 +39,7 @@ import { DecisionDebugPanel } from "./DecisionDebugPanel";
 import { useOverhaulLook, useOverhaulMobile } from "../../stores/overhaul.store";
 import { markThingTried } from "../../lib/things-to-try-progress";
 import { ReplyCheckupFacts } from "./ReplyCheckup";
+import { describeReplyOutput } from "../../lib/reply-end";
 
 const PROMPT_TAG_CLASS =
   "border border-[var(--marinara-chat-chrome-button-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-highlight-text)]";
@@ -52,6 +53,8 @@ function fmtTokens(n: number): string {
 interface GenerationInfo {
   model?: string;
   provider?: string;
+  /** The account as the Connections page names it (KoboldCpp, Ollama); older replies have only `provider`. */
+  accountName?: string | null;
   temperature?: number | null;
   maxTokens?: number | null;
   showThoughts?: boolean | null;
@@ -911,6 +914,8 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
 
   const gen = data.generationInfo;
   const fallbackNote = describeGenerationFallback(gen?.fallback);
+  // How many tokens the reply took and why it ended: was it cut at Max output tokens or a stop string?
+  const replyOutput = gen ? describeReplyOutput(gen) : null;
   const planner = data.gameToolPlanning;
   const params = data.parameters as Record<string, unknown> | null;
 
@@ -1205,7 +1210,9 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                 <>
                   <span aria-hidden="true">·</span>
                   <span className="ov-peek__model">
-                    {gen.provider ? <span className="ov-peek__dim">{gen.provider} / </span> : null}
+                    {gen.accountName || gen.provider ? (
+                      <span className="ov-peek__dim">{gen.accountName || gen.provider} / </span>
+                    ) : null}
                     {gen.model}
                   </span>
                 </>
@@ -1228,6 +1235,12 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                     })
                   : ovT("ui.chat.peekpromptmodal.ov.tokensEst", "~{{count}} tokens", { count: fmtTokens(totalTokens) })}
               </span>
+              {replyOutput ? (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span title={replyOutput}>{replyOutput}</span>
+                </>
+              ) : null}
             </span>
             <label className="ov-peek__find">
               <Search aria-hidden="true" size="0.8125rem" />
@@ -1760,8 +1773,10 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.6875rem]">
                 {gen?.model && (
                   <span className="font-medium text-[var(--foreground)]">
-                    {gen.provider ? (
-                      <span className="text-[var(--muted-foreground)] font-normal">{gen.provider} / </span>
+                    {gen.accountName || gen.provider ? (
+                      <span className="text-[var(--muted-foreground)] font-normal">
+                        {gen.accountName || gen.provider} /{" "}
+                      </span>
                     ) : null}
                     {gen.model}
                   </span>
@@ -1791,6 +1806,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   )}
                 </span>
               </div>
+              {replyOutput && <p className="text-[0.6875rem] text-[var(--muted-foreground)]">{replyOutput}</p>}
               {fallbackNote && <p className="text-[0.6875rem] text-[var(--muted-foreground)]">{fallbackNote}</p>}
               {gen?.tokensLastRequestInput != null && (
                 <p className="text-[0.6875rem] text-[var(--muted-foreground)]">

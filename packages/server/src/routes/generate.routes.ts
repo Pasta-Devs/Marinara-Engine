@@ -1177,6 +1177,7 @@ import {
   shouldDeferExpressionAgentEvent,
 } from "../services/generation/agent-event-dispatcher.js";
 import { findLastUserMessageIdBefore } from "../services/generation/message-history.js";
+import { connectionAccountNameFor } from "../services/connections/connection-account-name.js";
 import {
   activeTextRewriteRunAgents,
   explicitlyRequestsTextRewrite,
@@ -1927,6 +1928,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       impersonateFallbackConnection ??
       (await connections.getFallbackForMain().catch(releaseActiveGenerationAndRethrow));
     const mainFallbackBaseUrl = mainFallbackConnection ? resolveBaseUrl(mainFallbackConnection) : "";
+    const mainAccountName = await connectionAccountNameFor(app.db, conn);
+    const mainFallbackAccountName = await connectionAccountNameFor(app.db, mainFallbackConnection);
     let chatMeta = roomGenerationMetadata(parseExtra(chat.metadata));
     const requestTimeZone = normalizePromptTimeZone(input.userTimeZone);
     const storedPromptTimeZone = normalizePromptTimeZone(chatMeta.promptTimeZone);
@@ -5088,9 +5091,15 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           });
         }
 
-        let generationProviderOrigin: { model: string; provider: string; fallback?: GenerationFallbackNotice } = {
+        let generationProviderOrigin: {
+          model: string;
+          provider: string;
+          accountName?: string | null;
+          fallback?: GenerationFallbackNotice;
+        } = {
           model: conn.model,
           provider: conn.provider,
+          accountName: mainAccountName,
         };
         // The reply keeps which connection failed before the fallback wrote it (#7697).
         let mainFallbackNotice: GenerationFallbackNotice | undefined;
@@ -5138,8 +5147,13 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           onProviderUsed: (origin) => {
             generationProviderOrigin =
               origin.kind === "fallback"
-                ? { model: origin.model, provider: origin.provider, fallback: mainFallbackNotice }
-                : { model: conn.model, provider: conn.provider };
+                ? {
+                    model: origin.model,
+                    provider: origin.provider,
+                    accountName: mainFallbackAccountName,
+                    fallback: mainFallbackNotice,
+                  }
+                : { model: conn.model, provider: conn.provider, accountName: mainAccountName };
           },
           chatMode,
           isSceneChat,
@@ -9422,7 +9436,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             });
             return null;
           }
-          generationProviderOrigin = { model: conn.model, provider: conn.provider };
+          generationProviderOrigin = { model: conn.model, provider: conn.provider, accountName: mainAccountName };
           let recoveredAlreadyAppliedSpatialTurn = false;
           const pendingGameStateToolCalls: Parameters<typeof executeToolCalls>[0] = [];
           const persistGameStateToolCalls = async (messageId: string, swipeIndex: number) => {

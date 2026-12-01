@@ -2709,6 +2709,9 @@ export async function connectionsRoutes(app: FastifyInstance) {
         response,
         latencyMs,
         model: model || "Grok CLI default",
+        // Was the reply cut by the output limit or a stop string? The test says so beside its text.
+        outputTokens: usage?.completionTokens ?? null,
+        finishReason: usage?.finishReason ?? null,
       };
     } catch (err) {
       debugLog(

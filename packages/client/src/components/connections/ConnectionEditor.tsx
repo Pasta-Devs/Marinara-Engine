@@ -89,6 +89,7 @@ import {
 import { mergeConnectionModelOptions, normalizeGrokCliEditorModel } from "../../lib/connection-model-selection";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { decisionConnectionTestMessage } from "../../lib/decision-test-message";
+import { describeReplyOutput } from "../../lib/reply-end";
 import { AtlasCloudModelOptions } from "./AtlasCloudModelOptions";
 import { ServiceRow } from "./ServiceRow";
 import { ComfyWorkflowCheck } from "./ComfyWorkflowCheck";
@@ -627,7 +628,12 @@ export function ConnectionEditor({
     response: string;
     latencyMs: number;
     error?: string;
+    outputTokens?: number | null;
+    finishReason?: string | null;
   } | null>(null);
+  const msgReplyOutput = msgResult?.success
+    ? describeReplyOutput({ tokensCompletion: msgResult.outputTokens, finishReason: msgResult.finishReason })
+    : null;
   const [imgTestResult, setImgTestResult] = useState<{
     success: boolean;
     base64: string | null;
@@ -1920,7 +1926,16 @@ export function ConnectionEditor({
     testMessage.mutate(connectionDetailId, {
       onSuccess: (data) => {
         if (testScopeRef.current !== requestScope) return;
-        setMsgResult(data as { success: boolean; response: string; latencyMs: number; error?: string });
+        setMsgResult(
+          data as {
+            success: boolean;
+            response: string;
+            latencyMs: number;
+            error?: string;
+            outputTokens?: number | null;
+            finishReason?: string | null;
+          },
+        );
       },
       onError: (err) => {
         if (testScopeRef.current !== requestScope) return;
@@ -2396,9 +2411,12 @@ export function ConnectionEditor({
           latencyMs={msgResult.latencyMs}
         >
           {msgResult.success ? (
-            <div className="mt-1.5 rounded-lg border border-[var(--border)] p-2.5 text-xs leading-relaxed text-[var(--foreground)]">
-              {msgResult.response}
-            </div>
+            <>
+              <div className="mt-1.5 rounded-lg border border-[var(--border)] p-2.5 text-xs leading-relaxed text-[var(--foreground)]">
+                {msgResult.response}
+              </div>
+              {msgReplyOutput && <p className="mt-1 text-xs text-[var(--muted-foreground)]">{msgReplyOutput}</p>}
+            </>
           ) : (
             <span className="text-[var(--marinara-editor-accent)]">
               {msgResult.error || localizeUi("ui.connections.connectioneditor.noResponseReceived")}

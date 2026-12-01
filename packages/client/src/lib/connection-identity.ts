@@ -2,6 +2,7 @@ import {
   AUDIO_SOURCE_OPTIONS,
   IMAGE_GENERATION_SOURCES,
   PROVIDERS,
+  connectionAccountName,
   VIDEO_GENERATION_SOURCES,
   isChatProvider,
   type APIProvider,
@@ -88,10 +89,9 @@ export function getConnectionIdentity(
   const savedName = account.name.trim();
   if (account.provider === "custom") {
     const generated = endpoint ? `Custom · ${endpoint}` : "Custom";
-    const generatedName = savedName.localeCompare(generated, undefined, { sensitivity: "accent" }) === 0;
     const tail = savedName.startsWith(`${generated} · …`) ? savedName.slice(generated.length + 3) : null;
     const generatedTail = tail?.length === 5 ? tail : null;
-    const name = generatedName || generatedTail ? "Custom" : savedName || "Custom";
+    const name = connectionAccountName(account);
     return {
       name,
       accountLabel: generatedTail,
