@@ -43,7 +43,7 @@ If it did not work: read the red message next to the file. The other files in th
 | **Import tags** | **Tag imported** (on by default): adds the tag **Imported**. |
 | | **Tag source** (on by default): adds where the file came from: **ST** for a SillyTavern card, **CharX** for a `.charx`, **Marinara** for a Marinara export. |
 
-A card that Marinara itself exported (any **Compatible** or **Marinara Native** file) gets neither tag when you import it back, since it is your own card coming home. Cards from the [Bot Browser](bot-browser.md) are still tagged with their site.
+A card that Marinara itself exported (any **Compatible** or **Marinara Native** file) gets neither tag when you import it back, since it is your own card coming home. The hint under the boxes says so. Cards from the [Bot Browser](bot-browser.md) are still tagged with their site.
 
 Imported items keep their own name and description. To find everything you imported, pick **Imported** in the **Tags** filter next to search. Every Library import window (Characters, Personas, Lorebooks, Presets) and the chat import has the same two **Import tags** boxes. The [Bot Browser](bot-browser.md) uses the site's name as the source, for example **Chub**.
 

@@ -17505,6 +17505,7 @@
   "ui.modals.importtags.hintSource": "Adds the tag {{sources}}.",
   "ui.modals.importtags.importChat": "Import Chat",
   "ui.modals.importtags.or": " or ",
+  "ui.modals.importtags.ownCardExportException": "A card exported from Marinara is your own card coming back, so it keeps only its own tags.",
   "ui.modals.importtags.tagImported": "Tag imported",
   "ui.modals.importtags.tags": "Import tags",
   "ui.modals.importtags.tagSource": "Tag source",

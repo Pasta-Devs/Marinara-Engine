@@ -870,6 +870,7 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
               value={importTags.choice}
               onChange={importTags.setChoice}
               sources={["ST", "CharX", "Marinara"]}
+              exception={localizeUi("ui.modals.importtags.ownCardExportException")}
             />
           </>
         ) : (
@@ -1007,6 +1008,7 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
               value={importTags.choice}
               onChange={importTags.setChoice}
               sources={["ST", "CharX", "Marinara"]}
+              exception={localizeUi("ui.modals.importtags.ownCardExportException")}
             />
 
             {/* Drop zone */}
