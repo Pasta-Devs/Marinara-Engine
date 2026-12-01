@@ -20183,6 +20183,15 @@ button.ov-conn-card__name:hover b {
   color: var(--ov-text);
   font-size: 0.71875rem;
 }
+/* Chat settings section headers: the help icon sits in a fixed slot just before the fold arrow, after the count,
+   pin and pop-out, which come and go by section. It zig-zagged 21px between sections with a pin and those without
+   (QC panel 3, p9-14). */
+.ov-cs .mari-drawer__header > .mari-drawer__help {
+  order: 1;
+}
+.ov-cs .mari-drawer__header > .mari-drawer__arrow {
+  order: 2;
+}
 /* Pin in a section's header: shown for pinned sections, else on hover or keyboard focus. Muted, never pink. */
 .ov-cs-pin {
   display: inline-grid;
