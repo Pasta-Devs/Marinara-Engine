@@ -71,7 +71,8 @@ function OvChatSettingsTip({ onDismiss }: { onDismiss: () => void }) {
       document.documentElement.removeAttribute("data-ov-topbar-pinned");
     };
   }, []);
-  // A11Y5: a tip, not a window. It never takes focus, says itself out loud, and Escape closes it like Got it.
+  // A11Y5: a tip, not a window. It never takes focus, and Escape closes it like Got it. Not a live region: it would talk
+  // over the reply announcement (QC panel Dec 1, p7-15).
   useOverlayFocus(tipRef, { modal: false, onEscape: onDismiss });
   return createPortal(
     <div
@@ -79,7 +80,6 @@ function OvChatSettingsTip({ onDismiss }: { onDismiss: () => void }) {
       data-chat-window-intro
       role="dialog"
       aria-modal="false"
-      aria-live="polite"
       aria-labelledby="ov-cs-tip-title"
       className="ov-cs-tip"
       style={{ top: pos.top, left: pos.left }}
@@ -112,17 +112,33 @@ export function ChatWindowWelcomeModal({
   const hasCompletedOnboarding = useUIStore((state) => state.hasCompletedOnboarding);
   const dismissed = useUIStore((state) => state.chatWindowIntroDismissed);
   const dismiss = useUIStore((state) => state.dismissChatWindowIntro);
-  const open = presentationAllowed && settingsSyncReady && hasCompletedOnboarding && !dismissed;
+  const due = presentationAllowed && settingsSyncReady && hasCompletedOnboarding && !dismissed;
+  // A quiet moment after the reply lands before it shows: it came in the same second as the "replied"
+  // announcement, so a screen reader got both at once (QC panel Dec 1, p7-15). It holds the one first-run slot while
+  // it shows, so the hold tip waits for it; a chat that already showed a tip this session gets no second one.
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!due) {
+      setOpen(false);
+      return;
+    }
+    // Busy then (a menu open, another tip showing): it tries again a little later instead of never showing.
+    const timer = window.setInterval(() => {
+      if (!claimFirstRunSlot("chat-settings-tip")) return;
+      window.clearInterval(timer);
+      setOpen(true);
+    }, 2500);
+    return () => window.clearInterval(timer);
+  }, [due]);
+  useEffect(() => {
+    if (!open) return;
+    return () => releaseFirstRunSlot("chat-settings-tip");
+  }, [open]);
 
   useEffect(() => {
     onOpenChange?.(open);
     return () => onOpenChange?.(false);
   }, [onOpenChange, open]);
-  // Holds the one first-run slot while it shows, so the chat help or the hold tip waits for it.
-  useEffect(() => {
-    if (!open || !claimFirstRunSlot("chat-settings-tip")) return;
-    return () => releaseFirstRunSlot("chat-settings-tip");
-  }, [open]);
 
   // The new layout never shows the desktop drag-and-drop video: phones and tablets get the same small tip.
   const overhaulLook = useOverhaulLook();

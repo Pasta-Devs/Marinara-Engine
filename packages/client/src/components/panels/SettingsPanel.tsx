@@ -2,6 +2,7 @@
 // Panel: Settings (polished)
 // ──────────────────────────────────────────────
 import { resetFeatureTips } from "../../lib/feature-tips";
+import { useDeviceTourPutOff } from "../../lib/first-run-queue";
 import {
   TRACKER_DATA_PANEL_SECTIONS,
   TRACKER_PANEL_DEFAULT_BACKGROUND_COLOR,
@@ -1930,6 +1931,7 @@ function WalkthroughSettings() {
             data-walkthrough-replay="device"
             onClick={() => {
               leaveSettingsForTour();
+              useDeviceTourPutOff.setState({ putOff: false });
               useUIStore.getState().resetWalkthroughDevice(device);
             }}
           >
@@ -2183,6 +2185,8 @@ function GeneralSettings() {
   const setAlwaysDisplayConversationSwipeMenu = useUIStore((s) => s.setAlwaysDisplayConversationSwipeMenu);
   const alwaysDisplayRoleplaySwipeMenu = useUIStore((s) => s.alwaysDisplayRoleplaySwipeMenu);
   const setAlwaysDisplayRoleplaySwipeMenu = useUIStore((s) => s.setAlwaysDisplayRoleplaySwipeMenu);
+  const confirmTouchRegenerate = useUIStore((s) => s.confirmTouchRegenerate);
+  const setConfirmTouchRegenerate = useUIStore((s) => s.setConfirmTouchRegenerate);
   const showRoleplayThinkingInMessages = useUIStore((s) => s.showRoleplayThinkingInMessages);
   const setShowRoleplayThinkingInMessages = useUIStore((s) => s.setShowRoleplayThinkingInMessages);
   const keepRoleplayThinkingExpanded = useUIStore((s) => s.keepRoleplayThinkingExpanded);
@@ -2403,6 +2407,7 @@ function GeneralSettings() {
               />
             </div>
             <input
+              aria-label={localize("Streaming speed")}
               type="range"
               min={1}
               max={100}
@@ -2592,6 +2597,13 @@ function GeneralSettings() {
             onChange={setAlwaysDisplayRoleplaySwipeMenu}
             help={localizeUi("settings.controls.alwaysDisplaySwipeMenu.help")}
           />
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("confirm-touch-regenerate")}
+            label={localizeUi("settings.controls.confirmTouchRegenerate.label")}
+            checked={confirmTouchRegenerate}
+            onChange={setConfirmTouchRegenerate}
+            help={localizeUi("settings.controls.confirmTouchRegenerate.help")}
+          />
         </div>
       </SettingsSection>
 
@@ -2718,6 +2730,7 @@ function GeneralSettings() {
                 />
               </div>
               <input
+                aria-label={localize("Game narration speed")}
                 type="range"
                 min={1}
                 max={100}
@@ -2754,6 +2767,7 @@ function GeneralSettings() {
               />
             </div>
             <input
+              aria-label={localize("Game auto-play segment delay")}
               type="range"
               min={200}
               max={5000}
@@ -4195,6 +4209,7 @@ function AppearanceSettings({
                   />
                 </span>
                 <select
+                  aria-label={localizeUi("ui.panels.appearancesettings.colorScheme")}
                   value={themeAuto === "off" ? theme : themeAuto}
                   onChange={(e) => {
                     const value = e.target.value;
@@ -4340,6 +4355,7 @@ function AppearanceSettings({
                   />
                 </span>
                 <select
+                  aria-label={localizeUi("ui.panels.appearancesettings.font")}
                   value={fontFamily}
                   onChange={(e) => setFontFamily(e.target.value)}
                   className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
@@ -4445,12 +4461,12 @@ function AppearanceSettings({
                 <Select
                   value={String(fontSize)}
                   options={[
-                    { value: "12", label: localizeUi("ui.panels.appearancesettings.tiny") },
-                    { value: "14", label: localizeUi("ui.panels.appearancesettings.small") },
-                    { value: "16", label: localizeUi("ui.panels.appearancesettings.medium") },
-                    { value: "17", label: localizeUi("ui.noodle.noodlehome.default") },
-                    { value: "19", label: localizeUi("ui.panels.appearancesettings.large") },
-                    { value: "22", label: localizeUi("ui.panels.appearancesettings.huge") },
+                    { value: "12", label: localizeUi("settings.appearance.displaySize.tiny") },
+                    { value: "14", label: localizeUi("settings.appearance.displaySize.small") },
+                    { value: "16", label: localizeUi("settings.appearance.displaySize.medium") },
+                    { value: "17", label: localizeUi("settings.appearance.displaySize.default") },
+                    { value: "19", label: localizeUi("settings.appearance.displaySize.large") },
+                    { value: "22", label: localizeUi("settings.appearance.displaySize.huge") },
                     { value: "26", label: localizeUi("settings.appearance.displaySize.extraLarge") },
                     { value: "30", label: localizeUi("settings.appearance.displaySize.extraExtraLarge") },
                     { value: "34", label: localizeUi("settings.appearance.displaySize.maximum") },
@@ -4470,6 +4486,7 @@ function AppearanceSettings({
                 </span>
                 <div className="flex items-center gap-3">
                   <input
+                    aria-label={localizeUi("ui.panels.appearancesettings.chatFontSize")}
                     type="range"
                     min={12}
                     max={72}
@@ -4743,6 +4760,7 @@ function AppearanceSettings({
                   </span>
                   <div className="flex items-center gap-3">
                     <input
+                      aria-label={localizeUi("ui.panels.appearancesettings.backgroundBlur")}
                       type="range"
                       min={0}
                       max={24}
@@ -9007,7 +9025,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
           </div>
 
           {selectedUpdateChannel?.warning && (
-            <div className="flex items-start gap-1.5 rounded-lg bg-[var(--primary)]/10 px-2.5 py-2 text-[0.6875rem] text-[var(--primary)] ring-1 ring-[var(--primary)]/30">
+            <div className="flex items-start gap-1.5 rounded-lg bg-[var(--warning)]/10 px-2.5 py-2 text-[0.6875rem] text-[var(--warning)] ring-1 ring-[var(--warning)]/30">
               <AlertTriangle size="0.8125rem" className="mt-0.5 shrink-0" />
               <span>{selectedUpdateChannel.warning}</span>
             </div>
@@ -9284,7 +9302,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
           />
           <div
             data-settings-toggle-warning
-            className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--primary)]"
+            className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--warning)]"
           >
             <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0" />
             <p>{t("settings.agentImports.warning")}</p>
@@ -9307,7 +9325,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
           />
           <div
             data-settings-toggle-warning
-            className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--primary)]"
+            className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-[var(--warning)]"
           >
             <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0" />
             <p>{t("settings.externalExtensions.warning")}</p>
@@ -9430,10 +9448,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                 className="mt-2 grid scroll-mt-3 gap-2 border-t border-[var(--border)]/60 pt-2 sm:grid-cols-[minmax(0,1fr)_5.5rem] sm:items-center"
               >
                 <div className="min-w-0">
-                  <label
-                    htmlFor="automatic-backup-retention-count"
-                    className="text-[0.6875rem] font-medium text-[var(--foreground)]"
-                  >
+                  <label htmlFor="automatic-backup-retention-count" className="text-xs text-[var(--foreground)]">
                     {localizeUi("ui.panels.advancedsettings.automaticBackupsKept")}
                   </label>
                   <p className="mt-0.5 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">

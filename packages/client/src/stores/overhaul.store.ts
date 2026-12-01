@@ -33,6 +33,9 @@ export type OverhaulTabKind =
 /** `group` is the tab group (Vivaldi-style stack) the tab belongs to, if any. */
 export type OverhaulTab = { kind: OverhaulTabKind; id: string; group?: string };
 
+/** A closed tab, with where it sat in the strip and its group then, so reopening it puts it back there. */
+export type ClosedOverhaulTab = OverhaulTab & { index?: number; groupInfo?: OverhaulTabGroup };
+
 /** A tab group: its name, and the tab you were last on inside it (clicking the group opens that one). */
 export type OverhaulTabGroup = { name: string; lastKey?: string };
 
@@ -129,10 +132,13 @@ interface OverhaulState {
   touchTab: (tab: OverhaulTab) => void;
   closeTab: (tab: OverhaulTab) => void;
   /** Tabs the person closed this session, newest last, for "Reopen closed tab" (Ctrl+Shift+T). */
-  closedTabs: OverhaulTab[];
+  closedTabs: ClosedOverhaulTab[];
+  /** Call before closing the tab: it notes where in the strip (and in which group) the tab was. */
   rememberClosedTab: (tab: OverhaulTab) => void;
   /** Takes the most recently closed tab off the list. */
-  takeClosedTab: () => OverhaulTab | null;
+  takeClosedTab: () => ClosedOverhaulTab | null;
+  /** Opens a closed tab again where it was in the strip, in its group (made again if it closed with it). */
+  restoreClosedTab: (tab: ClosedOverhaulTab) => void;
   /** Drag-to-reorder: put the tab with `key` at `index` in the strip. */
   moveTab: (key: string, index: number) => void;
   /** Tab groups by id. A group's tabs always sit next to each other in `tabs`. */
@@ -279,18 +285,42 @@ export const useOverhaulStore = create<OverhaulState>()(
         }),
       closedTabs: [],
       rememberClosedTab: (tab) =>
-        set((state) => ({
-          closedTabs: [
-            ...state.closedTabs.filter((existing) => overhaulTabKey(existing) !== overhaulTabKey(tab)),
-            { kind: tab.kind, id: tab.id },
-          ].slice(-20),
-        })),
+        set((state) => {
+          const key = overhaulTabKey(tab);
+          const index = state.tabs.findIndex((existing) => overhaulTabKey(existing) === key);
+          const group = index >= 0 ? state.tabs[index]!.group : undefined;
+          const closed: ClosedOverhaulTab = { kind: tab.kind, id: tab.id };
+          if (index >= 0) closed.index = index;
+          if (group && state.tabGroups[group]) {
+            closed.group = group;
+            closed.groupInfo = { name: state.tabGroups[group]!.name };
+          }
+          return {
+            closedTabs: [...state.closedTabs.filter((existing) => overhaulTabKey(existing) !== key), closed].slice(-20),
+          };
+        }),
       takeClosedTab: () => {
         const closed = get().closedTabs;
         const tab = closed[closed.length - 1] ?? null;
         if (tab) set({ closedTabs: closed.slice(0, -1) });
         return tab;
       },
+      restoreClosedTab: (closed) =>
+        set((state) => {
+          const key = overhaulTabKey(closed);
+          if (state.tabs.some((existing) => overhaulTabKey(existing) === key)) return state;
+          const tab: OverhaulTab = { kind: closed.kind, id: closed.id };
+          let tabGroups = state.tabGroups;
+          if (closed.group) {
+            tab.group = closed.group;
+            // The group closed with its last tab: it comes back under its name.
+            if (!tabGroups[closed.group])
+              tabGroups = { ...tabGroups, [closed.group]: { name: closed.groupInfo?.name ?? "Group" } };
+          }
+          const tabs = [...state.tabs];
+          tabs.splice(Math.max(0, Math.min(closed.index ?? tabs.length, tabs.length)), 0, tab);
+          return { tabs: keepGroupsTogether(tabs), tabGroups };
+        }),
       closeTab: (tab) =>
         set((state) =>
           withoutEmptyGroups({

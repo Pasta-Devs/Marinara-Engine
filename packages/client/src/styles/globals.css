@@ -4091,10 +4091,13 @@ input[type="range"] {
   --range-progress: 0%;
   --range-track-color: color-mix(in srgb, var(--muted) 72%, transparent);
   --range-fill-color: var(--primary);
-  --range-thumb-color: oklch(0.97 0.006 315);
+  /* A real handle, always shown (QC panel 9, p9-03): a filled accent dot ringed in the page colour, so it reads as
+     a control in Dark and Light and every visual style, not as a progress bar. */
+  --range-thumb-color: var(--range-fill-color);
   --range-track-height: 0.25rem;
   --range-thumb-size: 0.875rem;
-  --range-thumb-shadow: 0 0 0 0.1875rem color-mix(in srgb, var(--background) 70%, transparent);
+  --range-thumb-shadow:
+    0 0 0 0.125rem var(--background), 0 0 0 calc(0.125rem + 1px) color-mix(in srgb, var(--foreground) 22%, transparent);
   -webkit-appearance: none;
   appearance: none;
   height: 1rem;
@@ -4128,17 +4131,13 @@ input[type="range"]::-webkit-slider-thumb {
   border-radius: 9999px;
   background: var(--range-thumb-color);
   box-shadow: var(--range-thumb-shadow);
-  opacity: 0;
-  transition:
-    opacity 120ms ease-out,
-    transform 120ms ease-out;
+  transition: transform 120ms ease-out;
 }
 
 input[type="range"]:hover::-webkit-slider-thumb,
 input[type="range"]:focus::-webkit-slider-thumb,
 input[type="range"]:active::-webkit-slider-thumb {
-  opacity: 1;
-  transform: scale(1.05);
+  transform: scale(1.15);
 }
 
 input[type="range"]::-moz-range-track {
@@ -4160,17 +4159,13 @@ input[type="range"]::-moz-range-thumb {
   border-radius: 9999px;
   background: var(--range-thumb-color);
   box-shadow: var(--range-thumb-shadow);
-  opacity: 0;
-  transition:
-    opacity 120ms ease-out,
-    transform 120ms ease-out;
+  transition: transform 120ms ease-out;
 }
 
 input[type="range"]:hover::-moz-range-thumb,
 input[type="range"]:focus::-moz-range-thumb,
 input[type="range"]:active::-moz-range-thumb {
-  opacity: 1;
-  transform: scale(1.05);
+  transform: scale(1.15);
 }
 
 input[type="range"]:disabled {
@@ -5062,6 +5057,31 @@ html[data-marinara-reduced-effects="true"] .retro-card,
 html[data-marinara-reduced-effects="true"] .os-window {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+}
+
+/* Without that blur, a see-through glass panel on a blurred scrim (the Ctrl+K search, windows) let the page show
+   through its results (QC p7-05). Its own colour is laid over the opaque page colour instead. */
+html[data-marinara-reduced-effects="true"] [class*="backdrop-blur"] > [class*="bg-[var(--card)]"] {
+  background-image: linear-gradient(var(--card), var(--card));
+  background-color: var(--background);
+}
+html[data-marinara-reduced-effects="true"] [class*="backdrop-blur"] > [class*="bg-[var(--popover)]"] {
+  background-image: linear-gradient(var(--popover), var(--popover));
+  background-color: var(--background);
+}
+
+/* A small icon button (help ?, a tag's ×) keeps its look but takes clicks over at least 24 x 24 px (WCAG 2.5.8; QC p9-26,
+   p7-19). Touch screens make it 44 px with the overhaul's hit areas. */
+.mari-hit-24 {
+  position: relative;
+}
+.mari-hit-24::after {
+  content: "";
+  position: absolute;
+  top: min(0px, calc((100% - 1.5rem) / 2));
+  right: min(0px, calc((100% - 1.5rem) / 2));
+  bottom: min(0px, calc((100% - 1.5rem) / 2));
+  left: min(0px, calc((100% - 1.5rem) / 2));
 }
 
 /* Tailwind v4 preflight does not restore italic/bold for semantic elements.
@@ -10006,4 +10026,39 @@ html[data-mari-ios-webkit][data-mari-software-keyboard-open] .mari-window.ov-cs-
 .edge-back-arrow[data-armed="true"] {
   background: var(--primary, #6d5dfc);
   color: var(--primary-foreground, #fff);
+}
+
+/* ─── Roleplay sprites in their own column (Nov 30 panel p3-08, p3-23, p3-26) ───
+   Outside Visual Novel, the sprites stand in a column on their side (left, right, or both when characters are
+   set to different sides), between the top chrome and the composer, and the transcript keeps that room free, so
+   a sprite is never drawn over or behind message text: beside the column on a desktop, a narrower column of
+   small figures on a tablet or phone. */
+[data-chat-mode="roleplay"] {
+  --mari-sprite-column-room: clamp(4.5rem, 22cqw, 18rem);
+}
+.mari-sprite-column {
+  position: absolute;
+  top: var(--mari-roleplay-chrome-top, 0px);
+  bottom: var(--mari-roleplay-chrome-bottom, 0px);
+  width: var(--mari-sprite-column-room);
+  overflow: hidden;
+}
+.mari-sprite-column--left {
+  left: 0;
+}
+.mari-sprite-column--right {
+  right: var(--mari-roleplay-scrollbar-width, 0px);
+}
+.mari-sprite-column__img {
+  width: 100%;
+  height: auto;
+  max-height: calc(62vh * var(--game-sprite-scale, 1));
+  object-position: bottom;
+}
+/* !important: the phone and tablet transcript forces its own 0.5rem side padding (.rpg-chat-messages-mobile). */
+[data-chat-mode="roleplay"][data-sprite-column~="left"] [data-chat-scroll] {
+  padding-left: calc(var(--mari-roleplay-transcript-gutter, 0.75rem) + var(--mari-sprite-column-room)) !important;
+}
+[data-chat-mode="roleplay"][data-sprite-column~="right"] [data-chat-scroll] {
+  padding-right: calc(var(--mari-roleplay-transcript-gutter, 0.75rem) + var(--mari-sprite-column-room)) !important;
 }

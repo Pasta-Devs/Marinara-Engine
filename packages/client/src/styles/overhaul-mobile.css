@@ -1490,35 +1490,27 @@
   max-width: 100%;
   text-overflow: ellipsis;
 }
-/* The quick page is a bottom sheet as tall as its content; the list and pages fill the screen. */
-:root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="quick"]) {
-  top: auto !important;
-  bottom: calc(0.5rem + env(safe-area-inset-bottom)) !important;
-  height: auto !important;
-  max-height: 80dvh !important;
-}
-/* Tablets upright: a section's page is a card as tall as its content too (one switch left a ~1000px empty panel).
-   It hangs from the same top edge as All settings, so its header stays put from page to page instead of jumping
-   with each page's height, and a short page leaves the composer uncovered (Nov 29, m2 M1). */
-@media (min-width: 640px) {
-  :root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="page"]) {
-    bottom: auto !important;
+/* Phones: the quick page is a bottom sheet as tall as its content; the list and pages fill the screen. Wider phones and
+   tablets upright keep one full-height side sheet for every page (quick, All settings, a section), like the docked
+   drawer on a tablet held sideways: the quick page was a card at the bottom and each section page a card of its own
+   height, so the sheet changed size and place with every tap (QC panel 3, #16). */
+@media (max-width: 599.98px) {
+  :root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="quick"]) {
+    top: auto !important;
+    bottom: calc(0.5rem + env(safe-area-inset-bottom)) !important;
     height: auto !important;
-    max-height: calc(var(--mari-visual-viewport-height, 100dvh) - 4.25rem - env(safe-area-inset-bottom)) !important;
+    max-height: 80dvh !important;
   }
-  :root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="page"]) [data-ovm-cs-view] {
+  /* Its loading pane: the same bottom sheet, as tall as the quick page was last time (QC Nov 14 #1). */
+  :root[data-overhaul="mobile"] .mari-window.ov-cs.ov-cs--placeholder {
+    top: auto !important;
+    bottom: calc(0.5rem + env(safe-area-inset-bottom)) !important;
+    height: var(--ovm-cs-sheet-h, min(32rem, 62dvh)) !important;
+    max-height: 80dvh !important;
+  }
+  :root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="quick"]) [data-ovm-cs-view] {
     flex: 0 1 auto;
   }
-}
-/* Its loading pane: the same bottom sheet, as tall as the quick page was last time (QC Nov 14 #1). */
-:root[data-overhaul="mobile"] .mari-window.ov-cs.ov-cs--placeholder {
-  top: auto !important;
-  bottom: calc(0.5rem + env(safe-area-inset-bottom)) !important;
-  height: var(--ovm-cs-sheet-h, min(32rem, 62dvh)) !important;
-  max-height: 80dvh !important;
-}
-:root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="quick"]) [data-ovm-cs-view] {
-  flex: 0 1 auto;
 }
 [data-ovm-cs-view="quick"] > [data-ovm-quick]:not(.ovm-csq),
 [data-ovm-cs-view="quick"]
@@ -2601,6 +2593,11 @@
   margin-left: 0;
   font-size: 0.8125rem;
   white-space: normal;
+  /* A description under its title starts where the title does (QC panel 9, p9-29: it sat right-aligned). */
+  text-align: left;
+}
+[dir="rtl"] .ovm-settings[data-ovm-level="root"] .ovm-drill-row__value {
+  text-align: right;
 }
 .ovm-settings[data-ovm-level="root"] .ovm-drill-row__chev {
   grid-area: chev;
@@ -3198,7 +3195,8 @@
   min-height: 2.75rem;
   flex-shrink: 0;
   padding: 0 0.125rem;
-  color: var(--primary);
+  /* The accent as text: darker on light looks, so it reads at 4.5:1 (QC p7-10: 3.49:1 in Light). */
+  color: var(--ov-accent-text, var(--primary));
   font-size: 1rem;
   font-weight: 600;
 }
@@ -3230,10 +3228,15 @@
 }
 .ovm-omni-cat[aria-pressed="true"] {
   background: color-mix(in srgb, var(--primary) 16%, transparent);
-  color: var(--primary);
+  color: var(--ov-accent-text, var(--primary));
 }
-.ovm-omni-cat[data-empty] {
+/* A category with no results: the icon dims, the name stays readable (QC p7-10: the whole tab at 35% was 1.65:1
+   in Light). The button says aria-disabled, since a tap on it does nothing. */
+.ovm-omni-cat[data-empty] > svg {
   opacity: 0.35;
+}
+.ovm-omni-cat[data-empty] > span {
+  font-weight: 500;
 }
 .ovm-omni-cat--settings .omnibar-settings-menu__trigger {
   width: 2.5rem;
@@ -5860,6 +5863,14 @@
 .ov-gallery__tools > .ovm-lp-view--tools {
   display: none;
 }
+/* Phones: the list/grid switch sits at the end of the sort line, as in a narrow split side, instead of alone on a
+   line of its own under the buttons; the toolbar takes one line less before the first card (QC p9-30). */
+:root[data-overhaul="mobile"] .ov-gallery__head:has(+ .ov-gallery__tools > .ovm-lp-view--tools) > .ovm-lp-view:not(#ovm-x) {
+  display: none;
+}
+:root[data-overhaul="mobile"] .ov-gallery__head + .ov-libbar > .ovm-lp-view--tools:not(#ovm-x):not(#ovm-y) {
+  display: inline-flex;
+}
 
 /* Library toolbar (LibraryToolbar, every Library page) on phones and tablets: search, tags, the sort, then the
    kind filter. In a narrow column (a phone, a narrow split side) the search takes the whole first line when
@@ -6143,4 +6154,24 @@
 .ovm-cs-page__actions:has(> .ov-cs-pin:only-child) {
   margin-bottom: -0.75rem;
   padding-top: 0.25rem;
+}
+
+/* Picker sheets on phones (a Select opened as a bottom sheet): the options sit in from the screen edge like the
+   drill rows behind them, not 13px from it (QC panel 9, p9-36). */
+@media (max-width: 639px) {
+  .mari-modal-panel [data-picker-list] {
+    padding: 0.25rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Home's Professor Mari card on phones: Mari stands a size smaller (as in a narrow split side) so the 12px tip has
+   room, and the tip is not cut off mid-sentence ("Tap the title at the top and…", QC p7-07 / p9-33). */
+:root[data-overhaul="mobile"] [data-home-professor-art],
+:root[data-overhaul="mobile"] [data-home-professor-art] > img {
+  width: 96px !important;
+  height: 144px !important;
+}
+:root[data-overhaul="mobile"] .mari-home-professor-widget [data-home-professor-description] {
+  -webkit-line-clamp: 8;
+  line-clamp: 8;
 }

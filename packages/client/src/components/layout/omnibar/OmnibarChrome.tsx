@@ -190,6 +190,7 @@ export function OmnibarMobileCategories({
             aria-pressed={active}
             aria-label={filterLabels[chip]}
             data-empty={empty || undefined}
+            aria-disabled={empty || undefined}
             onClick={() => {
               if (!typed) {
                 if (!scope) return;

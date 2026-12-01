@@ -26,6 +26,8 @@ interface ExportFormatDialogProps {
   onClose: () => void;
   onSelect: (format: ExportFormatChoice) => void;
   onSelectExtra?: (id: string) => void;
+  /** A note under the description about what a format leaves out (e.g. a linked lorebook). */
+  notice?: string | null;
 }
 
 export function ExportFormatDialog({
@@ -40,6 +42,7 @@ export function ExportFormatDialog({
   onClose,
   onSelect,
   onSelectExtra,
+  notice,
 }: ExportFormatDialogProps) {
   const { t: localizeUi } = useUiTranslation();
   const options: Array<{
@@ -74,6 +77,14 @@ export function ExportFormatDialog({
     >
       <div className="space-y-4">
         <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{description}</p>
+        {notice ? (
+          <p
+            className="rounded-lg border border-[var(--border)] bg-[var(--secondary)]/55 px-3 py-2 text-xs leading-relaxed text-[var(--foreground)]"
+            data-export-notice
+          >
+            {notice}
+          </p>
+        ) : null}
         <div className={cn("grid gap-2", gridColumns)}>
           {options.map((option) => {
             const Icon = option.icon;

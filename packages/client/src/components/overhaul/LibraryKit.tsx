@@ -39,6 +39,7 @@ import {
   Palette,
   Pencil,
   Pipette,
+  Plus,
   Square,
   Tag,
   Trash2,
@@ -215,6 +216,9 @@ export function KitMoreButton({
 
 // ── Selection ──
 
+/** Open layers that take Escape before select mode does: windows, confirms and menus. */
+const SELECTION_ESCAPE_LAYERS = '[role="dialog"], [role="alertdialog"], [role="menu"], [aria-modal="true"]';
+
 export function useKitSelection(visibleIds: string[]) {
   const [on, setOn] = useState(false);
   const [ids, setIds] = useState<Set<string>>(() => new Set());
@@ -238,14 +242,26 @@ export function useKitSelection(visibleIds: string[]) {
   const toggleAll = useCallback(() => {
     setIds(allSelected ? new Set() : new Set(visibleIds));
   }, [allSelected, visibleIds]);
-  // Escape leaves selection, like the chat list.
+  // Escape leaves selection, like the chat list, but only when nothing sits on top: the first Escape closes an open
+  // menu or window and keeps the selection (QC p6-08). Whether one was open is read before the key reaches it, since
+  // a menu that closes on Escape is already gone by the time the key bubbles up here.
   useEffect(() => {
     if (!on) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector('[role="dialog"]')) stop();
+    let layerWasOpen = false;
+    const onKeyCapture = (event: KeyboardEvent) => {
+      if (event.key === "Escape") layerWasOpen = !!document.querySelector(SELECTION_ESCAPE_LAYERS);
     };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || layerWasOpen) return;
+      if (document.querySelector(SELECTION_ESCAPE_LAYERS)) return;
+      stop();
+    };
+    window.addEventListener("keydown", onKeyCapture, true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKeyCapture, true);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [on, stop]);
   return {
     on,
@@ -332,6 +348,9 @@ export function KitBulkBar({ selection, actions }: { selection: KitSelection; ac
           key={action.key}
           type="button"
           className={cn("ov-btn", action.danger && "ov-btn--danger")}
+          // Named even where its caption is hidden (a narrow viewer list), so a reader never hears a bare "button".
+          aria-label={localize(action.label)}
+          title={localize(action.label)}
           disabled={selection.count === 0 || action.disabled}
           onClick={(event) =>
             action.submenu
@@ -1152,21 +1171,35 @@ function hasTag(tags: string[], tag: string) {
 
 /**
  * Bulk "Tags ›": every tag the page already uses, each a toggle for the selection. When every selected item has
- * the tag, picking it takes it off them; otherwise it goes on the ones without it. New tags are made in the editor.
- * Empty when the page has no tags yet.
+ * the tag, picking it takes it off them; otherwise it goes on the ones without it. "New tag…" (first) asks for a
+ * name and puts it on the selection; a name that matches an existing tag in another case uses that tag.
  */
 export function bulkTagsAction(
   tags: string[],
   selectedTags: string[][],
   onToggle: (tag: string, add: boolean) => void,
 ): KitAction[] {
-  if (!tags.length) return [];
+  const newTag: KitAction = {
+    key: "tag:new",
+    label: "New tag…",
+    icon: <Plus size={14} aria-hidden="true" />,
+    onSelect: () =>
+      void showPromptDialog({
+        title: translate("ui.overhaul.text.newTag"),
+        message: "",
+        confirmLabel: translate("ui.overhaul.text.addTag"),
+      }).then((name) => {
+        const typed = name?.trim().replace(/^#/, "").trim();
+        if (!typed) return;
+        onToggle(tags.find((tag) => tag.toLowerCase() === typed.toLowerCase()) ?? typed, true);
+      }),
+  };
   return [
     {
       key: "tags",
       label: "Tags",
       icon: <Tag size={14} aria-hidden="true" />,
-      submenu: tags.map((tag): KitAction => {
+      submenu: [newTag, ...tags.map((tag): KitAction => {
         const have = selectedTags.filter((own) => hasTag(own, tag)).length;
         const all = selectedTags.length > 0 && have === selectedTags.length;
         return {
@@ -1181,7 +1214,7 @@ export function bulkTagsAction(
           ),
           onSelect: () => onToggle(tag, !all),
         };
-      }),
+      })],
     },
   ];
 }

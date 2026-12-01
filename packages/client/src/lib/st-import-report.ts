@@ -199,14 +199,40 @@ function describeLorebookNotes(authorsNote: number, examples: number, t: Transla
   ];
 }
 
-function describeLeftOut(leftOut: STPresetLeftOut[] | undefined, t: Translate): string[] {
+export type STPresetLeftOutValues = Partial<Record<"maxTokens" | "maxContext" | "repetitionPenalty", number>>;
+
+function describeLeftOut(
+  leftOut: STPresetLeftOut[] | undefined,
+  values: STPresetLeftOutValues | undefined,
+  t: Translate,
+): string[] {
   const set = new Set(leftOut ?? []);
   const lines: string[] = [];
-  if (set.has("maxTokens") || set.has("maxContext")) lines.push(t("ui.import.streport.sizesOnConnection"));
-  const unsupported = [
-    ...(set.has("topA") ? [t("ui.import.streport.param.topA")] : []),
-    ...(set.has("repetitionPenalty") ? [t("ui.import.streport.param.repetitionPenalty")] : []),
-  ];
+  if (set.has("maxTokens") || set.has("maxContext")) {
+    // Named with the file's numbers, so they can be typed into the connection.
+    const sizes = [
+      ...(values?.maxTokens !== undefined
+        ? [t("ui.import.streport.sizeMaxTokens", { value: values.maxTokens.toLocaleString() })]
+        : []),
+      ...(values?.maxContext !== undefined
+        ? [t("ui.import.streport.sizeMaxContext", { value: values.maxContext.toLocaleString() })]
+        : []),
+    ];
+    lines.push(
+      sizes.length > 0
+        ? t("ui.import.streport.sizesOnConnectionValues", { sizes: sizes.join(", ") })
+        : t("ui.import.streport.sizesOnConnection"),
+    );
+  }
+  // There is a Repetition penalty, but on the connection or chat (Samplers for your own server), not in presets.
+  if (set.has("repetitionPenalty")) {
+    lines.push(
+      t("ui.import.streport.repetitionPenaltyElsewhere", {
+        value: values?.repetitionPenalty !== undefined ? ` ${values.repetitionPenalty}` : "",
+      }),
+    );
+  }
+  const unsupported = [...(set.has("topA") ? [t("ui.import.streport.param.topA")] : [])];
   if (unsupported.length > 0) lines.push(t("ui.import.streport.unsupported", { names: unsupported.join(", ") }));
   if (set.has("outOfRange")) lines.push(t("ui.import.streport.outOfRange"));
   if (set.has("postHistoryRole")) lines.push(t("ui.import.streport.postHistoryRole"));
@@ -215,20 +241,33 @@ function describeLeftOut(leftOut: STPresetLeftOut[] | undefined, t: Translate): 
   return lines;
 }
 
-export function describePresetImport(
-  result: {
-    parametersImported?: string[];
-    parametersLeftOut?: STPresetLeftOut[];
-    regexSkipped?: number;
-    worldInfo?: STPresetWorldInfo;
-  },
-  t: Translate,
-): string[] {
+export type STPresetImportResult = {
+  parametersImported?: string[];
+  parametersLeftOut?: STPresetLeftOut[];
+  leftOutValues?: STPresetLeftOutValues;
+  regexSkipped?: number;
+  worldInfo?: STPresetWorldInfo;
+  /** Marker sections made from names found only in the file's prompt order. */
+  markersAdded?: string[];
+  /** Prompt order entries with no prompt in the file (SillyTavern's built-in text), so not imported. */
+  promptsMissing?: string[];
+  /** No Chat History section: the chat's messages are not sent with this preset. */
+  noChatHistory?: boolean;
+};
+
+export function describePresetImport(result: STPresetImportResult, t: Translate): string[] {
   const imported = (result.parametersImported ?? []).map((key) => t(PARAMETER_LABEL_KEYS[key] ?? key));
   return [
+    ...(result.noChatHistory ? [t("ui.import.streport.noChatHistory")] : []),
+    ...((result.markersAdded?.length ?? 0) > 0
+      ? [t("ui.import.streport.markersAdded", { names: result.markersAdded!.join(", ") })]
+      : []),
+    ...((result.promptsMissing?.length ?? 0) > 0
+      ? [t("ui.import.streport.promptsMissing", { names: result.promptsMissing!.join(", ") })]
+      : []),
     ...(result.worldInfo ? [t(`ui.import.streport.worldInfo.${result.worldInfo}`)] : []),
     ...(imported.length > 0 ? [t("ui.import.streport.settingsImported", { names: imported.join(", ") })] : []),
-    ...describeLeftOut(result.parametersLeftOut, t),
+    ...describeLeftOut(result.parametersLeftOut, result.leftOutValues, t),
     ...((result.regexSkipped ?? 0) > 0 ? [t("ui.import.streport.regexSkipped", { count: result.regexSkipped })] : []),
   ];
 }
@@ -289,7 +328,7 @@ export function describeBulkImportReport(report: STBulkImportReport | undefined,
     const count = report.presetWorldInfo?.[kind] ?? 0;
     if (count > 0) lines.push(t(`ui.import.streport.bulkWorldInfo.${kind}`, { count }));
   }
-  lines.push(...describeLeftOut(report.presetSettingsLeftOut, t));
+  lines.push(...describeLeftOut(report.presetSettingsLeftOut, undefined, t));
   lines.push(
     ...describeLorebookNotes(
       report.lorebookEntriesMovedFromAuthorsNote ?? 0,

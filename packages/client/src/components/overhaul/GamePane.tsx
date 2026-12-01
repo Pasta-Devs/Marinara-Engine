@@ -370,6 +370,9 @@ export function OvGamePane({
   // The chat list comes back by itself once there is room for all three again (the Library closed).
   const hidListRef = useRef(false);
   const listWidthRef = useRef(0);
+  // The right sidebar (Chats / Library) too: on a tablet held sideways it left the scene a 330px column
+  // beside the pane (phone panel p8-24). It comes back when the game pane is hidden again.
+  const hidSidebarRef = useRef(false);
   useEffect(() => {
     if (!forced || !narrow) return;
     const ui = useUIStore.getState();
@@ -379,7 +382,27 @@ export function OvGamePane({
       hidListRef.current = true;
       ui.setSidebarOpen(false);
     }
+    if (ui.rightPanelOpen) {
+      hidSidebarRef.current = true;
+      ui.closeRightPanel();
+    }
   }, [forced, narrow]);
+  useEffect(() => {
+    if (open) return;
+    if (!hidSidebarRef.current) return;
+    hidSidebarRef.current = false;
+    const ui = useUIStore.getState();
+    if (!ui.rightPanelOpen) ui.openRightPanel(ui.rightPanel);
+  }, [open]);
+  useEffect(
+    () => () => {
+      // Leaving the game: the sidebar the pane folded away comes back.
+      if (!hidSidebarRef.current) return;
+      const ui = useUIStore.getState();
+      if (!ui.rightPanelOpen) ui.openRightPanel(ui.rightPanel);
+    },
+    [],
+  );
   useEffect(() => {
     const host = (paneRef.current ?? probeRef.current)?.parentElement;
     if (!open || !host) return;

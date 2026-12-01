@@ -23,7 +23,12 @@ assert.deepEqual(professorMariContextBudget, {
   maxTokens: 128_000,
   percentage: (12_345 / 128_000) * 100,
 });
-assert.equal(formatCompactTokenCount(professorMariContextBudget!.usedTokens), "12.3k");
+assert.equal(formatCompactTokenCount(professorMariContextBudget!.usedTokens), "12.3K");
+// One format for context sizes (QC panel 2, p4-12): binary sizes in binary units, round decimal ones decimal.
+assert.equal(formatCompactTokenCount(32_768), "32K");
+assert.equal(formatCompactTokenCount(8_192), "8K");
+assert.equal(formatCompactTokenCount(128_000), "128K");
+assert.equal(formatCompactTokenCount(1_048_576), "1M");
 assert.equal(
   resolveProfessorMariContextBudget(
     [

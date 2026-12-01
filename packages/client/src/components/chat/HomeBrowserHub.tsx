@@ -2755,7 +2755,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               {t("home.shortcuts.professorMari")}
                             </h2>
                             <p
-                              className="mt-1 line-clamp-6 min-w-0 text-[length:var(--mari-home-widget-text-size,clamp(0.56rem,2.4cqw,0.75rem))] leading-[1.3] text-[var(--mari-home-widget-muted,var(--muted-foreground))] sm:mt-1.5 sm:line-clamp-7"
+                              className="mt-1 line-clamp-6 min-w-0 text-[length:var(--mari-home-widget-text-size,0.75rem)] leading-[1.3] text-[var(--mari-home-widget-muted,var(--muted-foreground))] sm:mt-1.5 sm:line-clamp-7"
                               data-mari-part="home-widget-text"
                               data-home-professor-description
                             >
@@ -2779,7 +2779,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                             <button
                               type="button"
                               onClick={openProfessor}
-                              className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--selected mari-accent-animated mt-2 h-auto min-h-8 max-w-full px-2 py-1 text-center text-[clamp(0.56rem,2.2cqw,0.75rem)] font-bold leading-tight sm:gap-1.5 sm:px-2.5"
+                              className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--selected mari-accent-animated mt-2 h-auto min-h-8 max-w-full px-2 py-1 text-center text-[0.75rem] font-bold leading-tight sm:gap-1.5 sm:px-2.5"
                               data-home-professor-action
                             >
                               <MessageCircle size="0.8rem" className="mari-rgb-static-icon text-current" />{" "}

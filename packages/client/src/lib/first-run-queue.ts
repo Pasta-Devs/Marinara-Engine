@@ -13,17 +13,47 @@ import { useUIStore } from "../stores/ui.store";
 import { useOverhaulStore } from "../stores/overhaul.store";
 import { useDialogStore } from "../stores/dialog.store";
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../stores/floating-window.store";
+import { useChatStore } from "../stores/chat.store";
+import { isAnyLayerOpen } from "./layer-stack";
 
 /** Surfaces that open by themselves. */
-export type FirstRunSurface = "chat-settings-tip" | "chat-help" | "hold-tip" | "rp-enter-tip" | "ai-basics-offer";
+export type FirstRunSurface =
+  "chat-settings-tip" | "chat-help" | "hold-tip" | "rp-enter-tip" | "ai-basics-offer" | "device-tour";
 
 export const useFirstRunQueue = create<{ showing: FirstRunSurface | null }>(() => ({ showing: null }));
 
-/** Takes the slot for `id`. False while another surface holds it. */
+/**
+ * The device walkthrough was tapped past before it started: it waits for the next visit, or for Settings > Replay,
+ * which clears this.
+ */
+export const useDeviceTourPutOff = create<{ putOff: boolean }>(() => ({ putOff: false }));
+
+/**
+ * Tips that open by themselves after a reply. One of them per chat per session: on a phone the "settings live here"
+ * tip and the "Hold a message for more" tip came one after the other over the first reply (QC panel Dec 1, #6). The
+ * other waits for another chat or a later visit.
+ */
+const CHAT_TIPS: ReadonlySet<FirstRunSurface> = new Set(["chat-settings-tip", "hold-tip"]);
+/** Chat id -> the chat tip it showed. That tip may come back there (after the keyboard or a sheet); the other waits. */
+const chatsWithTip = new Map<string, FirstRunSurface>();
+
+/**
+ * Takes the slot for `id`. False while another surface holds it, while a menu, popover or window is open (a tip
+ * opened beside the persona picker and both were half hidden, QC panel Dec 1, p1-08), or, for a chat tip, when this
+ * chat already showed one this session.
+ */
 export function claimFirstRunSlot(id: FirstRunSurface): boolean {
   const { showing } = useFirstRunQueue.getState();
-  if (showing && showing !== id) return false;
-  if (showing !== id) useFirstRunQueue.setState({ showing: id });
+  if (showing === id) return true;
+  if (showing) return false;
+  if (isAnyLayerOpen()) return false;
+  if (CHAT_TIPS.has(id)) {
+    const chatId = useChatStore.getState().activeChatId;
+    const shown = chatId ? chatsWithTip.get(chatId) : undefined;
+    if (shown && shown !== id) return false;
+    if (chatId) chatsWithTip.set(chatId, id);
+  }
+  useFirstRunQueue.setState({ showing: id });
   return true;
 }
 

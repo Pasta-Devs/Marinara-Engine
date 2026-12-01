@@ -693,13 +693,31 @@ function emptyImportCounts(): STBulkImportResult["imported"] {
   return { characters: 0, chats: 0, groupChats: 0, presets: 0, lorebooks: 0, backgrounds: 0, personas: 0 };
 }
 
+/** What a file that is not a chat gets back, instead of "Internal Server Error" (QC panel 2, p3-21). */
+const NOT_A_CHAT_FILE =
+  "That file isn't a chat. Pick a SillyTavern or Marinara chat file (.jsonl): one JSON line per message.";
+
+/** A chat file is text whose first non-empty line is a JSON object (the header, or the first message). */
+function looksLikeChatFile(text: string): boolean {
+  if (text.includes("\u0000")) return false;
+  const firstLine = text.split("\n").find((line) => line.trim().length > 0);
+  if (!firstLine) return false;
+  try {
+    const parsed: unknown = JSON.parse(firstLine);
+    return !!parsed && typeof parsed === "object";
+  } catch {
+    return false;
+  }
+}
+
 export async function importRoutes(app: FastifyInstance) {
   /** Import a SillyTavern JSONL chat file. */
-  app.post("/st-chat", async (req) => {
+  app.post("/st-chat", async (req, reply) => {
     const data = await req.file();
     if (!data) return { error: "No file uploaded" };
     const content = await data.toBuffer();
     const text = content.toString("utf-8");
+    if (!looksLikeChatFile(text)) return reply.status(400).send({ success: false, error: NOT_A_CHAT_FILE });
     const timestampOverrides = readTimestampOverridesFromMultipart(data as any);
     const rawMode = readMultipartFieldValue(data as any, "mode");
     const mode = readMultipartChatModeField(data as any);
@@ -710,23 +728,54 @@ export async function importRoutes(app: FastifyInstance) {
 
     // Try to link the chat to a character by matching the JSONL header's character_name
     let characterId: string | null = null;
+    // A SillyTavern group chat names each reply's speaker: each name in the library speaks as that character,
+    // instead of every reply merging into one unnamed "Assistant".
+    let speakerMap: Record<string, string> | null = null;
     try {
-      const firstLine = text.split("\n")[0];
+      const lines = text.split("\n");
+      const firstLine = lines[0];
       if (firstLine) {
         const header = JSON.parse(firstLine);
         const headerName = normalizeTextForMatch(header.character_name);
-        if (headerName) {
+        const speakerNames = new Set<string>();
+        for (const line of lines.slice(1)) {
+          if (!line.trim()) continue;
+          try {
+            const message = JSON.parse(line);
+            // System and narrator lines (/sys, /comment) are not speakers, so they never make a 1:1 chat a group.
+            if (
+              message &&
+              message.is_user !== true &&
+              message.is_system !== true &&
+              typeof message.name === "string" &&
+              message.name.trim()
+            ) {
+              speakerNames.add(message.name);
+            }
+          } catch {
+            // A broken line is the importer's to report.
+          }
+        }
+        const isGroup = speakerNames.size > 1;
+        if (headerName || isGroup) {
+          const idByName = new Map<string, string>();
           const allChars = await app.db.select().from(charactersTable);
           for (const ch of allChars) {
             try {
-              const charData = JSON.parse(ch.data);
-              if (normalizeTextForMatch(charData?.name) === headerName) {
-                characterId = ch.id;
-                break;
-              }
+              const name = normalizeTextForMatch(JSON.parse(ch.data)?.name);
+              if (name && !idByName.has(name)) idByName.set(name, ch.id);
             } catch {
               // skip
             }
+          }
+          characterId = (headerName && idByName.get(headerName)) || null;
+          if (isGroup) {
+            const matched = [...speakerNames].flatMap((name) => {
+              const id = idByName.get(normalizeTextForMatch(name));
+              return id ? [[name, id] as const] : [];
+            });
+            // A group needs a second library character; one known speaker (say, a renamed card) stays a 1:1 chat.
+            if (new Set(matched.map(([, id]) => id)).size > 1) speakerMap = Object.fromEntries(matched);
           }
         }
       }
@@ -743,6 +792,7 @@ export async function importRoutes(app: FastifyInstance) {
     return importSTChat(text, app.db, {
       ...(chatName ? { chatName } : {}),
       ...(characterId ? { characterId } : {}),
+      ...(speakerMap ? { speakerMap } : {}),
       // The file's own mode wins; the picked one applies to a plain SillyTavern log.
       ...(mode ? { modeFallback: mode } : {}),
       ...(timestampOverrides ? { timestampOverrides } : {}),
@@ -772,6 +822,7 @@ export async function importRoutes(app: FastifyInstance) {
     if (!targetChat) return reply.status(404).send({ success: false, error: "Target chat not found" });
 
     const text = file.buffer.toString("utf-8");
+    if (!looksLikeChatFile(text)) return reply.status(400).send({ success: false, error: NOT_A_CHAT_FILE });
     const timestampOverrides = readTimestampOverridesValue(fields.timestampOverrides ?? fields.__timestampOverrides);
 
     // Auto-create a groupId on the target chat if it isn't already in one, so

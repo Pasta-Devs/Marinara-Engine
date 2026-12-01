@@ -484,7 +484,11 @@ function LocalModelDetail() {
   const switchVariant = async (quantization: SidecarQuantization, sizeBytes: number) => {
     const confirmed = await showConfirmDialog({
       title: localizeUi("connections.device.switchVariant", { variant: QUANT_LABEL[quantization] }),
-      message: localizeUi("connections.device.switchVariantConfirm", { size: formatBytes(sizeBytes) }),
+      // Nothing to replace before the first download (QC panel 2, p4-17).
+      message: localizeUi(
+        modelDownloaded ? "connections.device.switchVariantConfirm" : "connections.device.firstVariantConfirm",
+        { size: formatBytes(sizeBytes) },
+      ),
       confirmLabel: localizeUi("connections.device.download"),
     });
     if (confirmed && (await startDownload(quantization))) toast.success(GEMMA_RESTART_MESSAGE);

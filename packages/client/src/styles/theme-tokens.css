@@ -37,8 +37,9 @@
   /* Surfaces. */
   --mari-stage-empty-bg: #000;
   --mari-scrim: rgb(0 0 0 / 0.55);
-  /* Behind short "are you sure" dialogs: light and see-through, never a bright wash. */
-  --mari-confirm-scrim: rgb(0 0 0 / 0.16);
+  /* Behind short "are you sure" dialogs: see-through and unblurred, never a bright wash, but dim enough that the
+     question reads as a dialog over a dark chat (at 16% Delete and Branch looked like they had no backdrop, QC p5-04). */
+  --mari-confirm-scrim: rgb(0 0 0 / 0.4);
   --mari-user-avatar-placeholder: linear-gradient(to bottom right in oklab, oklch(0.556 0 0), oklch(0.439 0 0));
   /* --mari-art-saturation-1/-2 and --mari-art-lightness-1/-2 tune the placeholder gradients on
      cards without a picture. They have no value here on purpose (see lib/placeholder-art.ts). */
@@ -340,7 +341,7 @@
   color: var(--mari-home-widget-eyebrow-color, var(--marinara-chat-chrome-button-text-active));
 }
 .mari-home-professor-widget [data-home-professor-action] {
-  font-size: var(--mari-home-widget-action-size, clamp(0.56rem, 2.2cqw, 0.75rem));
+  font-size: var(--mari-home-widget-action-size, 0.75rem);
 }
 .mari-home-professor-widget [data-home-professor-art] {
   transform: scale(var(--mari-professor-sprite-scale, 1));

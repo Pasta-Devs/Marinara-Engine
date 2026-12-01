@@ -66,6 +66,8 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { onRovingTabsKeyDown } from "../../hooks/roving-tabs";
 import { duplicateLorebook } from "../../lib/lorebook-duplicate";
 import { api } from "../../lib/api-client";
+import { useChats } from "../../hooks/use-chats";
+import { parseChatMetadata } from "../../lib/chat-display";
 import { useDeletePreset, useDuplicatePreset, usePresets, useUpdatePreset } from "../../hooks/use-presets";
 import { useAgentConfigs, type AgentConfigRow } from "../../hooks/use-agents";
 import { useCapabilityAgentRegistry } from "../../hooks/use-capability-packages";
@@ -928,6 +930,17 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
   const { t: localizeUi } = useUiTranslation();
   const localize = useLocalizedUiText();
   const { data } = useLorebooks();
+  // Chats that added a book in Chat settings › Lorebooks, for "Active in". The chat list is usually cached already.
+  const { data: chatList } = useChats();
+  const chatCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const chat of chatList ?? []) {
+      const ids = parseChatMetadata(chat.metadata).activeLorebookIds;
+      if (!Array.isArray(ids)) continue;
+      for (const id of new Set(ids)) if (typeof id === "string") counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    return counts;
+  }, [chatList]);
   const updateLorebook = useUpdateLorebook();
   const createLorebook = useCreateLorebook();
   const deleteLorebook = useDeleteLorebook();
@@ -1056,7 +1069,8 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
     const personas = book.personaIds?.length ?? (book.personaId ? 1 : 0);
     if (characters) parts.push(`${characters} ${localize(characters === 1 ? "character" : "characters")}`);
     if (personas) parts.push(`${personas} ${localize(personas === 1 ? "persona" : "personas")}`);
-    if (book.chatId) parts.push(localize("1 chat"));
+    const chats = (chatCounts.get(book.id) ?? 0) + (book.chatId ? 1 : 0);
+    if (chats) parts.push(`${chats} ${localize(chats === 1 ? "chat" : "chats")}`);
     return parts.join(" · ") || "—";
   };
 
@@ -1109,7 +1123,8 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
       leading={(book) => (
         <Toggle
           on={book.enabled}
-          label={localize(book.enabled ? "Disable lorebook" : "Enable lorebook")}
+          // The switch's state is its own (on/off); its name says which book (QC p7-17).
+          label={localizeUi("ui.overhaul.librarytables.lorebookEnabled", { name: book.name })}
           onChange={(enabled) => updateLorebook.mutate({ id: book.id, enabled })}
         />
       )}
@@ -1825,6 +1840,18 @@ export function RegexLanding() {
 
   const handleImport = useRegexImport();
   const [importOpen, setImportOpen] = useState(false);
+  const mobile = useOverhaulMobile();
+  const scopeLabel = (script: RegexScriptRow) => {
+    const characters = parseList(script.targetCharacterIds).length;
+    const presets = parseList(script.targetPromptPresetIds).length;
+    if (!characters && !presets) return localize("Everywhere");
+    return [
+      characters ? `${characters} ${localize(characters === 1 ? "character" : "characters")}` : null,
+      presets ? `${presets} ${localize(presets === 1 ? "preset" : "presets")}` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  };
   const selection = useKitSelection(rows.map((row) => row.id));
   const allScripts = useMemo(
     () => [...((data ?? []) as RegexScriptRow[])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
@@ -1905,7 +1932,24 @@ export function RegexLanding() {
         );
       }}
       columns={[
-        { key: "name", label: "Script", className: "ov-table__name", render: (script) => script.name },
+        {
+          key: "name",
+          label: "Script",
+          className: "ov-table__name",
+          // A phone shows only this column, so the scope rides along: a global and a character's copy of the same
+          // script otherwise read the same.
+          render: (script) =>
+            mobile ? (
+              <span className="ov-table__title">
+                <span>
+                  {script.name}
+                  <small className="ov-table__scope">{scopeLabel(script)}</small>
+                </span>
+              </span>
+            ) : (
+              script.name
+            ),
+        },
         {
           key: "find",
           label: "Find",
@@ -1923,17 +1967,7 @@ export function RegexLanding() {
         {
           key: "scope",
           label: "Scope",
-          render: (script) => {
-            const characters = parseList(script.targetCharacterIds).length;
-            const presets = parseList(script.targetPromptPresetIds).length;
-            if (!characters && !presets) return localize("Everywhere");
-            return [
-              characters ? `${characters} ${localize(characters === 1 ? "character" : "characters")}` : null,
-              presets ? `${presets} ${localize(presets === 1 ? "preset" : "presets")}` : null,
-            ]
-              .filter(Boolean)
-              .join(" · ");
-          },
+          render: scopeLabel,
         },
         { key: "order", label: "Order", className: "ov-table__num", render: (script) => script.order ?? 0 },
       ]}

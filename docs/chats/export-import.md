@@ -36,7 +36,7 @@ Marinara exports every message from the first to the last one you picked. Click 
 
 ## Export several chats at once
 
-1. In the **Chats** sidebar, click the tab for the mode you want: **Convo**, **Roleplay** or **Game**. Each tab exports only its own chats.
+1. In the **Chats** sidebar, click the tab for the mode you want: **Conversation**, **Roleplay** or **Game**. Each tab exports only its own chats.
 2. Click **Select chats** (the check mark) at the top of the sidebar.
 3. Click each chat you want. A bar at the bottom shows the count, such as "3 selected".
 4. Click **Export** in the bar.

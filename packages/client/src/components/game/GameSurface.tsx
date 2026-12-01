@@ -3145,6 +3145,8 @@ function GameSurfaceComponent({
   const [confirmEndSessionOpen, setConfirmEndSessionOpen] = useState(false);
   const [nextSessionRequest, setNextSessionRequest] = useState("");
   const [jsonRepairRequest, setJsonRepairRequest] = useState<JsonRepairRequest | null>(null);
+  // Runs the same request again; the repair window offers it before the hand-fix editor (p8-04).
+  const [jsonRepairRetry, setJsonRepairRetry] = useState<{ run: () => void } | null>(null);
   const [prepareSessionWidgetsOpen, setPrepareSessionWidgetsOpen] = useState(false);
   const [prepareInitialWidgetsOpen, setPrepareInitialWidgetsOpen] = useState(false);
   const [savingSessionSummary, setSavingSessionSummary] = useState<number | null>(null);
@@ -7841,12 +7843,28 @@ function GameSurfaceComponent({
     );
   }, [activeChatId, experienceStartupBlocked, generateInitialGameTurn, startGame, startGameRequested, localizeUi]);
 
-  const handleJsonRepairError = useCallback((error: unknown) => {
+  const handleJsonRepairError = useCallback((error: unknown, retry?: () => void) => {
     const request = getJsonRepairRequest(error);
     if (!request) return false;
     setJsonRepairRequest(request);
+    setJsonRepairRetry(retry ? { run: retry } : null);
     return true;
   }, []);
+  const closeJsonRepair = useCallback(() => {
+    setJsonRepairRequest(null);
+    setJsonRepairRetry(null);
+  }, []);
+  const retryJsonRepair = useMemo(
+    () =>
+      jsonRepairRetry
+        ? () => {
+            setJsonRepairRequest(null);
+            setJsonRepairRetry(null);
+            jsonRepairRetry.run();
+          }
+        : undefined,
+    [jsonRepairRetry],
+  );
 
   const handleGameDayChange = useCallback(
     async (day: number) => {
@@ -7990,6 +8008,7 @@ function GameSurfaceComponent({
         setConfirmEndSessionOpen(false);
       }
       setJsonRepairRequest(null);
+      setJsonRepairRetry(null);
     },
     [activeChatId, completePostSetupMapPlan, gameId, queryClient],
   );
@@ -12164,10 +12183,12 @@ function GameSurfaceComponent({
   const handleConcludeSession = useCallback(() => {
     if (concludeSession.isPending) return;
     const trimmedRequest = nextSessionRequest.trim();
-    concludeSession.mutate(
-      { chatId: activeChatId, ...(trimmedRequest ? { nextSessionRequest: trimmedRequest } : {}) },
-      { onError: handleJsonRepairError },
-    );
+    const run = () =>
+      concludeSession.mutate(
+        { chatId: activeChatId, ...(trimmedRequest ? { nextSessionRequest: trimmedRequest } : {}) },
+        { onError: (error) => handleJsonRepairError(error, run) },
+      );
+    run();
   }, [activeChatId, concludeSession, handleJsonRepairError, nextSessionRequest]);
 
   const handleRequestEndSession = useCallback(() => {
@@ -13206,7 +13227,7 @@ function GameSurfaceComponent({
                     },
                     onError: (error) => {
                       if (activeChatIdRef.current !== chatId) return;
-                      if (handleJsonRepairError(error)) return;
+                      if (handleJsonRepairError(error, () => runSetup(chatId))) return;
                       clearPendingSetupMapPlan(chatId);
                       // Stopped by the player: the wizard stays open with their choices, and nothing failed.
                       if (isRequestCancelled(error)) return;
@@ -13378,8 +13399,9 @@ function GameSurfaceComponent({
         {/* Shared by the normal wizard and legacy Experience setup. */}
         <GameJsonRepairModal
           request={jsonRepairRequest}
-          onClose={() => setJsonRepairRequest(null)}
+          onClose={closeJsonRepair}
           onApplied={handleJsonRepairApplied}
+          onRetry={retryJsonRepair}
         />
       </>
     );
@@ -15577,8 +15599,9 @@ function GameSurfaceComponent({
 
         <GameJsonRepairModal
           request={jsonRepairRequest}
-          onClose={() => setJsonRepairRequest(null)}
+          onClose={closeJsonRepair}
           onApplied={handleJsonRepairApplied}
+          onRetry={retryJsonRepair}
         />
 
         {!introCinematicActive && !replayActive && !experienceOwnsGame && !boardFightOnScreen && !overhaulActive && (

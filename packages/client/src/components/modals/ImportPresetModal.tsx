@@ -19,7 +19,7 @@ import {
   type ImportTagChoice,
 } from "./ImportTagChecks";
 import { Spinner } from "../ui/Spinner";
-import { describePresetImport, type STPresetLeftOut, type STPresetWorldInfo } from "../../lib/st-import-report";
+import { describePresetImport, type STPresetImportResult } from "../../lib/st-import-report";
 
 interface Props {
   open: boolean;
@@ -86,14 +86,7 @@ export function ImportPresetModal({ open, onClose, importTags: initialImportTags
           continue;
         }
 
-        const data = await api.post<{
-          success: boolean;
-          error?: string;
-          parametersImported?: string[];
-          parametersLeftOut?: STPresetLeftOut[];
-          regexSkipped?: number;
-          worldInfo?: STPresetWorldInfo;
-        }>("/import/st-preset", {
+        const data = await api.post<STPresetImportResult & { success: boolean; error?: string }>("/import/st-preset", {
           ...json,
           ...importTagsBody(importTags.choice),
           __filename: file.name.replace(/\.json$/i, ""),

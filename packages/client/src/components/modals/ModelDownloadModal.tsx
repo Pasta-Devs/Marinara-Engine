@@ -42,6 +42,7 @@ import { EditorTabNavigation } from "../ui/EditorTabNavigation";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 import { useLocalModels } from "../../hooks/use-local-models";
+import { formatCompactTokenCount } from "../../lib/professor-mari-context-budget";
 
 interface Props {
   open: boolean;
@@ -113,11 +114,7 @@ function formatEmbeddingPoolingLabel(pooling: SidecarEmbeddingPooling, t: TFunct
 }
 
 function formatCompactTokens(value: number): string {
-  if (value >= 1000) {
-    const shortened = value / 1000;
-    return `${Number.isInteger(shortened) ? shortened.toFixed(0) : shortened.toFixed(1)}k`;
-  }
-  return String(value);
+  return formatCompactTokenCount(value);
 }
 
 function getRuntimePreferenceOptions(platform: string, arch: string): SidecarRuntimePreference[] {

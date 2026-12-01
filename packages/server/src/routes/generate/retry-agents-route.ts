@@ -1,3 +1,4 @@
+import { errorMessageWithCause } from "../../utils/error-cause.js";
 import { allowsDefaultChatModel } from "../../services/llm/local-context-limit.js";
 import { applyChatModelOverride, readChatModelOverride } from "../../services/generation/connection-resolution.js";
 import { resolveImagePromptWriterInstructions } from "../../services/generation/image-prompt-instructions.js";
@@ -275,6 +276,7 @@ import { buildGenerationPromptPresetCandidates } from "./prompt-preset-selection
 import {
   buildAgentConnectionUnavailableWarning,
   buildDefaultAgentConnectionWarning,
+  defaultAgentConnectionMayBill,
   buildLocalSidecarUnavailableWarning,
   isLocalSidecarConnectionId,
   resolveAgentConnectionId,
@@ -2480,8 +2482,8 @@ export async function resolveRetryAgents(args: {
     warnings.push(buildLocalSidecarUnavailableWarning(skippedLocalSidecarAgents));
   }
 
-  // A saved row is a paid-by-default risk; the built-in model bills nothing, so it is never worth a warning.
-  if (defaultAgentConn && !isLocalSidecarConnectionId(defaultAgentConn.id) && defaultAgentConnectionAgents.length > 0) {
+  // A saved row is a paid-by-default risk; the built-in model and a local server bill nothing, so they never warn.
+  if (defaultAgentConn && defaultAgentConnectionMayBill(defaultAgentConn) && defaultAgentConnectionAgents.length > 0) {
     warnings.push(
       buildDefaultAgentConnectionWarning({
         agentNames: defaultAgentConnectionAgents,
@@ -6150,12 +6152,7 @@ export async function registerRetryAgentsRoute(
       sendSseEvent(reply, { type: "done", data: "" });
     } catch (err) {
       if (abortController.signal.aborted) return;
-      const message =
-        err instanceof Error
-          ? (err as { cause?: unknown }).cause instanceof Error
-            ? `${err.message}: ${(err as { cause?: Error }).cause!.message}`
-            : err.message
-          : "Agent retry failed";
+      const message = errorMessageWithCause(err, "Agent retry failed");
       sendSseEvent(reply, { type: "error", data: message });
     } finally {
       const activeRunsForChat = activeAgentRuns.get(chatId);

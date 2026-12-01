@@ -272,8 +272,13 @@ try {
     assert.equal((await createCharacterGalleryStorage(db).listByCharacterId(character.id)).length, 1);
 
     const mapping = saved.map(({ url, file }) => ({ url, file: file! }));
+    // The editor's Save button (bumpVersion): the one save that may raise the card's version number.
     const saveCard = async (data: Record<string, unknown>) => {
-      const response = await app.inject({ method: "PATCH", url: `/api/characters/${character.id}`, payload: { data } });
+      const response = await app.inject({
+        method: "PATCH",
+        url: `/api/characters/${character.id}`,
+        payload: { data, bumpVersion: true },
+      });
       assert.equal(response.statusCode, 200, response.body);
       const row = await createCharactersStorage(db).getById(character.id);
       assert.ok(row);

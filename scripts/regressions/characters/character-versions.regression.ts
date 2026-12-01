@@ -1,5 +1,5 @@
-// Character and persona card versions: renaming saved versions, starting at 1.0, advancing on edits only when
-// versioning is on, and resetting. Runs on a fresh database in a temporary folder.
+// Character and persona card versions: renaming saved versions, starting at 1.0, advancing only on a deliberate
+// Save (never on an autosave, an avatar change or creation) and only when versioning is on, and resetting. Runs on a fresh database in a temporary folder.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -38,9 +38,26 @@ try {
   assert.equal(createdVersionControlCharacterData.extensions.versioningEnabled, true);
   assert.equal(bumpCardVersion("2.4.3"), "2.4.4");
   assert.equal(bumpCardVersion(" 1.0-rc1 "), "1.0-rc1");
-  const editedVersionControlCharacter = await characterStorage.update(versionControlCharacter.id, {
-    description: "First automatic version bump",
+  // An autosave (no bumpVersion) keeps the number but still records the replaced card in history.
+  const autosavedCharacter = await characterStorage.update(versionControlCharacter.id, {
+    creator_notes: "Autosaved from the chat's card editor",
   });
+  assert.equal(
+    (JSON.parse(autosavedCharacter?.data ?? "{}") as { character_version?: string }).character_version,
+    "1.0",
+  );
+  assert.equal(
+    (await characterStorage.listVersions(versionControlCharacter.id)).filter((version) => !version.isCurrent).length,
+    1,
+  );
+  const avatarCharacter = await characterStorage.updateAvatar(versionControlCharacter.id, "/api/avatars/file/x.png");
+  assert.equal((JSON.parse(avatarCharacter?.data ?? "{}") as { character_version?: string }).character_version, "1.0");
+  const editedVersionControlCharacter = await characterStorage.update(
+    versionControlCharacter.id,
+    { description: "First automatic version bump" },
+    undefined,
+    { bumpVersion: true },
+  );
   assert.equal(
     (JSON.parse(editedVersionControlCharacter?.data ?? "{}") as { character_version?: string }).character_version,
     "1.1",
@@ -49,9 +66,12 @@ try {
   const characterSavedCountBeforeDisabledEdit = (
     await characterStorage.listVersions(versionControlCharacter.id)
   ).filter((version) => !version.isCurrent).length;
-  const disabledVersionControlCharacter = await characterStorage.update(versionControlCharacter.id, {
-    personality: "This edit is deliberately not versioned",
-  });
+  const disabledVersionControlCharacter = await characterStorage.update(
+    versionControlCharacter.id,
+    { personality: "This edit is deliberately not versioned" },
+    undefined,
+    { bumpVersion: true },
+  );
   assert.equal(
     (JSON.parse(disabledVersionControlCharacter?.data ?? "{}") as { character_version?: string }).character_version,
     "1.1",
@@ -61,9 +81,12 @@ try {
     characterSavedCountBeforeDisabledEdit,
   );
   await characterStorage.update(versionControlCharacter.id, { extensions: { versioningEnabled: true } });
-  const reenabledVersionControlCharacter = await characterStorage.update(versionControlCharacter.id, {
-    scenario: "Automatic versioning is active again",
-  });
+  const reenabledVersionControlCharacter = await characterStorage.update(
+    versionControlCharacter.id,
+    { scenario: "Automatic versioning is active again" },
+    undefined,
+    { bumpVersion: true },
+  );
   assert.equal(
     (JSON.parse(reenabledVersionControlCharacter?.data ?? "{}") as { character_version?: string }).character_version,
     "1.2",
@@ -94,17 +117,25 @@ try {
   assert.ok(versionControlPersona);
   assert.equal(versionControlPersona.personaVersion, "1.0");
   assert.equal(versionControlPersona.versioningEnabled, "true");
-  const editedVersionControlPersona = await characterStorage.updatePersona(versionControlPersona.id, {
-    description: "First automatic version bump",
+  const autosavedPersona = await characterStorage.updatePersona(versionControlPersona.id, {
+    creatorNotes: "Autosaved from the chat's card editor",
   });
+  assert.equal(autosavedPersona?.personaVersion, "1.0");
+  const editedVersionControlPersona = await characterStorage.updatePersona(
+    versionControlPersona.id,
+    { description: "First automatic version bump" },
+    { bumpVersion: true },
+  );
   assert.equal(editedVersionControlPersona?.personaVersion, "1.1");
   await characterStorage.updatePersona(versionControlPersona.id, { versioningEnabled: "false" });
   const personaSavedCountBeforeDisabledEdit = (
     await characterStorage.listPersonaVersions(versionControlPersona.id)
   ).filter((version) => !version.isCurrent).length;
-  const disabledVersionControlPersona = await characterStorage.updatePersona(versionControlPersona.id, {
-    personality: "This edit is deliberately not versioned",
-  });
+  const disabledVersionControlPersona = await characterStorage.updatePersona(
+    versionControlPersona.id,
+    { personality: "This edit is deliberately not versioned" },
+    { bumpVersion: true },
+  );
   assert.equal(disabledVersionControlPersona?.personaVersion, "1.1");
   assert.equal(
     (await characterStorage.listPersonaVersions(versionControlPersona.id)).filter((version) => !version.isCurrent)
@@ -112,9 +143,11 @@ try {
     personaSavedCountBeforeDisabledEdit,
   );
   await characterStorage.updatePersona(versionControlPersona.id, { versioningEnabled: "true" });
-  const reenabledVersionControlPersona = await characterStorage.updatePersona(versionControlPersona.id, {
-    scenario: "Automatic versioning is active again",
-  });
+  const reenabledVersionControlPersona = await characterStorage.updatePersona(
+    versionControlPersona.id,
+    { scenario: "Automatic versioning is active again" },
+    { bumpVersion: true },
+  );
   assert.equal(reenabledVersionControlPersona?.personaVersion, "1.2");
   await characterStorage.updatePersona(versionControlPersona.id, { personaVersion: "2.0" });
   const personaVersionsBeforeReset = await characterStorage.listPersonaVersions(versionControlPersona.id);

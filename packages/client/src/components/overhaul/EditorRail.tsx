@@ -193,6 +193,7 @@ export function EditorRail({
   tags,
   onAddTag,
   onRemoveTag,
+  tagSuggestions,
   actions,
   assist,
   sectionsTitle,
@@ -220,6 +221,8 @@ export function EditorRail({
   tags?: string[];
   onAddTag?: (value: string) => void;
   onRemoveTag?: (tag: string) => void;
+  /** Tags already used in the library, offered while typing a new one (and used for its spelling). */
+  tagSuggestions?: readonly string[];
   actions?: ReactNode;
   /** A helper under the action buttons (e.g. Professor Mari's "Help me fill this"). */
   assist?: ReactNode;
@@ -241,10 +244,18 @@ export function EditorRail({
 
   // Enter/comma adds the tag and keeps the box open (and the keyboard up) for the next one;
   // Enter on an empty box, blur or Escape closes it.
-  const commitTag = (keepOpen = false) => {
-    const value = tagDraft.trim();
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
+  const suggestionListId = useId();
+  const matchingTags = matchTagSuggestions(tagSuggestions ?? [], tags ?? [], tagDraft);
+  const commitTag = (keepOpen = false, picked?: string) => {
+    const typed = (picked ?? tagDraft).trim();
+    // An existing tag typed in another case keeps the library's spelling, so "Witch" and "witch" don't split.
+    const value = typed
+      ? ((tagSuggestions ?? []).find((tag) => tag.toLowerCase() === typed.toLowerCase()) ?? typed)
+      : "";
     if (value && onAddTag) onAddTag(value);
     setTagDraft("");
+    setActiveSuggestion(-1);
     if (!keepOpen || !value) setTagOpen(false);
   };
 
@@ -253,7 +264,10 @@ export function EditorRail({
       {crumbs}
       <div className={cn("ov-rail__portrait", !avatarUrl && "is-empty")}>
         {avatarUrl ? (
-          <img src={avatarUrl} alt="" style={avatarStyle} />
+          // The frame clips the picture to its crop; on a narrow page it is the small square beside the name.
+          <div className="ov-rail__portrait-frame">
+            <img src={avatarUrl} alt="" style={avatarStyle} />
+          </div>
         ) : (
           <button type="button" className="ov-rail__portrait-empty" onClick={onReplaceAvatar}>
             <PlaceholderIcon size={36} aria-hidden="true" />
@@ -330,12 +344,29 @@ export function EditorRail({
               autoFocus
               className="ov-tag ov-tag--input"
               value={tagDraft}
-              onChange={(event) => setTagDraft(event.target.value)}
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={matchingTags.length > 0}
+              aria-controls={matchingTags.length > 0 ? suggestionListId : undefined}
+              aria-activedescendant={
+                activeSuggestion >= 0 && activeSuggestion < matchingTags.length
+                  ? `${suggestionListId}-${activeSuggestion}`
+                  : undefined
+              }
+              onChange={(event) => {
+                setTagDraft(event.target.value);
+                setActiveSuggestion(-1);
+              }}
               onBlur={() => commitTag()}
               onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === ",") {
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                  if (matchingTags.length === 0) return;
                   event.preventDefault();
-                  commitTag(true);
+                  const step = event.key === "ArrowDown" ? 1 : -1;
+                  setActiveSuggestion((current) => (current + step + matchingTags.length) % matchingTags.length);
+                } else if (event.key === "Enter" || event.key === ",") {
+                  event.preventDefault();
+                  commitTag(true, activeSuggestion >= 0 ? matchingTags[activeSuggestion] : undefined);
                 } else if (event.key === "Escape") {
                   setTagDraft("");
                   setTagOpen(false);
@@ -348,6 +379,30 @@ export function EditorRail({
               + {localize("tag")}
             </button>
           )}
+          {/* Existing tags that match what is typed: a tap (or ↓ and Enter) adds that tag as it is spelled. */}
+          {tagOpen && matchingTags.length > 0 ? (
+            <ul
+              id={suggestionListId}
+              className="ov-tag-suggest"
+              role="listbox"
+              aria-label={localize("Existing tags")}
+            >
+              {matchingTags.map((tag, index) => (
+                <li
+                  key={tag}
+                  id={`${suggestionListId}-${index}`}
+                  role="option"
+                  aria-selected={index === activeSuggestion}
+                  className={cn("ov-tag ov-tag-suggest__item", index === activeSuggestion && "is-active")}
+                  // Keep the box focused, so its blur doesn't add the half-typed text first.
+                  onPointerDown={(event) => event.preventDefault()}
+                  onClick={() => commitTag(true, tag)}
+                >
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {/* Professor Mari's helpers follow the tags on the same row, and wrap below when it's full. */}
           {assistBesideTags ? assist : null}
         </div>
@@ -404,6 +459,25 @@ export function EditorRail({
       ) : null}
     </aside>
   );
+}
+
+/** Up to six library tags matching the typed text (names starting with it first), leaving out the card's own. */
+export function matchTagSuggestions(suggestions: readonly string[], current: readonly string[], draft: string) {
+  const query = draft.trim().toLowerCase();
+  if (!query) return [];
+  const taken = new Set(current.map((tag) => tag.toLowerCase()));
+  const seen = new Set<string>();
+  const starts: string[] = [];
+  const contains: string[] = [];
+  for (const tag of suggestions) {
+    const key = tag.toLowerCase();
+    if (!key || taken.has(key) || seen.has(key)) continue;
+    seen.add(key);
+    if (key === query) starts.unshift(tag);
+    else if (key.startsWith(query)) starts.push(tag);
+    else if (key.includes(query)) contains.push(tag);
+  }
+  return [...starts, ...contains].slice(0, 6);
 }
 
 function blockNewline(event: ReactKeyboardEvent<HTMLTextAreaElement>) {

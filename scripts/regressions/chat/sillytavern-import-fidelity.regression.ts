@@ -65,7 +65,11 @@ assert.deepEqual(readSTPresetParameters({ temperature: 9 }).leftOut, ["outOfRang
 assert.deepEqual(readSTPresetParameters({ reasoning_effort: "auto" }).parameters, {}, "auto leaves it to the provider");
 assert.deepEqual(
   readSTPresetParameters({ temp: 0.7, rep_pen: 1.2, genamt: 300 }),
-  { parameters: { temperature: 0.7 }, leftOut: ["maxTokens", "repetitionPenalty"] },
+  {
+    parameters: { temperature: 0.7 },
+    leftOut: ["maxTokens", "repetitionPenalty"],
+    leftOutValues: { maxTokens: 300, repetitionPenalty: 1.2 },
+  },
   "Text Completion preset names",
 );
 
@@ -456,6 +460,43 @@ try {
     combinedShape.filter(([, type]) => type === "lorebook" || String(type).startsWith("world_info")),
     [["World Info", "lorebook", true]],
   );
+
+  // Markers named only in prompt_order (SillyTavern fills them in itself) still get their sections, so the preset
+  // sends the chat history and the character; built-in prompts missing from the file are named in the report.
+  const orderOnly = await importSTPreset(
+    {
+      name: "Order only markers",
+      prompts: [{ identifier: "main", name: "Main Prompt", system_prompt: true, content: "Write well." }],
+      prompt_order: [
+        {
+          character_id: 100001,
+          order: [
+            { identifier: "main", enabled: true },
+            { identifier: "worldInfoBefore", enabled: true },
+            { identifier: "charDescription", enabled: true },
+            { identifier: "chatHistory", enabled: true },
+            { identifier: "jailbreak", enabled: true },
+          ],
+        },
+      ],
+    },
+    db,
+  );
+  assert.ok("presetId" in orderOnly && orderOnly.presetId);
+  assert.deepEqual(await sectionShape(orderOnly.presetId!), [
+    ["Main Prompt", null, true],
+    ["World Info", "lorebook", true],
+    ["Character Info", "character", true],
+    ["Chat History", "chat_history", true],
+  ]);
+  assert.deepEqual(orderOnly.markersAdded, ["World Info", "Character Info", "Chat History"]);
+  assert.deepEqual(orderOnly.promptsMissing, ["jailbreak"]);
+  assert.equal(orderOnly.noChatHistory, false);
+  const noHistory = await importSTPreset(
+    { name: "No history", prompts: [{ identifier: "main", name: "Main Prompt", content: "Hi" }] },
+    db,
+  );
+  assert.ok("noChatHistory" in noHistory && noHistory.noChatHistory, "a preset that sends no messages is flagged");
 
   const folder2 = await runSTBulkImport(
     join(scratch, "ST2"),

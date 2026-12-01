@@ -147,6 +147,9 @@ export function PickerFolderList({
     setTouchedExpanded(next);
   };
 
+  // A single pick from a plain list (Select, no folders) is a listbox of options, with or without its search box, so
+  // the current choice is "selected", not only "current" (QC p7-18).
+  const listbox = !searchable || (!multiple && groups.length === 0);
   const itemRow = (item: PickerFolderItem, indented: boolean) => (
     <PickRow
       key={item.id}
@@ -159,7 +162,7 @@ export function PickerFolderList({
       disabledReason={item.disabledReason}
       badge={item.badge}
       indented={indented}
-      option={!searchable}
+      option={listbox}
     />
   );
 
@@ -221,6 +224,7 @@ export function PickerFolderList({
           value={search}
           onChange={setSearch}
           onKeyDown={onSearchKey}
+          combobox={listbox}
         />
       )}
 
@@ -229,8 +233,8 @@ export function PickerFolderList({
         id={listId}
         data-picker-list
         // Without search the list itself is the focused listbox (Select passes no folders, so its rows are all options).
-        role={searchable ? undefined : "listbox"}
-        aria-label={searchable ? undefined : listLabel}
+        role={listbox ? "listbox" : undefined}
+        aria-label={listbox ? listLabel : undefined}
         tabIndex={searchable ? undefined : 0}
         data-picker-keys={searchable ? undefined : ""}
         // Only keys aimed at the list itself: a row reached with Tab handles its own Enter.

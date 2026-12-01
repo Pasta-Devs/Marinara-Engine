@@ -112,6 +112,8 @@ import {
 } from "../../hooks/use-game-storyboards";
 import { Spinner } from "../ui/Spinner";
 import { ReplyWritingStatus } from "./ReplyWritingStatus";
+import { ChatJumpToLatest } from "./ChatJumpToLatest";
+import { useChatStickToBottom } from "../../hooks/use-chat-stick-to-bottom";
 
 /** The VN page each message was left on (message id → paragraph, -1 = last), and the message each
  *  chat was left on (chat id → message id, "" = the newest reply). Kept in localStorage (theming
@@ -122,6 +124,10 @@ import { ReplyWritingStatus } from "./ReplyWritingStatus";
 const lastChromeInsets = new Map<string, { top: number; bottom: number }>();
 
 function writeChromeInsets(scrollElement: HTMLElement, top: number, bottom: number) {
+  // The sprite column (SpriteOverlay's "column" layout) stands between the same top and bottom chrome.
+  const roleplayRoot = scrollElement.closest<HTMLElement>('[data-chat-mode="roleplay"]');
+  roleplayRoot?.style.setProperty("--mari-roleplay-chrome-top", `${top}px`);
+  roleplayRoot?.style.setProperty("--mari-roleplay-chrome-bottom", `${bottom}px`);
   scrollElement.style.setProperty("--mari-roleplay-content-padding-top", `${Math.max(16, top + 12)}px`);
   scrollElement.style.setProperty("--mari-roleplay-content-padding-bottom", `${Math.max(16, bottom + 12)}px`);
   scrollElement.style.setProperty("--mari-roleplay-scroll-padding-top", `${Math.max(16, top + 8)}px`);
@@ -1725,6 +1731,16 @@ export function ChatRoleplaySurface({
     setTranscriptWindowStart(null);
   };
 
+  // On the newest message through rotations and late size changes, with Jump to latest while away from it.
+  const stickToBottom = useChatStickToBottom(scrollRef, {
+    chatId: activeChatId,
+    enabled: !visualNovel || vnHistoryOpen,
+  });
+  const jumpToLatest = () => {
+    if (transcriptWindow.hiddenAfterCount > 0) jumpToLatestTranscriptMessages();
+    stickToBottom.jumpToLatest();
+  };
+
   const handleLoadMoreClick = () => {
     if (transcriptWindow.hiddenBeforeCount > 0) {
       showOlderTranscriptMessages();
@@ -2127,6 +2143,9 @@ export function ChatRoleplaySurface({
               visibleCharacterIds={visibleExpressionSpriteIds}
               messages={msgPayload}
               side={visualNovel ? "center" : spritePosition}
+              // Outside Visual Novel the sprites get their own column beside the messages, so they never
+              // stand over or behind message text (Nov 30 panel p3-08, p3-23, p3-26).
+              layout={visualNovel ? "stage" : "column"}
               spriteDisplayModes={spriteDisplayModes}
               spriteExpressions={spriteExpressions}
               spritePlacements={spritePlacements}
@@ -2481,6 +2500,12 @@ export function ChatRoleplaySurface({
                 data-roleplay-chat-column="true"
                 className="mari-roleplay-input-column pointer-events-auto relative mx-auto px-3 md:px-0"
               >
+                <ChatJumpToLatest
+                  shown={
+                    (!visualNovel || vnHistoryOpen) && (stickToBottom.away || transcriptWindow.hiddenAfterCount > 0)
+                  }
+                  onJump={jumpToLatest}
+                />
                 {visualNovel && (
                   <div className="relative mb-2" data-roleplay-vn>
                     <div className="flex justify-center">

@@ -152,12 +152,25 @@ export function readSTPresetParameters(raw: Record<string, unknown>) {
     const effort = ST_REASONING_EFFORT[raw.reasoning_effort.trim().toLowerCase()];
     if (effort) parameters.reasoningEffort = effort;
   }
-  if (firstNumber(raw, ["openai_max_tokens", "genamt", "max_new_tokens"]) !== null) leftOut.add("maxTokens");
-  if (firstNumber(raw, ["openai_max_context", "max_length"]) !== null) leftOut.add("maxContext");
+  // The values left out, so the report can name them and they can be typed in where they belong.
+  const leftOutValues: Partial<Record<"maxTokens" | "maxContext" | "repetitionPenalty", number>> = {};
+  const maxTokens = firstNumber(raw, ["openai_max_tokens", "genamt", "max_new_tokens"]);
+  if (maxTokens !== null) {
+    leftOut.add("maxTokens");
+    leftOutValues.maxTokens = maxTokens;
+  }
+  const maxContext = firstNumber(raw, ["openai_max_context", "max_length"]);
+  if (maxContext !== null) {
+    leftOut.add("maxContext");
+    leftOutValues.maxContext = maxContext;
+  }
   const topA = finiteNumber(raw.top_a);
   if (topA !== null && topA !== 0) leftOut.add("topA");
   const repetitionPenalty = firstNumber(raw, ["repetition_penalty", "rep_pen"]);
-  if (repetitionPenalty !== null && repetitionPenalty !== 1) leftOut.add("repetitionPenalty");
+  if (repetitionPenalty !== null && repetitionPenalty !== 1) {
+    leftOut.add("repetitionPenalty");
+    leftOutValues.repetitionPenalty = repetitionPenalty;
+  }
   // Settings with an exact match here, kept only when they differ from Marinara's default.
   if (typeof raw.assistant_prefill === "string" && raw.assistant_prefill.trim()) {
     parameters.assistantPrefill = raw.assistant_prefill;
@@ -182,7 +195,7 @@ export function readSTPresetParameters(raw: Record<string, unknown>) {
   ) {
     leftOut.add("formatTemplates");
   }
-  return { parameters, leftOut: [...leftOut] };
+  return { parameters, leftOut: [...leftOut], leftOutValues };
 }
 
 /**
@@ -231,8 +244,10 @@ export async function importSTPreset(
   const orderMap = new Map(orderDef?.order?.map((o, i) => [o.identifier, { index: i, enabled: o.enabled }]) ?? []);
   const chatHistoryIndex = orderMap.get("chatHistory")?.index ?? Number.MAX_SAFE_INTEGER;
 
-  // Import each prompt entry as a section
-  const prompts = preset.prompts ?? [];
+  // Import each prompt entry as a section. SillyTavern fills in its marker prompts (Chat History, Char Description…)
+  // when a file names them only in prompt_order, so they get their sections here too; without them only the
+  // system prompt was sent, with no chat history and no character.
+  const { prompts, markersAdded, promptsMissing } = withOrderOnlyMarkers(preset.prompts ?? [], orderDef?.order ?? []);
   let sectionsCreated = 0;
   let postHistoryAsUser = false;
 
@@ -338,8 +353,54 @@ export async function importSTPreset(
     regexSkipped,
     parametersImported: Object.keys(samplers.parameters),
     parametersLeftOut: postHistoryAsUser ? [...samplers.leftOut, "postHistoryRole" as const] : samplers.leftOut,
+    leftOutValues: samplers.leftOutValues,
     worldInfo: worldInfoLayout.kind ?? undefined,
+    // Display names of the marker sections made from prompt_order alone, and order entries with no prompt to import.
+    markersAdded,
+    promptsMissing,
+    // Nothing sends the chat's messages: the preset answers with its system prompt alone.
+    noChatHistory: !emittedMarkerTypes.has("chat_history"),
   };
+}
+
+/** SillyTavern's marker prompts: placeholders it fills itself, so a file may list them in prompt_order alone. */
+const ST_MARKER_NAMES: Record<string, string> = {
+  chatHistory: "Chat History",
+  charDescription: "Char Description",
+  charPersonality: "Char Personality",
+  scenario: "Scenario",
+  personaDescription: "Persona Description",
+  worldInfoBefore: "World Info (before)",
+  worldInfoAfter: "World Info (after)",
+  dialogueExamples: "Chat Examples",
+};
+
+/**
+ * The file's prompts plus a marker stub for each SillyTavern marker its prompt_order names without a prompt, and the
+ * order entries that have neither (SillyTavern's built-in prompts, which it fills with its own default text).
+ */
+export function withOrderOnlyMarkers(
+  prompts: STPromptEntry[],
+  order: Array<{ identifier: string; enabled?: boolean }>,
+): { prompts: STPromptEntry[]; markersAdded: string[]; promptsMissing: string[] } {
+  const known = new Set(prompts.map((prompt) => prompt.identifier));
+  const added: STPromptEntry[] = [];
+  const markersAdded: string[] = [];
+  const promptsMissing: string[] = [];
+  for (const { identifier } of order) {
+    if (typeof identifier !== "string" || known.has(identifier)) continue;
+    known.add(identifier);
+    const name = ST_MARKER_NAMES[identifier];
+    if (!name) {
+      promptsMissing.push(identifier);
+      continue;
+    }
+    added.push({ identifier, name, marker: true, system_prompt: true });
+    const marker = mapSTMarkerConfig(identifier);
+    const display = (marker && MARKER_DISPLAY_NAMES[marker.type]) ?? name;
+    if (!markersAdded.includes(display)) markersAdded.push(display);
+  }
+  return { prompts: added.length > 0 ? [...prompts, ...added] : prompts, markersAdded, promptsMissing };
 }
 
 /**

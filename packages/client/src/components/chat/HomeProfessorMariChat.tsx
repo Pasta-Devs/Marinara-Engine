@@ -4114,7 +4114,7 @@ export function HomeProfessorMariChat({
                 <div
                   data-mari-panel="open"
                   data-mari-state={mariPresentationState}
-                  className="relative flex min-h-0 flex-1 flex-col sm:flex-row"
+                  className="@container relative flex min-h-0 flex-1 flex-col sm:flex-row"
                 >
                   <motion.div
                     key="professor-mari-chat"

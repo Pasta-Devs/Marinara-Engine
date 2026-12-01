@@ -12,7 +12,7 @@ import { useTrackAchievement } from "../../hooks/use-achievements";
 import { docsLanguageKeys, useDocsLanguage, type DocsLanguageStatus } from "../../hooks/use-docs-language";
 import { api } from "../../lib/api-client";
 import { motion } from "framer-motion";
-import { BookOpen, ChevronRight } from "lucide-react";
+import { BookOpen, ChevronRight, GraduationCap } from "lucide-react";
 import { toast } from "sonner";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -26,7 +26,10 @@ import { LanguagePicker } from "../ui/LanguagePicker";
 import { useOverhaulStore, type OverhaulSettingsTab } from "../../stores/overhaul.store";
 import { useWalkthroughDevice, type WalkthroughDevice } from "../../lib/walkthroughs";
 import { answerAiBasicsOffer } from "../../lib/guide-quests-progress";
+import { AI_BASICS_QUESTS } from "../../lib/guide-quests";
+import { startGuideQuest } from "../../stores/guide-card.store";
 import { useDeviceWalkthroughDue } from "../../hooks/use-device-walkthrough-due";
+import { claimFirstRunSlot, releaseFirstRunSlot, useChatCovered, useDeviceTourPutOff } from "../../lib/first-run-queue";
 import { openLibrarySection } from "../overhaul/library-navigation";
 
 // ─── Step definitions ─────────────────────────
@@ -308,7 +311,8 @@ const OVERHAUL_STEPS: TourStep[] = [
     side: "left",
     besideTarget: true,
     openPanel: "settings",
-    overhaulSettingsTab: "data",
+    // General, not Data: Data's page ends in Delete data, no place to land a newcomer (QC panel Dec 1, p1-04).
+    overhaulSettingsTab: "general",
     phoneSettingsSection: "sillytavern-import",
     sprite: { pose: "thinking" },
   },
@@ -406,11 +410,15 @@ const TOPBAR_FALLBACK_HEIGHT = 48;
 const TUTORIAL_TOP_GAP = 12;
 const TUTORIAL_DESKTOP_WIDTH = 340;
 const TUTORIAL_CARD_CLASS =
-  "mari-chrome-token-scope pointer-events-auto overflow-x-hidden overflow-y-auto rounded-2xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]";
+  "mari-chrome-token-scope pointer-events-auto rounded-2xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]";
+// The card scrolls only when its step doesn't fit. A card that was a scroller all the time lost its frame, padding
+// and shadow on the tablet walkthrough's last step in Safari/WebKit (QC panel Dec 1, p8-25, p7-21).
+const TUTORIAL_CARD_SCROLL_CLASS = "overflow-x-hidden overflow-y-auto";
 const TUTORIAL_SECONDARY_BUTTON_CLASS =
   "ov-hit-y rounded-lg px-3 py-1.5 text-xs text-[var(--marinara-chat-chrome-panel-muted)] transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-panel-text)]";
+// Next / Get Started: the solid accent fill, so the main step reads at 4.5:1 (QC p7-10: accent text on grey was 2.8:1).
 const TUTORIAL_PRIMARY_BUTTON_CLASS =
-  "ov-hit-y flex items-center gap-1.5 rounded-lg border border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] px-4 py-1.5 text-xs font-medium text-[var(--marinara-chat-chrome-button-text-active)] shadow-sm transition-all hover:border-[var(--marinara-chat-chrome-button-border-hover)] hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] hover:text-[var(--marinara-chat-chrome-button-text-hover)] active:scale-95";
+  "ov-hit-y flex items-center gap-1.5 rounded-lg border border-transparent bg-[var(--primary)] px-4 py-1.5 text-xs font-semibold text-[var(--primary-foreground)] shadow-sm transition-all hover:bg-[color-mix(in_srgb,var(--primary)_88%,#fff)] active:scale-95";
 const TUTORIAL_DOCUMENTATION_BUTTON_CLASS =
   "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] px-4 py-2.5 text-sm font-semibold text-[var(--marinara-chat-chrome-button-text-active)] shadow-sm transition-all hover:border-[var(--marinara-chat-chrome-button-border-hover)] hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] hover:text-[var(--marinara-chat-chrome-button-text-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] active:scale-[0.98]";
 
@@ -717,10 +725,10 @@ function TourCardContent({
     currentStep.tabletBodyKey && device === "tablet"
       ? currentStep.tabletBodyKey
       : currentStep.touchBodyKey && device !== "desktop"
-      ? currentStep.touchBodyKey
-      : currentStep.phoneBodyKey && mobileShell
-        ? currentStep.phoneBodyKey
-        : currentStep.bodyKey;
+        ? currentStep.touchBodyKey
+        : currentStep.phoneBodyKey && mobileShell
+          ? currentStep.phoneBodyKey
+          : currentStep.bodyKey;
   const localizedBody = bodyKey
     ? localizeUi(bodyKey, { mod: formatShortcutKey("Mod") })
     : localize(currentStep.body ?? "");
@@ -813,10 +821,72 @@ export function OnboardingTutorial() {
   const hasCompleted = useUIStore((s) => s.hasCompletedOnboarding);
   const deviceTourDue = useDeviceWalkthroughDue();
   const device = useWalkthroughDevice();
+  const deviceTourShowing = useDeviceTourSlot(hasCompleted && deviceTourDue);
   if (!hasCompleted) return <OnboardingTutorialInner kind="full" device={device} />;
-  if (deviceTourDue) return <OnboardingTutorialInner key={device} kind="device" device={device} />;
+  if (deviceTourShowing) return <OnboardingTutorialInner key={device} kind="device" device={device} />;
   return null;
 }
+
+/**
+ * A device's walkthrough becomes due the first time Marinara opens on that kind of device, often while something is
+ * open: on a first tablet visit it came up over an open Chat settings sheet. It waits until nothing covers the chat
+ * (no sheet, page, window, menu or other tip), then takes the one first-run slot, so no tip opens over it either.
+ * Once it shows it stays until finished or skipped, even while its own steps open panels.
+ */
+function useDeviceTourSlot(due: boolean): boolean {
+  const covered = useChatCovered();
+  const [showing, setShowing] = useState(false);
+  const steppedAside = useDeviceTourPutOff((state) => state.putOff);
+  // A new walkthrough (first visit or Replay) starts not yet engaged.
+  useEffect(() => {
+    deviceTourEngaged = false;
+  }, []);
+  useEffect(() => {
+    if (!due) {
+      // Seen, or not this device's turn: a later Replay starts fresh.
+      setShowing(false);
+      deviceTourEngaged = false;
+      return;
+    }
+    if (showing || covered || steppedAside) return;
+    const tryStart = () => {
+      if (!claimFirstRunSlot("device-tour")) return false;
+      setShowing(true);
+      return true;
+    };
+    if (tryStart()) return;
+    // A menu or another tip is open: look again shortly.
+    const timer = window.setInterval(() => {
+      if (tryStart()) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [covered, due, showing, steppedAside]);
+  useEffect(() => {
+    if (!showing) return;
+    return () => releaseFirstRunSlot("device-tour");
+  }, [showing]);
+  // Not started yet and something else opens over the chat: it steps aside and comes back when that closes.
+  useEffect(() => {
+    if (showing && covered && !deviceTourEngaged) setShowing(false);
+  }, [covered, showing]);
+  // Not started yet and you tap past it (to open a chat, say): it waits for the next time Marinara opens on this
+  // device (or Settings > Replay) instead of floating over whatever you went to.
+  useEffect(() => {
+    if (!showing) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (deviceTourEngaged) return;
+      if (event.target instanceof Element && event.target.closest('[data-component="OnboardingTutorial.Card"]')) return;
+      useDeviceTourPutOff.setState({ putOff: true });
+      setShowing(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [showing]);
+  return due && showing;
+}
+
+/** Next was pressed on the device walkthrough. */
+let deviceTourEngaged = false;
 
 function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: WalkthroughDevice }) {
   const setCompleted = useUIStore((s) => s.setHasCompletedOnboarding);
@@ -992,7 +1062,11 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       // New layout: the section's page opens in the main area too, as the step says (Characters, Connections,
       // Agents, Settings on Data); the classic panel alone left Home on screen (NB-6, AU-11).
       if (useOverhaulStore.getState().enabled) openLibrarySection(currentStep.openPanel);
-      if (currentStep.phoneSettingsSection && useOverhaulStore.getState().enabled && !useOverhaulStore.getState().desktop)
+      if (
+        currentStep.phoneSettingsSection &&
+        useOverhaulStore.getState().enabled &&
+        !useOverhaulStore.getState().desktop
+      )
         useUIStore.getState().setSettingsTargetSectionId(currentStep.phoneSettingsSection);
       if (currentStep.settingsTab) {
         setSettingsTab(currentStep.settingsTab);
@@ -1054,7 +1128,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
   // Skip (and Escape) end the tour without its achievement, and do not follow it with the "New to AI chat?"
   // offer right away: it asks once later, after the first Main model is set. The tour also stays in Things to try.
   const finish = useCallback(
-    (skipped: boolean) => {
+    (skipped: boolean, teachBasics = false) => {
       // Phones and tablets: a step may have slid the sidebar page open; the tour leaves the screen clear.
       useOverhaulStore.getState().setMobileSidePageOpen(false);
       if (tourSettingsTabRef.current) {
@@ -1076,7 +1150,12 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
         answerAiBasicsOffer("later");
         return;
       }
+      // The tour's last card already offered the AI basics, so the "New to AI chat?" window does not open
+      // right after it as a second layer (QC panel Dec 1, #6). The basics stay in Home's Things to try.
+      answerAiBasicsOffer(teachBasics ? "taught" : "skipped");
+      useUIStore.setState({ aiBasicsOfferAnswered: true });
       trackAchievement.mutate("tutorial_completed");
+      if (teachBasics) startGuideQuest(AI_BASICS_QUESTS[0]!.id);
     },
     [device, kind, setCompleted, trackAchievement],
   );
@@ -1084,13 +1163,19 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
 
   // "Get Started" on the final step commits the docs-language pick; Skip never does.
   const next = useCallback(() => {
+    // From the first Next on, the walkthrough is yours: its steps open panels, and it no longer steps aside.
+    if (kind === "device") deviceTourEngaged = true;
     if (isLast) {
       commitDocsLanguage();
       finish(false);
     } else {
       setStep((s) => s + 1);
     }
-  }, [isLast, commitDocsLanguage, finish]);
+  }, [isLast, kind, commitDocsLanguage, finish]);
+  const teachBasics = useCallback(() => {
+    commitDocsLanguage();
+    finish(false, true);
+  }, [commitDocsLanguage, finish]);
 
   // A step whose control isn't on screen yet (the sidebar is still switching views) keeps the card where
   // the last step put it for that moment, instead of centering it and then jumping beside the control
@@ -1136,10 +1221,13 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
 
   // Mari turns toward the highlighted control, wherever the card ended up beside (or, on a phone, below) it.
   const [cardBox, setCardBox] = useState<Rect | null>(null);
+  const [cardOverflows, setCardOverflows] = useState(false);
   useEffect(() => {
     const measure = () => {
-      const box = cardRef.current?.getBoundingClientRect();
+      const card = cardRef.current;
+      const box = card?.getBoundingClientRect();
       setCardBox(box ? { top: box.top, left: box.left, width: box.width, height: box.height } : null);
+      if (card) setCardOverflows(card.scrollHeight > card.clientHeight + 1);
     };
     const frame = requestAnimationFrame(measure);
     // A step can resize the card (more or fewer lines), so measure again once it has settled.
@@ -1178,6 +1266,13 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
         onChange={setDocsLanguagePick}
         options={docsLanguageOptions.length > 0 ? docsLanguageOptions : [{ code: "en", label: "English" }]}
       />
+      {kind === "full" && isLast ? (
+        // The AI basics offer, inside the tour's last card instead of a window of its own after it.
+        <button type="button" onClick={teachBasics} className={TUTORIAL_DOCUMENTATION_BUTTON_CLASS}>
+          <GraduationCap size="1rem" />
+          {localizeUi("onboarding.aiBasics.button")}
+        </button>
+      ) : null}
     </div>
   ) : undefined;
 
@@ -1237,7 +1332,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
             initial={false}
             animate={{ y: 0, scale: 1 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className={TUTORIAL_CARD_CLASS}
+            className={cardOverflows ? `${TUTORIAL_CARD_CLASS} ${TUTORIAL_CARD_SCROLL_CLASS}` : TUTORIAL_CARD_CLASS}
             ref={cardRef}
             role="dialog"
             aria-modal="true"
@@ -1270,7 +1365,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
           initial={false}
           animate={{ y: 0, scale: 1 }}
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className={TUTORIAL_CARD_CLASS}
+          className={cardOverflows ? `${TUTORIAL_CARD_CLASS} ${TUTORIAL_CARD_SCROLL_CLASS}` : TUTORIAL_CARD_CLASS}
           ref={cardRef}
           role="dialog"
           aria-modal="true"

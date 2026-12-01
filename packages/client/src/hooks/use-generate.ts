@@ -148,10 +148,16 @@ function showError(msg: string, options?: Pick<ExternalToast, "action" | "id" | 
  * shows one where the reply would have been (the "Failed · Retry" line, or the game narration's Retry). The raw text
  * stays in the console and in the omnibar's "fix this" row. Returns the message for that row.
  */
-function showReplyError(msg: string, mode: string | null | undefined) {
-  const options = mode === "game" ? undefined : { duration: 6000 };
+function showReplyError(msg: string, mode: string | null | undefined, connectionId?: string | null) {
   // Marinara's own access checks and a provider's concurrency limit already have their own, more specific wording.
   const specific = isPrivilegedAccessError(msg) || isConcurrencyLimitError(msg);
+  // A dead server, a refused key or an empty balance is fixed on the connection's page, so the toast leads there.
+  const connectionTrouble = !specific && (!!plainNetworkError(msg) || !!combatSetupFailureKind(msg));
+  const action = connectionTrouble ? openConnectionToastAction(connectionId) : undefined;
+  const options = {
+    ...(mode === "game" ? {} : { duration: action ? 10000 : 6000 }),
+    ...(action ? { action } : {}),
+  };
   const kind = plainNetworkError(msg) || specific ? null : combatSetupFailureKind(msg);
   if (!kind) return showError(msg, options);
   const plain = translate(`generation.errors.plain.${kind}`);
@@ -167,8 +173,12 @@ function showReplyError(msg: string, mode: string | null | undefined) {
  * through `showError`/`showAgentFailuresError` too, but aren't "Generate
  * reply" failures and shouldn't overwrite that row with the wrong message.
  */
+function chatConnectionIdOf(chatId: string, qc: QueryClient) {
+  return qc.getQueryData<Chat>(chatKeys.detail(chatId))?.connectionId ?? null;
+}
+
 function setGenerateReplyError(formattedMessage: string, chatId: string, qc: QueryClient) {
-  const connectionId = qc.getQueryData<Chat>(chatKeys.detail(chatId))?.connectionId ?? null;
+  const connectionId = chatConnectionIdOf(chatId, qc);
   useUIStore.getState().setLastAppError({
     message: formattedMessage,
     action: "Generate reply",
@@ -746,6 +756,7 @@ import { messageHasPendingPostProcessing, parseMessageExtraRecord } from "../lib
 import { applyMessageTextRewrite } from "../lib/message-rewrite-versions";
 import type { APIConnection, Chat, GameMap, Message } from "@marinara-engine/shared";
 import { combatSetupFailureKind } from "../lib/combat-setup-failures";
+import { openConnectionToastAction } from "../lib/reply-error-toast";
 
 function sortMessagesByCreatedAt(messages: Message[]): Message[] {
   return [...messages].sort((a, b) => {
@@ -3515,7 +3526,11 @@ export function useGenerate() {
                 // N1: conversation/roleplay now carry the failure as a persistent "Failed · Retry"
                 // line under the message, so the toast can be brief there. Game mode has no such
                 // line (its own retry UI), so it keeps the long-lived toast.
-                showReplyError((event.data as string) || "Generation failed", chatModeForGeneration),
+                showReplyError(
+                  (event.data as string) || "Generation failed",
+                  chatModeForGeneration,
+                  chatConnectionIdOf(params.chatId, qc),
+                ),
                 params.chatId,
                 qc,
               );
@@ -3696,7 +3711,11 @@ export function useGenerate() {
             ? error.message
             : "Generation failed";
         replyErrorSeen = true;
-        setGenerateReplyError(showReplyError(msg, chatModeForGeneration), params.chatId, qc);
+        setGenerateReplyError(
+          showReplyError(msg, chatModeForGeneration, chatConnectionIdOf(params.chatId, qc)),
+          params.chatId,
+          qc,
+        );
         window.dispatchEvent(new CustomEvent("marinara:generation-error", { detail: { chatId: params.chatId } }));
         return await confirmDurableSubmittedUserTurn();
       } finally {

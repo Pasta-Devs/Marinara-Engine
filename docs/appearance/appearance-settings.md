@@ -30,7 +30,7 @@ In the classic layout, these sections sit in the **Appearance** tab behind four 
 
 | Setting | What it does |
 | --- | --- |
-| **Visual Style** | **Default (Marinara)** is a retro Y2K look with glow effects. **SillyTavern** is a clean, minimal look. It changes the look only and has nothing to do with importing from SillyTavern. **Stage** uses the plum, brass and crimson of the new layout. |
+| **Visual Style** | **Default (Marinara)** is a retro Y2K look with glow effects. **SillyTavern** is a clean, minimal look. It changes the look only and has nothing to do with importing from SillyTavern. **Stage** uses the plum, brass and crimson of the new layout. A style changes the accent, surfaces and effects; the chat-mode colors (cyan Conversation, orange Roleplay, pink Game) stay the same in every style, and so do the Home widgets and badges that follow them. |
 | **New layout (UI overhaul preview)** | On by default. Turn it off to go back to the classic layout. These guides describe the new layout first. |
 | **Look on this device** | **Same as my other devices** (the default) shares your Visual Style, colors, font and custom theme with every device. **Only this device** gives this device its own look, for example light on your phone and dark on your computer. |
 | **Color Scheme** | **Dark** (the default), **Light**, **Follow system**, or **Follow time of day**, which switches by this device's clock at the times you pick. |
@@ -58,7 +58,7 @@ In the classic layout, these sections sit in the **Appearance** tab behind four 
 | **Extra extra large** | 30 px |
 | **Maximum** | 34 px |
 
-- **Chat Font Size** is a slider for chat message text, from 12 px to 72 px. The default is 16 px.
+- **Chat Font Size** is a slider for chat message text, from 12 px to 72 px. The default is 16 px. The size shown is the size at the Default display size; a larger or smaller **Display Size** scales chat text with the rest of the app.
 
 ## Accessibility
 
@@ -77,7 +77,7 @@ In the classic layout, these sections sit in the **Appearance** tab behind four 
 - **Chat Text Color** is the main message text color. The default is `#d4d4d4` in Dark and `#1a1025` in Light.
 - **Default Dialogue Color** colors quoted dialogue when a character or persona has no Dialogue Highlight Color of its own. Card colors win. While **Apply preset colors** is on in **Chat Buttons & Windows**, dialogue uses that style's text color.
 - **Chat Chrome Text Color** sets the text of the controls around the chat: tracker widgets, folder labels, settings descriptions and windows opened from chat buttons. It has the same defaults as **Chat Text Color**.
-- **Text Outline / Stroke** adds an outline so text stays readable over busy backgrounds. Set the color and a **Width** from 0 to 5 px. The default is 0.5 px, and 0 turns it off.
+- **Text Outline / Stroke** adds an outline so text stays readable over busy backgrounds. Set the color and a **Width** from 0 to 5 px. The default is 0.5 px, and 0 turns it off. In **Light**, the default black outline is not drawn (it made dark text look bold); pick a Light outline color to use one.
 
 ## Layout
 
@@ -148,7 +148,7 @@ The swipe menu switches are in **Settings → Chatting → Editing & Swipes**.
 | --- | --- | --- |
 | Avatar style | **None**, **Small Circles**, **Small Rectangles**, **Glued Side Panel** or **Faded Side Panel**, a wide portrait that fades into the message. | **Small Circles** |
 | **Scrollable Avatars** | Keeps avatars visible while you scroll a long message. | Off |
-| **Narrator's Cycling Avatars**, **Narrator's Avatar Borders** | How the Narrator's avatar looks. | |
+| **Narrator's Cycling Avatars**, **Narrator's Avatar Borders** | How the Narrator's avatar looks when one narrator speaks for a group: the members' pictures take turns (cycling on) or sit side by side (cycling off). On a phone or an upright tablet the Narrator's name carries a small **N** picture instead. | |
 | **Message avatar scale** | 75% to 250%. | 100% |
 | **Default sprite scale** | 50% to 175%. A chat's own sprite size still wins. | 100% |
 

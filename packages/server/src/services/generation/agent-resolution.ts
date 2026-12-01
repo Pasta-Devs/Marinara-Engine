@@ -30,8 +30,8 @@ import { logger } from "../../lib/logger.js";
 import {
   buildAgentConnectionUnavailableWarning,
   buildDefaultAgentConnectionWarning,
+  defaultAgentConnectionMayBill,
   buildLocalSidecarUnavailableWarning,
-  isLocalSidecarConnectionId,
   resolveAgentConnectionId,
   type AgentConnectionWarning,
 } from "../../routes/generate/agent-connection-guards.js";
@@ -731,8 +731,8 @@ export async function resolveAgentPipelineAgents({
     agentConnectionWarnings.push(buildAgentConnectionUnavailableWarning(warning));
   }
 
-  // A saved row is a paid-by-default risk; the built-in model bills nothing, so it is never worth a warning.
-  if (defaultAgentConn && !isLocalSidecarConnectionId(defaultAgentConn.id) && defaultAgentConnectionAgents.length > 0) {
+  // A saved row is a paid-by-default risk; the built-in model and a local server bill nothing, so they never warn.
+  if (defaultAgentConn && defaultAgentConnectionMayBill(defaultAgentConn) && defaultAgentConnectionAgents.length > 0) {
     agentConnectionWarnings.push(
       buildDefaultAgentConnectionWarning({
         agentNames: defaultAgentConnectionAgents,

@@ -78,7 +78,15 @@ interface SpriteOverlayProps {
   activeCharacterIds?: readonly string[];
   /** When supplied, only these owners are visible; an empty completed result hides all sprites. */
   visibleCharacterIds?: readonly string[];
+  /**
+   * "stage" (Visual Novel, Game): the sprites stand anywhere on the whole scene. "column" (classic roleplay): each
+   * side the sprites use gets a column of its own beside the messages, and the transcript leaves that room free,
+   * so a sprite is never drawn over or behind message text at any width.
+   */
+  layout?: "stage" | "column";
 }
+
+type ColumnSide = "left" | "right";
 
 interface CharacterExpressionState {
   expression: string;
@@ -87,6 +95,10 @@ interface CharacterExpressionState {
 
 interface VisibleSpriteEntry {
   characterId: string;
+  /** The column the sprite stands in ("column" layout only). */
+  column: ColumnSide;
+  /** How many sprites share that column. */
+  columnCount: number;
   placementKey: string;
   placement: SpritePlacement;
   zIndex: number;
@@ -126,9 +138,13 @@ export function SpriteOverlay({
   spriteScaleMultiplier = 1,
   activeCharacterIds,
   visibleCharacterIds,
+  layout = "stage",
 }: SpriteOverlayProps) {
   const { t: localizeUi } = useUiTranslation();
   const stageRef = useRef<HTMLDivElement>(null);
+  const leftColumnRef = useRef<HTMLDivElement>(null);
+  const rightColumnRef = useRef<HTMLDivElement>(null);
+  const columnLayout = layout === "column";
   const resolvedSpriteDisplayModes = useMemo(
     () => normalizeSpriteDisplayModes(spriteDisplayModes),
     [spriteDisplayModes],
@@ -254,6 +270,10 @@ export function SpriteOverlay({
     // body's place is the figure's place, so Arrange moves both together.
     const primaryMode: SpriteRenderMode = renderModes.includes("full-body") ? "full-body" : "expressions";
 
+    const shown = characterIds.filter((charId) => !visibleCharacterIds || visibleCharacterIds.includes(charId));
+    const columnOf = (charId: string): ColumnSide =>
+      (characterVisualSettings?.[charId]?.spritePosition ?? side) === "left" ? "left" : "right";
+    const columnMembers = (column: ColumnSide) => shown.filter((charId) => columnOf(charId) === column);
     for (const [index, charId] of characterIds.entries()) {
       if (visibleCharacterIds && !visibleCharacterIds.includes(charId)) continue;
       const characterSettings = characterVisualSettings?.[charId];
@@ -263,12 +283,18 @@ export function SpriteOverlay({
         spritePlacements?.[placementKey] ??
         spritePlacements?.[getSpritePlacementKey(charId, "expressions")] ??
         spritePlacements?.[charId];
+      const column = columnOf(charId);
+      const members = columnMembers(column);
+      // In a column, sprites share its width side by side; a saved place is read inside the column.
+      const defaultPlacement = columnLayout
+        ? getDefaultSpritePlacement(members.indexOf(charId), members.length, "center")
+        : getDefaultSpritePlacement(index, characterIds.length, characterSide);
       entries.push({
         characterId: charId,
+        column,
+        columnCount: members.length,
         placementKey,
-        placement: clampSpritePlacement(
-          savedPlacement ?? getDefaultSpritePlacement(index, characterIds.length, characterSide),
-        ),
+        placement: clampSpritePlacement(savedPlacement ?? defaultPlacement),
         zIndex: 10 + index,
         fullBodySpriteScale: characterSettings?.fullBodySpriteScale ?? resolvedFullBodySpriteScale,
         expressionSpriteScale: characterSettings?.expressionSpriteScale ?? resolvedExpressionSpriteScale,
@@ -281,6 +307,7 @@ export function SpriteOverlay({
   }, [
     characterIds,
     characterVisualSettings,
+    columnLayout,
     renderModes,
     resolvedExpressionSpriteOpacity,
     resolvedExpressionSpriteScale,
@@ -291,35 +318,62 @@ export function SpriteOverlay({
     visibleCharacterIds,
   ]);
 
+  const usedColumns = columnLayout
+    ? (["left", "right"] as const).filter((column) => visibleSpriteEntries.some((entry) => entry.column === column))
+    : [];
+  const columnKey = usedColumns.join(" ");
+  // The transcript leaves the columns free (globals.css: [data-sprite-column]).
+  useLayoutEffect(() => {
+    const root = stageRef.current?.closest<HTMLElement>('[data-chat-mode="roleplay"]');
+    if (!root || !columnKey) return;
+    root.setAttribute("data-sprite-column", columnKey);
+    return () => root.removeAttribute("data-sprite-column");
+  }, [columnKey]);
+
   if (visibleSpriteEntries.length === 0) return null;
 
   const stageZIndexClass = editing ? "z-[35]" : "z-[5]";
+  const renderSprite = (entry: VisibleSpriteEntry, ref: RefObject<HTMLDivElement | null>) => {
+    const dimmed = !editing && activeCharacterIds && !activeCharacterIds.includes(entry.characterId);
+    return (
+      <CharacterSprite
+        key={entry.characterId}
+        characterId={entry.characterId}
+        placementKey={entry.placementKey}
+        expression={states[entry.characterId]?.expression ?? "neutral"}
+        transition={states[entry.characterId]?.transition ?? "crossfade"}
+        placement={entry.placement}
+        spriteCount={characterIds.length}
+        columnCount={columnLayout ? entry.columnCount : undefined}
+        editing={editing}
+        zIndex={entry.zIndex}
+        stageRef={ref}
+        onPlacementChange={onPlacementChange}
+        fullBodyOnly={fullBodyOnly}
+        spriteDisplayModes={renderModes}
+        fullBodySpriteScale={entry.fullBodySpriteScale * spriteScaleMultiplier}
+        expressionSpriteScale={entry.expressionSpriteScale * spriteScaleMultiplier}
+        fullBodySpriteOpacity={entry.fullBodySpriteOpacity * (dimmed ? 0.45 : 1)}
+        expressionSpriteOpacity={entry.expressionSpriteOpacity * (dimmed ? 0.45 : 1)}
+      />
+    );
+  };
   return (
     <div ref={stageRef} className={`pointer-events-none absolute inset-0 overflow-hidden ${stageZIndexClass}`}>
-      {visibleSpriteEntries.map((entry) => {
-        const dimmed = !editing && activeCharacterIds && !activeCharacterIds.includes(entry.characterId);
-        return (
-          <CharacterSprite
-            key={entry.characterId}
-            characterId={entry.characterId}
-            placementKey={entry.placementKey}
-            expression={states[entry.characterId]?.expression ?? "neutral"}
-            transition={states[entry.characterId]?.transition ?? "crossfade"}
-            placement={entry.placement}
-            spriteCount={characterIds.length}
-            editing={editing}
-            zIndex={entry.zIndex}
-            stageRef={stageRef}
-            onPlacementChange={onPlacementChange}
-            fullBodyOnly={fullBodyOnly}
-            spriteDisplayModes={renderModes}
-            fullBodySpriteScale={entry.fullBodySpriteScale * spriteScaleMultiplier}
-            expressionSpriteScale={entry.expressionSpriteScale * spriteScaleMultiplier}
-            fullBodySpriteOpacity={entry.fullBodySpriteOpacity * (dimmed ? 0.45 : 1)}
-            expressionSpriteOpacity={entry.expressionSpriteOpacity * (dimmed ? 0.45 : 1)}
-          />
-        );
-      })}
+      {columnLayout
+        ? usedColumns.map((column) => (
+            <div
+              key={column}
+              ref={column === "left" ? leftColumnRef : rightColumnRef}
+              className={`mari-sprite-column mari-sprite-column--${column}`}
+              data-mari-part="sprite-column"
+            >
+              {visibleSpriteEntries
+                .filter((entry) => entry.column === column)
+                .map((entry) => renderSprite(entry, column === "left" ? leftColumnRef : rightColumnRef))}
+            </div>
+          ))
+        : visibleSpriteEntries.map((entry) => renderSprite(entry, stageRef))}
 
       {editing && (
         // One bar for the whole stage (QC Nov 28 p2 M4): per-sprite handles piled up on overlapping sprites.
@@ -395,6 +449,7 @@ function CharacterSprite({
   transition,
   placement,
   spriteCount,
+  columnCount,
   editing,
   zIndex,
   stageRef,
@@ -412,6 +467,8 @@ function CharacterSprite({
   transition: Transition;
   placement: SpritePlacement;
   spriteCount: number;
+  /** Set in the "column" layout: the sprite fits its share of the column's width instead of a share of the screen. */
+  columnCount?: number;
   editing: boolean;
   zIndex: number;
   stageRef: RefObject<HTMLDivElement | null>;
@@ -523,6 +580,7 @@ function CharacterSprite({
         top: `${currentPlacement.y}%`,
         zIndex: isDragging ? 40 : zIndex,
         touchAction: editing ? "none" : "auto",
+        ...(columnCount ? { width: `calc(100% / ${columnCount})` } : {}),
       }}
       onPointerDown={onPointerDown}
     >
@@ -532,7 +590,10 @@ function CharacterSprite({
             key={`${placementKey}-${expression}`}
             src={spriteUrl}
             alt={spriteAlt(renderMode)}
-            className={`${sizeClass} col-start-1 row-start-1 w-auto object-contain drop-shadow-[0_0_20px_rgba(0,0,0,0.5)]`}
+            className={cn(
+              columnCount ? "mari-sprite-column__img" : `${sizeClass} w-auto`,
+              "col-start-1 row-start-1 object-contain drop-shadow-[0_0_20px_rgba(0,0,0,0.5)]",
+            )}
             style={spriteScaleStyle}
             draggable={false}
             initial={variant.initial}

@@ -422,6 +422,12 @@ export function CharacterScheduleManagerModal({ open, onClose, page = false }: P
               {localizeUi("ui.chat.characterschedulemanagermodal.characterSchedules")}
             </button>
           ) : null}
+          {/* Whose schedule this is, before the calendar (phone panel p8-08). */}
+          {overhaulMobile && editingCharacter ? (
+            <h2 className="ov-sched__who" title={editingCharacter.name}>
+              {editingCharacter.name}
+            </h2>
+          ) : null}
           {editingCharacter ? (
             <CharacterScheduleEditorModal
               key={editingCharacter.id}

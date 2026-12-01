@@ -197,6 +197,8 @@ export function CreateConnectionModalContent({
   const [finishing, setFinishing] = useState(false);
   // The user chose a second account of a service at an address that already has one.
   const [addAnother, setAddAnother] = useState(false);
+  /** The numbered name "Add another" gives a twin account; the name field shows it until the user types one. */
+  const [twinName, setTwinName] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const keyRef = useRef<HTMLInputElement>(null);
 
@@ -496,6 +498,7 @@ export function CreateConnectionModalContent({
     setMediaCreating(false);
     setJobTest(null);
     setAddAnother(false);
+    setTwinName(null);
   };
 
   // Step 3 opens on the kind of the model chosen in the search, else the kind chosen in the list, else the first.
@@ -563,16 +566,16 @@ export function CreateConnectionModalContent({
       ? withKeyTail(target.autoName.replace(KEY_TAIL, ""), apiKey)
       : "";
   const accountFields = () => ({
-    ...(name.trim() || autoName
-      ? { name: name.trim() || autoName }
+    ...(name.trim() || autoName || twinName
+      ? { name: name.trim() || autoName || twinName! }
       : // A local server's own tile (LM Studio, Ollama...) names the account, not "Custom · host" (TB-16).
         presetName
         ? { name: presetName }
         : // The server would name a voice or decision Connection "Audio" / "Decision", and an image or
-        // video one before its source is saved (SD Web UI became "OpenAI (DALL-E)"); name it for its service.
-        selectedMedia && service
-        ? { name: serviceName(service) }
-        : {}),
+          // video one before its source is saved (SD Web UI became "OpenAI (DALL-E)"); name it for its service.
+          selectedMedia && service
+          ? { name: serviceName(service) }
+          : {}),
     apiKey: keyless ? "" : apiKey.trim(),
     baseUrl:
       withHttpScheme(baseUrl.trim()) || selectedMedia?.defaultBaseUrl || (keyless ? "" : (def?.defaultBaseUrl ?? "")),
@@ -584,7 +587,7 @@ export function CreateConnectionModalContent({
   const finishAdded = async (account: Target) => {
     setFinishing(true);
     const count = await countModels(account.connectionId);
-    const label = name.trim() || presetName || serviceName(service ?? provider!);
+    const label = name.trim() || twinName || presetName || serviceName(service ?? provider!);
     toast.success(
       count === null
         ? t("connections.add.added", { name: label })
@@ -940,12 +943,19 @@ export function CreateConnectionModalContent({
   };
   const addAnotherAccount = (existingName: string) => {
     setAddAnother(true);
-    // A key gives the twin its own name (the key's end); a server without one is numbered.
+    // A key gives the twin its own name (the key's end); a server without one is numbered. The number goes on the
+    // service the user picked (LM Studio at llama.cpp's address is "LM Studio (2)", not "llama.cpp (2)"), and it is
+    // the name field's placeholder, not its text, so typing a name replaces it (QC panel 2, p4-02).
     if (!name.trim() && !apiKey.trim()) {
       const taken = new Set((accounts ?? []).map((account) => account.name));
+      const base = presetName || (service && service !== "custom" ? serviceName(service) : existingName);
+      if (!taken.has(base)) {
+        setTwinName(base);
+        return;
+      }
       let n = 2;
-      while (taken.has(`${existingName} (${n})`)) n += 1;
-      setName(`${existingName} (${n})`);
+      while (taken.has(`${base} (${n})`)) n += 1;
+      setTwinName(`${base} (${n})`);
     }
   };
 
@@ -996,9 +1006,20 @@ export function CreateConnectionModalContent({
   const jobPicker = isJobKind && !!pickerRow && !!mediaRow && isChatProvider(pickerRow.provider ?? "");
   const finishModels = () => void close(true);
 
+  // "Connected" only after the server answered: after "Continue anyway" the account is saved but nothing replied yet
+  // (QC panel 2, p4-04). The same model list UseForStep reads; a Retry there that works turns the heading back.
+  const useForCatalog = useConnectionModels(useForStep && target ? target.connectionId : null);
+  const unanswered = useForStep && (useForCatalog.isError || (!!tested && !tested.success && !useForCatalog.isSuccess));
   const heading =
     step === 3
-      ? t(useForStep ? "connections.add.heading.connected" : "connections.add.heading.addModels", { name: targetName })
+      ? t(
+          useForStep
+            ? unanswered
+              ? "connections.add.heading.savedNoAnswer"
+              : "connections.add.heading.connected"
+            : "connections.add.heading.addModels",
+          { name: targetName },
+        )
       : step === 1
         ? t("connections.add.heading.forProvider")
         : (presetName ?? serviceName(service ?? provider!));
@@ -1158,7 +1179,7 @@ export function CreateConnectionModalContent({
               <input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder={heading}
+                placeholder={twinName ?? heading}
                 aria-label={t("connections.add.name")}
                 className="h-9 min-w-0 flex-1 rounded-lg border border-dashed border-[var(--border)] bg-transparent px-2 text-sm font-semibold outline-none focus:border-solid focus:border-[var(--primary)]"
               />
@@ -1212,6 +1233,7 @@ export function CreateConnectionModalContent({
           )}
           {step === 2 && (
             <AccessStep
+              presetName={presetName}
               provider={provider}
               service={service}
               selectedMedia={selectedMedia}

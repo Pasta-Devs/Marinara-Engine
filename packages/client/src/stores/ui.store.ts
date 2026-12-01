@@ -343,6 +343,18 @@ export const SHARED_SIDEBAR_WIDTH_DEFAULT = 380;
 const PREVIOUS_SHARED_SIDEBAR_WIDTH_DEFAULT = 320;
 
 /** The side panes grow with Display Size: the stored width is the one at the default size, times this on screen. */
+/** The Display size every other size is drawn against (Default). */
+export const DEFAULT_DISPLAY_SIZE_PX = 17;
+
+/**
+ * Message text size as CSS: the Chat font size at the Default display size, scaled with Display size like the rest
+ * of the app (QC panel 7, p7-07: at Extra extra large everything grew except the story text). A theme's
+ * --mari-chat-font-size still wins.
+ */
+export function chatFontSizeCss(chatFontSize: number): string {
+  return `var(--mari-chat-font-size, ${+(chatFontSize / DEFAULT_DISPLAY_SIZE_PX).toFixed(4)}rem)`;
+}
+
 export function sidebarScaleForFontSize(fontSize: number) {
   return Math.max(0.7, fontSize / 17);
 }
@@ -1275,6 +1287,8 @@ export interface UIState {
   conversationMessageStyle: ConversationMessageStyle;
   alwaysDisplayConversationSwipeMenu: boolean;
   alwaysDisplayRoleplaySwipeMenu: boolean;
+  /** Touch screens ask before Regenerate makes a new reply (a stray tap costs a model call). */
+  confirmTouchRegenerate: boolean;
   conversationAvatarShape: ConversationAvatarShape;
   phoneChatAvatars: PhoneChatAvatars;
   showTimestamps: boolean;
@@ -1817,6 +1831,7 @@ export interface UIState {
   setConversationMessageStyle: (v: ConversationMessageStyle) => void;
   setAlwaysDisplayConversationSwipeMenu: (v: boolean) => void;
   setAlwaysDisplayRoleplaySwipeMenu: (v: boolean) => void;
+  setConfirmTouchRegenerate: (v: boolean) => void;
   setConversationAvatarShape: (v: ConversationAvatarShape) => void;
   setPhoneChatAvatars: (v: PhoneChatAvatars) => void;
   setShowTimestamps: (v: boolean) => void;
@@ -2275,6 +2290,7 @@ export function pickSyncedSettings(state: UIState) {
     conversationMessageStyle: state.conversationMessageStyle,
     alwaysDisplayConversationSwipeMenu: state.alwaysDisplayConversationSwipeMenu,
     alwaysDisplayRoleplaySwipeMenu: state.alwaysDisplayRoleplaySwipeMenu,
+    confirmTouchRegenerate: state.confirmTouchRegenerate,
     conversationAvatarShape: state.conversationAvatarShape,
     phoneChatAvatars: state.phoneChatAvatars,
     showTimestamps: state.showTimestamps,
@@ -2596,6 +2612,7 @@ export function pickPersistedUIState(state: UIState) {
     conversationMessageStyle: state.conversationMessageStyle,
     alwaysDisplayConversationSwipeMenu: state.alwaysDisplayConversationSwipeMenu,
     alwaysDisplayRoleplaySwipeMenu: state.alwaysDisplayRoleplaySwipeMenu,
+    confirmTouchRegenerate: state.confirmTouchRegenerate,
     conversationAvatarShape: state.conversationAvatarShape,
     phoneChatAvatars: state.phoneChatAvatars,
     showTimestamps: state.showTimestamps,
@@ -2977,6 +2994,7 @@ export const useUIStore = create<UIState>()(
         conversationMessageStyle: "classic" as ConversationMessageStyle,
         alwaysDisplayConversationSwipeMenu: true,
         alwaysDisplayRoleplaySwipeMenu: true,
+        confirmTouchRegenerate: true,
         conversationAvatarShape: "circle" as ConversationAvatarShape,
         phoneChatAvatars: "mini" as PhoneChatAvatars,
         showTimestamps: false,
@@ -3814,6 +3832,7 @@ export const useUIStore = create<UIState>()(
         setConversationMessageStyle: (v) => set({ conversationMessageStyle: normalizeConversationMessageStyle(v) }),
         setAlwaysDisplayConversationSwipeMenu: (v) => set({ alwaysDisplayConversationSwipeMenu: v }),
         setAlwaysDisplayRoleplaySwipeMenu: (v) => set({ alwaysDisplayRoleplaySwipeMenu: v }),
+        setConfirmTouchRegenerate: (v) => set({ confirmTouchRegenerate: v }),
         setConversationAvatarShape: (v) => set({ conversationAvatarShape: normalizeConversationAvatarShape(v) }),
         setPhoneChatAvatars: (v) => set({ phoneChatAvatars: normalizePhoneChatAvatars(v) }),
         setShowTimestamps: (v) => set({ showTimestamps: v }),
@@ -5041,3 +5060,12 @@ export const selectChatChromeTextColor = (state: UIState) =>
   schemeTextColor(state.theme, state.chatChromeTextColor, state.chatChromeTextColorLight);
 export const selectTextStrokeColor = (state: UIState) =>
   schemeTextColor(state.theme, state.textStrokeColor, state.textStrokeColorLight);
+/** The outline width messages draw with. In Light the default black outline is not drawn (it made dark text over a
+ *  light page look faux-bold, QC panel 9 p9-23); a Light outline colour of its own, or a non-black shared one, turns
+ *  it back on. Dark keeps the setting as it is. */
+export const selectTextStrokeWidth = (state: UIState) =>
+  state.theme === "light" &&
+  !state.textStrokeColorLight &&
+  (!state.textStrokeColor || state.textStrokeColor.toLowerCase() === "#000000")
+    ? 0
+    : state.textStrokeWidth;

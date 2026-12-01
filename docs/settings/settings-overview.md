@@ -6,7 +6,7 @@ Find which part of **Settings** holds a control, set up the **General** tab, and
 
 Open **Library → Settings**: click **Library** at the top right, then **Settings** under the Library list. You can also press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac) and type the name of a setting, such as `streaming` or `font`, to jump straight to it. On a phone, Settings is in the Library behind the stack button at the top right.
 
-**Search all settings** at the top of the page finds a setting by name. Type a word such as `delete`, `streaming` or `quotes`, and Marinara jumps to the matching section. It matches names in your interface language and in English.
+**Search all settings** at the top of the page finds a setting by name. Type a word such as `delete`, `streaming` or `quotes`, and Marinara jumps to the matching section. Every word you type has to match, in any order. It matches names in your interface language and in English. When nothing matches it says so. For words like `temperature`, `max tokens` or `stop` it says under the results where those live: they are set per chat in **Chat settings → Advanced Parameters**, and per connection.
 
 Settings has ten tabs. On a tablet with no keyboard it has nine: there is no **Shortcuts** tab, and **Touch Gestures** sits at the end of **General**. Under the tabs, a row of buttons jumps to each section of the open tab. In these guides a path such as **Settings → Chatting → Message Box** means: the **Chatting** tab, the **Message Box** section.
 
@@ -142,12 +142,13 @@ If the test fails, Marinara shows a message that says why. The most common cause
 | **Quick replies** | Message Box | Adds draft actions beside the Send button. See [Guided Generation and Impersonate](../chats/guided-and-impersonate.md). |
 | **Speech-to-text microphone** | Message Box | Shows a microphone button in chat inputs. |
 | **Show characters in Persona pickers** | Message Box | Lists your characters in persona pickers so you can play as one. |
-| **Up Arrow edits last message** | Editing & Swipes | Press Up Arrow on an empty input to edit your last message. |
+| **Up Arrow edits last message** | Editing & Swipes | Press Up Arrow on an empty input to edit the latest message (Ctrl+Up: your own latest message). |
 | **Double-click edits messages** | Editing & Swipes | Double-click a Roleplay message to edit it. |
 | **Left/Right Arrow move between swipes** | Editing & Swipes | Moves between swipes (several answers kept on one message) with arrow keys or a touch swipe. |
 | **Reroll past the newest swipe** | Editing & Swipes | Makes a new reply when you swipe past the newest one. |
 | **Guide swipes/regens with chat input** | Editing & Swipes | Uses your draft as direction when you regenerate. |
 | **Show swipe arrows from the first reply (Conversation)** / **(Roleplay)** | Editing & Swipes | Shows the swipe arrows and the counter from the first reply. When off, they show only after you regenerate. |
+| **Ask before Regenerate on touch screens** | Editing & Swipes | On a phone or tablet, Regenerate asks "Generate a new reply?" first. **Generate, don't ask again** in that question turns it off. |
 
 **Swipe gestures on touch screens** is in **Settings → Shortcuts → Touch Gestures**. See [The Shortcuts tab](#the-shortcuts-tab).
 
@@ -191,7 +192,7 @@ These switches are in **Settings → Chatting → Message Info**. All are off by
 
 | Switch | What it does |
 | --- | --- |
-| **Show message timestamps** | Shows the date and time on each message. |
+| **Show message timestamps** | Roleplay messages always show their time, and their date when they are from another day. On, every message shows its date too. Hold the pointer on a time for the full date. |
 | **Show model name on messages** | Shows which model wrote each reply. |
 | **Show token usage on messages** | Shows prompt and reply token counts per message. |
 | **Show context usage** | Shows how full the context window was on the last measured request, in the connection switchers and Game chat settings. |
@@ -227,7 +228,7 @@ Marinara saves most settings on the server, so they follow you between browsers 
 
 1. You change a setting in **Settings**.
 2. About one second later, Marinara saves it to the server.
-3. Another browser that opens the same server loads those settings.
+3. Another browser that opens the same server loads those settings. One that is already open takes them when you come back to it from another app or browser tab.
 
 The newest change wins. If you open Marinara on a second device soon after a change, its older copy can replace your change. Wait a moment before you switch devices.
 

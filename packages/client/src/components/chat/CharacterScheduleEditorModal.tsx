@@ -500,6 +500,8 @@ export function CharacterScheduleEditorModal({
 
   const addBlock = (day: string) => {
     markSummaryStale();
+    // The new activity is scrolled to and marked, wherever the day's list ends.
+    setFocusBlock(`${day}-${draft.days[day]?.length ?? 0}`);
     setDraft((current) => ({
       ...current,
       days: {
@@ -769,7 +771,7 @@ export function CharacterScheduleEditorModal({
   const save = () => {
     if (!validateDailyCap()) return;
     onSave(characterId, currentSchedule);
-    if (embedded) toast.success(localizeUi("ui.chat.characterscheduleeditormodal.saveSchedule"));
+    if (embedded) toast.success(localizeUi("ui.chat.characterscheduleeditormodal.scheduleSaved"));
     else handleClose();
   };
 
@@ -1290,7 +1292,11 @@ export function CharacterScheduleEditorModal({
           }}
         />
       )}
-      <fieldset disabled={generationBusy} className="min-w-0 space-y-2">
+      <fieldset
+        disabled={generationBusy}
+        className="min-w-0 space-y-2"
+        data-empty-hint={localizeUi("ui.chat.characterscheduleeditormodal.pickADayHint")}
+      >
         {CONVERSATION_SCHEDULE_DAYS.map((day) => {
           const blocks = draft.days[day] ?? [];
           const expanded = expandedDay === day;
@@ -1333,6 +1339,14 @@ export function CharacterScheduleEditorModal({
                         {dayGenerationStatus[day]}
                       </div>
                     )}
+                    {/* At the top of the day, not under its whole list (phone panel p8-08). */}
+                    <button
+                      type="button"
+                      onClick={() => addBlock(day)}
+                      className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90"
+                    >
+                      <Plus size="0.75rem" /> {localizeUi("ui.chat.characterscheduleeditormodal.addBlock")}
+                    </button>
                   </div>
                   <label className="block text-xs">
                     <span className="mb-1.5 block font-medium">
@@ -1467,15 +1481,6 @@ export function CharacterScheduleEditorModal({
                       </div>
                     );
                   })}
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => addBlock(day)}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90"
-                    >
-                      <Plus size="0.75rem" /> {localizeUi("ui.chat.characterscheduleeditormodal.addBlock")}
-                    </button>
-                  </div>
                 </div>
               )}
             </section>
@@ -1483,7 +1488,11 @@ export function CharacterScheduleEditorModal({
         })}
       </fieldset>
 
-      <div className="flex flex-col gap-3 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* Toasts sit below this row when it is at the top of the page (phones), not over Save (QC panel 8, p8-09). */}
+      <div
+        className="flex flex-col gap-3 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center sm:justify-between"
+        data-phone-toast-header
+      >
         <div className="flex flex-wrap items-center gap-2" data-schedule-io>
           {unsaved && schedule ? (
             <span className="mr-1 text-[0.6875rem] font-medium text-[var(--muted-foreground)]" role="status">

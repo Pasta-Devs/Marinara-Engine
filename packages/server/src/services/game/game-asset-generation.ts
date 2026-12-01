@@ -2172,6 +2172,49 @@ async function makeChatBackgroundWeatherVersion(req: ChatBackgroundVersionReques
   }
 }
 
+/**
+ * Keep the user's own picture as a weather and/or time of day version of a plain picture, under the
+ * same name a painted version gets, so the story switches to it exactly as it would to a painted one.
+ * A version made or uploaded before (in any format) is replaced. Returns the file name, or null when
+ * the plain picture can't have versions.
+ */
+export function saveUploadedChatBackgroundVersion(
+  plainPicture: string,
+  version: BackgroundWeatherVersionKey | "",
+  time: BackgroundTimeOfDay | "",
+  buffer: Buffer,
+  ext: string,
+): string | null {
+  const source = plainPictureSource(plainPicture);
+  if (!source || (!version && !time) || !backgroundVersionNameFits(source.stem)) return null;
+  const baseFilename = source.gallery?.url ?? basename(source.path);
+  if (source.gallery) rememberGalleryBackgroundLink(source.gallery);
+  const cleanExt = ext.replace(/^\./u, "").toLowerCase();
+  const stem = backgroundVersionStem(source.stem, version, time);
+  const filename = `${stem}.${cleanExt}`;
+  writeFileAtomicSync(join(CHAT_BACKGROUND_DIR, filename), buffer);
+  const replaced = removeOtherGeneratedBackgroundFormats(CHAT_BACKGROUND_DIR, stem, cleanExt);
+  const meta = readChatBackgroundMeta();
+  for (const removed of replaced) delete meta[removed];
+  const baseTags = meta[baseFilename]?.tags ?? [];
+  meta[filename] = {
+    tags: Array.from(
+      new Set([
+        ...baseTags,
+        ...(version ? ["weather version", version] : []),
+        ...(time ? ["time version", time] : []),
+      ]),
+    ).slice(0, 24),
+  };
+  writeChatBackgroundMeta(meta);
+  // The plain picture's scene carries over, so a later painted version of this one knows the place.
+  const scenes = readChatBackgroundScenes();
+  rememberChatBackgroundScene(filename, scenes[baseFilename]?.prompt ?? "", version, replaced, time);
+  buildAssetManifest();
+  logger.info('[background-weather] Saved an uploaded "%s" (version of "%s")', filename, baseFilename);
+  return filename;
+}
+
 /** Background work running now, by what it makes; a second caller for the same thing waits for it. */
 const inFlightBackgroundWork = new Map<string, Promise<unknown>>();
 

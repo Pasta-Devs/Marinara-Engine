@@ -1103,7 +1103,7 @@ function ExtensionSettings({ showIntro, mode }: { showIntro: boolean; mode: Exte
           )}
 
           <div className="flex items-start gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)]/45 px-3 py-2.5 text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
-            <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0 text-[var(--primary)]" />
+            <ShieldAlert size="0.875rem" className="mt-0.5 shrink-0 text-[var(--warning)]" />
             {isExternal ? t("settings.externalExtensions.safety") : t("settings.personalExtensions.safety")}
           </div>
 

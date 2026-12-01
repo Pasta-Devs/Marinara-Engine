@@ -48,7 +48,7 @@ try {
   assert.equal(saved.description, "Arya Vale is a 24 year old courier who runs packages across the lower city.");
   assert.match(saved.personality, /^Personality: stubborn/);
   assert.match(saved.extensions.appearance, /^Appearance: short black hair/);
-  assert.equal(saved.character_version, "1.1", "the split bumps the card version");
+  assert.equal(saved.character_version, "1.0", "the split keeps the card's version number (only a Save raises it)");
   const versions = await storage.listVersions(imported.characterId);
   const snapshots = versions.filter((version) => !version.isCurrent);
   assert.equal(snapshots.length, 1, "exactly one snapshot: the card as imported");

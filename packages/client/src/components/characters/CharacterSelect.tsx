@@ -317,7 +317,14 @@ export function CharacterSelect(props: CharacterSelectProps) {
       }
       unavailable={props.unavailable}
       badge={props.badge}
-      onCreate={props.onCreate}
+      onCreate={
+        props.onCreate
+          ? () => {
+              setOpen(false);
+              props.onCreate?.();
+            }
+          : undefined
+      }
       emptyActions={emptyActions}
       autoFocusSearch={typeof window !== "undefined" && !!window.matchMedia?.("(pointer: fine)").matches}
     />

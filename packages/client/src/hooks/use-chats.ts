@@ -375,7 +375,11 @@ export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean 
   const pendingNames = usePendingChatNames();
   return useQuery({
     queryKey: chatKeys.list(),
-    queryFn: () => api.get<Chat[]>("/chats"),
+    // A chat waiting out its delete Undo stays out of a refetch (back to the window, another tab's change).
+    queryFn: () =>
+      api
+        .get<Chat[]>("/chats")
+        .then((chats) => (chatsAwaitingDelete.size ? chats.filter((chat) => !chatsAwaitingDelete.has(chat.id)) : chats)),
     select: (chats) => (pendingNames.size ? chats.map((chat) => withPendingName(chat, pendingNames)) : chats),
     enabled: options.enabled ?? true,
     placeholderData: (previousData) => previousData,
@@ -811,7 +815,59 @@ export function useChatBranchGraph(groupId: string | null) {
   });
 }
 
-type DeleteChatInput = string | { id: string; groupId?: string | null; force?: boolean };
+type DeleteChatInput =
+  | string
+  | {
+      id: string;
+      groupId?: string | null;
+      force?: boolean;
+      /**
+       * Hold the delete behind a short "Deleted · Undo" toast (QC panel 2, p5-13: a chat delete was the one delete
+       * with no way back). The chat leaves the list at once; Undo puts it back and nothing reaches the server.
+       */
+      undo?: { name: string; reopen?: boolean };
+    };
+
+/** Chats deleted with Undo whose delete has not been sent yet. */
+const chatsAwaitingDelete = new Set<string>();
+
+/** How long a deleted chat's Undo stays offered before the delete is sent. */
+const CHAT_DELETE_UNDO_MS = 6_000;
+
+class ChatDeleteUndone extends Error {
+  constructor() {
+    super("Chat delete undone");
+    this.name = "ChatDeleteUndone";
+  }
+}
+
+/**
+ * Offers Undo for a chat just deleted. Resolves true when Undo was pressed, false once the toast closes on its own or
+ * is closed, or the page is being left (then the delete is sent at once, with keepalive, so it still happens).
+ */
+function waitForChatDeleteUndo(name: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (undone: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener("pagehide", leave);
+      resolve(undone);
+    };
+    const leave = () => finish(false);
+    window.addEventListener("pagehide", leave);
+    toast(translate("chat.delete.deletedChat", { name }), {
+      duration: CHAT_DELETE_UNDO_MS,
+      action: { label: translate("ui.chat.messagetrash.undo"), onClick: () => finish(true) },
+      onAutoClose: () => finish(false),
+      onDismiss: () => finish(false),
+    });
+  });
+}
+
+function getDeleteChatUndo(input: DeleteChatInput) {
+  return typeof input === "string" ? undefined : input.undo;
+}
 
 function getDeleteChatId(input: DeleteChatInput) {
   return typeof input === "string" ? input : input.id;
@@ -1019,9 +1075,18 @@ export function useCreateChat() {
 export function useDeleteChat() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: DeleteChatInput) => {
+    mutationFn: async (input: DeleteChatInput) => {
       const force = getDeleteChatForce(input) ? "?force=true" : "";
-      return api.delete(`/chats/${getDeleteChatId(input)}${force}`);
+      const undo = getDeleteChatUndo(input);
+      const id = getDeleteChatId(input);
+      if (undo) chatsAwaitingDelete.add(id);
+      try {
+        if (undo && (await waitForChatDeleteUndo(undo.name))) throw new ChatDeleteUndone();
+        // keepalive: a delete sent as the page is left still reaches the server.
+        return await api.delete(`/chats/${id}${force}`, undefined, undo ? { keepalive: true } : undefined);
+      } finally {
+        if (undo) chatsAwaitingDelete.delete(id);
+      }
     },
     onMutate: async (input) => {
       const id = getDeleteChatId(input);
@@ -1082,6 +1147,10 @@ export function useDeleteChat() {
         } else {
           qc.removeQueries({ queryKey: chatKeys.group(previousGroup.groupId), exact: true });
         }
+      }
+      if (_err instanceof ChatDeleteUndone) {
+        if (getDeleteChatUndo(input)?.reopen) useChatStore.getState().setActiveChatId(id);
+        return;
       }
       toast.error("Couldn't delete the conversation. It has been restored.");
     },

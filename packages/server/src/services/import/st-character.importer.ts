@@ -52,9 +52,12 @@ export const IMPORT_BODY_LIMIT_BYTES = 256 * 1024 * 1024;
 const IMPORT_METADATA_KEY = "importMetadata";
 
 /** Remove Marinara sprite binaries from card metadata before the normalized card is stored. */
+/** Written by Marinara's Compatible card export as `extensions.marinara.exportedBy`, read (and dropped) on import. */
+export const MARINARA_EXPORT_MARKER = "marinara-engine";
+
 export function takeEmbeddedMarinaraSprites(
   raw: Record<string, unknown>,
-  key: "sprites" | "spriteCatalog" = "sprites",
+  key: "sprites" | "spriteCatalog" | "exportedBy" | "summary" = "sprites",
 ): unknown {
   const cardData = raw.data && typeof raw.data === "object" ? (raw.data as Record<string, unknown>) : raw;
   if (!cardData.extensions || typeof cardData.extensions !== "object") return undefined;
@@ -342,6 +345,17 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
   const tagImportMode = options?.tagImportMode ?? "all";
   const embeddedMarinaraSprites = takeEmbeddedMarinaraSprites(raw);
   const embeddedSpriteCatalog = takeEmbeddedMarinaraSprites(raw, "spriteCatalog");
+  // A card file Marinara exported (its Compatible JSON or PNG) is the user's own card coming back, not something
+  // from SillyTavern: it gets no "Imported" / "ST" tags (Nov 30 panel p3-02).
+  const ownMarinaraExport = takeEmbeddedMarinaraSprites(raw, "exportedBy") === MARINARA_EXPORT_MARKER;
+  // Marinara's summary rides under extensions.marinara in a Compatible export (it isn't a V2 field).
+  const embeddedSummary = takeEmbeddedMarinaraSprites(raw, "summary");
+  {
+    const cardData = raw.data && typeof raw.data === "object" ? (raw.data as Record<string, unknown>) : raw;
+    if (typeof embeddedSummary === "string" && !(typeof cardData.summary === "string" && cardData.summary.trim())) {
+      cardData.summary = embeddedSummary;
+    }
+  }
 
   // Extract avatar data URL if present (from PNG import)
   const avatarDataUrl = raw._avatarDataUrl as string | null;
@@ -360,7 +374,16 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
   data.tags = await filterImportedTags(data.tags, db, tagImportMode, options?.existingTagKeys);
   // "Imported" and where it came from, as tags rather than in the name (both optional).
   const importSource = botBrowserSource ? botBrowserSourceTag(botBrowserSource) : (options?.source ?? "st");
-  if (options?.importTags) data.tags = withImportTags(data.tags, importSource, options.importTags);
+  if (options?.importTags && !(ownMarinaraExport && !botBrowserSource)) {
+    data.tags = withImportTags(data.tags, importSource, options.importTags);
+  }
+  if (
+    data.extensions.marinara &&
+    typeof data.extensions.marinara === "object" &&
+    Object.keys(data.extensions.marinara as Record<string, unknown>).length === 0
+  ) {
+    delete data.extensions.marinara;
+  }
 
   // Cards that keep everything in the description are split into Marinara's fields when asked.
   // The card is imported as it came and the split is saved afterwards as a new card version, so

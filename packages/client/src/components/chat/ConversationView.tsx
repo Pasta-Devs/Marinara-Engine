@@ -24,6 +24,8 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { ChevronUp, Puzzle } from "lucide-react";
 import { ConversationMessage } from "./ConversationMessage";
 import { ConversationInput } from "./ConversationInput";
+import { ChatJumpToLatest } from "./ChatJumpToLatest";
+import { useChatStickToBottom } from "../../hooks/use-chat-stick-to-bottom";
 import { ConversationGamesPicker } from "./ConversationGamesPicker";
 import { SceneBanner, EndSceneBar } from "./SceneBanner";
 import { CHAT_TOOLBAR_OVERFLOW_BUTTON_SIZE_CLASS, getChatToolbarButtonClass } from "./ChatToolbarControls";
@@ -644,6 +646,9 @@ export function ConversationView({
     scrollRef,
     scrollToMessagesBottom,
   );
+
+  // On the newest message through rotations and late size changes, with Jump to latest while away from it.
+  const stickToBottom = useChatStickToBottom(scrollRef, { chatId });
 
   useEffect(() => {
     if (shouldKeepMobileComposerOpen) setMobileHistoryComposerCollapsed(false);
@@ -1657,6 +1662,11 @@ export function ConversationView({
           capabilityProps={{ chatId, open: true, onClose: closeGameSetup }}
         />
       )}
+
+      {/* Jump to latest: just above the composer (and the typing line), centred over the messages. */}
+      <div className="relative h-0">
+        <ChatJumpToLatest shown={stickToBottom.away} onJump={stickToBottom.jumpToLatest} />
+      </div>
 
       {/* UI overhaul: the typing line sits right above the input, like Discord, and keeps its space so nothing jumps. */}
       {overhaulActive && (

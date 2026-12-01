@@ -4237,7 +4237,7 @@ export function GameNarration({
           "mt-2 flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs",
           combatGenerationFailed
             ? "border-[var(--destructive)]/25 bg-[var(--destructive)]/10 text-[var(--destructive)]"
-            : "border-amber-300/20 bg-amber-500/10 text-amber-100",
+            : "border-amber-500/25 bg-amber-500/10 text-amber-800 dark:border-amber-300/20 dark:text-amber-100",
         )}
       >
         <span className="flex min-w-0 items-center gap-2">
@@ -4271,7 +4271,7 @@ export function GameNarration({
           <button
             type="button"
             onClick={onRetryCombatGeneration}
-            className="shrink-0 rounded-md bg-white/10 px-2 py-1 font-semibold text-white/85 transition-colors hover:bg-white/15 hover:text-white"
+            className="shrink-0 rounded-md border border-[var(--destructive)]/30 bg-[var(--destructive)]/10 px-2 py-1 font-semibold text-[var(--destructive)] transition-colors hover:bg-[var(--destructive)]/20"
           >
             {localizeUi("ui.game.gamesurfacecomponent.retry")}
           </button>

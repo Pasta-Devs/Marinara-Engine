@@ -1,3 +1,4 @@
+import { errorMessageWithCause } from "../utils/error-cause.js";
 import { isDeepStrictEqual } from "node:util";
 import {
   combineSummaryEntries,
@@ -17175,12 +17176,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       if (!generationSignal.aborted) {
         abortController.abort();
       }
-      const message =
-        err instanceof Error
-          ? (err as { cause?: unknown }).cause instanceof Error
-            ? `${err.message}: ${(err as { cause?: Error }).cause!.message}`
-            : err.message
-          : "Generation failed";
+      const message = errorMessageWithCause(err, "Generation failed");
       sendSseEvent(reply, { type: "error", data: message });
     } finally {
       dispatchAutomaticTranslations(translationAfterFailure);

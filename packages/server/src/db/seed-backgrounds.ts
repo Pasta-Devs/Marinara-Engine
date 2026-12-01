@@ -4,7 +4,7 @@
 // Images sourced from Unsplash (https://unsplash.com/license — free for any use).
 // ──────────────────────────────────────────────
 import { logger } from "../lib/logger.js";
-import { existsSync, mkdirSync, readdirSync, copyFileSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readdirSync, copyFileSync, readFileSync, statSync, writeFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { DATA_DIR } from "../utils/data-dir.js";
@@ -99,4 +99,27 @@ export async function seedDefaultBackgrounds(backgroundDir = BG_DIR) {
   if (copied > 0) {
     logger.info(`[seed] Installed ${copied} default background${copied > 1 ? "s" : ""}`);
   }
+}
+
+let bundledBackgroundSizes: Map<string, number> | null = null;
+
+/**
+ * Whether a library file is one of the pictures Marinara ships (copied in on first boot) rather than
+ * the user's own upload. A file counts as built in while it keeps the bundled name and size, so a
+ * user's own picture saved under the same name is still theirs.
+ */
+export function isBundledBackgroundFile(filename: string, size: number): boolean {
+  if (!bundledBackgroundSizes) {
+    bundledBackgroundSizes = new Map([[BLACK_BACKGROUND_FILENAME, BLACK_BACKGROUND_JPEG.length]]);
+    if (existsSync(ASSETS_DIR)) {
+      for (const name of readdirSync(ASSETS_DIR)) {
+        try {
+          bundledBackgroundSizes.set(name, statSync(join(ASSETS_DIR, name)).size);
+        } catch {
+          /* unreadable bundled file: treat as not bundled */
+        }
+      }
+    }
+  }
+  return bundledBackgroundSizes.get(filename) === size;
 }

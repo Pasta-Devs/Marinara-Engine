@@ -23,6 +23,7 @@ import { overhaulTabKey, useOverhaulStore, type OverhaulSplit, type OverhaulTab 
 import { useChats } from "../../hooks/use-chats";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
+import { Spinner } from "../ui/Spinner";
 import { CrumbTrail, useSplitBarTrail } from "./EditorRail";
 import { preloadChatSettingsDrawer } from "../chat/ChatCommonOverlays";
 import {
@@ -318,7 +319,12 @@ export function SplitSide({ split, size, hidden = false }: { split: OverhaulSpli
         }
       >
         <iframe ref={frameRef} src={src} title={localize("Second page")} className="ov-split-pane__frame" />
-        {ready ? null : <div className="ov-split-pane__loading" aria-hidden="true" />}
+        {/* The app in the frame takes a moment to start: a spinner, not a blank side (QC panel 3, p6-01). */}
+        {ready ? null : (
+          <div className="ov-split-pane__loading">
+            <Spinner size="lg" label={localize("Loading")} />
+          </div>
+        )}
       </section>
     </>
   );

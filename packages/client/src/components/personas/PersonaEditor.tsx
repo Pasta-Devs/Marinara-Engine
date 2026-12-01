@@ -282,7 +282,7 @@ const PERSONA_RPG_ATTRIBUTES_HELP =
 const OVERHAUL_SECTION_LABELS: Record<TabId, string> = {
   metadata: "Details",
   card: "Card",
-  convo: "Convo profile",
+  convo: "Conversation profile",
   lorebook: "Lorebook",
   images: "Images",
   colors: "Colors",
@@ -1481,6 +1481,11 @@ export function PersonaEditor() {
 
   // Find the persona from the decoded list returned by usePersonas.
   const rawPersona = allPersonas?.find((p) => p.id === personaId);
+  // Tags already used on personas, suggested while typing a new one (Nov 30 panel p3-18).
+  const personaLibraryTags = useMemo(
+    () => [...new Set((allPersonas ?? []).flatMap((persona) => persona.tags ?? []))].sort((a, b) => a.localeCompare(b)),
+    [allPersonas],
+  );
 
   /**
    * Reconcile an authoritative Persona into the editor: untouched fields adopt
@@ -1632,7 +1637,8 @@ export function PersonaEditor() {
   );
 
   /** Resolves true when the save landed and no later draft change is still unsaved. */
-  const handleSave = useCallback(async () => {
+  // `bumpVersion`: only the Save button (and the save offered on leaving) raises the version number.
+  const savePersonaDraft = useCallback(async (bumpVersion: boolean) => {
     const draft = formDataRef.current;
     const baseline = baselineFormRef.current;
     if (!personaId || !draft || !baseline) return false;
@@ -1659,6 +1665,7 @@ export function PersonaEditor() {
         () =>
           updatePersona.mutateAsync({
             id: savedPersonaId,
+            ...(bumpVersion && { bumpVersion: true }),
             ...pickPersonaUpdateFields(draft, submittedFields),
           }),
         (authoritativePersona) => {
@@ -1692,6 +1699,7 @@ export function PersonaEditor() {
     runSave,
     updatePersona,
   ]);
+  const handleSave = useCallback(() => savePersonaDraft(true), [savePersonaDraft]);
 
   /**
    * Replace the Persona avatar from an already-read data URL. The caller owns the
@@ -2086,7 +2094,8 @@ export function PersonaEditor() {
       const draft = formDataRef.current;
       const baseline = baselineFormRef.current;
       if (!draft || !baseline || personaFieldsDifferingFromBaseline(draft, baseline).length === 0) return "clean";
-      if (await handleSave()) return "saved";
+      // Saving the open edits before a Mari change is kept is not a deliberate Save: the version stays.
+      if (await savePersonaDraft(false)) return "saved";
       if (takenOver) takenOverRef.current = null;
       return "failed";
     },
@@ -2299,6 +2308,7 @@ export function PersonaEditor() {
         </>
       }
       tags={formData.tags}
+      tagSuggestions={personaLibraryTags}
       onAddTag={(value) => updateField("tags", appendNewTags(formData.tags, value))}
       onRemoveTag={(tag) =>
         updateField(
@@ -2792,6 +2802,7 @@ function PersonaSpritesTab({
         preserveFolders: true,
         fullBody: category === "full-body",
         onProgress: setFolderProgress,
+        nameHints: personaName ? [personaName] : [],
       });
       const notify =
         result.imported === 0

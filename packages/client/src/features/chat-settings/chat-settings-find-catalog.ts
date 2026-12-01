@@ -16,6 +16,8 @@ export interface ChatSettingsCatalogEntry {
   label: string;
   /** en.json key of the setting's description. */
   description?: string;
+  /** en.json key of other words people type for it ("samplers", "max tokens", "stop strings"), found like its label. */
+  keywords?: string;
   /** The agent card inside the section that holds the setting: the end of the card's id (`illustrator`). */
   card?: string;
   /** en.json key of that card's title, for the result's path. */
@@ -43,10 +45,62 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
   { section: "game-prompt", label: "ui.chatSettings.gameextrapromptsection.gmPromptStyle" },
   { section: "game-prompt", label: "ui.chatSettings.gameextrapromptsection.extraInstructions" },
   { section: "game-prompt", label: "ui.chatSettings.gameextrapromptsection.ratingGuidelines" },
+  // The generation fields (QC panel Dec 1, #9: "temperature", "samplers", "max tokens" and "stop" found nothing).
+  {
+    section: "advanced-parameters",
+    label: "ui.ui.generationparametersfields.temperature",
+    keywords: "chat.settings.find.keywords.samplers",
+  },
+  {
+    section: "advanced-parameters",
+    label: "ui.agents.agenteditor.maxOutputTokens",
+    keywords: "chat.settings.find.keywords.maxTokens",
+  },
+  {
+    section: "advanced-parameters",
+    label: "ui.ui.generationparametersfields.topP",
+    keywords: "chat.settings.find.keywords.samplers",
+  },
+  {
+    section: "advanced-parameters",
+    label: "ui.ui.generationparametersfields.topK",
+    keywords: "chat.settings.find.keywords.samplers",
+  },
+  {
+    section: "advanced-parameters",
+    label: "ui.ui.generationparametersfields.minP",
+    keywords: "chat.settings.find.keywords.samplers",
+  },
+  {
+    section: "advanced-parameters",
+    label: "ui.ui.generationparametersfields.frequency",
+    keywords: "chat.settings.find.keywords.penalties",
+  },
+  {
+    section: "advanced-parameters",
+    label: "ui.ui.generationparametersfields.presence",
+    keywords: "chat.settings.find.keywords.penalties",
+  },
+  {
+    section: "advanced-parameters",
+    label: "generationParameters.selfHosted.label",
+    keywords: "chat.settings.find.keywords.selfHosted",
+  },
+  {
+    section: "advanced-parameters",
+    label: "generationParameters.stopSequences.label",
+    keywords: "chat.settings.find.keywords.stop",
+  },
+  {
+    section: "advanced-parameters",
+    label: "ui.ui.generationparametersfields.reasoningEffort",
+    keywords: "chat.settings.find.keywords.reasoning",
+  },
   {
     section: "advanced-parameters",
     label: "ui.chatSettings.advancedparameterssection.limitContextMessages",
     description: "ui.chatSettings.advancedparameterssection.onlySendTheLastNMessagesToTheModel",
+    keywords: "chat.settings.find.keywords.context",
   },
   {
     section: "advanced-parameters",
@@ -487,7 +541,12 @@ export function searchChatSettings(
           },
         },
         label,
-        [section.title, cardTitle ?? "", entry.description ? localize(entry.description) : ""],
+        [
+          section.title,
+          cardTitle ?? "",
+          entry.description ? localize(entry.description) : "",
+          entry.keywords ? localize(entry.keywords) : "",
+        ],
       );
     });
   }

@@ -40,6 +40,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   useCharacter,
   useAllCharacterCatalog,
+  useCharacterCatalogTags,
   useUpdateCharacter,
   useGenerateCharacterConvoProfile,
   useUploadAvatar,
@@ -50,6 +51,7 @@ import {
   useUploadPersonaAvatar,
   useCharacterSprites,
   useImportSpriteFolder,
+  spriteLabelForFile,
   useCharacterGalleryImages,
   useCharacterSheetImageUrl,
   useCharacterGalleryClips,
@@ -88,7 +90,7 @@ import { CharacterGreetingWand } from "./CharacterGreetingWand";
 import { ONBOARDING_FIELD_COPY } from "./onboarding-field-copy";
 import { CharacterScheduleEditorModal } from "../chat/CharacterScheduleEditorModal";
 import { useUIStore } from "../../stores/ui.store";
-import { lorebookKeys, useLorebook, useUpdateLorebook } from "../../hooks/use-lorebooks";
+import { lorebookKeys, useLorebook, useLorebooks, useUpdateLorebook } from "../../hooks/use-lorebooks";
 import { useConnections } from "../../hooks/use-connections";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { RulesetSheetsSection } from "../rulesets/RulesetSheetsSection";
@@ -304,7 +306,7 @@ const OVERHAUL_SECTION_LABELS: Record<TabId, string> = {
   metadata: "Details",
   card: "Card",
   onboarding: "Onboarding",
-  convo: "Convo profile",
+  convo: "Conversation profile",
   lorebook: "Lorebook",
   images: "Images",
   colors: "Colors",
@@ -543,6 +545,9 @@ function initialOverhaulSections(): string[] {
   return tab && tab !== "card" && tab !== "metadata" ? [tab] : [];
 }
 
+/** The example-dialogue separator every frontend reads; passed into the help text, where a literal tag would read as markup. */
+const EXAMPLE_START_TAG = "<START>";
+
 export function CharacterEditor() {
   const { t: localizeUi } = useUiTranslation();
   const characterId = useUIStore((s) => s.characterDetailId);
@@ -550,6 +555,8 @@ export function CharacterEditor() {
   const { data: rawCharacter, isLoading, refetch: refetchCharacter } = useCharacter(characterId);
   const updateCharacter = useUpdateCharacter();
   const updateSheet = useUpdateCharacter();
+  // Tags already used in the library, suggested while typing a new one (Nov 30 panel p3-18).
+  const { data: libraryTags } = useCharacterCatalogTags();
   const uploadAvatar = useUploadAvatar();
   const applyGalleryAvatar = useSetCharacterGalleryImageAsAvatar(characterId ?? "");
   const removeAvatar = useRemoveAvatar();
@@ -629,6 +636,19 @@ export function CharacterEditor() {
   const { saving, runSave, pendingSave } = useCardEditorSave(characterId);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  // Lorebooks linked to this character but not embedded in its card: Compatible files and PNGs carry only the
+  // embedded one, so the export window says so (Nov 30 panel p3-29).
+  const { data: exportLorebooks } = useLorebooks(undefined, { includeHidden: true, enabled: exportDialogOpen });
+  const embeddedLorebookPointer = (() => {
+    const meta = formData?.extensions.importMetadata as { embeddedLorebook?: { lorebookId?: unknown } } | undefined;
+    return typeof meta?.embeddedLorebook?.lorebookId === "string" ? meta.embeddedLorebook.lorebookId : null;
+  })();
+  const unembeddedLinkedLorebooks =
+    characterId && exportLorebooks
+      ? exportLorebooks.filter(
+          (lorebook) => lorebook.characterIds?.includes(characterId) && lorebook.id !== embeddedLorebookPointer,
+        ).length
+      : 0;
   const [avatarGeneratorOpen, setAvatarGeneratorOpen] = useState(false);
   const [avatarEditImage, setAvatarEditImage] = useState<{ ownerId: string; image: EntityEditableImage } | null>(null);
   const avatarEditSessionRef = useRef(0);
@@ -1040,17 +1060,23 @@ export function CharacterEditor() {
     setAvatarUploading(false);
   }, []);
 
-  const handleSave = () => saveCard(formDataRef.current);
+  // The Save button (and the save offered on leaving) is the deliberate save that raises the version number.
+  const handleSave = () => saveCard(formDataRef.current, undefined, { bumpVersion: true });
   // A Keep or pre-send can outlast a render while it waits for the first PATCH.
   const latestSave = useRef<(() => Promise<boolean>) | null>(null);
   useLayoutEffect(() => {
-    latestSave.current = handleSave;
+    // Saving the open edits before a Mari change is kept is not a deliberate Save: the version stays.
+    latestSave.current = () => saveCard(formDataRef.current);
     return () => {
       latestSave.current = null;
     };
   });
   // Saves `data` as the card. `version` labels the version snapshot (the default is a manual save).
-  const saveCard = async (data: CharacterData | null, version?: { source: string; reason: string }) => {
+  const saveCard = async (
+    data: CharacterData | null,
+    version?: { source: string; reason: string },
+    options?: { bumpVersion?: boolean },
+  ) => {
     if (!characterId || !data) return false;
     if (updateSheet.isPending) return false;
     // The server would reject the whole card; say why instead (the Onboarding
@@ -1075,6 +1101,7 @@ export function CharacterEditor() {
           data: data as unknown as Record<string, unknown>,
           comment: characterComment,
           ...(version && { versionSource: version.source, versionReason: version.reason }),
+          ...(options?.bumpVersion && { bumpVersion: true }),
         });
         // The server answers an update of a deleted card with nothing: that is not a save (TP16).
         if (!saved) throw new Error(localizeUi("editor.save.itemGone"));
@@ -1547,8 +1574,11 @@ export function CharacterEditor() {
       onSelect: () => {
         if (!characterId) return;
         duplicateCharacter.mutate(characterId, {
-          onSuccess: () => {
+          onSuccess: (copy) => {
             toast.success(localizeUi("ui.characters.charactereditor.characterDuplicated"));
+            // The copy opens, so the next edit lands on it rather than the original (Nov 30 panel p3-09).
+            const copyId = (copy as { id?: unknown } | null)?.id;
+            if (typeof copyId === "string") useUIStore.getState().openCharacterDetail(copyId);
           },
         });
       },
@@ -1701,6 +1731,7 @@ export function CharacterEditor() {
         </>
       }
       tags={formData.tags}
+      tagSuggestions={libraryTags}
       onAddTag={(value) => addTag(value)}
       onRemoveTag={removeTag}
       assist={
@@ -1753,6 +1784,13 @@ export function CharacterEditor() {
             "ui.characters.charactereditor.nativeKeepsMarinaraMetadataSpritesGalleryImagesAndAttached",
           )}
           compatibleDescription="Exports direct Chara Card V2 JSON without the Marinara wrapper."
+          notice={
+            unembeddedLinkedLorebooks > 0
+              ? localizeUi("ui.characters.charactereditor.exportLinkedLorebookNotice", {
+                  count: unembeddedLinkedLorebooks,
+                })
+              : null
+          }
           showPngOption
           onClose={() => setExportDialogOpen(false)}
           onSelect={(format: ExportFormatChoice) => {
@@ -3317,8 +3355,9 @@ function MetadataTab({
               <button
                 type="button"
                 onClick={() => removeTag(tag)}
-                className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
+                className="mari-hit-24 ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
                 title={localizeUi("ui.characters.metadatatab.removeTagValue1", { value1: tag })}
+                aria-label={localizeUi("ui.characters.metadatatab.removeTagValue1", { value1: tag })}
               >
                 <X size="0.625rem" />
               </button>
@@ -4298,7 +4337,9 @@ function DialogueTab({
         <div id="character-card-mes_example">
           <TextareaTab
             title={localizeUi("chat.settings.inlineEditor.fields.exampleDialogue")}
-            subtitle={localizeUi("ui.characters.dialoguetab.useStartToSeparateExchangesUseUserAndChar")}
+            subtitle={localizeUi("ui.characters.dialoguetab.useStartToSeparateExchangesUseUserAndChar", {
+              startTag: EXAMPLE_START_TAG,
+            })}
             helpText={localizeUi("ui.characters.dialoguetab.sampleConversationsShowingHowTheCharacterTalksHelpsThe")}
             mariField="mes_example"
             value={formData.mes_example}
@@ -4306,7 +4347,9 @@ function DialogueTab({
             rows={10}
             textareaClassName="mari-prompt-font text-xs"
             placeholder={
-              localizeUi("ui.characters.dialoguetab.startUserHelloCharWavesExcitedlyHeyThere") +
+              localizeUi("ui.characters.dialoguetab.startUserHelloCharWavesExcitedlyHeyThere", {
+                startTag: EXAMPLE_START_TAG,
+              }) +
               " " +
               localizeUi("ui.cardFields.seedPlaceholder")
             }
@@ -6216,6 +6259,7 @@ function SpritesTab({
         preserveFolders: false,
         fullBody: category === "full-body",
         onProgress: setFolderProgress,
+        nameHints: characterName ? [characterName] : [],
       });
       const notify =
         result.imported === 0
@@ -6654,6 +6698,9 @@ function SpritesTab({
                 disabled={spriteBusy}
                 pending={!!folderProgress || uploading}
                 onImport={handleImageFiles}
+                labelFor={(file) =>
+                  spriteLabelForFile(file.name, characterName ? [characterName] : [], category === "full-body")
+                }
               />
               <button
                 type="button"

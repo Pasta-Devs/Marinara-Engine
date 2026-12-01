@@ -6,14 +6,20 @@ export type WeatherFrameStep = {
   shouldDraw: boolean;
 };
 
-export function advanceWeatherFrameClock(accumulatedMs: number, elapsedMs: number): WeatherFrameStep {
+/** `targetFrameMs`: a slower pace for a stepped-down weather (`frameMs` in its render config). */
+export function advanceWeatherFrameClock(
+  accumulatedMs: number,
+  elapsedMs: number,
+  targetFrameMs: number = WEATHER_TARGET_FRAME_MS,
+): WeatherFrameStep {
+  const target = Math.max(WEATHER_TARGET_FRAME_MS, targetFrameMs);
   const nextAccumulated = accumulatedMs + Math.min(100, Math.max(0, elapsedMs));
-  if (nextAccumulated < WEATHER_TARGET_FRAME_MS) {
+  if (nextAccumulated < target) {
     return { accumulatedMs: nextAccumulated, frameElapsedMs: 0, shouldDraw: false };
   }
 
   return {
-    accumulatedMs: nextAccumulated % WEATHER_TARGET_FRAME_MS,
+    accumulatedMs: nextAccumulated % target,
     frameElapsedMs: nextAccumulated,
     shouldDraw: true,
   };

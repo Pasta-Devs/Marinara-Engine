@@ -216,7 +216,7 @@ import {
 } from "../ui/ImagePromptReviewModal";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ChatResourceDropOverlay } from "./ChatResourceDropOverlay";
-import { ChatHelpOverlay, useChatHelpDue } from "./ChatHelpOverlay";
+import { ChatHelpOverlay } from "./ChatHelpOverlay";
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { useChatCovered, useFirstRunSlotTaken } from "../../lib/first-run-queue";
 import { HoldMessageTip } from "../overhaul/HoldMessageTip";
@@ -617,6 +617,71 @@ interface ChatWindowIntroProps {
   onChatWindowIntroOpenChange?: (open: boolean) => void;
 }
 
+
+/**
+ * Regenerate replaces the message's element while the new reply streams, which took the focused Regenerate button
+ * with it and dropped focus on the page's hidden heading (QC p6-03). When the press came from inside that message,
+ * focus follows it: to the message while the reply streams, then back to its Regenerate button, so a keyboard user
+ * can press it again or arrow through the swipes.
+ */
+function followRegeneratedMessageFocus(messageId: string, regenerateLabel: string) {
+  const selector = `[data-message-id="${CSS.escape(messageId)}"]`;
+  if (!document.activeElement?.closest(selector)) return { settle: () => {}, stop: () => {} };
+  const lost = () => {
+    const active = document.activeElement;
+    return !active || active === document.body || (active as HTMLElement).matches("h1.sr-only, #mari-main");
+  };
+  const regenerateButton = (root: HTMLElement) =>
+    Array.from(root.querySelectorAll<HTMLButtonElement>("button")).find(
+      (candidate) => candidate.getAttribute("aria-label") === regenerateLabel && !candidate.disabled,
+    );
+  let frame = 0;
+  let stopTimer = 0;
+  const observer = new MutationObserver(() => schedule());
+  const stop = () => {
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+    window.clearTimeout(stopTimer);
+  };
+  const tick = () => {
+    const root = document.querySelector<HTMLElement>(selector);
+    const active = document.activeElement;
+    // Focus moved on to something else: stop following.
+    // (An old copy of the message may still hold focus for a moment while the new one mounts.)
+    if (!lost() && !active?.closest(selector)) return stop();
+    if (!root || (active && !lost() && active !== root && root.contains(active))) return;
+    const button = regenerateButton(root);
+    if (button) {
+      button.focus({ preventScroll: true });
+      return;
+    }
+    if (active === root) return;
+    if (!root.hasAttribute("tabindex")) root.setAttribute("tabindex", "-1");
+    root.focus({ preventScroll: true });
+  };
+  // After the page's own focus rescue (two frames), so the message takes focus rather than the heading.
+  const schedule = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(tick)));
+  };
+  observer.observe(document.body, { childList: true, subtree: true });
+  // A reply streams for a while; nothing is followed past two minutes.
+  stopTimer = window.setTimeout(stop, 120_000);
+  return {
+    // The generation call returned: check once more (the saved reply re-renders the message), then stop
+    // following so later page changes never pull focus back to this message.
+    settle: () => {
+      schedule();
+      window.clearTimeout(stopTimer);
+      stopTimer = window.setTimeout(stop, 1_500);
+    },
+    // Nothing was generated (confirm cancelled, chat changed): stop now.
+    stop,
+  };
+}
+/** Consecutive messages from the same speaker this far apart start a new group, with its own header and time. */
+const GROUP_BREAK_GAP_MS = 60 * 60_000;
+
 export const ChatArea = memo(function ChatArea({
   chatWindowIntroAllowed,
   onChatWindowIntroOpenChange,
@@ -728,7 +793,6 @@ const LocalChatArea = memo(function LocalChatArea({
   const overhaulLayoutActive = overhaulLayoutDesktop || overhaulLayoutMobile;
   // One first-run surface at a time, and never over a sheet, page or window (MOB12, ONB-2).
   const chatCovered = useChatCovered();
-  const helpSlotTaken = useFirstRunSlotTaken("chat-help");
   const introSlotTaken = useFirstRunSlotTaken("chat-settings-tip");
   const gameSetupActive = useGameModeStore((state) => state.isSetupActive);
   const weatherEffects = useUIStore((s) => s.weatherEffects);
@@ -998,28 +1062,9 @@ const LocalChatArea = memo(function LocalChatArea({
     () => flattenLoadedMessagePages(msgData?.pages, messagePageSize),
     [messagePageSize, msgData?.pages],
   );
-  // First-run order in a chat (QC panel 2, D1; NB-11): the mode's help goes first in a fresh chat, and the "This
-  // chat's settings live here" tip waits for the first reply; when the tip showed first, the help waits instead.
-  const chatIsFirstOfMode = (allChats ?? []).filter((candidate) => candidate.mode === chatMode).length === 1;
-  const chatHasUserMessages = useMemo(
-    () => (messages ?? []).some((message) => message.role === "user" && !isMessageHiddenFromUser(message)),
-    [messages],
-  );
-  const chatHelpDue = useChatHelpDue(readChatHelpMode(chatMode), chatIsFirstOfMode, chatHasUserMessages);
-  const [firstRunVisit, setFirstRunVisit] = useState<{ chatId: string | null; intro: boolean }>({
-    chatId: null,
-    intro: false,
-  });
-  const visitOf = (current: typeof firstRunVisit) =>
-    current.chatId === activeChatId ? current : { chatId: activeChatId, intro: false };
-  const chatIntroOpen = firstRunVisit.chatId === activeChatId && firstRunVisit.intro;
   const handleChatWindowIntroOpenChange = useCallback(
-    (open: boolean) => {
-      if (open) setFirstRunVisit((current) => ({ ...visitOf(current), intro: true }));
-      onChatWindowIntroOpenChange?.(open);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeChatId, onChatWindowIntroOpenChange],
+    (open: boolean) => onChatWindowIntroOpenChange?.(open),
+    [onChatWindowIntroOpenChange],
   );
   const newestMessagePageLength = getNewestLoadedMessagePageLength(msgData?.pages);
   useEffect(() => {
@@ -2281,6 +2326,24 @@ const LocalChatArea = memo(function LocalChatArea({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat?.id]);
 
+  // The open chat's saved background changed under it (set on another device, then a refetch brought it in): show
+  // it, as a reload would (QC panel 2, p5-20). A change made here already shows, so it finds nothing to do.
+  const savedChatBackgroundUrl = chatBackgroundMetadataToUrl(chatMeta.background);
+  const followedSavedBackgroundRef = useRef<{ chatId: string | null; url: string | null }>({ chatId: null, url: null });
+  useEffect(() => {
+    if (!chat?.id) return;
+    const previous = followedSavedBackgroundRef.current;
+    followedSavedBackgroundRef.current = { chatId: chat.id, url: savedChatBackgroundUrl };
+    // A chat switch is the restore effect's.
+    if (previous.chatId !== chat.id || previous.url === savedChatBackgroundUrl) return;
+    const nextUrl =
+      savedChatBackgroundUrl ?? (chat.mode === "roleplay" ? useUIStore.getState().defaultRoleplayBackground : null);
+    if (useUIStore.getState().chatBackground === nextUrl) return;
+    restoredChatBackgroundRef.current = { ...restoredChatBackgroundRef.current, url: nextUrl, isSyncing: true };
+    useUIStore.getState().setChatBackground(nextUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chat?.id, savedChatBackgroundUrl]);
+
   // Persist background choice to chat metadata so it survives page refresh.
   // Catches all sources: manual picker, background agent, scene commands, slash commands.
   // When the user clears the background, we must persist null so the removal
@@ -2948,23 +3011,30 @@ const LocalChatArea = memo(function LocalChatArea({
   const handleRegenerate = useCallback(
     async (messageId: string, options?: { skipTouchConfirm?: boolean }) => {
       if (!activeChatId || isStreaming) return;
-      // On touch devices, confirm to prevent accidental taps
+      const focus = followRegeneratedMessageFocus(messageId, localizeUi("ui.agents.secretplotpanel.regenerate"));
+      // On touch devices, confirm to prevent accidental taps, until "Don't ask again" (Settings > Chatting turns it
+      // back on). A new reply costs money, so it says so in plain words (panel 3, PP3/PV5).
       if (
         !options?.skipTouchConfirm &&
-        window.matchMedia("(pointer: coarse)").matches &&
-        // A new reply costs money, so it says so in plain words (panel 3, PP3/PV5).
-        !(await showConfirmDialog({
+        useUIStore.getState().confirmTouchRegenerate &&
+        window.matchMedia("(pointer: coarse)").matches
+      ) {
+        const answer = await showChoiceDialog({
           title: localizeUi("ui.chat.chatarea.generateANewReply"),
           message: localizeUi("ui.chat.chatarea.generateANewReplyDetail"),
-          confirmLabel: localizeUi("ui.chat.chatarea.generate"),
+          layout: "row",
           tone: "accent",
           chatStyle: true,
-        }))
-      ) {
-        return;
+          choices: [
+            { key: "generate", label: localizeUi("ui.chat.chatarea.generate"), tone: "accent" },
+            { key: "always", label: localizeUi("ui.chat.chatarea.generateDontAskAgain") },
+          ],
+        });
+        if (answer !== "generate" && answer !== "always") return focus.stop();
+        if (answer === "always") useUIStore.getState().setConfirmTouchRegenerate(false);
       }
       // The confirmation can outlive this chat. Never use another chat's draft as guidance.
-      if (useChatStore.getState().activeChatId !== activeChatId) return;
+      if (useChatStore.getState().activeChatId !== activeChatId) return focus.stop();
       const composer = document.querySelector<HTMLTextAreaElement>("textarea[data-chat-composer]");
       const currentInput = composer?.dataset.chatId === activeChatId ? composer.value : getCurrentInputSnapshot();
       const isGuided = guideGenerations && currentInput.trim().length > 0;
@@ -3002,6 +3072,8 @@ const LocalChatArea = memo(function LocalChatArea({
       } catch {
         if (clearsGuidance) replaceGuidanceDraft("", currentInput);
         // Error toast is shown by the generate hook
+      } finally {
+        focus.settle();
       }
     },
     [activeChatId, isStreaming, generate, guideGenerations, keepGuidanceAfterRegenerate, localizeUi],
@@ -3379,8 +3451,10 @@ const LocalChatArea = memo(function LocalChatArea({
     };
   }, [activeChatId, handlePeekPrompt, handleRegenerate, latestAssistantMessageForSwipes, handleRetryWithConnection]);
 
-  const latestMessageForEdit = useMemo(() => {
-    if (!messages) return null;
+  // Up Arrow edits the latest message, yours or the AI's; Ctrl+Up edits your own latest one (as in SillyTavern).
+  const latestMessagesForEdit = useMemo(() => {
+    if (!messages) return { any: null, user: null };
+    let any: (typeof messages)[number] | null = null;
     for (let i = messages.length - 1; i >= 0; i--) {
       const candidate = messages[i]!;
       if (candidate.role !== "user" && candidate.role !== "assistant") continue;
@@ -3395,9 +3469,10 @@ const LocalChatArea = memo(function LocalChatArea({
             })()
           : (candidate.extra ?? {});
       if (extra?.hiddenFromUser === true) continue;
-      return candidate;
+      any ??= candidate;
+      if (candidate.role === "user") return { any, user: candidate };
     }
-    return null;
+    return { any, user: null };
   }, [messages]);
 
   const intuitiveSwipeBlocked =
@@ -3491,7 +3566,8 @@ const LocalChatArea = memo(function LocalChatArea({
       if (event.defaultPrevented || (isModalOverlayOpen() && document.querySelector('.mari-modal[aria-modal="true"]')))
         return;
       if (event.key !== "ArrowUp") return;
-      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.repeat || event.altKey || event.metaKey || event.shiftKey) return;
+      const latestMessageForEdit = event.ctrlKey ? latestMessagesForEdit.user : latestMessagesForEdit.any;
       if (!latestMessageForEdit) return;
       // Don't try to edit a message that's currently streaming/regenerating.
       if (isTextStreaming || (agentProcessing && !isBackgroundIllustration)) return;
@@ -3531,7 +3607,7 @@ const LocalChatArea = memo(function LocalChatArea({
     intuitiveSwipeBlocked,
     isRoleplay,
     isTextStreaming,
-    latestMessageForEdit,
+    latestMessagesForEdit,
   ]);
 
   useEffect(() => {
@@ -4349,6 +4425,10 @@ const LocalChatArea = memo(function LocalChatArea({
     const curr = messages[i];
     if (startsNewAssistantBubble(curr)) return false;
     if (prev.role !== curr.role || prev.characterId !== curr.characterId) return false;
+    // A message written long after the one before it gets its own name and time: grouped with a turn from last week
+    // it showed no header at all, so there was no telling when it was written (QC panel 2, p5-02).
+    const gap = Date.parse(curr.createdAt) - Date.parse(prev.createdAt);
+    if (Number.isFinite(gap) && gap > GROUP_BREAK_GAP_MS) return false;
     // Break grouping when persona changes between consecutive user messages
     if (prev.role === "user" && curr.role === "user") {
       const prevExtra = typeof prev.extra === "string" ? JSON.parse(prev.extra) : (prev.extra ?? {});
@@ -4419,7 +4499,6 @@ const LocalChatArea = memo(function LocalChatArea({
         // never opens over the greeting or while the first message is being typed (NB-11, PH-7, AU-20).
         replyLandedChatId === activeChatId &&
         !isTextStreaming &&
-        !chatHelpDue &&
         !chatCovered &&
         !introSlotTaken &&
         chat?.id === activeChatId &&
@@ -4441,35 +4520,7 @@ const LocalChatArea = memo(function LocalChatArea({
     />
   );
   const chatHelpMode = readChatHelpMode(chatMode);
-  const chatHelpOverlay =
-    chat && chatHelpMode ? (
-      <ChatHelpOverlay
-        mode={chatHelpMode}
-        activeChatId={chat.id}
-        isFirstChat={chatIsFirstOfMode}
-        hasUserMessages={chatHasUserMessages}
-        autoOpenBlocked={
-          // One onboarding thing per visit: the help goes first in a fresh chat; when the "Got it" tip already
-          // showed on this visit, the help waits for a later one rather than swallowing the first tap (AC18).
-          chatIntroOpen ||
-          // The app's own first-run windows (What's new, the AI basics offer...) go first.
-          !chatWindowIntroAllowed ||
-          chatCovered ||
-          helpSlotTaken ||
-          wizardOpen ||
-          // Never over a setup draft: that would spend the mode's help before its first real chat (S2).
-          chatIsDraft ||
-          // Not until the chat has loaded: a long chat's messages can arrive after the help's wait (H1).
-          isLoading ||
-          !msgData ||
-          allChats === undefined ||
-          settingsOpen ||
-          !!pendingNewChatMode ||
-          !!peekPromptData ||
-          !!deleteDialogMessageId
-        }
-      />
-    ) : null;
+  const chatHelpOverlay = chat && chatHelpMode ? <ChatHelpOverlay mode={chatHelpMode} activeChatId={chat.id} /> : null;
   const holdTip =
     chat && overhaulTouch && chatMode !== "game" ? (
       <HoldMessageTip armed={replyLandedChatId === chat.id} mode={chatMode} />

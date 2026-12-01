@@ -1212,7 +1212,17 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                 </>
               ) : null}
               <span aria-hidden="true">·</span>
-              <span>
+              {/* The provider's count for the request, beside the parts' estimate below (they can differ). */}
+              <span
+                title={
+                  sentTokens != null
+                    ? ovT(
+                        "ui.chat.peekpromptmodal.ov.tokensSentHint",
+                        "Counted by the provider. The parts below are estimates, so their sum can differ.",
+                      )
+                    : undefined
+                }
+              >
                 {sentTokens != null
                   ? ovT("ui.chat.peekpromptmodal.ov.tokensSent", "{{count}} tokens sent", {
                       count: fmtTokens(sentTokens),
@@ -1396,7 +1406,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                 </div>
                 <p>
                   {peekRoleName("system", ovT)} {fmtTokens(kindTotals.system)} ·{" "}
-                  {ovT("ui.chat.peekpromptmodal.ov.characters", "Characters")} {fmtTokens(kindTotals.character)} ·{" "}
+                  {ovT("ui.chat.peekpromptmodal.ov.characters", "Replies")} {fmtTokens(kindTotals.character)} ·{" "}
                   {peekRoleName("you", ovT)} {fmtTokens(kindTotals.you)}
                 </p>
                 {paramPills.length > 0 ? (
@@ -1505,7 +1515,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
               </div>
               <p>
                 {peekRoleName("system", ovT)} {fmtTokens(kindTotals.system)} ·{" "}
-                {ovT("ui.chat.peekpromptmodal.ov.characters", "Characters")} {fmtTokens(kindTotals.character)} ·{" "}
+                {ovT("ui.chat.peekpromptmodal.ov.characters", "Replies")} {fmtTokens(kindTotals.character)} ·{" "}
                 {peekRoleName("you", ovT)} {fmtTokens(kindTotals.you)}
               </p>
             </div>

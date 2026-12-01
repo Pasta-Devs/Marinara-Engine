@@ -36,6 +36,8 @@ export type BackgroundLibraryItem = {
   url: string;
   tags: string[];
   source?: "user" | "game_asset";
+  /** One of the pictures Marinara ships, copied into the library on first boot. */
+  builtIn?: boolean;
   tag?: string;
   editable?: boolean;
   deletable?: boolean;
@@ -46,6 +48,21 @@ export type BackgroundLibraryItem = {
   /** A weather or time of day version's plain picture: a library file name or a gallery address. */
   versionOf?: string | null;
 };
+
+/** Where a library picture came from, as the source filter and the card badge name it. */
+export type BackgroundSourceKind = "user" | "builtin" | "game_asset";
+
+export function backgroundSourceKind(background: Pick<BackgroundLibraryItem, "source" | "builtIn">): BackgroundSourceKind {
+  if (background.source === "game_asset") return "game_asset";
+  return background.builtIn ? "builtin" : "user";
+}
+
+/** The badge key for a picture's source. */
+export function backgroundSourceLabelKey(background: Pick<BackgroundLibraryItem, "source" | "builtIn">): string {
+  const kind = backgroundSourceKind(background);
+  if (kind === "game_asset") return "ui.panels.backgroundpicker.gameAsset";
+  return kind === "builtin" ? "ui.panels.backgroundpicker.builtIn" : "ui.panels.backgroundpicker.myUpload";
+}
 
 export type BackgroundLibraryFolder = {
   id: string;
@@ -104,7 +121,7 @@ export function useBackgroundLibrary({
   const [cardMenu, setCardMenu] = useState<{ x: number; y: number; items: ContextMenuItem[] } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [sort, setSort] = useState<BackgroundLibrarySort>("name-asc");
-  const [sourceFilter, setSourceFilter] = useState<"all" | "user" | "game_asset" | "characters">("all");
+  const [sourceFilter, setSourceFilter] = useState<"all" | BackgroundSourceKind | "characters">("all");
   const [characterScope, setCharacterScope] = useState<"chat" | "all">("chat");
   const showAllCharacters = !hasChat || characterScope === "all";
   const [folderFilter, setFolderFilter] = useState<string>("all");
@@ -276,7 +293,7 @@ export function useBackgroundLibrary({
     const filtered = filterAndSortBackgrounds(backgrounds, { search: searchQuery, includedTags, sort });
     return orderLibraryItems(
       filtered.filter((background) => {
-        if (sourceFilter !== "all" && background.source !== sourceFilter) return false;
+        if (sourceFilter !== "all" && backgroundSourceKind(background) !== sourceFilter) return false;
         if (folderFilter === "favorites") return Boolean(background.favorite);
         if (folderFilter === "unfiled") return !background.folderId;
         if (folderFilter !== "all") return background.folderId === folderFilter;
@@ -321,7 +338,10 @@ export function useBackgroundLibrary({
     () => ({
       all: backgrounds.filter((background) => !versionGroups.baseOf.has(background.id)).length,
       user: backgrounds.filter(
-        (background) => background.source !== "game_asset" && !versionGroups.baseOf.has(background.id),
+        (background) => backgroundSourceKind(background) === "user" && !versionGroups.baseOf.has(background.id),
+      ).length,
+      builtin: backgrounds.filter(
+        (background) => backgroundSourceKind(background) === "builtin" && !versionGroups.baseOf.has(background.id),
       ).length,
       game_asset: backgrounds.filter((background) => background.source === "game_asset").length,
       // Without a chat the count is everyone's, known once loaded.

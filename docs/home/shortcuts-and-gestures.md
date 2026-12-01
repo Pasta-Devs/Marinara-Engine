@@ -2,7 +2,7 @@
 
 Marinara answers to keys on a computer and to swipes and pulls on a phone or tablet. This guide lists all of them. The same lists are in **Settings › Shortcuts**, and pressing <kbd>?</kbd> anywhere (while you are not typing in a box) opens that page. On a tablet, the Shortcuts tab shows once a keyboard (or a trackpad or mouse) is attached; until then, the touch gestures are at the end of **Settings › General**.
 
-On a Mac, <kbd>Ctrl</kbd> in this guide means <kbd>⌘</kbd> and <kbd>Alt</kbd> means <kbd>⌥</kbd> (Option), unless a line says otherwise.
+On a Mac, <kbd>Ctrl</kbd> in this guide means <kbd>⌘</kbd> and <kbd>Alt</kbd> means <kbd>⌥</kbd> (Option), unless a line says otherwise. Search (<kbd>⌘</kbd>+<kbd>K</kbd>) and the Professor Mari chat (<kbd>⌘</kbd>+<kbd>J</kbd>) also open with <kbd>Ctrl</kbd> on a Mac or an iPad while you are not typing in a box.
 
 ## Going back and forward
 
@@ -33,7 +33,7 @@ These work on a computer, or on a tablet held sideways with a keyboard attached.
 | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> to <kbd>8</kbd>                        | Go to that tab, counted from the left |
 | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>9</kbd>                                        | Go to the last tab                    |
 | <kbd>Alt</kbd>+<kbd>W</kbd>                                                         | Close the tab on screen               |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>                                       | Reopen the tab you closed last        |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>                                       | Reopen the last closed tab in place   |
 
 The tab keys use <kbd>Alt</kbd>+<kbd>Shift</kbd> because browsers keep <kbd>Ctrl</kbd>+<kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>W</kbd> and <kbd>Ctrl</kbd>+<kbd>1</kbd> to <kbd>9</kbd> for their own tabs, and Chrome and Firefox on Linux also keep <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>9</kbd>. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> only reaches Marinara in Firefox or when Marinara is installed as an app; elsewhere use **Reopen closed tab** in a tab's right-click menu.
 
@@ -56,7 +56,8 @@ The tab keys use <kbd>Alt</kbd>+<kbd>Shift</kbd> because browsers keep <kbd>Ctrl
 | <kbd>Enter</kbd>                                                   | Send (when Send on Enter is on for the mode)                                       |
 | <kbd>Shift</kbd>+<kbd>Enter</kbd>                                  | New line when Enter sends                                                          |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd>                                   | Send when Send on Enter is off                                                     |
-| <kbd>↑</kbd>                                                       | Edit your latest message from an empty box (needs **Up Arrow edits last message**) |
+| <kbd>↑</kbd>                                                       | Edit the latest message, yours or the AI's, from an empty box (needs **Up Arrow edits last message**) |
+| <kbd>Ctrl</kbd>+<kbd>↑</kbd>                                       | Edit your own latest message from an empty box (needs **Up Arrow edits last message**; <kbd>Ctrl</kbd> on a Mac too) |
 | <kbd>↑</kbd> <kbd>↓</kbd>, then <kbd>Tab</kbd> or <kbd>Enter</kbd> | Move through and accept a / command, @mention or :emoji: suggestion                |
 
 ### Messages

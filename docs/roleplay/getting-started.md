@@ -12,10 +12,10 @@ Before you start: add an account in **Connections**. See [Connecting to an AI Pr
 2. The **New Roleplay** page opens in its own tab. Click the title at the top to name the roleplay (optional).
 3. Under **Who**, pick your **Characters** and **Your persona**. **Random** adds a character picked by dice.
 4. Under **How it's told**, check the **Model** and the **Preset**. The default preset works for most chats.
-5. Answer the preset's story choices below **Preset**. **Content** has no default, so you must pick **NSFW** or **SFW** before you can start.
+5. Answer the preset's story choices below **Preset**. **Content rating** has no default, so you must pick **NSFW** or **SFW** before you can start.
 6. Click **Start roleplay** at the bottom.
 
-The bottom bar says what is still missing: **Pick a model to start**, or **1 choice left** (click it to jump to the choice). Everything on the page stays editable later in **Chat settings**.
+The bottom bar says what is still missing: **Pick a model to start**, or **1 story choice to make** (click it to jump to the choice). Everything on the page stays editable later in **Chat settings**.
 
 ### The story choices
 
@@ -24,7 +24,7 @@ These come from the preset. With the default preset, **Marinara's Universal Pres
 | Choice | What it sets |
 | --- | --- |
 | **The AI plays** | Who the AI is in the story. See below. |
-| **Content** | **NSFW**: explicit content, adults only. **SFW**: romance is fine, sex fades to black, and violence is not gory. Required. |
+| **Content rating** | **NSFW**: explicit content, adults only. **SFW**: romance is fine, sex fades to black, and violence is not gory. Required. |
 | **Narration** | **Third Person**, **Second Person** or **First Person**. |
 | **Whose view** | **Yours**: only what you see and know. **Character's**: only what the character knows. **Omniscient**: any character's thoughts. |
 | **Tense** | **Past**, **Present** or **Future**. |
@@ -41,7 +41,7 @@ Tick **Remember these choices for this preset** to start with the same answers n
 
 **Background** sets the chat's background picture. Click **More options** for the rest: **Lorebooks** (sets of world facts the AI reads when their keywords come up), **Agents**, **Parameters** and **Display style** (**Classic** or **Visual Novel**). Agents show here only after you download them from **Library → Agents**.
 
-When the roleplay starts, a short help overlay numbers the parts of the chat. Click anywhere to close it. A tip then points at **Chat settings**. Type your first message in the message box and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac) or the send button. In Roleplay, <kbd>Enter</kbd> starts a new line.
+When the roleplay starts, the **?** Help button in the chat opens a short help overlay that numbers the parts of the chat; click anywhere to close it. Type your first message in the message box and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac) or the send button. In Roleplay, <kbd>Enter</kbd> starts a new line.
 
 ## The stage: background, sprites and HUD
 

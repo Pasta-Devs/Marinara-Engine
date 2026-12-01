@@ -890,18 +890,21 @@ export function RegexScriptEditor() {
                 label={localizeUi("ui.agents.agenteditor.contextSource.characters.label")}
                 top={localCharacterScopeEnabled}
               >
+                {/* The switch names what turning it on does (restrict), not the current state, so off never reads
+                    as "does not apply to all". */}
                 <OvToggle
-                  label={
-                    localCharacterScopeEnabled
-                      ? localizeUi("ui.agents.regexscripteditor.specificCharacters_20ff8e5")
-                      : localizeUi("ui.agents.regexscripteditor.appliesToAllCharacters")
-                  }
+                  label={localizeUi("ui.agents.regexscripteditor.specificCharacters_20ff8e5")}
                   on={localCharacterScopeEnabled}
                   onChange={(next) => {
                     setLocalCharacterScopeEnabled(next);
                     markDirty();
                   }}
                 />
+                {localCharacterScopeEnabled ? null : (
+                  <span className="ov-row__note">
+                    {localizeUi("ui.agents.regexscripteditor.appliesToAllCharacters")}
+                  </span>
+                )}
                 {localCharacterScopeEnabled ? (
                   <div className="ov-grow">
                     <CharacterSelect
@@ -924,18 +927,21 @@ export function RegexScriptEditor() {
                 label={localizeUi("ui.agents.regexscripteditor.promptPresets")}
                 top={localPromptPresetScopeEnabled}
               >
+                {/* The switch names what turning it on does (restrict), not the current state, so off never reads
+                    as "does not apply to all". */}
                 <OvToggle
-                  label={
-                    localPromptPresetScopeEnabled
-                      ? localizeUi("ui.agents.regexscripteditor.specificPromptPresets_f9a1456")
-                      : localizeUi("ui.agents.regexscripteditor.appliesToAllPromptPresets")
-                  }
+                  label={localizeUi("ui.agents.regexscripteditor.specificPromptPresets_f9a1456")}
                   on={localPromptPresetScopeEnabled}
                   onChange={(next) => {
                     setLocalPromptPresetScopeEnabled(next);
                     markDirty();
                   }}
                 />
+                {localPromptPresetScopeEnabled ? null : (
+                  <span className="ov-row__note">
+                    {localizeUi("ui.agents.regexscripteditor.appliesToAllPromptPresets")}
+                  </span>
+                )}
                 {localPromptPresetScopeEnabled ? (
                   <div className="ov-grow">
                     <OvChipPicker

@@ -1,7 +1,10 @@
 import { WindowTitle } from "../../lib/theme-slots";
+import { formatMessageTime, formatMessageTimeTitle } from "../../lib/message-time";
+import { showFailedReplyReason } from "../../lib/reply-error-toast";
 import { GroupGreetingIdsContext } from "../../lib/group-greetings";
 import { dropMessageEditDraft, keepMessageEditDraft, readMessageEditDraft } from "../../lib/message-edit-drafts";
 import { useMessagePresetVariables } from "../../hooks/use-message-preset-variables";
+import { useEditFocusReturn } from "../../hooks/use-edit-focus-return";
 import { avatarInitial } from "../../lib/avatar-initial";
 import { MiniAvatar } from "./MiniAvatar";
 import { messageHooks } from "../../lib/message-hooks";
@@ -123,6 +126,8 @@ import {
   selectChatFontColor,
   selectDefaultDialogueColor,
   selectTextStrokeColor,
+  selectTextStrokeWidth,
+  chatFontSizeCss,
 } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
@@ -173,7 +178,7 @@ import { OvRpMessageFooter } from "../overhaul/RpMessageFooter";
 import { OvThinkingText, OvThinkingToggle, useThinkingToggle } from "./OvThinking";
 import { useMessageButtons, type MessageButtonId } from "../overhaul/message-buttons";
 import { useContinueMessage } from "../../stores/continue-message.store";
-import { SwipeCountChip } from "../overhaul/SwipeCountChip";
+import { TouchReplyBar } from "../overhaul/SwipeCountChip";
 import { SwipeJumpControl } from "./SwipeJumpControl";
 import { toast } from "sonner";
 import { MessageThinkingModal } from "./MessageThinkingModal";
@@ -957,8 +962,12 @@ const EditTextarea = memo(function EditTextarea({
       autoResize();
       // A kept edit reopens quietly: no keyboard popping up just for coming back to the chat.
       if (keptText !== null) return;
-      if (window.matchMedia("(max-width: 767px)").matches) ref.current.setSelectionRange(0, 0);
+      // Phones start at the top (the editor scrolls there); elsewhere the caret goes to the end, where you keep
+      // typing, as Up Arrow edits do in chat apps (QC p6-04: it sat at 0 of a 255-character reply).
+      const end = window.matchMedia("(max-width: 767px)").matches ? 0 : ref.current.value.length;
+      ref.current.setSelectionRange(end, end);
       ref.current.focus({ preventScroll: true });
+      if (end > 0) ref.current.scrollTop = ref.current.scrollHeight;
     }
   }, [autoResize, keptText]);
 
@@ -1963,7 +1972,7 @@ export function RoleplayMessagePreview({
         chatFontColor: selectChatFontColor(state),
         defaultDialogueColor: selectDefaultDialogueColor(state),
         theme: state.theme,
-        textStrokeWidth: state.textStrokeWidth,
+        textStrokeWidth: selectTextStrokeWidth(state),
         textStrokeColor: selectTextStrokeColor(state),
         boldDialogue: state.boldDialogue ?? true,
         quoteFormat: state.quoteFormat,
@@ -2107,6 +2116,8 @@ export const ChatMessage = memo(function ChatMessage({
   const isNarrator = message.role === "narrator";
   const isRoleplay = chatMode === "roleplay";
   const vnPortraitScale = useUIStore((state) => (visualNovel ? state.roleplayVnPortraitScale : 1));
+  // Settings › Chatting › Show message timestamps: the date on every message, not only on another day's.
+  const showTimestampDates = useUIStore((state) => state.showTimestamps);
   const overhaulActive = useOverhaulActive();
   // Phones and tablets with the overhaul: no action row on messages; long-press opens the action sheet.
   const overhaulMobile = useOverhaulTouchMessages();
@@ -2160,7 +2171,7 @@ export const ChatMessage = memo(function ChatMessage({
       roleplayNarratorAvatarBorders: s.roleplayNarratorAvatarBorders,
       showRoleplayThinkingInMessages: s.showRoleplayThinkingInMessages,
       keepRoleplayThinkingExpanded: s.keepRoleplayThinkingExpanded,
-      textStrokeWidth: s.textStrokeWidth,
+      textStrokeWidth: selectTextStrokeWidth(s),
       textStrokeColor: selectTextStrokeColor(s),
       showModelName: s.showModelName,
       showTokenUsage: s.showTokenUsage,
@@ -2190,7 +2201,7 @@ export const ChatMessage = memo(function ChatMessage({
   const textShadowStr = textStrokeWidth > 0 ? `0px 0px ${textStrokeWidth}px ${textStrokeColor}` : "";
   const messageTextStyle = useMemo<React.CSSProperties>(
     () => ({
-      fontSize: `var(--mari-chat-font-size, ${chatFontSize}px)`,
+      fontSize: chatFontSizeCss(chatFontSize),
       // Themes set reading line height with --mari-chat-line-height; Accessibility > Line spacing still wins.
       lineHeight: "var(--mari-chat-line-height, 1.5)",
       ...(chatFontColor ? { color: `var(--mari-chat-resolved-text, ${chatFontColor})` } : {}),
@@ -2242,6 +2253,8 @@ export const ChatMessage = memo(function ChatMessage({
   // Where the transcript was before Edit, so closing the editor reads on from there (m2 M6).
   const preEditScrollRef = useRef<{ el: HTMLElement; top: number } | null>(null);
   const msgRef = useRef<HTMLDivElement>(null);
+  // Saving or cancelling an edit puts focus back where the edit started (QC p6-03).
+  useEditFocusReturn(editing, msgRef);
   const thinkingButtonRef = useRef<HTMLButtonElement>(null);
   const editSwipeIndexRef = useRef<number | null>(null);
   const editSavePendingRef = useRef(false);
@@ -4752,8 +4765,12 @@ export const ChatMessage = memo(function ChatMessage({
         >
           {isMergedGroup ? mergedNameElement : <NameColorText color={msgNameColor}>{displayName}</NameColorText>}
         </span>
-        <span className="text-[0.625rem] text-[var(--muted-foreground)]" data-mari-part="time">
-          {formatTime(message.createdAt)}
+        <span
+          className="text-[0.625rem] text-[var(--muted-foreground)]"
+          data-mari-part="time"
+          title={formatMessageTimeTitle(message.createdAt)}
+        >
+          {formatMessageTime(message.createdAt, { withDate: showTimestampDates })}
         </span>
         {isGrouped ? null : ovThinkingButton}
         {genLabel && (
@@ -5116,7 +5133,11 @@ export const ChatMessage = memo(function ChatMessage({
               >
                 {/* Phones (Mini profile pictures): first in the DOM, so it leads a character's
                     name and, through flex-row-reverse, trails yours. */}
-                {!isMergedGroup && (
+                {isMergedGroup ? (
+                  // One narrator speaks for the whole group: its own steady initial rather than no picture at
+                  // all (a member's face here would change from message to message; Nov 30 panel p5-22).
+                  <MiniAvatar url={null} name={localizeUi("ui.chat.chatmessage.narrator")} isUser={false} />
+                ) : (
                   <MiniAvatar
                     url={displayAvatarUrl}
                     name={displayName}
@@ -5368,7 +5389,16 @@ export const ChatMessage = memo(function ChatMessage({
             )}
 
             {overhaulMobile && !overhaulActive && isLastAssistantMessage && !isUser && !editing ? (
-              <SwipeCountChip index={message.activeSwipeIndex ?? 0} count={swipeCount} onOpen={openMobileSheet} />
+              <TouchReplyBar
+                index={message.activeSwipeIndex ?? 0}
+                count={swipeCount}
+                showSwipes={swipeCount > 1 || alwaysDisplaySwipeMenu}
+                busy={isStreaming}
+                onSetSwipe={handleSetActiveSwipe}
+                onCreateSwipe={canCreateNextSwipe ? () => onRegenerate?.(message.id) : undefined}
+                onRegenerate={onRegenerate ? () => onRegenerate(message.id) : undefined}
+                onMore={openMobileSheet}
+              />
             ) : null}
 
             <MessageMarkIndicators message={message} className="px-1" />
@@ -5382,7 +5412,7 @@ export const ChatMessage = memo(function ChatMessage({
                 <button
                   type="button"
                   className="mari-send-failed__text bg-transparent p-0 text-start"
-                  onClick={() => failedReplyReason && toast(failedReplyReason)}
+                  onClick={() => showFailedReplyReason(failedReplyReason, message.chatId)}
                 >
                   {localizeUi("ui.chat.chatmessage.failedReply")}
                 </button>
@@ -5688,8 +5718,9 @@ export const ChatMessage = memo(function ChatMessage({
               <span
                 className="mari-message-timestamp text-[0.625rem] text-[var(--muted-foreground)]/50"
                 data-mari-part="time"
+                title={formatMessageTimeTitle(message.createdAt)}
               >
-                {formatTime(message.createdAt)}
+                {formatMessageTime(message.createdAt, { withDate: showTimestampDates })}
               </span>
               {genLabel && (
                 <span
@@ -5738,7 +5769,7 @@ export const ChatMessage = memo(function ChatMessage({
               <button
                 type="button"
                 className="mari-send-failed__text bg-transparent p-0 text-start"
-                onClick={() => failedReplyReason && toast(failedReplyReason)}
+                onClick={() => showFailedReplyReason(failedReplyReason, message.chatId)}
               >
                 {localizeUi("ui.chat.chatmessage.failedReply")}
               </button>
@@ -6126,19 +6157,4 @@ function ActionBtn({
       thinkingAction={thinkingAction}
     />
   );
-}
-
-// One formatter for every message: toLocaleTimeString builds a new one per call, which made it a
-// noticeable part of opening a chat.
-let messageTimeFormat: Intl.DateTimeFormat | null = null;
-
-function formatTime(dateStr: string): string {
-  try {
-    const date = new Date(dateStr);
-    if (Number.isNaN(date.getTime())) return date.toLocaleTimeString();
-    messageTimeFormat ??= new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
-    return messageTimeFormat.format(date);
-  } catch {
-    return "";
-  }
 }

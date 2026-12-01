@@ -21,6 +21,8 @@ interface PromptPresetSectionProps {
   storyChoices: ReactNode;
   quickEditor: ReactNode;
   showLorebookMarkerWarning: boolean;
+  /** The preset has no Chat History section, so the chat's messages are not sent. */
+  showChatHistoryMarkerWarning?: boolean;
   onPromptPresetChange: (presetId: string | null) => void;
 }
 
@@ -30,6 +32,7 @@ export function PromptPresetSection({
   storyChoices,
   quickEditor,
   showLorebookMarkerWarning,
+  showChatHistoryMarkerWarning = false,
   onPromptPresetChange,
 }: PromptPresetSectionProps) {
   const { t: localizeUi } = useUiTranslation();
@@ -49,7 +52,7 @@ export function PromptPresetSection({
       icon={<FileText size="0.875rem" />}
       summary={presets.find((preset) => preset.id === promptPresetId)?.name}
       // With no preset chosen the page would hold the picker alone: it sits on the row instead.
-      mobileInline={!promptPresetId && !showLorebookMarkerWarning}
+      mobileInline={!promptPresetId && !showLorebookMarkerWarning && !showChatHistoryMarkerWarning}
       help={localizeUi("ui.chatSettings.promptpresetsection.presetsControlHowTheSystemPromptIsStructuredAnd")}
     >
       <PresetPickerField
@@ -59,8 +62,18 @@ export function PromptPresetSection({
         triggerClassName={PROMPT_PRESET_TRIGGER_CLASS}
         onChange={(value) => onPromptPresetChange(value || null)}
       />
+      {showChatHistoryMarkerWarning && (
+        <div
+          role="note"
+          data-chat-history-marker-warning
+          className="mt-2 flex items-start gap-2 rounded-lg bg-amber-400/10 px-3 py-2 text-[0.6875rem] text-amber-700 dark:text-amber-200 ring-1 ring-amber-400/25"
+        >
+          <AlertTriangle size="0.75rem" className="mt-[0.125rem] shrink-0" />
+          <span>{localizeUi("ui.chatSettings.promptpresetsection.noChatHistoryMarker")}</span>
+        </div>
+      )}
       {showLorebookMarkerWarning && (
-        <div className="mt-2 flex items-start gap-2 rounded-lg bg-amber-400/10 px-3 py-2 text-[0.6875rem] text-amber-200 ring-1 ring-amber-400/25">
+        <div className="mt-2 flex items-start gap-2 rounded-lg bg-amber-400/10 px-3 py-2 text-[0.6875rem] text-amber-700 dark:text-amber-200 ring-1 ring-amber-400/25">
           <AlertTriangle size="0.75rem" className="mt-[0.125rem] shrink-0" />
           <span>
             {localizeUi("ui.chatSettings.promptpresetsection.thisPresetHasActiveLorebooksAvailableButNoLorebook")}

@@ -8,14 +8,14 @@ The choice applies to that chat only, so different chats can use different perso
 
 ## Switch quickly in an open chat
 
-This is the fastest way. On a computer, the **Quick Persona Switcher** is the small round avatar button near the message box. Its tooltip shows the persona's name, or **Quick Persona Switcher** when none is set. In the open menu, the **None** row reads **No persona selected**.
+This is the fastest way. On a computer, the persona button is the small round avatar button near the message box. Its tooltip shows the persona's name, or **Choose persona** when none is set (the button then shows a person icon). In the open menu, the **None** row reads **No persona selected**.
 
 1. Click the avatar button. A menu titled **Personas** opens.
 2. Click a persona to switch at once, or click **None** to use no persona.
 
-Personas are grouped by folder. Those without a folder appear under **Ungrouped**.
+Personas are grouped by folder. Those without a folder appear under **Ungrouped**. **New persona** at the end of the list makes one without leaving the chat for the Library; the new persona's page opens so you can fill it in.
 
-On a phone, persona switching shares a menu with connection switching. Tap the **Quick Switcher** chevron near the message box, then open the **Personas** tab. The **Connections** tab is in the same menu.
+On a phone, persona switching shares a menu with model switching. Tap the **Model and persona** button near the message box (it shows your persona's initial, or a person icon when none is set), then open the **Personas** tab. The **Models** tab is in the same menu.
 
 Switching in the middle of a chat does not rewrite earlier messages. Each message you already sent keeps the persona it was sent under.
 

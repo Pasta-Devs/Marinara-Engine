@@ -128,7 +128,10 @@ import {
   type AssemblerInput,
 } from "../../services/prompt/index.js";
 import { getPresetGenerationParameters, parsePresetParameters } from "../../services/prompt/assembler.js";
-import { resolveReasoningMacroValue } from "../../services/generation/provider-generation-runtime.js";
+import {
+  chatValueSendSwitches,
+  resolveReasoningMacroValue,
+} from "../../services/generation/provider-generation-runtime.js";
 import {
   cardPromptText,
   createPromptCardTexts,
@@ -735,6 +738,10 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       if (typeof params.assistantPrefill === "string") assistantPrefill = params.assistantPrefill;
       customParameters = mergeCustomParameters(customParameters, params.customParameters);
       if (params.enabledParameters) enabledParameters = { ...(enabledParameters ?? {}), ...params.enabledParameters };
+      if (params === chatParams) {
+        const implied = chatValueSendSwitches(params);
+        if (implied) enabledParameters = { ...(enabledParameters ?? {}), ...implied };
+      }
 
       effectiveMaxContext = mergeModelContextLimit(
         modelAccessPolicy,

@@ -69,20 +69,20 @@ test("desktop command palette can toggle a setting without closing", async ({ pa
 
   await openOmnibar(page);
   const omnibar = page.locator('[data-component="GlobalOmnibar"]');
-  await omnibar.getByRole("searchbox", { name: "Search Marinara" }).fill("reduced effects");
+  await omnibar.getByRole("searchbox", { name: "Search Marinara" }).fill("reduce motion");
   await omnibar
     .locator("[data-command-center-result-row]")
-    .filter({ hasText: "Reduced ambient effects" })
-    .getByRole("button", { name: /Reduced ambient effects/ })
+    .filter({ hasText: "Reduce motion" })
+    .getByRole("button", { name: /Reduce motion/ })
     .first()
     .click();
-  const toggle = omnibar.getByRole("switch", { name: "Reduced ambient effects" });
+  const toggle = omnibar.getByRole("switch", { name: "Reduce motion" });
   await expect(toggle).toBeVisible();
   const wasOn = await toggle.isChecked();
   // The switch input is visually hidden; its label takes the click.
   await omnibar
     .locator("label")
-    .filter({ has: page.getByRole("switch", { name: "Reduced ambient effects" }) })
+    .filter({ has: page.getByRole("switch", { name: "Reduce motion" }) })
     .click();
   await expect(toggle).toBeChecked({ checked: !wasOn });
   await expect(omnibar).toBeVisible();

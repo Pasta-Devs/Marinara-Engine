@@ -162,7 +162,8 @@ async function offerIosFileSave(file: File): Promise<void> {
   toast(translate("ui.app.fileSave.ready"), {
     id: `file-save:${file.name}`,
     description: file.name,
-    duration: Infinity,
+    // Long enough to tap Save, but it no longer follows every later page around (QC panel 3, p3-22).
+    duration: 30_000,
     action: {
       label: translate("ui.app.fileSave.save"),
       onClick: () => {

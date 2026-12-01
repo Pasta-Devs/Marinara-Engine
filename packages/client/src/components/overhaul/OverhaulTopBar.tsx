@@ -58,6 +58,7 @@ import { useChats } from "../../hooks/use-chats";
 import { useCharacter, usePersona } from "../../hooks/use-characters";
 import { useLorebook } from "../../hooks/use-lorebooks";
 import { useConnection, useConnections } from "../../hooks/use-connections";
+import { useConnectionAccounts } from "../../hooks/use-connection-accounts";
 import { usePresetFull } from "../../hooks/use-presets";
 import {
   getChatDisplayName,
@@ -390,7 +391,19 @@ export function ChatSettingsSummary({
     : list.find((item) => isConnectionFlagTrue(item.isDefault));
   // A tried model (one the chat runs without saving it) is named itself, not the saved Model it runs through.
   const override = chat.connectionId ? readChatModelOverride(chat) : null;
-  const modelName = override ? (override.name ?? override.model) : nameOf(connection);
+  const { data: accounts } = useConnectionAccounts();
+  // Every server of your own has a "Default" (whatever model it has loaded): the account says which one it is
+  // (QC panel 2, p4-16: "Roleplay · Default" with three such servers).
+  const loadedModelAccount =
+    !override && connection && !String(connection.model ?? "").trim()
+      ? accounts?.find((account) => account.id === connection.accountId)?.name
+      : undefined;
+  const connectionName = nameOf(connection);
+  const modelName = override
+    ? (override.name ?? override.model)
+    : loadedModelAccount && connectionName
+      ? t("connections.loadedModel.ofAccount", { model: connectionName, account: loadedModelAccount })
+      : connectionName;
   if (modelOnly) {
     // Nothing while the Models load, so the line doesn't flash "No model" first.
     const model = modelName ?? (connections ? t("ui.overhaul.chatSummary.noModel") : "");
@@ -863,8 +876,9 @@ export function reopenClosedTab() {
   const tab = useOverhaulStore.getState().takeClosedTab();
   if (!tab) return false;
   markThingTried("KW3");
-  useOverhaulStore.getState().touchTab(tab);
-  activateTab(tab);
+  // Back where it was in the strip (and in its group), as browsers do, not at the end (QC panel 3, p6-02).
+  useOverhaulStore.getState().restoreClosedTab(tab);
+  activateTab({ kind: tab.kind, id: tab.id });
   return true;
 }
 

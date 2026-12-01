@@ -183,12 +183,19 @@ try {
     beforeVersion,
     "editing only the schedule does not bump the card version",
   );
-  await chars.update(characterId, { description: "Versioned description" } as never);
+  await chars.update(characterId, { description: "Autosaved description" } as never);
+  const afterAutosave = await chars.getById(characterId);
+  assert.equal(
+    (JSON.parse(afterAutosave!.data as string) as { character_version: string }).character_version,
+    beforeVersion,
+    "an edit without a deliberate Save keeps the card version",
+  );
+  await chars.update(characterId, { description: "Versioned description" } as never, undefined, { bumpVersion: true });
   const afterContentEdit = await chars.getById(characterId);
   assert.notEqual(
     (JSON.parse(afterContentEdit!.data as string) as { character_version: string }).character_version,
     beforeVersion,
-    "ordinary card edits bump the card version",
+    "a deliberate Save bumps the card version",
   );
 
   // ── 8. Last week's schedule survives. Dropping it on read blanked the panel
