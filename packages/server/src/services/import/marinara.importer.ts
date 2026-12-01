@@ -721,6 +721,7 @@ async function importPersona(data: unknown, db: DB) {
     // so a persona round-trip lost the switch and the text.
     ...(typeof d.imageAppearanceEnabled === "boolean" ? { imageAppearanceEnabled: d.imageAppearanceEnabled } : {}),
     ...(typeof d.imageAppearance === "string" ? { imageAppearance: d.imageAppearance } : {}),
+    ...(typeof d.imageNegativeTags === "string" ? { imageNegativeTags: d.imageNegativeTags } : {}),
   };
   for (const field of [
     "comment",
