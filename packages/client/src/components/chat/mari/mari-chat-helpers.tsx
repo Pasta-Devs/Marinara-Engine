@@ -134,8 +134,13 @@ const PROFESSOR_MARI_PDF_ATTACHMENT_MIME_TYPE = "application/pdf";
  * it below that - the same component either way, so there is no second layout to
  * keep in step.
  */
+/**
+ * A side panel (Chats, Changes, Memories, Skills) docks beside her chat only when the workspace itself is wide enough
+ * for both; narrower it covers the chat. Measured on the workspace, not the window: in split view a docked 24rem panel
+ * left the chat about 100px wide (QC panel 2, p6-06). The workspace row is the `@container`.
+ */
 export const MARI_PANEL_SLOT_CLASS =
-  "mari-workspace-canvas absolute inset-0 z-10 flex h-full min-h-0 min-w-0 flex-col sm:relative sm:inset-auto sm:z-auto sm:h-full sm:w-[24rem] sm:min-w-[24rem] sm:shrink-0 sm:border-l sm:border-[var(--mari-hairline)]";
+  "mari-workspace-canvas absolute inset-0 z-10 flex h-full min-h-0 min-w-0 flex-col @[44rem]:relative @[44rem]:inset-auto @[44rem]:z-auto @[44rem]:h-full @[44rem]:w-[24rem] @[44rem]:min-w-[24rem] @[44rem]:shrink-0 @[44rem]:border-l @[44rem]:border-[var(--mari-hairline)]";
 
 /** M7: the "Aware of" panel's group labels and rows, on the direction A `.mari-edit` group. */
 export const SEES_KICKER_CLASS =

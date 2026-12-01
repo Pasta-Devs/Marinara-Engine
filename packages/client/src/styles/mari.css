@@ -5874,6 +5874,15 @@ html[data-marinara-effects-paused="true"] .mari-workspace-portrait img {
   height: calc(100dvh - 3.5rem - env(safe-area-inset-top));
 }
 
+/* On a phone, half of the screen showed about 120px of her chat, so her reply landed below the fold (QC panel 2,
+   p1-09). The middle snap is taller there; the editor still shows above it. */
+@media (max-width: 30rem) {
+  [data-component="GlobalOmnibar"][data-pane="mari"][data-mari-companion="sheet"][data-mari-sheet-snap="half"]
+    > .mari-companion-panel {
+    height: 70dvh;
+  }
+}
+
 /* Peek also while an editor field has the keyboard, so the sheet never covers that field. */
 [data-component="GlobalOmnibar"][data-pane="mari"][data-mari-companion="sheet"][data-mari-sheet-snap="peek"]
   > .mari-companion-panel,

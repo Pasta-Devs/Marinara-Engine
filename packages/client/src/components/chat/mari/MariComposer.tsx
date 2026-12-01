@@ -474,7 +474,9 @@ export function MariComposer({
     <form
       ref={attachComposerDock}
       className={cn(
-        "px-2.5 py-2.5",
+        // Positioned in every layout, so "Jump to the latest message" sits just above the composer instead of
+        // anchoring to a far ancestor and covering the header's icons in the tab (QC panel 2, p6-05).
+        "relative px-2.5 py-2.5",
         omnibarMode && "mari-workspace-composer-dock absolute inset-x-0 bottom-0 z-10 px-3 py-3 sm:px-7",
       )}
       onSubmit={(event) => {
