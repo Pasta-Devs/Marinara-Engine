@@ -11554,12 +11554,16 @@ function GameSurfaceComponent({
     scenePreparing ||
     sceneAnalysis.isPending ||
     assetGenerationBlocksScene;
-  const [settledNarrationSource, setSettledNarrationSource] = useState({ chatId: activeChatId, messages });
+  // A transcript that is still loading has not settled. Kept as one, its empty list showed a reloaded game as an
+  // empty scene, composer included, until the next tick replaced it with the loaded narration.
+  const [settledNarrationSource, setSettledNarrationSource] = useState<{ chatId: string | null; messages: Message[] }>(
+    () => ({ chatId: isMessagesLoading ? null : activeChatId, messages }),
+  );
   useEffect(() => {
-    if (narrationUpdatesBlocked) return;
+    if (narrationUpdatesBlocked || isMessagesLoading) return;
     const timer = window.setTimeout(() => setSettledNarrationSource({ chatId: activeChatId, messages }), 0);
     return () => window.clearTimeout(timer);
-  }, [activeChatId, messages, narrationUpdatesBlocked]);
+  }, [activeChatId, messages, narrationUpdatesBlocked, isMessagesLoading]);
   const visibleNarrationMessages =
     settledNarrationSource.chatId === activeChatId ? settledNarrationSource.messages : messages;
 
