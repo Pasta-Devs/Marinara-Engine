@@ -34,6 +34,16 @@ import { normalizeSpriteDisplayModes } from "../../packages/client/src/component
   assert.equal(isMergedNarratorReply({ ...reply, characterId: null, extra: { mergedRosterCharacterIds: [] } }), true);
   assert.equal(isMergedNarratorReply({ ...reply, memberCount: 1, extra: {} }), false);
   assert.equal(isMergedNarratorReply({ ...reply, groupChatMode: "individual", extra: {} }), false);
+  // A merged reply keeps "Narrator" after the chat switches to individual turns (QC panel 3 #9), and an
+  // individual reply keeps its character after a switch back to merged.
+  assert.equal(
+    isMergedNarratorReply({ ...reply, groupChatMode: "individual", extra: { mergedRosterCharacterIds: ["ana", "ben"] } }),
+    true,
+  );
+  assert.equal(
+    isMergedNarratorReply({ ...reply, groupChatMode: "individual", extra: { mergedRosterCharacterIds: [] } }),
+    false,
+  );
 }
 
 const dir = mkdtempSync(join(tmpdir(), "marinara-merged-avatars-"));
