@@ -1160,8 +1160,14 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
           className: "ov-table__num",
           render: (book) => (book.entryCount ?? "—").toLocaleString(),
         },
-        { key: "active", label: "Active in", render: activeIn },
-        { key: "updated", label: "Updated", render: (book) => relative(book.updatedAt) },
+        // Optional columns: a narrow table (tablet held sideways, a 1024px window) drops them before it scrolls.
+        { key: "active", label: "Active in", className: "ov-table__opt", render: activeIn },
+        {
+          key: "updated",
+          label: "Updated",
+          className: "ov-table__opt",
+          render: (book) => relative(book.updatedAt),
+        },
       ]}
       gallery={{
         on: gallery,
@@ -1385,13 +1391,18 @@ export function PresetsLanding() {
           className: "ov-table__num",
           render: (preset) => orderCount(preset.sectionOrder),
         },
-        { key: "author", label: "Author", render: (preset) => preset.author || "—" },
+        { key: "author", label: "Author", className: "ov-table__opt", render: (preset) => preset.author || "—" },
         {
           key: "default",
           label: "Default",
           render: (preset) => (isDefaultPreset(preset) ? localize("Default") : "—"),
         },
-        { key: "updated", label: "Updated", render: (preset) => relative(preset.updatedAt) },
+        {
+          key: "updated",
+          label: "Updated",
+          className: "ov-table__opt",
+          render: (preset) => relative(preset.updatedAt),
+        },
       ]}
       gallery={{
         on: gallery,

@@ -1760,6 +1760,12 @@
       min-width: 0;
       max-width: 22cqi;
     }
+    /* Low-value columns (a lorebook's Active in and Updated, a preset's Author and Updated) go first, so the rest
+       fit without a sideways scroll: a tablet held sideways scrolled Lorebooks and cut off the row's ⋯
+       (QC panel 3, p9-04). */
+    .ov-table:not(.ov-conn__table) :is(th, td).ov-table__opt {
+      display: none;
+    }
   }
 }
 .ov-gallery__tools {
