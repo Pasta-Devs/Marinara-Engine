@@ -104,6 +104,14 @@ assert.deepEqual(
   [],
   "A card with no known fields changes nothing",
 );
+assert.deepEqual(
+  listEmbeddedCardChanges(
+    { ...existingCharacterCard, tags: ["old-tag", "my-own-tag"] },
+    { spec: "chara_card_v2", data: { tags: ["old-tag"] } },
+  ),
+  [],
+  "The card update keeps your own tags, so card tags you already have are no change",
+);
 const portableSprites = [
   { filename: "happy.png", data: "data:image/png;base64,iVBORw0KGgo=" },
   { filename: "full_idle.webp", data: "data:image/webp;base64,UklGRg==" },

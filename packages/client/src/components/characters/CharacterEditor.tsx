@@ -1028,28 +1028,22 @@ export function CharacterEditor() {
     const changes = listEmbeddedCardChanges(formData, card.json);
     if (changes.length === 0) return "image";
     const embeddedName = readCharacterCardData(card.json).name;
+    const message = localizeUi("editor.avatar.cardChoice.message", {
+      name:
+        typeof embeddedName === "string" && embeddedName.trim()
+          ? embeddedName
+          : localizeUi("editor.avatar.cardChoice.unnamed"),
+      fields: new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language, { type: "conjunction" }).format(
+        changes.map((field) => localizeUi(`editor.avatar.cardChoice.field.${field}`)),
+      ),
+    });
+    // The card update refuses to run over unsaved edits, so with edits pending it isn't offered at all.
     const choice = await showChoiceDialog({
       title: localizeUi("editor.avatar.cardChoice.title"),
-      message: localizeUi("editor.avatar.cardChoice.message", {
-        name:
-          typeof embeddedName === "string" && embeddedName.trim()
-            ? embeddedName
-            : localizeUi("editor.avatar.cardChoice.unnamed"),
-        fields: new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language, { type: "conjunction" }).format(
-          changes.map((field) => localizeUi(`editor.avatar.cardChoice.field.${field}`)),
-        ),
-      }),
+      message: dirty ? `${message} ${localizeUi("editor.avatar.cardChoice.saveFirst")}` : message,
       choices: [
-        {
-          key: "image",
-          label: localizeUi("editor.avatar.cardChoice.imageOnly"),
-          description: localizeUi("editor.avatar.cardChoice.imageOnlyHelp"),
-        },
-        {
-          key: "card",
-          label: localizeUi("editor.avatar.cardChoice.updateCard"),
-          description: localizeUi("editor.avatar.cardChoice.updateCardHelp"),
-        },
+        { key: "image", label: localizeUi("editor.avatar.cardChoice.imageOnly") },
+        ...(dirty ? [] : [{ key: "card", label: localizeUi("editor.avatar.cardChoice.updateCard") }]),
       ],
     });
     return choice === "image" || choice === "card" ? choice : null;
