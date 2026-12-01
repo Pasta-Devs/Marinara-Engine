@@ -250,7 +250,7 @@ try {
   response = await generate(personaPath);
   assert.equal(response.statusCode, 502, response.body);
   assert.match(response.json().error, /output limit, which reasoning may have used up/);
-  assert.match(response.json().error, /Max Output Tokens on the connection/);
+  assert.match(response.json().error, /Max Output Tokens in the connection's Parameters/);
   assert.equal(response.json().code, "outputLimit", "the client shows its own localized text for this code");
   finishReason = "stop";
   output = "";
