@@ -349,10 +349,15 @@ export function useSnapFloat({
   // Docked at a side, the app makes room for it like a third sidebar. Cleared whenever it stops showing, so the app
   // never stays pushed with nothing there.
   const dockSide = active && (zone === "left" || zone === "right") ? zone : null;
+  // Left only when it stops docking: a new width updates its entry in place, so it keeps its place in the docking
+  // order the room for the top bar goes by (middleDockCap, #10024).
+  useLayoutEffect(() => {
+    if (!dockSide) return;
+    return () => useUIStore.getState().setFloatDock(dockId, null);
+  }, [dockId, dockSide]);
   useLayoutEffect(() => {
     if (!dockSide) return;
     useUIStore.getState().setFloatDock(dockId, { side: dockSide, width, min: limits.minWidth });
-    return () => useUIStore.getState().setFloatDock(dockId, null);
   }, [dockId, dockSide, width, limits.minWidth]);
 
   // The room for the docks shrank (a narrower screen, the sidebar opened or widened) and they no longer fit at their

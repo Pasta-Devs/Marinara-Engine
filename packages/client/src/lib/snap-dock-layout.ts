@@ -347,7 +347,8 @@ const minOf = (docks: FloatDocks, id: string, own: number) => (docks[id] ? (dock
 
 /**
  * Window `id`'s widest as a side dock, so the middle keeps its room: the docks before it at their width, the ones after
- * it at their minimum. Never under its own minimum `min` (it leaves instead, dockToLeave).
+ * it at their minimum. Never under its own minimum `min` (it leaves instead, dockToLeave), except Prof. Mari, who
+ * never leaves: she gets narrower instead.
  */
 export function middleDockCap(docks: FloatDocks, id: string, min: number, spare: number): number {
   if (spare === Infinity) return Infinity;
@@ -355,7 +356,7 @@ export function middleDockCap(docks: FloatDocks, id: string, min: number, spare:
   const mine = order.indexOf(id);
   const before = order.slice(0, mine).reduce((total, other) => total + docks[other]!.width, 0);
   const after = order.slice(mine + 1).reduce((total, other) => total + minOf(docks, other, 0), 0);
-  return Math.max(min, Math.floor(spare - before - after));
+  return Math.max(listed(id) ? 0 : min, Math.floor(spare - before - after));
 }
 
 /** Its widest while its inner edge is dragged: what every other dock leaves as it is now, so nothing else moves. */
