@@ -863,8 +863,9 @@ export function reopenClosedTab() {
   const tab = useOverhaulStore.getState().takeClosedTab();
   if (!tab) return false;
   markThingTried("KW3");
-  useOverhaulStore.getState().touchTab(tab);
-  activateTab(tab);
+  // Back where it was in the strip (and in its group), as browsers do, not at the end (QC panel 3, p6-02).
+  useOverhaulStore.getState().restoreClosedTab(tab);
+  activateTab({ kind: tab.kind, id: tab.id });
   return true;
 }
 

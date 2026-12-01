@@ -4,6 +4,8 @@ Every message, yours or the AI's, has a toolbar. Use it to edit, delete, regener
 
 On a computer, point at a message and its toolbar appears. In Roleplay it shows **Edit**, **Copy**, **Branch from here** and **⋯** (**More actions**), with **Regenerate** and the swipe arrows under the reply. In Conversation it shows quick reactions, **Reply** and **⋯**, and **Edit** is inside **⋯**. On the newest reply, **Regenerate** and the swipe arrows stay in view without pointing at it. On a phone or tablet, long-press a message: the same actions open in a sheet.
 
+While you read the newest message, the chat stays on it when the window changes size, a tablet turns, or a reply grows after an edit. Scroll up and a round **Jump to the latest message** arrow appears above the message box; it takes you back down.
+
 ## The message toolbar
 
 Most used:

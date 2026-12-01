@@ -357,6 +357,19 @@ export const ChatInput = memo(function ChatInput({
   // The one-time "Enter starts a new line" tip (RpEnterTip): asked for by Enter, closed by a send.
   const [enterTipRequested, setEnterTipRequested] = useState(false);
   const closeEnterTip = useCallback(() => setEnterTipRequested(false), []);
+  // A narrow composer (a split view's side, a narrow window) cut the hint mid-word ("Ctrl+Enter to se"): it gets the
+  // short one there (QC panel 3, p6-01).
+  const [narrowComposer, setNarrowComposer] = useState(false);
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!rpSendHintShown || !textarea || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const width = textarea.clientWidth;
+      if (width > 0) setNarrowComposer(width < 420);
+    });
+    observer.observe(textarea);
+    return () => observer.disconnect();
+  }, [rpSendHintShown]);
   const inputPlaceholder = useMemo(() => {
     if (!activeChatId) return t("chat.input.selectChat");
     if (isMobileComposerViewport) {
@@ -365,7 +378,9 @@ export const ChatInput = memo(function ChatInput({
     // A computer in the new layout with Send on Enter off: say how to send, first, so a narrow pane cuts the
     // commands part instead (QC panel 2, D2). Touch keeps its Send button as the way.
     if (mode === "roleplay" && rpSendHintShown) {
-      return t("chat.input.roleplaySendHint", { mod: isApplePlatform() ? "⌘" : "Ctrl" });
+      return t(narrowComposer ? "chat.input.roleplaySendHintShort" : "chat.input.roleplaySendHint", {
+        mod: isApplePlatform() ? "⌘" : "Ctrl",
+      });
     }
     if (mode === "roleplay") return t("chat.input.roleplay");
     if (activeCharacterNames.length > 1) {
@@ -375,7 +390,7 @@ export const ChatInput = memo(function ChatInput({
       return t("chat.input.messageCharacters", { names: `@${activeCharacterNames[0]}` });
     }
     return t("chat.input.default");
-  }, [activeCharacterNames, activeChatId, isMobileComposerViewport, mode, rpSendHintShown, t]);
+  }, [activeCharacterNames, activeChatId, isMobileComposerViewport, mode, narrowComposer, rpSendHintShown, t]);
   // A theme can set its own text with --mari-composer-placeholder (hooks/use-themed-placeholder.ts).
   const themedPlaceholder = useThemedPlaceholder("roleplay", inputPlaceholder);
   const queuedResponseOrder = useMemo(

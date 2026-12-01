@@ -967,8 +967,9 @@ export function AppShell({
   }, []);
   // New layout on phones: the old right panel (Connections, Presets... lists) never shows. Anything
   // that opens it lands on that section's Library page instead. A window shrinking into the phone
-  // layout keeps the page it shows (a Docs guide, Mari, a chat): the desktop sidebar is always open,
-  // so it only becomes the section's page when that pane was on its Library view beside plain Home.
+  // layout (a narrow window, 200% zoom, an iPad turned upright) keeps the page it shows, Home included: the
+  // sidebar only closes. Turning Home into the pane's section left a narrow window on Lorebooks with no way
+  // Home that lasted, since every widen-and-narrow opened it again (QC panel 3, p7-01).
   // Turning an iPad from portrait (phone layout) to landscape (desktop layout) brought the desktop layout back
   // without its sidebar: the phone layout closes the sidebar, and that closed state is what the desktop then read
   // (QC Nov 21, MOB11). The phone layout notes what the desktop sidebar showed before it closed it (kept across a
@@ -1019,26 +1020,13 @@ export function AppShell({
   useEffect(() => {
     const shrank = overhaulMobile && !overhaulMobileBeforeRef.current;
     overhaulMobileBeforeRef.current = overhaulMobile;
-    if (!overhaulMobile || !rightPanelOpen) return;
+    // The store's own value, not this render's: the first switch to the phone layout suspends on its stylesheet,
+    // and React runs this effect again when the shell comes back, with a closure that still says "open".
     const ui = useUIStore.getState();
+    if (!overhaulMobile || !ui.rightPanelOpen) return;
     const panel = ui.rightPanel;
     ui.closeRightPanel();
-    if (shrank) {
-      const overhaul = useOverhaulStore.getState();
-      const onPlainHome =
-        overhaul.sidePane === "library" &&
-        !overhaul.activeDocsTab &&
-        !overhaul.activeMari &&
-        !overhaul.activeSchedules &&
-        !overhaul.activePromptViewer &&
-        !overhaul.activeApp &&
-        !overhaul.libraryPage &&
-        !useChatStore.getState().activeChatId &&
-        // An open editor (or the Characters / Personas gallery) is not plain Home: reopening the section would pop
-        // it and lose a draft when an iPad turns to portrait mid-edit (QC Nov 22).
-        !ui.hasAnyDetailOpen();
-      if (!onPlainHome) return;
-    }
+    if (shrank) return;
     if (LIBRARY_SECTIONS.some((section) => section.id === panel)) {
       openLibrarySection(panel as (typeof LIBRARY_SECTIONS)[number]["id"]);
     }

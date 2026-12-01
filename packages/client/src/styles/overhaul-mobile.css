@@ -1490,35 +1490,27 @@
   max-width: 100%;
   text-overflow: ellipsis;
 }
-/* The quick page is a bottom sheet as tall as its content; the list and pages fill the screen. */
-:root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="quick"]) {
-  top: auto !important;
-  bottom: calc(0.5rem + env(safe-area-inset-bottom)) !important;
-  height: auto !important;
-  max-height: 80dvh !important;
-}
-/* Tablets upright: a section's page is a card as tall as its content too (one switch left a ~1000px empty panel).
-   It hangs from the same top edge as All settings, so its header stays put from page to page instead of jumping
-   with each page's height, and a short page leaves the composer uncovered (Nov 29, m2 M1). */
-@media (min-width: 640px) {
-  :root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="page"]) {
-    bottom: auto !important;
+/* Phones: the quick page is a bottom sheet as tall as its content; the list and pages fill the screen. Wider phones and
+   tablets upright keep one full-height side sheet for every page (quick, All settings, a section), like the docked
+   drawer on a tablet held sideways: the quick page was a card at the bottom and each section page a card of its own
+   height, so the sheet changed size and place with every tap (QC panel 3, #16). */
+@media (max-width: 599.98px) {
+  :root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="quick"]) {
+    top: auto !important;
+    bottom: calc(0.5rem + env(safe-area-inset-bottom)) !important;
     height: auto !important;
-    max-height: calc(var(--mari-visual-viewport-height, 100dvh) - 4.25rem - env(safe-area-inset-bottom)) !important;
+    max-height: 80dvh !important;
   }
-  :root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="page"]) [data-ovm-cs-view] {
+  /* Its loading pane: the same bottom sheet, as tall as the quick page was last time (QC Nov 14 #1). */
+  :root[data-overhaul="mobile"] .mari-window.ov-cs.ov-cs--placeholder {
+    top: auto !important;
+    bottom: calc(0.5rem + env(safe-area-inset-bottom)) !important;
+    height: var(--ovm-cs-sheet-h, min(32rem, 62dvh)) !important;
+    max-height: 80dvh !important;
+  }
+  :root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="quick"]) [data-ovm-cs-view] {
     flex: 0 1 auto;
   }
-}
-/* Its loading pane: the same bottom sheet, as tall as the quick page was last time (QC Nov 14 #1). */
-:root[data-overhaul="mobile"] .mari-window.ov-cs.ov-cs--placeholder {
-  top: auto !important;
-  bottom: calc(0.5rem + env(safe-area-inset-bottom)) !important;
-  height: var(--ovm-cs-sheet-h, min(32rem, 62dvh)) !important;
-  max-height: 80dvh !important;
-}
-:root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="quick"]) [data-ovm-cs-view] {
-  flex: 0 1 auto;
 }
 [data-ovm-cs-view="quick"] > [data-ovm-quick]:not(.ovm-csq),
 [data-ovm-cs-view="quick"]
