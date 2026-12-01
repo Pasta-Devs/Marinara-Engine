@@ -401,6 +401,11 @@ public class MainActivity extends Activity {
                 } else if (attempt.manualServerDetected) {
                     setStartRequested(false);
                     showManualServerOption();
+                } else if (attempt.storageBlockedMessage != null) {
+                    setStartRequested(false);
+                    setTermuxSetupInProgress(false);
+                    showBootstrap(attempt.storageBlockedMessage, false);
+                    scheduleConnectionRetry();
                 } else if (isStartRequested()) {
                     setStartRequested(false);
                     beginTermuxSetup();
@@ -514,6 +519,10 @@ public class MainActivity extends Activity {
             }
             int status = connection.getResponseCode();
             if (status == HttpURLConnection.HTTP_NOT_FOUND) return AndroidSessionAttempt.manualServer();
+            if (status == HttpURLConnection.HTTP_UNAVAILABLE) {
+                String blocked = readStorageBlockedMessage(connection);
+                return blocked != null ? AndroidSessionAttempt.storageBlocked(blocked) : AndroidSessionAttempt.unavailable();
+            }
             if (status != HttpURLConnection.HTTP_OK) return AndroidSessionAttempt.unavailable();
 
             JSONObject response = new JSONObject(readSmallResponse(connection));
@@ -715,6 +724,36 @@ public class MainActivity extends Activity {
         return result.toString();
     }
 
+    /**
+     * The storage-blocked server (data newer than this build, or no room to migrate) answers
+     * every API request with 503 and {"error": "storage-...", "message": ...}. Anything else is
+     * an ordinary "not ready yet".
+     */
+    private String readStorageBlockedMessage(HttpURLConnection connection) {
+        try (InputStream input = connection.getErrorStream();
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            if (input == null) return null;
+            byte[] buffer = new byte[4096];
+            int total = 0;
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                total += read;
+                if (total > 16 * 1024) return null;
+                output.write(buffer, 0, read);
+            }
+            JSONObject body = new JSONObject(output.toString(StandardCharsets.UTF_8.name()));
+            String error = body.optString("error", "");
+            String message = body.optString("message", "");
+            if (!error.startsWith("storage-") || message.isEmpty()) return null;
+            String advice = "storage-format-too-new".equals(error)
+                    ? "Your data is newer than this version of Marinara Engine. Install the newest APK, then tap Retry connection. Your data was not changed."
+                    : "Marinara Engine could not update your data. Your data was not changed.";
+            return advice + "\n\n" + message;
+        } catch (Exception error) {
+            return null;
+        }
+    }
+
     private String readSmallResponse(HttpURLConnection connection) throws Exception {
         try (InputStream input = connection.getInputStream();
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
@@ -755,10 +794,24 @@ public class MainActivity extends Activity {
     private static class AndroidSessionAttempt {
         private final AndroidSessionBootstrap session;
         private final boolean manualServerDetected;
+        private final String storageBlockedMessage;
 
         private AndroidSessionAttempt(AndroidSessionBootstrap session, boolean manualServerDetected) {
+            this(session, manualServerDetected, null);
+        }
+
+        private AndroidSessionAttempt(
+                AndroidSessionBootstrap session,
+                boolean manualServerDetected,
+                String storageBlockedMessage
+        ) {
             this.session = session;
             this.manualServerDetected = manualServerDetected;
+            this.storageBlockedMessage = storageBlockedMessage;
+        }
+
+        static AndroidSessionAttempt storageBlocked(String message) {
+            return new AndroidSessionAttempt(null, false, message);
         }
 
         static AndroidSessionAttempt authenticated(AndroidSessionBootstrap session) {

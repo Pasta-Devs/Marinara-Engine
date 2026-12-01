@@ -526,6 +526,27 @@ Please restart your computer and run this installer again."
       ${EndIf}
     ${EndIf}
 
+    ; Never check out a release whose storage format predates the data on disk: an older
+    ; installer run over a newer install would hide the user's chats (#4708). Same contract as
+    ; install.bat: exit 2 blocks; exit 1 can come from a checkout whose script predates the
+    ; check-target subcommand, so it only warns.
+    nsExec::ExecToLog 'node scripts\protect-launcher-data.mjs check-target $3'
+    Pop $0
+    ${If} $0 == 2
+      ${If} $5 == "1"
+        nsExec::ExecToLog 'git stash apply -q'
+        Pop $1
+        ${If} $1 == 0
+          nsExec::ExecToLog 'git stash drop -q'
+          Pop $1
+        ${EndIf}
+      ${EndIf}
+      MessageBox MB_OK|MB_ICONSTOP "Release ${RELEASE_TAG} is older than your data's storage format.$\r$\n$\r$\nRunning it would hide your chat history. Install a newer release instead, or see docs/TROUBLESHOOTING.md (Chats show no messages after switching to an older version).$\r$\n$\r$\nYour files were left in place."
+      Abort
+    ${ElseIf} $0 != 0
+      DetailPrint "Could not verify the release's storage format; continuing with the install."
+    ${EndIf}
+
     nsExec::ExecToLog 'git checkout $3'
     Pop $0
     ${If} $0 != 0
