@@ -434,14 +434,20 @@ const professorMariChatSource = readFileSync(
   join(repositoryRoot, "packages/client/src/components/chat/HomeProfessorMariChat.tsx"),
   "utf8",
 );
+// The sheet and the Mari tab keep separate drafts (af24e4fe9), both in the persisted draft store.
 assert.match(
   professorMariChatSource,
-  /inputDrafts\.get\(PROFESSOR_MARI_DRAFT_KEY\)/u,
+  /const draftKey = embeddedTab \? PROFESSOR_MARI_TAB_DRAFT_KEY : PROFESSOR_MARI_DRAFT_KEY;/u,
+  "Home Professor Mari keys her composer draft by where she is open",
+);
+assert.match(
+  professorMariChatSource,
+  /inputDrafts\.get\(draftKey\)/u,
   "Home Professor Mari restores her composer from the persisted draft store",
 );
 assert.match(
   professorMariChatSource,
-  /setInputDraft\(PROFESSOR_MARI_DRAFT_KEY,/u,
+  /setInputDraft\(draftKey,/u,
   "Home Professor Mari saves composer changes through the persisted draft store",
 );
 
