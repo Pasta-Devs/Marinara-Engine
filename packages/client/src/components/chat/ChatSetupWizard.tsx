@@ -26,6 +26,7 @@ import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { LorebookListField, PresetPickerField, type LibraryLorebook, type LibraryPreset } from "../ui/LibraryPickers";
 import { ProfilePickerField } from "./ProfilePickerField";
 import { advanceChatSetupDraft } from "../../lib/chat-setup-draft";
+import { chatNameForCharacters, numberedChatName } from "../../lib/chat-naming";
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import {
   askLeaveSetup,
@@ -1329,18 +1330,18 @@ function ConversationQuickSetup({
   );
 
   // Build an auto-generated chat name from character IDs
+  // One rule wherever the chat started (QC panel 3 #12): its characters' names, numbered when another chat has it.
   const buildAutoName = useCallback(
     (charIds: string[]) => {
-      if (charIds.length === 0) return "New Conversation";
-      const names = charIds
-        .map((id) => {
-          const c = characters.find((ch) => ch.id === id);
-          return c ? charName(c) : null;
-        })
-        .filter((n): n is string => !!n);
-      return names.length > 0 ? names.join(", ") : "New Conversation";
+      const names = charIds.map((id) => {
+        const c = characters.find((ch) => ch.id === id);
+        return c ? charName(c) : null;
+      });
+      const base = chatNameForCharacters(names, "");
+      if (!base) return "New Conversation";
+      return numberedChatName(base, queryClient.getQueryData<Chat[]>(chatKeys.list()), chat);
     },
-    [characters, charName],
+    [characters, charName, chat, queryClient],
   );
 
   const toggleCharacter = useCallback(
@@ -2472,13 +2473,17 @@ function RoleplaySetupWizard({
   const [userEditedName, setUserEditedName] = useState(defaultsApplied);
 
   // Build an auto-generated chat name from character IDs
+  // One rule wherever the chat started (QC panel 3 #12): its characters' names, numbered when another chat has it.
   const buildAutoName = useCallback(
     (charIds: string[]) => {
-      if (charIds.length === 0) return "New Roleplay";
-      const names = charIds.map((id) => charInfoMap.get(id)?.name).filter((n): n is string => !!n);
-      return names.length > 0 ? names.join(", ") : "New Roleplay";
+      const base = chatNameForCharacters(
+        charIds.map((id) => charInfoMap.get(id)?.name),
+        "",
+      );
+      if (!base) return "New Roleplay";
+      return numberedChatName(base, queryClient.getQueryData<Chat[]>(chatKeys.list()), chat);
     },
-    [charInfoMap],
+    [charInfoMap, chat, queryClient],
   );
 
   // ── Mutations ──
