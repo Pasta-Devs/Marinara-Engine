@@ -135,8 +135,8 @@ interface OverhaulState {
   closedTabs: ClosedOverhaulTab[];
   /** Call before closing the tab: it notes where in the strip (and in which group) the tab was. */
   rememberClosedTab: (tab: OverhaulTab) => void;
-  /** Takes the most recently closed tab off the list. */
-  takeClosedTab: () => ClosedOverhaulTab | null;
+  /** Takes the most recently closed tab off the list, or the closed tab with `key` when given. */
+  takeClosedTab: (key?: string) => ClosedOverhaulTab | null;
   /** Opens a closed tab again where it was in the strip, in its group (made again if it closed with it). */
   restoreClosedTab: (tab: ClosedOverhaulTab) => void;
   /** Drag-to-reorder: put the tab with `key` at `index` in the strip. */
@@ -299,10 +299,11 @@ export const useOverhaulStore = create<OverhaulState>()(
             closedTabs: [...state.closedTabs.filter((existing) => overhaulTabKey(existing) !== key), closed].slice(-20),
           };
         }),
-      takeClosedTab: () => {
+      takeClosedTab: (key) => {
         const closed = get().closedTabs;
-        const tab = closed[closed.length - 1] ?? null;
-        if (tab) set({ closedTabs: closed.slice(0, -1) });
+        const index = key === undefined ? closed.length - 1 : closed.findIndex((entry) => overhaulTabKey(entry) === key);
+        const tab = closed[index] ?? null;
+        if (tab) set({ closedTabs: closed.filter((_, i) => i !== index) });
         return tab;
       },
       restoreClosedTab: (closed) =>

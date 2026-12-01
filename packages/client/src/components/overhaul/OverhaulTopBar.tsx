@@ -88,6 +88,7 @@ import { editorLeaveKeyForTab, requestEditorClose } from "../../lib/editor-leave
 import { showChoiceDialog } from "../../lib/app-dialogs";
 import { discardParkedDraft, useEditorDraftOfferStore, useParkedDraftsStore } from "../../hooks/use-editor-leave-save";
 import { translate } from "../../localization/i18n";
+import { toast } from "sonner";
 import { useTabScrollMemory } from "./use-tab-scroll-memory";
 import { markThingTried } from "../../lib/things-to-try-progress";
 import { splitDragProps, toggleChatSettingsInMainFrame, useSplitMainFrameStore } from "./split-view";
@@ -801,13 +802,22 @@ export function useTabBookkeeping(current: OverhaulTab | null, chats: Chat[]) {
   }, [chats, closeTab, tabs]);
 }
 
-/** Close a tab; when it was the one on screen, move to its neighbour (or Home). */
-export function closeTabAndMove(tab: OverhaulTab, tabs: OverhaulTab[], currentKey: string | null) {
+/**
+ * Close a tab; when it was the one on screen, move to its neighbour (or Home). `onClosed` runs once the tab has
+ * actually closed (not when a Save / discard question kept it open).
+ */
+export function closeTabAndMove(
+  tab: OverhaulTab,
+  tabs: OverhaulTab[],
+  currentKey: string | null,
+  onClosed?: () => void,
+) {
   const key = overhaulTabKey(tab);
   const index = tabs.findIndex((entry) => overhaulTabKey(entry) === key);
   const close = () => {
     useOverhaulStore.getState().rememberClosedTab(tab);
     useOverhaulStore.getState().closeTab(tab);
+    onClosed?.();
     if (key !== currentKey) return;
     const remaining = useOverhaulStore.getState().tabs;
     const next = remaining[Math.min(index, remaining.length - 1)];
@@ -880,6 +890,27 @@ export function reopenClosedTab() {
   useOverhaulStore.getState().restoreClosedTab(tab);
   activateTab({ kind: tab.kind, id: tab.id });
   return true;
+}
+
+/**
+ * Phones and tablets have no tab strip menu or Ctrl+Shift+T, so closing a tab from All Tabs offers a short Undo
+ * (QC panel 3, p6-10). Undo puts the tab back where it was; it opens it only when All Tabs has been left meanwhile.
+ */
+export function offerReopenClosedTab(tab: OverhaulTab) {
+  const key = overhaulTabKey(tab);
+  toast(translate("ui.overhaul.text.tabClosed"), {
+    id: `tab-closed:${key}`,
+    action: {
+      label: translate("ui.overhaul.text.undo"),
+      onClick: () => {
+        const closed = useOverhaulStore.getState().takeClosedTab(key);
+        if (!closed) return;
+        markThingTried("KW3");
+        useOverhaulStore.getState().restoreClosedTab(closed);
+        if (!useOverhaulStore.getState().allTabsOpen) activateTab({ kind: closed.kind, id: closed.id });
+      },
+    },
+  });
 }
 
 /**

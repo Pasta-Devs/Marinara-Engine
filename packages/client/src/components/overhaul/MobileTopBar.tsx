@@ -30,6 +30,7 @@ import {
   activateTab,
   closeTabAndMove,
   goHome,
+  offerReopenClosedTab,
   openPromptViewerTab,
   useCurrentTab,
   useTabBookkeeping,
@@ -202,7 +203,7 @@ function AllTabsViewer({ chats, current }: { chats: Chat[]; current: OverhaulTab
               chats={chats}
               on={key === currentKey}
               query={query}
-              onClose={() => closeTabAndMove(tab, tabs, currentKey)}
+              onClose={() => closeTabAndMove(tab, tabs, currentKey, () => offerReopenClosedTab(tab))}
             />
           );
           // …and the tabs after a group are set apart from it again by a line.
