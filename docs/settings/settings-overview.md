@@ -63,7 +63,7 @@ The panel has six tabs. Each tab has its own sections.
 
 ### Float a panel beside your work (computer)
 
-Settings, **Characters**, **Personas**, **Lorebooks** and **Presets** can each float in their own window. They all work the same way; Settings is the example here.
+Settings, **Chats**, **Characters**, **Personas**, **Lorebooks**, **Presets**, **Connections** and **Agents** can each float in their own window. They all work the same way; Settings is the example here.
 
 Settings opens in the sidebar. To give it more room, click **Float Settings** in its header (the picture-in-picture button). The button shows when the app window is at least 1024 pixels wide and the app is not in its phone layout. The first time, Settings docks where the sidebar was; drag its header to pull it out as a window.
 
@@ -74,7 +74,8 @@ You can also pull a panel out of its button in the top bar: press the button and
 - Drag its header to move it. Drag an edge or a corner to resize it. A floating window moves over docked panels, like over the sidebar.
 - While you drag a panel, its own button in the top bar glows. Bring the pointer near that button and it glows brighter and wiggles (with reduced motion on, it only glows brighter): let go there, and the panel goes back to the sidebar. A panel you pulled out of that button returns as described above instead. If you start dragging right beside that button, move away from it first.
 - Drop it at the left or right edge of the screen to dock it there: the app makes room for it. Drag its inner edge to change how wide it is. Drop it at the top edge to fill the screen below the top bar, up to the sidebar while the sidebar is open. Drag its edge over the sidebar if you want it bigger. An outline shows where it will land. The edges are the screen's edges, also with panels docked there. With [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer) docked on the same side, she keeps the edge and Settings docks next to her.
-- A wide window shows the six tabs in one row and the sections in two columns. The lists in Characters, Personas, Lorebooks and Presets show their rows in two columns, and three in a very wide window.
+- A wide window shows the six tabs in one row and the sections in two columns. The lists in Characters, Personas, Lorebooks and Presets show their rows in two columns, and three in a very wide window. Agents shows its cards in columns too. Connections opens wide enough to show what you open (the **Jobs** page, a device or another model list) next to its list. Chats keeps one column.
+- Chats floats the same way: drag the header of the chat list, or pull it out of its **Chats** button. While it floats, the **Chats** button opens and closes its window, and a chat you pick in the window opens behind it while the window stays open. Sent home, it is the chat list in the sidebar again.
 - Several panels can float at once. Click a window to bring it to the front. Docked panels stay below the floating windows. Prof. Mari is the exception: docked, she still stays above them.
 - Each screen edge holds one panel. Drop a panel on an edge another panel holds, or open one that was docked there, and the other panel slides off the edge into its own window. Prof. Mari keeps her edge: a panel docks next to her.
 - Docked windows always leave room for every top-bar button. A docked window stops widening there, and an edge with no room left stays dark, so the window stays where you let go. If the room later gets too small for the docked windows even at their narrowest (a smaller app window, or the sidebar opens), the panel docked last slides off into its own window.
