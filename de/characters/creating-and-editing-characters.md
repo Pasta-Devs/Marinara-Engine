@@ -23,7 +23,7 @@ Wähl den Charakter aus, wenn du einen Chat startest. Siehe [Roleplay Mode: Erst
 
 ## Der Character Editor im Überblick
 
-Der Character Editor ersetzt den Chatbereich durch einen seitenfüllenden Arbeitsbereich. Auf einem breiten Bildschirm bilden die Tabs eine Schaltflächenreihe in der Kopfzeile. Bei einigen mittleren Bildschirmbreiten zeigen die Schaltflächen nur ihre Symbole. Zeige mit dem Mauszeiger auf eine Schaltfläche, um ihren Namen zu sehen. Auf einem schmalen Bildschirm findest du sie in einem Menü unter dem Namen. Die Tabs lauten der Reihe nach **Metadata**, **Card**, **Onboarding**, **Convo**, **Lorebook**, **Images** (Bilder), **Colors**, **Voice**, **Stats** und **Advanced**. Jeder Tab springt zu seinem Abschnitt in einem langen Formular, du kannst also auch einfach scrollen.
+Der Character Editor ersetzt den Chatbereich durch einen seitenfüllenden Arbeitsbereich. Auf einem breiten Bildschirm bilden die Tabs eine Schaltflächenreihe in der Kopfzeile. Bei einigen mittleren Bildschirmbreiten zeigen die Schaltflächen nur ihre Symbole. Zeige mit dem Mauszeiger auf eine Schaltfläche, um ihren Namen zu sehen. Auf einem schmalen Bildschirm findest du sie in einem Menü unter dem Namen. Die Tabs lauten der Reihe nach **Metadata**, **Card**, **Player Setup**, **Convo**, **Lorebook**, **Images** (Bilder), **Colors**, **Voice**, **Stats** und **Advanced**. Jeder Tab springt zu seinem Abschnitt in einem langen Formular, du kannst also auch einfach scrollen.
 
 Die Kopfzeile enthält die Elemente, die du am häufigsten brauchst:
 
@@ -43,7 +43,7 @@ Tabs mit eigener Anleitung:
 
 | Tab | Anleitung |
 | --- | --- |
-| **Onboarding** | [Interaktives Onboarding](interactive-onboarding.md) |
+| **Player Setup** | [Player Setup](interactive-onboarding.md) |
 | **Convo** | [Conversation-Mode-Profile](../conversation/profiles.md) |
 | **Lorebook** | [Lorebooks mit Charakteren und Personas verknüpfen](../lorebooks/linking-to-characters.md) |
 | **Images** | [Charakter-Sprites](sprites.md) und [Galerien für Charaktere und Personas](galleries.md). Siehe [Tab „Images“](#images-tab). |
@@ -103,6 +103,14 @@ Der Tab **Card** ist der zentrale Schreibbereich. Über die Sprunglinks oben err
 **Public Face** beschreibt, was andere über den Charakter sehen oder wissen können: Aussehen, Auftreten, Rolle, Ruf und Beziehungen, die kein Geheimnis sind. Lass Geheimnisse, Gedanken, private Vorgeschichte und Anweisungen zum Spielen des Charakters weg. Das Feld wird nie als Teil der Charakterkarte gesendet. Ein Prompt liest es nur dort, wo du das Makro `{{publicFace}}` einfügst, bei deiner Persona `{{personaPublicFace}}`. Siehe [Prompt-Makros](../prompts/macros.md#identity-character-and-persona-macros). In einem Individual-Gruppenchat in Roleplay sendet **Others' Public Faces** das Feld bei den Zügen der anderen Charaktere mit. Siehe [Weitere Individual-Einstellungen](../chats/group-chats.md#more-individual-settings). Ist die Quelle **Characters** oder **Persona** eines Agenten auf **Public Face** gestellt, liest er es anstelle der Karte. Siehe [Weitere Einstellungen](../agents/custom-agents.md#other-settings). Ist **Send Public Faces** an, liest Impersonate in Roleplay das Feld anstelle der Karte. Siehe [Impersonate-Einstellungen](../chats/guided-and-impersonate.md#the-impersonate-settings).
 
 **Aussehen** hat zwei Tabs: **Prosa** und **Bild-Tags**. **Prosa** enthält den eigentlichen Aussehenstext. **Bild-Tags** enthält kurze Tags für Bild-Prompts, etwa ein LoRA-Triggerwort (ein Schlüsselwort, das einen eigenen Bildstil aktiviert). Wenn du Tags eingibst, wird **Für Bild-Prompts verwenden** angehakt. Ein Punkt am Tab zeigt, dass sie verwendet werden. Solange das Kästchen angehakt ist und Tags eingetragen sind, nutzen Bild-Prompts diese genau wie geschrieben; die Prosa bleibt als Hintergrundinformation erhalten. Nimm den Haken heraus, um die Tags zu behalten, ohne sie zu verwenden: Bild-Prompts greifen dann auf **Prosa** zurück. Auch ein KI-Avatar-Prompt wird aus den Tags vorbereitet. Der Erzähler sieht immer den Text unter **Prosa**. Der Tab **Bilder** verlinkt über **Zu „Aussehen“** hierher. Der Tab hat einen eigenen Zauberstab. Siehe [Bild-Tags mit dem Zauberstab erstellen](#image-tags-from-the-wand).
+
+Unter den Tags führt **Negative tags** auf, womit der Charakter nie gezeichnet werden darf, etwa `bangs` bei einem Charakter, dessen langes Haar auf Bildern ständig einen Pony bekommt. Sie teilen sich **Für Bild-Prompts verwenden**: Auch das Eintippen hakt es an. Sind die Tags darüber leer, verwenden Bild-Prompts weiterhin die **Prosa**, dazu die negativen Tags. Wohin sie gehen, hängt vom Bild ab:
+
+- **NovelAI mit seinen Figuren-Prompts**: in das eigene Negativ dieses Charakters, sodass die anderen Charaktere ihren Pony behalten.
+- **Nur dieser Charakter im Bild** (eine Illustration, ein Selfie, ein Avatar, ein Tracker-Porträt): in den negativen Prompt des Bildes.
+- **Mehrere Charaktere bei einem anderen Bildmodell**: nicht in den gemeinsamen negativen Prompt, der alle treffen würde. Der Illustrator hält diese Merkmale trotzdem aus dem Bild heraus.
+
+Für den Illustrator gelten sie gemäß **Attach Card Appearance**. Siehe [Illustrator-Agent](../media/illustrator-agent.md).
 
 Der Abschnitt **Dialogue & Greetings** legt fest, wie ein Chat beginnt und wie der Charakter klingt:
 
@@ -209,7 +217,7 @@ Regeln:
 - Ein Chat kann pro Feld nur eine Alternative verwenden. Kreuzt du einen Chat in einer anderen Alternative an oder wählst du in Chat Settings eine andere, wandert er dorthin.
 - Ohne angekreuzte Chats bleibt die Alternative für später inaktiv.
 - Eine leere Alternative leert das Feld in ihren Chats.
-- Eine Alternative für **Aussehen** hat eigene Tabs **Prosa** und **Bild-Tags**. In ihren Chats ersetzen ihre Tags die der Karte. Sind ihre Tags leer oder nicht angehakt, verwenden Bild-Prompts die Prosa der Alternative, niemals die Tags der Karte. Eine neue Alternative kopiert auch die Tags der Karte. Ihr Tab **Bild-Tags** hat einen eigenen Zauberstab, der die Prosa und Tags der Alternative liest.
+- Eine Alternative für **Aussehen** hat eigene Tabs **Prosa** und **Bild-Tags**, mit eigenen **Negative tags**. In ihren Chats ersetzen ihre Tags und negativen Tags die der Karte. Sind ihre Tags leer oder nicht angehakt, verwenden Bild-Prompts die Prosa der Alternative, niemals die Tags der Karte. Eine neue Alternative kopiert auch die Tags der Karte. Ihr Tab **Bild-Tags** hat einen eigenen Zauberstab, der die Prosa und Tags der Alternative liest.
 - Chatspezifische Überschreibungen für Szenario und Bildaussehen haben weiterhin Vorrang.
 - Alternativen für **Summary** bleiben Metadaten und gehen nicht an die KI.
 - Verlässt der Charakter einen Chat, pausiert die Zuordnung und wird wieder aktiv, wenn du den Charakter erneut hinzufügst.

@@ -1118,6 +1118,18 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 Ältere Engines ignorieren die Option, ein Paket kann sie also immer übergeben. Deklariere 1.815, wenn das Paket darauf angewiesen ist.
 
+<a id="capability-api-1838-persona-records-carry-the-card"></a>
+
+### Capability API 1.838: Persona-Datensätze enthalten die Karte
+
+`runtime.resources.listPersonas()` und `createPersona()` liefern eine Persona so, wie `listCharacters()` einen Charakter liefert:
+
+- `data` ist die selbst verfasste Karte der Persona (ein CharacterData-Objekt). Name, Beschreibung, Persönlichkeit, Szenario, Beispieldialog und Tags liegen auf der obersten Ebene; Hintergrundgeschichte, Aussehen, About Me, Farben, Bildaussehen und die Statusleisten (`personaStats`) liegen in `data.extensions`.
+- `comment`, `avatarPath`, `isActive` (der gespeicherte Text `"true"` / `"false"`), `createdAt` und `updatedAt` liegen am Datensatz.
+- `data.avatarPath` wiederholt den `avatarPath` des Datensatzes, sodass ein Paket, das noch die flache Zeile liest, den echten Porträtpfad behält. Es ist eine Kompatibilitätskopie und kein Teil der Karte: Lies `avatarPath` aus dem Datensatz.
+
+Vor 1.838 war `data` die flache Persona-Zeile (`data.appearance`, `data.tags` als JSON-Text). Lies beide Formen und bevorzuge die Datensatzfelder und `data.extensions.<key>`, damit eine Paketversion auf älteren und neueren Engines funktioniert. Die Schreibaufrufe (`createPersona`, `updatePersona`) nehmen dieselben Felder wie zuvor.
+
 <a id="capability-api-1835-prepare-voice-clips-ahead"></a>
 
 ### Capability API 1.835: Sprachclips vorab erstellen
