@@ -95,7 +95,7 @@ Role: {{player}} is a {{class}} sworn to {{faction}}.
 
 设置完成后，也可以在 **Chat Settings**(聊天设置) 里回答：
 
-- Roleplay 或 Conversation 聊天里的 **Persona**(用户角色) 选择器会为聊天里每张提供 Player Setup 的角色卡列出 **Create your persona**。跳过了向导，或者之后想要一个新的用户角色时，就用它。见[在聊天里选择用户角色](choosing-your-persona.md)。
+- Roleplay 或 Conversation 聊天里的 **Persona**(用户角色) 选择器会为聊天里每张提供创建用户角色的角色卡列出 **Create your persona**。跳过了向导，或者之后想要一个新的用户角色时，就用它。见[在聊天里选择用户角色](choosing-your-persona.md)。
 - **Characters**(角色) 里角色旁边的 Player Setup 标记会单独重新打开那张角色卡的角色问题。窗口打开时显示的是聊天里已经保存的回答，所以只改一处并保存，其他回答会保持原样。保存还会恢复你从 **Chat Variables**(聊天变量) 里删掉的回答。其他角色卡的回答不受影响，只有两张角色卡共用的名称例外：它只有一个值，所以两张卡都会读到新的回答。
 
 把带有角色问题的角色卡加入一个正在进行的 Roleplay 或 Conversation 聊天时，无论是从 **Chat Settings** 加入，还是把它拖到聊天上，都会先问它的问题。在 Roleplay 聊天里，随后会提供它的开场白，其中填入了你的回答，并加以标记。Conversation 聊天没有开场白，所以问完问题就结束了。
