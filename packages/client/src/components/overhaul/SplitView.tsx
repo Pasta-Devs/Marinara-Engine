@@ -11,11 +11,11 @@ import { toggleChatSettings } from "../../lib/chat-settings-close";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeftRight, Columns2, Home, Maximize2, Settings2, X } from "lucide-react";
-import { SPLIT_PANE, type SplitPage } from "../../lib/split-view-env";
+import { SPLIT_PANE, SPLIT_PANE_MAIN, type SplitPage } from "../../lib/split-view-env";
 import { SERVER_SAVED_EVENT, type ServerSavedDetail } from "../../lib/api-client";
 import { EVERYTHING, familyOfPath, noteUnknownFamily, queryRootsFor, type SyncFamily } from "./split-sync";
 import { queryClient } from "../../lib/query-client";
-import { claimSoundOnPress, setSplitSideQuiet } from "../../lib/split-sound-gate";
+import { claimSoundOnPress, setSplitSideQuiet, splitSideHasSound } from "../../lib/split-sound-gate";
 import { useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
@@ -28,6 +28,7 @@ import { CrumbTrail, useSplitBarTrail } from "./EditorRail";
 import { preloadChatSettingsDrawer } from "../chat/ChatCommonOverlays";
 import {
   ChatSettingsSummary,
+  currentTabNow,
   GamePaneToggle,
   TabIcon,
   TabLabel,
@@ -47,14 +48,26 @@ import {
   setSplitDropHandler,
   showPage,
   splitPageKey,
+  setSplitMainFrameWindow,
+  useSplitMainFrameStore,
 } from "./split-view";
 
 type SplitMessage =
   | { type: "ov-split"; current: SplitPage }
   | { type: "ov-split"; open: SplitPage }
   | { type: "ov-split"; action: "swap" | "only" | "close" }
-  /** The sender was clicked: it plays sound now, and the other side goes quiet. */
-  | { type: "ov-split"; sound: "mine" };
+  /** From the main window to the main side's frame: the top bar's Chat settings button was pressed. */
+  | { type: "ov-split"; action: "chat-settings" }
+  /**
+   * "mine": the sender was clicked, it plays sound now and the receiver goes quiet. "yours": from the main window
+   * to the main side's frame, the main side has the sound again.
+   */
+  | { type: "ov-split"; sound: "mine" | "yours" }
+  /**
+   * From the main side's frame: whether it must stay for now (unsaved edits, a reply streaming, Chat settings open),
+   * and whether Chat settings is open in it.
+   */
+  | { type: "ov-split"; busy: boolean; chatSettingsOpen: boolean };
 
 const origin = () => window.location.origin;
 
@@ -62,7 +75,23 @@ const origin = () => window.location.origin;
 // Both windows read the same server; a save in one (a renamed chat, an edited card) refreshes what the
 // other shows, and only that: the broadcast names the families written (split-sync.ts). Other browser tabs
 // of the app get the same nudge.
+let querySyncUsers = 0;
+let stopQuerySync: (() => void) | null = null;
+
+/** Both frames of a split (and the main window) need it once per window, however many sides use it. */
 function startQuerySync() {
+  querySyncUsers += 1;
+  if (querySyncUsers === 1) stopQuerySync = runQuerySync();
+  return () => {
+    querySyncUsers -= 1;
+    if (querySyncUsers === 0) {
+      stopQuerySync?.();
+      stopQuerySync = null;
+    }
+  };
+}
+
+function runQuerySync() {
   if (typeof BroadcastChannel === "undefined") return () => {};
   const channel = new BroadcastChannel("marinara-split-sync");
   const self = Math.random().toString(36).slice(2);
@@ -114,6 +143,11 @@ function startQuerySync() {
 
 // ── Main window: the second side ──
 
+/** The two frames' windows, so each side's sound news reaches the other. */
+let secondFrameWindow: Window | null = null;
+let mainFrameWindow: Window | null = null;
+const postTo = (target: Window | null, message: SplitMessage) => target?.postMessage(message, origin());
+
 /**
  * The divider and the second side's frame. Rendered by AppShell beside the main page. `hidden`: the split
  * doesn't fit for now; the frame stays loaded, out of the way at its last width, and comes back as it was.
@@ -137,13 +171,20 @@ export function SplitSide({ split, size, hidden = false }: { split: OverhaulSpli
   // Only the side clicked last plays sound. Grabbing the divider isn't a click on the main side.
   // Closing the split gives the main window its sound back.
   useEffect(() => {
+    secondFrameWindow = frameRef.current?.contentWindow ?? null;
     const stop = claimSoundOnPress(
-      () => post({ type: "ov-split", sound: "mine" }),
+      () => {
+        post({ type: "ov-split", sound: "mine" });
+        // The main side in its own frame (a narrow main side) is the main side too.
+        postTo(mainFrameWindow, { type: "ov-split", sound: "yours" });
+      },
       (target) => target instanceof Element && target.closest(".ov-split-divider") !== null,
     );
     return () => {
       stop();
+      secondFrameWindow = null;
       setSplitSideQuiet(false);
+      postTo(mainFrameWindow, { type: "ov-split", sound: "yours" });
     };
   }, []);
 
@@ -156,6 +197,7 @@ export function SplitSide({ split, size, hidden = false }: { split: OverhaulSpli
     if (!hidden) return;
     setSplitSideQuiet(false);
     post({ type: "ov-split", sound: "mine" });
+    postTo(mainFrameWindow, { type: "ov-split", sound: "yours" });
   }, [hidden]);
   useLayoutEffect(() => {
     if (hidden) return;
@@ -169,7 +211,12 @@ export function SplitSide({ split, size, hidden = false }: { split: OverhaulSpli
       if (event.origin !== origin() || event.source !== frameRef.current?.contentWindow) return;
       const data = event.data;
       if (!data || data.type !== "ov-split") return;
-      if ("sound" in data) return setSplitSideQuiet(true);
+      if ("sound" in data) {
+        setSplitSideQuiet(true);
+        postTo(mainFrameWindow, { type: "ov-split", sound: "mine" });
+        return;
+      }
+      if ("busy" in data) return;
       const store = useOverhaulStore.getState();
       const current = store.split;
       if (!current) return;
@@ -188,7 +235,7 @@ export function SplitSide({ split, size, hidden = false }: { split: OverhaulSpli
       } else if ("action" in data) {
         if (data.action === "swap") store.setSplit({ ...current, side: current.side === "left" ? "right" : "left" });
         else if (data.action === "close") closeSplit();
-        else {
+        else if (data.action === "only") {
           closeSplit();
           openInMain(current.page);
         }
@@ -239,6 +286,8 @@ export function SplitSide({ split, size, hidden = false }: { split: OverhaulSpli
     const handle = event.currentTarget;
     handle.setPointerCapture(event.pointerId);
     setResizing(true);
+    // The main side's own frame (a narrow main side) must not swallow the pointer either.
+    document.documentElement.setAttribute("data-ov-split-resizing", "");
     let frame = 0;
     const apply = (clientX: number) => {
       const x = clientX - left;
@@ -255,6 +304,7 @@ export function SplitSide({ split, size, hidden = false }: { split: OverhaulSpli
       // A quick flick lets go before the last queued move ran: land where the pointer let go (Firefox QC, FF4).
       if (stopEvent.type === "pointerup") apply(stopEvent.clientX);
       setResizing(false);
+      document.documentElement.removeAttribute("data-ov-split-resizing");
       handle.removeEventListener("pointermove", move);
       handle.removeEventListener("pointerup", stop);
       handle.removeEventListener("pointercancel", stop);
@@ -327,6 +377,109 @@ export function SplitSide({ split, size, hidden = false }: { split: OverhaulSpli
         )}
       </section>
     </>
+  );
+}
+
+// ── Main window: the main side in its own frame ──
+
+/**
+ * A narrow main side (below SPLIT_PANE_PHONE_WIDTH): its page in a frame, so it takes the tablet or phone
+ * layout from its own width like the second side (owner decision #8). Rendered by AppShell inside #mari-main
+ * while useSplitMainFramed says so. The main window still decides what the main side shows (top bar tabs, the
+ * Chats list, the Library pane): it tells the frame, and the frame says where it went. `shown` is false until
+ * the frame has loaded; the page in the window stays up until then.
+ */
+export function SplitMainFrame({ shown }: { shown: boolean }) {
+  const localize = useLocalizedUiText();
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
+  const mainTab = useCurrentTab();
+  const docsTabs = useOverhaulStore((s) => s.docsTabs);
+  const page = useMemo(() => pageOfTab(mainTab), [mainTab, docsTabs]);
+  const [src] = useState(
+    () => `${window.location.pathname}?ovSplitPane=${encodeURIComponent(JSON.stringify(page))}&ovSplitMain=1`,
+  );
+  const ready = useSplitMainFrameStore((s) => s.ready);
+  /** What the frame was last told to open, until it says it's there. */
+  const pending = useRef<SplitPage | null>(page);
+  /** The page the frame says it is on. */
+  const frameKey = useRef<string | null>(null);
+
+  useEffect(startQuerySync, []);
+
+  const post = (message: SplitMessage) => postTo(frameRef.current?.contentWindow ?? null, message);
+
+  useEffect(() => {
+    mainFrameWindow = frameRef.current?.contentWindow ?? null;
+    setSplitMainFrameWindow(mainFrameWindow);
+    return () => {
+      mainFrameWindow = null;
+      setSplitMainFrameWindow(null);
+      useSplitMainFrameStore.setState({ ready: false, busy: false, chatSettingsOpen: false });
+    };
+  }, []);
+
+  // The frame's news: where it is, its bar's buttons, a click (sound), and whether it may go away.
+  useEffect(() => {
+    const onMessage = (event: MessageEvent<SplitMessage>) => {
+      if (event.origin !== origin() || event.source !== frameRef.current?.contentWindow) return;
+      const data = event.data;
+      if (!data || data.type !== "ov-split") return;
+      if ("sound" in data) {
+        // Clicked: the main side (this window and its frame) plays sound, the second side goes quiet.
+        setSplitSideQuiet(false);
+        postTo(secondFrameWindow, { type: "ov-split", sound: "mine" });
+        return;
+      }
+      if ("busy" in data) {
+        useSplitMainFrameStore.setState({ busy: data.busy, chatSettingsOpen: data.chatSettingsOpen });
+        return;
+      }
+      if ("current" in data) {
+        if (!useSplitMainFrameStore.getState().ready) {
+          useSplitMainFrameStore.setState({ ready: true });
+          // The second side had the sound when this frame came: it starts quiet.
+          if (!splitSideHasSound()) post({ type: "ov-split", sound: "mine" });
+        }
+        frameKey.current = splitPageKey(data.current);
+        if (pending.current) {
+          if (splitPageKey(pending.current) !== frameKey.current)
+            return post({ type: "ov-split", open: pending.current });
+          pending.current = null;
+        }
+        // The frame went somewhere on its own: the main side is there now.
+        if (splitPageKey(pageOfTab(currentTabNow())) !== frameKey.current) showPage(data.current);
+        return;
+      }
+      if ("action" in data) {
+        const store = useOverhaulStore.getState();
+        const current = store.split;
+        if (data.action === "swap" && current)
+          store.setSplit({ ...current, side: current.side === "left" ? "right" : "left" });
+        else if (data.action === "close" || data.action === "only") closeSplit();
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  // The top bar, the Chats list or the Library pane opened something on the main side: tell the frame.
+  const pageKey = splitPageKey(page);
+  useEffect(() => {
+    if (pageKey === frameKey.current) return;
+    pending.current = page;
+    if (ready) post({ type: "ov-split", open: page });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, pageKey]);
+
+  return (
+    <div
+      data-component="SplitViewMain"
+      aria-hidden={shown ? undefined : true}
+      inert={!shown || undefined}
+      className={cn("ov-split-main", !shown && "is-loading")}
+    >
+      <iframe ref={frameRef} src={src} title={localize("Main page")} className="ov-split-main__frame" />
+    </div>
   );
 }
 
@@ -490,9 +643,30 @@ export function startSplitPane() {
     if (event.origin !== origin() || event.source !== window.parent) return;
     const data = event.data;
     if (data?.type === "ov-split" && "open" in data) showPage(data.open);
-    // The main side was clicked: it has the sound now.
-    if (data?.type === "ov-split" && "sound" in data) setSplitSideQuiet(true);
+    if (data?.type === "ov-split" && "action" in data && data.action === "chat-settings") {
+      void preloadChatSettingsDrawer();
+      toggleChatSettings(null);
+    }
+    // The other side was clicked: it has the sound now ("yours": this side has it again).
+    if (data?.type === "ov-split" && "sound" in data) setSplitSideQuiet(data.sound !== "yours");
   });
+  // The main side's frame tells the main window while it must stay (unsaved edits, a reply streaming), so a
+  // wider main side waits for them before it takes the page back.
+  if (SPLIT_PANE_MAIN) {
+    let last = "";
+    const report = () => {
+      const chatSettingsOpen = useFloatingWindowStore.getState().open[CHAT_SETTINGS_WINDOW_ID] === true;
+      const busy = useUIStore.getState().editorDirty || useChatStore.getState().isStreaming || chatSettingsOpen;
+      const key = `${busy}:${chatSettingsOpen}`;
+      if (key === last) return;
+      last = key;
+      window.parent.postMessage({ type: "ov-split", busy, chatSettingsOpen } satisfies SplitMessage, origin());
+    };
+    useUIStore.subscribe(report);
+    useChatStore.subscribe(report);
+    useFloatingWindowStore.subscribe(report);
+    report();
+  }
   // This side was clicked: take the sound (it starts quiet, see split-sound-gate).
   claimSoundOnPress(() =>
     window.parent.postMessage({ type: "ov-split", sound: "mine" } satisfies SplitMessage, origin()),
@@ -601,15 +775,18 @@ export function SplitPaneBar({ phone = false }: { phone?: boolean }) {
       >
         <ArrowLeftRight size={14} />
       </button>
-      <button
-        type="button"
-        className="ov-icon-btn ov-icon-btn--sm"
-        title={localize("Show only this page")}
-        aria-label={localize("Show only this page")}
-        onClick={() => send("only")}
-      >
-        <Maximize2 size={14} />
-      </button>
+      {/* On the main side, closing the split already leaves only this page. */}
+      {SPLIT_PANE_MAIN ? null : (
+        <button
+          type="button"
+          className="ov-icon-btn ov-icon-btn--sm"
+          title={localize("Show only this page")}
+          aria-label={localize("Show only this page")}
+          onClick={() => send("only")}
+        >
+          <Maximize2 size={14} />
+        </button>
+      )}
       <button
         type="button"
         className="ov-icon-btn ov-icon-btn--sm"

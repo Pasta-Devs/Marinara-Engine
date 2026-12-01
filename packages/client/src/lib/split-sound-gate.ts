@@ -17,7 +17,7 @@
 // the window is never quiet and the gate changes nothing.
 // ──────────────────────────────────────────────
 
-import { SPLIT_PANE } from "./split-view-env";
+import { SPLIT_PANE, SPLIT_PANE_MAIN } from "./split-view-env";
 
 let quiet = false;
 
@@ -169,5 +169,6 @@ export function claimSoundOnPress(onClaim: () => void, skip?: (target: EventTarg
   };
 }
 
-// The second side opens quiet: you were working on the main side when you opened it.
-if (SPLIT_PANE) setSplitSideQuiet(true);
+// The second side opens quiet: you were working on the main side when you opened it. The main side's own
+// frame (a narrow main side) is the main side: the main window tells it when the second side has the sound.
+if (SPLIT_PANE && !SPLIT_PANE_MAIN) setSplitSideQuiet(true);

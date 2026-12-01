@@ -47,7 +47,7 @@ Each side works on its own: a reply can stream on one side while you edit on the
 - **The second side's bar** shows what it holds, a **Chat settings** button for a chat, then **Swap sides**, **Show only this page** and **Close split view**.
 - **Tabs:** the top bar's tabs, the Chats list and the Library open things on the main side. The tab shown on the second side is marked; click it to trade the two sides. Closing either tab ends the split.
 - **Size:** drag the divider between the sides. Double-click it to make them even. With the divider focused, the arrow keys move it too.
-- **Narrow second side:** below about 900 pixels it switches to the tablet layout, and below about 560 to the phone layout.
+- **Narrow sides:** each side picks its layout from its own width. Below about 900 pixels a side switches to the tablet layout, and below about 560 to the phone layout. This goes for the main side too: the top bar, the Chats list and the Library pane stay where they are and keep opening things there, and the side gets a slim bar of its own with **Swap sides** and **Close split view**. A side with unsaved changes or a reply still being written keeps its layout until you save or the reply is done.
 - **Settings** work on either side. A setting changed on one side shows on the other at once, and each side keeps its own open category.
 
 Split view needs room for two pages. Phones never split. A tablet held sideways splits once its side panels are closed. When the window gets too narrow, the second page is put away, and the split comes back when there is room again.

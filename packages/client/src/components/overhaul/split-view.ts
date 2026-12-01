@@ -8,12 +8,21 @@
 // the second side has a slim bar of its own (swap sides, show only it, close).
 // Phones never split; the phone shell has no room for two pages.
 //
+// Each side takes its layout from its own width: below SPLIT_PANE_PHONE_WIDTH a
+// side shows the tablet or phone layout. The second side is a frame, so it does
+// that by itself; the main side becomes a frame too while it is that narrow
+// (SplitMainFrame), with the top bar and the right sidebar still driving it.
+//
 // This file is the light part (state and actions). The second side, its frame
 // and the drop targets are in SplitView.tsx, loaded when first needed.
 // ──────────────────────────────────────────────
-import { useEffect, useRef, useState } from "react";
-import type { SplitPage } from "../../lib/split-view-env";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { create } from "zustand";
+import { SPLIT_PANE_PHONE_WIDTH, nextSplitMainFramed, type SplitPage } from "../../lib/split-view-env";
 import { overhaulTabKey, useOverhaulStore, type OverhaulTab } from "../../stores/overhaul.store";
+import { useUIStore } from "../../stores/ui.store";
+import { useChatStore } from "../../stores/chat.store";
+import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { activateTab, currentTabNow, goHome } from "./OverhaulTopBar";
 
 export const SPLIT_MIME = "application/x-marinara-split-page";
@@ -172,4 +181,91 @@ export function clampSplitSize(size: number, room: number) {
   const max = 1 - SPLIT_MIN_SIDE / usable;
   if (min >= max) return Math.min(0.5, Math.max(0, max));
   return Math.min(max, Math.max(min, size));
+}
+
+// ── The main side's layout ──
+
+/** How long the main side's width holds still before it changes layout, so a divider drag settles first. */
+const SPLIT_MAIN_SETTLE_MS = 200;
+
+/**
+ * Not kept: the main side's frame (see useSplitMainFramed). `ready`: it has loaded and shows the main side. `busy`:
+ * it must not go away yet. `chatSettingsOpen`: Chat settings is open in it (the top bar's button shows that).
+ */
+export const useSplitMainFrameStore = create<{ ready: boolean; busy: boolean; chatSettingsOpen: boolean }>(() => ({
+  ready: false,
+  busy: false,
+  chatSettingsOpen: false,
+}));
+
+let mainFrameTarget: Window | null = null;
+
+/** SplitMainFrame registers its frame's window here (null when it goes). */
+export function setSplitMainFrameWindow(target: Window | null) {
+  mainFrameTarget = target;
+}
+
+/**
+ * The top bar's Chat settings button while the main side is in its frame: Chat settings belongs to the chat on
+ * screen, so it opens or closes there. False when the main side is in the window (open it here as usual).
+ */
+export function toggleChatSettingsInMainFrame() {
+  if (!mainFrameTarget || !useSplitMainFrameStore.getState().ready) return false;
+  mainFrameTarget.postMessage({ type: "ov-split", action: "chat-settings" }, window.location.origin);
+  return true;
+}
+
+/** Whether the split's main side (#mari-main) is narrower than the touch layout's width, once it settles. */
+function useSplitMainNarrow(main: RefObject<HTMLElement | null>, on: boolean) {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const element = main.current;
+    if (!on || !element) {
+      setNarrow(false);
+      return;
+    }
+    let timer = 0;
+    const measure = () => setNarrow(element.getBoundingClientRect().width < SPLIT_PANE_PHONE_WIDTH);
+    const settle = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(measure, SPLIT_MAIN_SETTLE_MS);
+    };
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(settle);
+    observer?.observe(element);
+    window.addEventListener("resize", settle);
+    settle();
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", settle);
+      window.clearTimeout(timer);
+    };
+  }, [main, on]);
+  return on && narrow;
+}
+
+/**
+ * Whether the main side shows its page in a frame (owner decision #8: a narrow side of a split switches to the
+ * tablet or phone layout, the main side too). The page's layout follows the window's width everywhere in the app
+ * (media queries, the shell), so a narrow main side gets a window of its own, like the second side: the app in a
+ * frame, on the page the main side is on. The top bar and the right sidebar stay in the main window and keep
+ * opening things on the main side. A single page (no split) never uses it.
+ *
+ * The switch waits while the side that would go away has unsaved edits, a reply streaming or Chat settings open,
+ * so it never takes any of them away: it happens once they are saved, done or closed. The page in the window stays up until the frame has
+ * loaded (`ready` in useSplitMainFrameStore), so there is no blank side.
+ */
+export function useSplitMainFramed(main: RefObject<HTMLElement | null>, splitOn: boolean) {
+  const narrow = useSplitMainNarrow(main, splitOn);
+  const editorDirty = useUIStore((s) => s.editorDirty);
+  const streaming = useChatStore((s) => s.isStreaming);
+  const chatSettingsOpen = useFloatingWindowStore((s) => s.open[CHAT_SETTINGS_WINDOW_ID] === true);
+  const ready = useSplitMainFrameStore((s) => s.ready);
+  const frameBusy = useSplitMainFrameStore((s) => s.busy);
+  // Chat settings is part of the chat on screen (an editor page in it can hold unsaved edits): it stays put too.
+  const busyHere = editorDirty || streaming || chatSettingsOpen;
+  const [framed, setFramed] = useState(false);
+  useEffect(() => {
+    setFramed(nextSplitMainFramed({ framed, narrow, busyHere, frameBusy, ready }));
+  }, [framed, narrow, busyHere, frameBusy, ready]);
+  return { framed, pageHidden: framed && ready };
 }

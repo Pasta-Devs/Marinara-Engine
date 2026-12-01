@@ -93,7 +93,15 @@ import { watchPlaceHistory } from "../overhaul/place-history";
 import { openShortcutsPage } from "../overhaul/shortcuts-page";
 import { installEdgeSwipeBack } from "../../lib/edge-swipe-back";
 import { SPLIT_PANE } from "../../lib/split-view-env";
-import { SPLIT_DIVIDER, SPLIT_MIN_ROOM, clampSplitSize, useSplitRoom, useSplitSideKept } from "../overhaul/split-view";
+import {
+  SPLIT_DIVIDER,
+  SPLIT_MIN_ROOM,
+  clampSplitSize,
+  useSplitMainFrameStore,
+  useSplitMainFramed,
+  useSplitRoom,
+  useSplitSideKept,
+} from "../overhaul/split-view";
 import { LIBRARY_SECTIONS, openLibrarySection } from "../overhaul/library-navigation";
 import { OverhaulMobileTopBar } from "../overhaul/MobileTopBar";
 import { OverhaulMobileTrackerStrip } from "../overhaul/MobileTrackerStrip";
@@ -175,6 +183,9 @@ const SplitDropOverlay = lazy(() =>
   import("../overhaul/SplitView").then((module) => ({ default: module.SplitDropOverlay })),
 );
 const SplitPaneBar = lazy(() => import("../overhaul/SplitView").then((module) => ({ default: module.SplitPaneBar })));
+const SplitMainFrame = lazy(() =>
+  import("../overhaul/SplitView").then((module) => ({ default: module.SplitMainFrame })),
+);
 const DESKTOP_SIDEBAR_BEFORE_TOUCH_KEY = "marinara:desktop-sidebar-before-touch";
 
 /** What the desktop sidebar showed ("chats" or a panel) when the phone layout closed it. */
@@ -829,8 +840,16 @@ export function AppShell({
     sidebarOpen && !overhaulActive ? liveSidebarWidth : 0,
     rightPanelOpen ? liveRightPanelWidth : 0,
   );
+  // A narrow main side in its own frame has Chat settings in there (SplitMainFrame): no slot for it here.
+  const mainFrameReady = useSplitMainFrameStore((s) => s.ready);
   const chatSettingsSlot =
-    overhaulActive && !SPLIT_PANE && split !== null && chatSettingsOpen && !chatSettingsFloating && !rightPanelOpen
+    overhaulActive &&
+    !SPLIT_PANE &&
+    split !== null &&
+    chatSettingsOpen &&
+    !chatSettingsFloating &&
+    !rightPanelOpen &&
+    !mainFrameReady
       ? dockedChatSettingsWidth(liveRightPanelWidth)
       : 0;
   const chatSettingsTakesSlot = chatSettingsSlot > 0 && splitRoomBase - chatSettingsSlot >= SPLIT_MIN_ROOM;
@@ -1137,6 +1156,9 @@ export function AppShell({
   // width even when the viewport itself is desktop-sized. Switch that pane to the
   // compact chat layout before toolbar controls begin colliding.
   const mainRef = useRef<HTMLElement>(null);
+  // Split view: a narrow main side shows its page in a frame of its own, in the tablet or phone layout like a
+  // narrow second side (owner decision #8). `mainPageHidden`: the frame has loaded and the window's page is gone.
+  const { framed: mainFramed, pageHidden: mainPageHidden } = useSplitMainFramed(mainRef, splitOn && !SPLIT_PANE);
   const overlayTrackerPanelRef = useRef<HTMLElement>(null);
   // New layout on phones: the Tracker sheet opens at part height and can be pulled to full height.
   const [trackerSheetFull, setTrackerSheetFull] = useState(false);
@@ -1629,6 +1651,7 @@ export function AppShell({
     ) : null;
 
   const hasDetailView = detailView != null || mariPageActive;
+  const mariPageHere = mariPageActive && !mainPageHidden;
   const showAmbientDecor = isPageActive && !activeChatId && !hasDetailView && !botBrowserOpen && !gameAssetsBrowserOpen;
   // Per-chat themes and the chat's root hooks step aside while a full page covers the chat.
   useEffect(() => {
@@ -2238,100 +2261,106 @@ export function AppShell({
             <TopBar mobileTopbarNavigation={shellOverlayMode} />
           )}
           <div className="mari-app-background-paint relative flex flex-1 flex-col overflow-hidden">
-            {/* Browser — kept mounted once opened so state persists across close/reopen */}
-            <MountOnceWhenOpened open={botBrowserOpen} overlay>
-              <BotBrowserView />
-            </MountOnceWhenOpened>
-            {/* Game Assets Browser — kept mounted once opened so state persists across close/reopen */}
-            <MountOnceWhenOpened open={gameAssetsBrowserOpen} overlay>
-              <GameAssetsBrowserView />
-            </MountOnceWhenOpened>
-            {/* Overlay mode keeps the chat mounted under panels and editors; globals.css hides its windows then. */}
-            <div
-              data-chat-covered={chatSurfaceActive ? undefined : "true"}
-              // New layout on phones/tablets: a page (Settings, an editor) covers Home or the chat completely, so
-              // a theme's see-through page colour never shows them through it.
-              data-under-page={pageCoversScreen ? "true" : undefined}
-              // Hidden under the page, so VoiceOver swipes and a keyboard's Tab can't land on its buttons either
-              // (QC Nov 21, MOB missed A). Painting is untouched: `inert` doesn't hide anything.
-              // The Chats/Library page (MobileSidePage) and All tabs cover it the same way (QC Nov 22 K6, #21).
-              inert={pageCoversScreen || sheetCoversScreen || undefined}
-              className={cn(
-                "mari-app-background-paint flex flex-1 flex-col overflow-hidden",
-                (botBrowserOpen || gameAssetsBrowserOpen || (!shellOverlayMode && hasDetailView)) && "hidden",
-              )}
-              style={
-                {
-                  "--tracker-panel-hud-clear-left": `${trackerPanelSide === "left" ? trackerPanelHudClearance : 0}px`,
-                  "--tracker-panel-hud-clear-right": `${trackerPanelSide === "right" ? trackerPanelHudClearance : 0}px`,
-                  "--tracker-panel-overlay-clearance": `${trackerPanelOverlayClearance}px`,
-                  "--tracker-panel-chat-clearance": `${trackerPanelChatClearance}px`,
-                  "--tracker-panel-column-room": `${trackerPanelColumnRoom}px`,
-                } as CSSProperties
-              }
-            >
-              <Suspense fallback={<MainPaneFallback />}>
-                {/* Home (no chat open) stays mounted under a page on wide screens too, so coming back to it
+            {/* A narrow main side of a split shows its page in its own frame (SplitMainFrame, below). */}
+            {mainPageHidden ? null : (
+              <>
+                {/* Browser — kept mounted once opened so state persists across close/reopen */}
+                <MountOnceWhenOpened open={botBrowserOpen} overlay>
+                  <BotBrowserView />
+                </MountOnceWhenOpened>
+                {/* Game Assets Browser — kept mounted once opened so state persists across close/reopen */}
+                <MountOnceWhenOpened open={gameAssetsBrowserOpen} overlay>
+                  <GameAssetsBrowserView />
+                </MountOnceWhenOpened>
+                {/* Overlay mode keeps the chat mounted under panels and editors; globals.css hides its windows then. */}
+                <div
+                  data-chat-covered={chatSurfaceActive ? undefined : "true"}
+                  // New layout on phones/tablets: a page (Settings, an editor) covers Home or the chat completely, so
+                  // a theme's see-through page colour never shows them through it.
+                  data-under-page={pageCoversScreen ? "true" : undefined}
+                  // Hidden under the page, so VoiceOver swipes and a keyboard's Tab can't land on its buttons either
+                  // (QC Nov 21, MOB missed A). Painting is untouched: `inert` doesn't hide anything.
+                  // The Chats/Library page (MobileSidePage) and All tabs cover it the same way (QC Nov 22 K6, #21).
+                  inert={pageCoversScreen || sheetCoversScreen || undefined}
+                  className={cn(
+                    "mari-app-background-paint flex flex-1 flex-col overflow-hidden",
+                    (botBrowserOpen || gameAssetsBrowserOpen || (!shellOverlayMode && hasDetailView)) && "hidden",
+                  )}
+                  style={
+                    {
+                      "--tracker-panel-hud-clear-left": `${trackerPanelSide === "left" ? trackerPanelHudClearance : 0}px`,
+                      "--tracker-panel-hud-clear-right": `${trackerPanelSide === "right" ? trackerPanelHudClearance : 0}px`,
+                      "--tracker-panel-overlay-clearance": `${trackerPanelOverlayClearance}px`,
+                      "--tracker-panel-chat-clearance": `${trackerPanelChatClearance}px`,
+                      "--tracker-panel-column-room": `${trackerPanelColumnRoom}px`,
+                    } as CSSProperties
+                  }
+                >
+                  <Suspense fallback={<MainPaneFallback />}>
+                    {/* Home (no chat open) stays mounted under a page on wide screens too, so coming back to it
                     doesn't rebuild the whole Home screen (~1 s of long frames on an iPad, Nov 15). */}
-                {(shellOverlayMode || !hasDetailView || !activeChatId) && (
-                  <ChatArea
-                    chatWindowIntroAllowed={
-                      chatWindowIntroAllowed &&
-                      !chatWindowIntroNavigationBlocked &&
-                      (!shellOverlayMode || (!mobileNavigationPanel && !trackerPanelVisible))
-                    }
-                    onChatWindowIntroOpenChange={onChatWindowIntroOpenChange}
-                  />
-                )}
-              </Suspense>
-            </div>
-            {/* Keep the detail host at one React tree position across the mobile breakpoint.
+                    {(shellOverlayMode || !hasDetailView || !activeChatId) && (
+                      <ChatArea
+                        chatWindowIntroAllowed={
+                          chatWindowIntroAllowed &&
+                          !chatWindowIntroNavigationBlocked &&
+                          (!shellOverlayMode || (!mobileNavigationPanel && !trackerPanelVisible))
+                        }
+                        onChatWindowIntroOpenChange={onChatWindowIntroOpenChange}
+                      />
+                    )}
+                  </Suspense>
+                </div>
+                {/* Keep the detail host at one React tree position across the mobile breakpoint.
               Moving an editor between separate desktop/mobile branches remounts it and
               discards component-local unsaved form state. */}
-            <AnimatePresence mode="wait">
-              {detailView && (
-                // A plain container, not a landmark (QC panel 3 AX17): the page inside has its own heading, and a
-                // "complementary" region inside main made every Library page sound like a sidebar.
-                <motion.div
-                  key="detail-editor"
-                  // No slide: the sheet sits between the camera strips, and any sideways travel crosses one.
-                  // Phones and tablets: no fade either. iOS Safari painted the page, dropped it for a couple of
-                  // frames (the chat showed through) and only then ran the fade, Nov 14 screen recording.
-                  initial={false}
-                  animate={{ opacity: 1 }}
-                  // No fade out: the page goes at once. Fading it out left the tab you swiped away from
-                  // flickering over the new one (a spring on opacity bounced), Nov 14 finding.
-                  transition={{ duration: 0.14, ease: "easeOut" }}
-                  data-component={shellOverlayMode ? "MobileDetailSheet" : "DetailEditor"}
-                  // Every full page (Library pages, viewers, editors, Settings, Docs) sits in here, so a
-                  // theme paints one readable surface for all of them on this hook.
-                  data-mari-part="page"
-                  tabIndex={-1}
-                  className={cn(
-                    "mari-detail-editor-surface mari-app-background-paint flex min-h-0 flex-1 flex-col overflow-hidden",
-                    shellOverlayMode &&
-                      cn(
-                        "mari-mobile-detail-sheet !fixed bottom-0 z-50 bg-[var(--background)]/95 shadow-2xl backdrop-blur-xl",
-                        MOBILE_SHELL_PANEL_TOP_CLASS,
-                        MOBILE_SHELL_PANEL_X_CLASS,
-                        MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS,
-                      ),
+                <AnimatePresence mode="wait">
+                  {detailView && (
+                    // A plain container, not a landmark (QC panel 3 AX17): the page inside has its own heading, and a
+                    // "complementary" region inside main made every Library page sound like a sidebar.
+                    <motion.div
+                      key="detail-editor"
+                      // No slide: the sheet sits between the camera strips, and any sideways travel crosses one.
+                      // Phones and tablets: no fade either. iOS Safari painted the page, dropped it for a couple of
+                      // frames (the chat showed through) and only then ran the fade, Nov 14 screen recording.
+                      initial={false}
+                      animate={{ opacity: 1 }}
+                      // No fade out: the page goes at once. Fading it out left the tab you swiped away from
+                      // flickering over the new one (a spring on opacity bounced), Nov 14 finding.
+                      transition={{ duration: 0.14, ease: "easeOut" }}
+                      data-component={shellOverlayMode ? "MobileDetailSheet" : "DetailEditor"}
+                      // Every full page (Library pages, viewers, editors, Settings, Docs) sits in here, so a
+                      // theme paints one readable surface for all of them on this hook.
+                      data-mari-part="page"
+                      tabIndex={-1}
+                      className={cn(
+                        "mari-detail-editor-surface mari-app-background-paint flex min-h-0 flex-1 flex-col overflow-hidden",
+                        shellOverlayMode &&
+                          cn(
+                            "mari-mobile-detail-sheet !fixed bottom-0 z-50 bg-[var(--background)]/95 shadow-2xl backdrop-blur-xl",
+                            MOBILE_SHELL_PANEL_TOP_CLASS,
+                            MOBILE_SHELL_PANEL_X_CLASS,
+                            MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS,
+                          ),
+                      )}
+                    >
+                      <Suspense fallback={<MainPaneFallback />}>{detailView}</Suspense>
+                    </motion.div>
                   )}
-                >
-                  <Suspense fallback={<MainPaneFallback />}>{detailView}</Suspense>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                </AnimatePresence>
+              </>
+            )}
             {mariPageMounted && (
               // Professor Mari's tab: the same page surface as the sheet above, kept mounted and hidden
-              // (inline display so no theme rule can show it) while she isn't the open tab.
+              // (inline display so no theme rule can show it) while she isn't the open tab, or while a narrow
+              // split side shows her in its own frame (her reply keeps going here).
               <div
-                data-component={mariPageActive ? (shellOverlayMode ? "MobileDetailSheet" : "DetailEditor") : undefined}
-                data-mari-part={mariPageActive ? "page" : undefined}
-                aria-hidden={mariPageActive ? undefined : true}
-                inert={!mariPageActive}
+                data-component={mariPageHere ? (shellOverlayMode ? "MobileDetailSheet" : "DetailEditor") : undefined}
+                data-mari-part={mariPageHere ? "page" : undefined}
+                aria-hidden={mariPageHere ? undefined : true}
+                inert={!mariPageHere}
                 tabIndex={-1}
-                style={mariPageActive ? undefined : { display: "none" }}
+                style={mariPageHere ? undefined : { display: "none" }}
                 className={cn(
                   "mari-detail-editor-surface mari-app-background-paint flex min-h-0 flex-1 flex-col overflow-hidden",
                   shellOverlayMode &&
@@ -2344,10 +2373,15 @@ export function AppShell({
                 )}
               >
                 <Suspense fallback={<MainPaneFallback />}>
-                  <OverhaulMariPage active={mariPageActive} />
+                  <OverhaulMariPage active={mariPageHere} />
                 </Suspense>
               </div>
             )}
+            {mainFramed ? (
+              <Suspense fallback={null}>
+                <SplitMainFrame shown={mainPageHidden} />
+              </Suspense>
+            ) : null}
           </div>
           {/* Floating avatar notification bubbles (right edge) */}
           {SPLIT_PANE ? null : (
