@@ -32,7 +32,7 @@ import { ApiError, getPrivilegedActionErrorMessage } from "../../../lib/api-clie
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { cn } from "../../../lib/utils";
 import { useBackDismiss } from "../../../hooks/use-back-dismiss";
-import { useUIStore } from "../../../stores/ui.store";
+import { selectSettingsShown, useUIStore } from "../../../stores/ui.store";
 import {
   useApprovePersonalExtension,
   useCreatePersonalExtension,
@@ -318,7 +318,7 @@ function ExtensionSettings({ showIntro, mode }: { showIntro: boolean; mode: Exte
   }, []);
 
   // Phone Back steps from the editor to the list exactly like the button: same function, no extra discard.
-  const panelShowing = useUIStore((s) => s.rightPanelOpen && s.rightPanel === "settings");
+  const panelShowing = useUIStore(selectSettingsShown);
   useBackDismiss(panelShowing && !!editorId, closeEditor);
 
   const saveDraft = useCallback(async () => {

@@ -45,6 +45,7 @@ import {
   isMobileShellViewport,
   MOBILE_SHELL_MEDIA_QUERY,
   normalizeAppBackgroundColor,
+  selectSettingsShown,
   useUIStore,
 } from "./stores/ui.store";
 import { normalizeUiStyleOverride } from "./lib/ui-style-overrides";
@@ -549,10 +550,9 @@ export function App() {
   const hasModalOpen = useUIStore((s) => s.modal !== null);
   useRestartSheetFromOtherTabs();
   const restartModal = useUIStore((s) => (s.modal?.type === "server-restart" ? s.modal : null));
-  const rightPanelOpen = useUIStore((s) => s.rightPanelOpen);
-  const rightPanel = useUIStore((s) => s.rightPanel);
   const settingsTab = useUIStore((s) => s.settingsTab);
-  const appearanceSettingsActive = rightPanelOpen && rightPanel === "settings" && settingsTab === "appearance";
+  const settingsShown = useUIStore(selectSettingsShown);
+  const appearanceSettingsActive = settingsShown && settingsTab === "appearance";
   const { data: syncedThemes = [] } = useThemes();
   const { data: customNotificationSound } = useCustomNotificationSoundStatus();
   const activeCustomTheme = useMemo(() => syncedThemes.find((themeItem) => themeItem.isActive) ?? null, [syncedThemes]);

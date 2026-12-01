@@ -35,6 +35,7 @@ type OmnibarScreenContextInput = {
   openPersonaId: string | null;
   openPresetId: string | null;
   settingsPanelVisible: boolean;
+  settingsInFront: boolean;
   settingsTab: ReturnType<typeof useUIStore.getState>["settingsTab"];
   settingsTargetControlId: string | null;
   ranking: CommandRankingState;
@@ -64,6 +65,7 @@ export function useOmnibarScreenContext({
   openPersonaId,
   openPresetId,
   settingsPanelVisible,
+  settingsInFront,
   settingsTab,
   settingsTargetControlId,
   ranking,
@@ -124,6 +126,7 @@ export function useOmnibarScreenContext({
       connectionDetailId: openConnectionId,
       agentDetailId: openAgentId,
       settingsPanelVisible,
+      settingsInFront,
       gameAssetsBrowserOpen,
       botBrowserOpen,
       characterLibraryOpen,
@@ -137,21 +140,24 @@ export function useOmnibarScreenContext({
           ? `settings-section:${settingsTab}`
           : "settings"
       : null;
-    const surfaceResultIds = rightPanelOpen
-      ? [rightPanel === "connections" ? "integrations" : rightPanel === "settings" ? "settings" : rightPanel]
-      : botBrowserOpen
-        ? [botBrowserKind === "lorebooks" ? "lorebook-browser" : "card-browser"]
-        : gameAssetsBrowserOpen
-          ? ["game-assets"]
-          : characterLibraryOpen
-            ? [
-                `${cardLibraryKind === "characters" ? "character" : cardLibraryKind === "personas" ? "persona" : "lorebook"}-library`,
-              ]
-            : agentCatalogOpen
-              ? ["agent-library", "packages"]
-              : activeChatId
-                ? ["chats", `chat:${activeChatId}`]
-                : ["home"];
+    // #10004: a floating Settings is on screen without the sidebar, so it wins like it does in resolveOmnibarScreen.
+    const surfaceResultIds = settingsPanelVisible
+      ? ["settings"]
+      : rightPanelOpen
+        ? [rightPanel === "connections" ? "integrations" : rightPanel === "settings" ? "settings" : rightPanel]
+        : botBrowserOpen
+          ? [botBrowserKind === "lorebooks" ? "lorebook-browser" : "card-browser"]
+          : gameAssetsBrowserOpen
+            ? ["game-assets"]
+            : characterLibraryOpen
+              ? [
+                  `${cardLibraryKind === "characters" ? "character" : cardLibraryKind === "personas" ? "persona" : "lorebook"}-library`,
+                ]
+              : agentCatalogOpen
+                ? ["agent-library", "packages"]
+                : activeChatId
+                  ? ["chats", `chat:${activeChatId}`]
+                  : ["home"];
     const setupResultIds = commands
       .filter(
         (command) =>
@@ -202,6 +208,7 @@ export function useOmnibarScreenContext({
     settingsTab,
     settingsTargetControlId,
     settingsPanelVisible,
+    settingsInFront,
     t,
   ]);
   return omnibarContext;

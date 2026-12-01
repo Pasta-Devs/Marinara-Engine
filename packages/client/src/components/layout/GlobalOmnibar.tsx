@@ -131,7 +131,7 @@ import { cn } from "../../lib/utils";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useChatStore } from "../../stores/chat.store";
 import { useSidecarStore } from "../../stores/sidecar.store";
-import { useUIStore } from "../../stores/ui.store";
+import { selectSettingsFloatInUse, selectSettingsInView, useUIStore } from "../../stores/ui.store";
 import { InlineGhostText } from "../ui/InlineGhostText";
 import {
   getCommandCenterCategoryVisual,
@@ -396,17 +396,28 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   const openAgentCatalog = useUIStore((state) => state.openAgentCatalog);
   const activeChat = useChatStore((state) => state.activeChat);
   const activeChatId = useChatStore((state) => state.activeChatId);
-  const openCharacterId = useUIStore((state) => state.characterDetailId);
-  const activeEditorField = useUIStore((state) => state.activeEditorField);
+  // Where you are: a floating Settings only while you use it (#10004).
+  const settingsPanelVisible = useUIStore(selectSettingsInView);
+  const settingsInFront = useUIStore(selectSettingsFloatInUse);
+  // While you use a floating Settings it sits in front of an open editor (#10004): the omnibar's rows, the arrival
+  // and Prof. Mari's context leave the editor and its field out until you press back in it.
+  const characterDetailId = useUIStore((state) => state.characterDetailId);
+  const editorField = useUIStore((state) => state.activeEditorField);
   const lastAppError = useUIStore((state) => state.lastAppError);
-  const openPersonaId = useUIStore((state) => state.personaDetailId);
-  const openLorebookId = useUIStore((state) => state.lorebookDetailId);
-  const openPresetId = useUIStore((state) => state.presetDetailId);
-  const openConnectionId = useUIStore((state) => state.connectionDetailId);
-  const openAgentId = useUIStore((state) => state.agentDetailId);
+  const personaDetailId = useUIStore((state) => state.personaDetailId);
+  const lorebookDetailId = useUIStore((state) => state.lorebookDetailId);
+  const presetDetailId = useUIStore((state) => state.presetDetailId);
+  const connectionDetailId = useUIStore((state) => state.connectionDetailId);
+  const agentDetailId = useUIStore((state) => state.agentDetailId);
+  const openCharacterId = settingsInFront ? null : characterDetailId;
+  const activeEditorField = settingsInFront ? null : editorField;
+  const openPersonaId = settingsInFront ? null : personaDetailId;
+  const openLorebookId = settingsInFront ? null : lorebookDetailId;
+  const openPresetId = settingsInFront ? null : presetDetailId;
+  const openConnectionId = settingsInFront ? null : connectionDetailId;
+  const openAgentId = settingsInFront ? null : agentDetailId;
   const settingsTab = useUIStore((state) => state.settingsTab);
   const settingsTargetControlId = useUIStore((state) => state.settingsTargetControlId);
-  const settingsPanelVisible = useUIStore((state) => state.rightPanelOpen && state.rightPanel === "settings");
   const agentCatalogOpen = useUIStore((state) => state.agentCatalogOpen);
 
   const { idleGreeting, categoryLabels, chatModeLabels, filterLabels, groupLabels, contextLabels } = useOmnibarLabels(
@@ -439,6 +450,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     openPersonaId,
     openPresetId,
     settingsPanelVisible,
+    settingsInFront,
     settingsTab,
     settingsTargetControlId,
     ranking,

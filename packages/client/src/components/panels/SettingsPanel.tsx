@@ -5,6 +5,7 @@ import {
   TRACKER_DATA_PANEL_SECTIONS,
   TRACKER_PANEL_DEFAULT_BACKGROUND_COLOR,
   QUICK_REPLIES_SETTINGS_CONTROL_ID,
+  selectSettingsShown,
   useUIStore,
   SHARED_SIDEBAR_WIDTH_MIN,
   SHARED_SIDEBAR_WIDTH_MAX,
@@ -80,7 +81,9 @@ import {
   type ProfileImportWarningCopy,
   type ProfileImportWarning,
 } from "@/lib/profile-import-warnings";
-import React, { Activity, useRef, useState, useCallback, useEffect, useMemo } from "react";
+import React, { Activity, useContext, useRef, useState, useCallback, useEffect, useMemo } from "react";
+import { SettingsLayoutContext } from "./settings/settings-layout";
+import { useSettingsCardPacking } from "./settings/settings-card-packing";
 import type { TFunction } from "i18next";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -1465,6 +1468,10 @@ function appearanceGroupForSection(id: SettingsSectionId): AppearanceGroup {
 }
 
 export function SettingsPanel() {
+  // #10004: the floating window says how much room there is; the sidebar is always narrow.
+  const settingsLayout = useContext(SettingsLayoutContext);
+  const settingsRootRef = useRef<HTMLDivElement>(null);
+  useSettingsCardPacking(settingsRootRef, settingsLayout === "medium");
   const [mountedSettingsTabs] = useState(() => new Set<string>());
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
@@ -1571,7 +1578,11 @@ export function SettingsPanel() {
   }, [jumpToSearchResult, setSettingsTargetSectionId, settingsTargetSectionId]);
 
   return (
-    <div className="mari-settings-panel-chrome flex h-full flex-col overflow-hidden">
+    <div
+      ref={settingsRootRef}
+      data-settings-layout={settingsLayout}
+      className="mari-settings-panel-chrome flex h-full flex-col overflow-hidden"
+    >
       <div className="mari-editor-header mari-settings-search-header">
         <div className="flex w-full items-center gap-2">
           <label className="relative min-w-0 flex-1">
@@ -1650,7 +1661,7 @@ export function SettingsPanel() {
           value={settingsTab}
           onChange={setSettingsTab}
           variant="pill"
-          columns={3}
+          columns={settingsLayout === "medium" ? TABS.length : 3}
           idPrefix="settings"
           label={localize("Settings categories")}
         />
@@ -7280,7 +7291,7 @@ function AdvancedSettings() {
   // lets a tap write to the clipboard while the tap is handled, so this cannot
   // be fetched after the tap; it reloads whenever Settings opens instead. The
   // deadline keeps a frozen host from disabling the copy button (#5657).
-  const settingsOpen = useUIStore((s) => s.rightPanelOpen && s.rightPanel === "settings");
+  const settingsOpen = useUIStore(selectSettingsShown);
   const mariStatus = useQuery<{ latestUnderstoodRequest?: SupportDiagnostics["mariActingOn"] }>({
     queryKey: ["professor-mari", "workspace-status"],
     queryFn: ({ signal }) =>

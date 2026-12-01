@@ -2,8 +2,21 @@
 // Layout: Right Panel (polished with panel transitions)
 // ──────────────────────────────────────────────
 import { Activity, Suspense, useRef, useState, type ReactNode } from "react";
-import { X, Users, BookOpen, FileText, Link, Sparkles, Settings, VenetianMask, Bot, Puzzle } from "lucide-react";
+import {
+  X,
+  Users,
+  BookOpen,
+  FileText,
+  Link,
+  Sparkles,
+  Settings,
+  VenetianMask,
+  Bot,
+  Puzzle,
+  PictureInPicture2,
+} from "lucide-react";
 import { useUIStore } from "../../stores/ui.store";
+import { readSidebarSettingsRect, useSettingsFloatAvailable } from "./SettingsFloatHost";
 import { cn } from "../../lib/utils";
 import { usePersonalExtensionContributions } from "../../lib/personal-extension-contributions";
 import { PersonalExtensionContributionIcon } from "../extensions/PersonalExtensionContributionIcon";
@@ -13,6 +26,8 @@ import { RIGHT_PANELS } from "./right-panel-panels";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
+import { SettingsSlot } from "./SettingsHome";
+import { PanelFallback } from "./panel-fallback";
 import type { PersonalExtensionContributionSurface } from "@marinara-engine/shared";
 
 // Panels load through right-panel-panels so the top bar can preload them on hover.
@@ -80,15 +95,6 @@ const PANEL_CONTRIBUTION_SURFACES: Partial<Record<string, Exclude<PersonalExtens
   settings: "settings",
 };
 
-function PanelFallback() {
-  const { t: localizeUi } = useUiTranslation();
-  return (
-    <div className="mari-chrome-text-muted flex h-full items-center justify-center text-sm">
-      {localizeUi("ui.characters.characterlibraryview.loading")}
-    </div>
-  );
-}
-
 export function RightPanel() {
   const { t: localizeUi } = useUiTranslation();
   const localize = useLocalizedUiText();
@@ -96,6 +102,9 @@ export function RightPanel() {
   const panelOpen = useUIStore((s) => s.rightPanelOpen);
   const [mountedPanels] = useState(() => new Set<string>());
   const close = useUIStore((s) => s.closeRightPanel);
+  // #10004: on a computer Settings can float instead; while it does, it renders there and not here.
+  const floatAvailable = useSettingsFloatAvailable();
+  const settingsFloating = useUIStore((s) => s.settingsPresentation === "float") && floatAvailable;
   const sectionRef = useRef<HTMLElement>(null);
   const { onKeyDown } = usePanelKeyboardFocus({
     open: panelOpen,
@@ -161,6 +170,18 @@ export function RightPanel() {
           {contributionSurface && (
             <PersonalExtensionContributionSlot surface={contributionSurface} position="header" className="max-w-28" />
           )}
+          {panel === "settings" && floatAvailable && (
+            <button
+              type="button"
+              onClick={() => useUIStore.getState().setSettingsPresentation("float", readSidebarSettingsRect())}
+              aria-pressed="false"
+              aria-label={localizeUi("ui.layout.settingsFloat.float")}
+              title={localizeUi("ui.layout.settingsFloat.float")}
+              className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90"
+            >
+              <PictureInPicture2 size="0.875rem" />
+            </button>
+          )}
           <button
             onClick={close}
             aria-label={localizeUi("ui.layout.rightpanel.closePanel")}
@@ -175,12 +196,17 @@ export function RightPanel() {
       <div className="relative min-h-0 flex-1 overflow-hidden">
         {Object.entries(RIGHT_PANELS).map(([key, PanelComp]) => {
           if (!mountedPanels.has(key)) return null;
+          if (key === "settings" && settingsFloating) return null;
           const active = key === panel && panelOpen;
-          const panelContent = (
-            <Suspense fallback={active ? <PanelFallback /> : null}>
-              <PanelComp />
-            </Suspense>
-          );
+          // #10004: Settings renders once (SettingsHome) and only moves into this slot, so floating it keeps drafts.
+          const panelContent =
+            key === "settings" ? (
+              <SettingsSlot layout="narrow" onKeyDown={onKeyDown} />
+            ) : (
+              <Suspense fallback={active ? <PanelFallback /> : null}>
+                <PanelComp />
+              </Suspense>
+            );
           return (
             <Activity key={key} mode={active ? "visible" : "hidden"}>
               <div

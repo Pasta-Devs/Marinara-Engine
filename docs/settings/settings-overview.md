@@ -61,6 +61,17 @@ The panel has six tabs. Each tab has its own sections.
 - **Storage Optimization**
 - **Danger Zone**
 
+### Float Settings beside your work (computer)
+
+Settings opens in the sidebar. To give it more room, click **Float Settings** in its header (the picture-in-picture button). The button shows when the app window is at least 1024 pixels wide and the app is not in its phone layout. The first time, Settings docks where the sidebar was; drag its header to pull it out as a window.
+
+- Drag its header to move it. Drag an edge or a corner to resize it.
+- Drop it at the left or right edge of the screen to dock it there: the app makes room for it. Drag its inner edge to change how wide it is. Drop it at the top edge to fill the screen below the top bar. An outline shows where it will land. With [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer) docked on the same side, she keeps the edge and Settings docks next to her. While she is docked, her inner edge counts as the screen edge, and Settings never slides behind her.
+- A wide window shows the six tabs in one row and the sections in two columns.
+- The gear icon and every link into Settings open the floating window, where you left it. Press <kbd>Esc</kbd> inside it, or click **X**, to close it. In a text field that has text, <kbd>Esc</kbd> stays with the field: click **X**, or leave the field first.
+- Click **Dock Settings back into the sidebar** (the same button) to return it to the sidebar. **Reset Appearance** (**Settings → Appearance**) does this too.
+- In a window narrower than 1024 pixels, or when the app uses its phone layout, Settings opens in the sidebar. It floats again once the window is at least 1024 pixels wide and the app is out of its phone layout.
+
 ## The General tab
 
 Each section of the **General** tab is at **Settings → General**.
