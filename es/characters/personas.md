@@ -40,6 +40,10 @@ El panel **Personas** es tu biblioteca de personas. Haz clic en una fila para ab
 
 En **Manual order**, arrastra una fila, o pulsa <kbd>Alt</kbd>+<kbd>Up</kbd> o <kbd>Alt</kbd>+<kbd>Down</kbd> en una fila con el foco. En una pantalla táctil, mantén pulsada una fila para tomarla. Pasa el cursor sobre una fila para ver **Duplicate** (Duplicar) y **Delete** (Eliminar). Aparece un botón **Load more** (Cargar más) cuando hay más personas de las que muestra una página. Si no tienes ninguna, el panel dice **No personas yet** (Todavía no hay personas).
 
+### Hacer flotar el panel Personas (computadora)
+
+Haz clic en **Float Personas** (Hacer flotar Personas) en la cabecera del panel, el botón de imagen en imagen, o tira con firmeza de la cabecera, para abrir el panel en su propia ventana junto a tu trabajo. Si lo ensanchas, la lista muestra sus filas en dos columnas, y en tres en una ventana muy ancha. Mover, acoplar y cerrar funcionan como en Settings: consulta [Hacer flotar un panel junto a tu trabajo](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## El Persona Editor
 
 Al abrir una persona, el área de chat se reemplaza por el Persona Editor a página completa. El encabezado tiene:
