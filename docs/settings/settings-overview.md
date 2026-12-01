@@ -227,7 +227,7 @@ Marinara saves most settings on the server, so they follow you between browsers 
 
 1. You change a setting in **Settings**.
 2. About one second later, Marinara saves it to the server.
-3. Another browser that opens the same server loads those settings.
+3. Another browser that opens the same server loads those settings. One that is already open takes them when you come back to it from another app or browser tab.
 
 The newest change wins. If you open Marinara on a second device soon after a change, its older copy can replace your change. Wait a moment before you switch devices.
 

@@ -218,6 +218,9 @@ function parseServerSettingsValue(value: string): {
   return { settings: payload, updatedAt };
 }
 
+/** Coming back to the front more often than this asks the server again only once. */
+const RETURN_REFRESH_GAP_MS = 3_000;
+
 export function useSettingsSync() {
   useEffect(() => {
     let disposed = false;
@@ -285,7 +288,13 @@ export function useSettingsSync() {
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener(SETTINGS_PUSH_NOW_EVENT, handlePushNow);
 
-    void (async () => {
+    // `again`: the app came back to the front. Settings changed on another device (a visual style picked on the
+    // phone) are taken then, instead of only at the next reload (QC panel 2, p5-20). Only a newer server copy is
+    // taken, and never while this device has its own change waiting to be sent.
+    let hydrating = false;
+    const hydrate = async (again = false) => {
+      if (again && (!ready || hydrating || pushTimer)) return;
+      hydrating = true;
       try {
         const localSettings = pickSyncedSettings(useUIStore.getState());
         const localFingerprint = serializeSettings(localSettings);
@@ -296,6 +305,13 @@ export function useSettingsSync() {
 
         const data = await api.get<AppSettingsResponse>(SETTINGS_PATH);
         if (disposed) return;
+        if (again) {
+          if (pushTimer || pendingUpdatedAt !== null || !data.value) return;
+          const remoteUpdatedAt = parseServerSettingsValue(data.value).updatedAt;
+          if (remoteUpdatedAt === null || (localUpdatedAt !== null && remoteUpdatedAt <= localUpdatedAt)) return;
+          // What is applied below came from the server: it is not this device's change to send back.
+          ready = false;
+        }
         if (data.value) {
           try {
             const parsed = parseServerSettingsValue(data.value);
@@ -518,14 +534,27 @@ export function useSettingsSync() {
         }
       } catch {
         // Server unreachable at startup — run with local state only.
-        lastPushed = serialize();
+        if (!again) lastPushed = serialize();
       } finally {
+        hydrating = false;
         if (!disposed) {
           ready = true;
-          useUIStore.setState({ settingsSyncReady: true });
+          if (!useUIStore.getState().settingsSyncReady) useUIStore.setState({ settingsSyncReady: true });
         }
       }
-    })();
+    };
+    void hydrate();
+
+    let lastReturn = 0;
+    const handleReturn = () => {
+      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (now - lastReturn < RETURN_REFRESH_GAP_MS) return;
+      lastReturn = now;
+      void hydrate(true);
+    };
+    document.addEventListener("visibilitychange", handleReturn);
+    window.addEventListener("focus", handleReturn);
 
     return () => {
       flushNow();
@@ -533,6 +562,8 @@ export function useSettingsSync() {
       unsubscribe();
       window.removeEventListener("beforeunload", handleBeforeUnload);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      document.removeEventListener("visibilitychange", handleReturn);
+      window.removeEventListener("focus", handleReturn);
       window.removeEventListener(SETTINGS_PUSH_NOW_EVENT, handlePushNow);
     };
   }, []);

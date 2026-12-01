@@ -622,6 +622,9 @@ interface ChatWindowIntroProps {
   onChatWindowIntroOpenChange?: (open: boolean) => void;
 }
 
+/** Consecutive messages from the same speaker this far apart start a new group, with its own header and time. */
+const GROUP_BREAK_GAP_MS = 60 * 60_000;
+
 export const ChatArea = memo(function ChatArea({
   chatWindowIntroAllowed,
   onChatWindowIntroOpenChange,
@@ -2285,6 +2288,24 @@ const LocalChatArea = memo(function LocalChatArea({
     useUIStore.getState().setChatBackground(restoredUrl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat?.id]);
+
+  // The open chat's saved background changed under it (set on another device, then a refetch brought it in): show
+  // it, as a reload would (QC panel 2, p5-20). A change made here already shows, so it finds nothing to do.
+  const savedChatBackgroundUrl = chatBackgroundMetadataToUrl(chatMeta.background);
+  const followedSavedBackgroundRef = useRef<{ chatId: string | null; url: string | null }>({ chatId: null, url: null });
+  useEffect(() => {
+    if (!chat?.id) return;
+    const previous = followedSavedBackgroundRef.current;
+    followedSavedBackgroundRef.current = { chatId: chat.id, url: savedChatBackgroundUrl };
+    // A chat switch is the restore effect's.
+    if (previous.chatId !== chat.id || previous.url === savedChatBackgroundUrl) return;
+    const nextUrl =
+      savedChatBackgroundUrl ?? (chat.mode === "roleplay" ? useUIStore.getState().defaultRoleplayBackground : null);
+    if (useUIStore.getState().chatBackground === nextUrl) return;
+    restoredChatBackgroundRef.current = { ...restoredChatBackgroundRef.current, url: nextUrl, isSyncing: true };
+    useUIStore.getState().setChatBackground(nextUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chat?.id, savedChatBackgroundUrl]);
 
   // Persist background choice to chat metadata so it survives page refresh.
   // Catches all sources: manual picker, background agent, scene commands, slash commands.
@@ -4384,6 +4405,10 @@ const LocalChatArea = memo(function LocalChatArea({
     const curr = messages[i];
     if (startsNewAssistantBubble(curr)) return false;
     if (prev.role !== curr.role || prev.characterId !== curr.characterId) return false;
+    // A message written long after the one before it gets its own name and time: grouped with a turn from last week
+    // it showed no header at all, so there was no telling when it was written (QC panel 2, p5-02).
+    const gap = Date.parse(curr.createdAt) - Date.parse(prev.createdAt);
+    if (Number.isFinite(gap) && gap > GROUP_BREAK_GAP_MS) return false;
     // Break grouping when persona changes between consecutive user messages
     if (prev.role === "user" && curr.role === "user") {
       const prevExtra = typeof prev.extra === "string" ? JSON.parse(prev.extra) : (prev.extra ?? {});
