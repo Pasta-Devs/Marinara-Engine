@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { FREE_ACTIVITY } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 import { androidLocalAuthInjectHeaders } from "../../middleware/android-local-auth.js";
@@ -395,7 +396,7 @@ export function startServerAutonomousScheduler(app: FastifyInstance, multiplayer
           schedule,
           statusOverrides[characterId],
           nowInstant,
-          "free time",
+          FREE_ACTIVITY,
           promptNow,
         );
         if (status === "offline") {

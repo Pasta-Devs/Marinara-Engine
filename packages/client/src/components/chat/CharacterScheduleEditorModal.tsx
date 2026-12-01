@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Download, Plus, RefreshCw, Sparkles, Trash2, Upload } from "lucide-react";
 import {
   CONVERSATION_SCHEDULE_DAYS,
+  FREE_ACTIVITY,
   type ConversationMessageIntent,
   type ConversationPresenceStatus,
   type ScheduleBlock,
@@ -506,7 +507,7 @@ export function CharacterScheduleEditorModal({
       ...current,
       days: {
         ...current.days,
-        [day]: [...(current.days[day] ?? []), { time, activity: "Free time", status: "online" }],
+        [day]: [...(current.days[day] ?? []), { time, activity: FREE_ACTIVITY, status: "online" }],
       },
     }));
     setExpandedDay(day);

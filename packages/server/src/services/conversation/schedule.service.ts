@@ -237,7 +237,7 @@ export async function generateCharacterSchedule(
     `      { "time": "08:00-12:00", "activity": "working", "status": "dnd" },`,
     `      { "time": "12:00-13:00", "activity": "lunch break", "status": "idle" },`,
     `      { "time": "13:00-17:00", "activity": "working", "status": "dnd" },`,
-    `      { "time": "17:00-19:00", "activity": "free time", "status": "online" },`,
+    `      { "time": "17:00-19:00", "activity": "free", "status": "online" },`,
     `      { "time": "19:00-20:00", "activity": "dinner", "status": "idle" },`,
     `      { "time": "20:00-23:00", "activity": "relaxing", "status": "online" },`,
     `      { "time": "23:00-00:00", "activity": "getting ready for bed", "status": "idle" }`,

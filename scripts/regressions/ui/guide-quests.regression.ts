@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   ACHIEVEMENT_DEFINITION_BY_ID,
   ACHIEVEMENT_DIRECT_EVENT_IDS,
@@ -23,6 +24,9 @@ import {
   pickDeepDives,
   rankDeepDiveGroups,
 } from "../../../packages/client/src/lib/guide-quests.js";
+
+// The runner starts .ts checks in packages/server, so read repo files from the repo root, not the cwd.
+const repoRoot = join(import.meta.dirname, "..", "..", "..");
 
 // AI basics and Deep dives: every quest points at a real passage, has its strings, and ranks sensibly.
 assert.equal(AI_BASICS_QUESTS.length, 12, "twelve AI basics quests");
@@ -55,7 +59,7 @@ const plain = (text: string) =>
     .trim()
     .toLowerCase();
 for (const quest of GUIDE_QUESTS) {
-  const lines = readFileSync(`docs/${quest.guide}`, "utf8").split("\n");
+  const lines = readFileSync(join(repoRoot, "docs", quest.guide), "utf8").split("\n");
   let start = 0;
   let end = lines.length;
   if (quest.heading) {
@@ -78,7 +82,7 @@ for (const quest of GUIDE_QUESTS) {
 }
 
 // Every string is in en.json, word for word, and no text looks like markup to the locale checker.
-const en = JSON.parse(readFileSync("packages/client/src/localization/locales/en.json", "utf8")) as Record<
+const en = JSON.parse(readFileSync(join(repoRoot, "packages/client/src/localization/locales/en.json"), "utf8")) as Record<
   string,
   string
 >;

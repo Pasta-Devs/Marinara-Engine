@@ -1,4 +1,5 @@
 import {
+  FREE_ACTIVITY,
   getActiveStatusOverride,
   getEffectiveCurrentStatus,
   type ConversationStatusOverride,
@@ -134,7 +135,7 @@ async function applyCharacterStatusCommand(
   if (!status) {
     const meta = parseRecord((await args.chats.getById(args.chatId))?.metadata) ?? {};
     const scheduleNow = toZonedWallClockDate(now, resolveConversationTimeZone(meta));
-    status = getEffectiveCurrentStatus(presence.schedules[characterId], current, now, "free time", scheduleNow).status;
+    status = getEffectiveCurrentStatus(presence.schedules[characterId], current, now, FREE_ACTIVITY, scheduleNow).status;
   }
   const parsedMinutes = command.duration ? parseDuration(command.duration) : null;
   if (command.duration && parsedMinutes === null) {
@@ -200,7 +201,7 @@ function updateCurrentScheduleBlock(
         const idx = daySchedule.indexOf(block);
         daySchedule.splice(idx + 1, 0, {
           time: `${splitH}:${splitM}-${endStr}`,
-          activity: "free time",
+          activity: FREE_ACTIVITY,
           status: "online",
         });
       }

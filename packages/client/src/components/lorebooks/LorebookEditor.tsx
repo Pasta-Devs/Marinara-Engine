@@ -2545,9 +2545,9 @@ export function LorebookEditor() {
   // Phones and tablets: the page open inside the book (an entry, Book settings), for the crumb trail.
   const ovmDetailTitle =
     ovPanel === "book"
-      ? localizeUi("Book settings")
+      ? localizeUi("lorebook.editor.bookSettings")
       : ovPanel === "check"
-        ? localizeUi("Check lorebook")
+        ? localizeUi("lorebook.editor.lint.title")
         : ovPanel === "keyword"
           ? localizeUi("ui.lorebooks.lorebookeditor.keywordTest")
           : (entries.find((entry) => entry.id === expandedEntryId)?.name ?? "");
@@ -2589,15 +2589,15 @@ export function LorebookEditor() {
           {overhaulMobile ? null : (
             <button type="button" className="ov-btn" onClick={() => setExportDialogOpen(true)}>
               <Upload size={13} aria-hidden="true" />
-              {localizeUi("Export")}
+              {localizeUi("lorebook.editor.export")}
             </button>
           )}
           {overhaulMobile ? (
             <button
               type="button"
               className="ov-btn ov-btn--icon"
-              aria-label={localizeUi("Book settings")}
-              title={localizeUi("Book settings")}
+              aria-label={localizeUi("lorebook.editor.bookSettings")}
+              title={localizeUi("lorebook.editor.bookSettings")}
               onClick={() => openOvPanel("book")}
             >
               <SlidersHorizontal size={16} aria-hidden="true" />
@@ -2610,7 +2610,7 @@ export function LorebookEditor() {
               onClick={() => openOvPanel("book")}
             >
               <SlidersHorizontal size={13} aria-hidden="true" />
-              {localizeUi("Book settings")}
+              {localizeUi("lorebook.editor.bookSettings")}
             </button>
           )}
         </>
@@ -2620,7 +2620,7 @@ export function LorebookEditor() {
         ...(overhaulMobile
           ? [
               {
-                label: localizeUi("Check lorebook"),
+                label: localizeUi("lorebook.editor.lint.title"),
                 icon: <ListChecks size={13} aria-hidden="true" />,
                 onSelect: () => openOvPanel("check"),
               },
@@ -2630,7 +2630,7 @@ export function LorebookEditor() {
                 onSelect: () => openOvPanel("keyword"),
               },
               {
-                label: localizeUi("Export"),
+                label: localizeUi("lorebook.editor.export"),
                 icon: <Upload size={13} aria-hidden="true" />,
                 onSelect: () => setExportDialogOpen(true),
               },
@@ -2681,7 +2681,7 @@ export function LorebookEditor() {
         aria-expanded={ovBookOpen}
       >
         <ChevronDown size={14} aria-hidden="true" />
-        <strong>{localizeUi("Book settings")}</strong>
+        <strong>{localizeUi("lorebook.editor.bookSettings")}</strong>
         <span>{ovSummary}</span>
       </button>
       {ovBookOpen || overhaulMobile ? (
@@ -2802,7 +2802,7 @@ export function LorebookEditor() {
                     }
                   }}
                   onBlur={() => newTag.trim() && handleAddTags()}
-                  placeholder={localizeUi("tag…")}
+                  placeholder={localizeUi("ui.lorebooks.expandeddrawer.tag_34527a8")}
                 />
               </div>
             </div>
@@ -2814,7 +2814,7 @@ export function LorebookEditor() {
             )}
             {scopeSummary && !formIsGlobal && "text" in scopeSummary ? (
               <div className="ov-bk__field">
-                <span>{localizeUi("Scope")}</span>
+                <span>{localizeUi("lorebook.editor.scope")}</span>
                 <small className="ov-bk__note">{scopeSummary.text}</small>
               </div>
             ) : (
@@ -2866,7 +2866,7 @@ export function LorebookEditor() {
             </div>
           ) : null}
 
-          <p className="ov-bk__eyebrow">{localizeUi("Scanning")}</p>
+          <p className="ov-bk__eyebrow">{localizeUi("lorebook.editor.section.scanning")}</p>
           <div className="ov-bk__grid ov-bk__grid--five">
             {ovNumber(
               localizeUi("ui.lorebooks.lorebookeditor.scanDepth"),
@@ -2913,7 +2913,7 @@ export function LorebookEditor() {
             )}
           </div>
 
-          <p className="ov-bk__eyebrow">{localizeUi("Semantic search (embeddings)")}</p>
+          <p className="ov-bk__eyebrow">{localizeUi("ui.lorebooks.vectorizesection.semanticSearchEmbeddings")}</p>
           {/* Switches on one line, then the numbers in the same columns as Scanning, so the two sections read alike. */}
           <div className="ov-bk__grid ov-bk__grid--switches">
             {ovSwitch(localizeUi("ui.lorebooks.lorebookeditor.vectors"), "", !formExcludeFromVectorization, (value) =>
@@ -3919,12 +3919,12 @@ export function LorebookEditor() {
                     >
                       {overhaulHeader}
                       <div className="ov-lv__body">
-                        <aside className="ov-lv__left" aria-label={localizeUi("Entries")}>
-                          {overhaulMobile ? null : <p className="ov-vw__label">{localizeUi("Lorebook")}</p>}
+                        <aside className="ov-lv__left" aria-label={localizeUi("lorebook.editor.viewer.entries")}>
+                          {overhaulMobile ? null : <p className="ov-vw__label">{localizeUi("lorebook.editor.viewer.lorebook")}</p>}
                           <div className="ov-vw__tools" hidden={overhaulMobile}>
                             {(
                               [
-                                ["check", localizeUi("Check lorebook"), ListChecks],
+                                ["check", localizeUi("lorebook.editor.lint.title"), ListChecks],
                                 ["keyword", localizeUi("ui.lorebooks.lorebookeditor.keywordTest"), FlaskConical],
                               ] as const
                             ).map(([id, label, Icon]) => (
@@ -3942,7 +3942,7 @@ export function LorebookEditor() {
                           </div>
                           {/* The header already says "4 entries · ~25 tokens"; the list label doesn't repeat it (audit C7). */}
                           <p className="ov-vw__label">
-                            {localizeUi("Entries")}
+                            {localizeUi("lorebook.editor.viewer.entries")}
                             <HelpTooltip text={localizeUi("lorebook.editor.promptSpot.help")} wide />
                           </p>
                           <div className="ov-lv__entries">{ovEntriesBody}</div>
@@ -3953,7 +3953,7 @@ export function LorebookEditor() {
                               <button
                                 type="button"
                                 className="ovm-drill-page__back"
-                                aria-label={localizeUi("Back")}
+                                aria-label={localizeUi("common.back")}
                                 onClick={() => {
                                   setOvmDetail(false);
                                   setOvPanel(null);
@@ -3995,7 +3995,7 @@ export function LorebookEditor() {
                             hidden={overhaulMobile && ovPanel !== null}
                           />
                           {!expandedEntryId ? (
-                            <p className="ov-vw__pick">{localizeUi("Pick an entry on the left, or add one.")}</p>
+                            <p className="ov-vw__pick">{localizeUi("lorebook.editor.viewer.pickEntry")}</p>
                           ) : null}
                         </div>
                       </div>

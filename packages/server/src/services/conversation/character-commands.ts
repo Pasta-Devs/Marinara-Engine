@@ -6,7 +6,7 @@
 // the message is shown to the user.
 //
 // Supported commands:
-// - [schedule_update: status="online", activity="free time"]
+// - [schedule_update: status="online", activity="free"]
 // - [cross_post: target="group"] or [cross_post: target="CharName"]
 // - [selfie], [selfie: context="description of the selfie"], [selfie: "description"], or [selfie: description]
 // - [memory: target="CharName", summary="description of the memory"]

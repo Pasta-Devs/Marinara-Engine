@@ -54,7 +54,7 @@ This makes a new chat from a `.jsonl` file saved by Marinara or exported from Si
 
 You see "Imported N messages", and Marinara opens the new chat. For SillyTavern files in more depth, see [Importing from SillyTavern](../data/importing-from-sillytavern.md).
 
-If it did not work: a small message at the bottom of the screen reads **Import failed** with the reason. Check that the file ends in `.jsonl`.
+If it did not work: a small message at the bottom of the screen reads **Import failed** with the reason. Check that the file ends in `.jsonl`. A file that is not a chat (a character card or a preset, for example) is refused with `That file isn't a chat.` and nothing is imported.
 
 ## Import a chat as a new branch
 

@@ -14,6 +14,7 @@ import { createLLMProvider } from "../services/llm/provider-registry.js";
 import { withConnectionFallbackProvider } from "../services/llm/connection-fallback-provider.js";
 import {
   CONVERSATION_SCHEDULE_DAYS,
+  FREE_ACTIVITY,
   PROVIDERS,
   isChatProvider,
   localAuthProviderBaseUrl,
@@ -236,7 +237,7 @@ function resolveLongAbsenceCandidate(
         schedule,
         statusOverrides[characterId],
         now,
-        "free time",
+        FREE_ACTIVITY,
         scheduleNow,
       );
       return status !== "offline";
@@ -817,7 +818,7 @@ export async function conversationRoutes(app: FastifyInstance) {
           fullSchedule,
           statusOverrides[charId],
           nowInstant,
-          "free time",
+          FREE_ACTIVITY,
           scheduleNow,
         );
         // The card used above is a chat projection. Persist runtime state only,
@@ -935,7 +936,7 @@ export async function conversationRoutes(app: FastifyInstance) {
         schedule,
         statusOverrides[charId],
         now,
-        "free time",
+        FREE_ACTIVITY,
         scheduleNow,
       );
       if (scheduleNeedsRefresh(schedule, scheduleNow) && charData?.extensions?.conversationScheduleAutoRenew === true) {
@@ -1041,7 +1042,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     for (const cid of meta.multiplayer ? [] : characterIds) {
       const schedule = schedules[cid];
       if (!schedule) continue;
-      const { status } = getEffectiveCurrentStatus(schedule, statusOverrides[cid], nowInstant, "free time", promptNow);
+      const { status } = getEffectiveCurrentStatus(schedule, statusOverrides[cid], nowInstant, FREE_ACTIVITY, promptNow);
       const charRow = await chars.getById(cid);
       if (!charRow) continue;
       const charData = JSON.parse(charRow.data as string);
@@ -1187,7 +1188,7 @@ export async function conversationRoutes(app: FastifyInstance) {
           schedule,
           statusOverrides[cid],
           nowInstant,
-          "free time",
+          FREE_ACTIVITY,
           promptNow,
         );
         return status !== "offline";
@@ -1269,7 +1270,7 @@ export async function conversationRoutes(app: FastifyInstance) {
       schedule,
       statusOverrides[characterId],
       now,
-      "free time",
+      FREE_ACTIVITY,
       scheduleNow,
     );
     const delayMs = getBusyDelay(status, schedule);
