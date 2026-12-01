@@ -660,14 +660,36 @@ function findTopHit<T extends CommandCenterPresentableResult>(
   const pinned = ranked.find((result) => groupOf(result) === "top-hit");
   if (pinned) return pinned;
   const name = (result: T) => normalizeTextForMatch(result.title);
+  const exact = (result: T) => name(result) === typed;
+  const prefix = (result: T) => name(result).startsWith(typed);
+  const word = (result: T) => name(result).includes(` ${typed}`);
+  // The open chat's own rows (its tools, "This chat's settings", verb rows) may be the Top hit too, when their title
+  // names the typed text; a switch or choice never is, since the Top hit is what Enter opens.
+  const own = ranked.filter((result) => CHAT_OWN_GROUPS.includes(groupOf(result)) && result.control === undefined);
   // A title that starts with the text beats one where only a later word does:
   // "persona" leads with Persona library, not Show Characters in Persona Pickers.
   // An exact title beats a longer title it only starts: "settings" is Settings, not Settings profiles
   // (QC panel 3 AX17), whatever was used more lately.
-  const candidate =
-    eligible.find((result) => name(result) === typed) ??
-    eligible.find((result) => name(result).startsWith(typed)) ??
-    eligible.find((result) => name(result).includes(` ${typed}`));
+  // In a chat, its own tool is a better answer than one setting deep in another page: "prompt" is the chat's Peek
+  // prompt, not Media's Prompt Overrides (QC fix round 3). A page ("lorebook" for Lorebooks) still comes first.
+  const isPage = (result: T) => result.category !== "settings";
+  let candidate =
+    eligible.find(exact) ??
+    own.find(exact) ??
+    own.find(prefix) ??
+    eligible.find((result) => prefix(result) && isPage(result)) ??
+    own.find(word) ??
+    eligible.find(prefix) ??
+    eligible.find(word);
+  // Verb rows ("Remove Eliza from this chat") score above any title match: one of them that names the text and
+  // outscored the pick is the Top hit instead.
+  const strongerOwn = own
+    .filter((result) => result !== candidate && (prefix(result) || word(result)))
+    .reduce<T | undefined>(
+      (best, result) => ((result.score ?? 0) > (best?.score ?? -Infinity) ? result : best),
+      undefined,
+    );
+  if (strongerOwn && candidate && (strongerOwn.score ?? 0) > (candidate.score ?? 0)) candidate = strongerOwn;
   if (!candidate) return null;
   // ST-11: an exact title is lifted above a Feature row too (see presentCommandCenterResults).
   if (name(candidate) === typed && ranked.some((result) => groupOf(result) === "features")) return candidate;
@@ -759,29 +781,14 @@ export function presentCommandCenterResults<T extends CommandCenterPresentableRe
   const baseGroupOrder = isQuestionShaped(options.query)
     ? COMMAND_CENTER_QUESTION_GROUP_ORDER
     : COMMAND_CENTER_SEARCH_GROUP_ORDER;
-  // ST-11: a row named exactly what was typed (a chat called "Seraphina - checkpoint 1") leads, above a
-  // feature row that only matched a word inside it ("checkpoint").
-  const exactTopHit =
-    topHit !== null && normalizeTextForMatch(topHit.title) === normalizeTextForMatch(options.query.trim());
-  const exactOrder = exactTopHit
-    ? baseGroupOrder.flatMap((id) => (id === "features" ? (["top-hit", id] as const) : id === "top-hit" ? [] : [id]))
+  // The Top hit is always the first row (QC fix round 3: "prompt" listed the Feature rows above it). The open chat's
+  // own rows follow it (QC panel 3 p6-03, p7-11: "agents" put the chat's agents switch above the Agents page), and
+  // one of them that matched better than any other row is the Top hit itself (see findTopHit). ST-11: so a row
+  // named exactly what was typed (a chat called "Seraphina - checkpoint 1") leads a feature row that matched one
+  // word inside it ("checkpoint").
+  const groupOrder: readonly CommandCenterResultGroupId[] = topHit
+    ? ["top-hit", ...baseGroupOrder.filter((id) => id !== "top-hit")]
     : baseGroupOrder;
-  // QC panel 3 (p6-03, p7-11): the open chat's own rows ("Agents in this chat", "This chat's settings") lead only
-  // when one of them matched better than the Top hit. Otherwise "agents" put the chat's agents switch above the
-  // Agents page and "settings" put Prompt Preset above Settings. Verb rows ("Remove Eliza from this chat") score
-  // above any title match, so they still lead.
-  const outranksTopHit = (id: CommandCenterResultGroupId) =>
-    (groups.get(id) ?? []).some((result) => (result.score ?? 0) > (topHit?.score ?? 0));
-  const yielding = new Set(topHit ? CHAT_OWN_GROUPS.filter((id) => groups.has(id) && !outranksTopHit(id)) : []);
-  const groupOrder = yielding.size
-    ? exactOrder.flatMap((id) =>
-        yielding.has(id)
-          ? []
-          : id === "top-hit"
-            ? (["top-hit", ...CHAT_OWN_GROUPS.filter((own) => yielding.has(own))] as const)
-            : [id],
-      )
-    : exactOrder;
   const presentedGroups = groupOrder.flatMap((id) => {
     const groupResults = groups.get(id);
     if (!groupResults) return [];

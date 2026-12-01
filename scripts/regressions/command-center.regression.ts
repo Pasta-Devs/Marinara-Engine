@@ -4842,7 +4842,8 @@ console.info("Command Center regression checks passed.");
     ],
     { query: "eliza" },
   );
-  assert.equal(intent.groups[0]?.id, "current-work", "a verb row still leads");
+  assert.equal(intent.results[0]?.id, "action:detach-from-chat:character:eliza", "a verb row still leads");
+  assert.equal(intent.groups[0]?.id, "top-hit", "as the Top hit, which is always first");
   assert.equal(pickDefaultOmnibarRow(agents.results)?.id, "agents");
   assert.equal(
     pickDefaultOmnibarRow([
