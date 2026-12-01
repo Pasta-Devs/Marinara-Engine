@@ -148,7 +148,7 @@ If the test fails, Marinara shows a message that says why. The most common cause
 | **Reroll past the newest swipe** | Editing & Swipes | Makes a new reply when you swipe past the newest one. |
 | **Guide swipes/regens with chat input** | Editing & Swipes | Uses your draft as direction when you regenerate. |
 | **Show swipe arrows from the first reply (Conversation)** / **(Roleplay)** | Editing & Swipes | Shows the swipe arrows and the counter from the first reply. When off, they show only after you regenerate. |
-| **Ask before Regenerate on touch screens** | Editing & Swipes | On a phone or tablet, Regenerate asks "Generate a new reply?" first. **Generate, don't ask again** in that question turns it off. |
+| **Ask before Regenerate on touch screens** | Editing & Swipes | On a phone or tablet, the next Regenerate or new swipe asks "Generate a new reply?" once. Picking **Generate** turns this off again. |
 
 **Swipe gestures on touch screens** is in **Settings → Shortcuts → Touch Gestures**. See [The Shortcuts tab](#the-shortcuts-tab).
 

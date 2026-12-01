@@ -2602,7 +2602,7 @@ function GeneralSettings() {
             label={localizeUi("settings.controls.confirmTouchRegenerate.label")}
             checked={confirmTouchRegenerate}
             onChange={setConfirmTouchRegenerate}
-            help={localizeUi("settings.controls.confirmTouchRegenerate.help")}
+            help={localizeUi("settings.controls.confirmTouchRegenerate.helpOnce")}
           />
         </div>
       </SettingsSection>
