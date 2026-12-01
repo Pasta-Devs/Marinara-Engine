@@ -1119,7 +1119,7 @@ try {
       assert.equal(onZero.abortController.signal.aborted, false, "an earlier swipe keeps its number and its agents");
       assert.equal(onOther.abortController.signal.aborted, false, "another message's agents go on");
 
-      const kept = run(reply.id, 1);
+      const kept = unwindsLate(run(reply.id, 1));
       runs.set(chat.id, new Set([kept]));
       const others = await app.inject({
         method: "DELETE",
@@ -1127,6 +1127,35 @@ try {
       });
       assert.equal(others.statusCode, 200, others.body);
       assert.equal(kept.abortController.signal.aborted, true, "the kept swipe moves down to 0, so its agents stop");
+
+      // An agent retry that has read the chat but not yet named its swipe would keep the numbers from before the
+      // delete, so the delete waits for it: refused, nothing deleted.
+      await chats.addSwipe(reply.id, "swipe again");
+      const pending = {
+        abortController: new AbortController(),
+        messageId: null,
+        swipeIndex: null,
+        targetPending: true,
+      };
+      runs.set(chat.id, new Set([pending as never]));
+      const waiting = await app.inject({
+        method: "DELETE",
+        url: `/api/chats/${chat.id}/messages/${reply.id}/swipes/0`,
+      });
+      assert.equal(waiting.statusCode, 409, "a retry still naming its swipe refuses the delete");
+      assert.equal(pending.abortController.signal.aborted, false, "and is left to run");
+      assert.equal((await chats.getSwipes(reply.id)).length, 2, "nothing is deleted");
+
+      // A cancelled run still registered after the wait could still land its write after the renumbering: refused.
+      const stuck = run(reply.id, 1);
+      runs.set(chat.id, new Set([stuck]));
+      const timedOut = await app.inject({
+        method: "DELETE",
+        url: `/api/chats/${chat.id}/messages/${reply.id}/swipes/0`,
+      });
+      assert.equal(timedOut.statusCode, 409, "a cancelled run that has not unwound refuses the delete");
+      assert.equal(stuck.abortController.signal.aborted, true, "it was cancelled");
+      assert.equal((await chats.getSwipes(reply.id)).length, 2, "nothing is deleted");
     } finally {
       await app.close();
     }

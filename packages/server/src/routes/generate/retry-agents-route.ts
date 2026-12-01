@@ -4760,6 +4760,8 @@ export type ActiveAgentRun = {
   backendUrl: string | null;
   messageId: string | null;
   swipeIndex: number | null;
+  /** #9999: a retry that has read the chat but not yet named its message and swipe; a swipe delete waits for it. */
+  targetPending?: boolean;
 };
 
 export async function runRetrySetupPhase<T>(signal: AbortSignal, operation: () => Promise<T>): Promise<T> {
@@ -4926,6 +4928,7 @@ export async function registerRetryAgentsRoute(
       backendUrl: null,
       messageId: null,
       swipeIndex: null,
+      targetPending: true,
     };
     const runs = activeAgentRuns.get(chatId) ?? new Set<ActiveAgentRun>();
     runs.add(activeAgentRun);
@@ -5030,6 +5033,7 @@ export async function registerRetryAgentsRoute(
       let retrySwipeIndex = (rangeTarget ?? lastAssistant)?.activeSwipeIndex ?? 0;
       activeAgentRun.messageId = retryMessageId || null;
       activeAgentRun.swipeIndex = retryMessageId ? retrySwipeIndex : null;
+      activeAgentRun.targetPending = false;
 
       const activeMusicPlayerSource =
         musicPlayerEnabled === false

@@ -4857,14 +4857,22 @@ export async function chatsRoutes(app: FastifyInstance) {
    * and the delete waits (a bounded while) for them to unwind, so a write already on its way lands before the refs are
    * renumbered and moves with them. A request still in activeGenerations is not one of them: a reply not saved yet has
    * no swipe, and Conversation and Game requests run their agents there until they end. The delete is refused then
-   * (false), as generate refuses a second request, after the same wait for one already stopped.
+   * (false), as generate refuses a second request, after the same wait for one already stopped. It is refused too
+   * while an agent retry has read the chat but not yet named its swipe (its numbers would be the ones before the
+   * delete), and when a cancelled run is still registered after the wait (its write could still land after the
+   * renumbering).
    */
   const cancelAgentRunsFromSwipe = async (chatId: string, messageId: string, from: number) => {
     const { activeGenerations, activeAgentRuns } = app as unknown as {
       activeGenerations?: Map<string, { abortController: AbortController }>;
       activeAgentRuns?: Map<
         string,
-        Set<{ abortController: AbortController; messageId: string | null; swipeIndex: number | null }>
+        Set<{
+          abortController: AbortController;
+          messageId: string | null;
+          swipeIndex: number | null;
+          targetPending?: boolean;
+        }>
       >;
     };
     const stopped = activeGenerations?.get(chatId);
@@ -4877,6 +4885,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       await sleep(100);
     }
     if (activeGenerations?.has(chatId)) return false;
+    if ([...(activeAgentRuns?.get(chatId) ?? [])].some((run) => run.targetPending)) return false;
     const cancelled = [...(activeAgentRuns?.get(chatId) ?? [])].filter(
       (run) => run.messageId === messageId && (run.swipeIndex ?? 0) >= from,
     );
@@ -4888,10 +4897,10 @@ export async function chatsRoutes(app: FastifyInstance) {
     while (cancelled.some((run) => activeAgentRuns?.get(chatId)?.has(run)) && performance.now() < deadline) {
       await sleep(100);
     }
-    return true;
+    return !cancelled.some((run) => activeAgentRuns?.get(chatId)?.has(run));
   };
   const generationRunning = (reply: FastifyReply) =>
-    reply.status(409).send({ error: "Wait for the current generation to finish before deleting a swipe." });
+    reply.status(409).send({ error: "Wait for the current generation or agents to finish before deleting a swipe." });
 
   // Delete a swipe without deleting the parent message
   app.delete<{ Params: { chatId: string; messageId: string; index: string } }>(
