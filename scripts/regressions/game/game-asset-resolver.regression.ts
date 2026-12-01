@@ -2,7 +2,6 @@
 // a generated clip's prompt, matching by meaning with an embedding model when that setting is on (vectors kept by
 // content), the client's prefetch of those matches, and a Roleplay [sound] cue taking a library clip before it
 // generates one.
-// regression-layout: source-path it imports a fresh copy of the client resolver module to call it; it reads no source as text.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -309,8 +308,8 @@ try {
       name: "a setting read that never answers holds a turn no longer than the match deadline",
       run: async () => {
         // A fresh copy of the module, which has not read the setting yet.
-        const modulePath = "../../../packages/client/src/lib/asset-fuzzy-match.js";
-        const fresh = (await import(`${modulePath}?stalled-setting`)) as typeof client;
+        const fresh =
+          (await import("../../../packages/client/src/lib/asset-fuzzy-match.js?stalled-setting")) as typeof client;
         const manifest = buildAssetManifest().assets;
         const originalFetch = globalThis.fetch;
         const originalSetTimeout = globalThis.setTimeout;
