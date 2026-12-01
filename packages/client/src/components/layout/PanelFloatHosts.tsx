@@ -52,6 +52,9 @@ const DEFINITIONS: Record<FloatPanelId, PanelFloatDefinition> = {
   characters: { dataComponent: "CharactersFloat", startRect: centredStart("characters", 50, 44) },
   personas: { dataComponent: "PersonasFloat", startRect: centredStart("personas", 50, 44) },
   lorebooks: { dataComponent: "LorebooksFloat", startRect: centredStart("lorebooks", 50, 44) },
+  // Wide enough for its second column (a Connection's Jobs, a device, the other Models: WIDE_PANEL_PX).
+  connections: { dataComponent: "ConnectionsFloat", startRect: centredStart("connections", 54, 44) },
+  agents: { dataComponent: "AgentsFloat", startRect: centredStart("agents", 50, 44) },
 };
 
 function PanelFloatHostFor({ id }: { id: FloatPanelId }) {

@@ -19,6 +19,7 @@ const {
   selectPanelFloat,
   selectFloatInFront,
   selectFloatZIndex,
+  FLOAT_PANEL_IDS,
   selectPanelFloatOpen,
   selectPanelInView,
   selectSettingsInView,
@@ -169,7 +170,12 @@ assert.equal(lorebooks().zone, "right", "a closed panel keeps its saved zone unt
 ui().vacatePanelFloatZone("characters", "max");
 assert.equal(characters().zone, "right", "another zone leaves the others alone");
 
-assert.equal(selectFloatZIndex(ui(), "characters", 70), 64, "docked, it sits below every free window (#10047)");
+assert.equal(
+  selectFloatZIndex(ui(), "characters", 70),
+  70 - FLOAT_PANEL_IDS.length - 1,
+  "docked, it sits below every free window (#10047)",
+);
+assert.ok(70 - FLOAT_PANEL_IDS.length - 1 > 50, "and still above the phone sheets and backdrops (#10065)");
 useUIStore.setState((s) => ({
   panelFloats: { ...s.panelFloats, characters: { ...s.panelFloats.characters!, zone: null } },
 }));

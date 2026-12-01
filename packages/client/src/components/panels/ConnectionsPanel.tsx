@@ -50,7 +50,7 @@ import { starAnchorOf, useHiddenModelIds, useModelStar } from "../../hooks/use-m
 import { useDeviceSetup, type DeviceItem } from "../../hooks/use-device-setup";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import { useChatStore } from "../../stores/chat.store";
-import { useUIStore } from "../../stores/ui.store";
+import { selectPanelShown, useUIStore } from "../../stores/ui.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { cn } from "../../lib/utils";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
@@ -205,8 +205,8 @@ export function ConnectionsPanel() {
   const modelStar = useModelStar();
   const hiddenIds = useHiddenModelIds();
   const openModal = useUIStore((s) => s.openModal);
-  // The right panel keeps visited panels mounted while closed, so a page's Back layer needs the panel on screen.
-  const panelShowing = useUIStore((s) => s.rightPanelOpen && s.rightPanel === "connections");
+  // The panel stays mounted while closed, so a page's Back layer needs it on screen: in the sidebar or its window.
+  const panelShowing = useUIStore((s) => selectPanelShown(s, "connections"));
   const collapsedConnections = useUIStore((s) => s.connectionsCollapsed);
   const accountManualOrder = useUIStore((s) => s.libraryManualOrders?.connection);
   const toggleConnectionCollapsed = useUIStore((s) => s.toggleConnectionCollapsed);
