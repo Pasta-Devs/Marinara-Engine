@@ -36,11 +36,13 @@ import { appendImagePromptInstructions, formatOptionalVideoOffer } from "./image
 import {
   attachWriterReferencePictures,
   logWriterReferenceAttach,
+  readWriterReferenceNames,
   readWriterReferencePayload,
   withWriterReferenceFallback,
   writerVisionKey,
 } from "../image/writer-reference-pictures.js";
 import { isRecord } from "../../utils/large-json.js";
+import { illustratorCastNameMatches } from "../image/illustrator-references.js";
 
 const DEFAULT_MANUAL_ILLUSTRATION_MAX_TOKENS = 1_800;
 const MANUAL_ILLUSTRATION_SYSTEM_PROMPT = [
@@ -226,6 +228,8 @@ function appendConversationMessage(messages: ChatMessage[], role: "user" | "assi
  * into per-character captions instead of the server appending them to the prompt.
  * Without captions the server appends the appearance, so the writer gets only the
  * negative tags, which nobody else places (#10009).
+ * An `[illustrate: characters="…"]` cast narrows both to the named cards; the persona
+ * comes in only when named, like its reference picture and appended appearance.
  */
 export function buildManualIllustratorCharacterPromptInstruction(
   context: AgentContext,
@@ -233,19 +237,25 @@ export function buildManualIllustratorCharacterPromptInstruction(
   attachCardAppearance: boolean,
 ): string | undefined {
   if (!attachCardAppearance) return characterPromptInstruction || undefined;
+  // Matched like the reference pictures for the same cast, so "Raven" still names "Raven Blackwood".
+  const namedCast = readWriterReferenceNames(context.memory).filter((name) => name.trim().length > 0);
+  const inCast = (name: string, kind: "character" | "persona") =>
+    namedCast.length === 0 || namedCast.some((requested) => illustratorCastNameMatches(requested, name, kind));
   const sources = [
-    ...context.characters.map((char) =>
-      // #7053 override else card appearance; #10061 the worn outfit on its own line.
-      buildWriterAppearanceSource({
-        name: char.name,
-        memory: context.memory,
-        entityId: char.id,
-        appearance: char.appearance,
-        outfitTags: char.wardrobeOutfitTags,
-        outfitLine: char.outfit,
-      }),
-    ),
-    ...(context.persona
+    ...context.characters
+      .filter((char) => inCast(char.name, "character"))
+      .map((char) =>
+        // #7053 override else card appearance; #10061 the worn outfit on its own line.
+        buildWriterAppearanceSource({
+          name: char.name,
+          memory: context.memory,
+          entityId: char.id,
+          appearance: char.appearance,
+          outfitTags: char.wardrobeOutfitTags,
+          outfitLine: char.outfit,
+        }),
+      ),
+    ...(context.persona && inCast(context.persona.name, "persona")
       ? [
           // Personas are keyed by their own id, like characters (#7053); it lives on memory.
           buildWriterAppearanceSource({

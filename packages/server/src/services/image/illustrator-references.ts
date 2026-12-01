@@ -366,6 +366,25 @@ function textContainsAlias(normalizedText: string, alias: string): boolean {
   return new RegExp(`(?:^| )${alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?: |$)`).test(normalizedText);
 }
 
+/**
+ * Whether a name from a named cast (`[illustrate: characters="…"]`) points at this card or persona, with the
+ * alias rules `resolveIllustratorCharacterReferences` uses for requested names: "Raven" names "Raven Blackwood".
+ */
+export function illustratorCastNameMatches(
+  requestedName: string,
+  name: string,
+  kind: "character" | "persona",
+): boolean {
+  const requested = normalizeReferenceName(requestedName);
+  if (!requested) return false;
+  return buildNameAliases(name).some(
+    (alias) =>
+      alias === requested ||
+      textContainsAlias(requested, alias) ||
+      (kind === "character" && textContainsAlias(alias, requested)),
+  );
+}
+
 function characterRowToSource(row: CharacterRowLike, sourceOrder: number): CharacterReferenceSource | null {
   const data = parseRecord(row.data);
   const extensions = parseRecord(data.extensions);
