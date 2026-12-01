@@ -281,6 +281,7 @@ export * from "./utils/character-description-split.js";
 export * from "./utils/character-duplicates.js";
 export * from "./utils/character-tag-edits.js";
 export * from "./utils/greeting-image-bake.js";
+export * from "./utils/card-greetings.js";
 export * from "./utils/text-matching.js";
 export * from "./utils/chat-search-query.js";
 export * from "./utils/chat-stats.js";

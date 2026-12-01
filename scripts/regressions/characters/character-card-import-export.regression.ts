@@ -95,6 +95,17 @@ assert.equal(
   portableIdentity.data.description,
   "re-exporting a compatible card must not duplicate the merged identity fields",
 );
+// A greeting added and left empty would be a blank swipe in other apps (QC panel 3, p3-13).
+{
+  const exported = buildCompatibleCharacterExport({
+    description: "",
+    alternate_greetings: ["Hello", "", "  \n"],
+    group_only_greetings: ["", "Hi all"],
+    extensions: {},
+  }).data as Record<string, unknown>;
+  assert.deepEqual(exported.alternate_greetings, ["Hello"], "blank alternate greetings stay out of exports");
+  assert.deepEqual(exported.group_only_greetings, ["Hi all"], "blank group-only greetings stay out of exports");
+}
 assert.equal(
   buildCompatibleCharacterExport({ description: "Unchanged", extensions: {} }).data.description,
   "Unchanged",

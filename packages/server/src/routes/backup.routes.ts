@@ -76,6 +76,7 @@ import {
   PROFESSOR_MARI_ID,
   readImportTagOptions,
   restoreBakedGreetingImages,
+  withoutBlankGreetings,
   withImportTags,
   type ImportTagOptions,
   normalizeNameAliases,
@@ -592,7 +593,7 @@ async function buildCompatibleProfileZip(app: FastifyInstance) {
       exportBudget,
     );
     // Compatible cards carry no gallery, so baked greeting images go back to their web links (#7221).
-    const charData = embedded ? restoreBakedGreetingImages(embedded) : embedded;
+    const charData = embedded ? withoutBlankGreetings(restoreBakedGreetingImages(embedded)) : embedded;
     if (charData?.extensions && typeof charData.extensions === "object") delete charData.extensions.bakedGreetingImages;
     zip.addFile(
       uniqueExportName(

@@ -33,6 +33,7 @@ import {
   isEmptyCharacterTagEdit,
   GREETING_IMAGE_BAKE_MAX_PER_REQUEST,
   restoreBakedGreetingImages,
+  withoutBlankGreetings,
   imageConnectionMakesTransparentPicture,
   imageConnectionUsesTransparencyTags,
   NOVELAI_TRANSPARENCY_TAGS,
@@ -1318,8 +1319,9 @@ export function buildCompatibleCharacterExport(
   sprites: Array<{ filename: string; data: string }> = [],
   { keepOnboarding = false, spriteCatalog }: { keepOnboarding?: boolean; spriteCatalog?: unknown } = {},
 ) {
-  // Compatible cards carry no gallery, so baked greeting images go back to their web links.
-  data = data ? restoreBakedGreetingImages(data) : data;
+  // Compatible cards carry no gallery, so baked greeting images go back to their web links. A blank greeting would
+  // be a blank swipe in other apps (QC panel 3, p3-13).
+  data = data ? withoutBlankGreetings(restoreBakedGreetingImages(data)) : data;
   const extensions = { ...parseCharacterDataRecord(data?.extensions) };
   extensions.cardFieldAlternatives = cardFieldAlternativesForExport(extensions.cardFieldAlternatives);
   delete extensions.bakedGreetingImages;
