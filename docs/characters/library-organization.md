@@ -16,6 +16,10 @@ The full library keeps your selected card, sort order and scroll position when y
 
 Each row shows the avatar, name, an optional title line, the creator and version, up to 3 tags, and a rough token estimate. A small star badge marks a favorite. Hover a row to see **Duplicate** and **Delete**. If you have many characters, click **Load more** at the bottom to load the next page.
 
+### Float the Characters panel (computer)
+
+Click **Float Characters** in the panel's header (the picture-in-picture button), or pull the header firmly, to open the panel in its own window beside your work. Stretched wide, the list shows its rows in two columns, and three in a very wide window. Moving, docking and closing work as for Settings: see [Float a panel beside your work](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## Search
 
 Type in the search box at the top. The placeholder reads **Search characters/tags**. Plain text matches a character's name, title, description and tags, ignoring case. Typing `knight` shows every character with "knight" in any of those.

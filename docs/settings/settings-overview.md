@@ -61,18 +61,23 @@ The panel has six tabs. Each tab has its own sections.
 - **Storage Optimization**
 - **Danger Zone**
 
-### Float Settings beside your work (computer)
+### Float a panel beside your work (computer)
+
+Settings, **Characters**, **Personas**, **Lorebooks** and **Presets** can each float in their own window. They all work the same way; Settings is the example here.
 
 Settings opens in the sidebar. To give it more room, click **Float Settings** in its header (the picture-in-picture button). The button shows when the app window is at least 1024 pixels wide and the app is not in its phone layout. The first time, Settings docks where the sidebar was; drag its header to pull it out as a window.
 
-You can also pull Settings straight out of the sidebar: drag its header firmly. It holds on at first, then tears off into a window under your pointer. Let go before it tears and it springs back. Torn off by mistake? Drop it back on the sidebar's edge before you let go, and it returns to the sidebar.
+You can also pull Settings straight out of the sidebar: drag its header firmly. It holds on at first, then tears off into a window under your pointer. Let go before it tears and it springs back. Torn off by mistake? Bring it back to where you started pulling and let go, or drop it on the sidebar's edge, and it returns to the sidebar.
 
 - Drag its header to move it. Drag an edge or a corner to resize it.
 - Drop it at the left or right edge of the screen to dock it there: the app makes room for it. Drag its inner edge to change how wide it is. Drop it at the top edge to fill the screen below the top bar, up to the sidebar while the sidebar is open. Drag its edge over the sidebar if you want it bigger. An outline shows where it will land. With [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer) docked on the same side, she keeps the edge and Settings docks next to her. While she is docked, her inner edge counts as the screen edge, and Settings never slides behind her.
-- A wide window shows the six tabs in one row and the sections in two columns.
-- The gear icon and every link into Settings open the floating window, where you left it. Press <kbd>Esc</kbd> inside it, or click **X**, to close it. In a text field that has text, <kbd>Esc</kbd> stays with the field: click **X**, or leave the field first.
-- Click **Dock Settings back into the sidebar** (the same button) to return it to the sidebar. **Reset Appearance** (**Settings → Appearance**) does this too.
-- In a window narrower than 1024 pixels, or when the app uses its phone layout, Settings opens in the sidebar. It floats again once the window is at least 1024 pixels wide and the app is out of its phone layout.
+- A wide window shows the six tabs in one row and the sections in two columns. The lists in Characters, Personas, Lorebooks and Presets show their rows in two columns, and three in a very wide window.
+- Several panels can float at once. Click a window to bring it to the front.
+- Each screen edge holds one panel. Drop a panel on an edge another panel holds, or open one that was docked there, and the other panel slides off the edge into its own window. Prof. Mari keeps her edge: a panel docks next to her.
+- The gear icon and every link into Settings open the floating window, where you left it. The top-bar buttons of the other panels do the same. Press <kbd>Esc</kbd> inside it, or click **X**, to close it. In a text field that has text, <kbd>Esc</kbd> stays with the field: click **X**, or leave the field first.
+- Click **Dock Settings back into the sidebar** (the same button) to return it to the sidebar. **Reset Appearance** (**Settings → Appearance**) does this for every panel.
+- Floating and docking keep your place: the search, the open folders and the scroll position stay as they were.
+- In a window narrower than 1024 pixels, or when the app uses its phone layout, the panels open in the sidebar. They float again once the window is at least 1024 pixels wide and the app is out of its phone layout.
 
 ## The General tab
 
