@@ -86,7 +86,7 @@ With several chats selected, dragging one moves the whole selection. Chats outsi
 
 ### Find a chat by name
 
-Each tab has a search box. Its placeholder is **Search conversations**, **Search roleplays** or **Search games**. Type a word. It matches chat names, tags and character names, not message text.
+Each tab has a search box. Its placeholder is **Search conversations**, **Search roleplays** or **Search games**. Type a word. It matches chat names, tags and character names, not message text. When nothing matches, the list offers **Search all chats for "…"**, which looks for your words inside the messages of every chat.
 
 ### Filter by tag
 

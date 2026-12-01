@@ -1683,6 +1683,7 @@
   "chatInsights.search.loadMore": "Load more",
   "chatInsights.search.noMatches": "No messages match.",
   "chatInsights.search.open": "Search all chats",
+  "chatInsights.search.openFor": "Search all chats for “{{query}}”",
   "chatInsights.search.openResult": "Open {{chat}} at message {{number}}",
   "chatInsights.search.partial": "Some older chats were not searched yet; narrow the search to reach them.",
   "chatInsights.search.placeholder": "Search all chats...",
