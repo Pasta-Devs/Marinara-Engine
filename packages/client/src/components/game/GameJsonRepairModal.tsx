@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Braces, CheckCircle2, RotateCcw, Wand2 } from "lucide-react";
 import { toast } from "sonner";
-import { api, type JsonRepairRequest } from "../../lib/api-client";
+import { findMissingGameSetupFields } from "@marinara-engine/shared";
+import { api, type JsonRepairKind, type JsonRepairRequest } from "../../lib/api-client";
 import { cn } from "../../lib/utils";
 import { GAME_DIALOG_CLASS } from "../../lib/chat-widget-colors";
 import { Modal } from "../ui/Modal";
@@ -31,12 +32,27 @@ function extractJsonCandidate(raw: string): string {
   return cleaned.trim();
 }
 
-function validateJson(raw: string): { valid: true; parsed: unknown } | { valid: false; error: string } {
+type JsonCheck =
+  | { valid: true; parsed: unknown }
+  | { valid: false; error: string; parsed?: undefined; missing?: undefined }
+  | { valid: false; parsed: unknown; missing: string[]; error?: undefined };
+
+/**
+ * Parses the draft and, for a game setup, checks the fields the server requires, so the dialog says what is
+ * missing straight away instead of "JSON is valid" for a reply it then rejects (phone panel p8-09).
+ */
+function validateJson(raw: string, kind?: JsonRepairKind): JsonCheck {
+  let parsed: unknown;
   try {
-    return { valid: true, parsed: JSON.parse(extractJsonCandidate(raw)) };
+    parsed = JSON.parse(extractJsonCandidate(raw));
   } catch (error) {
     return { valid: false, error: error instanceof Error ? error.message : "Invalid JSON" };
   }
+  if (kind === "game_setup") {
+    const missing = findMissingGameSetupFields(parsed);
+    if (missing.length) return { valid: false, parsed, missing };
+  }
+  return { valid: true, parsed };
 }
 
 export function GameJsonRepairModal({ request, onClose, onApplied, onRetry }: GameJsonRepairModalProps) {
@@ -55,7 +71,9 @@ export function GameJsonRepairModal({ request, onClose, onApplied, onRetry }: Ga
     setEditorOpen(false);
   }, [request]);
 
-  const validation = useMemo(() => validateJson(draft), [draft]);
+  const validation = useMemo(() => validateJson(draft, request?.kind), [draft, request?.kind]);
+  /** Parsed, so Format still works while required fields are missing. */
+  const parses = validation.valid || validation.parsed !== undefined;
   const lineNumbers = useMemo(
     () =>
       Array.from({ length: Math.max(1, draft.split(/\r\n|\r|\n/).length) }, (_, index) => String(index + 1)).join("\n"),
@@ -64,7 +82,7 @@ export function GameJsonRepairModal({ request, onClose, onApplied, onRetry }: Ga
 
   const handleFormat = () => {
     const next = validateJson(draft);
-    if (!next.valid) {
+    if (next.parsed === undefined) {
       toast.error(localizeUi("ui.game.gamejsonrepairmodal.jsonIsStillInvalidSoICannotFormatIt"));
       return;
     }
@@ -115,7 +133,7 @@ export function GameJsonRepairModal({ request, onClose, onApplied, onRetry }: Ga
               <button
                 type="button"
                 onClick={handleFormat}
-                disabled={!validation.valid || isApplying}
+                disabled={!parses || isApplying}
                 className={SHEET_BUTTON_SECONDARY}
               >
                 <Wand2 size="0.95rem" />
@@ -172,7 +190,13 @@ export function GameJsonRepairModal({ request, onClose, onApplied, onRetry }: Ga
               )}
             >
               {validation.valid ? <CheckCircle2 size="0.95rem" /> : <AlertTriangle size="0.95rem" />}
-              <span>{validation.valid ? localizeUi("ui.game.gamejsonrepairmodal.jsonIsValid") : validation.error}</span>
+              <span>
+                {validation.valid
+                  ? localizeUi("ui.game.gamejsonrepairmodal.jsonIsValid")
+                  : validation.missing
+                    ? localizeUi("ui.game.gamejsonrepairmodal.missingFields", { fields: validation.missing.join(", ") })
+                    : validation.error}
+              </span>
             </div>
 
             {serverError && (

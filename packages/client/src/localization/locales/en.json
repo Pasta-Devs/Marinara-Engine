@@ -15693,6 +15693,7 @@
   "ui.game.gamejsonrepairmodal.format": "Format",
   "ui.game.gamejsonrepairmodal.jsonIsStillInvalidSoICannotFormatIt": "JSON is still invalid, so I cannot format it yet.",
   "ui.game.gamejsonrepairmodal.jsonIsValid": "JSON is valid.",
+  "ui.game.gamejsonrepairmodal.missingFields": "The JSON reads, but the game still needs: {{fields}}",
   "ui.game.gamejsonrepairmodal.repairedJsonApplied": "Repaired JSON applied.",
   "ui.game.gamejsonrepairmodal.theModelReturnedJsonThatMarinaraCouldNotApply": "The model returned JSON that Marinara could not apply. Fix the brackets, commas, or fields here, then apply it without regenerating the whole response.",
   "ui.game.gamejsonrepairmodal.theReplyWasNotGameData": "The model's reply wasn't the game data Marinara needs. Some models answer in plain text instead, and asking again usually works. If it keeps happening, pick another model for the Game Master.",
