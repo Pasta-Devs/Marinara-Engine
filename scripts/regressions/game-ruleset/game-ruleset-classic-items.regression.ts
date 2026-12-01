@@ -41,7 +41,8 @@ const { default: Fastify } = await import("../../../packages/server/node_modules
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
 const { createGameEngineStateStorage } =
   await import("../../../packages/server/src/services/storage/game-engine-state.storage.js");
@@ -50,7 +51,8 @@ const { createGameRulesetsStorage } =
 const { resolveCombatRound } = await import("../../../packages/server/src/services/game/combat.service.js");
 const { loadGameFightItems, loadGameInventoryItemBook } =
   await import("../../../packages/server/src/services/game/game-inventory.service.js");
-const { combatBlueprintCutOff, encounterRoutes } = await import("../../../packages/server/src/routes/encounter.routes.js");
+const { combatBlueprintCutOff, encounterRoutes } =
+  await import("../../../packages/server/src/routes/encounter.routes.js");
 const { gameRoutes } = await import("../../../packages/server/src/routes/game.routes.js");
 const { gameInventoryRoutes } = await import("../../../packages/server/src/routes/game-inventory.routes.js");
 const { combatDirectorRoutes, COMBAT_DIRECTOR_NAMESPACE } =
@@ -1074,7 +1076,9 @@ try {
     // Only the player's own unit falls back on the player's card: Wren, the player, has no card of that
     // name and reads Ada's (Nerve 3, no check); Cleo, a companion with no card, rolls on a blank sheet
     // (Nerve 2) and fails.
-    const wren = await createCharactersStorage(db).createPersona("Wren", "The player");
+    const wren = await createCharactersStorage(db).createPersona({
+      persona: { name: "Wren", description: "The player" },
+    });
     await chats.update(party.chatId, { personaId: wren.id });
     const mixed = await app.inject({
       method: "POST",

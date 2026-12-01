@@ -5593,7 +5593,7 @@ export class ProfessorMariWorkspaceService {
       candidate.kind === "character"
         ? await characters.getById(candidate.id)
         : candidate.kind === "persona"
-          ? await characters.getPersona(candidate.id)
+          ? await characters.getPersona(candidate.id).then((row) => row && { ...row, name: row.data.name })
           : candidate.kind === "lorebook"
             ? await createLorebooksStorage(this.app.db).getById(candidate.id)
             : candidate.kind === "preset"

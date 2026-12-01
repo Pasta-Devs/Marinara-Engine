@@ -166,7 +166,9 @@ try {
     characters.create(characterDataSchema.parse({ name, extensions: { appearance: `${name.toUpperCase()}_LOOK` } }));
   const aster = await card("Aster");
   const brin = await card("Brin");
-  const persona = await characters.createPersona("Pat", "The user.", undefined, { appearance: "PERSONA_LOOK" });
+  const persona = await characters.createPersona({
+    persona: { name: "Pat", description: "The user.", appearance: "PERSONA_LOOK" },
+  });
   assert.ok(aster && brin && persona);
 
   const byConnection = () => {

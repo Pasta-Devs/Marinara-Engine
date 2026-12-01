@@ -88,9 +88,13 @@ try {
   const characters = createCharactersStorage(db);
   const character = await characters.create(characterDataSchema.parse({ name: "Saved name", summary: longSummary }));
   assert.ok(character);
-  const persona = await characters.createPersona("Saved persona", "Saved description", undefined, {
-    summary: longSummary,
-    mes_example: "Saved example",
+  const persona = await characters.createPersona({
+    persona: {
+      name: "Saved persona",
+      description: "Saved description",
+      summary: longSummary,
+      mes_example: "Saved example",
+    },
   });
   assert.ok(persona);
   const characterPath = `/api/characters/${character.id}/card-field/generate`;
@@ -337,14 +341,14 @@ try {
   });
   assert.deepEqual(noMatch.json().items, [], "the search still filters unrelated personas");
   const duplicate = await characters.duplicatePersona(persona.id);
-  assert.equal(duplicate?.summary, longSummary);
-  assert.equal(duplicate?.mes_example, "Saved example");
-  await characters.updatePersona(persona.id, { summary: "New synopsis", mes_example: "New dialogue" });
+  assert.equal(duplicate?.data.summary, longSummary);
+  assert.equal(duplicate?.data.mes_example, "Saved example");
+  await characters.updatePersona(persona.id, { persona: { summary: "New synopsis", mes_example: "New dialogue" } });
   const versions = await characters.listPersonaVersions(persona.id);
   const old = versions.find((version) => version.data.summary === longSummary);
   assert.ok(old);
   await characters.restorePersonaVersion(persona.id, old.id);
-  assert.equal((await characters.getPersona(persona.id))?.mes_example, "Saved example");
+  assert.equal((await characters.getPersona(persona.id))?.data.mes_example, "Saved example");
   for (const format of ["native", "compatible"]) {
     const exported = await app.inject({
       method: "GET",
@@ -362,8 +366,8 @@ try {
     assert.equal(imported.success, true);
     assert.ok(imported.id);
     const row = await characters.getPersona(imported.id);
-    assert.equal(row?.summary, longSummary);
-    assert.equal(row?.mes_example, "Saved example");
+    assert.equal(row?.data.summary, longSummary);
+    assert.equal(row?.data.mes_example, "Saved example");
   }
   // A real browser connection closing must cancel its held upstream request, for both editors.
   await app.listen({ port: 0, host: "127.0.0.1" });
@@ -417,9 +421,9 @@ try {
     logger.error = originalError;
   }
 
-  const legacy = await characters.createPersona("Legacy", "Legacy description");
-  assert.equal(legacy?.summary, "");
-  assert.equal(legacy?.mes_example, "");
+  const legacy = await characters.createPersona({ persona: { name: "Legacy", description: "Legacy description" } });
+  assert.equal(legacy?.data.summary, "");
+  assert.equal(legacy?.data.mes_example, "");
   console.log(
     "card-field-generation: all offline route, prompt, connection, boundary, persistence and round-trip checks passed",
   );

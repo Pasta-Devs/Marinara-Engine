@@ -26,6 +26,8 @@ const { createChatsStorage } = await import("../../../packages/server/src/servic
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { personaWriteFromEncoded } =
+  await import("../../../packages/server/src/services/personas/persona-card-storage.js");
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
 const { characterDataSchema, createLorebookEntrySchema, createLorebookSchema } =
   await import("../../../packages/shared/dist/index.js");
@@ -200,9 +202,13 @@ try {
   assert.doesNotMatch(dovPrompt!, /CARA_LORE/u);
 
   // ── Persona Convo Behavior ───────────────────────────────────────────────────
-  const persona = await characters.createPersona("Pat", "The user.", undefined, {
-    convoBehavior: JSON.stringify({ instruction: "PERSONA_BEHAVIOR_RULE", insertionStrategy: "constant_after" }),
-  });
+  const persona = await characters.createPersona(
+    personaWriteFromEncoded({
+      name: "Pat",
+      description: "The user.",
+      convoBehavior: JSON.stringify({ instruction: "PERSONA_BEHAVIOR_RULE", insertionStrategy: "constant_after" }),
+    }),
+  );
   assert(persona);
   const personaChat = await conversation([aya.id, cara.id], { personaId: persona.id });
   const personaTurn = await turn(personaChat, "Hello there.");

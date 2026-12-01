@@ -201,7 +201,7 @@ try {
       getPersona: async (id) => ({
         id,
         avatarPath: "/api/avatars/file/arceana.png",
-        useCharacterSheetAsReference: "false",
+        data: { extensions: { useCharacterSheetAsReference: "false" } },
       }),
     },
   });
@@ -216,7 +216,7 @@ try {
       getPersona: async (id) => ({
         id,
         avatarPath: "/api/avatars/file/arceana.png",
-        useCharacterSheetAsReference: "false",
+        data: { extensions: { useCharacterSheetAsReference: "false" } },
       }),
     },
   });
@@ -238,8 +238,7 @@ try {
       getPersona: async (id) => ({
         id,
         avatarPath: "/api/avatars/file/arceana.png",
-        characterSheetImageId: "sheet-1",
-        useCharacterSheetAsReference: "true",
+        data: { extensions: { characterSheetImageId: "sheet-1", useCharacterSheetAsReference: "true" } },
       }),
     },
   });
@@ -254,8 +253,7 @@ try {
       getPersona: async (id) => ({
         id,
         avatarPath: "/api/avatars/file/arceana.png",
-        characterSheetImageId: "sheet-1",
-        useCharacterSheetAsReference: "true",
+        data: { extensions: { characterSheetImageId: "sheet-1", useCharacterSheetAsReference: "true" } },
       }),
     },
   });
@@ -1549,7 +1547,9 @@ try {
   // Entity galleries reuse the editor without replacing originals, active avatars, or chat attachments.
   const entityCharacters = createCharactersStorage(db);
   const entityCharacter = await entityCharacters.create(characterDataSchema.parse({ name: "Edit owner" }));
-  const entityPersona = await entityCharacters.createPersona("Edit persona", "A gallery owner");
+  const entityPersona = await entityCharacters.createPersona({
+    persona: { name: "Edit persona", description: "A gallery owner" },
+  });
   assert.ok(entityCharacter && entityPersona);
   const characterImages = createCharacterGalleryStorage(db);
   const personaImages = createPersonaGalleryStorage(db);
@@ -1691,7 +1691,10 @@ try {
     assert.deepEqual(parseChatImageGenerationRecord(uploaded.json().generation), largeGeneration);
   }
 
-  const avatarOwner = await entityCharacters.createPersona("Avatar owner", "", "/api/avatars/file/edit-source.png");
+  const avatarOwner = await entityCharacters.createPersona({
+    persona: { name: "Avatar owner", description: "" },
+    avatarPath: "/api/avatars/file/edit-source.png",
+  });
   assert.ok(avatarOwner);
   const bootstrap = await app.inject({
     method: "POST",
@@ -1715,11 +1718,10 @@ try {
     assert.equal(repeated.json().id, bootstrapImage.id, "opening an unchanged avatar reuses its saved source");
   }
   assert.equal((await personaImages.listByPersonaId(avatarOwner.id)).length, 1);
-  const otherAvatarOwner = await entityCharacters.createPersona(
-    "Other avatar owner",
-    "",
-    "/api/avatars/file/edit-source.png",
-  );
+  const otherAvatarOwner = await entityCharacters.createPersona({
+    persona: { name: "Other avatar owner", description: "" },
+    avatarPath: "/api/avatars/file/edit-source.png",
+  });
   assert.ok(otherAvatarOwner);
   const concurrentFirstOpens = await Promise.all(
     [1, 2].map(() =>

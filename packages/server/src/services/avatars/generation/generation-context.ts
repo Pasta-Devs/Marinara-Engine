@@ -53,6 +53,11 @@ import {
   type AvatarPictureFrame,
   type RgbaPixels,
 } from "./variant-composite.js";
+import { readPersonaFields } from "@marinara-engine/shared";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 /** A refusal with the HTTP status the route answers and a message plain enough to show the user. */
 export class AvatarGenerationError extends Error {
@@ -126,10 +131,10 @@ function text(value: unknown): string {
 export async function readAvatarOwnerInfo(db: DB, owner: AvatarOwnerRef): Promise<AvatarOwnerInfo> {
   const storage = createCharactersStorage(db);
   if (owner.ownerType === "persona") {
-    const persona = await storage.getPersona(owner.ownerId);
+    const persona = await storage.getPersona(owner.ownerId).then(personaFieldsOrNull);
     if (!persona) throw new AvatarGenerationError(404, "That persona no longer exists.");
     const appearance = readImageAppearanceOverride(
-      { imageAppearanceEnabled: persona.imageAppearanceEnabled === "true", imageAppearance: persona.imageAppearance },
+      { imageAppearanceEnabled: persona.imageAppearanceEnabled, imageAppearance: persona.imageAppearance },
       persona.appearance || persona.description,
     );
     return {
@@ -137,7 +142,7 @@ export async function readAvatarOwnerInfo(db: DB, owner: AvatarOwnerRef): Promis
       appearance: cardTextForPrompt(appearance, MAX_APPEARANCE_CHARS),
       negativeTags:
         readImageNegativeTags({
-          imageAppearanceEnabled: persona.imageAppearanceEnabled === "true",
+          imageAppearanceEnabled: persona.imageAppearanceEnabled,
           imageNegativeTags: persona.imageNegativeTags,
         }) ?? "",
     };

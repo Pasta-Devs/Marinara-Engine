@@ -177,7 +177,8 @@ assert.equal(
 // additive schema is registered. The runner supplies a disposable data root.
 const { buildApp } = await import("../../../packages/server/src/app.js");
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
-const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { createCharactersStorage, flatPersonaRow } =
+  await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { characterDataSchema } = await import("../../../packages/shared/src/index.js");
 const app = await buildApp();
 await app.ready();
@@ -263,9 +264,9 @@ try {
     "second, tags",
   );
   assert.equal(JSON.parse((await storage.getById(character.id))!.data).extensions.imageAppearance, undefined);
-  assert.equal((await storage.getPersona(persona.id, firstChat.id))!.description, "CHAT PERSONA");
-  assert.equal((await storage.getPersona(persona.id, secondChat.id))!.description, "BASE PERSONA");
-  assert.equal((await storage.getPersona(persona.id))!.description, "BASE PERSONA");
+  assert.equal((await storage.getPersona(persona.id, firstChat.id))!.data.description, "CHAT PERSONA");
+  assert.equal((await storage.getPersona(persona.id, secondChat.id))!.data.description, "BASE PERSONA");
+  assert.equal((await storage.getPersona(persona.id))!.data.description, "BASE PERSONA");
   assert.equal(JSON.parse((await storage.getById(character.id))!.data).description, "BASE DESCRIPTION");
   const duplicated = await request("POST", `/api/characters/${character.id}/duplicate`);
   assert.equal(
@@ -285,7 +286,10 @@ try {
     JSON.parse((await storage.getById(duplicated.id))!.data).extensions.cardFieldAlternatives[0].label,
     "After the war",
   );
-  assert.equal(JSON.parse((await storage.getPersona(persona.id))!.cardFieldAlternatives)[0].label, "Disguised");
+  assert.equal(
+    JSON.parse(flatPersonaRow((await storage.getPersona(persona.id))!).cardFieldAlternatives)[0].label,
+    "Disguised",
+  );
   assert.equal(duplicatePersona.cardFieldAlternatives[0].label, "Disguised");
   // The picker's save: move this chat to another alternative without a version snapshot.
   const personaVersionsBefore = (await request("GET", `/api/characters/personas/${persona.id}/versions`)).length;
@@ -306,7 +310,7 @@ try {
     ),
     skipVersionSnapshot: true,
   });
-  assert.equal((await storage.getPersona(persona.id, firstChat.id))!.description, "SECOND PERSONA");
+  assert.equal((await storage.getPersona(persona.id, firstChat.id))!.data.description, "SECOND PERSONA");
   assert.equal(
     (await request("GET", `/api/characters/personas/${persona.id}/versions`)).length,
     personaVersionsBefore,
@@ -463,13 +467,13 @@ try {
     JSON.parse((await storage.getById(importedCharacter.id))!.data).extensions.publicFace,
     "BASE CHARACTER PUBLIC FACE",
   );
-  assert.equal((await storage.getPersona(importedPersona.id))!.publicFace, "BASE PERSONA PUBLIC FACE");
+  assert.equal((await storage.getPersona(importedPersona.id))!.data.extensions.publicFace, "BASE PERSONA PUBLIC FACE");
   assert.deepEqual(
     JSON.parse((await storage.getById(importedCharacter.id))!.data).extensions.cardFieldAlternatives,
     allCharacterAlternatives.map((entry) => ({ ...entry, chatIds: [] })),
   );
   assert.deepEqual(
-    JSON.parse((await storage.getPersona(importedPersona.id))!.cardFieldAlternatives),
+    JSON.parse(flatPersonaRow((await storage.getPersona(importedPersona.id))!).cardFieldAlternatives),
     allPersonaAlternatives.map((entry) => ({ ...entry, chatIds: [] })),
   );
   const versions = await request("GET", `/api/characters/personas/${persona.id}/versions`);
@@ -486,7 +490,10 @@ try {
   );
   assert.ok(previousAlternatives, "editing alternatives must retain the prior version");
   await request("POST", `/api/characters/personas/${persona.id}/versions/${previousAlternatives.id}/restore`);
-  assert.deepEqual(JSON.parse((await storage.getPersona(persona.id))!.cardFieldAlternatives), allPersonaAlternatives);
+  assert.deepEqual(
+    JSON.parse(flatPersonaRow((await storage.getPersona(persona.id))!).cardFieldAlternatives),
+    allPersonaAlternatives,
+  );
   await request("PATCH", `/api/chats/${firstChat.id}`, { personaCharacterId: character.id });
   const asUser = await resolveChatUserIdentity(storage, {
     ...firstChat,
@@ -498,7 +505,7 @@ try {
   assert.equal(JSON.parse((await storage.getById(character.id))!.data).description, "BASE DESCRIPTION");
   await request("PATCH", `/api/chats/${firstChat.id}`, { characterIds: [], personaId: null });
   assert.equal(JSON.parse((await storage.getById(character.id, firstChat.id))!.data).description, "BASE DESCRIPTION");
-  assert.equal((await storage.getPersona(persona.id, firstChat.id))!.description, "BASE PERSONA");
+  assert.equal((await storage.getPersona(persona.id, firstChat.id))!.data.description, "BASE PERSONA");
   await request("PATCH", `/api/characters/${character.id}`, { data: { extensions: { cardFieldAlternatives: [] } } });
   assert.deepEqual(JSON.parse((await storage.getById(character.id))!.data).extensions.cardFieldAlternatives, []);
   console.info("Card field alternatives API and immutable storage projection passed.");

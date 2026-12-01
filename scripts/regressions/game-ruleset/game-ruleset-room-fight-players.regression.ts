@@ -135,7 +135,9 @@ await createGameRulesetsStorage(db).put({
   sourceKind: "local",
   definition: JSON.stringify(document),
 });
-const host = await createCharactersStorage(db).createPersona(HOST.name, "The host's character.");
+const host = await createCharactersStorage(db).createPersona({
+  persona: { name: HOST.name, description: "The host's character." },
+});
 assert.ok(host);
 const post = (url: string, payload: unknown) => app.inject({ method: "POST", url, payload });
 

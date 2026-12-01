@@ -94,7 +94,7 @@ try {
     ),
   );
   assert.ok(aster && bob && carol && lena && turner && al);
-  const jamie = await characters.createPersona("Jamie", "The player.");
+  const jamie = await characters.createPersona({ persona: { name: "Jamie", description: "The player." } });
   assert.ok(jamie);
 
   const chats = createChatsStorage(db);
@@ -205,7 +205,7 @@ try {
   assert.ok((await clipIds(lena.id)).includes(singleQuoted), "a possessive is not a quote");
   const wrapped = await sendClip('Aster says "Hi,\nBob!" and waves');
   assert.ok(!(await clipIds(bob.id)).includes(wrapped), "a quote that wraps onto the next line is still speech");
-  const strayQuote = await sendClip('Aster is 5\'10" tall.\n\nBob walks in');
+  const strayQuote = await sendClip("Aster is 5'10\" tall.\n\nBob walks in");
   assert.ok((await clipIds(bob.id)).includes(strayQuote), "a stray quote mark doesn't hide the next paragraph");
   const twoLetter = await sendClip("Aster and Al share a milkshake");
   assert.ok((await clipIds(al.id)).includes(twoLetter), "a two-letter first name counts");
@@ -213,7 +213,7 @@ try {
   assert.ok(!(await clipIds(bob.id)).includes(bobLowercase), "a one-word name in lowercase is not a name either");
 
   // A persona with a two-part name is found by its first name, by id, without borrowing a character's name.
-  const alex = await characters.createPersona("Alex Smith", "Another player.");
+  const alex = await characters.createPersona({ persona: { name: "Alex Smith", description: "Another player." } });
   assert.ok(alex);
   const duo = await chats.create({
     name: "Duo",

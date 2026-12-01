@@ -206,7 +206,10 @@ try {
   assert.equal("ruleset" in legacyMeta.gameSetupConfig, false);
 
   // ── Setup copies each member's starting build into the game, and only into the game ──
-  const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+  const { createCharactersStorage } =
+    await import("../../../packages/server/src/services/storage/characters.storage.js");
+  const { personaWriteFromEncoded } =
+    await import("../../../packages/server/src/services/personas/persona-card-storage.js");
   const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
   const characters = createCharactersStorage(db);
   const starting = createRulesetSheetEnvelope(fiveE);
@@ -445,10 +448,9 @@ try {
       );
       assert.doesNotMatch(prompt, /rulesetSheet/, `no sheet in the prompt: ${prompt.slice(0, 400)}`);
       const scopedPersona = await characters.createPersona(
-        "Scoped player",
-        "BASE PLAYER SHEET DESCRIPTION",
-        undefined,
-        {
+        personaWriteFromEncoded({
+          name: "Scoped player",
+          description: "BASE PLAYER SHEET DESCRIPTION",
           cardFieldAlternatives: JSON.stringify([
             {
               id: "player-description",
@@ -457,7 +459,7 @@ try {
               chatIds: [partyChatId],
             },
           ]),
-        },
+        }),
       );
       assert.ok(scopedPersona);
       await createChatsStorage(db).update(partyChatId, { personaId: scopedPersona.id });
@@ -475,7 +477,7 @@ try {
       assert.equal(regeneratedPersona.statusCode, 200, regeneratedPersona.body);
       assert.match(prompt, /ALTERNATIVE PLAYER SHEET DESCRIPTION/);
       assert.doesNotMatch(prompt, /BASE PLAYER SHEET DESCRIPTION/);
-      assert.equal((await characters.getPersona(scopedPersona.id))!.description, "BASE PLAYER SHEET DESCRIPTION");
+      assert.equal((await characters.getPersona(scopedPersona.id))!.data.description, "BASE PLAYER SHEET DESCRIPTION");
       assert.doesNotMatch(prompt, /rulesetSheet/, `no sheet in the prompt: ${prompt.slice(0, 400)}`);
     } finally {
       provider.closeAllConnections();

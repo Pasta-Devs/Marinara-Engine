@@ -16,6 +16,21 @@ import type {
   CapabilityPersonaUpdateInput,
   CapabilityResourceHost,
 } from "@marinara-engine/shared";
+import { personaWriteFromEncoded } from "../personas/persona-card-storage.js";
+import type { PersonaCardRow } from "../storage/characters.storage.js";
+
+/** A persona for packages (Capability API 1.838): its card as `data`, record fields beside it. */
+function personaRecord(row: PersonaCardRow): CapabilityPersonaRecord {
+  return {
+    id: row.id,
+    data: row.data,
+    comment: row.comment ?? "",
+    avatarPath: row.avatarPath ?? null,
+    isActive: row.isActive,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
 import type { DB } from "../../db/connection.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
@@ -115,7 +130,7 @@ export function createCapabilityResourceHost(db: DB, permissions: readonly strin
       const records = requestedIds
         ? await Promise.all(requestedIds.map((personaId) => characters.getPersona(personaId)))
         : await characters.listPersonas();
-      return records.flatMap((record) => (record ? [{ id: record.id, data: record }] : []));
+      return records.flatMap((record) => (record ? [personaRecord(record)] : []));
     },
 
     async listLorebooks(lorebookIds): Promise<CapabilityLorebookRecord[]> {
@@ -176,17 +191,22 @@ export function createCapabilityResourceHost(db: DB, permissions: readonly strin
     // Write surface — thin passthroughs to storage. The capability input types are declared narrowly
     // enough to hand straight to it, so nothing here needs a cast.
     async createPersona(input: CapabilityPersonaCreateInput): Promise<CapabilityPersonaRecord> {
-      const record = await characters.createPersona(input.name, input.description, input.avatarPath, {
-        comment: input.comment,
-        appearance: input.appearance,
-        tags: input.tags,
-      });
+      const record = await characters.createPersona(
+        personaWriteFromEncoded({
+          name: input.name,
+          description: input.description,
+          avatarPath: input.avatarPath,
+          comment: input.comment,
+          appearance: input.appearance,
+          tags: input.tags,
+        }),
+      );
       if (!record) throw new Error("[capability] createPersona failed");
-      return { id: record.id, data: record };
+      return personaRecord(record);
     },
 
     async updatePersona(personaId: string, updates: CapabilityPersonaUpdateInput): Promise<void> {
-      await characters.updatePersona(personaId, updates);
+      await characters.updatePersona(personaId, personaWriteFromEncoded(updates));
     },
 
     async createLorebook(input: CapabilityLorebookCreateInput): Promise<CapabilityLorebookRecord> {

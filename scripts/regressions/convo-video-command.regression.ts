@@ -591,7 +591,7 @@ try {
   const { resolveChatSpeakerNames } = await import("../../packages/server/src/routes/generate/generate-route-utils.js");
   const speakerStore = createCharactersStorage(db);
   const alice = await speakerStore.create(characterDataSchema.parse({ name: "Alice" }));
-  const speakerPersona = await speakerStore.createPersona("Bram", "");
+  const speakerPersona = await speakerStore.createPersona({ persona: { name: "Bram", description: "" } });
   assert.ok(alice && speakerPersona);
   const speakerChat = await chats.create({
     name: "Speakers",

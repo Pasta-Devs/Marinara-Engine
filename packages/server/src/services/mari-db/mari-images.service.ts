@@ -1,6 +1,7 @@
 // ──────────────────────────────────────────────
 // Professor Mari image command service
 // ──────────────────────────────────────────────
+import { personaWriteFromEncoded } from "../personas/persona-card-storage.js";
 import { existsSync, lstatSync } from "node:fs";
 import { mkdir, readFile, readdir, unlink } from "node:fs/promises";
 import { basename, dirname, extname, join, resolve } from "node:path";
@@ -1972,11 +1973,9 @@ export class MariImagesService {
       if (!existing) throw new Error(`Persona not found: ${personaId}`);
       try {
         await writeAppFile(AVATAR_DIR, path, source.buffer);
-        const updated = await store.updatePersona(
-          personaId,
-          { avatarPath, avatarCrop: "" },
-          { _avatarLifecycleLocked: true },
-        );
+        const updated = await store.updatePersona(personaId, personaWriteFromEncoded({ avatarPath, avatarCrop: "" }), {
+          _avatarLifecycleLocked: true,
+        });
         if (!updated) throw new Error(`Persona not found: ${personaId}`);
         return updated;
       } catch (error) {
@@ -2155,7 +2154,7 @@ export class MariImagesService {
       mutateReferences: async () => {
         const updated = await store.updatePersona(
           personaId,
-          { avatarPath: null, avatarCrop: "" },
+          personaWriteFromEncoded({ avatarPath: null, avatarCrop: "" }),
           { _avatarLifecycleLocked: true },
         );
         if (!updated) throw new Error(`Persona not found: ${personaId}`);

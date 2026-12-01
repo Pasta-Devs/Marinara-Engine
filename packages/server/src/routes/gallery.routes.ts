@@ -164,6 +164,11 @@ import { tryParseJsonRecord } from "../lib/json-repair.js";
 import { notFound } from "../utils/not-found.js";
 import { parseJsonRecord, isRecord } from "../utils/large-json.js";
 import { GALLERY_IMAGE_REGENERATE_RATE_LIMIT } from "../middleware/rate-limit.js";
+import { readPersonaFields } from "@marinara-engine/shared";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 const GALLERY_DIR = join(DATA_DIR, "gallery");
 const SPRITES_DIR = join(DATA_DIR, "sprites");
@@ -1064,7 +1069,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       if (name) names.add(name);
     }
     for (const personaId of personaIds.slice(0, 2)) {
-      const persona = await characters.getPersona(personaId, chat.id);
+      const persona = await characters.getPersona(personaId, chat.id).then(personaFieldsOrNull);
       const name = getPersonaName(persona, "");
       if (name) names.add(name);
     }
@@ -1423,7 +1428,7 @@ export async function galleryRoutes(app: FastifyInstance) {
 
     for (const personaId of personaIds) {
       if (!isSafeAssetSegment(personaId)) continue;
-      const persona = await characters.getPersona(personaId, chat.id);
+      const persona = await characters.getPersona(personaId, chat.id).then(personaFieldsOrNull);
       if (!persona) continue;
       const ownerName = getPersonaName(persona, "Persona");
       const images = await personaGallery.listByPersonaId(personaId);
@@ -1825,7 +1830,7 @@ export async function galleryRoutes(app: FastifyInstance) {
         }
         const persona =
           chat.personaId && personaIds.includes(chat.personaId)
-            ? await characters.getPersona(chat.personaId, chat.id)
+            ? await characters.getPersona(chat.personaId, chat.id).then(personaFieldsOrNull)
             : null;
         const people = [
           ...candidates,
@@ -2981,7 +2986,11 @@ export async function galleryRoutes(app: FastifyInstance) {
     }
     const image = await storage.getById(imageId, chatId);
     if (!image || image.chatId !== chatId) return notFound(reply, "Not found");
-    if (targetType === "character" ? !(await characters.getById(targetId)) : !(await characters.getPersona(targetId))) {
+    if (
+      targetType === "character"
+        ? !(await characters.getById(targetId))
+        : !(await characters.getPersona(targetId).then(personaFieldsOrNull))
+    ) {
       return notFound(reply, targetType === "character" ? "Character not found" : "Persona not found");
     }
     const result = await assignChatPictureToGallery({

@@ -1,4 +1,5 @@
 import { restoreSpriteCatalog } from "../sprites/sprite-catalog.js";
+import { personaWriteFromEncoded } from "../personas/persona-card-storage.js";
 import {
   decodeLorebookImages,
   saveDecodedLorebookImages,
@@ -754,11 +755,14 @@ async function importPersona(data: unknown, db: DB) {
   const useCharacterSheetAsReference =
     d.useCharacterSheetAsReference === true || d.useCharacterSheetAsReference === "true";
   const result = await storage.createPersona(
-    name,
-    description,
-    undefined,
-    { ...extra, characterSheetImageId: null, useCharacterSheetAsReference: "false" },
-    timestampOverrides,
+    personaWriteFromEncoded({
+      ...extra,
+      name,
+      description,
+      characterSheetImageId: null,
+      useCharacterSheetAsReference: "false",
+    }),
+    { timestampOverrides },
   );
   if (result?.id) {
     let avatar: SavedAvatar | null = null;
@@ -782,7 +786,10 @@ async function importPersona(data: unknown, db: DB) {
       if (characterSheetImageId) {
         await storage.updatePersona(
           result.id,
-          { characterSheetImageId, useCharacterSheetAsReference: String(useCharacterSheetAsReference) },
+          personaWriteFromEncoded({
+            characterSheetImageId,
+            useCharacterSheetAsReference: String(useCharacterSheetAsReference),
+          }),
           { skipVersionSnapshot: true },
         );
       }

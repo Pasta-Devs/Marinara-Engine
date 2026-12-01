@@ -49,7 +49,7 @@ try {
     maxTokensOverride: 512,
   });
   const character = await characters.create(characterDataSchema.parse({ name: "Dottore" }));
-  const persona = await characters.createPersona("Mari", "The player.");
+  const persona = await characters.createPersona({ persona: { name: "Mari", description: "The player." } });
   assert(connection && character && persona);
 
   const rows = [

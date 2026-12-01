@@ -74,7 +74,7 @@ function multipartBody(fields: Record<string, string>, file: { name: string; byt
 
 try {
   const character = await characters.create(characterDataSchema.parse({ name: "Ava" }));
-  const persona = await characters.createPersona("Mari", "The player.");
+  const persona = await characters.createPersona({ persona: { name: "Mari", description: "The player." } });
   assert(character && persona);
   const owner = { ownerType: "character", ownerId: character.id } as const;
   const personaOwner = { ownerType: "persona", ownerId: persona.id } as const;
@@ -428,7 +428,7 @@ try {
 
   // ── Expunging every character or persona removes their avatars; Professor Mari's stays ──
   const swept = await characters.create(characterDataSchema.parse({ name: "Swept" }));
-  const sweptPersona = await characters.createPersona("Swept", "The player.");
+  const sweptPersona = await characters.createPersona({ persona: { name: "Swept", description: "The player." } });
   assert(swept && sweptPersona);
   const sweptOwners = [
     { ownerType: "character", ownerId: swept.id },
@@ -451,16 +451,14 @@ try {
   );
 
   // ── Backups and restores cover the folder; Clear media data empties it ──
-  const source = (path: string) => readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8");
+  const source = (path: string) =>
+    readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8");
   assert.match(
     source("routes/backup.routes.ts"),
     /const BACKUP_DIRS = \[[^\]]*"avatar-models",/u,
     "backups include it",
   );
-  assert.match(
-    source("routes/admin.routes.ts"),
-    /\["avatarModels", "avatar-models"\]/u,
-  );
+  assert.match(source("routes/admin.routes.ts"), /\["avatarModels", "avatar-models"\]/u);
   const { stageProfileImportAssets } =
     await import("../../../packages/server/src/services/import/profile-import-assets.js");
   const restoreDir = mkdtempSync(join(tmpdir(), "marinara-avatar-restore-"));

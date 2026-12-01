@@ -90,11 +90,11 @@ try {
     { buildApp },
     { getDB },
     { personas },
-    { createCharactersStorage },
+    { createCharactersStorage, flatPersonaRow },
     { resolveChatUserIdentity },
     { MariDbService },
     { PROFESSOR_MARI_APP_DATA_ACTIONS },
-    { completePersonaRow, personaRowFromStored, storedPersonaFromRow },
+    { completePersonaRow, personaRowFromStored, personaWriteFromEncoded, storedPersonaFromRow },
   ] = await Promise.all([
     import("../../../packages/server/src/app.js"),
     import("../../../packages/server/src/db/connection.js"),
@@ -426,11 +426,11 @@ try {
   assert.equal((await requestJson("DELETE", `/api/characters/personas/${activeId}/avatar`)).avatarPath, null);
   const missingRemoval = await app.inject({ method: "DELETE", url: "/api/characters/personas/missing/avatar" });
   assert.equal(missingRemoval.statusCode, 404);
-  const frozenPersona = await charactersStorage.createPersona("Frozen identity", "", undefined, {
-    versioningEnabled: "false",
-  });
+  const frozenPersona = await charactersStorage.createPersona(
+    personaWriteFromEncoded({ name: "Frozen identity", description: "", versioningEnabled: "false" }),
+  );
   assert.ok(frozenPersona);
-  assert.equal(frozenPersona.versioningEnabled, "false");
+  assert.equal(flatPersonaRow(frozenPersona).versioningEnabled, "false");
   const frozenAvatar = await requestJson("POST", `/api/characters/personas/${frozenPersona.id}/avatar`, {
     avatar: onePixelPng,
   });
@@ -443,7 +443,11 @@ try {
     role: "user",
     content: "Keep my original identity",
     extra: {
-      personaSnapshot: { personaId: frozenPersona.id, name: frozenPersona.name, avatarUrl: frozenAvatar.avatarPath },
+      personaSnapshot: {
+        personaId: frozenPersona.id,
+        name: frozenPersona.data.name,
+        avatarUrl: frozenAvatar.avatarPath,
+      },
     },
   });
   const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
@@ -451,7 +455,7 @@ try {
   const savedSnapshot = await snapshotStorage.updateMessageExtra(String(frozenMessage.id), {
     personaSnapshot: {
       personaId: frozenPersona.id,
-      name: frozenPersona.name,
+      name: frozenPersona.data.name,
       avatarUrl: String(frozenAvatar.avatarPath),
     },
   });

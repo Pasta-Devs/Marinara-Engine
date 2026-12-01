@@ -1427,7 +1427,9 @@ try {
   );
   // With a persona who has no card of their own name, the player is still the first card: named
   // by the persona, they buy with Ada's sheet.
-  const wren = await createCharactersStorage(db).createPersona("Wren", "The player");
+  const wren = await createCharactersStorage(db).createPersona({
+    persona: { name: "Wren", description: "The player" },
+  });
   await chats.update(game.id, { personaId: wren.id });
   const asPersona = (await loadGameMarket(db, game.id, resolved, book, { size: "town" }, {}))!();
   assert.equal(asPersona.quote({ item: "Page of the vigil litany", count: 1, who: "Wren", stacks: [] }).ok, true);

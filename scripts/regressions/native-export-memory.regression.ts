@@ -216,7 +216,9 @@ try {
   };
   await writeFile(join(spriteDir, "catalog.json"), JSON.stringify(spriteCatalog));
 
-  const persona = (await characters.createPersona("Big Persona", "Large persona gallery"))!;
+  const persona = (await characters.createPersona({
+    persona: { name: "Big Persona", description: "Large persona gallery" },
+  }))!;
   const personaImages = await writeGallery("personas", persona.id);
   scratch.push(personaImages.dir);
   for (const filePath of personaImages.paths)

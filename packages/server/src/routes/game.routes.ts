@@ -92,6 +92,8 @@ import {
   GAME_EXPERIENCE_ID_PATTERN,
   GAME_EXPERIENCE_ID_MAX_CHARS,
   MAX_EXPERIENCE_STATE_CHARS,
+  readPersonaFields,
+  type PersonaFields,
 } from "@marinara-engine/shared";
 import {
   gameCardTemperament,
@@ -794,10 +796,12 @@ function createIllustrationAppearanceResolver(args: {
     parseChatCharacterIds(args.chat.characterIds),
   );
   const personaId = args.chat.personaId || readTrimmedString(args.setupConfig?.personaId);
-  let personaPromise: ReturnType<typeof characters.getPersona> | undefined;
+  let personaPromise: Promise<PersonaFields | null> | undefined;
   return async (appearance, characterId) => {
     if (!appearance.includes("{{")) return appearance;
-    personaPromise ??= personaId ? characters.getPersona(personaId, args.chat.id) : Promise.resolve(null);
+    personaPromise ??= personaId
+      ? characters.getPersona(personaId, args.chat.id).then((row) => (row ? readPersonaFields(row) : null))
+      : Promise.resolve(null);
     const persona = await personaPromise;
     const owner = characterId
       ? (await resolveCharacterMacroData(args.db, [characterId], args.chat.id)).profilesById.get(characterId)
@@ -813,7 +817,7 @@ function createIllustrationAppearanceResolver(args: {
       personaName: persona?.name ?? "User",
       personaDescription: persona?.description ?? "",
       personaFields: {
-        example: persona?.mes_example ?? "",
+        example: persona?.mesExample ?? "",
         personality: persona?.personality ?? "",
         backstory: persona?.backstory ?? "",
         appearance: persona?.appearance ?? "",
@@ -975,11 +979,10 @@ export async function addPersonaIllustrationAssets(
         name?: string | null;
         avatarPath?: string | null;
         appearance?: string | null;
-        /** Text-column override (#7053); "true"/"false" like its siblings. */
-        imageAppearanceEnabled?: string | null;
+        imageAppearanceEnabled?: boolean;
         imageAppearance?: string | null;
         characterSheetImageId?: string | null;
-        useCharacterSheetAsReference?: string;
+        useCharacterSheetAsReference?: boolean;
       }
     | null
     | undefined,
@@ -992,7 +995,7 @@ export async function addPersonaIllustrationAssets(
   const preferredReference = await readPreferredPersonaReferenceImage({
     personaId: persona.id,
     characterSheetImageId: persona.characterSheetImageId,
-    useCharacterSheetAsReference: persona.useCharacterSheetAsReference === "true",
+    useCharacterSheetAsReference: persona.useCharacterSheetAsReference === true,
     personaGallery,
     // Preserve storyboard's existing full-body-sprite priority when no sheet is selected.
     loaders: { avatar: () => undefined, sprite: () => readPreferredFullBodySpriteBase64(persona.id)?.base64 },
@@ -1011,12 +1014,11 @@ export async function addPersonaIllustrationAssets(
     addReferenceOwner(maps, persona.avatarPath, { kind: "persona", id: persona.id, source: "avatar" });
   }
 
-  // #7053: the persona row carries the image-prompt override as TOP-LEVEL text
-  // columns (no extensions bag), so feed them through the shared helper. Without
+  // #7053: the image-prompt override goes through the shared helper. Without
   // this the override reached conversation image prompts but not Game mode.
   const selectedAppearance = readImageAppearanceOverride(
     {
-      imageAppearanceEnabled: persona.imageAppearanceEnabled === "true",
+      imageAppearanceEnabled: persona.imageAppearanceEnabled === true,
       imageAppearance: persona.imageAppearance,
     },
     normalizeIllustratorAppearance(persona.appearance),
@@ -1045,7 +1047,9 @@ export async function addChatPersonaIllustrationAssets(args: {
   const personaId = args.chat?.personaId || readTrimmedString(args.setupConfig?.personaId);
   if (!personaId) return null;
   try {
-    const persona = await args.characters.getPersona(personaId, args.chat?.id);
+    const persona = await args.characters
+      .getPersona(personaId, args.chat?.id)
+      .then((row) => (row ? readPersonaFields(row) : null));
     return await addPersonaIllustrationAssets(args.maps, persona, args.personaGallery, args.resolveAppearance);
   } catch {
     // An unresolvable persona must not break illustration generation.
@@ -1117,7 +1121,9 @@ async function buildStoryboardCharacterContext(args: {
   const personaId = args.chat.personaId || readTrimmedString(args.setupConfig?.personaId);
   if (personaId) {
     try {
-      const persona = await args.characters.getPersona(personaId, args.chat?.id);
+      const persona = await args.characters
+        .getPersona(personaId, args.chat?.id)
+        .then((row) => (row ? readPersonaFields(row) : null));
       const name = await addPersonaIllustrationAssets(maps, persona, args.personaGallery, resolveAppearance);
       personaName = name;
       addUniqueCharacterName(allowedCharacterNames, seenAllowedNames, name);
@@ -6569,11 +6575,13 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     let personaRpgStats: SetupRpgContext["personaRpgStats"] = null;
     let personaName: string | null = null;
     if (chat.personaId || setupConfig.personaId) {
-      const persona = await characters.getPersona(chat.personaId || setupConfig.personaId!);
+      const persona = await characters
+        .getPersona(chat.personaId || setupConfig.personaId!)
+        .then((row) => (row ? readPersonaFields(row) : null));
       if (persona) {
         personaName = persona.name;
         try {
-          const statsData = persona.personaStats ? JSON.parse(persona.personaStats) : null;
+          const statsData = persona.personaStats ?? null;
           if (statsData?.rpgStats?.enabled) {
             personaRpgStats = statsData.rpgStats;
           }
@@ -6632,10 +6640,14 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       }
     }
     const personaId = chatPersonaId || setupConfig?.personaId;
-    const persona = currentRoomGeneration() ? null : personaId ? await characters.getPersona(personaId) : null;
+    const persona = currentRoomGeneration()
+      ? null
+      : personaId
+        ? await characters.getPersona(personaId).then((row) => (row ? readPersonaFields(row) : null))
+        : null;
     if (persona) {
       try {
-        const stats = persona.personaStats ? JSON.parse(persona.personaStats) : null;
+        const stats = persona.personaStats ?? null;
         const sheet = stats?.rulesetSheets?.[rulesetId];
         // The persona is the player, so its sheet wins a name it shares with a party member.
         if (sheet) {
@@ -7391,17 +7403,13 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const setupPersona = currentRoomGeneration()
       ? roomHostIdentity()
       : setupPersonaId
-        ? await characters.getPersona(setupPersonaId, chatId)
+        ? await characters.getPersona(setupPersonaId, chatId).then((row) => (row ? readPersonaFields(row) : null))
         : null;
 
     // Load persona info so the GM can tailor the experience
     let personaCard: string | null = null;
     const setupPersonaFields = {
-      example: setupPersona
-        ? "mes_example" in setupPersona
-          ? setupPersona.mes_example
-          : (setupPersona.mesExample ?? "")
-        : "",
+      example: setupPersona?.mesExample ?? "",
       description: setupPersona?.description ?? "",
       personality: setupPersona?.personality ?? "",
       backstory: setupPersona?.backstory ?? "",
@@ -9519,7 +9527,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       const persona = currentRoomGeneration()
         ? null
         : personaId
-          ? await characters.getPersona(personaId, input.chatId)
+          ? await characters.getPersona(personaId, input.chatId).then((row) => (row ? readPersonaFields(row) : null))
           : null;
       if (persona) {
         targetName = persona.name?.trim() || requestedName;
@@ -9532,7 +9540,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           appearance: persona.appearance,
         });
         try {
-          const statsData = persona.personaStats ? JSON.parse(persona.personaStats) : null;
+          const statsData = persona.personaStats ?? null;
           if (statsData?.rpgStats?.enabled) {
             sourceRpgStats = statsData.rpgStats;
           }
@@ -12985,9 +12993,13 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         const characters = createCharactersStorage(app.db);
         const experienceSetupConfig = (meta.gameSetupConfig as GameSetupConfig | null) ?? null;
         const lorePersonaId = chat.personaId || experienceSetupConfig?.personaId || null;
-        const lorePersona = lorePersonaId ? await characters.getPersona(lorePersonaId, req.params.chatId) : null;
+        const lorePersona = lorePersonaId
+          ? await characters
+              .getPersona(lorePersonaId, req.params.chatId)
+              .then((row) => (row ? readPersonaFields(row) : null))
+          : null;
         const lorePersonaFields = {
-          example: lorePersona?.mes_example ?? "",
+          example: lorePersona?.mesExample ?? "",
           description: lorePersona?.description ?? "",
           personality: lorePersona?.personality ?? "",
           backstory: lorePersona?.backstory ?? "",
@@ -13594,7 +13606,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     let playerName = "Player";
     if (setupConfig.personaId) {
       try {
-        const persona = await chars.getPersona(setupConfig.personaId);
+        const persona = (await chars.getPersona(setupConfig.personaId))?.data;
         if (persona) {
           playerName = persona.name || "Player";
         }
