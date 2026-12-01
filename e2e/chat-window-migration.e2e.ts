@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Locator, type Page, type Request } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { openChatSettings, openChatTool, resetChatView } from "./chat-settings-tools.js";
@@ -78,22 +78,26 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
     const chat = await createChat(request, mode);
     try {
       await prepare(page, chat.id);
-      // Model the first response from a chat saved before windowLayout existed. Later reads use the real saved result.
-      let legacyResponse = true;
-      await page.route(`**/api/chats/${chat.id}`, async (route) => {
-        if (route.request().method() !== "GET" || !legacyResponse) return route.continue();
-        const response = await route.fetch();
-        const body = (await response.json()) as ChatRow;
-        delete body.metadata.windowLayout;
-        legacyResponse = false;
-        await route.fulfill({ response, json: body });
-      });
-      const migrationResponse = page.waitForResponse((response) => {
-        const req = response.request();
+      // Model a chat saved before windowLayout existed until the app saves its migration. Later reads use the real saved
+      // result. Every read until then gets the old body, not only the first: React's development double mount aborts
+      // the app's first read and reads again.
+      const isMigration = (req: Request) => {
         if (req.method() !== "PATCH" || !req.url().endsWith(`/api/chats/${chat.id}/metadata`)) return false;
         const body = req.postDataJSON() as Record<string, unknown>;
         return Object.keys(body).length === 1 && Object.hasOwn(body, "windowLayout");
+      };
+      let migrated = false;
+      page.on("request", (req) => {
+        if (isMigration(req)) migrated = true;
       });
+      await page.route(`**/api/chats/${chat.id}`, async (route) => {
+        if (route.request().method() !== "GET" || migrated) return route.continue();
+        const response = await route.fetch();
+        const body = (await response.json()) as ChatRow;
+        delete body.metadata.windowLayout;
+        await route.fulfill({ response, json: body });
+      });
+      const migrationResponse = page.waitForResponse((response) => isMigration(response.request()));
       await page.goto("/");
       await expect(page.locator(`[data-chat-mode="${mode}"]`)).toBeVisible();
       const sections = ["chat-branches", "active-context", "gallery"];

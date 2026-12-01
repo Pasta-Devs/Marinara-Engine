@@ -1344,6 +1344,11 @@ test("movable button pixel size is independent, stays reachable and restores the
     await expect.poll(async () => (await readPreferences(page)).ready).toBe(true);
     await closeChatSettings(page);
     await expect(settingsButton).toBeVisible();
+    // Until its messages settle, the game shows the composer under "Send an action to begin the scene.", then hides it
+    // while it narrates the last turn. Measure once that turn is on screen.
+    await expect(
+      page.locator('[data-component="GameNarration.ActivePanel"]').getByText(SCOPE_MESSAGE, { exact: true }),
+    ).toBeVisible();
     await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
     await assertReachable();
     const baseline = await settingsButton.boundingBox();
