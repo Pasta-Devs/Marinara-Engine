@@ -792,13 +792,15 @@ export function useTabBookkeeping(current: OverhaulTab | null, chats: Chat[]) {
     }
   }, [closeTab, homeApps, tabs]);
 
-  // Drop chat tabs whose chat was deleted.
+  // Drop chat tabs whose chat was deleted. Not the chat on screen: one just made or imported opens before the
+  // refreshed list has it, and this sweep closed its new tab, so the strip kept the previous chat's tab while the
+  // new chat showed (QC panel 3, p2-12). Deleting the open chat moves off it first, and the sweep then drops it.
   useEffect(() => {
     if (!chats.length) return;
     for (const tab of tabs) {
-      if (tab.kind === "chat" && !chats.some((chat) => chat.id === tab.id)) closeTab(tab);
+      if (tab.kind === "chat" && tab.id !== activeChatId && !chats.some((chat) => chat.id === tab.id)) closeTab(tab);
     }
-  }, [chats, closeTab, tabs]);
+  }, [activeChatId, chats, closeTab, tabs]);
 }
 
 /** Close a tab; when it was the one on screen, move to its neighbour (or Home). */
