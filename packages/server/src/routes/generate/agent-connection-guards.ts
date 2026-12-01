@@ -1,4 +1,5 @@
 import { LOCAL_SIDECAR_CONNECTION_ID } from "@marinara-engine/shared";
+import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 
 export type AgentConnectionWarning = {
   code: "local_sidecar_unavailable" | "default_agent_connection_active" | "agent_connection_unavailable";
@@ -25,6 +26,17 @@ export function resolveAgentConnectionId(args: {
   }
 
   return args.requestedConnectionId ?? args.defaultAgentConnectionId ?? null;
+}
+
+/**
+ * Whether agents on the default agent connection may cost money, so the "may bill that provider" warning is worth
+ * showing. The built-in model and a server on this machine or this network (Ollama, KoboldCpp, llama.cpp) bill
+ * nothing (QC panel 2, p4-14: the warning showed for a model at 127.0.0.1).
+ */
+export function defaultAgentConnectionMayBill(conn: { id: string; baseUrl?: unknown }): boolean {
+  if (isLocalSidecarConnectionId(conn.id)) return false;
+  const baseUrl = typeof conn.baseUrl === "string" ? conn.baseUrl.trim() : "";
+  return !(baseUrl && isLocalInferenceBaseUrl(baseUrl));
 }
 
 function formatAgentNameList(agentNames: string[]): string {
