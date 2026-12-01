@@ -2912,7 +2912,6 @@ export const ChatMessage = memo(function ChatMessage({
             onChunkStart: (_request, index) => notifyRoleplayTTSParagraph(message.chatId, message.id, spoken, index),
             soundCues: (requests) =>
               roleplayTTSSoundCues({
-                chatId: message.chatId,
                 message: { id: message.id, extra },
                 text: spokenContent,
                 requests,

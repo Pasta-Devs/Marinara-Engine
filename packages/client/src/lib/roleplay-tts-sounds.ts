@@ -136,17 +136,18 @@ export function placeRoleplaySoundCues<T extends { text: string; pauseAfterMs?: 
 }
 
 type ReceivedSound = { name: string; path: string; held: boolean; play: (path: string) => void };
-type MessageSounds = { sounds: ReceivedSound[]; readings: number; cued: Set<string> };
+type MessageSounds = { sounds: ReceivedSound[]; failed: Set<string>; readings: number; cued: Set<string> };
 
 const REMEMBERED_MESSAGES = 50;
 const messageSounds = new Map<string, MessageSounds>();
-const openStreams = new Map<string, number>();
+/** The replies an open generation stream saved, whose sounds can still come, with how many streams hold each. */
+const streamedReplies = new Map<string, number>();
 const waiting = new Set<() => void>();
 
 function soundsOf(messageId: string): MessageSounds {
   let entry = messageSounds.get(messageId);
   if (entry) return entry;
-  entry = { sounds: [], readings: 0, cued: new Set() };
+  entry = { sounds: [], failed: new Set(), readings: 0, cued: new Set() };
   messageSounds.set(messageId, entry);
   for (const [id, old] of messageSounds) {
     if (messageSounds.size <= REMEMBERED_MESSAGES) break;
@@ -159,17 +160,24 @@ function wakeWaiting(): void {
   for (const check of [...waiting]) check();
 }
 
-/** A chat's generation stream is open: sounds still being made for its replies can come until the returned close. */
-export function openRoleplaySoundStream(chatId: string): () => void {
-  openStreams.set(chatId, (openStreams.get(chatId) ?? 0) + 1);
-  let open = true;
-  return () => {
-    if (!open) return;
-    open = false;
-    const left = (openStreams.get(chatId) ?? 1) - 1;
-    if (left > 0) openStreams.set(chatId, left);
-    else openStreams.delete(chatId);
-    wakeWaiting();
+/** A generation stream is open: sounds still being made for the replies it saves can come until it closes. */
+export function openRoleplaySoundStream(): { saved: (messageId: string) => void; close: () => void } {
+  const replies = new Set<string>();
+  return {
+    saved: (messageId) => {
+      if (replies.has(messageId)) return;
+      replies.add(messageId);
+      streamedReplies.set(messageId, (streamedReplies.get(messageId) ?? 0) + 1);
+    },
+    close: () => {
+      for (const id of replies) {
+        const left = (streamedReplies.get(id) ?? 1) - 1;
+        if (left > 0) streamedReplies.set(id, left);
+        else streamedReplies.delete(id);
+      }
+      replies.clear();
+      wakeWaiting();
+    },
   };
 }
 
@@ -184,6 +192,12 @@ export function receiveRoleplaySound(
   const held = entry.readings > 0;
   entry.sounds.push({ name, path, held, play });
   if (!held) play(path);
+  wakeWaiting();
+}
+
+/** A sound cue's audio could not be made, so a reading waiting for it goes on without it. */
+export function failRoleplaySound(messageId: string, name: string): void {
+  soundsOf(messageId).failed.add(name);
   wakeWaiting();
 }
 
@@ -209,12 +223,13 @@ export function holdRoleplaySounds(messageIds: readonly string[]): () => void {
   };
 }
 
-/** A sound's file once it has come, or null when it has not and no stream of its chat can still bring it. */
-function soundReady(chatId: string, messageId: string, name: string, saved: string | null): Promise<string | null> {
+/** A sound's file once it has come, or null when it failed, or has not come and no open stream can still bring it. */
+function soundReady(messageId: string, name: string, saved: string | null): Promise<string | null> {
   return new Promise((resolve) => {
     const check = () => {
-      const path = messageSounds.get(messageId)?.sounds.find((sound) => sound.name === name)?.path ?? saved;
-      if (!path && openStreams.has(chatId)) return;
+      const entry = messageSounds.get(messageId);
+      const path = entry?.sounds.find((sound) => sound.name === name)?.path ?? saved;
+      if (!path && !entry?.failed.has(name) && streamedReplies.has(messageId)) return;
       waiting.delete(check);
       resolve(path);
     };
@@ -226,10 +241,10 @@ function soundReady(chatId: string, messageId: string, name: string, saved: stri
 /**
  * The sound cues of a message for a reading of it: `requests` are its lines, already cut at the cues by
  * placeRoleplaySoundCues, and `firstIndex` is where they start in the reading. Each cue's sound is the one saved
- * with the message or received for it; one still being made is waited for while its chat's stream is open.
+ * with the message or received for it; one still being made is waited for while the stream that saved the message
+ * is open, unless it fails.
  */
 export function roleplayTTSSoundCues(args: {
-  chatId: string;
   message: { id: string; extra?: unknown };
   text: string;
   requests: readonly { text: string }[];
@@ -254,8 +269,8 @@ export function roleplayTTSSoundCues(args: {
     );
     return {
       index: (args.firstIndex ?? 0) + indexes[index]!,
-      ready: soundReady(args.chatId, args.message.id, description, saved ? roleplaySoundPath(saved.url) : null).then(
-        (path) => (path ? () => args.play(path) : null),
+      ready: soundReady(args.message.id, description, saved ? roleplaySoundPath(saved.url) : null).then((path) =>
+        path ? () => args.play(path) : null,
       ),
     };
   });

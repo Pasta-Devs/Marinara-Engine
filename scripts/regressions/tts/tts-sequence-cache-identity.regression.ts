@@ -18,6 +18,7 @@ import {
   buildMessageTTSVoiceRequests,
 } from "../../../packages/client/src/lib/tts-roleplay-speaker-extractor.js";
 import {
+  failRoleplaySound,
   holdRoleplaySounds,
   openRoleplaySoundStream,
   placeRoleplaySoundCues,
@@ -430,9 +431,10 @@ try {
     "the speaker extractor's lines are cut at the cue too, with an emotion direction kept on the words it leads",
   );
 
-  // Speech waits for each sound in order, a sound that never comes is skipped, and a held sound never plays twice.
+  // Speech waits for each sound in order, a sound that fails is skipped at once, and a held sound never plays twice.
   const order: string[] = [];
-  const closeStream = openRoleplaySoundStream("sound-chat");
+  const soundStream = openRoleplaySoundStream();
+  soundStream.saved("knock-reply");
   const releaseKnock = holdRoleplaySounds(["knock-reply"]);
   const knockReply = {
     id: "knock-reply",
@@ -459,7 +461,6 @@ try {
     onChunkStart: (line) => order.push(`line: ${line.text}`),
     soundCues: (lines) =>
       roleplayTTSSoundCues({
-        chatId: "sound-chat",
         message: knockReply,
         text: knockText,
         requests: lines,
@@ -470,8 +471,8 @@ try {
     receiveRoleplaySound("knock-reply", "three knocks", "sfx/generated/knock.mp3", (path) =>
       order.push(`live: ${path}`),
     );
-    // The creak never comes: its stream closes, so the reading goes on without it.
-    setTimeout(closeStream, 20);
+    // The creak fails while the stream is still open, so the reading goes on without it.
+    setTimeout(() => failRoleplaySound("knock-reply", "a creak"), 20);
   }, 20);
   const readingStarted = Date.now();
   await reading;
@@ -479,9 +480,23 @@ try {
   assert.deepEqual(
     order,
     ["line: She raps on the door.", "sound: sfx/generated/knock.mp3", 'line: "Come in," he calls.'],
-    "the knock plays once, between the lines, and the creak that never came is skipped",
+    "the knock plays once, between the lines, and the creak that failed is skipped",
   );
-  check(Date.now() - readingStarted < TTS_SOUND_CUE_WAIT_MS, "a sound that cannot come does not hold the reading");
+  check(Date.now() - readingStarted < TTS_SOUND_CUE_WAIT_MS, "a failed sound does not hold the reading");
+  const knockCue = (id: string) =>
+    roleplayTTSSoundCues({ message: { ...knockReply, id }, text: knockText, requests: knockLines.lines, play() {} })[0]!
+      .ready;
+  const settledSoon = (ready: Promise<unknown>) =>
+    Promise.race([ready, new Promise((resolve) => setTimeout(() => resolve("waiting"), 50))]);
+  check(
+    (await settledSoon(knockCue("older-reply"))) === null,
+    "a sound of a reply no open stream saved is skipped at once",
+  );
+  soundStream.saved("quiet-reply");
+  const quietCue = knockCue("quiet-reply");
+  check((await settledSoon(quietCue)) === "waiting", "a sound the open stream can still bring is waited for");
+  soundStream.close();
+  check((await quietCue) === null, "a sound its stream closed without bringing is skipped");
   const unread: string[] = [];
   receiveRoleplaySound("unread-reply", "a bell", "sfx/generated/bell.mp3", (path) => unread.push(path));
   const releaseUnplaced = holdRoleplaySounds(["unplaced-reply"]);

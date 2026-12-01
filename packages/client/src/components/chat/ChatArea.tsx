@@ -3759,7 +3759,6 @@ const LocalChatArea = memo(function LocalChatArea({
               let firstIndex = 0;
               return parts.flatMap(({ message, requests, text }) => {
                 const cues = roleplayTTSSoundCues({
-                  chatId: targetChatId,
                   message,
                   text,
                   requests,
