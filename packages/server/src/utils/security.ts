@@ -716,9 +716,9 @@ function capStreamingResponse(
             await closeDispatcher();
             return;
           }
+          if (value.byteLength) onResponseData?.();
           total += value.byteLength;
           if (total > maxBytes) throw new Error(`Outbound response exceeded ${maxBytes} bytes`);
-          if (value.byteLength) onResponseData?.();
           controller.enqueue(value);
         } catch (err) {
           controller.error(err);
