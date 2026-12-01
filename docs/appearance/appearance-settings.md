@@ -53,7 +53,7 @@ In the classic layout, these sections sit in the **Appearance** tab behind four 
 | **Medium** | 16 px |
 | **Default** | 17 px |
 | **Large** | 19 px |
-| **Huge** | 22 px |
+| **Larger** | 22 px |
 | **Extra large** | 26 px |
 | **Extra extra large** | 30 px |
 | **Maximum** | 34 px |
