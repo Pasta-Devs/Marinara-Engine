@@ -17,6 +17,8 @@ import { normalizeSemanticSummaryRetrievalSettings } from "@marinara-engine/shar
 import {
   formatConversationDateKey,
   generateMissingConversationSummaries,
+  normalizeDaySummaries,
+  normalizeWeekSummaries,
   parseConversationDateKey,
 } from "../../services/conversation/auto-summary.service.js";
 import { stripConversationPromptTimestamps } from "../../services/conversation/transcript-sanitize.js";
@@ -233,6 +235,11 @@ export async function prepareConversationPromptHistory(args: {
   summaryVectorizerAvailable?: boolean;
   /** Build a separate LTM input without changing the main prompt's provenance. */
   includeRecallHistory?: boolean;
+  /**
+   * Prompt preview (Inspect): lay the history out exactly as a send does, but with the day and week summaries already
+   * saved. It writes summaries nothing, calls no model and saves nothing.
+   */
+  previewOnly?: boolean;
 }): Promise<{
   finalMessages: GenerationPromptMessage[];
   importantMemoryBlock: string | null;
@@ -289,78 +296,12 @@ export async function prepareConversationPromptHistory(args: {
         (firstSummaryConversationTurnIndex < 0 || index < firstSummaryConversationTurnIndex)
       ),
   );
-  const summaryProvider: BaseLLMProvider = withConnectionFallbackProvider({
-    primary: createLLMProvider(
-      args.connection.provider,
-      args.baseUrl,
-      args.connection.apiKey,
-      args.connection.maxContext,
-      args.connection.openrouterProvider,
-      args.connection.maxTokensOverride,
-      args.connection.claudeFastMode === "true",
-      args.connection.treatAsLocalEndpoint === "true",
-      args.connection.defaultParameters,
-    ),
-    primaryConnectionId: args.connectionId,
-    fallbackConnection: args.fallbackConnection,
-    fallbackBaseUrl: args.fallbackBaseUrl ?? "",
-    category: "agents",
-  });
-  const summaryRun = await generateMissingConversationSummaries({
-    messages: summarySourceMessages.map((message) => ({
-      id: typeof message.id === "string" ? message.id : undefined,
-      role: String(message.role ?? ""),
-      content: typeof message.content === "string" ? message.content : String(message.content ?? ""),
-      characterId: typeof message.characterId === "string" ? message.characterId : null,
-      createdAt: typeof message.createdAt === "string" ? message.createdAt : null,
-    })),
-    metadata: args.chatMeta,
-    provider: summaryProvider,
-    model: args.connection.model,
-    personaName: args.personaName,
-    charIdToName,
-    now: args.nowInstant,
-    rolloverHour,
-    timeZone: args.promptTimeZone,
-    maxMissingDays: 2,
-  });
-
-  for (const failure of summaryRun.failedDays) {
-    logger.warn(
-      { chatId: args.chatId, date: failure.date, err: failure.error },
-      "[conversation-summary] failed to generate day summary",
-    );
-  }
-  for (const failure of summaryRun.failedWeeks) {
-    logger.warn(
-      { chatId: args.chatId, weekKey: failure.weekKey, err: failure.error },
-      "[conversation-summary] failed to consolidate week summary",
-    );
-  }
-
-  const hasNewSummaries =
-    Object.keys(summaryRun.newlyGeneratedDays).length > 0 || Object.keys(summaryRun.newlyConsolidatedWeeks).length > 0;
-  if (hasNewSummaries || summaryRun.summaryFailureMetadataChanged) {
-    await args.chats.patchMetadata(args.chatId, (freshMeta) => {
-      const existingDaySummaries = (freshMeta.daySummaries as Record<string, unknown> | undefined) ?? {};
-      const existingWeekSummaries = (freshMeta.weekSummaries as Record<string, unknown> | undefined) ?? {};
-      return {
-        ...freshMeta,
-        daySummaries: { ...existingDaySummaries, ...summaryRun.newlyGeneratedDays },
-        weekSummaries: { ...existingWeekSummaries, ...summaryRun.newlyConsolidatedWeeks },
-        conversationSummaryFailures: summaryRun.summaryFailures,
-      };
-    });
-    args.chatMeta.daySummaries = {
-      ...((args.chatMeta.daySummaries as Record<string, unknown> | undefined) ?? {}),
-      ...summaryRun.newlyGeneratedDays,
-    };
-    args.chatMeta.weekSummaries = {
-      ...((args.chatMeta.weekSummaries as Record<string, unknown> | undefined) ?? {}),
-      ...summaryRun.newlyConsolidatedWeeks,
-    };
-    args.chatMeta.conversationSummaryFailures = summaryRun.summaryFailures;
-  }
+  const summaryRun = args.previewOnly
+    ? {
+        daySummaries: normalizeDaySummaries(args.chatMeta.daySummaries),
+        weekSummaries: normalizeWeekSummaries(args.chatMeta.weekSummaries),
+      }
+    : await generateAndSaveConversationSummaries(args, summarySourceMessages, charIdToName, rolloverHour);
 
   const allDaySummaries = summaryRun.daySummaries;
   const allWeekSummaries = summaryRun.weekSummaries;
@@ -760,4 +701,85 @@ function formatConversationImportantMemoryBlock(
     for (const detail of details) memoryLines.push(`- ${detail}`);
   }
   return wrapContent(memoryLines.join("\n"), "Important Memories", wrapFormat);
+}
+
+async function generateAndSaveConversationSummaries(
+  args: Parameters<typeof prepareConversationPromptHistory>[0],
+  summarySourceMessages: ConversationHistoryMessage[],
+  charIdToName: Map<string, string>,
+  rolloverHour: number,
+): Promise<{ daySummaries: Record<string, DaySummaryEntry>; weekSummaries: Record<string, WeekSummaryEntry> }> {
+  const summaryProvider: BaseLLMProvider = withConnectionFallbackProvider({
+    primary: createLLMProvider(
+      args.connection.provider,
+      args.baseUrl,
+      args.connection.apiKey,
+      args.connection.maxContext,
+      args.connection.openrouterProvider,
+      args.connection.maxTokensOverride,
+      args.connection.claudeFastMode === "true",
+      args.connection.treatAsLocalEndpoint === "true",
+      args.connection.defaultParameters,
+    ),
+    primaryConnectionId: args.connectionId,
+    fallbackConnection: args.fallbackConnection,
+    fallbackBaseUrl: args.fallbackBaseUrl ?? "",
+    category: "agents",
+  });
+  const summaryRun = await generateMissingConversationSummaries({
+    messages: summarySourceMessages.map((message) => ({
+      id: typeof message.id === "string" ? message.id : undefined,
+      role: String(message.role ?? ""),
+      content: typeof message.content === "string" ? message.content : String(message.content ?? ""),
+      characterId: typeof message.characterId === "string" ? message.characterId : null,
+      createdAt: typeof message.createdAt === "string" ? message.createdAt : null,
+    })),
+    metadata: args.chatMeta,
+    provider: summaryProvider,
+    model: args.connection.model,
+    personaName: args.personaName,
+    charIdToName,
+    now: args.nowInstant,
+    rolloverHour,
+    timeZone: args.promptTimeZone,
+    maxMissingDays: 2,
+  });
+
+  for (const failure of summaryRun.failedDays) {
+    logger.warn(
+      { chatId: args.chatId, date: failure.date, err: failure.error },
+      "[conversation-summary] failed to generate day summary",
+    );
+  }
+  for (const failure of summaryRun.failedWeeks) {
+    logger.warn(
+      { chatId: args.chatId, weekKey: failure.weekKey, err: failure.error },
+      "[conversation-summary] failed to consolidate week summary",
+    );
+  }
+
+  const hasNewSummaries =
+    Object.keys(summaryRun.newlyGeneratedDays).length > 0 || Object.keys(summaryRun.newlyConsolidatedWeeks).length > 0;
+  if (hasNewSummaries || summaryRun.summaryFailureMetadataChanged) {
+    await args.chats.patchMetadata(args.chatId, (freshMeta) => {
+      const existingDaySummaries = (freshMeta.daySummaries as Record<string, unknown> | undefined) ?? {};
+      const existingWeekSummaries = (freshMeta.weekSummaries as Record<string, unknown> | undefined) ?? {};
+      return {
+        ...freshMeta,
+        daySummaries: { ...existingDaySummaries, ...summaryRun.newlyGeneratedDays },
+        weekSummaries: { ...existingWeekSummaries, ...summaryRun.newlyConsolidatedWeeks },
+        conversationSummaryFailures: summaryRun.summaryFailures,
+      };
+    });
+    args.chatMeta.daySummaries = {
+      ...((args.chatMeta.daySummaries as Record<string, unknown> | undefined) ?? {}),
+      ...summaryRun.newlyGeneratedDays,
+    };
+    args.chatMeta.weekSummaries = {
+      ...((args.chatMeta.weekSummaries as Record<string, unknown> | undefined) ?? {}),
+      ...summaryRun.newlyConsolidatedWeeks,
+    };
+    args.chatMeta.conversationSummaryFailures = summaryRun.summaryFailures;
+  }
+  return summaryRun;
 }

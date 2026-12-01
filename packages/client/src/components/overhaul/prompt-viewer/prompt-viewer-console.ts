@@ -7650,9 +7650,11 @@ async function fetchChatMessages(chatId) {
 // engine's own route docs) even though real generation always includes them —
 // omit the flags and the capture silently drops all three.
 //
-// Even with them, a dry run is not byte-identical to a live send: it runs no
-// agents or tools, and passes no chat embedding, so semantically-recalled
-// lorebook entries can still differ.
+// The dry run lays the prompt out with the same helpers a send uses (character
+// cards and persona without a preset, a Conversation turn's timestamped history,
+// context block and commands; scripts/regressions/inspect-matches-send). It still
+// runs no agents or tools, writes no new day summaries, and passes no chat
+// embedding, so agent output and semantically-recalled lorebook entries can differ.
 async function dryRunPrompt(chatId) {
   const data = await api("POST", "/generate/dryRun", {
     chatId,
@@ -7660,6 +7662,8 @@ async function dryRunPrompt(chatId) {
     injectChatSummary: true,
     injectLorebook: true,
     injectTrackers: true,
+    // A Conversation turn reads the clock in the user's time zone, as a send does.
+    userTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "",
   });
   const msgs = (data && data.prompt && data.prompt.messages) || [];
   const p = (data && data.parameters) || {};

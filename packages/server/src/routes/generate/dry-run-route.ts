@@ -12,9 +12,19 @@ import {
 import { withLatestMessageReply } from "../../services/generation/message-reply.js";
 import {
   buildOtherPublicFacesBlock,
+  injectIdentityFallbackMessages,
   insertAfterFirstSystemMessage,
+  loadCharacterPromptInfo,
 } from "../../services/generation/character-prompt-context.js";
 import type { FastifyInstance } from "fastify";
+import { prepareConversationPromptHistory } from "./conversation-history-runtime.js";
+import { resolveConversationPromptCharactersForPreview } from "./conversation-presence-runtime.js";
+import { buildConversationCurrentContextBlock } from "./conversation-context-block.js";
+import { buildConversationCommandsReminder } from "../../services/generation/conversation-command-runtime.js";
+import { automaticVideoAllowed, loadVideoRunInterval } from "../../services/generation/agent-cadence.js";
+import { hasChatVideoConnection } from "../../services/video/chat-video-generation.js";
+import { normalizePromptTimeZone, toZonedWallClockDate } from "../../services/conversation/timezone.js";
+import type { GenerationPromptMessage } from "../../services/generation/prompt-message-scope.js";
 import {
   DECISION_PROMPT_QUESTION_LIMIT_SETTINGS_KEY,
   parseDecisionPromptQuestionLimit,
@@ -128,7 +138,11 @@ import {
   setLorebookEntryCounts,
   type AssemblerInput,
 } from "../../services/prompt/index.js";
-import { getPresetGenerationParameters, parsePresetParameters } from "../../services/prompt/assembler.js";
+import {
+  appendFallbackChatSummaryToSystemPrompt,
+  getPresetGenerationParameters,
+  parsePresetParameters,
+} from "../../services/prompt/assembler.js";
 import {
   chatValueSendSwitches,
   resolveReasoningMacroValue,
@@ -202,6 +216,7 @@ import {
   normalizeServiceTier,
   resolveVisibleGameStateAnchor,
   resolveBaseUrl,
+  shouldInjectIdentityFallback,
   shouldEnableAgentsForGeneration,
   type PromptAttachment,
 } from "../generate/generate-route-utils.js";
@@ -266,6 +281,13 @@ type DryRunPromptMessage = {
   whisperSourceId?: string;
   providerMetadata?: Record<string, unknown>;
 };
+
+// The {{context}} and {{memories}} placement macros a Conversation prompt may hold (aliases as in generate.routes.ts).
+const CONVERSATION_CONTEXT_MACRO = /\{\{\s*(?:context|status)\s*\}\}/i;
+const CONVERSATION_CONTEXT_MACRO_GLOBAL = /\{\{\s*(?:context|status)\s*\}\}/gi;
+const CONVERSATION_COMMANDS_MACRO = /\{\{\s*(?:commands|commandList)\s*\}\}/i;
+const CONVERSATION_COMMANDS_MACRO_GLOBAL = /\{\{\s*(?:commands|commandList)\s*\}\}/gi;
+const CONVERSATION_MEMORIES_MACRO = /\{\{\s*(?:memories|memoryRecall)\s*\}\}/i;
 
 function presetStringField(preset: Record<string, unknown> | null | undefined, field: string): string {
   const value = preset?.[field];
@@ -2082,7 +2104,55 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       }));
     }
 
+    // A Conversation turn is laid out as a send lays it out (generate.routes.ts): timestamped history grouped by day
+    // with the saved day/week summaries, the key-details memory, the character cards and the current-context block.
+    const identityFallbackPromptTemplateSources: string[] = [];
+    // Added as the last user message, after the context block and lore, unless the prompt places {{commands}}.
+    let conversationCommandsReminder: string | null = null;
     if (chatMode === "conversation") {
+      const promptTimeZone =
+        normalizePromptTimeZone(chatMeta.conversationTimeZone) ??
+        normalizePromptTimeZone(body.userTimeZone) ??
+        normalizePromptTimeZone(chatMeta.promptTimeZone);
+      const nowInstant = new Date();
+      const convoCharInfo = await resolveConversationPromptCharactersForPreview({
+        chatId,
+        characterIds,
+        chars: { getById: (id) => chars.getById(id, chatId) },
+        chats,
+        promptNow: toZonedWallClockDate(nowInstant, promptTimeZone),
+      });
+      const convoCharNames = convoCharInfo.map((character) => character.displayName);
+      const preparedHistory = await prepareConversationPromptHistory({
+        finalMessages: finalMessages as GenerationPromptMessage[],
+        chatMessages,
+        scopedMessages,
+        regenerateMessageId,
+        chatMeta,
+        chatId,
+        chats,
+        chars,
+        characterIds,
+        allCharacterIds,
+        convoCharInfo,
+        convoCharNames,
+        personaName,
+        nowInstant,
+        promptTimeZone,
+        wrapFormat,
+        connection: {
+          provider: conn.provider,
+          apiKey: conn.apiKey,
+          model: conn.model,
+          maxContext: conn.maxContext,
+          openrouterProvider: conn.openrouterProvider,
+          maxTokensOverride: conn.maxTokensOverride,
+        },
+        connectionId: conn.id,
+        baseUrl,
+        previewOnly: true,
+      });
+      finalMessages = preparedHistory.finalMessages as DryRunPromptMessage[];
       const customPrompt =
         typeof chatMeta.customSystemPrompt === "string" && chatMeta.customSystemPrompt.trim()
           ? (chatMeta.customSystemPrompt as string)
@@ -2091,26 +2161,72 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         effectivePreset as Record<string, unknown> | null,
         "conversationPrompt",
       );
-      const characterNamesById = await resolveCharacterNameMap(promptCharacterIds, (id) => chars.getById(id, chatId));
-      const charNameList =
-        promptCharacterIds
-          .map((id) => characterNamesById.get(id))
-          .filter((name): name is string => Boolean(name))
-          .join(", ") || "Character";
+      const charNameList = convoCharNames.join(", ") || "the character";
       const conversationPromptTemplate = customPrompt ?? (selectedConversationPrompt || DEFAULT_CONVERSATION_PROMPT);
+      identityFallbackPromptTemplateSources.push(conversationPromptTemplate);
       const renderedConversationPrompt = resolvePromptMacros(
         conversationPromptTemplate.replace(/\{\{charName\}\}/g, charNameList).replace(/\{\{userName\}\}/g, personaName),
       );
-      finalMessages = [
-        {
-          role: "system",
-          content: formatConversationInstructionsForWrap(
-            `${renderedConversationPrompt}\n${CONVERSATION_NO_REPEAT_INSTRUCTION}`,
+      let conversationSystemPrompt = formatConversationInstructionsForWrap(
+        `${renderedConversationPrompt}\n${CONVERSATION_NO_REPEAT_INSTRUCTION}`,
+        wrapFormat,
+      );
+      if (preparedHistory.importantMemoryBlock && !CONVERSATION_MEMORIES_MACRO.test(conversationPromptTemplate)) {
+        conversationSystemPrompt += "\n\n" + preparedHistory.importantMemoryBlock;
+      }
+      finalMessages = [{ role: "system", content: conversationSystemPrompt }, ...finalMessages];
+      const conversationContextBlock = buildConversationCurrentContextBlock({
+        nowInstant,
+        promptTimeZone,
+        convoCharInfo,
+        finalMessages,
+        personaName,
+        userMessage: rawUserMessage,
+        userStatus: typeof body.userStatus === "string" ? body.userStatus : null,
+        userActivity: typeof body.userActivity === "string" ? body.userActivity : null,
+        wrapFormat,
+      });
+      if (CONVERSATION_CONTEXT_MACRO.test(conversationPromptTemplate)) {
+        finalMessages = finalMessages.map((message) => ({
+          ...message,
+          content: message.content.replace(CONVERSATION_CONTEXT_MACRO_GLOBAL, conversationContextBlock).trim(),
+        }));
+      } else if (conversationContextBlock) {
+        finalMessages.push({ role: "user", content: conversationContextBlock });
+      }
+      const agentsStore = createAgentsStorage(app.db);
+      const commandsReminder = impersonate
+        ? null
+        : await buildConversationCommandsReminder({
+            enabled: chatMeta.characterCommands !== false,
+            chatMode,
+            chatMeta,
+            characterIds,
+            personaName,
+            chatId,
+            chats,
+            chars,
+            agentsStore,
+            db: app.db,
             wrapFormat,
-          ),
-        },
-        ...finalMessages,
-      ];
+            resolvePromptMacros,
+            videoCommandAllowed:
+              automaticVideoAllowed(
+                allChatMessages.filter((message) => message.id !== regenerateMessageId),
+                chatMeta,
+                await loadVideoRunInterval(agentsStore, chatMeta),
+                true,
+                regenerateMessageId,
+              ) && (await hasChatVideoConnection(app.db, chatMeta)),
+          });
+      if (CONVERSATION_COMMANDS_MACRO.test(conversationPromptTemplate)) {
+        finalMessages = finalMessages.map((message) => ({
+          ...message,
+          content: message.content.replace(CONVERSATION_COMMANDS_MACRO_GLOBAL, commandsReminder ?? "").trim(),
+        }));
+      } else {
+        conversationCommandsReminder = commandsReminder;
+      }
     }
     if (chatMode === "game") {
       const setupConfig =
@@ -2138,7 +2254,14 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     }
 
     // Optional injection: chat summary (when not handled by preset assembler)
-    if (!advancedMemoryEnabled && !usePromptParts && !effectivePresetId && resolvedInjectChatSummary) {
+    if (
+      !advancedMemoryEnabled &&
+      !usePromptParts &&
+      !effectivePresetId &&
+      resolvedInjectChatSummary &&
+      chatMode !== "roleplay" &&
+      chatMode !== "conversation"
+    ) {
       const summary = activeChatSummary ?? "";
       if (summary) {
         const block = wrapContent(summary, "Chat Summary", wrapFormat);
@@ -2165,7 +2288,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     }
 
     // Optional injection: lorebooks (only for preset-less flows; presets handle lorebooks in the assembler)
-    if (!usePromptParts && !effectivePresetId && resolvedInjectLorebook) {
+    // Conversation never runs the preset assembler, so a send scans its lorebooks here even with a preset.
+    if (!usePromptParts && (!effectivePresetId || chatMode === "conversation") && resolvedInjectLorebook) {
       const activeLorebookIds: string[] = Array.isArray(chatMeta.activeLorebookIds)
         ? (chatMeta.activeLorebookIds as string[])
         : [];
@@ -2256,6 +2380,39 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       injectedBlocks.push({ label: "authorsNote", depth: authorNotesDepth, content: authorNotes });
     }
 
+    // The character cards and persona a send adds when no preset places them (Roleplay without a preset, and every
+    // Conversation turn), with the same helper and in the same order as generate.routes.ts.
+    if (!usePromptParts && shouldInjectIdentityFallback({ chatMode, presetId: effectivePresetId })) {
+      const charInfo = await loadCharacterPromptInfo({ chars, characterIds, chatMode, chatId });
+      injectIdentityFallbackMessages({
+        messages: finalMessages as GenerationPromptMessage[],
+        charInfo,
+        promptTargetCharacterId,
+        promptMacroContext,
+        wrapFormat,
+        personaName,
+        personaDescription,
+        personaFields,
+        persona,
+        promptTemplateSources: identityFallbackPromptTemplateSources,
+        resolvePromptMacros,
+        isConversation: chatMode === "conversation",
+        impersonatePublicFaces,
+        cardTexts: promptCardTexts,
+      });
+      if (chatMode === "roleplay" && !effectivePreset && !advancedMemoryEnabled && resolvedInjectChatSummary) {
+        finalMessages = appendFallbackChatSummaryToSystemPrompt(
+          finalMessages as GenerationPromptMessage[],
+          activeChatSummary ?? null,
+          wrapFormat,
+          promptMacroContext,
+          deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined,
+          chatSummaryReaders,
+          conn.enableCaching === "true",
+        ) as DryRunPromptMessage[];
+      }
+    }
+
     // Optional injection: tracker context (read-only snapshot)
     const resolvedInjectTrackersForRun = usePromptParts ? false : resolvedInjectTrackers;
     if (resolvedInjectTrackersForRun) {
@@ -2295,6 +2452,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       trackerSectionTokens,
     );
     clearUnusedRuntimeAgentSections(finalMessages, trackerSectionTokens);
+    if (conversationCommandsReminder) finalMessages.push({ role: "user", content: conversationCommandsReminder });
 
     if (deferGroupPromptRegex) {
       const regexScripts = await regexScriptsStore.list();

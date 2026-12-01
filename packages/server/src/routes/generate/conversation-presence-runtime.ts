@@ -357,6 +357,28 @@ export async function resolveConversationPresenceRuntime(args: {
   };
 }
 
+/**
+ * The characters' status, activity and schedule as a send would read them, without saving the presence state a send
+ * saves. For prompt previews (Inspect).
+ */
+export async function resolveConversationPromptCharactersForPreview(args: {
+  chatId: string;
+  characterIds: string[];
+  chars: ConversationPresenceCharactersStore;
+  chats: Pick<ConversationPresenceChatsStore, "resolveConversationPresenceState">;
+  promptNow: Date;
+}): Promise<ConversationPromptCharacterInfo[]> {
+  const presence = await args.chats.resolveConversationPresenceState(args.chatId);
+  return resolveConversationPromptCharacters({
+    characterIds: args.characterIds,
+    chars: args.chars,
+    schedules: presence.schedules,
+    statusOverrides: presence.statusOverrides,
+    actualNow: new Date(),
+    promptNow: args.promptNow,
+  });
+}
+
 async function resolveConversationPromptCharacters(args: {
   characterIds: string[];
   chars: ConversationPresenceCharactersStore;
