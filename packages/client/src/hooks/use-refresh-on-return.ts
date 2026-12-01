@@ -6,6 +6,11 @@ import { themeKeys } from "./use-themes";
 
 /** Coming back to the front more often than this asks the server again only once. */
 const RETURN_REFRESH_GAP_MS = 3_000;
+/**
+ * The messages come again only after this long away: a long chat refetches every loaded page, which is heavy and can
+ * move the transcript under the reader, so a quick look at another window keeps them.
+ */
+const MESSAGES_REFRESH_AWAY_MS = 20_000;
 
 /**
  * What another device changed reaches this window without a reload (QC panel 2, p5-20: a background, a reply or a
@@ -33,16 +38,26 @@ export function useRefreshOnReturn() {
     };
 
     let lastReturn = 0;
+    let leftAt = 0;
+    const onLeave = () => {
+      if (!leftAt) leftAt = Date.now();
+    };
     const onReturn = () => {
-      if (document.visibilityState !== "visible") return;
+      if (document.visibilityState !== "visible") {
+        onLeave();
+        return;
+      }
       const now = Date.now();
+      const awayLong = leftAt > 0 && now - leftAt >= MESSAGES_REFRESH_AWAY_MS;
+      leftAt = 0;
       if (now - lastReturn < RETURN_REFRESH_GAP_MS) return;
       lastReturn = now;
-      refreshOpenChat(true);
+      refreshOpenChat(awayLong);
       void qc.invalidateQueries({ queryKey: themeKeys.list() });
     };
     document.addEventListener("visibilitychange", onReturn);
     window.addEventListener("focus", onReturn);
+    window.addEventListener("blur", onLeave);
 
     // A tab switch shows a chat that may have been changed elsewhere since it was cached (its messages refetch when
     // its view mounts; its settings, such as the background, were kept for a minute).
@@ -52,6 +67,7 @@ export function useRefreshOnReturn() {
     return () => {
       document.removeEventListener("visibilitychange", onReturn);
       window.removeEventListener("focus", onReturn);
+      window.removeEventListener("blur", onLeave);
       unsubscribe();
     };
   }, [qc]);

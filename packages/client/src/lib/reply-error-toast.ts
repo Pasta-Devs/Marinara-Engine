@@ -15,9 +15,11 @@ export function openConnectionToastAction(connectionId: string | null | undefine
 }
 
 /** The "Failed" line under a message: its reason as an error toast, with the way to the connection when it has one. */
-export function showFailedReplyReason(reason: string | null | undefined) {
+export function showFailedReplyReason(reason: string | null | undefined, chatId?: string) {
   if (!reason) return;
-  const retry = useUIStore.getState().lastAppError?.retry;
+  // The last error's connection only when it is this chat's failure; another chat's would open the wrong one.
+  const lastError = useUIStore.getState().lastAppError;
+  const retry = lastError && (!lastError.chatId || lastError.chatId === chatId) && lastError.message === reason ? lastError.retry : undefined;
   toast.error(reason, {
     duration: 10000,
     action: retry?.kind === "open-connection" ? openConnectionToastAction(retry.id) : undefined,

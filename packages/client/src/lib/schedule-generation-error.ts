@@ -5,8 +5,9 @@
 
 type Localize = (key: string, options?: Record<string, unknown>) => string;
 
+// Parser wording only: provider errors such as "API key not valid" or "Invalid JSON payload" keep their own words.
 const NOT_A_SCHEDULE =
-  /\bJSON\b|unexpected token|unrecognized token|unexpected (end|character)|parse error|not valid|no schedule|could not parse/i;
+  /is not valid JSON|unexpected token|unrecognized token|unexpected (end|character)|parse error|no schedule|invalid schedule|could not parse/i;
 
 export function describeScheduleGenerationError(localizeUi: Localize, raw: string): string {
   const message = raw.replace(/^error:\s*/i, "").trim();

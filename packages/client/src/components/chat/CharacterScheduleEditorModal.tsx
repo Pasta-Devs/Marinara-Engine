@@ -1292,7 +1292,11 @@ export function CharacterScheduleEditorModal({
           }}
         />
       )}
-      <fieldset disabled={generationBusy} className="min-w-0 space-y-2">
+      <fieldset
+        disabled={generationBusy}
+        className="min-w-0 space-y-2"
+        data-empty-hint={localizeUi("ui.chat.characterscheduleeditormodal.pickADayHint")}
+      >
         {CONVERSATION_SCHEDULE_DAYS.map((day) => {
           const blocks = draft.days[day] ?? [];
           const expanded = expandedDay === day;

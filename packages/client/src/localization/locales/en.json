@@ -12177,6 +12177,7 @@
   "ui.chat.characterscheduleeditormodal.noBlocksScheduledForThisDay": "No activities planned for this day.",
   "ui.chat.characterscheduleeditormodal.noRoutineReadoutYetGenerateOneFromTheCurrent": "No routine readout yet. Generate one from the current draft.",
   "ui.chat.characterscheduleeditormodal.overridesThisCharacterSDefaultTalkativenessForThisChat": "How talkative this character is in this chat. Affects how often they start conversations, follow up, and chat in groups, and their daily message limit.",
+  "ui.chat.characterscheduleeditormodal.pickADayHint": "Pick a day in the calendar to edit its activities.",
   "ui.chat.characterscheduleeditormodal.providerDefaultModel": "Provider default model",
   "ui.chat.characterscheduleeditormodal.randomConnection": "Random pool",
   "ui.chat.characterscheduleeditormodal.randomConnectionHint": "Each request uses a language provider from your random pool.",

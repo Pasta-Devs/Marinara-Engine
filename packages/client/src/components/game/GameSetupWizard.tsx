@@ -4632,13 +4632,9 @@ export function GameSetupWizard({
             <div className="ov-grow ov-setup__field" data-testid="game-style-chooser">
               <Select
                 label={localizeUi("game.style.label")}
-                value={overworldEnabled ? gameStyle : "classic"}
+                value={gameStyle}
                 options={[
-                  {
-                    value: "overworld",
-                    label: localizeUi("game.style.overworld.title"),
-                    ...(overworldEnabled ? {} : { disabledReason: localizeUi("game.worldKit.setup.overworldLocked") }),
-                  },
+                  { value: "overworld", label: localizeUi("game.style.overworld.title") },
                   { value: "classic", label: localizeUi("game.style.classic.title") },
                 ]}
                 onChange={(style) => setGameStyle(style === "overworld" ? "overworld" : "classic")}

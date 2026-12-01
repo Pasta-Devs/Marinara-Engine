@@ -3318,7 +3318,6 @@ export async function charactersRoutes(app: FastifyInstance) {
       keepOnboarding: true,
       spriteCatalog: readOptionalSpriteCatalog(char.id),
     });
-    const charaBase64 = Buffer.from(JSON.stringify(v2Envelope), "utf-8").toString("base64");
 
     // Read avatar image or create a minimal 1x1 transparent PNG fallback
     let pngBuffer: Buffer;
@@ -3352,7 +3351,14 @@ export async function charactersRoutes(app: FastifyInstance) {
     // The card picture is the avatar as Marinara shows it: a crop chosen in the editor (a square of the source)
     // is applied, so the framing survives on Chub and SillyTavern (Nov 30 panel p3-01). No crop, or an old
     // zoom-style crop, exports the picture whole as before.
-    if (char.avatarPath) pngBuffer = await applyAvatarCropForExport(pngBuffer, charData?.extensions?.avatarCrop);
+    if (char.avatarPath) {
+      const uncropped = pngBuffer;
+      pngBuffer = await applyAvatarCropForExport(pngBuffer, charData?.extensions?.avatarCrop);
+      // The picture now is the crop, so the card must not carry it too: re-importing would crop twice.
+      const envelopeExtensions = (v2Envelope as { data?: { extensions?: Record<string, unknown> } }).data?.extensions;
+      if (pngBuffer !== uncropped && envelopeExtensions) delete envelopeExtensions.avatarCrop;
+    }
+    const charaBase64 = Buffer.from(JSON.stringify(v2Envelope), "utf-8").toString("base64");
 
     // Inject "chara" tEXt chunk into the PNG
     const resultPng = injectTextChunk(pngBuffer, "chara", charaBase64);

@@ -122,10 +122,13 @@ export function ChatWindowWelcomeModal({
       setOpen(false);
       return;
     }
-    const timer = window.setTimeout(() => {
-      if (claimFirstRunSlot("chat-settings-tip")) setOpen(true);
+    // Busy then (a menu open, another tip showing): it tries again a little later instead of never showing.
+    const timer = window.setInterval(() => {
+      if (!claimFirstRunSlot("chat-settings-tip")) return;
+      window.clearInterval(timer);
+      setOpen(true);
     }, 2500);
-    return () => window.clearTimeout(timer);
+    return () => window.clearInterval(timer);
   }, [due]);
   useEffect(() => {
     if (!open) return;

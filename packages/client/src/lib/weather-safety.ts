@@ -6,8 +6,8 @@
 // instead of taking the page with it: fewer particles and a smaller canvas first, then a still frame.
 // The effect is never removed: Reduced ambient effects stays the player's own switch.
 //
-// The level is shared by every weather layer and kept on this device for a day. A page that died
-// while the weather was animating (the "running" mark is still there on the next load) starts one
+// The level is shared by every weather layer and kept on this device for a day. A tab that died
+// while the weather was animating (its "running" mark is still there when it reloads) starts one
 // level lower.
 // ──────────────────────────────────────────────
 import type { WeatherRenderConfig } from "./weather-renderer";
@@ -23,6 +23,18 @@ const LEVEL_HOLD_MS = 24 * 60 * 60 * 1000;
 function storage(): Storage | null {
   try {
     return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The "running" mark lives in this tab's session storage: another tab, or a second load while this one still runs,
+ * never reads it as a crash, and one tab closing never clears another's. A tab that crashes and reloads keeps it.
+ */
+function tabStorage(): Storage | null {
+  try {
+    return typeof sessionStorage === "undefined" ? null : sessionStorage;
   } catch {
     return null;
   }
@@ -52,8 +64,9 @@ function readStartLevel(): WeatherDegradeLevel {
     const saved = JSON.parse(store.getItem(LEVEL_KEY) ?? "null") as { level?: unknown; at?: unknown } | null;
     if (saved && typeof saved.at === "number" && Date.now() - saved.at < LEVEL_HOLD_MS) level = clampLevel(saved.level);
     // The page went away while the weather was animating and never said goodbye: likely a crash.
-    if (store.getItem(RUNNING_KEY)) {
-      store.removeItem(RUNNING_KEY);
+    const tab = tabStorage();
+    if (tab?.getItem(RUNNING_KEY)) {
+      tab.removeItem(RUNNING_KEY);
       level = clampLevel(level + 1);
       storeLevel(level);
     }
@@ -94,7 +107,7 @@ export function resetWeatherDegrade() {
 let runningLayers = 0;
 function writeRunningMark() {
   try {
-    const store = storage();
+    const store = tabStorage();
     if (!store) return;
     if (runningLayers > 0) store.setItem(RUNNING_KEY, "1");
     else store.removeItem(RUNNING_KEY);
@@ -106,7 +119,7 @@ if (typeof window !== "undefined") {
   // A normal close or reload is not a crash.
   window.addEventListener("pagehide", () => {
     try {
-      storage()?.removeItem(RUNNING_KEY);
+      tabStorage()?.removeItem(RUNNING_KEY);
     } catch {
       /* ignore */
     }

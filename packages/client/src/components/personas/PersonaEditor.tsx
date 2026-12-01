@@ -1634,7 +1634,8 @@ export function PersonaEditor() {
   );
 
   /** Resolves true when the save landed and no later draft change is still unsaved. */
-  const handleSave = useCallback(async () => {
+  // `bumpVersion`: only the Save button (and the save offered on leaving) raises the version number.
+  const savePersonaDraft = useCallback(async (bumpVersion: boolean) => {
     const draft = formDataRef.current;
     const baseline = baselineFormRef.current;
     if (!personaId || !draft || !baseline) return false;
@@ -1661,8 +1662,7 @@ export function PersonaEditor() {
         () =>
           updatePersona.mutateAsync({
             id: savedPersonaId,
-            // The Save button is the deliberate save that raises the version number.
-            bumpVersion: true,
+            ...(bumpVersion && { bumpVersion: true }),
             ...pickPersonaUpdateFields(draft, submittedFields),
           }),
         (authoritativePersona) => {
@@ -1696,6 +1696,7 @@ export function PersonaEditor() {
     runSave,
     updatePersona,
   ]);
+  const handleSave = useCallback(() => savePersonaDraft(true), [savePersonaDraft]);
 
   /**
    * Replace the Persona avatar from an already-read data URL. The caller owns the
@@ -2090,7 +2091,8 @@ export function PersonaEditor() {
       const draft = formDataRef.current;
       const baseline = baselineFormRef.current;
       if (!draft || !baseline || personaFieldsDifferingFromBaseline(draft, baseline).length === 0) return "clean";
-      if (await handleSave()) return "saved";
+      // Saving the open edits before a Mari change is kept is not a deliberate Save: the version stays.
+      if (await savePersonaDraft(false)) return "saved";
       if (takenOver) takenOverRef.current = null;
       return "failed";
     },

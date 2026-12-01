@@ -27,7 +27,8 @@ export const useFirstRunQueue = create<{ showing: FirstRunSurface | null }>(() =
  * other waits for another chat or a later visit.
  */
 const CHAT_TIPS: ReadonlySet<FirstRunSurface> = new Set(["chat-settings-tip", "hold-tip"]);
-const chatsWithTip = new Set<string>();
+/** Chat id -> the chat tip it showed. That tip may come back there (after the keyboard or a sheet); the other waits. */
+const chatsWithTip = new Map<string, FirstRunSurface>();
 
 /**
  * Takes the slot for `id`. False while another surface holds it, while a menu, popover or window is open (a tip
@@ -41,8 +42,9 @@ export function claimFirstRunSlot(id: FirstRunSurface): boolean {
   if (isAnyLayerOpen()) return false;
   if (CHAT_TIPS.has(id)) {
     const chatId = useChatStore.getState().activeChatId;
-    if (chatId && chatsWithTip.has(chatId)) return false;
-    if (chatId) chatsWithTip.add(chatId);
+    const shown = chatId ? chatsWithTip.get(chatId) : undefined;
+    if (shown && shown !== id) return false;
+    if (chatId) chatsWithTip.set(chatId, id);
   }
   useFirstRunQueue.setState({ showing: id });
   return true;

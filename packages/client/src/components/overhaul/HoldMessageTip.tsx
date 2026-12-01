@@ -18,6 +18,7 @@ import {
   useFirstRunSlotTaken,
 } from "../../lib/first-run-queue";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
+import { useChatStore } from "../../stores/chat.store";
 import { MESSAGE_HOLD_EVENT } from "./MobileMessageSheet";
 
 const EDGE = 8;
@@ -68,6 +69,10 @@ export function HoldMessageTip({ armed, mode }: { armed: boolean; mode: string }
   // keyboard goes down, and shows a moment after.
   const keyboardOpen = useKeyboardOpen();
   const [open, setOpen] = useState(false);
+  // Pressed past: hidden until the chat opens again, so it doesn't jump back over what you went to do.
+  const [steppedAside, setSteppedAside] = useState(false);
+  const activeChatId = useChatStore((state) => state.activeChatId);
+  useEffect(() => setSteppedAside(false), [activeChatId]);
   const tipRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ bottom: number; left: number } | null>(null);
 
@@ -82,13 +87,13 @@ export function HoldMessageTip({ armed, mode }: { armed: boolean; mode: string }
   }, []);
 
   useEffect(() => {
-    if (open || seen || !armed || covered || slotTaken || keyboardOpen) return;
+    if (open || seen || steppedAside || !armed || covered || slotTaken || keyboardOpen) return;
     // A moment after the reply lands, so it never jumps in while the last words are still painting.
     const timer = window.setTimeout(() => {
       if (claimFirstRunSlot("hold-tip")) setOpen(true);
     }, 900);
     return () => window.clearTimeout(timer);
-  }, [armed, covered, keyboardOpen, open, seen, slotTaken]);
+  }, [armed, covered, keyboardOpen, open, seen, slotTaken, steppedAside]);
 
   useEffect(() => {
     if (!open) return;
@@ -106,6 +111,7 @@ export function HoldMessageTip({ armed, mode }: { armed: boolean; mode: string }
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
       if (event.target instanceof Node && tipRef.current?.contains(event.target)) return;
+      setSteppedAside(true);
       setOpen(false);
     };
     document.addEventListener("pointerdown", onPointerDown, true);

@@ -67,7 +67,7 @@ const fallback = readFileSync(
 );
 assert.match(
   fallback,
-  /if \(document.hidden \|\| pausedRef.current\) \{\s*resizePending = true;\s*return;/,
+  /if \(!force && \(document.hidden \|\| pausedRef.current\)\) \{\s*resizePending = true;\s*return;/,
   "fallback preserves its frozen bitmap instead of clearing it",
 );
 // Execute the component's fallback lifecycle with browser boundaries stubbed.
@@ -98,6 +98,7 @@ for (const suspendedBy of ["paused", "hidden"]) {
       document: { hidden: suspendedBy === "hidden", addEventListener() {}, removeEventListener() {} },
       window: { devicePixelRatio: 1, addEventListener() {}, removeEventListener() {} },
       pausedRef: { current: suspendedBy === "paused" },
+      stillFrameRef: { current: false },
       particlesRef: { current: [] as WeatherParticle[] },
       frameRef: { current: 0 },
       resumeFallbackRef: { current: null as (() => void) | null },

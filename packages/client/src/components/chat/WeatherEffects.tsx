@@ -163,6 +163,8 @@ export function WeatherEffects({
   const resumeFallbackRef = useRef<(() => void) | null>(null);
   const [workerFailed, setWorkerFailed] = useState(false);
   pausedRef.current = paused;
+  const stillFrameRef = useRef(stillFrame);
+  stillFrameRef.current = stillFrame;
 
   useEffect(() => {
     workerRef.current?.postMessage({ type: "visibility", hidden: document.hidden || paused });
@@ -375,10 +377,13 @@ export function WeatherEffects({
 
     let canvasScale = 1;
     let resizePending = false;
-    const resize = () => {
+    // A weather stepped down to a still frame draws that one frame even though it is paused, so it never stays blank.
+    const drawStill = stillFrameRef.current && !document.hidden;
+    let drawOnce = false;
+    const resize = (force = false) => {
       // Resizing clears the bitmap, but a paused animation cannot repaint it.
       // Keep its frozen frame until rendering resumes (community fix #5814).
-      if (document.hidden || pausedRef.current) {
+      if (!force && (document.hidden || pausedRef.current)) {
         resizePending = true;
         return;
       }
@@ -397,8 +402,9 @@ export function WeatherEffects({
       ctx.setTransform(canvasScale, 0, 0, canvasScale, 0, 0);
       ctx.imageSmoothingEnabled = look.pixel <= 1;
     };
-    resize();
-    window.addEventListener("resize", resize);
+    resize(drawStill);
+    const onResize = () => resize();
+    window.addEventListener("resize", onResize);
 
     // Initialize particles — use CSS pixel dimensions (not canvas resolution)
     particlesRef.current = populateWeatherParticles(
@@ -410,7 +416,7 @@ export function WeatherEffects({
 
     const tick = (timestamp: number) => {
       if (!running) return;
-      if (document.hidden || pausedRef.current) {
+      if (!drawOnce && (document.hidden || pausedRef.current)) {
         previousFrameTime = timestamp;
         accumulatedFrameTime = 0;
         frameRef.current = 0;
@@ -420,7 +426,9 @@ export function WeatherEffects({
       if (previousFrameTime === 0) previousFrameTime = timestamp;
       const elapsed = Math.min(100, timestamp - previousFrameTime);
       previousFrameTime = timestamp;
-      const frameStep = advanceWeatherFrameClock(accumulatedFrameTime, elapsed);
+      const frameStep = drawOnce
+        ? { accumulatedMs: 0, frameElapsedMs: BASE_FRAME_MS, shouldDraw: true }
+        : advanceWeatherFrameClock(accumulatedFrameTime, elapsed, config.frameMs);
       accumulatedFrameTime = frameStep.accumulatedMs;
       if (!frameStep.shouldDraw) {
         frameRef.current = requestAnimationFrame(tick);
@@ -487,6 +495,13 @@ export function WeatherEffects({
         }
       }
 
+      if (drawOnce) {
+        drawOnce = false;
+        frameRef.current = 0;
+        // Resumed while that frame waited: carry on animating.
+        if (!document.hidden && !pausedRef.current) frameRef.current = requestAnimationFrame(tick);
+        return;
+      }
       frameRef.current = requestAnimationFrame(tick);
     };
 
@@ -505,13 +520,17 @@ export function WeatherEffects({
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     ensureFallbackRunning();
+    if (drawStill && frameRef.current === 0) {
+      drawOnce = true;
+      frameRef.current = requestAnimationFrame(tick);
+    }
 
     return () => {
       running = false;
       if (frameRef.current !== 0) cancelAnimationFrame(frameRef.current);
       frameRef.current = 0;
       if (resumeFallbackRef.current === ensureFallbackRunning) resumeFallbackRef.current = null;
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [config, look, shouldDrawCelestial, shouldRender, useWorker]);

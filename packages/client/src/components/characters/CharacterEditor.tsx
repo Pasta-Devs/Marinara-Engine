@@ -1065,7 +1065,8 @@ export function CharacterEditor() {
   // A Keep or pre-send can outlast a render while it waits for the first PATCH.
   const latestSave = useRef<(() => Promise<boolean>) | null>(null);
   useLayoutEffect(() => {
-    latestSave.current = handleSave;
+    // Saving the open edits before a Mari change is kept is not a deliberate Save: the version stays.
+    latestSave.current = () => saveCard(formDataRef.current);
     return () => {
       latestSave.current = null;
     };

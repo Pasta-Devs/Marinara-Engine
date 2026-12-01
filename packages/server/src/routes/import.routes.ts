@@ -742,7 +742,14 @@ export async function importRoutes(app: FastifyInstance) {
           if (!line.trim()) continue;
           try {
             const message = JSON.parse(line);
-            if (message && message.is_user !== true && typeof message.name === "string" && message.name.trim()) {
+            // System and narrator lines (/sys, /comment) are not speakers, so they never make a 1:1 chat a group.
+            if (
+              message &&
+              message.is_user !== true &&
+              message.is_system !== true &&
+              typeof message.name === "string" &&
+              message.name.trim()
+            ) {
               speakerNames.add(message.name);
             }
           } catch {
@@ -767,7 +774,8 @@ export async function importRoutes(app: FastifyInstance) {
               const id = idByName.get(normalizeTextForMatch(name));
               return id ? [[name, id] as const] : [];
             });
-            if (matched.length > 0) speakerMap = Object.fromEntries(matched);
+            // A group needs a second library character; one known speaker (say, a renamed card) stays a 1:1 chat.
+            if (new Set(matched.map(([, id]) => id)).size > 1) speakerMap = Object.fromEntries(matched);
           }
         }
       }

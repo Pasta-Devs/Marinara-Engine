@@ -5336,7 +5336,7 @@ export const ChatMessage = memo(function ChatMessage({
                 <button
                   type="button"
                   className="mari-send-failed__text bg-transparent p-0 text-start"
-                  onClick={() => showFailedReplyReason(failedReplyReason)}
+                  onClick={() => showFailedReplyReason(failedReplyReason, message.chatId)}
                 >
                   {localizeUi("ui.chat.chatmessage.failedReply")}
                 </button>
@@ -5693,7 +5693,7 @@ export const ChatMessage = memo(function ChatMessage({
               <button
                 type="button"
                 className="mari-send-failed__text bg-transparent p-0 text-start"
-                onClick={() => showFailedReplyReason(failedReplyReason)}
+                onClick={() => showFailedReplyReason(failedReplyReason, message.chatId)}
               >
                 {localizeUi("ui.chat.chatmessage.failedReply")}
               </button>

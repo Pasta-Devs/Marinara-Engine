@@ -375,7 +375,11 @@ export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean 
   const pendingNames = usePendingChatNames();
   return useQuery({
     queryKey: chatKeys.list(),
-    queryFn: () => api.get<Chat[]>("/chats"),
+    // A chat waiting out its delete Undo stays out of a refetch (back to the window, another tab's change).
+    queryFn: () =>
+      api
+        .get<Chat[]>("/chats")
+        .then((chats) => (chatsAwaitingDelete.size ? chats.filter((chat) => !chatsAwaitingDelete.has(chat.id)) : chats)),
     select: (chats) => (pendingNames.size ? chats.map((chat) => withPendingName(chat, pendingNames)) : chats),
     enabled: options.enabled ?? true,
     placeholderData: (previousData) => previousData,
@@ -824,6 +828,9 @@ type DeleteChatInput =
       undo?: { name: string; reopen?: boolean };
     };
 
+/** Chats deleted with Undo whose delete has not been sent yet. */
+const chatsAwaitingDelete = new Set<string>();
+
 /** How long a deleted chat's Undo stays offered before the delete is sent. */
 const CHAT_DELETE_UNDO_MS = 6_000;
 
@@ -1071,9 +1078,15 @@ export function useDeleteChat() {
     mutationFn: async (input: DeleteChatInput) => {
       const force = getDeleteChatForce(input) ? "?force=true" : "";
       const undo = getDeleteChatUndo(input);
-      if (undo && (await waitForChatDeleteUndo(undo.name))) throw new ChatDeleteUndone();
-      // keepalive: a delete sent as the page is left still reaches the server.
-      return api.delete(`/chats/${getDeleteChatId(input)}${force}`, undefined, undo ? { keepalive: true } : undefined);
+      const id = getDeleteChatId(input);
+      if (undo) chatsAwaitingDelete.add(id);
+      try {
+        if (undo && (await waitForChatDeleteUndo(undo.name))) throw new ChatDeleteUndone();
+        // keepalive: a delete sent as the page is left still reaches the server.
+        return await api.delete(`/chats/${id}${force}`, undefined, undo ? { keepalive: true } : undefined);
+      } finally {
+        if (undo) chatsAwaitingDelete.delete(id);
+      }
     },
     onMutate: async (input) => {
       const id = getDeleteChatId(input);

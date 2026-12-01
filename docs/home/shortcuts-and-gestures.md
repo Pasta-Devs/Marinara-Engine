@@ -57,7 +57,7 @@ The tab keys use <kbd>Alt</kbd>+<kbd>Shift</kbd> because browsers keep <kbd>Ctrl
 | <kbd>Shift</kbd>+<kbd>Enter</kbd>                                  | New line when Enter sends                                                          |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd>                                   | Send when Send on Enter is off                                                     |
 | <kbd>↑</kbd>                                                       | Edit the latest message, yours or the AI's, from an empty box (needs **Up Arrow edits last message**) |
-| <kbd>Ctrl</kbd>+<kbd>↑</kbd>                                       | Edit your own latest message from an empty box (needs **Up Arrow edits last message**) |
+| <kbd>Ctrl</kbd>+<kbd>↑</kbd>                                       | Edit your own latest message from an empty box (needs **Up Arrow edits last message**; <kbd>Ctrl</kbd> on a Mac too) |
 | <kbd>↑</kbd> <kbd>↓</kbd>, then <kbd>Tab</kbd> or <kbd>Enter</kbd> | Move through and accept a / command, @mention or :emoji: suggestion                |
 
 ### Messages

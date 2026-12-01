@@ -631,7 +631,7 @@ interface ChatWindowIntroProps {
  */
 function followRegeneratedMessageFocus(messageId: string, regenerateLabel: string) {
   const selector = `[data-message-id="${CSS.escape(messageId)}"]`;
-  if (!document.activeElement?.closest(selector)) return { settle: () => {} };
+  if (!document.activeElement?.closest(selector)) return { settle: () => {}, stop: () => {} };
   const lost = () => {
     const active = document.activeElement;
     return !active || active === document.body || (active as HTMLElement).matches("h1.sr-only, #mari-main");
@@ -673,8 +673,15 @@ function followRegeneratedMessageFocus(messageId: string, regenerateLabel: strin
   // A reply streams for a while; nothing is followed past two minutes.
   stopTimer = window.setTimeout(stop, 120_000);
   return {
-    // The generation call returned: check once more (the saved reply re-renders the message).
-    settle: () => schedule(),
+    // The generation call returned: check once more (the saved reply re-renders the message), then stop
+    // following so later page changes never pull focus back to this message.
+    settle: () => {
+      schedule();
+      window.clearTimeout(stopTimer);
+      stopTimer = window.setTimeout(stop, 1_500);
+    },
+    // Nothing was generated (confirm cancelled, chat changed): stop now.
+    stop,
   };
 }
 /** Consecutive messages from the same speaker this far apart start a new group, with its own header and time. */
@@ -3028,11 +3035,11 @@ const LocalChatArea = memo(function LocalChatArea({
             { key: "always", label: localizeUi("ui.chat.chatarea.generateDontAskAgain") },
           ],
         });
-        if (answer !== "generate" && answer !== "always") return;
+        if (answer !== "generate" && answer !== "always") return focus.stop();
         if (answer === "always") useUIStore.getState().setConfirmTouchRegenerate(false);
       }
       // The confirmation can outlive this chat. Never use another chat's draft as guidance.
-      if (useChatStore.getState().activeChatId !== activeChatId) return;
+      if (useChatStore.getState().activeChatId !== activeChatId) return focus.stop();
       const composer = document.querySelector<HTMLTextAreaElement>("textarea[data-chat-composer]");
       const currentInput = composer?.dataset.chatId === activeChatId ? composer.value : getCurrentInputSnapshot();
       const isGuided = guideGenerations && currentInput.trim().length > 0;
