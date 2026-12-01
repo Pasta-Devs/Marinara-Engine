@@ -41,7 +41,7 @@ import { useOverhaulLook } from "../../stores/overhaul.store";
 import { openLibrarySection } from "../overhaul/library-navigation";
 import { CardGallery, EMPTY_GALLERY_FILTERS, type GalleryFilters } from "../overhaul/CardGallery";
 import { UNTAGGED } from "../overhaul/TagFilter";
-import { useCharacterCatalogTagCounts } from "../../hooks/use-characters";
+import { useCharacterCatalogTagCounts, useUpdateCharacter } from "../../hooks/use-characters";
 import { SurfaceBackButton } from "../ui/SurfaceBackButton";
 import { Select } from "../ui/Select";
 import { SurfaceCloseButton, selectShowsSurfaceClose } from "../ui/SurfaceCloseButton";
@@ -359,6 +359,7 @@ export function CharacterLibraryView() {
   );
   const serverSearch = overhaulActive ? gallerySearch : classicSearch;
   const galleryTagCounts = useCharacterCatalogTagCounts(overhaulActive && kind === "characters");
+  const updateCharacter = useUpdateCharacter();
   // Every kind's source runs; only the shown one is enabled, so hook order never changes with the kind.
   const sources = {
     characters: useCharacterLibrarySource({
@@ -656,6 +657,16 @@ export function CharacterLibraryView() {
         libraryTagCounts={!isPersonaLibrary ? galleryTagCounts.data : undefined}
         // Persona filters run on loaded cards, so a filter loads every persona first.
         loadAllWhenFiltering={isPersonaLibrary}
+        onToggleFavorite={
+          isPersonaLibrary
+            ? undefined
+            : (id, favorite) =>
+                // A favourite is a library mark, not an edit of the card: no history entry, no new version.
+                updateCharacter.mutate(
+                  { id, data: { extensions: { fav: favorite } }, skipVersionSnapshot: true },
+                  { onError: () => toast.error(localize("Couldn't save the favorite.")) },
+                )
+        }
       />
     );
   }

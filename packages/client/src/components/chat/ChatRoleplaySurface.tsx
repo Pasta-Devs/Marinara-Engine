@@ -124,6 +124,10 @@ import { useChatStickToBottom } from "../../hooks/use-chat-stick-to-bottom";
 const lastChromeInsets = new Map<string, { top: number; bottom: number }>();
 
 function writeChromeInsets(scrollElement: HTMLElement, top: number, bottom: number) {
+  // The sprite column (SpriteOverlay's "column" layout) stands between the same top and bottom chrome.
+  const roleplayRoot = scrollElement.closest<HTMLElement>('[data-chat-mode="roleplay"]');
+  roleplayRoot?.style.setProperty("--mari-roleplay-chrome-top", `${top}px`);
+  roleplayRoot?.style.setProperty("--mari-roleplay-chrome-bottom", `${bottom}px`);
   scrollElement.style.setProperty("--mari-roleplay-content-padding-top", `${Math.max(16, top + 12)}px`);
   scrollElement.style.setProperty("--mari-roleplay-content-padding-bottom", `${Math.max(16, bottom + 12)}px`);
   scrollElement.style.setProperty("--mari-roleplay-scroll-padding-top", `${Math.max(16, top + 8)}px`);
@@ -2139,6 +2143,9 @@ export function ChatRoleplaySurface({
               visibleCharacterIds={visibleExpressionSpriteIds}
               messages={msgPayload}
               side={visualNovel ? "center" : spritePosition}
+              // Outside Visual Novel the sprites get their own column beside the messages, so they never
+              // stand over or behind message text (Nov 30 panel p3-08, p3-23, p3-26).
+              layout={visualNovel ? "stage" : "column"}
               spriteDisplayModes={spriteDisplayModes}
               spriteExpressions={spriteExpressions}
               spritePlacements={spritePlacements}

@@ -24,6 +24,8 @@ Hover a card and click **⋯** in its top-left corner, or right-click the card. 
 
 - **Duplicate** makes a copy of the character.
 - **Move to folder** puts the character in a folder, or takes it out with **No folder**.
+- **Tags** edits this character's tags: each tag in your library is ticked when the character has it, and picking one puts it on or takes it off. **New tag…** asks for a name and adds it. To filter the page by a tag, use the **Tags** button beside the search box.
+- **Add to favorites** (or **Remove from favorites**) marks the character without opening it.
 - **Export** downloads the character in Marinara's native format.
 - **Select** starts selecting, with this card already picked.
 - **Delete** removes the character after you confirm.
@@ -44,7 +46,9 @@ Click a folder's name to fold or unfold it. The number next to the name is how m
 
 1. Click **Select** next to the page title. A check box appears on each card.
 2. Click the cards you want. A bar at the bottom shows how many are selected, with **Select all**.
-3. Choose **Move to folder**, **Export** or **Delete** in the bar.
+3. Choose **Move to folder**, **Tags**, **Export** or **Delete** in the bar.
+
+**Tags** in the bar lists every tag in your library: picking one puts it on every selected character, or takes it off when they all have it already. **New tag…** at the top adds a tag you type to all of them. A name that matches an existing tag in other letter case uses the existing tag.
 
 **Export** downloads one zip named `marinara-characters.zip`. **Delete** asks you to confirm first. Click **X** in the bar or press <kbd>Esc</kbd> to stop selecting.
 
@@ -137,6 +141,8 @@ To filter by tag on the Characters page:
 
 1. Click **Tags** beside the search box. A list of every tag opens, with how many characters have each one.
 2. Type in **Search tags** to find one, then click the tags you want. With several picked, only characters that have **all** of them show. **Untagged** shows characters with no tags.
+
+When a search finds nothing while tags or **Favorites** are picked, the page says which filters are on, with **Clear filters** to take them off.
 3. The **Tags** button shows how many you picked. Click **Clear** in the list to remove them.
 
 The **Personas** and **Lorebooks** pages have the same **Tags** button, and **Presets** has one too. Typing `tag:name` in the search box still works on every one of them.

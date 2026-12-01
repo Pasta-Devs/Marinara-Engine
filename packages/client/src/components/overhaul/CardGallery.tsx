@@ -24,7 +24,8 @@ import {
   Square,
   BookOpen,
   List,
-  Tag,
+  Star,
+  StarOff,
 } from "lucide-react";
 import { plainTextPreview } from "../../lib/plain-text-preview";
 import { formatRelativeContact } from "../../lib/relative-time";
@@ -72,7 +73,7 @@ import {
   useSuppressClick,
   type KitAction,
 } from "./LibraryKit";
-import { TagFilter, countItemTags, matchesPickedTags } from "./TagFilter";
+import { TagFilter, UNTAGGED, countItemTags, matchesPickedTags } from "./TagFilter";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { sortItemsByTokens } from "../../lib/panel-sort";
 
@@ -169,6 +170,7 @@ export function CardGallery({
   onFiltersChange,
   libraryTagCounts,
   loadAllWhenFiltering = false,
+  onToggleFavorite,
 }: {
   kind: "characters" | "personas";
   title: string;
@@ -196,6 +198,8 @@ export function CardGallery({
   libraryTagCounts?: CharacterCatalogTagCounts;
   /** The owner filters only loaded cards: load every page as soon as a search or filter is on. */
   loadAllWhenFiltering?: boolean;
+  /** Characters: Add to / Remove from favorites in a card's ⋯ menu. */
+  onToggleFavorite?: (id: string, favorite: boolean) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const localize = useLocalizedUiText();
@@ -212,6 +216,7 @@ export function CardGallery({
   const [pickedTags, setPickedTags] = useState<string[]>([]);
   const loadedTagCounts = useMemo(() => countItemTags(cards), [cards]);
   const tagCounts = libraryTagCounts ?? loadedTagCounts;
+  const libraryTagNames = useMemo(() => tagCounts.tags.map((entry) => entry.tag), [tagCounts]);
   const loadedFavoriteCount = useMemo(() => cards.filter((card) => card.favorite).length, [cards]);
   const favoriteCount = libraryTagCounts?.favorites ?? loadedFavoriteCount;
   // Report the filters so a search reaches cards beyond the loaded pages (no "Load all" needed to find one).
@@ -316,18 +321,16 @@ export function CardGallery({
         ),
     },
     moveToFolderAction(folders, () => [card.id], folders.folderOf(card.id)),
-    // Tags no longer crowd the cards: the full list is one step away, and picking one filters by it.
-    ...(card.tags.length
+    // Tags › edits this card's tags (each library tag ticks on or off, "New tag…" adds one), like the bulk menu;
+    // the toolbar's Tags selector is where the library is filtered (Nov 30 panel p3-10).
+    ...bulkTagsAction(libraryTagNames, [card.tags], (tag, add) => toggleTagOn([card.id], tag, add)),
+    ...(isCharacters && onToggleFavorite
       ? [
           {
-            key: "tags",
-            label: "Tags",
-            icon: <Tag size={14} />,
-            submenu: card.tags.map((tag): KitAction => ({
-              key: `tag:${tag}`,
-              label: `#${tag}`,
-              onSelect: () => setPickedTags([tag]),
-            })),
+            key: "fav",
+            label: card.favorite ? "Remove from favorites" : "Add to favorites",
+            icon: card.favorite ? <StarOff size={14} /> : <Star size={14} />,
+            onSelect: () => onToggleFavorite(card.id, !card.favorite),
           } satisfies KitAction,
         ]
       : []),
@@ -347,8 +350,9 @@ export function CardGallery({
     },
   ];
   const tagsOf = (id: string) => byId.get(id)?.tags ?? [];
-  const toggleTag = (tag: string, add: boolean) =>
-    void kitToggleTag(selection.list, tag, add, tagsOf, async (changes) => {
+  const toggleTag = (tag: string, add: boolean) => toggleTagOn(selection.list, tag, add);
+  const toggleTagOn = (ids: string[], tag: string, add: boolean) =>
+    void kitToggleTag(ids, tag, add, tagsOf, async (changes) => {
       if (!isCharacters) return saveTagsEach(changes, (id, tags) => updatePersona.mutateAsync({ id, tags }));
       // Characters save through the bulk tag call, which versions each card like the classic library did.
       const result = await bulkEditCharacterTags.mutateAsync({
@@ -359,11 +363,7 @@ export function CardGallery({
     });
   const bulkActions: KitAction[] = [
     moveToFolderAction(folders, () => selection.list, null),
-    ...bulkTagsAction(
-      tagCounts.tags.map((entry) => entry.tag),
-      selection.list.map(tagsOf),
-      toggleTag,
-    ),
+    ...bulkTagsAction(libraryTagNames, selection.list.map(tagsOf), toggleTag),
     {
       key: "export",
       label: "Export",
@@ -688,12 +688,35 @@ export function CardGallery({
   );
   const listColumns = (selection.on ? 1 : 0) + (isCharacters ? 7 : 6);
   const nothingShown = openRows.length + groups.length + loose.length === 0;
+  // A search with a tag or Favorites filter on says which filters narrowed it, with one button to clear them
+  // (the filter button alone was easy to miss: Nov 30 panel p3-12).
+  const activeFilterNames = [
+    ...(favoritesOnly ? [localize("Favorites")] : []),
+    ...pickedTags.map((tag) => (tag === UNTAGGED ? localize("Untagged") : `#${tag}`)),
+  ];
   const emptyNote = (
-    <p className="ov-list__empty">
-      {searching
-        ? localize(kind === "characters" ? "No characters match." : "No personas match.")
-        : localize(kind === "characters" ? "No characters here." : "No personas here.")}
-    </p>
+    <div className="ov-list__empty">
+      <p>
+        {searching
+          ? localize(kind === "characters" ? "No characters match." : "No personas match.")
+          : localize(kind === "characters" ? "No characters here." : "No personas here.")}
+      </p>
+      {searching && activeFilterNames.length ? (
+        <p className="ov-list__empty-filters">
+          {localizeUi("ui.overhaul.gallery.filteredBy", { filters: activeFilterNames.join(", ") })}{" "}
+          <button
+            type="button"
+            className="ov-btn"
+            onClick={() => {
+              setPickedTags([]);
+              setFavoritesOnly(false);
+            }}
+          >
+            {localizeUi("ui.overhaul.gallery.clearFilters")}
+          </button>
+        </p>
+      ) : null}
+    </div>
   );
   // An empty library says where cards come from, with the online browser first (new-user panel CA-1).
   const libraryEmpty = !searching && !loading && cards.length === 0 && !openFolder;

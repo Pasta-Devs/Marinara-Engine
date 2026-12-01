@@ -28,10 +28,13 @@ The library mixes pictures you uploaded or Illustrator painted with art bundled 
 
 | Label | Meaning |
 | --- | --- |
-| **My upload** | An image you uploaded. You can rename, tag and delete it. |
-| **Game asset** | Built-in art. It is read-only: no rename, tags or delete. |
+| **My upload** | An image you uploaded or Illustrator painted. You can rename, tag and delete it. |
+| **Built-in** | One of the pictures Marinara puts in your library on first start (Black, ancient_library, city_night and the rest). You can rename, tag and delete it like your own. |
+| **Game asset** | Art from the game asset packs. It is read-only: no rename, tags or delete. |
 
-The **Filter by source** buttons, **All sources**, **My uploads** and **Game assets**, show how many images each holds.
+The **Filter by source** choices, **All sources**, **My uploads**, **Built-in pictures** and **Game assets**, show how many images each holds.
+
+In the chat's picker, tapping or clicking a picture uses it in this chat; there is no separate button for that.
 
 ### Import a background
 
