@@ -54,6 +54,17 @@ const lmStudio = {
 };
 assert.equal(readLocalContextLimit(lmStudio, "/api/v0/models"), 4096, "LM Studio: the loaded context");
 assert.equal(readLocalContextLimit(lmStudio, "/api/v0/models", "other"), null, "an unloaded model reports none");
+// The OpenAI-style list: vLLM's max_model_len, or a context_length the server reports; never a training window.
+const modelList = {
+  data: [
+    { id: "mock-small-8b", context_length: 32768 },
+    { id: "served", max_model_len: 16384 },
+    { id: "gguf", meta: { n_ctx_train: 131072 } },
+  ],
+};
+assert.equal(readLocalContextLimit(modelList, "/v1/models"), 32768, "Default: the first listed model");
+assert.equal(readLocalContextLimit(modelList, "/v1/models", "served"), 16384, "vLLM: max_model_len");
+assert.equal(readLocalContextLimit(modelList, "/v1/models", "gguf"), null, "llama.cpp's n_ctx_train is not read");
 
 // ── A fake server for each engine ──
 type Handler = (req: IncomingMessage, body: string) => { status?: number; json?: unknown } | null;
@@ -88,6 +99,7 @@ const ollamaIdle = await serve((req, body) =>
       ? { json: { parameters: "num_ctx 6144" } }
       : null,
 );
+const listOnly = await serve((req) => (req.url === "/v1/models" ? { json: modelList } : null));
 const lmStudioServer = await serve((req) => (req.url === "/api/v0/models" ? { json: lmStudio } : null));
 const llamaCpp = await serve((req) =>
   req.url === "/props"
@@ -102,6 +114,7 @@ try {
   assert.equal(await fetchLocalContextLimit(local(ollamaIdle.baseUrl)), null, "nothing running, no name: no guess");
   assert.equal(await fetchLocalContextLimit(local(lmStudioServer.baseUrl)), 4096);
   assert.equal(await fetchLocalContextLimit(local(llamaCpp.baseUrl)), 32768, "llama.cpp keeps working");
+  assert.equal(await fetchLocalContextLimit(local(listOnly.baseUrl, "served")), 16384, "read from /v1/models");
 
   // A Default model is sent as the loaded model where the server needs a name, and as "" elsewhere.
   assert.equal(await resolveLoadedLocalModel(local(ollamaRunning.baseUrl)), "llama3:latest");
@@ -128,7 +141,7 @@ try {
   assert.deepEqual(requests, ["POST /api/extra/abort"]);
   await assert.rejects(sendLocalAbort("http://169.254.169.254/api/extra/abort"), /Refused to fetch/);
 } finally {
-  for (const { server } of [ollamaRunning, ollamaIdle, lmStudioServer, llamaCpp]) {
+  for (const { server } of [ollamaRunning, ollamaIdle, lmStudioServer, llamaCpp, listOnly]) {
     server.closeAllConnections();
     await new Promise<void>((done) => server.close(() => done()));
   }

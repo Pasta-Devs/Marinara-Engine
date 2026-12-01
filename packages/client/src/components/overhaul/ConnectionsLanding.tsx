@@ -25,7 +25,14 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
-import { isChatProvider, parsePinnedModels, PROVIDERS, type APIProvider } from "@marinara-engine/shared";
+import {
+  DEFAULT_GENERATION_PARAMS,
+  isChatProvider,
+  isLocalServerAddress,
+  parsePinnedModels,
+  PROVIDERS,
+  type APIProvider,
+} from "@marinara-engine/shared";
 import type { ConnectionAccountListItem } from "@marinara-engine/shared";
 import { useConnections } from "../../hooks/use-connections";
 import { useConnectionAccounts } from "../../hooks/use-connection-accounts";
@@ -117,9 +124,16 @@ function MainLine({ connectionsList, onJobs }: { connectionsList: ConnectionRowD
   const tiles = useConnectionDefaults(connectionsList);
   const { main, own, problems } = groupJobs(tiles);
   const { click, picker } = useJobTileClick();
+  const { data: accounts } = useConnectionAccounts();
   if (!main) return null;
   const unset = !!main.muted && !main.follows;
   const warn = main.warning && !main.warning.quiet ? main.warning : null;
+  // Main's server gave no answer lately (the account card below says why): chatting fails until it answers or the
+  // "If it fails" model takes over, so this line says so instead of "You're ready to chat" (QC panel 3 p4-04).
+  const mainAccountId = main.source?.accountId;
+  const mainUnreachable = mainAccountId
+    ? accounts?.find((account) => account.id === mainAccountId)?.unreachable
+    : undefined;
   const sentence = own.length
     ? t("connections.home.someOwn", {
         jobs: listOfJobs(
@@ -160,7 +174,22 @@ function MainLine({ connectionsList, onJobs }: { connectionsList: ConnectionRowD
       </div>
       <p className="ov-conn-main__jobs">
         {/* Plain words first: with a Main model, chatting works (PH-8); the jobs sentence is the detail. */}
-        {!unset && !warn ? <span data-conn-ready>{t("connections.home.ready")} </span> : null}
+        {!unset && !warn && mainUnreachable ? (
+          <span className="ov-conn-main__warn" data-conn-main-unreachable>
+            {t("connections.home.mainUnreachable", {
+              reason: t(`connections.unreachable.${mainUnreachable.reason}`),
+            })}{" "}
+            {main.fallback ? (
+              t("connections.home.mainUnreachableFallback", { model: main.fallback })
+            ) : (
+              <button type="button" className="ov-conn__link" onClick={() => click(main)}>
+                {t("connections.home.mainUnreachablePick")}
+              </button>
+            )}{" "}
+          </span>
+        ) : !unset && !warn ? (
+          <span data-conn-ready>{t("connections.home.ready")} </span>
+        ) : null}
         <span>{sentence}</span>{" "}
         <button type="button" className="ov-conn__link" onClick={onJobs} data-conn-jobs-link>
           {t("connections.home.jobs")} ›
@@ -634,7 +663,14 @@ export function ConnectionsLanding() {
     // The Default model has no model id, so no star: it is saved like any Model and removed from its ⋯ menu.
     const loadedModel = isLoadedModelRow(row);
     const jobs = jobsByModel.get(row.id) ?? [];
-    const context = fmtContext(row.maxContext);
+    // A server of your own that reported no context size keeps the 128K default, which it may not have: say it is
+    // unknown rather than "128K context" (the model page explains how to set it).
+    const treatAsLocal = (row as { treatAsLocalEndpoint?: boolean | string }).treatAsLocalEndpoint;
+    const contextUnknown =
+      row.maxContext === DEFAULT_GENERATION_PARAMS.maxContext &&
+      (row.provider === "custom" || row.provider === "openai") &&
+      (treatAsLocal === true || treatAsLocal === "true" || isLocalServerAddress(row.baseUrl));
+    const context = contextUnknown ? null : fmtContext(row.maxContext);
     // Settings of its own (sampling, context…): the Model is "tuned". Its name is the label the user gave it, so
     // two Models of one model id read as variants ("Opus creative", "Opus precise").
     const tuned = isChatProvider(row.provider) && !!(row as { ownSettings?: boolean }).ownSettings;
@@ -720,6 +756,14 @@ export function ConnectionsLanding() {
           {context ? (
             <span className="ov-conn__dim ov-conn-row__ctx">
               {context} {localize("context")}
+            </span>
+          ) : contextUnknown ? (
+            <span
+              className="ov-conn__dim ov-conn-row__ctx"
+              title={t("connections.editor.localContextHint")}
+              data-conn-context-unknown
+            >
+              {t("connections.home.contextUnknown")}
             </span>
           ) : null}
           <button

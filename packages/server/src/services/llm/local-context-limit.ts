@@ -49,7 +49,13 @@ export function readLocalContextLimit(value: unknown, endpoint: string, model = 
               : endpoint === "/api/show"
                 ? // Ollama: a num_ctx set in the Modelfile (the model's own window is not what Ollama runs with).
                   /(?:^|\n)\s*num_ctx\s+(\d+)/u.exec(typeof data.parameters === "string" ? data.parameters : "")?.[1]
-                : (record(data.model_info).truncation_length ?? record(data.settings).truncation_length);
+                : endpoint === "/v1/models"
+                  ? // The OpenAI-style list: vLLM's max_model_len, or a context_length a server or proxy reports for
+                    // the model it serves. Not llama.cpp's meta.n_ctx_train, the window it was trained with.
+                    ((row) => row.max_model_len ?? row.context_length)(
+                      record(pickLoadedModel(data.data, model, (row) => [row.id])),
+                    )
+                  : (record(data.model_info).truncation_length ?? record(data.settings).truncation_length);
   const limit = typeof raw === "number" ? raw : typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : NaN;
   return Number.isSafeInteger(limit) && limit > 0 ? limit : null;
 }
@@ -120,6 +126,7 @@ export async function fetchLocalContextLimit(
   if (!root) return null;
   const model = connection.model?.trim() ?? "";
   // llama.cpp, KoboldCpp, TabbyAPI, text-generation-webui, then Ollama and LM Studio; each answers only its own.
+  // Last, the OpenAI-style model list, for a server whose own endpoints said nothing (vLLM, a proxy).
   const endpoints = [
     "/props",
     "/api/extra/true_max_context_length",
@@ -127,6 +134,7 @@ export async function fetchLocalContextLimit(
     "/v1/internal/model/info",
     "/api/ps",
     "/api/v0/models",
+    "/v1/models",
   ];
   const answers = await Promise.all(endpoints.map((endpoint) => localServerJson(root, endpoint, connection.apiKey)));
   const limit = endpoints

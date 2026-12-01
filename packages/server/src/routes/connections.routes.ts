@@ -745,7 +745,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
       (row) => row.provider !== "decision" && canRefreshLocalContext(row),
     );
     const updated: string[] = [];
-    // Each connection makes six bounded metadata probes (one per engine); keep only three connections active at once.
+    // Each connection makes seven bounded metadata probes (one per engine); keep only three connections active at once.
     for (let index = 0; index < candidates.length; index += 3) {
       await Promise.all(
         candidates.slice(index, index + 3).map(async (candidate) => {
