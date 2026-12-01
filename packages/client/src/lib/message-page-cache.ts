@@ -178,3 +178,23 @@ export function createLeadingTrailingCoalescer<T>() {
     return entry.active;
   };
 }
+
+/** The fields of a saved line that a new turn, a new swipe or an edit of it changes. */
+export interface NewestMessageFields {
+  id: string;
+  activeSwipeIndex?: number | null;
+  swipeCount?: number | null;
+  content: string;
+}
+
+/** What identifies the newest saved line: a new turn, a new swipe or an edit of it changes this. */
+export function newestMessageSignature(message: NewestMessageFields | undefined | null): string {
+  if (!message) return "";
+  return [message.id, message.activeSwipeIndex ?? 0, message.swipeCount ?? 0, message.content].join("\u0000");
+}
+
+/** The newest cached line of a transcript: the first page is the newest, and each page runs oldest to newest. */
+export function newestCachedMessage<T>(data: InfiniteData<T[]> | undefined): T | undefined {
+  const newestPage = data?.pages[0];
+  return newestPage?.[newestPage.length - 1];
+}

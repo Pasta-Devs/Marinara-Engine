@@ -33,6 +33,8 @@ export interface OmnibarMariPaneProps {
   arrivalAppendRequest: number;
   /** R7: the context of the screen she opens over; arrivals go to its thread. */
   arrivalThread: MariThreadContext;
+  /** The arrival request about this screen's own card, which gets that card's thread (QC panel 3 #5, p3-08). */
+  arrivalOwnThreadRequest: number;
   onArrivalAction: (action: MariArrivalAction) => void;
   arrivalFixContext: ProfessorMariAskContext | null;
   /** The open editor beside her; her pending context follows it when it changes. */
@@ -58,6 +60,7 @@ export function OmnibarMariPane({
   arrival,
   arrivalAppendRequest,
   arrivalThread,
+  arrivalOwnThreadRequest,
   onArrivalAction,
   arrivalFixContext,
   editorResource,
@@ -103,6 +106,7 @@ export function OmnibarMariPane({
         arrival={arrival}
         arrivalAppendRequest={arrivalAppendRequest}
         arrivalThread={arrivalThread}
+        arrivalOwnThreadRequest={arrivalOwnThreadRequest}
         onArrivalAction={onArrivalAction}
         arrivalFixContext={arrivalFixContext}
         editorResource={editorResource}

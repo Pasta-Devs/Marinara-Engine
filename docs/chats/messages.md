@@ -101,7 +101,7 @@ These three look alike and do different things.
 
 | Action                        | Result                                                                                                                                                                            |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Regenerate**                | A new swipe. The original is kept. On a touch screen the app first asks "Generate a new reply?"; pick **Generate, don't ask again** to skip the question from then on (turn it back on with **Ask before Regenerate on touch screens** in **Settings › Chatting › Editing & Swipes**). With guidance armed, the button reads **Regenerate (guided)**. |
+| **Regenerate**                | A new swipe. The original is kept. On a touch screen the app asks "Generate a new reply?" the first time only, as a computer never asks; after you pick **Generate** it doesn't ask again (turn the question back on with **Ask before Regenerate on touch screens** in **Settings › Chatting › Editing & Swipes**). With guidance armed, the button reads **Regenerate (guided)**. |
 | **Continue** (or `/continue`) | More text on the same message, with no new swipe.                                                                                                                                 |
 | Empty **Send**                | A fresh reply.                                                                                                                                                                    |
 

@@ -3012,8 +3012,9 @@ const LocalChatArea = memo(function LocalChatArea({
     async (messageId: string, options?: { skipTouchConfirm?: boolean }) => {
       if (!activeChatId || isStreaming) return;
       const focus = followRegeneratedMessageFocus(messageId, localizeUi("ui.agents.secretplotpanel.regenerate"));
-      // On touch devices, confirm to prevent accidental taps, until "Don't ask again" (Settings > Chatting turns it
-      // back on). A new reply costs money, so it says so in plain words (panel 3, PP3/PV5).
+      // On touch devices, confirm the first time so a stray tap is caught and the cost is said in plain words (panel 3,
+      // PP3/PV5). Only the first time: asking on every swipe was a speed bump desktop never had (QC panel 3, p2-13 and
+      // p5-09). Settings > Chatting turns the question back on.
       if (
         !options?.skipTouchConfirm &&
         useUIStore.getState().confirmTouchRegenerate &&
@@ -3021,17 +3022,14 @@ const LocalChatArea = memo(function LocalChatArea({
       ) {
         const answer = await showChoiceDialog({
           title: localizeUi("ui.chat.chatarea.generateANewReply"),
-          message: localizeUi("ui.chat.chatarea.generateANewReplyDetail"),
+          message: localizeUi("ui.chat.chatarea.generateANewReplyOnceDetail"),
           layout: "row",
           tone: "accent",
           chatStyle: true,
-          choices: [
-            { key: "generate", label: localizeUi("ui.chat.chatarea.generate"), tone: "accent" },
-            { key: "always", label: localizeUi("ui.chat.chatarea.generateDontAskAgain") },
-          ],
+          choices: [{ key: "generate", label: localizeUi("ui.chat.chatarea.generate"), tone: "accent" }],
         });
-        if (answer !== "generate" && answer !== "always") return focus.stop();
-        if (answer === "always") useUIStore.getState().setConfirmTouchRegenerate(false);
+        if (answer !== "generate") return focus.stop();
+        useUIStore.getState().setConfirmTouchRegenerate(false);
       }
       // The confirmation can outlive this chat. Never use another chat's draft as guidance.
       if (useChatStore.getState().activeChatId !== activeChatId) return focus.stop();

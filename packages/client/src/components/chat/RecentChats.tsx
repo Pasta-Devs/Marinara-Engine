@@ -23,6 +23,7 @@ import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
 import { stripInlineMarkdown } from "../../lib/docs-command-search";
 import { stripChatDateSuffix } from "../../lib/chat-display";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { formatRelativeContact } from "../../lib/relative-time";
 
 const MODE_BADGE = {
   conversation: {
@@ -291,8 +292,12 @@ export function RecentChats() {
         data-recent-short={rows.length <= 2 ? "" : undefined}
         data-recent-rows={shown.length}
       >
-        {shown.map(({ chat }) => {
+        {shown.map(({ chat, latestMessage }) => {
           const mode = MODE_BADGE[chat.mode];
+          const when = latestMessage ? formatRelativeContact(latestMessage.createdAt) : null;
+          const preview = latestMessage
+            ? messagePreview(latestMessage.role, latestMessage.content, "", t("home.recentChats.you"))
+            : "";
           const characterId = chat.characterIds.find((id) => characterLookup.has(id)) ?? null;
           const character = characterId ? characterLookup.get(characterId) : null;
           return (
@@ -320,9 +325,13 @@ export function RecentChats() {
                     avatarInitial(character?.name ?? chat.name)
                   )}
                 </span>
-                {/* Just the name and the chat's type (kolache, audit C3): no preview, no time. */}
+                {/* The name, then when it was last played and its last line, so chats with the same characters
+                    can be told apart (QC panel 3 #12). */}
                 <span className="ov-recent__text">
                   <strong>{stripChatDateSuffix(chat.name)}</strong>
+                  {when || preview ? (
+                    <small data-recent-preview="">{[when, preview].filter(Boolean).join(" · ")}</small>
+                  ) : null}
                 </span>
                 <span className="ov-recent__mode">{t(mode.labelKey)}</span>
               </button>

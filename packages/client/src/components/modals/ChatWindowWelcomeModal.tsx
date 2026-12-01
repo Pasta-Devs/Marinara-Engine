@@ -4,13 +4,18 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useUIStore } from "../../stores/ui.store";
 import { useOverhaulLook, useOverhaulMobile } from "../../stores/overhaul.store";
-import { CHAT_SETTINGS_WINDOW_ID } from "../../stores/floating-window.store";
+import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { Modal } from "../ui/Modal";
 import { claimFirstRunSlot, releaseFirstRunSlot } from "../../lib/first-run-queue";
 import { SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
 
 /** Keeps a tip this far from every screen edge. */
 const TIP_EDGE = 8;
+/**
+ * How long nothing is typed, tapped or scrolled before the tip shows: it waits for a quiet moment instead of
+ * covering the first exchange you are reading or the next message you are writing (QC panel 3, p8-08).
+ */
+const TIP_IDLE_MS = 8_000;
 
 /**
  * New layout: a small tip that points at the Chat settings button in the top bar (desktop, phone and
@@ -113,6 +118,12 @@ export function ChatWindowWelcomeModal({
   const dismissed = useUIStore((state) => state.chatWindowIntroDismissed);
   const dismiss = useUIStore((state) => state.dismissChatWindowIntro);
   const due = presentationAllowed && settingsSyncReady && hasCompletedOnboarding && !dismissed;
+  // Opening Chat settings is what the tip teaches, so having done it answers the tip for good: it never shows
+  // afterwards pointing at a button you already used (QC panel 3, p3-20c).
+  const chatSettingsOpen = useFloatingWindowStore((state) => state.open[CHAT_SETTINGS_WINDOW_ID] === true);
+  useEffect(() => {
+    if (chatSettingsOpen && settingsSyncReady && !dismissed) dismiss();
+  }, [chatSettingsOpen, dismiss, dismissed, settingsSyncReady]);
   // A quiet moment after the reply lands before it shows: it came in the same second as the "replied"
   // announcement, so a screen reader got both at once (QC panel Dec 1, p7-15). It holds the one first-run slot while
   // it shows, so the hold tip waits for it; a chat that already showed a tip this session gets no second one.
@@ -122,13 +133,25 @@ export function ChatWindowWelcomeModal({
       setOpen(false);
       return;
     }
-    // Busy then (a menu open, another tip showing): it tries again a little later instead of never showing.
+    // Only once you have been idle for a while, with the message box not in use; busy then (a menu open, another
+    // tip showing), it tries again a little later instead of never showing.
+    let lastActivity = Date.now();
+    const noteActivity = () => {
+      lastActivity = Date.now();
+    };
+    const activity = ["pointerdown", "keydown", "wheel", "touchstart", "input"] as const;
+    for (const type of activity) window.addEventListener(type, noteActivity, { capture: true, passive: true });
     const timer = window.setInterval(() => {
+      if (Date.now() - lastActivity < TIP_IDLE_MS) return;
+      if (document.activeElement?.matches("textarea, input, [contenteditable='true']")) return;
       if (!claimFirstRunSlot("chat-settings-tip")) return;
       window.clearInterval(timer);
       setOpen(true);
-    }, 2500);
-    return () => window.clearInterval(timer);
+    }, 1000);
+    return () => {
+      window.clearInterval(timer);
+      for (const type of activity) window.removeEventListener(type, noteActivity, { capture: true });
+    };
   }, [due]);
   useEffect(() => {
     if (!open) return;

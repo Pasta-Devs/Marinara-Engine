@@ -87,11 +87,17 @@ export function chooseMariThread({
   threads,
   contextKey,
   continuedThereId = null,
+  ownThread = false,
 }: {
   threads: readonly MariThread[];
   contextKey: string;
   /** A thread the user already chose "Continue here" in for this context, this session. */
   continuedThereId?: string | null;
+  /**
+   * A request about this screen's own card ("Help me fill this" on a character or persona): it gets that card's
+   * thread, and a new one when the card has none, never another card's (QC panel 3 #5, p3-08).
+   */
+  ownThread?: boolean;
 }): MariThreadChoice {
   if (continuedThereId && threads.some((thread) => thread.id === continuedThereId))
     return { kind: "continue", chatId: continuedThereId };
@@ -110,6 +116,7 @@ export function chooseMariThread({
   }
   const match = newest(threads.filter((thread) => thread.contextKey === contextKey));
   if (match) return { kind: "continue", chatId: match.id };
+  if (ownThread) return { kind: "new" };
   // #9821: a screen with no thread of its own continues the thread you were last in too, when it has a conversation.
   // The newest one by its last message moved you out of an older thread you had just opened from her Chats.
   const current = threads.find((thread) => thread.active && thread.lastMessageAt !== null) ?? recent;

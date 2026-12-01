@@ -214,7 +214,7 @@ export function PersonaSection({
             })
           }
           exclude={PICKER_EXCLUDED_IDS}
-          onCreate={() => useUIStore.getState().openModal("create-persona")}
+          onCreate={() => useUIStore.getState().openModal("create-persona", { forChatId: chat.id })}
           header={
             <>
               {/* Onboarding templates, above None like the setup wizard's

@@ -1,0 +1,39 @@
+/**
+ * One naming rule for a new chat, whichever button starts it (QC panel 3 #12): it is named after its characters
+ * ("Luna", "Luna, Sam"), and a name another chat already has gets the next free number, "Luna (2)", "Luna (3)", the
+ * way a second connection to the same service is numbered. The chat's mode shows beside its name everywhere, so the
+ * name leaves it out. Branches of one chat share its name, so they count once.
+ */
+export interface NamedChat {
+  id: string;
+  name: string;
+  groupId?: string | null;
+}
+
+/** The characters' names joined, or `fallback` when none is known yet. */
+export function chatNameForCharacters(names: ReadonlyArray<string | null | undefined>, fallback: string): string {
+  const known = names.map((name) => name?.trim()).filter((name): name is string => !!name);
+  return known.length > 0 ? known.join(", ") : fallback;
+}
+
+/**
+ * `base`, or `base (n)` with the lowest n from 2 that no other chat is named. `ownId` is the chat being named, and
+ * chats in its branch group, which share its name, don't count.
+ */
+export function numberedChatName(
+  base: string,
+  chats: ReadonlyArray<NamedChat> | null | undefined,
+  own?: { id?: string | null; groupId?: string | null },
+): string {
+  const trimmed = base.trim();
+  if (!trimmed || !chats?.length) return trimmed;
+  const taken = new Set(
+    chats
+      .filter((chat) => chat.id !== own?.id && !(own?.groupId && chat.groupId === own.groupId))
+      .map((chat) => chat.name.trim().toLocaleLowerCase()),
+  );
+  if (!taken.has(trimmed.toLocaleLowerCase())) return trimmed;
+  let n = 2;
+  while (taken.has(`${trimmed} (${n})`.toLocaleLowerCase())) n += 1;
+  return `${trimmed} (${n})`;
+}

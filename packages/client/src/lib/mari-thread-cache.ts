@@ -23,7 +23,7 @@ export function rememberMariThreads(threads: readonly MariThreadSummary[]) {
  * pick that same thread from the last Chats list, so an open never flashes a thread it then leaves.
  */
 export function cachedMariThread(
-  route: { context: MariThreadContext; continuedThereId?: string | null } | null,
+  route: { context: MariThreadContext; continuedThereId?: string | null; ownThread?: boolean } | null,
 ): { chatId: string; messages: Message[] } | null {
   if (!lastThread || !route) return lastThread;
   if (!lastThreads) return null;
@@ -31,6 +31,7 @@ export function cachedMariThread(
     threads: lastThreads.map(readMariThread),
     contextKey: route.context.key,
     continuedThereId: route.continuedThereId,
+    ownThread: route.ownThread,
   });
   const target = choice.kind === "continue" ? choice.chatId : choice.kind === "ask" ? choice.recentChatId : null;
   return target === lastThread.chatId ? lastThread : null;

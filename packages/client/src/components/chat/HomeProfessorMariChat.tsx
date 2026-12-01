@@ -134,6 +134,7 @@ import type { MariPromptRenderSide } from "./MariPromptPreviewModal";
 import { showLocalMessageNotification, showNativeMessageNotification } from "../../lib/local-notifications";
 import {
   followTranscriptGrowth,
+  isNewestContentBelowFold,
   isProfessorMariTranscriptNearBottom,
   landProfessorMariTranscript,
   scrollProfessorMariTranscriptToBottom,
@@ -279,6 +280,11 @@ type HomeProfessorMariChatProps = {
    * the newest thread for that context, starts one, or asks when another thread was just in use.
    */
   arrivalThread?: MariThreadContext | null;
+  /**
+   * The arrival request that asks about this screen's own card ("Help me fill this"): it lands in that card's
+   * thread, or a new one, never in the thread another card's request is in (QC panel 3 #5, p3-08).
+   */
+  arrivalOwnThreadRequest?: number;
   /** Runs the arrival cards only the omnibar can (back to its settings search, K5's Undo). */
   onArrivalAction?: (action: MariArrivalAction) => void;
   /** N6 (R22): the handoff an arrival Fix card sends with; the only arrival path that carries the error text. */
@@ -340,6 +346,7 @@ export function HomeProfessorMariChat({
   arrival = null,
   arrivalAppendRequest = 0,
   arrivalThread = null,
+  arrivalOwnThreadRequest = 0,
   onArrivalAction,
   arrivalFixContext = null,
   editorResource = null,
@@ -362,7 +369,11 @@ export function HomeProfessorMariChat({
   const [cachedThread] = useState(() =>
     cachedMariThread(
       omnibarMode && arrivalThread && arrivalAppendRequest > 0
-        ? { context: arrivalThread, continuedThereId: continuedThereByContext.get(arrivalThread.key) }
+        ? {
+            context: arrivalThread,
+            continuedThereId: continuedThereByContext.get(arrivalThread.key),
+            ownThread: arrivalOwnThreadRequest === arrivalAppendRequest,
+          }
         : null,
     ),
   );
@@ -1256,6 +1267,8 @@ export function HomeProfessorMariChat({
   arrivalThreadRef.current = arrivalThread;
   const arrivalAppendRequestRef = useRef(arrivalAppendRequest);
   arrivalAppendRequestRef.current = arrivalAppendRequest;
+  const arrivalOwnThreadRequestRef = useRef(arrivalOwnThreadRequest);
+  arrivalOwnThreadRequestRef.current = arrivalOwnThreadRequest;
   const handledArrivalRouteRef = useRef(0);
   const [routedArrivalRequest, setRoutedArrivalRequest] = useState(0);
   /** The thread an arrival offered "Continue here / New about ..." in, while that choice is open. */
@@ -1273,6 +1286,7 @@ export function HomeProfessorMariChat({
           threads: threads.map(readMariThread),
           contextKey: context.key,
           continuedThereId: continuedThereByContext.get(context.key),
+          ownThread: request === arrivalOwnThreadRequestRef.current,
         });
         if (choice.kind === "new") return (await startMariThread(context)).id;
         const targetId = choice.kind === "continue" ? choice.chatId : choice.recentChatId;
@@ -1966,16 +1980,17 @@ export function HomeProfessorMariChat({
   // Same-value state updates bail out, so this re-renders only when the pill appears or leaves.
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
   const transcriptFollowRef = useRef<ReturnType<typeof followTranscriptGrowth> | null>(null);
+  const transcriptStackRef = useRef<HTMLDivElement | null>(null);
   const setTranscriptStackNode = useCallback((node: HTMLDivElement | null) => {
     transcriptFollowRef.current?.stop();
+    transcriptStackRef.current = node;
     transcriptFollowRef.current = node?.parentElement
       ? followTranscriptGrowth(
           node.parentElement,
           node,
           () => transcriptFollowOutputRef.current,
-          (newerBelow) => {
-            if (newerBelow) setShowJumpToLatest(true);
-          },
+          // Only while her newest line is really out of view (QC panel 3 #5), and gone again once it is not.
+          (newerBelow) => setShowJumpToLatest(newerBelow),
         )
       : null;
   }, []);
@@ -1999,7 +2014,9 @@ export function HomeProfessorMariChat({
       movedDown,
     });
     transcriptFollowOutputRef.current = decision.following;
-    setShowJumpToLatest(!transcriptFollowOutputRef.current);
+    // Scrolled up, or into the room a send reserved under her reply: the arrow shows only with newer lines below.
+    const stack = transcriptStackRef.current;
+    setShowJumpToLatest(!transcriptFollowOutputRef.current && (stack ? isNewestContentBelowFold(node, stack) : true));
   }, []);
   const jumpToLatest = useCallback(() => {
     const node = scrollRef.current;

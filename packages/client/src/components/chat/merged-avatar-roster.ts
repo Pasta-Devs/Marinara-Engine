@@ -120,10 +120,12 @@ export function splitReplyLastParts(
 }
 
 /**
- * Whether a reply shows as the merged group's "Narrator". A reply written while the chat had one character, or in
- * individual turns, saved an empty roster (`mergedRosterCharacterIds: []`): it stays its own character's after
- * others join, instead of turning into "Narrator" with their faces (QC Nov 28 p2 M6). A reply saved before rosters
- * existed has none and follows the chat as before.
+ * Whether a reply shows as the merged group's "Narrator". A reply keeps the speaker it was written as, whatever
+ * the chat's mode is now: a merged reply saved its roster (`mergedRosterCharacterIds` with members) and stays
+ * "Narrator" after the chat switches to individual turns (QC panel 3 #9), and a reply written while the chat had
+ * one character, or in individual turns, saved an empty roster (`mergedRosterCharacterIds: []`) and stays its own
+ * character's after others join or the chat switches to merged (QC Nov 28 p2 M6). Only a reply saved before
+ * rosters existed has none and follows the chat's current mode as before.
  */
 export function isMergedNarratorReply({
   groupChatMode,
@@ -140,8 +142,10 @@ export function isMergedNarratorReply({
   extra: MergedRosterExtra;
   memberCount: number;
 }): boolean {
-  if (groupChatMode !== "merged" || isUser || isGroupGreeting || memberCount < 2) return false;
-  const writtenAlone =
-    !!characterId && Array.isArray(extra.mergedRosterCharacterIds) && extra.mergedRosterCharacterIds.length === 0;
+  if (isUser || isGroupGreeting || memberCount < 2) return false;
+  const roster = Array.isArray(extra.mergedRosterCharacterIds) ? extra.mergedRosterCharacterIds : null;
+  if (roster && roster.some((id) => typeof id === "string")) return true;
+  if (groupChatMode !== "merged") return false;
+  const writtenAlone = !!characterId && roster !== null && roster.length === 0;
   return !writtenAlone;
 }

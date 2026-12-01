@@ -23,7 +23,7 @@ Before you start: add at least one account in **Connections**. See [Connecting t
 1. Click the tab for the mode you want.
 2. Click **New** at the top of the list. Its tooltip is **New Conversation**, **New Roleplay** or **New Game**, to match the tab. You can also start one from **Conversation**, **Roleplay** or **Game** on Home.
 
-Marinara creates the chat and opens its setup page in a new tab: one page with the main choices and **More options** for the rest. See [Conversation Mode: Getting Started](../conversation/getting-started.md), [Roleplay Mode: Getting Started](../roleplay/getting-started.md) and [Game Mode: Getting Started](../game/getting-started.md). Until you finish the setup, the chat stays out of the list. If you leave the setup and choose to keep it, it shows up as **Setup not finished**, so you can come back to it. The chat starts with the name **New Conversation**, **New Roleplay** or **New Game**. If you saved a starred default settings profile for Conversation or Roleplay, Marinara applies it to the new chat. See [Settings Profiles](settings-profiles.md).
+Marinara creates the chat and opens its setup page in a new tab: one page with the main choices and **More options** for the rest. See [Conversation Mode: Getting Started](../conversation/getting-started.md), [Roleplay Mode: Getting Started](../roleplay/getting-started.md) and [Game Mode: Getting Started](../game/getting-started.md). Until you finish the setup, the chat stays out of the list. If you leave the setup and choose to keep it, it shows up as **Setup not finished**, so you can come back to it. The chat starts with the name **New Conversation**, **New Roleplay** or **New Game**. Once you pick its characters, it takes their names, such as **Luna** or **Luna, Sam**, whether you started it from Home, the Chats list or a character's page. If another chat already has that name, the new one is numbered: **Luna (2)**, **Luna (3)**. The mode isn't part of the name, because every list shows it beside the name. If you saved a starred default settings profile for Conversation or Roleplay, Marinara applies it to the new chat. See [Settings Profiles](settings-profiles.md).
 
 If it did not work: with no account saved, the **Add account** window opens instead of a chat. Pick a service, click **Connect**, then choose a model. The full steps are in [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
@@ -86,7 +86,7 @@ With several chats selected, dragging one moves the whole selection. Chats outsi
 
 ### Find a chat by name
 
-Each tab has a search box. Its placeholder is **Search conversations**, **Search roleplays** or **Search games**. Type a word. It matches chat names, tags and character names, not message text.
+Each tab has a search box. Its placeholder is **Search conversations**, **Search roleplays** or **Search games**. Type a word. It matches chat names, tags and character names, not message text. When nothing matches, the list offers **Search all chats for "…"**, which looks for your words inside the messages of every chat.
 
 ### Filter by tag
 
@@ -118,7 +118,8 @@ To keep the app fast, the Chats list doesn't reload itself all the time:
 - It updates at once when you make, change or delete a chat on this device.
 - Changes from another device (a chat you started on your phone, say) show up when you come back to the app from another app or browser tab: the list refreshes once at that moment, and so do the open chat (its messages and settings, such as its background) and your settings and theme.
 - Switching to a chat's tab checks that chat's settings again, so a background changed elsewhere shows.
-- The server can't push changes to your device. If two devices are open side by side, switch away from the app and back to see the other one's changes.
+- A chat that is open on screen checks every 15 seconds, and whenever you come back to it, whether another device added a turn, a swipe or an edit to its newest message. If so, the new turns appear on their own, and the Chats list refreshes too. It waits while this device is writing a reply or saving a change.
+- The server can't push other changes to your device. If two devices are open side by side, switch away from the app and back to see the other one's changes to settings, older messages or other chats.
 
 ## Selecting multiple chats
 
@@ -130,4 +131,4 @@ To keep the app fast, the Chats list doesn't reload itself all the time:
 
 ## Recent chats on the Home screen
 
-The Home screen has a **Recent chats** widget with your latest chats. Each shows its name, a mode badge and its last message. Click a chat to open it. With no chats, it reads **Your chats will show here**. See [Home widgets](../home/welcome.md#home-widgets).
+The Home screen has a **Recent chats** widget with your latest chats. Each shows its name, a mode badge, when it was last played and the start of its last message. Click a chat to open it. With no chats, it reads **Your chats will show here**. See [Home widgets](../home/welcome.md#home-widgets).

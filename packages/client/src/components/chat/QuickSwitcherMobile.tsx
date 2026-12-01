@@ -199,7 +199,7 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
                 onPickCharacter={handleSwitchCharacter}
                 onCreate={() => {
                   setOpen(false);
-                  useUIStore.getState().openModal("create-persona");
+                  useUIStore.getState().openModal("create-persona", { forChatId: activeChatId });
                 }}
               />
             )}

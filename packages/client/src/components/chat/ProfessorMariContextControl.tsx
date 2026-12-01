@@ -28,6 +28,8 @@ interface Props {
   triggerClassName?: string;
   /** A round icon button, named by its label and tooltip (Professor Mari's window header). */
   iconOnly?: boolean;
+  /** With `iconOnly`: the name a wide header shows beside the icon (`mari-window-header__label`). */
+  iconLabel?: string;
 }
 
 type PanelPosition = { top: number; right: number };
@@ -53,6 +55,7 @@ export function ProfessorMariContextControl({
   onOpenChange,
   triggerClassName,
   iconOnly = false,
+  iconLabel,
 }: Props) {
   const { t } = useTranslation();
   const [innerOpen, setInnerOpen] = useState(false);
@@ -343,6 +346,11 @@ export function ProfessorMariContextControl({
         ) : (
           <Sparkles size="0.75rem" />
         )}
+        {iconOnly && iconLabel ? (
+          <span className="mari-window-header__label" aria-hidden="true">
+            {iconLabel}
+          </span>
+        ) : null}
         {!iconOnly && (
           <span className="max-w-28 truncate">
             {character?.name ?? lorebook?.name ?? t("ui.chat.homeprofessormarichat.awareOf")}

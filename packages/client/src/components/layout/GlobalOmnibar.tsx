@@ -323,6 +323,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   // so the chat can show the arrival at the bottom of her existing transcript when she already has
   // history — the door's whole promise ("ask Mari about this") otherwise goes unmet on return visits.
   const [mariArrivalAppendRequest, setMariArrivalAppendRequest] = useState(0);
+  const [mariOwnThreadRequest, setMariOwnThreadRequest] = useState(0);
   useEffect(() => {
     const pendingDraft = session.mariHandoff?.draft;
     if (!pendingDraft) return;
@@ -1499,6 +1500,14 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     // message text — strip it before it lands in Mari's composer.
     const rawDraft = request.draft ?? request.context?.query ?? "";
     enterMariPane(request.context, request.submitDraft ?? false, parseOmnibarScope(rawDraft).query);
+    // A request about the card this screen edits ("Help me fill this" on a character or persona) goes to that card's
+    // own thread, a new one the first time, so one card's draft never continues under another's (QC panel 3, p3-08).
+    const resource = request.context?.resource;
+    if (!request.submitDraft && resource && `${resource.kind}:${resource.id}` === mariThreadContext.key) {
+      const next = mariArrivalAppendRequest + 1;
+      setMariArrivalAppendRequest(next);
+      setMariOwnThreadRequest(next);
+    }
   });
   // A cold door (the omnibar was shut): the host left its request for this dialog to pick up. Read
   // before anything renders, because the Mari chat below consumes open requests in its own (earlier,
@@ -2669,6 +2678,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
               arrival={mariArrival}
               arrivalAppendRequest={mariArrivalAppendRequest}
               arrivalThread={mariThreadContext}
+              arrivalOwnThreadRequest={mariOwnThreadRequest}
               onArrivalAction={runArrivalAction}
               // N6: what an arrival Fix card sends with: the same handoff as a deliberate pick of the Fix row.
               arrivalFixContext={buildAskContext(

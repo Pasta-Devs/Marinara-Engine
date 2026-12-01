@@ -14,6 +14,41 @@ export function scrollProfessorMariTranscriptToBottom(container: ProfessorMariTr
   container.scrollTop = container.scrollHeight;
 }
 
+/** Where a transcript block's content ends: a turn that reserves the view's height (M4) ends where its last line does. */
+function contentBottom(element: Element): number | null {
+  const box = element.getBoundingClientRect();
+  if (box.height === 0) return null;
+  if (!(element as HTMLElement).style?.minHeight) return box.bottom;
+  let bottom: number | null = null;
+  for (const child of Array.from(element.children)) {
+    const childBottom = contentBottom(child);
+    if (childBottom !== null) bottom = Math.max(bottom ?? childBottom, childBottom);
+  }
+  return bottom ?? box.top;
+}
+
+/**
+ * Whether the newest line sits below the visible part of the transcript, so "Jump to the latest message" has
+ * somewhere to go (QC panel 3 #5: the arrow showed with her whole reply on screen and nothing to scroll). The empty
+ * height a send reserves under her reply is not content, and the transcript's own bottom padding is not view.
+ */
+export function isNewestContentBelowFold(scroller: HTMLElement, stack: HTMLElement, tolerance = 4): boolean {
+  if (scroller.clientHeight === 0) return false;
+  if (scroller.scrollHeight - scroller.clientHeight <= 1) return false;
+  let bottom: number | null = null;
+  for (let child = stack.lastElementChild; child && bottom === null; child = child.previousElementSibling) {
+    bottom = contentBottom(child);
+  }
+  // Nothing laid out to measure: the scroll position alone says whether the bottom is out of view.
+  if (bottom === null || typeof scroller.getBoundingClientRect !== "function") {
+    return !isProfessorMariTranscriptNearBottom(scroller);
+  }
+  const view = scroller.getBoundingClientRect();
+  const padding =
+    typeof getComputedStyle === "function" ? Number.parseFloat(getComputedStyle(scroller).paddingBottom) || 0 : 0;
+  return bottom > view.bottom - padding + tolerance;
+}
+
 /**
  * #9115: pin a newly opened transcript to its newest line until its height holds still. Older turns off
  * screen have only an estimated height (content-visibility), and the ones the bottom brings into view take
@@ -158,7 +193,9 @@ export function followTranscriptGrowth(
     }
     // Slice 67: output that grew past the fold while the reader is not following gets the jump arrow,
     // not only after they scroll by hand - otherwise her answer can end hidden under the composer.
-    onGrown?.(!following && !isProfessorMariTranscriptNearBottom(scroller));
+    // It reports both ways, so an arrow raised while her reply grew past the fold goes away once nothing is below it
+    // (the reply ended inside the view, the reserved height went), not only when the reader scrolls (QC panel 3 #5).
+    onGrown?.(!following && isNewestContentBelowFold(scroller, stack));
   });
   observer.observe(stack);
   return {

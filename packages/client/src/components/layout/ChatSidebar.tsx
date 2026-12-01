@@ -2772,6 +2772,18 @@ export const ChatSidebar = memo(function ChatSidebar() {
               <span>+</span>
               {t(`navigation.chatSidebar.new.${activeTab}`)}
             </button>
+            {/* The list matches names only: a word from inside the chats is one tap from searching their messages
+                (QC panel 3, p5-08). */}
+            {searchQuery.trim() ? (
+              <button
+                type="button"
+                onClick={() => openGlobalSearch(searchQuery.trim())}
+                className={overhaulActive ? "ov-btn mt-1" : "mari-chrome-control mari-chrome-control--compact mt-1"}
+              >
+                <TextSearch size="0.875rem" aria-hidden="true" />
+                {t("chatInsights.search.openFor", { query: searchQuery.trim() })}
+              </button>
+            ) : null}
           </div>
         )}
 

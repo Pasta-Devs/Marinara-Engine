@@ -13,7 +13,7 @@ This is the fastest way. On a computer, the persona button is the small round av
 1. Click the avatar button. A menu titled **Personas** opens.
 2. Click a persona to switch at once, or click **None** to use no persona.
 
-Personas are grouped by folder. Those without a folder appear under **Ungrouped**. **New persona** at the end of the list makes one without leaving the chat for the Library; the new persona's page opens so you can fill it in.
+Personas are grouped by folder. Those without a folder appear under **Ungrouped**. **New persona** at the end of the list makes one without leaving the chat: type a name and select **Create persona**. The new persona becomes this chat's persona and you stay in the chat. Select **Edit details** on the message that appears to open its page and fill it in.
 
 On a phone, persona switching shares a menu with model switching. Tap the **Model and persona** button near the message box (it shows your persona's initial, or a person icon when none is set), then open the **Personas** tab. The **Models** tab is in the same menu.
 

@@ -1,4 +1,4 @@
-import type { ChatMode } from "@marinara-engine/shared";
+import type { Chat, ChatMode } from "@marinara-engine/shared";
 import { useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
@@ -6,6 +6,7 @@ import { useChatStore } from "../stores/chat.store";
 import { chatKeys, useCreateChat } from "./use-chats";
 import { useApplyChatPreset, useChatPresets } from "./use-chat-presets";
 import { addSilentGreetingSwipes } from "../lib/message-swipes";
+import { numberedChatName } from "../lib/chat-naming";
 
 interface StartChatFromCharacterOptions {
   characterId: string;
@@ -42,7 +43,11 @@ export function useStartChatFromCharacter() {
 
       createChat.mutate(
         {
-          name: characterName ? `${characterName} - ${label}` : `New ${label}`,
+          // The same rule as the setup wizard's (QC panel 3 #12): the character's name, numbered when another
+          // chat has it; the mode shows beside the name, so it is not part of it.
+          name: characterName.trim()
+            ? numberedChatName(characterName, queryClient.getQueryData<Chat[]>(chatKeys.list()))
+            : `New ${label}`,
           mode,
           characterIds: [characterId],
           connectionId: starred?.settings.connectionId ?? undefined,

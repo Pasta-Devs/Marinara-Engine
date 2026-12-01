@@ -122,7 +122,7 @@ export function QuickPersonaSwitcher({ className }: { className?: string }) {
           chat?.mode === "roleplay" ? "bg-[var(--card)] [--mari-chat-existing-bg:var(--card)]" : undefined
         }
         value={value}
-        onCreate={() => useUIStore.getState().openModal("create-persona")}
+        onCreate={() => useUIStore.getState().openModal("create-persona", { forChatId: activeChatId })}
         onChange={(next) =>
           updateChat.mutate({
             id: activeChatId,
