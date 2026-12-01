@@ -1248,6 +1248,18 @@ donde se aplica el tiempo de caché de la conexión.
 
 Los Engines anteriores ignoran la opción, así que un paquete siempre puede pasarla. Declara 1.815 cuando el paquete dependa de ella.
 
+<a id="capability-api-1838-persona-records-carry-the-card"></a>
+
+### Capability API 1.838: los registros de persona incluyen la tarjeta
+
+`runtime.resources.listPersonas()` y `createPersona()` devuelven una persona igual que `listCharacters()` devuelve un personaje:
+
+- `data` es la tarjeta de autor de la persona (un objeto CharacterData). El nombre, la descripción, la personalidad, el escenario, el diálogo de ejemplo y las etiquetas están en su nivel superior; el trasfondo, la apariencia, About Me, los colores, la apariencia para imágenes y las barras de estado (`personaStats`) están en `data.extensions`.
+- `comment`, `avatarPath`, `isActive` (el texto guardado `"true"` / `"false"`), `createdAt` y `updatedAt` están en el registro.
+- `data.avatarPath` repite el `avatarPath` del registro, de modo que un paquete que aún lee la fila plana conserva la ruta real del retrato. Es una copia de compatibilidad, no parte de la tarjeta: lee `avatarPath` del registro.
+
+Antes de 1.838, `data` era la fila plana de la persona (`data.appearance`, `data.tags` como texto JSON). Lee ambas formas, prefiriendo los campos del registro y `data.extensions.<key>`, para que una sola versión del paquete funcione en Engines más antiguos y más nuevos. Las escrituras (`createPersona`, `updatePersona`) aceptan los mismos campos que antes.
+
 <a id="capability-api-1835-prepare-voice-clips-ahead"></a>
 
 ### Capability API 1.835: preparar clips de voz por adelantado

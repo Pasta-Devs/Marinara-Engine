@@ -28,7 +28,7 @@ Cambiar de persona en mitad de un chat no reescribe los mensajes anteriores. Cad
 
 Para quitar la persona, haz clic en la X que está a su lado, o elige **None** en el selector.
 
-Si no funcionó: solo puedes elegir personas que ya hayas creado. Crea una primero, o usa **Create your persona** (Crear tu persona) desde el selector (consulta [Onboarding interactivo](interactive-onboarding.md)).
+Si no funcionó: solo puedes elegir personas que ya hayas creado. Crea una primero, o usa **Create your persona** (Crear tu persona) desde el selector (consulta [Player Setup](interactive-onboarding.md)).
 
 En Game Mode esta sección se presenta como tu grupo dentro del juego, pero aún usa la etiqueta **Persona**.
 
@@ -42,7 +42,7 @@ En un chat de Roleplay, la sección **Persona** tiene la opción **Color Persona
 
 El asistente de configuración New Chat tiene un campo **Your Persona** (Tu persona). Usa el mismo selector con búsqueda y una opción **None**. En el asistente New Game Setup, el campo se llama **Player's Persona** (Persona del jugador), y el chat conserva esa elección.
 
-En un chat de Roleplay, el selector también puede ofrecer **Create your persona**, que hace las preguntas de la tarjeta de personaje y crea una persona. Consulta [Onboarding interactivo](interactive-onboarding.md).
+En un chat de Roleplay o de Conversation, el selector también puede ofrecer **Create your persona**, que hace las preguntas de la tarjeta de personaje y crea una persona. Consulta [Player Setup](interactive-onboarding.md).
 
 ## Jugar como un personaje
 
@@ -51,5 +51,5 @@ Para usar una tarjeta de personaje como tu identidad, activa **Show characters i
 ## Guías relacionadas
 
 - [Personas](personas.md)
-- [Onboarding interactivo](interactive-onboarding.md)
+- [Player Setup](interactive-onboarding.md)
 - [Descripción general de Chat Settings](../chats/chat-settings.md)
