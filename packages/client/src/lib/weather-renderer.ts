@@ -50,6 +50,10 @@ export interface WeatherRenderConfig {
   category: WeatherCategory | "";
   /** Coarse time of day for themes (`data-mari-sky`); "" when unknown. */
   period: WeatherPeriod | "";
+  /** Highest canvas scale, set when a slow device steps the weather down (lib/weather-safety.ts). */
+  scaleCap?: number;
+  /** Time between worker frames when stepped down (lib/weather-safety.ts); 30 fps otherwise. */
+  frameMs?: number;
 }
 
 export const WEATHER_CATEGORIES = [
@@ -374,9 +378,10 @@ const FOG_TONE = "205,208,222";
  * The most canvas pixels per CSS pixel the weather needs. Pixel style draws at its grid size. Fog is all soft
  * shapes, so it draws at about a third of the resolution and the browser smooths it up: much less to paint.
  */
-export function weatherCanvasScaleCap(config: Pick<WeatherRenderConfig, "type">, look: WeatherLook) {
-  if (look.pixel > 1) return 1 / look.pixel;
-  return config.type === "fog" ? 0.35 : Infinity;
+export function weatherCanvasScaleCap(config: Pick<WeatherRenderConfig, "type" | "scaleCap">, look: WeatherLook) {
+  const stepDown = config.scaleCap ?? Infinity;
+  if (look.pixel > 1) return Math.min(stepDown, 1 / look.pixel);
+  return Math.min(stepDown, config.type === "fog" ? 0.35 : Infinity);
 }
 
 function snap(value: number, look: WeatherLook) {

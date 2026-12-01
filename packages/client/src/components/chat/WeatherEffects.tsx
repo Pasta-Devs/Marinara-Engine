@@ -2,12 +2,21 @@
 // Chat: Dynamic Weather Effects — ambient particles
 // that change based on roleplay weather + time of day
 // ──────────────────────────────────────────────
-import { useEffect, useRef, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { advanceWeatherFrameClock } from "../../lib/weather-frame-clock";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
 import { useSurfaceCovered } from "../../hooks/use-covered-surface-flag";
 import { useThemeWeatherLook } from "../../hooks/use-theme-weather";
 import { useUIStore } from "../../stores/ui.store";
+import {
+  createWeatherJankMeter,
+  degradeWeatherConfig,
+  getWeatherDegradeLevel,
+  markWeatherAnimating,
+  raiseWeatherDegrade,
+  subscribeWeatherDegrade,
+  WEATHER_DEGRADE_MAX,
+} from "../../lib/weather-safety";
 import type { SceneShelter } from "@marinara-engine/shared";
 import {
   createWeatherParticle,
@@ -27,11 +36,43 @@ import {
   type WeatherBolt,
   type WeatherLook,
   type WeatherParticle,
+  type WeatherRenderConfig,
 } from "../../lib/weather-renderer";
 
 const MAX_CANVAS_DPR = 1;
 const MAX_CANVAS_PIXELS = 1920 * 1080;
 const BASE_FRAME_MS = 1000 / 60;
+
+function weatherCanvasScale(width: number, height: number, config: WeatherRenderConfig, look: WeatherLook) {
+  const pixelBudgetScale = Math.sqrt(MAX_CANVAS_PIXELS / (width * height));
+  return Math.min(window.devicePixelRatio || 1, MAX_CANVAS_DPR, pixelBudgetScale, weatherCanvasScaleCap(config, look));
+}
+
+/**
+ * Steps the weather down while it animates and the page can't keep up: a main-thread frame meter
+ * (lib/weather-safety.ts) watches the gaps between frames, which is where a slow or software-rendered
+ * device shows the cost of compositing the canvas.
+ */
+function useWeatherJankGuard(active: boolean) {
+  useEffect(() => {
+    if (!active || typeof requestAnimationFrame === "undefined") return;
+    const meter = createWeatherJankMeter();
+    let frame = 0;
+    let previous = 0;
+    const onFrame = (now: number) => {
+      if (document.hidden) {
+        previous = 0;
+        meter.reset();
+      } else {
+        if (previous !== 0 && meter.frame(now - previous)) raiseWeatherDegrade();
+        previous = now;
+      }
+      frame = requestAnimationFrame(onFrame);
+    };
+    frame = requestAnimationFrame(onFrame);
+    return () => cancelAnimationFrame(frame);
+  }, [active]);
+}
 
 interface WeatherEffectsProps {
   weather?: string | null;
@@ -91,11 +132,14 @@ export function WeatherEffects({
   windowMask = null,
 }: WeatherEffectsProps) {
   const reduceAmbientEffects = useReducedAmbientEffects();
+  const degradeLevel = useSyncExternalStore(subscribeWeatherDegrade, getWeatherDegradeLevel, () => 0 as const);
+  // The last step down keeps one still frame of the weather instead of animating it.
+  const stillFrame = degradeLevel >= WEATHER_DEGRADE_MAX;
   const reducedPaintEffects = useUIStore((state) => state.roleplayReducedPaintEffects);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Phone battery: no frames while a panel, an editor or Mari covers the chat (not only when the tab is hidden).
   const covered = useSurfaceCovered(canvasRef, !reduceAmbientEffects);
-  const paused = pausedByCaller || covered;
+  const paused = pausedByCaller || covered || stillFrame;
   const themeLook = useThemeWeatherLook(!reduceAmbientEffects);
   // A painted weather version counts as indoors unless the scene is known to be outdoors.
   const indoors = shelter === "indoors" || (paintedWeather && shelter !== "outdoors");
@@ -113,6 +157,8 @@ export function WeatherEffects({
   const particlesRef = useRef<WeatherParticle[]>([]);
   const frameRef = useRef<number>(0);
   const workerRef = useRef<Worker | null>(null);
+  /** The worker has its canvas: later changes go to it as updates. */
+  const workerLiveRef = useRef(false);
   const pausedRef = useRef(paused);
   const resumeFallbackRef = useRef<(() => void) | null>(null);
   const [workerFailed, setWorkerFailed] = useState(false);
@@ -135,10 +181,11 @@ export function WeatherEffects({
         ? paintedWeatherRenderConfig(resolved, shelter)
         : shelterWeatherRenderConfig(resolved, shelter);
     // A time of day version already has its own sky, masked or not.
-    return paintedTime
+    const sky = paintedTime
       ? { ...shown, tint: "", celestial: "none" as const, addStars: false, sunRays: false, sunsetGlow: false }
       : shown;
-  }, [weather, timeOfDay, shelter, paintedWeather, paintedTime, masked]);
+    return degradeWeatherConfig(sky, degradeLevel);
+  }, [weather, timeOfDay, shelter, paintedWeather, paintedTime, masked, degradeLevel]);
 
   // Weather-aware theme art: `<html data-mari-weather="rain" data-mari-sky="night">` while this chat's weather
   // shows. Both are words from a fixed list (never the story's own text), so a theme can match its backdrop.
@@ -170,95 +217,150 @@ export function WeatherEffects({
       // Indoors nothing falls, but the weather's colour and lightning still reach the room.
       (indoors && (!!config.overlay || !!config.tint || config.lightning)));
 
-  useEffect(() => {
-    if (!shouldRender) return;
+  // The worker draws on its own thread when the browser can hand it the canvas.
+  const useWorker =
+    !workerFailed &&
+    typeof Worker !== "undefined" &&
+    typeof HTMLCanvasElement !== "undefined" &&
+    "transferControlToOffscreen" in HTMLCanvasElement.prototype;
+  // The latest scene for the worker's first frame; later changes reach it as "update" messages.
+  const sceneRef = useRef({ config, look, showCelestial });
+  sceneRef.current = { config, look, showCelestial };
 
+  // One canvas and one worker for as long as the weather shows. A canvas handed to a worker can't be
+  // handed over again, so this used to make a new canvas and worker whenever the weather, the game clock
+  // (every turn that moves time on), the shelter or the theme look changed; those now go to the
+  // running worker instead (phone panel p8-01).
+  useEffect(() => {
+    if (!shouldRender || !useWorker) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
+    let worker: Worker | null = null;
+    let resizeObserver: ResizeObserver | null = null;
+    let visibilityHandler: (() => void) | null = null;
+    let readinessTimer: ReturnType<typeof window.setTimeout> | null = null;
 
-    if (!workerFailed && typeof Worker !== "undefined" && "transferControlToOffscreen" in canvas) {
-      let worker: Worker | null = null;
-      let resizeObserver: ResizeObserver | null = null;
-      let visibilityHandler: (() => void) | null = null;
-      let readinessTimer: ReturnType<typeof window.setTimeout> | null = null;
+    // Deferring the irreversible transfer also makes this safe under React's
+    // development StrictMode effect probe: its first mount is cleaned up
+    // before the canvas ownership changes.
+    const initializeTimer = window.setTimeout(() => {
+      const rect = canvas.parentElement?.getBoundingClientRect();
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
 
-      // Deferring the irreversible transfer also makes this safe under React's
-      // development StrictMode effect probe: its first mount is cleaned up
-      // before the canvas ownership changes.
-      const initializeTimer = window.setTimeout(() => {
-        const rect = canvas.parentElement?.getBoundingClientRect();
-        if (!rect || rect.width <= 0 || rect.height <= 0) return;
-
-        worker = new Worker(new URL("../../workers/weather-effects.worker.ts", import.meta.url), { type: "module" });
-        workerRef.current = worker;
-        const failWorker = () => setWorkerFailed(true);
-        worker.onerror = failWorker;
-        worker.onmessage = (event: MessageEvent<{ type?: string }>) => {
-          if (event.data.type === "render-error") {
-            failWorker();
-            return;
-          }
-          if (event.data.type !== "ready") return;
-          if (readinessTimer !== null) window.clearTimeout(readinessTimer);
-
-          const getScale = (width: number, height: number) => {
-            const pixelBudgetScale = Math.sqrt(MAX_CANVAS_PIXELS / (width * height));
-            return Math.min(
-              window.devicePixelRatio || 1,
-              MAX_CANVAS_DPR,
-              pixelBudgetScale,
-              weatherCanvasScaleCap(config, look),
-            );
-          };
-          try {
-            const offscreen = canvas.transferControlToOffscreen();
-            worker?.postMessage(
-              {
-                type: "init",
-                canvas: offscreen,
-                config,
-                look,
-                showCelestial,
-                width: rect.width,
-                height: rect.height,
-                scale: getScale(rect.width, rect.height),
-              },
-              [offscreen],
-            );
-          } catch {
-            failWorker();
-            return;
-          }
-
-          resizeObserver = new ResizeObserver((entries) => {
-            const size = entries[0]?.contentRect;
-            if (!size || size.width <= 0 || size.height <= 0) return;
-            worker?.postMessage({
-              type: "resize",
-              width: size.width,
-              height: size.height,
-              scale: getScale(size.width, size.height),
-            });
-          });
-          if (canvas.parentElement) resizeObserver.observe(canvas.parentElement);
-
-          visibilityHandler = () =>
-            worker?.postMessage({ type: "visibility", hidden: document.hidden || pausedRef.current });
-          document.addEventListener("visibilitychange", visibilityHandler);
-          visibilityHandler();
-        };
-        readinessTimer = window.setTimeout(failWorker, 3_000);
-      }, 0);
-
-      return () => {
-        window.clearTimeout(initializeTimer);
+      worker = new Worker(new URL("../../workers/weather-effects.worker.ts", import.meta.url), { type: "module" });
+      workerRef.current = worker;
+      const failWorker = () => setWorkerFailed(true);
+      worker.onerror = failWorker;
+      worker.onmessage = (event: MessageEvent<{ type?: string }>) => {
+        if (event.data.type === "render-error") {
+          failWorker();
+          return;
+        }
+        // The worker's own frames take too long to draw: one step down.
+        if (event.data.type === "slow") {
+          if (!pausedRef.current && !document.hidden) raiseWeatherDegrade();
+          return;
+        }
+        if (event.data.type !== "ready") return;
         if (readinessTimer !== null) window.clearTimeout(readinessTimer);
-        resizeObserver?.disconnect();
-        if (visibilityHandler) document.removeEventListener("visibilitychange", visibilityHandler);
-        if (workerRef.current === worker) workerRef.current = null;
-        worker?.terminate();
+
+        const scene = sceneRef.current;
+        try {
+          const offscreen = canvas.transferControlToOffscreen();
+          worker?.postMessage(
+            {
+              type: "init",
+              canvas: offscreen,
+              config: scene.config,
+              look: scene.look,
+              showCelestial: scene.showCelestial,
+              width: rect.width,
+              height: rect.height,
+              scale: weatherCanvasScale(rect.width, rect.height, scene.config, scene.look),
+            },
+            [offscreen],
+          );
+          workerLiveRef.current = true;
+        } catch {
+          failWorker();
+          return;
+        }
+
+        resizeObserver = new ResizeObserver((entries) => {
+          const size = entries[0]?.contentRect;
+          if (!size || size.width <= 0 || size.height <= 0) return;
+          const { config: current, look: currentLook } = sceneRef.current;
+          worker?.postMessage({
+            type: "resize",
+            width: size.width,
+            height: size.height,
+            scale: weatherCanvasScale(size.width, size.height, current, currentLook),
+          });
+        });
+        if (canvas.parentElement) resizeObserver.observe(canvas.parentElement);
+
+        visibilityHandler = () =>
+          worker?.postMessage({ type: "visibility", hidden: document.hidden || pausedRef.current });
+        document.addEventListener("visibilitychange", visibilityHandler);
+        visibilityHandler();
       };
-    }
+      readinessTimer = window.setTimeout(failWorker, 3_000);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(initializeTimer);
+      if (readinessTimer !== null) window.clearTimeout(readinessTimer);
+      resizeObserver?.disconnect();
+      if (visibilityHandler) document.removeEventListener("visibilitychange", visibilityHandler);
+      if (workerRef.current === worker) {
+        workerRef.current = null;
+        workerLiveRef.current = false;
+      }
+      worker?.terminate();
+    };
+  }, [shouldRender, useWorker]);
+
+  // New weather, time of day, look or step-down level: the running worker redraws with it.
+  useEffect(() => {
+    const worker = workerRef.current;
+    const canvas = canvasRef.current;
+    if (!worker || !workerLiveRef.current || !canvas) return;
+    const rect = canvas.parentElement?.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return;
+    worker.postMessage({
+      type: "update",
+      config,
+      look,
+      showCelestial,
+      scale: weatherCanvasScale(rect.width, rect.height, config, look),
+    });
+  }, [config, look, showCelestial]);
+
+  // Steps down on a device that can't keep up while the weather animates, and leaves a mark while it
+  // does, so a page that crashes with it on starts lower next time (lib/weather-safety.ts).
+  const animating = shouldRender && !paused;
+  useWeatherJankGuard(animating);
+  useEffect(() => {
+    if (!animating) return;
+    let marked = !document.hidden;
+    if (marked) markWeatherAnimating(true);
+    const onVisibility = () => {
+      if (document.hidden === !marked) return;
+      marked = !document.hidden;
+      markWeatherAnimating(marked);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (marked) markWeatherAnimating(false);
+    };
+  }, [animating]);
+
+  // Fallback: drawn on the main thread where a worker can't take the canvas.
+  useEffect(() => {
+    if (!shouldRender || useWorker) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -412,21 +514,7 @@ export function WeatherEffects({
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [config, look, shouldDrawCelestial, shouldRender, showCelestial, workerFailed]);
-
-  // A new look needs a new canvas: a canvas handed to the worker can't be handed over again.
-  const lookKey = useMemo(() => {
-    const ids = new WeakMap<object, number>();
-    let next = 0;
-    return JSON.stringify(look, (_key, value) => {
-      if (typeof ImageBitmap !== "undefined" && value instanceof ImageBitmap) {
-        if (!ids.has(value)) ids.set(value, next++);
-        return `bitmap:${value.width}x${value.height}:${ids.get(value)}`;
-      }
-      return value;
-    });
-  }, [look]);
-  const lookVersion = useLookVersion(lookKey);
+  }, [config, look, shouldDrawCelestial, shouldRender, useWorker]);
 
   const maskScale = windowMask?.scale ?? 1;
   const canvasStyle = useMemo<CSSProperties | undefined>(() => {
@@ -455,7 +543,8 @@ export function WeatherEffects({
 
   return (
     <canvas
-      key={`${weather ?? ""}:${timeOfDay ?? ""}:${shelter}:${paintedWeather ? "pw:" : ""}${paintedTime ? "pt:" : ""}${masked ? "masked:" : ""}${showCelestial ? "celestial" : "particles"}:${workerFailed ? "fallback" : "worker"}:${lookVersion}`}
+      // Only a switch to drawing on the main thread needs a fresh canvas (the old one belongs to the worker).
+      key={useWorker ? "worker" : "fallback"}
       ref={canvasRef}
       data-mari-part="weather"
       data-paused={paused ? "true" : undefined}
@@ -463,11 +552,4 @@ export function WeatherEffects({
       style={canvasStyle}
     />
   );
-}
-
-/** A number that goes up whenever the key changes (short canvas keys instead of the whole look). */
-function useLookVersion(key: string) {
-  const ref = useRef({ key, version: 0 });
-  if (ref.current.key !== key) ref.current = { key, version: ref.current.version + 1 };
-  return ref.current.version;
 }

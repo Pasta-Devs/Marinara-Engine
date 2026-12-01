@@ -13,6 +13,7 @@ import { ConversationTimeZoneSelect } from "../../../components/chat/Conversatio
 import { type Chat, type WeekSchedule } from "@marinara-engine/shared";
 import { Select } from "../../../components/ui/Select";
 import { ChatSettingsSection } from "../ChatSettingsSection";
+import { describeScheduleGenerationError } from "../../../lib/schedule-generation-error";
 
 interface AutonomousMessagingSectionProps {
   chat: Chat;
@@ -106,10 +107,7 @@ export function AutonomousMessagingSection({
           .filter(Boolean);
 
         if (errorMessages.length > 0) {
-          const prefix = errorMessages[0]?.startsWith("Refused to fetch")
-            ? "Connection failed"
-            : "Schedule generation failed";
-          const summary = `${prefix}: ${errorMessages[0]}`;
+          const summary = describeScheduleGenerationError(localizeUi, errorMessages[0] ?? "");
           if (generatedCount + sharedCount + freshCount > 0) {
             toast.error(
               localizeUi("ui.chat.chatsettingsdrawer.value1Value2GeneratedValue3ReusedValue4AlreadyFresh", {
@@ -153,7 +151,9 @@ export function AutonomousMessagingSection({
       } catch (error) {
         if (controller.signal.aborted) return;
         toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.failedToGenerateSchedules"),
+          error instanceof Error
+            ? describeScheduleGenerationError(localizeUi, error.message)
+            : localizeUi("ui.chat.chatsettingsdrawer.failedToGenerateSchedules"),
         );
       } finally {
         scheduleGenerationAbortRef.current = null;
@@ -281,9 +281,11 @@ export function AutonomousMessagingSection({
               <span className="text-[0.6875rem] leading-snug text-[var(--muted-foreground)]">
                 {!conversationSchedulesEnabled
                   ? localizeUi("ui.chat.chatsettingsdrawer.schedulesAreOffAutonomyUsesTalkativenessAndYourStatus")
-                  : hasGeneratedConversationSchedules
-                    ? localizeUi("ui.chat.chatsettingsdrawer.schedulesGeneratedStatusIsDerivedFromCharacterRoutines")
-                    : localizeUi("ui.chat.chatsettingsdrawer.schedulesEnabledGenerateRoutinesWhenYouReReady")}
+                  : isRegeneratingSchedules
+                    ? localizeUi("schedule.generation.generating")
+                    : hasGeneratedConversationSchedules
+                      ? localizeUi("ui.chat.chatsettingsdrawer.schedulesGeneratedStatusIsDerivedFromCharacterRoutines")
+                      : localizeUi("ui.chat.chatsettingsdrawer.schedulesEnabledGenerateRoutinesWhenYouReReady")}
               </span>
               <p className="text-[0.59375rem] mt-0.5 text-[var(--muted-foreground)]/60">
                 {conversationSchedulesEnabled

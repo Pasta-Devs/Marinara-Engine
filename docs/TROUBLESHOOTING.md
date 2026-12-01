@@ -324,6 +324,8 @@ Storyboards turn finished narration into keyframe images and optional clips. See
 
 If the model returns broken JSON (structured text), Marinara opens the **Repair JSON** window instead of discarding the turn.
 
+For world setup and ending a session, the window first offers **Try again**, which asks the model again. Some models answer in plain text instead of game data; if it keeps happening, pick another model for the Game Master. To fix the reply yourself, click **Fix the reply by hand**:
+
 1. Fix the brackets, commas or fields in the editor. The banner reads **JSON is valid.** when the text parses.
 2. Click **Format** to tidy the layout.
 3. Click **Apply Repaired JSON** to use it without regenerating the response.

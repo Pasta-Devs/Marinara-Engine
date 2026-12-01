@@ -216,12 +216,22 @@
   );
 }
 
+/* The game pane (Inventory, Journal) is drawn on the app background, not over the dark scene, so its
+   sections follow the theme's text and background in every color scheme. Kept at the lowest
+   specificity: Apply preset colors above still wins. */
+:where(.ov-gpane) .mari-game-section {
+  --mari-game-text: var(--foreground);
+  --mari-game-bg: var(--background);
+  --mari-game-accent: var(--ov-accent-text, var(--primary));
+}
+
 /* ponytail: only the hues Game sections draw are moved; a section that adds another
    hue needs its rows here. */
 :root[data-chat-widget-apply-colors="true"] .mari-game-section.mari-chat-style-surface,
 :root:is([data-chat-widget-preset], [data-chat-widget-colors])
   .mari-window
-  .mari-game-section:not(.mari-chat-style-surface) {
+  .mari-game-section:not(.mari-chat-style-surface),
+:where(.ov-gpane) .mari-game-section {
   --color-white: var(--mari-game-text);
   --color-amber-50: var(--mari-game-accent);
   --color-amber-100: var(--mari-game-accent);
@@ -306,7 +316,8 @@
 :root[data-chat-widget-apply-colors="true"] .mari-game-section.mari-chat-style-surface > *,
 :root:is([data-chat-widget-preset], [data-chat-widget-colors])
   .mari-window
-  .mari-game-section:not(.mari-chat-style-surface) {
+  .mari-game-section:not(.mari-chat-style-surface),
+:where(.ov-gpane) .mari-game-section {
   --color-black: var(--mari-game-bg);
 }
 

@@ -8,6 +8,7 @@ import {
   drawWeatherTint,
   populateWeatherParticles,
   STOCK_WEATHER_LOOK,
+  weatherPopulation,
   type WeatherBolt,
   type WeatherLook,
   type WeatherParticle,
@@ -28,7 +29,13 @@ type InitMessage = {
 
 type ResizeMessage = Pick<InitMessage, "width" | "height" | "scale"> & { type: "resize" };
 type VisibilityMessage = { type: "visibility"; hidden: boolean };
-type WeatherWorkerMessage = InitMessage | ResizeMessage | VisibilityMessage;
+/**
+ * New weather, time of day or theme look for the same canvas. The canvas and this worker live as long
+ * as the weather layer: a canvas handed to a worker can't be handed over again, and making a new canvas
+ * and worker for each change of the game clock is what took WebKit down on a phone (p8-01).
+ */
+type UpdateMessage = Pick<InitMessage, "config" | "look" | "showCelestial" | "scale"> & { type: "update" };
+type WeatherWorkerMessage = InitMessage | ResizeMessage | VisibilityMessage | UpdateMessage;
 
 const FRAME_MS = 1000 / 30;
 const BASE_FRAME_MS = 1000 / 60;
@@ -49,10 +56,22 @@ let frameCount = 0;
 let lightningAlpha = 0;
 let bolt: WeatherBolt | null = null;
 let nextLightning = Infinity;
+let populationKey = "";
+/** Draw time of recent frames, to tell the page when this device can't keep up. */
+let slowDrawMs = 0;
+let measuredFrames = 0;
+const SLOW_SAMPLE_FRAMES = 30;
+/** Average draw time that counts as too slow for a 30 fps layer. */
+const SLOW_DRAW_MS = 12;
+
+function populationKeyOf(nextConfig: WeatherRenderConfig, nextLook: WeatherLook) {
+  return JSON.stringify(weatherPopulation(nextConfig, nextLook));
+}
 
 function populateParticles() {
   if (!config) return;
   particles = populateWeatherParticles(config, look, width, height);
+  populationKey = populationKeyOf(config, look);
 }
 
 function resizeSurface(nextWidth: number, nextHeight: number, nextScale: number) {
@@ -129,13 +148,21 @@ function scheduleFrame() {
     timer = null;
     if (hidden) return;
     try {
-      drawFrame(performance.now());
+      const started = performance.now();
+      drawFrame(started);
+      slowDrawMs += performance.now() - started;
+      measuredFrames += 1;
+      if (measuredFrames >= SLOW_SAMPLE_FRAMES) {
+        if (slowDrawMs / measuredFrames > SLOW_DRAW_MS) self.postMessage({ type: "slow" });
+        slowDrawMs = 0;
+        measuredFrames = 0;
+      }
       scheduleFrame();
     } catch {
       timer = null;
       self.postMessage({ type: "render-error" });
     }
-  }, FRAME_MS);
+  }, config?.frameMs ?? FRAME_MS);
 }
 
 function setSuspended(suspended: boolean) {
@@ -162,6 +189,24 @@ self.onmessage = (event: MessageEvent<WeatherWorkerMessage>) => {
     populateParticles();
     drawFrame(performance.now());
     if (timer === null) scheduleFrame();
+  } else if (message.type === "update") {
+    const nextLook = message.look ?? STOCK_WEATHER_LOOK;
+    const repopulate = look !== nextLook || populationKeyOf(message.config, nextLook) !== populationKey;
+    const hadLightning = config?.lightning === true;
+    config = message.config;
+    look = nextLook;
+    showCelestial = message.showCelestial;
+    if (!config.lightning) {
+      lightningAlpha = 0;
+      nextLightning = Infinity;
+    } else if (!hadLightning) nextLightning = frameCount + 200 + Math.random() * 400;
+    // Same size: setting it again would only clear the bitmap. A new look may change smoothing.
+    if (canvas && message.scale !== scale) resizeSurface(width, height, message.scale);
+    else if (context) context.imageSmoothingEnabled = look.pixel <= 1;
+    if (repopulate) populateParticles();
+    slowDrawMs = 0;
+    measuredFrames = 0;
+    drawFrame(performance.now(), false);
   } else if (message.type === "resize") {
     resizeSurface(message.width, message.height, message.scale);
     // Resizing a canvas clears it. Repaint in the same worker task so the

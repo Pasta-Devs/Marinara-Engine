@@ -219,7 +219,7 @@ The model most likely could not produce the full JSON. Try these in order.
 2. Try again. Some failures happen once.
 3. Shorten a long setting or preferences field. Long input leaves less room for the JSON.
 
-If a call almost worked, Marinara offers a **Repair JSON** window with the model's raw output in a line-numbered editor. A status line says whether the JSON is valid or shows the parse error. Click **Format** to tidy valid JSON, then **Apply Repaired JSON** to use your fix without paying for a retry. **Repair JSON** also appears for session summaries and other structured calls. For more fixes, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
+If a call almost worked, Marinara offers a **Repair JSON** window. For world setup and ending a session it first offers **Try again**; **Fix the reply by hand** opens the model's raw output in a line-numbered editor. A status line says whether the JSON is valid or shows the parse error. Click **Format** to tidy valid JSON, then **Apply Repaired JSON** to use your fix without paying for a retry. **Repair JSON** also appears for session summaries and other structured calls. For more fixes, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 
 ### The GM narrates cheerfully although you chose a dark tone
 

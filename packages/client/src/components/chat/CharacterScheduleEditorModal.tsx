@@ -500,6 +500,8 @@ export function CharacterScheduleEditorModal({
 
   const addBlock = (day: string) => {
     markSummaryStale();
+    // The new activity is scrolled to and marked, wherever the day's list ends.
+    setFocusBlock(`${day}-${draft.days[day]?.length ?? 0}`);
     setDraft((current) => ({
       ...current,
       days: {
@@ -1333,6 +1335,14 @@ export function CharacterScheduleEditorModal({
                         {dayGenerationStatus[day]}
                       </div>
                     )}
+                    {/* At the top of the day, not under its whole list (phone panel p8-08). */}
+                    <button
+                      type="button"
+                      onClick={() => addBlock(day)}
+                      className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90"
+                    >
+                      <Plus size="0.75rem" /> {localizeUi("ui.chat.characterscheduleeditormodal.addBlock")}
+                    </button>
                   </div>
                   <label className="block text-xs">
                     <span className="mb-1.5 block font-medium">
@@ -1467,15 +1477,6 @@ export function CharacterScheduleEditorModal({
                       </div>
                     );
                   })}
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => addBlock(day)}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90"
-                    >
-                      <Plus size="0.75rem" /> {localizeUi("ui.chat.characterscheduleeditormodal.addBlock")}
-                    </button>
-                  </div>
                 </div>
               )}
             </section>
