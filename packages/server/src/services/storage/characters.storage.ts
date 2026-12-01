@@ -737,6 +737,11 @@ export function createCharactersStorage(db: DB) {
         versionSource?: string | null;
         versionReason?: string | null;
         skipVersionSnapshot?: boolean;
+        /**
+         * A deliberate Save (the card editor's Save button): only then does an edit raise the card's public
+         * version number. Autosaves, avatar uploads, agents, imports and syncs keep the number as it is.
+         */
+        bumpVersion?: boolean;
         mergeExtensions?: boolean;
         /** Internal recursion guard for avatar-reference lifecycle serialization. */
         _avatarLifecycleLocked?: boolean;
@@ -775,7 +780,7 @@ export function createCharactersStorage(db: DB) {
           // restored version keeps its real date in history (#4040).
           createdAt: existing.updatedAt ?? options?.updatedAt ?? null,
         });
-        if (versionedContentChanged && !requestedVersionChanged) {
+        if (options?.bumpVersion && versionedContentChanged && !requestedVersionChanged) {
           merged = { ...merged, character_version: bumpCardVersion(currentData.character_version) };
         }
       }
@@ -850,18 +855,11 @@ export function createCharactersStorage(db: DB) {
               reason: avatarPath ? "Avatar update" : "Avatar removed",
             });
           }
+          // A new avatar keeps the card's version number: only a deliberate Save raises it.
           await tx
             .update(characters)
             .set({
               avatarPath,
-              ...(existing.avatarPath !== avatarPath && versioningEnabled
-                ? {
-                    data: JSON.stringify({
-                      ...currentData,
-                      character_version: bumpCardVersion(currentData.character_version),
-                    }),
-                  }
-                : {}),
               updatedAt: now(),
             })
             .where(eq(characters.id, id));
@@ -1326,6 +1324,8 @@ export function createCharactersStorage(db: DB) {
         versionSource?: string | null;
         versionReason?: string | null;
         skipVersionSnapshot?: boolean;
+        /** A deliberate Save: only then does an edit raise the persona's version number (see `update`). */
+        bumpVersion?: boolean;
         /** Internal recursion guard for avatar-reference lifecycle serialization. */
         _avatarLifecycleLocked?: boolean;
       },
@@ -1433,7 +1433,7 @@ export function createCharactersStorage(db: DB) {
             // Keep the replaced card's own edit time in history (#4040).
             createdAt: current.updatedAt ?? null,
           });
-          if (versionedContentChanged && !requestedVersionChanged) {
+          if (options?.bumpVersion && versionedContentChanged && !requestedVersionChanged) {
             sets.personaVersion = bumpCardVersion(currentData.personaVersion);
           }
         }

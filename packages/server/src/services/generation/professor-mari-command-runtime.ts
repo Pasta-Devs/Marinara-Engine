@@ -23,7 +23,6 @@ import {
   type UpdateLorebookCommand,
   type UpdatePersonaCommand,
 } from "../conversation/character-commands.js";
-import { bumpCharacterVersion } from "./generation-text-utils.js";
 import { createEntityEmbeddingStore } from "../entity-embedding-store.js";
 import { tieredResolveEntity, type EntityDescriptor, type EntitySearchType } from "../entity-semantic-search.js";
 import { DEFAULT_LOCAL_MEMORY_EMBEDDING_SPACE_ID, type MemoryRecallEmbeddingSource } from "../memory-recall.js";
@@ -248,9 +247,7 @@ async function updateCharacter(
     if (Object.keys(extensionUpdates).length > 0) {
       updates.extensions = { ...(existingData.extensions ?? {}), ...extensionUpdates };
     }
-    if (command.characterVersion === undefined && Object.keys(updates).length > 0) {
-      updates.character_version = bumpCharacterVersion(existingData.character_version);
-    }
+    // The card's version number stays as it is unless the command sets one: only a deliberate Save raises it.
     await args.stores.chars.update(targetChar.id, updates, undefined, {
       versionSource: "command",
       versionReason: "Assistant update_character command",

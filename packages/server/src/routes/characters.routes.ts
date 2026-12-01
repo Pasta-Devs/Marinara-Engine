@@ -45,6 +45,7 @@ import {
   DEFAULT_AGENT_PROMPT_TEMPLATE_ID,
   getAgentPromptTemplateOptions,
   resolveDefaultAgentPromptTemplateId,
+  normalizeAvatarCrop,
 } from "@marinara-engine/shared";
 import type {
   CharacterData,
@@ -124,8 +125,8 @@ import {
   uploadConversationCallCharacterVideoClip,
 } from "../services/conversation/call-character-videos.service.js";
 import { removeSavedVideoFromDisk } from "../services/video/video-generation.js";
-import { copyFile, writeFile, mkdir, readFile, readdir, stat, unlink } from "fs/promises";
-import { join, resolve, sep } from "path";
+import { copyFile, cp, writeFile, mkdir, readFile, readdir, stat, unlink } from "fs/promises";
+import { basename, join, resolve, sep } from "path";
 import { DATA_DIR } from "../utils/data-dir.js";
 import {
   createJsonSlot,
@@ -160,6 +161,7 @@ import {
 import { resolveBaseUrl } from "../services/generation/connection-base-url.js";
 import { cardFieldGenerationSchema, generateCardField } from "../services/generation/card-field-generation.js";
 import { importSTLorebook } from "../services/import/st-lorebook.importer.js";
+import { MARINARA_EXPORT_MARKER } from "../services/import/st-character.importer.js";
 import { embeddedSpriteSizesAreWithinLimits, MAX_EMBEDDED_SPRITE_COUNT } from "../services/import/marinara.importer.js";
 import { readOptionalSpriteCatalog, spriteDirectory } from "../services/sprites/sprite-catalog.js";
 import {
@@ -1279,6 +1281,28 @@ async function buildNativeCharacterExport(
  * card's onboarding; other front-ends ignore the unknown extension key. The
  * Compatible JSON export deliberately omits it, so that stays a clean V2 card.
  */
+/** Crops a PNG to a saved source-rectangle avatar crop (normalized 0–1 coordinates); anything else is unchanged. */
+export async function applyAvatarCropForExport(png: Buffer, rawCrop: unknown): Promise<Buffer> {
+  const crop = normalizeAvatarCrop(rawCrop);
+  if (!crop || !("srcWidth" in crop)) return png;
+  try {
+    const sharp = (await import("sharp")).default;
+    const meta = await sharp(png).metadata();
+    const width = meta.width ?? 0;
+    const height = meta.height ?? 0;
+    if (!width || !height) return png;
+    const left = Math.max(0, Math.min(width - 1, Math.round(crop.srcX * width)));
+    const top = Math.max(0, Math.min(height - 1, Math.round(crop.srcY * height)));
+    const cropWidth = Math.max(1, Math.min(width - left, Math.round(crop.srcWidth * width)));
+    const cropHeight = Math.max(1, Math.min(height - top, Math.round(crop.srcHeight * height)));
+    if (left === 0 && top === 0 && cropWidth === width && cropHeight === height) return png;
+    return await sharp(png).extract({ left, top, width: cropWidth, height: cropHeight }).png().toBuffer();
+  } catch (err) {
+    logger.warn(err, "Could not apply the avatar crop to a card export; exporting the whole picture");
+    return png;
+  }
+}
+
 export function buildCompatibleCharacterExport(
   data: any,
   sprites: Array<{ filename: string; data: string }> = [],
@@ -1304,17 +1328,25 @@ export function buildCompatibleCharacterExport(
   delete extensions.characterSheetImageId;
   if (!keepOnboarding) delete extensions.onboarding;
   extensions.useCharacterSheetAsReference = false;
-  if (sprites.length > 0 || spriteCatalog !== undefined) {
-    extensions.marinara = {
-      ...parseCharacterDataRecord(extensions.marinara),
-      sprites,
-      ...(spriteCatalog !== undefined ? { spriteCatalog } : {}),
-    };
-  }
+  // This library's own bookkeeping stays home (Nov 30 panel p3-03): how and from where the card was imported
+  // (with a local lorebook id) and the version-history switch. Native exports keep them.
+  delete extensions.importMetadata;
+  delete extensions.versioningEnabled;
+  // Marinara's short summary is not a Chara Card V2 field: it travels under extensions.marinara, and an import
+  // puts it back. The export marker tells Marinara a card file is its own export (no "Imported" / "ST" tags).
+  const { summary, ...specData } = (data ?? {}) as Record<string, unknown>;
+  extensions.marinara = {
+    ...parseCharacterDataRecord(extensions.marinara),
+    exportedBy: MARINARA_EXPORT_MARKER,
+    ...(typeof summary === "string" && summary.trim() ? { summary } : {}),
+    ...(sprites.length > 0 || spriteCatalog !== undefined
+      ? { sprites, ...(spriteCatalog !== undefined ? { spriteCatalog } : {}) }
+      : {}),
+  };
   return {
     spec: "chara_card_v2",
     spec_version: "2.0",
-    data: { ...data, description: description.filter(Boolean).join("\n\n"), extensions },
+    data: { ...specData, description: description.filter(Boolean).join("\n\n"), extensions },
   };
 }
 
@@ -2315,6 +2347,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const versionSource = typeof body.versionSource === "string" ? body.versionSource : undefined;
     const versionReason = typeof body.versionReason === "string" ? body.versionReason : undefined;
     const skipVersionSnapshot = body.skipVersionSnapshot === true;
+    const bumpVersion = body.bumpVersion === true;
     // Bulk summary generation sets this so a summary saved while generation was
     // in flight wins. Checked inside the per-character queue to stay atomic.
     const requireEmptySummary = body.requireEmptySummary === true;
@@ -2335,6 +2368,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         versionSource,
         versionReason,
         skipVersionSnapshot,
+        bumpVersion,
       });
     });
     if (result === "summary-exists") return reply.status(409).send({ error: "Character already has a summary" });
@@ -3056,6 +3090,15 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>("/:id/duplicate", async (req, reply) => {
     const result = await storage.duplicateCharacter(req.params.id);
     if (!result) return notFound(reply, "Character not found");
+    // The copy gets its own copy of the sprites and their folders (Nov 30 panel p3-09).
+    const sourceSprites = join(DATA_DIR, "sprites", basename(req.params.id));
+    if (existsSync(sourceSprites)) {
+      try {
+        await cp(sourceSprites, join(DATA_DIR, "sprites", basename(result.id)), { recursive: true, errorOnExist: false });
+      } catch (err) {
+        logger.warn(err, "Duplicated character %s without its sprites", req.params.id);
+      }
+    }
     return result;
   });
 
@@ -3306,6 +3349,11 @@ export async function charactersRoutes(app: FastifyInstance) {
       pngBuffer = createMinimalPng();
     }
 
+    // The card picture is the avatar as Marinara shows it: a crop chosen in the editor (a square of the source)
+    // is applied, so the framing survives on Chub and SillyTavern (Nov 30 panel p3-01). No crop, or an old
+    // zoom-style crop, exports the picture whole as before.
+    if (char.avatarPath) pngBuffer = await applyAvatarCropForExport(pngBuffer, charData?.extensions?.avatarCrop);
+
     // Inject "chara" tEXt chunk into the PNG
     const resultPng = injectTextChunk(pngBuffer, "chara", charaBase64);
 
@@ -3357,8 +3405,13 @@ export async function charactersRoutes(app: FastifyInstance) {
         const validatedData = await validateCharacterGalleryReferences(id, characterData, (imageId) =>
           characterGallery.getById(imageId),
         );
+        // The first picture of a card nobody has saved since creating it (the New character window's avatar)
+        // is part of creating it, not an edit worth a history entry.
+        const firstAvatarOfNewCard =
+          body.data === undefined && !char.avatarPath && (char.createdAt ?? "") === (char.updatedAt ?? "");
         return storage.update(id, validatedData, avatarPath, {
           versionReason: body.data === undefined ? "Avatar update" : "Character card and avatar update",
+          skipVersionSnapshot: firstAvatarOfNewCard,
         });
       });
       if (!updated) {
@@ -3492,6 +3545,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       versionSource: typeof rawBody.versionSource === "string" ? rawBody.versionSource : undefined,
       versionReason: typeof rawBody.versionReason === "string" ? rawBody.versionReason : undefined,
       skipVersionSnapshot: rawBody.skipVersionSnapshot === true,
+      bumpVersion: rawBody.bumpVersion === true,
     };
     if (Object.keys(body).length === 0 && !hasCharacterSheetImageId && !hasUseCharacterSheetAsReference) {
       const current = await storage.getPersona(req.params.id);

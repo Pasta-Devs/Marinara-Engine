@@ -54,8 +54,19 @@ export interface CardUpdateRow {
 
 const OTHER = "__other__";
 
-export function defaultCardUpdateDecision(matches: readonly CardUpdateMatch[]): CardUpdateDecision {
-  return matches[0]?.id ?? "new";
+/**
+ * The choice a card starts on. A card downloaded again from the same Card Browser page is a newer release, so it
+ * starts on Update. A card that only shares a name and creator (often your own export brought back in) starts on
+ * "Add as a new character", so nothing is overwritten unless you pick Update (Nov 30 panel p3-15). Where adding a
+ * new character isn't offered (the editor's "Update from card file…") it starts on its one character.
+ */
+export function defaultCardUpdateDecision(
+  matches: readonly CardUpdateMatch[],
+  { allowNew = true }: { allowNew?: boolean } = {},
+): CardUpdateDecision {
+  const first = matches[0];
+  if (!first) return "new";
+  return !allowNew || first.reason === "browser" ? first.id : "new";
 }
 
 export function isCardUpdate(decision: CardUpdateDecision | undefined): decision is string {
@@ -210,7 +221,7 @@ export function CardUpdateChoices({
             key={row.key}
             row={row}
             allowNew={allowNew}
-            value={decisions[row.key] ?? defaultCardUpdateDecision(row.matches)}
+            value={decisions[row.key] ?? defaultCardUpdateDecision(row.matches, { allowNew })}
             onChange={(decision) => onDecisionChange(row.key, decision)}
           />
         ))}

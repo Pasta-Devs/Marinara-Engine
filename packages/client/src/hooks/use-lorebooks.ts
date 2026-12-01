@@ -55,8 +55,9 @@ export type LorebookListItem = Lorebook & {
 
 // ── Lorebooks ──
 
-export function useLorebooks(category?: string, options: { includeHidden?: boolean } = {}) {
+export function useLorebooks(category?: string, options: { includeHidden?: boolean; enabled?: boolean } = {}) {
   return useQuery({
+    enabled: options.enabled ?? true,
     queryKey: category ? lorebookKeys.byCategory(category) : lorebookKeys.list(),
     queryFn: () => api.get<Lorebook[]>(category ? `/lorebooks?category=${category}` : "/lorebooks"),
     select: options.includeHidden

@@ -644,6 +644,25 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
                 </div>
               </div>
             </div>
+            {/* What each button does, in the words the window's Lorebooks choice uses (p3-30: "hidden" was unexplained). */}
+            <ul className="mt-3 grid gap-1 text-xs leading-relaxed text-[var(--muted-foreground)]" data-lorebook-choice-hints>
+              {(
+                [
+                  ["ui.modals.importcharactermodal.importLorebook", "ui.modals.importcharactermodal.lorebooksAllHint"],
+                  [
+                    "ui.modals.importcharactermodal.importLorebookHidden",
+                    "ui.modals.importcharactermodal.lorebooksHiddenHint",
+                  ],
+                  ["ui.modals.importcharactermodal.noImport", "ui.modals.importcharactermodal.lorebooksNoneHint"],
+                ] as const
+              ).map(([label, hint]) => (
+                <li key={label}>
+                  <span className="font-medium text-[var(--foreground)]">{localizeUi(label)}</span>
+                  {" · "}
+                  {localizeUi(hint)}
+                </li>
+              ))}
+            </ul>
             <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end [&>button]:whitespace-nowrap">
               <button
                 type="button"
