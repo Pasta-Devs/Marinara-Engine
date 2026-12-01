@@ -55,11 +55,15 @@ const clientHooksSource = readSource("../../../packages/client/src/hooks/use-per
 const clientImportSource = readSource("../../../packages/client/src/lib/personal-extension-import.ts");
 const localizationSource = readSource("../../../packages/client/src/localization/locales/en.json");
 const routeSource = readSource("../../../packages/server/src/routes/personal-extensions.routes.ts");
-const runtimeSource = readSource("../../../packages/server/src/services/extensions/personal-server-extension-runtime.ts");
+const runtimeSource = readSource(
+  "../../../packages/server/src/services/extensions/personal-server-extension-runtime.ts",
+);
 const sandboxSource = readSource("../../../packages/server/src/services/extensions/personal-extension-sandbox.ts");
 const schemaSource = readSource("../../../packages/shared/src/schemas/personal-extension.schema.ts");
 const backupSource = readSource("../../../packages/server/src/routes/backup.routes.ts");
-const professorMariSource = readSource("../../../packages/server/src/services/professor-mari/workspace-agent.service.ts");
+const professorMariSource = readSource(
+  "../../../packages/server/src/services/professor-mari/workspace-agent.service.ts",
+);
 
 assert.match(
   localizationSource,

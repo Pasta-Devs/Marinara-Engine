@@ -260,10 +260,18 @@ export function useSnapFloat({
   const { left, top, width, height } = drawn;
   // One gesture at a time: a second press (another finger, a pen) while one runs is ignored.
   const gestureRef = useRef(false);
+  // What the running gesture last drew, and whether it lifts the window (held while moved).
+  const liveRef = useRef<{ rect: FloatRect | null; moving: boolean }>({ rect: null, moving: false });
   useLayoutEffect(() => {
     if (!active) return clearRect(hostRef.current);
-    // A tear-off opens the window mid-drag (#10021): the drag draws it until the release, not its tear-off place.
-    if (gestureRef.current) return;
+    // A tear-off opens the window mid-drag (#10021): until the release it is drawn where the drag has it, not at its
+    // tear-off place, and it is held up like any moved window.
+    if (gestureRef.current) {
+      const live = liveRef.current;
+      if (live.rect) writeRect(hostRef.current, live.rect);
+      if (live.moving && hostRef.current) hostRef.current.dataset.snapFloatMoving = "";
+      return;
+    }
     writeRect(hostRef.current, { left, top, width, height });
   }, [active, left, top, width, height, hostRef]);
 
@@ -312,12 +320,13 @@ export function useSnapFloat({
     // First: capture throws for a pointer that is already gone, and the window must not stay locked in a gesture.
     handle.setPointerCapture(pointerId);
     gestureRef.current = true;
+    liveRef.current = { rect: null, moving: false };
     let last: FloatRect | null = null;
     const stop = () => {
-      window.removeEventListener("pointermove", move, true);
-      window.removeEventListener("pointerup", end, true);
-      window.removeEventListener("pointercancel", end, true);
-      handle.removeEventListener("lostpointercapture", lost);
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+      handle.removeEventListener("lostpointercapture", end);
       gestureRef.current = false;
       abortRef.current = null;
       if (hostRef.current) delete hostRef.current.dataset.snapFloatMoving;
@@ -329,6 +338,7 @@ export function useSnapFloat({
       if (!rect) return;
       if (!last) setDragging(true);
       last = rect;
+      liveRef.current.rect = rect;
       writeRect(hostRef.current, rect);
     };
     const end = (up: Event) => {
@@ -351,17 +361,11 @@ export function useSnapFloat({
       // The outline melts into where it landed.
       writeFloatZonePreview(previewRef.current, settled, false);
     };
-    // Followed on the window, not the handle: a panel torn off a sidebar leaves its handle behind in a sidebar that
-    // goes inert (#10021), which drops the capture while the press goes on.
-    window.addEventListener("pointermove", move, true);
-    window.addEventListener("pointerup", end, true);
-    window.addEventListener("pointercancel", end, true);
-    // Capture can be lost without a pointerup (the window loses focus mid-drag): end the gesture there too, unless
-    // the handle just cannot hold it any more.
-    const lost = (event: Event) => {
-      if (handle.isConnected && !handle.closest("[inert]")) end(event);
-    };
-    handle.addEventListener("lostpointercapture", lost);
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+    // Capture can be lost without a pointerup (the window loses focus mid-drag): end the gesture there too.
+    handle.addEventListener("lostpointercapture", end);
     // The window went away mid-gesture: it ends as cancelled, so nothing it changed for the gesture stays behind.
     abortRef.current = () => {
       stop();
@@ -418,9 +422,8 @@ export function useSnapFloat({
         if (torn || !panel) releaseGive();
         else springBack(panel, give);
       };
-      for (const type of ["pointerup", "pointercancel"])
-        window.addEventListener(type, settle, { capture: true, signal: ends.signal });
-      event.currentTarget.addEventListener("lostpointercapture", settle, { signal: ends.signal });
+      for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+        event.currentTarget.addEventListener(type, settle, { signal: ends.signal });
     }
     let target: SnapZone | null = null;
     let moved = false;
@@ -450,6 +453,7 @@ export function useSnapFloat({
         if (!moved) {
           if (fromDock) useUIStore.getState().setFloatDock(dockId, null);
           // Held, it lifts a little (CSS), so the zone outline under it shows at its edges.
+          liveRef.current.moving = true;
           if (hostRef.current) hostRef.current.dataset.snapFloatMoving = "";
         }
         moved = true;
