@@ -16768,6 +16768,8 @@
   "ui.import.streport.persona": "Persona: {{name}}.",
   "ui.import.streport.personaMissing": "No persona named “{{name}}”, so the chat has none. Make a persona with that name, then pick it in Chat settings.",
   "ui.import.streport.postHistoryRole": "Post-History goes to the AI inside the last message of the chat (yours or the AI's), not as its own system message as in SillyTavern. To send it on its own, set Post-processing messages to Don't apply in the preset's parameters.",
+  "ui.import.streport.preset": "It uses your default prompt preset, {{name}}, like a new chat. Pick another in Chat settings > Prompt Preset.",
+  "ui.import.streport.presetNone": "It has no prompt preset, because none is set as the default. Pick one in Chat settings > Prompt Preset.",
   "ui.import.streport.promptsMissing": "Listed in the prompt order but not in the file, so left out: {{names}}.",
   "ui.import.streport.regexSkipped_one": "{{count}} regex script was left out: it runs only on slash commands, World Info or reasoning, which regex scripts here don't cover, or its pattern can't be used safely here.",
   "ui.import.streport.regexSkipped_other": "{{count}} regex scripts were left out: they run only on slash commands, World Info or reasoning, which regex scripts here don't cover, or their pattern can't be used safely here.",

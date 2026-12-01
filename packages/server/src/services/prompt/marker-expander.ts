@@ -46,6 +46,8 @@ export type LorebookMarkerPosition = "before" | "after";
 export interface MarkerContext {
   db: DB;
   chatId: string;
+  /** The card whose system prompt is sent as the preset's Main prompt (card-main-prompt.ts), so not in its card. */
+  cardSystemPromptAsMain?: string | null;
   agentHistoryMessageId?: string;
   characterIds: string[];
   /** Character scope used only for lorebook matching. */
@@ -277,6 +279,7 @@ async function expandCharacter(
     for (const field of fields) {
       if (field === "name") continue; // Name is used as the parent tag, not a child field
       if (field === "post_history_instructions") continue; // Injected after chat history by the assembler.
+      if (field === "system_prompt" && ctx.cardSystemPromptAsMain === charId) continue; // Sent as Main instead.
       // Skip per-character scenario when a group scenario override is active
       if (field === "scenario" && ctx.groupScenarioOverrideText) continue;
       const value = cardPromptText(getCharacterField(data, field));

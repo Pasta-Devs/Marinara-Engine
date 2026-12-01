@@ -1,3 +1,4 @@
+import { applyCardMainPromptOverride } from "./card-main-prompt.js";
 import { parseChoiceOptions, resolveChoiceVariableValue } from "@marinara-engine/shared";
 export { resolveChoiceVariableValue, type ChoiceOptionValue } from "@marinara-engine/shared";
 // ──────────────────────────────────────────────
@@ -380,8 +381,17 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     ...(input.deferCharacterMacros ? { deferCharacterMacros: "names" } : {}),
   });
 
+  // A card system prompt with {{original}} stands in for the preset's Main prompt, as in SillyTavern.
+  const cardMainOverride = await applyCardMainPromptOverride({
+    db: input.db,
+    chatId: input.chatId,
+    characterIds: input.characterIds,
+    sections: input.sections,
+    impersonate: input.impersonate,
+  });
+
   // Build lookup maps
-  const sectionMap = new Map(input.sections.map((s) => [s.id, s]));
+  const sectionMap = new Map(cardMainOverride.sections.map((s) => [s.id, s]));
   const groupMap = new Map(input.groups.map((g) => [g.id, g]));
   const hasDialogueExamplesMarker = sectionOrder.some((sectionId) => {
     const section = sectionMap.get(sectionId);
@@ -707,6 +717,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
   const markerCtx: MarkerContext = {
     db: input.db,
     chatId: input.chatId,
+    cardSystemPromptAsMain: cardMainOverride.cardSystemPromptAsMain,
     agentHistoryMessageId: input.agentHistoryMessageId,
     characterIds: input.characterIds,
     lorebookCharacterIds: input.lorebookCharacterIds,

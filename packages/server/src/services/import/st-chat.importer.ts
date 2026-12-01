@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
+import { createPromptsStorage } from "../storage/prompts.storage.js";
 import { createSpatialContextStorage } from "../storage/spatial-context.storage.js";
 import { createGameWorldSnapshotsStorage } from "../storage/game-world-snapshots.storage.js";
 import { saveGameWorldSnapshot } from "../game/game-world.service.js";
@@ -283,7 +284,10 @@ export type STChatImportNote =
   | { kind: "groupIndividual" }
   | { kind: "variables"; count: number }
   | { kind: "chatLorebook"; name: string }
-  | { kind: "chatLorebookMissing"; name: string };
+  | { kind: "chatLorebookMissing"; name: string }
+  /** The default prompt preset was attached, as a new chat gets it; or there is none, so the chat has no preset. */
+  | { kind: "preset"; name: string }
+  | { kind: "presetNone" };
 
 /** SillyTavern's `chat_metadata.variables`, as chat variables: text values, names the chat variables accept. */
 function readSillyTavernVariables(meta: Record<string, unknown>): Record<string, string> {
@@ -704,6 +708,15 @@ async function importSTChatInto(
       latestMessageTimestamp ?? opts?.timestampOverrides?.updatedAt ?? opts?.timestampOverrides?.createdAt ?? null,
   });
 
+  // Left out, the chat gets the default prompt preset, as a chat started here does (the setup wizard attaches it):
+  // with none it was assembled very differently from a new chat, and nothing said so (QC panel 3 p2-04).
+  let promptPresetId = opts?.promptPresetId;
+  if (promptPresetId === undefined) {
+    const defaultPreset = await createPromptsStorage(db).getDefault();
+    promptPresetId = defaultPreset?.id ?? null;
+    importNotes.push(defaultPreset ? { kind: "preset", name: defaultPreset.name } : { kind: "presetNone" });
+  }
+
   const chat = await storage.create(
     {
       name: opts?.chatName ?? characterName,
@@ -712,7 +725,7 @@ async function importSTChatInto(
       groupId: opts?.groupId ?? null,
       personaId: personaId ?? null,
       personaCharacterId: opts?.personaCharacterId ?? null,
-      promptPresetId: opts?.promptPresetId ?? null,
+      promptPresetId,
       connectionId: opts?.connectionId ?? null,
     },
     chatTimestamps,
@@ -914,7 +927,9 @@ async function importSTChatInto(
   if (chatWorld && !opts?.skipChatLorebook) {
     try {
       const linked = await (await createSTLorebookLinker(db)).linkChat(chatWorld, chat.id);
-      importNotes.push(linked ? { kind: "chatLorebook", name: linked } : { kind: "chatLorebookMissing", name: chatWorld });
+      importNotes.push(
+        linked ? { kind: "chatLorebook", name: linked } : { kind: "chatLorebookMissing", name: chatWorld },
+      );
     } catch (err) {
       logger.warn(err, "[import] Could not turn on the chat's SillyTavern lorebook");
     }

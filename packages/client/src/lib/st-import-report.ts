@@ -14,7 +14,9 @@ export type STChatImportNote =
   | { kind: "groupIndividual" }
   | { kind: "variables"; count: number }
   | { kind: "chatLorebook"; name: string }
-  | { kind: "chatLorebookMissing"; name: string };
+  | { kind: "chatLorebookMissing"; name: string }
+  | { kind: "preset"; name: string }
+  | { kind: "presetNone" };
 
 /** A preset setting with no place in a Marinara preset (STPresetLeftOut on the server). */
 export type STPresetLeftOut =
@@ -118,6 +120,8 @@ export function describeChatImportNotes(notes: STChatImportNote[] | undefined, t
     else if (note.kind === "chatLorebook") lines.push(t("ui.import.streport.chatLorebook", { name: note.name }));
     else if (note.kind === "chatLorebookMissing")
       lines.push(t("ui.import.streport.chatLorebookMissing", { name: note.name }));
+    else if (note.kind === "preset") lines.push(t("ui.import.streport.preset", { name: note.name }));
+    else if (note.kind === "presetNone") lines.push(t("ui.import.streport.presetNone"));
   }
   return lines;
 }

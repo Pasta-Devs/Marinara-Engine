@@ -80,6 +80,8 @@ const scratch = await mkdtemp(join(tmpdir(), "st-import-fidelity-"));
 
 const jsonl = (header: Record<string, unknown>, messages: Array<Record<string, unknown>>) =>
   [header, ...messages].map((line) => JSON.stringify(line)).join("\n");
+const withoutPresetNote = (notes: Array<{ kind: string }> | undefined) =>
+  notes?.filter((note) => note.kind !== "preset" && note.kind !== "presetNone");
 const sampleMessages = [
   { name: "Alice", is_user: false, send_date: "March 1, 2025 12:00pm", mes: "Hello there." },
   { name: "Sam", is_user: true, send_date: "March 1, 2025 12:01pm", mes: "Hi!" },
@@ -118,7 +120,27 @@ try {
   assert.equal(singleMeta.authorNotes, "Keep it short.");
   assert.equal(singleMeta.authorNotesDepth, 2);
   assert.equal(singleMeta.sillyTavernAuthorsNote, undefined, "a default placement needs no note");
-  assert.deepEqual(single.importNotes, [{ kind: "authorsNote" }, { kind: "persona", name: "Sam" }]);
+  assert.deepEqual(single.importNotes, [
+    { kind: "authorsNote" },
+    { kind: "persona", name: "Sam" },
+    { kind: "presetNone" },
+  ]);
+  assert.equal(singleChat?.promptPresetId ?? null, null, "with no default preset the chat has none, and says so");
+
+  // With a default preset, an imported chat gets it as a new chat does, and the report names it.
+  const defaultPreset = await createPromptsStorage(db).create({ name: "My Default" });
+  assert.ok(defaultPreset);
+  await createPromptsStorage(db).setDefault(defaultPreset.id);
+  const withDefault = await importSTChat(jsonl({ user_name: "Sam", character_name: "Alice" }, sampleMessages), db, {});
+  assert.ok("chatId" in withDefault && withDefault.chatId);
+  assert.equal((await chats.getById(withDefault.chatId!))?.promptPresetId, defaultPreset.id);
+  assert.ok(withDefault.importNotes?.some((note) => note.kind === "preset" && note.name === "My Default"));
+  const chosenPreset = await importSTChat(jsonl({ user_name: "Sam", character_name: "Alice" }, sampleMessages), db, {
+    promptPresetId: null,
+  });
+  assert.ok("chatId" in chosenPreset && chosenPreset.chatId);
+  assert.equal((await chats.getById(chosenPreset.chatId!))?.promptPresetId ?? null, null, "a chosen preset is kept");
+  assert.ok(!chosenPreset.importNotes?.some((note) => note.kind === "preset" || note.kind === "presetNone"));
 
   // A note placed differently comes in and says so; one SillyTavern turned off stays off.
   const placed = await importSTChat(
@@ -135,7 +157,7 @@ try {
   assert.equal(placedMeta.authorNotesDepth, 4, "ST's default depth");
   assert.deepEqual(placedMeta.sillyTavernAuthorsNote, { prompt: "Odd.", depth: 4, interval: 3, position: 1, role: 0 });
   assert.equal((await chats.getById(placed.chatId!))?.personaId ?? null, null, "no persona of that name");
-  assert.deepEqual(placed.importNotes, [
+  assert.deepEqual(withoutPresetNote(placed.importNotes), [
     { kind: "authorsNotePlacement" },
     { kind: "personaMissing", name: "Nobody Here" },
   ]);
@@ -151,7 +173,11 @@ try {
   assert.ok("chatId" in off && off.chatId);
   const offMeta = await metadataOf(off.chatId!);
   assert.equal(offMeta.authorNotes, undefined, "a note turned off in ST is not switched on");
-  assert.deepEqual(off.importNotes, [{ kind: "authorsNoteOff" }], "the default 'User' name is not reported");
+  assert.deepEqual(
+    withoutPresetNote(off.importNotes),
+    [{ kind: "authorsNoteOff" }],
+    "the default 'User' name is not reported",
+  );
 
   // SillyTavern 1.16 writes "unused" in the header; the user's own messages name them.
   const unused = await importSTChat(jsonl({ user_name: "unused", character_name: "Alice" }, sampleMessages), db, {});
@@ -172,7 +198,7 @@ try {
   );
   assert.ok("chatId" in lateUser && lateUser.chatId);
   assert.equal((await chats.getById(lateUser.chatId!))?.personaId, sam!.id, "a late first user message still counts");
-  assert.deepEqual(lateUser.importNotes, [{ kind: "persona", name: "Sam" }]);
+  assert.deepEqual(withoutPresetNote(lateUser.importNotes), [{ kind: "persona", name: "Sam" }]);
 
   // An explicit persona (a chat imported into an existing group) is kept, even when it is none.
   const explicit = await importSTChat(jsonl({ user_name: "Sam", character_name: "Alice" }, sampleMessages), db, {
