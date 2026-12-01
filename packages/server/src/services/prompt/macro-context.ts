@@ -13,6 +13,7 @@ import {
   parseDeferredConditionalPayload,
   selectConditionalPayloadBranch,
   CHAT_VARIABLE_STORED_NAME_RE,
+  expandLorebookIncludes,
   MAX_CHAT_VARIABLES,
   PERSONA_REFERENCE_ID_PATTERN,
   formatRpgStatsForPrompt,
@@ -34,6 +35,7 @@ import type { DB } from "../../db/connection.js";
 import { loadLorebookIncludes, processLorebooks, type LorebookScanResult } from "../lorebook/index.js";
 import { createCharactersStorage, type PersonaStorageRow } from "../storage/characters.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
+import type { SwipeOverride } from "../storage/lorebook-provenance.js";
 import { createChatsStorage, parseCharacterIds } from "../storage/chats.storage.js";
 import { createGameStateStorage } from "../storage/game-state.storage.js";
 import { wrapContent } from "./format-engine.js";
@@ -75,6 +77,8 @@ export interface BuildPromptMacroContextInput {
   worldState?: MacroContext["worldState"];
   /** Extra prompt templates that may contain macros outside card/persona fields. */
   macroSources?: readonly string[];
+  /** #9999: a regenerate's swipe override for `{{include::...}}` (see SwipeOverride). */
+  swipeOverride?: SwipeOverride;
   /**
    * Name the `{{<card ID>}}` macros found in these sources. For prompts the preset
    * assembler does not build: it names them itself, as it pulls their cards in (#6956).
@@ -543,6 +547,8 @@ export async function buildReferencedPersonaContext(input: {
   includeLorebooks?: boolean;
   excludedLorebookIds?: string[];
   excludedLorebookSourceAgentIds?: string[];
+  /** #9999: a regenerate's swipe override (see SwipeOverride). */
+  swipeOverride?: SwipeOverride;
   knownPersonaIds?: string[];
   maxReferences?: number;
   /** In an Individual group, which texts add a card to which turns; see buildReferencedCharacterContext. */
@@ -638,6 +644,7 @@ export async function buildReferencedPersonaContext(input: {
             activeLorebookIds: [],
             excludedLorebookIds,
             excludedSourceAgentIds: input.excludedLorebookSourceAgentIds,
+            swipeOverride: input.swipeOverride,
             previewOnly: true,
             generationTriggers: input.generationTriggers,
             resolveContent: (value, lorebookEntryCounts) => {
@@ -687,6 +694,8 @@ export async function buildReferencedCharacterContext(input: {
   includeLorebooks?: boolean;
   excludedLorebookIds?: string[];
   excludedLorebookSourceAgentIds?: string[];
+  /** #9999: a regenerate's swipe override (see SwipeOverride). */
+  swipeOverride?: SwipeOverride;
   maxReferences?: number;
   /** Only the names: no card text and no lorebook scan. */
   namesOnly?: boolean;
@@ -790,6 +799,7 @@ export async function buildReferencedCharacterContext(input: {
             activeLorebookIds: [],
             excludedLorebookIds,
             excludedSourceAgentIds: input.excludedLorebookSourceAgentIds,
+            swipeOverride: input.swipeOverride,
             previewOnly: true,
             generationTriggers: input.generationTriggers,
             resolveContent: (value, lorebookEntryCounts) => {
@@ -1015,10 +1025,14 @@ export async function loadLorebookIncludesFor(
   db: DB,
   chatId: string | undefined,
   sources: readonly string[],
+  swipeOverride?: SwipeOverride,
 ): Promise<LorebookIncludeSource | undefined> {
   if (!sources.some(usesLorebookIncludes)) return undefined;
   try {
-    return await loadLorebookIncludes(db, chatId);
+    return await loadLorebookIncludes(db, chatId, {
+      expand: (source) => sources.forEach((text) => expandLorebookIncludes(text, source)),
+      swipeOverride,
+    });
   } catch (err) {
     logger.warn(err, "Failed to load lorebooks for include macros; leaving them as written");
     return undefined;
@@ -1065,7 +1079,7 @@ export async function buildPromptMacroContext(input: BuildPromptMacroContextInpu
       // If the count fails, continue with empty counts — {{lorebooksize::ID}} resolves to 0.
     }
   }
-  const lorebookIncludes = await loadLorebookIncludesFor(input.db, input.chatId, macroSources);
+  const lorebookIncludes = await loadLorebookIncludesFor(input.db, input.chatId, macroSources, input.swipeOverride);
 
   const macroCtx: MacroContext = {
     user: input.personaName || "User",
