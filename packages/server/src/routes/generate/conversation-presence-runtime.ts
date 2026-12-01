@@ -1,4 +1,4 @@
-import { applyContextMessageLimitWithPins, normalizeTextForMatch } from "@marinara-engine/shared";
+import { FREE_ACTIVITY, applyContextMessageLimitWithPins, normalizeTextForMatch } from "@marinara-engine/shared";
 import type { ConversationStatusOverride } from "@marinara-engine/shared";
 
 import type { DB } from "../../db/connection.js";
@@ -386,7 +386,7 @@ async function resolveConversationPromptCharacters(args: {
     let talkativeness = 50;
     const schedule = args.schedules[cid];
     if (schedule) {
-      const derived = getEffectiveCurrentStatus(schedule, override, args.actualNow, "free time", args.promptNow);
+      const derived = getEffectiveCurrentStatus(schedule, override, args.actualNow, FREE_ACTIVITY, args.promptNow);
       status = derived.status;
       activity = derived.activity;
       todaySchedule = getTodaySchedule(schedule, args.promptNow);

@@ -5,7 +5,7 @@
 // should send autonomous messages. Also handles character-to-character
 // exchanges in group chats.
 
-import type { ConversationStatusOverride } from "@marinara-engine/shared";
+import { FREE_ACTIVITY, type ConversationStatusOverride } from "@marinara-engine/shared";
 import { getEffectiveCurrentStatus, type WeekSchedule } from "./schedule.service.js";
 
 // ── Types ──
@@ -433,7 +433,7 @@ export function checkAutonomousMessaging(
       schedule,
       opts.statusOverrides?.[charId],
       actualNow,
-      "free time",
+      FREE_ACTIVITY,
       scheduleNow,
     );
 
@@ -554,7 +554,7 @@ export function checkCharacterExchange(
   for (const [charId, schedule] of Object.entries(characterSchedules)) {
     if (charId === lastSpeakerCharId) continue;
 
-    const { status } = getEffectiveCurrentStatus(schedule, statusOverrides[charId], now, "free time", scheduleNow);
+    const { status } = getEffectiveCurrentStatus(schedule, statusOverrides[charId], now, FREE_ACTIVITY, scheduleNow);
     if (status === "offline") continue;
     if (status === "dnd") continue; // Busy characters don't join casual exchanges
 

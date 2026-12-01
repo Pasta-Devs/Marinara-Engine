@@ -107,7 +107,7 @@ If it did not work: your draft is kept. A failed call is not retried, so click t
 
 Each day from Monday to Sunday has its own row. An empty day shows **No activities planned for this day**. Each activity has a status, a time range such as `09:00-11:30` and a short activity such as `at work`.
 
-1. Pick the day (on a phone, tap its chip above the day view), then click **Add activity** at the top of that day's activities. The new activity is added at the end of the day's list and highlighted.
+1. Pick the day (on a phone, tap its chip above the day view), then click **Add activity** at the top of that day's activities. The new activity is added at the end of the day's list and highlighted. It starts as `09:00-10:00`, **Online**, `free`.
 2. Pick a status: **Online**, **Away**, **Busy** or **Offline**.
 3. Type the time range and the activity.
 4. Click **Save schedule**. **Cancel** closes the editor without saving.
@@ -115,6 +115,8 @@ Each day from Monday to Sunday has its own row. An empty day shows **No activiti
 Use the trash icon to remove an activity. To redraft one day, type a hint in **Guide Monday** (or the day you want) and click **Regenerate Monday**.
 
 During an **Offline** activity the character never messages first. During a **Busy** activity it waits three times longer than usual.
+
+When no activity covers the current time, the character is **Online** with the activity `free`, and the **Character Schedule Manager** shows **Free**.
 
 ### Move a schedule between characters
 

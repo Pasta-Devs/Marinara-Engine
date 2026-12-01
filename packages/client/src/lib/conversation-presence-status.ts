@@ -1,4 +1,5 @@
 import {
+  FREE_ACTIVITY,
   getActiveStatusOverride,
   getEffectiveCurrentStatus,
   toConversationScheduleWallClockDate,
@@ -67,6 +68,6 @@ export function resolveLiveConversationStatus(
         ? meta.promptTimeZone
         : undefined;
   const scheduleNow = toConversationScheduleWallClockDate(now, timeZone);
-  const { status, activity } = getEffectiveCurrentStatus(schedule, override, now, "free time", scheduleNow);
+  const { status, activity } = getEffectiveCurrentStatus(schedule, override, now, FREE_ACTIVITY, scheduleNow);
   return { status, activity };
 }

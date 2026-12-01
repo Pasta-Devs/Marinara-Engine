@@ -77,6 +77,9 @@ export interface AdjacentScheduleBlocks {
 // ── Constants ──
 
 /** Schedule day order, Monday-first to match getDay() remapping below. */
+/** What a character is doing when no schedule activity covers now: the plain "free" state (owner call, Dec 1). */
+export const FREE_ACTIVITY = "free";
+
 export const CONVERSATION_SCHEDULE_DAYS = [
   "Monday",
   "Tuesday",
@@ -211,7 +214,7 @@ export function getCurrentStatus(
   const current = getAdjacentScheduleBlocks(schedule, now).current;
   if (current) return { status: current.status, activity: current.activity };
 
-  return { status: "online", activity: "free time" };
+  return { status: "online", activity: FREE_ACTIVITY };
 }
 
 function isManualPresenceStatus(value: unknown): value is ConversationStatusOverride["status"] {
@@ -234,7 +237,7 @@ export function getEffectiveCurrentStatus(
   schedule: WeekSchedule | null | undefined,
   override: ConversationStatusOverride | null | undefined,
   now: Date = new Date(),
-  fallbackActivity = "free time",
+  fallbackActivity = FREE_ACTIVITY,
   scheduleNow: Date = now,
 ): CurrentConversationStatus {
   const scheduled = schedule

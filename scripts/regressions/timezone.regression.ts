@@ -7,6 +7,7 @@ import {
   resolveConversationTimeZone,
 } from "../../packages/server/src/services/conversation/timezone.js";
 import {
+  FREE_ACTIVITY,
   getAdjacentScheduleBlocks,
   getCurrentStatus,
   getEffectiveCurrentStatus,
@@ -49,11 +50,11 @@ const timeZoneSchedule: WeekSchedule = {
   },
 };
 assert.equal(
-  getEffectiveCurrentStatus(timeZoneSchedule, null, scheduleInstant, "free time", newYorkScheduleNow).status,
+  getEffectiveCurrentStatus(timeZoneSchedule, null, scheduleInstant, FREE_ACTIVITY, newYorkScheduleNow).status,
   "dnd",
 );
 assert.equal(
-  getEffectiveCurrentStatus(timeZoneSchedule, null, scheduleInstant, "free time", tokyoScheduleNow).status,
+  getEffectiveCurrentStatus(timeZoneSchedule, null, scheduleInstant, FREE_ACTIVITY, tokyoScheduleNow).status,
   "idle",
 );
 const malformedSchedule = {
@@ -61,8 +62,8 @@ const malformedSchedule = {
   days: { Tuesday: [{ activity: "missing time", status: "dnd" }] },
 } as unknown as WeekSchedule;
 assert.deepEqual(
-  getEffectiveCurrentStatus(malformedSchedule, null, scheduleInstant, "free time", newYorkScheduleNow),
-  { status: "online", activity: "free time" },
+  getEffectiveCurrentStatus(malformedSchedule, null, scheduleInstant, FREE_ACTIVITY, newYorkScheduleNow),
+  { status: "online", activity: FREE_ACTIVITY },
 );
 
 const overnightSchedule: WeekSchedule = {
@@ -100,7 +101,7 @@ assert.equal(
     timeZoneSchedule,
     { status: "online", activity: "available", expiresAt: "2026-07-14T23:45:00.000Z" },
     scheduleInstant,
-    "free time",
+    FREE_ACTIVITY,
     newYorkScheduleNow,
   ).status,
   "online",

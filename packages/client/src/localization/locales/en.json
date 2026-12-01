@@ -11902,7 +11902,7 @@
   "ui.characters.schedulemanager.generationSummary": "Generated {{generated}} schedule(s). {{failed}} failed.",
   "ui.characters.schedulemanager.needsRenewal": "Needs renewal",
   "ui.characters.schedulemanager.noCharacters": "No characters found",
-  "ui.characters.schedulemanager.noCurrentBlock": "No current activity",
+  "ui.characters.schedulemanager.noCurrentBlock": "Free",
   "ui.characters.schedulemanager.noSchedule": "No schedule",
   "ui.characters.schedulemanager.queued": "Queued",
   "ui.characters.schedulemanager.removalFailed": "Schedule removal failed.",
