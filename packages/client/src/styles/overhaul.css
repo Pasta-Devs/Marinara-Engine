@@ -1315,6 +1315,12 @@
   -webkit-touch-callout: none;
   -webkit-user-drag: none;
 }
+/* One cell the size of the card: in WebKit an auto row let a full-height picture start 14px down, a dark band above
+   the cover on iPad and iPhone (QC panel 9, p9-31). */
+.ov-card__art:not(.ov-folder-tile__box) {
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
 .ov-card__art img {
   pointer-events: none;
   -webkit-user-drag: none;
@@ -1433,6 +1439,8 @@
 /* Empty Library lists: the same dashed panel as the gallery's "+ New" tile, so empty pages match. */
 .ov-list__empty {
   display: flex;
+  /* Grows with its content in a flex gallery: on a phone the wrapped actions spilled out of the box (QC p9-28). */
+  flex-shrink: 0;
   min-height: 9rem;
   align-items: center;
   justify-content: center;
@@ -1506,6 +1514,11 @@
   text-align: center;
   text-transform: uppercase;
   white-space: nowrap;
+}
+/* One heading colour: the name column's cell class made its heading white beside pink ones (QC panel 9, p9-11). */
+.ov-table th.ov-table__name {
+  color: var(--ov-accent-text) !important;
+  font-weight: 700;
 }
 .ov-table td {
   height: 2.75rem;
@@ -1912,8 +1925,13 @@
   border-radius: 1rem;
 }
 @media (max-width: 640px) {
+  /* Phones: each action keeps a short caption under its icon (QC p6-15: icon-only, nameless buttons). */
   .ov-kit-bulk__label {
-    display: none;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.6875rem;
+    line-height: 1.1;
+    text-overflow: ellipsis;
   }
   .ov-kit-bulk .ov-btn:not(.ov-btn--icon) {
     padding: 0 0.625rem;
@@ -1940,7 +1958,14 @@
   .ov-kit-bulk__spacer ~ .ov-btn:not(.ov-btn--icon) {
     order: 5;
     flex: 1 1 0;
+    flex-direction: column;
     justify-content: center;
+    gap: 0.125rem;
+    min-width: 0;
+    height: auto;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.375rem;
+    border-radius: 0.75rem;
   }
 }
 
@@ -2240,6 +2265,11 @@
   padding: 0.25rem 0.125rem;
   border: 0;
   background: transparent;
+}
+/* Their toggle rows line up with every other row: no extra 6px inset, the switch ends at the column edge (QC p9-05). */
+[data-ov-settings-sections] section[id^="settings-section-"] div.rounded-lg.border.p-2\.5 > .p-1\.5 {
+  padding-right: 0;
+  padding-left: 0;
 }
 
 /* Boxed sub-groups (avatar and sprite scale, VN art scale) sit flat in the section: their sliders are rows like
@@ -8283,6 +8313,17 @@ input.ov-edhead__title:focus {
   flex-wrap: wrap;
   align-items: flex-start;
 }
+/* Settings: one size for every in-row action button (QC panel 9, p9-06: 24-34px, two weights). A primary action keeps
+   the accent label; the rest are neutral, so the size no longer says one is more important than another. */
+:root[data-overhaul="on"]
+  [data-ov-settings-sections]
+  .mari-chrome-control:is(.mari-chrome-control--primary, .mari-chrome-control--small):not([role="switch"]) {
+  min-height: 1.875rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.4375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
 :root[data-overhaul="on"] .mari-chrome-control--card {
   padding: 0.4375rem 0.625rem;
 }
@@ -13384,8 +13425,16 @@ input.ov-edhead__title:not(#ov-x) {
   justify-content: flex-start;
   gap: 0.5rem;
 }
+/* Deletes in a real danger red (the default palette's --destructive is the accent pink); Select more and Cancel are
+   neutral, so Cancel no longer reads as another delete (QC p2-12, p5-04). */
 :root[data-overhaul] [data-component="MessageDeleteActions"] > button[data-tone="destructive"] {
-  color: var(--destructive);
+  color: var(--ov-danger, #e5484d);
+}
+:root[data-overhaul] [data-component="MessageDeleteActions"] > button:not([data-tone="destructive"]) {
+  color: var(--foreground);
+}
+:root[data-overhaul][data-mari-cvd-safe] [data-component="MessageDeleteActions"] > button[data-tone="destructive"] {
+  color: var(--mari-cvd-bad);
 }
 :root[data-overhaul]
   .mari-chat-action-panel.mari-chat-style-surface
@@ -13407,7 +13456,7 @@ input.ov-edhead__title:not(#ov-x) {
   .mari-chat-action-panel.mari-chat-style-surface
   [data-component="MessageDeleteActions"]
   > button.mari-chat-style-control.mari-chrome-control[data-tone="destructive"] {
-  border-color: color-mix(in srgb, var(--destructive) 40%, var(--border));
+  border-color: color-mix(in srgb, var(--ov-danger, #e5484d) 45%, var(--border));
 }
 
 /* Keyboard focus in windows (Delete message?, confirms): one clear accent ring on every button, including
@@ -13645,9 +13694,30 @@ input.ov-edhead__title:not(#ov-x) {
   right: 0.5rem;
   bottom: calc(0.5rem + env(safe-area-inset-bottom));
   left: 0.5rem;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 0.5rem;
+  /* Never taller than the screen inside its safe area: a long list (Tags with many tags) scrolls inside the sheet,
+     under its title, instead of starting above the screen with its title cut off (QC p6-15: top -63px). */
+  max-height: calc(
+    var(--mari-visual-viewport-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem
+  );
   animation: ov-action-sheet-up 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ovm-action-sheet > .ovm-action-sheet__group {
+  flex: none;
+}
+.ovm-action-sheet > .ovm-action-sheet__group:first-child:not(:last-child) {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ovm-action-sheet > .ovm-action-sheet__group:first-child:not(:last-child) > .ovm-action-sheet__head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--ov-as-surface);
 }
 @media (min-width: 600px) {
   .ovm-action-sheet {
@@ -18455,16 +18525,46 @@ input.ov-edhead__title:not(#ov-x) {
   text-underline-offset: 0.2em;
 }
 
-/* ── windows-to-pages E3: Omnibar settings inside Settings on phones ──
-   The phone Settings page already boxes each section, so the omnibar's own group cards would nest a box in a box. */
-:root[data-overhaul="mobile"] .omnibar-settings-inline .omnibar-settings-group {
+/* ── windows-to-pages E3: Omnibar settings inside Settings ──
+   The phone Settings page already boxes each section, so the omnibar's own group cards would nest a box in a box.
+   On the computer too (QC panel 9, p9-01): Professor Mari's rows were bordered card groups with small-caps
+   sub-eyebrows beside sections of flat divided rows; they now use the same flat row, label size and group heading
+   as Language, Home and the rest of Settings. */
+:root[data-overhaul] .omnibar-settings-inline .omnibar-settings-group {
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
 }
-:root[data-overhaul="mobile"] .omnibar-settings-inline .omnibar-settings-group > * + * {
+:root[data-overhaul] .omnibar-settings-inline .omnibar-settings-group > * + * {
   border-top: 1px solid var(--ov-line, var(--border));
+}
+:root[data-overhaul="on"] .omnibar-settings-inline .omnibar-settings-menu__row {
+  padding: 0.5rem 0.125rem;
+}
+:root[data-overhaul="on"] .omnibar-settings-inline .omnibar-settings-menu__label {
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+:root[data-overhaul="on"] .omnibar-settings-inline .omnibar-settings-menu__heading {
+  padding: 0.75rem 0.125rem 0.4375rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+:root[data-overhaul="on"] .omnibar-settings-inline :is(.omnibar-settings-section__description, .omnibar-settings-sheet__note) {
+  margin-left: 0.125rem;
+  margin-right: 0.125rem;
+}
+/* Phone and tablet keep the taller touch rows but line up with the other Settings rows' left edge too. */
+:root[data-overhaul="mobile"] .omnibar-settings-inline :is(.omnibar-settings-menu__row, .omnibar-settings-menu__heading) {
+  padding-left: 0.125rem;
+  padding-right: 0.125rem;
+}
+:root[data-overhaul="mobile"] .omnibar-settings-inline :is(.omnibar-settings-section__description, .omnibar-settings-sheet__note) {
+  margin-left: 0.125rem;
+  margin-right: 0.125rem;
 }
 
 /* QC panel 3 AX7: text fields and pickers show a clear 2px accent ring while focused (WCAG 2.4.11), not only a

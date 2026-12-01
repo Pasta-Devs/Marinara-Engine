@@ -21,6 +21,8 @@ const PAGE_HEAD_ROWS = [
   ".ov-docs__back",
   ".ov-setup__head",
   ".ov-settings__head",
+  // QC panel 3 p3-13: the Agents page head (toasts covered New agent / Import).
+  ".ov-agentpage__head",
 ];
 const PAGE_HEAD_SELECTOR = PAGE_HEAD_ROWS.join(",");
 

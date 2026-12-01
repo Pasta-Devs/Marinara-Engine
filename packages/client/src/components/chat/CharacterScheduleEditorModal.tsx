@@ -771,7 +771,7 @@ export function CharacterScheduleEditorModal({
   const save = () => {
     if (!validateDailyCap()) return;
     onSave(characterId, currentSchedule);
-    if (embedded) toast.success(localizeUi("ui.chat.characterscheduleeditormodal.saveSchedule"));
+    if (embedded) toast.success(localizeUi("ui.chat.characterscheduleeditormodal.scheduleSaved"));
     else handleClose();
   };
 
@@ -1484,7 +1484,11 @@ export function CharacterScheduleEditorModal({
         })}
       </fieldset>
 
-      <div className="flex flex-col gap-3 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* Toasts sit below this row when it is at the top of the page (phones), not over Save (QC panel 8, p8-09). */}
+      <div
+        className="flex flex-col gap-3 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center sm:justify-between"
+        data-phone-toast-header
+      >
         <div className="flex flex-wrap items-center gap-2" data-schedule-io>
           {unsaved && schedule ? (
             <span className="mr-1 text-[0.6875rem] font-medium text-[var(--muted-foreground)]" role="status">

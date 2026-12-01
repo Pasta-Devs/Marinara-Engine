@@ -2593,6 +2593,11 @@
   margin-left: 0;
   font-size: 0.8125rem;
   white-space: normal;
+  /* A description under its title starts where the title does (QC panel 9, p9-29: it sat right-aligned). */
+  text-align: left;
+}
+[dir="rtl"] .ovm-settings[data-ovm-level="root"] .ovm-drill-row__value {
+  text-align: right;
 }
 .ovm-settings[data-ovm-level="root"] .ovm-drill-row__chev {
   grid-area: chev;
@@ -5852,6 +5857,14 @@
 .ov-gallery__tools > .ovm-lp-view--tools {
   display: none;
 }
+/* Phones: the list/grid switch sits at the end of the sort line, as in a narrow split side, instead of alone on a
+   line of its own under the buttons; the toolbar takes one line less before the first card (QC p9-30). */
+:root[data-overhaul="mobile"] .ov-gallery__head:has(+ .ov-gallery__tools > .ovm-lp-view--tools) > .ovm-lp-view:not(#ovm-x) {
+  display: none;
+}
+:root[data-overhaul="mobile"] .ov-gallery__head + .ov-libbar > .ovm-lp-view--tools:not(#ovm-x):not(#ovm-y) {
+  display: inline-flex;
+}
 
 /* Library toolbar (LibraryToolbar, every Library page) on phones and tablets: search, tags, the sort, then the
    kind filter. In a narrow column (a phone, a narrow split side) the search takes the whole first line when
@@ -6135,4 +6148,24 @@
 .ovm-cs-page__actions:has(> .ov-cs-pin:only-child) {
   margin-bottom: -0.75rem;
   padding-top: 0.25rem;
+}
+
+/* Picker sheets on phones (a Select opened as a bottom sheet): the options sit in from the screen edge like the
+   drill rows behind them, not 13px from it (QC panel 9, p9-36). */
+@media (max-width: 639px) {
+  .mari-modal-panel [data-picker-list] {
+    padding: 0.25rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Home's Professor Mari card on phones: Mari stands a size smaller (as in a narrow split side) so the 12px tip has
+   room, and the tip is not cut off mid-sentence ("Tap the title at the top and…", QC p7-07 / p9-33). */
+:root[data-overhaul="mobile"] [data-home-professor-art],
+:root[data-overhaul="mobile"] [data-home-professor-art] > img {
+  width: 96px !important;
+  height: 144px !important;
+}
+:root[data-overhaul="mobile"] .mari-home-professor-widget [data-home-professor-description] {
+  -webkit-line-clamp: 8;
+  line-clamp: 8;
 }

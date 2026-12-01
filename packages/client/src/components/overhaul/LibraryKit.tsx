@@ -332,6 +332,9 @@ export function KitBulkBar({ selection, actions }: { selection: KitSelection; ac
           key={action.key}
           type="button"
           className={cn("ov-btn", action.danger && "ov-btn--danger")}
+          // Named even where its caption is hidden (a narrow viewer list), so a reader never hears a bare "button".
+          aria-label={localize(action.label)}
+          title={localize(action.label)}
           disabled={selection.count === 0 || action.disabled}
           onClick={(event) =>
             action.submenu

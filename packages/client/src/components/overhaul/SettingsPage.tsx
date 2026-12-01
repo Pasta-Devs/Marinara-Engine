@@ -717,7 +717,8 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
           ))}
         </div>
       </div>
-      {chips.length > 1 ? (
+      {/* Shown for a one-section tab too (Media), so the first section never jumps up 55px between tabs (QC p9-08). */}
+      {chips.length > 0 ? (
         <div className="ov-settings__chips">
           {chips.map((chip) => (
             <button key={chip.id} type="button" className="ov-chip" onClick={() => scrollToSection(chip.id)}>

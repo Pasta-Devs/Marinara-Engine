@@ -4090,10 +4090,13 @@ input[type="range"] {
   --range-progress: 0%;
   --range-track-color: color-mix(in srgb, var(--muted) 72%, transparent);
   --range-fill-color: var(--primary);
-  --range-thumb-color: oklch(0.97 0.006 315);
+  /* A real handle, always shown (QC panel 9, p9-03): a filled accent dot ringed in the page colour, so it reads as
+     a control in Dark and Light and every visual style, not as a progress bar. */
+  --range-thumb-color: var(--range-fill-color);
   --range-track-height: 0.25rem;
   --range-thumb-size: 0.875rem;
-  --range-thumb-shadow: 0 0 0 0.1875rem color-mix(in srgb, var(--background) 70%, transparent);
+  --range-thumb-shadow:
+    0 0 0 0.125rem var(--background), 0 0 0 calc(0.125rem + 1px) color-mix(in srgb, var(--foreground) 22%, transparent);
   -webkit-appearance: none;
   appearance: none;
   height: 1rem;
@@ -4127,17 +4130,13 @@ input[type="range"]::-webkit-slider-thumb {
   border-radius: 9999px;
   background: var(--range-thumb-color);
   box-shadow: var(--range-thumb-shadow);
-  opacity: 0;
-  transition:
-    opacity 120ms ease-out,
-    transform 120ms ease-out;
+  transition: transform 120ms ease-out;
 }
 
 input[type="range"]:hover::-webkit-slider-thumb,
 input[type="range"]:focus::-webkit-slider-thumb,
 input[type="range"]:active::-webkit-slider-thumb {
-  opacity: 1;
-  transform: scale(1.05);
+  transform: scale(1.15);
 }
 
 input[type="range"]::-moz-range-track {
@@ -4159,17 +4158,13 @@ input[type="range"]::-moz-range-thumb {
   border-radius: 9999px;
   background: var(--range-thumb-color);
   box-shadow: var(--range-thumb-shadow);
-  opacity: 0;
-  transition:
-    opacity 120ms ease-out,
-    transform 120ms ease-out;
+  transition: transform 120ms ease-out;
 }
 
 input[type="range"]:hover::-moz-range-thumb,
 input[type="range"]:focus::-moz-range-thumb,
 input[type="range"]:active::-moz-range-thumb {
-  opacity: 1;
-  transform: scale(1.05);
+  transform: scale(1.15);
 }
 
 input[type="range"]:disabled {
