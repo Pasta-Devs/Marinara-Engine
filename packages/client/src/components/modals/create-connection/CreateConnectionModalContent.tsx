@@ -1273,6 +1273,7 @@ export function CreateConnectionModalContent({
               serviceName={serviceName}
               onFinish={finishUseFor}
               skipRef={useForSkip}
+              unanswered={unanswered}
             />
           ) : (
             <ModelsStep

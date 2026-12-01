@@ -2268,6 +2268,7 @@
   "connections.add.type.video": "Video",
   "connections.add.type.voice": "Voice",
   "connections.add.typeToUse": "Type a model ID to use this",
+  "connections.add.unansweredUseAnyway": "The server did not answer, so nothing is ticked. Tick a job only to use this account for it anyway; it fails until the server answers.",
   "connections.add.useCustom": "Use any OpenAI-compatible address",
   "connections.add.usedFor": "{{name}} now runs {{jobs}}",
   "connections.add.useExisting": "Use it",

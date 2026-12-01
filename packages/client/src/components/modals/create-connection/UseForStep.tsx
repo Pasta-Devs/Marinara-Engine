@@ -106,6 +106,11 @@ interface UseForStepProps {
    * account's chat model becomes Main (with Undo), so a first-time user is never left without one.
    */
   skipRef?: MutableRefObject<(() => Promise<void>) | null>;
+  /**
+   * The account was saved with "Continue anyway" and its server has not answered: no row starts ticked and a typed
+   * model ID does not tick itself, so a working Main is never moved to it unless the user ticks it (QC panel 3 p4-03).
+   */
+  unanswered?: boolean;
 }
 
 /** Step 3 of a new account: "Found in <account> — use it for:", one row per job it can do. */
@@ -118,6 +123,7 @@ export function UseForStep({
   serviceName,
   onFinish,
   skipRef,
+  unanswered = false,
 }: UseForStepProps) {
   const { t } = useTranslation();
   const { data: connections } = useConnections();
@@ -164,9 +170,11 @@ export function UseForStep({
     return row?.model?.trim() || row?.name || id;
   };
   // Empty jobs and the asked-for job start ticked; a job that already has a model waits for the user. A row
-  // waiting for a typed model ID ticks itself once something is typed: ticked and empty, it would set nothing.
+  // waiting for a typed model ID ticks itself once something is typed, on the same terms: ticked and empty, it
+  // would set nothing, and typing an ID only to note it must not move a job that already has a model. Nothing
+  // ticks itself for a server that did not answer.
   const isTicked = (use: Use) =>
-    ticked ? ticked.has(use.job) : use.typed ? !!use.model : use.job === job || !currentOf(use);
+    ticked ? ticked.has(use.job) : !unanswered && (!use.typed || !!use.model) && (use.job === job || !currentOf(use));
   const toggle = (use: Use) =>
     setTicked(() => {
       const next = new Set(uses.filter(isTicked).map((item) => item.job));
@@ -281,7 +289,8 @@ export function UseForStep({
   const skip = async () => {
     if (busy) return;
     // A Main that failed here already shows why; leaving again just closes.
-    if (mainUse && !currentOf(mainUse) && !loading && !errors.main) return apply([mainUse]);
+    // An account whose server did not answer is not made Main by leaving; the user ticks it to use it anyway.
+    if (mainUse && !currentOf(mainUse) && !loading && !errors.main && !unanswered) return apply([mainUse]);
     onFinish(false);
   };
   // Closing the window (× or Escape) with Main ticked does what Done does: a ticked Main that closing dropped left
@@ -320,6 +329,11 @@ export function UseForStep({
             >
               {t("connections.device.retry")}
             </button>
+          </p>
+        )}
+        {unanswered && !loading && uses.length > 0 && (
+          <p className="text-xs text-[var(--muted-foreground)]" data-add-connection-unanswered>
+            {t("connections.add.unansweredUseAnyway")}
           </p>
         )}
         {loading ? (
