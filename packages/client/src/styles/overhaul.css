@@ -2188,9 +2188,20 @@
   ) {
   display: none !important;
 }
+/* A section may run on into the next column (QC p9-02: one long section, Professor Mari or Shortcuts, kept whole left
+   half the page empty beside it). Two columns break in one place only, so at most one section continues, read top to
+   bottom then on at the top of the next column. Its title stays with its first row, and a row is never cut in two. */
+[data-ov-settings-sections] [id^="settings-section-"] > :first-child {
+  break-after: avoid;
+}
+[data-ov-settings-sections]
+  [id^="settings-section-"]
+  :is(.flex-col > :not(.omnibar-settings-inline), .omnibar-settings-section, .omnibar-settings-menu__row, tr) {
+  break-inside: avoid;
+}
 [data-ov-settings-sections] [id^="settings-section-"] {
   display: block;
-  break-inside: avoid;
+  break-inside: auto;
   /* Room for the jump highlight, inside the section so the scroll edge can't clip it. */
   padding: 0.25rem 0.625rem;
   border-radius: 0.5rem;
