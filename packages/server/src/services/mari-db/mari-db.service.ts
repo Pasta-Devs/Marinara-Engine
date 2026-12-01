@@ -9951,7 +9951,7 @@ export class MariDbService {
         `A ${meta.name} row with id "${insertPk}" already exists; a create cannot overwrite it. Use an update instead.`,
       );
     }
-    this.fillTimestamps(meta, parsed, true, timestamp);
+    this.fillRowDefaults(meta, parsed, true, timestamp);
     const afterRaw = serializeRow(meta.name, parsed);
     const changes: PlanChange[] = [
       {
@@ -9983,7 +9983,7 @@ export class MariDbService {
     const parsed = parseRow(meta.name, existing);
     const next = deepMerge(parsed, request.patch ?? {}) as Row;
     next[getPrimary(meta)] = existing[getPrimary(meta)];
-    this.fillTimestamps(meta, next, false, timestamp);
+    this.fillRowDefaults(meta, next, false, timestamp);
     const afterRaw = serializeRow(meta.name, next);
     const changes: PlanChange[] = [
       {
@@ -10034,7 +10034,7 @@ export class MariDbService {
         );
       }
       seenIds.add(seenKey);
-      this.fillTimestamps(meta, parsed, true, timestamp);
+      this.fillRowDefaults(meta, parsed, true, timestamp);
       const afterRaw = serializeRow(meta.name, parsed);
       changes.push({
         table: meta.name,
@@ -10056,7 +10056,9 @@ export class MariDbService {
     const next = normalizeWriteRow(meta.name, { ...(request.row ?? {}) });
     next[getPrimary(meta)] = existing[getPrimary(meta)];
     if (meta.byKey.has("createdAt") && !next.createdAt) next.createdAt = existing.createdAt;
-    this.fillTimestamps(meta, next, false, timestamp);
+    // A replacement that doesn't name a library keeps the card (or group) where it is filed.
+    if (meta.byKey.has("library") && next.library == null) next.library = existing.library;
+    this.fillRowDefaults(meta, next, false, timestamp);
     const afterRaw = serializeRow(meta.name, next);
     return [
       {
@@ -10397,7 +10399,7 @@ export class MariDbService {
             const insertRow = { ...insert };
             const pk = getPrimary(meta);
             if (insertRow[pk] == null || insertRow[pk] === "") insertRow[pk] = allocateId();
-            this.fillTimestamps(meta, insertRow, true, timestamp);
+            this.fillRowDefaults(meta, insertRow, true, timestamp);
             const afterRaw = serializeRow(table, insertRow);
             changes.push({
               table,
@@ -10419,7 +10421,7 @@ export class MariDbService {
         if (!isRecord(resultRow)) continue;
         const next = normalizeWriteRow(table, resultRow);
         next[getPrimary(meta)] = raw[getPrimary(meta)];
-        this.fillTimestamps(meta, next, false, timestamp);
+        this.fillRowDefaults(meta, next, false, timestamp);
         const afterRaw = serializeRow(table, next);
         if (stableJson(afterRaw) !== stableJson(raw)) {
           changes.push({
@@ -10503,7 +10505,7 @@ export class MariDbService {
       next.name = name;
     }
     if (request.css !== undefined) next.css = request.css;
-    this.fillTimestamps(meta, next, false, timestamp);
+    this.fillRowDefaults(meta, next, false, timestamp);
     const afterRaw = serializeRow(THEME_TABLE, next);
     if (stableJson(afterRaw) === stableJson(existing)) return [];
     return [
@@ -10565,8 +10567,10 @@ export class MariDbService {
       issues.push({ level: "error", table: THEME_TABLE, id, message: "Theme name must be 200 characters or fewer" });
   }
 
-  private fillTimestamps(meta: TableMeta, row: Row, isCreate: boolean, stamp: string) {
+  /** Timestamps, plus the library a new card or group is filed in when the write doesn't name one. */
+  private fillRowDefaults(meta: TableMeta, row: Row, isCreate: boolean, stamp: string) {
     if (isCreate && meta.byKey.has("createdAt") && !row.createdAt) row.createdAt = stamp;
+    if (isCreate && meta.byKey.has("library") && row.library == null) row.library = "character";
     if (meta.byKey.has("updatedAt") && !row.updatedAt) row.updatedAt = stamp;
   }
 

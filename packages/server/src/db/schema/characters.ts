@@ -11,6 +11,12 @@ export const characters = fileTable("characters", {
   comment: text("comment").notNull().default(""),
   avatarPath: text("avatar_path"),
   spriteFolderPath: text("sprite_folder_path"),
+  /**
+   * Which library the card is filed in: "character" or "persona" (`CardLibrary`). Lists and name lookups
+   * filter by it; by-id reads don't, so a card keeps resolving after it moves libraries. Rows written
+   * before the column existed load as "character".
+   */
+  library: text("library").notNull().default("character"),
   /** Pre-computed semantic embedding (JSON float[]), null until vectorized (#4768) */
   embedding: text("embedding"),
   createdAt: text("created_at").notNull(),
@@ -83,6 +89,8 @@ export const characterGroups = fileTable("character_groups", {
   avatarPath: text("avatar_path"),
   /** JSON array of character IDs */
   characterIds: text("character_ids").notNull().default("[]"),
+  /** The library this group belongs to ("character" | "persona"), like `characters.library`. */
+  library: text("library").notNull().default("character"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });

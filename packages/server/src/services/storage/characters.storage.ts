@@ -43,6 +43,7 @@ import {
   parseCardData,
   personaFromCard,
   type AuthoredPersona,
+  type CardLibrary,
   type CharacterData,
   type PersonaCardSnapshot,
   type UpdateCharacterInput,
@@ -222,7 +223,11 @@ export type PersonaStorageWriteFields = Pick<
   | "aboutMe"
   | "convoBehavior"
 >;
+/** Lists and name lookups default to the character library; by-id reads never filter. */
+const DEFAULT_LIBRARY: CardLibrary = "character";
 type CharacterListPageOptions = {
+  /** Which library to list; defaults to "character". */
+  library?: CardLibrary;
   includeBuiltIn?: boolean;
   limit: number;
   offset: number;
@@ -628,12 +633,17 @@ export function createCharactersStorage(db: DB) {
     },
     // ── Characters ──
 
-    async list() {
-      return db.select().from(characters).orderBy(desc(characters.updatedAt));
+    /** Every card in one library (default "character"). Look a card up by id with `getById`, which never filters. */
+    async list(options: { library?: CardLibrary } = {}) {
+      return db
+        .select()
+        .from(characters)
+        .where(eq(characters.library, options.library ?? DEFAULT_LIBRARY))
+        .orderBy(desc(characters.updatedAt));
     },
 
     async listPage(options: CharacterListPageOptions) {
-      const clauses = [];
+      const clauses = [eq(characters.library, options.library ?? DEFAULT_LIBRARY)];
       if (!options.includeBuiltIn) clauses.push(ne(characters.id, PROFESSOR_MARI_ID));
       const pattern = likePattern(options.search);
       if (pattern) {
@@ -817,6 +827,7 @@ export function createCharactersStorage(db: DB) {
           comment: comment ?? "",
           avatarPath: avatarPath ?? null,
           spriteFolderPath: null,
+          library: DEFAULT_LIBRARY,
           createdAt: timestamp.createdAt,
           updatedAt: timestamp.updatedAt,
         });
@@ -1171,6 +1182,8 @@ export function createCharactersStorage(db: DB) {
           comment: source.comment ?? "",
           avatarPath: source.avatarPath,
           spriteFolderPath: source.spriteFolderPath,
+          // A copy stays in its source's library.
+          library: source.library,
           createdAt: timestamp,
           updatedAt: timestamp,
         });
@@ -1519,8 +1532,12 @@ export function createCharactersStorage(db: DB) {
 
     // ── Character Groups ──
 
-    async listGroups() {
-      return db.select().from(characterGroups).orderBy(desc(characterGroups.updatedAt));
+    async listGroups(options: { library?: CardLibrary } = {}) {
+      return db
+        .select()
+        .from(characterGroups)
+        .where(eq(characterGroups.library, options.library ?? DEFAULT_LIBRARY))
+        .orderBy(desc(characterGroups.updatedAt));
     },
 
     async getGroupById(id: string) {
@@ -1536,6 +1553,7 @@ export function createCharactersStorage(db: DB) {
         name,
         description,
         characterIds: JSON.stringify(characterIds),
+        library: DEFAULT_LIBRARY,
         createdAt: timestamp,
         updatedAt: timestamp,
       });
