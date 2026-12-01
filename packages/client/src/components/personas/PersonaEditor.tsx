@@ -176,6 +176,8 @@ import {
   normalizeSpriteExpressionLabel,
   normalizeRpgStatPools,
   normalizeCardFieldAlternatives,
+  normalizeWardrobeItems,
+  type WardrobeItem,
   type CardFieldAlternative,
   type CharacterData,
   type ConvoBehaviorConfig,
@@ -266,6 +268,7 @@ interface PersonaFormData {
   versioningEnabled: boolean;
   creatorNotes: string;
   cardFieldAlternatives: CardFieldAlternative[];
+  wardrobe: { items: WardrobeItem[] };
   summary: string;
   mes_example: string;
   description: string;
@@ -396,6 +399,7 @@ function personaFormFromPersona(persona: Persona): PersonaFormData {
     versioningEnabled: persona.versioningEnabled !== false,
     creatorNotes: persona.creatorNotes ?? "",
     cardFieldAlternatives: normalizeCardFieldAlternatives(persona.cardFieldAlternatives),
+    wardrobe: { items: normalizeWardrobeItems(persona.wardrobe) },
     summary: persona.summary ?? "",
     mes_example: persona.mes_example ?? "",
     description: persona.description,
@@ -3919,6 +3923,7 @@ function buildCurrentPersonaSnapshot(formData: PersonaFormData): PersonaCardSnap
     versioningEnabled: String(formData.versioningEnabled),
     creatorNotes: formData.creatorNotes,
     cardFieldAlternatives: JSON.stringify(formData.cardFieldAlternatives),
+    wardrobe: JSON.stringify(formData.wardrobe),
     summary: formData.summary,
     mes_example: formData.mes_example,
     description: formData.description,
@@ -4466,6 +4471,8 @@ function PersonaCardTab({
           mariField: "imageAppearance",
         }}
         alternatives={formData.cardFieldAlternatives}
+        wardrobe={formData.wardrobe.items}
+        onWardrobeChange={(items) => updateField("wardrobe", { items })}
         onAlternativesChange={(next) => updateField("cardFieldAlternatives", next)}
         renderJumps={(labels) => (
           <EditorSectionJumps items={PERSONA_CARD_SECTIONS.map(({ id, field }) => ({ id, label: labels[field] }))} />

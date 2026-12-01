@@ -234,6 +234,7 @@ import {
   validateOnboarding,
   type CharacterCardVersion,
   normalizeCardFieldAlternatives,
+  normalizeWardrobeItems,
   type CardFieldKey,
   type CardFieldDraft,
   independentCardFields,
@@ -1839,6 +1840,7 @@ function CharacterCardTab({
     () => normalizeCardFieldAlternatives(formData.extensions.cardFieldAlternatives),
     [formData.extensions.cardFieldAlternatives],
   );
+  const wardrobe = useMemo(() => normalizeWardrobeItems(formData.extensions.wardrobe), [formData.extensions.wardrobe]);
   // Read from this tab's own draft: the onboarding block is edited on a sibling
   // tab, and `safeParse` (not `parse`) is what keeps a malformed or null block
   // from throwing during render — the Onboarding tab reads it the same way, so
@@ -2011,6 +2013,8 @@ function CharacterCardTab({
         }}
         alternatives={alternatives}
         onAlternativesChange={(next) => updateExtension("cardFieldAlternatives", next)}
+        wardrobe={wardrobe}
+        onWardrobeChange={(items) => updateExtension("wardrobe", { items })}
         renderJumps={() => (
           <EditorSectionJumps
             items={CHARACTER_CARD_SECTIONS.map((section) =>

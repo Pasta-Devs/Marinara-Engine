@@ -41,6 +41,7 @@ import { LocationBackgroundPins } from "./LocationBackgroundPins";
 import { MakeBackgroundVersion } from "./MakeBackgroundVersion";
 import { AdvancedParametersSection } from "./sections/AdvancedParametersSection";
 import { CardFieldAlternativesSection } from "./sections/CardFieldAlternativesSection";
+import { WardrobeSection } from "./sections/WardrobeSection";
 import { ChatNameSection } from "./sections/ChatNameSection";
 import { ChatVariablesSection } from "./sections/ChatVariablesSection";
 import { ScopedRegexSection } from "./sections/ScopedRegexSection";
@@ -1985,6 +1986,9 @@ export function ChatSettingsDrawer({
 
           {/* Card field alternatives — hidden when no card in this chat has any */}
           <CardFieldAlternativesSection chat={chat} characters={characters} personas={personas} />
+
+          {/* Wardrobe (#10061) — hidden when no card in this chat has one */}
+          <WardrobeSection chat={chat} characters={characters} personas={personas} />
 
           {/* Every existing and new multi-character chat gets this section. Missing mode metadata means Grouped. */}
           <GroupChatSection
