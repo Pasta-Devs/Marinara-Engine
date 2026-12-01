@@ -472,12 +472,25 @@ export function buildIllustratorAppearanceAppendix(args: {
     return buildUncaptionedCharacterAppearanceBlock(args.sources, args.pictured ?? [], args.characterPrompts);
   }
   if (args.pictured?.length === 0) return "";
-  const pictured = args.pictured ? args.resolution.requestedAppearanceNames : null;
+  const writerNames = args.pictured;
+  const pictured = writerNames ? args.resolution.requestedAppearanceNames : null;
   // Dropped captions held the writer's tags, so only an empty caption list means they went into the prompt.
   const promptTagSet = args.writerHadAppearance && !args.wroteCaptions ? new Set(promptTags(args.prompt)) : null;
-  return args.resolution.appearanceSources
-    .filter(({ name }) => !pictured || pictured.includes(name))
-    .filter(({ appearance }) => !promptTagSet || !appearanceAlreadyInPrompt(appearance, promptTagSet))
-    .map(({ name, appearance }) => `${name}'s Appearance: ${appearance}`)
-    .join("\n");
+  const lines: string[] = [];
+  for (const { name, appearance } of args.resolution.appearanceSources) {
+    if (pictured && !pictured.includes(name)) continue;
+    // An ensemble card ("[Alice] … | [Carol] …") gives only the members the writer pictured, as the caption path
+    // does. Naming the card itself, or a card without markers, keeps the whole block.
+    const members = writerNames
+      ? (splitEnsembleAppearance(appearance) ?? []).flatMap((segment) => {
+          const member = matchCharacterPromptName(segment.name, writerNames);
+          return member && segment.appearance ? [{ name: member, appearance: segment.appearance }] : [];
+        })
+      : [];
+    for (const entry of members.length > 0 ? members : [{ name, appearance }]) {
+      if (promptTagSet && appearanceAlreadyInPrompt(entry.appearance, promptTagSet)) continue;
+      lines.push(`${entry.name}'s Appearance: ${entry.appearance}`);
+    }
+  }
+  return lines.join("\n");
 }

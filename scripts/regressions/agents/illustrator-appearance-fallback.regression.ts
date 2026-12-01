@@ -104,6 +104,27 @@ assert.equal(
   "Jessica's Appearance: 1girl, blonde hair, green eyes, freckles",
 );
 
+// An ensemble card gives only the members the writer pictured (local CodeRabbit, #10019).
+const ensemble = {
+  appearanceSources: [{ name: "Alice and Carol", appearance: "[Alice] 1girl, red hair | [Carol] 1girl, blue hair" }],
+  requestedAppearanceNames: ["Alice and Carol"],
+};
+assert.equal(
+  appendix({ pictured: ["Alice"], resolution: ensemble }),
+  "Alice's Appearance: 1girl, red hair",
+  "Carol shares the card but is not in the picture",
+);
+assert.equal(
+  appendix({ pictured: ["Alice and Carol"], resolution: ensemble }),
+  "Alice and Carol's Appearance: [Alice] 1girl, red hair | [Carol] 1girl, blue hair",
+  "naming the card itself keeps the whole block",
+);
+assert.equal(
+  appendix({ pictured: ["Alice"], resolution: ensemble, writerHadAppearance: true, prompt: "1girl, red hair, cafe" }),
+  "",
+  "the repeat check works per member",
+);
+
 // Both routes are covered end to end in image/illustrator-reply-images.regression.ts.
 
 // The manual Illustration button and [illustrate] commands parse the writer's JSON: keep "didn't say" apart from "nobody".
