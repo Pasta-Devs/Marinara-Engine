@@ -22,15 +22,17 @@ const DEV_PROXY_DEFAULT_PORT = 7860;
 
 /**
  * Reads one key the way the server's dotenv does: an exported value wins
- * (dotenv never overrides it), otherwise the root `.env` decides. Read with
- * `node:util` rather than a repo script, because the container images do not
- * copy `scripts/`.
+ * (dotenv never overrides it), otherwise the server's `.env` decides — the file
+ * `MARINARA_ENV_FILE` names (relative to the repo root), else the root `.env`.
+ * Read with `node:util` rather than a repo script, because the container images
+ * do not copy `scripts/`.
  */
 function readEnvOrRootEnv(key: string) {
   const exported = process.env[key];
   if (exported !== undefined) return exported;
+  const envFile = path.resolve(import.meta.dirname, "../..", process.env.MARINARA_ENV_FILE?.trim() || ".env");
   try {
-    return parseEnv(readFileSync(path.resolve(import.meta.dirname, "../../.env"), "utf8"))[key];
+    return parseEnv(readFileSync(envFile, "utf8"))[key];
   } catch {
     // No readable root .env: the server falls back to its default as well.
     return undefined;
@@ -363,6 +365,8 @@ export default defineConfig({
       },
     },
   },
+  // `vite preview` inherits `server.strictPort`; VITE_PORT is the dev client's port, so keep preview's own default.
+  preview: { strictPort: false },
   build: {
     outDir: "dist",
     manifest: true,
