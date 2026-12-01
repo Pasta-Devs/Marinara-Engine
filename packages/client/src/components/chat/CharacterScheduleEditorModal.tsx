@@ -366,7 +366,11 @@ export function CharacterScheduleEditorModal({
   const [weekGenerationDay, setWeekGenerationDay] = useState<string | null>(null);
   const [generationError, setGenerationError] = useState("");
   const [draft, setDraft] = useState<DraftSchedule>(() => createDraft(schedule));
-  const [expandedDay, setExpandedDay] = useState<string | null>(initialDay ?? null);
+  // On the schedules page the calendar opens on today, so today's activities are editable straight away
+  // instead of only after picking some other day (phone panel p8-05).
+  const [expandedDay, setExpandedDay] = useState<string | null>(
+    () => initialDay ?? (embedded ? CONVERSATION_SCHEDULE_DAYS[(new Date().getDay() + 6) % 7]! : null),
+  );
   /** Phone day view: the block just tapped, scrolled to and highlighted in the day's editor below. */
   const [focusBlock, setFocusBlock] = useState<string | null>(null);
   useEffect(() => {
@@ -1296,6 +1300,11 @@ export function CharacterScheduleEditorModal({
             const clock = (value: number) => `${String(value).padStart(2, "0")}:00`;
             addBlock(day, `${clock(hour)}-${clock(hour + 1)}`);
           }}
+          onAdd={(day) => {
+            setOpenStatusMenu(null);
+            setExpandedDay(day);
+            addBlock(day);
+          }}
         />
       )}
       <fieldset
@@ -1714,6 +1723,7 @@ function OvDayCalendar({
   onShowDay,
   onPickBlock,
   onAddAt,
+  onAdd,
 }: {
   days: Record<string, ScheduleBlock[]>;
   expandedDay: string | null;
@@ -1721,6 +1731,8 @@ function OvDayCalendar({
   onPickBlock: (day: string, index: number) => void;
   /** A tap on an empty hour: add a one-hour activity starting then. */
   onAddAt: (day: string, hour: number) => void;
+  /** The Add activity button beside the day's name, so adding does not need a scroll past the calendar. */
+  onAdd: (day: string) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const now = new Date();
@@ -1781,10 +1793,16 @@ function OvDayCalendar({
           </button>
         ))}
       </div>
-      <h3 className="ov-day__title">
-        {shownDay}
-        {shownDay === todayName ? localizeUi("ui.chat.ovweekcalendar.today") : ""}
-      </h3>
+      <div className="ov-day__head">
+        <h3 className="ov-day__title">
+          {shownDay}
+          {shownDay === todayName ? localizeUi("ui.chat.ovweekcalendar.today") : ""}
+        </h3>
+        <button type="button" className="ov-day__add" onClick={() => onAdd(shownDay)}>
+          <Plus size="0.875rem" aria-hidden="true" />
+          {localizeUi("ui.chat.characterscheduleeditormodal.addBlock")}
+        </button>
+      </div>
       <div
         ref={scrollRef}
         className="ov-day__scroll"

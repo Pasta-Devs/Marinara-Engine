@@ -671,9 +671,10 @@ function CharacterScheduleGroup({
               aria-label={localizeUi("ui.characters.schedulemanager.editCharacter", { name: character.name })}
             >
               <p className="truncate text-sm font-medium">{character.name}</p>
-              <p className="truncate text-xs text-[var(--muted-foreground)] max-sm:text-[13px]">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className={`h-2 w-2 rounded-full ${statusDotClass(currentStatus)}`} />
+              {/* The dot stays put and the words end in an ellipsis before Renew weekly (desktop panel p8-13). */}
+              <p className="flex min-w-0 items-center gap-1.5 text-xs text-[var(--muted-foreground)] max-sm:text-[13px]">
+                <span className={`h-2 w-2 shrink-0 rounded-full ${statusDotClass(currentStatus)}`} />
+                <span className="min-w-0 truncate">
                   {generationState === "generating" ? (
                     <span className="inline-flex items-center gap-1.5">
                       <Spinner size="sm" />
