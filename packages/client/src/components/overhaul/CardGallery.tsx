@@ -63,6 +63,7 @@ import {
   kitDelete,
   kitExport,
   kitToggleTag,
+  moveInCardGrid,
   moveToFolderAction,
   saveTagsEach,
   useCardFolders,
@@ -395,9 +396,9 @@ export function CardGallery({
       if (card) menu.open(card.name, cardActions(card), { x: 0, y: 0 });
     },
   });
-  const activate = (card: GalleryCard) => {
+  const activate = (card: GalleryCard, event?: { shiftKey: boolean }) => {
     if (suppress.blocked()) return;
-    if (selection.on) selection.toggle(card.id);
+    if (selection.on) selection.toggle(card.id, event?.shiftKey === true);
     else onOpen(card.id);
   };
   const openFolder = folderView.flat ? null : opened.open;
@@ -461,7 +462,7 @@ export function CardGallery({
         className="ov-card__art"
         tabIndex={-1}
         aria-pressed={selection.on ? selection.has(card.id) : undefined}
-        onClick={() => activate(card)}
+        onClick={(event) => activate(card, event)}
         // A card with no picture: --mari-card-art-placeholder (any background) replaces the gradient.
         data-mari-part="card-art"
         data-placeholder={card.avatarPath ? undefined : ""}
@@ -527,7 +528,7 @@ export function CardGallery({
         type="button"
         className="ov-card__name"
         aria-pressed={selection.on ? selection.has(card.id) : undefined}
-        onClick={() => activate(card)}
+        onClick={(event) => activate(card, event)}
         title={tagTooltip(card)}
         data-drag-surface
       >
@@ -558,7 +559,7 @@ export function CardGallery({
       tabIndex={0}
       className={cn("ov-cl__row", inFolder && "is-in-folder", selection.has(card.id) && "is-selected")}
       data-card-library-card={card.id}
-      onClick={() => activate(card)}
+      onClick={(event) => activate(card, event)}
       onKeyDown={(event) => {
         if (event.key === "Enter" && event.target === event.currentTarget) activate(card);
       }}
@@ -894,6 +895,7 @@ export function CardGallery({
       <div
         className="ov-gallery__grid"
         data-size={cardSize}
+        onKeyDown={moveInCardGrid}
         hidden={listView}
         style={loading && cards.length === 0 ? { visibility: "hidden" } : undefined}
       >

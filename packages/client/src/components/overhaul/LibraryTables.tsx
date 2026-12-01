@@ -299,9 +299,10 @@ function ListPage<T extends { id: string }>({
       if (row) openRowMenu(row, { x: rect?.left ?? 0, y: rect?.bottom ?? 0 });
     },
   });
-  const activate = (row: T) => {
+  const activate = (row: T, event?: { shiftKey: boolean }) => {
     if (suppress.blocked()) return;
-    if (kit?.selection.on) kit.selection.toggle(row.id);
+    // Shift+click picks every row from the last one picked (selection mode).
+    if (kit?.selection.on) kit.selection.toggle(row.id, event?.shiftKey === true);
     else onOpen(row);
   };
   const rowProps = (row: T, folderId: string | null) => ({
@@ -354,7 +355,7 @@ function ListPage<T extends { id: string }>({
       key={row.id}
       tabIndex={0}
       className={cn(inFolder && "is-in-folder", kit?.selection.has(row.id) && "is-selected")}
-      onClick={() => activate(row)}
+      onClick={(event) => activate(row, event)}
       onKeyDown={(event) => {
         if (event.key === "Enter") activate(row);
       }}
