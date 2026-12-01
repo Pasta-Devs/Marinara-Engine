@@ -1648,6 +1648,24 @@ export function buildOmnibarContextResults({
   return out;
 }
 
+/**
+ * UX-13: the Chat Settings rows a typed query names (Generation parameters, Memory Recall, Peek prompt). Their other
+ * names count too ("temperature"), but only from the start of a word: "text size" sits inside "context size", and that
+ * put Generation parameters above the real text-size settings (QC panel 3 p1-07).
+ */
+export function typedChatToolResults(contextResults: readonly OmnibarResult[], query: string): OmnibarResult[] {
+  const typed = query.trim().toLowerCase();
+  if (!typed) return [];
+  return contextResults.filter((result) => {
+    if (result.action?.kind !== "open-chat-tool") return false;
+    const tool = result.action.tool;
+    if (tool !== "advanced-parameters" && tool !== "memory-recall" && tool !== "peek-prompt") return false;
+    return [result.title, ...(result.aliases ?? [])].some(
+      (name) => matchesAtWordStart(name, typed) || (typed.length >= 4 && matchesAtWordStart(typed, name)),
+    );
+  });
+}
+
 /** Which omnibar categories map onto a chat-attachable resource kind. */
 const ADD_RESOURCE_KINDS: Partial<Record<OmnibarCategory, ChatResourceDragKind>> = {
   character: "character",

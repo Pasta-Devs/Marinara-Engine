@@ -4788,3 +4788,88 @@ console.info("Command Center regression checks passed.");
   );
   assert.equal(PROFESSOR_MARI_TAB_DRAFT_KEY, "__home_professor_mari__:tab");
 }
+
+// QC panel 3 (p6-03, p7-11, p1-07): the open chat's own rows yield to a stronger Top hit, Enter's default row never
+// writes a setting, and a chat tool's other names only match from the start of a word.
+{
+  const { pickDefaultOmnibarRow } =
+    await import("../../packages/client/src/components/layout/omnibar/omnibar-keyboard.js");
+  const { typedChatToolResults } = await import("../../packages/client/src/lib/omnibar-results.js");
+  const agentsToggle = {
+    id: "control:chat-agents",
+    title: "Agents in this chat",
+    category: "agent" as const,
+    group: "current-work" as const,
+    score: 306,
+    control: { type: "toggle", value: true },
+  };
+  const agents = presentCommandCenterResults(
+    [
+      agentsToggle,
+      { id: "agents", title: "Agents", category: "navigation" as const, group: "top-hit" as const, score: 1000 },
+    ],
+    { query: "agents" },
+  );
+  assert.deepEqual(
+    agents.groups.map((group) => group.id),
+    ["top-hit", "current-work"],
+    "the Agents page leads the chat's agents switch",
+  );
+  const settings = presentCommandCenterResults(
+    [
+      {
+        id: "chat-setting:roleplay:preset",
+        title: "Prompt Preset",
+        category: "settings" as const,
+        group: "chat-settings" as const,
+        score: 120,
+      },
+      { id: "settings", title: "Settings", category: "settings" as const, score: 308 },
+    ],
+    { query: "settings" },
+  );
+  assert.equal(settings.results[0]?.id, "settings", "Settings leads This chat's settings");
+  const intent = presentCommandCenterResults(
+    [
+      {
+        id: "action:detach-from-chat:character:eliza",
+        title: "Remove Eliza from this chat",
+        category: "character" as const,
+        group: "current-work" as const,
+        score: 470,
+      },
+      { id: "character:eliza", title: "Eliza", category: "character" as const, score: 300 },
+    ],
+    { query: "eliza" },
+  );
+  assert.equal(intent.groups[0]?.id, "current-work", "a verb row still leads");
+  assert.equal(pickDefaultOmnibarRow(agents.results)?.id, "agents");
+  assert.equal(
+    pickDefaultOmnibarRow([
+      agentsToggle,
+      { id: "ask-professor-mari", title: "Ask", category: "professor" as const, score: -1 },
+    ]),
+    null,
+    "a switch is never Enter's default row, and Mari is not picked over it",
+  );
+  assert.equal(
+    pickDefaultOmnibarRow([{ id: "ask-professor-mari", title: "Ask", category: "professor" as const, score: 500 }])?.id,
+    "ask-professor-mari",
+  );
+  const generation = {
+    id: "chat-tool:advanced-parameters:c1",
+    title: "Generation parameters",
+    category: "chat" as const,
+    score: 0,
+    aliases: ["temperature", "context size"],
+    action: { kind: "open-chat-tool", chatId: "c1", tool: "advanced-parameters" },
+  } as never;
+  assert.equal(typedChatToolResults([generation], "text size").length, 0, '"text size" is not "context size"');
+  assert.equal(typedChatToolResults([generation], "temp").length, 1);
+  assert.equal(typedChatToolResults([generation], "set temperature").length, 1);
+  const keyboard = readFileSync(
+    new URL("../../packages/client/src/components/layout/omnibar/omnibar-keyboard.ts", import.meta.url),
+    "utf8",
+  );
+  assert.ok(keyboard.includes("moveSelection(0)"), "Enter with no default row selects the first row");
+}

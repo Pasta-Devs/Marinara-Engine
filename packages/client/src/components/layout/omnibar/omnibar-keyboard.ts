@@ -54,6 +54,24 @@ export function changesSomething(result: Pick<RankedOmnibarResult, "id" | "categ
   return type === "choice";
 }
 
+/**
+ * The row Enter acts on before the user moves the selection. It never writes a setting: a switch or choice row is
+ * one arrow press away, but Enter on a plain query must go somewhere, not turn "Agents in this chat" off (QC panel 3
+ * p6-03). QC Nov 21 IA16: Professor Mari's row is only the pick when nothing else matched by name. Null when every
+ * real match writes; Enter then selects the first row instead of acting.
+ */
+export function pickDefaultOmnibarRow<
+  T extends Pick<RankedOmnibarResult, "id" | "category" | "control"> & { score?: number },
+>(results: readonly T[]): T | null {
+  const safe = results.filter((result) => !changesSomething(result));
+  const first = safe[0];
+  if (!first || first.id !== "ask-professor-mari") return first ?? null;
+  const strongMatch = safe.find((result) => result.id !== "ask-professor-mari" && (result.score ?? 0) >= 200);
+  if (strongMatch) return strongMatch;
+  // A real row listed above Mari that only writes: select nothing rather than send the search to her.
+  return results[0] === first ? first : null;
+}
+
 /** The search field's keys (arrows, Enter, Tab, Escape) and the dialog's focus trap. */
 export function createOmnibarKeyHandlers({
   resultsStale,
@@ -179,9 +197,11 @@ export function createOmnibarKeyHandlers({
       event.preventDefault();
       askMariAbout(resolveCurrentResult(activeResult));
     } else if (pane === "results" && event.key === "Enter" && !activeResult && query.trim()) {
-      // Nothing ranked at all, so Enter still reaches Mari by the one door.
       event.preventDefault();
-      askMariAbout(null);
+      // Only switches matched: Enter selects the first one, and a second Enter flips it (QC panel 3 p6-03).
+      if (results.some((result) => result.id !== "ask-professor-mari")) moveSelection(0);
+      // Nothing ranked at all, so Enter still reaches Mari by the one door.
+      else askMariAbout(null);
     } else if (
       pane === "results" &&
       event.key === "Enter" &&

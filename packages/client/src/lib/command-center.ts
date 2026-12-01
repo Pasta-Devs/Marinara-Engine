@@ -614,6 +614,9 @@ const CATEGORY_GROUP: Partial<Record<CommandCenterResultCategory, CommandCenterR
   professor: "navigation",
 };
 
+/** The open chat's own rows: they yield to a Top hit that matched better (see presentCommandCenterResults). */
+const CHAT_OWN_GROUPS: readonly CommandCenterResultGroupId[] = ["current-work", "chat-settings"];
+
 /** Prefix match or better: see the text scores in omnibar-search (exact 300+, prefix 200+). */
 const TOP_HIT_MIN_SCORE = 200;
 /**
@@ -671,7 +674,9 @@ function findTopHit<T extends CommandCenterPresentableResult>(
   const firstShown = COMMAND_CENTER_SEARCH_GROUP_ORDER.filter((id) => !NEVER_TOP_HIT.has(id))
     .map((id) => ranked.find((result) => groupOf(result) === id))
     .find(Boolean);
-  return firstShown === candidate ? null : candidate;
+  // The open chat's own rows render above every category, so with them listed the best match is not first yet.
+  const chatOwnListed = ranked.some((result) => CHAT_OWN_GROUPS.includes(groupOf(result)));
+  return firstShown === candidate && !chatOwnListed ? null : candidate;
 }
 
 export function presentCommandCenterResults<T extends CommandCenterPresentableResult>(
@@ -758,11 +763,25 @@ export function presentCommandCenterResults<T extends CommandCenterPresentableRe
   // feature row that only matched a word inside it ("checkpoint").
   const exactTopHit =
     topHit !== null && normalizeTextForMatch(topHit.title) === normalizeTextForMatch(options.query.trim());
-  const groupOrder = exactTopHit
-    ? baseGroupOrder.flatMap((id) =>
-        id === "features" ? (["top-hit", id] as const) : id === "top-hit" ? [] : [id],
-      )
+  const exactOrder = exactTopHit
+    ? baseGroupOrder.flatMap((id) => (id === "features" ? (["top-hit", id] as const) : id === "top-hit" ? [] : [id]))
     : baseGroupOrder;
+  // QC panel 3 (p6-03, p7-11): the open chat's own rows ("Agents in this chat", "This chat's settings") lead only
+  // when one of them matched better than the Top hit. Otherwise "agents" put the chat's agents switch above the
+  // Agents page and "settings" put Prompt Preset above Settings. Verb rows ("Remove Eliza from this chat") score
+  // above any title match, so they still lead.
+  const outranksTopHit = (id: CommandCenterResultGroupId) =>
+    (groups.get(id) ?? []).some((result) => (result.score ?? 0) > (topHit?.score ?? 0));
+  const yielding = new Set(topHit ? CHAT_OWN_GROUPS.filter((id) => groups.has(id) && !outranksTopHit(id)) : []);
+  const groupOrder = yielding.size
+    ? exactOrder.flatMap((id) =>
+        yielding.has(id)
+          ? []
+          : id === "top-hit"
+            ? (["top-hit", ...CHAT_OWN_GROUPS.filter((own) => yielding.has(own))] as const)
+            : [id],
+      )
+    : exactOrder;
   const presentedGroups = groupOrder.flatMap((id) => {
     const groupResults = groups.get(id);
     if (!groupResults) return [];
