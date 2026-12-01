@@ -42,6 +42,12 @@ function decodePreviewPersona(after: unknown) {
   } as StoredPersonaRow);
 }
 
+// persona.get returns the character shape (#10015 D1); read its fields flat, extensions and comment included.
+function cardView(output: unknown): Record<string, unknown> {
+  const row = output as { comment?: unknown; data: Record<string, unknown> & { extensions?: Record<string, unknown> } };
+  return { ...row.data, ...(row.data.extensions ?? {}), comment: row.comment };
+}
+
 const sidecarPath = (dir: string, id: string) => join(dir, "journal", "pending", `${id}.json`);
 
 async function withRenameFailure<T>(sourcePath: string, action: () => Promise<T>): Promise<T> {
@@ -113,19 +119,35 @@ try {
       const fetched = await mari.executeAction({ action: "persona.get", personaId: "created-persona" });
       assert.equal(fetched.ok, true, "the created persona is persisted");
       assert.deepEqual(JSON.parse(decodePreviewPersona(created.summary?.preview[0]?.after).cardFieldAlternatives), []);
-      assert.deepEqual((fetched.output as Record<string, unknown>).cardFieldAlternatives, []);
       const [stored] = await db.select().from(personas).where(eq(personas.id, "created-persona"));
+      // persona.get returns the card (#10015 D1); the storage defaults are checked on the flat view.
+      const fetchedView = stored ? (personaRowFromStored(stored) as unknown as Record<string, unknown>) : {};
+      assert.deepEqual(
+        (fetched.output as { data: { extensions: Record<string, unknown> } }).data.extensions.cardFieldAlternatives,
+        [],
+      );
       assert.equal(
         stored && personaRowFromStored(stored).cardFieldAlternatives,
         "[]",
         "alternatives use the JSON-text storage contract",
       );
-      assert.equal((fetched.output as Record<string, unknown>).summary, "", "a legacy create defaults summary");
-      assert.equal((fetched.output as Record<string, unknown>).mes_example, "", "a legacy create defaults dialogue");
+      assert.equal(fetchedView.summary, "", "a legacy create defaults summary");
+      assert.equal(fetchedView.mes_example, "", "a legacy create defaults dialogue");
       assert.equal(
-        (fetched.output as Record<string, unknown>).useCharacterSheetAsReference,
+        fetchedView.useCharacterSheetAsReference,
         "false",
         "the persona stores the required character-sheet reference default",
+      );
+      // The same defaults on the persona.get response, in its card shape.
+      const fetchedCard = (
+        fetched.output as { data: Record<string, unknown> & { extensions: Record<string, unknown> } }
+      ).data;
+      assert.equal(fetchedCard.summary, "", "persona.get shows the summary default");
+      assert.equal(fetchedCard.mes_example, "", "persona.get shows the dialogue default");
+      assert.equal(
+        fetchedCard.extensions.useCharacterSheetAsReference,
+        false,
+        "persona.get shows the character-sheet reference default (a boolean in the card)",
       );
 
       const authored = { summary: "A scientist's library summary.", mes_example: "{{user}}: Observe carefully." };
@@ -139,7 +161,8 @@ try {
       const authoredRead = await mari.executeAction({ action: "persona.get", personaId: "authored-persona" });
       assert.equal(authoredRead.ok, true);
       for (const [field, value] of Object.entries(authored)) {
-        assert.equal((authoredRead.output as Record<string, unknown>)[field], value, `${field} survives creation`);
+        const card = (authoredRead.output as { data: Record<string, unknown> }).data;
+        assert.equal(card[field], value, `${field} survives creation`);
       }
 
       const directCreate = await mari.executeAction({
@@ -155,7 +178,7 @@ try {
       const assertDirectFields = async () => {
         const result = await mari.executeAction({ action: "persona.get", personaId: "direct-fields-persona" });
         assert.equal(result.ok, true);
-        const row = result.output as Record<string, unknown>;
+        const row = (result.output as { data: Record<string, unknown> }).data;
         assert.equal(row.description, "Preserve this description.");
         for (const [field, value] of Object.entries(expectedFields)) {
           assert.equal(row[field], value, `${field} survives the Persona command`);
@@ -233,8 +256,9 @@ try {
       });
       assert.equal(besideName.ok, true, JSON.stringify(besideName));
       assert.match(JSON.stringify(besideName), /verified/, "read-back verifies the cleared aboutMe");
-      const afterBeside = (await mari.executeAction({ action: "persona.get", personaId: "direct-fields-persona" }))
-        .output as Record<string, unknown>;
+      const afterBeside = cardView(
+        (await mari.executeAction({ action: "persona.get", personaId: "direct-fields-persona" })).output,
+      );
       assert.equal(afterBeside.aboutMe, "");
       assert.equal(afterBeside.name, "Direct Fields Renamed");
       const loneClear = await mari.executeAction({
@@ -245,8 +269,9 @@ try {
         apply: true,
       });
       assert.equal(loneClear.ok, true);
-      const afterLone = (await mari.executeAction({ action: "persona.get", personaId: "direct-fields-persona" }))
-        .output as Record<string, unknown>;
+      const afterLone = cardView(
+        (await mari.executeAction({ action: "persona.get", personaId: "direct-fields-persona" })).output,
+      );
       assert.equal(afterLone.aboutMe, "Bio again.");
       assert.equal(afterLone.comment, "", "whitespace-only clears");
       const aloneEmpty = await mari.executeAction({
@@ -256,8 +281,9 @@ try {
         apply: true,
       });
       assert.equal(aloneEmpty.ok, true, "a lone empty aboutMe counts as a patch field");
-      const afterAlone = (await mari.executeAction({ action: "persona.get", personaId: "direct-fields-persona" }))
-        .output as Record<string, unknown>;
+      const afterAlone = cardView(
+        (await mari.executeAction({ action: "persona.get", personaId: "direct-fields-persona" })).output,
+      );
       assert.equal(afterAlone.aboutMe, "");
       await mari.executeAction({
         action: "persona.update",
@@ -265,8 +291,9 @@ try {
         patch: { name: "", description: "Still applied." },
         apply: true,
       });
-      const afterName = (await mari.executeAction({ action: "persona.get", personaId: "direct-fields-persona" }))
-        .output as Record<string, unknown>;
+      const afterName = cardView(
+        (await mari.executeAction({ action: "persona.get", personaId: "direct-fields-persona" })).output,
+      );
       assert.equal(afterName.name, "Direct Fields Renamed", 'name: "" is not applied');
       expectedFields.description = "Still applied.";
 
@@ -276,9 +303,9 @@ try {
       assert.equal(cliCreate.ok, true, "the CLI create also receives every required persona default");
       const cliRead = await mari.executeAction({ action: "persona.get", personaId: "cli-persona" });
       assert.equal(cliRead.ok, true);
-      assert.equal((cliRead.output as Record<string, unknown>).summary, "");
-      assert.equal((cliRead.output as Record<string, unknown>).mes_example, "");
-      assert.deepEqual((cliRead.output as Record<string, unknown>).cardFieldAlternatives, []);
+      assert.equal(cardView(cliRead.output).summary, "");
+      assert.equal(cardView(cliRead.output).mes_example, "");
+      assert.deepEqual(cardView(cliRead.output).cardFieldAlternatives, []);
 
       await mari.keepAppliedReview(reviewId);
       const renamed = await mari.executeAction({
@@ -293,8 +320,8 @@ try {
       await restarted.restoreAppliedReview(renamed.approval.id);
       const restored = await restarted.executeAction({ action: "persona.get", personaId: "created-persona" });
       assert.equal(restored.ok, true);
-      assert.equal((restored.output as Record<string, unknown>).name, "Created Persona");
-      assert.deepEqual((restored.output as Record<string, unknown>).cardFieldAlternatives, []);
+      assert.equal(cardView(restored.output).name, "Created Persona");
+      assert.deepEqual(cardView(restored.output).cardFieldAlternatives, []);
       const [restoredRow] = await db.select().from(personas).where(eq(personas.id, "created-persona"));
       assert.equal(
         restoredRow && personaRowFromStored(restoredRow).cardFieldAlternatives,

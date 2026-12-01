@@ -164,6 +164,20 @@ assert.equal(mariPatchFieldId("character", "publicFace"), "extensions.publicFace
 assert.equal(mariPatchFieldId("character", "public_face"), "extensions.publicFace");
 assert.equal(mariPatchFieldId("persona", "publicFace"), "publicFace");
 assert.equal(mariPatchFieldId("persona", "public_face"), "publicFace");
+// #10015 D1: persona.update takes the card shape too, so an extensions key names the same flat field.
+assert.equal(mariPatchFieldId("persona", "extensions.backstory"), "backstory");
+assert.equal(mariPatchFieldId("persona", "extensions.publicFace"), "publicFace");
+assert.equal(mariPatchFieldId("persona", "extensions.imageNegativeTags"), "imageNegativeTags");
+assert.equal(mariPatchFieldId("persona", "extensions.phoneticName"), "phoneticName");
+assert.equal(mariPatchFieldId("persona", "extensions.aboutMe"), null);
+assert.deepEqual(
+  mariWorkingFieldFromTool("app_data", {
+    action: "persona.update",
+    personaId: "p1",
+    patch: { extensions: { backstory: "Rain" } },
+  }),
+  { entityId: "p1", path: "backstory" },
+);
 // Finding 1: separators are dropped as on the server, so `persona_update` is no action.
 assert.equal(appDataAction("Personas.Update"), "persona.update");
 assert.equal(mariEditorKindForAction("Personas.Update"), "persona");
