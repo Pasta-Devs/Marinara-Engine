@@ -11,6 +11,7 @@ import {
   earlierDocksWidth,
   floatDockWidth,
   middleDockCap,
+  nearBeacon,
   middleResizeCap,
   middleSpare,
   otherDocksRoom,
@@ -167,6 +168,14 @@ export interface SnapFloatOptions {
     preview: (zone: SnapZone, gesture: ZoneGesture) => FloatRect | null;
     drop: (zone: SnapZone, gesture: ZoneGesture) => boolean;
   };
+  /**
+   * Its way home while it is held (#10047): the button found by `selector` lights up, and a drop near it calls
+   * `onDrop` instead of landing in a zone.
+   */
+  homeBeacon?: {
+    selector: string;
+    onDrop: () => void;
+  };
 }
 
 /** The press a zone target sees: `tornOff` while the window has just been pulled out of its panel by this press. */
@@ -235,6 +244,9 @@ const readDockContext = (dockId: string, zone: SnapZone | null, min: number) => 
   return dockContext(state.floatDocks, dockId, zone, sidebar, spare, min);
 };
 
+/** How far from its button a held panel counts as home (#10047): generous, so it is no needle's eye. */
+const HOME_BEACON_REACH_REM = 5;
+
 /** How far a docked panel moves in while Prof. Mari hovers its edge: she will squeeze in outside it (#10047). */
 const SQUEEZE_NUDGE_REM = 1.5;
 
@@ -268,6 +280,7 @@ export function useSnapFloat({
   startRect,
   tearOff,
   zoneTarget,
+  homeBeacon,
 }: SnapFloatOptions) {
   const [view, setView] = useState(readFloatView);
   // The outline of the zone a drag would drop it into, drawn under it. Moved by hand, never by React state.
@@ -548,6 +561,27 @@ export function useSnapFloat({
       }, SETTLE_MS);
       squeezed = { hosts, key };
     };
+    // The home beacon (#10047): its own top-bar button lights up once it moves, and brightens with the pointer near
+    // it. Like the top zone, it arms only once the pointer has been out of its reach: a panel torn off the sidebar
+    // starts right beside its button, and a short pull must not send it straight back.
+    const beaconReach = HOME_BEACON_REACH_REM * remPx;
+    let beacon: HTMLElement | null = null;
+    let homeArmed = false;
+    let home = false;
+    const goHome = (next: boolean) => {
+      home = next;
+      if (beacon) beacon.dataset.homeBeacon = next ? "near" : "armed";
+      // Held over home, the window fades, so the lit button shows through it.
+      if (!hostRef.current) return;
+      if (next) hostRef.current.dataset.snapFloatHoming = "";
+      else delete hostRef.current.dataset.snapFloatHoming;
+    };
+    const unlight = () => {
+      if (beacon) delete beacon.dataset.homeBeacon;
+      if (hostRef.current) delete hostRef.current.dataset.snapFloatHoming;
+      beacon = null;
+      home = false;
+    };
     // The top zone arms once the pointer has been below its band (snapZoneAt).
     let topArmed = startY > SNAP_EDGE_PX;
     track(
@@ -580,11 +614,22 @@ export function useSnapFloat({
           // Held, it lifts a little (CSS), so the zone outline under it shows at its edges.
           liveRef.current.moving = true;
           if (hostRef.current) hostRef.current.dataset.snapFloatMoving = "";
+          beacon = homeBeacon ? document.querySelector<HTMLElement>(homeBeacon.selector) : null;
+          if (beacon) beacon.dataset.homeBeacon = "armed";
         }
         moved = true;
         if (move.clientY > SNAP_EDGE_PX) topArmed = true;
         // The side zones are at the screen edge, docks or not: a window floats over the docks (#10047).
         target = snapZoneAt(move.clientX, move.clientY, view, topArmed);
+        // Measured per move: the top bar reflows when a dock is left or the sidebar closes under the drag.
+        const near =
+          beacon !== null && nearBeacon(move.clientX, move.clientY, beacon.getBoundingClientRect(), beaconReach);
+        if (!near) homeArmed = true;
+        if (near && homeArmed) {
+          if (!home) goHome(true);
+        } else if (home) goHome(false);
+        // Home wins over the zones: the full-screen zone shares the top band with it.
+        if (home) target = null;
         const claimed = target ? (zoneTarget?.preview(target, { tornOff: tearing }) ?? null) : null;
         // Read now: a tear-off closes the sidebar mid-drag, and the outline must match where it lands.
         const here = readDockContext(dockId, target, limits.minWidth);
@@ -623,6 +668,8 @@ export function useSnapFloat({
       },
       (last) => {
         squeeze([], null);
+        const homeward = home;
+        unlight();
         // Torn off by mistake: let go back near where it tore from, in the same press, and it goes home, springing
         // from where it was let go as if it had never torn.
         if (tearing && tearOff?.onReattach && Math.hypot(pulled.x, pulled.y) < tearPx) {
@@ -639,6 +686,11 @@ export function useSnapFloat({
               }
             }),
           );
+          return;
+        }
+        // Dropped at home it goes back to the sidebar, its free place left as it was.
+        if (homeward && homeBeacon) {
+          homeBeacon.onDrop();
           return;
         }
         if (target && zoneTarget?.drop(target, { tornOff: tearing })) return;
@@ -667,6 +719,7 @@ export function useSnapFloat({
       },
       () => {
         squeeze([], null);
+        unlight();
         // A cancelled drag out of a dock leaves it docked: the app gets its room back.
         const now = readPlace();
         if (moved && fromDock && activeRef.current && (now.zone === "left" || now.zone === "right")) {

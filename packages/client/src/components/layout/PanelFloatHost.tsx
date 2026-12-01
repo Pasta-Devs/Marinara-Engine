@@ -229,6 +229,11 @@ export function PanelFloatHost<L extends string>({
         return true;
       },
     },
+    // Held, its own top-bar button is its way home: dropped near it, it goes back to the sidebar (#10047).
+    homeBeacon: {
+      selector: `[data-component="TopBar"] [data-tour="panel-${id}"]`,
+      onDrop: () => useUIStore.getState().setPanelPresentation(id, "sidebar"),
+    },
   });
   const pullRef = useRef<HeaderPress>(float.onHeaderPointerDown);
   useLayoutEffect(() => {
