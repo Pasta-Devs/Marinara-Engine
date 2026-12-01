@@ -3,7 +3,7 @@
 // It pins what the routes return today, so a storage refactor underneath them (card rows instead of
 // the flat persona row) can be proven output-neutral: this file must pass unchanged before and after.
 // Every action is a REST request and every assertion reads a REST response, except the raw reads and
-// writes of `personas.data` / `personaCardVersions.data`, which pin the on-disk shape.
+// writes of the persona rows and their version rows, which pin the on-disk shape.
 // It deliberately imports none of the flat-row helpers (`persona-card-storage`, `persona-projector`,
 // the storage factory): those are the surface being refactored.
 import assert from "node:assert/strict";
@@ -11,7 +11,6 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { eq } from "../../../packages/server/src/db/file-query.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-persona-rest-characterization-"));
 const previousDataDir = process.env.DATA_DIR;
@@ -36,11 +35,13 @@ try {
   process.env.NODE_ENV = "test";
   process.env.MARINARA_LITE = "true";
 
-  const [{ buildApp }, { getDB }, { personas, personaCardVersions }] = await Promise.all([
-    import("../../../packages/server/src/app.js"),
-    import("../../../packages/server/src/db/connection.js"),
-    import("../../../packages/server/src/db/schema/index.js"),
-  ]);
+  const [{ buildApp }, { getDB }, { selectPersonaRow, selectPersonaVersionRows, updatePersonaRow }] = await Promise.all(
+    [
+      import("../../../packages/server/src/app.js"),
+      import("../../../packages/server/src/db/connection.js"),
+      import("../fixtures/persona-card-rows.js"),
+    ],
+  );
 
   app = await buildApp();
   await app.ready();
@@ -77,7 +78,7 @@ try {
   const getPersona = (id: string) => requestJson("GET", `/api/characters/personas/${id}`);
 
   async function rawStoredPersona(id: string) {
-    const [row] = await db.select().from(personas).where(eq(personas.id, id));
+    const row = await selectPersonaRow(db, id);
     assert.ok(row, `persona row ${id}`);
     return row;
   }
@@ -268,19 +269,17 @@ try {
   // 5. Duplicate (run here, while the source still carries every field)
   // ════════════════════════════════════════════════════════════════════
 
-  // The PATCH route nulls a sheet image id that is not in the persona's gallery, and nothing sets
-  // `isActive` any more, so both are written to the row directly to make the duplicate's resets observable.
+  // The PATCH route nulls a sheet image id that is not in the persona's gallery, so it is written to the row
+  // directly to make the duplicate's reset observable. Since storage format 12 (#10015) the card keeps no
+  // `isActive` (the active persona lives in settings), so a stored "true" is not projected.
   {
     const card = await rawCard(richId);
     card.extensions.characterSheetImageId = "sheet-image-1";
     card.extensions.useCharacterSheetAsReference = true;
-    await db
-      .update(personas)
-      .set({ data: JSON.stringify(card), isActive: "true" })
-      .where(eq(personas.id, richId));
+    await updatePersonaRow(db, richId, { data: JSON.stringify(card), isActive: "true" });
   }
-  rich = { ...rich, characterSheetImageId: "sheet-image-1", useCharacterSheetAsReference: true, isActive: true };
-  assertPersona(await getPersona(richId), rich, "raw sheet-image and isActive values are projected");
+  rich = { ...rich, characterSheetImageId: "sheet-image-1", useCharacterSheetAsReference: true, isActive: false };
+  assertPersona(await getPersona(richId), rich, "raw sheet-image values are projected; isActive is always false");
 
   const duplicated = await requestJson("POST", `/api/characters/personas/${richId}/duplicate`, {});
   assert.notEqual(duplicated.id, richId);
@@ -562,17 +561,18 @@ try {
     },
   ]);
 
-  // The stored snapshot row (the database row the file store persists) holds the flat PersonaCardSnapshot JSON:
-  // this row shape must not change. The on-disk migration is pinned in persona-card-migration.
+  // The stored version row (the database row the file store persists) is a `character_card_versions` row
+  // keyed by the persona id, and its `data` is the persona's card: the flat snapshot above is only how the
+  // routes answer it (pinned through the versions list). The on-disk migration is pinned in persona-card-migration.
   {
-    const rows = await db.select().from(personaCardVersions).where(eq(personaCardVersions.personaId, versionedId));
+    const rows = await selectPersonaVersionRows(db, versionedId);
     assert.equal(rows.length, 1);
     const row = rows[0]!;
     assert.deepEqual(
       { ...row, data: "<data>" },
       {
         id: savedV1Id,
-        personaId: versionedId,
+        characterId: versionedId,
         data: "<data>",
         comment: "First comment",
         avatarPath: null,
@@ -584,17 +584,10 @@ try {
     );
     assert.equal(typeof row.data, "string");
     const stored = JSON.parse(row.data) as Json;
-    assert.deepEqual(stored, snapshotV1, "the stored snapshot is the flat persona snapshot");
-    assert.deepEqual(Object.keys(stored).sort(), Object.keys(snapshotV1).sort());
-    for (const [key, value] of Object.entries(stored)) {
-      assert.equal(typeof value, "string", `stored snapshot field ${key} is a string`);
-    }
-    assert.deepEqual(JSON.parse(stored.personaStats), {
-      enabled: true,
-      bars: [richBars[0]],
-      rpgStats: richRpgStats,
-    });
-    assert.equal("extensions" in stored, false, "the stored snapshot is not a character card");
+    assert.equal(stored.name, "Versioned Persona");
+    assert.equal(stored.description, "Description v1");
+    assert.equal(typeof stored.extensions, "object", "the stored version is a character card");
+    assert.equal("personaStats" in stored, false, "the flat persona fields live in the card extensions");
   }
 
   // An explicit personaVersion is used as given, and the version labels come from the request.
@@ -786,10 +779,7 @@ try {
     [{ id: `current:${versionedId}`, version: "1.0", source: "current", revision: 1, isCurrent: true }],
     "after a reset only the current entry is left",
   );
-  assert.equal(
-    (await db.select().from(personaCardVersions).where(eq(personaCardVersions.personaId, versionedId))).length,
-    0,
-  );
+  assert.equal((await selectPersonaVersionRows(db, versionedId)).length, 0);
   await request("POST", `${versionsUrl("no-such-persona")}/reset`, 404, {});
   await request("GET", versionsUrl("no-such-persona"), 404);
 
@@ -802,10 +792,7 @@ try {
     card.extensions.someForeignKey = { a: 1 };
     card.first_mes = "Kept greeting";
     card.alternate_greetings = ["Kept alternate"];
-    await db
-      .update(personas)
-      .set({ data: JSON.stringify(card) })
-      .where(eq(personas.id, minimalId));
+    await updatePersonaRow(db, minimalId, { data: JSON.stringify(card) });
 
     assertPersona(
       await patchPersona(minimalId, { description: "Patched through REST" }),

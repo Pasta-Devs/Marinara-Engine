@@ -17,7 +17,7 @@ import {
 import type { DB } from "../../db/connection.js";
 import { readGalleryTagPayload } from "../image/gallery-tag-payload.js";
 import { inArray } from "../../db/file-query.js";
-import { characters, chats, personas } from "../../db/schema/index.js";
+import { characters, chats } from "../../db/schema/index.js";
 import {
   canReparentFolder,
   unassignCardFieldAlternatives,
@@ -164,7 +164,7 @@ function readLinkIds(ids: unknown, legacyId: unknown): string[] {
 }
 
 /** The given IDs that name a row of `table` on this install, in their original order. */
-async function keepLocalIds(db: DB, table: typeof characters | typeof personas | typeof chats, ids: string[]) {
+async function keepLocalIds(db: DB, table: typeof characters | typeof chats, ids: string[]) {
   if (ids.length === 0) return [];
   const rows = await db.select({ id: table.id }).from(table).where(inArray(table.id, ids));
   const local = new Set(rows.map((row) => row.id));
@@ -826,7 +826,8 @@ async function importLorebookPayload(data: unknown, db: DB) {
   const legacyChatId = typeof lb.chatId === "string" ? lb.chatId : null;
   const [characterIds, personaIds, localChatIds] = await Promise.all([
     keepLocalIds(db, characters, readLinkIds(lb.characterIds, lb.characterId)),
-    keepLocalIds(db, personas, readLinkIds(lb.personaIds, lb.personaId)),
+    // Personas are cards in `characters` since storage format 12 (#10015).
+    keepLocalIds(db, characters, readLinkIds(lb.personaIds, lb.personaId)),
     keepLocalIds(db, chats, legacyChatId ? [...scope.chatIds, legacyChatId] : scope.chatIds),
   ]);
   const scopeChatIds = scope.chatIds.filter((chatId) => localChatIds.includes(chatId));

@@ -756,9 +756,14 @@ public class MainActivity extends Activity {
             if (!error.startsWith("storage-") || message.isEmpty()) return null;
             // The blocked server keeps the port until it is stopped, and Install / Start doesn't
             // replace a running server, so the user has to end the old session first.
-            String advice = "storage-format-too-new".equals(error)
-                    ? "Your data is newer than this version of Marinara Engine. Install the newest APK, exit the Marinara session in Termux, then tap Install / Start Marinara. Your data was not changed."
-                    : "Marinara Engine needs more free space to update your data. Free up space, exit the Marinara session in Termux, then tap Install / Start Marinara. Your data is safe.";
+            String advice;
+            if ("storage-format-too-new".equals(error)) {
+                advice = "Your data is newer than this version of Marinara Engine. Install the newest APK, exit the Marinara session in Termux, then tap Install / Start Marinara. Your data was not changed.";
+            } else if ("storage-migration-id-collision".equals(error)) {
+                advice = "A persona and a character share an id, so your personas can't move into the character library yet. Your data was not changed. Exit the Marinara session in Termux, install the APK you updated from, and follow the steps below there.";
+            } else {
+                advice = "Marinara Engine needs more free space to update your data. Free up space, exit the Marinara session in Termux, then tap Install / Start Marinara. Your data is safe.";
+            }
             return advice + "\n\n" + message;
         } catch (Exception error) {
             return null;
