@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
+import { mock } from "node:test";
 
 const directory = mkdtempSync(join(tmpdir(), "marinara-image-format-"));
 process.env.DATA_DIR = directory;
@@ -20,19 +21,26 @@ const { backgroundsRoutes } = await import("../../../packages/server/src/routes/
 const { charactersRoutes } = await import("../../../packages/server/src/routes/characters.routes.js");
 const { galleryRoutes } = await import("../../../packages/server/src/routes/gallery.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { createCharacterGalleryStorage } =
+  await import("../../../packages/server/src/services/storage/character-gallery.storage.js");
+const { createPersonaGalleryStorage } =
+  await import("../../../packages/server/src/services/storage/persona-gallery.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createGalleryStorage } = await import("../../../packages/server/src/services/storage/gallery.storage.js");
 const { createCapabilityIntegrationHost } =
   await import("../../../packages/server/src/services/capability-packages/capability-integrations.service.js");
 const { getSharp } = await import("../../../packages/server/src/services/image/sharp-runtime.js");
-const { generateImage, saveImageToDisk, stageImageToDisk } =
+const { generateAndSaveGalleryImage, generateImage, saveImageToDisk, stageImageToDisk } =
   await import("../../../packages/server/src/services/image/image-generation.js");
 const { applyGeneratedImageFormatUiSettingsValue, formatGeneratedImageForStorage } =
   await import("../../../packages/server/src/services/image/generated-image-format.js");
 const { generateBackground, generateChatBackground, generateSceneIllustration } =
   await import("../../../packages/server/src/services/game/game-asset-generation.js");
 const { buildAssetManifest } = await import("../../../packages/server/src/services/game/asset-manifest.service.js");
+const { logger } = await import("../../../packages/server/src/lib/logger.js");
+const { buildChatImageGenerationRecord, characterDataSchema } = await import("../../../packages/shared/dist/index.js");
 
 const sharp = await getSharp();
 const pixels = Buffer.alloc(64 * 64 * 4);
@@ -120,17 +128,21 @@ try {
   assert.deepEqual([native.width, native.height], [64, 64]);
   assert.equal(native.base64, providerImage);
 
-  const compatible = await generateImage(
-    "gemini_image",
-    `${geminiBase}/v1`,
-    "fixture-key",
-    "gemini_image",
-    geminiInput,
-  );
-  assert.equal(geminiRequests[1]?.path, "/v1/chat/completions");
-  assert.match(JSON.stringify(geminiRequests[1]?.body.messages), /16:9/);
-  assert.deepEqual([compatible.width, compatible.height], [64, 64]);
-  assert.equal(compatible.base64, providerImage);
+  const warn = mock.method(logger, "warn");
+  try {
+    const compatible = await generateImage("gemini_image", `${geminiBase}/v1`, "fixture-key", "gemini_image", {
+      ...geminiInput,
+      debugMode: true,
+    });
+    assert.equal(geminiRequests[1]?.path, "/v1/chat/completions");
+    assert.match(JSON.stringify(geminiRequests[1]?.body.messages), /16:9/);
+    const payloadLog = warn.mock.calls.find(({ arguments: [message] }) => String(message).includes("chat-completions"));
+    assert.match(String(payloadLog?.arguments[1]), /a teapot[\s\S]*Compose the image in a 16:9 aspect ratio/);
+    assert.deepEqual([compatible.width, compatible.height], [64, 64]);
+    assert.equal(compatible.base64, providerImage);
+  } finally {
+    warn.mock.restore();
+  }
   const custom = await generateImage("gemini_image", nativeEndpoint, "fixture-key", "gemini_image", {
     ...geminiInput,
     model: "gemini-3-pro-image",
@@ -151,6 +163,20 @@ try {
     imageConfig: { aspectRatio: "1:1", imageSize: "2K" },
   });
   assert.deepEqual([custom.width, custom.height], [64, 64], "explicit provider sizing keeps the provider's canvas");
+
+  for (const model of ["models/gemini-3.1-flash-image", " models/gemini-3.1-flash-image "]) {
+    await generateImage("gemini_image", nativeEndpoint, "fixture-key", "gemini_image", {
+      ...geminiInput,
+      model,
+      width: 512,
+      height: 2048,
+    });
+    assert.equal(geminiRequests.at(-1)?.path, "/v1beta/models/gemini-3.1-flash-image:generateContent");
+    assert.deepEqual(geminiRequests.at(-1)?.body.generationConfig, {
+      responseModalities: ["IMAGE", "TEXT"],
+      imageConfig: { aspectRatio: "1:4", imageSize: "2K" },
+    });
+  }
 
   const imageConnection = await createConnectionsStorage(db).create({
     name: "Image dimensions fixture",
@@ -266,6 +292,33 @@ try {
   assert.equal(oversizedAvatar.json().code, "IMAGE_FILE_OUTPUT_REQUIRED");
   assert.equal(generations, beforeAvatar4K, "the inline avatar route must refuse 4K before making a request");
 
+  const characters = createCharactersStorage(db);
+  const character = await characters.create(characterDataSchema.parse({ name: "4K character" }));
+  const persona = await characters.createPersona({ persona: { name: "4K persona", description: "" } });
+  assert.ok(character && persona);
+  const entityImage = {
+    filePath: geminiImage.filePath,
+    prompt: "A saved 4K image",
+    generation: buildChatImageGenerationRecord({
+      prompt: "A saved 4K image",
+      connectionId: native4KConnection.id,
+      requestSize: { width: 3840, height: 2160 },
+    }),
+  };
+  const characterImage = await createCharacterGalleryStorage(db).create({ characterId: character.id, ...entityImage });
+  const personaImage = await createPersonaGalleryStorage(db).create({ personaId: persona.id, ...entityImage });
+  assert.ok(characterImage && personaImage);
+  for (const url of [
+    `/characters/${character.id}/gallery/${characterImage.id}/regenerate`,
+    `/characters/personas/${persona.id}/gallery/${personaImage.id}/regenerate`,
+  ]) {
+    const response = await app.inject({ method: "POST", url, payload: { prompt: "Regenerate 4K" } });
+    assert.equal(response.statusCode, 400, response.body);
+    assert.equal(response.json().code, "IMAGE_FILE_OUTPUT_REQUIRED");
+    assert.match(response.json().error, /original chat gallery.*new 2K image/);
+  }
+  assert.equal(generations, beforeAvatar4K, "entity gallery rejection must happen before submission");
+
   const updated = await app.inject({
     method: "PUT",
     url: "/app-settings/ui",
@@ -274,6 +327,28 @@ try {
     },
   });
   assert.equal(updated.statusCode, 200, updated.body);
+  const controller = new AbortController();
+  const reason = new Error("cancelled during inline formatting");
+  const toBuffer = sharp.prototype.toBuffer;
+  const encoder = mock.method(sharp.prototype, "toBuffer", function (this: ReturnType<typeof sharp>) {
+    controller.abort(reason);
+    return Reflect.apply(toBuffer, this, []);
+  });
+  try {
+    await assert.rejects(
+      generateAndSaveGalleryImage("cancelled-inline", "openai", `${geminiBase}/v1`, "fixture-key", "openai", {
+        model: "gpt-image-1",
+        prompt: "an image cancelled during conversion",
+        allowLocalUrls: true,
+        signal: controller.signal,
+      }),
+      reason,
+    );
+    assert.equal(encoder.mock.callCount(), 1);
+    assert.equal(existsSync(join(directory, "gallery", "cancelled-inline")), false);
+  } finally {
+    encoder.mock.restore();
+  }
   const converted = await generate();
   assert.equal(converted.mimeType, "image/webp");
   assert.equal(converted.ext, "webp");

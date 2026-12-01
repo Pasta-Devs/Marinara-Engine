@@ -14,7 +14,13 @@ const server = createServer(async (request, response) => {
   requests.push({ path: request.url ?? "", body: JSON.parse(Buffer.concat(chunks).toString()) });
   response.setHeader("content-type", "application/json");
   if (requests.at(-1)?.body.model === "google/gemini-3.1-flash-image") {
-    response.end(JSON.stringify({ choices: [{ message: { images: [{ url: `data:image/png;base64,${png}` }] } }] }));
+    if (request.url === "/api/v1/chat/completions") {
+      response.end(JSON.stringify({ choices: [{ message: { images: [{ url: `data:image/png;base64,${png}` }] } }] }));
+    } else {
+      response
+        .writeHead(404)
+        .end(JSON.stringify({ error: { message: "Gemini fixture accepts only chat completions" } }));
+    }
   } else if (request.url?.endsWith("/images") && !imagesFail) {
     response.end(JSON.stringify({ data: [{ b64_json: png }] }));
   } else {
@@ -33,7 +39,10 @@ try {
     height: 2048,
     allowLocalUrls: true,
   });
-  assert.equal(requests[0]?.path, "/api/v1/chat/completions");
+  assert.deepEqual(
+    requests.map(({ path }) => path),
+    ["/api/v1/chat/completions"],
+  );
   assert.deepEqual(requests[0]?.body.image_config, { aspect_ratio: "1:4", image_size: "2K" });
 
   requests.length = 0;
@@ -45,6 +54,10 @@ try {
     allowLocalUrls: true,
     imageDefaults: { service: "api", version: 1, seed: -1, customParameters: { image_config: { image_size: "4K" } } },
   });
+  assert.deepEqual(
+    requests.map(({ path }) => path),
+    ["/api/v1/chat/completions"],
+  );
   assert.deepEqual(requests[0]?.body.image_config, { aspect_ratio: "16:9", image_size: "4K" });
 
   const generate = (model: string) =>

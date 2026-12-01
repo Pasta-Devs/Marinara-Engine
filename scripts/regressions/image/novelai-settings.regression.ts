@@ -590,6 +590,10 @@ try {
   const oversizedParams = capturedPayloads.at(-1)!.parameters as Record<string, unknown>;
   assert.deepEqual([oversizedParams.width, oversizedParams.height], [boundedCanvas.width, boundedCanvas.height]);
   assert.ok(boundedCanvas.width * boundedCanvas.height <= 1024 * 1024);
+  assert.ok(
+    Math.abs(boundedCanvas.height - (boundedCanvas.width * 9) / 16) <= 64,
+    "the clamped canvas stays near 16:9",
+  );
 
   // Without seedOverride, connection customParameters.parameters.seed still applies cleanly.
   const customSeedOnlyRes = await generateImage("novelai", "https://image.novelai.net", "synthetic", "novelai", {

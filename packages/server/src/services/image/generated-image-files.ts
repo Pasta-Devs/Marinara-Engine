@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, open, readdir, rename, rm, stat } from "node:fs/promises";
+import { mkdir, open, readdir, rename, rm, stat, type FileHandle } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { ImageGenResult, SaveImageToDiskOptions } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
@@ -36,16 +36,18 @@ export async function sweepAbandonedGeneratedImages(): Promise<void> {
       if (pid === process.pid) {
         // Container restarts can give the next server the same PID.
         const file = await stat(path).catch(() => null);
-        if (file && file.mtimeMs < PROCESS_STARTED_AT) await rm(path, { force: true });
-        continue;
-      }
-      try {
-        process.kill(pid, 0);
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === "ESRCH") {
-          await rm(path, { force: true });
+        if (!file || file.mtimeMs >= PROCESS_STARTED_AT) continue;
+      } else {
+        try {
+          process.kill(pid, 0);
+          continue;
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== "ESRCH") continue;
         }
       }
+      await rm(path, { force: true }).catch((error: unknown) => {
+        logger.warn(error, "[image-gen] Could not remove an abandoned generated image");
+      });
     }
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
@@ -54,32 +56,44 @@ export async function sweepAbandonedGeneratedImages(): Promise<void> {
   }
 }
 
+async function readImageBytes(file: FileHandle, length: number, position: number): Promise<Buffer> {
+  const buffer = Buffer.alloc(length);
+  let offset = 0;
+  while (offset < length) {
+    const { bytesRead } = await file.read(buffer, offset, length - offset, position + offset);
+    if (!bytesRead) break;
+    offset += bytesRead;
+  }
+  return buffer.subarray(0, offset);
+}
+
 async function inspectImageFile(path: string) {
   const file = await open(path, "r");
-  let header: Buffer;
   let image: ReturnType<typeof isAllowedImageBuffer>;
+  let dimensions: ReturnType<typeof readImageDimensionsFromBuffer>;
   try {
     const { size } = await file.stat();
     if (size > MAX_FILE_IMAGE_BYTES) throw new Error("Generated image exceeds the file size limit");
     // Common raster formats have their dimensions near the beginning. Never fall back to reading the whole file.
-    const buffer = Buffer.alloc(Math.min(size, 1024 * 1024));
-    const { bytesRead } = await file.read(buffer, 0, buffer.length, 0);
-    header = buffer.subarray(0, bytesRead);
+    const header = await readImageBytes(file, Math.min(size, 1024 * 1024), 0);
     image = isAllowedImageBuffer(header);
     if (!image) throw new Error("Generated file is not a supported image");
     if (image.ext === "png") {
-      const end = Buffer.alloc(12);
-      if (size >= end.length) await file.read(end, 0, end.length, size - end.length);
+      const end = size >= 12 ? await readImageBytes(file, 12, size - 12) : Buffer.alloc(0);
       if (header.toString("ascii", 12, 16) !== "IHDR" || !end.equals(Buffer.from("0000000049454e44ae426082", "hex"))) {
         throw new Error("Generated PNG file is incomplete");
       }
+    } else if (image.ext === "jpg") {
+      const end = await readImageBytes(file, 2, size - 2);
+      if (end[0] !== 0xff || end[1] !== 0xd9) throw new Error("Generated JPEG file is incomplete");
     } else if (image.ext === "webp" && header.readUInt32LE(4) + 8 !== size) {
       throw new Error("Generated WebP file is incomplete");
     }
+    dimensions = readImageDimensionsFromBuffer(header, size);
+    if (image.ext === "webp" && !dimensions) throw new Error("Generated WebP file is incomplete or invalid");
   } finally {
     await file.close();
   }
-  let dimensions = readImageDimensionsFromBuffer(header);
   if (!dimensions) {
     const sharp = await getSharp();
     const metadata = await sharp?.(path, { limitInputPixels: MAX_FILE_IMAGE_PIXELS }).metadata();

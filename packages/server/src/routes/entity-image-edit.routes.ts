@@ -23,7 +23,12 @@ import { createPersonaGalleryStorage } from "../services/storage/persona-gallery
 import { createGalleryStorage } from "../services/storage/gallery.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { resolveStoredGalleryFile, withGalleryFileLifecycleLock } from "../services/image/gallery-file-lifecycle.js";
-import { generateImage, NovelAiEditInputError, readNovelAiPngSeed } from "../services/image/image-generation.js";
+import {
+  generateImage,
+  ImageFileOutputRequiredError,
+  NovelAiEditInputError,
+  readNovelAiPngSeed,
+} from "../services/image/image-generation.js";
 import {
   resolveConnectionImageDefaults,
   resolveConnectionImageQuality,
@@ -373,6 +378,12 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
         } catch (error) {
           if (savedPath) await unlink(savedPath).catch(() => undefined);
           if (error instanceof NovelAiEditInputError) return reply.status(400).send({ error: error.message });
+          if (error instanceof ImageFileOutputRequiredError) {
+            return reply.status(400).send({
+              code: error.code,
+              error: "Regenerate native Gemini 4K images from the original chat gallery, or generate a new 2K image.",
+            });
+          }
           logger.warn(error, "Entity image regeneration failed for %s %s", kind, entity.id);
           return reply
             .status(502)

@@ -353,6 +353,7 @@ export async function generateAndSaveGalleryImage(
       return result;
     }
     const { base64, ...image } = result;
+    request.signal?.throwIfAborted();
     return { ...image, filePath: saveImageToDisk(chatId, base64, image.ext, options) };
   } catch (error) {
     if (target.savedPath) {
@@ -1545,14 +1546,18 @@ function imagePayloadForLog(payload: unknown) {
   });
 }
 
-function withImageCustomParameters(request: ImageGenRequest, body: Record<string, unknown>): Record<string, unknown> {
+function withImageCustomParameters(
+  request: ImageGenRequest,
+  body: Record<string, unknown>,
+  debugMessage?: string,
+): Record<string, unknown> {
   const custom = request.imageDefaults?.customParameters;
-  if (!custom || !Object.keys(custom).length) return body;
   // Request-body fields only: never spread these into fetch options or headers.
-  const merged = { ...body, ...custom };
+  const merged = custom && Object.keys(custom).length ? { ...body, ...custom } : body;
+  if (merged === body && !debugMessage) return body;
   logDebugOverride(
     request.debugMode === true,
-    "[debug/image] final custom request payload:\n%s",
+    debugMessage ?? "[debug/image] final custom request payload:\n%s",
     imagePayloadForLog(merged),
   );
   return merged;
@@ -4579,13 +4584,13 @@ function geminiNativeImageEndpoint(baseUrl: string, request: ImageGenRequest) {
   url.pathname = `${root}/models/${encodeURIComponent(model)}:generateContent`;
   url.search = "";
   url.hash = "";
-  return { url, compatibilityFallback: linkApi && !explicit && !nativeBase };
+  return { url, model, compatibilityFallback: linkApi && !explicit && !nativeBase };
 }
 
 function prepareGeminiNativeRequest(baseUrl: string, request: ImageGenRequest) {
   const endpoint = geminiNativeImageEndpoint(baseUrl, request);
   if (!endpoint) return null;
-  const aspectRatio = imageAspectRatio(request.model ?? "", request.width, request.height);
+  const aspectRatio = imageAspectRatio(endpoint.model, request.width, request.height);
   const {
     generationConfig: camelConfig,
     generation_config: snakeConfig,
@@ -4599,7 +4604,7 @@ function prepareGeminiNativeRequest(baseUrl: string, request: ImageGenRequest) {
     ...customConfig,
     imageConfig: {
       ...(aspectRatio && customImage.aspect_ratio === undefined ? { aspectRatio } : {}),
-      ...(aspectRatio && customImage.image_size === undefined && geminiImageSupportsTiers(request.model ?? "")
+      ...(aspectRatio && customImage.image_size === undefined && geminiImageSupportsTiers(endpoint.model)
         ? { imageSize: requestedImageTier(request.width, request.height) }
         : {}),
       ...customImage,
@@ -4722,12 +4727,16 @@ async function generateViaChatCompletions(
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify(
-        withImageCustomParameters(request, {
-          model: request.model || "nai-diffusion-4-5-full",
-          messages: [{ role: "user", content: messageContent }],
-          stream: false,
-          temperature: 0.7,
-        }),
+        withImageCustomParameters(
+          request,
+          {
+            model: request.model || "nai-diffusion-4-5-full",
+            messages: [{ role: "user", content: messageContent }],
+            stream: false,
+            temperature: 0.7,
+          },
+          "[debug/image/chat-completions] final request payload:\n%s",
+        ),
       ),
       signal: imageRequestSignal(request),
     },

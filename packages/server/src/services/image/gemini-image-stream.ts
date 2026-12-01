@@ -35,7 +35,7 @@ export function findGeminiImageData(
 }
 
 /** Decode complete quartets as they arrive, leaving any padding for the end of the JSON string. */
-function base64File(file: FileHandle, accountBytes: (count: number) => void) {
+function base64File(file: FileHandle, accountBytes: (count: number) => boolean) {
   let tail = "";
   return async (value: string, final = false) => {
     const data = tail + value;
@@ -55,7 +55,7 @@ function base64File(file: FileHandle, accountBytes: (count: number) => void) {
       }
     }
     const block = Buffer.from(data.slice(0, complete), "base64");
-    accountBytes(block.length + (remainder?.length ?? 0));
+    if (!accountBytes(block.length + (remainder?.length ?? 0))) return;
     if (block.length) await file.writeFile(block);
     if (remainder?.length) await file.writeFile(remainder);
   };
@@ -71,14 +71,11 @@ export async function streamGeminiImage(
   stagePath: () => string,
   signal: AbortSignal,
 ): Promise<string> {
-  const paths = new Map<string, string>();
+  const files = new Map<string, { path: string; bytes: number }>();
   const inlineObjects: boolean[] = [];
   const utf8 = new TextDecoder("utf-8", { fatal: true });
   const stringSpecial = /["\\\u0000-\u001f]/g;
   let metadata = "";
-  let decodedBytes = 0;
-  let partStart = 0;
-  let currentToken = "";
   let parts = 0;
   let file: FileHandle | undefined;
   let writeBase64: ReturnType<typeof base64File> | undefined;
@@ -93,12 +90,6 @@ export async function streamGeminiImage(
       throw new Error("Gemini image response metadata is too large");
     metadata += segment;
   };
-  const accountBytes = (count: number) => {
-    decodedBytes += count;
-    if (decodedBytes > MAX_FILE_IMAGE_BYTES)
-      throw new Error("Gemini image response exceeds the decoded image size limit");
-  };
-
   const scan = async (chunk: string) => {
     let copyFrom = 0;
     let encoded = "";
@@ -127,7 +118,6 @@ export async function streamGeminiImage(
         if (next[0] !== '"') throw new SyntaxError("Invalid JSON string in Gemini image response");
         if (writeBase64) {
           await writeBase64(encoded, true);
-          if (decodedBytes === partStart) paths.delete(currentToken);
           await file!.close();
           file = undefined;
           writeBase64 = undefined;
@@ -156,13 +146,13 @@ export async function streamGeminiImage(
         if (property === "data" && inlineObjects.at(-1)) {
           if (parts >= MAX_INLINE_PARTS) throw new Error("Too many inline parts in Gemini image response");
           append(chunk.slice(copyFrom, index));
-          currentToken = String(parts++);
-          partStart = decodedBytes;
-          const path = stagePath();
-          paths.set(currentToken, path);
-          append(JSON.stringify(currentToken));
-          file = await open(path, "wx");
-          writeBase64 = base64File(file, accountBytes);
+          const token = String(parts++);
+          const part = { path: stagePath(), bytes: 0 };
+          files.set(token, part);
+          append(JSON.stringify(token));
+          file = await open(part.path, "wx");
+          // A part's thought flag can follow the data. Limit its disk use and decide after parsing.
+          writeBase64 = base64File(file, (count) => (part.bytes += count) <= MAX_FILE_IMAGE_BYTES);
         } else if (UNUSED_PART_STRINGS.has(property)) {
           append(chunk.slice(copyFrom, index));
           append('""');
@@ -204,9 +194,11 @@ export async function streamGeminiImage(
     if (writeBase64) throw new Error("Incomplete inline image in Gemini response");
     if (skipString) throw new SyntaxError("Incomplete JSON string in Gemini image response");
     const result = JSON.parse(metadata) as GeminiImageResponse | null;
-    const path = paths.get(findGeminiImageData(result, (token) => paths.has(token)) ?? "");
-    if (!path) throw new Error("No image data in Gemini response");
-    return path;
+    const selected = files.get(findGeminiImageData(result, (token) => Boolean(files.get(token)?.bytes)) ?? "");
+    if (!selected) throw new Error("No image data in Gemini response");
+    if (selected.bytes > MAX_FILE_IMAGE_BYTES)
+      throw new Error("Gemini image response exceeds the decoded image size limit");
+    return selected.path;
   } finally {
     signal.removeEventListener("abort", onAbort);
     await reader.cancel().catch(() => undefined);

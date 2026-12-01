@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { randomFillSync } from "node:crypto";
 import { once } from "node:events";
-import { mkdir, mkdtemp, readFile, readdir, rm, utimes, writeFile } from "node:fs/promises";
+import fs, { mkdir, mkdtemp, readFile, readdir, rm, utimes, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { createRequire } from "node:module";
+import { createRequire, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { mock } from "node:test";
 import { gzipSync } from "node:zlib";
 
 const directory = await mkdtemp(join(tmpdir(), "marinara-gemini-stream-"));
@@ -386,32 +387,111 @@ try {
     const file = await streamGeminiImage(body, files.stagePath, AbortSignal.timeout(5000));
     assert.deepEqual(await readFile(file), smallPng.subarray(0, 32));
   });
-  await withGeneratedImageFiles(async ({ stagePath }) => {
-    let remaining = MAX_FILE_IMAGE_BYTES;
+  // Put the thought flag after the oversized data so the parser has to defer the selection.
+  const oversizedPartResponse = (thought: boolean) => {
+    let remaining = MAX_FILE_IMAGE_BYTES + 1;
     const block = Buffer.from("A".repeat(64 * 1024));
-    const body = new ReadableStream<Uint8Array>({
+    return new ReadableStream<Uint8Array>({
       start(stream) {
-        stream.enqueue(Buffer.from('{"inlineData":{"data":"'));
+        stream.enqueue(Buffer.from('{"candidates":[{"content":{"parts":[{"inlineData":{"data":"'));
       },
       pull(stream) {
-        stream.enqueue(block);
-        remaining -= (block.length / 4) * 3;
-        if (remaining < 0) stream.close();
+        if (remaining > 0) {
+          stream.enqueue(block);
+          remaining -= (block.length / 4) * 3;
+          return;
+        }
+        stream.enqueue(
+          Buffer.from(
+            `","mimeType":"image/png"},"thought":${thought}},{"inlineData":{"data":"AQ==","mimeType":"image/png"}}]}}]}`,
+          ),
+        );
+        stream.close();
       },
     });
-    await assert.rejects(streamGeminiImage(body, stagePath, AbortSignal.timeout(15000)), /decoded image size limit/);
+  };
+  await withGeneratedImageFiles(async ({ stagePath }) => {
+    const accepted = await streamGeminiImage(oversizedPartResponse(true), stagePath, AbortSignal.timeout(15000));
+    assert.deepEqual(await readFile(accepted), Buffer.from([1]));
+    await assert.rejects(
+      streamGeminiImage(oversizedPartResponse(false), stagePath, AbortSignal.timeout(15000)),
+      /decoded image size limit/,
+    );
   });
+  assert.deepEqual(await readdir(staging), []);
+
+  const stageAndSave = (bytes: Buffer) =>
+    withGeneratedImageFiles(async ({ stagePath, save }) => {
+      const path = stagePath();
+      await writeFile(path, bytes);
+      return save(path, "format-validation", {}, AbortSignal.timeout(5000), true);
+    });
+  const smallRgb = { width: 12, height: 8, channels: 3, background: "#285b7e" } as const;
+  const tinyPng = await sharp({ create: smallRgb }).png().toBuffer();
+  const openFile = fs.open;
+  const shortReads = mock.method(fs, "open", async (path: string, flags: string) => {
+    const file = await openFile(path, flags);
+    const read = file.read.bind(file);
+    file.read = ((buffer: Buffer, offset: number, length: number, position: number) =>
+      read(buffer, offset, Math.min(length, 5), position)) as typeof file.read;
+    return file;
+  });
+  syncBuiltinESMExports();
+  try {
+    const saved = await stageAndSave(tinyPng);
+    assert.deepEqual([saved.width, saved.height], [12, 8]);
+    assert.deepEqual(await readFile(join(galleryDir, saved.filePath)), tinyPng);
+    assert.ok(shortReads.mock.callCount() > 0);
+  } finally {
+    shortReads.mock.restore();
+    syncBuiltinESMExports();
+  }
+
+  const jpeg = await sharp(tinyPng).jpeg().toBuffer();
+  assert.equal((await stageAndSave(jpeg)).ext, "jpg");
+  await assert.rejects(stageAndSave(jpeg.subarray(0, -2)), /Generated JPEG file is incomplete/);
+  const webp = await sharp(tinyPng).webp().toBuffer();
+  assert.equal(webp.toString("ascii", 12, 16), "VP8 ");
+  const overrun = Buffer.from(webp);
+  overrun.writeUInt32LE(overrun.length, 16);
+  await assert.rejects(stageAndSave(overrun), /Generated WebP file is incomplete/);
+  const raw = { width: 1536, height: 512, channels: 3 } as const;
+  const largeWebp = await sharp(randomFillSync(Buffer.alloc(raw.width * raw.height * raw.channels)), { raw })
+    .webp({ lossless: true })
+    .toBuffer();
+  assert.ok(largeWebp.length > 1024 * 1024);
+  const savedWebp = await stageAndSave(largeWebp);
+  assert.deepEqual([savedWebp.width, savedWebp.height], [raw.width, raw.height]);
   assert.deepEqual(await readdir(staging), []);
 
   // Startup cleanup only targets temp images owned by a dead process.
   const name = "12345678-1234-1234-1234-123456789abc.tmp";
   await mkdir(staging, { recursive: true });
   await writeFile(join(staging, `2147483647-${name}`), "abandoned");
+  await writeFile(join(staging, "2147483647-12345678-bbbb-bbbb-bbbb-123456789abc.tmp"), "also abandoned");
   const recycled = join(staging, `${process.pid}-12345678-aaaa-aaaa-aaaa-123456789abc.tmp`);
   await writeFile(recycled, "abandoned before a container restart");
   const past = new Date(Date.now() - 24 * 60 * 60 * 1000);
   await utimes(recycled, past, past);
   await writeFile(join(staging, `${process.pid}-${name}`), "active");
+  const removeFile = fs.rm;
+  let denied = "";
+  const firstFailure = mock.method(fs, "rm", async (path: string, options: { force?: boolean }) => {
+    if (!denied && basename(path).startsWith("2147483647-")) {
+      denied = basename(path);
+      throw Object.assign(new Error("Fixture denied removal"), { code: "EACCES" });
+    }
+    await removeFile(path, options);
+  });
+  syncBuiltinESMExports();
+  try {
+    await sweepAbandonedGeneratedImages();
+    assert.ok(denied);
+    assert.deepEqual((await readdir(staging)).sort(), [denied, `${process.pid}-${name}`].sort());
+  } finally {
+    firstFailure.mock.restore();
+    syncBuiltinESMExports();
+  }
   await sweepAbandonedGeneratedImages();
   assert.deepEqual(await readdir(staging), [`${process.pid}-${name}`]);
 } finally {
