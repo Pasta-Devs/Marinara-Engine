@@ -238,6 +238,66 @@ console.log("illustrator character prompts regression (manual + executor) passed
   }
 }
 
+// #10009: per-character negative tags reach only the prompt writer, which is their one owner.
+{
+  const {
+    buildCharacterAppearanceReferenceBlock,
+    buildIllustratorImageNegativeTags,
+    IMAGE_NEGATIVE_TAGS_MEMORY_KEY,
+    readIllustratorImageNegativeTags,
+  } = await import("../../../packages/server/src/services/image/character-prompts.js");
+
+  const map = buildIllustratorImageNegativeTags(
+    [
+      { id: "char-1", imageNegativeTags: "bangs, blunt bangs" },
+      { id: "char-2", imageNegativeTags: "" },
+    ],
+    { id: "persona-1", imageNegativeTags: "glasses" },
+  );
+  assert.deepEqual(map, { "char-1": "bangs, blunt bangs", "persona-1": "glasses" }, "empty negatives are left out");
+  assert.equal(buildIllustratorImageNegativeTags([{ id: "char-1" }], { id: null, imageNegativeTags: "x" }), null);
+  const memory = { [IMAGE_NEGATIVE_TAGS_MEMORY_KEY]: map };
+  assert.equal(readIllustratorImageNegativeTags(memory, "char-1"), "bangs, blunt bangs");
+  assert.equal(readIllustratorImageNegativeTags(memory, "char-2"), null);
+  assert.equal(readIllustratorImageNegativeTags(memory, null), null);
+
+  const native = buildCharacterAppearanceReferenceBlock([
+    { name: "Kakeru", appearance: "1girl, long hair, swept back hair", negativeTags: "bangs,   blunt bangs" },
+    { name: "Raven", appearance: "1girl, short hair, bob cut" },
+  ]);
+  assert.match(native, /\[Kakeru\] 1girl, long hair, swept back hair/);
+  assert.match(native, /\[Kakeru\] Negative tags: bangs, blunt bangs/, "negatives get their own line");
+  assert.doesNotMatch(native, /\[Raven\] Negative tags/, "a card without negatives gets no negative line");
+  assert.match(native, /verbatim into that character's caption negativePrompt/);
+  assert.match(native, /only visible character/, "a lone character's negatives go in the top-level negativePrompt");
+  assert.match(native, /directly conflicts with what the scene describes/, "the scene may overrule a tag");
+  assert.match(native, /Never put them in a positive prompt/);
+
+  const shared = buildCharacterAppearanceReferenceBlock(
+    [{ name: "Kakeru", appearance: "long hair", negativeTags: "bangs" }],
+    false,
+  );
+  assert.match(shared, /\[Kakeru\] Negative tags: bangs/);
+  assert.match(shared, /only visible character, copy those tags verbatim into the top-level "negativePrompt"/);
+  assert.match(shared, /several characters are visible, leave them out of "negativePrompt"/);
+  assert.doesNotMatch(shared, /caption/, "no caption wording without native captions");
+
+  const withoutNegatives = buildCharacterAppearanceReferenceBlock([{ name: "Raven", appearance: "short hair" }]);
+  assert.doesNotMatch(withoutNegatives, /Negative tags/, "the rule only appears when a card has negatives");
+
+  const negativesOnly = buildCharacterAppearanceReferenceBlock([
+    { name: "Kakeru", appearance: "", negativeTags: "bangs" },
+  ]);
+  assert.match(negativesOnly, /\[Kakeru\] Negative tags: bangs/, "negatives without appearance still reach the writer");
+  assert.doesNotMatch(negativesOnly, /\[Kakeru\] (?!Negative)/u, "no empty appearance line");
+
+  const ensemble = buildCharacterAppearanceReferenceBlock([
+    { name: "Duo", appearance: "[MALI] black hair | [ZOE] short hair", negativeTags: "hat" },
+  ]);
+  assert.match(ensemble, /\[MALI\] Negative tags: hat/, "an ensemble card's negatives go to each named character");
+  assert.match(ensemble, /\[ZOE\] Negative tags: hat/);
+}
+
 // #7053: an enabled, non-empty card override replaces the card appearance for
 // IMAGE prompts only, and falls back to the normal appearance otherwise.
 {

@@ -198,7 +198,7 @@ export function readCharacterPrompts(
   return sanitizeCharacterPrompts(data.characterPrompts, characters, limit);
 }
 
-export type CharacterAppearanceSource = { name: string; appearance: string };
+export type CharacterAppearanceSource = { name: string; appearance: string; negativeTags?: string | null };
 
 /**
  * Per-character image-prompt appearance overrides (#7053), keyed by character id
@@ -232,12 +232,46 @@ export function buildIllustratorImageAppearanceOverrides(
   characters: Array<{ id: string; imageAppearanceOverride?: string }>,
   persona?: { id?: string | null; imageAppearanceOverride?: string } | null,
 ): Record<string, string> | null {
-  const entries = characters
-    .filter((character) => character.imageAppearanceOverride)
-    .map((character) => [character.id, character.imageAppearanceOverride!] as const);
-  if (persona?.id && persona.imageAppearanceOverride) {
-    entries.push([persona.id, persona.imageAppearanceOverride] as const);
-  }
+  return buildEntityTextMap(
+    characters.map((character) => [character.id, character.imageAppearanceOverride]),
+    persona ? [persona.id, persona.imageAppearanceOverride] : null,
+  );
+}
+
+/**
+ * Per-character negative image tags (#10009), keyed by entity id like the
+ * appearance overrides. Only the prompt writer reads them, so a negative is
+ * written once (into the right caption or the image's negative) and never
+ * added again by the server.
+ */
+export const IMAGE_NEGATIVE_TAGS_MEMORY_KEY = "_illustratorImageNegativeTags";
+
+export function readIllustratorImageNegativeTags(
+  memory: Record<string, unknown> | undefined,
+  entityId: string | null | undefined,
+): string | null {
+  if (!entityId) return null;
+  const tags = memory?.[IMAGE_NEGATIVE_TAGS_MEMORY_KEY];
+  if (!tags || typeof tags !== "object") return null;
+  return normalizeIllustratorAppearance((tags as Record<string, unknown>)[entityId]);
+}
+
+export function buildIllustratorImageNegativeTags(
+  characters: Array<{ id: string; imageNegativeTags?: string }>,
+  persona?: { id?: string | null; imageNegativeTags?: string } | null,
+): Record<string, string> | null {
+  return buildEntityTextMap(
+    characters.map((character) => [character.id, character.imageNegativeTags]),
+    persona ? [persona.id, persona.imageNegativeTags] : null,
+  );
+}
+
+function buildEntityTextMap(
+  characters: Array<[string, string | undefined]>,
+  persona: [string | null | undefined, string | undefined] | null,
+): Record<string, string> | null {
+  const entries = characters.filter((entry): entry is [string, string] => !!entry[1]);
+  if (persona?.[0] && persona[1]) entries.push([persona[0], persona[1]]);
   return entries.length > 0 ? Object.fromEntries(entries) : null;
 }
 
@@ -284,14 +318,22 @@ export function buildCharacterAppearanceReferenceBlock(
   nativeCaptions = true,
 ): string {
   const lines: string[] = [];
+  let hasNegativeTags = false;
   for (const source of sources) {
     const text = stripMacroComments(source.appearance).trim().replace(/\s+/g, " ");
-    if (!text) continue;
-    const segments = splitEnsembleAppearance(text) ?? [{ name: source.name.trim(), appearance: text }];
+    const negative = stripMacroComments(source.negativeTags ?? "")
+      .trim()
+      .replace(/\s+/g, " ");
+    if (!text && !negative) continue;
+    // An ensemble card's negatives belong to the card, so every named character on it gets them.
+    const segments = (text ? splitEnsembleAppearance(text) : null) ?? [{ name: source.name.trim(), appearance: text }];
     for (const segment of segments) {
-      if (!segment.name || !segment.appearance) continue;
-      const line = `[${segment.name}] ${segment.appearance}`;
-      lines.push(line);
+      if (!segment.name) continue;
+      if (segment.appearance) lines.push(`[${segment.name}] ${segment.appearance}`);
+      if (negative) {
+        lines.push(`[${segment.name}] Negative tags: ${negative}`);
+        hasNegativeTags = true;
+      }
     }
   }
   if (lines.length === 0) return "";
@@ -303,11 +345,25 @@ export function buildCharacterAppearanceReferenceBlock(
       : "Use these fixed traits (body, face, hair, eyes, skin, markings) instead of the normal card appearance in the image prompt. Follow the selected image model's prompt format.",
     "Clothing and accessory tags here are the character's default outfit. The tracker's current outfit or what the scene describes overrides them; drop the default clothing tags when it does.",
     nativeCaptions ? "Do not repeat these traits in the base prompt." : "",
+    hasNegativeTags ? characterNegativeTagsRule(nativeCaptions) : "",
     ...lines,
     "</character_appearance_reference>",
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+/**
+ * How the writer handles a "[Name] Negative tags:" line (#10009). The writer is their only
+ * owner: the server never adds them again, so prompt grammar "off" can't send them twice. A
+ * shared negative prompt applies to every character in the picture, so without native
+ * captions they only go in when that character is alone.
+ */
+function characterNegativeTagsRule(nativeCaptions: boolean): string {
+  const scope = "unless a tag directly conflicts with what the scene describes. Never put them in a positive prompt.";
+  return nativeCaptions
+    ? `A "[Name] Negative tags:" line lists what that character must not be drawn with. When they are visible, copy those tags verbatim into that character's caption negativePrompt, or into the top-level "negativePrompt" when they are the only visible character, ${scope}`
+    : `A "[Name] Negative tags:" line lists what that character must not be drawn with. When they are the only visible character, copy those tags verbatim into the top-level "negativePrompt" of your JSON, ${scope} When several characters are visible, leave them out of "negativePrompt", which applies to everyone, and keep those traits out of the prompt instead.`;
 }
 
 /** Keep appearance for visible characters omitted from a partial caption response. */

@@ -539,8 +539,10 @@ import { persistGeneratedImageToEntityGalleries } from "../services/image/genera
 import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
 import {
   buildIllustratorImageAppearanceOverrides,
+  buildIllustratorImageNegativeTags,
   buildUncaptionedCharacterAppearanceBlock,
   IMAGE_APPEARANCE_OVERRIDES_MEMORY_KEY,
+  IMAGE_NEGATIVE_TAGS_MEMORY_KEY,
   personaEntityId,
   readCharacterPrompts,
   readIllustratorImageAppearanceOverride,
@@ -6935,6 +6937,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // leaving it unset when the override is cleared would let a stale
           // value survive on a reused memory object.
           agentContext.memory._personaImageAppearanceOverride = identity?.imageAppearanceOverride ?? "";
+          agentContext.memory._personaImageNegativeTags = identity?.imageNegativeTags ?? "";
         }
         if (userIdentityId) {
           agentContext.memory._userIdentityId = userIdentityId;
@@ -7035,6 +7038,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         if (imageAppearanceOverrides) {
           agentContext.memory[IMAGE_APPEARANCE_OVERRIDES_MEMORY_KEY] = imageAppearanceOverrides;
         }
+        // #10009: only the prompt writer reads these, beside the appearance reference.
+        const imageNegativeTags = buildIllustratorImageNegativeTags(charInfo, {
+          id: userIdentityId,
+          imageNegativeTags: identity?.imageNegativeTags || undefined,
+        });
+        if (imageNegativeTags) agentContext.memory[IMAGE_NEGATIVE_TAGS_MEMORY_KEY] = imageNegativeTags;
 
         const illustratorPromptAgent = resolvedAgents.find((agent) => agent.type === "illustrator");
         if (illustratorPromptAgent) {
