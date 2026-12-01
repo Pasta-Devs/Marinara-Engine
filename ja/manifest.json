@@ -559,8 +559,8 @@
     },
     {
       "path": "home/professor-mari.md",
-      "sha256": "5aa64cd6ab59ecf69e52f0d249d73bdce2fb61320612243d983d514d99fe2e88",
-      "bytes": 40991
+      "sha256": "cf9801f0cad7b347c4ae2a3f61e8046c934cd0390b7551ce389f6c6f7e2fb709",
+      "bytes": 41000
     },
     {
       "path": "home/tutorial.md",
@@ -759,8 +759,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "edb072b25da5ad3fdd7c5c9944e4af092ae5855f6d72afb726f03f9fa7a39858",
-      "bytes": 29106
+      "sha256": "cecd0f83144a479dfdf9daf9f01fc98d3520a5240d24b5e4630d95dcb0425927",
+      "bytes": 29112
     }
   ]
 }
