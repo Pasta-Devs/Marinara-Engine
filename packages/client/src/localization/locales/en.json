@@ -12424,6 +12424,7 @@
   "ui.chat.chatmessage.noDialogueToSpeak": "No dialogue to speak",
   "ui.chat.chatmessage.openValue1": "Open {{value1}}",
   "ui.chat.chatmessage.openValue1Avatar": "Open {{value1}} avatar",
+  "ui.chat.chatmessage.openValue1Card": "Open {{value1}}'s character card",
   "ui.chat.chatmessage.pauseSpeaking": "Pause speaking",
   "ui.chat.chatmessage.peekPrompt": "Peek prompt",
   "ui.chat.chatmessage.regenerate": "Regenerate",

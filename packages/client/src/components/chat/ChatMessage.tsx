@@ -172,6 +172,7 @@ import { GenerationReplayDetailsModal, hasGenerationReplayDetails } from "./Gene
 import { GenerationFallbackMarker } from "./GenerationFallbackMarker";
 import type { ChatImage } from "../../hooks/use-gallery";
 import { ChatImageLightbox } from "./ChatImageLightbox";
+import { VIEWER_BUTTON_CLASS } from "../ui/ImageViewer";
 import { useOverhaulActive, useOverhaulMobile, useOverhaulTouchMessages } from "../../stores/overhaul.store";
 import { OvMobileMessageSheet, useLongPress } from "../overhaul/MobileMessageSheet";
 import { OvRpMessageFooter } from "../overhaul/RpMessageFooter";
@@ -253,6 +254,8 @@ interface ChatMessageImageLightboxState {
   pinEnabled: boolean;
   downloadEnabled: boolean;
   regenerate?: { messageId?: string };
+  /** An avatar: the character it belongs to, so the viewer can open their card (QC p3-20). */
+  characterId?: string | null;
 }
 
 function readString(value: unknown): string | null {
@@ -2260,9 +2263,10 @@ export const ChatMessage = memo(function ChatMessage({
   const editSavePendingRef = useRef(false);
   const lastQuickTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
   const openImageLightbox = useCallback(
-    (url: string, prompt?: unknown) => {
+    (url: string, prompt?: unknown, characterId?: string | null) => {
       if (!url) return;
       setImageLightbox({
+        characterId: characterId ?? null,
         image: buildChatMessageImage({
           id: `${message.id}:image:${url}`,
           chatId: message.chatId,
@@ -3162,6 +3166,31 @@ export const ChatMessage = memo(function ChatMessage({
   }, [displayContent, message.id, onVisualNovelSpeechParagraph, ttsConfig, visualNovel, visualNovelSpeech]);
 
   const displayName = isUser ? userName : charName;
+  // An avatar's viewer offers the character's card (QC p3-20: a message's picture only zoomed, and editing the card
+  // took 4-5 taps through Chat settings).
+  const avatarCharacterId =
+    imageLightbox?.characterId && imageLightbox.characterId !== "narrator" ? imageLightbox.characterId : null;
+  const imageLightboxActions = avatarCharacterId
+    ? () => {
+        const label = localizeUi("ui.chat.chatmessage.openValue1Card", {
+          value1: characterMap?.get(avatarCharacterId)?.name ?? displayName,
+        });
+        return (
+          <button
+            type="button"
+            className={VIEWER_BUTTON_CLASS}
+            aria-label={label}
+            title={label}
+            onClick={() => {
+              closeImageLightbox();
+              useUIStore.getState().openCharacterDetail(avatarCharacterId);
+            }}
+          >
+            <User size="0.875rem" />
+          </button>
+        );
+      }
+    : undefined;
   // Theme hooks: who wrote it, its number and how long it took, as attributes and CSS variables.
   const messageHookProps = messageHooks({
     role: message.role,
@@ -4414,7 +4443,7 @@ export const ChatMessage = memo(function ChatMessage({
               <button
                 type="button"
                 className="block h-full w-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]"
-                onClick={() => openImageLightbox(displayAvatarUrl)}
+                onClick={() => openImageLightbox(displayAvatarUrl, undefined, message.characterId)}
                 aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
               >
                 <img
@@ -4550,6 +4579,7 @@ export const ChatMessage = memo(function ChatMessage({
             downloadEnabled={imageLightbox.downloadEnabled}
             regenerate={imageLightbox.regenerate}
             onClose={closeImageLightbox}
+            actions={imageLightboxActions}
           />
         )}
       </>
@@ -4736,6 +4766,7 @@ export const ChatMessage = memo(function ChatMessage({
               downloadEnabled={imageLightbox.downloadEnabled}
               regenerate={imageLightbox.regenerate}
               onClose={closeImageLightbox}
+              actions={imageLightboxActions}
             />
           )}
         </>
@@ -5033,7 +5064,7 @@ export const ChatMessage = memo(function ChatMessage({
                   )}
                   onClick={() => {
                     const visible = mergedAvatars[cycleIndexRef.current];
-                    if (visible) openImageLightbox(visible.url);
+                    if (visible) openImageLightbox(visible.url, undefined, visible.id);
                   }}
                   aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
                 >
@@ -5067,7 +5098,7 @@ export const ChatMessage = memo(function ChatMessage({
                       "relative cursor-pointer overflow-hidden ring-2 ring-white/10",
                       compactAvatarFrameClass,
                     )}
-                    onClick={() => openImageLightbox(displayAvatarUrl)}
+                    onClick={() => openImageLightbox(displayAvatarUrl, undefined, message.characterId)}
                     aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
                   >
                     <img
@@ -5143,7 +5174,11 @@ export const ChatMessage = memo(function ChatMessage({
                     name={displayName}
                     isUser={isUser}
                     cropStyle={compactAvatarCropStyle}
-                    onOpen={displayAvatarUrl ? () => openImageLightbox(displayAvatarUrl) : undefined}
+                    onOpen={
+                      displayAvatarUrl
+                        ? () => openImageLightbox(displayAvatarUrl, undefined, message.characterId)
+                        : undefined
+                    }
                     label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
                   />
                 )}
@@ -5214,7 +5249,7 @@ export const ChatMessage = memo(function ChatMessage({
                           )}
                           onClick={() => {
                             const visible = mergedAvatars[cycleIndexRef.current];
-                            if (visible) openImageLightbox(visible.url);
+                            if (visible) openImageLightbox(visible.url, undefined, visible.id);
                           }}
                           aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
                         >
@@ -5247,7 +5282,7 @@ export const ChatMessage = memo(function ChatMessage({
                             "rpg-avatar-panel-media absolute inset-0 block h-full w-full cursor-zoom-in overflow-hidden",
                             !isUser && "rpg-avatar-panel",
                           )}
-                          onClick={() => openImageLightbox(displayAvatarUrl)}
+                          onClick={() => openImageLightbox(displayAvatarUrl, undefined, message.characterId)}
                           aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
                         >
                           <img
@@ -5453,6 +5488,7 @@ export const ChatMessage = memo(function ChatMessage({
             downloadEnabled={imageLightbox.downloadEnabled}
             regenerate={imageLightbox.regenerate}
             onClose={closeImageLightbox}
+            actions={imageLightboxActions}
           />
         )}
       </>
@@ -5495,7 +5531,7 @@ export const ChatMessage = memo(function ChatMessage({
                 className="relative h-8 w-8 cursor-pointer overflow-hidden rounded-full"
                 onClick={() => {
                   const visible = mergedAvatars[cycleIndexRef.current];
-                  if (visible) openImageLightbox(visible.url);
+                  if (visible) openImageLightbox(visible.url, undefined, visible.id);
                 }}
                 aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
               >
@@ -5518,7 +5554,7 @@ export const ChatMessage = memo(function ChatMessage({
               <button
                 type="button"
                 className="relative h-8 w-8 cursor-pointer overflow-hidden rounded-full"
-                onClick={() => openImageLightbox(displayAvatarUrl)}
+                onClick={() => openImageLightbox(displayAvatarUrl, undefined, message.characterId)}
                 aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
               >
                 <img
@@ -5982,6 +6018,7 @@ export const ChatMessage = memo(function ChatMessage({
           downloadEnabled={imageLightbox.downloadEnabled}
           regenerate={imageLightbox.regenerate}
           onClose={closeImageLightbox}
+          actions={imageLightboxActions}
         />
       )}
       <MessageTemplateSlot hook={messageHookProps.input} createdAt={message.createdAt} />
