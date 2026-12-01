@@ -17,6 +17,7 @@ import {
   getTrackerPanelWidthForProfile,
   isMobileShellViewport,
   MOBILE_SHELL_MEDIA_QUERY,
+  isFloatPanel,
   selectPanelFloat,
   selectSharedSidebarWidth,
   selectSidebarShown,
@@ -299,6 +300,10 @@ export function AppShell({
   // Chats set to float shows in its window, not in the sidebar (#10065), like the panels in RightPanel.
   const panelFloatAvailable = usePanelFloatAvailable();
   const chatsFloating = useUIStore((s) => panelFloatAvailable && selectPanelFloat(s, "chats").presentation === "float");
+  const rightPanelFloating = useUIStore(
+    (s) =>
+      panelFloatAvailable && isFloatPanel(s.rightPanel) && selectPanelFloat(s, s.rightPanel).presentation === "float",
+  );
 
   // Auto idle detection (10 min inactivity → idle, activity → active)
   useIdleDetection();
@@ -1709,6 +1714,13 @@ export function AppShell({
           )}
           aria-hidden={!desktopSidebarOpen}
           inert={!desktopSidebarOpen}
+          // Closed because its panel left for a window (a tear-off or Float): it waits for the window to grow out of
+          // it before it closes (CSS), so the two don't reflow the app in the same frames.
+          data-left-for-window={
+            !desktopSidebarOpen && (desktopSidebarPanel === "chats" ? chatsFloating : rightPanelFloating)
+              ? "true"
+              : undefined
+          }
           className={cn(
             "mari-shell-panel-slot relative flex-shrink-0 overflow-hidden",
             sidebarDragWidth != null && "!transition-none",

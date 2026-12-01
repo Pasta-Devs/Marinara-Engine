@@ -5873,6 +5873,23 @@ strong {
   border: 1px dashed var(--border);
   border-radius: 1rem;
 }
+/* #10065: a sidebar whose panel left for a window (a tear-off or Float) closes once the window has grown out of it,
+   and more gently: both reflow the app, and sharing frames made the sidebar snap shut in one (top-bar buttons
+   jumped). A close by its button keeps the timing above. */
+@media (prefers-reduced-motion: no-preference) {
+  .mari-shell-panel-slot[data-left-for-window] {
+    transition: width 320ms cubic-bezier(0.45, 0, 0.2, 1) 140ms;
+  }
+  .mari-shell-panel-slot[data-left-for-window] > .mari-shell-panel-motion {
+    transition: transform 320ms cubic-bezier(0.45, 0, 0.2, 1) 140ms;
+  }
+}
+
+/* A top-bar icon stretched by a pull reaches below the bar: the bar rises over the page under it (the home tab's
+   browser chrome sits at z 40) until the icon has sprung back or torn off. */
+.mari-topbar:has([data-snap-float-pulling]) {
+  z-index: 50;
+}
 .mari-shell-panel-slot > [data-snap-float-pulling] {
   border-radius: 1rem;
   box-shadow:
