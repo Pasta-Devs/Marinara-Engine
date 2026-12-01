@@ -282,6 +282,7 @@ import { CharacterChatButton } from "../overhaul/CharacterChatButton";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
+import { characterFavoriteUpdate, lorebookExportPath, unembeddedExportLorebooks } from "./character-export-lorebooks";
 
 // ── Tabs ──
 const TABS = [
@@ -645,16 +646,13 @@ export function CharacterEditor() {
     const meta = formData?.extensions.importMetadata as { embeddedLorebook?: { lorebookId?: unknown } } | undefined;
     return typeof meta?.embeddedLorebook?.lorebookId === "string" ? meta.embeddedLorebook.lorebookId : null;
   })();
-  const unembeddedLinked =
-    characterId && exportLorebooks
-      ? exportLorebooks.filter(
-          (lorebook) => lorebook.characterIds?.includes(characterId) && lorebook.id !== embeddedLorebookPointer,
-        )
-      : [];
   // Only a character lorebook can be embedded into the card. A world (or other) lorebook stays linked and never
   // travels in the card, so the export window offers to download it next to the card instead (QC panel 3, p3-03).
-  const unembeddedLinkedLorebooks = unembeddedLinked.filter((lorebook) => lorebook.category === "character").length;
-  const linkOnlyLorebooks = unembeddedLinked.filter((lorebook) => lorebook.category !== "character");
+  const { embeddable: unembeddedLinkedLorebooks, linkOnly: linkOnlyLorebooks } = unembeddedExportLorebooks(
+    exportLorebooks,
+    characterId,
+    embeddedLorebookPointer,
+  );
   const [avatarGeneratorOpen, setAvatarGeneratorOpen] = useState(false);
   const [avatarEditImage, setAvatarEditImage] = useState<{ ownerId: string; image: EntityEditableImage } | null>(null);
   const avatarEditSessionRef = useRef(0);
@@ -1542,7 +1540,7 @@ export function CharacterEditor() {
     };
     apply(next);
     updateCharacter.mutate(
-      { id: characterId, data: { extensions: { fav: next } }, skipVersionSnapshot: true },
+      characterFavoriteUpdate(characterId, next),
       {
         onError: () => {
           if (activeCharacterIdRef.current === characterId) apply(!next);
@@ -1851,7 +1849,7 @@ export function CharacterEditor() {
                     actions: linkOnlyLorebooks.map((lorebook) => ({
                       id: lorebook.id,
                       label: localizeUi("ui.characters.charactereditor.exportLorebookToo", { name: lorebook.name }),
-                      onClick: () => void api.download(`/lorebooks/${lorebook.id}/export?format=compatible`),
+                      onClick: () => void api.download(lorebookExportPath(lorebook.id)),
                     })),
                   },
                 ]

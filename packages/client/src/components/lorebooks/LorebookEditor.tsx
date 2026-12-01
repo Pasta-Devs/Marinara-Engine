@@ -18,6 +18,7 @@ import {
   lorebookPromptPlacement,
 } from "@marinara-engine/shared";
 import { useBuiltinEmbeddingOption } from "../connections/BuiltinEmbeddingDetail";
+import { lorebookTokenTotal } from "./lorebook-token-total";
 import {
   useState,
   useEffect,
@@ -2496,10 +2497,7 @@ export function LorebookEditor() {
   // ── Main editor ──
   // Unsaved entry text counts too, so the header's total matches what each entry shows (QC panel 3, p3-16).
   // entryDraftTick re-renders this a moment after typing stops.
-  const ovTotalTokens = entries.reduce(
-    (sum, e) => sum + estimateTextTokens(entryDraftsRef.current.get(e.id)?.content ?? e.content),
-    0,
-  );
+  const ovTotalTokens = lorebookTokenTotal(entries, entryDraftsRef.current);
   const ovLinkedCount = formCharacterIds.length + formPersonaIds.length;
   const ovSummary = [
     formIsGlobal ? "Global" : ovLinkedCount ? `${ovLinkedCount} linked` : "Not linked",

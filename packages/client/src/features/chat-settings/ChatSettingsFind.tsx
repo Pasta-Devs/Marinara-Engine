@@ -44,6 +44,7 @@ import {
   type ChatSettingsMode,
 } from "./chat-settings-find-catalog";
 import { useMobileChatSettingsNav } from "./mobile-nav";
+import { missingChatAgent } from "./missing-agent";
 
 const useChatSettingsSectionRegistry = create<{
   sections: ChatSettingsFindSection[];
@@ -502,15 +503,13 @@ export async function jumpToChatSettings(
  * not an agent (Trackers control) or one the Engine does not know.
  */
 function findMissingAgent(sectionId: string, card: string) {
-  if (!sectionId.endsWith("agents")) return null;
-  const metadata = parseChatMetadata(useChatStore.getState().activeChat?.metadata);
-  if (Array.isArray(metadata.activeAgentIds) && metadata.activeAgentIds.includes(card)) return null;
-  const installed = queryClient.getQueryData<BuiltInAgentManifest[]>(capabilityPackageKeys.agents());
-  const manifest = installed?.find((agent) => agent.id === card);
-  if (manifest) return { id: card, name: manifest.name, installed: true };
-  const catalog = queryClient.getQueryData<StampedCapabilityCatalog>(capabilityPackageKeys.catalog());
-  const entry = catalog?.packages.find((pkg) => pkg.manifest.id === card);
-  return entry ? { id: card, name: entry.manifest.name, installed: false } : null;
+  return missingChatAgent(
+    sectionId,
+    card,
+    parseChatMetadata(useChatStore.getState().activeChat?.metadata).activeAgentIds,
+    queryClient.getQueryData<BuiltInAgentManifest[]>(capabilityPackageKeys.agents()),
+    queryClient.getQueryData<StampedCapabilityCatalog>(capabilityPackageKeys.catalog()),
+  );
 }
 
 // ── Find a setting ──

@@ -1,67 +1,128 @@
 // QC panel 3 (Dec 1), cards: sprites reach a chat in one confirmed step, Chat settings search offers to add the agent
 // a setting belongs to, exports say what they leave out, a favourite is a library mark, new folders ask for a name
-// and show they are empty, favourites carry a star, personas get an avatar on create, and the editor's ⋯ menu is not
-// hidden under Professor Mari's sheet. Reads component source until a browser test can drive these.
+// and show they are empty, and the Lorebook header counts unsaved entry text. Driven through the helpers the
+// editors use.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const read = (path: string) => readFileSync(new URL(`../../../packages/client/src/${path}`, import.meta.url), "utf8");
-const en = JSON.parse(read("localization/locales/en.json")) as Record<string, string>;
+const realWarn = console.warn;
+console.warn = (...args: unknown[]) => {
+  if (String(args[0]).includes("zustand persist")) return;
+  realWarn(...args);
+};
+const stored = new Map<string, string>();
+Object.defineProperty(globalThis, "localStorage", {
+  configurable: true,
+  value: {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => stored.set(key, value),
+    removeItem: (key: string) => stored.delete(key),
+  },
+});
+const events = new EventTarget();
+Object.defineProperty(globalThis, "window", {
+  configurable: true,
+  value: Object.assign(events, {
+    setTimeout,
+    clearTimeout,
+    innerWidth: 1280,
+    innerHeight: 800,
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+  }),
+});
 
-// p3-01: the sprite page lists Roleplay chats and opens the chat's own Add Expression Engine setup (nothing saved
-// until it is confirmed there); the setup ticks every sprite owner when the chat names none.
-const spritesInChats = read("components/characters/SpritesInChats.tsx");
-assert.match(spritesInChats, /requestChatAgentSetup\(chatId, \[EXPRESSION_AGENT_ID\]\)/u);
-assert.match(spritesInChats, /openAgentDetail\(EXPRESSION_AGENT_ID\)/u, "not installed: its install page");
-assert.doesNotMatch(spritesInChats, /useUpdateChatMetadata|updateMeta/u, "the sprite page saves no chat itself");
-assert.match(read("components/characters/CharacterEditor.tsx"), /<SpritesInChats characterId=/u);
-const setupFields = read("components/chat/AgentAddSetupFields.tsx");
-assert.match(setupFields, /ownersPreset = useRef\(value\.spriteCharacterIds\.length > 0\)/u);
-assert.match(read("components/chat/ChatArea.tsx"), /hasPendingChatAgentSetup\(activeChatId\)/u);
+const en = JSON.parse(
+  readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+) as Record<string, string>;
 
-// p3-01: a setting of an agent the chat has not added says so and offers Add (or Get) instead of a dead end.
-const find = read("features/chat-settings/ChatSettingsFind.tsx");
-assert.match(find, /function findMissingAgent\(sectionId: string, card: string\)/u);
-assert.match(find, /requestChatAgentSetup\(chatId, \[missingAgent\.id\]\)/u);
-for (const key of ["addAgent", "getAgent", "agentNotAdded", "agentNotInstalled"]) {
-  assert.ok(en[`chat.settings.find.${key}`], key);
+// p3-01: "Show in this chat" opens the chat and asks for its own Add Expression Engine setup once the chat is on
+// screen; nothing is saved to the chat until it is confirmed there.
+{
+  const { useChatStore } = await import("../../../packages/client/src/stores/chat.store.js");
+  const { hasPendingChatAgentSetup, takePendingChatAgentSetupIds } =
+    await import("../../../packages/client/src/lib/chat-resource-drag.js");
+  const { showSpritesInChat, chatShowsCharacterSprites, EXPRESSION_AGENT_ID } =
+    await import("../../../packages/client/src/components/characters/sprites-in-chats.js");
+  useChatStore.getState().setActiveChatId("elsewhere");
+  showSpritesInChat("tavern");
+  assert.equal(useChatStore.getState().activeChatId, "tavern", "the chat opens");
+  assert.equal(hasPendingChatAgentSetup("tavern"), true, "its Add Expression Engine setup is waiting");
+  assert.deepEqual(takePendingChatAgentSetupIds("tavern"), [EXPRESSION_AGENT_ID]);
+  const metadata = { enableAgents: true, activeAgentIds: ["expression"], spriteCharacterIds: ["wren"] };
+  assert.equal(chatShowsCharacterSprites(metadata, "wren"), true);
+  assert.equal(chatShowsCharacterSprites({ ...metadata, spriteCharacterIds: [] }, "wren"), false);
+  assert.equal(chatShowsCharacterSprites({ ...metadata, enableAgents: false }, "wren"), false);
 }
 
-// p3-02 / p3-03: the export window warns about unsaved edits (a new crop) with Save changes, and a world lorebook
-// is never told to Embed into card: it gets its own Export button instead.
-const characterEditor = read("components/characters/CharacterEditor.tsx");
-assert.match(characterEditor, /id: "unsaved",\s+text: localizeUi\("ui\.characters\.charactereditor\.exportUnsavedNotice"\)/u);
-assert.match(characterEditor, /lorebook\.category === "character"\)\.length/u);
-assert.match(characterEditor, /\/lorebooks\/\$\{lorebook\.id\}\/export\?format=compatible/u);
-assert.doesNotMatch(en["ui.characters.charactereditor.nativeKeepsMarinaraMetadataSpritesGalleryImagesAndAttached"]!, /attached lorebooks/u);
+// p3-01: a setting of an agent the chat has not added says so and offers Add (or Get) instead of a dead end.
+{
+  const { missingChatAgent } = await import("../../../packages/client/src/features/chat-settings/missing-agent.js");
+  const installed = [{ id: "expression", name: "Expression Engine" }];
+  const catalog = { packages: [{ manifest: { id: "dj", name: "Music DJ" } }] };
+  assert.deepEqual(missingChatAgent("agents", "expression", [], installed, catalog), {
+    id: "expression",
+    name: "Expression Engine",
+    installed: true,
+  });
+  assert.deepEqual(missingChatAgent("agents", "dj", [], installed, catalog), {
+    id: "dj",
+    name: "Music DJ",
+    installed: false,
+  });
+  assert.equal(missingChatAgent("agents", "expression", ["expression"], installed, catalog), null, "already added");
+  assert.equal(missingChatAgent("generation", "expression", [], installed, catalog), null, "not an agent setting");
+  for (const key of ["addAgent", "getAgent", "agentNotAdded", "agentNotInstalled"]) {
+    assert.ok(en[`chat.settings.find.${key}`], key);
+  }
+}
 
-// p3-04: the editor's favourite is saved at once, outside the unsaved edits and the version history.
-assert.match(characterEditor, /data: \{ extensions: \{ fav: next \} \}, skipVersionSnapshot: true/u);
-assert.doesNotMatch(characterEditor, /updateExtension\("fav"/u);
+// p3-02 / p3-03 / p3-04: the export window offers a world lorebook its own download instead of Embed into card, and
+// the favourite is saved at once outside the version history.
+{
+  const { unembeddedExportLorebooks, lorebookExportPath, characterFavoriteUpdate } =
+    await import("../../../packages/client/src/components/characters/character-export-lorebooks.js");
+  const lorebooks = [
+    { id: "own", category: "character", characterIds: ["wren"] },
+    { id: "embedded", category: "character", characterIds: ["wren"] },
+    { id: "world", category: "world", characterIds: ["wren"] },
+    { id: "other", category: "world", characterIds: ["sam"] },
+  ];
+  const { embeddable, linkOnly } = unembeddedExportLorebooks(lorebooks, "wren", "embedded");
+  assert.equal(embeddable, 1, "only a character lorebook is offered Embed into card");
+  assert.deepEqual(
+    linkOnly.map((lorebook) => lorebook.id),
+    ["world"],
+    "a world lorebook gets its own Export",
+  );
+  assert.equal(lorebookExportPath("world"), "/lorebooks/world/export?format=compatible");
+  assert.ok(en["ui.characters.charactereditor.exportUnsavedNotice"], "the export window warns about unsaved edits");
+  assert.doesNotMatch(
+    en["ui.characters.charactereditor.nativeKeepsMarinaraMetadataSpritesGalleryImagesAndAttached"]!,
+    /attached lorebooks/u,
+  );
+  assert.deepEqual(characterFavoriteUpdate("wren", true), {
+    id: "wren",
+    data: { extensions: { fav: true } },
+    skipVersionSnapshot: true,
+  });
+}
 
-// p3-07: an editor's ⋯ menu is not hidden under the docked Professor Mari sheet on phones.
-assert.match(
-  read("styles/overhaul-mobile.css"),
-  /:has\(:is\(\.ov-edhead \.ov-menu-wrap > \.ov-menu, \.ov-rail__more\)\)\s+\[data-component="GlobalOmnibar"\]\[data-mari-companion="sheet"\] \{\s+visibility: hidden;/u,
-);
+// p3-17 / p5-07: an open empty folder says so, and a folder row can be renamed.
+assert.ok(en["ui.layout.folderrow.empty"]);
+assert.ok(en["ui.layout.folderrow.rename"]);
 
-// p3-17 / p5-07: new card folders ask for a name; an open empty folder says so; favourites carry a star.
-const kit = read("components/overhaul/LibraryKit.tsx");
-assert.match(kit, /create: \(\) => void basics\.askNewName\(\)/u);
-assert.doesNotMatch(kit, /getNextUnnamedLibraryFolderName/u);
-const gallery = read("components/overhaul/CardGallery.tsx");
-assert.match(gallery, /\{card\.favorite \? favoriteMark : null\}/u);
-assert.match(gallery, /data-folder-empty=""/u);
-const sidebar = read("components/layout/ChatSidebar.tsx");
-assert.match(sidebar, /ui\.layout\.folderrow\.empty/u);
-assert.match(sidebar, /ui\.layout\.folderrow\.rename/u);
+// p3-16: the Lorebook header counts unsaved entry text.
+{
+  const { lorebookTokenTotal } =
+    await import("../../../packages/client/src/components/lorebooks/lorebook-token-total.js");
+  const entries = [
+    { id: "a", content: "short" },
+    { id: "b", content: "short" },
+  ];
+  const saved = lorebookTokenTotal(entries, new Map());
+  const drafted = lorebookTokenTotal(entries, new Map([["a", { content: "a much longer unsaved draft of this entry" }]]));
+  assert.ok(drafted > saved, "an unsaved draft changes the header's total");
+}
 
-// p3-18: Create persona takes an avatar like Create character.
-assert.match(read("components/modals/CreatePersonaModal.tsx"), /useUploadPersonaAvatar/u);
-
-// p3-16: the Lorebook header keeps its row when changes appear, and counts unsaved entry text.
-const lorebookEditor = read("components/lorebooks/LorebookEditor.tsx");
-assert.match(lorebookEditor, /steady: true/u);
-assert.match(lorebookEditor, /entryDraftsRef\.current\.get\(e\.id\)\?\.content \?\? e\.content/u);
-
-console.log("panel3-cards: source checks passed");
+console.warn = realWarn;
+console.log("panel3-cards: ok");

@@ -11,42 +11,10 @@ import { isCapabilityPackageAvailable, useInstalledCapabilityPackages } from "..
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { getChatCharacterIds } from "../../lib/chat-macros";
-import { openChatAtMessage } from "../../lib/chat-insights";
-import { requestChatAgentSetup } from "../../lib/chat-resource-drag";
-import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
+import { chatShowsCharacterSprites, EXPRESSION_AGENT_ID, showSpritesInChat } from "./sprites-in-chats";
 
-const EXPRESSION_AGENT_ID = "expression";
 const SHOWN_CHATS = 4;
-
-/** True when this chat shows the character's sprites: Engine added and on, character ticked as a sprite owner. */
-export function chatShowsCharacterSprites(metadata: Record<string, unknown>, characterId: string): boolean {
-  const activeAgentIds = Array.isArray(metadata.activeAgentIds) ? metadata.activeAgentIds : [];
-  const owners = Array.isArray(metadata.spriteCharacterIds) ? metadata.spriteCharacterIds : [];
-  return metadata.enableAgents === true && activeAgentIds.includes(EXPRESSION_AGENT_ID) && owners.includes(characterId);
-}
-
-/** Runs once the chat is on screen: leaving an editor with unsaved edits asks first, and may be cancelled. */
-function whenChatOnScreen(chatId: string, run: () => void) {
-  const ready = () => useChatStore.getState().activeChatId === chatId && !useUIStore.getState().hasAnyDetailOpen();
-  if (ready()) {
-    run();
-    return;
-  }
-  const check = () => {
-    if (!ready()) return;
-    stop();
-    run();
-  };
-  const unsubscribeChat = useChatStore.subscribe(check);
-  const unsubscribeUi = useUIStore.subscribe(check);
-  const timer = window.setTimeout(() => stop(), 60_000);
-  function stop() {
-    window.clearTimeout(timer);
-    unsubscribeChat();
-    unsubscribeUi();
-  }
-}
 
 export function SpritesInChats({ characterId, characterName }: { characterId: string; characterName?: string }) {
   const { t: localizeUi } = useUiTranslation();
@@ -68,11 +36,6 @@ export function SpritesInChats({ characterId, characterName }: { characterId: st
         })),
     [characterId, chats],
   );
-
-  const showInChat = (chatId: string) => {
-    openChatAtMessage(chatId);
-    whenChatOnScreen(chatId, () => requestChatAgentSetup(chatId, [EXPRESSION_AGENT_ID]));
-  };
 
   return (
     <section className="mari-editor-panel space-y-2 p-3 text-xs" aria-labelledby={`sprites-in-chats-${characterId}`}>
@@ -109,7 +72,7 @@ export function SpritesInChats({ characterId, characterName }: { characterId: st
                   type="button"
                   className="mari-editor-action min-h-[44px]! px-3 md:min-h-8!"
                   aria-label={localizeUi("sprites.inChats.showInChatNamed", { chat: chat.name })}
-                  onClick={() => showInChat(chat.id)}
+                  onClick={() => showSpritesInChat(chat.id)}
                 >
                   {localizeUi("sprites.inChats.showInChat")}
                 </button>
