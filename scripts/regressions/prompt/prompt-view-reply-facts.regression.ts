@@ -2,15 +2,15 @@
 // name a server of your own as the Connections page does (KoboldCpp), not "custom" (QC panel 3 p4-16, p4-20).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { i18n } from "../../packages/client/src/localization/i18n.js";
-import { connectionAccountName } from "../../packages/shared/src/utils/connection-account-name.js";
-import { describeReplyEnd, describeReplyOutput } from "../../packages/client/src/lib/reply-end.js";
-import { getConnectionIdentity } from "../../packages/client/src/lib/connection-identity.js";
+import { i18n } from "../../../packages/client/src/localization/i18n.js";
+import { connectionAccountName } from "../../../packages/shared/src/utils/connection-account-name.js";
+import { describeReplyEnd, describeReplyOutput } from "../../../packages/client/src/lib/reply-end.js";
+import { getConnectionIdentity } from "../../../packages/client/src/lib/connection-identity.js";
 
 i18n.addResourceBundle(
   "en",
   "translation",
-  JSON.parse(readFileSync(new URL("../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8")),
+  JSON.parse(readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8")),
 );
 
 const local = { provider: "custom", baseUrl: "http://localhost:5001/v1" };

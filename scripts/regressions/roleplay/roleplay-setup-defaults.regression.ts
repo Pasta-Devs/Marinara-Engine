@@ -4,11 +4,11 @@ import { readFileSync } from "node:fs";
 // Panel p1-05: the Roleplay setup page started "The AI plays" on Game Master before a character was picked,
 // asked for the content rating every time, and its "Random · Dice pick" row read like something else.
 const choices = readFileSync(
-  new URL("../../packages/client/src/components/presets/ChoiceSelectionModal.tsx", import.meta.url),
+  new URL("../../../packages/client/src/components/presets/ChoiceSelectionModal.tsx", import.meta.url),
   "utf8",
 );
-const wizard = readFileSync(new URL("../../packages/client/src/components/chat/ChatSetupWizard.tsx", import.meta.url), "utf8");
-const css = readFileSync(new URL("../../packages/client/src/styles/overhaul.css", import.meta.url), "utf8");
+const wizard = readFileSync(new URL("../../../packages/client/src/components/chat/ChatSetupWizard.tsx", import.meta.url), "utf8");
+const css = readFileSync(new URL("../../../packages/client/src/styles/overhaul.css", import.meta.url), "utf8");
 
 assert.match(
   choices,

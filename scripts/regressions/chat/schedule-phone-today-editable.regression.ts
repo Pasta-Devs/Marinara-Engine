@@ -4,10 +4,10 @@ import { readFileSync } from "node:fs";
 // Phone panel p8-05: the schedules page showed today highlighted but its editor hidden until another day was
 // picked, Add activity sat a screen below the day view, and Save scrolled away at the top.
 const source = readFileSync(
-  new URL("../../packages/client/src/components/chat/CharacterScheduleEditorModal.tsx", import.meta.url),
+  new URL("../../../packages/client/src/components/chat/CharacterScheduleEditorModal.tsx", import.meta.url),
   "utf8",
 ).replace(/\r\n?/gu, "\n");
-const css = readFileSync(new URL("../../packages/client/src/styles/overhaul.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../../../packages/client/src/styles/overhaul.css", import.meta.url), "utf8");
 
 assert.match(
   source,

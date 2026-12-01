@@ -4,10 +4,10 @@ import { readFileSync } from "node:fs";
 // Panel p8-03: the game setup page was five phone screens of settings before Party and Goals, and Your persona
 // started on None. The page now opens on who's playing (persona, party, goal, model) with the rest folded.
 const source = readFileSync(
-  new URL("../../packages/client/src/components/game/GameSetupWizard.tsx", import.meta.url),
+  new URL("../../../packages/client/src/components/game/GameSetupWizard.tsx", import.meta.url),
   "utf8",
 ).replace(/\r\n?/gu, "\n");
-const page = readFileSync(new URL("../../packages/client/src/components/chat/ChatSetupPage.tsx", import.meta.url), "utf8");
+const page = readFileSync(new URL("../../../packages/client/src/components/chat/ChatSetupPage.tsx", import.meta.url), "utf8");
 
 const quick = /const renderPageQuick = \(\) => \(([\s\S]*?)\n  \);\n/u.exec(source)?.[1] ?? "";
 assert.ok(quick, "the page has a quick part");

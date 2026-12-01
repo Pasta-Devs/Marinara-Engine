@@ -7,13 +7,13 @@ import { createRequire } from "node:module";
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
-const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
+const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { registerParameterPreviewRoute } =
-  await import("../../packages/server/src/routes/generate/parameter-preview-route.js");
-const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
+  await import("../../../packages/server/src/routes/generate/parameter-preview-route.js");
+const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
 
 const db = await getDB();
 const app = Fastify();

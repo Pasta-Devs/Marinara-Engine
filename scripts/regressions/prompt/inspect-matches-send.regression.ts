@@ -3,20 +3,20 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { characterDataSchema } from "../../packages/shared/src/index.js";
+import { characterDataSchema } from "../../../packages/shared/src/index.js";
 
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
-const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
+const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
-const { generateRoutes } = await import("../../packages/server/src/routes/generate.routes.js");
+const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createConnectionAccountsStorage } =
-  await import("../../packages/server/src/services/storage/connection-accounts.storage.js");
-const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
-const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
+  await import("../../../packages/server/src/services/storage/connection-accounts.storage.js");
+const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 
 type Msg = { role: string; content: string };
 const sent: Msg[][] = [];
