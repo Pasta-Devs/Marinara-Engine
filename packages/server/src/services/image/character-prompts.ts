@@ -478,15 +478,16 @@ export function buildIllustratorAppearanceAppendix(args: {
   const promptTagSet = args.writerHadAppearance && !args.wroteCaptions ? new Set(promptTags(args.prompt)) : null;
   const lines: string[] = [];
   for (const { name, appearance } of args.resolution.appearanceSources) {
-    if (pictured && !pictured.includes(name)) continue;
     // An ensemble card ("[Alice] … | [Carol] …") gives only the members the writer pictured, as the caption path
-    // does. Naming the card itself, or a card without markers, keeps the whole block.
-    const members = writerNames
-      ? (splitEnsembleAppearance(appearance) ?? []).flatMap((segment) => {
-          const member = matchCharacterPromptName(segment.name, writerNames);
-          return member && segment.appearance ? [{ name: member, appearance: segment.appearance }] : [];
-        })
-      : [];
+    // does, even when the card itself was matched only in the reply. Naming the card itself keeps the whole block.
+    const members =
+      writerNames && !matchCharacterPromptName(name, writerNames)
+        ? (splitEnsembleAppearance(appearance) ?? []).flatMap((segment) => {
+            const member = matchCharacterPromptName(segment.name, writerNames);
+            return member && segment.appearance ? [{ name: member, appearance: segment.appearance }] : [];
+          })
+        : [];
+    if (members.length === 0 && pictured && !pictured.includes(name)) continue;
     for (const entry of members.length > 0 ? members : [{ name, appearance }]) {
       if (promptTagSet && appearanceAlreadyInPrompt(entry.appearance, promptTagSet)) continue;
       lines.push(`${entry.name}'s Appearance: ${entry.appearance}`);

@@ -124,6 +124,22 @@ assert.equal(
   "",
   "the repeat check works per member",
 );
+// GitHub CodeRabbit, #10019: naming the card next to a member keeps the whole card.
+const party = {
+  appearanceSources: [{ name: "Party", appearance: "[Alice] 1girl, red hair | [Carol] 1girl, blue hair" }],
+  requestedAppearanceNames: ["Party"],
+};
+assert.equal(
+  appendix({ pictured: ["Party", "Alice"], resolution: party }),
+  "Party's Appearance: [Alice] 1girl, red hair | [Carol] 1girl, blue hair",
+);
+// A card matched only in the reply still gives the member the writer pictured (its name isn't an alias of the card).
+assert.equal(
+  appendix({ pictured: ["Alice"], resolution: { ...party, requestedAppearanceNames: [] } }),
+  "Alice's Appearance: 1girl, red hair",
+);
+// An ordinary character the reply only mentions stays out.
+assert.equal(appendix({ pictured: ["Alice"], resolution: { ...ravenOnly, requestedAppearanceNames: [] } }), "");
 
 // Both routes are covered end to end in image/illustrator-reply-images.regression.ts.
 
