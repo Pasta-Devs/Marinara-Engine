@@ -2,12 +2,12 @@
 // Floating Settings (#10004)
 //
 // Settings in the shared floating panel window (PanelFloatHost, #10021): its body is the one Settings instance
-// (SettingsSlot), laid out narrow or medium by the window's width.
+// (PanelSlot), laid out narrow or medium by the window's width.
 // ──────────────────────────────────────────────
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { settingsLayoutFor } from "../panels/settings/settings-layout";
 import { PanelFloatHost } from "./PanelFloatHost";
-import { SettingsSlot } from "./SettingsHome";
+import { PanelSlot } from "./PanelHome";
 import type { FloatRect, FloatView } from "../../lib/snap-dock-layout";
 
 /** Smallest window: the sidebar's own minimum width, and enough height for the tabs and a few rows. */
@@ -39,7 +39,7 @@ export function SettingsFloatHost() {
         resize: localizeUi("ui.layout.settingsFloat.resize"),
       }}
     >
-      {({ layout, onKeyDown }) => <SettingsSlot layout={layout} onKeyDown={onKeyDown} />}
+      {({ layout, onKeyDown }) => <PanelSlot id="settings" layout={layout} onKeyDown={onKeyDown} />}
     </PanelFloatHost>
   );
 }
