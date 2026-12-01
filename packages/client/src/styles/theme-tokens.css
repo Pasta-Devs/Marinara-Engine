@@ -20,6 +20,17 @@
   --mari-mode-game: var(--marinara-mode-game-accent);
   --mari-home-pink: oklch(0.73 0.21 345);
   --mari-home-violet: oklch(0.72 0.17 303);
+  /* Home's achievement badges: by rank, else by category. */
+  --mari-achievement-bronze: oklch(0.65 0.15 55);
+  --mari-achievement-silver: oklch(0.66 0.055 245);
+  --mari-achievement-gold: oklch(0.72 0.17 82);
+  --mari-achievement-collection: oklch(0.7 0.16 205);
+  --mari-achievement-community: oklch(0.68 0.2 345);
+  --mari-achievement-creation: oklch(0.7 0.18 52);
+  --mari-achievement-explorer: oklch(0.7 0.14 160);
+  --mari-achievement-milestone: oklch(0.64 0.19 295);
+  /* Home's backdrop stars take turns: the two chat-mode colours, the accent, and this one. */
+  --mari-home-star-4: oklch(0.92 0.04 303);
 
   /* Presence dots and labels. */
   --mari-status-online: oklch(0.723 0.219 149.579);

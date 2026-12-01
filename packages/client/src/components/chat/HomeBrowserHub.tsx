@@ -289,7 +289,7 @@ const HOME_STARS = Array.from({ length: 42 }, (_, index) => ({
   size: 1 + ((index * 13) % 4),
   delay: -((index * 0.71) % 8),
   duration: 4.8 + ((index * 0.43) % 5),
-  color: [HOME_MODULE_ACCENTS.cyan, HOME_MODULE_ACCENTS.orange, HOME_MODULE_ACCENTS.accent, "oklch(0.92 0.04 303)"][
+  color: [HOME_MODULE_ACCENTS.cyan, HOME_MODULE_ACCENTS.orange, HOME_MODULE_ACCENTS.accent, "var(--mari-home-star-4)"][
     index % 4
   ],
 }));
