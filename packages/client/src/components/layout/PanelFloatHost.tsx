@@ -244,14 +244,13 @@ export function PanelFloatHost<L extends string>({
   // What the press on its button saw; it becomes the memory only once the window tears off, so a click (or a tug that
   // springs back) leaves the memory as it was.
   const pullCandidateRef = useRef<PullBefore | null>(null);
-  // Let go back home (on its top-bar button, or where the pull started). Pulled out of its button, it goes back where
-  // it was: closed stays closed, the sidebar stays the sidebar. A window that was already floating goes to the sidebar.
-  const goHome = () => {
-    const before = pullBeforeRef.current;
+  // Let go on its top-bar button, or back on it in the pull that brought it out: it is put away there, closed, whatever
+  // it was before (Ylli, #10065: the sidebar coming back open from a state you no longer remember felt random). Torn
+  // out of the sidebar and let go where the pull started, it goes back into the sidebar.
+  const goHome = (onButton: boolean) => {
     pullBeforeRef.current = null;
     const ui = useUIStore.getState();
-    const wasFloating = before !== null && before.float.presentation === "float" && before.open;
-    if (before && !wasFloating && !before.inSidebar) ui.restorePanelFloat(id, before.float, before.open);
+    if (onButton) ui.putPanelAway(id);
     else ui.setPanelPresentation(id, "sidebar");
   };
   useEffect(() => {
@@ -285,7 +284,8 @@ export function PanelFloatHost<L extends string>({
         ui.setPanelFloatPlace(id, origin, null);
         ui.setPanelPresentation(id, "float");
       },
-      onReattach: () => goHome(),
+      // A pull out of its button leaves a memory; one out of the sidebar does not.
+      onReattach: () => goHome(pullBeforeRef.current !== null),
     },
     zoneTarget: {
       preview: (zone, { tornOff }) =>
@@ -298,10 +298,10 @@ export function PanelFloatHost<L extends string>({
         return true;
       },
     },
-    // Held, its own top-bar button is its way home: dropped near it, it goes back to the sidebar (#10047).
+    // Held, its own top-bar button is its way home: dropped near it, the panel is put away there, closed (#10047, #10065).
     homeBeacon: {
       selector: panelButtonSelector(id),
-      onDrop: () => goHome(),
+      onDrop: () => goHome(true),
     },
   });
   const pullRef = useRef(float.onHeaderPointerDown);

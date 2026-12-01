@@ -1511,7 +1511,11 @@ export interface UIState {
   setPanelFloatPlace: (id: FloatPanelId, rect: FloatRect | null, zone: SnapZone | null) => void;
   setPanelFloatDockWidth: (id: FloatPanelId, width: number | null) => void;
   /** Puts a panel's float entry and open state back as they were before a pull out of its top-bar button (#10047). */
-  restorePanelFloat: (id: FloatPanelId, float: PanelFloat, open: boolean) => void;
+  /**
+   * Puts a panel away on its top-bar button (#10065): back to the sidebar presentation with its window closed, and not
+   * shown in the sidebar either; the sidebar keeps what it shows. Click the button to open it again.
+   */
+  putPanelAway: (id: FloatPanelId) => void;
   /** Settings' setPanelPresentation. */
   setSettingsPresentation: (presentation: PanelPresentation, rect?: FloatRect | null) => void;
   /** Settings' setPanelFloatOpen. */
@@ -3328,10 +3332,10 @@ export const useUIStore = create<UIState>()(
               dockWidth: typeof width === "number" && Number.isFinite(width) ? Math.round(width) : null,
             }),
           ),
-        restorePanelFloat: (id, float, open) =>
+        putPanelAway: (id) =>
           set((s) => ({
-            panelFloats: { ...s.panelFloats, [id]: float },
-            panelFloatOpen: { ...s.panelFloatOpen, [id]: open },
+            ...patchPanelFloat(s, id, { presentation: "sidebar" }),
+            panelFloatOpen: { ...s.panelFloatOpen, [id]: false },
           })),
         setSettingsPresentation: (presentation, rect) => get().setPanelPresentation("settings", presentation, rect),
         setSettingsFloatOpen: (open) => get().setPanelFloatOpen("settings", open),

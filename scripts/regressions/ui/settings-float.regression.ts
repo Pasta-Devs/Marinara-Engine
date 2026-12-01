@@ -246,21 +246,23 @@ stored.set(
 await useUIStore.persist.rehydrate();
 assert.deepEqual(settings(), { presentation: "float", rect: null, zone: null, dockWidth: 300 });
 
-// #10047: a pull out of its top-bar button that ends back home puts the panel back exactly as it was, closed too.
+// #10065 (Ylli): a window put away on its top-bar button goes back to the sidebar presentation, closed, whatever it was
+// before, and leaves the sidebar showing what it showed.
 {
-  const before = {
-    presentation: "sidebar" as const,
-    rect: { left: 40, top: 60, width: 500, height: 400 },
-    zone: null,
-    dockWidth: 330,
-  };
-  useUIStore.getState().restorePanelFloat("presets", before, false);
   useUIStore.getState().setPanelFloatPlace("presets", { left: 900, top: 20, width: 600, height: 500 }, null);
   useUIStore.getState().setPanelPresentation("presets", "float");
   assert.equal(useUIStore.getState().panelFloatOpen.presets, true);
-  useUIStore.getState().restorePanelFloat("presets", before, false);
-  assert.deepEqual(useUIStore.getState().panelFloats.presets, before);
-  assert.equal(useUIStore.getState().panelFloatOpen.presets, false, "closed stays closed");
+  useUIStore.setState({ sidebarOpen: true, rightPanelOpen: false });
+  useUIStore.getState().putPanelAway("presets");
+  assert.equal(useUIStore.getState().panelFloats.presets.presentation, "sidebar");
+  assert.deepEqual(
+    useUIStore.getState().panelFloats.presets.rect,
+    { left: 900, top: 20, width: 600, height: 500 },
+    "keeps its window's place",
+  );
+  assert.equal(useUIStore.getState().panelFloatOpen.presets, false, "its window is closed");
+  assert.equal(useUIStore.getState().rightPanelOpen, false, "not shown in the sidebar either");
+  assert.equal(useUIStore.getState().sidebarOpen, true, "the sidebar keeps the chat list");
 }
 
 // #10065: Chats floats too. Its place in the sidebar is the chat list (sidebarOpen), not rightPanel.
