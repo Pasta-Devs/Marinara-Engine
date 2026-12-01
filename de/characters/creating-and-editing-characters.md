@@ -106,7 +106,7 @@ Der Tab **Card** ist der zentrale Schreibbereich. Über die Sprunglinks oben err
 
 Unter den Tags führt **Negative tags** auf, womit der Charakter nie gezeichnet werden darf, etwa `bangs` bei einem Charakter, dessen langes Haar auf Bildern ständig einen Pony bekommt. Sie teilen sich **Für Bild-Prompts verwenden**: Auch das Eintippen hakt es an. Sind die Tags darüber leer, verwenden Bild-Prompts weiterhin die **Prosa**, dazu die negativen Tags. Wohin sie gehen, hängt vom Bild ab:
 
-- **NovelAI mit seinen Figuren-Prompts**: in das eigene Negativ dieses Charakters, sodass die anderen Charaktere ihren Pony behalten.
+- **NovelAI mit seinen Figuren-Prompts**: in den eigenen negativen Prompt dieses Charakters, sodass die anderen Charaktere ihren Pony behalten.
 - **Nur dieser Charakter im Bild** (eine Illustration, ein Selfie, ein Avatar, ein Tracker-Porträt): in den negativen Prompt des Bildes.
 - **Mehrere Charaktere bei einem anderen Bildmodell**: nicht in den gemeinsamen negativen Prompt, der alle treffen würde. Der Illustrator hält diese Merkmale trotzdem aus dem Bild heraus.
 

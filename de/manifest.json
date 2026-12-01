@@ -124,8 +124,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "3dd14fb954bdc8dd99622989e2d9bfd24912340e6c01469f9caace74b4c321d9",
-      "bytes": 27057
+      "sha256": "06c26c9652b070a3a3da98d61db9a01eca3480ca54d2fdd87e5aba0cac5083b6",
+      "bytes": 27067
     },
     {
       "path": "characters/galleries.md",
@@ -289,8 +289,8 @@
     },
     {
       "path": "conversation/selfies.md",
-      "sha256": "e9edd9bb781d2b81db7bdaceecf1d19a2789d742fa9ed2df1a21430b2bcc9cb3",
-      "bytes": 9765
+      "sha256": "41e31d300ff907e15815f7a619e1039ccb9d4bb0da4d5e504f02c64868ab2c0c",
+      "bytes": 9769
     },
     {
       "path": "conversation/table-games.md",
@@ -394,7 +394,7 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "8f3e3b8f3f287bc484fb8fae1fc278a7c5e462d538eab3840e0eb8e2e0c000e7",
+      "sha256": "57b8521345c108e13147d3161cd315f9a259d21ad7c7d335eeb759165f734f5c",
       "bytes": 210289
     },
     {
@@ -659,8 +659,8 @@
     },
     {
       "path": "media/illustrator-agent.md",
-      "sha256": "547f40a94f69601527f703101889d24e376d75627e79662a5602bb55f247928f",
-      "bytes": 21764
+      "sha256": "25fb5dba282df89b9604c527996594b69e280c572c42aae6aabed92837143b1e",
+      "bytes": 21774
     },
     {
       "path": "media/image-providers.md",
