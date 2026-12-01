@@ -1,5 +1,5 @@
 // Peek prompt showed the Author's Note (and World Info @depth entries) as plain "You" text: post-processing
-// ("Apply", the default) sends them inside the nearby user message. The saved request now keeps where each
+// ("Apply", the default) sends them inside the message they land after. The saved request now keeps where each
 // injected block sits, for Peek only; what is sent stays the same.
 import assert from "node:assert/strict";
 import { postProcessMessages } from "../../../packages/server/src/routes/generate/generate-route-utils.js";
@@ -35,14 +35,16 @@ const blocks = [
 ];
 assert.equal(blocks.length, 2, "empty entries are left out");
 
-// Apply (the default): the note goes into a user message; Peek gets its range there.
+// Apply (the default): the note joins the message it lands after (here the AI's, at depth 1); Peek gets its range
+// there.
 const applied = postProcessMessages(injected as never, { strictRoleFormatting: true });
 const before = JSON.stringify(applied);
 const labelled = labelInjectedParts(applied, blocks);
 assert.equal(JSON.stringify(applied), before, "labelling reads the messages and changes nothing");
 const holder = labelled.find(({ parts }) => parts.some((part) => part.label === "authorsNote"));
 assert.ok(holder, JSON.stringify(applied));
-assert.equal(holder!.message.role, "user", "the AI gets it inside a user message");
+assert.equal(holder!.message.role, "assistant", "the AI gets it inside the message at its depth");
+assert.match(holder!.message.content, /^She looks away\./u);
 const notePart = holder!.parts.find((part) => part.label === "authorsNote")!;
 assert.equal(holder!.message.content.slice(notePart.start, notePart.end), note);
 const lorePart = labelled.flatMap(({ message, parts }) =>

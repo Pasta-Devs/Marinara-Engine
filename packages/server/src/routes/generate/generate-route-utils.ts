@@ -703,49 +703,46 @@ function appendPromptMessageContent(target: PromptRoleMessage, source: PromptRol
 }
 
 /**
- * Provider-safe role normalization for strict prompt presets.
+ * Provider-safe role normalization for strict prompt presets ("Apply").
  *
- * System blocks before chat history stay as provider system messages. Once
- * conversation turns have started, later system blocks are appended to the
- * latest user message so the request remains system/user/assistant/user...
- * without making post-history preset sections removable during context fitting.
- * History-context system messages are already positioned in the transcript, so
- * they become user messages in place instead of moving to the latest user turn.
- * Depth injections follow the same rule because they are also inserted at an
- * exact history position.
+ * System blocks before chat history stay as provider system messages. Once conversation turns have started, a later
+ * system block (Post-History, a depth injection, a preset section placed inside the history) joins the message it
+ * landed after, whether that is the user's or the AI's (owner's call, Dec 1: before, it always became or joined a
+ * user message, so a depth prompt 4 deep was glued into the previous user turn). The request then stays
+ * system/user/assistant/... without making post-history preset sections removable during context fitting.
+ * A block gets its own user turn in place instead when there is nothing it can join: after a tool exchange, an AI
+ * turn carrying reasoning signatures, or the end of the cached older history (Recent History split), whose text must
+ * stay the same from turn to turn. History-context system messages (chat events) are already positioned in the
+ * transcript, so they become user messages in place.
  */
 export function appendNonLeadingSystemMessagesToLastUser<T extends PromptRoleMessage>(messages: T[]): T[] {
   const result: T[] = [];
   let pastLeadingSystem = false;
-  let lastUserIndex = -1;
 
   for (const message of messages) {
     const cloned = clonePromptRoleMessage(message);
     if (!pastLeadingSystem) {
       if (cloned.role !== "system") pastLeadingSystem = true;
       result.push(cloned);
-      if (cloned.role === "user") lastUserIndex = result.length - 1;
       continue;
     }
 
     if (cloned.role === "system") {
       const converted = { ...cloned, role: "user" as const };
-      if (cloned.contextKind === "history" || cloned.contextKind === "injection") {
-        result.push(converted as T);
-        lastUserIndex = result.length - 1;
-        continue;
-      }
-      if (lastUserIndex >= 0) {
-        appendPromptMessageContent(result[lastUserIndex]!, converted);
-      } else {
-        result.push(converted as T);
-        lastUserIndex = result.length - 1;
-      }
+      const landedOn = result.at(-1);
+      const canJoin =
+        cloned.contextKind !== "history" &&
+        !!landedOn &&
+        (landedOn.role === "user" || landedOn.role === "assistant") &&
+        !landedOn.tool_calls?.length &&
+        !(landedOn.role === "assistant" && landedOn.providerMetadata) &&
+        landedOn.historyCacheBreakpoint !== true;
+      if (canJoin) appendPromptMessageContent(landedOn!, converted);
+      else result.push(converted as T);
       continue;
     }
 
     result.push(cloned);
-    if (cloned.role === "user") lastUserIndex = result.length - 1;
   }
 
   return result;

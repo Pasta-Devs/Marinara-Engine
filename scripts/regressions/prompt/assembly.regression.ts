@@ -72,44 +72,78 @@ const cases: RegressionCase[] = [
     },
   },
   {
-    name: "post-history system messages are folded into user turns",
+    name: "post-history system messages join the message they land after, user or AI",
     run() {
-      const messages: SimpleMessage[] = [
+      // Owner's call (Dec 1): a block placed after the chat joins whatever message it lands on.
+      const afterReply = appendNonLeadingSystemMessagesToLastUser<SimpleMessage>([
         { role: "system", content: "base system" },
         { role: "user", content: "hello" },
         { role: "assistant", content: "hi" },
         { role: "system", content: "post-history instruction" },
-      ];
-
-      const normalized = appendNonLeadingSystemMessagesToLastUser(messages);
-
-      assert.equal(normalized.length, 3);
-      assert.equal(normalized[0]?.role, "system");
-      assert.equal(normalized[1]?.role, "user");
-      assert.match(normalized[1]?.content ?? "", /hello/);
-      assert.match(normalized[1]?.content ?? "", /post-history instruction/);
-      assert.equal(
-        normalized.some((message, index) => index > 0 && message.role === "system"),
-        false,
+      ]);
+      assert.deepEqual(
+        afterReply.map((message) => [message.role, message.content]),
+        [
+          ["system", "base system"],
+          ["user", "hello"],
+          ["assistant", "hi\n\npost-history instruction"],
+        ],
+      );
+      const afterUser = appendNonLeadingSystemMessagesToLastUser<SimpleMessage>([
+        { role: "system", content: "base system" },
+        { role: "assistant", content: "greeting" },
+        { role: "user", content: "hello" },
+        { role: "system", content: "post-history instruction" },
+      ]);
+      assert.deepEqual(
+        afterUser.map((message) => [message.role, message.content]),
+        [
+          ["system", "base system"],
+          ["assistant", "greeting"],
+          ["user", "hello\n\npost-history instruction"],
+        ],
       );
     },
   },
   {
-    name: "depth injections stay at their inserted position as user messages",
+    name: "depth injections join the message at their depth, user or AI",
     run() {
-      const messages: SimpleMessage[] = [
+      const normalized = appendNonLeadingSystemMessagesToLastUser<SimpleMessage>([
         { role: "system", content: "base system" },
         { role: "user", content: "history" },
-        { role: "system", content: "depth four instruction", contextKind: "injection" },
+        { role: "system", content: "depth two instruction", contextKind: "injection" },
         { role: "assistant", content: "reply" },
-      ];
-
-      const normalized = appendNonLeadingSystemMessagesToLastUser(messages);
-
-      assert.equal(normalized.length, 4);
-      assert.equal(normalized[2]?.role, "user");
-      assert.equal(normalized[2]?.content, "depth four instruction");
-      assert.equal(normalized[3]?.role, "assistant");
+        { role: "system", content: "depth one instruction", contextKind: "injection" },
+        { role: "user", content: "latest" },
+      ]);
+      assert.deepEqual(
+        normalized.map((message) => [message.role, message.content]),
+        [
+          ["system", "base system"],
+          ["user", "history\n\ndepth two instruction"],
+          ["assistant", "reply\n\ndepth one instruction"],
+          ["user", "latest"],
+        ],
+      );
+      // Nothing it can join (a tool exchange, a signed AI turn, the end of the cached older history): its own turn.
+      for (const landedOn of [
+        {
+          role: "assistant",
+          content: "",
+          tool_calls: [{ id: "t", type: "function", function: { name: "f", arguments: "{}" } }],
+        },
+        { role: "assistant", content: "signed", providerMetadata: { anthropic: { signature: "s" } } },
+        { role: "user", content: "older part", historyCacheBreakpoint: true },
+      ] as SimpleMessage[]) {
+        const kept = appendNonLeadingSystemMessagesToLastUser<SimpleMessage>([
+          { role: "system", content: "base system" },
+          landedOn,
+          { role: "system", content: "depth instruction", contextKind: "injection" },
+        ]);
+        assert.equal(kept.length, 3, JSON.stringify(landedOn));
+        assert.deepEqual([kept[2]!.role, kept[2]!.content], ["user", "depth instruction"]);
+        assert.equal(kept[1]!.content, landedOn.content, "the message it landed after is unchanged");
+      }
     },
   },
   {

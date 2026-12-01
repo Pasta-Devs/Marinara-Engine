@@ -199,7 +199,7 @@ If Text to Speech is off, or every character shares one voice, a short note repl
 
 - **System Prompt**. Character-specific instructions added through the active preset's character block, Conversation character context, or Game character card. It does not replace the chat's main system prompt.
 - **Post-History Instructions**. Text placed after the chat history, right before the AI writes, such as "Stay in character".
-- **Depth Prompt**. Text injected into the chat history. **Depth** is how many messages back: 0 is right after the latest message. The default is 4. **Role** is **System**, **User** or **Assistant**. The default is System.
+- **Depth Prompt**. Text injected into the chat history. **Depth** is how many messages back: 0 is right after the latest message. The default is 4. **Role** is **System**, **User** or **Assistant**. The default is System. With **Post-processing messages** on **Apply** (the default), a System depth prompt is sent inside the message it lands after, yours or the AI's; see [Peek prompt](../chats/peek-prompt.md).
 
 The **Regex Scripts** section holds find-and-replace scripts for this one character. See [Regex Scripts](../extending/regex-scripts.md).
 
