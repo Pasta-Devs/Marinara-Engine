@@ -46,6 +46,10 @@ O painel tem quatro abas: **Prompts** (prompts), **Regexes** (scripts de regex),
 
 Cada linha mostra o nome, o formato de envelopamento, a quantidade de seções e o autor. O selo **DEFAULT** marca o preset padrão marcado com estrela. Clique em uma linha para abri-la.
 
+### Deixar o painel Presets flutuando (computador)
+
+Clique em **Float Presets** (deixar Presets flutuando) no cabeçalho do painel, o botão de picture-in-picture, ou puxe o cabeçalho com firmeza, para abrir o painel em uma janela própria ao lado do seu trabalho. Com o painel esticado na largura, a lista de cada aba mostra as linhas em duas colunas, e em três numa janela muito larga. Mover, encaixar e fechar funcionam como em Settings: veja [Deixar um painel flutuando ao lado do seu trabalho](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## As abas do Preset Editor
 
 | Aba | O que ela guarda |

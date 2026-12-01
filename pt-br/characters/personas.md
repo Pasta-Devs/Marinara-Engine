@@ -40,6 +40,10 @@ O painel **Personas** é a sua biblioteca de personas. Clique em uma linha para 
 
 Em **Manual order**, arraste uma linha ou pressione <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd> em uma linha com foco. Em uma tela sensível ao toque, mantenha uma linha pressionada para pegá-la. Passe o mouse sobre uma linha para ver **Duplicate** (duplicar) e **Delete** (excluir). Um botão **Load more** (carregar mais) aparece quando há mais personas do que cabe em uma página. Sem nenhuma persona, o painel mostra **No personas yet**.
 
+### Deixar o painel Personas flutuando (computador)
+
+Clique em **Float Personas** (deixar Personas flutuando) no cabeçalho do painel, o botão de picture-in-picture, ou puxe o cabeçalho com firmeza, para abrir o painel em uma janela própria ao lado do seu trabalho. Com o painel esticado na largura, a lista mostra as linhas em duas colunas, e em três numa janela muito larga. Mover, encaixar e fechar funcionam como em Settings: veja [Deixar um painel flutuando ao lado do seu trabalho](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## O Persona Editor
 
 Abrir uma persona troca a área do chat pelo Persona Editor em página inteira. O cabeçalho tem:

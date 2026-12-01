@@ -61,6 +61,30 @@ O painel tem seis abas. Cada aba tem as suas próprias seções.
 - **Storage Optimization**
 - **Danger Zone**
 
+<a id="float-a-panel-beside-your-work-computer"></a>
+
+### Deixar um painel flutuando ao lado do seu trabalho (computador)
+
+Settings, **Characters**, **Personas**, **Lorebooks** e **Presets** podem flutuar, cada um em uma janela própria. Todos funcionam do mesmo jeito; aqui Settings serve de exemplo.
+
+Settings abre na barra lateral. Para dar mais espaço a ele, clique em **Float Settings** (deixar as Configurações flutuando) no cabeçalho dele, o botão de picture-in-picture. O botão aparece quando a janela do aplicativo tem pelo menos 1.024 pixels de largura e o aplicativo não está no layout de celular. Na primeira vez, Settings se encaixa onde estava a barra lateral; arraste o cabeçalho dele para puxá-lo como uma janela.
+
+Você também pode puxar Settings direto da barra lateral: arraste o cabeçalho com firmeza. No começo ele resiste e depois se destaca em uma janela sob o ponteiro. Se você soltar antes de ele se destacar, ele volta ao lugar. Soltou sem querer? Leve-o de volta ao ponto onde começou a puxar e solte, ou solte-o na borda da barra lateral, e ele volta para a barra lateral.
+
+Você também pode puxar um painel pelo botão dele na barra superior: pressione o botão e arraste com firmeza para longe dele. No começo o botão se estica atrás do ponteiro, depois o painel cresce a partir dele como uma janela sob o ponteiro, onde quer que estivesse antes, e você pode soltá-lo em uma borda para encaixá-lo. Um gesto rápido precisa ir mais longe, para que passar o ponteiro pela barra superior não puxe um painel. Um clique no botão continua abrindo e fechando o painel. Mudou de ideia? Solte a janela de volta sobre o botão dela, na hora ou depois, enquanto ainda estiver aberta: um painel fechado se fecha de novo, e um que veio da barra lateral volta para lá. Um painel que já estava flutuando vai para a barra lateral.
+
+- Arraste o cabeçalho para movê-lo. Arraste uma borda ou um canto para mudar o tamanho. Uma janela flutuante se move por cima dos painéis encaixados, como por cima da barra lateral.
+- Enquanto você arrasta um painel, o botão dele na barra superior brilha. Aproxime o ponteiro desse botão e ele brilha mais e balança (com movimento reduzido ativado, só brilha mais): solte ali, e o painel volta para a barra lateral. Um painel que você puxou desse botão volta, em vez disso, como descrito acima. Se você começar a arrastar bem ao lado desse botão, afaste-se dele primeiro.
+- Solte-o na borda esquerda ou direita da tela para encaixá-lo ali: o aplicativo abre espaço para ele. Arraste a borda interna dele para mudar a largura. Solte-o na borda superior para que ele ocupe a tela abaixo da barra superior, até a barra lateral enquanto ela estiver aberta. Arraste a borda dele por cima da barra lateral se quiser que ele fique maior. Um contorno mostra onde ele vai ficar. As bordas são as bordas da tela, também com painéis encaixados nelas. Com a [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer) encaixada do mesmo lado, ela mantém a borda e Settings se encaixa ao lado dela.
+- Uma janela larga mostra as seis abas em uma fileira e as seções em duas colunas. As listas de Characters, Personas, Lorebooks e Presets mostram as linhas em duas colunas, e em três numa janela muito larga.
+- Vários painéis podem flutuar ao mesmo tempo. Clique em uma janela para trazê-la para a frente. Os painéis encaixados ficam abaixo das janelas flutuantes. A Prof. Mari é a exceção: encaixada, ela continua acima delas.
+- Cada borda da tela comporta um painel. Solte um painel em uma borda que outro painel ocupa, ou abra um que estava encaixado ali, e o outro painel desliza para fora da borda para uma janela própria. A Prof. Mari mantém a borda dela: o painel se encaixa ao lado dela.
+- As janelas encaixadas sempre deixam espaço para todos os botões da barra superior. Uma janela encaixada para de alargar ali, e uma borda sem espaço continua escura, então a janela fica onde você a soltou. Se o espaço depois ficar pequeno demais para as janelas encaixadas, mesmo na menor largura delas (uma janela do aplicativo menor, ou a barra lateral se abre), o painel encaixado por último desliza para fora para uma janela própria.
+- O ícone de engrenagem e todos os links para Settings abrem a janela flutuante, onde você a deixou. Os botões dos outros painéis na barra superior fazem o mesmo. Pressione <kbd>Esc</kbd> dentro dela, ou clique em **X**, para fechá-la. Em um campo de texto que tem texto, <kbd>Esc</kbd> fica com o campo: clique em **X** ou saia do campo primeiro.
+- Clique em **Dock Settings back into the sidebar** (encaixar as Configurações de volta na barra lateral), o mesmo botão, para devolvê-lo à barra lateral. **Reset Appearance** (restaurar a aparência; em **Settings → Appearance**) faz isso com todos os painéis.
+- Flutuar e encaixar mantêm o seu lugar: a busca, as pastas abertas e a posição da rolagem continuam como estavam.
+- Em uma janela com menos de 1.024 pixels de largura, ou quando o aplicativo usa o layout de celular, os painéis abrem na barra lateral. Eles voltam a flutuar quando a janela tem pelo menos 1.024 pixels de largura e o aplicativo sai do layout de celular.
+
 ## A aba General
 
 Cada seção da aba **General** fica em **Settings → General**.

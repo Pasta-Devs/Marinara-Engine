@@ -15,14 +15,17 @@ Digite a sua mensagem em linguagem comum e pressione <kbd>Enter</kbd>. <kbd>Shif
 
 Todas as configurações dela ficam em **Settings → General → Search and Professor Mari settings → Open** (Configurações → Geral → configurações da busca e da Professor Mari → abrir), ou na engrenagem da busca. No celular, a janela dela ocupa a tela inteira.
 
+<a id="float-her-beside-your-work-computer"></a>
+
 ### Deixar a Mari flutuando ao lado do seu trabalho (computador)
 
-A janela dela se abre no meio da tela, sobre o aplicativo escurecido. Para continuar usando o aplicativo com ela aberta, clique em **Float Prof. Mari** (deixar a Professor Mari flutuando), o botão de picture-in-picture no cabeçalho dela. O botão aparece quando a janela do aplicativo tem pelo menos 1.024 pixels de largura.
+A janela dela se abre no meio da tela, sobre o aplicativo escurecido. Para continuar usando o aplicativo com ela aberta, clique em **Float Prof. Mari** (deixar a Professor Mari flutuando), o botão de picture-in-picture no cabeçalho dela, ou puxe o cabeçalho dela com firmeza até ela se soltar como uma janela sob o ponteiro. O botão aparece quando a janela do aplicativo tem pelo menos 1.024 pixels de largura.
 
 - Uma Mari flutuante não escurece o fundo, e clicar em outro lugar não a fecha, então você pode copiar o texto de um campo para o chat dela.
 - Arraste o cabeçalho dela para movê-la. Arraste uma borda ou um canto para mudar o tamanho dela.
-- Solte-a na borda esquerda ou direita da tela para encaixá-la ali, como uma barra lateral: o aplicativo abre espaço para ela. Arraste a borda interna dela para mudar a largura. Solte-a na borda superior para que ela ocupe a tela abaixo da barra superior. Um contorno mostra onde ela vai ficar. Arraste-a para longe da borda para recuperar o tamanho anterior.
-- Ao lado de um editor, soltá-la na borda esquerda a encaixa como companheira do editor. Puxe o cabeçalho dela com firmeza para soltá-la de novo como janela flutuante.
+- Solte-a na borda esquerda ou direita da tela para encaixá-la ali, como uma barra lateral: o aplicativo abre espaço para ela. Arraste a borda interna dela para mudar a largura. Solte-a na borda superior para que ela ocupe a tela abaixo da barra superior, até a barra lateral enquanto ela estiver aberta. Um contorno mostra onde ela vai ficar. Arraste-a para longe da borda para recuperar o tamanho anterior.
+- Ela flutua por cima dos painéis encaixados. Solte-a em uma borda onde há um painel encaixado, e ela mantém a borda e o painel se move para o lado dela. Enquanto ela paira sobre essa borda, o painel desliza um pouco para dentro para mostrá-la.
+- Ao lado de um editor, soltá-la na borda esquerda a encaixa como companheira do editor. Puxe o cabeçalho dela com firmeza para soltá-la de novo como janela flutuante: no começo ela resiste e volta ao lugar se você soltar cedo demais. Soltou sem querer? Leve-a de volta ao ponto onde começou a puxar e solte, e ela volta para onde estava.
 - Ela reabre flutuando, onde você a deixou.
 - Pressione <kbd>Esc</kbd> dentro da janela dela, ou clique em **X**, para fechá-la. Clique em **Dock Prof. Mari back** (encaixar a Professor Mari de volta), o mesmo botão, para voltar à janela centralizada.
 - Abrir a busca, com <kbd>Ctrl</kbd>+<kbd>J</kbd> dentro dela ou com **Back to Search** (voltar para a busca), mostra a busca centralizada de sempre. Quando você volta para ela, a Mari fica onde estava flutuando.
