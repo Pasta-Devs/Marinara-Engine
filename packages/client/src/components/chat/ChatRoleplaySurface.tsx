@@ -112,6 +112,8 @@ import {
 } from "../../hooks/use-game-storyboards";
 import { Spinner } from "../ui/Spinner";
 import { ReplyWritingStatus } from "./ReplyWritingStatus";
+import { ChatJumpToLatest } from "./ChatJumpToLatest";
+import { useChatStickToBottom } from "../../hooks/use-chat-stick-to-bottom";
 
 /** The VN page each message was left on (message id → paragraph, -1 = last), and the message each
  *  chat was left on (chat id → message id, "" = the newest reply). Kept in localStorage (theming
@@ -1725,6 +1727,16 @@ export function ChatRoleplaySurface({
     setTranscriptWindowStart(null);
   };
 
+  // On the newest message through rotations and late size changes, with Jump to latest while away from it.
+  const stickToBottom = useChatStickToBottom(scrollRef, {
+    chatId: activeChatId,
+    enabled: !visualNovel || vnHistoryOpen,
+  });
+  const jumpToLatest = () => {
+    if (transcriptWindow.hiddenAfterCount > 0) jumpToLatestTranscriptMessages();
+    stickToBottom.jumpToLatest();
+  };
+
   const handleLoadMoreClick = () => {
     if (transcriptWindow.hiddenBeforeCount > 0) {
       showOlderTranscriptMessages();
@@ -2481,6 +2493,12 @@ export function ChatRoleplaySurface({
                 data-roleplay-chat-column="true"
                 className="mari-roleplay-input-column pointer-events-auto relative mx-auto px-3 md:px-0"
               >
+                <ChatJumpToLatest
+                  shown={
+                    (!visualNovel || vnHistoryOpen) && (stickToBottom.away || transcriptWindow.hiddenAfterCount > 0)
+                  }
+                  onJump={jumpToLatest}
+                />
                 {visualNovel && (
                   <div className="relative mb-2" data-roleplay-vn>
                     <div className="flex justify-center">
