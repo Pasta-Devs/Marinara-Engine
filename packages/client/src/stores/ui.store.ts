@@ -856,6 +856,11 @@ export interface UIState {
    */
   floatDocks: FloatDocks;
   /**
+   * Transient: the width the top bar needs for its whole row (Home and the panel buttons), measured by TopBar; 0 while
+   * it is hidden or not measured. The docks leave the app's middle at least this much (middleSpare, #10024).
+   */
+  topbarNeed: number;
+  /**
    * Desktop: where each panel opens, in the one sidebar or as a floating window like Prof. Mari's, and where that
    * window was left (#10004, #10021). A panel's Float button sets it; Dock back resets it. Narrower than 1024px a
    * panel always opens in the sidebar. A panel with no entry opens in the sidebar. This device only.
@@ -868,6 +873,11 @@ export interface UIState {
    * you are, and it sits in front of an open editor (selectFloatInFront, #10004). Set by PanelFloatHost.
    */
   floatInUse: FloatPanelId | null;
+  /**
+   * Transient: the floating panels' stacking order, the last in front (#10024). A window comes to the front when it
+   * opens, is pressed or takes focus (setFloatInUse).
+   */
+  floatStack: FloatPanelId[];
   /** Desktop: Prof. Mari docks as a companion panel beside an open editor (header toggle). */
   mariCompanionDocked: boolean;
   /** Companion panel width in rem. */
@@ -1494,6 +1504,7 @@ export interface UIState {
   setMariFloatDockWidth: (width: number | null) => void;
   /** Publishes (or clears, with null) where window `id` is docked, for AppShell to make room (#10004). */
   setFloatDock: (id: string, dock: FloatDock | null) => void;
+  setTopbarNeed: (width: number) => void;
   /** "float" lifts a panel out of the sidebar into its window (at `rect`, the sidebar's own, the first time). */
   setPanelPresentation: (id: FloatPanelId, presentation: PanelPresentation, rect?: FloatRect | null) => void;
   setPanelFloatOpen: (id: FloatPanelId, open: boolean) => void;
@@ -1503,8 +1514,13 @@ export interface UIState {
   setSettingsPresentation: (presentation: PanelPresentation, rect?: FloatRect | null) => void;
   /** Settings' setPanelFloatOpen. */
   setSettingsFloatOpen: (open: boolean) => void;
-  /** Window `id` was (or stopped being) the last part of the app pressed or focused. */
+  /** Window `id` was (or stopped being) the last part of the app pressed or focused; in use, it comes to the front. */
   setFloatInUse: (id: FloatPanelId, inUse: boolean) => void;
+  /**
+   * One panel per snap zone (#10024): any other open floating panel in `zone` leaves it for its free place. Prof. Mari
+   * is not a panel here, so she keeps her dock beside them.
+   */
+  vacatePanelFloatZone: (keep: FloatPanelId, zone: SnapZone) => void;
   /** Settings' setFloatInUse. */
   setSettingsFloatInUse: (inUse: boolean) => void;
   setMariCompanionDocked: (docked: boolean) => void;
@@ -2207,8 +2223,14 @@ export function pickSyncedSettings(state: UIState) {
 /** Where a panel opens on a computer: in the one sidebar, or as a floating window (#10004, #10021). */
 export type PanelPresentation = "sidebar" | "float";
 
-/** The panels that can float. Settings first; the libraries follow (#10021). */
-export const FLOAT_PANEL_IDS = ["settings"] as const satisfies readonly Panel[];
+/** The panels that can float (#10021, #10024). Connections and Agents follow later. */
+export const FLOAT_PANEL_IDS = [
+  "settings",
+  "presets",
+  "characters",
+  "personas",
+  "lorebooks",
+] as const satisfies readonly Panel[];
 export type FloatPanelId = (typeof FLOAT_PANEL_IDS)[number];
 
 export function isFloatPanel(panel: unknown): panel is FloatPanelId {
@@ -2283,6 +2305,15 @@ export function selectSettingsShown(state: Pick<UIState, "rightPanelOpen" | "rig
  * your work, so it counts only while it was the last thing you pressed or focused: click into the chat and Prof.
  * Mari follows you there. It sits in front of an open editor; the sidebar's panels do not.
  */
+/**
+ * A floating panel's z-index (#10024): the one in front at `base`, each one behind it a step lower. The panels stay
+ * under the app's other floating windows (they start one above `base`) and under Prof. Mari's window.
+ */
+export function selectFloatZIndex(state: Pick<UIState, "floatStack">, id: FloatPanelId, base: number): number {
+  const index = state.floatStack.indexOf(id);
+  return index < 0 ? base - FLOAT_PANEL_IDS.length : base - (state.floatStack.length - 1 - index);
+}
+
 export function selectFloatInFront(state: Pick<UIState, "floatInUse" | "panelFloatOpen">): FloatPanelId | null {
   return state.floatInUse && selectPanelFloatOpen(state, state.floatInUse) ? state.floatInUse : null;
 }
@@ -2753,9 +2784,11 @@ export const useUIStore = create<UIState>()(
         mariFloatZone: null,
         mariFloatDockWidth: null,
         floatDocks: {},
+        topbarNeed: 0,
         panelFloats: {},
         panelFloatOpen: {},
         floatInUse: null,
+        floatStack: [],
         mariCompanionDocked: true,
         mariCompanionWidthRem: MARI_COMPANION_WIDTH_DEFAULT_REM,
         mariCompanionRoot: null,
@@ -3269,19 +3302,39 @@ export const useUIStore = create<UIState>()(
         setSettingsFloatOpen: (open) => get().setPanelFloatOpen("settings", open),
         setFloatInUse: (id, inUse) =>
           set((s) => {
-            if (inUse) return s.floatInUse === id ? s : { floatInUse: id };
-            return s.floatInUse === id ? { floatInUse: null } : s;
+            if (!inUse) return s.floatInUse === id ? { floatInUse: null } : s;
+            const front = s.floatStack.at(-1) === id;
+            if (s.floatInUse === id && front) return s;
+            return {
+              floatInUse: id,
+              floatStack: front ? s.floatStack : [...s.floatStack.filter((entry) => entry !== id), id],
+            };
+          }),
+        vacatePanelFloatZone: (keep, zone) =>
+          set((s) => {
+            let next: Pick<UIState, "panelFloats"> | null = null;
+            for (const id of FLOAT_PANEL_IDS) {
+              if (id === keep || !selectPanelFloatOpen(s, id)) continue;
+              const float = selectPanelFloat(next ?? s, id);
+              if (float.presentation !== "float" || float.zone !== zone) continue;
+              next = patchPanelFloat(next ?? s, id, { zone: null });
+            }
+            return next ?? s;
           }),
         setSettingsFloatInUse: (inUse) => get().setFloatInUse("settings", inUse),
         setFloatDock: (id, dock) =>
           set((state) => {
             const current = state.floatDocks[id];
-            if (dock ? current?.side === dock.side && current.width === dock.width : !current) return state;
+            if (
+              dock ? current?.side === dock.side && current.width === dock.width && current.min === dock.min : !current
+            )
+              return state;
             const floatDocks = { ...state.floatDocks };
             if (dock) floatDocks[id] = dock;
             else delete floatDocks[id];
             return { floatDocks };
           }),
+        setTopbarNeed: (width) => set((state) => (state.topbarNeed === width ? state : { topbarNeed: width })),
         setMariCompanionDocked: (docked) => set({ mariCompanionDocked: docked }),
         setMariCompanionWidthRem: (width) => set({ mariCompanionWidthRem: normalizeMariCompanionWidthRem(width) }),
         setMariCompanionRoot: (root) => set({ mariCompanionRoot: root }),

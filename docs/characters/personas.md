@@ -40,6 +40,10 @@ The **Personas** panel is your persona library. Click a row to open that persona
 
 In **Manual order**, drag a row, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd> on a focused row. On a touch screen, press and hold a row to pick it up. Hover a row to see **Duplicate** and **Delete**. A **Load more** button appears when there are more personas than one page shows. With none, the panel says **No personas yet**.
 
+### Float the Personas panel (computer)
+
+Click **Float Personas** in the panel's header (the picture-in-picture button), or pull the header firmly, to open the panel in its own window beside your work. Stretched wide, the list shows its rows in two columns, and three in a very wide window. Moving, docking and closing work as for Settings: see [Float a panel beside your work](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## The Persona Editor
 
 Opening a persona replaces the chat area with the full-page Persona Editor. The header has:

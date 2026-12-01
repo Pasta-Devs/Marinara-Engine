@@ -119,6 +119,8 @@ const TOPBAR_BUTTON_CLASS = `mari-topbar-action relative flex h-8 w-8 items-cent
 const TOPBAR_PANEL_BUTTON_CLASS = `mari-topbar-action relative flex h-8 w-8 items-center justify-center rounded-lg p-0 transition-all duration-200 ${TOPBAR_COARSE_TARGET_CLASS}`;
 const TOPBAR_ACTIVE_BUTTON_CLASS = "bg-[var(--accent)] shadow-sm";
 const TOPBAR_FORCE_HOVER_CLASS = "bg-[var(--accent)]";
+/** Room kept between Home and the panel buttons when the docks squeeze the top bar (#10024): its gap-2. */
+const TOPBAR_NEED_GAP_PX = 8;
 const TOPBAR_ACCENT_ICON_CLASS = "mari-topbar-accent-icon mari-accent-animated";
 const CHAT_TOPBAR_GRADIENT_ID = "mari-topbar-chats-gradient";
 const HOME_LONG_PRESS_MS = 550;
@@ -361,7 +363,22 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     const rightNav = rightNavRef.current;
     if (!header || !leftControls || !rightNav) return;
 
+    // The width its whole row needs, Home and the panel buttons: the docks leave the app's middle at least this
+    // (#10024). 0 while it is hidden, which turns that guard off.
+    const publishNeed = () => {
+      const navWidth = rightNav.getBoundingClientRect().width;
+      const style = getComputedStyle(header);
+      const need =
+        leftControls.getBoundingClientRect().width +
+        navWidth +
+        parseFloat(style.paddingLeft) +
+        parseFloat(style.paddingRight) +
+        TOPBAR_NEED_GAP_PX;
+      useUIStore.getState().setTopbarNeed(navWidth > 0 ? Math.ceil(need) : 0);
+    };
+
     const measureSpotifyFit = () => {
+      publishNeed();
       const desktop = window.matchMedia("(min-width: 768px)").matches;
       setSpotifyDesktopViewport(desktop);
 
@@ -398,6 +415,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     return () => {
       observer?.disconnect();
       window.removeEventListener("resize", measureSpotifyFit);
+      useUIStore.getState().setTopbarNeed(0);
     };
   }, []);
 

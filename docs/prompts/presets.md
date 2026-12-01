@@ -44,6 +44,10 @@ The panel has four tabs: **Prompts**, **Regexes**, **Tools** and **Profiles**. E
 
 Each row shows the name, wrap format, section count and author. A **DEFAULT** badge marks the starred default. Click a row to open it.
 
+### Float the Presets panel (computer)
+
+Click **Float Presets** in the panel's header (the picture-in-picture button), or pull the header firmly, to open the panel in its own window beside your work. Stretched wide, each tab's list shows its rows in two columns, and three in a very wide window. Moving, docking and closing work as for Settings: see [Float a panel beside your work](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## The Preset Editor's tabs
 
 | Tab | What it holds |

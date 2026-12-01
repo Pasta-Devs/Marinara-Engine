@@ -1,4 +1,4 @@
-import { useMemo, type PointerEvent, type RefObject } from "react";
+import { useMemo, useRef, type PointerEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatchMedia } from "../../../hooks/use-match-media";
 import {
@@ -55,6 +55,9 @@ export function useMariFloat(
     [panelRef],
   );
 
+  // Whether her window was on before a tear, so a tear she lets go of in place leaves it as it was.
+  const floatingBeforeTearRef = useRef(false);
+
   const float = useSnapFloat({
     dockId: MARI_DOCK_ID,
     limits: LIMITS,
@@ -71,9 +74,16 @@ export function useMariFloat(
       panelRef,
       onTear: (origin) => {
         const store = useUIStore.getState();
+        floatingBeforeTearRef.current = store.mariFloating;
         store.setMariFloatPlace(origin, null);
         store.setMariFloating(true);
         if (companion) store.setMariCompanionDocked(false);
+      },
+      // Back where she tore from: beside the editor as the companion, or her centred window.
+      onReattach: () => {
+        const store = useUIStore.getState();
+        store.setMariFloating(floatingBeforeTearRef.current);
+        if (companion) store.setMariCompanionDocked(true);
       },
     },
     // Beside an editor the left edge is the companion's place: preview the companion panel, below the editor's

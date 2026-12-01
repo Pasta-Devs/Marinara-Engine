@@ -1,5 +1,6 @@
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { PanelVirtualList } from "./PanelVirtualList";
+import { usePanelListColumns } from "../layout/panel-layout";
 import { useLibraryOrder } from "../../hooks/use-library-order";
 // ──────────────────────────────────────────────
 // Panel: Presets (overhauled — search, assign, edit, duplicate)
@@ -338,8 +339,11 @@ function VirtualRows<T extends { id: string }>({
   render: (item: T, index: number) => ReactNode;
 }) {
   const dragged = dragId ? items.findIndex((item) => item.id === dragId) : -1;
+  // #10024: a wide floating window lays the rows out in columns.
+  const columns = usePanelListColumns();
   return (
     <PanelVirtualList
+      columns={columns}
       listKey={listKey}
       count={items.length}
       getItemKey={(index) => items[index]!.id}

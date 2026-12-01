@@ -4,11 +4,17 @@ import {
   areaZoneAt,
   clampFloatRect,
   clampFloatRectIn,
+  dockDropFits,
+  docksAfterDrop,
   docksOnSide,
+  dockToLeave,
   earlierDocksWidth,
   floatDockInsets,
   floatDockOrder,
   floatDockWidth,
+  middleDockCap,
+  middleResizeCap,
+  middleSpare,
   otherDocksRoom,
   outsideDockWidth,
   resizeFloatDock,
@@ -133,6 +139,54 @@ const limits = { minWidth: 400, minHeight: 300 };
   const max = areaMaxRect({ ...view, top: 48 }, withSidebarRoom({ left: 0, right: 0 }, { side: "left", width: 320 }));
   assert.equal(max.left, 320 + 12, "full screen starts beside the sidebar");
   assert.equal(max.left + max.width, 1440 - 12);
+}
+
+// 8. #10024: the docks and the open sidebar leave the app's middle the top bar's whole row.
+{
+  // 1600px screen, a 350px sidebar, a top bar that needs 400px: the docks share 850px.
+  const spare = middleSpare(1600, 350, 400);
+  assert.equal(spare, 850);
+  assert.equal(middleSpare(1600, 350, 0), Infinity, "an unmeasured top bar turns the guard off");
+  const docks: FloatDocks = {
+    mari: { side: "right", width: 450, min: 360 },
+    characters: { side: "left", width: 300, min: 320 },
+  };
+  // Dragging its edge, a dock stops where the row would be cut off; the others stay as they are.
+  assert.equal(middleResizeCap(docks, "characters", 320, spare), 400);
+  assert.equal(
+    resizeFloatDock(300, "left", 600, view, limits, 0, middleResizeCap(docks, "characters", 320, spare)),
+    400,
+  );
+  assert.equal(middleResizeCap(docks, "characters", 320, Infinity), Infinity);
+  // Drawn: the docks before it (Prof. Mari first, then the order they docked in) at their width, the later ones at
+  // their minimum. Never under its own minimum.
+  assert.equal(middleDockCap(docks, "mari", 360, spare), 850 - 320, "Mari leaves the panel its minimum");
+  assert.equal(middleDockCap(docks, "characters", 320, spare), 400);
+  const both: FloatDocks = { ...docks, personas: { side: "right", width: 300, min: 320 } };
+  assert.equal(middleDockCap(both, "characters", 320, spare), 320, "squeezed to its minimum, not below");
+  assert.equal(
+    floatDockWidth(900, view, rem, limits, 0, middleDockCap(docks, "characters", 320, spare)),
+    400,
+    "a saved width wider than the room is drawn narrower and kept",
+  );
+  // A drop needs room for every dock at its minimum, the panel it swaps out not counted; else that edge stays dark.
+  assert.equal(
+    dockDropFits(docks, "personas", "right", 320, spare),
+    false,
+    "450 + 320 + 320 > 850 at minimum: 360 + 640",
+  );
+  assert.equal(dockDropFits(docks, "personas", "right", 320, 1100), true);
+  assert.equal(dockDropFits(docks, "lorebooks", "left", 320, spare), true, "it takes Characters' side, so she leaves");
+  assert.deepEqual(Object.keys(docksAfterDrop(docks, "lorebooks", "left")), ["mari"]);
+  assert.deepEqual(Object.keys(docksAfterDrop(docks, "mari", "left")), ["mari", "characters"], "Mari swaps no one");
+  // Room gone later (a narrower screen, the sidebar opened): the last one docked leaves, never Mari.
+  assert.equal(dockToLeave(docks, spare), null);
+  assert.equal(dockToLeave(both, spare), "personas");
+  assert.equal(dockToLeave(both, 300), "personas");
+  assert.equal(dockToLeave({ mari: docks.mari! }, 100), null);
+  assert.equal(middleDockCap({ mari: docks.mari! }, "mari", 360, 300), 300, "Mari never leaves, so she gets narrower");
+  assert.equal(middleResizeCap({ mari: docks.mari! }, "mari", 360, 300), 300, "and stays narrower while resized");
+  assert.equal(middleResizeCap(docks, "characters", 320, 500), 320, "a panel's resize keeps its minimum");
 }
 
 console.log("snap-dock-layout regression passed");

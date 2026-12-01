@@ -6,7 +6,7 @@
 // shared snap float, use-snap-float). The Float button in the sidebar's header lifts it out, and so does pulling the
 // header (#10021: a rubber band, then it tears off under the pointer); Dock back returns it.
 // A panel renders in one place at a time, so the sidebar leaves it out while it floats (RightPanel). Each floating
-// panel mounts its own host with its body and layout (SettingsFloatHost for Settings).
+// panel's host comes from one table (PanelFloatHosts) with its body and layout.
 // ──────────────────────────────────────────────
 import {
   useCallback,
@@ -18,12 +18,14 @@ import {
   type ReactNode,
 } from "react";
 import { PictureInPicture2, X } from "lucide-react";
+import { useTranslation as useUiTranslation } from "react-i18next";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import {
   isFloatPanel,
   isPanelFloatAvailable,
   MOBILE_SHELL_MEDIA_QUERY,
   PANEL_FLOAT_MEDIA,
+  selectFloatZIndex,
   selectPanelFloat,
   selectPanelFloatOpen,
   useUIStore,
@@ -60,7 +62,6 @@ export interface PanelFloatHostProps<L extends string> {
   /** The body's layout for its width, given the current one (for hysteresis). Module-level, so it stays the same. */
   layoutFor: (width: number, remPx: number, current: L) => L;
   initialLayout: L;
-  labels: { dock: string; close: string; resize: string };
   children: (body: { layout: L; onKeyDown: PanelKeyHandler }) => ReactNode;
 }
 
@@ -100,16 +101,24 @@ export function PanelFloatHost<L extends string>({
   startRect,
   layoutFor,
   initialLayout,
-  labels,
   children,
 }: PanelFloatHostProps<L>) {
   const localize = useLocalizedUiText();
+  const { t: localizeUi } = useUiTranslation();
   const desktop = usePanelFloatAvailable();
   const { presentation, rect, zone, dockWidth } = useUIStore((s) => selectPanelFloat(s, id));
   const open = useUIStore((s) => selectPanelFloatOpen(s, id));
   const inSidebar = useUIStore((s) => s.rightPanelOpen && s.rightPanel === id);
   const floats = desktop && presentation === "float";
   const active = floats && open;
+  // #10024: pressed or opened, it comes to the front of the other floating panels.
+  const zIndex = useUIStore((s) => selectFloatZIndex(s, id, FLOATING_WINDOW_Z_BASE));
+
+  // One panel per snap zone (#10024): showing in one, by a drop or by opening where it was left, it takes the zone
+  // and a panel already there glides out to its free place.
+  useEffect(() => {
+    if (active && zone) useUIStore.getState().vacatePanelFloatZone(id, zone);
+  }, [active, id, zone]);
   const hostRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
 
@@ -209,6 +218,7 @@ export function PanelFloatHost<L extends string>({
         ui.setPanelFloatPlace(id, origin, null);
         ui.setPanelPresentation(id, "float");
       },
+      onReattach: () => useUIStore.getState().setPanelPresentation(id, "sidebar"),
     },
     zoneTarget: {
       preview: (zone, { tornOff }) =>
@@ -238,6 +248,12 @@ export function PanelFloatHost<L extends string>({
   if (!active) return null;
   const config = PANEL_CONFIG[id] ?? FALLBACK_PANEL_CONFIG;
   const contributionSurface = PANEL_CONTRIBUTION_SURFACES[id];
+  const title = localize(config.title);
+  const labels = {
+    dock: localizeUi("ui.layout.panelFloat.dock", { panel: title }),
+    close: localizeUi("ui.layout.panelFloat.close", { panel: title }),
+    resize: localizeUi("ui.layout.panelFloat.resize", { panel: title }),
+  };
 
   return (
     <div
@@ -247,12 +263,12 @@ export function PanelFloatHost<L extends string>({
       data-snap-float={zone ?? "free"}
       data-snap-float-dragging={float.dragging ? "true" : undefined}
       className="mari-snap-float"
-      style={{ zIndex: FLOATING_WINDOW_Z_BASE }}
+      style={{ zIndex }}
     >
       <FloatZonePreview ref={float.previewRef} className="mari-snap-float__zone-preview" />
       <section
         ref={sectionRef}
-        aria-label={localize(config.title)}
+        aria-label={title}
         tabIndex={-1}
         onKeyDown={onKeyDown}
         data-presentation="float"

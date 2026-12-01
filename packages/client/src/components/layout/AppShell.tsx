@@ -7,8 +7,8 @@ import { DelayedFallback } from "../ui/DelayedFallback";
 import { ChatSidebar } from "./ChatSidebar";
 import { TopBar } from "./TopBar";
 import { GlobalOmnibar } from "./GlobalOmnibarHost";
-import { SettingsFloatHost } from "./SettingsFloatHost";
-import { SettingsHome } from "./SettingsHome";
+import { PanelFloatHosts } from "./PanelFloatHosts";
+import { PanelHomes } from "./PanelHome";
 import { SpotifyMobileWidget } from "../spotify/SpotifyMiniPlayer";
 import { YouTubeMobileWidget } from "../chat/YouTubePlayer";
 import { LocalMusicMobileWidget } from "../chat/LocalMusicPlayer";
@@ -1830,8 +1830,8 @@ export function AppShell({
           style={{ width: dock.width, order: floatDockOrder(floatDocks, id) }}
         />
       ))}
-      <SettingsFloatHost />
-      <SettingsHome />
+      <PanelFloatHosts />
+      <PanelHomes />
       <GlobalOmnibar />
       <div data-component="MobileMusicWidgetLayer" className="contents">
         {isMobile && musicDjInstalled ? (

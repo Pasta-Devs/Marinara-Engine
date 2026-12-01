@@ -18,6 +18,7 @@ const {
   pickSyncedSettings,
   selectPanelFloat,
   selectFloatInFront,
+  selectFloatZIndex,
   selectPanelFloatOpen,
   selectPanelInView,
   selectSettingsInView,
@@ -146,6 +147,41 @@ ui().setSettingsFloatOpen(false);
 ui().resetAppearanceSettings();
 assert.equal(settings().presentation, "sidebar");
 assert.equal(ui().rightPanelOpen, false, "a closed float stays closed");
+
+// #10024: several panels float. One panel per snap zone: an open panel already in the zone leaves it for its free
+// place; a closed one keeps its saved zone. Pressed or opened, a window comes to the front.
+const presets = () => selectPanelFloat(ui(), "presets");
+const characters = () => selectPanelFloat(ui(), "characters");
+const lorebooks = () => selectPanelFloat(ui(), "lorebooks");
+ui().setPanelPresentation("presets", "float", { left: 300, top: 200, width: 700, height: 600 });
+ui().setPanelFloatPlace("presets", { left: 300, top: 200, width: 700, height: 600 }, "right");
+ui().setPanelPresentation("lorebooks", "float", { left: 40, top: 40, width: 600, height: 500 });
+ui().setPanelFloatPlace("lorebooks", { left: 40, top: 40, width: 600, height: 500 }, "right");
+ui().setPanelFloatOpen("lorebooks", false);
+ui().setPanelPresentation("characters", "float", { left: 120, top: 80, width: 900, height: 700 });
+ui().setPanelFloatPlace("characters", { left: 120, top: 80, width: 900, height: 700 }, "right");
+ui().vacatePanelFloatZone("characters", "right");
+assert.equal(characters().zone, "right", "the panel that showed in the zone keeps it");
+assert.equal(presets().zone, null, "the open panel already there leaves it");
+assert.deepEqual(presets().rect, { left: 300, top: 200, width: 700, height: 600 }, "for its own free place");
+assert.equal(presets().presentation, "float", "and stays floating");
+assert.equal(lorebooks().zone, "right", "a closed panel keeps its saved zone until it opens");
+ui().vacatePanelFloatZone("characters", "max");
+assert.equal(characters().zone, "right", "another zone leaves the others alone");
+
+ui().setFloatInUse("presets", true);
+ui().setFloatInUse("characters", true);
+assert.equal(selectFloatZIndex(ui(), "characters", 70), 70, "the last one used is in front");
+assert.equal(selectFloatZIndex(ui(), "presets", 70), 69, "the one before sits a step behind");
+ui().setFloatInUse("presets", true);
+assert.equal(selectFloatZIndex(ui(), "presets", 70), 70, "pressed again, it comes back to the front");
+assert.equal(selectFloatZIndex(ui(), "characters", 70), 69);
+ui().setFloatInUse("presets", false);
+assert.equal(selectFloatZIndex(ui(), "presets", 70), 70, "the stacking order outlives in-use");
+assert.ok(selectFloatZIndex(ui(), "personas", 70) < 69, "a window never used sits behind the used ones");
+assert.ok(!("floatStack" in pickPersistedUIState(ui())), "the stacking order is not saved");
+for (const id of ["presets", "characters", "lorebooks"] as const) ui().setPanelPresentation(id, "sidebar");
+ui().closeRightPanel();
 
 // The window's place belongs to this screen: saved locally, never synced; open/closed is not saved at all.
 const persisted = pickPersistedUIState(ui());
