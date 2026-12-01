@@ -378,6 +378,7 @@ const GENERATION_PARAMETER_LABELS: Record<(typeof GENERATION_PARAMETER_SEND_KEYS
   maxTokens: "Max Output Tokens",
   topP: "Top P",
   topK: "Top K",
+  minP: "Min P",
   frequencyPenalty: "Frequency",
   presencePenalty: "Presence",
   reasoningEffort: "Reasoning Effort",

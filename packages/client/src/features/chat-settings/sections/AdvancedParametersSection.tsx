@@ -69,6 +69,7 @@ const CHAT_VALUE_SEND_KEYS = [
   "maxTokens",
   "topP",
   "topK",
+  "minP",
   "frequencyPenalty",
   "presencePenalty",
 ] as const;

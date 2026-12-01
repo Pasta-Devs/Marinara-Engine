@@ -76,6 +76,8 @@ export const STRICT_CONNECTION_PARAMETER_SEND_DEFAULTS: GenerationParameterSendM
   maxTokens: true,
   topP: false,
   topK: false,
+  // Min P sends nothing at 0, and before it had a switch a value above 0 was always sent: on keeps that.
+  minP: true,
   frequencyPenalty: false,
   presencePenalty: false,
   reasoningEffort: true,
@@ -542,7 +544,7 @@ export function GenerationParametersFields({
               step={1}
             />
           )}
-          {/* 0 sends nothing. */}
+          {/* 0 sends nothing, even with its switch on. */}
           {showMinP && (
             <ParamInput
               label={localizeUi("ui.ui.generationparametersfields.minP")}
@@ -556,9 +558,11 @@ export function GenerationParametersFields({
                 sentCustomMinP ? setManagedParameter(sentCustomMinP, { value: nextValue }) : set("minP", nextValue)
               }
               effective={unusedNote("minP") ?? effectiveHint("minP")}
-              // The custom parameter's own switch; turned off, the field edits the built-in Min P.
-              sendEnabled={sentCustomMinP ? true : undefined}
-              onSendChange={sentCustomMinP ? (enabled) => setManagedParameter(sentCustomMinP, { enabled }) : undefined}
+              // The custom parameter's own switch; turned off, the field edits the built-in Min P, with its own switch.
+              sendEnabled={sentCustomMinP ? true : isSendEnabled("minP")}
+              onSendChange={(enabled) =>
+                sentCustomMinP ? setManagedParameter(sentCustomMinP, { enabled }) : setSend("minP", enabled)
+              }
               min={sentCustomMinP?.min ?? 0}
               max={sentCustomMinP?.max ?? 1}
               step={0.01}
@@ -1176,7 +1180,7 @@ function ParamInput({
   label: string;
   value: number;
   onChange: (next: number) => void;
-  /** Left out for a setting with no send switch (Min P: 0 sends nothing). */
+  /** Left out for a setting with no send switch. */
   sendEnabled?: boolean;
   onSendChange?: (enabled: boolean) => void;
   min: number;

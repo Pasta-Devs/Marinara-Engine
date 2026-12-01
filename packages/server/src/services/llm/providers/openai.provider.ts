@@ -2329,6 +2329,7 @@ export class OpenAIProvider extends BaseLLMProvider {
         // the customParameters escape hatch. minP=0 means "disabled" → omit it.
         if (
           this.shouldSendTopK() &&
+          this.shouldSendParameter(options, "minP") &&
           typeof options.minP === "number" &&
           Number.isFinite(options.minP) &&
           options.minP > 0
@@ -2622,6 +2623,7 @@ export class OpenAIProvider extends BaseLLMProvider {
         // the customParameters escape hatch. minP=0 means "disabled" → omit it.
         if (
           this.shouldSendTopK() &&
+          this.shouldSendParameter(options, "minP") &&
           typeof options.minP === "number" &&
           Number.isFinite(options.minP) &&
           options.minP > 0
