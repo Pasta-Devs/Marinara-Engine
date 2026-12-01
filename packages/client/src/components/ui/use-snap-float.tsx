@@ -15,6 +15,7 @@ import {
   middleResizeCap,
   middleSpare,
   otherDocksRoom,
+  outsideDockCount,
   outsideDockWidth,
   resizeFloatDock,
   resizeFloatRect,
@@ -351,10 +352,13 @@ const FREE_IN_MS = 180;
 const FREE_OUT_MS = 140;
 const FREE_SCALE = "scale(0.96)";
 
-/** Where a closed window is, seen from where it shows: off its screen edge when docked, faded and smaller when free. */
-const awayFrame = (zone: SnapZone | null): Keyframe =>
+/**
+ * Where a closed window is, seen from where it shows: past its screen edge when docked (past the docks outside it too,
+ * so an inner dock leaves by the edge instead of under its neighbour), faded and smaller when free.
+ */
+const awayFrame = (zone: SnapZone | null, outside: number): Keyframe =>
   zone === "left" || zone === "right"
-    ? { transform: `translateX(${zone === "left" ? "-100%" : "100%"})` }
+    ? { transform: `translateX(calc(${zone === "left" ? "-100% - " : "100% + "}${outside}px))` }
     : { transform: FREE_SCALE, opacity: 0 };
 
 /**
@@ -486,6 +490,10 @@ export function useSnapFloat({
     zone === "left" || zone === "right" ? outsideDockWidth(dockNeighbours(s.floatDocks, dockId), dockId, zone) : 0,
   );
   const taken = useUIStore((s) => earlierDocksWidth(dockNeighbours(s.floatDocks, dockId), dockId));
+  // How many docks sit between it and its screen edge: one opening or closing there moves it over (#10080).
+  const outsideCount = useUIStore((s) =>
+    zone === "left" || zone === "right" ? outsideDockCount(dockNeighbours(s.floatDocks, dockId), dockId, zone) : 0,
+  );
   const roomLeft = useUIStore((s) => otherDocksRoom(s.floatDocks, dockId).left);
   const roomRight = useUIStore((s) => otherDocksRoom(s.floatDocks, dockId).right);
   // The open sidebar, which the full-screen zone stops at (#10021). Numbers, like the docks.
@@ -540,17 +548,23 @@ export function useSnapFloat({
   // A tear-off's entrance, started when its window renders (popIn).
   const pendingPopRef = useRef<PendingPop | null>(null);
   // A zone change that is not this window's own gesture (another panel took its zone, #10024) glides it to its new
-  // place instead of jumping. Runs before the rect is written, in the same commit.
+  // place instead of jumping. So does a dock opening or closing outside it, while that dock's room slides (#10080);
+  // one resized outside it is followed at once, as its room is. Runs before the rect is written, in the same commit.
   const zoneRef = useRef(zone);
+  const outsideCountRef = useRef(outsideCount);
   useLayoutEffect(() => {
     const before = zoneRef.current;
+    const beforeCount = outsideCountRef.current;
     zoneRef.current = zone;
+    outsideCountRef.current = outsideCount;
     const host = hostRef.current;
-    if (!active || before === zone || gestureRef.current || !host) return;
-    host.dataset.floatSettling = "true";
-    const timer = window.setTimeout(() => delete host.dataset.floatSettling, SETTLE_MS + 50);
+    if (!active || (before === zone && beforeCount === outsideCount) || gestureRef.current || !host) return;
+    // Moved over by a dock outside it, it keeps pace with that dock's room ("dock" in globals.css).
+    const byDock = before === zone;
+    host.dataset.floatSettling = byDock ? "dock" : "true";
+    const timer = window.setTimeout(() => delete host.dataset.floatSettling, (byDock ? DOCK_SLIDE_MS : SETTLE_MS) + 50);
     return () => window.clearTimeout(timer);
-  }, [active, zone, hostRef]);
+  }, [active, zone, outsideCount, hostRef]);
   const exiting = presence?.exiting ?? false;
   useLayoutEffect(() => {
     // Leaving, it keeps its place until it is gone (presence).
@@ -570,7 +584,8 @@ export function useSnapFloat({
 
   // Opened or closed (#10080, presence): after the rect is written, before the first paint. Only a plain open: a
   // tear-off has its own entrance (popIn). One keyframe, so each ends at the window's own CSS; reopened while it was
-  // still leaving, it comes back from wherever the exit had got to.
+  // still leaving, it comes back from wherever the exit had got to. Any opening ends a running exit, a tear-off too:
+  // its fill would otherwise hold the window away again once the tear-off's own entrance ends.
   const exitRef = useRef<Animation | null>(null);
   const shownRef = useRef(active);
   const presenceRef = useRef(presence);
@@ -578,17 +593,17 @@ export function useSnapFloat({
   useLayoutEffect(() => {
     const was = shownRef.current;
     shownRef.current = active;
-    if (!presenceRef.current || !active || was || gestureRef.current || pendingPopRef.current) return;
+    if (!presenceRef.current || !active || was) return;
     const panel = windowPanel(hostRef);
     const exit = exitRef.current;
     exitRef.current = null;
-    let from: Keyframe = awayFrame(zone);
+    let from: Keyframe = awayFrame(zone, outside);
     if (panel && exit) {
       const style = getComputedStyle(panel);
       from = { transform: style.transform === "none" ? "none" : style.transform, opacity: style.opacity };
-      exit.cancel();
     }
-    if (!panel || prefersReducedMotion()) return;
+    exit?.cancel();
+    if (!panel || gestureRef.current || pendingPopRef.current || prefersReducedMotion()) return;
     const docked = zone === "left" || zone === "right";
     panel.animate([{ ...from, offset: 0 }], {
       duration: docked ? DOCK_SLIDE_MS : FREE_IN_MS,
@@ -603,7 +618,7 @@ export function useSnapFloat({
     const done = () => presenceRef.current?.onExited();
     if (!panel || prefersReducedMotion()) return done();
     const docked = zone === "left" || zone === "right";
-    const exit = panel.animate([awayFrame(zone)], {
+    const exit = panel.animate([awayFrame(zone, outside)], {
       duration: docked ? DOCK_SLIDE_MS : FREE_OUT_MS,
       easing: docked ? DOCK_SLIDE_EASE : "cubic-bezier(0.4, 0, 1, 1)",
       fill: "forwards",

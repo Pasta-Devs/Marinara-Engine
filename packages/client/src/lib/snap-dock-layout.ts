@@ -247,11 +247,20 @@ export function floatDockInsets(docks: FloatDocks): { left: number; right: numbe
  * yet: where its side zone starts.
  */
 export function outsideDockWidth(docks: FloatDocks, id: string, side: DockSide): number {
+  return docksOutside(docks, id, side).reduce((total, dock) => total + dock.width, 0);
+}
+
+/** How many docks sit between window `id` and its screen edge (outsideDockWidth). */
+export function outsideDockCount(docks: FloatDocks, id: string, side: DockSide): number {
+  return docksOutside(docks, id, side).length;
+}
+
+function docksOutside(docks: FloatDocks, id: string, side: DockSide): { id: string; width: number }[] {
   const others = docksOnSide(Object.fromEntries(Object.entries(docks).filter(([other]) => other !== id)), side);
   const rank = dockRank(id);
-  return others
-    .filter((dock) => dockRank(dock.id) < rank || (dockRank(dock.id) === rank && dock.id.localeCompare(id) < 0))
-    .reduce((total, dock) => total + dock.width, 0);
+  return others.filter(
+    (dock) => dockRank(dock.id) < rank || (dockRank(dock.id) === rank && dock.id.localeCompare(id) < 0),
+  );
 }
 
 /**

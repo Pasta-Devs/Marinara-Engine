@@ -159,11 +159,14 @@ function useDockSpaces(floatDocks: FloatDocks): { id: string; width: number; ord
   }, [closing]);
   return useMemo(() => {
     const all: FloatDocks = { ...closing, ...floatDocks };
-    return Object.keys(all).map((id) => ({
-      id,
-      width: id in floatDocks ? floatDocks[id]!.width : 0,
-      order: floatDockOrder(all, id),
-    }));
+    // In a fixed order (CSS `order` places them): a room React moved in the DOM would slide open from 0 again.
+    return Object.keys(all)
+      .sort()
+      .map((id) => ({
+        id,
+        width: id in floatDocks ? floatDocks[id]!.width : 0,
+        order: floatDockOrder(all, id),
+      }));
   }, [closing, floatDocks]);
 }
 

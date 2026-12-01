@@ -1207,6 +1207,11 @@
       height 200ms ease-out,
       scale 150ms ease-out;
   }
+  /* Moved over by a dock opening or closing outside it: in step with that dock's room (#10080). */
+  .mari-snap-float[data-float-settling="dock"] > :is(.mari-snap-float__panel, .mari-snap-float__frame) {
+    transition-duration: 220ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
   /* Its resize handles sit on the panel's border in a frame over it; the panel clips its rounded corners. */
   .mari-snap-float > .mari-snap-float__frame {
     pointer-events: none;
