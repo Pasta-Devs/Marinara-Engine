@@ -466,25 +466,9 @@ export async function generateImage(
       throw new Error(IMAGE_ANIMATION_STILL_MESSAGE);
     }
     outcome = "completed";
-    // Canvas edits, workflow backends and explicit provider sizing keep their own output geometry.
-    const outputSize =
-      !request.preserveProviderOutput &&
-      !request.animation &&
-      !request.editMode &&
-      !request.referenceIsCanvas &&
-      !primaryResult.requestSize &&
-      !hasCustomImageSize(request) &&
-      resolvedSource !== "comfyui" &&
-      resolvedSource !== "runpod_comfyui" &&
-      resolvedSource !== "automatic1111" &&
-      resolvedSource !== "swarmui" &&
-      isOutputDimension(request.width) &&
-      isOutputDimension(request.height)
-        ? { width: request.width, height: request.height }
-        : undefined;
     const storedResult = request.preserveProviderOutput
       ? primaryResult
-      : await formatGeneratedImageForStorage(primaryResult, outputSize);
+      : await formatGeneratedImageForStorage(primaryResult);
     const dimensions =
       typeof storedResult.base64 === "string"
         ? await readImageDimensions(Buffer.from(storedResult.base64, "base64"))
@@ -1434,10 +1418,6 @@ function withImageCustomParameters(request: ImageGenRequest, body: Record<string
     imagePayloadForLog(merged),
   );
   return merged;
-}
-
-function isOutputDimension(value: number | undefined): value is number {
-  return value !== undefined && Number.isInteger(value) && value > 0 && value <= 4096;
 }
 
 function hasCustomImageSize(request: ImageGenRequest): boolean {

@@ -33,7 +33,6 @@ try {
       width: 832,
       height: 1216,
       allowLocalUrls: true,
-      preserveProviderOutput: true,
     });
 
   for (const backend of ["xai", "openai", "togetherai"]) {
@@ -58,7 +57,6 @@ try {
     width: 1920,
     height: 1080,
     allowLocalUrls: true,
-    preserveProviderOutput: true,
   });
   assert.equal(lastBody.aspect_ratio, "16:9");
   assert.equal(lastBody.resolution, "2k");

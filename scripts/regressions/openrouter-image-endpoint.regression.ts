@@ -31,7 +31,6 @@ try {
     prompt: "a tall banner",
     width: 512,
     height: 2048,
-    preserveProviderOutput: true,
     allowLocalUrls: true,
   });
   assert.equal(requests[0]?.path, "/api/v1/chat/completions");
@@ -57,7 +56,6 @@ try {
       height: 1536,
       referenceImages: [png],
       allowLocalUrls: true,
-      preserveProviderOutput: true,
     });
   for (const model of ["qwen/qwen-image-3", "meta/muse-image"]) {
     requests.length = 0;

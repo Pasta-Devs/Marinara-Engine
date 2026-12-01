@@ -179,7 +179,6 @@ try {
       height: 1030,
       model,
       allowLocalUrls: true,
-      preserveProviderOutput: true,
       debugMode: true,
       ...extra,
     });

@@ -224,7 +224,6 @@ try {
         prompt: "a moonlit laboratory",
         negativePrompt: "letters",
         allowLocalUrls: true,
-        preserveProviderOutput: true,
         ...overrides,
       },
     );
@@ -335,7 +334,6 @@ try {
       prompt: "a moonlit laboratory",
       negativePrompt: "letters",
       allowLocalUrls: true,
-      preserveProviderOutput: true,
       ...overrides,
     });
     assert.equal(result.base64, png);
@@ -411,7 +409,6 @@ try {
       width: 1344,
       height: 768,
       allowLocalUrls: true,
-      preserveProviderOutput: true,
       signal,
     });
   requests.length = 0;
