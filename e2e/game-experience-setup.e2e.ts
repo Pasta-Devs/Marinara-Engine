@@ -988,10 +988,10 @@ test("A setting kit is off by default, can be picked, written for the setting, e
   await wizard.getByLabel("Scene", { exact: true }).first().fill("Harbor road");
   await wizard.getByLabel("Open tiles", { exact: true }).fill("Quay");
   // Its art and music (worldgen W6f): the modern day's own family, changed to the jazz age's.
-  await expect(wizard.getByLabel("Art and music", { exact: true })).toHaveAttribute("data-value", "modern");
-  await chooseOption(page, wizard.getByLabel("Art and music", { exact: true }), "Jazz age");
+  await expect(wizard.getByLabel(/^Art and music(?::|$)/u)).toHaveAttribute("data-value", "modern");
+  await chooseOption(page, wizard.getByLabel(/^Art and music(?::|$)/u), "Jazz age");
   // Retyping the places keeps the settlements on the layer of that name.
-  const settlements = wizard.getByLabel("Which of them holds the settlements", { exact: true });
+  const settlements = wizard.getByLabel(/^Which of them holds the settlements(?::|$)/u);
   await expect(settlements).toContainText("city");
   await wizard.getByLabel("Places, outermost first", { exact: true }).fill("country, city, quarter");
   await expect(settlements).toContainText("city");

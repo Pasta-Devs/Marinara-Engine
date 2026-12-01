@@ -84,6 +84,10 @@ export function Select<T extends string>({
   };
 
   const withSearch = searchable ?? options.length >= SELECT_SEARCH_MIN;
+  const shown = selected?.label ?? placeholder ?? "";
+  // The name carries what the field shows ("Prompt Preset: None"), so voice control finds it by the words on
+  // screen and a screen reader hears the value once (QC panel p7-18, label in name).
+  const name = shown ? t("ui.select.nameWithValue", { label, value: shown }) : label;
   return (
     <>
       <button
@@ -94,7 +98,7 @@ export function Select<T extends string>({
         id={id}
         type="button"
         role="combobox"
-        aria-label={label}
+        aria-label={name}
         aria-describedby={ariaDescribedBy}
         title={title}
         aria-haspopup="dialog"
@@ -105,8 +109,11 @@ export function Select<T extends string>({
         onKeyDown={onKeyDown}
         className={cn(className, "flex items-center justify-between gap-2 text-left")}
       >
-        <span className={cn("min-w-0 flex-1 truncate", !selected && "text-[var(--muted-foreground)]")}>
-          {selected?.label ?? placeholder ?? ""}
+        <span
+          aria-hidden="true"
+          className={cn("min-w-0 flex-1 truncate", !selected && "text-[var(--muted-foreground)]")}
+        >
+          {shown}
         </span>
         <PickerChevron open={open} />
       </button>

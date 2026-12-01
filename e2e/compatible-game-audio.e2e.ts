@@ -421,7 +421,7 @@ for (const theme of ["dark", "light"] as const) {
       await saveUnchanged(page, editor, id);
       await expect.poll(async () => (await stored()).apiKeyEncrypted).toBe("••••••••");
       await editor.getByRole("button", { name: /^Custom compatible server/u }).click();
-      const format = editor.getByRole("combobox", { name: "Generation API format", exact: true });
+      const format = editor.getByRole("combobox", { name: /^Generation API format(?::|$)/u });
       const musicPath = editor.getByLabel("Music endpoint path", { exact: true });
       const sfxPath = editor.getByLabel("Sound-effect endpoint path", { exact: true });
       await expect(format).toHaveAttribute("data-value", "binary");
@@ -470,7 +470,7 @@ for (const theme of ["dark", "light"] as const) {
 
       await page.reload();
       editor = await openConnection(page, id);
-      await expect(editor.getByRole("combobox", { name: "Generation API format", exact: true })).toHaveAttribute(
+      await expect(editor.getByRole("combobox", { name: /^Generation API format(?::|$)/u })).toHaveAttribute(
         "data-value",
         "chat_completions",
       );

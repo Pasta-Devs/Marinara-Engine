@@ -624,7 +624,7 @@ test("Chat settings applies the persona to earlier messages from the shared pick
     // "Messages sent as" picks the persona in a Select inside the window; its own picker closes first on a pick.
     await reassign.click();
     await picker.locator("[data-pick-row]").filter({ hasText: "Messages sent as" }).click();
-    const sentAs = picker.getByRole("combobox", { name: "Messages sent as…", exact: true });
+    const sentAs = picker.getByRole("combobox", { name: /^Messages sent as…(?::|$)/u });
     await expect(sentAs).toContainText("Reassign Hero (2)");
     await sentAs.click();
     const personas = page.getByRole("dialog", { name: "Messages sent as…", exact: true });

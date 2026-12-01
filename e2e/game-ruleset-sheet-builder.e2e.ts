@@ -655,17 +655,17 @@ test("rating stages retain priority purchases, free ranks and manual overrides",
     await expect(page.getByRole("button", { name: "Raise Strength", exact: true })).toBeDisabled();
     await chooseOption(
       page,
-      page.getByRole("combobox", { name: "Allotment for Physical", exact: true }),
+      page.getByRole("combobox", { name: /^Allotment for Physical(?::|$)/u }),
       "Primary (7 dots)",
     );
     await chooseOption(
       page,
-      page.getByRole("combobox", { name: "Allotment for Social", exact: true }),
+      page.getByRole("combobox", { name: /^Allotment for Social(?::|$)/u }),
       "Secondary (5 dots)",
     );
     await chooseOption(
       page,
-      page.getByRole("combobox", { name: "Allotment for Mental", exact: true }),
+      page.getByRole("combobox", { name: /^Allotment for Mental(?::|$)/u }),
       "Tertiary (3 dots)",
     );
     for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Raise Strength", exact: true }).click();
@@ -675,10 +675,10 @@ test("rating stages retain priority purchases, free ranks and manual overrides",
     await page.getByLabel("Notes for Strength (optional)", { exact: true }).fill("Heritage specialty");
     await chooseOption(
       page,
-      page.getByRole("combobox", { name: "Allotment for Physical", exact: true }),
+      page.getByRole("combobox", { name: /^Allotment for Physical(?::|$)/u }),
       "Tertiary (3 dots)",
     );
-    await expect(page.getByRole("combobox", { name: "Allotment for Mental", exact: true })).toHaveAttribute(
+    await expect(page.getByRole("combobox", { name: /^Allotment for Mental(?::|$)/u })).toHaveAttribute(
       "data-value",
       "0",
     );
@@ -688,7 +688,7 @@ test("rating stages retain priority purchases, free ranks and manual overrides",
     await expect(page.getByRole("button", { name: "Next", exact: true })).toBeEnabled();
     await chooseOption(
       page,
-      page.getByRole("combobox", { name: "Allotment for Physical", exact: true }),
+      page.getByRole("combobox", { name: /^Allotment for Physical(?::|$)/u }),
       "Primary (7 dots)",
     );
     await expect(page.getByText("Base/prior 1 · Free 0 · Bought 4 · Total 5", { exact: true })).toBeVisible();

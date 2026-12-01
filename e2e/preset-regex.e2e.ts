@@ -62,7 +62,7 @@ test("preset regex tab saves defaults, reuses the regex editor, and preserves ex
   try {
     await page.goto("/");
     const editor = await openPreset(page, preset.id);
-    await chooseOption(page, editor.getByRole("combobox", { name: "Scoped regex default", exact: true }), "Exclusive");
+    await chooseOption(page, editor.getByRole("combobox", { name: /^Scoped regex default(?::|$)/u }), "Exclusive");
     await editor.getByRole("button", { name: "Save", exact: true }).click();
     await expect(editor.getByText("Changes saved", { exact: true })).toBeVisible();
     await expect
@@ -70,7 +70,7 @@ test("preset regex tab saves defaults, reuses the regex editor, and preserves ex
       .toBe("exclusive");
     await chooseOption(
       page,
-      editor.getByRole("combobox", { name: "Add existing script", exact: true }),
+      editor.getByRole("combobox", { name: /^Add existing script(?::|$)/u }),
       "Existing scoped fixture",
     );
     await expect(editor.locator(".mari-editor-title-input")).toHaveValue("Existing scoped fixture");
@@ -83,13 +83,13 @@ test("preset regex tab saves defaults, reuses the regex editor, and preserves ex
     ).toEqual(["other-preset"]);
     await editor.getByRole("button", { name: /^Back to/ }).click();
     await editor.getByRole("button", { name: "Discard", exact: true }).click();
-    await expect(editor.getByRole("combobox", { name: "Scoped regex default", exact: true })).toHaveAttribute(
+    await expect(editor.getByRole("combobox", { name: /^Scoped regex default(?::|$)/u })).toHaveAttribute(
       "data-value",
       "exclusive",
     );
     await chooseOption(
       page,
-      editor.getByRole("combobox", { name: "Add existing script", exact: true }),
+      editor.getByRole("combobox", { name: /^Add existing script(?::|$)/u }),
       "Existing scoped fixture",
     );
     await expect(editor.locator(".mari-editor-title-input")).toHaveValue("Existing scoped fixture");
@@ -146,14 +146,14 @@ test("preset regex tab saves defaults, reuses the regex editor, and preserves ex
     expect(JSON.parse(created.targetPromptPresetIds)).toEqual([preset.id]);
     await editor.getByRole("button", { name: /^Back to/ }).click();
     await expect(editor.getByRole("button", { name: "Created in preset fixture" })).toBeVisible();
-    await expect(editor.getByRole("combobox", { name: "Scoped regex default", exact: true })).toHaveAttribute(
+    await expect(editor.getByRole("combobox", { name: /^Scoped regex default(?::|$)/u })).toHaveAttribute(
       "data-value",
       "exclusive",
     );
     await testInfo.attach("preset-regex-editor", { body: await page.screenshot(), contentType: "image/png" });
     await page.reload();
     await openPreset(page, preset.id);
-    await expect(editor.getByRole("combobox", { name: "Scoped regex default", exact: true })).toHaveAttribute(
+    await expect(editor.getByRole("combobox", { name: /^Scoped regex default(?::|$)/u })).toHaveAttribute(
       "data-value",
       "exclusive",
     );

@@ -14983,7 +14983,7 @@ test("Chub NSFW search uses filtered totals and spaced pagination", async ({ pag
     .click();
   const library = page.locator('[data-component="BotBrowserView"]');
   await expect(library.getByText("96 cards from ChubAI", { exact: true })).toBeVisible();
-  const pageSelector = library.getByRole("combobox", { name: "Page", exact: true });
+  const pageSelector = library.getByRole("combobox", { name: /^Page(?::|$)/u });
   await expect(pageSelector).toHaveAttribute("data-value", "1");
   await chooseOption(page, pageSelector, "2");
   await expect(pageSelector).toHaveAttribute("data-value", "2");
@@ -19655,11 +19655,7 @@ test("selected Lorebook entries mirror safe edits and choose a move destination 
     await moveButton.click();
     const moveDialog = page.getByRole("dialog", { name: "Move Lorebook Entries", exact: true });
     await expect(moveDialog).toBeVisible();
-    await chooseOption(
-      page,
-      moveDialog.getByRole("combobox", { name: "Destination lorebook", exact: true }),
-      targetName,
-    );
+    await chooseOption(page, moveDialog.getByRole("combobox", { name: /^Destination lorebook(?::|$)/u }), targetName);
     await moveDialog.getByRole("button", { name: "Move entries", exact: true }).click();
     await expect(moveDialog).toBeHidden();
     await expect

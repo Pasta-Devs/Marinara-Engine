@@ -498,7 +498,8 @@ export function CardGallery({
           })}
         >
           {card.tokens}
-          <span className="sr-only"> {localize(card.tokens === "1" ? "token" : "tokens")}</span>
+          {/* The unit shows, so the number is not a riddle (QC panel p7-17). */}
+          <span className="ov-card__tokens-unit"> {localize(card.tokens === "1" ? "token" : "tokens")}</span>
         </span>
         {selection.on ? (
           <span className="ov-card__check">
@@ -727,7 +728,9 @@ export function CardGallery({
         {onBrowse ? (
           <button type="button" className="ov-btn ov-btn--primary" onClick={onBrowse}>
             <Globe size={14} aria-hidden="true" />
-            {localizeUi(isCharacters ? "ui.overhaul.gallery.findCharactersOnline" : "ui.overhaul.gallery.findPersonasOnline")}
+            {localizeUi(
+              isCharacters ? "ui.overhaul.gallery.findCharactersOnline" : "ui.overhaul.gallery.findPersonasOnline",
+            )}
           </button>
         ) : null}
         <button type="button" className="ov-btn" onClick={onImport}>

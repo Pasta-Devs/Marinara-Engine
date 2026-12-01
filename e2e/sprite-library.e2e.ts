@@ -126,7 +126,7 @@ test("sprite metadata stays optional and folder moves work without dragging", as
         : library.getByRole("button", { name: "Preview sad", exact: true });
       await moving.press("Enter");
       const dialog = page.getByRole("dialog").last();
-      const folder = dialog.getByRole("combobox", { name: "Folder", exact: true });
+      const folder = dialog.getByRole("combobox", { name: /^Folder(?::|$)/u });
       await expect(folder).toBeEnabled();
       await chooseOption(page, folder, "Front");
       await expect
@@ -885,7 +885,7 @@ test("sprite details, folders and bulk tools keep their intended scope", async (
     releaseFrameSave();
     await expect(details.getByRole("button", { name: "Rename", exact: true })).toBeVisible();
     await page.unroute(`**${path}`);
-    await chooseOption(page, details.getByRole("combobox", { name: "Folder", exact: true }), "Alternate");
+    await chooseOption(page, details.getByRole("combobox", { name: /^Folder(?::|$)/u }), "Alternate");
     await expectFolder("full_idle", alternate);
     await details.getByRole("button", { name: "Delete Sprite", exact: true }).click();
     const singleDelete = page.getByRole("dialog").last();

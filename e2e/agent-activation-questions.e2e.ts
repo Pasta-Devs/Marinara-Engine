@@ -519,7 +519,7 @@ test("OpenRouter decision shortcut links a key and warns before its deletion", a
     const openEditor = async () => {
       await openJobSettings(page, "decision");
     };
-    const keySource = page.getByLabel("API key source", { exact: true });
+    const keySource = page.getByLabel(/^API key source(?::|$)/u);
     await openEditor();
     await expect(keySource).toHaveAttribute("data-value", lenderId);
     await expect(keySource).toHaveText(`Use key from “${await accountName(lender!.accountId!)}”`);

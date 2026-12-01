@@ -706,7 +706,7 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     await expect(face("realization")).toHaveAttribute("aria-pressed", "true");
     sheets.length = 0;
     await dialog.getByRole("button", { name: "Generate Sprites", exact: true }).click();
-    await expect(dialog.getByRole("combobox", { name: /^Assign expression for sprite \d+$/u })).toHaveCount(29);
+    await expect(dialog.getByRole("combobox", { name: /^Assign expression for sprite \d+(?::|$)/u })).toHaveCount(29);
     expect(sheets.map((sheet) => sheet.expressions)).toEqual(
       [0, 6, 12, 18, 24].map((at) => allFaces.slice(at, at + 6)),
     );
@@ -746,7 +746,7 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     await expect(dialog.getByText("6 faces in 6 pictures.", { exact: true })).toBeVisible();
     sheets.length = 0;
     await dialog.getByRole("button", { name: "Generate Sprites", exact: true }).click();
-    await expect(dialog.getByRole("combobox", { name: /^Assign expression for sprite \d+$/u })).toHaveCount(6);
+    await expect(dialog.getByRole("combobox", { name: /^Assign expression for sprite \d+(?::|$)/u })).toHaveCount(6);
     expect(sheets.map((sheet) => sheet.expressions)).toEqual(AVATAR_EMOTIONS.map((emotion) => [emotion]));
     // The face maker is a page now: Back leaves it.
     await dialog.getByRole("button", { name: "Back", exact: true }).click();
@@ -797,7 +797,7 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     await expect(review.getByText("Picture 6: surprised", { exact: true })).toBeVisible();
     expect(sheets).toHaveLength(0);
     await review.getByRole("button", { name: "Generate", exact: true }).click();
-    await expect(dialog.getByRole("combobox", { name: /^Assign expression for sprite \d+$/u })).toHaveCount(6);
+    await expect(dialog.getByRole("combobox", { name: /^Assign expression for sprite \d+(?::|$)/u })).toHaveCount(6);
     await expect(review).toBeHidden();
     expect(sheets.map((sheet) => sheet.expressions)).toEqual(AVATAR_EMOTIONS.map((emotion) => [emotion]));
     for (const sheet of sheets) {
@@ -881,7 +881,7 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
     const dialog = page.getByRole("region", { name: "Generate Sprites" });
     const review = page.getByRole("region", { name: "Review Image Prompt", exact: true });
     const prompt = review.locator("textarea").first();
-    const sprites = dialog.getByRole("combobox", { name: /^Assign expression for sprite \d+$/u });
+    const sprites = dialog.getByRole("combobox", { name: /^Assign expression for sprite \d+(?::|$)/u });
     const paused = dialog.getByText("Stopped at picture 2 of 5", { exact: true });
     const reviewPrompt = dialog.getByRole("button", { name: "Review prompt", exact: true });
     const retryReviewed = review.getByRole("button", { name: "Retry picture", exact: true });

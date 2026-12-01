@@ -118,9 +118,9 @@ for (const directed of [false, true]) {
         const summary = page.locator("summary").filter({ hasText: "Party control and combat styles" });
         await expect(summary).toBeVisible({ timeout: 40000 });
         await summary.click();
-        const companion = page.getByRole("combobox", { name: "Controller for Companion", exact: true });
+        const companion = page.getByRole("combobox", { name: /^Controller for Companion(?::|$)/u });
         await expect(companion).toBeEnabled({ timeout: 15000 });
-        await expect(page.getByRole("combobox", { name: "Controller for Hero", exact: true })).toBeDisabled();
+        await expect(page.getByRole("combobox", { name: /^Controller for Hero(?::|$)/u })).toBeDisabled();
         await chooseOption(page, companion, mode === "classic" ? "Player" : "AI");
         await expect(companion).toHaveAttribute("data-value", mode === "classic" ? "manual" : "ai");
         await page.screenshot({ path: testInfo.outputPath(`combat-ai-${mode}.png`) });

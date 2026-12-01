@@ -192,7 +192,7 @@ for (const resultType of ["lorebook_update", "context_injection"] as const) {
           useUIStore.getState().openAgentDetail(agentType);
         }, type);
       };
-      const order = page.getByRole("combobox", { name: "New entry order", exact: true });
+      const order = page.getByRole("combobox", { name: /^New entry order(?::|$)/u });
       const legacyLabel = resultType === "lorebook_update" ? "Agent-supplied (defaults to 100)" : "Default (100)";
       const fixed = page.getByRole("spinbutton", { name: "Fixed order", exact: true });
       const editor = page.locator(".mari-editor-shell").filter({ has: order });

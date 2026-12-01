@@ -41,7 +41,7 @@ test("PCM speech format persists through the settings UI and reload", async ({ p
   const openSettings = async () => {
     await page.goto("/");
     await openDefaultsTile(page, "voice");
-    return ttsConfigCard(page).getByRole("combobox", { name: "Audio format", exact: true });
+    return ttsConfigCard(page).getByRole("combobox", { name: /^Audio format(?::|$)/u });
   };
   const format = await openSettings();
   await chooseOption(page, format, "PCM (converted to WAV for playback)");

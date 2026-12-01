@@ -204,7 +204,7 @@ test("Echo Chamber's card picks its prompt for this chat and opens its setup", a
   try {
     await openApp(page, chatId, { agentConfigs: [agentConfig("echo-chamber", [{ id: "crowd", name: "Crowd" }])] });
     const { settings, card } = await openAgentCard(page, chatId, "echo-chamber");
-    const prompt = card.getByRole("combobox", { name: "Prompt", exact: true });
+    const prompt = card.getByRole("combobox", { name: /^Prompt(?::|$)/u });
     await expect(prompt).toHaveAttribute("data-value", "default");
     await chooseOption(page, prompt, "Crowd");
     await expect
@@ -237,7 +237,7 @@ test("Lorebook Keeper's card saves its target and read-behind, and starts a back
     await openApp(page, chatId);
     const { card } = await openAgentCard(page, chatId, "lorebook-keeper");
 
-    await chooseOption(page, card.getByRole("combobox", { name: "Target Lorebook", exact: true }), book.name);
+    await chooseOption(page, card.getByRole("combobox", { name: /^Target Lorebook(?::|$)/u }), book.name);
     await expect.poll(async () => (await readMetadata(request, chatId)).lorebookKeeperTargetLorebookId).toBe(book.id);
 
     const readBehind = card
@@ -272,11 +272,11 @@ async function exerciseSpotifySource(
   keys: { sourceType: string; playlistId: string; playlistName: string; artist: string },
   followedLabel: string,
 ) {
-  const source = card.getByRole("combobox", { name: /^Spotify source$/iu });
+  const source = card.getByRole("combobox", { name: /^Spotify source(?::|$)/iu });
   await chooseOption(page, source, "Playlist");
   await expect.poll(async () => (await read())[keys.sourceType]).toBe("playlist");
 
-  const playlist = card.getByRole("combobox", { name: "Playlist", exact: true });
+  const playlist = card.getByRole("combobox", { name: /^Playlist(?::|$)/u });
   await playlist.click();
   await expect(page.getByRole("dialog", { name: "Playlist", exact: true }).locator("[data-pick-row]")).toHaveText([
     "Choose playlist...",
@@ -410,11 +410,11 @@ test("Illustrator's card saves this chat's run intervals and images per generati
       await expect.poll(async () => (await readMetadata(request, chatId))[key] ?? null).toBeNull();
     }
 
-    await chooseOption(page, card.getByRole("combobox", { name: "Images per generation", exact: true }), "2");
+    await chooseOption(page, card.getByRole("combobox", { name: /^Images per generation(?::|$)/u }), "2");
     await expect.poll(async () => (await readMetadata(request, chatId)).illustratorImagesPerGeneration).toBe(2);
 
     // The built-in style profiles are always listed after the "use default" choice.
-    const style = card.getByRole("combobox", { name: "Image style", exact: true });
+    const style = card.getByRole("combobox", { name: /^Image style(?::|$)/u });
     await expect(style).toHaveAttribute("data-value", "");
     await style.click();
     await page.getByRole("dialog", { name: "Image style", exact: true }).locator("[data-pick-row]").nth(1).click();
@@ -553,11 +553,12 @@ test("Conversation's Illustrator card saves video messages, their first frame an
     );
     await expect.poll(async () => (await readMetadata(request, chatId)).sceneVideoConnectionId).toBe(videoId);
 
-    await chooseOption(page, card.getByRole("combobox", { name: "First frame", exact: true }), "Avatar or sprite");
+    await chooseOption(page, card.getByRole("combobox", { name: /^First frame(?::|$)/u }), "Avatar or sprite");
     await expect.poll(async () => (await readMetadata(request, chatId)).sceneVideoFirstFrame).toBe("avatar");
 
     // Each scope saves one switch for pictures and one for videos.
-    const scope = (label: string) => card.getByRole("combobox", { name: label, exact: true });
+    const scope = (label: string) =>
+      card.getByRole("combobox", { name: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}(?::|$)`, "u") });
     await chooseOption(page, scope("Send Avatar References"), "Images only");
     await expect
       .poll(async () => {
@@ -859,7 +860,8 @@ test("Roleplay's Illustrator card saves what it makes, the first frame, both ref
   try {
     await openApp(page, chatId);
     const { card } = await openAgentCard(page, chatId, "illustrator");
-    const select = (label: string) => card.getByRole("combobox", { name: label, exact: true });
+    const select = (label: string) =>
+      card.getByRole("combobox", { name: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}(?::|$)`, "u") });
 
     await chooseOption(page, select("Illustrator makes"), "Clips only");
     await expect.poll(async () => (await readMetadata(request, chatId)).illustratorVideoMode).toBe("clips_only");

@@ -1394,7 +1394,7 @@ test("a long Select opens on its picked row", async ({ page }, testInfo) => {
   });
   await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), version);
   await page.goto("/");
-  const field = page.getByRole("combobox", { name: "What to change", exact: true }).first();
+  const field = page.getByRole("combobox", { name: /^What to change(?::|$)/u }).first();
   await field.scrollIntoViewIfNeeded();
   await field.click();
   const list = page.getByRole("dialog", { name: "What to change", exact: true });
