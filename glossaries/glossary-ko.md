@@ -844,3 +844,8 @@ These are translation choices, not a new native-reader review.
 - Residual: the new fallback paragraph says 내레이터 목소리, the pack's prose spelling (60 uses); 나레이터 survives only in the `ui/ko.json` strings **Narrator voice**(나레이터 음성) and **Use separate narrator voice**(별도 나레이터 음성 사용), and in **Merged (Narrator)**(병합, 나레이터).
 
 These are translation choices, not a new native-reader review.
+
+## Floating panels (2026-12-01, #10041)
+
+- The `omnibar.float.*` keys have shipped, so the 2026-11-28 "run bare" note for **Float Prof. Mari** and **Dock Prof. Mari back** is reversed: they take the byte-exact `ui/ko.json` glosses (Mari 교수님을 떠 있는 창으로 열기), (Mari 교수님을 원래 위치로 돌려놓기), as **Ask Professor Mari**(Mari 교수님에게 묻기) and the Search and Professor Mari settings gloss already do. 화면 속 화면 버튼 describes the picture-in-picture icon and stays as the separate parenthesis after the label.
+- The #10041 panels follow that pattern, coined: **Float Settings**(Settings를 떠 있는 창으로 열기), and likewise for Characters, Personas, Lorebooks and Presets; **Dock Settings back into the sidebar**(Settings를 사이드바로 되돌리기). *Float* is 띄우다 / 떠 있는 창, *dock* 고정, *reduced motion* 모션 줄이기 (as in `appearance/appearance-settings.md`).
