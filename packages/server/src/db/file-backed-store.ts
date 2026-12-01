@@ -3332,6 +3332,16 @@ class FileTableStore {
       // The full loader reports manifest corruption later. Recovery here is
       // intentionally limited to a trustworthy positive row count.
     }
+    // One check for every monolith still on disk, before the first table moves: refusing a later
+    // table after an earlier one migrated would leave a half-sharded directory under the old
+    // manifest version, which an older build's downgrade guard still accepts.
+    const pendingMonolithBytes = SHARDED_TABLES.reduce((sum, table) => {
+      const path = tableFilePath(this.rootDir, table);
+      return sum + existingFileBytes(path, `${path}.bak`);
+    }, 0);
+    if (pendingMonolithBytes > 0) {
+      assertFreeSpaceForMigration(this.rootDir, pendingMonolithBytes, "the table layout");
+    }
     for (const table of SHARDED_TABLES) {
       const monolithPath = tableFilePath(this.rootDir, table);
       const monolithBak = `${monolithPath}.bak`;
@@ -3501,11 +3511,12 @@ class FileTableStore {
     migrationIndex: Map<string, string>,
   ) {
     const meta = getMeta(table);
-    // Each shard is written beside its own .bak, so the migration needs about twice the monolith.
-    // Checked before the sentinel: a refusal leaves the directory exactly as it was. The exact
-    // check, per shard file, follows once the rows are grouped.
+    // The shards hold the monolith's rows again; they are new files, so atomicWriteFile writes no
+    // .bak beside them, and the monolith itself is only renamed. Checked before the sentinel: a
+    // refusal leaves the directory exactly as it was. The exact check, per shard file, follows
+    // once the rows are grouped.
     const monolithBytes = existingFileBytes(monolithPath, monolithBak);
-    assertFreeSpaceForMigration(this.rootDir, 2 * monolithBytes, `the ${table} table`);
+    assertFreeSpaceForMigration(this.rootDir, monolithBytes, `the ${table} table`);
     mkdirSync(dir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
     await writeFile(sentinelPath, new Date().toISOString(), { encoding: "utf8", mode: PRIVATE_FILE_MODE });
 
@@ -3567,13 +3578,13 @@ class FileTableStore {
       if (bucket) bucket.push(row);
       else rowsByShard.set(key, [row]);
     }
-    // Every shard file takes at least one disk block, twice with its .bak, so many small rows can
-    // need far more than the monolith's own size. Refuse before any shard write, and take back the
+    // Every shard file takes at least one disk block, so many small rows can need far more than
+    // the monolith's own size. Refuse before any shard write, and take back the
     // sentinel and the empty directory this call made, so the next start begins from scratch.
     try {
       assertFreeSpaceForMigration(
         this.rootDir,
-        2 * (monolithBytes + rowsByShard.size * MIGRATION_SHARD_FILE_MIN_BYTES),
+        monolithBytes + rowsByShard.size * MIGRATION_SHARD_FILE_MIN_BYTES,
         `the ${table} table`,
       );
     } catch (error) {

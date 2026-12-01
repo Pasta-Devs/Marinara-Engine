@@ -14,6 +14,9 @@ import { StorageFormatTooNewError } from "../db/file-backed-store.js";
 import { logger } from "./logger.js";
 import { StorageMigrationSpaceError } from "../db/migration-free-space.js";
 
+/** On Termux, how long the blocked server waits without a request before it exits. */
+const STORAGE_BLOCKED_TERMUX_IDLE_MS = 15 * 60 * 1000;
+
 export type StorageBlockedReason =
   | { error: "storage-format-too-new"; message: string; dataFormat: number; buildFormat: number }
   | { error: "storage-migration-no-space"; message: string; freeBytes: number; requiredBytes: number };
@@ -162,6 +165,27 @@ export async function serveStorageBlocked(
   };
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
+  // Termux holds an Android wake lock until the server exits, so an idle blocked server would keep
+  // the phone awake. Exit once nobody has asked for the explanation for a while; the APK and the
+  // browser already showed it.
+  if (process.env.TERMUX_VERSION) {
+    let idle: NodeJS.Timeout | undefined;
+    const armIdleExit = () => {
+      if (idle) clearTimeout(idle);
+      idle = setTimeout(() => {
+        logger.warn(
+          "[startup] No one asked for the storage explanation in 15 minutes; exiting to release the wake lock.",
+        );
+        stop();
+      }, STORAGE_BLOCKED_TERMUX_IDLE_MS);
+    };
+    server.on("request", armIdleExit);
+    armIdleExit();
+  }
   // The launcher opens its browser on ready; here that shows the explanation.
-  if (process.connected) process.send?.({ type: "marinara:ready" });
+  if (process.connected) {
+    process.send?.({ type: "marinara:ready" }, (error: Error | null) => {
+      if (error) logger.warn(error, "[startup] Could not notify the launcher of readiness");
+    });
+  }
 }

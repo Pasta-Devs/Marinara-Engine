@@ -362,10 +362,18 @@ public class MainActivity extends Activity {
         });
     }
 
+    private String storageBlockedMessage;
+
     private void tryConnect() {
         if (isCheckingServer) return;
         cancelPendingConnectionRetry();
-        showBootstrap("Connecting to Marinara Engine…\nIf this is your first launch, tap Install / Start Marinara.", true);
+        // While the server explains a storage problem, retries keep that reason on screen instead
+        // of flashing the spinner and the Install / Start hint every two seconds.
+        if (storageBlockedMessage != null) {
+            showBootstrap(storageBlockedMessage, false);
+        } else {
+            showBootstrap("Connecting to Marinara Engine…\nIf this is your first launch, tap Install / Start Marinara.", true);
+        }
 
         isCheckingServer = true;
         final boolean openInBrowser = shouldOpenInBrowser();
@@ -376,6 +384,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 isCheckingServer = false;
                 if (isDestroyed() || connectionRetryPaused) return;
+                storageBlockedMessage = attempt.storageBlockedMessage;
                 if (openInBrowser != shouldOpenInBrowser()) {
                     tryConnect();
                     return;

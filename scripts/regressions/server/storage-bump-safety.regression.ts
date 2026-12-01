@@ -140,9 +140,14 @@ try {
     mkdirSync(join(root, "tables"), { recursive: true });
     const monolith = JSON.stringify([{ key: "fixture", value: "monolith", updatedAt: "2026-12-01" }]);
     writeFileSync(join(root, "tables", "app_settings.json"), monolith);
-    setMigrationFreeSpaceProbeForTests(() => MIGRATION_FREE_SPACE_HEADROOM_BYTES - 1);
+    let probes = 0;
+    setMigrationFreeSpaceProbeForTests(() => {
+      probes += 1;
+      return MIGRATION_FREE_SPACE_HEADROOM_BYTES - 1;
+    });
     const error = await caught(() => createFileNativeDB());
     setMigrationFreeSpaceProbeForTests(null);
+    assert.equal(probes, 1, "refused by the up-front check, before any table's sentinel");
     assert.ok(error instanceof StorageMigrationSpaceError, "a full disk refuses the migration");
     assert.match(error.message, /Your data is safe/u, "and says the data is safe");
     assert.equal(existsSync(join(root, "tables", "app_settings")), false, "no shard directory or sentinel");
@@ -158,11 +163,16 @@ try {
       const rows = Array.from({ length: 2000 }, (_, i) => ({ key: `k${i}`, value: "v", updatedAt: "2026-12-01" }));
       const bytes = JSON.stringify(rows);
       writeFileSync(join(many, "tables", "app_settings.json"), bytes);
-      // Enough for twice the monolith plus headroom, not for 2000 shard files.
-      setMigrationFreeSpaceProbeForTests(() => MIGRATION_FREE_SPACE_HEADROOM_BYTES + 4 * Buffer.byteLength(bytes));
+      // Enough for the monolith's bytes plus headroom, not for 2000 shard files.
+      let manyProbes = 0;
+      setMigrationFreeSpaceProbeForTests(() => {
+        manyProbes += 1;
+        return MIGRATION_FREE_SPACE_HEADROOM_BYTES + 4 * Buffer.byteLength(bytes);
+      });
       const manyError = await caught(() => createFileNativeDB());
       setMigrationFreeSpaceProbeForTests(null);
       assert.ok(manyError instanceof StorageMigrationSpaceError, "per-file block costs are counted");
+      assert.equal(manyProbes, 3, "up-front, pre-sentinel and per-file checks; only the last refuses");
       assert.equal(existsSync(join(many, "tables", "app_settings")), false, "sentinel and empty dir taken back");
       assert.equal(readFileSync(join(many, "tables", "app_settings.json"), "utf8"), bytes, "monolith untouched");
       process.env.FILE_STORAGE_DIR = root;

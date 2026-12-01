@@ -800,3 +800,8 @@ assert.match(
   /attempt\.storageBlockedMessage != null\)[\s\S]{0,200}showBootstrap\(attempt\.storageBlockedMessage, false\);\s*scheduleConnectionRetry\(\);/u,
   "the APK must show the storage reason without a spinner and keep retrying",
 );
+assert.match(
+  androidMainActivitySource,
+  /if \(storageBlockedMessage != null\) \{\s*showBootstrap\(storageBlockedMessage, false\);/u,
+  "retries keep the storage reason on screen instead of flashing the Connecting spinner",
+);
