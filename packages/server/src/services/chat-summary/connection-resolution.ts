@@ -40,6 +40,9 @@ export type ResolvedChatSummaryConnection =
        * A call with a smaller fixed allowance may raise it to this; nothing lowers an allowance with it (#10027).
        */
       maxTokens?: number;
+      /** The connection's provider id and output cap, so a call can add the thinking room an agent call gets (#10027). */
+      apiProvider?: string;
+      maxTokensOverride?: number | null;
     }
   | {
       ok: false;
@@ -194,6 +197,8 @@ export async function resolveChatSummaryConnection(args: {
       ...(storedOptions.enabledParameters ? { enabledParameters: storedOptions.enabledParameters } : {}),
       ...(reasoning ? { reasoning } : {}),
       ...(maxTokens !== undefined ? { maxTokens } : {}),
+      apiProvider: conn.provider,
+      maxTokensOverride: conn.maxTokensOverride,
     };
   }
 

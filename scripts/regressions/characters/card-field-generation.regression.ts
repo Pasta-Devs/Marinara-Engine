@@ -275,6 +275,21 @@ try {
   assert.equal((await requestWith(maxTokens(10_000, false))).max_tokens, 2048, "a switched-off one is not used");
   const reasoningOff = await requestWith({ reasoningEffort: null, enabledParameters: { reasoningEffort: true } });
   assert.deepEqual(reasoningOff.chat_template_kwargs, { enable_thinking: false }, "Off disables thinking");
+  assert.equal(reasoningOff.max_tokens, 2048, "Off gets no thinking room");
+  // A chosen level gets an agent call's thinking room on a provider that counts thinking inside max tokens.
+  const reasoningHigh = { reasoningEffort: "high", enabledParameters: { reasoningEffort: true } };
+  assert.equal(
+    (await requestWith(reasoningHigh)).max_tokens,
+    2048 + 4096,
+    "the field's allowance plus room for thinking",
+  );
+  assert.equal((await requestWith(reasoningHigh, "publicFace")).max_tokens, 4096 + 8192);
+  const highAnd20k = {
+    reasoningEffort: "high",
+    maxTokens: 20_000,
+    enabledParameters: { reasoningEffort: true, maxTokens: true },
+  };
+  assert.equal((await requestWith(highAnd20k)).max_tokens, 20_000, "a larger connection Max Tokens still wins");
   const nothingChosen = await requestWith(null);
   assert.equal(nothingChosen.chat_template_kwargs, undefined, "with nothing chosen the server's default stands");
   assert.equal(nothingChosen.max_tokens, 2048);

@@ -10,6 +10,7 @@ import {
   resolveChatSummaryTemperatureOptions,
   type ResolvedChatSummaryConnection,
 } from "../chat-summary/connection-resolution.js";
+import { withConnectionThinkingHeadroom } from "./agent-generation-parameters.js";
 
 export const cardFieldGenerationSchema = z.object({
   field: z.enum(CARD_FIELD_GENERATION_KEYS),
@@ -154,25 +155,36 @@ export async function generateCardField(args: {
     args.field,
     debugJson(messages),
   );
+  const { connection } = args;
   // Public Face has no word cap and can run as long as the card's shareable parts.
   const fieldMaxTokens = args.field === "publicFace" ? 4096 : 2048;
-  const result = await args.connection.provider.chatComplete(messages, {
-    model: args.connection.model,
+  // The level chosen on the connection gets the thinking room memory and agent calls get, where the provider counts
+  // thinking inside max tokens (#10027).
+  const withThinking = connection.apiProvider
+    ? withConnectionThinkingHeadroom({
+        provider: connection.apiProvider,
+        model: connection.model,
+        maxTokens: fieldMaxTokens,
+        reasoningEffort: connection.reasoning?.reasoningEffort,
+        maxTokensOverride: connection.maxTokensOverride,
+      })
+    : fieldMaxTokens;
+  const result = await connection.provider.chatComplete(messages, {
+    model: connection.model,
     signal: args.signal,
-    // A larger switched-on Max Tokens on the connection wins, as on package calls: a thinking model spends the
-    // allowance on reasoning first (#10027).
-    maxTokens: Math.max(fieldMaxTokens, args.connection.maxTokens ?? 0),
+    // A larger switched-on Max Tokens on the connection wins, as on package calls.
+    maxTokens: Math.max(withThinking, connection.maxTokens ?? 0),
     temperature: 0.65,
-    enabledParameters: resolveChatSummaryTemperatureOptions(args.connection).enabledParameters,
+    enabledParameters: resolveChatSummaryTemperatureOptions(connection).enabledParameters,
     // The reasoning level, or Off, chosen on the connection, as memory and agent calls send it.
-    ...args.connection.reasoning,
+    ...connection.reasoning,
   });
   args.signal?.throwIfAborted();
   if (result.finishReason === "length") {
     // The client shows its own text for this code.
     throw Object.assign(
       new Error(
-        "Card field generation reached the model output limit, which reasoning may have used up. Raise Max Output Tokens on the connection and try again. Your original field was kept.",
+        "Card field generation reached the model output limit, which reasoning may have used up. Switch on and raise Max Output Tokens on the connection and try again. Your original field was kept.",
       ),
       { code: CARD_FIELD_OUTPUT_LIMIT },
     );
