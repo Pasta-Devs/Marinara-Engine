@@ -5944,8 +5944,9 @@ export function ChatSettingsDrawer({
                         <span className="mari-chrome-text-strong text-[0.6875rem] font-semibold">
                           {greeting.alternateIndex === null
                             ? localizeUi("ui.characters.dialoguetab.firstMessage")
-                            : localizeUi("ui.characters.dialoguetab.alternateGreetingValue1", {
-                                value1: greeting.alternateIndex,
+                            : localizeUi("ui.characters.dialoguetab.greetingNumber", {
+                                // First Message is greeting #1, as in the character editor.
+                                number: greeting.alternateIndex + 1,
                               })}
                         </span>
                         <span

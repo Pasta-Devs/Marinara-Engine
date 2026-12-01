@@ -3989,6 +3989,9 @@ function DialogueTab({
 
   const greetingActionButtonClassName =
     "mari-editor-action inline-flex h-10 w-10 items-center justify-center rounded-lg disabled:cursor-not-allowed disabled:opacity-40";
+  const groupOnlyGreetings = Array.isArray(formData.group_only_greetings)
+    ? formData.group_only_greetings.filter((greeting): greeting is string => typeof greeting === "string")
+    : [];
 
   // Same read as the Card tab: `safeParse` keeps a malformed block from throwing in render.
   const greetingChipNames = useMemo(() => {
@@ -4188,7 +4191,7 @@ function DialogueTab({
                 return (
                   <section
                     key={greetingKeysRef.current[i] ?? i}
-                    aria-label={localizeUi("ui.characters.dialoguetab.alternateGreetingValue1", { value1: i + 1 })}
+                    aria-label={localizeUi("ui.characters.dialoguetab.greetingNumber", { number: i + 2 })}
                     className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -4226,15 +4229,15 @@ function DialogueTab({
                           card={card}
                           value={g}
                           onApply={(text) => updateGreeting(i, text)}
-                          label={localizeUi("ui.characters.dialoguetab.alternateGreetingValue1", { value1: i + 1 })}
+                          label={localizeUi("ui.characters.dialoguetab.greetingNumber", { number: i + 2 })}
                         />
                         <button
                           type="button"
                           onClick={() => moveGreeting(i, -1)}
                           disabled={i === 0}
                           className={greetingActionButtonClassName}
-                          aria-label={localizeUi("ui.characters.dialoguetab.moveAlternateGreetingValue1Up", {
-                            value1: i + 1,
+                          aria-label={localizeUi("ui.characters.dialoguetab.moveGreetingNumberUp", {
+                            number: i + 2,
                           })}
                           title={localizeUi("ui.characters.dialoguetab.moveUp")}
                         >
@@ -4245,8 +4248,8 @@ function DialogueTab({
                           onClick={() => moveGreeting(i, 1)}
                           disabled={i === formData.alternate_greetings.length - 1}
                           className={greetingActionButtonClassName}
-                          aria-label={localizeUi("ui.characters.dialoguetab.moveAlternateGreetingValue1Down", {
-                            value1: i + 1,
+                          aria-label={localizeUi("ui.characters.dialoguetab.moveGreetingNumberDown", {
+                            number: i + 2,
                           })}
                           title={localizeUi("ui.characters.dialoguetab.moveDown")}
                         >
@@ -4256,8 +4259,8 @@ function DialogueTab({
                           type="button"
                           onClick={() => removeGreeting(i)}
                           className={greetingActionButtonClassName}
-                          aria-label={localizeUi("ui.characters.dialoguetab.removeAlternateGreetingValue1", {
-                            value1: i + 1,
+                          aria-label={localizeUi("ui.characters.dialoguetab.removeGreetingNumber", {
+                            number: i + 2,
                           })}
                           title={localizeUi("ui.characters.dialoguetab.removeGreeting")}
                         >
@@ -4279,7 +4282,7 @@ function DialogueTab({
                       />
                     )}
                     <MacroTextarea
-                      ariaLabel={localizeUi("ui.characters.dialoguetab.alternateGreetingValue1", { value1: i + 1 })}
+                      ariaLabel={localizeUi("ui.characters.dialoguetab.greetingNumber", { number: i + 2 })}
                       showTokenCount
                       value={greetingText}
                       onChange={(value) =>
@@ -4300,7 +4303,7 @@ function DialogueTab({
                       }}
                       onFocus={() => setActiveGreeting(greetingKeysRef.current[i] ?? null)}
                       rows={5}
-                      title={localizeUi("ui.characters.dialoguetab.alternateGreetingValue1", { value1: i + 1 })}
+                      title={localizeUi("ui.characters.dialoguetab.greetingNumber", { number: i + 2 })}
                       showMarkdownPreview
                       selfCharacterId={selfCharacterId}
                       className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
@@ -4328,6 +4331,61 @@ function DialogueTab({
                 {localizeUi("ui.characters.dialoguetab.addAlternateGreeting")}
               </button>
             </div>
+            {/* V3 cards can carry greetings meant only for group chats (QC panel 3, p2-09). Marinara keeps them on the
+                card and in exports, so they are shown and editable here whenever a card has them. */}
+            {groupOnlyGreetings.length > 0 && (
+              <div className="space-y-3" data-mari-field="group_only_greetings">
+                <div className="flex items-center gap-1 text-xs font-medium text-[var(--muted-foreground)]">
+                  {localizeUi("ui.characters.dialoguetab.groupOnlyGreetings", { count: groupOnlyGreetings.length })}
+                  <HelpTooltip text={localizeUi("ui.characters.dialoguetab.groupOnlyGreetingsHelp")} />
+                </div>
+                {groupOnlyGreetings.map((greeting, i) => (
+                  <section
+                    key={i}
+                    aria-label={localizeUi("ui.characters.dialoguetab.groupOnlyGreetingNumber", { number: i + 1 })}
+                    className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="text-xs font-semibold">
+                        {localizeUi("ui.characters.dialoguetab.groupOnlyGreetingNumber", { number: i + 1 })}
+                      </h4>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateField(
+                            "group_only_greetings",
+                            groupOnlyGreetings.filter((_, idx) => idx !== i),
+                          )
+                        }
+                        className={greetingActionButtonClassName}
+                        aria-label={localizeUi("ui.characters.dialoguetab.removeGroupOnlyGreetingNumber", {
+                          number: i + 1,
+                        })}
+                        title={localizeUi("ui.characters.dialoguetab.removeGreeting")}
+                      >
+                        <Trash2 size="0.875rem" aria-hidden />
+                      </button>
+                    </div>
+                    <MacroTextarea
+                      ariaLabel={localizeUi("ui.characters.dialoguetab.groupOnlyGreetingNumber", { number: i + 1 })}
+                      showTokenCount
+                      value={greeting}
+                      onChange={(value) =>
+                        updateField(
+                          "group_only_greetings",
+                          groupOnlyGreetings.map((entry, idx) => (idx === i ? value : entry)),
+                        )
+                      }
+                      rows={5}
+                      title={localizeUi("ui.characters.dialoguetab.groupOnlyGreetingNumber", { number: i + 1 })}
+                      showMarkdownPreview
+                      selfCharacterId={selfCharacterId}
+                      className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
+                    />
+                  </section>
+                ))}
+              </div>
+            )}
           </>
         }
       />
