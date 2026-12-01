@@ -59,6 +59,8 @@ Deux boutons aident à gérer les profils :
 - Le bouton **Reset** (réinitialiser) ne fonctionne que sur les profils intégrés. Il rétablit les valeurs d'origine du profil intégré concerné.
 - Le bouton **Delete** (supprimer) ne fonctionne que sur les profils que tu as créés, et seulement tant qu'il reste plus d'un profil.
 
+<a id="prompt-grammar-modes"></a>
+
 ## Les modes de grammaire du prompt
 
 **Prompt grammar** indique à Marinara comment le modèle d'image préfère lire un prompt. Choisis le mode qui correspond à ton modèle.

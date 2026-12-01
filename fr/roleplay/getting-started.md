@@ -15,7 +15,7 @@ Le chat s'ouvre avec **Chat Settings** (réglages du chat) et un assistant de co
 
 1. **Name & Connection** (nom et connexion). Nomme le roleplay (facultatif) et choisis la connexion qui répond.
 2. **Pick a Preset** (choisir un preset). Un preset règle la structure du prompt et les valeurs de génération. Celui par défaut convient à la plupart des chats.
-3. **Persona & Characters** (persona et personnages). Choisis ton persona et les personnages de la scène. À cette étape, un bouton nommé **Create your persona** (créer ton persona) peut te construire un persona à partir de quelques questions. Voir [Accueil interactif](../characters/interactive-onboarding.md).
+3. **Persona & Characters** (persona et personnages). Choisis ton persona et les personnages de la scène. À cette étape, un bouton nommé **Create your persona** (créer ton persona) peut te construire un persona à partir de quelques questions. Voir [Player Setup](../characters/interactive-onboarding.md).
 4. **Attach Lorebooks** (attacher des lorebooks). Un lorebook est un recueil de faits sur ton univers, que l'IA lit quand leurs mots-clés apparaissent. Facultatif.
 5. **Enable Agents** (activer des agents). Choisis les agents qui tournent dans ce chat. Tu peux changer cela plus tard dans **Chat Settings → Agents**.
 
