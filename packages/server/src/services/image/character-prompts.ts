@@ -4,7 +4,7 @@ import {
   type SceneIllustrationCharacterPrompt,
 } from "@marinara-engine/shared";
 import { normalizeAvatarLookupName } from "../game/npc-avatar-utils.js";
-import { normalizeIllustratorAppearance } from "./illustrator-references.js";
+import { normalizeIllustratorAppearance, type IllustratorReferenceResolution } from "./illustrator-references.js";
 
 /**
  * Native NovelAI per-character captions shared by the Storyboard planner and the
@@ -411,4 +411,71 @@ export function buildUncaptionedCharacterAppearanceBlock(
     }
   }
   return lines.join("\n");
+}
+
+/** One prompt tag, compared without case, underscores, or NovelAI/SD emphasis syntax. */
+function normalizePromptTag(tag: string): string {
+  return tag
+    .replace(/-?\d+(?:\.\d+)?::/g, "")
+    .replace(/::/g, "")
+    .replace(/[{}()[\]]/g, "")
+    .replace(/_/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+function promptTags(text: string): string[] {
+  return text
+    .split(/[,|\n]/)
+    .map(normalizePromptTag)
+    .filter(Boolean);
+}
+
+/** At least half of the appearance's tags are already in the prompt. Prose rarely matches, so it is kept. */
+function appearanceAlreadyInPrompt(appearance: string, prompt: Set<string>): boolean {
+  // An ensemble card's "[NAME]" markers are labels, not tags.
+  const tags = promptTags(appearance.replace(/\[[^\]]*\]/g, ","));
+  if (tags.length === 0) return false;
+  return tags.filter((tag) => prompt.has(tag)).length * 2 >= tags.length;
+}
+
+/**
+ * The appearance text the server appends to an Illustrator image prompt (Attach Card Appearance).
+ *
+ * - Captions survived validation: every pictured character the writer didn't caption, as before.
+ * - No captions: only the cast the writer says is visible (`characters`). The resolver also selects anyone the
+ *   reply mentions, which is right for references but put strangers' appearance into the picture. `characters: []`
+ *   means nobody is visible (a scenery shot): nothing. A writer that didn't say (no `characters` key, mostly custom
+ *   agents) keeps the resolver's whole cast, as before.
+ * - When the writer already had the appearance reference and wrote no captions (a single visible character on
+ *   NovelAI always lands here), it put the traits in its prompt, so a character whose tags are mostly there
+ *   already is not appended again.
+ */
+export function buildIllustratorAppearanceAppendix(args: {
+  /** Chat cast and persona with image overrides, then the resolver's sources; read only when captions survived. */
+  sources: Array<{ name: string; appearance?: string | null }>;
+  /** The writer's `characters`, or null when its output had no such list. */
+  pictured: string[] | null;
+  characterPrompts: SceneIllustrationCharacterPrompt[];
+  /** The writer's raw output had caption entries, even if validation dropped them all. */
+  wroteCaptions: boolean;
+  resolution: Pick<IllustratorReferenceResolution, "appearanceSources" | "requestedAppearanceNames">;
+  /** The image prompt before anything is appended. */
+  prompt: string;
+  /** The writer got the card appearance reference (`agentAttachesCardAppearance`). */
+  writerHadAppearance: boolean;
+}): string {
+  if (args.characterPrompts.length > 0) {
+    return buildUncaptionedCharacterAppearanceBlock(args.sources, args.pictured ?? [], args.characterPrompts);
+  }
+  if (args.pictured?.length === 0) return "";
+  const pictured = args.pictured ? args.resolution.requestedAppearanceNames : null;
+  // Dropped captions held the writer's tags, so only an empty caption list means they went into the prompt.
+  const promptTagSet = args.writerHadAppearance && !args.wroteCaptions ? new Set(promptTags(args.prompt)) : null;
+  return args.resolution.appearanceSources
+    .filter(({ name }) => !pictured || pictured.includes(name))
+    .filter(({ appearance }) => !promptTagSet || !appearanceAlreadyInPrompt(appearance, promptTagSet))
+    .map(({ name, appearance }) => `${name}'s Appearance: ${appearance}`)
+    .join("\n");
 }

@@ -61,7 +61,8 @@ export type ManualIllustratorPromptPlan = {
   prompt: string;
   negativePrompt: string;
   style: string;
-  characters: string[];
+  /** Absent when the writer didn't say; `[]` means nobody is visible (#10018). */
+  characters?: string[];
   aspectRatio: "portrait" | "landscape" | "square" | "";
   reason: string;
   /** Raw NovelAI character captions; validated against characters at dispatch time. */
@@ -123,11 +124,12 @@ export function parseManualIllustratorPromptPlan(value: unknown): ManualIllustra
   const record = parseRecord(value);
   const prompt = readTrimmedString(record.prompt ?? record.imagePrompt ?? record.description);
   if (!prompt) return null;
+  const characters = record.characters ?? record.visibleCharacters;
   return {
     prompt,
     negativePrompt: readTrimmedString(record.negativePrompt ?? record.negative_prompt),
     style: readTrimmedString(record.style ?? record.artStyle),
-    characters: normalizeCharacterNames(record.characters ?? record.visibleCharacters),
+    ...(Array.isArray(characters) ? { characters: normalizeCharacterNames(characters) } : {}),
     aspectRatio: normalizeAspectRatio(record.aspectRatio ?? record.aspect_ratio),
     reason: readTrimmedString(record.reason).slice(0, 500),
     characterPrompts: Array.isArray(record.characterPrompts) ? record.characterPrompts.slice(0, 32) : [],

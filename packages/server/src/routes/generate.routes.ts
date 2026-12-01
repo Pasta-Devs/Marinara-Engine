@@ -540,7 +540,7 @@ import { resolveImageConnectionFallback } from "../services/generation/media-con
 import {
   buildIllustratorImageAppearanceOverrides,
   buildIllustratorImageNegativeTags,
-  buildUncaptionedCharacterAppearanceBlock,
+  buildIllustratorAppearanceAppendix,
   IMAGE_APPEARANCE_OVERRIDES_MEMORY_KEY,
   IMAGE_NEGATIVE_TAGS_MEMORY_KEY,
   personaEntityId,
@@ -15639,39 +15639,47 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                         maxReferences: spatialLocationReferenceImage ? 5 : 6,
                       });
                       if (includeCharacterAppearance) {
-                        const appearanceBlock =
-                          illustratorCharacterPrompts.length > 0
-                            ? buildUncaptionedCharacterAppearanceBlock(
-                                [
-                                  ...agentContext.characters.map((character) => ({
-                                    name: character.name,
-                                    // #7053: image-only override; the shared
-                                    // `appearance` stays untouched for lore.
+                        const appearanceBlock = buildIllustratorAppearanceAppendix({
+                          sources: [
+                            ...agentContext.characters.map((character) => ({
+                              name: character.name,
+                              // #7053: image-only override; the shared
+                              // `appearance` stays untouched for lore.
+                              appearance:
+                                readIllustratorImageAppearanceOverride(agentContext.memory, character.id) ??
+                                character.appearance ??
+                                "",
+                            })),
+                            ...(agentContext.persona
+                              ? [
+                                  {
+                                    name: agentContext.persona.name,
                                     appearance:
-                                      readIllustratorImageAppearanceOverride(agentContext.memory, character.id) ??
-                                      character.appearance ??
+                                      readIllustratorImageAppearanceOverride(
+                                        agentContext.memory,
+                                        personaEntityId(agentContext.memory),
+                                      ) ??
+                                      agentContext.persona.appearance ??
                                       "",
-                                  })),
-                                  ...(agentContext.persona
-                                    ? [
-                                        {
-                                          name: agentContext.persona.name,
-                                          appearance:
-                                            readIllustratorImageAppearanceOverride(
-                                              agentContext.memory,
-                                              personaEntityId(agentContext.memory),
-                                            ) ??
-                                            agentContext.persona.appearance ??
-                                            "",
-                                        },
-                                      ]
-                                    : []),
-                                  ...referenceResolution.appearanceSources,
-                                ],
-                                illCharacters.filter((name): name is string => typeof name === "string"),
-                                illustratorCharacterPrompts,
-                              )
-                            : referenceResolution.appearanceBlock;
+                                  },
+                                ]
+                              : []),
+                            ...referenceResolution.appearanceSources,
+                          ],
+                          // No `characters` list at all: the writer didn't say who is visible, so the resolver's cast stands.
+                          pictured: Array.isArray(illData.characters)
+                            ? illCharacters.filter((name): name is string => typeof name === "string")
+                            : null,
+                          characterPrompts: illustratorCharacterPrompts,
+                          wroteCaptions: Array.isArray(illData.characterPrompts) && illData.characterPrompts.length > 0,
+                          resolution: referenceResolution,
+                          prompt: fullPrompt,
+                          // Same rule as `agentAttachesCardAppearance`: who was handed the card appearance reference.
+                          writerHadAppearance:
+                            imagePromptAgent?.type === "illustrator"
+                              ? agentContext.memory._illustratorCaptionAppearanceReference === true
+                              : imagePromptAgent?.settings?.includeCharacterAppearance === true,
+                        });
                         if (appearanceBlock) {
                           fullPrompt += `\n\n${appearanceBlock}`;
                           logger.debug("[illustrator] Added appearance for characters without native captions");
