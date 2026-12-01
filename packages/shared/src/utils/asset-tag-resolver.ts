@@ -186,7 +186,8 @@ export function resolveAssetTag(
     const slug = tag
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
+      // The replace above turns each run of other characters into one dash, so each end has at most one dash to trim.
+      .replace(/^-|-$/g, "")
       .slice(0, 50);
     return `backgrounds:generated:${slug}`;
   }

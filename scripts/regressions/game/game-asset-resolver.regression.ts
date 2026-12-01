@@ -128,6 +128,27 @@ try {
       },
     },
     {
+      name: "a generated background's name loses its outer dashes, also on a very long tag",
+      run: () => {
+        const manifest = buildAssetManifest().assets;
+        const slugs: Array<[string, string]> = [
+          ["  A moonlit harbor!! ", "a-moonlit-harbor"],
+          ["The Old Mill — at dusk", "the-old-mill-at-dusk"],
+          ["---a---", "a"],
+          ["-", ""],
+          [`${"a".repeat(49)}!b`, `${"a".repeat(49)}-`],
+        ];
+        for (const [tag, slug] of slugs) {
+          assert.equal(resolveAssetTag(tag, "backgrounds", manifest), `backgrounds:generated:${slug}`, tag);
+        }
+        // A quadratic trim takes seconds on 100,000 dashes; a linear one takes a few milliseconds.
+        const started = performance.now();
+        assert.equal(resolveAssetTag(`x${"-".repeat(100_000)}x`, "backgrounds", manifest), "backgrounds:generated:x-x");
+        assert.equal(resolveAssetTag(`a${"-!".repeat(50_000)}a`, "backgrounds", manifest), "backgrounds:generated:a-a");
+        assert.ok(performance.now() - started < 1_000, "the slug stays linear on long runs of dashes");
+      },
+    },
+    {
       name: "matching by meaning finds assets no keyword reaches, only when it is on",
       run: async () => {
         const manifest = buildAssetManifest();
