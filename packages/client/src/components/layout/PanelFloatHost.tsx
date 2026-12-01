@@ -301,8 +301,13 @@ export function PanelFloatHost<L extends string>({
         ? document.querySelector<HTMLElement>('[data-component="SidebarSlotPanel"]')
         : null;
       const from = { element: event.currentTarget, tearRem: ICON_TEAR_REM, giveRem: ICON_GIVE_REM };
-      if (pullRef.current(event, from)) pullBeforeRef.current = before;
-      else sidebarRef.current = previous;
+      if (!pullRef.current(event, from)) {
+        sidebarRef.current = previous;
+        return;
+      }
+      pullBeforeRef.current = before;
+      // The press is on its button, not in its window, so nothing else raised it: grabbed, it comes to the front.
+      ui.setFloatInUse(id, true);
     };
     sidebarPulls.set(id, pull);
     iconPulls.set(id, pullIcon);
@@ -330,10 +335,10 @@ export function PanelFloatHost<L extends string>({
       data-snap-float={zone ?? "free"}
       data-snap-float-dragging={float.dragging ? "true" : undefined}
       className="mari-snap-float"
-      // Held, it is in front: one step above the top free window (the base), so neither a docked panel dragged out nor
-      // a free one pulled from its button passes under another panel until it is dropped. FloatingWindow's own
-      // windows start at the same step, so it stays below them, as free panels do.
-      style={{ zIndex: float.dragging ? FLOATING_WINDOW_Z_BASE + 1 : zIndex }}
+      // Held, it is in front: a press raises it to the top of the free stack (setFloatInUse), and held it takes that
+      // top step, the base, also while docked, so a panel dragged out of a dock does not pass under the free windows
+      // until it is dropped. FloatingWindow's own windows (Chat Settings) start one step above, so they stay on top.
+      style={{ zIndex: float.dragging ? FLOATING_WINDOW_Z_BASE : zIndex }}
     >
       <FloatZonePreview ref={float.previewRef} className="mari-snap-float__zone-preview" />
       <section
