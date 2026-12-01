@@ -125,6 +125,12 @@ export type OmnibarResult = {
     label: string;
     value: string | boolean;
     options?: readonly { value: string; label: string; aliases?: readonly string[] }[];
+    /**
+     * Choice rows found by typing: the line under an option that is not the current value, and under the current one.
+     * Without them both read `label`, so an option looks as if it were already set.
+     */
+    optionDescription?: string;
+    currentDescription?: string;
     onChange: (value: string | boolean) => void;
   };
   /**

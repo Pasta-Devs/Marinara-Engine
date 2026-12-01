@@ -593,6 +593,8 @@ export function buildOmnibarChatControlResults({
       control: {
         type: "choice",
         label: t("commandCenter.controls.chatModel", "Model for this chat"),
+        optionDescription: t("commandCenter.controls.chatModelOption", "Switch this chat to this model"),
+        currentDescription: t("commandCenter.controls.chatModelCurrent", "This chat's model now"),
         value: activeChat.connectionId ?? "",
         options: capped(languageConnections, activeChat.connectionId).map((connection) => ({
           value: connection.id,
@@ -614,6 +616,8 @@ export function buildOmnibarChatControlResults({
       control: {
         type: "choice",
         label: t("commandCenter.controls.chatPreset", "Preset for this chat"),
+        optionDescription: t("commandCenter.controls.chatPresetOption", "Switch this chat to this preset"),
+        currentDescription: t("commandCenter.controls.chatPresetCurrent", "This chat's preset now"),
         value: activeChat.promptPresetId ?? "",
         options: [
           noneOption,
@@ -638,6 +642,8 @@ export function buildOmnibarChatControlResults({
       control: {
         type: "choice",
         label: t("commandCenter.controls.chatPersona", "Persona for this chat"),
+        optionDescription: t("commandCenter.controls.chatPersonaOption", "Switch this chat to this persona"),
+        currentDescription: t("commandCenter.controls.chatPersonaCurrent", "This chat's persona now"),
         value: activeChat.personaId ?? "",
         options: [
           noneOption,
