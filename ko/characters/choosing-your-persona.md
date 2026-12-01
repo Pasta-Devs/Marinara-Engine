@@ -28,7 +28,7 @@
 
 페르소나를 해제하려면 옆에 있는 X를 클릭하거나 선택 창에서 **None**을 고르세요.
 
-작동하지 않는 경우: 이미 만든 페르소나만 고를 수 있습니다. 먼저 페르소나를 만들거나, 선택 창의 **Create your persona**(내 페르소나 만들기)를 사용하세요([대화형 온보딩](interactive-onboarding.md) 참고).
+작동하지 않는 경우: 이미 만든 페르소나만 고를 수 있습니다. 먼저 페르소나를 만들거나, 선택 창의 **Create your persona**(내 페르소나 만들기)를 사용하세요([Player Setup](interactive-onboarding.md) 참고).
 
 Game Mode에서는 이 섹션이 게임 속 파티로 표현되지만, 라벨은 그대로 **Persona**입니다.
 
@@ -42,7 +42,7 @@ Roleplay 채팅의 **Persona** 섹션에는 **Color Persona Name in Text**(본�
 
 New Chat 설정 마법사에는 **Your Persona** 입력란이 있습니다. 여기서도 같은 검색형 선택 창과 **None** 항목을 씁니다. New Game Setup 마법사에서는 이 입력란의 이름이 **Player's Persona**(플레이어 페르소나)이며, 채팅은 그 선택을 유지합니다.
 
-Roleplay 채팅에서는 선택 창에 **Create your persona**도 나타날 수 있습니다. 이 항목은 캐릭터 카드의 질문을 묻고 페르소나를 만들어 줍니다. [대화형 온보딩](interactive-onboarding.md)을 참고하세요.
+Roleplay나 Conversation 채팅에서는 선택 창에 **Create your persona**도 나타날 수 있습니다. 이 항목은 캐릭터 카드의 질문을 묻고 페르소나를 만들어 줍니다. [Player Setup](interactive-onboarding.md)을 참고하세요.
 
 ## 캐릭터로 플레이하기
 
@@ -51,5 +51,5 @@ Roleplay 채팅에서는 선택 창에 **Create your persona**도 나타날 수 
 ## 관련 가이드
 
 - [페르소나](personas.md)
-- [대화형 온보딩](interactive-onboarding.md)
+- [Player Setup](interactive-onboarding.md)
 - [채팅 설정 개요](../chats/chat-settings.md)

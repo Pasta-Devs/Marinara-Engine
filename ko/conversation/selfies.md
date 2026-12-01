@@ -35,7 +35,7 @@
 
 **Send Avatar References**와 **Attach Card Appearance**는 각각 **Off**(꺼짐), **Images only**(이미지만), **Videos only**(동영상만), **Images and videos**(이미지와 동영상) 중에서 고를 수 있습니다.
 
-카드나 페르소나가 **Image tags**(이미지 태그)를 사용 중이면(편집기 **Appearance**의 **Image tags** 탭에서 **Use for image prompts**(이미지 프롬프트에 사용)를 체크한 경우), Marinara는 **Appearance** 서술문 대신 그 태그를 보냅니다. 채팅에서 활성화된 Appearance 대체 필드는 자체 태그나 서술문을 사용합니다. **Appearance**를 그림이 아니라 이야기용으로 쓴 경우에 활용하세요.
+카드나 페르소나가 **Image tags**(이미지 태그)를 사용 중이면(편집기 **Appearance**의 **Image tags** 탭에서 **Use for image prompts**(이미지 프롬프트에 사용)를 체크한 경우), Marinara는 **Appearance** 서술문 대신 그 태그를 보냅니다. 채팅에서 활성화된 Appearance 대체 필드는 자체 태그나 서술문을 사용합니다. **Appearance**를 그림이 아니라 이야기용으로 쓴 경우에 활용하세요. **Attach Card Appearance**가 켜져 있고 셀카에 캐릭터가 한 명이면, 그 캐릭터의 **Negative tags**가 부정 프롬프트에 더해집니다. 단체 셀카에서는 제외됩니다.
 
 캐릭터가 답변에서 보내는 셀카에는, 이미지 서비스가 참조 그림을 받는 경우 그 답변에 활성화된 로어북 항목의 **Reference images**(참조 이미지)에 있는 그림도 함께 실립니다. 따로 켜는 설정은 없습니다. Stability AI, Arli AI, SD Web UI, Draw Things에는 보내지 않습니다. 이 서비스들은 항목의 그림에서 셀카를 시작해 버리기 때문입니다. Gallery의 **Selfie**(셀카) 버튼은 이 그림을 보내지 않습니다.
 

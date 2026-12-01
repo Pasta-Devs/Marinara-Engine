@@ -109,7 +109,7 @@ SillyTavern 설치본 전체를 옮기려면 **Settings**(설정)의 **Imports**
 
 두 **Compatible** 형식은 비어 있지 않은 **Backstory**(배경 이야기)와 **Appearance**(외모) 필드를 표준 **Description** 뒤에 덧붙이므로, 다른 앱에서도 그 정보가 유지됩니다. 저장된 카드는 바뀌지 않습니다.
 
-**Marinara Native**와 **Compatible PNG Card**는 카드의 [대화형 온보딩](interactive-onboarding.md)을 유지하므로, 누군가 그 카드를 Marinara로 가져와도 카드가 여전히 질문을 합니다. **Compatible JSON**은 온보딩을 빼고 내보냅니다.
+**Marinara Native**와 **Compatible PNG Card**는 카드의 [Player Setup](interactive-onboarding.md)을 유지하므로, 누군가 그 카드를 Marinara로 가져와도 카드가 여전히 질문을 합니다. **Compatible JSON**은 온보딩을 빼고 내보냅니다.
 
 ## 캐릭터 여러 개 한꺼번에 내보내기
 

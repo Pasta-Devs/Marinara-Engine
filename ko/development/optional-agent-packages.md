@@ -1110,6 +1110,16 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 이전 Engine은 이 옵션을 무시하므로 패키지는 언제든 이 옵션을 넘길 수 있습니다. 패키지가 이 옵션에 의존한다면 1.815를 선언하세요.
 
+### Capability API 1.838: 페르소나 레코드에 카드 담기
+
+`runtime.resources.listPersonas()`와 `createPersona()`는 `listCharacters()`가 캐릭터를 반환하는 것과 같은 방식으로 페르소나를 반환합니다.
+
+- `data`는 페르소나의 작성된 카드(CharacterData 객체)입니다. 이름, 설명, 성격, 시나리오, 대화 예시, 태그는 최상위에 있고, 배경 이야기, 외형, About Me, 색상, 이미지용 외형, 상태 바(`personaStats`)는 `data.extensions`에 있습니다.
+- `comment`, `avatarPath`, `isActive`(저장된 텍스트 `"true"` / `"false"`), `createdAt`, `updatedAt`은 레코드에 있습니다.
+- `data.avatarPath`는 레코드의 `avatarPath`를 그대로 복사한 값이라서, 아직 평면 행을 읽는 패키지도 실제 초상화 경로를 얻습니다. 이것은 카드의 일부가 아니라 호환성을 위한 복사본이므로, `avatarPath`는 레코드에서 읽으세요.
+
+1.838 이전에는 `data`가 평면 페르소나 행이었습니다(`data.appearance`, JSON 텍스트인 `data.tags`). 레코드 필드와 `data.extensions.<key>`를 우선해 두 형태를 모두 읽으면, 패키지 버전 하나로 이전 Engine과 새 Engine 모두에서 동작합니다. 쓰기(`createPersona`, `updatePersona`)가 받는 필드는 이전과 같습니다.
+
 <a id="capability-api-1835-prepare-voice-clips-ahead"></a>
 
 ### Capability API 1.835: 음성 클립 미리 준비하기

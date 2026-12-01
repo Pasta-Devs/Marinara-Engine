@@ -47,7 +47,7 @@ Professor Mari는 항목을 편집하기 전에 먼저 읽고, 요청이 모호�
 
 - 설정, 모드, 개념 설명하기.
 - 캐릭터, 페르소나, 로어북 만들기와 편집하기. 캐릭터 카드는 AI에게 이름과 성격, 말투를 부여합니다. 페르소나는 나를 나타내는 캐릭터 카드입니다. 로어북은 키워드가 나올 때 AI가 읽는 세계 설정 모음입니다.
-- 캐릭터의 [대화형 온보딩](../characters/interactive-onboarding.md) 작성하기, 설치된 Game Mode 규칙 집합의 [규칙 집합 시트](../characters/colors-and-stats.md#ruleset-sheets) 채우기. 값이 규칙 집합에 맞지 않으면 이유와 함께 변경이 거부됩니다.
+- 캐릭터의 [Player Setup](../characters/interactive-onboarding.md) 작성하기, 설치된 Game Mode 규칙 집합의 [규칙 집합 시트](../characters/colors-and-stats.md#ruleset-sheets) 채우기. 값이 규칙 집합에 맞지 않으면 이유와 함께 변경이 거부됩니다.
 - 테마, 에이전트, 프롬프트 프리셋, Personal Extension(개인 확장) 초안 만들기와 편집하기. 초안은 코드를 직접 읽고 **Settings → Addons**(설정 → 애드온)에서 승인하기 전까지 꺼져 있습니다.
 - 프리셋 전체를 갈아 끼우지 않고 프리셋의 한 섹션만 그 자리에서 편집하기.
 - 다운로드 가능한 에이전트를 비교하고 목적에 맞는 것을 알려 주기. Workspace 모드에서는 에이전트 개요를 읽고, 주제별 가이드가 있으면 요청할 수 있습니다. 아바타 설정처럼 구체적인 작업을 물어보세요. 에이전트 설치는 **Agents → Agent Organizer**(에이전트 → Agent Organizer)로 안내합니다. [다운로드 가능한 에이전트 레퍼런스](../agents/built-in-agents.md)를 참고하세요.
