@@ -2207,8 +2207,8 @@ export function pickSyncedSettings(state: UIState) {
 /** Where a panel opens on a computer: in the one sidebar, or as a floating window (#10004, #10021). */
 export type PanelPresentation = "sidebar" | "float";
 
-/** The panels that can float. Settings first; the libraries follow (#10021). */
-export const FLOAT_PANEL_IDS = ["settings"] as const satisfies readonly Panel[];
+/** The panels that can float (#10021, #10024). Connections and Agents follow later. */
+export const FLOAT_PANEL_IDS = ["settings", "presets"] as const satisfies readonly Panel[];
 export type FloatPanelId = (typeof FLOAT_PANEL_IDS)[number];
 
 export function isFloatPanel(panel: unknown): panel is FloatPanelId {

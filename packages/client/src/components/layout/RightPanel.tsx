@@ -90,8 +90,8 @@ export function RightPanel() {
               type="button"
               onClick={() => useUIStore.getState().setPanelPresentation(panel, "float", readSidebarPanelRect())}
               aria-pressed="false"
-              aria-label={localizeUi("ui.layout.settingsFloat.float")}
-              title={localizeUi("ui.layout.settingsFloat.float")}
+              aria-label={localizeUi("ui.layout.panelFloat.float", { panel: localize(config.title) })}
+              title={localizeUi("ui.layout.panelFloat.float", { panel: localize(config.title) })}
               className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90"
             >
               <PictureInPicture2 size="0.875rem" />

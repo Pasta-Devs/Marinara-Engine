@@ -8,6 +8,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
+import { findScrollParent } from "../../lib/panel-virtual-list";
 import { FLOAT_PANEL_IDS, selectPanelShown, useUIStore, type FloatPanelId } from "../../stores/ui.store";
 import { PanelLayoutContext, type PanelLayout } from "./panel-layout";
 import { PanelFallback } from "./panel-fallback";
@@ -39,6 +40,11 @@ interface Home {
    * (PanelHome restores them once its slot is visible: a hidden one would ignore them).
    */
   savedScroll: Array<[Element, number]>;
+  /**
+   * The offset of the container the node sits in. A list panel scrolls there (the sidebar's panel, the window's
+   * body), outside the node that moves; Settings scrolls inside it, so this stays 0 for Settings.
+   */
+  savedOuterScroll: number;
   savedFocus: HTMLElement | null;
   /** A snapshot waits to be restored: until then a later save (hidden, or just re-attached) would only read zeros. */
   restorePending: boolean;
@@ -57,6 +63,7 @@ function homeOf(id: FloatPanelId): Home {
       current: null,
       listeners: new Set(),
       savedScroll: [],
+      savedOuterScroll: 0,
       savedFocus: null,
       restorePending: false,
       subscribe: (listener) => {
@@ -95,6 +102,7 @@ function savePlace(id: FloatPanelId, node: HTMLElement) {
   for (const element of node.querySelectorAll("*")) {
     if (element.scrollTop > 0) home.savedScroll.push([element, element.scrollTop]);
   }
+  home.savedOuterScroll = findScrollParent(node)?.scrollTop ?? 0;
   const focused = document.activeElement;
   // Only while the panel stays shown, so it moves between hosts: a closed panel never pulls focus back.
   home.savedFocus =
@@ -110,6 +118,9 @@ function restorePlace(id: FloatPanelId, node: HTMLElement) {
   home.restorePending = false;
   for (const [element, top] of home.savedScroll) if (node.contains(element)) element.scrollTop = top;
   home.savedScroll = [];
+  const outer = findScrollParent(node);
+  if (outer && home.savedOuterScroll > 0) outer.scrollTop = home.savedOuterScroll;
+  home.savedOuterScroll = 0;
   if (home.savedFocus?.isConnected && node.contains(home.savedFocus)) home.savedFocus.focus({ preventScroll: true });
   home.savedFocus = null;
 }
