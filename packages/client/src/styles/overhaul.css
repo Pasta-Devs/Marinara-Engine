@@ -18613,6 +18613,11 @@ input.ov-edhead__title:not(#ov-x) {
 :root[data-overhaul="on"] .omnibar-settings-inline .omnibar-settings-menu__row {
   padding: 0.5rem 0.125rem;
 }
+/* The window size sliders sit on the rows' left edge too, not 10px in (QC panel 9: the Search window box inset). */
+:root[data-overhaul] .omnibar-settings-inline .omnibar-settings-size-row {
+  padding-left: 0.125rem;
+  padding-right: 0.125rem;
+}
 :root[data-overhaul="on"] .omnibar-settings-inline .omnibar-settings-menu__label {
   font-size: 0.8125rem;
   font-weight: 400;

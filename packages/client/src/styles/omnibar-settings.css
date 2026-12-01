@@ -367,6 +367,18 @@
   gap: 0.5rem;
 }
 
+.omnibar-settings-size__value {
+  margin-left: auto;
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+[dir="rtl"] .omnibar-settings-size__value {
+  margin-right: auto;
+  margin-left: 0;
+}
+
 .omnibar-settings-size__fit {
   color: var(--primary);
   font-size: 0.65rem;

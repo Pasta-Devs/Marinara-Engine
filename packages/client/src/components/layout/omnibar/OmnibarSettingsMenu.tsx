@@ -131,12 +131,21 @@ function WindowSizeSlider({
   unset?: boolean;
 }) {
   const inputId = useId();
+  // The size in pixels at today's text size, like the app's other size sliders ("380 px"); none while it fits itself.
+  const rootPx =
+    typeof document === "undefined" ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const valueText = unset ? undefined : `${Math.round(value * rootPx)} px`;
   return (
     <div id={anchor} className="omnibar-settings-size">
       <div className="omnibar-settings-size__head">
         <label htmlFor={inputId} className="omnibar-settings-menu__label">
           {visibleLabel}
         </label>
+        {valueText ? (
+          <output htmlFor={inputId} className="omnibar-settings-size__value">
+            {valueText}
+          </output>
+        ) : null}
         {action}
       </div>
       <input
@@ -148,6 +157,7 @@ function WindowSizeSlider({
         step={1}
         value={value}
         data-unset={unset || undefined}
+        aria-valuetext={valueText}
         className="min-h-11 w-full accent-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
         onChange={(event) => onChange(Number(event.target.value))}
       />
