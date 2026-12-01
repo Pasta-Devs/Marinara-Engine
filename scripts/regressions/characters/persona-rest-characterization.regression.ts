@@ -551,7 +551,8 @@ try {
     },
   ]);
 
-  // The stored snapshot row is the flat PersonaCardSnapshot JSON: this disk shape must not change.
+  // The stored snapshot row (the database row the file store persists) holds the flat PersonaCardSnapshot JSON:
+  // this row shape must not change. The on-disk migration is pinned in persona-card-migration.
   {
     const rows = await db.select().from(personaCardVersions).where(eq(personaCardVersions.personaId, versionedId));
     assert.equal(rows.length, 1);

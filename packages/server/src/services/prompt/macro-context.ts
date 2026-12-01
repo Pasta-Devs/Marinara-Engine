@@ -524,7 +524,8 @@ function buildReferencedPersonaFields(
       ? [
           { label: "example_dialogue", value: persona.mesExample },
           { label: "creator", value: persona.creator },
-          { label: "persona_version", value: persona.version },
+          // The flat row read a missing version as "1.0"; keep that for the macro.
+          { label: "persona_version", value: persona.version || "1.0" },
           { label: "about_me", value: persona.aboutMe },
         ]
       : []),

@@ -439,6 +439,12 @@ try {
     await db.insert(personas).values(storedPersonaFromRow({ ...row, nameAliases: '["Old name"]' }));
     const storage = createCharactersStorage(db);
     await storage.updatePersona(row.id, personaWriteFromEncoded({ nameAliases: '["New name"]' }));
+    const edited = await storage.getPersona(row.id);
+    assert.deepEqual(
+      projectPersona(flatPersonaRow(edited!)).nameAliases,
+      ["New name"],
+      "the edit replaces the other names before the restore",
+    );
     const versions = await storage.listPersonaVersions(row.id);
     const before = versions.find((version) => version.data.nameAliases === '["Old name"]');
     assert.ok(before, "changing other names snapshots the earlier ones");
