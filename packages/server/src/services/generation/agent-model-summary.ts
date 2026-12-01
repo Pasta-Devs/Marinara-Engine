@@ -22,6 +22,7 @@ import {
 import { utilitySidecarService } from "../utility-sidecar/utility-sidecar.service.js";
 import {
   agentConnectionUnavailableReason,
+  isCharacterActivityAgent,
   resolveAgentConnectionRequest,
   resolveAgentsDefaultConnectionId,
   resolveEffectiveAgentSettings,
@@ -33,9 +34,16 @@ type SummaryConnections = {
   getWithKey(id: string): Promise<any | null>;
   getDefaultForAgents(): Promise<any | null>;
   getFallbackForAgents(): Promise<any | null>;
+  getFallbackForMain(): Promise<any | null>;
 };
 
-type SummaryAgentConfig = { id: string; type: string; connectionId?: string | null; settings?: unknown };
+type SummaryAgentConfig = {
+  id: string;
+  type: string;
+  phase?: unknown;
+  connectionId?: string | null;
+  settings?: unknown;
+};
 
 type AgentModelRoute = NonNullable<AgentModelSummary["route"]>;
 
@@ -59,28 +67,32 @@ function outputCapOf(connection: { provider: string; maxTokensOverride?: unknown
 /**
  * Each agent's model, "If it fails" model and budgets for the Agents list (#10017), worked out with the helpers an
  * agent run uses (resolveAgentPipelineAgents), so the list shows what a run would do.
- * ponytail: the chat's own model is not resolved (Shuffle picks it per reply), so an agent on it shows no model name.
+ * ponytail: an agent on the chat's model names it only when the chat has a fixed one; Shuffle picks it per reply, and a
+ * chat without a model answers through Main. Naming those would mean resolving the reply's connection here too.
  */
 export async function summarizeAgentModels(args: {
   connections: SummaryConnections;
   configuredAgents: SummaryAgentConfig[];
   chatMetadata?: Record<string, unknown>;
-  /** The chat's own connection, when it has a fixed one: a fallback that is the same connection is never tried. */
+  /** The chat's own connection, when it has a fixed one: agents on the chat's model use it, and never fall back to it. */
   chatConnectionId?: string | null;
 }): Promise<AgentModelSummary[]> {
   const { connections, chatMetadata } = args;
   const localSidecarAvailable = sidecarModelService.getConfiguredModelRef() !== null;
   const defaultAgentConn = await connections.getDefaultForAgents();
   const fallbackAgentConn = await connections.getFallbackForAgents();
+  const fallbackMainConn = await connections.getFallbackForMain();
   const defaultAgentConnectionId = resolveAgentsDefaultConnectionId({
     useLocalSidecarAsAgentsDefault: sidecarModelService.getConfig().useAsAgentsDefault,
     localSidecarAvailable,
     rowDefaultConnectionId: defaultAgentConn?.id ?? null,
   });
-  const fallbackBaseUrl = fallbackAgentConn ? resolveBaseUrl(fallbackAgentConn) : "";
-  const fallbackFor = (primaryConnectionId: string): AgentModelSummaryConnection | null =>
-    isFallbackConnectionUsable(fallbackAgentConn, primaryConnectionId, fallbackBaseUrl)
-      ? connectionOf(fallbackAgentConn)
+  const fallbackFor = (
+    primaryConnectionId: string,
+    fallback = fallbackAgentConn,
+  ): AgentModelSummaryConnection | null =>
+    isFallbackConnectionUsable(fallback, primaryConnectionId, fallback ? resolveBaseUrl(fallback) : "")
+      ? connectionOf(fallback)
       : null;
   const loadedConnections = new Map<string, Promise<any | null>>();
   const loadConnection = (id: string) => {
@@ -135,7 +147,19 @@ export async function summarizeAgentModels(args: {
       localSidecarAvailable,
     });
     if (!requested) {
-      return { source: "chat", fallback: fallbackFor(args.chatConnectionId ?? ""), outputCap: null, ...budget };
+      const chatConnection = args.chatConnectionId ? await loadConnection(args.chatConnectionId) : null;
+      const primary = chatConnection ? connectionOf(chatConnection) : null;
+      // Character routing on the chat's model fails over like the reply, through Main's "If it fails" model.
+      const fallback = isCharacterActivityAgent(agent.type, agent.phase, settings)
+        ? fallbackMainConn
+        : fallbackAgentConn;
+      return {
+        source: "chat",
+        ...(primary ? { primary } : {}),
+        fallback: fallbackFor(args.chatConnectionId ?? "", fallback),
+        outputCap: primary ? outputCapOf(chatConnection, primary.model) : null,
+        ...budget,
+      };
     }
     const source: AgentModelSource =
       agent.type === "illustrator" &&
@@ -184,12 +208,14 @@ export async function summarizeAgentModels(args: {
     agents.map(async (agent): Promise<AgentModelSummary> => {
       const builtIn = BUILT_IN_AGENTS.find((entry) => entry.id === agent.type);
       const summary = { agentId: builtIn ? agent.type : agent.id, agentType: agent.type };
-      // The 3D avatars agent has no model setting, and package-run or retired agents never reach the agent pipeline.
-      if (agent.type === AVATAR_3D_AGENT_ID || builtIn?.execution === "feature" || builtIn?.runtimeDisabled) {
+      // The 3D avatars agent has no model setting, and retired agents never run.
+      if (agent.type === AVATAR_3D_AGENT_ID || builtIn?.runtimeDisabled) {
         return { ...summary, route: null, notApplicable: "no-model" };
       }
-      // A dedicated workflow (Storyboard) chooses its own model.
-      if (builtIn?.execution === "host") return { ...summary, route: null, notApplicable: "own-workflow" };
+      // A dedicated workflow (Storyboard) or the agent's package (Gacha Forge, Conversation calls) picks its model.
+      if (builtIn?.execution === "host" || builtIn?.execution === "feature") {
+        return { ...summary, route: null, notApplicable: "own-workflow" };
+      }
       return { ...summary, route: await routeOf(agent, !builtIn) };
     }),
   );

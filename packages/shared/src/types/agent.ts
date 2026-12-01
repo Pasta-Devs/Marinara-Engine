@@ -650,7 +650,7 @@ export interface AgentModelSummary {
   /** Null when no model settings apply: the agent has no model call, or its own workflow picks the model. */
   route: {
     source: AgentModelSource;
-    /** The model that answers; absent when it is the chat's own model. */
+    /** The model that answers; absent when it is the chat's model and the chat has no fixed one (Shuffle). */
     primary?: AgentModelSummaryConnection;
     unavailable?: AgentModelUnavailableReason;
     /** The configured "If it fails" model, not one that ran; null when none would be tried. */

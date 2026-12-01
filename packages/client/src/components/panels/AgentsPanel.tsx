@@ -423,7 +423,11 @@ export function AgentsPanel() {
   }, [capabilityCatalog, installedPackages]);
   const activeChat = useChatStore((state) => state.activeChat);
   const { dataUpdatedAt: connectionsUpdatedAt } = useConnections();
-  const { data: modelSummaries } = useAgentModelSummaries(activeChat?.id ?? null, connectionsUpdatedAt);
+  const { data: modelSummaries } = useAgentModelSummaries(
+    activeChat?.id ?? null,
+    connectionsUpdatedAt,
+    activeChat?.updatedAt,
+  );
   const modelSummaryById = useMemo(
     () => new Map((modelSummaries ?? []).map((summary) => [summary.agentId, summary] as const)),
     [modelSummaries],

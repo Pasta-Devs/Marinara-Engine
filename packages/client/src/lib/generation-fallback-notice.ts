@@ -188,7 +188,9 @@ export function showGenerationFallbackToast(raw: unknown): void {
       ...(agents.length
         ? {
             cancel: {
-              label: translate("generation.fallback.agentSettings", { count: agents.length }),
+              label: translate(
+                agents.length === 1 ? "generation.fallback.agentSettings" : "generation.fallback.agentsPanel",
+              ),
               onClick: () => openAgentSettings(agents),
             },
           }

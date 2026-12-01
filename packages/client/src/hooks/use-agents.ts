@@ -70,11 +70,12 @@ export function useAgentConfigs(enabled = true) {
 
 /**
  * Each agent's model, "If it fails" model and budgets as agent runs resolve them (#10017). Saving an agent refetches
- * it (agentKeys.all); pass the connections list's update time so a connection change refetches it too.
+ * it (agentKeys.all); pass the connections list's and the open chat's update times so a connection change or a pick in
+ * the chat's settings (Illustrator's model, rewrite budgets) refetches it too.
  */
-export function useAgentModelSummaries(chatId: string | null, connectionsUpdatedAt: number) {
+export function useAgentModelSummaries(chatId: string | null, connectionsUpdatedAt: number, chatUpdatedAt?: string) {
   return useQuery({
-    queryKey: [...agentKeys.modelSummary(chatId), connectionsUpdatedAt],
+    queryKey: [...agentKeys.modelSummary(chatId), connectionsUpdatedAt, chatUpdatedAt ?? ""],
     queryFn: () =>
       api.get<AgentModelSummary[]>(
         chatId ? `/agents/model-summary?chatId=${encodeURIComponent(chatId)}` : "/agents/model-summary",

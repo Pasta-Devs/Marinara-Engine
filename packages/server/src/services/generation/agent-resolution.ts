@@ -3,6 +3,7 @@ import { allowsDefaultChatModel } from "../llm/local-context-limit.js";
 import {
   applyMusicDjChatFolder,
   BUILT_IN_AGENTS,
+  customAgentHasCapability,
   DEFAULT_AGENT_TOOLS,
   getDefaultAgentPrompt,
   isBuiltInAgentHostManaged,
@@ -85,6 +86,8 @@ type ResolveAgentPipelineAgentsArgs = {
   chatCharacterIds?: string[];
   /** Agents on the chat's connection fall back like the reply instead of through the agents fallback (routing). */
   chatConnectionMainFallback?: ChatConnectionMainFallback;
+  /** The chat connection's name, so a fallback notice for an agent on it names the connection that failed. */
+  chatConnectionName?: string;
   onFallback?: GenerationFallbackNotifier;
   resolveBaseUrl(connection: { baseUrl: string | null; provider: string }): string;
 };
@@ -161,6 +164,23 @@ export function resolveAgentsDefaultConnectionId(args: {
 }): string | null {
   if (args.useLocalSidecarAsAgentsDefault && args.localSidecarAvailable) return LOCAL_SIDECAR_CONNECTION_ID;
   return args.rowDefaultConnectionId;
+}
+
+/**
+ * A custom pre-generation agent that routes the chat's characters. The reply route runs it on its own, and on the
+ * chat's model it fails over like the reply (chatConnectionMainFallback); the Agents list (#10017) says the same.
+ */
+export function isCharacterActivityAgent(
+  agentType: string,
+  phase: unknown,
+  settings: Record<string, unknown>,
+): boolean {
+  return (
+    !BUILT_IN_AGENTS.some((builtIn) => builtIn.id === agentType) &&
+    normalizeAgentPhaseValue(phase) === "pre_generation" &&
+    settings.resultType === "character_activity_update" &&
+    customAgentHasCapability(settings, "manage_chat_characters")
+  );
 }
 
 const AGENT_CONNECTION_UNAVAILABLE_TEXT = {
@@ -292,6 +312,7 @@ async function resolveAgentConnectionProvider(args: {
   fallbackCachingAtDepth: number;
   fallbackConnection: FallbackConnection | null;
   chatConnectionMainFallback?: ChatConnectionMainFallback;
+  chatConnectionName?: string;
   primaryConnectionId: string;
   onFallback?: GenerationFallbackNotifier;
   resolveBaseUrl(connection: { baseUrl: string | null; provider: string }): string;
@@ -305,7 +326,7 @@ async function resolveAgentConnectionProvider(args: {
     const provider = withConnectionFallbackProvider({
       primary: args.fallbackProvider,
       primaryConnectionId: args.primaryConnectionId,
-      primaryConnectionName: main?.connectionName,
+      primaryConnectionName: main?.connectionName ?? args.chatConnectionName,
       fallbackConnection,
       fallbackBaseUrl: fallbackConnection ? args.resolveBaseUrl(fallbackConnection) : "",
       category: main ? "main" : "agents",
@@ -428,6 +449,7 @@ export async function resolveAgentPipelineAgents({
   chatMetadata,
   chatCharacterIds,
   chatConnectionMainFallback,
+  chatConnectionName,
   onFallback,
   resolveBaseUrl,
 }: ResolveAgentPipelineAgentsArgs): Promise<ResolvedAgentPipelineAgents> {
@@ -556,6 +578,7 @@ export async function resolveAgentPipelineAgents({
       fallbackCachingAtDepth: chatCachingAtDepth,
       fallbackConnection: fallbackAgentConn,
       chatConnectionMainFallback,
+      chatConnectionName,
       primaryConnectionId: effectiveConnectionId ?? chatConnectionId,
       onFallback,
       resolveBaseUrl,
@@ -669,6 +692,7 @@ export async function resolveAgentPipelineAgents({
       fallbackCachingAtDepth: chatCachingAtDepth,
       fallbackConnection: fallbackAgentConn,
       chatConnectionMainFallback,
+      chatConnectionName,
       primaryConnectionId: builtInConnectionId ?? chatConnectionId,
       onFallback,
       resolveBaseUrl,

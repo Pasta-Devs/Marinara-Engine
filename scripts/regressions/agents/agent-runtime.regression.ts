@@ -1440,11 +1440,14 @@ assert.doesNotMatch(groupHistory, /<\/?script/i, "nested markup must not reassem
     row("agents-default", "Agents default", "default-model"),
     row("backup", "Backup", "backup-model"),
     { ...row("no-model", "Empty", ""), provider: "openai", baseUrl: "https://api.example.invalid/v1" },
+    row("chat-connection", "Chat model", "chat-model"),
+    row("main-backup", "Main backup", "main-backup-model"),
   ];
   const store = (defaultId: string | null) => ({
     getWithKey: async (id: string) => rows.find((entry) => entry.id === id) ?? null,
     getDefaultForAgents: async () => rows.find((entry) => entry.id === defaultId) ?? null,
     getFallbackForAgents: async () => rows.find((entry) => entry.id === "backup")!,
+    getFallbackForMain: async () => rows.find((entry) => entry.id === "main-backup")!,
   });
   const agentConfig = (type: string, connectionId: string | null, settings: Record<string, unknown> = {}) => ({
     id: `config-${type}`,
@@ -1466,6 +1469,7 @@ assert.doesNotMatch(groupHistory, /<\/?script/i, "nested markup must not reassem
     connections: ReturnType<typeof store>,
     configuredAgents: typeof configs,
     onFallback?: (notice: GenerationFallbackNotice) => void,
+    overrides: Partial<Parameters<typeof resolveAgentPipelineAgents>[0]> = {},
   ) =>
     resolveAgentPipelineAgents({
       connections,
@@ -1487,6 +1491,7 @@ assert.doesNotMatch(groupHistory, /<\/?script/i, "nested markup must not reassem
       chatCachingAtDepth: 5,
       onFallback,
       resolveBaseUrl: (connection) => connection.baseUrl ?? "",
+      ...overrides,
     });
   const summaryRoute = (summaries: Awaited<ReturnType<typeof summarizeAgentModels>>, type: string) =>
     summaries.find((summary) => summary.agentType === type)?.route;
@@ -1530,6 +1535,34 @@ assert.doesNotMatch(groupHistory, /<\/?script/i, "nested markup must not reassem
   const withoutDefault = await summarizeAgentModels({ connections: store(null), configuredAgents: configs });
   assert.equal(summaryRoute(withoutDefault, "summary-default")?.source, "chat", "no Agent default: the chat's model");
   assert.equal(summaryRoute(withoutDefault, "summary-default")?.primary, undefined);
+
+  // A chat with a fixed model names it for agents on the chat's model, and character routing on it fails over like
+  // the reply: through Main's "If it fails" model (generate.routes chatConnectionMainFallback).
+  const routingAgent = {
+    ...agentConfig("summary-routing", null, {
+      resultType: "character_activity_update",
+      customCapabilities: { manage_chat_characters: true },
+    }),
+    phase: "pre_generation",
+  };
+  const inChat = await summarizeAgentModels({
+    connections: store(null),
+    configuredAgents: [...configs, routingAgent],
+    chatConnectionId: "chat-connection",
+  });
+  assert.deepEqual(summaryRoute(inChat, "summary-default"), {
+    source: "chat",
+    primary: { connectionId: "chat-connection", name: "Chat model", model: "chat-model" },
+    fallback: { connectionId: "backup", name: "Backup", model: "backup-model" },
+    outputCap: null,
+    maxOutputTokens: 4096,
+    contextMessages: 5,
+  });
+  assert.deepEqual(
+    summaryRoute(inChat, "summary-routing")?.fallback,
+    { connectionId: "main-backup", name: "Main backup", model: "main-backup-model" },
+    "character routing on the chat's model names Main's fallback",
+  );
 
   // The run's fallback is the one the list names, and its notice names the agent and the connection that failed.
   const notices: GenerationFallbackNotice[] = [];
@@ -1592,4 +1625,21 @@ assert.doesNotMatch(groupHistory, /<\/?script/i, "nested markup must not reassem
     reason: "error",
     status: 402,
   });
+
+  // An agent on the chat's model names the chat's connection when it fails over, as the reply's notice does.
+  const chatNotices: GenerationFallbackNotice[] = [];
+  const chatController = new AbortController();
+  const [chatRun] = (
+    await resolveRuns(
+      store(null),
+      [configs[1]!],
+      (notice) => {
+        chatNotices.push(notice);
+        chatController.abort();
+      },
+      { chatProvider: new PaymentRequiredProvider(), chatConnectionName: "Chat model" },
+    )
+  ).resolvedAgents;
+  await executeAgent(chatRun!, { ...context, signal: chatController.signal }, chatRun!.provider, chatRun!.model);
+  assert.equal(chatNotices[0]?.failed?.connectionName, "Chat model");
 }

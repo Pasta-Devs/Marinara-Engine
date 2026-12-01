@@ -70,7 +70,7 @@ Each agent in the **Agents** panel shows the model its runs use, so you can chec
 - The tag before the model says where the model comes from. **Override** is the agent's own **Model override**. **Inherited** is the model with the **Agents** job in **Connections**, or the chat's model. **Chat override** is a model chosen for this agent in this chat's settings.
 - **If it fails** names the model set up to take over when the agent's model fails, or **none**. It shows what you set up, which can differ from the model that answered last time.
 - **Max output** is the most tokens (small pieces of text) the agent can write in one answer. When the model allows fewer, the row shows that lower number beside the one you set. **Context** is how many recent chat messages the agent reads.
-- **Model: N/A** marks an agent that makes no model calls of its own, or one whose own workflow picks the model.
+- **Model: N/A** marks an agent whose own workflow or package picks the model, such as **Gacha Forge**, or one that makes no model calls, such as **3D Avatars**.
 - A **Skipped** warning means the agent does not run until you fix its model.
 
 When an agent's model fails and its **If it fails** model takes over, a notice names the agents, the model that failed with its error code, and the model that took over. **Fix** opens **Connections**. **Agent settings** opens the agent. When several agents shared the request, **Agents panel** opens the list instead.
