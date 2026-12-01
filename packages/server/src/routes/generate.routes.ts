@@ -194,7 +194,6 @@ import {
   isAgentAvailableInChatMode,
   isAgentConfigDeleted,
   isExternallyImportedAgent,
-  normalizeAgentPhaseValue,
   normalizeAgentPromptTemplateSelectionMap,
   normalizeManualTrackerAgentTypes,
   normalizeThinkingTagPairs,
@@ -1075,7 +1074,11 @@ import {
   promptPreviewForAgents,
   resolveCustomWritableLorebookIds,
 } from "../services/generation/agent-prompt-runtime.js";
-import { resolveAgentPipelineAgents, resolveEffectiveAgentSettings } from "../services/generation/agent-resolution.js";
+import {
+  isCharacterActivityAgent,
+  resolveAgentPipelineAgents,
+  resolveEffectiveAgentSettings,
+} from "../services/generation/agent-resolution.js";
 import { createReplyFallbackNotifier } from "./generate/fallback-notification.js";
 import {
   applyChatModelOverride,
@@ -2672,12 +2675,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           chatCharacterIds: parseJsonField<string[]>(chat.characterIds, []),
         });
         effectiveAgentSettingsById.set(agent.id, settings);
-        const isCharacterActivityAgent =
-          !BUILT_IN_AGENTS.some((builtIn) => builtIn.id === agent.type) &&
-          normalizeAgentPhaseValue(agent.phase) === "pre_generation" &&
-          settings.resultType === "character_activity_update" &&
-          customAgentHasCapability(settings, "manage_chat_characters");
-        (isCharacterActivityAgent ? characterActivityAgentConfigs : pipelineConfiguredPromptAgents).push(agent);
+        (isCharacterActivityAgent(agent.type, agent.phase, settings)
+          ? characterActivityAgentConfigs
+          : pipelineConfiguredPromptAgents
+        ).push(agent);
       }
       const activeAgentOrder = new Map(chatActiveAgentIds.map((agentId, index) => [agentId, index]));
       characterActivityAgentConfigs.sort(
@@ -5162,6 +5163,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           activeMusicPlayerSource,
           chatMetadata: chatMeta,
           chatCharacterIds: allCharacterIds,
+          chatConnectionName: conn.name,
           onFallback,
           resolveBaseUrl,
         });

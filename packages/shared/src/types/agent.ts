@@ -626,6 +626,45 @@ export const DEFAULT_AGENT_MAX_TOKENS = 4096;
 export const MIN_AGENT_MAX_TOKENS = 128;
 export const MAX_AGENT_MAX_TOKENS = 32768;
 
+/**
+ * Where an agent's model comes from, as the agent pipeline resolves it (#10017): its own pick, this chat's pick
+ * (Illustrator), the agents default, the chat's own model, or the local utility slot.
+ */
+export type AgentModelSource = "agent" | "chat-setting" | "default" | "chat" | "utility";
+
+/** Why the pipeline would skip the agent instead of running it on another model. */
+export type AgentModelUnavailableReason =
+  "deleted" | "no_model" | "no_base_url" | "local_unavailable" | "utility_unavailable";
+
+export interface AgentModelSummaryConnection {
+  connectionId: string;
+  name: string | null;
+  model: string;
+}
+
+/** An agent's effective model settings for the Agents list (`GET /agents/model-summary`). */
+export interface AgentModelSummary {
+  /** What the Agents panel opens: the type for built-in agents, the saved id for custom agents. */
+  agentId: string;
+  agentType: string;
+  /** Null when no model settings apply: the agent has no model call, or its own workflow picks the model. */
+  route: {
+    source: AgentModelSource;
+    /** The model that answers; absent when it is the chat's model and the chat has no fixed one (Shuffle). */
+    primary?: AgentModelSummaryConnection;
+    unavailable?: AgentModelUnavailableReason;
+    /** The configured "If it fails" model, not one that ran; null when none would be tried. */
+    fallback: AgentModelSummaryConnection | null;
+    /** The agent's own output budget, in tokens. */
+    maxOutputTokens: number;
+    /** A lower limit set by the connection or known for the model, in tokens. */
+    outputCap: number | null;
+    /** Recent chat messages the agent reads; 0 when it reads none. */
+    contextMessages: number;
+  } | null;
+  notApplicable?: "no-model" | "own-workflow";
+}
+
 export const CUSTOM_AGENT_CAPABILITY_IDS = [
   "create_characters",
   "create_lorebooks",

@@ -36,6 +36,7 @@ import { NeedsModelChip, agentModelNeed } from "../connections/NeedsModelChip";
 import { useUIStore, type ResourcePanelSort } from "../../stores/ui.store";
 import {
   useAgentConfigs,
+  useAgentModelSummaries,
   useCreateAgent,
   useDeleteAgent,
   useAgentImportPolicy,
@@ -77,6 +78,7 @@ import {
   RULESET_PACKAGE_FILE_MAX_BYTES,
   type CustomAgentCapability,
   type AgentCategory,
+  type AgentModelSummary,
   type RulesetDefinition,
 } from "@marinara-engine/shared";
 import { confirmNonEmptyFolderDelete, showChoiceDialog, showConfirmDialog } from "../../lib/app-dialogs";
@@ -114,6 +116,7 @@ import { handleFolderRenameKeyDown, useFolderRenameGesture } from "../../hooks/u
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { LibraryToolbar } from "../ui/LibraryToolbar";
 import { AgentArtwork } from "../agents/AgentArtwork";
+import { AgentModelMeta } from "../agents/AgentModelMeta";
 import { AgentModeFilter, type AgentModeFilterValue } from "../agents/AgentModeFilter";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { TilePack } from "@marinara-engine/shared";
@@ -155,6 +158,7 @@ import { useChatStore } from "../../stores/chat.store";
 import { requestChatSettingsSectionOpen } from "../../lib/chat-floating-ui-events";
 import { confirmEditorLeave } from "../../lib/editor-leave";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
+import { useConnections } from "../../hooks/use-connections";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
@@ -418,6 +422,16 @@ export function AgentsPanel() {
       .length;
   }, [capabilityCatalog, installedPackages]);
   const activeChat = useChatStore((state) => state.activeChat);
+  const { dataUpdatedAt: connectionsUpdatedAt } = useConnections();
+  const { data: modelSummaries } = useAgentModelSummaries(
+    activeChat?.id ?? null,
+    connectionsUpdatedAt,
+    activeChat?.updatedAt,
+  );
+  const modelSummaryById = useMemo(
+    () => new Map((modelSummaries ?? []).map((summary) => [summary.agentId, summary] as const)),
+    [modelSummaries],
+  );
   const updateChatMetadata = useUpdateChatMetadata();
   const activeChatAgentIds = useMemo(() => {
     const metadata = activeChat ? parseChatMetadata(activeChat.metadata) : {};
@@ -1275,6 +1289,7 @@ export function AgentsPanel() {
       const custom = !builtInMeta;
       return renderAgentCard({
         needs: agentModelNeed(agent.type, agent.settings),
+        modelSummary: modelSummaryById.get(custom ? agent.id : agent.type),
         localizeUi,
         id: agent.id,
         type: agent.type,
@@ -1349,6 +1364,7 @@ export function AgentsPanel() {
       getDraggedAgentTypes,
       handlePickAgentImage,
       handleDuplicateAgent,
+      modelSummaryById,
       nativeAgentDragEnabled,
       openAgentDetail,
       startAgentTouchDrag,
@@ -1736,6 +1752,7 @@ export function AgentsPanel() {
                 const sourceAgent = createBuiltInAgentConfigRow(agent, configByType.get(agent.id));
                 return renderAgentCard({
                   needs: agentModelNeed(agent.id, sourceAgent.settings),
+                  modelSummary: modelSummaryById.get(agent.id),
                   localizeUi,
                   id: agent.id,
                   type: agent.id,
@@ -1818,6 +1835,7 @@ export function AgentsPanel() {
                 const agent = visibleCustomAgents[index]!;
                 return renderAgentCard({
                   needs: agentModelNeed(agent.type, agent.settings),
+                  modelSummary: modelSummaryById.get(agent.id),
                   localizeUi,
                   id: agent.id,
                   type: agent.type,
@@ -2138,6 +2156,7 @@ function renderAgentCard({
   touchSafeDragMode = false,
   suppressClickRef,
   needs,
+  modelSummary,
   inChat,
   onRemoveFromChat,
 }: {
@@ -2166,6 +2185,8 @@ function renderAgentCard({
   suppressClickRef?: { current: boolean };
   /** A model the agent cannot run without; the card shows the chip while none is set. */
   needs?: ReturnType<typeof agentModelNeed>;
+  /** The agent's model, fallback and budgets, as its runs resolve them. */
+  modelSummary?: AgentModelSummary;
   /** Set only while a chat is open: whether this agent is on in it. */
   inChat?: boolean;
   onRemoveFromChat?: () => void;
@@ -2289,6 +2310,7 @@ function renderAgentCard({
         <div className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)] truncate">
           {description || localizeUi("ui.panels.agentcard.noDescription")}
         </div>
+        <AgentModelMeta summary={modelSummary} className="mt-1" />
         {needs && !selectionMode && <NeedsModelChip kind={needs.kind} own={needs.own} className="mt-1" />}
       </button>
       {!selectionMode && inChat && chatSettingsChatId && (

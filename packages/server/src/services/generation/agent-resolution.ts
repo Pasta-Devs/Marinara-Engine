@@ -3,6 +3,7 @@ import { allowsDefaultChatModel } from "../llm/local-context-limit.js";
 import {
   applyMusicDjChatFolder,
   BUILT_IN_AGENTS,
+  customAgentHasCapability,
   DEFAULT_AGENT_TOOLS,
   getDefaultAgentPrompt,
   isBuiltInAgentHostManaged,
@@ -85,6 +86,8 @@ type ResolveAgentPipelineAgentsArgs = {
   chatCharacterIds?: string[];
   /** Agents on the chat's connection fall back like the reply instead of through the agents fallback (routing). */
   chatConnectionMainFallback?: ChatConnectionMainFallback;
+  /** The chat connection's name, so a fallback notice for an agent on it names the connection that failed. */
+  chatConnectionName?: string;
   onFallback?: GenerationFallbackNotifier;
   resolveBaseUrl(connection: { baseUrl: string | null; provider: string }): string;
 };
@@ -114,7 +117,8 @@ function readTrimmedString(value: unknown): string | null {
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
 }
 
-function resolveAgentConnectionRequest(args: {
+/** The agent's connection id after its own pick, the chat's Illustrator pick and the agents default. */
+export function resolveAgentConnectionRequest(args: {
   agentType: string;
   configuredConnectionId: string | null | undefined;
   defaultAgentConnectionId: string | null | undefined;
@@ -160,6 +164,43 @@ export function resolveAgentsDefaultConnectionId(args: {
 }): string | null {
   if (args.useLocalSidecarAsAgentsDefault && args.localSidecarAvailable) return LOCAL_SIDECAR_CONNECTION_ID;
   return args.rowDefaultConnectionId;
+}
+
+/**
+ * A custom pre-generation agent that routes the chat's characters. The reply route runs it on its own, and on the
+ * chat's model it fails over like the reply (chatConnectionMainFallback); the Agents list (#10017) says the same.
+ */
+export function isCharacterActivityAgent(
+  agentType: string,
+  phase: unknown,
+  settings: Record<string, unknown>,
+): boolean {
+  return (
+    !BUILT_IN_AGENTS.some((builtIn) => builtIn.id === agentType) &&
+    normalizeAgentPhaseValue(phase) === "pre_generation" &&
+    settings.resultType === "character_activity_update" &&
+    customAgentHasCapability(settings, "manage_chat_characters")
+  );
+}
+
+const AGENT_CONNECTION_UNAVAILABLE_TEXT = {
+  deleted: "the configured connection was deleted",
+  no_model: "no model is selected",
+  no_base_url: "the Base URL is empty or cannot be resolved",
+} as const;
+
+/**
+ * Why an agent's own connection cannot answer, or null when it can. Agent runs and the Agents list (#10017) both ask
+ * this, so the list says what a run would do.
+ */
+export function agentConnectionUnavailableReason(
+  connection: { model?: unknown; provider: string; baseUrl: string | null; treatAsLocalEndpoint?: unknown } | null,
+  resolveBaseUrl: (connection: { baseUrl: string | null; provider: string }) => string,
+): keyof typeof AGENT_CONNECTION_UNAVAILABLE_TEXT | null {
+  if (!connection) return "deleted";
+  const model = typeof connection.model === "string" ? connection.model.trim() : "";
+  if (!model && !allowsDefaultChatModel(connection)) return "no_model";
+  return resolveBaseUrl(connection) ? null : "no_base_url";
 }
 
 export type ResolvedAgentPipelineAgents = {
@@ -271,6 +312,7 @@ async function resolveAgentConnectionProvider(args: {
   fallbackCachingAtDepth: number;
   fallbackConnection: FallbackConnection | null;
   chatConnectionMainFallback?: ChatConnectionMainFallback;
+  chatConnectionName?: string;
   primaryConnectionId: string;
   onFallback?: GenerationFallbackNotifier;
   resolveBaseUrl(connection: { baseUrl: string | null; provider: string }): string;
@@ -284,7 +326,7 @@ async function resolveAgentConnectionProvider(args: {
     const provider = withConnectionFallbackProvider({
       primary: args.fallbackProvider,
       primaryConnectionId: args.primaryConnectionId,
-      primaryConnectionName: main?.connectionName,
+      primaryConnectionName: main?.connectionName ?? args.chatConnectionName,
       fallbackConnection,
       fallbackBaseUrl: fallbackConnection ? args.resolveBaseUrl(fallbackConnection) : "",
       category: main ? "main" : "agents",
@@ -321,27 +363,17 @@ async function resolveAgentConnectionProvider(args: {
   }
 
   const agentConn = await args.connections.getWithKey(args.connectionId);
-  if (!agentConn) {
-    return { entry: null, unavailableReason: "the configured connection was deleted" };
+  const unavailable = agentConnectionUnavailableReason(agentConn, args.resolveBaseUrl);
+  if (unavailable) {
+    return {
+      entry: null,
+      unavailableReason: AGENT_CONNECTION_UNAVAILABLE_TEXT[unavailable],
+      connectionName: agentConn?.name,
+    };
   }
 
   const model = typeof agentConn.model === "string" ? agentConn.model.trim() : "";
-  if (!model && !allowsDefaultChatModel(agentConn)) {
-    return {
-      entry: null,
-      unavailableReason: "no model is selected",
-      connectionName: agentConn.name,
-    };
-  }
-
   const agentBaseUrl = args.resolveBaseUrl(agentConn);
-  if (!agentBaseUrl) {
-    return {
-      entry: null,
-      unavailableReason: "the Base URL is empty or cannot be resolved",
-      connectionName: agentConn.name,
-    };
-  }
 
   const primaryProvider = createLLMProvider(
     agentConn.provider,
@@ -367,6 +399,7 @@ async function resolveAgentConnectionProvider(args: {
     provider: withConnectionFallbackProvider({
       primary: primaryProvider,
       primaryConnectionId: agentConn.id,
+      primaryConnectionName: agentConn.name,
       fallbackConnection: args.fallbackConnection,
       fallbackBaseUrl: args.fallbackConnection ? args.resolveBaseUrl(args.fallbackConnection) : "",
       category: "agents",
@@ -416,6 +449,7 @@ export async function resolveAgentPipelineAgents({
   chatMetadata,
   chatCharacterIds,
   chatConnectionMainFallback,
+  chatConnectionName,
   onFallback,
   resolveBaseUrl,
 }: ResolveAgentPipelineAgentsArgs): Promise<ResolvedAgentPipelineAgents> {
@@ -544,6 +578,7 @@ export async function resolveAgentPipelineAgents({
       fallbackCachingAtDepth: chatCachingAtDepth,
       fallbackConnection: fallbackAgentConn,
       chatConnectionMainFallback,
+      chatConnectionName,
       primaryConnectionId: effectiveConnectionId ?? chatConnectionId,
       onFallback,
       resolveBaseUrl,
@@ -657,6 +692,7 @@ export async function resolveAgentPipelineAgents({
       fallbackCachingAtDepth: chatCachingAtDepth,
       fallbackConnection: fallbackAgentConn,
       chatConnectionMainFallback,
+      chatConnectionName,
       primaryConnectionId: builtInConnectionId ?? chatConnectionId,
       onFallback,
       resolveBaseUrl,

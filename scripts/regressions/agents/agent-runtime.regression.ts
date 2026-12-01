@@ -12,6 +12,11 @@ import {
   resolveAgentPipelineAgents,
   resolveAgentsDefaultConnectionId,
 } from "../../../packages/server/src/services/generation/agent-resolution.js";
+import { summarizeAgentModels } from "../../../packages/server/src/services/generation/agent-model-summary.js";
+import {
+  withConnectionFallbackProvider,
+  type FallbackConnection,
+} from "../../../packages/server/src/services/llm/connection-fallback-provider.js";
 import {
   applySpotifyAgentPlaybackFallbacks,
   type SpotifyRuntimeAgent,
@@ -19,10 +24,12 @@ import {
 import { buildLlamaArgs } from "../../../packages/server/src/services/sidecar/sidecar-launch-plan.js";
 import {
   BaseLLMProvider,
+  LLMHttpError,
   type ChatCompletionResult,
   type ChatMessage,
   type ChatOptions,
 } from "../../../packages/server/src/services/llm/base-provider.js";
+import type { GenerationFallbackNotice } from "../../../packages/shared/src/types/generation-integration.js";
 import { agentResultTypeSchema } from "../../../packages/shared/src/schemas/agent.schema.js";
 import { resolveTrackerRowsUpdate } from "../../../packages/shared/src/utils/tracker-updates.js";
 import {
@@ -1413,4 +1420,226 @@ assert.doesNotMatch(groupHistory, /<\/?script/i, "nested markup must not reassem
     if (previousMaxRounds === undefined) delete process.env.MAX_TOOL_ROUNDS;
     else process.env.MAX_TOOL_ROUNDS = previousMaxRounds;
   }
+}
+
+// #10017: the Agents list shows each agent's model, "If it fails" model and budgets as its runs resolve them, and a
+// fallback notice names the agents whose request failed over.
+{
+  const endpoint = "http://127.0.0.1:9/v1";
+  const row = (id: string, name: string, model: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    name,
+    provider: "custom",
+    baseUrl: endpoint,
+    apiKey: "",
+    model,
+    ...extra,
+  });
+  const rows = [
+    row("own", "Own model", "own-model", { maxTokensOverride: 1024 }),
+    row("agents-default", "Agents default", "default-model"),
+    row("backup", "Backup", "backup-model"),
+    { ...row("no-model", "Empty", ""), provider: "openai", baseUrl: "https://api.example.invalid/v1" },
+    row("chat-connection", "Chat model", "chat-model"),
+    row("main-backup", "Main backup", "main-backup-model"),
+  ];
+  const store = (defaultId: string | null) => ({
+    getWithKey: async (id: string) => rows.find((entry) => entry.id === id) ?? null,
+    getDefaultForAgents: async () => rows.find((entry) => entry.id === defaultId) ?? null,
+    getFallbackForAgents: async () => rows.find((entry) => entry.id === "backup")!,
+    getFallbackForMain: async () => rows.find((entry) => entry.id === "main-backup")!,
+  });
+  const agentConfig = (type: string, connectionId: string | null, settings: Record<string, unknown> = {}) => ({
+    id: `config-${type}`,
+    type,
+    name: `Agent ${type}`,
+    phase: "post_processing",
+    promptTemplate: `${type} prompt`,
+    connectionId,
+    settings,
+  });
+  const configs = [
+    agentConfig("summary-own", "own", { maxTokens: 2048, contextSize: 8 }),
+    agentConfig("summary-default", null),
+    agentConfig("summary-deleted", "gone"),
+    agentConfig("summary-no-model", "no-model"),
+    agentConfig("summary-on-backup", "backup"),
+  ];
+  const resolveRuns = (
+    connections: ReturnType<typeof store>,
+    configuredAgents: typeof configs,
+    onFallback?: (notice: GenerationFallbackNotice) => void,
+    overrides: Partial<Parameters<typeof resolveAgentPipelineAgents>[0]> = {},
+  ) =>
+    resolveAgentPipelineAgents({
+      connections,
+      configuredAgents,
+      chatId: "agent-model-summary",
+      chatEnableAgents: true,
+      hasPerChatAgentList: false,
+      perChatAgentSet: new Set<string>(),
+      agentPromptTemplateSelections: {},
+      chatProvider: new RecordingProvider(),
+      chatConnectionId: "chat-connection",
+      chatModel: "chat-model",
+      chatCustomParameters: {},
+      chatSuppressModelParameters: false,
+      chatMaxOutputTokens: null,
+      chatMaxParallelJobs: 1,
+      chatEnableCaching: false,
+      chatAnthropicExtendedCacheTtl: false,
+      chatCachingAtDepth: 5,
+      onFallback,
+      resolveBaseUrl: (connection) => connection.baseUrl ?? "",
+      ...overrides,
+    });
+  const summaryRoute = (summaries: Awaited<ReturnType<typeof summarizeAgentModels>>, type: string) =>
+    summaries.find((summary) => summary.agentType === type)?.route;
+
+  for (const defaultId of ["agents-default", null]) {
+    const summaries = await summarizeAgentModels({ connections: store(defaultId), configuredAgents: configs });
+    const { resolvedAgents } = await resolveRuns(store(defaultId), configs);
+    for (const summary of summaries) {
+      const run = resolvedAgents.find((agent) => agent.type === summary.agentType);
+      assert.equal(summary.agentId, `config-${summary.agentType}`, "a custom agent's row opens by its saved id");
+      if (summary.route?.unavailable) {
+        assert.equal(run, undefined, `${summary.agentType}: an agent the list marks as skipped does not run`);
+        continue;
+      }
+      assert.ok(run, `${summary.agentType}: an agent the list shows a model for runs`);
+      assert.equal(run.connectionId, summary.route?.primary?.connectionId ?? null, `${summary.agentType}: same model`);
+      assert.equal(run.model, summary.route?.primary?.model ?? "chat-model", `${summary.agentType}: same model name`);
+    }
+  }
+
+  const summaries = await summarizeAgentModels({ connections: store("agents-default"), configuredAgents: configs });
+  assert.deepEqual(summaryRoute(summaries, "summary-own"), {
+    source: "agent",
+    primary: { connectionId: "own", name: "Own model", model: "own-model" },
+    fallback: { connectionId: "backup", name: "Backup", model: "backup-model" },
+    outputCap: 1024,
+    maxOutputTokens: 2048,
+    contextMessages: 8,
+  });
+  assert.deepEqual(summaryRoute(summaries, "summary-default"), {
+    source: "default",
+    primary: { connectionId: "agents-default", name: "Agents default", model: "default-model" },
+    fallback: { connectionId: "backup", name: "Backup", model: "backup-model" },
+    outputCap: null,
+    maxOutputTokens: 4096,
+    contextMessages: 5,
+  });
+  assert.equal(summaryRoute(summaries, "summary-deleted")?.unavailable, "deleted");
+  assert.equal(summaryRoute(summaries, "summary-no-model")?.unavailable, "no_model");
+  assert.equal(summaryRoute(summaries, "summary-on-backup")?.fallback, null, "a model is never its own fallback");
+  const withoutDefault = await summarizeAgentModels({ connections: store(null), configuredAgents: configs });
+  assert.equal(summaryRoute(withoutDefault, "summary-default")?.source, "chat", "no Agent default: the chat's model");
+  assert.equal(summaryRoute(withoutDefault, "summary-default")?.primary, undefined);
+
+  // A chat with a fixed model names it for agents on the chat's model, and character routing on it fails over like
+  // the reply: through Main's "If it fails" model (generate.routes chatConnectionMainFallback).
+  const routingAgent = {
+    ...agentConfig("summary-routing", null, {
+      resultType: "character_activity_update",
+      customCapabilities: { manage_chat_characters: true },
+    }),
+    phase: "pre_generation",
+  };
+  const inChat = await summarizeAgentModels({
+    connections: store(null),
+    configuredAgents: [...configs, routingAgent],
+    chatConnectionId: "chat-connection",
+  });
+  assert.deepEqual(summaryRoute(inChat, "summary-default"), {
+    source: "chat",
+    primary: { connectionId: "chat-connection", name: "Chat model", model: "chat-model" },
+    fallback: { connectionId: "backup", name: "Backup", model: "backup-model" },
+    outputCap: null,
+    maxOutputTokens: 4096,
+    contextMessages: 5,
+  });
+  assert.deepEqual(
+    summaryRoute(inChat, "summary-routing")?.fallback,
+    { connectionId: "main-backup", name: "Main backup", model: "main-backup-model" },
+    "character routing on the chat's model names Main's fallback",
+  );
+
+  // The run's fallback is the one the list names, and its notice names the agent and the connection that failed.
+  const notices: GenerationFallbackNotice[] = [];
+  const controller = new AbortController();
+  const [ownRun] = (
+    await resolveRuns(store("agents-default"), [configs[0]!], (notice) => {
+      notices.push(notice);
+      // Stop before the fallback's own request: the notice is what this proves.
+      controller.abort();
+    })
+  ).resolvedAgents;
+  await executeAgent(ownRun!, { ...context, signal: controller.signal }, ownRun!.provider, ownRun!.model);
+  assert.equal(notices.length, 1, "the failed agent request is announced once");
+  assert.equal(notices[0]?.connectionName, summaryRoute(summaries, "summary-own")?.fallback?.name);
+  assert.equal(notices[0]?.failed?.connectionName, "Own model");
+  assert.deepEqual(notices[0]?.agents, [
+    { id: "config-summary-own", type: "summary-own", name: "Agent summary-own", custom: true },
+  ]);
+
+  // A batched request names every agent in it.
+  class PaymentRequiredProvider extends BaseLLMProvider {
+    constructor() {
+      super("", "");
+    }
+
+    async *chat(_messages: ChatMessage[], _options: ChatOptions): AsyncGenerator<string, void, unknown> {
+      throw new LLMHttpError("payment required", { status: 402 });
+    }
+  }
+  const batchNotices: GenerationFallbackNotice[] = [];
+  const batchController = new AbortController();
+  const failingProvider = withConnectionFallbackProvider({
+    primary: new PaymentRequiredProvider(),
+    primaryConnectionId: "own",
+    primaryConnectionName: "Own model",
+    fallbackConnection: rows[2] as FallbackConnection,
+    fallbackBaseUrl: endpoint,
+    category: "agents",
+    onFallback: (notice) => {
+      batchNotices.push(notice);
+      batchController.abort();
+    },
+  });
+  await executeAgentBatch(
+    [makeAgent("world-state", "game_state_update"), makeAgent("quest", "quest_update")],
+    { ...context, signal: batchController.signal },
+    failingProvider,
+    "own-model",
+  );
+  assert.equal(batchNotices.length, 1, "a batched request fails over once");
+  assert.deepEqual(
+    batchNotices[0]?.agents?.map((agent) => agent.name),
+    ["world-state", "quest"],
+    "the notice names every agent in the batch",
+  );
+  assert.deepEqual(batchNotices[0]?.failed, {
+    connectionId: "own",
+    connectionName: "Own model",
+    model: "own-model",
+    reason: "error",
+    status: 402,
+  });
+
+  // An agent on the chat's model names the chat's connection when it fails over, as the reply's notice does.
+  const chatNotices: GenerationFallbackNotice[] = [];
+  const chatController = new AbortController();
+  const [chatRun] = (
+    await resolveRuns(
+      store(null),
+      [configs[1]!],
+      (notice) => {
+        chatNotices.push(notice);
+        chatController.abort();
+      },
+      { chatProvider: new PaymentRequiredProvider(), chatConnectionName: "Chat model" },
+    )
+  ).resolvedAgents;
+  await executeAgent(chatRun!, { ...context, signal: chatController.signal }, chatRun!.provider, chatRun!.model);
+  assert.equal(chatNotices[0]?.failed?.connectionName, "Chat model");
 }

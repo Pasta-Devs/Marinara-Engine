@@ -28,7 +28,9 @@ import {
   writerVisionKey,
 } from "../image/writer-reference-pictures.js";
 import { withThinkingHeadroom, type AgentGenerationParameters } from "../generation/agent-generation-parameters.js";
+import { runWithFallbackAgents } from "../generation/fallback-notification.js";
 import type {
+  GenerationFallbackAgent,
   AgentResult,
   AgentContext,
   AgentResultType,
@@ -524,7 +526,7 @@ export function formatToolPayloadForLog(payload: string, maxLength = 400): strin
   }
 }
 
-function normalizeAgentMaxTokens(value: unknown, fallback = DEFAULT_AGENT_MAX_TOKENS): number {
+export function normalizeAgentMaxTokens(value: unknown, fallback = DEFAULT_AGENT_MAX_TOKENS): number {
   const parsed =
     typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : fallback;
   if (!Number.isFinite(parsed)) return fallback;
@@ -754,11 +756,28 @@ function responseDebugFields(response: string): Pick<AgentCallDebugEvent, "respo
   };
 }
 
+function fallbackAgentOf(config: AgentExecConfig): GenerationFallbackAgent {
+  return { id: config.id, type: config.type, name: config.name, custom: config.isCustomAgent === true };
+}
+
+/** Runs one agent. A fallback notice from any of its requests names it (#10017). */
+export function executeAgent(
+  config: AgentExecConfig,
+  context: AgentContext,
+  provider: BaseLLMProvider,
+  model: string,
+  toolContext?: AgentToolContext,
+): Promise<AgentResult> {
+  return runWithFallbackAgents([fallbackAgentOf(config)], () =>
+    runAgent(config, context, provider, model, toolContext),
+  );
+}
+
 /**
  * Execute a single agent: build prompt → call LLM → parse response.
  * If toolContext is provided, the agent can make tool calls in a loop.
  */
-export async function executeAgent(
+async function runAgent(
   config: AgentExecConfig,
   context: AgentContext,
   provider: BaseLLMProvider,
@@ -1548,24 +1567,27 @@ export async function executeAgentBatch(
     // Use streaming (onToken) to keep the connection alive — avoids proxy
     // timeouts (e.g. Cloudflare 524) on large batch responses.
     let responseText = "";
+    // A fallback notice from the batched request names every agent in it.
     const result = await runProviderJob(() =>
-      completeAgentCall(context, configs, provider, messages, {
-        model,
-        temperature,
-        maxTokens: batchMaxTokens,
-        enableCaching,
-        anthropicExtendedCacheTtl,
-        cachingAtDepth,
-        ...requestOptions,
-        ...responseFormatOverride,
-        stream: streamResponses,
-        onToken: streamResponses
-          ? (chunk) => {
-              responseText += chunk;
-            }
-          : undefined,
-        signal: context.signal,
-      }),
+      runWithFallbackAgents(configs.map(fallbackAgentOf), () =>
+        completeAgentCall(context, configs, provider, messages, {
+          model,
+          temperature,
+          maxTokens: batchMaxTokens,
+          enableCaching,
+          anthropicExtendedCacheTtl,
+          cachingAtDepth,
+          ...requestOptions,
+          ...responseFormatOverride,
+          stream: streamResponses,
+          onToken: streamResponses
+            ? (chunk) => {
+                responseText += chunk;
+              }
+            : undefined,
+          signal: context.signal,
+        }),
+      ),
     );
 
     // chatComplete also accumulates content, but streaming via onToken is
