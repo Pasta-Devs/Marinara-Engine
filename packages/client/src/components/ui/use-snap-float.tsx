@@ -57,17 +57,28 @@ const TEAR_OFF_GIVE_REM = 1.5;
 const SPRING_BACK_MS = 450;
 /** Torn off, the new window pops in this long. */
 const TEAR_POP_MS = 220;
+/** Torn out of a button, the new window grows out of it to under the pointer this long (#10047). */
+const TEAR_GROW_MS = 180;
+/**
+ * Out of a button, a fast pull has to go further before it tears, so a quick swipe across the top bar never pulls a
+ * panel out: from the slow speed up to the fast one (px/ms), the tear distance grows by up to this share.
+ */
+const FLICK_SLOW_PX_MS = 0.5;
+const FLICK_FAST_PX_MS = 2;
+const FLICK_EXTRA = 0.5;
+/** How quickly a flick's speed fades once the pointer slows, in ms: a pause lets it go, a release right after keeps it. */
+const FLICK_MEMORY_MS = 100;
 
 const prefersReducedMotion = () =>
   typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Each pulled panel's running spring, so a new press stops it instead of fighting it. */
+const springs = new WeakMap<HTMLElement, Animation>();
 
 /**
  * A pulled panel let go before it tore springs back to its place: a damped wobble that overshoots about a fifth of
  * the pull, so a long pull wobbles more than a short one. Reduced motion: a plain snap.
  */
-/** Each pulled panel's running spring, so a new press stops it instead of fighting it. */
-const springs = new WeakMap<HTMLElement, Animation>();
-
 function springBack(panel: HTMLElement, from: { x: number; y: number }): Animation | null {
   panel.style.removeProperty("translate");
   if (prefersReducedMotion() || Math.hypot(from.x, from.y) < 1) return null;
@@ -83,10 +94,6 @@ function springBack(panel: HTMLElement, from: { x: number; y: number }): Animati
   return spring;
 }
 
-/**
- * The window that just tore off pops in under the pointer. The last keyframe is left out, so it settles at whatever
- * scale its CSS gives it (the held lift while moved, or none).
- */
 /** The click that follows a release on `element` is not a click: it ended a pull (#10047). */
 function swallowClick(element: HTMLElement) {
   const swallow = (click: Event) => {
@@ -98,7 +105,12 @@ function swallowClick(element: HTMLElement) {
   window.setTimeout(() => element.removeEventListener("click", swallow, { capture: true }), 0);
 }
 
-function popIn(hostRef: RefObject<HTMLElement | null>) {
+/**
+ * The window that just tore off pops in under the pointer; torn out of a button, it grows out of that button instead
+ * (`out`, the stretched button's centre), so it visibly comes from there. The last keyframe is left out, so it settles
+ * at whatever scale its CSS gives it (the held lift while moved, or none). Reduced motion: it is just there.
+ */
+function popIn(hostRef: RefObject<HTMLElement | null>, out?: { x: number; y: number }) {
   if (prefersReducedMotion()) return;
   // Its window renders on the next frames, after the store change that opened it.
   requestAnimationFrame(() =>
@@ -106,10 +118,25 @@ function popIn(hostRef: RefObject<HTMLElement | null>) {
       const panel = hostRef.current?.querySelector<HTMLElement>(
         ":scope > .mari-snap-float__panel, :scope > .mari-float-panel",
       );
-      panel?.animate([{ scale: "0.9" }, { scale: "1.02", offset: 0.6 }], {
-        duration: TEAR_POP_MS,
-        easing: "ease-out",
-      });
+      if (!panel) return;
+      if (!out) {
+        panel.animate([{ scale: "0.9" }, { scale: "1.02", offset: 0.6 }], {
+          duration: TEAR_POP_MS,
+          easing: "ease-out",
+        });
+        return;
+      }
+      // It scales from its top centre (CSS), so that point starts on the button.
+      const rect = panel.getBoundingClientRect();
+      const dx = out.x - (rect.left + rect.width / 2);
+      const dy = out.y - rect.top;
+      panel.animate(
+        [
+          { translate: `${dx}px ${dy}px`, scale: "0.2", opacity: 0.5 },
+          { translate: "0px 0px", scale: "1.02", offset: 0.75 },
+        ],
+        { duration: TEAR_GROW_MS, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+      );
     }),
   );
 }
@@ -558,6 +585,11 @@ export function useSnapFloat({
     if (tearing) springs.get(panel)?.cancel();
     // Where the pointer was last, from the press: the release decides tear, reattach or spring back from it.
     let pulled = { x: 0, y: 0 };
+    // How fast the pointer has moved lately (px/ms): it jumps to a faster move at once and fades by time, so a flick
+    // of a few frames counts in full, the release right after it (no move of its own) keeps it, and only a pause lets
+    // it go. Out of a button, a flick needs a longer pull.
+    let speed = 0;
+    let movedAt = event.timeStamp;
     // Whether the pointer ever went past the drag threshold: a tug brought back to the press point is still no click.
     let tugged = false;
     const giveAt = (dx: number, dy: number) => {
@@ -613,13 +645,22 @@ export function useSnapFloat({
       (move) => {
         const dx = move.clientX - startX;
         const dy = move.clientY - startY;
+        const dt = move.timeStamp - movedAt;
+        if (dt > 0) {
+          const kept = Math.exp(-dt / FLICK_MEMORY_MS);
+          speed = Math.max(Math.hypot(dx - pulled.x, dy - pulled.y) / dt, speed * kept);
+          movedAt = move.timeStamp;
+        }
         pulled = { x: dx, y: dy };
         if (Math.hypot(dx, dy) >= DRAG_THRESHOLD_PX) tugged = true;
         if (!torn) {
           // A rubber band first: the panel gives, less the further it goes; past the pull it tears off and floats
           // under the pointer with a little pop.
           const pull = Math.hypot(dx, dy);
-          if (pull < tearPx) {
+          const flick = from
+            ? Math.min(1, Math.max(0, (speed - FLICK_SLOW_PX_MS) / (FLICK_FAST_PX_MS - FLICK_SLOW_PX_MS)))
+            : 0;
+          if (pull < tearPx * (1 + FLICK_EXTRA * flick)) {
             give = giveAt(dx, dy);
             if (panel) {
               panel.dataset.snapFloatPulling = "";
@@ -628,10 +669,13 @@ export function useSnapFloat({
             return null;
           }
           torn = true;
-          releaseGive();
+          // Out of a button: the window grows out of where the button was stretched to, and the button springs back.
+          const button = from && panel ? panel.getBoundingClientRect() : null;
+          if (from && panel) springBack(panel, give);
+          else releaseGive();
           endPull();
           tearOff?.onTear(origin);
-          popIn(hostRef);
+          popIn(hostRef, button ? { x: button.left + button.width / 2, y: button.top + button.height / 2 } : undefined);
         }
         if (!moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return null;
         if (!moved) {

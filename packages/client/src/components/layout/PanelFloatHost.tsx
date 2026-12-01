@@ -64,7 +64,7 @@ export function iconPullFor(panel: string): HeaderPress | undefined {
  * never pulls it out by accident): a longer pull and a stiffer give.
  */
 const ICON_TEAR_REM = 6;
-const ICON_GIVE_REM = 1;
+const ICON_GIVE_REM = 2.5;
 
 /** Where a panel was before a pull out of its top-bar button: let go back home, it goes back there. */
 interface PullBefore {
