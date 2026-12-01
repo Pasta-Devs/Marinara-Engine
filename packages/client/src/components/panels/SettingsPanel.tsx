@@ -83,6 +83,7 @@ import {
 } from "@/lib/profile-import-warnings";
 import React, { Activity, useContext, useRef, useState, useCallback, useEffect, useMemo } from "react";
 import { SettingsLayoutContext } from "./settings/settings-layout";
+import { useSettingsCardPacking } from "./settings/settings-card-packing";
 import type { TFunction } from "i18next";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -1469,6 +1470,8 @@ function appearanceGroupForSection(id: SettingsSectionId): AppearanceGroup {
 export function SettingsPanel() {
   // #10004: the floating window says how much room there is; the sidebar is always narrow.
   const settingsLayout = useContext(SettingsLayoutContext);
+  const settingsRootRef = useRef<HTMLDivElement>(null);
+  useSettingsCardPacking(settingsRootRef, settingsLayout === "medium");
   const [mountedSettingsTabs] = useState(() => new Set<string>());
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
@@ -1576,6 +1579,7 @@ export function SettingsPanel() {
 
   return (
     <div
+      ref={settingsRootRef}
       data-settings-layout={settingsLayout}
       className="mari-settings-panel-chrome flex h-full flex-col overflow-hidden"
     >

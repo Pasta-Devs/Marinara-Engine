@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } 
 import type { ResizeEdge } from "../../lib/floating-window-layout";
 import {
   clampFloatRect,
+  docksOnSide,
   floatDockWidth,
   outsideDockWidth,
   resizeFloatDock,
@@ -327,12 +328,16 @@ export function useSnapFloat({
     if (side === "left" || side === "right") {
       const space = floatDockSpace(dockId);
       const outsideWidth = outsideOf(dockId, side);
+      // A dock further in (Settings beside Mari) sits against this one's width: it follows live, not on release.
+      const onSide = docksOnSide(useUIStore.getState().floatDocks, side);
+      const followers = onSide.findIndex((dock) => dock.id === dockId) < onSide.length - 1;
       if (space) space.style.transition = "none";
       track(
         event,
         (move) => {
           const width = resizeFloatDock(start.width, side, move.clientX - startX, view, limits);
           if (space) space.style.width = `${width}px`;
+          if (followers) useUIStore.getState().setFloatDock(dockId, { side, width });
           return snapZoneRect(side, view, width, outsideWidth);
         },
         (last) => {
@@ -342,8 +347,10 @@ export function useSnapFloat({
         },
         () => {
           // Cancelled: the room goes back to the saved width (React would not rewrite an unchanged value).
+          const saved = floatDockWidth(readPlace().dockWidth, view, floatRemPx(), limits);
+          if (followers) useUIStore.getState().setFloatDock(dockId, { side, width: saved });
           if (!space) return;
-          space.style.width = `${floatDockWidth(readPlace().dockWidth, view, floatRemPx(), limits)}px`;
+          space.style.width = `${saved}px`;
           space.style.removeProperty("transition");
         },
       );

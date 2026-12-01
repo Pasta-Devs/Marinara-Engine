@@ -27,6 +27,7 @@ import { RIGHT_PANELS } from "./right-panel-panels";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
+import { SettingsSlot } from "./SettingsHome";
 import type { PersonalExtensionContributionSurface } from "@marinara-engine/shared";
 
 // Panels load through right-panel-panels so the top bar can preload them on hover.
@@ -206,11 +207,15 @@ export function RightPanel() {
           if (!mountedPanels.has(key)) return null;
           if (key === "settings" && settingsFloating) return null;
           const active = key === panel && panelOpen;
-          const panelContent = (
-            <Suspense fallback={active ? <PanelFallback /> : null}>
-              <PanelComp />
-            </Suspense>
-          );
+          // #10004: Settings renders once (SettingsHome) and only moves into this slot, so floating it keeps drafts.
+          const panelContent =
+            key === "settings" ? (
+              <SettingsSlot layout="narrow" onKeyDown={onKeyDown} />
+            ) : (
+              <Suspense fallback={active ? <PanelFallback /> : null}>
+                <PanelComp />
+              </Suspense>
+            );
           return (
             <Activity key={key} mode={active ? "visible" : "hidden"}>
               <div

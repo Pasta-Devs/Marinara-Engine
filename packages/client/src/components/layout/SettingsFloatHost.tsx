@@ -6,7 +6,7 @@
 // snap float, use-snap-float). The Float button in the sidebar's header lifts it out; Dock back returns it. Settings
 // renders in one place at a time, so the sidebar leaves it out while it floats (RightPanel).
 // ──────────────────────────────────────────────
-import { Suspense, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { PictureInPicture2, Settings, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useMatchMedia } from "../../hooks/use-match-media";
@@ -17,8 +17,8 @@ import { PersonalExtensionContributionSlot } from "../extensions/PersonalExtensi
 import { FloatZonePreview } from "../ui/FloatZonePreview";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { floatRemPx, SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui/use-snap-float";
-import { SettingsLayoutContext, settingsLayoutFor, type SettingsLayout } from "../panels/settings/settings-layout";
-import { RIGHT_PANELS } from "./right-panel-panels";
+import { settingsLayoutFor, type SettingsLayout } from "../panels/settings/settings-layout";
+import { SettingsSlot } from "./SettingsHome";
 import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
 import type { FloatRect, FloatView } from "../../lib/snap-dock-layout";
 
@@ -29,8 +29,6 @@ const LIMITS = { minWidth: 320, minHeight: 360 };
 /** A first float with no sidebar to lift off from: the size of the image-settings mock's medium view. */
 const START_WIDTH_REM = 54;
 const START_HEIGHT_REM = 44;
-
-const SettingsPanel = RIGHT_PANELS.settings;
 
 const readPlace = (): SnapFloatPlace => {
   const ui = useUIStore.getState();
@@ -192,11 +190,7 @@ export function SettingsFloatHost() {
               position="before-content"
               className="shrink-0 border-b border-[var(--border)]/40"
             />
-            <SettingsLayoutContext.Provider value={layout}>
-              <Suspense fallback={null}>
-                <SettingsPanel />
-              </Suspense>
-            </SettingsLayoutContext.Provider>
+            <SettingsSlot layout={layout} onKeyDown={onKeyDown} />
             <PersonalExtensionContributionSlot
               surface="settings"
               position="after-content"
