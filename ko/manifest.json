@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "d017a5f44a28fd477875696475e826bdd3563439",
+  "sourceCommit": "beee9caf28aebdd4f3fbe1deffa380ab473bba7a",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -144,13 +144,13 @@
     },
     {
       "path": "characters/library-organization.md",
-      "sha256": "6b22ac7593c4b2fe104dc8885b520ed8eac59d0c424ccae2620e0be12a375ea0",
-      "bytes": 9079
+      "sha256": "0ebb79703558d1f608c990f0f12f7dd8ec8ff380d93e5aa8bafffba6845d5f49",
+      "bytes": 9638
     },
     {
       "path": "characters/personas.md",
-      "sha256": "f97e39c8536fee7b40c332331ec3b2b5ea8a4200799db75ca0a25a5df0d9c6c7",
-      "bytes": 14522
+      "sha256": "61703b94ce5776a0a275fde38e3c628181cda39ec655ca569b2cd02ac4d0e07d",
+      "bytes": 15075
     },
     {
       "path": "characters/sprites.md",
@@ -559,8 +559,8 @@
     },
     {
       "path": "home/professor-mari.md",
-      "sha256": "2c1e32ed1cef3b8a4b5836d989a2af36024b39882ed14a48343b916a9d9dfaf3",
-      "bytes": 35854
+      "sha256": "a9e1f328087fbe0d1996b8977d1dd52f0108e78c5a73f9e69adfe12ee0d97a8e",
+      "bytes": 36689
     },
     {
       "path": "home/tutorial.md",
@@ -634,8 +634,8 @@
     },
     {
       "path": "lorebooks/overview.md",
-      "sha256": "4c66c5956c28bad36abc94b3a577085db3bf85166d7c1776cf2419eb54fb7cb7",
-      "bytes": 12176
+      "sha256": "26011a72f9dc0e08cbbc157baeac2349d4c769dc23c4ae7a1ac5f6dcdcce5184",
+      "bytes": 12732
     },
     {
       "path": "lorebooks/semantic-search.md",
@@ -714,8 +714,8 @@
     },
     {
       "path": "prompts/presets.md",
-      "sha256": "d15655990e3e9e5dcb9a885913f262fd7755bb8d8c0f7e6e79672e993c784d61",
-      "bytes": 19692
+      "sha256": "8d10d7418b5cde77fcf26dcd0e8afcabc0d6182a2f3279be6aeef35eb8890c22",
+      "bytes": 20253
     },
     {
       "path": "prompts/prompt-overrides.md",
@@ -759,8 +759,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "d5db985267a2aab632ad98cc367b2931687201097f93587d3278201e3a85de7b",
-      "bytes": 22136
+      "sha256": "71fde77c164e1441e846970deb450ebbbe11a7c3d64b62021a5a05cdca6b76b0",
+      "bytes": 28073
     }
   ]
 }

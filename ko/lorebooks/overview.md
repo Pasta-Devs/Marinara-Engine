@@ -103,6 +103,10 @@ Eldoria is a rainy port city ruled by a council of nine merchants.
 
 행마다 **Copy**(복사) 버튼과 **Delete**(삭제) 버튼이 있습니다. **Copy**는 로어북을 복제합니다. 두 버튼은 행 위에 마우스를 올리면 나타나고, 모바일에서는 항상 보입니다. 꺼 둔 로어북에는 **OFF**(꺼짐) 배지가 붙습니다. 그림을 클릭하면 그림을 올리거나 바꿀 수 있습니다.
 
+### Lorebooks 패널 띄우기(컴퓨터)
+
+패널 머리글의 **Float Lorebooks**(Lorebooks를 떠 있는 창으로 열기)를 클릭하거나(화면 속 화면 버튼) 머리글을 힘껏 끌어당기면, 패널이 작업 옆의 자기 창에서 열립니다. 넓게 늘리면 목록이 행을 2열로 보여 주고, 아주 넓은 창에서는 3열로 보여 줍니다. 이동, 고정, 닫기는 Settings와 같습니다. [작업 옆에 패널 띄워 두기](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)를 참고하세요.
+
 ### 카테고리
 
 카테고리는 라이브러리를 정리하기 위한 라벨입니다. 로어북이 언제 활성화되는지는 카테고리로 달라지지 않습니다. 탭은 **All**, **Active**, **World**, **Character**, **NPC**, **Spellbook**, **Other**이며, **Active**에는 열려 있는 채팅과 관련된 로어북이 표시됩니다. 로어북의 카테고리는 **Overview** 탭에서 바꿀 수 있으며, 그 탭에서는 **Other**가 **Uncategorized**로 표시됩니다.

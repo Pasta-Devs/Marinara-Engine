@@ -40,6 +40,10 @@ Marinara는 모든 프롬프트에 페르소나를 담아 AI에 보냅니다. �
 
 **Manual order**에서는 행을 끌거나, 포커스가 있는 행에서 <kbd>Alt</kbd>+<kbd>Up</kbd> 또는 <kbd>Alt</kbd>+<kbd>Down</kbd>을 누르세요. 터치스크린에서는 행을 길게 눌러 집어 드세요. 행에 마우스를 올리면 **Duplicate**(복제)와 **Delete**(삭제)가 나타납니다. 한 페이지에 다 담기지 않을 만큼 페르소나가 많으면 **Load more**(더 불러오기) 버튼이 나타납니다. 페르소나가 하나도 없으면 패널에 **No personas yet**(아직 페르소나가 없습니다)이라고 표시됩니다.
 
+### Personas 패널 띄우기(컴퓨터)
+
+패널 머리글의 **Float Personas**(Personas를 떠 있는 창으로 열기)를 클릭하거나(화면 속 화면 버튼) 머리글을 힘껏 끌어당기면, 패널이 작업 옆의 자기 창에서 열립니다. 넓게 늘리면 목록이 행을 2열로 보여 주고, 아주 넓은 창에서는 3열로 보여 줍니다. 이동, 고정, 닫기는 Settings와 같습니다. [작업 옆에 패널 띄워 두기](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)를 참고하세요.
+
 ## Persona Editor
 
 페르소나를 열면 채팅 영역이 전체 화면 Persona Editor로 바뀝니다. 헤더에는 다음이 있습니다.
