@@ -1,0 +1,25 @@
+import { toast, type ExternalToast } from "sonner";
+import { translate } from "../localization/i18n";
+import { useUIStore } from "../stores/ui.store";
+
+/**
+ * The "Open connection" action for a failed reply's toast, when the failure is the chat's own connection: a dead
+ * server or a refused key is fixed there, and the toast was the only place that said so (QC panel 2, p9-27).
+ */
+export function openConnectionToastAction(connectionId: string | null | undefined): ExternalToast["action"] {
+  if (!connectionId || connectionId === "random") return undefined;
+  return {
+    label: translate("generation.errors.openConnection"),
+    onClick: () => useUIStore.getState().openConnectionDetail(connectionId),
+  };
+}
+
+/** The "Failed" line under a message: its reason as an error toast, with the way to the connection when it has one. */
+export function showFailedReplyReason(reason: string | null | undefined) {
+  if (!reason) return;
+  const retry = useUIStore.getState().lastAppError?.retry;
+  toast.error(reason, {
+    duration: 10000,
+    action: retry?.kind === "open-connection" ? openConnectionToastAction(retry.id) : undefined,
+  });
+}

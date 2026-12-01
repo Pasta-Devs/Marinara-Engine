@@ -693,13 +693,31 @@ function emptyImportCounts(): STBulkImportResult["imported"] {
   return { characters: 0, chats: 0, groupChats: 0, presets: 0, lorebooks: 0, backgrounds: 0, personas: 0 };
 }
 
+/** What a file that is not a chat gets back, instead of "Internal Server Error" (QC panel 2, p3-21). */
+const NOT_A_CHAT_FILE =
+  "That file isn't a chat. Pick a SillyTavern or Marinara chat file (.jsonl): one JSON line per message.";
+
+/** A chat file is text whose first non-empty line is a JSON object (the header, or the first message). */
+function looksLikeChatFile(text: string): boolean {
+  if (text.includes("\u0000")) return false;
+  const firstLine = text.split("\n").find((line) => line.trim().length > 0);
+  if (!firstLine) return false;
+  try {
+    const parsed: unknown = JSON.parse(firstLine);
+    return !!parsed && typeof parsed === "object";
+  } catch {
+    return false;
+  }
+}
+
 export async function importRoutes(app: FastifyInstance) {
   /** Import a SillyTavern JSONL chat file. */
-  app.post("/st-chat", async (req) => {
+  app.post("/st-chat", async (req, reply) => {
     const data = await req.file();
     if (!data) return { error: "No file uploaded" };
     const content = await data.toBuffer();
     const text = content.toString("utf-8");
+    if (!looksLikeChatFile(text)) return reply.status(400).send({ success: false, error: NOT_A_CHAT_FILE });
     const timestampOverrides = readTimestampOverridesFromMultipart(data as any);
     const rawMode = readMultipartFieldValue(data as any, "mode");
     const mode = readMultipartChatModeField(data as any);
@@ -796,6 +814,7 @@ export async function importRoutes(app: FastifyInstance) {
     if (!targetChat) return reply.status(404).send({ success: false, error: "Target chat not found" });
 
     const text = file.buffer.toString("utf-8");
+    if (!looksLikeChatFile(text)) return reply.status(400).send({ success: false, error: NOT_A_CHAT_FILE });
     const timestampOverrides = readTimestampOverridesValue(fields.timestampOverrides ?? fields.__timestampOverrides);
 
     // Auto-create a groupId on the target chat if it isn't already in one, so

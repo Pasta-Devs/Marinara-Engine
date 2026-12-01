@@ -612,8 +612,17 @@ export function GenerationParametersFields({
             {localizeUi("generationParameters.selfHosted.label")}
             <HelpTooltip text={localizeUi("generationParameters.selfHosted.help")} size="0.625rem" />
           </span>
-          {/* Room for the switches' taller touch target, which otherwise reaches over the help button above. */}
-          <div className="mt-3 grid grid-cols-2 gap-2">{selfHostedControls.map(managedControl)}</div>
+          {/* Which backend uses them was only in the docs (QC panel 2, p4-07). */}
+          {isOllamaAddress(baseUrl) && (
+            <p data-self-hosted-backend-note="" className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
+              {localizeUi("generationParameters.selfHosted.ollamaNote")}
+            </p>
+          )}
+          {/* Room for the switches' taller touch target, which otherwise reaches over the help button above. One
+              column on a narrow phone, where two cut the names to "Repetition p…" twice (QC panel 2, p4-08). */}
+          <div className="mt-3 grid grid-cols-1 gap-2 min-[25rem]:grid-cols-2">
+            {selfHostedControls.map(managedControl)}
+          </div>
         </div>
       )}
       <div className="space-y-2">
@@ -1287,4 +1296,14 @@ function ParameterHeader({
       )}
     </>
   );
+}
+
+/** Ollama's own address (port 11434, or a host named for it): its OpenAI endpoint ignores the extra samplers. */
+function isOllamaAddress(baseUrl: string | null | undefined): boolean {
+  try {
+    const url = new URL(baseUrl ?? "");
+    return url.port === "11434" || /(^|\.)ollama(\.|$)/i.test(url.hostname);
+  } catch {
+    return false;
+  }
 }

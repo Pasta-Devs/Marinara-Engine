@@ -31,6 +31,7 @@ import {
 import { toast } from "sonner";
 import { useUIStore, type ConversationMessageStyle, selectChatFontColor, chatFontSizeCss } from "../../stores/ui.store";
 import { queueAnnouncement } from "../../lib/reply-announcer";
+import { showFailedReplyReason } from "../../lib/reply-error-toast";
 import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
 import { normalizeAvatarCrop } from "@marinara-engine/shared";
 import { resolveMessageMacros } from "../../lib/chat-macros";
@@ -1402,7 +1403,7 @@ export const ConversationMessage = memo(function ConversationMessage({
               <button
                 type="button"
                 className="mari-send-failed__text bg-transparent p-0 text-start"
-                onClick={() => failedReplyReason && toast(failedReplyReason)}
+                onClick={() => showFailedReplyReason(failedReplyReason)}
               >
                 {localizeUi("ui.chat.conversationmessage.failedReply")}
               </button>

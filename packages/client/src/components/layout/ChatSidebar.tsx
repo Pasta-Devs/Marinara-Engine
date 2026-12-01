@@ -50,6 +50,8 @@ import {
   MoreHorizontal,
   RefreshCw,
   ArrowDown,
+  FolderInput,
+  Folder as FolderIcon,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePullToRefresh } from "../../hooks/use-pull-to-refresh";
@@ -1093,8 +1095,13 @@ export const ChatSidebar = memo(function ChatSidebar() {
   const activeModeHasChats = modeChats.length > 0;
 
   // ── Folder handlers ──
+  // A new folder opens with its name box, like Rename, instead of sitting there as "unnamed" (QC panel 2, p5-12).
+  const [namingFolderId, setNamingFolderId] = useState<string | null>(null);
   const handleCreateFolder = useCallback(() => {
-    createFolderMut.mutate({ name: getNextUnnamedFolderName(modeFolders), mode: activeTab });
+    createFolderMut.mutate(
+      { name: getNextUnnamedFolderName(modeFolders), mode: activeTab },
+      { onSuccess: (folder) => setNamingFolderId(folder?.id ?? null) },
+    );
   }, [activeTab, createFolderMut, modeFolders]);
 
   const handleToggleCollapse = useCallback(
@@ -1285,12 +1292,12 @@ export const ChatSidebar = memo(function ChatSidebar() {
     if (
       await showConfirmDialog({
         title: localizeUi("ui.layout.chatsidebar.deleteChat"),
-        message: localizeUi("dialog.delete.namedPermanent", { name }),
+        message: localizeUi("chat.delete.confirmWithUndo", { name }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
         tone: "destructive",
       })
     ) {
-      deleteChat.mutate({ id: chatId, force: true });
+      deleteChat.mutate({ id: chatId, force: true, undo: { name, reopen: activeChatId === chatId } });
       if (activeChatId === chatId) setActiveChatId(null);
     }
   };
@@ -1548,6 +1555,27 @@ export const ChatSidebar = memo(function ChatSidebar() {
     // Rename and Tags at the row's end (desktop pointer only; touch uses swipe or long-press).
     const showRowTools =
       overhaulDesktop && canHover && !multiSelectMode && renamingChatId !== chat.id && taggingChatId !== chat.id;
+    const chatFolderId = chat.folderId ?? null;
+    const folderMoveActions: SwipeAction[] = [
+      ...modeFolders
+        .filter((folder) => folder.id !== chatFolderId)
+        .map((folder) => ({
+          key: `folder:${folder.id}`,
+          label: folder.name,
+          icon: <FolderIcon size="1rem" />,
+          onSelect: () => handleDropChatsToFolder([chat.id], folder.id),
+        })),
+      ...(chatFolderId
+        ? [
+            {
+              key: "folder:none",
+              label: localizeUi("ui.layout.chatsidebar.noFolder"),
+              icon: <FolderInput size="1rem" />,
+              onSelect: () => handleDropChatsToFolder([chat.id], null),
+            },
+          ]
+        : []),
+    ];
     const rowActions: SwipeAction[] = [
       {
         key: "pin",
@@ -1570,6 +1598,18 @@ export const ChatSidebar = memo(function ChatSidebar() {
         icon: <Tag size="1rem" />,
         onSelect: () => startTagEdit(chat),
       },
+      // A click and keyboard way to file a chat; dragging was the only one (QC panel 2, p5-11).
+      ...(folderMoveActions.length > 0
+        ? [
+            {
+              key: "move",
+              label: localizeUi("ui.layout.chatsidebar.moveToFolder"),
+              icon: <FolderInput size="1rem" />,
+              onSelect: () =>
+                setRowSheet({ title: localizeUi("ui.layout.chatsidebar.moveToFolder"), actions: folderMoveActions }),
+            } satisfies SwipeAction,
+          ]
+        : []),
       {
         key: "delete",
         label: localizeUi("lorebook.editor.batch.delete"),
@@ -1592,7 +1632,8 @@ export const ChatSidebar = memo(function ChatSidebar() {
           enabled={swipeRows && !multiSelectMode && renamingChatId !== chat.id && taggingChatId !== chat.id}
           open={swipeOpenChatId === chat.id}
           onOpenChange={(open) => setSwipeOpenChatId(open ? chat.id : null)}
-          actions={rowActions}
+          // Move to folder lives in the long-press sheet; the swipe tray keeps its four.
+          actions={rowActions.filter((action) => action.key !== "move")}
         >
           <div
             data-chat-id={chat.id}
@@ -1645,6 +1686,16 @@ export const ChatSidebar = memo(function ChatSidebar() {
                       label: action.label,
                       icon: action.icon,
                       danger: action.tone === "danger",
+                      ...(action.key === "move"
+                        ? {
+                            submenu: folderMoveActions.map((move) => ({
+                              key: move.key,
+                              label: move.label,
+                              icon: move.icon,
+                              onSelect: move.onSelect,
+                            })),
+                          }
+                        : {}),
                       // On a computer, Rename edits the name in place. Started after the menu has handed
                       // focus back to the row, so the box keeps it.
                       onSelect:
@@ -2738,9 +2789,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
           )}
 
           {modeFolders.length > 0 && activeModeHasChats && (
-            <p className="mari-folder-helper">
-              {localize("Drag and drop chats to folders, double-click or double-tap to rename")}
-            </p>
+            <p className="mari-folder-helper">{localizeUi("ui.overhaul.text.dragAndDropChatsToFoldersDoubleClick")}</p>
           )}
 
           {/* Folders (drag-to-reorder) */}
@@ -2771,6 +2820,8 @@ export const ChatSidebar = memo(function ChatSidebar() {
                       renderChatRow={renderChatRow}
                       onToggleCollapse={handleToggleCollapse}
                       onRename={handleRenameFolder}
+                      startRenaming={namingFolderId === folderId}
+                      onRenameStarted={() => setNamingFolderId(null)}
                       onDelete={handleDeleteFolder}
                       draggedChatId={draggedChatId}
                       onDropChat={handleDropChatsToFolder}
@@ -2864,7 +2915,11 @@ export const ChatSidebar = memo(function ChatSidebar() {
             <div className={SHEET_CHOICE_GROUP_CLASS}>
               <button
                 onClick={() => {
-                  deleteChat.mutate({ id: deleteTarget.chatId, force: true });
+                  deleteChat.mutate({
+                    id: deleteTarget.chatId,
+                    force: true,
+                    undo: { name: deleteTarget.chatName, reopen: activeChatId === deleteTarget.chatId },
+                  });
                   if (activeChatId === deleteTarget.chatId) setActiveChatId(null);
                   setDeleteTarget(null);
                 }}
@@ -3025,6 +3080,8 @@ function FolderRow({
   renderChatRow,
   onToggleCollapse,
   onRename,
+  startRenaming = false,
+  onRenameStarted,
   onDelete,
   draggedChatId,
   onDropChat,
@@ -3037,6 +3094,9 @@ function FolderRow({
   renderChatRow: (entry: any) => React.ReactNode;
   onToggleCollapse: (folder: ChatFolder) => void;
   onRename: (id: string, name: string) => void;
+  /** A folder just made opens its name box once. */
+  startRenaming?: boolean;
+  onRenameStarted?: () => void;
   onDelete: (folder: ChatFolder, chatCount: number) => void;
   draggedChatId: string | null;
   onDropChat: (chatIds: string[], folderId: string | null) => void;
@@ -3057,6 +3117,13 @@ function FolderRow({
     setRenameValue(folder.name);
     setRenaming(true);
   };
+  useEffect(() => {
+    if (!startRenaming) return;
+    setRenameValue(folder.name);
+    setRenaming(true);
+    onRenameStarted?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startRenaming]);
 
   return (
     <Reorder.Item

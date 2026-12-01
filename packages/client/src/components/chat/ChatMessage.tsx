@@ -1,5 +1,6 @@
 import { WindowTitle } from "../../lib/theme-slots";
 import { formatMessageTime, formatMessageTimeTitle } from "../../lib/message-time";
+import { showFailedReplyReason } from "../../lib/reply-error-toast";
 import { GroupGreetingIdsContext } from "../../lib/group-greetings";
 import { dropMessageEditDraft, keepMessageEditDraft, readMessageEditDraft } from "../../lib/message-edit-drafts";
 import { useMessagePresetVariables } from "../../hooks/use-message-preset-variables";
@@ -5335,7 +5336,7 @@ export const ChatMessage = memo(function ChatMessage({
                 <button
                   type="button"
                   className="mari-send-failed__text bg-transparent p-0 text-start"
-                  onClick={() => failedReplyReason && toast(failedReplyReason)}
+                  onClick={() => showFailedReplyReason(failedReplyReason)}
                 >
                   {localizeUi("ui.chat.chatmessage.failedReply")}
                 </button>
@@ -5692,7 +5693,7 @@ export const ChatMessage = memo(function ChatMessage({
               <button
                 type="button"
                 className="mari-send-failed__text bg-transparent p-0 text-start"
-                onClick={() => failedReplyReason && toast(failedReplyReason)}
+                onClick={() => showFailedReplyReason(failedReplyReason)}
               >
                 {localizeUi("ui.chat.chatmessage.failedReply")}
               </button>

@@ -32,6 +32,8 @@ export function ChatRowPeek({ containerRef, activeChatId, disabled }: ChatRowPee
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The row whose right-click menu opened last; no peek for it until the pointer moves on. */
+  const menuRowRef = useRef<string | null>(null);
   const [pos, setPos] = useState<{ top: number; left: number; ready: boolean }>({ top: 0, left: 0, ready: false });
 
   const close = useCallback(() => {
@@ -63,6 +65,9 @@ export function ChatRowPeek({ containerRef, activeChatId, disabled }: ChatRowPee
         close();
         return;
       }
+      // The row's right-click menu is open, or was: the peek stays away until the pointer moves to another row.
+      if (id === menuRowRef.current) return;
+      menuRowRef.current = null;
       if (id === chatId) return;
       // Another row: the open peek belongs to the last one, so it goes now rather than when the new one opens.
       if (chatId) {
@@ -77,12 +82,20 @@ export function ChatRowPeek({ containerRef, activeChatId, disabled }: ChatRowPee
     };
 
     const onLeave = () => close();
+    // A right-click opens the row's menu; the peek would sit on top of it (QC panel 2, p5-14).
+    const onMenu = (event: MouseEvent) => {
+      const row = (event.target as HTMLElement | null)?.closest?.("[data-chat-id]") as HTMLElement | null;
+      menuRowRef.current = row?.dataset.chatId ?? null;
+      close();
+    };
 
     container.addEventListener("mouseover", onOver);
     container.addEventListener("mouseleave", onLeave);
+    container.addEventListener("contextmenu", onMenu);
     return () => {
       container.removeEventListener("mouseover", onOver);
       container.removeEventListener("mouseleave", onLeave);
+      container.removeEventListener("contextmenu", onMenu);
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [containerRef, hoverCapable, disabled, activeChatId, chatId, close]);
@@ -171,10 +184,11 @@ export function ChatRowPeek({ containerRef, activeChatId, disabled }: ChatRowPee
                     ? localizeUi("ui.layout.chatsidebar.peekYou")
                     : localizeUi("ui.layout.chatsidebar.peekReply")}
                 </span>
-                {/* Raw content in a clamped box — the house pattern; there is no
-                    strip-markdown helper and pre-truncating in JS would cut mid-syntax.
-                    Must be a block for line-clamp to apply. */}
-                <p className="line-clamp-2 break-words text-[var(--foreground)] opacity-80">{message.content}</p>
+                {/* The text in a clamped box (must be a block for line-clamp to apply). Emphasis stars are dropped,
+                    so "*Kit pauses.*" reads as words, not markup (QC panel 2, p5-14). */}
+                <p className="line-clamp-2 break-words text-[var(--foreground)] opacity-80">
+                  {withoutEmphasisMarks(message.content)}
+                </p>
               </div>
             </div>
           ))}
@@ -183,4 +197,9 @@ export function ChatRowPeek({ containerRef, activeChatId, disabled }: ChatRowPee
     </div>,
     document.body,
   );
+}
+
+/** "*Kit pauses.*" and "**now**" as plain words; a lone star (5 * 3) stays. */
+function withoutEmphasisMarks(text: string): string {
+  return text.replace(/(\*{1,3})(?=\S)([^*\n]*?\S)\1/g, "$2");
 }

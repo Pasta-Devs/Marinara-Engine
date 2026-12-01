@@ -21,6 +21,13 @@ const SLOW_FRAME_MS = 50;
 /** The tap's work is over once this long passes without a slow frame or a request still loading. */
 const QUIET_MS = 700;
 const MAX_WINDOW_MS = 8000;
+/**
+ * How often an open row redraws its running numbers. Longer than QUIET_MS on purpose: a redraw of the box can itself
+ * be a slow frame (over the omnibar's full-screen blur WebKit took 130-300 ms to repaint it), and redrawn every 250 ms
+ * the box kept its own row from ever going quiet. Search read "smooth >= 8000 · 9 loads in 5.3 s" when it was smooth
+ * in about 1 s; the 5.3 s was Professor Mari's status check five seconds later (QC panel 2, p7-11).
+ */
+const PROGRESS_EVERY_MS = 1000;
 const ROWS = 6;
 
 const RETIRED = Symbol("tapTimingsRetired");
@@ -310,7 +317,7 @@ export function TapTimings() {
           publish(true);
           return;
         }
-        if (now - lastPublish > 250) {
+        if (now - lastPublish > PROGRESS_EVERY_MS) {
           lastPublish = now;
           publish(false);
         }

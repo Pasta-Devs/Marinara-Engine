@@ -62,6 +62,7 @@ import { loadOverhaulStyles } from "./lib/overhaul-styles";
 import { normalizeUiStyleOverride } from "./lib/ui-style-overrides";
 import { useSidecarStore } from "./stores/sidecar.store";
 import { useDialogStore } from "./stores/dialog.store";
+import { useRefreshOnReturn } from "./hooks/use-refresh-on-return";
 import { useChatStore } from "./stores/chat.store";
 import { useFloatingWindowStore } from "./stores/floating-window.store";
 import { useMobileChatSettingsNav } from "./features/chat-settings/mobile-nav";
@@ -621,6 +622,7 @@ export function App() {
   );
   useLegacyThemeMigration();
   useSettingsSync();
+  useRefreshOnReturn();
   useMigrateFeatureModels();
   const showDownloadModal = useSidecarStore((s) => s.showDownloadModal);
   const setShowDownloadModal = useSidecarStore((s) => s.setShowDownloadModal);

@@ -545,6 +545,9 @@ function initialOverhaulSections(): string[] {
   return tab && tab !== "card" && tab !== "metadata" ? [tab] : [];
 }
 
+/** The example-dialogue separator every frontend reads; passed into the help text, where a literal tag would read as markup. */
+const EXAMPLE_START_TAG = "<START>";
+
 export function CharacterEditor() {
   const { t: localizeUi } = useUiTranslation();
   const characterId = useUIStore((s) => s.characterDetailId);
@@ -4319,7 +4322,9 @@ function DialogueTab({
         <div id="character-card-mes_example">
           <TextareaTab
             title={localizeUi("chat.settings.inlineEditor.fields.exampleDialogue")}
-            subtitle={localizeUi("ui.characters.dialoguetab.useStartToSeparateExchangesUseUserAndChar")}
+            subtitle={localizeUi("ui.characters.dialoguetab.useStartToSeparateExchangesUseUserAndChar", {
+              startTag: EXAMPLE_START_TAG,
+            })}
             helpText={localizeUi("ui.characters.dialoguetab.sampleConversationsShowingHowTheCharacterTalksHelpsThe")}
             mariField="mes_example"
             value={formData.mes_example}
@@ -4327,7 +4332,9 @@ function DialogueTab({
             rows={10}
             textareaClassName="mari-prompt-font text-xs"
             placeholder={
-              localizeUi("ui.characters.dialoguetab.startUserHelloCharWavesExcitedlyHeyThere") +
+              localizeUi("ui.characters.dialoguetab.startUserHelloCharWavesExcitedlyHeyThere", {
+                startTag: EXAMPLE_START_TAG,
+              }) +
               " " +
               localizeUi("ui.cardFields.seedPlaceholder")
             }

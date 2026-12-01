@@ -179,6 +179,7 @@ import {
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
 import { Checkbox } from "../ui/Checkbox";
+import { formatCompactTokenCount } from "../../lib/professor-mari-context-budget";
 
 /** Links where users can obtain API keys for each provider */
 const DEFAULT_CACHING_AT_DEPTH = 5;
@@ -4275,6 +4276,7 @@ export function ConnectionEditor({
                         : t("connections.editor.maxOutputAutomaticUnknown")}
                   </span>
                 </div>
+                <MaxOutputContextWarning maxOutput={localMaxTokensOverride} maxContext={localMaxContext} />
               </FieldGroup>
             </div>
           )}
@@ -4330,6 +4332,11 @@ export function ConnectionEditor({
                       { chat: parameterPreview.data?.chatName },
                     )}
                   </p>
+                  <MaxOutputContextWarning
+                    maxOutput={localDefaultParameters.maxTokens}
+                    maxContext={localMaxContext}
+                    className="mb-3"
+                  />
                   <GenerationParametersFields
                     effectiveParameters={parameterPreview.data?.parameters}
                     provider={localProvider}
@@ -5998,10 +6005,38 @@ function NumberSetting({
   );
 }
 
+/**
+ * A max output at half the context window or more leaves little room for the chat itself. The send cuts it down
+ * anyway ("Reply limit cut to ..."), but the page that sets it said nothing (QC panel 2, p4-05).
+ */
+function MaxOutputContextWarning({
+  maxOutput,
+  maxContext,
+  className,
+}: {
+  maxOutput: number | null | undefined;
+  maxContext: number | null | undefined;
+  className?: string;
+}) {
+  const { t } = useTranslation();
+  if (!maxOutput || !maxContext || maxOutput < maxContext / 2) return null;
+  return (
+    <p
+      role="status"
+      data-max-output-warning=""
+      className={cn("mt-1 text-[0.6875rem] text-[var(--warning)]", className)}
+    >
+      {t("connections.editor.maxOutputLargeForContext", {
+        output: maxOutput.toLocaleString(),
+        context: formatCompactTokenCount(maxContext),
+        suggested: Math.floor(maxContext / 4).toLocaleString(),
+      })}
+    </p>
+  );
+}
+
 function formatContext(tokens: number): string {
-  if (tokens >= 1_000_000) return `${(tokens / 1_000_000).toFixed(1)}M`;
-  if (tokens >= 1_000) return `${(tokens / 1_000).toFixed(0)}K`;
-  return String(tokens);
+  return formatCompactTokenCount(tokens);
 }
 
 function getStoredImageGenerationDefaults(

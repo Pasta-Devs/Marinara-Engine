@@ -26,6 +26,8 @@ import {
 } from "./shared";
 
 export interface AccessStepProps {
+  /** The local server picked from the list (LM Studio, KoboldCpp...): its usual address is the address example. */
+  presetName?: string | null;
   provider: APIProvider | null;
   service: ServiceId | null;
   selectedMedia: MediaBackend | null;
@@ -194,7 +196,17 @@ export function AccessStep(props: AccessStepProps) {
                     props.setBaseUrl(event.target.value);
                     props.resetTest();
                   }}
-                  placeholder={props.selectedMedia ? undefined : LOCAL_PRESETS[0]!.url}
+                  // An example in words, for the server that was picked: a bare Ollama address in grey read as a
+                  // filled-in value on every self-hosted form (QC panel 2, p1-11, p4-11).
+                  placeholder={
+                    props.selectedMedia
+                      ? undefined
+                      : t("connections.add.example", {
+                          value: (
+                            LOCAL_PRESETS.find((preset) => preset.label === props.presetName) ?? LOCAL_PRESETS[0]!
+                          ).url,
+                        })
+                  }
                   inputMode="url"
                   spellCheck={false}
                   autoCapitalize="off"
@@ -313,7 +325,7 @@ export function AccessStep(props: AccessStepProps) {
                       // A server of your own takes two at a time unless this says otherwise (as in the account editor).
                       placeholder={
                         props.provider === "custom" && isLocalServerAddress(props.baseUrl)
-                          ? String(LOCAL_SERVER_DEFAULT_PARALLEL)
+                          ? t("connections.add.defaultValue", { value: LOCAL_SERVER_DEFAULT_PARALLEL })
                           : t("connections.accounts.editor.noLimit")
                       }
                       onChange={(event) => props.setMaxJobs(event.target.value)}

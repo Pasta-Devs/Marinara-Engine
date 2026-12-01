@@ -1,3 +1,4 @@
+import { errorMessageWithCause } from "../../utils/error-cause.js";
 import { roomAgentAllowed } from "../multiplayer/generation-policy.js";
 // ──────────────────────────────────────────────
 // Agent Executor — Single & Batched LLM execution
@@ -2698,12 +2699,7 @@ function buildExpressionAgentMessages(config: AgentExecConfig, template: string,
 
 /** Extract a useful message from fetch/network errors (preserves err.cause). */
 export function extractErrorMessage(err: unknown, fallback = "Agent execution failed"): string {
-  if (!(err instanceof Error)) return fallback;
-  const cause = (err as { cause?: unknown }).cause;
-  if (cause instanceof Error) {
-    return `${err.message}: ${cause.message}`;
-  }
-  return err.message || fallback;
+  return errorMessageWithCause(err, fallback);
 }
 
 function escapeXmlAttribute(value: string): string {

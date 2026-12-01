@@ -9,13 +9,19 @@ export const professorMariWorkspaceStatusKeys = {
 export const PROFESSOR_MARI_STATUS_DIALOG_INTERVAL_MS = 5_000;
 
 /**
- * The omnibar dialog polls quickly while it is open. The always-mounted host
+ * The omnibar dialog polls quickly while it is open and Mari is working. The always-mounted host
  * keeps a slow heartbeat on the same query key so work that finishes after a
  * close is still noticed — React Query shares one query between both, and the
  * shorter interval wins whenever the dialog is up.
  */
+/**
+ * The open dialog's check while Mari is idle. Every 5 s it was a request and a redraw of the whole omnibar for
+ * nothing; a run she starts speeds it up again (below), and so does a run started from the omnibar itself.
+ */
+const PROFESSOR_MARI_STATUS_DIALOG_IDLE_INTERVAL_MS = 15_000;
+
 export function useProfessorMariWorkspaceStatus(options?: { intervalMs?: number }) {
-  const intervalMs = options?.intervalMs ?? PROFESSOR_MARI_STATUS_DIALOG_INTERVAL_MS;
+  const intervalMs = options?.intervalMs ?? PROFESSOR_MARI_STATUS_DIALOG_IDLE_INTERVAL_MS;
   return useQuery({
     queryKey: professorMariWorkspaceStatusKeys.all,
     queryFn: () => api.get<MariWorkspaceStatus>("/professor-mari/workspace/status"),
