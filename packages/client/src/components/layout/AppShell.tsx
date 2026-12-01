@@ -7,6 +7,7 @@ import { DelayedFallback } from "../ui/DelayedFallback";
 import { TopBar } from "./TopBar";
 import { GlobalOmnibar } from "./GlobalOmnibarHost";
 import { PanelFloatHosts } from "./PanelFloatHosts";
+import { usePanelFloatAvailable } from "./PanelFloatHost";
 import { PanelHomes, PanelSlot } from "./PanelHome";
 import { SpotifyMobileWidget } from "../spotify/SpotifyMiniPlayer";
 import { YouTubeMobileWidget } from "../chat/YouTubePlayer";
@@ -16,6 +17,7 @@ import {
   getTrackerPanelWidthForProfile,
   isMobileShellViewport,
   MOBILE_SHELL_MEDIA_QUERY,
+  selectPanelFloat,
   selectSharedSidebarWidth,
   selectSidebarShown,
   SHARED_SIDEBAR_WIDTH_MAX,
@@ -294,6 +296,9 @@ export function AppShell({
   // Background autonomous polling for inactive conversation chats
   useBackgroundAutonomousPolling();
   useChatUnreadHydration();
+  // Chats set to float shows in its window, not in the sidebar (#10065), like the panels in RightPanel.
+  const panelFloatAvailable = usePanelFloatAvailable();
+  const chatsFloating = useUIStore((s) => panelFloatAvailable && selectPanelFloat(s, "chats").presentation === "float");
 
   // Auto idle detection (10 min inactivity → idle, activity → active)
   useIdleDetection();
@@ -1743,7 +1748,7 @@ export function AppShell({
                 desktopSidebarPanel !== "chats" && "pointer-events-none invisible",
               )}
             >
-              <PanelSlot id="chats" layout="narrow" />
+              {!chatsFloating && <PanelSlot id="chats" layout="narrow" />}
             </div>
             {(rightPanelOpen || rightPanelEverOpened) && (
               <div

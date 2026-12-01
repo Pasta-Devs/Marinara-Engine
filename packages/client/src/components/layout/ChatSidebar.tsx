@@ -32,6 +32,7 @@ import {
   CalendarClock,
   TextSearch,
   Activity,
+  PictureInPicture2,
 } from "lucide-react";
 import { openActivityOverview, openGlobalSearch } from "../../lib/chat-insights";
 import {
@@ -61,7 +62,9 @@ import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { chatBackgroundMetadataToUrl } from "../../lib/backgrounds";
 import { formatRelativeContact } from "../../lib/relative-time";
 import { ChatRowPeek } from "./ChatRowPeek";
-import { Fragment, lazy, Suspense, useState, useCallback, useMemo, useRef, useEffect } from "react";
+import { Fragment, lazy, Suspense, useState, useCallback, useContext, useMemo, useRef, useEffect } from "react";
+import { readSidebarPanelRect, sidebarPullFor, usePanelFloatAvailable } from "./PanelFloatHost";
+import { PanelInWindowContext } from "./panel-layout";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { usePresenceClock } from "../../hooks/use-presence-clock";
 import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
@@ -279,6 +282,10 @@ export function ChatSidebar() {
   const closeAllDetails = useUIStore((s) => s.closeAllDetails);
   const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
   const sidebarIsOpen = useUIStore(selectSidebarShown);
+  // In its floating window the window's header stands in for this one (#10065).
+  const inWindow = useContext(PanelInWindowContext);
+  const floatAvailable = usePanelFloatAvailable();
+  const floatLabel = localizeUi("ui.layout.panelFloat.float", { panel: localize("Chats") });
   const sidebarNavRef = useRef<HTMLElement>(null);
   const closeSidebarFromKeyboard = useCallback(() => setSidebarOpen(false), [setSidebarOpen]);
   const sidebarKeyboard = usePanelKeyboardFocus({
@@ -1508,33 +1515,56 @@ export function ChatSidebar() {
       onKeyDown={sidebarKeyboard.onKeyDown}
       className="mari-chat-sidebar mari-chrome-token-scope flex h-full flex-col outline-none"
     >
-      {/* Header */}
-      <div className="mari-sidebar-header relative flex h-12 items-center justify-between px-4">
-        <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--border)]/30" />
-        <div className="flex min-w-0 items-center gap-2.5">
-          <ChatSidebarTitleIcon />
-          <h2 className="mari-chrome-text-strong truncate text-sm font-semibold">{localize("Chats")}</h2>
-          <HelpTooltip
-            text={t("navigation.sidebarHelp.chats")}
-            ariaLabel={t("navigation.sidebarHelp.button", { sidebar: localize("Chats") })}
-            side="bottom"
-            wide
-            className="shrink-0 [@media(pointer:coarse)]:-ml-3"
-            buttonClassName="justify-center [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
-          />
+      {/* Header. In the sidebar it pulls Chats out like the panels' headers do (#10021); in its window, the window's
+          own header stands in for it (#10065). */}
+      {!inWindow && (
+        <div
+          className={cn(
+            "mari-sidebar-header relative flex h-12 items-center justify-between px-4",
+            floatAvailable && "cursor-grab select-none",
+          )}
+          onPointerDown={floatAvailable ? (event) => sidebarPullFor("chats")?.(event) : undefined}
+        >
+          <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--border)]/30" />
+          <div className="flex min-w-0 items-center gap-2.5">
+            <ChatSidebarTitleIcon />
+            <h2 className="mari-chrome-text-strong truncate text-sm font-semibold">{localize("Chats")}</h2>
+            <HelpTooltip
+              text={t("navigation.sidebarHelp.chats")}
+              ariaLabel={t("navigation.sidebarHelp.button", { sidebar: localize("Chats") })}
+              side="bottom"
+              wide
+              className="shrink-0 [@media(pointer:coarse)]:-ml-3"
+              buttonClassName="justify-center [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
+            />
+          </div>
+          <div className="flex min-w-0 shrink-0 items-center gap-1">
+            <PersonalExtensionContributionSlot surface="chats" position="header" className="max-w-28" />
+            {floatAvailable && (
+              <button
+                type="button"
+                onClick={() =>
+                  useUIStore.getState().setPanelPresentation("chats", "float", readSidebarPanelRect("ChatSidebarPanel"))
+                }
+                aria-pressed="false"
+                aria-label={floatLabel}
+                title={floatLabel}
+                className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90"
+              >
+                <PictureInPicture2 size="0.875rem" />
+              </button>
+            )}
+            <button
+              onClick={() => setSidebarOpen(false)}
+              className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90 max-md:h-9 max-md:w-9 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
+              title={localize("Close")}
+              aria-label={localize("Close chats")}
+            >
+              <X size="0.875rem" />
+            </button>
+          </div>
         </div>
-        <div className="flex min-w-0 shrink-0 items-center gap-1">
-          <PersonalExtensionContributionSlot surface="chats" position="header" className="max-w-28" />
-          <button
-            onClick={() => setSidebarOpen(false)}
-            className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90 max-md:h-9 max-md:w-9 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
-            title={localize("Close")}
-            aria-label={localize("Close chats")}
-          >
-            <X size="0.875rem" />
-          </button>
-        </div>
-      </div>
+      )}
 
       <PersonalExtensionContributionSlot
         surface="chats"

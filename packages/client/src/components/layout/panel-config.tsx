@@ -5,7 +5,18 @@
 // the same in both places. Every panel has its own colour; Settings' is grey on purpose.
 // ──────────────────────────────────────────────
 import type { ReactNode } from "react";
-import { Users, BookOpen, FileText, Link, Sparkles, Settings, VenetianMask, Bot, Puzzle } from "lucide-react";
+import {
+  Users,
+  BookOpen,
+  FileText,
+  Link,
+  Sparkles,
+  Settings,
+  VenetianMask,
+  Bot,
+  Puzzle,
+  MessageSquareText,
+} from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
@@ -74,6 +85,13 @@ export const PANEL_CONFIG: Record<string, PanelConfig> = {
     helpKey: "navigation.sidebarHelp.settings",
   },
   extensions: { title: "Extensions", icon: <Puzzle size="0.875rem" /> },
+  // Its floating window's header (#10065); in the sidebar the chat list draws its own (ChatSidebar), with this look.
+  chats: {
+    title: "Chats",
+    icon: <MessageSquareText size="0.875rem" strokeWidth={2.35} />,
+    gradientClass: "bg-[linear-gradient(135deg,#4de5dd_0%,#eb8951_52%,#e15c8c_100%)] text-white",
+    helpKey: "navigation.sidebarHelp.chats",
+  },
 };
 
 export const PANEL_CONTRIBUTION_SURFACES: Partial<

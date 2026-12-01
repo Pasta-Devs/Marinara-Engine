@@ -55,6 +55,8 @@ const DEFINITIONS: Record<FloatPanelId, PanelFloatDefinition> = {
   // Wide enough for its second column (a Connection's Jobs, a device, the other Models: WIDE_PANEL_PX).
   connections: { dataComponent: "ConnectionsFloat", startRect: centredStart("connections", 54, 44) },
   agents: { dataComponent: "AgentsFloat", startRect: centredStart("agents", 50, 44) },
+  // One column, as in the sidebar: a window about its width.
+  chats: { dataComponent: "ChatsFloat", startRect: centredStart("chats", 24, 44) },
 };
 
 function PanelFloatHostFor({ id }: { id: FloatPanelId }) {
@@ -68,7 +70,7 @@ function PanelFloatHostFor({ id }: { id: FloatPanelId }) {
       layoutFor={panelLayoutFor}
       initialLayout="narrow"
     >
-      {({ layout, onKeyDown }) => <PanelSlot id={id} layout={layout} onKeyDown={onKeyDown} />}
+      {({ layout, onKeyDown }) => <PanelSlot id={id} layout={layout} inWindow onKeyDown={onKeyDown} />}
     </PanelFloatHost>
   );
 }

@@ -441,6 +441,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
   const chatsButton = (
     <button
       onClick={handleSidebarClick}
+      onPointerDown={(event) => iconPullFor("chats")?.(event)}
       aria-pressed={chatsActive}
       data-tour="sidebar-toggle"
       data-topbar-hover-key="chats"

@@ -22,6 +22,8 @@ const {
   FLOAT_PANEL_IDS,
   selectPanelFloatOpen,
   selectPanelInView,
+  selectPanelInSidebar,
+  selectPanelShown,
   selectSettingsInView,
   selectSettingsShown,
   PANEL_FLOAT_MEDIA,
@@ -259,6 +261,37 @@ assert.deepEqual(settings(), { presentation: "float", rect: null, zone: null, do
   useUIStore.getState().restorePanelFloat("presets", before, false);
   assert.deepEqual(useUIStore.getState().panelFloats.presets, before);
   assert.equal(useUIStore.getState().panelFloatOpen.presets, false, "closed stays closed");
+}
+
+// #10065: Chats floats too. Its place in the sidebar is the chat list (sidebarOpen), not rightPanel.
+{
+  const store = () => useUIStore.getState();
+  store().closeRightPanel();
+  store().setSidebarOpen(true);
+  assert.equal(selectPanelInSidebar(store(), "chats"), true, "the open chat list is Chats in the sidebar");
+  store().setPanelPresentation("chats", "float");
+  assert.equal(store().sidebarOpen, false, "floated, the sidebar's list closes");
+  assert.equal(store().panelFloatOpen.chats, true, "and its window opens");
+  assert.equal(selectPanelShown(store(), "chats"), true);
+  store().toggleSidebar();
+  assert.equal(store().panelFloatOpen.chats, false, "its top-bar button closes the window");
+  assert.equal(store().sidebarOpen, false, "and leaves the sidebar alone");
+  store().setSidebarOpen(true);
+  assert.equal(store().panelFloatOpen.chats, true, "opening Chats opens the window");
+  assert.equal(store().sidebarOpen, false);
+  store().openRightPanel("characters");
+  assert.equal(store().panelFloatOpen.chats, true, "a panel in the sidebar leaves the Chats window open");
+  store().setPanelPresentation("chats", "sidebar");
+  assert.equal(store().sidebarOpen, true, "home, it is the chat list again");
+  assert.equal(store().rightPanelOpen, false, "in place of the panel");
+  assert.equal(store().panelFloatOpen.chats, false);
+  wide = false;
+  store().setPanelPresentation("chats", "float");
+  store().setPanelFloatOpen("chats", false);
+  store().setSidebarOpen(false);
+  store().toggleSidebar();
+  assert.equal(store().sidebarOpen, true, "too narrow to float, Chats opens in the sidebar");
+  wide = true;
 }
 
 console.log("settings-float regression passed");

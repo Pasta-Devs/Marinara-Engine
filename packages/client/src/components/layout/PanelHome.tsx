@@ -9,16 +9,9 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { findScrollParent } from "../../lib/panel-virtual-list";
-import {
-  FLOAT_PANEL_IDS,
-  selectPanelShown,
-  selectSidebarShown,
-  useUIStore,
-  type FloatPanelId,
-  type UIState,
-} from "../../stores/ui.store";
+import { FLOAT_PANEL_IDS, selectPanelShown, useUIStore, type FloatPanelId } from "../../stores/ui.store";
 import { ChatSidebar } from "./ChatSidebar";
-import { PanelLayoutContext, type PanelLayout } from "./panel-layout";
+import { PanelInWindowContext, PanelLayoutContext, type PanelLayout } from "./panel-layout";
 import { PanelFallback } from "./panel-fallback";
 import { RIGHT_PANELS } from "./right-panel-panels";
 
@@ -34,23 +27,15 @@ import { RIGHT_PANELS } from "./right-panel-panels";
  */
 
 /**
- * Chats keeps one instance the same way (#10065): its list moves between the sidebar and the phone's sheet. Unlike the
- * other panels it mounts at once and runs whenever it has a slot, so on a computer it stays ready behind a panel that
- * holds the sidebar, as it always did; only with no slot (the phone's sheet closed) it pauses.
+ * Chats keeps one instance the same way (#10065): its list moves between the sidebar, the phone's sheet and its
+ * floating window. Unlike the other panels it mounts at once and runs whenever it has a slot, so on a computer it stays
+ * ready behind a panel that holds the sidebar, as it always did; with no slot (the phone's sheet closed, its window
+ * closed) it pauses.
  */
-export type HomePanelId = FloatPanelId | "chats";
-
-const HOME_PANEL_IDS: readonly HomePanelId[] = [...FLOAT_PANEL_IDS, "chats"];
-
-function selectHomeShown(
-  state: Pick<UIState, "rightPanelOpen" | "rightPanel" | "panelFloatOpen" | "sidebarOpen" | "sidebarHiddenForFight">,
-  id: HomePanelId,
-): boolean {
-  return id === "chats" ? selectSidebarShown(state) : selectPanelShown(state, id);
-}
+type HomePanelId = FloatPanelId;
 
 type KeyHandler = (event: ReactKeyboardEvent<HTMLElement>) => void;
-type HomeSlot = { element: HTMLElement; layout: PanelLayout; onKeyDown?: KeyHandler };
+type HomeSlot = { element: HTMLElement; layout: PanelLayout; inWindow: boolean; onKeyDown?: KeyHandler };
 
 /** One panel's home: its node, the slots on screen (newest last; it sits in the newest) and its kept place. */
 interface Home {
@@ -130,7 +115,7 @@ function savePlace(id: HomePanelId, node: HTMLElement) {
   const focused = document.activeElement;
   // Only while the panel stays shown, so it moves between hosts: a closed panel never pulls focus back.
   home.savedFocus =
-    focused instanceof HTMLElement && node.contains(focused) && selectHomeShown(useUIStore.getState(), id)
+    focused instanceof HTMLElement && node.contains(focused) && selectPanelShown(useUIStore.getState(), id)
       ? focused
       : null;
   home.restorePending = true;
@@ -166,7 +151,18 @@ function settle(id: HomePanelId) {
 }
 
 /** Where a panel with one instance shows: the sidebar's panel (or the phone's sheet) or its floating window's body. */
-export function PanelSlot({ id, layout, onKeyDown }: { id: HomePanelId; layout: PanelLayout; onKeyDown?: KeyHandler }) {
+export function PanelSlot({
+  id,
+  layout,
+  inWindow = false,
+  onKeyDown,
+}: {
+  id: HomePanelId;
+  layout: PanelLayout;
+  /** A floating window's body, not the sidebar or the phone's sheet. */
+  inWindow?: boolean;
+  onKeyDown?: KeyHandler;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const slotRef = useRef<HomeSlot | null>(null);
   // The hosts pass a new handler every render (a drag renders every frame); a stable forwarder keeps the panel still.
@@ -179,7 +175,7 @@ export function PanelSlot({ id, layout, onKeyDown }: { id: HomePanelId; layout: 
     const element = ref.current;
     if (!element) return;
     const home = homeOf(id);
-    const slot: HomeSlot = { element, layout, onKeyDown: (event) => keyHandlerRef.current?.(event) };
+    const slot: HomeSlot = { element, layout, inWindow, onKeyDown: (event) => keyHandlerRef.current?.(event) };
     slotRef.current = slot;
     home.slots = [...home.slots, slot];
     settle(id);
@@ -209,7 +205,7 @@ export function PanelSlot({ id, layout, onKeyDown }: { id: HomePanelId; layout: 
 /** One panel's single instance, mounted once it first shows, then kept. */
 function PanelHome({ id }: { id: HomePanelId }) {
   const home = homeOf(id);
-  const shown = useUIStore((s) => selectHomeShown(s, id));
+  const shown = useUIStore((s) => selectPanelShown(s, id));
   const slot = useSyncExternalStore(home.subscribe, home.read, () => null);
   const eager = id === "chats";
   const [mounted, setMounted] = useState(eager);
@@ -226,9 +222,11 @@ function PanelHome({ id }: { id: HomePanelId }) {
     <Activity mode={visible ? "visible" : "hidden"}>
       <div className="h-full min-h-0" onKeyDown={(event) => slot?.onKeyDown?.(event)}>
         <PanelLayoutContext.Provider value={slot?.layout ?? "narrow"}>
-          <Suspense fallback={visible ? <PanelFallback /> : null}>
-            <Panel />
-          </Suspense>
+          <PanelInWindowContext.Provider value={slot?.inWindow ?? false}>
+            <Suspense fallback={visible ? <PanelFallback /> : null}>
+              <Panel />
+            </Suspense>
+          </PanelInWindowContext.Provider>
         </PanelLayoutContext.Provider>
       </div>
     </Activity>,
@@ -236,11 +234,11 @@ function PanelHome({ id }: { id: HomePanelId }) {
   );
 }
 
-/** Every single-instance panel (the floating-capable ones and Chats), mounted at AppShell level. */
+/** Every single-instance panel (the floating-capable ones, Chats among them), mounted at AppShell level. */
 export function PanelHomes() {
   return (
     <>
-      {HOME_PANEL_IDS.map((id) => (
+      {FLOAT_PANEL_IDS.map((id) => (
         <PanelHome key={id} id={id} />
       ))}
     </>

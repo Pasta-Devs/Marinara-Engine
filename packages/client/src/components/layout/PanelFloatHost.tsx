@@ -27,6 +27,7 @@ import {
   PANEL_FLOAT_MEDIA,
   selectFloatZIndex,
   selectPanelFloat,
+  selectPanelInSidebar,
   type PanelFloat,
   selectPanelFloatOpen,
   useUIStore,
@@ -88,9 +89,30 @@ export interface PanelFloatHostProps<L extends string> {
   children: (body: { layout: L; onKeyDown: PanelKeyHandler }) => ReactNode;
 }
 
-/** The sidebar, where a first Float lifts the window off, so only its frame changes. */
-export function readSidebarPanelRect(): FloatRect | null {
-  const panel = document.querySelector<HTMLElement>('[data-component="RightPanel"]');
+/** A panel's top-bar button: its way home while held. Chats' is the sidebar toggle, the first of them (#10065). */
+export function panelButtonSelector(id: FloatPanelId): string {
+  return id === "chats"
+    ? '[data-component="TopBar"] [data-tour="sidebar-toggle"]'
+    : `[data-component="TopBar"] [data-tour="panel-${id}"]`;
+}
+
+/** Takes the panel out of the one sidebar: Chats' list closes there, any other panel leaves it. */
+function leaveSidebar(id: FloatPanelId) {
+  const ui = useUIStore.getState();
+  if (id === "chats") ui.setSidebarOpen(false);
+  else ui.closeRightPanel();
+}
+
+/** Shows the panel in the one sidebar (a screen too narrow to float). */
+function showInSidebar(id: FloatPanelId) {
+  const ui = useUIStore.getState();
+  if (id === "chats") ui.setSidebarOpen(true);
+  else ui.openRightPanel(id);
+}
+
+/** The sidebar, where a first Float lifts the window off, so only its frame changes (Chats: its own list there). */
+export function readSidebarPanelRect(component = "RightPanel"): FloatRect | null {
+  const panel = document.querySelector<HTMLElement>(`[data-component="${component}"]`);
   const rect = panel?.getBoundingClientRect();
   if (!rect || rect.width < 1 || rect.height < 1) return null;
   return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
@@ -131,7 +153,7 @@ export function PanelFloatHost<L extends string>({
   const desktop = usePanelFloatAvailable();
   const { presentation, rect, zone, dockWidth } = useUIStore((s) => selectPanelFloat(s, id));
   const open = useUIStore((s) => selectPanelFloatOpen(s, id));
-  const inSidebar = useUIStore((s) => s.rightPanelOpen && s.rightPanel === id);
+  const inSidebar = useUIStore((s) => selectPanelInSidebar(s, id));
   const floats = desktop && presentation === "float";
   const active = floats && open;
   // #10024: pressed or opened, it comes to the front of the other floating panels.
@@ -193,11 +215,11 @@ export function PanelFloatHost<L extends string>({
   useLayoutEffect(() => {
     const ui = useUIStore.getState();
     if (floats && inSidebar) {
-      ui.closeRightPanel();
+      leaveSidebar(id);
       ui.setPanelFloatOpen(id, true);
     } else if (!desktop && open) {
       ui.setPanelFloatOpen(id, false);
-      ui.openRightPanel(id);
+      showInSidebar(id);
     }
   }, [desktop, floats, id, inSidebar, open]);
 
@@ -206,7 +228,7 @@ export function PanelFloatHost<L extends string>({
     open: active,
     panelKey: id,
     containerRef: sectionRef,
-    toggleSelector: `[data-component="TopBar"] [data-tour="panel-${id}"]`,
+    toggleSelector: panelButtonSelector(id),
     onClose: close,
   });
 
@@ -278,7 +300,7 @@ export function PanelFloatHost<L extends string>({
     },
     // Held, its own top-bar button is its way home: dropped near it, it goes back to the sidebar (#10047).
     homeBeacon: {
-      selector: `[data-component="TopBar"] [data-tour="panel-${id}"]`,
+      selector: panelButtonSelector(id),
       onDrop: () => goHome(),
     },
   });
@@ -303,7 +325,7 @@ export function PanelFloatHost<L extends string>({
     const pullIcon: HeaderPress = (event) => {
       if (!desktopRef.current) return;
       const ui = useUIStore.getState();
-      const inSidebarNow = ui.rightPanelOpen && ui.rightPanel === id;
+      const inSidebarNow = selectPanelInSidebar(ui, id);
       const before: PullBefore = {
         float: selectPanelFloat(ui, id),
         open: selectPanelFloatOpen(ui, id),
@@ -338,6 +360,8 @@ export function PanelFloatHost<L extends string>({
   if (!active) return null;
   const config = PANEL_CONFIG[id] ?? FALLBACK_PANEL_CONFIG;
   const contributionSurface = PANEL_CONTRIBUTION_SURFACES[id];
+  // Chats draws its before/after slots in its own list; only its header slot moves up into the window's header.
+  const headerSurface = id === "chats" ? "chats" : contributionSurface;
   const title = localize(config.title);
   const labels = {
     dock: localizeUi("ui.layout.panelFloat.dock", { panel: title }),
@@ -374,8 +398,8 @@ export function PanelFloatHost<L extends string>({
           <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--border)]/30" />
           <PanelHeaderIdentity panel={id} config={config} />
           <div className="flex min-w-0 shrink-0 items-center gap-1">
-            {contributionSurface && (
-              <PersonalExtensionContributionSlot surface={contributionSurface} position="header" className="max-w-28" />
+            {headerSurface && (
+              <PersonalExtensionContributionSlot surface={headerSurface} position="header" className="max-w-28" />
             )}
             <button
               type="button"
