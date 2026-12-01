@@ -32,6 +32,8 @@ import {
   isTokenSort,
   normalizeNameAliases,
   applyCharacterCardFieldAlternatives,
+  applyCardWardrobe,
+  readChatWardrobePick,
   cardEntityBelongsToChat,
   unassignCardFieldAlternatives,
   referencedBakedGreetingImages,
@@ -204,6 +206,7 @@ export type PersonaStorageWriteFields = Pick<
   | "imageAppearanceEnabled"
   | "imageAppearance"
   | "imageNegativeTags"
+  | "wardrobe"
   | "characterSheetImageId"
   | "useCharacterSheetAsReference"
   | "avatarCrop"
@@ -434,8 +437,25 @@ async function writePersonaRow(database: DB, row: PersonaStorageRow) {
   await database.update(personas).set(stored).where(eq(personas.id, row.id));
 }
 
-function personaWithChatAlternatives(row: PersonaCardRow, chatId: string | undefined): PersonaCardRow {
-  const data = applyCharacterCardFieldAlternatives(row.data as unknown as Record<string, unknown>, chatId);
+/** The chat a card is projected for: its id picks Card Field Alternatives, its metadata the wardrobe (#10061). */
+type ProjectionChat = { id: string; metadata: unknown };
+
+/** Card Field Alternatives first, then what the chat wears, so an Appearance alternative is the wardrobe's base. */
+function projectCardForChat<T extends Record<string, unknown>>(
+  data: T,
+  chat: ProjectionChat,
+  kind: "character" | "persona",
+  entityId: string,
+): T {
+  return applyCardWardrobe(
+    applyCharacterCardFieldAlternatives(data, chat.id),
+    readChatWardrobePick(chat.metadata, kind, entityId),
+  );
+}
+
+function personaWithChatAlternatives(row: PersonaCardRow, chat: ProjectionChat | undefined): PersonaCardRow {
+  if (!chat) return row;
+  const data = projectCardForChat(row.data as unknown as Record<string, unknown>, chat, "persona", row.id);
   return data === (row.data as unknown) ? row : { ...row, data: data as unknown as CharacterData };
 }
 
@@ -482,6 +502,7 @@ function buildPersonaSnapshot(persona: PersonaStorageRow): PersonaCardSnapshot {
     imageAppearanceEnabled: persona.imageAppearanceEnabled ?? "false",
     imageAppearance: persona.imageAppearance ?? "",
     imageNegativeTags: persona.imageNegativeTags ?? "",
+    wardrobe: persona.wardrobe ?? '{"items":[]}',
     characterSheetImageId: persona.characterSheetImageId ?? "",
     useCharacterSheetAsReference: persona.useCharacterSheetAsReference ?? "false",
     avatarCrop: persona.avatarCrop ?? "",
@@ -519,6 +540,7 @@ function normalizePersonaSnapshot(data: PersonaCardSnapshot): PersonaCardSnapsho
     imageAppearanceEnabled: data.imageAppearanceEnabled ?? "false",
     imageAppearance: data.imageAppearance ?? "",
     imageNegativeTags: data.imageNegativeTags ?? "",
+    wardrobe: data.wardrobe ?? '{"items":[]}',
     characterSheetImageId: data.characterSheetImageId ?? "",
     useCharacterSheetAsReference: data.useCharacterSheetAsReference ?? "false",
     avatarCrop: data.avatarCrop ?? "",
@@ -594,7 +616,7 @@ export function createCharactersStorage(db: DB) {
   async function eligibleChat(chatId: string | undefined, kind: "character" | "persona", entityId: string) {
     if (!chatId) return undefined;
     const rows = await db.select().from(chats).where(eq(chats.id, chatId));
-    return rows[0] && cardEntityBelongsToChat(rows[0], kind, entityId) ? chatId : undefined;
+    return rows[0] && cardEntityBelongsToChat(rows[0], kind, entityId) ? rows[0] : undefined;
   }
   return {
     async listCardFieldChats(kind: "character" | "persona", entityId: string) {
@@ -696,7 +718,7 @@ export function createCharactersStorage(db: DB) {
       if (!scope) return row;
       try {
         const data = parseCharacterData(row.data);
-        const projected = applyCharacterCardFieldAlternatives(data, scope);
+        const projected = projectCardForChat(data, scope, "character", id);
         return projected === data ? row : { ...row, data: JSON.stringify(projected) };
       } catch (error) {
         if (takeRateLimitedSlot(`storage.card-field-alternatives:character:${id}`) !== null) {
@@ -1166,7 +1188,7 @@ export function createCharactersStorage(db: DB) {
       const [chat] = await db.select().from(chats).where(eq(chats.id, chatId));
       if (!chat) return rows;
       return rows.map((row) =>
-        cardEntityBelongsToChat(chat, "persona", row.id) ? personaWithChatAlternatives(row, chatId) : row,
+        cardEntityBelongsToChat(chat, "persona", row.id) ? personaWithChatAlternatives(row, chat) : row,
       );
     },
 
@@ -1439,6 +1461,7 @@ export function createCharactersStorage(db: DB) {
           imageAppearanceEnabled: data.imageAppearanceEnabled ?? "false",
           imageAppearance: data.imageAppearance ?? "",
           imageNegativeTags: data.imageNegativeTags ?? "",
+          wardrobe: data.wardrobe ?? '{"items":[]}',
           avatarPath: version.avatarPath ?? null,
           characterSheetImageId: data.characterSheetImageId || null,
           useCharacterSheetAsReference: data.useCharacterSheetAsReference,

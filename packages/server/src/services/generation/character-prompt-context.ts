@@ -1,4 +1,5 @@
 import {
+  activeWardrobeOutfitText,
   formatRpgStatsForPrompt,
   nameToXmlTag,
   normalizeNameAliases,
@@ -27,6 +28,7 @@ export type CharacterPromptInfo = {
   systemPrompt: string;
   backstory: string;
   appearance: string;
+  outfit?: string;
   /** For the {{publicFace}} macro only; never part of the character's own card. */
   publicFace: string;
   /**
@@ -167,6 +169,7 @@ export async function loadCharacterPromptInfo({
       systemPrompt: cardPromptText(charData.system_prompt),
       backstory: cardPromptText(charData.extensions?.backstory),
       appearance: cardPromptText(charData.extensions?.appearance),
+      outfit: activeWardrobeOutfitText(charData),
       publicFace: cardPromptText(charData.extensions?.publicFace),
       imageAppearanceOverride: readImageAppearanceOverride(charData.extensions, null) ?? undefined,
       imageNegativeTags: readImageNegativeTags(charData.extensions) ?? undefined,
@@ -196,6 +199,7 @@ export function buildCharacterMacroProfilesById(charInfo: CharacterPromptInfo[])
         personality: character.personality,
         backstory: character.backstory,
         appearance: character.appearance,
+        outfit: character.outfit,
         publicFace: character.publicFace,
         scenario: character.scenario,
         example: character.mesExample,
@@ -321,6 +325,7 @@ export function injectIdentityFallbackMessages(args: {
         scenario: character.scenario,
         backstory: character.backstory,
         appearance: character.appearance,
+        outfit: character.outfit,
         publicFace: character.publicFace,
         example: character.mesExample,
         systemPrompt: character.systemPrompt,

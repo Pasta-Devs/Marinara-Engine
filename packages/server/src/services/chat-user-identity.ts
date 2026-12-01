@@ -1,4 +1,5 @@
 import {
+  activeWardrobeOutfitText,
   characterDataSchema,
   normalizeAvatarCrop,
   personaStatsFromCard,
@@ -24,6 +25,7 @@ export type ChatUserIdentity = {
   scenario: string;
   backstory: string;
   appearance: string;
+  outfit: string;
   /** Public Face text for macros only; never part of the user's own card. */
   publicFace: string;
   /**
@@ -89,6 +91,7 @@ export async function resolveChatUserIdentity(
       scenario: data.scenario,
       backstory: stringValue(extensions.backstory),
       appearance: stringValue(extensions.appearance),
+      outfit: activeWardrobeOutfitText(data),
       publicFace: stringValue(extensions.publicFace),
       imageAppearanceOverride: readImageAppearanceOverride(extensions, null) ?? "",
       imageNegativeTags: readImageNegativeTags(extensions) ?? "",
@@ -124,6 +127,7 @@ export async function resolveChatUserIdentity(
     scenario: fields.scenario,
     backstory: fields.backstory,
     appearance: fields.appearance,
+    outfit: activeWardrobeOutfitText(persona.data),
     publicFace: fields.publicFace,
     imageAppearanceOverride: fields.imageAppearanceOverride,
     imageNegativeTags: fields.activeImageNegativeTags,

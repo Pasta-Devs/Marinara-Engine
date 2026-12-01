@@ -3,11 +3,22 @@ import {
   activeWardrobeOutfitText,
   applyCardWardrobe,
   applyCharacterCardFieldAlternatives,
+  cardFromPersona,
+  characterDataSchema,
+  characterExtensionsSchema,
+  canonicalizeLegacyPersonaInput,
   normalizeWardrobeItems,
+  personaCreateInputSchema,
+  personaFromCard,
+  personaUpdateInputSchema,
+  readPersonaFields,
   readChatWardrobePick,
   readImageAppearanceOverride,
   readImageNegativeTags,
+  resolveDeferredCharacterMacros,
+  resolveMacros,
   setChatWardrobePick,
+  type MacroContext,
 } from "../../../packages/shared/src/index.js";
 
 const wardrobe = {
@@ -145,5 +156,58 @@ metadata = setChatWardrobePick(metadata, "character", "t", "outfit", null);
 metadata = setChatWardrobePick(metadata, "persona", "t", "outfit", null);
 assert.deepEqual(metadata, { other: 1 });
 assert.equal(readChatWardrobePick(null, "character", "t"), null);
+
+// Outfit macros read only the worn outfit, separately from the projected appearance.
+const macroContext: MacroContext = {
+  user: "User",
+  char: card.name,
+  characters: [card.name],
+  variables: {},
+  characterFields: { outfit: activeWardrobeOutfitText(pj) },
+  personaFields: { outfit: activeWardrobeOutfitText(coat) },
+};
+assert.equal(resolveMacros("{{outfit}}", macroContext), "Outfit (Pyjamas): Green cat-print pyjamas.");
+assert.equal(resolveMacros("{{personaOutfit}}", macroContext), "Outfit (Coat): A long grey coat.");
+assert.equal(resolveMacros("{{outfit}}", { ...macroContext, characterFields: undefined }), "");
+assert.equal(resolveMacros("{{personaOutfit}}", { ...macroContext, personaFields: undefined }), "");
+assert.equal(resolveMacros("{{outfit}}", { ...macroContext, characterFields: {} }), "");
+assert.equal(resolveMacros("{{personaOutfit}}", { ...macroContext, personaFields: {} }), "");
+assert.equal(resolveMacros("{{#if outfit}}dressed{{else}}none{{/if}}", macroContext), "dressed");
+assert.equal(resolveMacros("{{#if personaOutfit}}dressed{{else}}none{{/if}}", macroContext), "dressed");
+const deferredOutfit = resolveMacros("{{outfit}}", macroContext, { deferCharacterMacros: "all" });
+assert.equal(
+  resolveDeferredCharacterMacros(deferredOutfit, { name: "Other", outfit: activeWardrobeOutfitText(coat) }),
+  "Outfit (Coat): A long grey coat.",
+);
+assert.equal(
+  resolveMacros("{{persona}}", {
+    ...macroContext,
+    personaFields: { appearance: ext(coat).appearance as string, outfit: activeWardrobeOutfitText(coat) },
+  }),
+  ext(coat).appearance,
+  "the joined persona does not duplicate its outfit",
+);
+
+// Persona saves/imports keep valid items even when a sibling item is malformed.
+const good = { id: "a", name: "Coat", mode: "outfit" as const, prose: "A long grey coat." };
+const mixedWardrobe = { items: [good, { id: "b", mode: "hat" }] };
+assert.deepEqual(characterExtensionsSchema.parse({ wardrobe: mixedWardrobe }).wardrobe, { items: [good] });
+assert.equal(characterExtensionsSchema.parse({}).wardrobe, undefined);
+assert.equal(personaUpdateInputSchema.parse({}).wardrobe, undefined);
+for (const value of [mixedWardrobe, JSON.stringify(mixedWardrobe)]) {
+  assert.deepEqual(personaCreateInputSchema.parse({ name: "Player", wardrobe: value }).wardrobe, { items: [good] });
+  assert.deepEqual(personaUpdateInputSchema.parse({ wardrobe: value }).wardrobe, { items: [good] });
+  assert.deepEqual(
+    personaCreateInputSchema.parse(canonicalizeLegacyPersonaInput({ name: "Player", wardrobe: value })).wardrobe,
+    { items: [good] },
+  );
+}
+
+// Both shared persona readers preserve the wardrobe after a flat persona becomes a card.
+const flatPersona = { ...personaFromCard(characterDataSchema.parse({ name: "Player" })), wardrobe: { items: [good] } };
+const personaCard = cardFromPersona(flatPersona);
+assert.deepEqual(personaFromCard(personaCard).wardrobe, flatPersona.wardrobe);
+assert.deepEqual(readPersonaFields({ id: "player", data: personaCard }).wardrobe, flatPersona.wardrobe);
+assert.deepEqual(readPersonaFields({ id: "player", data: JSON.stringify(personaCard) }).wardrobe, flatPersona.wardrobe);
 
 console.log("character wardrobe regression passed");

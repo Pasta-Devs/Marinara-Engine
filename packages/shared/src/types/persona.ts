@@ -2,12 +2,14 @@
 // User Persona Types
 // ──────────────────────────────────────────────
 import type { CardFieldAlternative } from "../schemas/card-field-alternative.schema.js";
+import type { WardrobeItem } from "../schemas/wardrobe.schema.js";
 import type { CombatIconChoice, ConvoBehaviorConfig, RPGStatsConfig } from "./character.js";
 import type { AvatarCrop } from "./avatar-crop.js";
 
 /** A user persona (the player's character/identity). */
 export interface Persona {
   cardFieldAlternatives?: CardFieldAlternative[];
+  wardrobe?: { items: WardrobeItem[] };
   id: string;
   name: string;
   /** Short comment shown under the name (for disambiguation) */

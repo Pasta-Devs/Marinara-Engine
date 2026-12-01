@@ -121,7 +121,7 @@ export function sanitizeCharacterPrompts(
 
 /** Caption rules every prompt writer that emits NovelAI character captions follows, whatever its JSON shape. */
 export const NOVELAI_CHARACTER_PROMPT_RULES = [
-  'Each character "prompt": start with girl, boy or other (no number), then the canonical character tag if one exists, fixed traits from the card or persona Appearance (copy Danbooru tags verbatim, convert prose to tags), the current outfit (the tracker\'s first, else what the scene describes), expression, pose and gaze.',
+  'Each character "prompt": start with girl, boy or other (no number), then the canonical character tag if one exists, fixed traits from the card or persona Appearance (copy Danbooru tags verbatim, convert prose to tags), the current outfit (the tracker\'s first, else what the scene describes, else the Appearance\'s "Outfit (…):" part), expression, pose and gaze.',
   "Interactions: NovelAI action roles (source#hug, target#hug, mutual#hug) in the relevant character prompts.",
   '"negativePrompt": traits that belong only to the other visible characters, or "".',
   '"position": leave it out unless the scene has a clear layout (who is left or right). Normalized center: x 0 left to 1 right, y 0 top to 1 bottom. Without positions NovelAI places the characters itself.',
@@ -327,7 +327,7 @@ export function buildCharacterAppearanceReferenceBlock(
     nativeCaptions
       ? "Fixed traits (body, face, hair, eyes, skin, markings) go verbatim into that character's caption when they are already Danbooru tags; convert prose into Danbooru tags."
       : "Use these fixed traits (body, face, hair, eyes, skin, markings) instead of the normal card appearance in the image prompt. Follow the selected image model's prompt format.",
-    "Clothing and accessory tags here are the character's default outfit. The tracker's current outfit or what the scene describes overrides them; drop the default clothing tags when it does.",
+    "Clothing and accessory tags here are the character's default outfit. An \"Outfit (name):\" part is what this chat dressed them in and replaces other clothing on that line. The tracker's current outfit or what the scene describes overrides both; drop the default clothing tags when it does.",
     nativeCaptions ? "Do not repeat these traits in the base prompt." : "",
     hasNegativeTags ? characterNegativeTagsRule(nativeCaptions) : "",
     ...lines,

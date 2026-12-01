@@ -329,6 +329,7 @@ function macroContextForCharacterProfile(base: MacroContext, profile: CharacterM
       personality: profile.personality,
       backstory: profile.backstory,
       appearance: profile.appearance,
+      outfit: profile.outfit,
       publicFace: profile.publicFace,
       scenario: profile.scenario,
       example: profile.example,

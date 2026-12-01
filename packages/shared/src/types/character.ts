@@ -2,6 +2,7 @@
 // Character Card V2 Types (compatible with ST / Chub)
 // ──────────────────────────────────────────────
 import type { CardFieldAlternative } from "../schemas/card-field-alternative.schema.js";
+import type { WardrobeItem } from "../schemas/wardrobe.schema.js";
 import type { ChoiceDisplayMode, ChoiceOption, ChoiceOptionSort } from "./prompt.js";
 
 /** Full Character Card V2 envelope. */
@@ -35,6 +36,7 @@ export interface CharacterData {
 
 /** ST-compatible extension fields. */
 export interface CharacterExtensions {
+  wardrobe?: { items: WardrobeItem[] };
   /** Chat-specific replacements; the authored base fields remain unchanged. */
   cardFieldAlternatives?: CardFieldAlternative[];
   talkativeness: number;
@@ -283,6 +285,7 @@ export interface CharacterCardVersion {
 /** Snapshot data saved for a previous persona card state. */
 export interface PersonaCardSnapshot {
   cardFieldAlternatives?: string;
+  wardrobe?: string;
   name: string;
   creator: string;
   personaVersion: string;

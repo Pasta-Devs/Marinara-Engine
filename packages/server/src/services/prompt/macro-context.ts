@@ -51,7 +51,11 @@ import {
   type ReferencedCardText,
 } from "./card-text.js";
 import { logger } from "../../lib/logger.js";
-import { readPersonaFields, type PersonaFields as StoredPersonaFields } from "@marinara-engine/shared";
+import {
+  activeWardrobeOutfitText,
+  readPersonaFields,
+  type PersonaFields as StoredPersonaFields,
+} from "@marinara-engine/shared";
 
 /** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
@@ -384,6 +388,7 @@ function referencedCharacterProfile(data: CharacterData): CharacterMacroProfile 
     personality: data.personality ?? "",
     backstory: data.extensions?.backstory ?? "",
     appearance: data.extensions?.appearance ?? "",
+    outfit: activeWardrobeOutfitText(data),
     publicFace: data.extensions?.publicFace ?? "",
     scenario: data.scenario ?? "",
     example: data.mes_example ?? "",
@@ -999,6 +1004,7 @@ export async function resolveCharacterMacroData(
       personality: data.personality ?? "",
       backstory: data.extensions?.backstory ?? "",
       appearance: data.extensions?.appearance ?? "",
+      outfit: activeWardrobeOutfitText(data),
       publicFace: data.extensions?.publicFace ?? "",
       scenario: data.scenario ?? "",
       example: data.mes_example ?? "",
@@ -1016,6 +1022,7 @@ export async function resolveCharacterMacroData(
         personality: profile.personality,
         backstory: profile.backstory,
         appearance: profile.appearance,
+        outfit: profile.outfit,
         publicFace: profile.publicFace,
         scenario: profile.scenario,
         example: profile.example,
@@ -1147,6 +1154,7 @@ function characterFieldsFromProfile(profile: CharacterMacroProfile): NonNullable
     personality: profile.personality ?? "",
     backstory: profile.backstory ?? "",
     appearance: profile.appearance ?? "",
+    outfit: profile.outfit ?? "",
     publicFace: profile.publicFace ?? "",
     scenario: profile.scenario ?? "",
     example: profile.example ?? "",
@@ -1282,6 +1290,7 @@ export async function collectCharacterDepthPromptEntries(
         personality: data?.personality ?? "",
         backstory: data?.extensions?.backstory ?? "",
         appearance: data?.extensions?.appearance ?? "",
+        outfit: activeWardrobeOutfitText(data),
         publicFace: data?.extensions?.publicFace ?? "",
         scenario: data?.scenario ?? "",
         example: data?.mes_example ?? "",
@@ -1330,6 +1339,7 @@ export async function collectCharacterPostHistoryEntries(
         personality: data.personality ?? "",
         backstory: data.extensions?.backstory ?? "",
         appearance: data.extensions?.appearance ?? "",
+        outfit: activeWardrobeOutfitText(data),
         publicFace: data.extensions?.publicFace ?? "",
         scenario: data.scenario ?? "",
         example: data.mes_example ?? "",

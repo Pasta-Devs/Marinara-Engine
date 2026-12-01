@@ -2851,6 +2851,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         backstory?: string;
         appearance?: string;
         publicFace?: string;
+        outfit?: string;
       } = {};
       let persona: Awaited<ReturnType<typeof resolveChatUserIdentity>> = null;
       // ── Game mode: apply segment edit overlays to message content ──
@@ -2907,6 +2908,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           backstory: cardPromptText(identity.backstory),
           appearance: cardPromptText(identity.appearance),
           publicFace: cardPromptText(identity.publicFace),
+          outfit: identity.outfit,
         };
       }
       const userIdentityId = identity?.id ?? null;

@@ -153,6 +153,7 @@ try {
     aboutMe: "Rich about me",
     convoBehavior: { instruction: "Stay in character.", insertionStrategy: "constant_after" },
     cardFieldAlternatives: richAlternatives,
+    wardrobe: { items: [{ id: "outfit-pyjamas", name: "Pyjamas", mode: "outfit", prose: "Striped pyjamas." }] },
   };
 
   /** The decoded Persona a rich create reads back as. Mutated step by step below. */
@@ -231,6 +232,7 @@ try {
     imageAppearanceEnabled: false,
     imageAppearance: "",
     imageNegativeTags: "",
+    wardrobe: { items: [] },
     avatarPath: null,
     characterSheetImageId: null,
     useCharacterSheetAsReference: false,
@@ -504,6 +506,7 @@ try {
     imageAppearanceEnabled: "true",
     imageAppearance: "",
     imageNegativeTags: "",
+    wardrobe: '{"items":[]}',
     characterSheetImageId: "",
     useCharacterSheetAsReference: "false",
     avatarCrop: JSON.stringify({ srcX: 0, srcY: 0, srcWidth: 1, srcHeight: 1 }),

@@ -1227,7 +1227,13 @@ export async function lorebooksRoutes(app: FastifyInstance) {
       try {
         let personaName = "User";
         let personaDescription = "";
-        let personaFields: { personality?: string; scenario?: string; backstory?: string; appearance?: string } = {};
+        let personaFields: {
+          personality?: string;
+          scenario?: string;
+          backstory?: string;
+          appearance?: string;
+          outfit?: string;
+        } = {};
         if (identityForScan) {
           personaName = identityForScan.name || personaName;
           personaDescription = cardPromptText(identityForScan.description);
@@ -1236,6 +1242,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
             scenario: cardPromptText(identityForScan.scenario),
             backstory: cardPromptText(identityForScan.backstory),
             appearance: cardPromptText(identityForScan.appearance),
+            outfit: identityForScan.outfit,
           };
         }
         const macroContext = await buildPromptMacroContext({

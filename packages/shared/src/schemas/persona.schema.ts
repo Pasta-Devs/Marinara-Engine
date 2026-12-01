@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { wardrobeSchema } from "./wardrobe.schema.js";
+import { normalizeWardrobeItems } from "../utils/wardrobe.js";
 import { cardFieldAlternativesSchema } from "./card-field-alternative.schema.js";
 import { storedRulesetSheetsSchema } from "./ruleset.schema.js";
 import { avatarCropSchema } from "./avatar-crop.schema.js";
@@ -107,6 +109,7 @@ function decodeLegacyJson(value: unknown, emptyValue?: unknown): unknown {
 /** The structured Persona fields historical clients serialized as JSON strings. */
 const LEGACY_PERSONA_FIELDS = [
   "cardFieldAlternatives",
+  "wardrobe",
   "avatarCrop",
   "trackerCardColors",
   "personaStats",
@@ -174,6 +177,7 @@ function canonicalizeLegacyPersonaField(field: LegacyPersonaField, value: unknow
     case "personaStats":
       return decodeLegacyJson(value, null);
     case "cardFieldAlternatives":
+    case "wardrobe":
     case "tags":
     case "savedStatusOptions":
     case "nameAliases":
@@ -274,6 +278,7 @@ const convoBehaviorSchema = z
 
 const personaFields = {
   cardFieldAlternatives: cardFieldAlternativesSchema.optional(),
+  wardrobe: z.preprocess((value) => ({ items: normalizeWardrobeItems(value) }), wardrobeSchema).optional(),
   name: personaNameSchema,
   comment: z.string().optional(),
   creator: z.string().optional(),

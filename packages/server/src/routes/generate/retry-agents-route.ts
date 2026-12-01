@@ -378,6 +378,7 @@ type PersonaContext = {
     backstory?: string;
     appearance?: string;
     publicFace?: string;
+    outfit?: string;
   };
   /** Image-prompt appearance override (#7053); empty when the user has none. */
   imageAppearanceOverride: string;
@@ -922,6 +923,7 @@ async function resolvePersonaContext(
     backstory: cardPromptText(persona.backstory),
     appearance: cardPromptText(persona.appearance),
     publicFace: cardPromptText(persona.publicFace),
+    outfit: persona.outfit,
   };
 
   if (persona.personaStats) {
