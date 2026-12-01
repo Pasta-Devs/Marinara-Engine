@@ -4991,7 +4991,26 @@ export const ChatMessage = memo(function ChatMessage({
     const ovRpHead = overhaulActive ? (
       isGrouped ? (
         overhaulMobile ? null : (
-          <div className="ov-rpmsg__tools-float">{rpActions("tools")}</div>
+          // How many buttons the floating bar holds: the text's first line keeps that much room on the right, so
+          // the bar never covers the end of a one-line message (QC p5-06).
+          <div
+            className="ov-rpmsg__tools-float"
+            data-buttons={
+              editing
+                ? undefined
+                : [
+                    rpShows("edit"),
+                    rpShows("copy"),
+                    !!onBranch && rpShows("branch"),
+                    rpShows("marks"),
+                    !!onToggleHiddenFromAI && rpShows("hide"),
+                    !!onDelete && rpShows("delete"),
+                    !rpMenuEmpty,
+                  ].filter(Boolean).length
+            }
+          >
+            {rpActions("tools")}
+          </div>
         )
       ) : (
         <div className="ov-rpmsg__head" data-mari-part="header" data-placement="inside">

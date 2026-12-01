@@ -9093,6 +9093,38 @@ input.ov-edhead__title:focus {
   top: 0.375rem;
   right: 0.5rem;
 }
+/* A follow-up message's floating bar sits over the first line's right end: that line keeps room for it, so the bar
+   never covers the end of the text (QC p5-06). One rule per button count (each button 1.75rem). */
+.ov-rpmsg__tools-float[data-buttons] ~ * .mari-message-content::before {
+  content: "";
+  float: right;
+  width: calc(var(--ov-rp-tools-n, 0) * 1.75rem + 0.5rem);
+  height: 1lh;
+}
+.ov-rpmsg__tools-float[data-buttons="0"] ~ * .mari-message-content::before {
+  content: none;
+}
+.ov-rpmsg__tools-float[data-buttons="1"] ~ * {
+  --ov-rp-tools-n: 1;
+}
+.ov-rpmsg__tools-float[data-buttons="2"] ~ * {
+  --ov-rp-tools-n: 2;
+}
+.ov-rpmsg__tools-float[data-buttons="3"] ~ * {
+  --ov-rp-tools-n: 3;
+}
+.ov-rpmsg__tools-float[data-buttons="4"] ~ * {
+  --ov-rp-tools-n: 4;
+}
+.ov-rpmsg__tools-float[data-buttons="5"] ~ * {
+  --ov-rp-tools-n: 5;
+}
+.ov-rpmsg__tools-float[data-buttons="6"] ~ * {
+  --ov-rp-tools-n: 6;
+}
+.ov-rpmsg__tools-float[data-buttons="7"] ~ * {
+  --ov-rp-tools-n: 7;
+}
 .ov-rpmsg__tools-float .ov-rpf--tools {
   margin: 0;
   border-radius: 0.5rem;
