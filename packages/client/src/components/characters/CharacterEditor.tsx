@@ -1027,7 +1027,9 @@ export function CharacterEditor() {
     }
     const changes = listEmbeddedCardChanges(formData, card.json);
     if (changes.length === 0) return "image";
-    const embeddedName = readCharacterCardData(card.json).name;
+    const cardData = readCharacterCardData(card.json);
+    // Same precedence as the merge: `name` when the card has it, else a legacy card's `char_name`.
+    const embeddedName = Object.hasOwn(cardData, "name") ? cardData.name : cardData.char_name;
     const message = localizeUi("editor.avatar.cardChoice.message", {
       name:
         typeof embeddedName === "string" && embeddedName.trim()
@@ -1043,7 +1045,8 @@ export function CharacterEditor() {
       title: localizeUi("editor.avatar.cardChoice.title"),
       message: hasEdits ? `${message} ${localizeUi("editor.avatar.cardChoice.saveFirst")}` : message,
       choices: [
-        { key: "image", label: localizeUi("editor.avatar.cardChoice.imageOnly") },
+        // Tinted chrome like the delete confirm's button, not the bright filled primary.
+        { key: "image", label: localizeUi("editor.avatar.cardChoice.imageOnly"), tone: "accent" as const },
         ...(hasEdits ? [] : [{ key: "card", label: localizeUi("editor.avatar.cardChoice.updateCard") }]),
       ],
     });
@@ -1066,7 +1069,7 @@ export function CharacterEditor() {
     // Another character may be open by now; this file was meant for the one it was picked in.
     if (choice === null || useUIStore.getState().characterDetailId !== characterId) return;
     if (choice === "card") {
-      cardUpdate.updateFromFile(file);
+      cardUpdate.updateFromFile(file, dirtyRef.current);
       return;
     }
     if (!beginAvatarUpload()) {

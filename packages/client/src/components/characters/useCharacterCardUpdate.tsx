@@ -212,9 +212,16 @@ export function useCharacterCardUpdate({
     </>
   );
 
-  /** Opens the update for a card file picked elsewhere (an avatar upload that carries a card). */
-  const updateFromFile = (file: File) => {
-    if (!characterId || working || blockedByEdits()) return;
+  /**
+   * Opens the update for a card file picked elsewhere (an avatar upload that carries a card). The caller passes its
+   * current edit state: this function may come from an earlier render whose `dirty` is out of date.
+   */
+  const updateFromFile = (file: File, hasEdits: boolean) => {
+    if (!characterId || working) return;
+    if (hasEdits) {
+      toast.error(t("ui.cardUpdate.saveFirst"));
+      return;
+    }
     void pickFile(file);
   };
 
