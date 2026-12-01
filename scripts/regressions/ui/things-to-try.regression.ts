@@ -122,9 +122,13 @@ console.log("things to try: OK");
     const db = { select: () => ({ from: (table: unknown) => Promise.resolve(rows.get(table) ?? []) }) };
     return createDiscoveryProgressService(db as never).progress();
   };
-  const chat = (mode: string, metadata: Record<string, unknown>) => ({
+  // Started means talked in (her call, Nov 30): a chat counts once its last message came well after it was made.
+  const talked = { createdAt: "2026-11-30T10:00:00.000Z", lastMessageAt: "2026-11-30T10:05:00.000Z" };
+  const greetingOnly = { createdAt: "2026-11-30T10:00:00.000Z", lastMessageAt: "2026-11-30T10:00:01.000Z" };
+  const chat = (mode: string, metadata: Record<string, unknown>, times: Record<string, string | null> = talked) => ({
     id: `${mode}-${Object.keys(metadata).join("-")}`,
     mode,
+    ...times,
     metadata: JSON.stringify(metadata),
     characterIds: "[]",
     personaId: null,
@@ -152,6 +156,16 @@ console.log("things to try: OK");
     { conversation: 0, roleplay: 0, game: 0 },
     "Mari's chat and drafts aren't counted",
   );
+
+  // Made but never talked in (only the greeting was written): the chat counts for its mode, but C2/C3 wait for a reply.
+  const greetingTicks = await progressFor(
+    new Map<unknown, unknown[]>([
+      [schema.chats, [chat("conversation", {}, greetingOnly), chat("roleplay", {}, greetingOnly)]],
+    ]),
+  );
+  for (const id of ["C2", "C3"]) {
+    assert.ok(!greetingTicks.done.includes(id), `${id} doesn't tick from a chat nobody talked in`);
+  }
 
   const realTicks = await progressFor(
     new Map<unknown, unknown[]>([
