@@ -5646,6 +5646,11 @@ input.ov-edhead__title:focus {
 .ov-rpf__btn.is-accent {
   color: var(--ov-accent-text);
 }
+/* The message's tool row and footer clip what is drawn outside them (the footer folds to no height), which cut
+   a button's focus ring to two brackets (QC panel 3 p6-07, p7-01): the ring is drawn inside the button. */
+.ov-rpf :is(button, [role="button"]):focus-visible {
+  outline-offset: -2px;
+}
 .ov-rpf__btn.is-on {
   background: color-mix(in srgb, currentColor 14%, transparent);
   color: var(--ov-text);

@@ -101,9 +101,9 @@ export function accessibilityCss(choices: AccessibilityChoices) {
     rules.push(
       `:focus-visible:not(#mari-main) { outline: ${width}px solid ${ring.line} !important; outline-offset: 2px !important;` +
         ` box-shadow: 0 0 0 ${width + 2}px ${ring.halo} !important; filter: none !important; opacity: 1 !important; visibility: visible !important; }`,
-      // The tab strips clip what is drawn outside a tab, which left two bars of the ring (QC p7-13): there it is
-      // drawn inside the tab.
-      `:is(.ov-tabs, [role="tablist"]) :focus-visible:not(#mari-main) { outline-offset: -${width}px !important;` +
+      // The tab strips and a message's tool row clip what is drawn outside a button, which left two bars of the ring
+      // (QC p7-13, panel 3 p7-01): there it is drawn inside.
+      `:is(.ov-tabs, [role="tablist"], .ov-rpf) :focus-visible:not(#mari-main) { outline-offset: -${width}px !important;` +
         ` box-shadow: inset 0 0 0 ${width + 2}px ${ring.halo} !important; }`,
     );
   }
