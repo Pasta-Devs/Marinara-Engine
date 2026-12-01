@@ -15,14 +15,17 @@ Tipp deine Nachricht in ganz normaler Sprache und drück <kbd>Enter</kbd>. <kbd>
 
 Alle ihre Einstellungen findest du unter **Settings → General → Search and Professor Mari settings → Open** (Einstellungen → Allgemein → Einstellungen für Suche und Professor Mari → Öffnen) oder über das Zahnrad in der Suche. Auf dem Handy füllt ihr Fenster den Bildschirm.
 
+<a id="float-her-beside-your-work-computer"></a>
+
 ### Sie neben deiner Arbeit schweben lassen (Computer)
 
-Ihr Fenster öffnet sich in der Mitte des Bildschirms, über der abgedunkelten App. Willst du die App weiter nutzen, während sie offen ist, klick in ihrer Kopfzeile auf **Float Prof. Mari** (Prof. Mari schweben lassen), die Bild-in-Bild-Schaltfläche. Die Schaltfläche erscheint, wenn das App-Fenster mindestens 1.024 Pixel breit ist.
+Ihr Fenster öffnet sich in der Mitte des Bildschirms, über der abgedunkelten App. Willst du die App weiter nutzen, während sie offen ist, klick in ihrer Kopfzeile auf **Float Prof. Mari** (Prof. Mari schweben lassen), die Bild-in-Bild-Schaltfläche, oder zieh kräftig an ihrer Kopfzeile, bis sie sich als Fenster unter deinem Zeiger herauslöst. Die Schaltfläche erscheint, wenn das App-Fenster mindestens 1.024 Pixel breit ist.
 
 - Eine schwebende Mari hat keinen abgedunkelten Hintergrund, und ein Klick daneben schließt sie nicht. So kannst du Text aus einem Feld in ihren Chat kopieren.
 - Zieh an ihrer Kopfzeile, um sie zu verschieben. Zieh an einer Kante oder Ecke, um ihre Größe zu ändern.
-- Lass sie am linken oder rechten Bildschirmrand los, um sie dort wie eine Seitenleiste anzudocken: Die App macht ihr Platz. Zieh an ihrer inneren Kante, um ihre Breite zu ändern. Lässt du sie am oberen Rand los, füllt sie den Bildschirm unterhalb der oberen Leiste. Ein Umriss zeigt, wo sie landen wird. Zieh sie vom Rand weg, um ihre alte Größe zurückzubekommen.
-- Neben einem Editor dockt sie als Begleiterin des Editors an, wenn du sie am linken Rand loslässt. Zieh kräftig an ihrer Kopfzeile, um sie wieder als schwebendes Fenster herauszulösen.
+- Lass sie am linken oder rechten Bildschirmrand los, um sie dort wie eine Seitenleiste anzudocken: Die App macht ihr Platz. Zieh an ihrer inneren Kante, um ihre Breite zu ändern. Lässt du sie am oberen Rand los, füllt sie den Bildschirm unterhalb der oberen Leiste, bis zur Seitenleiste, solange diese offen ist. Ein Umriss zeigt, wo sie landen wird. Zieh sie vom Rand weg, um ihre alte Größe zurückzubekommen.
+- Sie schwebt über angedockten Panels. Lässt du sie an einem Rand los, an dem ein Panel angedockt ist, behält sie den Rand, und das Panel rückt neben sie. Solange sie über diesem Rand schwebt, rutscht das Panel ein Stück herein, um ihn zu zeigen.
+- Neben einem Editor dockt sie als Begleiterin des Editors an, wenn du sie am linken Rand loslässt. Zieh kräftig an ihrer Kopfzeile, um sie wieder als schwebendes Fenster herauszulösen: Sie hält zunächst dagegen und springt zurück, wenn du zu früh loslässt. Versehentlich herausgelöst? Bring sie dorthin zurück, wo du zu ziehen begonnen hast, und lass los, dann kehrt sie dorthin zurück, wo sie war.
 - Sie öffnet sich wieder schwebend, dort, wo du sie gelassen hast.
 - Drück in ihrem Fenster <kbd>Esc</kbd> oder klick auf **X**, um sie zu schließen. Klick auf **Dock Prof. Mari back** (Prof. Mari wieder andocken) – dieselbe Schaltfläche –, um zum zentrierten Fenster zurückzukehren.
 - Öffnest du die Suche – mit <kbd>Strg</kbd>+<kbd>J</kbd> in ihrem Fenster oder über **Back to Search** (zurück zur Suche) –, erscheint die gewohnte zentrierte Suche. Gehst du zu ihr zurück, ist sie wieder dort, wo sie geschwebt hat.
