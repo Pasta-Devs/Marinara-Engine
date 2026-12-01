@@ -134,8 +134,8 @@
     },
     {
       "path": "characters/import-export.md",
-      "sha256": "2c7cb970cd62945cc5ac842a5d9b3dbd5c63687835b79c6e596c13ba0244cf02",
-      "bytes": 15337
+      "sha256": "b67b37314bb5e59701634c049ad4c503c0c95941740c879bf7e01d1f70e21296",
+      "bytes": 15332
     },
     {
       "path": "characters/interactive-onboarding.md",
@@ -289,8 +289,8 @@
     },
     {
       "path": "conversation/selfies.md",
-      "sha256": "4a2e705e8ca6ed205b7e994abe9166330545a258009153a9b656f977dd27294a",
-      "bytes": 14722
+      "sha256": "d395e6110d2687d836f83c63537372eeff5a75e9abb94e8a010527769ae25e6e",
+      "bytes": 14767
     },
     {
       "path": "conversation/table-games.md",
@@ -394,8 +394,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "8132a07efd4007bbea89ceb253ab759ed997770f4dd6e18fd07aeecbf995d576",
-      "bytes": 298350
+      "sha256": "65aaa1bcb73e607c004f8fc4a84d29e9c4afdf4ff37704b0a916f41086ab587d",
+      "bytes": 298415
     },
     {
       "path": "development/overworld-games.md",

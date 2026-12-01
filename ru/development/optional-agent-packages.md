@@ -1120,6 +1120,8 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 Старые версии Engine игнорируют этот параметр, поэтому пакет может передавать его всегда. Объявите 1.815, если пакет на него полагается.
 
+<a id="capability-api-1838-persona-records-carry-the-card"></a>
+
 ### Capability API 1.838: записи персон содержат карточку
 
 `runtime.resources.listPersonas()` и `createPersona()` возвращают персону так же, как `listCharacters()` возвращает персонажа:
