@@ -1157,6 +1157,16 @@ export function AppShell({
     const compact = useUIStore.getState().centerCompact;
     const width = el.clientWidth;
     const tooNarrowForDesktopChatChrome = width > 0 && width < CENTER_COMPACT_WIDTH;
+    // Only a chat uses the compact layout, so only a chat's own overflow may switch it on. Another page that ran
+    // wider than the pane (the ruleset editor) switched it on and, at an unchanged width, it never let go: back in the
+    // chat its messages lost their side gutter (QC p5-08). With no chat shown, a compact set by overflow is dropped,
+    // and the chat measures itself again when it comes back.
+    const chatShown = el.querySelector('[data-component^="ChatArea"]') !== null;
+    if (!chatShown && !centerSqueezedByPanels && !tooNarrowForDesktopChatChrome) {
+      compactWidthRef.current = 0;
+      if (compact) setCenterCompact(false);
+      return;
+    }
     const shouldCompact =
       centerSqueezedByPanels || tooNarrowForDesktopChatChrome || (!compact && hasHorizontalOverflow(el));
 
