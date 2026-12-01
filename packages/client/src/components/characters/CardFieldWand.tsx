@@ -1,6 +1,6 @@
 import { Wand2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { CardFieldGenerationKey } from "@marinara-engine/shared";
+import { cardFieldWordRange, type CardFieldGenerationKey } from "@marinara-engine/shared";
 import { Spinner } from "../ui/Spinner";
 
 export function CardFieldWand({
@@ -30,7 +30,7 @@ export function CardFieldWand({
           ? t("ui.cardFields.publicFace.generateTooltip")
           : field === "imageAppearance"
             ? t("ui.cardFields.imageTags.generateTooltip")
-            : t("ui.cardFields.generateTooltip", { field: label })
+            : t("ui.cardFields.generateTooltipRange", { field: label, ...cardFieldWordRange(field ?? "description") })
       }
       className="mari-editor-action inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg disabled:cursor-not-allowed disabled:opacity-50"
     >

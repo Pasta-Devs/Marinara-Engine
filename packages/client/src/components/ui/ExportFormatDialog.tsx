@@ -1,7 +1,7 @@
 import { FileJson, ImageDown, Layers, X } from "lucide-react";
 import { Modal } from "./Modal";
 import { cn } from "../../lib/utils";
-import { SHEET_BUTTON_QUIET } from "./neutral-surface-styles";
+import { SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "./neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 export type ExportFormatChoice = "native" | "compatible" | "compatible-png";
@@ -28,6 +28,14 @@ interface ExportFormatDialogProps {
   onSelectExtra?: (id: string) => void;
   /** A note under the description about what a format leaves out (e.g. a linked lorebook). */
   notice?: string | null;
+  /** More notes like `notice`, each with buttons that fix what it says ("Save changes", "Export the lorebook too"). */
+  notices?: ExportFormatNotice[];
+}
+
+export interface ExportFormatNotice {
+  id: string;
+  text: string;
+  actions?: Array<{ id: string; label: string; onClick: () => void; disabled?: boolean }>;
 }
 
 export function ExportFormatDialog({
@@ -43,6 +51,7 @@ export function ExportFormatDialog({
   onSelect,
   onSelectExtra,
   notice,
+  notices = [],
 }: ExportFormatDialogProps) {
   const { t: localizeUi } = useUiTranslation();
   const options: Array<{
@@ -77,14 +86,30 @@ export function ExportFormatDialog({
     >
       <div className="space-y-4">
         <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{description}</p>
-        {notice ? (
-          <p
-            className="rounded-lg border border-[var(--border)] bg-[var(--secondary)]/55 px-3 py-2 text-xs leading-relaxed text-[var(--foreground)]"
-            data-export-notice
+        {[...(notice ? [{ id: "notice", text: notice } as ExportFormatNotice] : []), ...notices].map((entry) => (
+          <div
+            key={entry.id}
+            className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)]/55 px-3 py-2 text-xs leading-relaxed text-[var(--foreground)]"
+            data-export-notice={entry.id}
           >
-            {notice}
-          </p>
-        ) : null}
+            <p>{entry.text}</p>
+            {entry.actions?.length ? (
+              <div className="flex flex-wrap gap-2">
+                {entry.actions.map((action) => (
+                  <button
+                    key={action.id}
+                    type="button"
+                    className={cn(SHEET_BUTTON_SECONDARY, "md:min-h-9 max-md:min-h-11")}
+                    disabled={action.disabled}
+                    onClick={action.onClick}
+                  >
+                    {action.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ))}
         <div className={cn("grid gap-2", gridColumns)}>
           {options.map((option) => {
             const Icon = option.icon;

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   CARD_FIELD_GENERATION_KEYS,
+  cardFieldWordRange,
   type CardFieldGenerationDraft,
   type CardFieldGenerationKey,
 } from "@marinara-engine/shared";
@@ -110,7 +111,7 @@ export function buildCardFieldMessages(
       role: "system" as const,
       content: [
         `Write only the ${field === "mes_example" ? "example dialogue" : field === "first_mes" ? "greeting" : field} section of a ${kind} card.`,
-        "Write between 100 and 300 words. Return only the completed section, with no heading, code fence, or commentary.",
+        `Write between ${cardFieldWordRange(field).min} and ${cardFieldWordRange(field).max} words. Return only the completed section, with no heading, code fence, or commentary.`,
         FIELD_INSTRUCTIONS[field],
         field === "mes_example"
           ? `Use {{${kind === "persona" ? "user" : "char"}}} for this ${kind}'s speaker label and {{${kind === "persona" ? "char" : "user"}}} for the other speaker.`
@@ -177,9 +178,10 @@ export async function generateCardField(args: {
     return tags;
   }
   const words = countCardFieldWords(text);
-  if (words < 100 || words > 300) {
+  const range = cardFieldWordRange(args.field);
+  if (words < range.min || words > range.max) {
     throw new Error(
-      `Card field generation returned ${words} words instead of 100–300. Your original field was kept; try again.`,
+      `Card field generation returned ${words} words instead of ${range.min}–${range.max}. Your original field was kept; try again.`,
     );
   }
   return text;

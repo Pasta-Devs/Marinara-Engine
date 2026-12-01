@@ -59,14 +59,15 @@ An **Embedded** badge appears on the row, and the entries now export with the ca
 
 A card holds one embedded lorebook. If it already has one, **Embed into card** is disabled, and its tooltip says to remove the current embedded lorebook first.
 
-After you edit the linked lorebook, click **Refresh** on its row to rewrite the embedded copy from the current entries.
+Edits you save in the linked lorebook reach the card's copy on their own. **Update card from library** on its row copies the current entries into the card again, for example after a change made outside the editor.
 
 ### Manage an embedded lorebook
 
 When a card has an embedded lorebook, these controls appear under the assigned list, with a read-only list of its entries.
 
-- **Import Embedded Lorebook** turns the card's entries into a normal lorebook in your library, linked back to the character. Once a linked copy exists, the button reads **Reimport Embedded Lorebook**.
-- **Edit Embedded Lorebook** opens that linked lorebook. Your edits sync back into the card's copy.
+- **Import Embedded Lorebook** turns the card's entries into a normal lorebook in your library, linked back to the character. Once a linked copy exists, the button reads **Overwrite library copy from card**: it replaces the library lorebook's entries with the card's.
+- **Edit lorebook** opens that linked lorebook. Your edits sync back into the card's copy.
+- A line under the buttons says which way each one copies.
 - **Remove from card** deletes the embedded copy. A separately linked lorebook is left alone.
 
 Many cards imported from other tools arrive with an embedded lorebook. Click **Import Embedded Lorebook** to get an editable version.

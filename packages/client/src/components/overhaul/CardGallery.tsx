@@ -433,6 +433,15 @@ export function CardGallery({
     </span>
   );
 
+  // Favourites carry a small star by the name on cards and rows, not only behind the Favorites filter (p3-17b).
+  const favoriteLabel = localize("Favorite");
+  const favoriteMark = (
+    <span className="ov-card__fav" title={favoriteLabel} data-mari-part="card-favorite">
+      <Star size={13} fill="currentColor" aria-hidden="true" />
+      <span className="sr-only">{favoriteLabel}</span>
+    </span>
+  );
+
   // A member's picture (or its initial on the placeholder) for a folder tile's 2 × 2 peek.
   const renderPeek = (card: GalleryCard) =>
     card.avatarPath ? (
@@ -540,6 +549,7 @@ export function CardGallery({
         data-drag-surface
       >
         <span className="ov-card__name-text">{card.name}</span>
+        {card.favorite ? favoriteMark : null}
         {card.hasLorebook ? lorebookMark : null}
       </button>
       {isCharacters ? (
@@ -607,6 +617,7 @@ export function CardGallery({
       <td className="ov-table__name ov-cl__name" title={card.name}>
         <span className="ov-cl__title">
           <span className="ov-cl__name-text">{card.name}</span>
+          {card.favorite ? favoriteMark : null}
           {card.hasLorebook ? lorebookMark : null}
         </span>
         {/* Narrow screens keep only this column, so the size and first note line ride under the name. */}
@@ -748,6 +759,15 @@ export function CardGallery({
       </div>
     </div>
   );
+  // An open folder with nothing in it says so and how to fill it, instead of a bare page (QC panel 3, p3-17a).
+  const folderEmptyNote =
+    openFolder && openRows.length === 0 && !searching && !loading ? (
+      <p className="ov-gallery__note" data-folder-empty="">
+        {localizeUi("ui.overhaul.gallery.folderEmpty", {
+          kind: localize(isCharacters ? "characters" : "personas"),
+        })}
+      </p>
+    ) : null;
   const listBody = (
     <>
       {openFolder ? (
@@ -763,6 +783,7 @@ export function CardGallery({
           />
         </div>
       ) : null}
+      {folderEmptyNote}
       {loading && cards.length === 0 ? null : libraryEmpty ? (
         emptyStart
       ) : nothingShown ? (
@@ -919,6 +940,7 @@ export function CardGallery({
             />
           </div>
         ) : null}
+        {folderEmptyNote ? <div className="ov-kit-folder-cell">{folderEmptyNote}</div> : null}
         {openRows.map((card) => renderCard(card, openFolder?.id ?? null))}
         {groups.map(({ folder, rows: members }) =>
           searching ? (

@@ -2367,6 +2367,25 @@ export function PersonaEditor() {
           "ui.personas.personaeditor.nativeKeepsMarinaraPersonaMetadataSpritesAndAttachedLorebooks",
         )}
         compatibleDescription="Exports persona fields directly without the Marinara wrapper."
+        notices={
+          // The file is made from the saved persona: unsaved edits (a new avatar crop) are not in it.
+          dirty
+            ? [
+                {
+                  id: "unsaved",
+                  text: localizeUi("ui.personas.personaeditor.exportUnsavedNotice"),
+                  actions: [
+                    {
+                      id: "save",
+                      label: localizeUi("ui.characters.charactereditor.exportSaveFirst"),
+                      disabled: saveDisabled,
+                      onClick: () => void handleSave(),
+                    },
+                  ],
+                },
+              ]
+            : []
+        }
         onClose={() => setExportDialogOpen(false)}
         onSelect={(format: ExportFormatChoice) => {
           if (!personaId) return;

@@ -89,6 +89,21 @@ function characterVersionedContentChanged(current: CharacterData, next: Characte
   return JSON.stringify(characterVersionedContent(current)) !== JSON.stringify(characterVersionedContent(next));
 }
 
+/**
+ * The card as it is released: versioned content minus library marks and the picture's framing. A favourite, a tag or
+ * a new avatar crop is still kept in history, but only a change to what the card says raises its version number
+ * (QC panel 3, p3-04/p3-05). The avatar file itself is compared by the caller, and does not count either.
+ */
+function characterReleaseContent(data: CharacterData) {
+  const { tags: _tags, extensions, ...content } = characterVersionedContent(data);
+  const { fav: _fav, avatarCrop: _avatarCrop, ...releaseExtensions } = extensions as Record<string, unknown>;
+  return { ...content, extensions: releaseExtensions };
+}
+
+function characterReleaseContentChanged(current: CharacterData, next: CharacterData) {
+  return JSON.stringify(characterReleaseContent(current)) !== JSON.stringify(characterReleaseContent(next));
+}
+
 function personaVersionedContent(data: PersonaCardSnapshot) {
   const { personaVersion: _version, versioningEnabled: _versioningEnabled, ...content } = data;
   return content;
@@ -96,6 +111,15 @@ function personaVersionedContent(data: PersonaCardSnapshot) {
 
 function personaVersionedContentChanged(current: PersonaCardSnapshot, next: PersonaCardSnapshot) {
   return JSON.stringify(personaVersionedContent(current)) !== JSON.stringify(personaVersionedContent(next));
+}
+
+/** As `characterReleaseContent`: tags and the avatar crop are kept in history but do not raise the version. */
+function personaReleaseContentChanged(current: PersonaCardSnapshot, next: PersonaCardSnapshot) {
+  const release = (data: PersonaCardSnapshot) => {
+    const { tags: _tags, avatarCrop: _avatarCrop, ...content } = personaVersionedContent(data);
+    return content;
+  };
+  return JSON.stringify(release(current)) !== JSON.stringify(release(next));
 }
 
 export function bumpCardVersion(version: string): string {
@@ -768,6 +792,9 @@ export function createCharactersStorage(db: DB) {
         characterVersionedContentChanged(normalizeCharacterData(currentData), merged) ||
         nextComment !== (existing.comment ?? "") ||
         nextAvatarPath !== existing.avatarPath;
+      const releaseContentChanged =
+        characterReleaseContentChanged(normalizeCharacterData(currentData), merged) ||
+        nextComment !== (existing.comment ?? "");
       const requestedVersionChanged =
         Object.hasOwn(data, "character_version") && merged.character_version !== currentData.character_version;
       const shouldSnapshot =
@@ -783,7 +810,7 @@ export function createCharactersStorage(db: DB) {
           // restored version keeps its real date in history (#4040).
           createdAt: existing.updatedAt ?? options?.updatedAt ?? null,
         });
-        if (options?.bumpVersion && versionedContentChanged && !requestedVersionChanged) {
+        if (options?.bumpVersion && releaseContentChanged && !requestedVersionChanged) {
           merged = { ...merged, character_version: bumpCardVersion(currentData.character_version) };
         }
       }
@@ -1427,6 +1454,8 @@ export function createCharactersStorage(db: DB) {
           personaVersionedContentChanged(currentData, nextData) ||
           nextComment !== (current.comment ?? "") ||
           nextAvatarPath !== current.avatarPath;
+        const releaseContentChanged =
+          personaReleaseContentChanged(currentData, nextData) || nextComment !== (current.comment ?? "");
         const requestedVersionChanged =
           updates.personaVersion !== undefined && nextData.personaVersion !== currentData.personaVersion;
         const shouldSnapshot =
@@ -1440,7 +1469,7 @@ export function createCharactersStorage(db: DB) {
             // Keep the replaced card's own edit time in history (#4040).
             createdAt: current.updatedAt ?? null,
           });
-          if (options?.bumpVersion && versionedContentChanged && !requestedVersionChanged) {
+          if (options?.bumpVersion && releaseContentChanged && !requestedVersionChanged) {
             sets.personaVersion = bumpCardVersion(currentData.personaVersion);
           }
         }

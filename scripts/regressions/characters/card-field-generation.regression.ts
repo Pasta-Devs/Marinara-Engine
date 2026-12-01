@@ -164,7 +164,11 @@ try {
         assert.match(messages[0].content, /Leave out clothing/);
       } else {
         assert.equal(request.max_tokens, 2048);
-        assert.match(messages[0].content, /between 100 and 300 words/);
+        // Personality is a concise summary: a shorter range (QC panel 6, p6-20).
+        assert.match(
+          messages[0].content,
+          field === "personality" ? /between 40 and 150 words/ : /between 100 and 300 words/,
+        );
         assert.match(messages[0].content, /anything already written in the selected field/);
       }
       assert.deepEqual(
@@ -210,17 +214,28 @@ try {
     assert.equal((await generate(url)).statusCode, 404);
   for (const words of [100, 300]) {
     output = "word ".repeat(words).trim();
-    response = await generate(characterPath);
+    response = await generate(characterPath, "description");
     assert.equal(response.statusCode, 200, response.body);
     assert.equal(countCardFieldWords(response.json().text), words);
   }
   for (const words of [0, 99, 301]) {
     output = "word ".repeat(words).trim();
     const countBefore = requests.length;
-    response = await generate(personaPath);
+    response = await generate(personaPath, "description");
     assert.equal(response.statusCode, 502, response.body);
     assert.match(response.json().error, /original field was kept/);
     assert.equal(requests.length, countBefore + 1, "invalid-length output does not trigger another paid attempt");
+  }
+  // Personality takes 40 to 150 words: a 37-word summary failed against 100 to 300 (p6-20).
+  for (const [words, status] of [
+    [40, 200],
+    [150, 200],
+    [39, 502],
+    [151, 502],
+  ] as const) {
+    output = "word ".repeat(words).trim();
+    response = await generate(characterPath, "personality");
+    assert.equal(response.statusCode, status, `${words} personality words`);
   }
   // #9640: image tags have no word range, and a reply split over lines becomes one tag line.
   output = "mskd_lora, 1boy,\n  masked, grey hair\n\nstreaked hair,";

@@ -10,6 +10,7 @@ import { CardColors } from "../cards/CardColors";
 import { useCardGallerySelection } from "../cards/use-card-gallery-selection";
 import { CardIdentityFields } from "../cards/CardIdentityFields";
 import { SpriteImageImport } from "./SpriteImageImport";
+import { SpritesInChats } from "./SpritesInChats";
 import {
   useSpriteLibrary,
   SpriteLibraryShell,
@@ -643,12 +644,16 @@ export function CharacterEditor() {
     const meta = formData?.extensions.importMetadata as { embeddedLorebook?: { lorebookId?: unknown } } | undefined;
     return typeof meta?.embeddedLorebook?.lorebookId === "string" ? meta.embeddedLorebook.lorebookId : null;
   })();
-  const unembeddedLinkedLorebooks =
+  const unembeddedLinked =
     characterId && exportLorebooks
       ? exportLorebooks.filter(
           (lorebook) => lorebook.characterIds?.includes(characterId) && lorebook.id !== embeddedLorebookPointer,
-        ).length
-      : 0;
+        )
+      : [];
+  // Only a character lorebook can be embedded into the card. A world (or other) lorebook stays linked and never
+  // travels in the card, so the export window offers to download it next to the card instead (QC panel 3, p3-03).
+  const unembeddedLinkedLorebooks = unembeddedLinked.filter((lorebook) => lorebook.category === "character").length;
+  const linkOnlyLorebooks = unembeddedLinked.filter((lorebook) => lorebook.category !== "character");
   const [avatarGeneratorOpen, setAvatarGeneratorOpen] = useState(false);
   const [avatarEditImage, setAvatarEditImage] = useState<{ ownerId: string; image: EntityEditableImage } | null>(null);
   const avatarEditSessionRef = useRef(0);
@@ -1523,10 +1528,33 @@ export function CharacterEditor() {
     ? localizeUi("ui.characters.charactereditor.removeFromFavorites")
     : localizeUi("ui.characters.charactereditor.addToFavorites");
 
+  // A favourite is a library mark like the Library card's star: saved at once, outside the card's unsaved edits and
+  // its version history (QC panel 3, p3-04). Unsaved edits stay unsaved; the saved copy the editor compares with
+  // takes the new mark too, so a later refetch keeps it.
+  const toggleFavorite = () => {
+    if (!characterId) return;
+    const next = !formData.extensions.fav;
+    const apply = (value: boolean) => {
+      setExtensionValue("fav", value);
+      const saved = loadedDataRef.current;
+      if (saved) loadedDataRef.current = { ...saved, extensions: { ...saved.extensions, fav: value } };
+    };
+    apply(next);
+    updateCharacter.mutate(
+      { id: characterId, data: { extensions: { fav: next } }, skipVersionSnapshot: true },
+      {
+        onError: () => {
+          if (activeCharacterIdRef.current === characterId) apply(!next);
+          toast.error(localizeUi("ui.characters.charactereditor.favoriteSaveFailed"));
+        },
+      },
+    );
+  };
+
   const headerActions = (
     <button
       type="button"
-      onClick={() => updateExtension("fav", !formData.extensions.fav)}
+      onClick={toggleFavorite}
       data-character-favorite-toggle
       data-favorite={formData.extensions.fav ? "true" : "false"}
       className="mari-editor-action mari-editor-action--favorite inline-flex"
@@ -1680,7 +1708,7 @@ export function CharacterEditor() {
         {
           label: favoriteLabel,
           icon: formData.extensions.fav ? <Star size={14} fill="currentColor" /> : <StarOff size={14} />,
-          onSelect: () => updateExtension("fav", !formData.extensions.fav),
+          onSelect: toggleFavorite,
         },
         ...headerMenuItems.map((item) => ({
           label: item.label,
@@ -1791,6 +1819,41 @@ export function CharacterEditor() {
                 })
               : null
           }
+          notices={[
+            // The file is made from the saved card: unsaved edits (a new avatar crop) are not in it (p3-02).
+            ...(dirty
+              ? [
+                  {
+                    id: "unsaved",
+                    text: localizeUi("ui.characters.charactereditor.exportUnsavedNotice"),
+                    actions: [
+                      {
+                        id: "save",
+                        label: localizeUi("ui.characters.charactereditor.exportSaveFirst"),
+                        disabled: saveDisabled,
+                        onClick: () => void handleSave(),
+                      },
+                    ],
+                  },
+                ]
+              : []),
+            ...(linkOnlyLorebooks.length > 0
+              ? [
+                  {
+                    id: "link-only-lorebooks",
+                    text: localizeUi("ui.characters.charactereditor.exportLinkOnlyLorebookNotice", {
+                      count: linkOnlyLorebooks.length,
+                      name: linkOnlyLorebooks[0]!.name,
+                    }),
+                    actions: linkOnlyLorebooks.map((lorebook) => ({
+                      id: lorebook.id,
+                      label: localizeUi("ui.characters.charactereditor.exportLorebookToo", { name: lorebook.name }),
+                      onClick: () => void api.download(`/lorebooks/${lorebook.id}/export?format=compatible`),
+                    })),
+                  },
+                ]
+              : []),
+          ]}
           showPngOption
           onClose={() => setExportDialogOpen(false)}
           onSelect={(format: ExportFormatChoice) => {
@@ -6598,6 +6661,7 @@ function SpritesTab({
         subtitle={localizeUi("sprites.library.intro")}
         helpText={localizeUi("sprites.library.help")}
       />
+      {allSprites.length > 0 && <SpritesInChats characterId={characterId} characterName={characterName} />}
       <SpriteLibraryShell
         library={library}
         busy={spriteBusy}
@@ -7702,6 +7766,12 @@ function LorebookTab({
               {localizeUi("ui.characters.lorebooktab.editEmbeddedLorebook")}
             </button>
           )}
+          {/* Which way each action copies (QC panel 3, p3-15). */}
+          {linkedLorebookId ? (
+            <p className="w-full text-[0.6875rem] text-[var(--muted-foreground)]">
+              {localizeUi("ui.characters.lorebooktab.embeddedCopyHelp")}
+            </p>
+          ) : null}
           {linkedLorebookId && linkedLorebookQuery.data && (
             <SettingsSwitch
               label={localizeUi("ui.characters.lorebooktab.showInLorebookLibrary")}

@@ -58,7 +58,7 @@ The Expression Engine sees both the expression (`happy`) and the full name (`hap
 
 ## How sprites show up in your chat
 
-You choose when and how sprites appear in the chat's settings, not in the character editor.
+You choose when and how sprites appear in the chat's settings. The character editor's **Sprites** page has a shortcut: once a character has sprites, its **Show in chats** box lists that character's recent Roleplay chats. A chat that already shows the sprites says **Showing**. **Show in this chat** opens that chat with its **Add Expression Engine** setup, where every character in the chat who has sprites is already ticked as a sprite owner. Nothing changes until you press Add there. If Expression Engine is not installed yet, the box offers **Get Expression Engine** instead.
 
 ### Roleplay Mode
 
@@ -69,6 +69,8 @@ For sprites to appear, all of these must be true:
 - The Expression Engine agent is on for the chat.
 - At least one character, or the persona, is chosen as a sprite owner.
 - At least one sprite source is on.
+
+Searching Chat settings for a sprite setting, such as Expression Avatars, in a chat without the Engine says so and offers **Add Expression Engine** (or **Get Expression Engine** when it is not installed).
 
 Open **Chat settings → Agents** and find the **Expression Engine** card:
 

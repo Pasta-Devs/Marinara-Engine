@@ -1,12 +1,13 @@
 // ──────────────────────────────────────────────
-// Modal: Create Persona (name only)
+// Modal: Create Persona (avatar + name, like Create Character)
 // ──────────────────────────────────────────────
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
-import { useCreatePersona } from "../../hooks/use-characters";
+import { showConfirmDialog } from "../../lib/app-dialogs";
+import { useCreatePersona, useUploadPersonaAvatar } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
-import { User } from "lucide-react";
+import { Camera, User } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 
@@ -18,17 +19,51 @@ interface Props {
 
 export function CreatePersonaModal({ open, onClose, defaultName = "" }: Props) {
   const { t: localizeUi } = useUiTranslation();
+  const nameId = useId();
   const createPersona = useCreatePersona();
+  const uploadAvatar = useUploadPersonaAvatar();
   const openPersonaDetail = useUIStore((s) => s.openPersonaDetail);
   const [name, setName] = useState(defaultName);
+  const [avatarDataUrl, setAvatarDataUrl] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) setName(defaultName);
+    if (open) {
+      setName(defaultName);
+      setAvatarDataUrl(null);
+    }
   }
 
   const reset = () => {
     setName("");
+    setAvatarDataUrl(null);
+  };
+
+  // Pull, backdrop, Esc and Cancel all ask before throwing away a typed name or a picked picture.
+  const guardedClose = async () => {
+    const dirty = name.trim() !== defaultName.trim() || avatarDataUrl !== null;
+    if (
+      dirty &&
+      !(await showConfirmDialog({
+        title: localizeUi("ui.stateEditor.discard.title"),
+        message: localizeUi("ui.stateEditor.discard.message"),
+        confirmLabel: localizeUi("ui.stateEditor.discard.confirm"),
+        cancelLabel: localizeUi("ui.stateEditor.discard.cancel"),
+        tone: "destructive",
+      }))
+    )
+      return;
+    onClose();
+    reset();
+  };
+
+  const handleAvatarPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setAvatarDataUrl(reader.result as string);
+    reader.readAsDataURL(file);
   };
 
   const handleCreate = async () => {
@@ -39,6 +74,13 @@ export function CreatePersonaModal({ open, onClose, defaultName = "" }: Props) {
         description: "",
       });
       const personaId = (result as { id: string })?.id;
+      if (personaId && avatarDataUrl) {
+        try {
+          await uploadAvatar.mutateAsync({ id: personaId, avatar: avatarDataUrl });
+        } catch {
+          // Not fatal: the persona is made, and the picture can be added in its editor.
+        }
+      }
       onClose();
       reset();
       if (personaId) openPersonaDetail(personaId);
@@ -50,7 +92,7 @@ export function CreatePersonaModal({ open, onClose, defaultName = "" }: Props) {
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={guardedClose}
       title={localizeUi("ui.modals.createpersonamodal.createPersona")}
       width="max-w-sm"
       closeButtonClassName="max-sm:hidden"
@@ -58,41 +100,46 @@ export function CreatePersonaModal({ open, onClose, defaultName = "" }: Props) {
         <>
           <button
             onClick={handleCreate}
-            disabled={!name.trim() || createPersona.isPending}
+            disabled={!name.trim() || createPersona.isPending || uploadAvatar.isPending}
             className={SHEET_BUTTON_PRIMARY}
           >
-            {createPersona.isPending ? <Spinner size="sm" /> : <User size="0.75rem" />}
+            {createPersona.isPending || uploadAvatar.isPending ? <Spinner size="sm" /> : <User size="0.75rem" />}
             {localizeUi("ui.modals.createpersonamodal.createPersona")}
           </button>
-          <button
-            onClick={() => {
-              onClose();
-              reset();
-            }}
-            className={SHEET_BUTTON_QUIET}
-          >
+          <button onClick={guardedClose} className={SHEET_BUTTON_QUIET}>
             {localizeUi("chat.delete.dialog.cancel")}
           </button>
         </>
       }
     >
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 shadow-lg shadow-emerald-400/20">
-            <User size="1.375rem" className="text-white" />
+      <div className="flex flex-col items-center gap-4">
+        {/* Avatar picker, as in Create Character (QC panel 3, p3-18) */}
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          aria-label={localizeUi("ui.modals.createcharactermodal.chooseAvatar")}
+          className="mari-chrome-accent-tile mari-accent-animated group relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full transition-transform hover:scale-105"
+        >
+          {avatarDataUrl ? (
+            <img src={avatarDataUrl} alt={localizeUi("editor.avatar.label")} className="h-full w-full object-cover" />
+          ) : (
+            <User size="2.25rem" className="text-current" />
+          )}
+          <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+            <Camera size="1.25rem" className="text-white" />
           </div>
-          <div className="flex-1">
-            <p className="text-xs text-[var(--muted-foreground)]">
-              {localizeUi("ui.modals.createpersonamodal.personasDefineYourIdentityAndDescriptionThatGetInjected")}
-            </p>
-          </div>
-        </div>
+        </button>
+        <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarPick} />
+        <p className="w-full text-xs text-[var(--muted-foreground)]">
+          {localizeUi("ui.modals.createpersonamodal.personasDefineYourIdentityAndDescriptionThatGetInjected")}
+        </p>
 
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-[var(--muted-foreground)]">
+        <div className="w-full">
+          <label htmlFor={nameId} className="mb-1 block text-xs font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.modals.createcharactermodal.name")}
-          </span>
+          </label>
           <input
+            id={nameId}
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoFocus
@@ -102,7 +149,7 @@ export function CreatePersonaModal({ open, onClose, defaultName = "" }: Props) {
             }}
             className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-sm outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)] max-sm:text-base"
           />
-        </label>
+        </div>
       </div>
     </Modal>
   );

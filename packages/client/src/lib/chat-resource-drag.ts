@@ -171,6 +171,11 @@ export function requestChatAgentSetup(chatId: string, ids: string[]) {
   window.dispatchEvent(new CustomEvent<{ chatId: string }>(CHAT_RESOURCE_AGENT_SETUP_EVENT, { detail: { chatId } }));
 }
 
+/** A setup asked for from outside the chat (the character editor's "Show in this chat") that is still waiting. */
+export function hasPendingChatAgentSetup(chatId: string) {
+  return pendingChatAgentSetup?.chatId === chatId && pendingChatAgentSetup.ids.length > 0;
+}
+
 export function takePendingChatAgentSetupIds(chatId: string) {
   const pending = pendingChatAgentSetup;
   if (pending?.chatId !== chatId) return [];

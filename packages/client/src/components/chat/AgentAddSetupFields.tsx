@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { SPOTIFY_SOURCE_OPTIONS } from "../../lib/spotify-source-options";
 import { LorebookListField } from "../ui/LibraryPickers";
 import { Check, FolderOpen, Upload } from "lucide-react";
@@ -1000,6 +1000,15 @@ function ExpressionSetupFields({
   const selectedSpriteIds = value.spriteCharacterIds.filter((id) => selectableSpriteIds.has(id));
   const loading =
     spriteSubjects.length > 0 && subjectsWithSprites.length === 0 && spriteQueries.some((query) => query.isLoading);
+  // A chat that names no sprite owners yet starts with everyone who has sprites ticked, so adding the Engine shows
+  // them without a further step. Once, when the sprites are known; unticking them all afterwards stays as chosen.
+  const ownersPreset = useRef(value.spriteCharacterIds.length > 0);
+  const spritesKnown = spriteQueries.every((query) => !query.isLoading);
+  useEffect(() => {
+    if (ownersPreset.current || !spritesKnown || disabled) return;
+    ownersPreset.current = true;
+    if (subjectsWithSprites.length > 0) onChange({ spriteCharacterIds: subjectsWithSprites.map((subject) => subject.id) });
+  });
 
   const toggleSprite = (id: string) => {
     if (selectedSpriteIds.includes(id)) {

@@ -4692,6 +4692,10 @@ input.ov-edhead__title:focus {
 .ov-savestate.is-dirty::before {
   background: var(--ov-mode-game);
 }
+/* A steady header keeps the note's room while saved; nothing shows in it. */
+.ov-savestate.is-clean {
+  visibility: hidden;
+}
 .ov-savestate.is-error {
   color: var(--destructive);
 }
@@ -16066,6 +16070,24 @@ input.ov-edhead__title:not(#ov-x) {
   margin-left: auto;
   color: var(--ov-accent-text);
 }
+/* A favourite's star beside the name, before the lorebook mark when both show. */
+.ov-card__fav {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+  color: var(--ov-accent-text);
+}
+.ov-card__fav + .ov-card__book {
+  margin-left: 0.25rem;
+}
+[dir="rtl"] .ov-card__fav {
+  margin-right: auto;
+  margin-left: 0;
+}
+[dir="rtl"] .ov-card__fav + .ov-card__book {
+  margin-right: 0.25rem;
+  margin-left: 0;
+}
 /* Characters: the first lines of Creator's Notes under the name (plain text, clamped). */
 .ov-card__notes {
   display: -webkit-box;
@@ -20096,6 +20118,29 @@ button.ov-conn-card__name:hover b {
   color: var(--ov-text);
   font-size: 0.71875rem;
 }
+/* The note's action (Add Expression Engine): its own line, a real button. 44px tall on touch. */
+.ov-cs-found-note__action {
+  display: flex;
+  align-items: center;
+  margin-top: 0.375rem;
+  min-height: 1.75rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--ov-accent);
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--ov-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ov-cs-found-note__action:hover {
+  background: color-mix(in srgb, var(--ov-accent) 12%, transparent);
+}
+@media (pointer: coarse) {
+  .ov-cs-found-note__action {
+    min-height: 2.75rem;
+  }
+}
 /* Pin in a section's header: shown for pinned sections, else on hover or keyboard focus. Muted, never pink. */
 .ov-cs-pin {
   display: inline-grid;
@@ -20293,6 +20338,16 @@ button.ov-conn-card__name:hover b {
   }
   :root[data-overhaul] .ov-ed > .ov-rail > :is(.ov-rail__sections, .ov-rail__addlist)::-webkit-scrollbar {
     display: none;
+  }
+  /* The strips scroll sideways with no scroll bar: their far edge fades, so a cut-off "Details" or "+ Conversa…"
+     reads as more to swipe to, not as clipped (QC panel 3, p3-09). */
+  :root[data-overhaul] .ov-ed > .ov-rail > :is(.ov-rail__sections, .ov-rail__addlist):not(#ov-x):not(#ov-y) {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  }
+  :root[data-overhaul][dir="rtl"] .ov-ed > .ov-rail > :is(.ov-rail__sections, .ov-rail__addlist):not(#ov-x):not(#ov-y) {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
   }
   :root[data-overhaul] .ov-ed > .ov-rail > :is(.ov-rail__sections, .ov-rail__addlist) > li {
     flex: none;

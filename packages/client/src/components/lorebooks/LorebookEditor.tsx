@@ -1919,6 +1919,15 @@ export function LorebookEditor() {
   const [savingEntries, setSavingEntries] = useState(false);
   // Bumped when kept edits come back after a reload, so open entry editors read their drafts again.
   const [entryDraftsRestored, setEntryDraftsRestored] = useState(0);
+  // A typed change re-counts the header's token total a moment after typing stops, not on every key.
+  const [, setEntryDraftTick] = useState(0);
+  const entryDraftTickTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (entryDraftTickTimer.current !== null) window.clearTimeout(entryDraftTickTimer.current);
+    },
+    [],
+  );
   const saveEntryDraft = useCallback(
     async (entryId: string): Promise<boolean> => {
       const changes = entryDraftsRef.current.get(entryId);
@@ -1957,6 +1966,13 @@ export function LorebookEditor() {
           entryDraftsRef.current.set(id, { ...entryDraftsRef.current.get(id), ...part });
         }
         setEntryDraftCount(entryDraftsRef.current.size);
+        if ("content" in changes) {
+          if (entryDraftTickTimer.current !== null) window.clearTimeout(entryDraftTickTimer.current);
+          entryDraftTickTimer.current = window.setTimeout(() => {
+            entryDraftTickTimer.current = null;
+            setEntryDraftTick((tick) => tick + 1);
+          }, 300);
+        }
       },
       save: (entryId) => saveEntryDraft(entryId),
     }),
@@ -2478,7 +2494,12 @@ export function LorebookEditor() {
   };
 
   // ── Main editor ──
-  const ovTotalTokens = entries.reduce((sum, e) => sum + estimateTextTokens(e.content), 0);
+  // Unsaved entry text counts too, so the header's total matches what each entry shows (QC panel 3, p3-16).
+  // entryDraftTick re-renders this a moment after typing stops.
+  const ovTotalTokens = entries.reduce(
+    (sum, e) => sum + estimateTextTokens(entryDraftsRef.current.get(e.id)?.content ?? e.content),
+    0,
+  );
   const ovLinkedCount = formCharacterIds.length + formPersonaIds.length;
   const ovSummary = [
     formIsGlobal ? "Global" : ovLinkedCount ? `${ovLinkedCount} linked` : "Not linked",
@@ -2615,7 +2636,7 @@ export function LorebookEditor() {
           )}
         </>
       }
-      save={{ dirty: editorDirty, saving: saving || savingEntries, onSave: handleSaveAll }}
+      save={{ dirty: editorDirty, saving: saving || savingEntries, onSave: handleSaveAll, steady: true }}
       menu={[
         ...(overhaulMobile
           ? [

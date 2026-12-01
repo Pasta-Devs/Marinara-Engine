@@ -74,13 +74,13 @@ Folders group chats inside one mode tab.
 
 | To do this | Do this |
 | --- | --- |
-| Rename a folder | Double-click or double-tap it, or focus it and press <kbd>F2</kbd>. An empty name is ignored. |
+| Rename a folder | Click the pencil button on the folder row, double-click or double-tap it, or focus it and press <kbd>F2</kbd>. An empty name is ignored. |
 | Delete a folder | Click the trash button on the folder row. A **Delete Folder** dialog appears when the folder holds chats. The chats move to the top level and are not deleted. |
 | Reorder folders | Drag a folder up or down. The sort menu switches to **Custom**. |
 | Move a chat into a folder | Right-click the chat row and choose **Move to folder**, then the folder. Or drag the row onto the folder. On a touch screen, press and hold the chat, tap **Move to folder** and pick the folder. |
 | Take a chat out of a folder | **Move to folder → No folder**, or drag it onto the empty area below the folders. |
 
-With several chats selected, dragging one moves the whole selection. Chats outside folders are listed below the folders.
+With several chats selected, dragging one moves the whole selection. Chats outside folders are listed below the folders. An open folder with no chats says **Empty. Drag chats here.**, so the chats listed after it are not mistaken for its own.
 
 ## Search, sort and filter
 
