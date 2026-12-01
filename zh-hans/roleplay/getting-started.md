@@ -103,7 +103,7 @@ Roleplay(角色扮演) 是用来讲故事的聊天模式。它会在消息背后
 - **Combat**(战斗)：在这个聊天里添加 Combat 智能体。
 - **Soundtrack**(配乐)：添加 Music DJ 智能体，并开启智能体。
 - **Personal Notes**(个人笔记)、**Reminders**(提醒)、**Whisper**(耳语)：使用单人聊天，或使用 **Individual**(各自独立) 生成的群聊。
-- **Sound Cues**(音效提示)：选择一个开启了音效的 Music & Sound Effects 连接。
+- **Sound Cues**(音效提示)：播放游戏素材里的音效无需额外设置。要生成新音效，选择一个开启了音效的 Music & Sound Effects 连接。
 - **Documents**(文档)、**HTML Artifacts**(HTML 物件)、**Rolls**(掷骰)、**Direct Messages**(私信)、**Interruptions**(打断)：无需额外设置。
 
 **Rolls**、**Combat**、**Documents** 和 **Whisper** 还会询问谁可以使用：**All**(所有) 角色，或者只有 **Narrator**(旁白)。旁白就是你在 **Narrator character**(旁白角色) 下选的那个角色。它可以使用仅限旁白的命令，并能读到所有人的笔记、提醒和耳语。
@@ -119,6 +119,19 @@ Roleplay(角色扮演) 是用来讲故事的聊天模式。它会在消息背后
 开启 **Render in-line**(内嵌显示)，每张图片就会显示在消息内部，也就是角色写下这条命令的位置。选中图片可以查看它的提示词，点 **X** 可以移除它。这项设置只对新图片生效。Illustrator 智能体自己生成的图片，以及 Visual Novel(视觉小说) 布局，都不受影响。
 
 你也可以用 `/illustrate` 自己生成一张插图。在 Roleplay 里，这需要 Illustrator 智能体。
+
+### 音效提示
+
+开启 **Sound Cues**，角色就可以用 `[sound: description="..."]` 播放一段简短的音效。Marinara 会先在[游戏素材](../game/game-assets.md)里找匹配的音效：入门音效、你上传的文件，以及之前生成过的音效。它的找法和 Game Mode 一样：看文件夹名和文件名里的词；开启[按含义匹配素材](../game/game-assets.md#match-assets-by-meaning)时，还会按含义查找。
+
+**Sound source**(音效来源) 决定没有匹配时怎么办：
+
+| 选项 | 没有匹配的音效时 |
+| --- | --- |
+| **Library, then generate**(先查素材库再生成，默认) | Marinara 用 **Sound effects connection**(音效连接) 生成一段新音效，并保存到游戏素材里，之后的音效提示就能找到它。 |
+| **Library only**(仅素材库) | 不播放任何音效。Marinara 什么都不生成，所以不需要连接。 |
+
+如果没有成功：使用 **Library only** 时，上传一个文件名能说明内容的音效，或者开启 **Match assets by meaning**(按含义匹配素材)。
 
 <a id="artifacts-on-demand"></a>
 

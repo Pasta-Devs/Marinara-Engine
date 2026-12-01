@@ -34,8 +34,8 @@
     },
     {
       "path": "agents/agents-overview.md",
-      "sha256": "462552d4a1522cbda4fb90678e410614fcba73f21b8c0f0cf094f3c8c44b67d2",
-      "bytes": 19664
+      "sha256": "fa602254278ca27bbddb367ced892484dfbb794def602f304cfb87c1059f412b",
+      "bytes": 22722
     },
     {
       "path": "agents/approvals-and-agent-suite.md",
@@ -244,8 +244,8 @@
     },
     {
       "path": "connections/organizing-connections.md",
-      "sha256": "e61088e7f15622ac9f71cba742a3234c0cf8849c28ff765f119a3e0a29773fb3",
-      "bytes": 16123
+      "sha256": "b2c1478c0fa808ad636cb5524b179cdef24b902cced1e8c1d39071906686758d",
+      "bytes": 16203
     },
     {
       "path": "connections/providers-reference.md",
@@ -504,8 +504,8 @@
     },
     {
       "path": "game/game-assets.md",
-      "sha256": "5cf5512a1d0267fff7fb9167b6b808c4515cf7bc798d2aba2818a93d05bf0076",
-      "bytes": 21714
+      "sha256": "88d0d07f211ba55e47a80b19d9d654d6a092e09fba11935017438eae3e3d2793",
+      "bytes": 25311
     },
     {
       "path": "game/getting-started.md",
@@ -689,8 +689,8 @@
     },
     {
       "path": "media/tts-setup.md",
-      "sha256": "665ae76a3bd5b23481d5b879f2e58ab4d48dd8ad5dd68e8a9bbb04e3ba7a98e5",
-      "bytes": 40332
+      "sha256": "ef7aa6b57bf6cfadf3a306431b27ef7cfb80c750b964978264c5ccf48b5a17dc",
+      "bytes": 41721
     },
     {
       "path": "prompts/conditional-prompts.md",
@@ -734,8 +734,8 @@
     },
     {
       "path": "roleplay/getting-started.md",
-      "sha256": "605888d56dec09fff0d72cce5c56427cf94c0affe4773e033d7b38f7eebd8172",
-      "bytes": 33218
+      "sha256": "ea472d2dabbbf281790a0d920cf31d979e9f66fae9c9acb20060871121b45d83",
+      "bytes": 35360
     },
     {
       "path": "roleplay/hud-and-trackers.md",

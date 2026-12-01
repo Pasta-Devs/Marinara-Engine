@@ -105,7 +105,7 @@ Diese Funktionen sind optional. Befehle sind Aktionen, die ein Charakter von sic
 - **Combat** (Kampf): Füg diesem Chat den Agenten Combat hinzu.
 - **Soundtrack**: Füg den Agenten Music DJ hinzu und schalte Agenten ein.
 - **Personal Notes** (persönliche Notizen), **Reminders** (Merkzettel), **Whisper** (Flüstern): Nutze einen Einzelchat oder einen Gruppenchat mit der Generierung **Individual** (einzeln).
-- **Sound Cues** (Sound-Cues): Wähl eine Verbindung für Music & Sound Effects, bei der Soundeffekte an sind.
+- **Sound Cues** (Sound-Cues): nichts weiter, um Sounds aus den Game-Assets abzuspielen. Um neue Sounds zu generieren, wähl eine Verbindung für Music & Sound Effects, bei der Soundeffekte an sind.
 - **Documents** (Dokumente), **HTML Artifacts** (HTML-Artefakte), **Rolls** (Würfe), **Direct Messages** (Direktnachrichten), **Interruptions** (Unterbrechungen): nichts weiter.
 
 Bei **Rolls**, **Combat**, **Documents** und **Whisper** legst du außerdem fest, wer sie nutzen darf: **All** (alle) Charaktere oder nur der **Narrator** (Erzähler). Der Erzähler ist der Charakter, den du unter **Narrator character** (Erzählercharakter) wählst. Er kann Befehle nutzen, die nur dem Erzähler vorbehalten sind, und die Notizen, Merkzettel und Flüsternachrichten aller lesen.
@@ -121,6 +121,19 @@ Ein Charakter kann jetzt mit `[illustrate: subject="..." characters="..."]` ein 
 Schalte **Render in-line** (in der Nachricht anzeigen) ein, damit jedes Bild innerhalb der Nachricht erscheint, an der Stelle, an der der Charakter den Befehl geschrieben hat. Wähl ein Bild aus, um seinen Prompt zu sehen, oder entferne es mit **X**. Die Einstellung gilt nur für neue Bilder. Bilder, die der Agent Illustrator von sich aus erstellt, und das Visual-Novel-Layout ändern sich nicht.
 
 Du kannst eine Illustration auch selbst mit `/illustrate` erstellen. In Roleplay braucht das den Agenten Illustrator.
+
+### Sound-Cues
+
+Schalte **Sound Cues** ein, damit ein Charakter mit `[sound: description="..."]` einen kurzen Sound abspielen kann. Marinara sucht zuerst in den [Game-Assets](../game/game-assets.md) nach einem passenden Soundeffekt: unter den Starter-Sounds, deinen Uploads und früher generierten Sounds. Gesucht wird wie im Game Mode, über die Wörter in Ordner- und Dateinamen und, wenn [Match assets by meaning](../game/game-assets.md#match-assets-by-meaning) (Assets nach Bedeutung zuordnen) eingeschaltet ist, auch über die Bedeutung.
+
+**Sound source** (Soundquelle) legt fest, was passiert, wenn nichts passt:
+
+| Option | Wenn kein Soundeffekt passt |
+| --- | --- |
+| **Library, then generate** (Bibliothek, dann generieren; Standard) | Marinara generiert mit der **Sound effects connection** (Verbindung für Soundeffekte) einen neuen Sound und speichert ihn in den Game-Assets, wo spätere Sound-Cues ihn finden können. |
+| **Library only** (nur Bibliothek) | Es wird kein Sound abgespielt. Marinara generiert nichts, du brauchst also keine Verbindung. |
+
+Wenn es nicht funktioniert hat: Lad bei **Library only** einen Sound hoch, dessen Dateiname sagt, was er ist, oder schalte **Match assets by meaning** ein.
 
 <a id="artifacts-on-demand"></a>
 

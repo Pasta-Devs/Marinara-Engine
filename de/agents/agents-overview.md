@@ -65,6 +65,18 @@ Jeder Agent läuft an einem bestimmten Punkt rund um die Antwort, seiner **pipel
 - **Prose Guardian** und **Continuity Checker** verändern den Antworttext. Eine geglättete oder korrigierte Antwort heißt, dass sie gelaufen sind.
 - Für eine lückenlose Spur schalte **Debug mode** (Debug-Modus) unter **Settings → Advanced → Message Tools** ein. Er protokolliert Prompt und Antwort jedes Agenten in der Server-Konsole, und Debug-Einträge der Agenten erscheinen zusätzlich in der Browser-Konsole. Zwischengespeicherte Prompt-Injektionen zeigt der Tab **Injections** (Injektionen) von **Agent activity**.
 
+## Sehen, welches Modell jeder Agent nutzt
+
+Jeder Agent im Panel **Agents** zeigt das Modell, das seine Durchläufe nutzen. So prüfst du alle Agenten, ohne ihren Editor zu öffnen. Ist ein Chat offen, zeigt die Gruppe **In this chat** (In diesem Chat) die Agenten dieses Chats.
+
+- Die Markierung vor dem Modell sagt, woher das Modell kommt. **Override** ist das Modell im eigenen Feld **Model override** (Modell überschreiben) des Agenten. **Inherited** ist das Modell der Aufgabe **Agents** in **Connections** (Verbindungen) oder das Modell des Chats. **Chat override** ist ein Modell, das in den Einstellungen dieses Chats für diesen Agenten gewählt wurde.
+- **If it fails** (falls es fehlschlägt) nennt das Modell, das einspringen soll, wenn das Modell des Agenten fehlschlägt, oder **none**. Es zeigt, was du eingerichtet hast. Das kann ein anderes Modell sein als das, das zuletzt geantwortet hat.
+- **Max output** (maximale Ausgabe) ist die Höchstzahl an Tokens (kleinen Textstücken), die der Agent in einer Antwort schreiben kann. Erlaubt das Modell weniger, zeigt die Zeile diese niedrigere Zahl neben der, die du eingestellt hast. **Context** (Kontext) gibt an, wie viele der neuesten Chat-Nachrichten der Agent liest.
+- **Model: N/A** kennzeichnet einen Agenten, dessen eigener Workflow oder dessen Paket das Modell wählt, etwa **Gacha Forge**, oder einen, der keine Modellaufrufe macht, etwa **3D Avatars**.
+- Eine Warnung **Skipped** bedeutet, dass der Agent nicht läuft, bis du das Problem mit seinem Modell behebst.
+
+Schlägt das Modell eines Agenten fehl und übernimmt sein Modell unter **If it fails**, nennt ein Hinweis die Agenten, das gescheiterte Modell mit seinem Fehlercode und das Modell, das übernommen hat. **Fix** (Beheben) öffnet **Connections**. **Agent settings** (Agenteneinstellungen) öffnet den Agenten. Haben sich mehrere Agenten die Anfrage geteilt, öffnet **Agents panel** (Agenten-Panel) stattdessen die Liste.
+
 ## Die Kosten im Blick behalten
 
 Jeder Agent bringt eigene Anweisungen mit und oft auch einen eigenen Modellaufruf. Wo möglich, bündelt Marinara Agenten mit derselben Verbindung in einem Aufruf.

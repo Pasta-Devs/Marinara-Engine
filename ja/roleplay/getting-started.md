@@ -105,7 +105,7 @@ Roleplayは物語のためのチャットモードです。メッセージの背
 - **Combat**(戦闘): このチャットにCombatエージェントを追加します。
 - **Soundtrack**(サウンドトラック): Music DJエージェントを追加し、エージェントをオンにします。
 - **Personal Notes**(個人メモ)、**Reminders**(リマインダー)、**Whisper**(ささやき): 1対1のチャットか、**Individual**(個別)生成のグループチャットを使います。
-- **Sound Cues**(効果音の合図): 効果音をオンにしたMusic & Sound Effectsの接続を選びます。
+- **Sound Cues**(効果音の合図): ゲームアセットの音を鳴らすだけなら、追加で必要なものはありません。新しい音を生成するには、効果音をオンにしたMusic & Sound Effectsの接続を選びます。
 - **Documents**(ドキュメント)、**HTML Artifacts**(HTMLアーティファクト)、**Rolls**(ダイスロール)、**Direct Messages**(ダイレクトメッセージ)、**Interruptions**(割り込み): 追加で必要なものはありません。
 
 **Rolls**、**Combat**、**Documents**、**Whisper**では、誰が使えるかも選びます。**All**(全員)のキャラクターか、**Narrator**(ナレーター)だけです。ナレーターとは、**Narrator character**(ナレーター役のキャラクター)で選んだキャラクターです。ナレーターはナレーター専用のコマンドを使え、全員のメモ、リマインダー、ささやきを読めます。
@@ -121,6 +121,19 @@ Roleplayは物語のためのチャットモードです。メッセージの背
 **Render in-line**(本文中に表示)をオンにすると、各画像がメッセージの中の、キャラクターがコマンドを書いた位置に表示されます。画像を選ぶとプロンプトが表示され、**X**で削除できます。この設定は新しい画像にだけ適用されます。Illustratorエージェントが自分で作る画像と、ビジュアルノベルのレイアウトは変わりません。
 
 `/illustrate`で自分から挿絵を作ることもできます。RoleplayではIllustratorエージェントが必要です。
+
+### 効果音の合図
+
+**Sound Cues**(効果音の合図)をオンにすると、キャラクターが`[sound: description="..."]`で短い音を鳴らせるようになります。Marinaraはまず、[ゲームアセット](../game/game-assets.md)の中から合う効果音を探します。対象は、スターターセットの音、自分でアップロードした音、以前に生成された音です。探し方はGame Modeと同じで、フォルダー名とファイル名に含まれる言葉で探し、[Match assets by meaning](../game/game-assets.md#match-assets-by-meaning)がオンのときは意味でも探します。
+
+**Sound source**(効果音のソース)では、合う効果音がないときの動作を決めます。
+
+| 選択肢 | 合う効果音がないとき |
+| --- | --- |
+| **Library, then generate**(ライブラリーを探してから生成、デフォルト) | Marinaraは**Sound effects connection**(効果音の接続)で新しい音を生成し、ゲームアセットに保存します。保存した音は、あとの合図でも見つけられます。 |
+| **Library only**(ライブラリーのみ) | 音は鳴りません。Marinaraは何も生成しないため、接続は不要です。 |
+
+うまくいかなかった場合: **Library only**では、何の音かがファイル名からわかる音をアップロードするか、**Match assets by meaning**(アセットを意味で照合)をオンにしてください。
 
 <a id="artifacts-on-demand"></a>
 

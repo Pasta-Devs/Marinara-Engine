@@ -65,11 +65,23 @@ Chaque agent s'exécute à un moment précis autour de la réponse, appelé sa *
 - **Prose Guardian** et **Continuity Checker** modifient le texte de la réponse. Une réponse nettoyée ou corrigée montre qu'ils se sont exécutés.
 - Pour une trace complète, active **Debug mode** (mode débogage) dans **Settings → Advanced → Message Tools** (Paramètres → Avancé → Outils de message). Le prompt et la réponse de chaque agent sont alors écrits dans la console du serveur, et les entrées de débogage des agents apparaissent aussi dans la console du navigateur. Les injections de prompt mises en cache s'affichent dans l'onglet **Injections** de la section **Agent activity**.
 
+## Voir le modèle qu'utilise chaque agent
+
+Dans le panneau **Agents**, chaque agent affiche le modèle qu'utilisent ses exécutions : tu peux ainsi vérifier tous les agents sans ouvrir leur éditeur. Quand un chat est ouvert, le groupe **In this chat** (dans ce chat) affiche les agents de ce chat.
+
+- L'étiquette placée avant le modèle indique d'où vient ce modèle. **Override** (remplacement) est le **Model override** (modèle de remplacement) propre à l'agent. **Inherited** (hérité) est le modèle de la tâche **Agents** dans **Connections** (connexions), ou le modèle du chat. **Chat override** (remplacement propre au chat) est un modèle choisi pour cet agent dans les réglages de ce chat.
+- **If it fails** (en cas d'échec) nomme le modèle prévu pour prendre le relais quand le modèle de l'agent échoue, ou **none** (aucun). Il affiche ce que tu as configuré, qui peut différer du modèle qui a répondu la dernière fois.
+- **Max output** (sortie maximale) est le nombre maximal de tokens (de petits morceaux de texte) que l'agent peut écrire dans une réponse. Quand le modèle en autorise moins, la ligne affiche ce nombre plus bas à côté de celui que tu as défini. **Context** (contexte) est le nombre de messages récents du chat que l'agent lit.
+- **Model: N/A** signale un agent dont le workflow ou le package choisit lui-même le modèle, comme **Gacha Forge**, ou un agent qui ne fait aucun appel au modèle, comme **3D Avatars**.
+- Un avertissement **Skipped** signifie que l'agent ne s'exécute pas tant que tu n'as pas corrigé son modèle.
+
+Quand le modèle d'un agent échoue et que son modèle **If it fails** prend le relais, un avis nomme les agents, le modèle qui a échoué avec son code d'erreur, et le modèle qui a pris le relais. **Fix** (corriger) ouvre **Connections**. **Agent settings** (réglages de l'agent) ouvre l'agent. Quand plusieurs agents partageaient la requête, **Agents panel** (panneau des agents) ouvre plutôt la liste.
+
 ## Surveiller le coût
 
 Chaque agent ajoute ses propres instructions, et souvent son propre appel au modèle. Quand c'est possible, Marinara regroupe en un seul appel les agents qui partagent une connexion.
 
-Au-dessus de la liste des agents, un indicateur estime les tokens (de petits morceaux de texte) et les appels supplémentaires par tour. Touche l'icône d'aide à côté pour plus de détails. Il passe à l'orange, avec une icône d'avertissement, quand la charge est lourde. Le coût réel est plus élevé, car l'historique du chat et les détails des personnages partent avec chaque appel.
+Au-dessus de la liste des agents, un indicateur estime les tokens et les appels supplémentaires par tour. Touche l'icône d'aide à côté pour plus de détails. Il passe à l'orange, avec une icône d'avertissement, quand la charge est lourde. Le coût réel est plus élevé, car l'historique du chat et les détails des personnages partent avec chaque appel.
 
 Si l'avertissement s'affiche, retire les agents dont tu n'as pas besoin ou bascule certains d'entre eux sur une connexion moins chère ou locale. Un **Reasoning Effort** (effort de raisonnement) enregistré sur une connexion s'applique aussi aux agents qui l'utilisent. Voir [Paramètres des agents](../prompts/generation-parameters.md#parameters-for-agents).
 

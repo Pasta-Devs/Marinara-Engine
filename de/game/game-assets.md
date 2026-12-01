@@ -137,13 +137,30 @@ Ein Game-Chat kann nur einen Teil deiner Asset-Ordner nutzen, etwa damit deine f
 
 Eine Leiste zeigt „All folders included“ oder wie viele Ordner ausgeschlossen sind. **Reset to all** (Alle wieder aufnehmen) nimmt wieder alles auf. Die Auswahl wird nur für diesen Chat gespeichert. Sie ändert, aus welchen Ordnern der Game Mode wählen darf, löscht oder versteckt aber keine Datei.
 
+<a id="match-assets-by-meaning"></a>
+
+## Assets nach Bedeutung zuordnen
+
+Der Game Mode und die **Sound Cues** (Sound-Cues) in Roleplay wählen ein Asset anhand der Wörter in seinen Ordner- und Dateinamen. Eine Anfrage nach „crackling fire“ verfehlt deshalb eine Datei namens `hearth.ogg`. **Match assets by meaning** (Assets nach Bedeutung zuordnen) vergleicht zusätzlich die Bedeutung. Dafür nutzt die Funktion Embeddings: Zahlen, die ein Modell aus Text erzeugt, sodass Texte über dasselbe Thema nah beieinanderliegende Zahlen bekommen. Das klappt bei Musik, Umgebungsgeräuschen, Soundeffekten und Hintergründen.
+
+**Bevor du anfängst:** Wähl in **Connections** (Verbindungen) ein Modell für die Aufgabe **Embeddings**, oder behalte **Marinara's own search** (Marinaras eigene Suche). Siehe [Embeddings](../connections/providers-reference.md#embeddings).
+
+1. Öffne **Settings** und wechsle zum Tab **Imports**.
+2. Schalte in **Game Assets** die Option **Match assets by meaning** ein.
+
+Die Einstellung ist anfangs aus. Schaltest du sie ein, vektorisiert Marinara jede Datei mit Musik, Umgebungsgeräuschen, Soundeffekten und Hintergründen, erzeugt also für jede Datei einmal die Zahlen. Bei einer großen Bibliothek dauert das eine Weile, und bis es fertig ist, nutzt eine Szene unter Umständen noch die Zuordnung nach Wörtern. Danach werden nur neue oder geänderte Dateien vektorisiert, etwa nach einem Upload oder nach **Rescan**. Wechselst du das Modell der Aufgabe **Embeddings**, vektorisiert Marinara die Bibliothek erneut.
+
+Marinara vergleicht eine Anfrage mit der Kategorie, den Ordnernamen, dem Dateinamen und den Ordnernotizen jedes Assets, bei einem generierten Sound auch mit seiner Beschreibung. Damit eine Datei gewählt wird, muss sie der Bedeutung nach nah genug liegen. Trifft das auf keine zu, entscheidet die Zuordnung nach Wörtern, wie bei ausgeschalteter Einstellung.
+
+Wenn es nicht funktioniert hat: Teste dein Embedding-Modell mit **Test embedding** (Embedding testen) in seinem Konto. **Marinara's own search** läuft weder in Lite-Builds noch unter Android. Wähl dort ein Embedding-Modell, sonst wird nur nach Wörtern zugeordnet.
+
 <a id="generated-sound-effects-and-music"></a>
 
 ## Generierte Soundeffekte und Musik
 
 Der Game Mode kann Soundeffekte und Musik über ein Konto vom Typ **Music & Sound Effects** (Musik und Soundeffekte) generieren. Wähle ElevenLabs, SunoAPI oder einen eigenen kompatiblen Server. Jeder neue Sound oder Titel nutzt dieses Dienstkonto. Mitgeliefertes Audio bleibt ohne Generierung verfügbar.
 
-**Bevor du anfängst:** Du brauchst ein Konto vom Typ **Music & Sound Effects**. Im Fenster **Add account** (Konto hinzufügen) gibt es keine Kachel dafür. Solche Konten entstehen durch ein Upgrade oder einen Import, mit **Import a backup** (Backup importieren) in **Connections** (Verbindungen). Siehe [Anbietereinrichtung und Grenzen](../connections/providers-reference.md#music--sound-effects).
+**Bevor du anfängst:** Du brauchst ein Konto vom Typ **Music & Sound Effects**. Im Fenster **Add account** (Konto hinzufügen) gibt es keine Kachel dafür. Solche Konten entstehen durch ein Upgrade oder einen Import, mit **Import a backup** (Backup importieren) in **Connections**. Siehe [Anbietereinrichtung und Grenzen](../connections/providers-reference.md#music--sound-effects).
 
 1. Öffne in **Connections** das Modell des Kontos mit **Edit model** (Modell bearbeiten).
 2. Wähle den Dienst, trag seinen Key ein und wähle die Modelle für Musik und Soundeffekte. SunoAPI-Musik braucht außerdem eine öffentliche HTTPS-Callback-URL. Ein eigener Server braucht seine Endpunktpfade.
@@ -163,7 +180,7 @@ Während des Spiels:
 - **Sound effects.** Nach GM-Zügen fordert Marinara beim Dienst kurze Geräusche an, die zur Szene passen.
 - **Music.** Marinara komponiert für jeden Ort, den die Party besucht, und für jede Art von Kampf, etwa einen Bosskampf, einen Instrumentaltitel von etwa zwei Minuten. Jeder Titel wird einmal erzeugt und wiederverwendet. Der Titel eines neuen Ortes beginnt erst bei einem späteren Szenenwechsel, damit die Musik nicht mitten in eine Szene hineinplatzt. Der Titel eines Kampfes wird eingeblendet, sobald er fertig ist.
 
-Generierte Sounds und Titel werden bei deinen Game-Assets gespeichert, damit derselbe Sound nicht zweimal erzeugt wird. Spielt **Music DJ** die Musik für das Spiel, generiert der Game Mode keine Musik.
+Generierte Sounds und Titel werden bei deinen Game-Assets gespeichert, damit derselbe Sound nicht zweimal erzeugt wird. Ein generierter Sound behält außerdem die Beschreibung, aus der er entstanden ist. Der Game Mode und die **Sound Cues** in Roleplay können ihn dann auch für eine spätere, anders formulierte Anfrage wählen. Spielt **Music DJ** die Musik für das Spiel, generiert der Game Mode keine Musik.
 
 ## Eigener Musikordner für den Music DJ
 

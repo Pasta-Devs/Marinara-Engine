@@ -147,6 +147,18 @@ La reproducción automática se dispara una sola vez, en la respuesta más recie
 
 En Roleplay, la preparación de voz empieza en cuanto se guarda la respuesta principal. Si un agente activo reescribe la respuesta, como Prose Guardian, Marinara espera al texto definitivo.
 
+<a id="roleplay-sound-cues"></a>
+
+### Señales de sonido en Roleplay
+
+Cuando Auto-play o **Speak** lee una respuesta de Roleplay, cada sonido de **Sound Cues** (Señales de sonido) se reproduce donde el personaje lo escribió, entre dos líneas habladas. Una línea con un sonido en medio se lee en dos partes, con el sonido entre ellas. La línea siguiente no espera a que termine el sonido.
+
+- Si un sonido todavía se está generando, la lectura lo espera hasta 20 segundos. Si falla, la lectura sigue sin él.
+- Con **Only read dialogues** activado, un sonido en una narración que no se lee se reproduce antes de la siguiente línea hablada.
+- Las respuestas antiguas no guardaron ningún lugar para sus sonidos, así que **Speak** las lee sin sonidos.
+
+Cuando nada lee la respuesta, cada sonido se reproduce en cuanto está listo.
+
 ### Filtros de texto e indicaciones de emoción
 
 Estos filtros se aplican a la reproducción manual y a la automática, incluidas la narración de Game y la identificación de hablantes en Roleplay. Los bloques de código se omiten de forma predeterminada. Los otros dos empiezan desactivados.
