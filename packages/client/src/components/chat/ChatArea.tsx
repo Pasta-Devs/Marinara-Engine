@@ -4455,10 +4455,7 @@ const LocalChatArea = memo(function LocalChatArea({
     />
   );
   const chatHelpMode = readChatHelpMode(chatMode);
-  const chatHelpOverlay =
-    chat && chatHelpMode ? (
-      <ChatHelpOverlay mode={chatHelpMode} activeChatId={chat.id} />
-    ) : null;
+  const chatHelpOverlay = chat && chatHelpMode ? <ChatHelpOverlay mode={chatHelpMode} activeChatId={chat.id} /> : null;
   const holdTip =
     chat && overhaulTouch && chatMode !== "game" ? (
       <HoldMessageTip armed={replyLandedChatId === chat.id} mode={chatMode} />

@@ -13939,7 +13939,9 @@ input.ov-edhead__title:not(#ov-x) {
   [data-tour="chat-modes"][data-fit="3"]
   [data-fit-part="label"]:has(+ [data-fit-part="short-label"]),
 :root[data-overhaul] [data-tour="chat-modes"]:is([data-fit="2"], [data-fit="3"]) [data-fit-part="count"],
-:root[data-overhaul] [data-tour="chat-modes"]:is([data-fit="1"], [data-fit="2"], [data-fit="3"]) [data-fit-part="icon"] {
+:root[data-overhaul]
+  [data-tour="chat-modes"]:is([data-fit="1"], [data-fit="2"], [data-fit="3"])
+  [data-fit-part="icon"] {
   display: none;
 }
 :root[data-overhaul] [data-tour="chat-modes"][data-fit="3"] [data-fit-part="short-label"] {

@@ -48,7 +48,8 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
   const activeName = activeCharacter
     ? parseCharacterDisplayData(activeCharacter).name
     : activePersonaId
-      ? ((personas ?? []) as Array<{ id: string; name: string }>).find((persona) => persona.id === activePersonaId)?.name
+      ? ((personas ?? []) as Array<{ id: string; name: string }>).find((persona) => persona.id === activePersonaId)
+          ?.name
       : undefined;
   const chatMode = (chat as unknown as { mode?: string } | null | undefined)?.mode;
   const offersLocalModel = useChatOffersLocalModel(chatMode === "game");

@@ -56,9 +56,21 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
     label: "ui.agents.agenteditor.maxOutputTokens",
     keywords: "chat.settings.find.keywords.maxTokens",
   },
-  { section: "advanced-parameters", label: "ui.ui.generationparametersfields.topP", keywords: "chat.settings.find.keywords.samplers" },
-  { section: "advanced-parameters", label: "ui.ui.generationparametersfields.topK", keywords: "chat.settings.find.keywords.samplers" },
-  { section: "advanced-parameters", label: "ui.ui.generationparametersfields.minP", keywords: "chat.settings.find.keywords.samplers" },
+  {
+    section: "advanced-parameters",
+    label: "ui.ui.generationparametersfields.topP",
+    keywords: "chat.settings.find.keywords.samplers",
+  },
+  {
+    section: "advanced-parameters",
+    label: "ui.ui.generationparametersfields.topK",
+    keywords: "chat.settings.find.keywords.samplers",
+  },
+  {
+    section: "advanced-parameters",
+    label: "ui.ui.generationparametersfields.minP",
+    keywords: "chat.settings.find.keywords.samplers",
+  },
   {
     section: "advanced-parameters",
     label: "ui.ui.generationparametersfields.frequency",
