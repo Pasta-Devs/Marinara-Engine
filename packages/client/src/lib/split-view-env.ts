@@ -30,14 +30,46 @@ function readSplitPane(): SplitPage | null {
 }
 
 /**
- * Below this width the second side switches to the touch layout, which fits a narrow side better than a
+ * Below this width a side of a split view switches to the touch layout, which fits a narrow side better than a
  * squeezed computer layout: the tablet look from 600 px, the phone look below that (minus the phone top bar,
  * so the side stays on its page).
  */
 export const SPLIT_PANE_PHONE_WIDTH = 900;
 
-/** Set inside the second side's frame: the page it opened on. Null in the main window. */
+/**
+ * A split's main side: whether it shows its page in its own frame next (useSplitMainFramed in
+ * components/overhaul/split-view.ts). `busyHere`: the window's page must stay (unsaved edits, a reply streaming,
+ * Chat settings open); `frameBusy`: the same for the frame's page; `ready`: the frame has loaded.
+ */
+export function nextSplitMainFramed(state: {
+  framed: boolean;
+  narrow: boolean;
+  busyHere: boolean;
+  frameBusy: boolean;
+  ready: boolean;
+}) {
+  const { framed, narrow, busyHere, frameBusy, ready } = state;
+  if (!framed) return narrow && !busyHere;
+  if (!narrow) return frameBusy;
+  // Something was started in the window's page while the frame was still loading: keep the window's page.
+  return ready || !busyHere;
+}
+
+/** Set inside a split view frame: the page it opened on. Null in the main window. */
 export const SPLIT_PANE: SplitPage | null = readSplitPane();
+
+/**
+ * Set inside the main side's frame. A split view's main side is a frame too while it is narrower than
+ * SPLIT_PANE_PHONE_WIDTH, so it takes the tablet or phone layout from its own width like the second side
+ * (owner decision #8). The main window keeps the top bar and the right sidebar, and they drive this frame.
+ */
+export const SPLIT_PANE_MAIN: boolean = (() => {
+  try {
+    return SPLIT_PANE !== null && new URLSearchParams(window.location.search).get("ovSplitMain") === "1";
+  } catch {
+    return false;
+  }
+})();
 
 /** Saved keys that say where a window is. The second side keeps these in memory. */
 export const SPLIT_PANE_PLACE_KEYS = new Set([

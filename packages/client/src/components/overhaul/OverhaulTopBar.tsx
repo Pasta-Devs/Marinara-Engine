@@ -90,7 +90,7 @@ import { discardParkedDraft, useEditorDraftOfferStore, useParkedDraftsStore } fr
 import { translate } from "../../localization/i18n";
 import { useTabScrollMemory } from "./use-tab-scroll-memory";
 import { markThingTried } from "../../lib/things-to-try-progress";
-import { splitDragProps } from "./split-view";
+import { splitDragProps, toggleChatSettingsInMainFrame, useSplitMainFrameStore } from "./split-view";
 import { ChatModeIcon } from "../chat/ChatModeIcon";
 import { goBackPlace, goForwardPlace, usePlaceHistory } from "./place-history";
 import { isApplePlatform } from "../../lib/command-center";
@@ -1052,7 +1052,12 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
 
   const activeChat = activeChatId ? chats.find((chat) => chat.id === activeChatId) : undefined;
   const chatOnScreen = current?.kind === "chat";
+  // A narrow split main side shows its chat in its own frame (SplitMainFrame): Chat settings opens there.
+  const mainFramed = useSplitMainFrameStore((s) => s.ready);
+  const mainFrameChatSettingsOpen = useSplitMainFrameStore((s) => s.chatSettingsOpen);
+  const chatSettingsOn = mainFramed ? mainFrameChatSettingsOpen : chatSettingsOpen;
   const toggleChatSettings = (button: HTMLButtonElement) => {
+    if (toggleChatSettingsInMainFrame()) return;
     void preloadChatSettingsDrawer();
     toggleChatSettingsWindow(button);
   };
@@ -1110,8 +1115,8 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
           {chatOnScreen && activeChat ? (
             <button
               type="button"
-              className={cn("ov-text-btn", chatSettingsOpen && "is-on")}
-              aria-expanded={chatSettingsOpen}
+              className={cn("ov-text-btn", chatSettingsOn && "is-on")}
+              aria-expanded={chatSettingsOn}
               data-window-opener={CHAT_SETTINGS_WINDOW_ID}
               onClick={(event) => toggleChatSettings(event.currentTarget)}
             >

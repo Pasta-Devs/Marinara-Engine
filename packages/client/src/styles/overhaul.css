@@ -14341,6 +14341,34 @@ input.ov-edhead__title:not(#ov-x) {
 .ov-split-pane.is-resizing .ov-split-pane__frame {
   pointer-events: none;
 }
+/* A narrow main side in its own frame (SplitMainFrame), over the window's page; hidden until it has loaded. */
+.ov-split-main {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--background);
+}
+.ov-split-main.is-loading {
+  visibility: hidden;
+  pointer-events: none;
+}
+.ov-split-main__frame {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+:root[data-ov-split-resizing] .ov-split-main__frame {
+  pointer-events: none;
+}
 .ov-split-pane__loading {
   position: absolute;
   inset: 0;
