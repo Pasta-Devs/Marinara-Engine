@@ -399,9 +399,11 @@ export function selectIllustratorNamedCast<T extends { name: string }>(
     const requested = normalizeReferenceName(requestedName);
     if (!requested) continue;
     const exact = characters.filter((character) => normalizeReferenceName(character.name) === requested);
-    const matches = exact.length
-      ? exact
+    const aliasMatches = exact.length
+      ? []
       : characters.filter((character) => illustratorCastNameMatches(requestedName, character.name, "character"));
+    // An alias naming two cards names neither, as in the resolver: "Raven" with "Raven Blackwood" and "Raven Night".
+    const matches = exact.length ? exact : aliasMatches.length === 1 ? aliasMatches : [];
     for (const match of matches) picked.add(match);
   }
   return {

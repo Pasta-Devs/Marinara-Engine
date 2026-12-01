@@ -732,6 +732,15 @@ assert.equal(
   // An exact card name wins over aliases, as in the reference resolver: "Raven" picks the card "Raven" alone.
   const exactFirst = selectIllustratorNamedCast(["raven"], [{ name: "Raven Blackwood" }, { name: "Raven" }], "Felix");
   assert.deepEqual(exactFirst, { characters: [{ name: "Raven" }], persona: false });
+  // An alias that names two cards names neither, as the reference pictures reject it.
+  assert.deepEqual(
+    selectIllustratorNamedCast(["Raven"], [{ name: "Raven Blackwood" }, { name: "Raven Night" }], null),
+    { characters: [], persona: false },
+  );
+  assert.deepEqual(
+    selectIllustratorNamedCast(["Raven Night"], [{ name: "Raven Blackwood" }, { name: "Raven Night" }], null),
+    { characters: [{ name: "Raven Night" }], persona: false },
+  );
 
   // A cast of names with no card (an NPC) leaves no appearance reference at all.
   const npcOnly = buildManualIllustratorCharacterPromptInstruction(castContext(["Old Tom"]), instruction, true) ?? "";
