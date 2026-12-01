@@ -54,7 +54,7 @@ See [Chat settings](chat-settings.md) for how to open the panel.
 1. Right-click the chat row and choose **Delete**. On a touch screen, swipe the row to the left, or press and hold it, and tap **Delete**.
 2. In the **Delete Chat** dialog, click **Delete**.
 
-Deleting is permanent. It also stops any reply still being written for that chat. To delete many at once, see [Selecting multiple chats](#selecting-multiple-chats).
+The chat leaves the list at once, and a **Deleted** message with **Undo** shows for a few seconds. **Undo** puts the chat back as it was (and opens it again if it was open). Once the message closes, the delete is permanent. It also stops any reply still being written for that chat. To delete many at once, see [Selecting multiple chats](#selecting-multiple-chats); a delete of several chats has no Undo.
 
 If the chat has several branches, the dialog says how many and gives two choices:
 
@@ -70,15 +70,15 @@ The app-wide setting **Confirm before deleting** controls these dialogs. It is o
 Folders group chats inside one mode tab.
 
 1. Open a tab that has at least one chat.
-2. Click **New folder** (the folder button at the top of the list). The folder is named **unnamed** (then **unnamed 2**, **unnamed 3**).
+2. Click **New folder** (the folder button at the top of the list). The new folder opens with its name box, filled with **unnamed** (then **unnamed 2**, **unnamed 3**). Type a name and press <kbd>Enter</kbd>.
 
 | To do this | Do this |
 | --- | --- |
 | Rename a folder | Double-click or double-tap it, or focus it and press <kbd>F2</kbd>. An empty name is ignored. |
 | Delete a folder | Click the trash button on the folder row. A **Delete Folder** dialog appears when the folder holds chats. The chats move to the top level and are not deleted. |
 | Reorder folders | Drag a folder up or down. The sort menu switches to **Custom**. |
-| Move a chat into a folder | Drag the chat row onto the folder. On a touch screen, press and hold the chat for about half a second first. |
-| Take a chat out of a folder | Drag it onto the empty area below the folders. |
+| Move a chat into a folder | Right-click the chat row and choose **Move to folder**, then the folder. Or drag the row onto the folder. On a touch screen, press and hold the chat, tap **Move to folder** and pick the folder. |
+| Take a chat out of a folder | **Move to folder → No folder**, or drag it onto the empty area below the folders. |
 
 With several chats selected, dragging one moves the whole selection. Chats outside folders are listed below the folders.
 
@@ -116,7 +116,8 @@ The list shows 40 chats at first and adds the next 40 as you scroll near the end
 To keep the app fast, the Chats list doesn't reload itself all the time:
 
 - It updates at once when you make, change or delete a chat on this device.
-- Changes from another device (a chat you started on your phone, say) show up when you come back to the app from another app or browser tab: the list refreshes once at that moment.
+- Changes from another device (a chat you started on your phone, say) show up when you come back to the app from another app or browser tab: the list refreshes once at that moment, and so do the open chat (its messages and settings, such as its background) and your settings and theme.
+- Switching to a chat's tab checks that chat's settings again, so a background changed elsewhere shows.
 - The server can't push changes to your device. If two devices are open side by side, switch away from the app and back to see the other one's changes.
 
 ## Selecting multiple chats
