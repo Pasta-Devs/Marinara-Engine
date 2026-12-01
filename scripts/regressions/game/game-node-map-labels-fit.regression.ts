@@ -40,7 +40,11 @@ assert.doesNotMatch(html, /<text[^>]*>Place d<\/text>/u, "an undiscovered place 
 const viewBox = /viewBox="([^"]+)"/u.exec(html)?.[1]?.split(" ").map(Number);
 assert.ok(viewBox, "the map draws an svg");
 assert.ok(viewBox[2]! >= viewBox[3]!, "a one-column map is widened to at least square");
-assert.match(html, /width:min\(100%, calc\(min\(52vh, 340px\) \* 1\.000\)\)/u, "at 100% or less the whole map fits its box");
+assert.match(
+  html,
+  /width:min\(100%, calc\(min\(52vh, 340px\) \* 1\.000\)\)/u,
+  "at 100% or less the whole map fits its box",
+);
 assert.doesNotMatch(html, /margin-inline/u, "no logical properties");
 
 assert.equal(nextMapZoom(0.75, -0.25), 0.5, "zoom out goes to half size");

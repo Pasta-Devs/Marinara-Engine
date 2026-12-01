@@ -43,7 +43,9 @@ const { renderToStaticMarkup } = requireClient("react-dom/server");
 // p9-03: the shared search field is the pill one.
 {
   const { SearchInput } = await import("../../../packages/client/src/components/ui/SearchInput.js");
-  const html: string = renderToStaticMarkup(React.createElement(SearchInput, { value: "", onChange() {}, label: "Find" }));
+  const html: string = renderToStaticMarkup(
+    React.createElement(SearchInput, { value: "", onChange() {}, label: "Find" }),
+  );
   assert.match(html, /class="[^"]*\bmari-search-field\b/u);
 }
 

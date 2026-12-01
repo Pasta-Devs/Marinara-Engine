@@ -12,7 +12,9 @@ export function unembeddedExportLorebooks<T extends LinkedLorebook>(
 ): { embeddable: number; linkOnly: T[] } {
   const linked =
     characterId && lorebooks
-      ? lorebooks.filter((lorebook) => lorebook.characterIds?.includes(characterId) && lorebook.id !== embeddedLorebookId)
+      ? lorebooks.filter(
+          (lorebook) => lorebook.characterIds?.includes(characterId) && lorebook.id !== embeddedLorebookId,
+        )
       : [];
   return {
     embeddable: linked.filter((lorebook) => lorebook.category === "character").length,

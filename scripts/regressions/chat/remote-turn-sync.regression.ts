@@ -60,7 +60,8 @@ assert.equal(newestMessageSignature(null), "");
     return new Response(JSON.stringify([serverNewest]), { headers: { "Content-Type": "application/json" } });
   }) as typeof fetch;
 
-  const { QueryClient } = await import("../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js");
+  const { QueryClient } =
+    await import("../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js");
   const { startRemoteTurnSync, chatKeys, REMOTE_TURN_SYNC_INTERVAL_MS } =
     await import("../../../packages/client/src/hooks/use-chats.js");
   const { useChatStore } = await import("../../../packages/client/src/stores/chat.store.js");

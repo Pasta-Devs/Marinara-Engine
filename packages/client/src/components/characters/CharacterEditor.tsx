@@ -1539,15 +1539,12 @@ export function CharacterEditor() {
       if (saved) loadedDataRef.current = { ...saved, extensions: { ...saved.extensions, fav: value } };
     };
     apply(next);
-    updateCharacter.mutate(
-      characterFavoriteUpdate(characterId, next),
-      {
-        onError: () => {
-          if (activeCharacterIdRef.current === characterId) apply(!next);
-          toast.error(localizeUi("ui.characters.charactereditor.favoriteSaveFailed"));
-        },
+    updateCharacter.mutate(characterFavoriteUpdate(characterId, next), {
+      onError: () => {
+        if (activeCharacterIdRef.current === characterId) apply(!next);
+        toast.error(localizeUi("ui.characters.charactereditor.favoriteSaveFailed"));
       },
-    );
+    });
   };
 
   const headerActions = (

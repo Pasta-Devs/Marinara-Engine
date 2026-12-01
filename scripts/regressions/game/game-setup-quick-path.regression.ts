@@ -13,7 +13,11 @@ const { gameSetupStartPersonaId } = await import("../../../packages/client/src/l
 
 const more = (openWhen: boolean) =>
   renderToStaticMarkup(
-    React.createElement(SetupMoreOptions, { summary: "Game, world", openWhen }, React.createElement("p", null, "folded")),
+    React.createElement(
+      SetupMoreOptions,
+      { summary: "Game, world", openWhen },
+      React.createElement("p", null, "folded"),
+    ),
   ) as string;
 assert.match(more(false), /aria-expanded="false"/u, "More options starts folded");
 assert.doesNotMatch(more(false), /folded/u, "its settings are hidden until asked for");

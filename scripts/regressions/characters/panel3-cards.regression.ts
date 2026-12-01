@@ -120,7 +120,10 @@ assert.ok(en["ui.layout.folderrow.rename"]);
     { id: "b", content: "short" },
   ];
   const saved = lorebookTokenTotal(entries, new Map());
-  const drafted = lorebookTokenTotal(entries, new Map([["a", { content: "a much longer unsaved draft of this entry" }]]));
+  const drafted = lorebookTokenTotal(
+    entries,
+    new Map([["a", { content: "a much longer unsaved draft of this entry" }]]),
+  );
   assert.ok(drafted > saved, "an unsaved draft changes the header's total");
 }
 

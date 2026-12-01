@@ -32,7 +32,11 @@ assert.equal(validateJson("{ nope", "game_setup").valid, false);
 const en = JSON.parse(
   readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
 ) as Record<string, string>;
-assert.match(en["ui.game.gamejsonrepairmodal.missingFields"] ?? "", /\{\{fields\}\}/u, "the dialog names the missing ones");
+assert.match(
+  en["ui.game.gamejsonrepairmodal.missingFields"] ?? "",
+  /\{\{fields\}\}/u,
+  "the dialog names the missing ones",
+);
 // The server rejects the same payload with the same list.
 const { validateGameSetupPayload } = await import("../../../packages/server/src/routes/game.routes.js");
 assert.match(validateGameSetupPayload({ storyArc: "a" }) ?? "", /missing: worldOverview, plotTwists, startingNpcs\./u);
