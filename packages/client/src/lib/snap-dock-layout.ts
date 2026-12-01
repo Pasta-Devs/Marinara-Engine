@@ -18,6 +18,8 @@ export type DockSide = "left" | "right";
 export interface FloatDock {
   side: DockSide;
   width: number;
+  /** Its narrowest (FloatLimits.minWidth): what the app's middle may squeeze it to (middleDockCap, #10024). */
+  min?: number;
 }
 
 /** Every window docked right now, by id (`ui.store` `floatDocks`). */
@@ -96,20 +98,24 @@ export function clampFloatRect(rect: FloatRect, view: FloatView, limits: FloatLi
  * Prof. Mari, first, always keeps half the screen; a second dock gets half of the rest, so the app keeps room. By
  * rank, not by "every other dock", so two docks never shrink each other back and forth.
  */
-function maxDockWidth(view: FloatView, taken: number): number {
-  return Math.floor(Math.max(0, view.width - taken) / 2);
+function maxDockWidth(view: FloatView, taken: number, cap = Infinity): number {
+  return Math.min(Math.floor(Math.max(0, view.width - taken) / 2), cap);
 }
 
-/** A side dock's width: the saved one (or the default), at least the minimum and at most maxDockWidth. */
+/**
+ * A side dock's width: the saved one (or the default), at least the minimum and at most maxDockWidth. `cap` is what
+ * the app's middle leaves it (middleDockCap).
+ */
 export function floatDockWidth(
   saved: number | null,
   view: FloatView,
   remPx: number,
   limits: FloatLimits,
   taken = 0,
+  cap = Infinity,
 ): number {
   const width = saved ?? DOCK_DEFAULT_REM * remPx;
-  const max = maxDockWidth(view, taken);
+  const max = maxDockWidth(view, taken, cap);
   return Math.round(clamp(width, Math.min(limits.minWidth, max), max));
 }
 
@@ -139,8 +145,9 @@ export function resizeFloatDock(
   view: FloatView,
   limits: FloatLimits,
   taken = 0,
+  cap = Infinity,
 ): number {
-  const max = maxDockWidth(view, taken);
+  const max = maxDockWidth(view, taken, cap);
   return Math.round(clamp(side === "left" ? start + dx : start - dx, Math.min(limits.minWidth, max), max));
 }
 
@@ -306,4 +313,83 @@ export function withSidebarRoom(room: DockRoom, sidebar: { side: DockSide; width
 /** The top zone fills the space between the other windows' docks, below the top bar. */
 export function areaMaxRect(view: FloatView, room: DockRoom): FloatRect {
   return shift(snapZoneRect("max", areaView(view, room), 0), room.left);
+}
+
+/*
+ * The app's middle (#10024): the docks and the open sidebar leave it at least the top bar's whole row, so its buttons
+ * never get cut off. Docks give way in the order they docked: Prof. Mari (FLOAT_DOCK_ORDER) first, then the registry's
+ * own order, in which a dock that leaves and comes back goes last. The first ones keep their width, the later ones
+ * shrink to their minimum, and when even that does not fit, the last one docked leaves (dockToLeave).
+ */
+
+/**
+ * What the docks may take between them: the screen less the open sidebar and what the middle needs. `need` 0 (the top
+ * bar is hidden or not measured yet) turns the guard off.
+ */
+export function middleSpare(viewWidth: number, sidebarWidth: number, need: number): number {
+  return need > 0 ? Math.max(0, viewWidth - sidebarWidth - need) : Infinity;
+}
+
+const listed = (id: string) => dockRank(id) < FLOAT_DOCK_ORDER.length;
+
+/** The docks in the order they keep their room, window `id` added last when it is not docked yet. */
+function dockKeepOrder(docks: FloatDocks, id?: string): string[] {
+  const ids = Object.keys(docks);
+  const order = [
+    ...ids.filter(listed).sort((a, b) => dockRank(a) - dockRank(b)),
+    ...ids.filter((other) => !listed(other)),
+  ];
+  if (id !== undefined && !order.includes(id)) order.push(id);
+  return order;
+}
+
+const minOf = (docks: FloatDocks, id: string, own: number) => (docks[id] ? (docks[id].min ?? 0) : own);
+
+/**
+ * Window `id`'s widest as a side dock, so the middle keeps its room: the docks before it at their width, the ones after
+ * it at their minimum. Never under its own minimum `min` (it leaves instead, dockToLeave).
+ */
+export function middleDockCap(docks: FloatDocks, id: string, min: number, spare: number): number {
+  if (spare === Infinity) return Infinity;
+  const order = dockKeepOrder(docks, id);
+  const mine = order.indexOf(id);
+  const before = order.slice(0, mine).reduce((total, other) => total + docks[other]!.width, 0);
+  const after = order.slice(mine + 1).reduce((total, other) => total + minOf(docks, other, 0), 0);
+  return Math.max(min, Math.floor(spare - before - after));
+}
+
+/** Its widest while its inner edge is dragged: what every other dock leaves as it is now, so nothing else moves. */
+export function middleResizeCap(docks: FloatDocks, id: string, min: number, spare: number): number {
+  if (spare === Infinity) return Infinity;
+  const others = Object.entries(docks).reduce((total, [other, dock]) => (other === id ? total : total + dock.width), 0);
+  return Math.max(min, Math.floor(spare - others));
+}
+
+/**
+ * The docks a drop at `side` would leave: a panel takes its side from another panel (one panel per side, Prof. Mari
+ * excepted), so that one is not counted.
+ */
+export function docksAfterDrop(docks: FloatDocks, id: string, side: DockSide): FloatDocks {
+  if (listed(id)) return docks;
+  return Object.fromEntries(
+    Object.entries(docks).filter(([other, dock]) => other !== id && (listed(other) || dock.side !== side)),
+  );
+}
+
+/** Whether window `id` fits as a side dock at `side` with every other dock at its minimum: else that edge stays dark. */
+export function dockDropFits(docks: FloatDocks, id: string, side: DockSide, min: number, spare: number): boolean {
+  const others = docksAfterDrop(docks, id, side);
+  const taken = Object.entries(others).reduce(
+    (total, [other, dock]) => (other === id ? total : total + (dock.min ?? 0)),
+    0,
+  );
+  return taken + min <= spare;
+}
+
+/** The dock that leaves when the docks no longer fit at their minimum: the last one docked, never Prof. Mari. */
+export function dockToLeave(docks: FloatDocks, spare: number): string | null {
+  const order = dockKeepOrder(docks);
+  const needed = order.reduce((total, id) => total + (docks[id]!.min ?? 0), 0);
+  if (needed <= spare) return null;
+  return order.findLast((id) => !listed(id)) ?? null;
 }

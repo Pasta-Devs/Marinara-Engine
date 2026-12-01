@@ -856,6 +856,11 @@ export interface UIState {
    */
   floatDocks: FloatDocks;
   /**
+   * Transient: the width the top bar needs for its whole row (Home and the panel buttons), measured by TopBar; 0 while
+   * it is hidden or not measured. The docks leave the app's middle at least this much (middleSpare, #10024).
+   */
+  topbarNeed: number;
+  /**
    * Desktop: where each panel opens, in the one sidebar or as a floating window like Prof. Mari's, and where that
    * window was left (#10004, #10021). A panel's Float button sets it; Dock back resets it. Narrower than 1024px a
    * panel always opens in the sidebar. A panel with no entry opens in the sidebar. This device only.
@@ -1499,6 +1504,7 @@ export interface UIState {
   setMariFloatDockWidth: (width: number | null) => void;
   /** Publishes (or clears, with null) where window `id` is docked, for AppShell to make room (#10004). */
   setFloatDock: (id: string, dock: FloatDock | null) => void;
+  setTopbarNeed: (width: number) => void;
   /** "float" lifts a panel out of the sidebar into its window (at `rect`, the sidebar's own, the first time). */
   setPanelPresentation: (id: FloatPanelId, presentation: PanelPresentation, rect?: FloatRect | null) => void;
   setPanelFloatOpen: (id: FloatPanelId, open: boolean) => void;
@@ -2778,6 +2784,7 @@ export const useUIStore = create<UIState>()(
         mariFloatZone: null,
         mariFloatDockWidth: null,
         floatDocks: {},
+        topbarNeed: 0,
         panelFloats: {},
         panelFloatOpen: {},
         floatInUse: null,
@@ -3318,12 +3325,16 @@ export const useUIStore = create<UIState>()(
         setFloatDock: (id, dock) =>
           set((state) => {
             const current = state.floatDocks[id];
-            if (dock ? current?.side === dock.side && current.width === dock.width : !current) return state;
+            if (
+              dock ? current?.side === dock.side && current.width === dock.width && current.min === dock.min : !current
+            )
+              return state;
             const floatDocks = { ...state.floatDocks };
             if (dock) floatDocks[id] = dock;
             else delete floatDocks[id];
             return { floatDocks };
           }),
+        setTopbarNeed: (width) => set((state) => (state.topbarNeed === width ? state : { topbarNeed: width })),
         setMariCompanionDocked: (docked) => set({ mariCompanionDocked: docked }),
         setMariCompanionWidthRem: (width) => set({ mariCompanionWidthRem: normalizeMariCompanionWidthRem(width) }),
         setMariCompanionRoot: (root) => set({ mariCompanionRoot: root }),
