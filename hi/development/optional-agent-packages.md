@@ -1112,6 +1112,16 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 पुराने Engine इस विकल्प को अनदेखा करते हैं, इसलिए पैकेज इसे हमेशा दे सकता है। जब पैकेज इस पर निर्भर हो, तब 1.815 घोषित करें।
 
+### Capability API 1.838: पर्सोना रिकॉर्ड में कार्ड भी रहता है
+
+`runtime.resources.listPersonas()` और `createPersona()` पर्सोना को उसी तरह लौटाते हैं जैसे `listCharacters()` कैरेक्टर को:
+
+- `data` पर्सोना का लिखा हुआ कार्ड है (एक CharacterData ऑब्जेक्ट)। नाम, विवरण, व्यक्तित्व, परिदृश्य, उदाहरण संवाद और टैग उसके सबसे ऊपरी स्तर पर रहते हैं; बैकस्टोरी, दिखावट, About Me, रंग, इमेज की दिखावट और स्टेटस बार (`personaStats`) `data.extensions` में रहते हैं।
+- `comment`, `avatarPath`, `isActive` (सेव किया हुआ टेक्स्ट `"true"` / `"false"`), `createdAt` और `updatedAt` रिकॉर्ड पर रहते हैं।
+- `data.avatarPath` रिकॉर्ड के `avatarPath` को दोहराता है, ताकि जो पैकेज अब भी पुरानी सपाट पंक्ति पढ़ता है, उसे पोर्ट्रेट का असली पाथ मिलता रहे। यह संगतता के लिए रखी गई कॉपी है, कार्ड का हिस्सा नहीं: `avatarPath` रिकॉर्ड से पढ़ें।
+
+1.838 से पहले `data` सपाट पर्सोना पंक्ति थी (`data.appearance`, JSON टेक्स्ट के रूप में `data.tags`)। दोनों रूप पढ़ें, रिकॉर्ड की फ़ील्ड और `data.extensions.<key>` को पहले रखते हुए, ताकि पैकेज का एक ही वर्ज़न पुराने और नए Engine दोनों पर चले। लिखने वाली कॉल (`createPersona`, `updatePersona`) पहले जैसी ही फ़ील्ड लेती हैं।
+
 <a id="capability-api-1835-prepare-voice-clips-ahead"></a>
 
 ### Capability API 1.835: वॉइस क्लिप पहले से तैयार करना

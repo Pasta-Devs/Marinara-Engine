@@ -109,7 +109,7 @@ Creator's Notes **Characters** में हर कार्ड के नीच
 
 दोनों **Compatible** फ़ॉर्मैट खाली न होने वाली **Backstory** और **Appearance** फ़ील्ड को स्टैंडर्ड **Description** के आखिर में जोड़ देते हैं, ताकि दूसरे ऐप में भी यह जानकारी बनी रहे। आपका सेव किया हुआ कार्ड नहीं बदलता।
 
-कार्ड की [इंटरैक्टिव ऑनबोर्डिंग](interactive-onboarding.md) **Marinara Native** और **Compatible PNG Card** में बनी रहती है, इसलिए जब कोई उस कार्ड को Marinara में इंपोर्ट करता है, तब भी कार्ड अपने सवाल पूछता है। **Compatible JSON** इसे छोड़ देता है।
+कार्ड का [Player Setup](interactive-onboarding.md) **Marinara Native** और **Compatible PNG Card** में बनी रहती है, इसलिए जब कोई उस कार्ड को Marinara में इंपोर्ट करता है, तब भी कार्ड अपने सवाल पूछता है। **Compatible JSON** इसे छोड़ देता है।
 
 ## एक साथ कई कैरेक्टर एक्सपोर्ट करना
 
