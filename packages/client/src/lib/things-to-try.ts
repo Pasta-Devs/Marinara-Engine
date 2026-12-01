@@ -624,6 +624,21 @@ export function rankTrails(modes: ChatModeCounts | null, hotTrail: DiscoveryTrai
 }
 
 /**
+ * Core tasks a person no longer needs once they have done what the task was a way to (panel p1-14): with a
+ * character of their own made (P1), "Find a character" is no longer where to start, and someone already chatting
+ * here is past "Coming from SillyTavern?". They stay in See all, still to try; they just stop being suggested.
+ */
+const CORE_COVERED_BY: Partial<Record<string, readonly string[]>> = {
+  P2: ["P1"],
+  C12: ["C2", "C3", "C4"],
+};
+
+/** Whether a core task is still worth suggesting to this person. */
+export function coreTaskNeeded(task: ThingsToTryTask, done: ReadonlySet<string>): boolean {
+  return !(CORE_COVERED_BY[task.id] ?? []).some((id) => done.has(id));
+}
+
+/**
  * The next tasks to show: unlocked, not done, not skipped. Core's open tasks come first, since they are what a
  * new person needs; then one from each trail in rank order, then a second pass, so the list mixes trails
  * instead of draining one.
@@ -635,7 +650,9 @@ export function pickNextTasks(
   count = 3,
 ): ThingsToTryTask[] {
   const open = (task: ThingsToTryTask) => !done.has(task.id) && !skipped.has(task.id) && isTaskUnlocked(task, done);
-  const picked: ThingsToTryTask[] = THINGS_TO_TRY_TASKS.filter((task) => task.trail === "core" && open(task)).slice(
+  const picked: ThingsToTryTask[] = THINGS_TO_TRY_TASKS.filter(
+    (task) => task.trail === "core" && open(task) && coreTaskNeeded(task, done),
+  ).slice(
     0,
     count,
   );

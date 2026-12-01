@@ -9975,6 +9975,7 @@
   "thingsToTry.partLayout": "Only in this layout",
   "thingsToTry.seeAll": "See all",
   "thingsToTry.seeAllCount": "See all ({{done}}/{{total}})",
+  "thingsToTry.seeAllCore": "See all ({{done}}/{{total}} to start)",
   "thingsToTry.showMe": "Show me",
   "thingsToTry.showMeHint": "Show me where",
   "thingsToTry.showMeNamed": "Show me: {{task}}",

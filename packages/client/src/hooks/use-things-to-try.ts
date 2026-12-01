@@ -6,7 +6,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { explorerAchievementEvent, type DiscoveryProgressResponse } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
-import { finishedTrails, pickNextTasks, rankTrails, THINGS_TO_TRY_TASKS } from "../lib/things-to-try";
+import { coreTaskNeeded, finishedTrails, pickNextTasks, rankTrails, THINGS_TO_TRY_TASKS } from "../lib/things-to-try";
 import {
   hotTrail,
   markExplorerSent,
@@ -19,6 +19,8 @@ import { appDoneThings, watchThingsToTry } from "../lib/things-to-try-watch";
 import { achievementKeys, trackAchievementEvent } from "./use-achievements";
 
 export const discoveryKeys = { progress: ["discovery", "progress"] as const };
+
+const CORE_TASKS = THINGS_TO_TRY_TASKS.filter((task) => task.trail === "core" && !task.optional);
 
 let watchingSaves = false;
 /**
@@ -83,6 +85,11 @@ export function useThingsToTry(enabled = true) {
   const trails = useMemo(() => rankTrails(query.data?.modes ?? null, hotTrail(state)), [query.data?.modes, state]);
   const next = useMemo(() => pickNextTasks(done, skipped, trails), [done, skipped, trails]);
   const finished = useMemo(() => finishedTrails(done), [done]);
+  // Core tasks done, or no longer needed because what they lead to is done.
+  const coreSettled = useMemo(
+    () => CORE_TASKS.filter((task) => done.has(task.id) || !coreTaskNeeded(task, done)),
+    [done],
+  );
 
   // Each finished trail unlocks its Explorer achievement once.
   useEffect(() => {
@@ -109,5 +116,9 @@ export function useThingsToTry(enabled = true) {
     modes: query.data?.modes ?? null,
     doneCount: THINGS_TO_TRY_TASKS.filter((task) => done.has(task.id)).length,
     total: THINGS_TO_TRY_TASKS.length,
+    /** The core trail ("start here"), which a new person is counted against until it is finished (p1-14). */
+    coreDoneCount: coreSettled.length,
+    coreTotal: CORE_TASKS.length,
+    coreFinished: coreSettled.length === CORE_TASKS.length,
   };
 }
