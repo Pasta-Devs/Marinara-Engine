@@ -169,6 +169,10 @@ assert.equal(lorebooks().zone, "right", "a closed panel keeps its saved zone unt
 ui().vacatePanelFloatZone("characters", "max");
 assert.equal(characters().zone, "right", "another zone leaves the others alone");
 
+assert.equal(selectFloatZIndex(ui(), "characters", 70), 64, "docked, it sits below every free window (#10047)");
+useUIStore.setState((s) => ({
+  panelFloats: { ...s.panelFloats, characters: { ...s.panelFloats.characters!, zone: null } },
+}));
 ui().setFloatInUse("presets", true);
 ui().setFloatInUse("characters", true);
 assert.equal(selectFloatZIndex(ui(), "characters", 70), 70, "the last one used is in front");

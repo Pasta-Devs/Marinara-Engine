@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type R
 import type { ResizeEdge } from "../../lib/floating-window-layout";
 import {
   areaMaxRect,
-  areaZoneAt,
-  clampFloatRectIn,
+  clampFloatRect,
   dockDropFits,
   docksAfterDrop,
+  docksSqueezedBy,
   docksOnSide,
   dockToLeave,
   earlierDocksWidth,
@@ -16,8 +16,9 @@ import {
   otherDocksRoom,
   outsideDockWidth,
   resizeFloatDock,
-  resizeFloatRectIn,
+  resizeFloatRect,
   SNAP_EDGE_PX,
+  snapZoneAt,
   snapZoneRect,
   unsnapFloatRect,
   withSidebarRoom,
@@ -234,6 +235,11 @@ const readDockContext = (dockId: string, zone: SnapZone | null, min: number) => 
   return dockContext(state.floatDocks, dockId, zone, sidebar, spare, min);
 };
 
+/** How far a docked panel moves in while Prof. Mari hovers its edge: she will squeeze in outside it (#10047). */
+const SQUEEZE_NUDGE_REM = 1.5;
+
+const dockHost = (id: string) => document.querySelector<HTMLElement>(`[data-float-dock-id="${CSS.escape(id)}"]`);
+
 /** The hosts of the windows docked further in on a side than this one: they sit against its width. */
 const followerHosts = (dockId: string, side: "left" | "right"): HTMLElement[] => {
   const onSide = docksOnSide(useUIStore.getState().floatDocks, side);
@@ -301,9 +307,9 @@ export function useSnapFloat({
         floatDockWidth(at.dockWidth, atView, remPx, limits, docks.taken, docks.cap),
         docks.outside,
       );
-    // Free, it stays out of the other docks: never behind a docked Prof. Mari. Clamped when drawn, not saved, so it
-    // gets its place back when she leaves.
-    return clampFloatRectIn(at.rect ?? startRect(atView, remPx), atView, docks.room, limits);
+    // Free, it floats over the docks, like over the sidebar (#10047): only the screen bounds it. Clamped when drawn,
+    // not saved, so a window left off screen by a smaller screen gets its place back.
+    return clampFloatRect(at.rect ?? startRect(atView, remPx), atView, limits);
   };
   const room = { left: roomLeft, right: roomRight };
   const drawn = drawnRect(place, view, {
@@ -484,7 +490,7 @@ export function useSnapFloat({
     const remPx = floatRemPx();
     const at = readPlace();
     // Other windows do not dock or leave while this one moves; only its own dock changes, and it is not counted.
-    const { room, taken: takenAtStart } = readDockContext(dockId, null, limits.minWidth);
+    const { taken: takenAtStart } = readDockContext(dockId, null, limits.minWidth);
     const startX = event.clientX;
     const startY = event.clientY;
     const panel = tearOff?.panelRef.current ?? null;
@@ -498,10 +504,9 @@ export function useSnapFloat({
     // A snapped (or torn-off) window leaves its place at its free size, still under the pointer.
     const origin =
       at.zone || tearing
-        ? clampFloatRectIn(
+        ? clampFloatRect(
             unsnapFloatRect(at.rect ?? startRect(view, remPx), start, { x: startX, y: startY }),
             view,
-            room,
             limits,
           )
         : start;
@@ -524,6 +529,25 @@ export function useSnapFloat({
     };
     let target: SnapZone | null = null;
     let moved = false;
+    // The docked panels nudged in while this window hovers their edge to squeeze in outside them (docksSqueezedBy).
+    let squeezed: { hosts: HTMLElement[]; key: string } = { hosts: [], key: "" };
+    const squeeze = (ids: string[], side: DockSide | null) => {
+      const key = side ? `${side}:${ids.join(",")}` : "";
+      if (key === squeezed.key) return;
+      const glide = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      for (const host of squeezed.hosts) host.style.removeProperty("translate");
+      const hosts = side ? ids.map(dockHost).filter((host): host is HTMLElement => host !== null) : [];
+      const by = SQUEEZE_NUDGE_REM * remPx * (side === "left" ? 1 : -1);
+      for (const host of hosts) {
+        if (glide) host.style.transition = `translate ${SETTLE_MS}ms ease-out`;
+        host.style.setProperty("translate", `${by}px 0`);
+      }
+      const left = squeezed.hosts.filter((host) => !hosts.includes(host));
+      window.setTimeout(() => {
+        for (const host of left) if (!host.style.translate) host.style.removeProperty("transition");
+      }, SETTLE_MS);
+      squeezed = { hosts, key };
+    };
     // The top zone arms once the pointer has been below its band (snapZoneAt).
     let topArmed = startY > SNAP_EDGE_PX;
     track(
@@ -559,8 +583,8 @@ export function useSnapFloat({
         }
         moved = true;
         if (move.clientY > SNAP_EDGE_PX) topArmed = true;
-        // The other docks' inner edges are its snap edges, and it never slides behind them.
-        target = areaZoneAt(move.clientX, move.clientY, view, room, topArmed);
+        // The side zones are at the screen edge, docks or not: a window floats over the docks (#10047).
+        target = snapZoneAt(move.clientX, move.clientY, view, topArmed);
         const claimed = target ? (zoneTarget?.preview(target, { tornOff: tearing }) ?? null) : null;
         // Read now: a tear-off closes the sidebar mid-drag, and the outline must match where it lands.
         const here = readDockContext(dockId, target, limits.minWidth);
@@ -569,7 +593,12 @@ export function useSnapFloat({
         const side = target === "left" || target === "right" ? target : null;
         const docksThen = side ? docksAfterDrop(readDocks(), dockId, side) : {};
         if (side && !claimed && !dockDropFits(docksThen, dockId, side, limits.minWidth, here.spare)) target = null;
-        const next = clampFloatRectIn({ ...origin, left: origin.left + dx, top: origin.top + dy }, view, room, limits);
+        // Prof. Mari keeps the edge: the panels docked there slide in a little, so the drop reads "beside", not "over".
+        squeeze(
+          target === "left" || target === "right" ? docksSqueezedBy(readDocks(), dockId, target) : [],
+          !claimed && (target === "left" || target === "right") ? target : null,
+        );
+        const next = clampFloatRect({ ...origin, left: origin.left + dx, top: origin.top + dy }, view, limits);
         // Outside a zone the hidden outline rides along with it, so the next zone grows out of its window.
         const zoneRect = !target
           ? next
@@ -593,6 +622,7 @@ export function useSnapFloat({
         return next;
       },
       (last) => {
+        squeeze([], null);
         // Torn off by mistake: let go back near where it tore from, in the same press, and it goes home, springing
         // from where it was let go as if it had never torn.
         if (tearing && tearOff?.onReattach && Math.hypot(pulled.x, pulled.y) < tearPx) {
@@ -636,6 +666,7 @@ export function useSnapFloat({
         }
       },
       () => {
+        squeeze([], null);
         // A cancelled drag out of a dock leaves it docked: the app gets its room back.
         const now = readPlace();
         if (moved && fromDock && activeRef.current && (now.zone === "left" || now.zone === "right")) {
@@ -739,11 +770,10 @@ export function useSnapFloat({
       );
       return;
     }
-    // Resizing a snapped window unsnaps it at the zone's rectangle.
-    const { room } = readDockContext(dockId, null, limits.minWidth);
+    // Resizing a snapped window unsnaps it at the zone's rectangle. Free, it can reach over the docks (#10047).
     track(
       event,
-      (move) => resizeFloatRectIn(start, edge, move.clientX - startX, move.clientY - startY, view, room, limits),
+      (move) => resizeFloatRect(start, edge, move.clientX - startX, move.clientY - startY, view, limits),
       (last) => setPlace(last, null),
     );
   };

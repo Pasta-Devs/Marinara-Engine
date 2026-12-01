@@ -6,6 +6,7 @@ import {
   clampFloatRectIn,
   dockDropFits,
   docksAfterDrop,
+  docksSqueezedBy,
   docksOnSide,
   dockToLeave,
   earlierDocksWidth,
@@ -187,6 +188,18 @@ const limits = { minWidth: 400, minHeight: 300 };
   assert.equal(middleDockCap({ mari: docks.mari! }, "mari", 360, 300), 300, "Mari never leaves, so she gets narrower");
   assert.equal(middleResizeCap({ mari: docks.mari! }, "mari", 360, 300), 300, "and stays narrower while resized");
   assert.equal(middleResizeCap(docks, "characters", 320, 500), 320, "a panel's resize keeps its minimum");
+}
+
+// 9. #10047: Prof. Mari at an edge squeezes in outside the panel docked there; a panel replaces it instead.
+{
+  const docks: FloatDocks = {
+    characters: { side: "right", width: 400, min: 320 },
+    lorebooks: { side: "left", width: 380 },
+  };
+  assert.deepEqual(docksSqueezedBy(docks, "mari", "right"), ["characters"]);
+  assert.deepEqual(docksSqueezedBy(docks, "mari", "left"), ["lorebooks"]);
+  assert.deepEqual(docksSqueezedBy(docks, "presets", "right"), [], "a panel squeezes no one: it swaps");
+  assert.deepEqual(docksSqueezedBy({ mari: { side: "right", width: 450 } }, "mari", "right"), [], "not herself");
 }
 
 console.log("snap-dock-layout regression passed");

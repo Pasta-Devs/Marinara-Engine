@@ -378,6 +378,18 @@ export function docksAfterDrop(docks: FloatDocks, id: string, side: DockSide): F
   );
 }
 
+/**
+ * The docks at `side` that window `id` would squeeze in outside of instead of replacing (#10047): Prof. Mari keeps
+ * the screen edge, so the panels there move in for her. A panel replaces the panel there (docksAfterDrop) and squeezes
+ * no one.
+ */
+export function docksSqueezedBy(docks: FloatDocks, id: string, side: DockSide): string[] {
+  if (!listed(id)) return [];
+  return docksOnSide(docks, side)
+    .map((dock) => dock.id)
+    .filter((other) => other !== id && !listed(other));
+}
+
 /** Whether window `id` fits as a side dock at `side` with every other dock at its minimum: else that edge stays dark. */
 export function dockDropFits(docks: FloatDocks, id: string, side: DockSide, min: number, spare: number): boolean {
   const others = docksAfterDrop(docks, id, side);
