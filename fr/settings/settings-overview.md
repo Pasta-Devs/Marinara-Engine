@@ -61,6 +61,30 @@ Le panneau a six onglets. Chaque onglet a ses propres sections.
 - **Storage Optimization**
 - **Danger Zone**
 
+<a id="float-a-panel-beside-your-work-computer"></a>
+
+### Faire flotter un panneau à côté de ton travail (ordinateur)
+
+Settings, **Characters**, **Personas**, **Lorebooks** et **Presets** peuvent chacun flotter dans leur propre fenêtre. Tous fonctionnent de la même façon ; Settings sert ici d'exemple.
+
+Settings s'ouvre dans la barre latérale. Pour lui donner plus de place, clique sur **Float Settings** (faire flotter Paramètres) dans son en-tête (le bouton image dans l'image). Le bouton s'affiche quand la fenêtre de l'application fait au moins 1 024 pixels de large et que l'application n'est pas en disposition téléphone. La première fois, Settings s'ancre là où se trouvait la barre latérale ; fais glisser son en-tête pour le détacher en fenêtre.
+
+Tu peux aussi sortir Settings directement de la barre latérale : tire fermement sur son en-tête. Il résiste d'abord, puis se détache en fenêtre sous ton pointeur. Relâche avant qu'il se détache, et il revient à sa place. Détaché par erreur ? Ramène-le à l'endroit où tu as commencé à tirer et relâche, ou dépose-le sur le bord de la barre latérale : il retourne dans la barre latérale.
+
+Tu peux aussi sortir un panneau de son bouton dans la barre supérieure : appuie sur le bouton et tire fermement en t'en éloignant. Le bouton s'étire d'abord derrière ton pointeur, puis le panneau en sort sous forme de fenêtre sous ton pointeur, où qu'il ait été avant, et tu peux le déposer sur un bord pour l'ancrer. Un geste rapide doit aller plus loin, pour qu'effleurer la barre supérieure ne sorte pas un panneau. Un clic sur le bouton ouvre et ferme toujours le panneau. Tu as changé d'avis ? Dépose la fenêtre sur son bouton, tout de suite ou plus tard tant qu'elle est ouverte : un panneau fermé se referme, et un panneau venu de la barre latérale y retourne. Un panneau qui flottait déjà va dans la barre latérale.
+
+- Fais glisser son en-tête pour le déplacer. Fais glisser un bord ou un coin pour le redimensionner. Une fenêtre flottante passe par-dessus les panneaux ancrés, comme par-dessus la barre latérale.
+- Pendant que tu fais glisser un panneau, son propre bouton dans la barre supérieure s'illumine. Approche le pointeur de ce bouton : il brille plus fort et se trémousse (avec la réduction des animations activée, il brille seulement plus fort). Relâche là, et le panneau retourne dans la barre latérale. Un panneau que tu as sorti de ce bouton revient plutôt comme décrit plus haut. Si tu commences à faire glisser juste à côté de ce bouton, éloigne-toi d'abord de lui.
+- Dépose-le sur le bord gauche ou droit de l'écran pour l'y ancrer : l'application lui fait de la place. Fais glisser son bord intérieur pour changer sa largeur. Dépose-le sur le bord supérieur pour qu'il occupe l'écran sous la barre supérieure, jusqu'à la barre latérale tant qu'elle est ouverte. Fais glisser son bord par-dessus la barre latérale si tu veux l'agrandir. Un contour montre où il va se placer. Les bords sont ceux de l'écran, même avec des panneaux ancrés dessus. Si [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer) est ancrée du même côté, elle garde le bord et Settings s'ancre à côté d'elle.
+- Une fenêtre large affiche les six onglets sur une seule rangée et les sections sur deux colonnes. Les listes de Characters, Personas, Lorebooks et Presets affichent leurs lignes sur deux colonnes, et sur trois dans une fenêtre très large.
+- Plusieurs panneaux peuvent flotter en même temps. Clique sur une fenêtre pour la mettre au premier plan. Les panneaux ancrés restent sous les fenêtres flottantes. Prof. Mari fait exception : ancrée, elle reste au-dessus d'elles.
+- Chaque bord de l'écran porte un seul panneau. Dépose un panneau sur un bord déjà occupé par un autre, ou ouvre un panneau qui y était ancré, et l'autre panneau glisse hors du bord dans sa propre fenêtre. Prof. Mari garde son bord : un panneau s'ancre à côté d'elle.
+- Les fenêtres ancrées laissent toujours de la place pour chaque bouton de la barre supérieure. Une fenêtre ancrée cesse de s'élargir à cet endroit, et un bord sans place reste sombre : la fenêtre reste là où tu l'as relâchée. Si la place devient plus tard trop petite pour les fenêtres ancrées, même à leur largeur minimale (une fenêtre d'application plus petite, ou la barre latérale s'ouvre), le dernier panneau ancré glisse hors du bord dans sa propre fenêtre.
+- L'icône d'engrenage et chaque lien vers Settings ouvrent la fenêtre flottante, là où tu l'as laissée. Les boutons des autres panneaux dans la barre supérieure font de même. Appuie sur <kbd>Esc</kbd> dans la fenêtre, ou clique sur **X**, pour la fermer. Dans un champ de texte qui contient du texte, <kbd>Esc</kbd> reste au champ : clique sur **X**, ou quitte d'abord le champ.
+- Clique sur **Dock Settings back into the sidebar** (réancrer Settings dans la barre latérale), le même bouton, pour le remettre dans la barre latérale. **Reset Appearance** (réinitialiser l'apparence ; dans **Settings → Appearance**) le fait pour tous les panneaux.
+- Flotter et s'ancrer conservent ta place : la recherche, les dossiers ouverts et la position de défilement restent comme avant.
+- Dans une fenêtre de moins de 1 024 pixels de large, ou quand l'application utilise sa disposition téléphone, les panneaux s'ouvrent dans la barre latérale. Ils flottent de nouveau quand la fenêtre refait au moins 1 024 pixels de large et que l'application n'est plus en disposition téléphone.
+
 ## L'onglet General
 
 Chaque section de l'onglet **General** est dans **Settings → General**.

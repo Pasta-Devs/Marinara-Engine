@@ -46,6 +46,10 @@ Le panneau comporte quatre onglets : **Prompts**, **Regexes**, **Tools** (outils
 
 Chaque ligne affiche le nom, le format d'encapsulation, le nombre de sections et l'auteur. Un badge **DEFAULT** signale le preset par défaut, marqué d'une étoile. Clique sur une ligne pour l'ouvrir.
 
+### Faire flotter le panneau Presets (ordinateur)
+
+Clique sur **Float Presets** (faire flotter Presets) dans l'en-tête du panneau (le bouton image dans l'image), ou tire fermement sur l'en-tête, pour ouvrir le panneau dans sa propre fenêtre à côté de ton travail. Étiré en largeur, il affiche les lignes de la liste de chaque onglet sur deux colonnes, et sur trois dans une fenêtre très large. Le déplacement, l'ancrage et la fermeture fonctionnent comme pour Settings : voir [Faire flotter un panneau à côté de ton travail](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## Les onglets du Preset Editor
 
 | Onglet | Ce qu'il contient |
