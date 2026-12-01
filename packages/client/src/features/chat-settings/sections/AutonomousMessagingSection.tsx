@@ -279,7 +279,9 @@ export function AutonomousMessagingSection({
           {/* Schedule status */}
           <div className="flex items-center gap-2 rounded-lg bg-[var(--secondary)] px-3 py-2.5">
             <div className="flex-1 min-w-0">
-              <span className="text-[0.6875rem] leading-snug text-[var(--muted-foreground)]">
+              {/* A block, so its own snug line height applies (inline it took the panel's loose one, p8-12), and a
+                  live region, so "Generating…" and the result are announced as they change. */}
+              <span role="status" className="block text-[0.6875rem] leading-snug text-[var(--muted-foreground)]">
                 {!conversationSchedulesEnabled
                   ? localizeUi("ui.chat.chatsettingsdrawer.schedulesAreOffAutonomyUsesTalkativenessAndYourStatus")
                   : isRegeneratingSchedules
@@ -300,7 +302,7 @@ export function AutonomousMessagingSection({
               }}
               disabled={isRegeneratingSchedules || chatCharIds.length === 0}
               className={cn(
-                "flex items-center gap-1 rounded-md px-2 py-1 text-[0.625rem] font-medium transition-colors",
+                "ov-hit-y flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[0.625rem] font-medium transition-colors",
                 isRegeneratingSchedules || chatCharIds.length === 0
                   ? "cursor-not-allowed text-[var(--muted-foreground)]/60"
                   : "text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",

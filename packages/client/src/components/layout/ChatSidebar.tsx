@@ -3506,9 +3506,11 @@ function UserStatusFooter({
             setOpen(false);
             openActivityOverview();
           }}
-          title={localizeUi("chatInsights.activity.open")}
-          aria-label={localizeUi("chatInsights.activity.open")}
-          className="mari-chrome-control mari-chrome-control--small ml-1 h-7 w-7 shrink-0 justify-center p-0! max-md:h-9 max-md:min-h-9 max-md:w-9"
+          // Your own activity, not the characters' (panel p8-16): it says so, and a rule sets it apart from the
+          // characters' status field beside it.
+          title={localizeUi("chatInsights.activity.openYours")}
+          aria-label={localizeUi("chatInsights.activity.openYours")}
+          className="mari-chrome-control mari-chrome-control--small ml-2 h-7 w-7 shrink-0 justify-center p-0! max-md:h-9 max-md:min-h-9 max-md:w-9 before:absolute before:-left-1.5 before:top-1 before:bottom-1 before:w-px before:bg-[var(--border)] relative rtl:before:left-auto rtl:before:-right-1.5"
         >
           <Activity className="shrink-0" size="1rem" strokeWidth={2.25} />
         </button>

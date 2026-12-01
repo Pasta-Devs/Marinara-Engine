@@ -1769,6 +1769,27 @@ import { ConnectionSelect } from "../connections/ConnectionSelect";
 /** How long the world overview takes to type out at most, however long it is. */
 const INTRO_TYPEWRITER_MAX_MS = 20_000;
 
+/** A chat name the player chose, or null for the launcher's placeholder ("New Game"). */
+function namedGame(name: string | null | undefined, localize: (key: string) => string): string | null {
+  const trimmed = name?.trim();
+  if (!trimmed) return null;
+  return trimmed === localize("navigation.chatSidebar.new.game") || trimmed === "New Game" ? null : trimmed;
+}
+
+/**
+ * A game left unnamed is named after its world (its setting, else its genre) instead of "New Game", so two games
+ * are not "New Game" and "New Game · 2" beside a "New Game" button (panel p8-15).
+ */
+function defaultGameName(
+  config: { setting?: string | null; genre?: string | null },
+  localize: (key: string, options?: Record<string, unknown>) => string,
+): string {
+  const setting = config.setting?.replace(/\s+/g, " ").trim() ?? "";
+  if (setting) return setting.length > 48 ? `${setting.slice(0, 47).trimEnd()}…` : setting;
+  const genre = config.genre?.trim();
+  return genre ? localize("game.defaultName", { genre }) : localize("navigation.chatSidebar.new.game");
+}
+
 function IntroTypewriter({ text, onComplete }: { text: string; onComplete?: () => void }) {
   const [visible, setVisible] = useState(0);
   const endRef = useRef<HTMLSpanElement>(null);
@@ -13287,7 +13308,7 @@ function GameSurfaceComponent({
                 // Create game structure first, then run setup
                 createGame.mutate(
                   {
-                    name: wizardGameName || chat?.name || "New Game",
+                    name: wizardGameName || namedGame(chat?.name, localizeUi) || defaultGameName(config, localizeUi),
                     setupConfig: config,
                     preferences,
                     shareLabels: conns.shareLabels,
@@ -13487,7 +13508,9 @@ function GameSurfaceComponent({
               )}
             </div>
           )}
-          <div className="flex max-h-full max-w-lg flex-col items-center gap-6 text-center">
+          {/* w-full: sized by the screen, not by the model select's one-line label, which pushed it past both
+              phone edges (phone panel p8-01). */}
+          <div className="flex max-h-full w-full min-w-0 max-w-lg flex-col items-center gap-6 text-center">
             {/* Genre / Setting tag */}
             {setupConfig && (
               <div className="flex flex-shrink-0 flex-wrap items-center justify-center gap-2 text-xs text-[var(--muted-foreground)] dark:text-white/40">
@@ -14510,8 +14533,9 @@ function GameSurfaceComponent({
                       experienceOwnsGame && "hidden",
                     )}
                   >
-                    {/* Desktop: inline minimap */}
-                    <div className="hidden md:block">
+                    {/* Inline minimap from a tablet held upright up (720px): there the stage is tall and was left
+                        empty, with the map only in landscape (tablet panel p8-14). Phones keep it in the Map tab. */}
+                    <div className="hidden min-[720px]:block">
                       <GameMapPanel
                         map={viewedMap}
                         maps={availableMaps}

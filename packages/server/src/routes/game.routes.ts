@@ -104,6 +104,7 @@ import {
   GAME_EXPERIENCE_ID_PATTERN,
   GAME_EXPERIENCE_ID_MAX_CHARS,
   MAX_EXPERIENCE_STATE_CHARS,
+  findMissingGameSetupFields,
 } from "@marinara-engine/shared";
 import {
   gameCardTemperament,
@@ -4755,22 +4756,7 @@ function sendJsonRepairRouteResult(reply: FastifyReply, result: JsonRepairRouteR
 }
 
 function validateGameSetupPayload(setupData: Record<string, unknown>): string | null {
-  const missing: string[] = [];
-  if (!setupData.storyArc) missing.push("storyArc");
-  if (!setupData.worldOverview) missing.push("worldOverview");
-  if (!Array.isArray(setupData.plotTwists) || setupData.plotTwists.length === 0) missing.push("plotTwists");
-  const startingNpcs = setupData.startingNpcs;
-  if (!Array.isArray(startingNpcs) || startingNpcs.length === 0) {
-    missing.push("startingNpcs");
-  } else {
-    for (let index = 0; index < startingNpcs.length; index++) {
-      const npc = startingNpcs[index];
-      const name = npc && typeof npc === "object" && !Array.isArray(npc) ? (npc as Record<string, unknown>).name : null;
-      if (typeof name !== "string" || !name.trim()) {
-        missing.push(`startingNpcs[${index}].name`);
-      }
-    }
-  }
+  const missing = findMissingGameSetupFields(setupData);
   return missing.length > 0
     ? `Setup generation incomplete — missing: ${missing.join(", ")}. Try again or repair the JSON manually.`
     : null;

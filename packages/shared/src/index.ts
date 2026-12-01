@@ -19,6 +19,7 @@ export * from "./utils/connection-account-name.js";
 export * from "./utils/model-address.js";
 export * from "./utils/mari-editor-fields.js";
 export * from "./utils/game-character-name-match.js";
+export * from "./utils/game-setup-required.js";
 export * from "./types/character-catalog.js";
 export * from "./types/lorebook.js";
 export * from "./types/prompt.js";

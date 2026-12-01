@@ -7,6 +7,7 @@ import {
   finishedTrails,
   isTaskUnlocked,
   pickNextTasks,
+  coreTaskNeeded,
   rankTrails,
 } from "../../../packages/client/src/lib/things-to-try.js";
 
@@ -95,6 +96,15 @@ assert.deepEqual(
   pickNextTasks(new Set(["C1", "P2"]), new Set(["C12"]), rankTrails(null, null)).map((task) => task.id),
   ["P3", "C2", "C3"],
 );
+
+// Panel p1-14: someone who made their own character and is already chatting is not told to find a character or
+// to import from SillyTavern; both stay in See all.
+{
+  const chatting = new Set(["C1", "P1", "C2", "C3"]);
+  const picks = pickNextTasks(chatting, new Set(), rankTrails(null, null)).map((task) => task.id);
+  assert.ok(!picks.includes("P2") && !picks.includes("C12"), `covered core tasks are not suggested: ${picks.join(",")}`);
+  assert.equal(coreTaskNeeded(THINGS_TO_TRY_BY_ID.get("P2")!, new Set()), true, "a new person still sees them");
+}
 
 // The trail of the mode used most moves up, and a trail just worked on leads.
 assert.equal(rankTrails({ conversation: 9, roleplay: 1, game: 0 }, null)[1], "conversation");

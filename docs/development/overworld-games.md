@@ -15,7 +15,7 @@ The mode stays locked unless the server sets this flag. Do not document it in `d
 A new game is played in one of two game modes, chosen on the first step and kept for all its sessions:
 
 - **Overworld** is a world made for your setting, walked on an overworld map, with towns, places to explore and dungeons. It needs a setting kit and a world. Until you pick a kit, the one for your first genre is used (High fantasy if the genre has none), and a world is rolled for it.
-- **VN** is Game Mode as it always was, told like a visual novel: scene by scene, with the scene map and battles, and no setting kit, world, overworld, towns or dungeon maps.
+- **Visual novel** (VN) is Game Mode as it always was, told like a visual novel: scene by scene, with the scene map and battles, and no setting kit, world, overworld, towns or dungeon maps.
 
 Overworld is locked unless the server owner sets `MARINARA_OVERWORLD_GAMES`. While locked, its card is greyed out with the note "Overworld games, with a setting kit and a generated world, are not ready yet. New games start as VN games." Every new game is then a VN game, and the setting kit and world choices do not appear. A game made before the choice existed keeps playing as it did: with a world it is an Overworld game, without one a VN game.
 

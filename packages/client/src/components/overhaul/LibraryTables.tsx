@@ -2061,6 +2061,8 @@ export interface OvAgentRow {
   updatedAt?: string;
   /** App-like agents (Noodle…) open their own screen instead of running in chats. */
   app?: boolean;
+  /** One the user made, not from a downloaded package. */
+  own?: boolean;
 }
 
 /**
@@ -2110,7 +2112,7 @@ export function useOvAgentRows() {
         imagePath: config.imagePath,
         updatedAt: config.updatedAt,
       }));
-    return [...builtIns, ...custom];
+    return [...builtIns, ...custom.map((row) => ({ ...row, own: true }))];
   }, [configs, registry]);
   return { rows, ready: !configsLoading && !registryLoading };
 }

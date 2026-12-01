@@ -509,10 +509,8 @@ export function CardGallery({
         )}
         <span
           className="ov-card__tokens"
-          title={localizeUi("ui.chat.scheduletimeline.value1Value2", {
-            value1: card.tokens,
-            value2: localize(card.tokens === "1" ? "token" : "tokens"),
-          })}
+          // Says what a token count means, not only the number again (panel p1-04).
+          title={localizeUi("ui.overhaul.card.tokensHelp", { count: card.tokens })}
         >
           {card.tokens}
           {/* The unit shows, so the number is not a riddle (QC panel p7-17). */}

@@ -253,6 +253,13 @@ export function GameInput({
     inputRef.current?.focus();
   }, []);
 
+  const addressTitle =
+    addressMode === "party"
+      ? localizeUi("ui.game.gameinput.chooseWhoToAddressCurrentlyParty")
+      : addressMode === "gm"
+        ? localizeUi("ui.game.gameinput.chooseWhoToAddressCurrentlyGm")
+        : localizeUi("ui.game.gameinput.chooseWhoToAddress");
+
   const handleSend = async () => {
     const trimmed = formatTextQuotes(text.trim(), quoteFormat);
     const commitPendingMove = !!pendingMoveLabel && addressMode === "scene";
@@ -434,6 +441,10 @@ export function GameInput({
   );
 
   const riskyInterrupt = interruptMode === "risky";
+  const diceTitle =
+    riskyInterrupt && !queuedDice
+      ? localizeUi("ui.game.gameinput.rollDiceRecommendedForAnInterruptAttempt")
+      : localizeUi("ui.game.gameinput.rollDice");
   const forceInterrupt = interruptMode === "force";
   const forceInterruptStyle = forceInterrupt
     ? {
@@ -553,6 +564,28 @@ export function GameInput({
         </div>
       )}
 
+      {/* The queued roll sits above the message box, like the map position, instead of in the row beside it where
+          it squeezed the box to "What do y" on a phone (phone panel p8-11). */}
+      {queuedDice && (
+        <div className={cn("flex items-center", inline ? "px-0 pb-1" : "border-b border-foreground/10 px-4 py-2")}>
+          <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-foreground/10 bg-foreground/10 px-2.5 py-1 text-[0.6875rem] text-foreground/80">
+            <span className="shrink-0" aria-hidden="true">
+              🎲
+            </span>
+            <span className="min-w-0 truncate">{t("game.input.queuedRoll", { dice: queuedDice })}</span>
+            <button
+              type="button"
+              onClick={() => setQueuedDice(null)}
+              className="shrink-0 text-foreground/45 transition-colors hover:text-foreground/80 ov-hit-y"
+              title={t("game.input.clearQueuedRoll")}
+              aria-label={t("game.input.clearQueuedRoll")}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
       {pendingMoveLabel && (
         <div className={cn("flex items-center", inline ? "px-0 pb-1" : "border-b border-foreground/10 px-4 py-2")}>
           <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-foreground/10 bg-foreground/10 px-2.5 py-1 text-[0.6875rem] text-foreground/80">
@@ -606,7 +639,8 @@ export function GameInput({
           onClick={() => fileInputRef.current?.click()}
           aria-label={localizeUi("chat.input.attachFiles")}
           className={cn(
-            "shrink-0 rounded-lg p-1 transition-all active:scale-90 sm:p-1.5",
+            // 40 px on touch screens, with a 44 px tall hit area (phone panel p8-06).
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 ov-hit-y [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10",
             attachments.length
               ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
               : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
@@ -663,20 +697,15 @@ export function GameInput({
             ref={addressButtonRef}
             onClick={() => setAddressMenuOpen((open) => !open)}
             className={cn(
-              "shrink-0 rounded-lg p-1 transition-all active:scale-90 sm:p-1.5",
+              "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 ov-hit-y [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10",
               addressMode === "party"
                 ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
                 : addressMode === "gm"
                   ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
                   : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
             )}
-            title={
-              addressMode === "party"
-                ? localizeUi("ui.game.gameinput.chooseWhoToAddressCurrentlyParty")
-                : addressMode === "gm"
-                  ? localizeUi("ui.game.gameinput.chooseWhoToAddressCurrentlyGm")
-                  : localizeUi("ui.game.gameinput.chooseWhoToAddress")
-            }
+            title={addressTitle}
+            aria-label={addressTitle}
             aria-haspopup="menu"
             aria-expanded={addressMenuOpen}
           >
@@ -733,20 +762,6 @@ export function GameInput({
           </button>
         )}
 
-        {queuedDice && (
-          <div className="flex items-center self-stretch rounded-lg border border-foreground/10 bg-foreground/10 px-2 text-xs text-foreground/70">
-            🎲 {queuedDice}
-            <button
-              type="button"
-              onClick={() => setQueuedDice(null)}
-              className="ml-1 text-foreground/45 transition-colors hover:text-foreground/80"
-              title={t("game.input.clearQueuedRoll")}
-            >
-              ✕
-            </button>
-          </div>
-        )}
-
         {/* Right: Dice, Emoji (desktop), Send */}
         {riskyInterrupt && !queuedDice && (
           <span className="hidden text-[0.625rem] font-medium uppercase tracking-wide text-red-300/80 sm:inline">
@@ -764,8 +779,10 @@ export function GameInput({
         <button
           type="button"
           onClick={() => setShowDice(!showDice)}
+          aria-label={diceTitle}
+          aria-expanded={showDice}
           className={cn(
-            "shrink-0 rounded-lg p-1 transition-all active:scale-90 sm:p-1.5",
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 ov-hit-y [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10",
             showDice
               ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
               : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
@@ -773,14 +790,7 @@ export function GameInput({
               !queuedDice &&
               "animate-pulse text-red-300 ring-1 ring-red-400/60 shadow-[0_0_12px_-2px_rgba(248,113,113,0.85)] hover:text-red-200",
           )}
-          title={
-            riskyInterrupt && !queuedDice
-              ? localizeUi("ui.game.gameinput.rollDiceRecommendedForAnInterruptAttempt")
-              : localizeUi("ui.game.gameinput.rollDice")
-          }
-          // A title alone is not a name for VoiceOver (QC panel 3 p8-06).
-          aria-label={localizeUi("ui.game.gameinput.rollDice")}
-          aria-pressed={showDice}
+          title={diceTitle}
         >
           <Dices size={18} aria-hidden="true" />
         </button>
@@ -791,12 +801,13 @@ export function GameInput({
             ref={emojiButtonRef}
             onClick={() => setEmojiOpen((v) => !v)}
             className={cn(
-              "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
+              "flex h-8 w-8 items-center justify-center rounded-full transition-colors ov-hit-y [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10",
               emojiOpen
                 ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"
                 : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
             )}
             title={t("chat.input.emoji")}
+            aria-label={t("chat.input.emoji")}
           >
             <Smile size={18} />
           </button>
@@ -816,12 +827,13 @@ export function GameInput({
             onClick={() => void handleTranslateDraft()}
             disabled={disabled || !text.trim() || isTranslatingDraft}
             className={cn(
-              "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-200 active:scale-90",
+              "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-200 active:scale-90 ov-hit-y [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10",
               !disabled && text.trim() && !isTranslatingDraft
                 ? "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70"
                 : "text-foreground/25",
             )}
             title={t("chat.input.translateDraft")}
+            aria-label={t("chat.input.translateDraft")}
           >
             {isTranslatingDraft ? <Spinner size="lg" /> : <Languages size={18} />}
           </button>
@@ -849,7 +861,7 @@ export function GameInput({
               !queuedDice)
           }
           className={cn(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-200 active:scale-90",
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-200 active:scale-90 ov-hit-y [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10",
             (text.trim() ||
               attachments.length > 0 ||
               (pendingMoveLabel && addressMode === "scene") ||

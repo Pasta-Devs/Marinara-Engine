@@ -46,6 +46,7 @@ import { cn } from "../../lib/utils";
 import { LibrarySearch, LibraryToolbar } from "./LibraryTables";
 import { MasonryColumns } from "./MasonryColumns";
 import { ProviderIcon } from "../connections/ProviderIcon";
+import { HelpTooltip } from "../ui/HelpTooltip";
 import { hostOf } from "../connections/ConnectionGroup";
 import { useConnectionDefaults } from "../connections/ConnectionDefaults";
 import { groupJobs, JOBS_PAGE_ID, listOfJobs, useJobTileClick } from "../connections/JobsPage";
@@ -148,6 +149,9 @@ function MainLine({ connectionsList, onJobs }: { connectionsList: ConnectionRowD
         <span id="ov-conn-main-title" className="ov-conn-main__label">
           {t("connections.home.mainModel")}
         </span>
+        {/* What "Main" means, in one line, where the word first appears (panel p1-04). Outside the label, which
+            names the section. */}
+        <HelpTooltip text={t("connections.home.mainHelp")} topic={t("connections.home.mainModel")} />
         <button
           type="button"
           className={cn("ov-conn-main__pick", unset && "is-unset", warn && "is-warn")}
@@ -196,6 +200,7 @@ function MainLine({ connectionsList, onJobs }: { connectionsList: ConnectionRowD
         <button type="button" className="ov-conn__link" onClick={onJobs} data-conn-jobs-link>
           {t("connections.home.jobs")} ›
         </button>
+        <HelpTooltip text={t("connections.home.jobsIntro")} topic={t("connections.home.jobs")} />
         {problems > 0 ? (
           <span className="ov-conn-main__warn"> · {t("connections.home.needsAttention", { count: problems })}</span>
         ) : null}

@@ -179,9 +179,21 @@ export function SetupSection({ title, children }: { title: ReactNode; children: 
 }
 
 /** "+ More options": the parts most chats leave as they are, folded; the words beside it say what's inside. */
-export function SetupMoreOptions({ summary, children }: { summary: string; children: ReactNode }) {
+export function SetupMoreOptions({
+  summary,
+  children,
+  openWhen = false,
+}: {
+  summary: string;
+  children: ReactNode;
+  /** Unfolds when this turns true: what holds Start back is one of the folded fields. */
+  openWhen?: boolean;
+}) {
   const { t } = useUiTranslation();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(openWhen);
+  useEffect(() => {
+    if (openWhen) setOpen(true);
+  }, [openWhen]);
   return (
     <section className="ov-setup__section ov-setup__more">
       <button type="button" className="ov-setup__moretoggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>

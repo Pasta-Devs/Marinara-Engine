@@ -1797,9 +1797,9 @@ function ConversationQuickSetup({
                 <Dices size="0.875rem" />
               </div>
               <div className="min-w-0 flex-1">
-                <span className="block truncate text-xs">{localizeUi("ui.game.gamesurfacecomponent.random")}</span>
+                <span className="block truncate text-xs">{localizeUi("ui.chat.conversationquicksetup.addRandomCharacter")}</span>
                 <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.chat.conversationquicksetup.dicePick")}
+                  {localizeUi("ui.chat.conversationquicksetup.randomCharacterHint")}
                 </span>
               </div>
               <Plus size="0.75rem" className="text-[var(--muted-foreground)]" />
@@ -3259,9 +3259,9 @@ function RoleplaySetupWizard({
                   <Dices size="0.8125rem" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <span className="block truncate text-xs">{localizeUi("ui.game.gamesurfacecomponent.random")}</span>
+                  <span className="block truncate text-xs">{localizeUi("ui.chat.conversationquicksetup.addRandomCharacter")}</span>
                   <span className="block truncate text-[0.625rem] italic text-[var(--muted-foreground)]">
-                    {localizeUi("ui.chat.conversationquicksetup.dicePick")}
+                    {localizeUi("ui.chat.conversationquicksetup.randomCharacterHint")}
                   </span>
                 </div>
                 <Plus size="0.75rem" className="text-[var(--muted-foreground)]" />

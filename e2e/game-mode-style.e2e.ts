@@ -115,17 +115,17 @@ test("a new game starts on the Overworld, with a setting kit for its genre and a
   const wizard = await mountWizard(page, testInfo);
   const styles = wizard.getByTestId("game-style-chooser");
   await expect(styles.getByRole("radio", { name: /^Overworld/ })).toHaveAttribute("aria-checked", "true");
-  await expect(styles.getByRole("radio", { name: /^VN/ })).toHaveAttribute("aria-checked", "false");
+  await expect(styles.getByRole("radio", { name: /^Visual novel/ })).toHaveAttribute("aria-checked", "false");
   if (testInfo.project.name === "desktop-chromium") {
     await styles.screenshot({ path: testInfo.outputPath("game-mode-style.png") });
   }
   // A radio group: the chosen style is the one tab stop, and the arrow keys move the choice.
   await expect(styles.getByRole("radio", { name: /^Overworld/ })).toHaveAttribute("tabindex", "0");
-  await expect(styles.getByRole("radio", { name: /^VN/ })).toHaveAttribute("tabindex", "-1");
+  await expect(styles.getByRole("radio", { name: /^Visual novel/ })).toHaveAttribute("tabindex", "-1");
   await styles.getByRole("radio", { name: /^Overworld/ }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(styles.getByRole("radio", { name: /^VN/ })).toHaveAttribute("aria-checked", "true");
-  await expect(styles.getByRole("radio", { name: /^VN/ })).toBeFocused();
+  await expect(styles.getByRole("radio", { name: /^Visual novel/ })).toHaveAttribute("aria-checked", "true");
+  await expect(styles.getByRole("radio", { name: /^Visual novel/ })).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await expect(styles.getByRole("radio", { name: /^Overworld/ })).toHaveAttribute("aria-checked", "true");
 
@@ -153,7 +153,7 @@ test("a VN game has no setting kit or world, and keeps tactical turns by side", 
   const wizard = await mountWizard(page, testInfo);
   await wizard
     .getByTestId("game-style-chooser")
-    .getByRole("radio", { name: /^VN/ })
+    .getByRole("radio", { name: /^Visual novel/ })
     .click();
   await stepTo(wizard, "World");
   await expect(wizard.getByText("Setting kit", { exact: true })).toHaveCount(0);

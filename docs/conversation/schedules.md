@@ -107,7 +107,7 @@ If it did not work: your draft is kept. A failed call is not retried, so click t
 
 Each day from Monday to Sunday has its own row. An empty day shows **No activities planned for this day**. Each activity has a status, a time range such as `09:00-11:30` and a short activity such as `at work`.
 
-1. Pick the day (on a phone, tap its chip above the day view), then click **Add activity** at the top of that day's activities. The new activity is added at the end of the day's list and highlighted. It starts as `09:00-10:00`, **Online**, `free`. On a phone you can also tap an empty hour in the day view: a one-hour `free` activity starting at that hour is added the same way.
+1. Pick the day (on a phone, tap its chip above the day view), then click **Add activity** at the top of that day's activities. The schedules page opens on today, so today's activities are ready to edit without picking a day first. The new activity is added at the end of the day's list and highlighted. It starts as `09:00-10:00`, **Online**, `free`. On a phone, **Add activity** also sits beside the day's name above the day view, and you can tap an empty hour in the day view: a one-hour `free` activity starting at that hour is added the same way. The row with **Save schedule** stays at the top of the screen while you scroll.
 2. Pick a status: **Online**, **Away**, **Busy** or **Offline**.
 3. Type the time range and the activity.
 4. Click **Save schedule**. **Cancel** closes the editor without saving.

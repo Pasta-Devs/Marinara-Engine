@@ -20,6 +20,7 @@ import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
 import { isAssetTab, LIBRARY_SECTIONS, openLibrarySection } from "./library-navigation";
 import { useOvAgentRows } from "./LibraryTables";
+import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { splitDragProps } from "./split-view";
 
 export function LibraryNav() {
@@ -31,6 +32,9 @@ export function LibraryNav() {
   const connections = useConnections();
   const regexScripts = useRegexScripts();
   const agents = useOvAgentRows();
+  // A downloaded agent counts as soon as the Agents page lists it under Installed, even while it waits for a
+  // restart to load (panel p6-15: Installed said 1 while this said 0).
+  const installedAgentPackages = useInstalledCapabilityPackages();
   const regexDetailId = useUIStore((s) => s.regexDetailId);
   const toolDetailId = useUIStore((s) => s.toolDetailId);
   const customTools = useCustomTools();
@@ -60,7 +64,10 @@ export function LibraryNav() {
     connections: Array.isArray(connections.data) ? connections.data.length : undefined,
     regex: Array.isArray(regexScripts.data) ? regexScripts.data.length : undefined,
     tools: Array.isArray(customTools.data) ? customTools.data.length : undefined,
-    agents: agents.ready ? agents.rows.length : undefined,
+    agents:
+      agents.ready && Array.isArray(installedAgentPackages.data)
+        ? installedAgentPackages.data.length + agents.rows.filter((row) => row.own).length
+        : undefined,
   };
 
   // Which section the main area is showing (an editor counts as its section).

@@ -57,14 +57,26 @@ export function GameNodeMap({
     );
   }
 
-  // Calculate SVG bounds from node positions
+  // Calculate SVG bounds from node positions. The padding leaves room for the place names under the nodes.
   const xs = nodes.map((n) => n.x);
   const ys = nodes.map((n) => n.y);
   const padding = 40;
-  const minX = Math.min(...xs) - padding;
-  const maxX = Math.max(...xs) + padding;
-  const minY = Math.min(...ys) - padding;
-  const maxY = Math.max(...ys) + padding;
+  let minX = Math.min(...xs) - padding;
+  let maxX = Math.max(...xs) + padding;
+  let minY = Math.min(...ys) - padding;
+  let maxY = Math.max(...ys) + padding + 12;
+  // A map whose places sit in one column or row would otherwise be a thin strip: drawn at full width, its first
+  // node filled a phone screen and the rest sat off the canvas (phone panel p8-02). Keep the view between
+  // 1:1 and 2:1 by widening the short side around the middle.
+  const spanX = maxX - minX;
+  const spanY = maxY - minY;
+  if (spanX < spanY) {
+    minX -= (spanY - spanX) / 2;
+    maxX += (spanY - spanX) / 2;
+  } else if (spanY < spanX / 2) {
+    minY -= (spanX / 2 - spanY) / 2;
+    maxY += (spanX / 2 - spanY) / 2;
+  }
   const viewWidth = maxX - minX || 200;
   const viewHeight = maxY - minY || 200;
   const zoomOutScale = Math.min(zoom, 1);
@@ -74,10 +86,12 @@ export function GameNodeMap({
   const centerY = minY + viewHeight / 2;
   const visibleMinX = centerX - visibleViewWidth / 2;
   const visibleMinY = centerY - visibleViewHeight / 2;
-  const mapContentWidth = `${Math.max(zoom, 1) * 100}%`;
-  const compactFitWidth = `min(100%, ${((15 * viewWidth) / viewHeight).toFixed(3)}rem, ${((42 * viewWidth) / viewHeight).toFixed(3)}dvh)`;
-  const mapWidth = compactFit && zoom <= 1 ? compactFitWidth : mapContentWidth;
+  const ratio = (viewWidth / viewHeight).toFixed(3);
   const mapViewportMaxHeight = compactFit ? "min(42dvh, 15rem)" : "min(52vh, 340px)";
+  const compactFitWidth = `min(100%, ${((15 * viewWidth) / viewHeight).toFixed(3)}rem, ${((42 * viewWidth) / viewHeight).toFixed(3)}dvh)`;
+  // At 100% or less the whole map fits the box (fit to view); zooming in makes it wider than the box, to scroll.
+  const fitWidth = `min(100%, calc(${mapViewportMaxHeight} * ${ratio}))`;
+  const mapWidth = zoom > 1 ? `${zoom * 100}%` : compactFit ? compactFitWidth : fitWidth;
 
   // Build adjacency for current node highlighting
   const adjacentIds = new Set<string>();
@@ -90,12 +104,8 @@ export function GameNodeMap({
   const edgeStrokeWidth = 2 * visualScale;
   const nodeRadius = 16 * visualScale;
   const emojiFontSize = 12 * visualScale;
-  const tooltipWidth = 80 * visualScale;
-  const tooltipHeight = 16 * visualScale;
-  const tooltipRadius = 4 * visualScale;
-  const tooltipLabelOffset = 22 * visualScale;
-  const tooltipTopOffset = 32 * visualScale;
-  const tooltipFontSize = 7 * visualScale;
+  const labelOffset = nodeRadius + 10 * visualScale;
+  const labelFontSize = 9 * visualScale;
 
   return (
     <div className="relative" onMouseLeave={() => setHoveredNodeId(null)}>
@@ -113,7 +123,8 @@ export function GameNodeMap({
           className="relative"
           style={{
             width: mapWidth,
-            marginInline: compactFit || zoom < 1 ? "auto" : undefined,
+            marginLeft: zoom <= 1 ? "auto" : undefined,
+            marginRight: zoom <= 1 ? "auto" : undefined,
           }}
         >
           {topLeftAction}
@@ -150,6 +161,7 @@ export function GameNodeMap({
               const isDiscovered = !!node.discovered;
               const isClickable = !disabled && (isCurrent || isAdjacent || isDiscovered);
               const isHovered = hoveredNodeId === node.id;
+              const name = isDiscovered ? node.label : localizeUi("ui.game.gamegridmap.undiscovered");
 
               return (
                 <g
@@ -157,7 +169,10 @@ export function GameNodeMap({
                   onClick={() => handleTap(node.id, isClickable)}
                   onMouseEnter={() => setHoveredNodeId(node.id)}
                   className={cn(isClickable && "cursor-pointer")}
+                  role="img"
+                  aria-label={name}
                 >
+                  <title>{name}</title>
                   {/* Background circle */}
                   <circle
                     cx={node.x}
@@ -196,31 +211,23 @@ export function GameNodeMap({
                   >
                     {node.discovered ? node.emoji : "❓"}
                   </text>
-                  {/* Tooltip label — shown on hover/tap only */}
-                  {node.discovered && isHovered && (
-                    <>
-                      <rect
-                        x={node.x - tooltipWidth / 2}
-                        y={node.y - tooltipTopOffset}
-                        width={tooltipWidth}
-                        height={tooltipHeight}
-                        rx={tooltipRadius}
-                        fill="rgba(0, 0, 0, 0.85)"
-                        stroke="rgba(255, 255, 255, 0.15)"
-                        strokeWidth={0.5 * visualScale}
-                        className="pointer-events-none"
-                      />
-                      <text
-                        x={node.x}
-                        y={node.y - tooltipLabelOffset}
-                        textAnchor="middle"
-                        fontSize={tooltipFontSize}
-                        fill="rgba(255, 255, 255, 0.9)"
-                        className="pointer-events-none"
-                      >
-                        {node.label.length > 16 ? node.label.slice(0, 15) + "…" : node.label}
-                      </text>
-                    </>
+                  {/* Place name under every discovered node, not only on hover (panel p8-02). */}
+                  {isDiscovered && node.label && (
+                    <text
+                      x={node.x}
+                      y={node.y + labelOffset}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fontSize={labelFontSize}
+                      fontWeight={isCurrent || isHovered ? 600 : 400}
+                      fill="var(--marinara-chat-chrome-panel-text, currentColor)"
+                      stroke="var(--marinara-chat-chrome-input-bg, transparent)"
+                      strokeWidth={3 * visualScale}
+                      paintOrder="stroke"
+                      className="pointer-events-none"
+                    >
+                      {node.label.length > 18 ? node.label.slice(0, 17) + "…" : node.label}
+                    </text>
                   )}
                 </g>
               );

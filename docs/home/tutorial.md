@@ -21,7 +21,7 @@ Every card has a skip button. On the first card it reads **Skip Tutorial**. On l
 
 ## How the tour works
 
-The tour starts on Home and shows one card at a time. Each card has a title, a short explanation and progress dots. A ring highlights the part of the screen the card talks about, and some steps open that part for you: the Library step opens the sidebar's **Library** view and the Characters page, the Chats step switches the sidebar to **Chats**, and the Connections, Agents and Settings steps open those pages. If your browser is in full screen, the top bar stays in view while the tour shows.
+The tour starts on Home and shows one card at a time. Each card has a title, a short explanation and progress dots. A ring highlights the part of the screen the card talks about, and some steps open that part for you: the Library step opens the sidebar's **Library** view and the Characters page, the Chats step switches the sidebar to **Chats**, and the Connections and Settings steps open those pages. If your browser is in full screen, the top bar stays in view while the tour shows.
 
 Click **Next** to go to the next card. On a phone or tablet the cards and highlights work the same way, and say where things are on a touch screen.
 
@@ -34,12 +34,11 @@ Click **Next** to go to the next card. On a phone or tablet the cards and highli
 | 3 | **Your Chats** | The **Chats** view of the same sidebar, and **Chat settings** inside a chat. |
 | 4 | **Three Ways to Chat** | The **Conversation**, **Roleplay** and **Game** tabs and what each mode is for. |
 | 5 | **Connections: Set This Up First** | Opens the Connections page. Add a connection before you chat. |
-| 6 | **Agents** | Opens the Agents page, where you install optional features. |
-| 7 | **Settings (and SillyTavern Imports)** | Opens **Settings** on the **General** tab, and says SillyTavern imports are under **Data → SillyTavern import**. |
-| 8 | **Tabs and Search** | The tabs in the top bar and the search button (<kbd>Ctrl</kbd>+<kbd>K</kbd>). |
-| 9 | **The Docs, and You're Set!** | The **Docs** button, the language list for the guides, and **Teach me the AI basics**. |
+| 6 | **Settings (and SillyTavern Imports)** | Opens **Settings** on the **General** tab, and says SillyTavern imports are under **Data → SillyTavern import**. |
+| 7 | **Tabs and Search** | The tabs in the top bar and the search button (<kbd>Ctrl</kbd>+<kbd>K</kbd>). |
+| 8 | **The Docs, and You're Set!** | The **Docs** button, the language list for the guides, and **Teach me the AI basics**. |
 
-On a phone or tablet the tour adds a **Handy Gestures** card (ten steps in all). It ends by saying where to turn the swipes off: **Settings → Shortcuts → Touch Gestures** (on a phone or tablet without a keyboard, **Touch Gestures** is at the end of **Settings → General**).
+On a phone or tablet the tour adds a **Handy Gestures** card (nine steps in all). It ends by saying where to turn the swipes off: **Settings → Shortcuts → Touch Gestures** (on a phone or tablet without a keyboard, **Touch Gestures** is at the end of **Settings → General**).
 
 A phone, and a tablet held upright, use the phone layout: the Library is behind the stack button at the top right, Chats are at the top of the same page, search is behind the title (or <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd> with a keyboard), and the Docs are in the Library. A tablet turned sideways uses the computer layout, with the **Docs** button and search in the top bar. The tour shows the layout you are holding.
 

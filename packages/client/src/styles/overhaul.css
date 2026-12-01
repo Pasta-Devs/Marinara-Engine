@@ -6556,6 +6556,12 @@ input.ov-edhead__title:focus {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The page's one-line description wraps in the narrow list column instead of ending in "side ..." (p8-13). */
+.ov-sched__bulk:not(.is-on) > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+}
 .ov-sched__bulk.is-on {
   background: color-mix(in srgb, var(--ov-accent) 8%, transparent);
   color: var(--ov-text);
@@ -6910,6 +6916,15 @@ input.ov-edhead__title:focus {
   .ov-schedEd > .ov-week {
     display: none;
   }
+  /* Save stays in reach while the day's editor is scrolled into view below the calendar (phone panel p8-05). */
+  .ov-schedEd > div:last-child {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin-top: -0.75rem;
+    padding-top: 0.75rem !important;
+    background: var(--background);
+  }
   .ov-schedEd > .ov-day {
     display: flex;
     flex-direction: column;
@@ -6966,10 +6981,32 @@ input.ov-edhead__title:focus {
 .ov-day__bar > .is-offline {
   background: color-mix(in srgb, var(--foreground) 22%, transparent);
 }
-.ov-day__title {
+.ov-day__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
   margin: 0.25rem 0 0;
+}
+.ov-day__title {
+  min-width: 0;
+  margin: 0;
   font-size: 1rem;
   font-weight: 700;
+}
+/* Add activity sits beside the day's name, not a screen further down under the calendar (phone panel p8-05). */
+.ov-day__add {
+  display: inline-flex;
+  flex-shrink: 0;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.875rem;
+  border-radius: 0.5rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 .ov-day__scroll {
   --ov-week-hour: 3.25rem;
@@ -16756,7 +16793,25 @@ input.ov-edhead__title:not(#ov-x) {
   border-left: 2px solid var(--ov-line);
 }
 .ov-setup__choices .ov-row {
-  grid-template-columns: 8.875rem minmax(0, 1fr);
+  /* 10rem less the group's indent and its 2px rule, so the answers line up with the fields above (p1-05). */
+  grid-template-columns: calc(8.875rem - 2px) minmax(0, 1fr);
+}
+/* One look for every picker row of a setup page: the model, the preset and the preset's story choices share one
+   height, type size and fill, on a phone too (panel p1-05). The game page's own rule below sets the same sizes. */
+.ov-setup .ov-setup__field > :is(select, button[aria-haspopup]:not(.ov-ideas)),
+.ov-setup .ov-setup__choices .ov-setup__field select:not([multiple]) {
+  width: 100%;
+  min-height: 2.25rem;
+  border-radius: 0.4375rem !important;
+  font-size: 0.8125rem !important;
+}
+.ov-setup .ov-setup__choices .ov-setup__field select:not([multiple]) {
+  background-color: var(--secondary);
+}
+:root[data-overhaul="mobile"]
+  .ov-setup
+  :is(.ov-setup__field > :is(select, button[aria-haspopup]:not(.ov-ideas)), .ov-setup__choices .ov-setup__field select:not([multiple])) {
+  min-height: 2.75rem;
 }
 /* In a narrow column (the docked Chat settings pane) each question sits above its answer. */
 @container (max-width: 30rem) {
@@ -20302,7 +20357,6 @@ button.ov-conn-card__name:hover b {
   .ov-cs-found-note__action {
     min-height: 2.75rem;
   }
-}
 }
 /* Chat settings section headers: the help icon sits in a fixed slot just before the fold arrow, after the count,
    pin and pop-out, which come and go by section. It zig-zagged 21px between sections with a pin and those without
