@@ -4,6 +4,8 @@ import { MAX_FILE_IMAGE_BYTES } from "./generated-image-files.js";
 export const MAX_GEMINI_IMAGE_RESPONSE_BYTES = 128 * 1024 * 1024;
 const MAX_JSON_METADATA = 1024 * 1024;
 const MAX_INLINE_PARTS = 16;
+// Gallery generation only needs the selected image. A thought signature can be several MiB.
+const UNUSED_PART_STRINGS = new Set(["text", "thoughtSignature", "thought_signature"]);
 
 type GeminiImageResponse = {
   candidates?: Array<{
@@ -60,7 +62,7 @@ function base64File(file: FileHandle, accountBytes: (count: number) => void) {
 }
 
 /**
- * Spool inlineData strings into separate files, leaving references in bounded JSON metadata.
+ * Spool inlineData strings into separate files and skip unused part strings, keeping the remaining JSON bounded.
  * Parsing the remaining document lets field order, thought parts and multiple candidates work
  * the same way as the buffered adapter, and rejects a truncated or invalid enclosing response.
  */
@@ -72,7 +74,7 @@ export async function streamGeminiImage(
   const paths = new Map<string, string>();
   const inlineObjects: boolean[] = [];
   const utf8 = new TextDecoder("utf-8", { fatal: true });
-  const specialInBase64 = /["\\]/g;
+  const stringSpecial = /["\\\u0000-\u001f]/g;
   let metadata = "";
   let decodedBytes = 0;
   let partStart = 0;
@@ -80,7 +82,8 @@ export async function streamGeminiImage(
   let parts = 0;
   let file: FileHandle | undefined;
   let writeBase64: ReturnType<typeof base64File> | undefined;
-  let base64Escape = "";
+  let skipString = false;
+  let streamEscape = "";
   let lastString = "";
   let property = "";
   let stringOffset = -1;
@@ -101,31 +104,36 @@ export async function streamGeminiImage(
     let encoded = "";
     for (let index = 0; index < chunk.length;) {
       const char = chunk[index]!;
-      if (writeBase64) {
-        if (base64Escape) {
-          base64Escape += char;
+      if (writeBase64 || skipString) {
+        if (streamEscape) {
+          streamEscape += char;
           index++;
-          if (base64Escape.length === 2 && char === "u") continue;
-          if (base64Escape.startsWith("\\u") && base64Escape.length < 6) continue;
-          encoded += JSON.parse(`"${base64Escape}"`) as string;
-          base64Escape = "";
+          if (streamEscape.length === 2 && char === "u") continue;
+          if (streamEscape.startsWith("\\u") && streamEscape.length < 6) continue;
+          const unescaped = JSON.parse(`"${streamEscape}"`) as string;
+          if (writeBase64) encoded += unescaped;
+          streamEscape = "";
           continue;
         }
-        specialInBase64.lastIndex = index;
-        const next = specialInBase64.exec(chunk);
-        encoded += chunk.slice(index, next?.index);
+        stringSpecial.lastIndex = index;
+        const next = stringSpecial.exec(chunk);
+        if (writeBase64) encoded += chunk.slice(index, next?.index);
         index = next ? next.index + 1 : chunk.length;
         if (!next) continue;
         if (next[0] === "\\") {
-          base64Escape = "\\";
+          streamEscape = "\\";
           continue;
         }
-        await writeBase64(encoded, true);
-        if (decodedBytes === partStart) paths.delete(currentToken);
-        await file!.close();
-        file = undefined;
-        writeBase64 = undefined;
-        encoded = "";
+        if (next[0] !== '"') throw new SyntaxError("Invalid JSON string in Gemini image response");
+        if (writeBase64) {
+          await writeBase64(encoded, true);
+          if (decodedBytes === partStart) paths.delete(currentToken);
+          await file!.close();
+          file = undefined;
+          writeBase64 = undefined;
+          encoded = "";
+        }
+        skipString = false;
         copyFrom = index;
         continue;
       }
@@ -155,6 +163,10 @@ export async function streamGeminiImage(
           append(JSON.stringify(currentToken));
           file = await open(path, "wx");
           writeBase64 = base64File(file, accountBytes);
+        } else if (UNUSED_PART_STRINGS.has(property)) {
+          append(chunk.slice(copyFrom, index));
+          append('""');
+          skipString = true;
         } else {
           stringOffset = metadata.length + index - copyFrom;
         }
@@ -174,7 +186,7 @@ export async function streamGeminiImage(
       index++;
     }
     if (writeBase64) await writeBase64(encoded);
-    else append(chunk.slice(copyFrom));
+    else if (!skipString) append(chunk.slice(copyFrom));
   };
 
   const reader = body.getReader();
@@ -190,6 +202,7 @@ export async function streamGeminiImage(
     signal.throwIfAborted();
     await scan(utf8.decode());
     if (writeBase64) throw new Error("Incomplete inline image in Gemini response");
+    if (skipString) throw new SyntaxError("Incomplete JSON string in Gemini image response");
     const result = JSON.parse(metadata) as GeminiImageResponse | null;
     const path = paths.get(findGeminiImageData(result, (token) => paths.has(token)) ?? "");
     if (!path) throw new Error("No image data in Gemini response");

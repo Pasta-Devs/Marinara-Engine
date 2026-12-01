@@ -109,7 +109,10 @@ const provider = createServer(async (request, response) => {
         if (!drain) return;
       }
     }
-    response.end('","mimeType":"image/png"}}]}}]}');
+    response.write('","mimeType":"image/png"},"thoughtSignature":"');
+    const signatureChunk = "s".repeat(64 * 1024);
+    for (let index = 0; index < 32; index++) response.write(signatureChunk);
+    response.end('"}]}}]}');
   } else if (replyMode === "truncated") {
     response.end(inline(smallPng.toString("base64")).slice(0, -2));
   } else if (replyMode === "invalid") {
@@ -120,6 +123,10 @@ const provider = createServer(async (request, response) => {
     response.end(inline(png.toString("base64")));
   } else if (replyMode === "short-png") {
     response.end(inline(smallPng.subarray(0, 32).toString("base64")));
+  } else if (replyMode === "bad-signature") {
+    response.end('{"thought_signature":"bad\\q",' + inline(smallPng.toString("base64")).slice(1));
+  } else if (replyMode === "oversize-metadata") {
+    response.end('{"other":"' + "m".repeat(1024 * 1024) + '",' + inline(smallPng.toString("base64")).slice(1));
   } else {
     response.end(inline(smallPng.toString("base64")));
   }
@@ -238,6 +245,8 @@ try {
     ["invalid", /Invalid base64/],
     ["pixels", /pixel limit/],
     ["short-png", /PNG file is incomplete/],
+    ["bad-signature", /JSON/],
+    ["oversize-metadata", /metadata is too large/],
   ] as const) {
     replyMode = mode;
     await assert.rejects(
@@ -314,7 +323,10 @@ try {
   await assert.rejects(gzip.text(), /Outbound response exceeded 4096 bytes/);
 
   // The same parser must work if every byte, including a JSON escape, is split across reads.
-  const encoded = Buffer.from(inline(smallPng.subarray(0, 32).toString("base64")).replace("iVB", "\\u0069VB"));
+  const encoded = Buffer.from(
+    '{"text":"skipped \\u0041 \\" text",' +
+      inline(smallPng.subarray(0, 32).toString("base64")).replace("iVB", "\\u0069VB").slice(1),
+  );
   await withGeneratedImageFiles(async (files) => {
     let index = 0;
     const body = new ReadableStream<Uint8Array>({
