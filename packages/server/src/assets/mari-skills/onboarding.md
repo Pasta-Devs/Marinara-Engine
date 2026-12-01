@@ -6,7 +6,7 @@ description: Read before writing, editing, reviewing or debugging a character's 
 # Interactive onboarding
 
 Purpose: build or change a character's **interactive onboarding** — the persona template and
-questions a player answers when a Roleplay chat with this card starts. The answers become the
+questions a player answers when a Roleplay or Conversation chat with this card starts. The answers become the
 player's persona.
 
 Actions: `character.onboarding.get` and `character.onboarding.update` (one card at a time), plus
@@ -21,8 +21,9 @@ User-facing reference: `docs_read docs/characters/interactive-onboarding.md`.
 - **Persona questions** — `variables[]`. Every answer lands in the template and the result is an
   ordinary persona the player can keep, edit, or delete.
 - **Character questions** — `cardVariables[]`. Every answer is saved as a chat variable, and the
-  card's **own** description, personality, backstory, appearance or scenario read it. One card, a
-  different value in each chat: nobody edits or forks the card per player.
+  card's **own** description, personality, backstory, appearance or scenario read it, or its
+  Convo tab About me (`aboutMe`) and behavior for Conversation chats. One card, a different value
+  in each chat: nobody edits or forks the card per player.
 - `enabled` — set `true` whenever you write a block. A card with the switch off keeps its fields
   but never asks.
 
