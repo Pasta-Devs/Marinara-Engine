@@ -776,9 +776,10 @@ export function MariWorkTimeline({
               ))}
             </span>
           </div>
-        ) : restLine || (toolItems.length === 0 && answerBlocks.length > 0) ? (
+        ) : restLine || (restStory && toolItems.length === 0 && answerBlocks.length > 0) ? (
           // Done: on the newest turn she rests beside her reply; only a turn without words keeps her on this
-          // line, with her story. An answer without steps ends on a small done check (R13).
+          // line, with her story. The newest answer without steps ends on a small done check (R13); older turns
+          // drop it, where a "Done" between the turns said nothing (QC panel 3 #5, p8-17).
           <div className="mari-work-timeline__live" data-past={restStory && !spriteBesideAnswer ? undefined : "true"}>
             {restStory && !spriteBesideAnswer ? (
               <MariStorySprite
@@ -790,7 +791,7 @@ export function MariWorkTimeline({
             ) : null}
             {restStoryText ? (
               <span className="text-xs text-[var(--muted-foreground)]">{restStoryText}</span>
-            ) : toolItems.length === 0 && answerBlocks.length > 0 && !held ? (
+            ) : restStory && toolItems.length === 0 && answerBlocks.length > 0 && !held ? (
               <span className="mari-work-timeline__done">
                 <MariDoneMark />
                 {t("mari.workCard.done")}
