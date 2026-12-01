@@ -98,6 +98,14 @@ The **Card** tab is the main writing workspace. Jump links at the top skip to an
 
 **Appearance** has two tabs, **Prose** and **Image tags**. **Prose** is the appearance text itself. **Image tags** holds short tags for image prompts, such as a LoRA trigger word (a keyword that switches on a custom image style). Typing tags ticks **Use for image prompts**, and a dot on the tab shows they are in use. While it is ticked and the tags are filled, image prompts use those tags exactly as written, with the prose kept as background. Untick it to keep the tags without using them: image prompts then fall back to **Prose**. An AI avatar prompt is seeded from the tags too. The narrator always sees the **Prose** text. The **Images** tab links here with **Go to Appearance**. The tab has its own wand. See [Image tags from the wand](#image-tags-from-the-wand).
 
+Under the tags, **Negative tags** lists what the character must never be drawn with, such as `bangs` for a character whose long hair keeps getting a fringe. They share **Use for image prompts**: typing them ticks it too. With the tags above left empty, image prompts still use **Prose**, plus the negative tags. Where they go depends on the picture:
+
+- **NovelAI with its per-character prompts**: into this character's own negative, so the other characters keep their bangs.
+- **Only this character in the picture** (an illustration, a selfie, an avatar, a tracker portrait): into the picture's negative prompt.
+- **Several characters on another image model**: left out of the shared negative prompt, which would hit everyone. The Illustrator still keeps those traits out of the picture.
+
+For the Illustrator they follow **Attach Card Appearance**. See [Illustrator](../media/illustrator-agent.md).
+
 The **Dialogue & Greetings** section sets how a chat opens and how the character sounds:
 
 - **First Message**. The opening message of a new Roleplay chat. Conversation and Game chats do not start with a greeting.
@@ -199,7 +207,7 @@ Rules:
 - A chat can use only one alternative per field. Ticking a chat in another alternative, or picking another one in Chat Settings, moves it there.
 - With no chats ticked, the alternative stays inactive for later.
 - An empty alternative clears that field in its chats.
-- An **Appearance** alternative has its own **Prose** and **Image tags** tabs. In its chats, its tags replace the card's. With its tags empty or unticked, image prompts use the alternative's prose, never the card's tags. A new alternative copies the card's tags too. Its **Image tags** tab has its own wand, which reads the alternative's prose and tags.
+- An **Appearance** alternative has its own **Prose** and **Image tags** tabs, with its own **Negative tags**. In its chats, its tags and negative tags replace the card's. With its tags empty or unticked, image prompts use the alternative's prose, never the card's tags. A new alternative copies the card's tags too. Its **Image tags** tab has its own wand, which reads the alternative's prose and tags.
 - Chat-specific scenario and image appearance overrides still win.
 - **Summary** alternatives stay metadata and are not sent to the AI.
 - If the character leaves a chat, its assignment pauses and resumes when you add the character again.
