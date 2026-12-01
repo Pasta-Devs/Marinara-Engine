@@ -210,7 +210,9 @@ function PanelHome({ id }: { id: HomePanelId }) {
   const eager = id === "chats";
   const [mounted, setMounted] = useState(eager);
   if (shown && !mounted) setMounted(true);
-  const visible = slot !== null && (eager || shown);
+  // A window's body has a slot only while the window is drawn: open, or sliding out after it closed (#10080), when
+  // the panel no longer counts as shown but must not go blank on its way out.
+  const visible = slot !== null && (eager || shown || slot.inWindow);
   // Runs after Activity has shown it, in the same commit: no frame at the top of the page.
   useLayoutEffect(() => {
     if (visible) restorePlace(id, contentOf(id));

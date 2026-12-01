@@ -156,6 +156,15 @@ export function PanelFloatHost<L extends string>({
   const inSidebar = useUIStore((s) => selectPanelInSidebar(s, id));
   const floats = desktop && presentation === "float";
   const active = floats && open;
+  // #10080: closed while it floats (its button, its X, Escape), it stays drawn while it slides or fades out
+  // (useSnapFloat presence). Put back in the sidebar or onto its button, or on a screen too narrow to float, it goes
+  // at once: the sidebar or the home collapse shows where it went. Set while rendering, so it never misses a frame.
+  const [shown, setShown] = useState(active);
+  const [exiting, setExiting] = useState(false);
+  if (shown !== active) {
+    setShown(active);
+    setExiting(!active && floats);
+  }
   // #10024: pressed or opened, it comes to the front of the other floating panels.
   const zIndex = useUIStore((s) => selectFloatZIndex(s, id, FLOATING_WINDOW_Z_BASE));
 
@@ -270,6 +279,7 @@ export function PanelFloatHost<L extends string>({
     setPlace: (next, nextZone) => useUIStore.getState().setPanelFloatPlace(id, next, nextZone),
     setDockWidth: (width) => useUIStore.getState().setPanelFloatDockWidth(id, width),
     startRect,
+    presence: { exiting, onExited: () => setExiting(false) },
     tearOff: {
       enabled: desktop && !floats && inSidebar,
       panelRef: sidebarRef,
@@ -357,7 +367,7 @@ export function PanelFloatHost<L extends string>({
     };
   }, [id]);
 
-  if (!active) return null;
+  if (!active && !exiting) return null;
   const config = PANEL_CONFIG[id] ?? FALLBACK_PANEL_CONFIG;
   const contributionSurface = PANEL_CONTRIBUTION_SURFACES[id];
   // Chats draws its before/after slots in its own list; only its header slot moves up into the window's header.
@@ -376,6 +386,10 @@ export function PanelFloatHost<L extends string>({
       data-panel-float={id}
       data-snap-float={zone ?? "free"}
       data-snap-float-dragging={float.dragging ? "true" : undefined}
+      // Leaving (#10080): still drawn for its exit, out of reach of the pointer, the keyboard and screen readers.
+      data-snap-float-exiting={exiting ? "true" : undefined}
+      inert={exiting}
+      aria-hidden={exiting || undefined}
       className="mari-snap-float"
       // Held, it is in front: a press raises it to the top of the free stack (setFloatInUse), and held it takes that
       // top step, the base, also while docked, so a panel dragged out of a dock does not pass under the free windows

@@ -331,7 +331,34 @@ export interface SnapFloatOptions {
     selector: string;
     onDrop: () => void;
   };
+  /**
+   * Its entrance and exit when it opens or closes (#10080): docked at a side, it slides in from its screen edge with
+   * the app's room for it and back out; free, it fades and scales in and out. While `exiting`, the host keeps it drawn
+   * (no longer `active`: its dock is already given back, so the room shrinks with it); `onExited` says it is gone.
+   * Left out, it just appears and goes (Prof. Mari: the omnibar opens and closes her).
+   */
+  presence?: {
+    exiting: boolean;
+    onExited: () => void;
+  };
 }
+
+/** A docked window's slide in and out: the room's own (`.mari-dock-space` in globals.css), so they move as one. */
+export const DOCK_SLIDE_MS = 220;
+const DOCK_SLIDE_EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
+/** A free window's fade and scale in, and out. */
+const FREE_IN_MS = 180;
+const FREE_OUT_MS = 140;
+const FREE_SCALE = "scale(0.96)";
+
+/**
+ * Where a closed window is, seen from where it shows: past its screen edge when docked (past the docks outside it too,
+ * so an inner dock leaves by the edge instead of under its neighbour), faded and smaller when free.
+ */
+const awayFrame = (zone: SnapZone | null, outside: number): Keyframe =>
+  zone === "left" || zone === "right"
+    ? { transform: `translateX(calc(${zone === "left" ? "-100% - " : "100% + "}${outside}px))` }
+    : { transform: FREE_SCALE, opacity: 0 };
 
 /**
  * A press that pulls the window out of something other than its own header (#10047: its top-bar button). That element
@@ -450,6 +477,7 @@ export function useSnapFloat({
   tearOff,
   zoneTarget,
   homeBeacon,
+  presence,
 }: SnapFloatOptions) {
   const [view, setView] = useState(readFloatView);
   // The outline of the zone a drag would drop it into, drawn under it. Moved by hand, never by React state.
@@ -524,10 +552,17 @@ export function useSnapFloat({
     if (!active || before === zone || gestureRef.current || !host) return;
     host.dataset.floatSettling = "true";
     const timer = window.setTimeout(() => delete host.dataset.floatSettling, SETTLE_MS + 50);
-    return () => window.clearTimeout(timer);
+    // Cut short (closed, or moved again), it stops gliding too: a window kept drawn would otherwise glide every
+    // later resize behind the pointer (#10081 review).
+    return () => {
+      window.clearTimeout(timer);
+      delete host.dataset.floatSettling;
+    };
   }, [active, zone, hostRef]);
+  const exiting = presence?.exiting ?? false;
   useLayoutEffect(() => {
-    if (!active) return clearRect(hostRef.current);
+    // Leaving, it keeps its place until it is gone (presence).
+    if (!active) return exiting ? undefined : clearRect(hostRef.current);
     // A tear-off opens the window mid-drag (#10021): until the release it is drawn where the drag has it, not at its
     // tear-off place, and it is held up like any moved window.
     if (gestureRef.current) {
@@ -539,7 +574,60 @@ export function useSnapFloat({
       return;
     }
     writeRect(hostRef.current, { left, top, width, height });
-  }, [active, left, top, width, height, hostRef]);
+  }, [active, exiting, left, top, width, height, hostRef]);
+
+  // Opened or closed (#10080, presence): after the rect is written, before the first paint. Only a plain open: a
+  // tear-off has its own entrance (popIn). One keyframe, so each ends at the window's own CSS; reopened while it was
+  // still leaving, it comes back from wherever the exit had got to. Any opening ends a running exit, a tear-off too:
+  // its fill would otherwise hold the window away again once the tear-off's own entrance ends.
+  const exitRef = useRef<Animation | null>(null);
+  const shownRef = useRef(active);
+  const presenceRef = useRef(presence);
+  presenceRef.current = presence;
+  useLayoutEffect(() => {
+    const was = shownRef.current;
+    shownRef.current = active;
+    if (!presenceRef.current || !active || was) return;
+    const panel = windowPanel(hostRef);
+    const exit = exitRef.current;
+    exitRef.current = null;
+    let from: Keyframe = awayFrame(zone, outside);
+    if (panel && exit) {
+      const style = getComputedStyle(panel);
+      from = { transform: style.transform === "none" ? "none" : style.transform, opacity: style.opacity };
+    }
+    exit?.cancel();
+    if (!panel || gestureRef.current || pendingPopRef.current || prefersReducedMotion()) return;
+    const docked = zone === "left" || zone === "right";
+    panel.animate([{ ...from, offset: 0 }], {
+      duration: docked ? DOCK_SLIDE_MS : FREE_IN_MS,
+      easing: DOCK_SLIDE_EASE,
+    });
+    // Only on opening: a zone change while open glides it (floatSettling).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, hostRef]);
+  useLayoutEffect(() => {
+    if (!exiting) return;
+    const panel = windowPanel(hostRef);
+    const done = () => presenceRef.current?.onExited();
+    if (!panel || prefersReducedMotion()) return done();
+    const docked = zone === "left" || zone === "right";
+    const exit = panel.animate([awayFrame(zone, outside)], {
+      duration: docked ? DOCK_SLIDE_MS : FREE_OUT_MS,
+      easing: docked ? DOCK_SLIDE_EASE : "cubic-bezier(0.4, 0, 1, 1)",
+      fill: "forwards",
+    });
+    exitRef.current = exit;
+    // Cancelled (reopened mid-exit): it stays. Finished, it is gone, and the next opening starts from away again.
+    exit.finished.then(
+      () => {
+        if (exitRef.current === exit) exitRef.current = null;
+        done();
+      },
+      () => {},
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exiting, hostRef]);
 
   // Docked at a side, the app makes room for it like a third sidebar. Cleared whenever it stops showing, so the app
   // never stays pushed with nothing there.
@@ -1053,7 +1141,7 @@ export function useSnapFloat({
             docks.taken,
             middleResizeCap(readDocks(), dockId, limits.minWidth, docks.spare),
           );
-          if (space) space.style.width = `${width}px`;
+          space?.style.setProperty("--mari-dock-space-width", `${width}px`);
           carry(width - start.width);
           return snapZoneRect(side, view, width, docks.outside);
         },
@@ -1077,7 +1165,7 @@ export function useSnapFloat({
             back.taken,
             back.cap,
           );
-          space.style.width = `${saved}px`;
+          space.style.setProperty("--mari-dock-space-width", `${saved}px`);
           space.style.removeProperty("transition");
         },
       );

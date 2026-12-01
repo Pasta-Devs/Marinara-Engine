@@ -1019,9 +1019,18 @@
     border-bottom-right-radius: inherit;
   }
 
-  /* #9818, #10004: the app's room for a window docked at a side (Prof. Mari); it slides like the sidebar. */
+  /* #9818, #10004: the app's room for a window docked at a side (Prof. Mari); it slides like the sidebar, with the
+     sidebar's timing (#10080). A new room starts at 0 and slides open; one that closes stays a moment at 0 (AppShell
+     useDockSpaces). Its window slides with it (use-snap-float, DOCK_SLIDE_MS). Prof. Mari's window has its own
+     entrance (the omnibar's), so her room takes and gives back its width at once (data-dock-instant). */
   .mari-dock-space {
-    transition: width 200ms ease-out;
+    width: var(--mari-dock-space-width, 0px);
+    transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @starting-style {
+    .mari-dock-space:not([data-dock-instant]) {
+      width: 0px;
+    }
   }
 
   /* Where a drop at this edge would snap a floating window: it grows out of the window into the zone, like
@@ -1120,6 +1129,10 @@
   }
   .mari-snap-float[data-snap-float-moving] > .mari-snap-float__panel {
     scale: 0.96;
+  }
+  /* Closed, it is drawn only for its exit (#10080, use-snap-float presence): nothing in it takes the pointer. */
+  .mari-snap-float[data-snap-float-exiting] > :is(.mari-snap-float__panel, .mari-snap-float__frame) {
+    pointer-events: none;
   }
   /* Held over its home beacon (#10047), it fades and shrinks a little, so the lit button shows through it. */
   .mari-snap-float[data-snap-float-homing] > .mari-snap-float__panel {
