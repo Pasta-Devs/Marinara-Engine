@@ -249,8 +249,50 @@ try {
   finishReason = "length";
   response = await generate(personaPath);
   assert.equal(response.statusCode, 502, response.body);
-  assert.match(response.json().error, /output limit/);
+  assert.match(response.json().error, /output limit, which reasoning may have used up/);
+  assert.match(response.json().error, /Max Output Tokens in the connection's Parameters/);
+  assert.equal(response.json().code, "outputLimit", "the client shows its own localized text for this code");
   finishReason = "stop";
+  output = "";
+  response = await generate(personaPath);
+  assert.equal(response.statusCode, 502, response.body);
+  assert.equal(response.json().code, undefined, "other failures carry no output-limit code");
+  output = "word ".repeat(120).trim();
+
+  // #10027: a larger switched-on Max Tokens on the connection raises a field's allowance and never lowers it, and the
+  // connection's reasoning choice is sent, so Off turns thinking off on a local server.
+  const requestWith = async (parameters: Record<string, unknown> | null, field = "personality") => {
+    await connections.updateDefaultParameters(agentConnection.id, parameters);
+    const reply = await generate(characterPath, field);
+    assert.equal(reply.statusCode, 200, reply.body);
+    return requests.at(-1)!;
+  };
+  const maxTokens = (value: number, sent = true) => ({ maxTokens: value, enabledParameters: { maxTokens: sent } });
+  assert.equal((await requestWith(maxTokens(10_000))).max_tokens, 10_000, "a larger connection Max Tokens wins");
+  assert.equal((await requestWith(maxTokens(10_000), "publicFace")).max_tokens, 10_000);
+  assert.equal((await requestWith(maxTokens(1000))).max_tokens, 2048, "a smaller one never lowers the field's");
+  assert.equal((await requestWith(maxTokens(1000), "publicFace")).max_tokens, 4096);
+  assert.equal((await requestWith(maxTokens(10_000, false))).max_tokens, 2048, "a switched-off one is not used");
+  const reasoningOff = await requestWith({ reasoningEffort: null, enabledParameters: { reasoningEffort: true } });
+  assert.deepEqual(reasoningOff.chat_template_kwargs, { enable_thinking: false }, "Off disables thinking");
+  assert.equal(reasoningOff.max_tokens, 2048, "Off gets no thinking room");
+  // A chosen level gets an agent call's thinking room on a provider that counts thinking inside max tokens.
+  const reasoningHigh = { reasoningEffort: "high", enabledParameters: { reasoningEffort: true } };
+  assert.equal(
+    (await requestWith(reasoningHigh)).max_tokens,
+    2048 + 4096,
+    "the field's allowance plus room for thinking",
+  );
+  assert.equal((await requestWith(reasoningHigh, "publicFace")).max_tokens, 4096 + 8192);
+  const highAnd20k = {
+    reasoningEffort: "high",
+    maxTokens: 20_000,
+    enabledParameters: { reasoningEffort: true, maxTokens: true },
+  };
+  assert.equal((await requestWith(highAnd20k)).max_tokens, 20_000, "a larger connection Max Tokens still wins");
+  const nothingChosen = await requestWith(null);
+  assert.equal(nothingChosen.chat_template_kwargs, undefined, "with nothing chosen the server's default stands");
+  assert.equal(nothingChosen.max_tokens, 2048);
   assert.equal(countCardFieldWords("Zażółć gęślą jaźń — a thoughtful, kind scientist."), 7);
 
   // Explicit UI debug mode exposes the exact prompt through the shared override, even at warn level.
