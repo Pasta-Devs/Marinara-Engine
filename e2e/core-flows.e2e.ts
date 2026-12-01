@@ -6430,6 +6430,9 @@ test(
         .locator("[data-message-id]")
         .filter({ hasText: "Original message with retained draft" });
       await expect(justSentMessage).toBeVisible();
+      // The row keeps its temporary id until the stream's message_saved event lands, which can come after the provider
+      // already has the request; an edit sent for the temporary id finds no message (nightly run 46562023409).
+      await expect(justSentMessage).not.toHaveAttribute("data-message-id", /^__optimistic_/);
       const justSentMessageId = await justSentMessage.getAttribute("data-message-id");
       expect(justSentMessageId).toBeTruthy();
       const stoppedRefreshGate = createDeferred();

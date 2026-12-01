@@ -37,6 +37,12 @@ import {
 } from "../lib/generation-stream-policy";
 import { requestChatScrollToBottom } from "../lib/chat-scroll-events";
 import {
+  failRoleplaySound,
+  openRoleplaySoundStream,
+  receiveRoleplaySound,
+  roleplaySoundPath,
+} from "../lib/roleplay-tts-sounds";
+import {
   notifyTTSUserMessageReady,
   TTS_AUTOPLAY_MESSAGE_READY_EVENT,
   type TTSAutoplayMessage,
@@ -49,6 +55,7 @@ import { advancedMemoryKeys, ADVANCED_MEMORY_SETTINGS_EVENT, notifyAdvancedMemor
 import type { AdvancedMemoryJob, AdvancedMemoryReceipt, AdvancedMemoryStatus } from "@marinara-engine/shared";
 import { discardPendingGameStatePatch } from "./use-game-state-patcher";
 import { spatialContextKeys } from "./use-spatial-context";
+import { getCachedTTSConfig } from "./use-tts";
 import {
   shouldKeepPendingSpatialTransition,
   spatialOwnerTurnRecoveryPath,
@@ -1612,6 +1619,17 @@ export function useGenerate() {
         (splitPartIdsBefore.get(id) ?? []).flatMap((partId) => persistedMessages.get(partId) ?? []);
       const isSplitPart = (id: string) =>
         pendingSplitPartIds.includes(id) || [...splitPartIdsBefore.values()].some((ids) => ids.includes(id));
+      // Roleplay sound cues (#10011). Auto-play holds the sounds of the reply it reads from when that reply is ready,
+      // so a sound that comes before this stream's ready reply (an agent still rewriting it) waits for that instead of
+      // playing first. Once a reply is ready, a sound for any other reply, such as an earlier group responder's, plays.
+      let replyReady = false;
+      const soundsBeforeReady: Array<() => void> = [];
+      const playRoleplaySound = (path: string) => {
+        if (isActiveChat()) audioManager.playSfx(path);
+      };
+      const receiveSoundsBeforeReady = () => {
+        for (const receive of soundsBeforeReady.splice(0)) receive();
+      };
       // A reply held for a rewrite is shown by the live stream and joins the message list only after its
       // agent results, so while this stream is live they check the held reply (#7592). Any other reply
       // the list does not show, such as one the user deleted, still turns its results away. Deletes are hidden
@@ -1981,6 +1999,8 @@ export function useGenerate() {
             stallCheckPending = false;
           });
       }, STREAM_STALL_POLL_MS);
+      // Sounds still being made for this stream's replies can come until it closes.
+      const roleplaySoundStream = openRoleplaySoundStream();
 
       try {
         const {
@@ -2829,6 +2849,7 @@ export function useGenerate() {
               }
               await qc.cancelQueries({ queryKey: chatKeys.messages(params.chatId), exact: true });
               persistedMessages.set(savedMessage.id, savedMessage);
+              roleplaySoundStream.saved(savedMessage.id);
               if (remainingContent !== null) {
                 // The part keeps the reasoning, so the live reply stops showing it. The cache update below
                 // lands in the same tick, so the part and the shortened live reply appear together.
@@ -2937,6 +2958,9 @@ export function useGenerate() {
                   setDelayedCharacterInfo(null);
                 }
               }
+              // Auto-play has now taken hold of this reply's sounds if it reads it.
+              replyReady = true;
+              receiveSoundsBeforeReady();
               break;
             }
 
@@ -3085,7 +3109,15 @@ export function useGenerate() {
             }
 
             case "roleplay_command_error": {
-              const data = event.data as { invalid?: boolean; rollLimit?: boolean; error?: string };
+              const data = event.data as {
+                invalid?: boolean;
+                rollLimit?: boolean;
+                error?: string;
+                messageId?: string;
+                name?: string;
+              };
+              // A reading waiting for a sound that failed goes on without it.
+              if (data.messageId && typeof data.name === "string") failRoleplaySound(data.messageId, data.name);
               toast.error(
                 data.rollLimit
                   ? translate("roleplay.commands.roll.limit")
@@ -3096,10 +3128,17 @@ export function useGenerate() {
               break;
             }
             case "roleplay_sound": {
-              const data = event.data as { url?: string };
+              const data = event.data as { url?: string; messageId?: string; name?: string };
               qc.invalidateQueries({ queryKey: chatKeys.messages(params.chatId) });
-              if (isActiveChat() && data.url?.startsWith("/api/game-assets/file/sfx/")) {
-                audioManager.playSfx(decodeURIComponent(data.url.slice("/api/game-assets/file/".length)));
+              const path = roleplaySoundPath(data.url);
+              if (isActiveChat() && path) {
+                const messageId = data.messageId ?? "";
+                // A reading of the reply plays the sound at its place; otherwise it plays now, as it comes.
+                const receive = () => receiveRoleplaySound(messageId, data.name ?? "", path, playRoleplaySound);
+                const tts = getCachedTTSConfig(qc);
+                if (chatModeForGeneration === "roleplay" && tts?.enabled && tts.autoplayRP && !replyReady)
+                  soundsBeforeReady.push(receive);
+                else receive();
               }
               break;
             }
@@ -3600,6 +3639,8 @@ export function useGenerate() {
         return await confirmDurableSubmittedUserTurn();
       } finally {
         clearInterval(stallWatchdog);
+        receiveSoundsBeforeReady();
+        roleplaySoundStream.close();
         abortController.signal.removeEventListener("abort", forwardStreamAbort);
         // Stream has terminated (done, error, abort, or unexpected throw) —
         // guarantee the Mari indicator clears even if the end SSE never arrived.

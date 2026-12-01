@@ -357,14 +357,32 @@ export function resolveCapabilityChatOptions(
   // arcs and summaries hit their own smaller limit while the connection allowed 65536. It only raises a limit the
   // package named: a new connection saves 4096 with the switch on, which would cut a package's longer request short,
   // and a call that names none keeps the provider's own (Dottore, #9328).
-  if (saved("maxTokens") && sends("maxTokens") && resolved.maxTokens > 0) {
-    const connectionMax = clampGenerationMaxOutputTokens({
-      provider: source.provider,
-      model: source.model,
-      maxTokens: resolved.maxTokens,
-      maxTokensOverride: source.maxTokensOverride,
-    });
-    if (typeof merged.maxTokens === "number" && connectionMax > merged.maxTokens) merged.maxTokens = connectionMax;
+  const connectionMax = savedConnectionMaxTokens(source, resolved);
+  if (connectionMax !== undefined && typeof merged.maxTokens === "number" && connectionMax > merged.maxTokens) {
+    merged.maxTokens = connectionMax;
   }
   return definedOnly(merged);
+}
+
+/** The connection's own Max Tokens when it saved one with its Send switch on, capped at the model's output limit. */
+function savedConnectionMaxTokens(
+  source: ConnectionParameterSource,
+  resolved: ResolvedGenerationParameters,
+): number | undefined {
+  if (resolved.parameterSources.maxTokens !== "connection" || !connectionSends(resolved, "maxTokens")) return undefined;
+  if (!(resolved.maxTokens > 0)) return undefined;
+  return clampGenerationMaxOutputTokens({
+    provider: source.provider,
+    model: source.model,
+    maxTokens: resolved.maxTokens,
+    maxTokensOverride: source.maxTokensOverride,
+  });
+}
+
+/**
+ * The connection's switched-on Max Tokens for a helper call with a fixed allowance of its own (#10027), which takes
+ * it only when it is larger, as package calls do: it never lowers the call's own allowance.
+ */
+export function resolveConnectionMaxTokens(source: ConnectionParameterSource): number | undefined {
+  return savedConnectionMaxTokens(source, resolveConnectionGenerationParameters(source));
 }

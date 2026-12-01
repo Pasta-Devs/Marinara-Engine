@@ -1,6 +1,11 @@
 import type { NoodleAccount, NoodlerSourceSnapshot, NoodlerSourceStatus } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
+import { readPersonaFields } from "@marinara-engine/shared";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 function record(value: unknown): Record<string, unknown> {
   if (typeof value === "string") {
@@ -39,7 +44,7 @@ export async function resolveNoodlerSourceSnapshot(
     };
   }
   if (publicAccount.kind === "persona") {
-    const source = await characters.getPersona(publicAccount.entityId);
+    const source = await characters.getPersona(publicAccount.entityId).then(personaFieldsOrNull);
     if (!source) return null;
     return {
       publicDisplayName: publicAccount.displayName,

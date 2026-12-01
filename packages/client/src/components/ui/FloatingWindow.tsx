@@ -758,8 +758,11 @@ export function FloatingWindow({
   useEffect(() => {
     if ((!canMinimize && !phoneBubble) || hidden) return;
     if (!minimized) {
-      if (canMinimize && !useFloatingWindowStore.getState().stack.includes(id)) {
-        useFloatingWindowStore.getState().openWindow(id, null, { focus: false });
+      const windows = useFloatingWindowStore.getState();
+      // Read the store, not this render: a window that mounts as its chat opens rendered from its default before
+      // the chat's saved layout loaded (in a parent's layout effect), and a window that layout closed stays closed.
+      if (canMinimize && !windows.stack.includes(id) && windows.layouts[id]?.minimized !== true) {
+        windows.openWindow(id, null, { focus: false });
       }
       return;
     }

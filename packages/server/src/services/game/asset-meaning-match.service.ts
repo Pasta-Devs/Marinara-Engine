@@ -1,0 +1,292 @@
+// ──────────────────────────────────────────────
+// Game Assets: matching by meaning (#10013)
+//
+// When "Match assets by meaning" is on, a request with no exact tag is ranked against its category by embedding
+// similarity of each asset's category, folders, file name and notes, plus the keyword score. Vectors come from the
+// app-wide embedding default (Connection defaults > Embeddings), else the built-in local embedder, as Lorebook
+// semantic search and Memory Recall use them. They are kept in game-assets/.meaning-vectors.json by the hash of the
+// text they were made from, so a rescan only embeds new or changed assets.
+// ──────────────────────────────────────────────
+import { createHash } from "node:crypto";
+import { lstatSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  ASSET_MEANING_MATCH_SETTINGS_KEY,
+  assetKeywordScore,
+  assetTagNeedsMatch,
+  matchAssetTag,
+  type AssetTagCategory,
+} from "@marinara-engine/shared";
+import type { DB } from "../../db/connection.js";
+import { logger } from "../../lib/logger.js";
+import { localEmbed } from "../local-embedder.js";
+import {
+  calibrateLorebookSimilarity,
+  cosineSimilarity,
+  lorebookSimilarityBaseline,
+  SEMANTIC_CALIBRATION_TEXTS,
+} from "../lorebook/embeddings.js";
+import {
+  DEFAULT_LOCAL_MEMORY_EMBEDDING_SPACE_ID,
+  embedMemoryRecallTexts,
+  type MemoryRecallEmbeddingInputType,
+  type MemoryRecallEmbeddingSource,
+} from "../memory-recall.js";
+import { resolveDefaultEmbeddingSource } from "../memory-recall-embedding.js";
+import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
+import {
+  GAME_ASSETS_DIR,
+  gameAssetEntry,
+  getAssetManifest,
+  readGameAssetMeta,
+  writeGameAssetFile,
+  type AssetEntry,
+  type AssetManifest,
+  type GameAssetMeta,
+} from "./asset-manifest.service.js";
+
+const VECTORS_PATH = join(GAME_ASSETS_DIR, ".meaning-vectors.json");
+const MEANING_CATEGORIES: readonly AssetTagCategory[] = ["sfx", "ambient", "music", "backgrounds"];
+const CATEGORY_WORDS: Record<AssetTagCategory, string> = {
+  sfx: "sound effect",
+  ambient: "ambient sound",
+  music: "music",
+  backgrounds: "background",
+};
+// Calibrated similarity on the 0–1 scale Lorebook semantic search uses (its default threshold is 0.3); below it an
+// asset is unrelated, and the keyword match decides as it does with this setting off. Each overlapping word adds a
+// little, so of two assets that mean the same, the one that also shares words wins.
+// ponytail: fixed values; a "Minimum similarity" control in Game Assets is the upgrade path if libraries need tuning.
+const MIN_SIMILARITY = 0.35;
+const KEYWORD_WEIGHT = 0.1;
+const MAX_RANKED = 5;
+
+type MatchOptions = {
+  signal?: AbortSignal;
+  /** The source to embed with; undefined resolves the app-wide default. Regressions pass a fixture. */
+  embeddingSource?: MemoryRecallEmbeddingSource | null;
+  manifest?: AssetManifest;
+};
+
+export async function isAssetMeaningMatchEnabled(db: DB): Promise<boolean> {
+  return (await createAppSettingsStorage(db).get(ASSET_MEANING_MATCH_SETTINGS_KEY)) === "on";
+}
+
+export async function setAssetMeaningMatchEnabled(db: DB, enabled: boolean): Promise<void> {
+  await createAppSettingsStorage(db).set(ASSET_MEANING_MATCH_SETTINGS_KEY, enabled ? "on" : "off");
+}
+
+/** What an asset is matched by: category, folders and file name in words, then its folders' notes and its own. */
+export function assetMeaningText(
+  entry: Pick<AssetEntry, "tag" | "path" | "description">,
+  meta: Record<string, GameAssetMeta>,
+): string {
+  const [category = "", ...names] = entry.tag.split(":");
+  const words = names
+    // A generated clip's file name is a hash of its prompt; the prompt is its description.
+    .filter((name) => !/^(generated-)?[a-f0-9]{16,}$/.test(name))
+    .map((name) => name.replace(/[-_]+/g, " ").trim())
+    .filter(Boolean);
+  const lines = [[CATEGORY_WORDS[category as AssetTagCategory] ?? category, ...words].join(" / ")];
+  const folders = entry.path.split("/").slice(0, -1);
+  for (let depth = 1; depth <= folders.length; depth++) {
+    const note = meta[folders.slice(0, depth).join("/")]?.description;
+    if (note) lines.push(note);
+  }
+  if (entry.description) lines.push(entry.description);
+  return lines.join("\n");
+}
+
+type Embedder = { source: MemoryRecallEmbeddingSource | null; space: string };
+
+async function resolveEmbedder(db: DB, override: MemoryRecallEmbeddingSource | null | undefined): Promise<Embedder> {
+  let source = override ?? null;
+  if (override === undefined) {
+    try {
+      source = await resolveDefaultEmbeddingSource(db);
+    } catch (error) {
+      logger.warn(error, "[game-assets] Could not resolve the default embedding source; using the built-in embedder");
+    }
+  }
+  return {
+    source,
+    space: source ? (source.spaceId ?? `label:${source.label}`) : DEFAULT_LOCAL_MEMORY_EMBEDDING_SPACE_ID,
+  };
+}
+
+async function embed(
+  texts: string[],
+  embedder: Embedder,
+  inputType: MemoryRecallEmbeddingInputType,
+  signal?: AbortSignal,
+): Promise<number[][]> {
+  try {
+    return await embedMemoryRecallTexts(texts, {
+      embeddingSource: embedder.source,
+      localEmbedder: localEmbed,
+      signal,
+      inputType,
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    logger.warn(error, "[game-assets] Embedding failed; assets are matched by keywords");
+    return [];
+  }
+}
+
+type VectorStore = { space: string; vectors: Record<string, number[]> };
+let store: VectorStore | null = null;
+
+function loadVectors(space: string): VectorStore {
+  if (store?.space === space) return store;
+  try {
+    // Read only a plain file at the name, as the manifest is read.
+    const path = gameAssetEntry(VECTORS_PATH);
+    if (lstatSync(path, { throwIfNoEntry: false })?.isFile()) {
+      const parsed = JSON.parse(readFileSync(path, "utf-8")) as Partial<VectorStore>;
+      if (parsed.space === space && parsed.vectors && typeof parsed.vectors === "object") {
+        return (store = { space, vectors: parsed.vectors });
+      }
+    }
+  } catch {
+    // Missing, corrupt or refused: made again below.
+  }
+  // Vectors from another embedding model are discarded: they cannot be compared with this one's.
+  return (store = { space, vectors: {} });
+}
+
+function textKey(text: string): string {
+  return createHash("sha256").update(text).digest("hex").slice(0, 32);
+}
+
+// One vectorizing run at a time, so a match that arrives while the library is being vectorized waits for it and
+// reuses its vectors rather than embedding the same assets again.
+let queue: Promise<unknown> = Promise.resolve();
+function oneAtATime<T>(run: () => Promise<T>): Promise<T> {
+  const next = queue.then(run, run);
+  queue = next.catch(() => undefined);
+  return next;
+}
+
+/** Vectors of `entries` by tag, embedding the ones not kept yet. `prune` drops kept vectors no entry uses. */
+function assetVectors(
+  entries: readonly AssetEntry[],
+  embedder: Embedder,
+  signal?: AbortSignal,
+  prune = false,
+): Promise<Map<string, number[]>> {
+  return oneAtATime(async () => {
+    signal?.throwIfAborted();
+    const meta = readGameAssetMeta();
+    const kept = loadVectors(embedder.space);
+    const keyed = entries.map((entry) => {
+      const text = assetMeaningText(entry, meta);
+      return { tag: entry.tag, text, key: textKey(text) };
+    });
+    const missing = [...new Map(keyed.filter((item) => !kept.vectors[item.key]).map((i) => [i.key, i.text]))];
+    let changed = false;
+    if (missing.length > 0) {
+      const vectors = await embed(
+        missing.map(([, text]) => text),
+        embedder,
+        "document",
+        signal,
+      );
+      if (vectors.length === missing.length) {
+        missing.forEach(([key], index) => {
+          kept.vectors[key] = vectors[index]!.map((value) => Math.round(value * 1e6) / 1e6);
+        });
+        changed = true;
+        logger.debug("[game-assets] Vectorized %d asset(s) for matching by meaning", missing.length);
+      }
+    }
+    if (prune) {
+      const used = new Set(keyed.map((item) => item.key));
+      for (const key of Object.keys(kept.vectors)) {
+        if (used.has(key)) continue;
+        delete kept.vectors[key];
+        changed = true;
+      }
+    }
+    if (changed) {
+      try {
+        writeGameAssetFile(VECTORS_PATH, JSON.stringify(kept));
+      } catch (error) {
+        logger.warn(error, "[game-assets] Kept asset vectors in memory only");
+      }
+    }
+    return new Map(keyed.flatMap((item) => (kept.vectors[item.key] ? [[item.tag, kept.vectors[item.key]!]] : [])));
+  });
+}
+
+const baselines = new Map<string, number>();
+
+/**
+ * Tags of `category` that mean what `query` asks for, best first: calibrated similarity of at least MIN_SIMILARITY,
+ * ranked with the keyword score added. Empty when nothing is close enough or no embedder is available.
+ */
+export async function rankAssetsByMeaning(
+  db: DB,
+  query: string,
+  category: AssetTagCategory,
+  options: MatchOptions = {},
+): Promise<string[]> {
+  const candidates = (options.manifest ?? getAssetManifest()).byCategory[category] ?? [];
+  if (candidates.length === 0 || !query.trim()) return [];
+  const embedder = await resolveEmbedder(db, options.embeddingSource);
+  const vectors = await assetVectors(candidates, embedder, options.signal);
+  if (vectors.size === 0) return [];
+
+  const knownBaseline = baselines.get(embedder.space);
+  const texts = knownBaseline === undefined ? [query, ...SEMANTIC_CALIBRATION_TEXTS] : [query];
+  const queryVectors = await embed(texts, embedder, "query", options.signal);
+  if (queryVectors.length !== texts.length) return [];
+  const baseline = knownBaseline ?? lorebookSimilarityBaseline(queryVectors.slice(1));
+  baselines.set(embedder.space, baseline);
+  const queryVector = queryVectors[0]!;
+
+  return candidates
+    .flatMap((entry) => {
+      const vector = vectors.get(entry.tag);
+      if (!vector) return [];
+      const similarity = calibrateLorebookSimilarity(cosineSimilarity(queryVector, vector), baseline);
+      if (similarity < MIN_SIMILARITY) return [];
+      const keywords = Math.min(3, assetKeywordScore(query, entry.tag, category, entry.description));
+      return [{ tag: entry.tag, score: similarity + KEYWORD_WEIGHT * keywords }];
+    })
+    .sort((left, right) => right.score - left.score)
+    .slice(0, MAX_RANKED)
+    .map((match) => match.tag);
+}
+
+/**
+ * The library asset a request names, found as Game Mode finds it: the exact tag, else the best match by meaning
+ * when that is on, else the best keyword overlap. Null when the library has nothing that fits.
+ */
+export async function findLibraryAsset(
+  db: DB,
+  query: string,
+  category: AssetTagCategory,
+  options: MatchOptions = {},
+): Promise<AssetEntry | null> {
+  const manifest = options.manifest ?? getAssetManifest();
+  const ranked =
+    assetTagNeedsMatch(query, category, manifest.assets) && (await isAssetMeaningMatchEnabled(db))
+      ? await rankAssetsByMeaning(db, query, category, { ...options, manifest })
+      : undefined;
+  const tag = matchAssetTag(query, category, manifest.assets, ranked);
+  return tag ? (manifest.assets[tag] ?? null) : null;
+}
+
+/** Vectorize the audio and background assets not vectorized yet, and drop vectors of assets that are gone. */
+export async function warmAssetMeaningVectors(db: DB, embeddingSource?: MemoryRecallEmbeddingSource | null) {
+  if (!(await isAssetMeaningMatchEnabled(db))) return;
+  const manifest = getAssetManifest();
+  const entries = MEANING_CATEGORIES.flatMap((category) => manifest.byCategory[category] ?? []);
+  await assetVectors(entries, await resolveEmbedder(db, embeddingSource), undefined, true);
+}
+
+/** Start vectorizing without waiting, after the setting is turned on or the library is rescanned. */
+export function warmAssetMeaningVectorsLater(db: DB): void {
+  void warmAssetMeaningVectors(db).catch((error) => logger.warn(error, "[game-assets] Could not vectorize assets"));
+}

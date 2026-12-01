@@ -52,17 +52,38 @@ export type AgentLoreSwipeState =
       content: string;
       sourceMessageRefs: SourceMessageRef[];
       sourceAgentId: string | null;
-      /** The snapshot's keys and tag; null for a snapshot taken before they were kept (the entry's own stay). */
+      /** The snapshot's keys, tag and description; null for a snapshot from before they were kept (entry's stay). */
       keys: string[] | null;
       tag: string | null;
+      description: string | null;
     }
   | { view: "hidden" };
 
-/** Whether refs hold for the active swipes (message id → active swipe index); a missing message never holds. */
+/**
+ * #9999: message id → the swipe index a reader treats as active instead of the stored one. A regenerate maps its
+ * message to -1 until the new swipe is saved (no swipe of it holds, so the reply being replaced steers nothing), and a
+ * write maps its own refs, so it is judged by the swipe it came from even when the chat has moved on since.
+ */
+export type SwipeOverride = ReadonlyMap<string, number>;
+
+/** `base` with the numbered swipes of `refs` on top: what a write from those refs is judged against. */
+export function swipeOverrideFromRefs(
+  refs: readonly SourceMessageRef[] | null | undefined,
+  base?: SwipeOverride,
+): Map<string, number> {
+  const override = new Map(base);
+  for (const ref of refs ?? []) if (typeof ref.swipeIndex === "number") override.set(ref.id, ref.swipeIndex);
+  return override;
+}
+
+/**
+ * Whether refs hold for the active swipes (message id → active swipe index); a missing message, or one overridden to
+ * -1, never holds.
+ */
 export function sourceRefsHold(refs: readonly SourceMessageRef[], activeSwipes: ReadonlyMap<string, number>): boolean {
   return refs.every((ref) => {
     const active = activeSwipes.get(ref.id);
-    return active !== undefined && (ref.swipeIndex === null || active === ref.swipeIndex);
+    return active !== undefined && active >= 0 && (ref.swipeIndex === null || active === ref.swipeIndex);
   });
 }
 
@@ -76,6 +97,7 @@ export function agentLoreSwipeState(
         previousSourceAgentId: unknown;
         previousKeys?: unknown;
         previousTag?: unknown;
+        previousDescription?: unknown;
       }
     | undefined,
   activeSwipes: ReadonlyMap<string, number>,
@@ -91,6 +113,23 @@ export function agentLoreSwipeState(
     sourceAgentId: typeof snapshot.previousSourceAgentId === "string" ? snapshot.previousSourceAgentId : null,
     keys: parseSnapshotKeys(snapshot.previousKeys),
     tag: typeof snapshot.previousTag === "string" ? snapshot.previousTag : null,
+    description: typeof snapshot.previousDescription === "string" ? snapshot.previousDescription : null,
+  };
+}
+
+/**
+ * What an agent write builds on: the entry as its view reads it, or blank (keys, tag and description too) when it is
+ * hidden.
+ */
+export function agentLoreWriteBase<T extends object>(entry: T, state: AgentLoreSwipeState | undefined): T {
+  if (state?.view === "hidden") return { ...entry, content: "", keys: [], tag: "", description: "" };
+  if (state?.view !== "previous") return entry;
+  return {
+    ...entry,
+    content: state.content,
+    ...(state.keys ? { keys: state.keys } : {}),
+    ...(state.tag !== null ? { tag: state.tag } : {}),
+    ...(state.description !== null ? { description: state.description } : {}),
   };
 }
 

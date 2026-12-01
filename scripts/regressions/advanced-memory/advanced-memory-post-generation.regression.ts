@@ -3070,7 +3070,9 @@ try {
     promptTemplate: "REWRITE_FIXTURE",
     settings: {},
   });
-  const player = await createCharactersStorage(db).createPersona("Mari", "The player.");
+  const player = await createCharactersStorage(db).createPersona({
+    persona: { name: "Mari", description: "The player." },
+  });
   assert(player);
   const rewriteChat = await chats.create({
     name: "POV split rewrite",

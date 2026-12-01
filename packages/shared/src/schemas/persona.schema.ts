@@ -293,6 +293,8 @@ const personaFields = {
   imageAppearanceEnabled: z.boolean().optional(),
   /** Marinara Engine: appearance text used for image prompts when the override is enabled. */
   imageAppearance: z.string().optional(),
+  /** Marinara Engine: negative image tags used while the image tags checkmark is on. */
+  imageNegativeTags: z.string().optional(),
   avatarCrop: avatarCropSchema.nullable().optional(),
   nameColor: personaLocalPaintSchema.optional(),
   dialogueColor: personaLocalPaintSchema.optional(),

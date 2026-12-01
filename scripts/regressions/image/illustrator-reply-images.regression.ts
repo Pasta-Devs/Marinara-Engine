@@ -3,7 +3,7 @@
 // - each image agent's picture uses that agent's own settings: a custom image agent's goes to its image connection,
 //   not the Illustrator's;
 // - the characters in the picture come from the user's latest message too, but the user's Persona is never added
-//   just for being named;
+//   just for being named; a writer's `characters` list, when it sends one, decides whose appearance is added (#10018);
 // - Roleplay pictures use the Illustration size, and Game pictures the Game scene size;
 // - the reply's activated lorebook entries send their pictures as references, an Outlet entry's only when a preset used
 //   its Outlet (#9698).
@@ -49,6 +49,8 @@ replaceBuiltInAgentDefinitions([
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 // Every request to the image service: which image connection it reached, the prompt and the size.
 let failIllustrator = false;
+// The image agents' `characters` list; undefined leaves the key out.
+let writerCharacters: string[] | undefined;
 const fallbackRequests: Array<{ prompt: string; negative_prompt: string }> = [];
 const images: Array<{ url: string; prompt: string; size: string }> = [];
 // Edit requests (they carry references): the prompt and the pictures, as raw base64.
@@ -82,10 +84,15 @@ const provider = createServer(async (request, response) => {
     return;
   }
   const prompt = JSON.stringify(body.messages ?? []);
-  // Both image agents describe a scene that names nobody, so who is in it comes from the conversation.
+  // Both image agents describe a scene that names nobody and, by default, leave out `characters`, so who is in it
+  // comes from the conversation. A list they do send says who is visible (#10018).
   const content =
     prompt.includes("ILLUSTRATOR_FIXTURE") || prompt.includes("PAINTER_FIXTURE")
-      ? JSON.stringify({ shouldGenerate: true, prompt: "a rainy street at dusk", characters: [] })
+      ? JSON.stringify({
+          shouldGenerate: true,
+          prompt: "a rainy street at dusk",
+          ...(writerCharacters ? { characters: writerCharacters } : {}),
+        })
       : "The rain keeps falling.";
   if (body.stream) {
     response.writeHead(200, { "content-type": "text/event-stream" });
@@ -159,7 +166,9 @@ try {
     characters.create(characterDataSchema.parse({ name, extensions: { appearance: `${name.toUpperCase()}_LOOK` } }));
   const aster = await card("Aster");
   const brin = await card("Brin");
-  const persona = await characters.createPersona("Pat", "The user.", undefined, { appearance: "PERSONA_LOOK" });
+  const persona = await characters.createPersona({
+    persona: { name: "Pat", description: "The user.", appearance: "PERSONA_LOOK" },
+  });
   assert.ok(aster && brin && persona);
 
   const byConnection = () => {
@@ -214,6 +223,43 @@ try {
     streaming: false,
   });
   checkRoleplayPictures("retry");
+
+  // #10018: Attach Card Appearance follows the writer's `characters`, not everyone the conversation names.
+  const checkCast = (label: string, agents: string[], present: RegExp[], absent: RegExp[]) => {
+    const pictures = byConnection();
+    assert.deepEqual(Object.keys(pictures).sort(), agents, `${label}: one picture per image agent`);
+    for (const picture of Object.values(pictures)) {
+      for (const look of present) assert.match(picture.prompt, look, label);
+      for (const look of absent) assert.doesNotMatch(picture.prompt, look, label);
+    }
+  };
+  writerCharacters = [];
+  await run("/api/generate/", { chatId: roleplay.id, userMessage: "Brin and Pat watch the rain.", streaming: false });
+  // The built-in Illustrator waits for its run interval here; the custom painter shares the same image step.
+  checkCast(
+    "reply, `characters: []`: nobody is visible",
+    ["painter"],
+    [],
+    [/BRIN_LOOK/u, /ASTER_LOOK/u, /PERSONA_LOOK/u],
+  );
+  writerCharacters = ["Aster"];
+  const nextAssistant = (await chats.listMessages(roleplay.id))
+    .filter((message) => message.role === "assistant")
+    .at(-1);
+  assert.ok(nextAssistant && nextAssistant.id !== assistant.id);
+  await run("/api/generate/retry-agents", {
+    chatId: roleplay.id,
+    agentTypes: [painter.type, "illustrator"],
+    forMessageId: nextAssistant.id,
+    streaming: false,
+  });
+  checkCast(
+    "retry, `characters: [Aster]`: Brin is only mentioned",
+    ["illustrator", "painter"],
+    [/ASTER_LOOK/u],
+    [/BRIN_LOOK/u, /PERSONA_LOOK/u],
+  );
+  writerCharacters = undefined;
 
   // ── Game: pictures use the Game scene size ───────────────────────────────────
   // Game chats don't run the built-in Illustrator, but a custom image agent still draws there.

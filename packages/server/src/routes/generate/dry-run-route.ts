@@ -781,6 +781,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       typeof body.regenerateMessageId === "string" && body.regenerateMessageId.trim()
         ? body.regenerateMessageId.trim()
         : null;
+    // #9999: a regenerate reads the reply it replaces as having no swipe, as the real request does.
+    const loreSwipeOverride = regenerateMessageId ? new Map([[regenerateMessageId, -1]]) : undefined;
     const advancedRegenerationIndex = regenerateMessageId
       ? allChatMessages.findIndex((message) => message.id === regenerateMessageId)
       : -1;
@@ -1259,6 +1261,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         chatMode !== "conversation" &&
         chatMode !== "game"
       ),
+      swipeOverride: loreSwipeOverride,
     });
     const { profilesById: historyMacroProfilesById, unreadableIds } = await resolveCharacterMacroData(
       app.db,
@@ -1689,6 +1692,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
               forcedEntryIds: ownerSpatialLorebookEntryIds,
               excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
               excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+              swipeOverride: loreSwipeOverride,
               tokenBudget: lorebookTokenBudget,
               chatEmbedding: null,
               entryStateOverrides:
@@ -1952,6 +1956,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         forcedLorebookEntryIds: ownerSpatialLorebookEntryIds,
         excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
         excludedLorebookSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+        swipeOverride: loreSwipeOverride,
         chatEmbedding: null,
         entryStateOverrides:
           (chatMeta.entryStateOverrides ?? chatMeta.lorebookEntryStateOverrides) &&
@@ -2144,6 +2149,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         activeLorebookIds,
         excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
         excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+        swipeOverride: loreSwipeOverride,
         tokenBudget: lorebookTokenBudget,
         chatEmbedding: null,
         entryStateOverrides:

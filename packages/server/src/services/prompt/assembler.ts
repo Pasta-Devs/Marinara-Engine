@@ -36,6 +36,7 @@ import {
   type PromptReaders,
 } from "./card-text.js";
 import { ensureLorebookScan, expandMarker, type MarkerContext } from "./marker-expander.js";
+import type { SwipeOverride } from "../storage/lorebook-provenance.js";
 import { hasSamePromptAudience, mergeAdjacentMessages, squashLeadingSystemMessages } from "./merger.js";
 import { injectAtDepth } from "../lorebook/prompt-injector.js";
 import { MEMORY_RECALL_SLOT_TOKEN, markMemoryRecallOnlyGroup, stripMemoryRecallSlot } from "./memory-recall-slot.js";
@@ -210,6 +211,8 @@ export interface AssemblerInput {
   excludedLorebookIds?: string[];
   /** Source agent IDs whose generated lorebooks should be excluded from scanning. */
   excludedLorebookSourceAgentIds?: string[];
+  /** #9999: a regenerate's swipe override for every lorebook read (see SwipeOverride). */
+  swipeOverride?: SwipeOverride;
   /** When true, lorebook markers expand to empty content without scanning global or scoped lorebooks. */
   disableLorebooks?: boolean;
   /** Pre-computed embedding of chat context for semantic lorebook matching. */
@@ -419,6 +422,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
       chatSummary ?? "",
       ...input.chatMessages.map((message) => message.content),
     ],
+    swipeOverride: input.swipeOverride,
   });
   // Answered before assembly by the route; every context derived from this one,
   // including each character's in a group block, carries them.
@@ -511,6 +515,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     includeLorebooks: input.disableLorebooks !== true,
     excludedLorebookIds: input.excludedLorebookIds,
     excludedLorebookSourceAgentIds: input.excludedLorebookSourceAgentIds,
+    swipeOverride: input.swipeOverride,
   });
   macroCtx.characterReferences = referencedCharacterContext.references;
   macroCtx.characterReferenceProfiles = referencedCharacterContext.profiles;
@@ -533,6 +538,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     includeLorebooks: input.disableLorebooks !== true,
     excludedLorebookIds: input.excludedLorebookIds,
     excludedLorebookSourceAgentIds: input.excludedLorebookSourceAgentIds,
+    swipeOverride: input.swipeOverride,
   });
   macroCtx.personaReferences = referencedPersonaContext.references;
   macroCtx.personaReferenceProfiles = referencedPersonaContext.profiles;
@@ -600,6 +606,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
       includeLorebooks: input.disableLorebooks !== true,
       excludedLorebookIds: input.excludedLorebookIds,
       excludedLorebookSourceAgentIds: input.excludedLorebookSourceAgentIds,
+      swipeOverride: input.swipeOverride,
       maxReferences: remainingReferenceSlots,
     });
     if (Object.keys(extraContext.references).length > 0) {
@@ -631,6 +638,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
       includeLorebooks: input.disableLorebooks !== true,
       excludedLorebookIds: input.excludedLorebookIds,
       excludedLorebookSourceAgentIds: input.excludedLorebookSourceAgentIds,
+      swipeOverride: input.swipeOverride,
       knownPersonaIds: entryCardTurns ? [] : [...addedPersonaCardIds],
       maxReferences: remainingPersonaReferenceSlots,
     });
@@ -698,6 +706,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     forcedLorebookEntryIds: input.forcedLorebookEntryIds ?? [],
     excludedLorebookIds: input.excludedLorebookIds ?? [],
     excludedLorebookSourceAgentIds: input.excludedLorebookSourceAgentIds ?? [],
+    swipeOverride: input.swipeOverride,
     disableLorebooks: input.disableLorebooks === true,
     chatEmbedding: input.chatEmbedding ?? null,
     semanticEmbeddingsByLorebookId: input.semanticEmbeddingsByLorebookId,

@@ -10,6 +10,7 @@ import {
   resolveChatSummaryTemperatureOptions,
   type ResolvedChatSummaryConnection,
 } from "../chat-summary/connection-resolution.js";
+import { withConnectionThinkingHeadroom } from "./agent-generation-parameters.js";
 
 export const cardFieldGenerationSchema = z.object({
   field: z.enum(CARD_FIELD_GENERATION_KEYS),
@@ -125,6 +126,9 @@ export function buildCardFieldMessages(
   ];
 }
 
+/** The error code of a reply that ended on the output limit (#10027). */
+export const CARD_FIELD_OUTPUT_LIMIT = "outputLimit";
+
 const wordSegmenter = new Intl.Segmenter(undefined, { granularity: "word" });
 export function countCardFieldWords(text: string): number {
   let count = 0;
@@ -151,17 +155,39 @@ export async function generateCardField(args: {
     args.field,
     debugJson(messages),
   );
-  const result = await args.connection.provider.chatComplete(messages, {
-    model: args.connection.model,
+  const { connection } = args;
+  // Public Face has no word cap and can run as long as the card's shareable parts.
+  const fieldMaxTokens = args.field === "publicFace" ? 4096 : 2048;
+  // The level chosen on the connection gets the thinking room memory and agent calls get, where the provider counts
+  // thinking inside max tokens (#10027).
+  const withThinking = connection.apiProvider
+    ? withConnectionThinkingHeadroom({
+        provider: connection.apiProvider,
+        model: connection.model,
+        maxTokens: fieldMaxTokens,
+        reasoningEffort: connection.reasoning?.reasoningEffort,
+        maxTokensOverride: connection.maxTokensOverride,
+      })
+    : fieldMaxTokens;
+  const result = await connection.provider.chatComplete(messages, {
+    model: connection.model,
     signal: args.signal,
-    // Public Face has no word cap and can run as long as the card's shareable parts.
-    maxTokens: args.field === "publicFace" ? 4096 : 2048,
+    // A larger switched-on Max Tokens on the connection wins, as on package calls.
+    maxTokens: Math.max(withThinking, connection.maxTokens ?? 0),
     temperature: 0.65,
-    enabledParameters: resolveChatSummaryTemperatureOptions(args.connection).enabledParameters,
+    enabledParameters: resolveChatSummaryTemperatureOptions(connection).enabledParameters,
+    // The reasoning level, or Off, chosen on the connection, as memory and agent calls send it.
+    ...connection.reasoning,
   });
   args.signal?.throwIfAborted();
   if (result.finishReason === "length") {
-    throw new Error("Card field generation reached the model output limit. Your original field was kept.");
+    // The client shows its own text for this code.
+    throw Object.assign(
+      new Error(
+        "Card field generation reached the model output limit, which reasoning may have used up. Switch on and raise Max Output Tokens in the connection's Parameters, then try again. Your original field was kept.",
+      ),
+      { code: CARD_FIELD_OUTPUT_LIMIT },
+    );
   }
   const text = (result.content ?? "").trim();
   if (!text) throw new Error("Card field generation returned no text. Your original field was kept.");

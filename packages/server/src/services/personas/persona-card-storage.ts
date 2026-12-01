@@ -1,5 +1,6 @@
 import { cardFromPersona, personaFromCard, type CharacterData } from "@marinara-engine/shared";
 import type { personas } from "../../db/schema/index.js";
+import type { PersonaCardWrite } from "../storage/characters.storage.js";
 import { encodePersonaUpdate, projectPersona } from "./persona-projector.js";
 
 /** On-disk persona row: record metadata plus the authored card as CharacterData JSON in `data`. */
@@ -29,6 +30,7 @@ export type PersonaStorageRow = {
   publicFace: string;
   imageAppearanceEnabled: string;
   imageAppearance: string;
+  imageNegativeTags: string;
   avatarPath: string | null;
   characterSheetImageId: string | null;
   useCharacterSheetAsReference: string;
@@ -68,6 +70,7 @@ const PERSONA_COLUMN_DEFAULTS = {
   publicFace: "",
   imageAppearanceEnabled: "false",
   imageAppearance: "",
+  imageNegativeTags: "",
   characterSheetImageId: null,
   useCharacterSheetAsReference: "false",
   avatarCrop: "",
@@ -207,6 +210,7 @@ export function personaRowFromStored(stored: StoredPersonaRow): PersonaStorageRo
     publicFace: encoded.publicFace ?? PERSONA_COLUMN_DEFAULTS.publicFace,
     imageAppearanceEnabled: encoded.imageAppearanceEnabled ?? PERSONA_COLUMN_DEFAULTS.imageAppearanceEnabled,
     imageAppearance: encoded.imageAppearance ?? PERSONA_COLUMN_DEFAULTS.imageAppearance,
+    imageNegativeTags: encoded.imageNegativeTags ?? PERSONA_COLUMN_DEFAULTS.imageNegativeTags,
     // The update encoder leaves these two out (the gallery route writes them), so they come from the card here.
     characterSheetImageId: persona.characterSheetImageId ?? PERSONA_COLUMN_DEFAULTS.characterSheetImageId,
     useCharacterSheetAsReference: persona.useCharacterSheetAsReference ? "true" : "false",
@@ -223,6 +227,28 @@ export function personaRowFromStored(stored: StoredPersonaRow): PersonaStorageRo
     aboutMe: encoded.aboutMe ?? PERSONA_COLUMN_DEFAULTS.aboutMe,
     convoBehavior: encoded.convoBehavior ?? PERSONA_COLUMN_DEFAULTS.convoBehavior,
   });
+}
+
+/** Flat serialized persona fields a writer sends: the REST encoders' output, backup rows, importer fields. */
+export type EncodedPersonaFields = Partial<
+  Omit<PersonaStorageRow, "id" | "isActive" | "embedding" | "createdAt" | "updatedAt">
+>;
+
+/**
+ * Turn flat serialized persona fields into a card write. Each sent field is decoded the way
+ * `projectPersona` reads it and replaces that field whole, exactly as a flat row save did.
+ * Record fields (`comment`, `avatarPath`) stay on the record.
+ */
+export function personaWriteFromEncoded(encoded: EncodedPersonaFields): PersonaCardWrite {
+  const { comment, avatarPath, ...fields } = encoded;
+  const sent = Object.keys(fields).filter((key) => fields[key as keyof typeof fields] !== undefined);
+  const decoded = projectPersona(completePersonaRow({ id: "", createdAt: "", updatedAt: "", ...fields }));
+  const persona = Object.fromEntries(sent.map((key) => [key, decoded[key as keyof typeof decoded]]));
+  return {
+    ...(sent.length > 0 && { persona: persona as PersonaCardWrite["persona"] }),
+    ...(comment !== undefined && { comment }),
+    ...(avatarPath !== undefined && { avatarPath }),
+  };
 }
 
 /** List the flat columns that change after a row is folded into a stored row and rebuilt. */

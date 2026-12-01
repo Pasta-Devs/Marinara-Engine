@@ -353,7 +353,7 @@ assert.match(
   "a save (including the leave-page save) explains why instead of sending a card the server rejects",
 );
 const wizardSource = readFileSync(
-  new URL("../../packages/client/src/components/chat/ChatSetupWizard.tsx", import.meta.url),
+  new URL("../../packages/client/src/components/chat/use-wizard-onboarding.tsx", import.meta.url),
   "utf8",
 );
 // The wizard used to parse the card itself and call `withUniqueOnboardingIds` on
@@ -362,7 +362,8 @@ const wizardSource = readFileSync(
 // parse does (`onboarding-followups.regression.ts`). What has to hold HERE is that
 // the wizard still reads through it rather than hand-rolling a parse again — a
 // second parse is exactly how the wizard and the Chat Settings drawer could start
-// disagreeing about which cards offer questions.
+// disagreeing about which cards offer questions. Both wizards (Roleplay and
+// Conversation) read through `useWizardOnboarding`, so the check reads that file.
 assert.match(
   wizardSource,
   /readCardOnboarding\(character\.data\)/,

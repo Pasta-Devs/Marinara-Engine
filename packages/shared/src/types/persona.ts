@@ -37,6 +37,8 @@ export interface Persona {
   imageAppearanceEnabled?: boolean;
   /** Marinara Engine: appearance text used for image prompts when the override is enabled. */
   imageAppearance?: string;
+  /** Marinara Engine: negative image tags used while the image tags checkmark is on. */
+  imageNegativeTags?: string;
   /** Avatar image path */
   avatarPath: string | null;
   /** Persona gallery image selected as the optional character sheet. */

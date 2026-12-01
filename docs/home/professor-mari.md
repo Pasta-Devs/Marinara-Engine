@@ -15,12 +15,13 @@ All her settings are under **Settings → General → Search and Professor Mari 
 
 ### Float her beside your work (computer)
 
-Her window opens in the middle of the screen, over a dimmed app. To keep using the app while she is open, click **Float Prof. Mari** in her header (the picture-in-picture button). The button shows when the app window is at least 1024 pixels wide.
+Her window opens in the middle of the screen, over a dimmed app. To keep using the app while she is open, click **Float Prof. Mari** in her header (the picture-in-picture button), or pull her header firmly until she tears off into a window under your pointer. The button shows when the app window is at least 1024 pixels wide.
 
 - A floating Mari has no dimmed background, and clicking elsewhere does not close her, so you can copy text from a field into her chat.
 - Drag her header to move her. Drag an edge or a corner to resize her.
-- Drop her at the left or right edge of the screen to dock her there, like a sidebar: the app makes room for her. Drag her inner edge to change how wide she is. Drop her at the top edge to fill the screen below the top bar. An outline shows where she will land. Drag her away from the edge to get her old size back.
-- Next to an editor, dropping her at the left edge docks her as the editor companion. Pull her header firmly to tear her back out into a floating window.
+- Drop her at the left or right edge of the screen to dock her there, like a sidebar: the app makes room for her. Drag her inner edge to change how wide she is. Drop her at the top edge to fill the screen below the top bar, up to the sidebar while the sidebar is open. An outline shows where she will land. Drag her away from the edge to get her old size back.
+- She floats over docked panels. Drop her at an edge where a panel is docked, and she keeps the edge and the panel moves in beside her. While she hovers that edge, the panel slides in a little to show it.
+- Next to an editor, dropping her at the left edge docks her as the editor companion. Pull her header firmly to tear her back out into a floating window: she holds on at first, and springs back if you let go too early. Torn off by mistake? Bring her back to where you started pulling and let go, and she returns to where she was.
 - She reopens floating, where you left her.
 - Press <kbd>Esc</kbd> inside her window, or click **X**, to close her. Click **Dock Prof. Mari back** (the same button) to return to the centred window.
 - Opening Search (<kbd>Ctrl</kbd>+<kbd>J</kbd> inside her, or **Back to Search**) shows the usual centred Search. Going back to her puts her where she floated.
@@ -45,7 +46,7 @@ She reads an item before she edits it, and she asks when your request is vague.
 
 - Explain a setting, a mode or a concept.
 - Create or edit a character, a persona or a lorebook. A character card gives the AI a name, personality and voice. A persona is the character card that stands for you. A lorebook is a set of world facts the AI reads when their keywords come up.
-- Write a character's [interactive onboarding](../characters/interactive-onboarding.md), and fill a [ruleset sheet](../characters/colors-and-stats.md#ruleset-sheets) for an installed Game Mode ruleset. She is refused, with a reason, when a value does not fit the ruleset.
+- Write a character's [Player Setup](../characters/interactive-onboarding.md), and fill a [ruleset sheet](../characters/colors-and-stats.md#ruleset-sheets) for an installed Game Mode ruleset. She is refused, with a reason, when a value does not fit the ruleset.
 - Create or edit a theme, an agent, a prompt preset or a Personal Extension draft. A draft stays off until you read its code and approve it in **Settings → Addons**.
 - Edit one section of a preset in place, instead of replacing the whole preset.
 - Compare the downloadable agents and tell you which fit your goal. In Workspace mode, she can read an agent's overview and request its topic guides when available. Ask about a specific task, such as setting up an avatar. She sends you to **Agents → Agent Organizer** to install agents. See [Downloadable Agents Reference](../agents/built-in-agents.md).

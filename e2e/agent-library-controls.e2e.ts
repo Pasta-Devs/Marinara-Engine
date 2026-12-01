@@ -53,7 +53,14 @@ async function openAgents(
     { ...CUSTOM, id: "configured-director", type: "director", name: "My renamed official agent" },
   ];
   await isolateSyncedUISettings(page);
-  await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, theme });
+  // The chat test opens the only roleplay chat, where the one-time Help overlay can cover the More button.
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: false,
+    theme,
+    chatHelpSeenModes: ["conversation", "roleplay", "game"],
+  });
   await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), APP_VERSION);
   if (chatId) await page.addInitScript((id) => localStorage.setItem("marinara-active-chat-id", id), chatId);
   await page.route("**/api/capability-packages/agents", async (route) => {

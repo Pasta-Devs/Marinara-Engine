@@ -247,6 +247,7 @@ export * from "./utils/chat-summary-prompt-settings.js";
 export * from "./utils/chat-window-defaults.js";
 export * from "./utils/translator-defaults.js";
 export * from "./utils/authored-card.js";
+export * from "./utils/card-fields.js";
 export * from "./utils/chat-persona.js";
 export * from "./utils/message-continuation.js";
 export * from "./utils/scene-breaks.js";
@@ -342,6 +343,7 @@ export * from "./utils/game-narration-text.js";
 export * from "./utils/message-marks.js";
 
 export * from "./utils/game-tag-parser.js";
+export * from "./utils/asset-tag-resolver.js";
 export * from "./utils/game-widget-update.js";
 export * from "./utils/gallery-tags.js";
 export * from "./utils/chat-image-variants.js";

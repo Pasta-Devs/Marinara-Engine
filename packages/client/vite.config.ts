@@ -12,13 +12,32 @@ import { precompressAssets } from "./scripts/precompress.mjs";
 
 const ENABLE_SOURCE_MAPS = process.env.VITE_ENABLE_SOURCEMAP === "true";
 const PWA_DISABLED = Boolean(process.env.SKIP_PWA);
-const DEV_SERVER_PORT = Number.parseInt(process.env.VITE_PORT ?? "5173", 10);
+const DEV_SERVER_DEFAULT_PORT = 5173;
 const DEV_SERVER_HOST = process.env.VITE_HOST?.trim() || undefined;
 const DEV_SERVER_OPEN = process.env.VITE_OPEN_BROWSER !== "false" && process.env.AUTO_OPEN_BROWSER !== "false";
 // Vite 8.4.0 keeps a process lock in its cache directory and refuses a second server on the same one. Test harnesses
 // that run two Engines from one checkout give each its own; unset keeps Vite's default (node_modules/.vite).
 const CACHE_DIR = process.env.VITE_CACHE_DIR?.trim() || undefined;
 const DEV_PROXY_DEFAULT_PORT = 7860;
+
+/**
+ * Reads one key the way the server's dotenv does: an exported value wins
+ * (dotenv never overrides it), otherwise the server's `.env` decides — the file
+ * `MARINARA_ENV_FILE` names (relative to the repo root), else the root `.env`.
+ * Read with `node:util` rather than a repo script, because the container images
+ * do not copy `scripts/`.
+ */
+function readEnvOrRootEnv(key: string) {
+  const exported = process.env[key];
+  if (exported !== undefined) return exported;
+  const envFile = path.resolve(import.meta.dirname, "../..", process.env.MARINARA_ENV_FILE?.trim() || ".env");
+  try {
+    return parseEnv(readFileSync(envFile, "utf8"))[key];
+  } catch {
+    // No readable root .env: the server falls back to its default as well.
+    return undefined;
+  }
+}
 
 /**
  * Resolves the API the dev proxy forwards to.
@@ -28,25 +47,33 @@ const DEV_PROXY_DEFAULT_PORT = 7860;
  * the client without inheriting it — silently proxied to the 7860 default. That
  * pointed the client at whatever unrelated instance owned that port, and the
  * build-skew banner then fired forever, because the other instance reports a
- * different commit. This mirrors the server instead: an exported `PORT` wins
- * (dotenv never overrides it), otherwise the root `.env` decides, and the value
- * is parsed the way `getPort()` parses it. Read with `node:util` rather than a
- * repo script, because the container images do not copy `scripts/`.
+ * different commit. This mirrors the server instead, and parses the value the
+ * way `getPort()` does.
  */
 function resolveDevProxyPort() {
-  let port = process.env.PORT;
-  if (port === undefined) {
-    try {
-      port = parseEnv(readFileSync(path.resolve(import.meta.dirname, "../../.env"), "utf8")).PORT;
-    } catch {
-      // No readable root .env: the server falls back to its default as well.
-    }
-  }
-  const parsed = Number.parseInt(port ?? "", 10);
+  const parsed = Number.parseInt(readEnvOrRootEnv("PORT") ?? "", 10);
   return Number.isFinite(parsed) ? parsed : DEV_PROXY_DEFAULT_PORT;
 }
 
+/**
+ * Resolves the dev client's own port, from `VITE_PORT` the same way as `PORT`.
+ *
+ * Checkouts that run `pnpm dev` side by side each need their own client port.
+ * Read only from the exported environment, an unset `VITE_PORT` left every
+ * checkout on 5173, and Vite moved the later ones to the next free port without
+ * a word, so the URL someone was given could serve another checkout's client
+ * against its own server. A configured port is therefore strict: Vite fails
+ * when it is taken instead of moving. Unset, Vite keeps 5173 and may still move.
+ */
+function resolveDevServerPort() {
+  const parsed = Number.parseInt(readEnvOrRootEnv("VITE_PORT") ?? "", 10);
+  return Number.isFinite(parsed)
+    ? { port: parsed, strictPort: true }
+    : { port: DEV_SERVER_DEFAULT_PORT, strictPort: false };
+}
+
 const DEV_PROXY_PORT = resolveDevProxyPort();
+const DEV_SERVER_PORT = resolveDevServerPort();
 const BUILD_COMMIT_LENGTH = 12;
 
 function normalizeBuildCommit(value: string | undefined) {
@@ -321,7 +348,8 @@ export default defineConfig({
   },
   server: {
     host: DEV_SERVER_HOST,
-    port: Number.isFinite(DEV_SERVER_PORT) ? DEV_SERVER_PORT : 5173,
+    port: DEV_SERVER_PORT.port,
+    strictPort: DEV_SERVER_PORT.strictPort,
     open: DEV_SERVER_OPEN,
     proxy: {
       "/api": {
@@ -337,6 +365,8 @@ export default defineConfig({
       },
     },
   },
+  // `vite preview` inherits `server.strictPort`; VITE_PORT is the dev client's port, so keep preview's own default.
+  preview: { strictPort: false },
   build: {
     outDir: "dist",
     manifest: true,

@@ -440,11 +440,11 @@ const stopStrings = deeperList?.changes?.find((change) => change.field === "para
 assert.ok(stopStrings?.kind === "list");
 assert.deepEqual(stopStrings.added, ["User:"], "names are flattened and clipped like every list name");
 
-// The head line names the nested thing ("onboarding"), not the container ("extensions").
+// The head line names the nested thing (Player Setup, the onboarding block), not the container ("extensions").
 {
   const t = (key: string, options?: Record<string, unknown>) => `${key}${options ? JSON.stringify(options) : ""}`;
   const summary = receiptSummary(onboarded!, t, "en");
-  assert.match(summary, /onboarding/u, "the summary says what changed");
+  assert.match(summary, /player setup/u, "the summary names the feature as players and authors see it");
   assert.doesNotMatch(summary, /extensions/u);
 }
 

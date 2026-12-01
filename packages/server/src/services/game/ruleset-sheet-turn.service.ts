@@ -64,6 +64,11 @@ import { gameClockMinutes } from "./time.service.js";
 import { buildPartyNpcId, isPartyNpcId } from "../generation/game-party-utils.js";
 import { loadRulesetCatalogEntries } from "./ruleset-catalog.service.js";
 import { loadRulesetRegistry, resolveGameRuleset, type ResolvedGameRuleset } from "./ruleset-registry.service.js";
+import { readPersonaFields } from "@marinara-engine/shared";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 export interface GameRulesetSheetContext {
   definition: RulesetDefinition;
@@ -287,7 +292,9 @@ export async function loadGameRulesetSheetContext(
     : [];
   const setupConfig = meta.gameSetupConfig as { personaId?: string | null } | null | undefined;
   const personaId = chat.personaId || setupConfig?.personaId || null;
-  const persona = roomHostIdentity() ?? (personaId ? await createCharactersStorage(db).getPersona(personaId) : null);
+  const persona =
+    roomHostIdentity() ??
+    (personaId ? await createCharactersStorage(db).getPersona(personaId).then(personaFieldsOrNull) : null);
   const playerName = persona?.name?.trim() || null;
   const built = sheetCommandCards(pinned.definition, cards);
   const clock = gameClockMinutes(meta.gameTime);

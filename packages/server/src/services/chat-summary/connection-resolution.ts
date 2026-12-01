@@ -5,7 +5,10 @@ import { getLocalSidecarProvider, LOCAL_SIDECAR_MODEL } from "../llm/local-sidec
 import { createLLMProvider } from "../llm/provider-registry.js";
 import { withConnectionFallbackProvider } from "../llm/connection-fallback-provider.js";
 import { resolveStoredChatOptions } from "../generation/generation-parameters.js";
-import { resolveAgentConnectionParameters } from "../generation/agent-generation-parameters.js";
+import {
+  resolveAgentConnectionParameters,
+  resolveConnectionMaxTokens,
+} from "../generation/agent-generation-parameters.js";
 
 type ConnectionsStorage = ReturnType<typeof createConnectionsStorage>;
 type ConnectionWithKey = NonNullable<Awaited<ReturnType<ConnectionsStorage["getWithKey"]>>>;
@@ -32,6 +35,14 @@ export type ResolvedChatSummaryConnection =
        * A caller with its own default (Advanced Memory asks for none) lets it win (#8983).
        */
       reasoning?: { reasoningEffort?: ChatOptions["reasoningEffort"]; enableThinking: boolean };
+      /**
+       * The connection's own Max Tokens when it saved one with its Send switch on, capped at the model's output limit.
+       * A call with a smaller fixed allowance may raise it to this; nothing lowers an allowance with it (#10027).
+       */
+      maxTokens?: number;
+      /** The connection's provider id and output cap, so a call can add the thinking room an agent call gets (#10027). */
+      apiProvider?: string;
+      maxTokensOverride?: number | null;
     }
   | {
       ok: false;
@@ -153,12 +164,14 @@ export async function resolveChatSummaryConnection(args: {
     }
     const storedOptions = resolveStoredChatOptions(conn.defaultParameters, conn.provider, conn.model);
     const temperature = storedOptions.enabledParameters?.temperature === false ? undefined : storedOptions.temperature;
-    const { reasoning } = resolveAgentConnectionParameters({
+    const parameterSource = {
       provider: conn.provider,
       model: conn.model,
       maxContext: conn.maxContext,
       defaultParameters: conn.defaultParameters,
-    }).generation;
+    };
+    const { reasoning } = resolveAgentConnectionParameters(parameterSource).generation;
+    const maxTokens = resolveConnectionMaxTokens({ ...parameterSource, maxTokensOverride: conn.maxTokensOverride });
 
     return {
       ok: true,
@@ -183,6 +196,9 @@ export async function resolveChatSummaryConnection(args: {
       ...(typeof temperature === "number" ? { temperature } : {}),
       ...(storedOptions.enabledParameters ? { enabledParameters: storedOptions.enabledParameters } : {}),
       ...(reasoning ? { reasoning } : {}),
+      ...(maxTokens !== undefined ? { maxTokens } : {}),
+      apiProvider: conn.provider,
+      maxTokensOverride: conn.maxTokensOverride,
     };
   }
 

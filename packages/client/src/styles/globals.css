@@ -1070,6 +1070,191 @@
     }
   }
 
+  /* #10004: a window that floats like Prof. Mari's (use-snap-float), first Settings. The hook writes its rectangle
+     on the host as --mari-float-left/top/width/height; panel, resize frame and zone outline are fixed there.
+     Themes: .mari-snap-float, [data-snap-float="free|left|right|max"], .mari-snap-float__panel / __header. */
+  .mari-snap-float {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+  }
+  .mari-snap-float > :is(.mari-snap-float__panel, .mari-snap-float__frame) {
+    position: fixed;
+    left: var(--mari-float-left, 12px);
+    top: var(--mari-float-top, 12px);
+    width: var(--mari-float-width, 44rem);
+    height: var(--mari-float-height, 36rem);
+  }
+  .mari-snap-float > .mari-snap-float__panel {
+    overflow: hidden;
+    border-radius: 1rem;
+    background-color: var(--sidebar);
+    box-shadow:
+      0 0 0 1px var(--border),
+      0 1.5rem 3.75rem -0.75rem rgb(0 0 0 / 0.55);
+    pointer-events: auto;
+  }
+  /* The header is its grip; its buttons keep their own cursors. A touch screen at desktop width must move it, not
+     pan the page and cancel the drag. */
+  .mari-snap-float__header {
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+  }
+  .mari-snap-float[data-snap-float-dragging],
+  .mari-snap-float[data-snap-float-dragging] .mari-snap-float__header {
+    cursor: grabbing;
+  }
+  /* While it is moved or resized, its content must not catch the pointer or select text. */
+  .mari-snap-float[data-snap-float-dragging] > .mari-snap-float__panel > * {
+    pointer-events: none;
+    user-select: none;
+  }
+  /* Held while it moves, it lifts a little, so the zone outline under it shows at its edges even when it is as big
+     as the zone. */
+  .mari-snap-float > .mari-snap-float__panel {
+    transform-origin: top center;
+    transition:
+      scale 150ms ease-out,
+      opacity 150ms ease-out;
+  }
+  .mari-snap-float[data-snap-float-moving] > .mari-snap-float__panel {
+    scale: 0.96;
+  }
+  /* Held over its home beacon (#10047), it fades and shrinks a little, so the lit button shows through it. */
+  .mari-snap-float[data-snap-float-homing] > .mari-snap-float__panel {
+    opacity: 0.35;
+    scale: 0.9;
+  }
+  /* The home beacon: while a floating panel is held, its own top-bar button glows and its icon grows; with the pointer
+     near, it glows brighter and wiggles once (use-snap-float sets data-home-beacon). */
+  [data-home-beacon] {
+    z-index: 1;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent),
+      0 0 0.75rem color-mix(in srgb, var(--primary) 35%, transparent);
+  }
+  [data-home-beacon] > svg {
+    scale: 1.15;
+    transition: scale 150ms ease-out;
+  }
+  [data-home-beacon="near"] {
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
+    box-shadow:
+      0 0 0 2px var(--primary),
+      0 0 1.25rem color-mix(in srgb, var(--primary) 70%, transparent);
+    animation: mari-home-beacon-wiggle 420ms ease-in-out;
+  }
+  [data-home-beacon="near"] > svg {
+    scale: 1.35;
+  }
+  @keyframes mari-home-beacon-wiggle {
+    20% {
+      rotate: -12deg;
+    }
+    45% {
+      rotate: 10deg;
+    }
+    70% {
+      rotate: -6deg;
+    }
+    85% {
+      rotate: 3deg;
+    }
+  }
+  /* Docked at a side it is a sidebar: flush with the screen edge, square, one divider toward the app, and only its
+     inner edge resizes it, along its whole height. */
+  .mari-snap-float:is([data-snap-float="left"], [data-snap-float="right"]) > .mari-snap-float__panel {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .mari-snap-float[data-snap-float="left"] > .mari-snap-float__panel {
+    border-right: 1px solid var(--border);
+  }
+  .mari-snap-float[data-snap-float="right"] > .mari-snap-float__panel {
+    border-left: 1px solid var(--border);
+  }
+  .mari-snap-float[data-snap-float="left"] > .mari-snap-float__frame > .mari-window__resize-handle:not([data-edge="e"]),
+  .mari-snap-float[data-snap-float="right"]
+    > .mari-snap-float__frame
+    > .mari-window__resize-handle:not([data-edge="w"]) {
+    display: none;
+  }
+  .mari-snap-float:is([data-snap-float="left"], [data-snap-float="right"])
+    > .mari-snap-float__frame
+    > .mari-window__resize-handle {
+    top: 0;
+    bottom: 0;
+  }
+  /* A dropped window glides into its zone or spot (the hook sets data-float-settling for one glide). */
+  .mari-snap-float[data-float-settling] > :is(.mari-snap-float__panel, .mari-snap-float__frame) {
+    transition:
+      left 200ms ease-out,
+      top 200ms ease-out,
+      width 200ms ease-out,
+      height 200ms ease-out,
+      scale 150ms ease-out;
+  }
+  /* Its resize handles sit on the panel's border in a frame over it; the panel clips its rounded corners. */
+  .mari-snap-float > .mari-snap-float__frame {
+    pointer-events: none;
+  }
+  .mari-snap-float__frame > .mari-window__resize-handle {
+    pointer-events: auto;
+  }
+  /* Like a chat window: the bottom-right grip shows while the pointer is in it. */
+  .mari-snap-float:has(> .mari-snap-float__panel:hover) .mari-window__resize-grip[data-corner="se"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  /* The zone outline sits under the window; until a drag first moves it, it sits on the window, so the first zone
+     grows out of it and not out of the screen corner. */
+  .mari-snap-float > .mari-snap-float__zone-preview {
+    left: var(--mari-snap-zone-left, var(--mari-float-left, 0));
+    top: var(--mari-snap-zone-top, var(--mari-float-top, 0));
+    width: var(--mari-snap-zone-width, var(--mari-float-width, 0));
+    height: var(--mari-snap-zone-height, var(--mari-float-height, 0));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mari-snap-float > .mari-snap-float__panel,
+    .mari-snap-float[data-float-settling] > :is(.mari-snap-float__panel, .mari-snap-float__frame) {
+      transition: none;
+    }
+    /* The beacon only glows: no growing, shrinking or wiggle. */
+    .mari-snap-float[data-snap-float-homing] > .mari-snap-float__panel {
+      scale: 0.96;
+    }
+    [data-home-beacon] {
+      animation: none !important;
+    }
+    [data-home-beacon] > svg {
+      scale: none;
+      transition: none;
+    }
+  }
+
+  /* #10004: Settings at medium width (only the floating window gets there): a page's section cards sit in two
+     columns, each about the sidebar's width; anything else on the page (its intro, notices, wide tools) spans both.
+     Cards keep their order, left to right, so a card that grows only pushes the row below it. The page roots are
+     `flex flex-col`, and the utilities layer would win over this one, hence the !important on display. */
+  [data-settings-layout="medium"] [role="tabpanel"] > div:has(> [data-settings-section]) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  /* Packed (settings-card-packing.ts): 1px rows, each card spans its own height plus the gap, so a short card sits
+     right under the one above it in its column. */
+  [data-settings-layout="medium"] [role="tabpanel"] > div[data-settings-packed] {
+    grid-auto-rows: 1px;
+    row-gap: 0 !important;
+  }
+  [data-settings-layout="medium"]
+    [role="tabpanel"]
+    > div:has(> [data-settings-section])
+    > :not([data-settings-section]) {
+    grid-column: 1 / -1;
+  }
+
   .mari-window__resize-handle {
     --mari-window-resize-hit: var(--mari-window-resize-handle-size, 0.5rem);
     --mari-window-resize-offset: calc(2px - var(--mari-window-resize-hit));
@@ -5671,6 +5856,28 @@ strong {
 
 .mari-shell-panel-exit-right {
   transform: translate3d(100%, 0, 0);
+}
+
+/* #10021: a panel pulled by its header lifts out of the sidebar like a card, over the top bar, and its place shows as
+   an empty socket (the sidebar has no surface of its own: its panel paints it). */
+.mari-shell-panel-slot:has(> [data-snap-float-pulling]) {
+  z-index: 20;
+  overflow: visible;
+  contain: none;
+  background-color: color-mix(in srgb, var(--sidebar) 45%, var(--background));
+}
+.mari-shell-panel-slot:has(> [data-snap-float-pulling])::before {
+  content: "";
+  position: absolute;
+  inset: 0.5rem;
+  border: 1px dashed var(--border);
+  border-radius: 1rem;
+}
+.mari-shell-panel-slot > [data-snap-float-pulling] {
+  border-radius: 1rem;
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 1.5rem 3.75rem -0.75rem rgb(0 0 0 / 0.55);
 }
 
 @media (prefers-reduced-motion: reduce) {

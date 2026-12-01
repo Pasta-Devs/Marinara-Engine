@@ -32,6 +32,11 @@ import { createChatsStorage } from "../storage/chats.storage.js";
 import { readMetadata } from "./game-inventory.service.js";
 import { createRulesetRef, loadRulesetRegistry } from "./ruleset-registry.service.js";
 import { parseJsonOrNull } from "../../utils/large-json.js";
+import { readPersonaFields } from "@marinara-engine/shared";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 export type RoleplayRulesetOutcome =
   | { ok: true; gameRuleset: RulesetRef | null; cards: number; added: number }
@@ -75,7 +80,7 @@ async function loadRoleplaySheetSources(
   }
   let player: RoleplaySheetSource | undefined;
   if (chat.personaId) {
-    const persona = await characters.getPersona(chat.personaId);
+    const persona = await characters.getPersona(chat.personaId).then(personaFieldsOrNull);
     if (persona?.name?.trim()) {
       const stats = parseJsonOrNull(persona.personaStats) as { rulesetSheets?: Record<string, unknown> } | null;
       player = { name: persona.name, stored: stats?.rulesetSheets?.[rulesetId] };

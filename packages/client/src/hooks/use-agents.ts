@@ -1,8 +1,13 @@
 // ──────────────────────────────────────────────
 // Hooks: Agent Configs (React Query)
 // ──────────────────────────────────────────────
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { AgentSuiteRewriteInput, CustomAgentImportPolicy, ImportAgentConfigInput } from "@marinara-engine/shared";
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type {
+  AgentModelSummary,
+  AgentSuiteRewriteInput,
+  CustomAgentImportPolicy,
+  ImportAgentConfigInput,
+} from "@marinara-engine/shared";
 import { ApiError, api } from "../lib/api-client";
 
 export const agentKeys = {
@@ -12,6 +17,7 @@ export const agentKeys = {
   // SecretPlotPanel also uses agentKeys.memory() directly, so invalidations stay coherent.
   memory: (agentType: string, chatId: string) => ["agent-memory", agentType, chatId] as const,
   importPolicy: () => ["agents", "policy", "import"] as const,
+  modelSummary: (chatId: string | null) => ["agents", "model-summary", chatId ?? ""] as const,
 };
 
 export interface AgentConfigRow {
@@ -59,6 +65,23 @@ export function useAgentConfigs(enabled = true) {
     queryFn: () => api.get<AgentConfigRow[]>("/agents"),
     enabled,
     staleTime: 5 * 60_000,
+  });
+}
+
+/**
+ * Each agent's model, "If it fails" model and budgets as agent runs resolve them (#10017). Saving an agent refetches
+ * it (agentKeys.all); pass the connections list's and the open chat's update times so a connection change or a pick in
+ * the chat's settings (Illustrator's model, rewrite budgets) refetches it too.
+ */
+export function useAgentModelSummaries(chatId: string | null, connectionsUpdatedAt: number, chatUpdatedAt?: string) {
+  return useQuery({
+    queryKey: [...agentKeys.modelSummary(chatId), connectionsUpdatedAt, chatUpdatedAt ?? ""],
+    queryFn: () =>
+      api.get<AgentModelSummary[]>(
+        chatId ? `/agents/model-summary?chatId=${encodeURIComponent(chatId)}` : "/agents/model-summary",
+      ),
+    staleTime: 30_000,
+    placeholderData: keepPreviousData,
   });
 }
 

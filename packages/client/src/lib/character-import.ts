@@ -146,6 +146,40 @@ export function mergeEmbeddedCharacterCardFields(
   return foundField ? next : null;
 }
 
+/** A card field an embedded card can change, in the order the editor shows them. */
+export type EmbeddedCardField =
+  | "name"
+  | (typeof CHARACTER_CARD_STRING_FIELDS)[number]
+  | "tags"
+  | "alternate_greetings"
+  | "backstory"
+  | "appearance"
+  | "world"
+  | "depth_prompt";
+
+const sameValue = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/**
+ * The fields applying an image's embedded card would actually change (empty when it matches the character, so
+ * re-uploading a card's own picture needs no question). Uses the same rules as `mergeEmbeddedCharacterCardFields`,
+ * except tags: the card update adds the card's tags to yours instead of replacing them.
+ */
+export function listEmbeddedCardChanges(current: CharacterData, raw: Record<string, unknown>): EmbeddedCardField[] {
+  const next = mergeEmbeddedCharacterCardFields(current, raw);
+  if (!next) return [];
+  const changed: EmbeddedCardField[] = [];
+  for (const field of ["name", ...CHARACTER_CARD_STRING_FIELDS] as const) {
+    if (!sameValue(current[field], next[field])) changed.push(field);
+  }
+  // The card update keeps your own tags and adds the card's, so only a tag you don't have yet is a change.
+  if (next.tags.some((tag) => !current.tags.includes(tag))) changed.push("tags");
+  if (!sameValue(current.alternate_greetings, next.alternate_greetings)) changed.push("alternate_greetings");
+  for (const field of ["backstory", "appearance", "world", "depth_prompt"] as const) {
+    if (!sameValue(current.extensions[field], next.extensions[field])) changed.push(field);
+  }
+  return changed;
+}
+
 export function readCharacterCardDetailFields(raw: Record<string, unknown>): CharacterCardDetailFields | null {
   const data = readCharacterCardData(raw);
   const embeddedLorebook = data.character_book;

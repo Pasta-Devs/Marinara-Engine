@@ -44,6 +44,7 @@ function commonExtensions(source: AuthoredPersona | CharacterExtensions) {
     versioningEnabled: source.versioningEnabled !== false,
     cardFieldAlternatives: source.cardFieldAlternatives,
     imageAppearance: source.imageAppearance,
+    imageNegativeTags: source.imageNegativeTags,
     imageAppearanceEnabled: source.imageAppearanceEnabled,
     characterSheetImageId: source.characterSheetImageId,
     useCharacterSheetAsReference: source.useCharacterSheetAsReference,

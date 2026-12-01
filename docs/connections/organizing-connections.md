@@ -89,7 +89,7 @@ Shuffle lets a chat pick a different model each time it writes a reply. Use it t
 
 Each reply then picks a random model from your Shuffle pool.
 
-If the model a reply picked fails and **Main** has an **If it fails** model, that model writes the reply instead. A notice names the model that failed and a short reason, such as "key rejected", "rate limited", or "not found". The reply keeps a small **Fallback** label. Tap it, or point at it, to see the same line again.
+If the model a reply picked fails and **Main** has an **If it fails** model, that model writes the reply instead. A notice names the model that failed and a short reason, such as "key rejected", "rate limited", or "not found", with the error code when the service sent one. The reply keeps a small **Fallback** label. Tap it, or point at it, to see the same line again.
 
 A pick in **Model for this chat** changes only that chat. To change the model for new chats, set **Main** in the **Jobs** summary.
 

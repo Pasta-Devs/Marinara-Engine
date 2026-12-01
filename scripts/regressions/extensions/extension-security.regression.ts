@@ -44,6 +44,8 @@ const clientContributionMenuSource = readSource(
   "../../../packages/client/src/components/layout/PersonalExtensionContributionsMenu.tsx",
 );
 const rightPanelSource = readSource("../../../packages/client/src/components/layout/RightPanel.tsx");
+// The panel → contribution surface map, shared by the sidebar and the floating panel window (#10021).
+const panelConfigSource = readSource("../../../packages/client/src/components/layout/panel-config.tsx");
 const chatSidebarSource = readSource("../../../packages/client/src/components/layout/ChatSidebar.tsx");
 const clientSettingsSource = readSource(
   "../../../packages/client/src/components/panels/settings/PersonalExtensionsSettings.tsx",
@@ -53,11 +55,15 @@ const clientHooksSource = readSource("../../../packages/client/src/hooks/use-per
 const clientImportSource = readSource("../../../packages/client/src/lib/personal-extension-import.ts");
 const localizationSource = readSource("../../../packages/client/src/localization/locales/en.json");
 const routeSource = readSource("../../../packages/server/src/routes/personal-extensions.routes.ts");
-const runtimeSource = readSource("../../../packages/server/src/services/extensions/personal-server-extension-runtime.ts");
+const runtimeSource = readSource(
+  "../../../packages/server/src/services/extensions/personal-server-extension-runtime.ts",
+);
 const sandboxSource = readSource("../../../packages/server/src/services/extensions/personal-extension-sandbox.ts");
 const schemaSource = readSource("../../../packages/shared/src/schemas/personal-extension.schema.ts");
 const backupSource = readSource("../../../packages/server/src/routes/backup.routes.ts");
-const professorMariSource = readSource("../../../packages/server/src/services/professor-mari/workspace-agent.service.ts");
+const professorMariSource = readSource(
+  "../../../packages/server/src/services/professor-mari/workspace-agent.service.ts",
+);
 
 assert.match(
   localizationSource,
@@ -131,7 +137,7 @@ for (const [panel, surface] of [
   ["agents", "agents"],
   ["settings", "settings"],
 ]) {
-  assert.match(rightPanelSource, new RegExp(`(?:"${panel}"|${panel}): "${surface}"`, "u"));
+  assert.match(panelConfigSource, new RegExp(`(?:"${panel}"|${panel}): "${surface}"`, "u"));
 }
 for (const position of ["header", "before-content", "after-content"]) {
   assert.match(chatSidebarSource, new RegExp(`surface="chats"[\\s\\S]{0,80}position="${position}"`, "u"));

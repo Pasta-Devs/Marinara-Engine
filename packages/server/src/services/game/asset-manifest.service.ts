@@ -16,6 +16,7 @@ import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 export const GAME_ASSETS_DIR = join(DATA_DIR, "game-assets");
 const USER_BACKGROUNDS_DIR = join(DATA_DIR, "backgrounds");
 const MANIFEST_PATH = join(GAME_ASSETS_DIR, "manifest.json");
+const META_PATH = join(GAME_ASSETS_DIR, "meta.json");
 
 // Professor Mari's shell can make links inside the data dir when it sits in her workspace, so a game-assets path is
 // never used as written. game-assets itself may be a link (moved to another disk), so, as the file route does, it is
@@ -51,6 +52,47 @@ export function writeGameAssetFile(path: string, data: string | Buffer): void {
   }
   mkdirSync(dirname(entry), { recursive: true });
   writeFileAtomicSync(entry, data);
+}
+
+/** A note kept in `meta.json`, keyed by folder or file path: a folder's description, or a generated clip's prompt. */
+export interface GameAssetMeta {
+  description?: string;
+}
+
+/** Load `data/game-assets/meta.json`, keyed by folder or file path. */
+export function readGameAssetMeta(): Record<string, GameAssetMeta> {
+  try {
+    // Only a plain file at the name is read, as getAssetManifest reads manifest.json: a link or a FIFO there reads as
+    // empty (a FIFO would block the server), and writeGameAssetMeta refuses a link.
+    const path = gameAssetEntry(META_PATH);
+    if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return {};
+    const parsed: unknown = JSON.parse(readFileSync(path, "utf-8"));
+    // A root that is not an object (null, an array, a number) reads as empty, as malformed JSON does.
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, GameAssetMeta>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+export function writeGameAssetMeta(meta: Record<string, GameAssetMeta>): void {
+  writeGameAssetFile(META_PATH, JSON.stringify(meta, null, 2));
+}
+
+/**
+ * Keep a generated clip's prompt as its description, so the manifest lists it and a later request worded differently
+ * can still find the clip. Read and written synchronously, so two clips finishing together cannot drop each other's
+ * note. Returns whether the note changed.
+ */
+export function describeGeneratedGameAsset(path: string, description: string): boolean {
+  const text = description.trim().replace(/\s+/g, " ").slice(0, 500);
+  if (!text) return false;
+  const meta = readGameAssetMeta();
+  if (meta[path]?.description === text) return false;
+  meta[path] = { ...meta[path], description: text };
+  writeGameAssetMeta(meta);
+  return true;
 }
 
 export interface AssetFolderEntry {
@@ -174,6 +216,8 @@ export interface AssetEntry {
   path: string;
   /** File extension */
   ext: string;
+  /** The note kept for this file in meta.json; a generated clip's prompt. */
+  description?: string;
 }
 
 export interface AssetManifest {
@@ -349,6 +393,7 @@ export function buildAssetManifest(): AssetManifest {
   ensureAssetDirs();
   const assets: Record<string, AssetEntry> = {};
   const byCategory: Record<string, AssetEntry[]> = {};
+  const meta = readGameAssetMeta();
 
   for (const [category, exts] of Object.entries(EXTENSIONS)) {
     const categoryDir = join(GAME_ASSETS_DIR, category);
@@ -367,6 +412,8 @@ export function buildAssetManifest(): AssetManifest {
         path: file.rel,
         ext: file.ext,
       };
+      const description = meta[file.rel]?.description;
+      if (typeof description === "string" && description) entry.description = description;
       assets[tag] = entry;
       byCategory[category]!.push(entry);
     }

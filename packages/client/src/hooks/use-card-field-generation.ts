@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { CardFieldGenerationDraft, CardFieldGenerationKey, CardFieldKey } from "@marinara-engine/shared";
-import { api } from "../lib/api-client";
+import { api, ApiError } from "../lib/api-client";
 import { useUIStore } from "../stores/ui.store";
 
 /** Display names for card fields, shared by the editors and the Chat Settings alternative picker. */
@@ -92,7 +92,15 @@ export function useCardFieldGeneration<Field extends CardFieldGenerationKey = Ca
       latest.current.onApply(field, result.text);
       toast.success(t("ui.cardFields.generated", { field: labels[field] }));
     } catch (error) {
-      if (stillHere()) toast.error(error instanceof Error ? error.message : t("ui.cardFields.failed"));
+      if (!stillHere()) return;
+      const code = error instanceof ApiError ? (error.payload as { code?: unknown } | undefined)?.code : undefined;
+      toast.error(
+        code === "outputLimit"
+          ? t("ui.cardFields.outputLimit")
+          : error instanceof Error
+            ? error.message
+            : t("ui.cardFields.failed"),
+      );
     } finally {
       if (active.current?.controller === controller) {
         active.current = null;

@@ -40,6 +40,10 @@ The **Personas** panel is your persona library. Click a row to open that persona
 
 In **Manual order**, drag a row, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd> on a focused row. On a touch screen, press and hold a row to pick it up. Hover a row to see **Duplicate** and **Delete**. A **Load more** button appears when there are more personas than one page shows. With none, the panel says **No personas yet**.
 
+### Float the Personas panel (computer)
+
+Click **Float Personas** in the panel's header (the picture-in-picture button), or pull the header firmly, to open the panel in its own window beside your work. Stretched wide, the list shows its rows in two columns, and three in a very wide window. Moving, docking and closing work as for Settings: see [Float a panel beside your work](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## The Persona Editor
 
 Opening a persona replaces the chat area with the full-page Persona Editor. The header has:
@@ -93,7 +97,7 @@ The **Card** tab holds the fields that describe you to the AI. Each has a live t
 | **Public Face** | The card minus its private parts. | Only through `{{personaPublicFace}}`, or an agent's **Persona** source set to **Public Face** |
 | **Example Dialogue** | Sample exchanges. Separate them with `<START>`. Use `{{user}}` for your persona and `{{char}}` for the other character. | Yes |
 
-The **Image tags** tab of **Appearance** and **Public Face** work as they do for characters. See [Card tab](creating-and-editing-characters.md#card-tab). The text boxes support macros.
+The **Image tags** tab of **Appearance**, with its **Negative tags**, and **Public Face** work as they do for characters. See [Card tab](creating-and-editing-characters.md#card-tab). The text boxes support macros.
 
 These features work the same as on characters, with the persona as the subject:
 

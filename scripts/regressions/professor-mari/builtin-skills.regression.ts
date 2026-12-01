@@ -48,9 +48,9 @@ try {
   }
   const onboarding = shipped.skills.find((skill) => skill.id === "builtin-onboarding");
   assert.ok(onboarding, "the onboarding skill ships with the app");
-  assert.equal(onboarding!.name, "Interactive onboarding");
+  assert.equal(onboarding!.name, "Player Setup (interactive onboarding)");
   assert.match(onboarding!.description, /onboarding/i, "the description tells her when to read it");
-  assert.ok(onboarding!.content.startsWith("# Interactive onboarding"), "the body is frontmatter-free");
+  assert.ok(onboarding!.content.startsWith("# Player Setup"), "the body is frontmatter-free");
   assert.ok(onboarding!.filePath.replaceAll("\\", "/").includes("/assets/mari-skills/onboarding.md"));
   const lorebook = shipped.skills.find((skill) => skill.id === "builtin-lorebook");
   assert.ok(lorebook, "the lorebook handbook ships with the app");

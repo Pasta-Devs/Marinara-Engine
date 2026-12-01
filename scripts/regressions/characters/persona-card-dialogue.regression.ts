@@ -4,6 +4,8 @@ const { buildApp } = await import("../../../packages/server/src/app.js");
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { resolveChatUserIdentity } = await import("../../../packages/server/src/services/chat-user-identity.js");
+const { personaWriteFromEncoded } =
+  await import("../../../packages/server/src/services/personas/persona-card-storage.js");
 const { encodePersonaCreate } = await import("../../../packages/server/src/services/personas/persona-projector.js");
 const { expandMarker } = await import("../../../packages/server/src/services/prompt/marker-expander.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
@@ -17,7 +19,9 @@ try {
     description: "PERSONA DESCRIPTION",
     mes_example: 'Example Persona: "Observe {{char}} carefully."',
   });
-  const saved = await storage.createPersona(encoded.name, encoded.description, undefined, encoded.extra);
+  const saved = await storage.createPersona(
+    personaWriteFromEncoded({ name: encoded.name, description: encoded.description, ...encoded.extra }),
+  );
   assert.ok(saved);
   const identity = await resolveChatUserIdentity(storage, { personaId: saved.id });
   assert.equal(identity?.mesExample, 'Example Persona: "Observe {{char}} carefully."');
@@ -85,8 +89,10 @@ try {
   assert.match(game.gmCtx.playerCard ?? "", /Example dialogue: Example Persona/);
   assert.match(game.gmCtx.playerCard ?? "", /Observe/);
   await storage.updatePersona(saved.id, {
-    summary: "SUMMARY_METADATA_ONLY",
-    mes_example: '{{user}}: "PEEK_DIALOGUE {{char}}."\n{{char}}: "Acknowledged."',
+    persona: {
+      summary: "SUMMARY_METADATA_ONLY",
+      mes_example: '{{user}}: "PEEK_DIALOGUE {{char}}."\n{{char}}: "Acknowledged."',
+    },
   });
   const subject = await storage.create(characterDataSchema.parse({ name: "Subject", description: "A subject." }));
   assert.ok(subject);
@@ -152,10 +158,12 @@ try {
   for (const wrapFormat of ["xml", "markdown", "none"] as const) {
     for (const variant of stochasticCases) {
       await storage.updatePersona(saved.id, {
-        mes_example:
-          variant === "false conditional partial first line"
-            ? `{{user}}: Hello.\n${stochasticExample}`
-            : stochasticExample,
+        persona: {
+          mes_example:
+            variant === "false conditional partial first line"
+              ? `{{user}}: Hello.\n${stochasticExample}`
+              : stochasticExample,
+        },
       });
       await storage.update(subject.id, {
         description: variant === "nested character marker" ? "CHARACTER_MARKER_SECTION\n{{persona}}" : "A subject.",

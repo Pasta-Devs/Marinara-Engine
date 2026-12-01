@@ -13,6 +13,8 @@ interface AvatarReplaceActionsProps {
   onOpenGallery?: () => void;
   /** "cover" words the buttons for a lorebook picture instead of an avatar. */
   kind?: "avatar" | "cover";
+  /** An extra line under the help text (the character editor's note about character-card PNGs). */
+  hint?: string;
 }
 
 export function AvatarReplaceActions({
@@ -25,6 +27,7 @@ export function AvatarReplaceActions({
   editing = false,
   onOpenGallery,
   kind = "avatar",
+  hint,
 }: AvatarReplaceActionsProps) {
   const { t } = useTranslation();
   const isCover = kind === "cover";
@@ -44,6 +47,7 @@ export function AvatarReplaceActions({
         <p className="mt-0.5 text-[0.6875rem] leading-5 text-[var(--muted-foreground)]">
           {t("editor.avatar.actions.help")}
         </p>
+        {hint && <p className="mt-1 text-[0.6875rem] leading-5 text-[var(--muted-foreground)]">{hint}</p>}
       </div>
       {onOpenGallery && (
         <p className="text-[0.6875rem] leading-5 text-[var(--muted-foreground)]">

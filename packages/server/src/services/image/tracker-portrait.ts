@@ -5,6 +5,8 @@ import { join } from "path";
 import {
   DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT,
   findImageStyleProfile,
+  mergeNegativePrompt,
+  readImageNegativeTags,
   resolveTrackerPortraitRewriteSettings,
   type ImageGenRequest,
 } from "@marinara-engine/shared";
@@ -15,7 +17,9 @@ import { DATA_DIR } from "../../utils/data-dir.js";
 import { resolveInside } from "../../utils/security.js";
 import { npcAvatarSlug } from "../game/npc-avatar-utils.js";
 import { resolveImageConnectionFallback } from "../generation/media-connection-fallback.js";
+import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 import { generateImage } from "./image-generation.js";
 import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "./image-generation-defaults.js";
 import { loadImageGenerationUserSettings } from "./image-generation-settings.js";
@@ -30,6 +34,22 @@ export interface TrackerPortraitCharacter {
   appearance?: unknown;
   outfit?: unknown;
   mood?: unknown;
+  /** The tracker row's card id, when it has a card. */
+  characterId?: unknown;
+}
+
+/** A card-backed tracker row's negative image tags (#10009), read as the card is in this chat. */
+export async function readTrackerCardNegativeTags(
+  db: DB,
+  chatId: string,
+  characterId: unknown,
+): Promise<string | null> {
+  if (typeof characterId !== "string" || !characterId.trim()) return null;
+  const card = await createCharactersStorage(db)
+    .getById(characterId, chatId)
+    .catch(() => null);
+  if (!card) return null;
+  return readImageNegativeTags(parseJsonRecord(parseJsonRecord(card.data).extensions));
 }
 
 const clause = (value: unknown) => (typeof value === "string" ? value : "").replace(/\s+/g, " ").trim();
@@ -119,6 +139,11 @@ export async function generateTrackerPortrait(args: {
   uniqueFilename?: boolean;
   referenceImage?: string;
   referenceLine?: string | null;
+  /**
+   * The card's negative image tags. The rewriter writes the positive only, so they join the negative here. Left
+   * out, a card-backed row's tags are read from its card (the tracker's Auto-generate avatars).
+   */
+  negativeTags?: string | null;
   rewritePrompt?: TrackerPortraitRewriteOption;
   rewriteFn?: (args: RewriteTrackerPortraitPromptArgs) => Promise<string | null>;
   debugMode?: boolean;
@@ -181,6 +206,13 @@ export async function generateTrackerPortrait(args: {
       prompt:
         promptToCompile ??
         buildTrackerPortraitPrompt(args.character, args.includeOutfit, { referenceLine: args.referenceLine }),
+      negativePrompt:
+        mergeNegativePrompt(
+          "",
+          (args.negativeTags !== undefined
+            ? args.negativeTags
+            : await readTrackerCardNegativeTags(args.db, args.chatId, args.character.characterId)) ?? "",
+        ) || undefined,
       styleProfiles: imageSettings.styleProfiles,
       styleProfileId: args.styleProfileId,
       imageDefaults,

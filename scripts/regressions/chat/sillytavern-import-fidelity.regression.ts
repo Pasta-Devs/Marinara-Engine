@@ -87,7 +87,7 @@ const metadataOf = async (chatId: string) => {
 };
 
 try {
-  const sam = await characters.createPersona("Sam", "The user.");
+  const sam = await characters.createPersona({ persona: { name: "Sam", description: "The user." } });
   assert.ok(sam);
 
   // ── One chat file: dates, Author's Note, persona ──
@@ -235,7 +235,7 @@ try {
   assert.equal(result.report?.presetsWithSettings, 1);
   assert.deepEqual(new Set(result.report?.presetSettingsLeftOut), new Set(["topA", "maxTokens"]));
 
-  const robin = (await characters.listPersonas()).find((persona) => persona.name === "Robin");
+  const robin = (await characters.listPersonas()).find((persona) => persona.data.name === "Robin");
   assert.ok(robin, "the persona came in before the chats");
   const folderChat = (await chats.list()).find(
     (chat) => JSON.parse(String(chat.metadata ?? "{}")).authorNotes === "Folder note.",
@@ -510,7 +510,7 @@ try {
     sourceFingerprint: stChatFileFingerprint(ilseText.replace(/\n/g, "\r\n")),
   });
   assert.ok("chatId" in singleIlse && singleIlse.chatId);
-  const personasBefore = (await characters.listPersonas()).filter((persona) => persona.name === "Sam").length;
+  const personasBefore = (await characters.listPersonas()).filter((persona) => persona.data.name === "Sam").length;
   const all3 = {
     characters: true,
     chats: true,
@@ -529,7 +529,7 @@ try {
   assert.equal(folder3.imported.personas, 1, "Wren is new");
   assert.equal(folder3.imported.chats, 2);
   assert.equal(
-    (await characters.listPersonas()).filter((persona) => persona.name === "Sam").length,
+    (await characters.listPersonas()).filter((persona) => persona.data.name === "Sam").length,
     personasBefore,
     "no second Sam",
   );

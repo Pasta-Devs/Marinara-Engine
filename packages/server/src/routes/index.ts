@@ -91,6 +91,7 @@ import { loadTlsOptions, multiplayerAvailable } from "../config/runtime-config.j
 export async function registerRoutes(app: FastifyInstance) {
   // Sibling routes must see the same in-flight generations as the generation plugin.
   if (!app.hasDecorator("activeGenerations")) app.decorate("activeGenerations", new Map());
+  if (!app.hasDecorator("activeAgentRuns")) app.decorate("activeAgentRuns", new Map());
   const multiplayer = new MultiplayerService({
     db: app.db,
     available: multiplayerAvailable,

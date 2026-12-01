@@ -523,7 +523,9 @@ try {
   const zed = await characters.create(
     characterDataSchema.parse({ name: "Zed", description: "ZED_CARD: Zed is Ann's handler." }),
   );
-  const pia = await characters.createPersona("Pia", "PIA_CARD: Pia forges the ledger.");
+  const pia = await characters.createPersona({
+    persona: { name: "Pia", description: "PIA_CARD: Pia forges the ledger." },
+  });
   assert(zed && pia);
   const outsideCards = /ZED_CARD|PIA_CARD/u;
   const limitedEntry = await lorebooks.createEntry(
@@ -875,7 +877,9 @@ try {
   const quinn = await characters.create(
     characterDataSchema.parse({ name: "Quinn", description: "QUINN_CARD: Quinn keeps the lighthouse." }),
   );
-  const vera = await characters.createPersona("Vera", "VERA_CARD: Vera charts the reefs.");
+  const vera = await characters.createPersona({
+    persona: { name: "Vera", description: "VERA_CARD: Vera charts the reefs." },
+  });
   assert(quinn && vera);
   const namedOnly = await presets.create({ name: "Named only", parameters: {}, wrapFormat: "xml" });
   assert(namedOnly);

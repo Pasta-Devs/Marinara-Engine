@@ -3719,6 +3719,13 @@ assert.ok(!("mariDetailId" in mariSession));
     surface: "editor",
     openResource: { kind: "agent", id: "illustrator", resultId: "agent:illustrator" },
   });
+  // #10004: the sidebar's Settings stays behind an open editor; a floating Settings in use sits in front of it.
+  const editorOpen = { ...ids, agentDetailId: "illustrator", settingsPanelVisible: true };
+  assert.equal(resolveOmnibarScreen(editorOpen).surface, "editor");
+  assert.deepEqual(resolveOmnibarScreen({ ...editorOpen, panelInFront: true }), {
+    surface: "settings",
+    openResource: undefined,
+  });
 }
 
 // O2: local frecency ranking (slice 48) — recency decay, the entry cap, and

@@ -12,6 +12,7 @@ import {
   buildChatImageGenerationRecord,
   findImageStyleProfile,
   extractLeadingThinkingBlocks,
+  mergeNegativePrompt,
   readImageAppearanceOverride,
 } from "@marinara-engine/shared";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
@@ -72,6 +73,8 @@ type PromptCharacter = {
   appearance?: string | null;
   /** Image-prompt appearance override (#7053), when the card enables one. */
   imageAppearanceOverride?: string | null;
+  /** The card's negative image tags; merged into the negative only for a single-subject selfie. */
+  imageNegativeTags?: string | null;
 };
 
 type PersonaReference = {
@@ -85,6 +88,16 @@ type PersonaReference = {
 
 const GROUP_SELFIE_REQUEST_RE =
   /\bgroup\s+(?:selfie|photo|picture|video|clip)\b|\b(?:selfie|photo|picture|video|clip)\b[^\n.!?]{0,80}\b(?:together|everyone|everybody|all (?:of us|participants|characters))\b/iu;
+
+/** The negative tags of the only subject, or "" when there are none or more than one subject. */
+export function loneSubjectNegativeTags(
+  subjectIds: readonly string[],
+  characters: ReadonlyArray<{ id: string; imageNegativeTags?: string | null }>,
+): string {
+  const ids = Array.from(new Set(subjectIds));
+  if (ids.length !== 1) return "";
+  return characters.find((character) => character.id === ids[0])?.imageNegativeTags?.trim() ?? "";
+}
 
 export function resolveConversationSelfieRequestedNames(args: {
   speakerName: string;
@@ -326,6 +339,7 @@ async function generateSelfie(
   let selfieReferenceImages: string[] | undefined;
   let selfieReferenceCharacterIds: string[] = [];
   let selfieResolvedCharacterIds = args.characterId ? [args.characterId] : [];
+  let selfieNegativeWithTags = selfieNegativePrompt;
   const selfieUseAvatarReferences = args.chatMeta.selfieUseAvatarReferences === true;
   const selfieIncludeCharacterAppearance = args.chatMeta.selfieIncludeCharacterAppearance === true;
   if (selfieUseAvatarReferences || selfieIncludeCharacterAppearance) {
@@ -360,6 +374,11 @@ async function generateSelfie(
     selfieResolvedCharacterIds = Array.from(
       new Set([...selfieResolvedCharacterIds, ...referenceResolution.characterIds]),
     );
+    // One subject: that card's negative tags join the negative. Several: a shared negative would hit everyone.
+    if (selfieIncludeCharacterAppearance) {
+      const loneTags = loneSubjectNegativeTags(referenceResolution.characterIds, args.charInfo);
+      if (loneTags) selfieNegativeWithTags = mergeNegativePrompt(selfieNegativePrompt, loneTags);
+    }
     if (selfieIncludeCharacterAppearance && referenceResolution.appearanceBlock) {
       finalSelfiePrompt += `\n\n${referenceResolution.appearanceBlock}`;
       logger.debug("[selfie] Added character appearance notes for: %s", referenceResolution.appearanceNames.join(", "));
@@ -399,7 +418,7 @@ async function generateSelfie(
   const compiledSelfiePrompt = compileImagePrompt({
     kind: "selfie",
     prompt: finalSelfiePrompt,
-    negativePrompt: selfieNegativePrompt || undefined,
+    negativePrompt: selfieNegativeWithTags || undefined,
     styleProfiles: imageSettings.styleProfiles,
     styleProfileId,
     imageDefaults,

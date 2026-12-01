@@ -245,6 +245,15 @@ export type GenerationFallbackNotice = {
     /** The HTTP status the failure came with, when it had one. */
     status?: number;
   };
+  /** The agents whose request failed over, every one of them for a batched request (#10017). */
+  agents?: GenerationFallbackAgent[];
+};
+
+export type GenerationFallbackAgent = {
+  id: string;
+  type: string;
+  name: string;
+  custom: boolean;
 };
 
 export type GenerationFallbackNotifier = (notice: GenerationFallbackNotice) => void | Promise<void>;

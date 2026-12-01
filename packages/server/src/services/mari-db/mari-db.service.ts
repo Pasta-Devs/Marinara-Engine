@@ -126,6 +126,8 @@ import {
   diagnoseReply,
   GENERATION_PARAMETER_SEND_KEYS,
   type CharacterData,
+  cardFromPersona,
+  personaFromCard,
   MARINARA_ARCHETYPES,
   MARINARA_CLASSIC_STRONG_PICKS,
   MARINARA_STATS,
@@ -1665,6 +1667,195 @@ export function normalizeCharacterActionData(input: Row): Row {
   return out;
 }
 
+/** Card keys `character.*` and `persona.*` also read from the envelope's top level, besides `data`/`patch`. */
+const CARD_TOP_LEVEL_KEYS = [
+  "name",
+  "summary",
+  "description",
+  "personality",
+  "scenario",
+  "first_mes",
+  "firstMes",
+  "mes_example",
+  "creator_notes",
+  "creatorNotes",
+  "backstory",
+  "appearance",
+  "publicFace",
+  "public_face",
+  "aboutMe",
+  "about_me",
+  "about-me",
+  "tags",
+  "comment",
+];
+
+/** A persona also takes its flat pre-card keys at the top level, plus `creator`, which it always did. */
+const PERSONA_TOP_LEVEL_KEYS = [
+  ...CARD_TOP_LEVEL_KEYS,
+  "creator",
+  "imageAppearance",
+  "image_appearance",
+  "imageNegativeTags",
+  "image_negative_tags",
+  "imageAppearanceEnabled",
+  "image_appearance_enabled",
+  "nameAliases",
+  "name_aliases",
+  "phoneticName",
+  "phonetic_name",
+  "convoDisplayName",
+  "convo_display_name",
+  "convoBehavior",
+  "convo_behavior",
+  "personaVersion",
+  "persona_version",
+];
+
+/**
+ * One card patch over a stored card, for `character.update` and `persona.update` alike: each sent field
+ * replaces itself, records such as `extensions` merge key by key, and an `undefined` value removes its key.
+ */
+export function mergeCardPatch(card: Row, patch: Row): Row {
+  return deepMerge(card, patch) as Row;
+}
+
+/** The first of `keys` the source sets, and every one of them removed from it. */
+function takeAlias(source: Row, keys: string[]): unknown {
+  const value = keys.map((key) => source[key]).find((candidate) => candidate !== undefined);
+  for (const key of keys) delete source[key];
+  return value;
+}
+
+// Persona values that lived in flat columns before the card (storage format 11) and sit under
+// `extensions` now. Mari and older prompts still send the flat keys; they land in the card.
+const PERSONA_STRING_EXTENSION_ALIASES: Array<[string[], string]> = [
+  [["phoneticName", "phonetic_name", "phonetic-name"], "phoneticName"],
+  [["convoDisplayName", "convo_display_name", "convo-display-name"], "convoDisplayName"],
+  [["imageAppearance", "image_appearance"], "imageAppearance"],
+  [["imageNegativeTags", "image_negative_tags"], "imageNegativeTags"],
+];
+
+/**
+ * A `persona.create` / `persona.update` payload as the same card patch `character.*` takes: the persona's
+ * flat keys become their card keys, then the character path maps the rest (`firstMes`, `backstory`, ...).
+ */
+export function normalizePersonaActionData(input: Row): Row {
+  const out: Row = { ...input };
+  const extensions: Row = isRecord(out.extensions) ? { ...(out.extensions as Row) } : {};
+  for (const [keys, target] of PERSONA_STRING_EXTENSION_ALIASES) {
+    const value = takeAlias(out, keys);
+    if (typeof value === "string") extensions[target] = value;
+  }
+  const nameAliases = takeAlias(out, ["nameAliases", "name_aliases"]);
+  if (nameAliases !== undefined) extensions.nameAliases = firstStringList({ nameAliases }, ["nameAliases"]) ?? [];
+  // The flat view kept these two as "true"/"false" text; the card keeps booleans.
+  const imageFlag =
+    takeAlias(out, ["imageAppearanceEnabled", "image_appearance_enabled"]) ?? extensions.imageAppearanceEnabled;
+  if (imageFlag !== undefined) extensions.imageAppearanceEnabled = imageFlag === true || imageFlag === "true";
+  const versioning = takeAlias(out, ["versioningEnabled", "versioning_enabled"]) ?? extensions.versioningEnabled;
+  if (versioning !== undefined) extensions.versioningEnabled = !(versioning === false || versioning === "false");
+  // A plain directive becomes {instruction, insertionStrategy}; an empty one clears (undefined drops the key).
+  const behavior = takeAlias(out, ["convoBehavior", "convo_behavior", "convo-behavior"]) ?? extensions.convoBehavior;
+  if (behavior !== undefined) {
+    const normalized = normalizePersonaConvoBehavior(behavior);
+    extensions.convoBehavior = normalized === "" ? undefined : normalized;
+  }
+  const version = takeAlias(out, ["personaVersion", "persona_version"]);
+  if (typeof version === "string" && out.character_version === undefined && out.characterVersion === undefined) {
+    out.character_version = version;
+  }
+  const creatorNotes = takeAlias(out, ["creator-notes"]);
+  if (typeof creatorNotes === "string" && out.creator_notes === undefined && out.creatorNotes === undefined) {
+    out.creator_notes = creatorNotes;
+  }
+  if (Object.keys(extensions).length > 0) out.extensions = extensions;
+  else delete out.extensions;
+  return withPersonaTextHygiene(normalizeCharacterActionData(out));
+}
+
+const PERSONA_TEXT_FIELDS = [
+  "name",
+  "summary",
+  "description",
+  "personality",
+  "scenario",
+  "mes_example",
+  "creator",
+  "creator_notes",
+  "character_version",
+] as const;
+const PERSONA_TEXT_EXTENSIONS = [
+  "backstory",
+  "appearance",
+  "publicFace",
+  "aboutMe",
+  "imageAppearance",
+  "imageNegativeTags",
+  "phoneticName",
+  "convoDisplayName",
+] as const;
+
+/**
+ * A persona's text fields have always been trimmed, and a non-string value (`null`, a number) was no
+ * update at all rather than a stored `null` no screen renders. The card path keeps that.
+ */
+function withPersonaTextHygiene(data: Row): Row {
+  const clean = (record: Row, keys: readonly string[]) => {
+    for (const key of keys) {
+      if (!Object.hasOwn(record, key)) continue;
+      const value = record[key];
+      if (typeof value === "string") record[key] = value.trim();
+      else delete record[key];
+    }
+  };
+  clean(data, PERSONA_TEXT_FIELDS);
+  if (isRecord(data.extensions)) {
+    const extensions = { ...(data.extensions as Row) };
+    clean(extensions, PERSONA_TEXT_EXTENSIONS);
+    if (Object.keys(extensions).length > 0) data.extensions = extensions;
+    else delete data.extensions;
+  }
+  return data;
+}
+
+/**
+ * A merged persona card through the persona codec, so aliases, status bars and colors are validated the
+ * way the persona editor saves them. The merged card is the base: greetings, lore and extensions the
+ * persona does not know survive. The JSON round trip drops the codec's `undefined` keys, as the store does.
+ */
+export function normalizePersonaCard(card: Row): Row {
+  const extensions = isRecord(card.extensions) ? card.extensions : {};
+  const base = { ...card, extensions } as unknown as CharacterData;
+  return JSON.parse(JSON.stringify(cardFromPersona(personaFromCard(base), base))) as Row;
+}
+
+/** A new persona's card before any field is set: the defaults the persona store always wrote. */
+function emptyPersonaCard(timestamp: string): Row {
+  const stored = storedPersonaFromRow(completePersonaRow({ id: "", createdAt: timestamp, updatedAt: timestamp }));
+  return JSON.parse(stored.data) as Row;
+}
+
+/** A stored persona row; a pre-format-11 flat row (a raw import, a hand edit) is folded into one first. */
+function storedPersonaRow(raw: Row): StoredPersonaRow {
+  return typeof raw.data === "string"
+    ? (raw as StoredPersonaRow)
+    : storedPersonaFromRow(personaRowFromStored(raw as StoredPersonaRow));
+}
+
+/** A persona as `persona.get` returns it: the character shape, its card in `data`. */
+function personaCardRow(raw: Row): Row {
+  const stored = storedPersonaRow(raw);
+  return {
+    id: stored.id,
+    data: storedCardBase(stored.data) ?? { name: "", extensions: {} },
+    comment: stored.comment ?? "",
+    avatarPath: stored.avatarPath ?? null,
+    createdAt: stored.createdAt,
+    updatedAt: stored.updatedAt,
+  };
+}
+
 const SELECTIVE_LOGIC_VALUES = new Set(["and", "and_all", "or", "not", "not_all"]);
 const LOREBOOK_FILTER_MODE_VALUES = new Set(["any", "include", "exclude"]);
 const LOREBOOK_MATCHING_SOURCE_VALUES = new Set([
@@ -1848,6 +2039,7 @@ export function buildPersonaCreateRow(data: Row, id: string, timestamp: string):
         ? "true"
         : "false",
     imageAppearance: firstString(data, ["imageAppearance", "image_appearance"]) ?? "",
+    imageNegativeTags: firstString(data, ["imageNegativeTags", "image_negative_tags"]) ?? "",
     useCharacterSheetAsReference: "false",
     isActive: "false",
     nameColor: "",
@@ -2411,19 +2603,6 @@ function assignStringField(target: Row, source: Row, sourceKeys: string[], targe
   return true;
 }
 
-// Like assignStringField, but "" and whitespace are a real value (a clear), as summary and the
-// character card fields already treat them; non-strings are still dropped.
-function assignClearableStringField(target: Row, source: Row, sourceKeys: string[], targetKey: string): boolean {
-  for (const key of sourceKeys) {
-    const value = source[key];
-    if (typeof value === "string") {
-      target[targetKey] = value.trim();
-      return true;
-    }
-  }
-  return false;
-}
-
 function assignNumberField(target: Row, source: Row, sourceKeys: string[], targetKey: string): boolean {
   const value = firstNumber(source, sourceKeys);
   if (value === undefined) return false;
@@ -2788,18 +2967,6 @@ function summarizeCharacterRow(row: Row): Row {
     comment: row.comment ?? "",
     summary: typeof data.summary === "string" ? data.summary : "",
     tags: Array.isArray(data.tags) ? data.tags.slice(0, 8) : [],
-    avatarPath: row.avatarPath ?? null,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-  };
-}
-
-function summarizePersonaRow(row: Row): Row {
-  return {
-    id: row.id,
-    name: row.name,
-    comment: row.comment ?? "",
-    description: typeof row.description === "string" ? truncateStr(row.description, 120) : "",
     avatarPath: row.avatarPath ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -3704,31 +3871,7 @@ export class MariDbService {
         assertCardMacros(args as Record<string, unknown>, "character.create");
         assertLiteralCardFields(args as Record<string, unknown>, "character.create");
         const data = normalizeCharacterActionData(
-          actionDataWithTopLevel(
-            args,
-            ["data", "card", "character"],
-            [
-              "name",
-              "summary",
-              "description",
-              "personality",
-              "scenario",
-              "first_mes",
-              "firstMes",
-              "mes_example",
-              "creator_notes",
-              "creatorNotes",
-              "backstory",
-              "appearance",
-              "publicFace",
-              "public_face",
-              "aboutMe",
-              "about_me",
-              "about-me",
-              "tags",
-              "comment",
-            ],
-          ),
+          actionDataWithTopLevel(args, ["data", "card", "character"], CARD_TOP_LEVEL_KEYS),
         );
         const name = requiredString(data, ["name"], "character name");
         const comment = firstString(data, ["comment"]) ?? "";
@@ -3788,31 +3931,7 @@ export class MariDbService {
         const existingDataRaw = tryParseJsonColumn(existing, "data");
         const existingData = isRecord(existingDataRaw) ? existingDataRaw : {};
         const patchData = normalizeCharacterActionData(
-          actionDataWithTopLevel(
-            args,
-            ["patch", "data", "card", "character"],
-            [
-              "name",
-              "summary",
-              "description",
-              "personality",
-              "scenario",
-              "first_mes",
-              "firstMes",
-              "mes_example",
-              "creator_notes",
-              "creatorNotes",
-              "backstory",
-              "appearance",
-              "publicFace",
-              "public_face",
-              "aboutMe",
-              "about_me",
-              "about-me",
-              "tags",
-              "comment",
-            ],
-          ),
+          actionDataWithTopLevel(args, ["patch", "data", "card", "character"], CARD_TOP_LEVEL_KEYS),
         );
         // A tolerated echo is ignored, not stored: the link table owns it, and its labels were true only at read time.
         delete patchData.lorebooks;
@@ -3831,7 +3950,7 @@ export class MariDbService {
           firstString(patchData, ["name"]) ?? (typeof existingData.name === "string" ? existingData.name : "");
         const row: Row = {
           id,
-          data: buildMinimalCharacterData(name, deepMerge(existingData, patchData) as Row, new Map()),
+          data: buildMinimalCharacterData(name, mergeCardPatch(existingData, patchData), new Map()),
           comment,
           avatarPath: existing.avatarPath ?? null,
           spriteFolderPath: existing.spriteFolderPath ?? null,
@@ -3981,9 +4100,11 @@ export class MariDbService {
     args: Row,
     context: { command: string; sessionId: string; cwd?: string },
   ): Promise<MariDbCommandResult> {
+    // A persona reads and writes as the same card as a character (#10015 D1): `data` is the card,
+    // persona-only values sit under `data.extensions`, record columns stay on the row.
     switch (sub) {
       case "list": {
-        const rows = (await this.personaViewRows()).sort((a, b) =>
+        const rows = (await this.personaCardRows()).sort((a, b) =>
           String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")),
         );
         return {
@@ -3991,7 +4112,7 @@ export class MariDbService {
           mode: "read",
           command: context.command,
           output: pageListRows(
-            rows.map(summarizePersonaRow),
+            rows.map(summarizeCharacterRow),
             firstNumber(args, ["offset"]),
             firstNumber(args, ["limit"]),
           ),
@@ -4003,63 +4124,39 @@ export class MariDbService {
       }
       case "get": {
         const id = requiredString(args, ["id", "personaId"], "persona id");
-        const row = await this.personaViewById(id);
-        return {
-          ok: Boolean(row),
-          mode: "read",
-          command: context.command,
-          output: row ? parsePersonaView(row) : null,
-        };
+        const row = await this.getRawById(getMeta("personas"), id);
+        if (!row) throw missingRecord("persona", id, "persona.search (or persona.list)");
+        return { ok: true, mode: "read", command: context.command, output: personaCardRow(row) };
       }
       case "search": {
         const query = requiredString(args, ["query", "search"], "persona search query").toLowerCase();
         const limit = normalizeLimit(firstNumber(args, ["limit"]), 50, 1000);
-        const rows = (await this.personaViewRows())
+        const rows = (await this.personaCardRows())
           .filter((row) => matchesSearchQuery(row, query))
           .slice(0, limit)
-          .map(summarizePersonaRow);
+          .map(summarizeCharacterRow);
         return { ok: true, mode: "read", command: context.command, output: rows };
       }
       case "create": {
-        const data = actionDataWithTopLevel(
-          args,
-          ["data", "persona", "row"],
-          [
-            "name",
-            "summary",
-            "mes_example",
-            "description",
-            "personality",
-            "scenario",
-            "backstory",
-            "appearance",
-            "publicFace",
-            "public_face",
-            "imageAppearance",
-            "image_appearance",
-            "imageAppearanceEnabled",
-            "image_appearance_enabled",
-            "comment",
-            "creator",
-            "creatorNotes",
-            "creator_notes",
-            "tags",
-            "nameAliases",
-            "name_aliases",
-            "phoneticName",
-            "phonetic_name",
-            "convoDisplayName",
-            "convo_display_name",
-            "aboutMe",
-            "about_me",
-            "convoBehavior",
-            "convo_behavior",
-          ],
+        const data = normalizePersonaActionData(
+          actionDataWithTopLevel(args, ["data", "persona", "row"], PERSONA_TOP_LEVEL_KEYS),
         );
+        const name = requiredString(data, ["name"], "persona name");
+        const comment = firstString(data, ["comment"]) ?? "";
+        delete data.comment;
         const timestamp = now();
         const id = firstString(args, ["id", "personaId"]) ?? newId();
-        const row = buildPersonaCreateRow(data, id, timestamp);
-        return this.executePersonaMutation(
+        const row: Row = {
+          id,
+          data: normalizePersonaCard(mergeCardPatch(emptyPersonaCard(timestamp), { ...data, name })),
+          comment,
+          avatarPath: null,
+          isActive: "false",
+          embedding: null,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+        };
+        return this.executeMutation(
           {
             kind: "insert",
             table: "personas",
@@ -4076,89 +4173,43 @@ export class MariDbService {
       }
       case "update": {
         const id = requiredString(args, ["id", "personaId"], "persona id");
-        const data = actionDataWithTopLevel(
-          args,
-          ["patch", "data", "persona"],
-          [
-            "name",
-            "summary",
-            "mes_example",
-            "description",
-            "personality",
-            "scenario",
-            "backstory",
-            "appearance",
-            "publicFace",
-            "public_face",
-            "imageAppearance",
-            "image_appearance",
-            "imageAppearanceEnabled",
-            "image_appearance_enabled",
-            "comment",
-            "creator",
-            "creatorNotes",
-            "creator_notes",
-            "tags",
-            "nameAliases",
-            "name_aliases",
-            "phoneticName",
-            "phonetic_name",
-            "convoDisplayName",
-            "convo_display_name",
-            "aboutMe",
-            "about_me",
-            "convoBehavior",
-            "convo_behavior",
-          ],
+        const existing = await this.getRawById(getMeta("personas"), id);
+        if (!existing) throw missingRecord("persona", id, "persona.search (or persona.list)");
+        const stored = storedPersonaRow(existing);
+        const patchData = normalizePersonaActionData(
+          actionDataWithTopLevel(args, ["patch", "data", "persona"], PERSONA_TOP_LEVEL_KEYS),
         );
-        const patch: Row = { updatedAt: now() };
-        assignStringField(patch, data, ["name"], "name");
-        if (typeof data.summary === "string") patch.summary = data.summary.trim();
-        if (typeof data.mes_example === "string") patch.mes_example = data.mes_example.trim();
-        assignClearableStringField(patch, data, ["description"], "description");
-        assignClearableStringField(patch, data, ["personality"], "personality");
-        assignClearableStringField(patch, data, ["scenario"], "scenario");
-        assignClearableStringField(patch, data, ["backstory"], "backstory");
-        assignClearableStringField(patch, data, ["appearance"], "appearance");
-        assignClearableStringField(patch, data, ["publicFace", "public_face"], "publicFace");
-        assignClearableStringField(patch, data, ["imageAppearance", "image_appearance"], "imageAppearance");
-        if (data.imageAppearanceEnabled !== undefined || data.image_appearance_enabled !== undefined) {
-          const flag = data.imageAppearanceEnabled ?? data.image_appearance_enabled;
-          patch.imageAppearanceEnabled = flag === true || flag === "true" ? "true" : "false";
-        }
-        assignClearableStringField(patch, data, ["comment"], "comment");
-        assignClearableStringField(patch, data, ["creator"], "creator");
-        assignClearableStringField(patch, data, ["creatorNotes", "creator_notes", "creator-notes"], "creatorNotes");
-        assignClearableStringField(patch, data, ["phoneticName", "phonetic_name", "phonetic-name"], "phoneticName");
-        assignClearableStringField(
-          patch,
-          data,
-          ["convoDisplayName", "convo_display_name", "convo-display-name"],
-          "convoDisplayName",
-        );
-        assignClearableStringField(patch, data, ["aboutMe", "about_me", "about-me"], "aboutMe");
-        if (
-          data.convoBehavior !== undefined ||
-          data.convo_behavior !== undefined ||
-          data["convo-behavior"] !== undefined
-        ) {
-          patch.convoBehavior = normalizePersonaConvoBehavior(
-            data.convoBehavior ?? data.convo_behavior ?? data["convo-behavior"],
-          );
-        }
-        assignListField(patch, data, ["tags"], "tags");
-        assignListField(patch, data, ["nameAliases", "name_aliases"], "nameAliases");
-        if (Object.keys(patch).length <= 1) {
+        const existingComment = typeof stored.comment === "string" ? stored.comment : "";
+        // A persona's comment has always cleared with ""; a character's does not (see characters.md).
+        const commentSent = typeof patchData.comment === "string";
+        const comment = commentSent ? (patchData.comment as string).trim() : existingComment;
+        delete patchData.comment;
+        // An unchanged comment is still a field: it reaches the write and comes back as "No changes".
+        if (Object.keys(patchData).length === 0 && !commentSent) {
           throw new Error(
-            'persona.update needs a patch field such as name, summary, mes_example, description, personality, scenario, backstory, appearance, imageAppearance, imageAppearanceEnabled, tags, nameAliases, comment, creator, or creatorNotes (no known field arrived). Send them top-level or inside "patch" or "data"; unknown keys are dropped.',
+            'persona.update needs a patch field such as name, summary, description, personality, scenario, backstory, appearance, aboutMe, publicFace, creator, creatorNotes, tags, comment, or extensions.<key> (no known field arrived). Send them top-level or inside "patch" or "data"; persona-only values such as imageNegativeTags go in "patch.extensions".',
           );
         }
-        return this.executePersonaMutation(
+        const existingCard: Row = storedCardBase(stored.data) ?? { name: "", extensions: {} };
+        // A name is never cleared, as on a character.
+        const name =
+          firstString(patchData, ["name"]) ?? (typeof existingCard.name === "string" ? existingCard.name : "");
+        const row: Row = {
+          id,
+          data: normalizePersonaCard(mergeCardPatch(existingCard, { ...patchData, name })),
+          comment,
+          avatarPath: stored.avatarPath ?? null,
+          isActive: stored.isActive ?? "false",
+          embedding: stored.embedding ?? null,
+          createdAt: stored.createdAt,
+          updatedAt: now(),
+        };
+        return this.executeMutation(
           {
-            kind: "patch",
+            kind: "replace",
             table: "personas",
             id,
-            patch,
+            row,
             apply: firstBoolean(args, ["apply"]) === true,
             cascade: false,
             reason: firstString(args, ["reason"]) ?? null,
@@ -5014,9 +5065,11 @@ export class MariDbService {
           lorebooksStorage.listEntries(lorebookId),
           lorebooksStorage.listFolders(lorebookId),
         ]);
+        // #9999: against a chat, agent lore reads as that chat's swipes read it, as in generation.
+        const scannedEntries = chatId ? await lorebooksStorage.withActiveSwipes(entries) : entries;
         const result = runLorebookTestScan({
           lorebook,
-          entries: entries as unknown as LorebookEntry[],
+          entries: scannedEntries as unknown as LorebookEntry[],
           folders: folders as unknown as LorebookFolder[],
           messages,
           activeCharacterIds,
@@ -5069,6 +5122,7 @@ export class MariDbService {
               output: { status: "blocked", ...blocked },
             };
           }
+          const swipedAway = entryName !== undefined && !scannedEntries.some((entry) => entry.id === entryId);
           return {
             ok: true,
             mode: "read",
@@ -5077,7 +5131,9 @@ export class MariDbService {
               entryId,
               name: entryName ?? null,
               status: "no_match",
-              reason: "no key matched in the scanned messages",
+              reason: swipedAway
+                ? "an agent wrote it from a reply swipe that is no longer active, so generation leaves it out"
+                : "no key matched in the scanned messages",
               scannedMessages: result.scannedMessages,
             },
           };
@@ -7843,7 +7899,7 @@ export class MariDbService {
         assertCliCardInput(patchData, flags, "mari characters update");
         const updatedData = buildMinimalCharacterData(
           flagString(flags, "name")?.trim() ?? (typeof existingData.name === "string" ? existingData.name : ""),
-          deepMerge(existingData, patchData) as Row,
+          mergeCardPatch(existingData, patchData),
           flags,
         );
         const row: Row = {
@@ -7899,14 +7955,18 @@ export class MariDbService {
     }
     switch (sub) {
       case "list": {
-        const rows = (await this.personaViewRows()).sort((a, b) =>
+        const rows = (await this.personaCardRows()).sort((a, b) =>
           String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")),
         );
         return {
           ok: true,
           mode: "read",
           command: context.command,
-          output: pageListRows(rows.map(summarizePersonaRow), flagString(flags, "offset"), flagString(flags, "limit")),
+          output: pageListRows(
+            rows.map(summarizeCharacterRow),
+            flagString(flags, "offset"),
+            flagString(flags, "limit"),
+          ),
         };
       }
       case "active": {
@@ -7915,23 +7975,19 @@ export class MariDbService {
       case "get": {
         const id = parsed.positionals[0];
         if (!id) throw new Error("Usage: mari personas get <id>");
-        const row = await this.personaViewById(id);
-        return {
-          ok: Boolean(row),
-          mode: "read",
-          command: context.command,
-          output: row ? parsePersonaView(row) : null,
-        };
+        const row = await this.getRawById(getMeta("personas"), id);
+        if (!row) throw missingRecord("persona", id, "mari personas search <query>");
+        return { ok: true, mode: "read", command: context.command, output: personaCardRow(row) };
       }
       case "search": {
         const query = parsed.positionals[0];
         if (!query) throw new Error("Usage: mari personas search <query>");
         const needle = query.toLowerCase();
         const limit = normalizeLimit(flagString(flags, "limit"), 50, 1000);
-        const rows = (await this.personaViewRows())
+        const rows = (await this.personaCardRows())
           .filter((row) => matchesSearchQuery(row, needle))
           .slice(0, limit)
-          .map(summarizePersonaRow);
+          .map(summarizeCharacterRow);
         return { ok: true, mode: "read", command: context.command, output: rows };
       }
       case "create": {
@@ -11334,9 +11390,9 @@ export class MariDbService {
     return page();
   }
 
-  /** Every persona as its flat view (authored fields decoded from `data`). */
-  private async personaViewRows(): Promise<PersonaStorageRow[]> {
-    return (await this.rawRows("personas")).map((row) => personaRowFromStored(row as StoredPersonaRow));
+  /** Every persona in the character shape `persona.get` returns. */
+  private async personaCardRows(): Promise<Row[]> {
+    return (await this.rawRows("personas")).map(personaCardRow);
   }
 
   private async personaViewById(id: string): Promise<PersonaStorageRow | null> {

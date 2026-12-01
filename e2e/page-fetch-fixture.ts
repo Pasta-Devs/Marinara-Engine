@@ -18,6 +18,12 @@ export async function trackPageFetches(page: Page) {
   await page.addInitScript(() => {
     const state = { pending: 0, lastChange: Date.now() };
     window.__marinaraE2EFetches = state;
+    // Code and images load without fetch(), and a fetch can follow them: two seconds after the app starts, its idle
+    // preload imports the Command Center's modules and then reads Professor Mari's chats. Each load that finishes
+    // counts as a change, so the quiet time cannot end in the middle of that chain (nightly run 46562023409).
+    new PerformanceObserver(() => {
+      state.lastChange = Date.now();
+    }).observe({ type: "resource" });
     const fetch = window.fetch.bind(window);
     const settle = () => {
       state.pending -= 1;
@@ -44,8 +50,9 @@ export async function trackPageFetches(page: Page) {
 }
 
 /**
- * Wait until none of the page's fetches is pending, bodies included, and none has
- * started or ended for `quietMs`, so a reload does not cut one off.
+ * Wait until none of the page's fetches is pending, bodies included, no fetch has
+ * started or ended and no other load has ended for `quietMs`, so a reload does not
+ * cut one off.
  *
  * WebKit reports every fetch a reload cuts off as an "access control checks" page error.
  * `page.waitForLoadState("networkidle")` cannot guard that: once a document has been

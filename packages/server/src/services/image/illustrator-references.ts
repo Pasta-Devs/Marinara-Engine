@@ -1,4 +1,9 @@
-import { readImageAppearanceOverride, stripMacroComments, type ImagePromptMode } from "@marinara-engine/shared";
+import {
+  readCardFields,
+  readImageAppearanceOverride,
+  stripMacroComments,
+  type ImagePromptMode,
+} from "@marinara-engine/shared";
 import { readPreferredFullBodySpriteBase64 } from "../game/sprite.service.js";
 import { readAvatarBase64 } from "../game/game-asset-generation.js";
 import { readFile } from "node:fs/promises";
@@ -70,6 +75,11 @@ export type IllustratorReferenceResolution = {
   referenceLine: string | null;
   appearanceNames: string[];
   appearanceSources: Array<{ name: string; appearance: string }>;
+  /**
+   * The `appearanceNames` picked from `requestedNames` (the cast the writer says is visible), not from a name
+   * match in `promptText`. A reply that only mentions someone selects them, but doesn't put them in the picture.
+   */
+  requestedAppearanceNames: string[];
   appearanceBlock: string | null;
 };
 
@@ -512,12 +522,8 @@ export async function readRecordedReferenceImages(args: {
   lorebookImagePaths?: readonly string[];
   charactersStore: {
     getById: (id: string) => Promise<CharacterRowLike | null>;
-    getPersona: (id: string) => Promise<{
-      id: string;
-      avatarPath?: string | null;
-      characterSheetImageId?: string | null;
-      useCharacterSheetAsReference?: unknown;
-    } | null>;
+    /** A persona card row: `data` is the card, object or JSON text. */
+    getPersona: (id: string) => Promise<{ id: string; avatarPath?: string | null; data: unknown } | null>;
   };
   characterGallery?: CharacterGalleryReferenceStore;
   personaGallery?: PersonaGalleryReferenceStore;
@@ -553,9 +559,8 @@ export async function readRecordedReferenceImages(args: {
         ? await readPreferredPersonaReferenceImage({
             personaId: persona.id,
             avatarPath: persona.avatarPath,
-            characterSheetImageId: persona.characterSheetImageId ?? null,
-            useCharacterSheetAsReference:
-              persona.useCharacterSheetAsReference === true || persona.useCharacterSheetAsReference === "true",
+            characterSheetImageId: readCardFields(persona.data).characterSheetImageId,
+            useCharacterSheetAsReference: readCardFields(persona.data).useCharacterSheetAsReference,
             personaGallery: args.personaGallery,
             ...(args.personaSource === "sprite" ? { loaders: { avatar: () => undefined } } : {}),
           })
@@ -684,6 +689,7 @@ export async function resolveIllustratorCharacterReferences(args: {
           );
     if (match) selected.set(match.id, match);
   }
+  const requestedIds = new Set(selected.keys());
 
   for (const source of chatSources) {
     if (selected.has(source.id)) continue;
@@ -724,16 +730,18 @@ export async function resolveIllustratorCharacterReferences(args: {
   const referenceNames: string[] = [];
   const appearanceSources: IllustratorReferenceResolution["appearanceSources"] = [];
   const appearanceNames: string[] = [];
+  const requestedAppearanceNames: string[] = [];
 
-  const pushAppearanceLine = (name: string, appearance: string | null | undefined) => {
+  const pushAppearanceLine = (name: string, appearance: string | null | undefined, requested: boolean) => {
     const trimmed = normalizeIllustratorAppearance(appearance);
     if (!trimmed || appearanceNames.includes(name)) return;
     appearanceNames.push(name);
     appearanceSources.push({ name, appearance: trimmed });
+    if (requested) requestedAppearanceNames.push(name);
   };
 
   for (const source of orderedSources) {
-    pushAppearanceLine(source.name, source.appearance);
+    pushAppearanceLine(source.name, source.appearance, requestedIds.has(source.id));
   }
 
   for (const source of orderedSources) {
@@ -773,6 +781,7 @@ export async function resolveIllustratorCharacterReferences(args: {
     pushAppearanceLine(
       args.persona.name,
       normalizeIllustratorAppearance(args.persona.appearanceOverride) ?? args.persona.appearance,
+      personaExplicitlyRequested,
     );
   }
 
@@ -790,6 +799,7 @@ export async function resolveIllustratorCharacterReferences(args: {
         : null,
     appearanceNames,
     appearanceSources,
+    requestedAppearanceNames,
     // No "Character appearance notes:" header: every consumer appends this straight to an image
     // prompt, so the label is only ever read by a diffusion model as something to draw.
     appearanceBlock:

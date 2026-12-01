@@ -4,7 +4,7 @@ import {
   type SceneIllustrationCharacterPrompt,
 } from "@marinara-engine/shared";
 import { normalizeAvatarLookupName } from "../game/npc-avatar-utils.js";
-import { normalizeIllustratorAppearance } from "./illustrator-references.js";
+import { normalizeIllustratorAppearance, type IllustratorReferenceResolution } from "./illustrator-references.js";
 
 /**
  * Native NovelAI per-character captions shared by the Storyboard planner and the
@@ -57,22 +57,6 @@ export function supportsNovelAiCharacterPrompts(connection: { model?: unknown; b
   } catch {
     return false;
   }
-}
-
-/** Spread characters left-to-right, wrapping onto rows of three past the third. */
-export function defaultCharacterPromptPosition(index: number, total: number): { x: number; y: number } {
-  if (total <= 1) return { x: 0.5, y: 0.5 };
-  if (total <= 3) return { x: (index + 1) / (total + 1), y: 0.5 };
-
-  const columns = 3;
-  const rows = Math.ceil(total / columns);
-  const row = Math.floor(index / columns);
-  const rowStart = row * columns;
-  const rowCount = Math.min(columns, total - rowStart);
-  return {
-    x: (index - rowStart + 1) / (rowCount + 1),
-    y: (row + 1) / (rows + 1),
-  };
 }
 
 export function normalizeCharacterPromptCoordinate(value: unknown, fallback: number): number {
@@ -131,49 +115,63 @@ export function sanitizeCharacterPrompts(
     });
   }
 
-  return candidates.map((entry, index) => ({
-    ...entry,
-    position: entry.position ?? defaultCharacterPromptPosition(index, candidates.length),
-  }));
+  // A caption without a position stays without one: NovelAI places those characters itself (#10018).
+  return candidates.map(({ position, ...entry }) => (position ? { ...entry, position } : entry));
 }
 
-/** Rules shared by every prompt writer that emits NovelAI character captions. */
+/** Caption rules every prompt writer that emits NovelAI character captions follows, whatever its JSON shape. */
 export const NOVELAI_CHARACTER_PROMPT_RULES = [
-  "Start each character prompt with girl, boy, or other without a number, then add the canonical character tag or visual identity traits.",
-  "For interactions, use NovelAI action roles such as source#hug, target#hug, or mutual#hug in the relevant character prompts when applicable.",
-  "Use negativePrompt to block traits belonging only to the other visible characters. Use an empty string when no character-specific negative is needed.",
-  "position is the character's approximate normalized center: x=0 is left, x=1 is right, y=0 is top, y=1 is bottom. Keep positions consistent with camera composition and character order.",
+  'Each character "prompt": start with girl, boy or other (no number), then the canonical character tag if one exists, fixed traits from the card or persona Appearance (copy Danbooru tags verbatim, convert prose to tags), the current outfit (the tracker\'s first, else what the scene describes), expression, pose and gaze.',
+  "Interactions: NovelAI action roles (source#hug, target#hug, mutual#hug) in the relevant character prompts.",
+  '"negativePrompt": traits that belong only to the other visible characters, or "".',
+  '"position": leave it out unless the scene has a clear layout (who is left or right). Normalized center: x 0 left to 1 right, y 0 top to 1 bottom. Without positions NovelAI places the characters itself.',
 ] as const;
 
-/**
- * Caption rules shared by the roleplay Illustrator and Professor Mari. `promptField` names where the base scene
- * prompt goes: "prompt" in the Illustrator's JSON, --prompt on Mari's command line.
- */
-function novelAiCaptionRuleLines(args: { limit: number; promptField: string; verb: "return" | "send" }): string[] {
-  return [
-    `Never ${args.verb} more than ${args.limit} entries. If more characters are visible, keep the most important for this beat and treat the rest as unnamed background.`,
-    `Keep ${args.promptField} as the base scene prompt: subject-count tags such as 1girl, 2girls, or 1boy, the shared interaction, camera, composition, environment, lighting, mood, and props. Put character-specific identity, appearance, hair, eyes, build, clothing, expression, pose, and role in that character's own prompt so traits never leak between characters.`,
-    "Fixed traits come from that character's card or persona Appearance field. If the Appearance field is already written as Danbooru tags, copy those tags verbatim into the caption; if it is prose, convert it into Danbooru tags. Do not restate fixed traits in the base prompt.",
-    "Clothing comes from the tracker's current outfit for that character when one is present, converted into Danbooru tags; otherwise use what the scene describes. Put the clothing tags in the caption, not the base prompt.",
-    ...NOVELAI_CHARACTER_PROMPT_RULES,
-  ];
-}
-
 const CHARACTER_PROMPT_SHAPE =
-  '[ { "name": string, "prompt": string, "negativePrompt": string, "position": { "x": number, "y": number } } ]';
+  '[ { "name": string, "prompt": string, "negativePrompt": string, "position"?: { "x": number, "y": number } } ]';
+
+/**
+ * The caption rules for one writer (#10018): one caption per visible named character, a solo one included, so the
+ * fixed traits always have a caption to go in. `charactersField` / `promptField` name where that writer keeps its
+ * visible names (Mari has no list) and its base scene prompt; `none` says what to send when nobody named is visible.
+ */
+function novelAiCaptionRuleLines(args: {
+  limit: number;
+  charactersField?: string;
+  promptField: string;
+  none: string;
+}): string[] {
+  return [
+    `One entry per visible named character, even when only one is visible${args.charactersField ? `, spelled exactly as in ${args.charactersField}` : ""}. No visible named character: ${args.none}. At most ${args.limit}; past that, keep the most important for this beat and treat the rest as unnamed background.`,
+    `Base ${args.promptField}: subject-count tags (1girl, 2girls, 1boy), the shared interaction, camera, composition, environment, lighting, mood and props. No character's appearance or clothing.`,
+    ...NOVELAI_CHARACTER_PROMPT_RULES,
+  ].map((line) => `- ${line}`);
+}
 
 /** System-prompt block appended for the roleplay Illustrator when its image connection is native NovelAI. */
 export function buildIllustratorCharacterPromptInstruction(limit: number): string {
   if (limit <= 0) return "";
-  const [cap, ...rules] = novelAiCaptionRuleLines({ limit, promptField: '"prompt"', verb: "return" });
   return [
     "<illustrator_character_prompts>",
-    "The image connection is NovelAI with native multi-character prompting enabled for this request.",
-    `Extend the JSON you return with "characterPrompts": ${CHARACTER_PROMPT_SHAPE}.`,
-    'When two or more named characters are visible, include exactly one characterPrompts entry for every name in "characters", using the exact same spelling. For zero or one visible character, return an empty characterPrompts array.',
-    cap!,
-    ...rules,
+    "The image connection is NovelAI with native character prompts.",
+    `Extend the JSON with "characterPrompts": ${CHARACTER_PROMPT_SHAPE}.`,
+    ...novelAiCaptionRuleLines({ limit, charactersField: '"characters"', promptField: '"prompt"', none: "return []" }),
     "</illustrator_character_prompts>",
+  ].join("\n");
+}
+
+/** The same rules for a Game or Roleplay storyboard, whose keyframes each carry their own captions. */
+export function buildStoryboardCharacterPromptInstruction(limit: number): string {
+  if (limit <= 0) return "";
+  return [
+    "The image connection is NovelAI with native character prompts.",
+    `Extend every keyframe with "characterPrompts": ${CHARACTER_PROMPT_SHAPE}.`,
+    ...novelAiCaptionRuleLines({
+      limit,
+      charactersField: "keyframe.characters",
+      promptField: "keyframe.imagePrompt",
+      none: "return []",
+    }),
   ].join("\n");
 }
 
@@ -184,8 +182,12 @@ export function buildIllustratorCharacterPromptInstruction(limit: number): strin
 export function buildMariCharacterPromptRules(limit: number): string[] {
   if (limit <= 0) return [];
   return [
-    `This image connection is NovelAI with native multi-character prompting. When two or more named characters are visible, give each its own prompt: add --character-prompts '${CHARACTER_PROMPT_SHAPE}' with exactly one entry per visible character. For zero or one visible character, leave it out.`,
-    ...novelAiCaptionRuleLines({ limit, promptField: "--prompt", verb: "send" }),
+    `This image connection is NovelAI with native character prompts. Add --character-prompts '${CHARACTER_PROMPT_SHAPE}'.`,
+    ...novelAiCaptionRuleLines({
+      limit,
+      promptField: "--prompt",
+      none: "leave --character-prompts out",
+    }),
   ];
 }
 
@@ -198,7 +200,7 @@ export function readCharacterPrompts(
   return sanitizeCharacterPrompts(data.characterPrompts, characters, limit);
 }
 
-export type CharacterAppearanceSource = { name: string; appearance: string };
+export type CharacterAppearanceSource = { name: string; appearance: string; negativeTags?: string | null };
 
 /**
  * Per-character image-prompt appearance overrides (#7053), keyed by character id
@@ -232,12 +234,46 @@ export function buildIllustratorImageAppearanceOverrides(
   characters: Array<{ id: string; imageAppearanceOverride?: string }>,
   persona?: { id?: string | null; imageAppearanceOverride?: string } | null,
 ): Record<string, string> | null {
-  const entries = characters
-    .filter((character) => character.imageAppearanceOverride)
-    .map((character) => [character.id, character.imageAppearanceOverride!] as const);
-  if (persona?.id && persona.imageAppearanceOverride) {
-    entries.push([persona.id, persona.imageAppearanceOverride] as const);
-  }
+  return buildEntityTextMap(
+    characters.map((character) => [character.id, character.imageAppearanceOverride]),
+    persona ? [persona.id, persona.imageAppearanceOverride] : null,
+  );
+}
+
+/**
+ * Per-character negative image tags (#10009), keyed by entity id like the
+ * appearance overrides. Only the prompt writer reads them, so a negative is
+ * written once (into the right caption or the image's negative) and never
+ * added again by the server.
+ */
+export const IMAGE_NEGATIVE_TAGS_MEMORY_KEY = "_illustratorImageNegativeTags";
+
+export function readIllustratorImageNegativeTags(
+  memory: Record<string, unknown> | undefined,
+  entityId: string | null | undefined,
+): string | null {
+  if (!entityId) return null;
+  const tags = memory?.[IMAGE_NEGATIVE_TAGS_MEMORY_KEY];
+  if (!tags || typeof tags !== "object") return null;
+  return normalizeIllustratorAppearance((tags as Record<string, unknown>)[entityId]);
+}
+
+export function buildIllustratorImageNegativeTags(
+  characters: Array<{ id: string; imageNegativeTags?: string }>,
+  persona?: { id?: string | null; imageNegativeTags?: string } | null,
+): Record<string, string> | null {
+  return buildEntityTextMap(
+    characters.map((character) => [character.id, character.imageNegativeTags]),
+    persona ? [persona.id, persona.imageNegativeTags] : null,
+  );
+}
+
+function buildEntityTextMap(
+  characters: Array<[string, string | undefined]>,
+  persona: [string | null | undefined, string | undefined] | null,
+): Record<string, string> | null {
+  const entries = characters.filter((entry): entry is [string, string] => !!entry[1]);
+  if (persona?.[0] && persona[1]) entries.push([persona[0], persona[1]]);
   return entries.length > 0 ? Object.fromEntries(entries) : null;
 }
 
@@ -283,17 +319,7 @@ export function buildCharacterAppearanceReferenceBlock(
   sources: CharacterAppearanceSource[],
   nativeCaptions = true,
 ): string {
-  const lines: string[] = [];
-  for (const source of sources) {
-    const text = stripMacroComments(source.appearance).trim().replace(/\s+/g, " ");
-    if (!text) continue;
-    const segments = splitEnsembleAppearance(text) ?? [{ name: source.name.trim(), appearance: text }];
-    for (const segment of segments) {
-      if (!segment.name || !segment.appearance) continue;
-      const line = `[${segment.name}] ${segment.appearance}`;
-      lines.push(line);
-    }
-  }
+  const { lines, hasNegativeTags } = characterReferenceLines(sources, true);
   if (lines.length === 0) return "";
   return [
     "<character_appearance_reference>",
@@ -303,11 +329,68 @@ export function buildCharacterAppearanceReferenceBlock(
       : "Use these fixed traits (body, face, hair, eyes, skin, markings) instead of the normal card appearance in the image prompt. Follow the selected image model's prompt format.",
     "Clothing and accessory tags here are the character's default outfit. The tracker's current outfit or what the scene describes overrides them; drop the default clothing tags when it does.",
     nativeCaptions ? "Do not repeat these traits in the base prompt." : "",
+    hasNegativeTags ? characterNegativeTagsRule(nativeCaptions) : "",
     ...lines,
     "</character_appearance_reference>",
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+/**
+ * The negative tags alone (#10009), for a writer that gets no appearance reference: the built-in Illustrator and
+ * Illustrate commands without NovelAI captions, where the server appends the appearance itself. The writer still
+ * owns the negatives there, as everywhere it writes the prompt.
+ */
+export function buildCharacterNegativeTagsReferenceBlock(sources: CharacterAppearanceSource[]): string {
+  const { lines } = characterReferenceLines(sources, false);
+  if (lines.length === 0) return "";
+  return [
+    "<character_negative_tags>",
+    "Negative image tags from the card and persona Appearance fields for this chat, one line per character. Use them only for characters who are visible in the scene.",
+    characterNegativeTagsRule(false),
+    ...lines,
+    "</character_negative_tags>",
+  ].join("\n");
+}
+
+function characterReferenceLines(
+  sources: CharacterAppearanceSource[],
+  includeAppearance: boolean,
+): { lines: string[]; hasNegativeTags: boolean } {
+  const lines: string[] = [];
+  let hasNegativeTags = false;
+  for (const source of sources) {
+    const text = stripMacroComments(source.appearance).trim().replace(/\s+/g, " ");
+    const negative = stripMacroComments(source.negativeTags ?? "")
+      .trim()
+      .replace(/\s+/g, " ");
+    if (!negative && (!includeAppearance || !text)) continue;
+    // An ensemble card's negatives belong to the card, so every named character on it gets them.
+    const segments = (text ? splitEnsembleAppearance(text) : null) ?? [{ name: source.name.trim(), appearance: text }];
+    for (const segment of segments) {
+      if (!segment.name) continue;
+      if (includeAppearance && segment.appearance) lines.push(`[${segment.name}] ${segment.appearance}`);
+      if (negative) {
+        lines.push(`[${segment.name}] Negative tags: ${negative}`);
+        hasNegativeTags = true;
+      }
+    }
+  }
+  return { lines, hasNegativeTags };
+}
+
+/**
+ * How the writer handles a "[Name] Negative tags:" line (#10009). The writer is their only
+ * owner: the server never adds them again, so prompt grammar "off" can't send them twice. A
+ * shared negative prompt applies to every character in the picture, so without native
+ * captions they only go in when that character is alone.
+ */
+function characterNegativeTagsRule(nativeCaptions: boolean): string {
+  const scope = "unless a tag directly conflicts with what the scene describes. Never put them in a positive prompt.";
+  return nativeCaptions
+    ? `A "[Name] Negative tags:" line lists what that character must not be drawn with. When they are visible, copy those tags verbatim into that character's caption negativePrompt, ${scope}`
+    : `A "[Name] Negative tags:" line lists what that character must not be drawn with. When they are the only visible character, copy those tags verbatim into the top-level "negativePrompt" of your JSON, ${scope} When several characters are visible, leave them out of "negativePrompt", which applies to everyone, and keep those traits out of the prompt instead.`;
 }
 
 /** Keep appearance for visible characters omitted from a partial caption response. */
@@ -327,6 +410,87 @@ export function buildUncaptionedCharacterAppearanceBlock(
       const line = `${name}'s Appearance: ${segment.appearance}`;
       covered.add(name);
       lines.push(line);
+    }
+  }
+  return lines.join("\n");
+}
+
+/** One prompt tag, compared without case, underscores, or NovelAI/SD emphasis syntax. */
+function normalizePromptTag(tag: string): string {
+  return tag
+    .replace(/-?\d+(?:\.\d+)?::/g, "")
+    .replace(/::/g, "")
+    .replace(/[{}()[\]]/g, "")
+    .replace(/_/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+function promptTags(text: string): string[] {
+  return text
+    .split(/[,|\n]/)
+    .map(normalizePromptTag)
+    .filter(Boolean);
+}
+
+/** At least half of the appearance's tags are already in the prompt. Prose rarely matches, so it is kept. */
+function appearanceAlreadyInPrompt(appearance: string, prompt: Set<string>): boolean {
+  // An ensemble card's "[NAME]" markers are labels, not tags.
+  const tags = promptTags(appearance.replace(/\[[^\]]*\]/g, ","));
+  if (tags.length === 0) return false;
+  return tags.filter((tag) => prompt.has(tag)).length * 2 >= tags.length;
+}
+
+/**
+ * The appearance text the server appends to an Illustrator image prompt (Attach Card Appearance).
+ *
+ * - Captions survived validation: every pictured character the writer didn't caption, as before.
+ * - No captions: only the cast the writer says is visible (`characters`). The resolver also selects anyone the
+ *   reply mentions, which is right for references but put strangers' appearance into the picture. `characters: []`
+ *   means nobody is visible (a scenery shot): nothing. A writer that didn't say (no `characters` key, mostly custom
+ *   agents) keeps the resolver's whole cast, as before.
+ * - When the writer already had the appearance reference and wrote no captions anyway (it was asked for one per
+ *   visible character, a solo one included), it put the traits in its prompt, so a character whose tags are mostly
+ *   there already is not appended again.
+ */
+export function buildIllustratorAppearanceAppendix(args: {
+  /** Chat cast and persona with image overrides, then the resolver's sources; read only when captions survived. */
+  sources: Array<{ name: string; appearance?: string | null }>;
+  /** The writer's `characters`, or null when its output had no such list. */
+  pictured: string[] | null;
+  characterPrompts: SceneIllustrationCharacterPrompt[];
+  /** The writer's raw output had caption entries, even if validation dropped them all. */
+  wroteCaptions: boolean;
+  resolution: Pick<IllustratorReferenceResolution, "appearanceSources" | "requestedAppearanceNames">;
+  /** The image prompt before anything is appended. */
+  prompt: string;
+  /** The writer got the card appearance reference (`agentAttachesCardAppearance`). */
+  writerHadAppearance: boolean;
+}): string {
+  if (args.characterPrompts.length > 0) {
+    return buildUncaptionedCharacterAppearanceBlock(args.sources, args.pictured ?? [], args.characterPrompts);
+  }
+  if (args.pictured?.length === 0) return "";
+  const writerNames = args.pictured;
+  const pictured = writerNames ? args.resolution.requestedAppearanceNames : null;
+  // Dropped captions held the writer's tags, so only an empty caption list means they went into the prompt.
+  const promptTagSet = args.writerHadAppearance && !args.wroteCaptions ? new Set(promptTags(args.prompt)) : null;
+  const lines: string[] = [];
+  for (const { name, appearance } of args.resolution.appearanceSources) {
+    // An ensemble card ("[Alice] … | [Carol] …") gives only the members the writer pictured, as the caption path
+    // does, even when the card itself was matched only in the reply. Naming the card itself keeps the whole block.
+    const members =
+      writerNames && !matchCharacterPromptName(name, writerNames)
+        ? (splitEnsembleAppearance(appearance) ?? []).flatMap((segment) => {
+            const member = matchCharacterPromptName(segment.name, writerNames);
+            return member && segment.appearance ? [{ name: member, appearance: segment.appearance }] : [];
+          })
+        : [];
+    if (members.length === 0 && pictured && !pictured.includes(name)) continue;
+    for (const entry of members.length > 0 ? members : [{ name, appearance }]) {
+      if (promptTagSet && appearanceAlreadyInPrompt(entry.appearance, promptTagSet)) continue;
+      lines.push(`${entry.name}'s Appearance: ${entry.appearance}`);
     }
   }
   return lines.join("\n");

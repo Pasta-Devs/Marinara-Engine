@@ -18,6 +18,8 @@ export const cardFieldAlternativeSchema = z.object({
    * per-alternative twin of the card's Image Appearance Override. Ignored on other fields.
    */
   imageAppearance: z.string().optional(),
+  /** Marinara Engine: negative image tags used while the image tags checkmark is on. */
+  imageNegativeTags: z.string().optional(),
   imageAppearanceEnabled: z.boolean().optional(),
 });
 

@@ -12,7 +12,9 @@ import {
   imageEditValidationError,
   parseChatImageGenerationRecord,
   LOCAL_SIDECAR_CONNECTION_ID,
+  mergeNegativePrompt,
   readImageAppearanceOverride,
+  readImageNegativeTags,
   resolveImageBackend,
   resolveGameSetupArtStylePrompt,
   VIDEO_GENERATION_SETTINGS_KEY,
@@ -161,6 +163,11 @@ import { tryParseJsonRecord } from "../lib/json-repair.js";
 import { notFound } from "../utils/not-found.js";
 import { parseJsonRecord, isRecord } from "../utils/large-json.js";
 import { GALLERY_IMAGE_REGENERATE_RATE_LIMIT } from "../middleware/rate-limit.js";
+import { readPersonaFields } from "@marinara-engine/shared";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 const GALLERY_DIR = join(DATA_DIR, "gallery");
 const SPRITES_DIR = join(DATA_DIR, "sprites");
@@ -768,7 +775,6 @@ export async function reviseImagePromptDraft(
                   "When a separate caption helps fulfill the guidance, move character-specific details from the draft into one caption per visible subject, including solo subjects. Use a short descriptive name if the draft gives no name. Keep counts, shared actions, composition and setting in the main prompt.",
                   `Return at most ${captionLimit} captions. Use an empty array when no separate caption is needed. Preserve the draft's characters.`,
                   ...NOVELAI_CHARACTER_PROMPT_RULES,
-                  'Omit "position" unless the layout is clear and you can give both x and y as numbers.',
                 ]),
           ]
         : hasDraftCaptions
@@ -1062,7 +1068,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       if (name) names.add(name);
     }
     for (const personaId of personaIds.slice(0, 2)) {
-      const persona = await characters.getPersona(personaId, chat.id);
+      const persona = await characters.getPersona(personaId, chat.id).then(personaFieldsOrNull);
       const name = getPersonaName(persona, "");
       if (name) names.add(name);
     }
@@ -1421,7 +1427,7 @@ export async function galleryRoutes(app: FastifyInstance) {
 
     for (const personaId of personaIds) {
       if (!isSafeAssetSegment(personaId)) continue;
-      const persona = await characters.getPersona(personaId, chat.id);
+      const persona = await characters.getPersona(personaId, chat.id).then(personaFieldsOrNull);
       if (!persona) continue;
       const ownerName = getPersonaName(persona, "Persona");
       const images = await personaGallery.listByPersonaId(personaId);
@@ -1823,7 +1829,7 @@ export async function galleryRoutes(app: FastifyInstance) {
         }
         const persona =
           chat.personaId && personaIds.includes(chat.personaId)
-            ? await characters.getPersona(chat.personaId, chat.id)
+            ? await characters.getPersona(chat.personaId, chat.id).then(personaFieldsOrNull)
             : null;
         const people = [
           ...candidates,
@@ -2128,7 +2134,14 @@ export async function galleryRoutes(app: FastifyInstance) {
     const compiledPrompt = compileImagePrompt({
       kind: "selfie",
       prompt: finalPrompt,
-      negativePrompt: selfieNegativePrompt || undefined,
+      // One character: its negative tags join the negative, like the character-sent selfie's lone subject.
+      negativePrompt:
+        (selfieIncludeCharacterAppearance
+          ? mergeNegativePrompt(
+              selfieNegativePrompt,
+              readImageNegativeTags(parseJsonRecord(characterData.extensions)) ?? "",
+            )
+          : selfieNegativePrompt) || undefined,
       styleProfiles: imageSettings.styleProfiles,
       styleProfileId,
       imageDefaults,

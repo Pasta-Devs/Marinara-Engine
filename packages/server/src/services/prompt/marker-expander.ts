@@ -23,6 +23,7 @@ import type {
 } from "@marinara-engine/shared";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
+import type { SwipeOverride } from "../storage/lorebook-provenance.js";
 import { getCustomAgentImportPolicy } from "../agents/custom-agent-import-policy.service.js";
 import {
   processLorebooks,
@@ -80,6 +81,8 @@ export interface MarkerContext {
   excludedLorebookIds?: string[];
   /** Source agent IDs whose generated lorebooks should be excluded from scanning. */
   excludedLorebookSourceAgentIds?: string[];
+  /** #9999: a regenerate's swipe override for the lorebook scan (see SwipeOverride). */
+  swipeOverride?: SwipeOverride;
   /** When true, lorebook markers expand to empty content without scanning global or scoped lorebooks. */
   disableLorebooks?: boolean;
   /** Pre-computed embedding of the chat context for semantic lorebook matching. */
@@ -459,6 +462,7 @@ export async function ensureLorebookScan(ctx: MarkerContext): Promise<LorebookSc
         forcedEntryIds: ctx.forcedLorebookEntryIds,
         excludedLorebookIds: ctx.excludedLorebookIds,
         excludedSourceAgentIds: ctx.excludedLorebookSourceAgentIds,
+        swipeOverride: ctx.swipeOverride,
         tokenBudget: ctx.lorebookTokenBudget,
         chatEmbedding: ctx.chatEmbedding ?? null,
         semanticEmbeddingsByLorebookId: ctx.semanticEmbeddingsByLorebookId,

@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import type { VirtualItem } from "@tanstack/react-virtual";
 import {
+  layoutOffset,
+  layoutScale,
   loadMeasurementSnapshot,
   observeCurrentOffset,
   saveMeasurementSnapshot,
@@ -82,5 +84,25 @@ function attachTo(observe: typeof observeElementOffset) {
 }
 assert.deepEqual(attachTo(observeElementOffset), [0], "the library's own observer scrolls a scrolled container to 0");
 assert.deepEqual(attachTo(observeCurrentOffset), [600], "the list keeps the container where it is");
+
+// Offsets measured while a floating window morphs in stay in layout pixels (#10047). A scroller 400.4px tall, drawn at
+// 0.95 mid-morph, scrolled 20000px, with the list 100px into its content: the drawn offset is scaled, scroll included.
+{
+  const layout = 400.4;
+  const scale = 0.95;
+  const scrollTop = 20000;
+  const drawnOffset = (100 - scrollTop) * scale;
+  const s = layoutScale(layout * scale, layout);
+  assert.ok(Math.abs(s - scale) < 1e-9);
+  assert.ok(Math.abs(layoutOffset(drawnOffset, s, scrollTop) - 100) < 1e-6);
+  // With the whole-pixel offsetHeight (400) the same measure lands ~19px off: why the computed height is used.
+  assert.ok(Math.abs(layoutOffset(drawnOffset, layoutScale(layout * scale, 400), scrollTop) - 100) > 10);
+  // Untransformed, a fractional height is no scale, and the offset is the drawn one plus the scroll.
+  assert.equal(layoutScale(layout, layout), 1);
+  assert.equal(layoutOffset(100 - scrollTop, 1, scrollTop), 100);
+  // Nothing drawn yet (a hidden scroller): no scale rather than a division by zero.
+  assert.equal(layoutScale(0, layout), 1);
+  assert.equal(layoutScale(layout, 0), 1);
+}
 
 console.log("panel-virtual-list regression passed");

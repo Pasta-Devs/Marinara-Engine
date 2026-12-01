@@ -15,7 +15,7 @@ The chat opens with **Chat Settings** and a setup wizard of five steps. Only the
 
 1. **Name & Connection**. Name the roleplay (optional) and choose which connection answers.
 2. **Pick a Preset**. A preset sets the prompt structure and generation values. The default works for most chats.
-3. **Persona & Characters**. Choose your persona and the characters in the scene. In this step, a button named **Create your persona** can build a persona for you from a few questions. See [Interactive Onboarding](../characters/interactive-onboarding.md).
+3. **Persona & Characters**. Choose your persona and the characters in the scene. In this step, a button named **Create your persona** can build a persona for you from a few questions. See [Player Setup](../characters/interactive-onboarding.md).
 4. **Attach Lorebooks**. A lorebook is a set of world facts the AI reads when their keywords come up. Optional.
 5. **Enable Agents**. Pick which agents run in this chat. You can change this later in **Chat Settings → Agents**.
 
@@ -101,7 +101,7 @@ These are optional features. Commands are actions a character can take on its ow
 - **Combat**: add the Combat agent to this chat.
 - **Soundtrack**: add the Music DJ agent, and turn agents on.
 - **Personal Notes**, **Reminders**, **Whisper**: use a solo chat, or a group chat with **Individual** generation.
-- **Sound Cues**: choose a Music & Sound Effects connection with sound effects on.
+- **Sound Cues**: nothing extra to play sounds from Game Assets. To generate new sounds, choose a Music & Sound Effects connection with sound effects on.
 - **Documents**, **HTML Artifacts**, **Rolls**, **Direct Messages**, **Interruptions**: nothing extra.
 
 **Rolls**, **Combat**, **Documents** and **Whisper** also ask who may use them: **All** characters, or only the **Narrator**. The narrator is the character you choose under **Narrator character**. It can use narrator-only commands and read everyone's notes, reminders and whispers.
@@ -117,6 +117,19 @@ A character can now ask for an image with `[illustrate: subject="..." characters
 Turn on **Render in-line** to show each image inside the message, where the character wrote the command. Select an image to see its prompt, or use **X** to remove it. The setting applies to new images only. Images the Illustrator agent makes on its own, and the Visual Novel layout, do not change.
 
 You can also make an illustration yourself with `/illustrate`. In Roleplay it needs the Illustrator agent.
+
+### Sound cues
+
+Turn on **Sound Cues** to let a character play a short sound with `[sound: description="..."]`. Marinara first looks for a matching sound effect in [Game Assets](../game/game-assets.md): the starter sounds, your uploads and sounds generated before. It finds one as Game Mode does, by the words in folder and file names, and by meaning when [Match assets by meaning](../game/game-assets.md#match-assets-by-meaning) is on.
+
+**Sound source** sets what happens when nothing matches:
+
+| Option | When no sound effect matches |
+| --- | --- |
+| **Library, then generate** (default) | Marinara generates a new sound with the **Sound effects connection** and saves it in Game Assets, where later cues can find it. |
+| **Library only** | No sound plays. Marinara generates nothing, so you need no connection. |
+
+If it did not work: with **Library only**, upload a sound whose file name says what it is, or turn on **Match assets by meaning**.
 
 ### Artifacts on demand
 

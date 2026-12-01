@@ -13,7 +13,7 @@ import type { OmnibarTranslate } from "./omnibar-entity-rows";
 import { readNamedRow } from "./omnibar-row-readers";
 import { createOmnibarContext, resolveOmnibarScreen } from "./omnibar-search";
 import { useChatStore } from "../stores/chat.store";
-import { useUIStore } from "../stores/ui.store";
+import { selectFloatInFront, selectSettingsInView, useUIStore } from "../stores/ui.store";
 
 /** A row already in the query cache (a list or a detail), by id or agent type. Never fetches. */
 function cachedRow(queryClient: QueryClient, queryKey: QueryKey, id: string) {
@@ -35,7 +35,8 @@ export function readMariPullAbout(queryClient: QueryClient, t: OmnibarTranslate)
   const { activeChat, activeChatId } = useChatStore.getState();
   const screen = resolveOmnibarScreen({
     ...ui,
-    settingsPanelVisible: ui.rightPanelOpen && ui.rightPanel === "settings",
+    settingsPanelVisible: selectSettingsInView(ui),
+    panelInFront: selectFloatInFront(ui) !== null,
     activeChatId,
   });
   const context = createOmnibarContext({

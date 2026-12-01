@@ -479,6 +479,25 @@ const cases: RegressionCase[] = [
       assert.match(still.messages[1]?.content ?? "", /Keep <thinking> and A&B verbatim\./u);
       assert.match(still.messages[1]?.content ?? "", /message_id="user&lt;&amp;quote"/u);
       assert.deepEqual(still.selectedTemplateIds, ["episode", "comic", "output"]);
+      assert.doesNotMatch(still.systemPrompt, /characterPrompts/u, "no caption rules without NovelAI captions");
+
+      // #10018: with NovelAI captions on, the Roleplay planner gets the Game planner's caption rules, after the
+      // output contract they extend.
+      const captioned = buildRoleplayStoryboardMessages({
+        meta,
+        sections,
+        keyframeCount: 3,
+        durationSeconds: 6,
+        aspectRatio: "16:9",
+        generateVideos: false,
+        characterPromptLimit: 6,
+      });
+      assert.match(
+        captioned.systemPrompt,
+        /OUTPUT JSON\n\nThe image connection is NovelAI[\s\S]*Extend every keyframe with "characterPrompts"/u,
+      );
+      assert.match(captioned.systemPrompt, /even when only one is visible/u);
+      assert.match(captioned.systemPrompt, /At most 6/u);
 
       const animation = buildRoleplayStoryboardMessages({
         meta,
@@ -1288,12 +1307,22 @@ const cases: RegressionCase[] = [
       });
       const enabledPersonaRow = {
         id: "persona-fel",
-        name: "Fel Lockheart",
-        appearance: personaProse,
-        imageAppearanceEnabled: "true",
-        imageAppearance: personaOverrideTags,
+        data: {
+          name: "Fel Lockheart",
+          extensions: {
+            appearance: personaProse,
+            imageAppearanceEnabled: true,
+            imageAppearance: personaOverrideTags,
+          },
+        },
       };
-      const disabledPersonaRow = { ...enabledPersonaRow, imageAppearanceEnabled: "false" };
+      const disabledPersonaRow = {
+        ...enabledPersonaRow,
+        data: {
+          ...enabledPersonaRow.data,
+          extensions: { ...enabledPersonaRow.data.extensions, imageAppearanceEnabled: false },
+        },
+      };
 
       const enabledMaps = gamePersonaMaps();
       const enabledName = await addChatPersonaIllustrationAssets({

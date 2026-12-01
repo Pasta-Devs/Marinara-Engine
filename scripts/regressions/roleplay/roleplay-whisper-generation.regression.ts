@@ -17,12 +17,14 @@ const { getDB, closeDB } = await import("../../../packages/server/src/db/connect
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const {
   characterDataSchema,
   formatTextQuotes,
+  getRoleplayCommandActivity,
   getRoleplayCommandContentOffset,
   getRoleplayWhispers,
   reanchorRoleplayCommandActivity,
@@ -73,7 +75,7 @@ try {
   );
   const [alice, bob, narrator] = participants;
   assert(alice && bob && narrator);
-  const persona = await characters.createPersona("Mari", "The player.");
+  const persona = await characters.createPersona({ persona: { name: "Mari", description: "The player." } });
   assert(persona);
   const presets = createPromptsStorage(db);
   const preset = await presets.create({
@@ -429,6 +431,39 @@ try {
       ],
       '"Drink first."',
     ).endsWith("[W]"),
+  );
+  // #10011: a sound cue keeps its place in the reply as a whisper does, so text to speech can play it there.
+  await chats.patchMetadata(chat.id, { roleplayCommandToggles: { whisper: true, sound: true } });
+  const knockStream = await generate('She knocks. [sound: description="three knocks"] "Come in."');
+  const knocked = (await chats.listMessages(chat.id)).at(-1)!;
+  const knock = getRoleplayCommandActivity(JSON.parse(knocked.extra)).find(({ command }) => command.type === "sound");
+  assert(knock && typeof knock.contentOffset === "number", "the sound cue saves its place");
+  assert.equal(getRoleplayCommandContentOffset(knocked.content, knock), "She knocks.".length);
+  const knockEvents = knockStream.body
+    .split("\n")
+    .filter((line) => line.startsWith("data: "))
+    .flatMap((line) => {
+      try {
+        return [JSON.parse(line.slice(6))];
+      } catch {
+        return [];
+      }
+    });
+  // With no sound connection the sound fails, and the failure names it, so a reading waiting for it goes on.
+  const failedSound = knockEvents.find((event) => event.type === "roleplay_command_error")?.data;
+  assert.deepEqual(
+    { messageId: failedSound?.messageId, name: failedSound?.name },
+    { messageId: knocked.id, name: "three knocks" },
+    "a failed sound names its reply and cue",
+  );
+  // Auto-play reads the reply the ready event carries, so that reply carries the place too.
+  const ready = knockEvents.find((event) => event.type === "assistant_message_ready");
+  assert.equal(ready?.data.id, knocked.id, "the reply is ready to read");
+  const readyExtra = typeof ready.data.extra === "string" ? JSON.parse(ready.data.extra) : ready.data.extra;
+  assert.equal(
+    getRoleplayCommandActivity(readyExtra).find(({ command }) => command.type === "sound")?.contentOffset,
+    knock.contentOffset,
+    "the ready reply carries the sound cue's place",
   );
   await chats.patchMetadata(chat.id, { groupChatMode: "merged", roleplayWhisperAudience: "all" });
   assert(!(await preview(bob.id)).includes("BOB_REEDITED_SECRET"), "merged voices must not receive private knowledge");

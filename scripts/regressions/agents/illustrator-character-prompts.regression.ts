@@ -7,6 +7,8 @@
 import assert from "node:assert/strict";
 import {
   buildIllustratorCharacterPromptInstruction,
+  buildMariCharacterPromptRules,
+  buildStoryboardCharacterPromptInstruction,
   buildUncaptionedCharacterAppearanceBlock,
   resolveNovelAiCharacterPromptLimit,
   sanitizeCharacterPrompts,
@@ -85,12 +87,9 @@ const noPositions = sanitizeCharacterPrompts(
   22,
 );
 assert.deepEqual(
-  noPositions.map((entry) => entry.position),
-  [
-    { x: 1 / 3, y: 0.5 },
-    { x: 2 / 3, y: 0.5 },
-  ],
-  "missing positions spread characters across the frame",
+  noPositions.map((entry) => "position" in entry),
+  [false, false],
+  "a caption without a position stays without one, so NovelAI places it (#10018)",
 );
 
 const crowd = Array.from({ length: 10 }, (_, index) => `Colonist ${index + 1}`);
@@ -104,7 +103,24 @@ const instruction = buildIllustratorCharacterPromptInstruction(22);
 assert.match(instruction, /characterPrompts/);
 assert.match(instruction, /\b22\b/);
 assert.match(instruction, /source#/, "action-role syntax is taught");
-assert.match(instruction, /x=0 is left/, "position semantics are taught");
+assert.match(instruction, /x 0 left to 1 right/, "position semantics are taught");
+// #10018: one caption per visible named character, a solo one included, so fixed traits always have a caption.
+assert.match(instruction, /even when only one is visible, spelled exactly as in "characters"/u);
+assert.match(instruction, /No visible named character: return \[\]/u);
+assert.match(instruction, /"position": leave it out unless the scene has a clear layout/u);
+assert.match(instruction, /"position"\?: \{/u, "the shape marks position optional");
+assert.doesNotMatch(instruction, /zero or one|two or more/iu, "no rule leaves a lone character without a caption");
+// Game storyboards and Professor Mari follow the same rules in their own fields.
+const storyboardInstruction = buildStoryboardCharacterPromptInstruction(6);
+assert.match(storyboardInstruction, /Extend every keyframe with "characterPrompts"/u);
+assert.match(storyboardInstruction, /even when only one is visible, spelled exactly as in keyframe\.characters/u);
+assert.match(storyboardInstruction, /Base keyframe\.imagePrompt:/u);
+assert.match(storyboardInstruction, /At most 6;/u);
+const mariRules = buildMariCharacterPromptRules(22).join("\n");
+assert.match(mariRules, /--character-prompts/u);
+assert.match(mariRules, /even when only one is visible\. No visible named character: leave --character-prompts out\./u);
+assert.match(mariRules, /Base --prompt:/u);
+assert.doesNotMatch(mariRules, /zero or one|two or more/iu);
 
 // The resolver only produces an instruction for a native NovelAI image connection.
 type FakeConnection = {
@@ -236,6 +252,118 @@ console.log("illustrator character prompts regression (manual + executor) passed
   for (let index = 0; index < 40; index += 1) {
     assert.ok(oversized.includes(`[Colonist ${index + 1}] ${"x".repeat(400)}`), "every appearance is retained");
   }
+}
+
+// #10009: per-character negative tags reach only the prompt writer, which is their one owner.
+{
+  const {
+    buildCharacterAppearanceReferenceBlock,
+    buildIllustratorImageNegativeTags,
+    IMAGE_NEGATIVE_TAGS_MEMORY_KEY,
+    readIllustratorImageNegativeTags,
+  } = await import("../../../packages/server/src/services/image/character-prompts.js");
+
+  const map = buildIllustratorImageNegativeTags(
+    [
+      { id: "char-1", imageNegativeTags: "bangs, blunt bangs" },
+      { id: "char-2", imageNegativeTags: "" },
+    ],
+    { id: "persona-1", imageNegativeTags: "glasses" },
+  );
+  assert.deepEqual(map, { "char-1": "bangs, blunt bangs", "persona-1": "glasses" }, "empty negatives are left out");
+  assert.equal(buildIllustratorImageNegativeTags([{ id: "char-1" }], { id: null, imageNegativeTags: "x" }), null);
+  const memory = { [IMAGE_NEGATIVE_TAGS_MEMORY_KEY]: map };
+  assert.equal(readIllustratorImageNegativeTags(memory, "char-1"), "bangs, blunt bangs");
+  assert.equal(readIllustratorImageNegativeTags(memory, "char-2"), null);
+  assert.equal(readIllustratorImageNegativeTags(memory, null), null);
+
+  const native = buildCharacterAppearanceReferenceBlock([
+    { name: "Kakeru", appearance: "1girl, long hair, swept back hair", negativeTags: "bangs,   blunt bangs" },
+    { name: "Raven", appearance: "1girl, short hair, bob cut" },
+  ]);
+  assert.match(native, /\[Kakeru\] 1girl, long hair, swept back hair/);
+  assert.match(native, /\[Kakeru\] Negative tags: bangs, blunt bangs/, "negatives get their own line");
+  assert.doesNotMatch(native, /\[Raven\] Negative tags/, "a card without negatives gets no negative line");
+  assert.match(native, /verbatim into that character's caption negativePrompt/);
+  // #10018 (Ylli's request): a lone character has a caption too, so every visible character's negatives go in its
+  // own caption negativePrompt, never the picture's top-level one.
+  assert.match(
+    native,
+    /When they are visible, copy those tags verbatim into that character's caption negativePrompt, unless a tag directly conflicts/u,
+    "every visible character's negatives go in its own caption",
+  );
+  assert.doesNotMatch(native, /top-level "negativePrompt"/u, "no top-level route for a lone character on NovelAI");
+  assert.match(native, /directly conflicts with what the scene describes/, "the scene may overrule a tag");
+  assert.match(native, /Never put them in a positive prompt/);
+
+  const shared = buildCharacterAppearanceReferenceBlock(
+    [{ name: "Kakeru", appearance: "long hair", negativeTags: "bangs" }],
+    false,
+  );
+  assert.match(shared, /\[Kakeru\] Negative tags: bangs/);
+  assert.match(shared, /only visible character, copy those tags verbatim into the top-level "negativePrompt"/);
+  assert.match(shared, /several characters are visible, leave them out of "negativePrompt"/);
+  assert.doesNotMatch(shared, /caption/, "no caption wording without native captions");
+
+  const withoutNegatives = buildCharacterAppearanceReferenceBlock([{ name: "Raven", appearance: "short hair" }]);
+  assert.doesNotMatch(withoutNegatives, /Negative tags/, "the rule only appears when a card has negatives");
+
+  const negativesOnly = buildCharacterAppearanceReferenceBlock([
+    { name: "Kakeru", appearance: "", negativeTags: "bangs" },
+  ]);
+  assert.match(negativesOnly, /\[Kakeru\] Negative tags: bangs/, "negatives without appearance still reach the writer");
+  assert.doesNotMatch(negativesOnly, /\[Kakeru\] (?!Negative)/u, "no empty appearance line");
+
+  const ensemble = buildCharacterAppearanceReferenceBlock([
+    { name: "Duo", appearance: "[MALI] black hair | [ZOE] short hair", negativeTags: "hat" },
+  ]);
+  assert.match(ensemble, /\[MALI\] Negative tags: hat/, "an ensemble card's negatives go to each named character");
+  assert.match(ensemble, /\[ZOE\] Negative tags: hat/);
+
+  // Without NovelAI captions the server appends the appearance, so the writer gets the negatives alone.
+  const { buildCharacterNegativeTagsReferenceBlock } =
+    await import("../../../packages/server/src/services/image/character-prompts.js");
+  const alone = buildCharacterNegativeTagsReferenceBlock([
+    { name: "Kakeru", appearance: "1girl, long hair", negativeTags: "bangs" },
+    { name: "Raven", appearance: "short hair" },
+    { name: "Duo", appearance: "[MALI] black hair | [ZOE] short hair", negativeTags: "hat" },
+  ]);
+  assert.match(alone, /^<character_negative_tags>/u);
+  assert.match(alone, /\[Kakeru\] Negative tags: bangs/);
+  assert.match(alone, /\[MALI\] Negative tags: hat/);
+  assert.match(alone, /When several characters are visible, leave them out of "negativePrompt"/u);
+  assert.doesNotMatch(alone, /long hair|short hair|black hair|\[Raven\]/u, "no appearance: the server appends that");
+  assert.equal(buildCharacterNegativeTagsReferenceBlock([{ name: "Raven", appearance: "short hair" }]), "");
+
+  // Illustrate commands and the manual writer: the same split.
+  const manualContext = {
+    characters: [{ id: "char-1", name: "Kakeru", appearance: "1girl, long hair" }],
+    persona: null,
+    memory,
+  } as unknown as Parameters<typeof buildManualIllustratorCharacterPromptInstruction>[0];
+  const manualAlone = buildManualIllustratorCharacterPromptInstruction(manualContext, undefined, true) ?? "";
+  assert.match(manualAlone, /<character_negative_tags>[\s\S]*\[Kakeru\] Negative tags: bangs, blunt bangs/u);
+  assert.doesNotMatch(manualAlone, /long hair/u);
+  assert.equal(buildManualIllustratorCharacterPromptInstruction(manualContext, undefined, false), undefined);
+
+  // Both routes and the executor flag the built-in Illustrator for that block outside the caption branch.
+  const routeSources = ["generate.routes.ts", "generate/retry-agents-route.ts"].map((path) =>
+    readFileSync(new URL(`../../../packages/server/src/routes/${path}`, import.meta.url), "utf8"),
+  );
+  for (const source of routeSources) {
+    assert.match(
+      source,
+      /!characterPromptInstruction && attachCardAppearance && imageNegativeTags\)[\s\S]{0,300}_illustratorNegativeTagsReference = true/u,
+    );
+  }
+  const executorSource = readFileSync(
+    new URL("../../../packages/server/src/services/agents/agent-executor.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    executorSource,
+    /agentTypes\.includes\("illustrator"\) && context\.memory\._illustratorNegativeTagsReference === true\s*\? buildCharacterNegativeTagsReferenceBlock\(appearanceSources\)/u,
+  );
 }
 
 // #7053: an enabled, non-empty card override replaces the card appearance for

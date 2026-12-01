@@ -357,7 +357,10 @@ function drawMissingPortraits(characters: TrackedCharacter[], deps: AgentResultE
       const drawn = new Map<string, string>();
       for (const npc of needingPortraits) {
         try {
-          const avatarPath = await target.drawPortrait(npc as { name: string }, { connectionId, includeOutfit });
+          const avatarPath = await target.drawPortrait(npc as { name: string; characterId?: unknown }, {
+            connectionId,
+            includeOutfit,
+          });
           drawn.set(portraitKey(deps.chatId, npc), avatarPath);
           logger.info('[character-tracker] Generated avatar for NPC "%s" origin=%s', npc.name, deps.origin);
         } catch (err) {

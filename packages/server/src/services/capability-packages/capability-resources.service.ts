@@ -16,6 +16,27 @@ import type {
   CapabilityPersonaUpdateInput,
   CapabilityResourceHost,
 } from "@marinara-engine/shared";
+import { personaWriteFromEncoded } from "../personas/persona-card-storage.js";
+import type { PersonaCardRow } from "../storage/characters.storage.js";
+
+/**
+ * A persona for packages (Capability API 1.838): its card as `data`, record fields beside it.
+ * `data.avatarPath` mirrors the record's `avatarPath` for packages that still read the flat row:
+ * Quartermaster 0.1.34 caches `data.avatarPath` as the real portrait and writes it back on revert,
+ * so a missing value would clear the persona's avatar.
+ */
+function personaRecord(row: PersonaCardRow): CapabilityPersonaRecord {
+  const avatarPath = row.avatarPath ?? null;
+  return {
+    id: row.id,
+    data: { ...row.data, avatarPath },
+    comment: row.comment ?? "",
+    avatarPath,
+    isActive: row.isActive,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
 import type { DB } from "../../db/connection.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
@@ -115,7 +136,7 @@ export function createCapabilityResourceHost(db: DB, permissions: readonly strin
       const records = requestedIds
         ? await Promise.all(requestedIds.map((personaId) => characters.getPersona(personaId)))
         : await characters.listPersonas();
-      return records.flatMap((record) => (record ? [{ id: record.id, data: record }] : []));
+      return records.flatMap((record) => (record ? [personaRecord(record)] : []));
     },
 
     async listLorebooks(lorebookIds): Promise<CapabilityLorebookRecord[]> {
@@ -155,7 +176,10 @@ export function createCapabilityResourceHost(db: DB, permissions: readonly strin
           excludedSourceAgentIds: selection.excludedSourceAgentIds,
         },
       )) as unknown as LorebookEntrySource[];
-      const eligibleById = new Map(eligibleEntries.map((entry) => [entry.id, entry]));
+      // #9999: what play would read includes the swipe view: not what a swiped-away reply wrote.
+      const eligibleById = new Map(
+        (await lorebooks.withActiveSwipes(eligibleEntries)).map((entry) => [entry.id, entry]),
+      );
       const orderedEntries = requestedEntries.flatMap((entry) => eligibleById.get(entry.id) ?? []);
       const books = (await lorebooks.list()) as unknown as Array<{ id: string; name: string }>;
       const bookNameById = new Map(books.map((book) => [book.id, book.name]));
@@ -173,17 +197,22 @@ export function createCapabilityResourceHost(db: DB, permissions: readonly strin
     // Write surface — thin passthroughs to storage. The capability input types are declared narrowly
     // enough to hand straight to it, so nothing here needs a cast.
     async createPersona(input: CapabilityPersonaCreateInput): Promise<CapabilityPersonaRecord> {
-      const record = await characters.createPersona(input.name, input.description, input.avatarPath, {
-        comment: input.comment,
-        appearance: input.appearance,
-        tags: input.tags,
-      });
+      const record = await characters.createPersona(
+        personaWriteFromEncoded({
+          name: input.name,
+          description: input.description,
+          avatarPath: input.avatarPath,
+          comment: input.comment,
+          appearance: input.appearance,
+          tags: input.tags,
+        }),
+      );
       if (!record) throw new Error("[capability] createPersona failed");
-      return { id: record.id, data: record };
+      return personaRecord(record);
     },
 
     async updatePersona(personaId: string, updates: CapabilityPersonaUpdateInput): Promise<void> {
-      await characters.updatePersona(personaId, updates);
+      await characters.updatePersona(personaId, personaWriteFromEncoded(updates));
     },
 
     async createLorebook(input: CapabilityLorebookCreateInput): Promise<CapabilityLorebookRecord> {

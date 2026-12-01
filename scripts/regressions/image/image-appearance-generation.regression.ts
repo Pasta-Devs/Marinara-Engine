@@ -23,6 +23,8 @@ const { createAgentsStorage } = await import("../../../packages/server/src/servi
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { personaWriteFromEncoded } =
+  await import("../../../packages/server/src/services/personas/persona-card-storage.js");
 const { characterDataSchema } = await import("../../../packages/shared/dist/index.js");
 
 const agentPrompts: string[] = [];
@@ -150,11 +152,15 @@ try {
       const player =
         identitySource === "character"
           ? await createCharacter("Player")
-          : await characters.createPersona("Player", "A traveler.", undefined, {
-              appearance: "LORE_Player, wool cloak",
-              imageAppearanceEnabled: enabled ? "true" : "false",
-              imageAppearance: appearanceOverride("Player"),
-            });
+          : await characters.createPersona(
+              personaWriteFromEncoded({
+                name: "Player",
+                description: "A traveler.",
+                appearance: "LORE_Player, wool cloak",
+                imageAppearanceEnabled: enabled ? "true" : "false",
+                imageAppearance: appearanceOverride("Player"),
+              }),
+            );
       assert.ok(player);
       await agents.update(agent.id, { settings: { ...settings, includeCharacterAppearance: attached } });
       const chat = await chats.create({

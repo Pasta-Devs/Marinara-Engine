@@ -81,6 +81,7 @@ import {
   normalizeNameAliases,
   parseDecisionPromptQuestionLimit,
   readImageAppearanceOverride,
+  readImageNegativeTags,
   UTILITY_SIDECAR_CONNECTION_ID,
 } from "@marinara-engine/shared";
 import { buildSpotifyDjConstraints } from "../../services/spotify/spotify-dj-constraints.js";
@@ -184,8 +185,9 @@ import {
   type PictureCheckLine,
 } from "../../services/decision/picture-decisions.js";
 import {
-  buildUncaptionedCharacterAppearanceBlock,
+  buildIllustratorAppearanceAppendix,
   IMAGE_APPEARANCE_OVERRIDES_MEMORY_KEY,
+  IMAGE_NEGATIVE_TAGS_MEMORY_KEY,
   personaEntityId,
   readCharacterPrompts,
   readIllustratorImageAppearanceOverride,
@@ -354,6 +356,11 @@ import {
   readSpotifyTrackUris,
   type SpotifyRuntimeAgent,
 } from "../../services/generation/spotify-agent-runtime.js";
+import { readPersonaFields } from "@marinara-engine/shared";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 type PersonaContext = {
   // Persona-store ID only. A character-backed user identity keeps this null so
@@ -374,6 +381,8 @@ type PersonaContext = {
   };
   /** Image-prompt appearance override (#7053); empty when the user has none. */
   imageAppearanceOverride: string;
+  /** Negative image tags (#10009); empty when the user has none. */
+  imageNegativeTags: string;
   personaAvatarPath?: string | null;
   personaStats: any;
   rpgStats: any;
@@ -836,7 +845,10 @@ async function retryIllustratorClipCast(
       appearanceOverride: readIllustratorImageAppearanceOverride(agentContext.memory, identityId),
     });
   }
-  const personaRow = identitySource === "persona" && identityId ? await chars.getPersona(identityId, chatId) : null;
+  const personaRow =
+    identitySource === "persona" && identityId
+      ? await chars.getPersona(identityId, chatId).then(personaFieldsOrNull)
+      : null;
   const persona: IllustratorPersonaReference | null =
     identitySource === "persona" && identityId && agentContext.persona
       ? {
@@ -851,7 +863,7 @@ async function retryIllustratorClipCast(
               : null,
           characterSheetImageId:
             typeof personaRow?.characterSheetImageId === "string" ? personaRow.characterSheetImageId : null,
-          useCharacterSheetAsReference: personaRow?.useCharacterSheetAsReference === "true",
+          useCharacterSheetAsReference: personaRow?.useCharacterSheetAsReference === true,
         }
       : null;
   return { chatCharacters, persona };
@@ -870,6 +882,7 @@ async function resolvePersonaContext(
   let personaStats: any = null;
   let rpgStats: any = null;
   let imageAppearanceOverride = "";
+  let imageNegativeTags = "";
 
   const chatMode = ((chat as { mode?: ChatMode }).mode ?? "conversation") as ChatMode;
   const persona = await resolveChatUserIdentity(chars, {
@@ -890,6 +903,7 @@ async function resolvePersonaContext(
       personaStats,
       rpgStats,
       imageAppearanceOverride,
+      imageNegativeTags,
     };
   }
 
@@ -900,6 +914,7 @@ async function resolvePersonaContext(
   personaDescription = cardPromptText(persona.description);
   const personaAvatarPath = typeof persona.avatarPath === "string" ? persona.avatarPath : null;
   imageAppearanceOverride = persona.imageAppearanceOverride ?? "";
+  imageNegativeTags = persona.imageNegativeTags ?? "";
   personaFields = {
     example: cardPromptText(persona.mesExample),
     personality: cardPromptText(persona.personality),
@@ -930,6 +945,7 @@ async function resolvePersonaContext(
     personaStats,
     rpgStats,
     imageAppearanceOverride,
+    imageNegativeTags,
   };
 }
 
@@ -1269,10 +1285,12 @@ async function buildRetryAgentContext(args: {
     !Array.isArray(lastAssistantExtra.lorebookScan)
       ? (lastAssistantExtra.lorebookScan as Record<string, unknown>)
       : {};
-  // Scans compacted by the opt-in LOREBOOK_COMPACT_STORED_SCANS keep no entry text; use the stored entry text.
-  const storedLoreContentById = await storedContentForTextlessScanEntries(rawLorebookScan, (id) =>
-    lorebooksStore.getEntry(id),
-  );
+  // Scans compacted by the opt-in LOREBOOK_COMPACT_STORED_SCANS keep no entry text; use the stored entry text, as the
+  // active swipes read it (#9999), as the scan did.
+  const storedLoreContentById = await storedContentForTextlessScanEntries(rawLorebookScan, async (id) => {
+    const entry = await lorebooksStore.getEntry(id);
+    return entry ? ((await lorebooksStore.withActiveSwipes([entry]))[0] ?? null) : null;
+  });
   // Stored scan text was resolved when it was generated; the stored entry text still holds its macros.
   const scanEntryContent = (row: Record<string, unknown>): string | undefined => {
     if (typeof row.content === "string") return row.content;
@@ -1498,6 +1516,7 @@ async function buildRetryAgentContext(args: {
     // this key as authoritative, so leaving it unset when the override is empty
     // would let a stale value survive on a reused memory object.
     agentContext.memory._personaImageAppearanceOverride = personaContext.imageAppearanceOverride ?? "";
+    agentContext.memory._personaImageNegativeTags = personaContext.imageNegativeTags ?? "";
   }
   if (personaContext.identityId) {
     agentContext.memory._userIdentityId = personaContext.identityId;
@@ -1880,7 +1899,9 @@ async function buildRetryAgentContext(args: {
         source === "chat_active" ? ids.filter((id) => scopedLorebookIds.has(id)) : ids,
       gameState: agentContext.gameState as GameStateForScanning | null,
       generationTriggers: args.lorebookGenerationTriggers,
-      listEntriesByLorebookIds: async (ids) => (await lorebooksStore.listEntriesByLorebooks(ids)) as LorebookEntry[],
+      // #9999: agents read lore as the active swipes do, not what a swiped-away reply wrote.
+      listEntriesByLorebookIds: async (ids) =>
+        (await lorebooksStore.withActiveSwipes(await lorebooksStore.listEntriesByLorebooks(ids))) as LorebookEntry[],
       listLorebooks: async () => (await lorebooksStore.list()) as unknown as Lorebook[],
       resolveContent: (value) => resolveMacros(value, promptMacroContext, { trimResult: false }),
       tokenBudget: resolveLorebookTokenBudget(chatMeta),
@@ -3999,37 +4020,45 @@ async function applyRetryResultEffects(args: {
             });
             assertRetryActive();
             if (includeCharacterAppearance) {
-              const appearanceBlock =
-                illustratorCharacterPrompts.length > 0
-                  ? buildUncaptionedCharacterAppearanceBlock(
-                      [
-                        ...agentContext.characters.map((character) => ({
-                          name: character.name,
+              const appearanceBlock = buildIllustratorAppearanceAppendix({
+                sources: [
+                  ...agentContext.characters.map((character) => ({
+                    name: character.name,
+                    appearance:
+                      readIllustratorImageAppearanceOverride(agentContext.memory, character.id) ??
+                      character.appearance ??
+                      "",
+                  })),
+                  ...(agentContext.persona
+                    ? [
+                        {
+                          name: agentContext.persona.name,
                           appearance:
-                            readIllustratorImageAppearanceOverride(agentContext.memory, character.id) ??
-                            character.appearance ??
+                            readIllustratorImageAppearanceOverride(
+                              agentContext.memory,
+                              personaEntityId(agentContext.memory),
+                            ) ??
+                            agentContext.persona.appearance ??
                             "",
-                        })),
-                        ...(agentContext.persona
-                          ? [
-                              {
-                                name: agentContext.persona.name,
-                                appearance:
-                                  readIllustratorImageAppearanceOverride(
-                                    agentContext.memory,
-                                    personaEntityId(agentContext.memory),
-                                  ) ??
-                                  agentContext.persona.appearance ??
-                                  "",
-                              },
-                            ]
-                          : []),
-                        ...referenceResolution.appearanceSources,
-                      ],
-                      illCharacters.filter((name): name is string => typeof name === "string"),
-                      illustratorCharacterPrompts,
-                    )
-                  : referenceResolution.appearanceBlock;
+                        },
+                      ]
+                    : []),
+                  ...referenceResolution.appearanceSources,
+                ],
+                // No `characters` list at all: the writer didn't say who is visible, so the resolver's cast stands.
+                pictured: Array.isArray(illData.characters)
+                  ? illCharacters.filter((name): name is string => typeof name === "string")
+                  : null,
+                characterPrompts: illustratorCharacterPrompts,
+                wroteCaptions: Array.isArray(illData.characterPrompts) && illData.characterPrompts.length > 0,
+                resolution: referenceResolution,
+                prompt: fullPrompt,
+                // Same rule as `agentAttachesCardAppearance`: who was handed the card appearance reference.
+                writerHadAppearance:
+                  imagePromptAgent?.resolved.type === "illustrator"
+                    ? agentContext.memory._illustratorCaptionAppearanceReference === true
+                    : imagePromptAgent?.resolved.settings?.includeCharacterAppearance === true,
+              });
               if (appearanceBlock) {
                 fullPrompt += `\n\n${appearanceBlock}`;
                 logger.debug("[retry-agents] Illustrator Added appearance for characters without native captions");
@@ -4757,6 +4786,8 @@ export type ActiveAgentRun = {
   backendUrl: string | null;
   messageId: string | null;
   swipeIndex: number | null;
+  /** #9999: a retry that has read the chat but not yet named its message and swipe; a swipe delete waits for it. */
+  targetPending?: boolean;
 };
 
 export async function runRetrySetupPhase<T>(signal: AbortSignal, operation: () => Promise<T>): Promise<T> {
@@ -4923,6 +4954,7 @@ export async function registerRetryAgentsRoute(
       backendUrl: null,
       messageId: null,
       swipeIndex: null,
+      targetPending: true,
     };
     const runs = activeAgentRuns.get(chatId) ?? new Set<ActiveAgentRun>();
     runs.add(activeAgentRun);
@@ -5027,6 +5059,8 @@ export async function registerRetryAgentsRoute(
       let retrySwipeIndex = (rangeTarget ?? lastAssistant)?.activeSwipeIndex ?? 0;
       activeAgentRun.messageId = retryMessageId || null;
       activeAgentRun.swipeIndex = retryMessageId ? retrySwipeIndex : null;
+      // A backfill names its own, earlier target from this same read below; until then a swipe delete waits.
+      if (!customLorebookBackfill) activeAgentRun.targetPending = false;
 
       const activeMusicPlayerSource =
         musicPlayerEnabled === false
@@ -5105,6 +5139,7 @@ export async function registerRetryAgentsRoute(
         retrySwipeIndex = chunk.target.activeSwipeIndex ?? 0;
         activeAgentRun.messageId = retryMessageId;
         activeAgentRun.swipeIndex = retrySwipeIndex;
+        activeAgentRun.targetPending = false;
         historicalGameStateAnchor = resolveLorebookKeeperRetryAnchor(chunk.target);
         entry.resolved.settings = {
           ...entry.resolved.settings,
@@ -5462,8 +5497,11 @@ export async function registerRetryAgentsRoute(
       // overrides. Also outside the `characterPromptInstruction` branch, because
       // an empty instruction must not silently drop them.
       let imageAppearanceOverrides: Record<string, string> | null = null;
+      // #10009: negative image tags ride along in the same reads; only the prompt writer uses them.
+      let imageNegativeTags: Record<string, string> | null = null;
       try {
         const retryImageAppearanceOverrides: Record<string, string> = {};
+        const retryImageNegativeTags: Record<string, string> = {};
         // Fetch concurrently: this runs inside the request path and each lookup
         // touches storage, so a sequential await per character adds up on a large
         // cast. A miss or failure is a no-op (no override). Read chat-scoped, so a
@@ -5479,13 +5517,14 @@ export async function registerRetryAgentsRoute(
           // card row degrades to "no override" instead of throwing out of
           // override-building, which is a no-op for this feature.
           const charData = parseSettingsRecord(charRow.data) as Record<string, unknown>;
-          const override = readImageAppearanceOverride(
+          const charExtensions =
             charData.extensions && typeof charData.extensions === "object"
               ? (charData.extensions as Record<string, unknown>)
-              : {},
-            null,
-          );
+              : {};
+          const override = readImageAppearanceOverride(charExtensions, null);
           if (override) retryImageAppearanceOverrides[character.id] = override;
+          const negativeTags = readImageNegativeTags(charExtensions);
+          if (negativeTags) retryImageNegativeTags[character.id] = negativeTags;
         });
         // Personas are keyed by their own id so both halves stay symmetric.
         const retryPersonaIdForOverride = personaEntityId(agentContext.memory);
@@ -5498,6 +5537,15 @@ export async function registerRetryAgentsRoute(
         ) {
           retryImageAppearanceOverrides[retryPersonaIdForOverride] = retryPersonaOverride;
         }
+        const retryPersonaNegativeTags = agentContext.memory._personaImageNegativeTags;
+        if (
+          retryPersonaIdForOverride &&
+          agentContext.persona &&
+          typeof retryPersonaNegativeTags === "string" &&
+          retryPersonaNegativeTags
+        ) {
+          retryImageNegativeTags[retryPersonaIdForOverride] = retryPersonaNegativeTags;
+        }
         // #7053: a character-backed user identity keys its override by
         // `_userIdentityId`, not `_personaId`. The loop above only covers ids
         // present in `agentContext.characters`; load the row when the identity is
@@ -5506,21 +5554,24 @@ export async function registerRetryAgentsRoute(
           typeof agentContext.memory._userIdentityId === "string" ? agentContext.memory._userIdentityId : null;
         if (
           retryIdentityIdForOverride &&
-          !retryImageAppearanceOverrides[retryIdentityIdForOverride] &&
+          (!retryImageAppearanceOverrides[retryIdentityIdForOverride] ||
+            !retryImageNegativeTags[retryIdentityIdForOverride]) &&
           agentContext.memory._userIdentitySource === "character"
         ) {
           const identityRow = await chars.getById(retryIdentityIdForOverride, chatId).catch(() => null);
           const identityData = identityRow ? (parseSettingsRecord(identityRow.data) as Record<string, unknown>) : {};
-          const identityOverride = readImageAppearanceOverride(
+          const identityExtensions =
             identityData.extensions && typeof identityData.extensions === "object"
               ? (identityData.extensions as Record<string, unknown>)
-              : {},
-            null,
-          );
-          if (identityOverride) retryImageAppearanceOverrides[retryIdentityIdForOverride] = identityOverride;
+              : {};
+          const identityOverride = readImageAppearanceOverride(identityExtensions, null);
+          if (identityOverride) retryImageAppearanceOverrides[retryIdentityIdForOverride] ??= identityOverride;
+          const identityNegativeTags = readImageNegativeTags(identityExtensions);
+          if (identityNegativeTags) retryImageNegativeTags[retryIdentityIdForOverride] ??= identityNegativeTags;
         }
         imageAppearanceOverrides =
           Object.keys(retryImageAppearanceOverrides).length > 0 ? retryImageAppearanceOverrides : null;
+        imageNegativeTags = Object.keys(retryImageNegativeTags).length > 0 ? retryImageNegativeTags : null;
       } catch (error) {
         if (abortController.signal.aborted) throw error;
         logger.warn(error, "[retry-agents] Failed to resolve image appearance overrides");
@@ -5529,6 +5580,12 @@ export async function registerRetryAgentsRoute(
         agentContext.memory[IMAGE_APPEARANCE_OVERRIDES_MEMORY_KEY] = imageAppearanceOverrides;
         if (preGenerationAgentContext) {
           preGenerationAgentContext.memory[IMAGE_APPEARANCE_OVERRIDES_MEMORY_KEY] = imageAppearanceOverrides;
+        }
+      }
+      if (imageNegativeTags) {
+        agentContext.memory[IMAGE_NEGATIVE_TAGS_MEMORY_KEY] = imageNegativeTags;
+        if (preGenerationAgentContext) {
+          preGenerationAgentContext.memory[IMAGE_NEGATIVE_TAGS_MEMORY_KEY] = imageNegativeTags;
         }
       }
 
@@ -5564,11 +5621,16 @@ export async function registerRetryAgentsRoute(
               chatMetadata: chatMeta,
             }),
           );
+          const attachCardAppearance =
+            typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
+              ? chatMeta.illustratorIncludeCharacterAppearance
+              : retryIllustratorPromptAgent.resolved.settings.includeCharacterAppearance === true;
+          if (!characterPromptInstruction && attachCardAppearance && imageNegativeTags) {
+            // #10009: as in the generate route, the writer gets the negatives alone without captions.
+            agentContext.memory._illustratorNegativeTagsReference = true;
+            if (preGenerationAgentContext) preGenerationAgentContext.memory._illustratorNegativeTagsReference = true;
+          }
           if (characterPromptInstruction) {
-            const attachCardAppearance =
-              typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
-                ? chatMeta.illustratorIncludeCharacterAppearance
-                : retryIllustratorPromptAgent.resolved.settings.includeCharacterAppearance === true;
             agentContext.memory._illustratorCharacterPromptInstruction = characterPromptInstruction;
             if (attachCardAppearance) agentContext.memory._illustratorCaptionAppearanceReference = true;
             if (preGenerationAgentContext) {

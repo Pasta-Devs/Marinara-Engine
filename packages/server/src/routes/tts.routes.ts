@@ -35,6 +35,7 @@ import {
   ttsSourceOfConnectionId,
   ttsSourceProfileOf,
   ttsSourceSpeaksOnItsOwn,
+  type RoleplaySoundSource,
 } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { builtinTtsService } from "../services/sidecar/builtin-tts.service.js";
@@ -60,6 +61,7 @@ import { clampGenerationMaxOutputTokens } from "../services/generation/output-to
 import { withAlwaysOnThinkingHeadroom } from "../services/generation/agent-generation-parameters.js";
 
 import { AudioGenerationConfigurationError, generateAudioAsset } from "../services/audio/generative-audio.service.js";
+import { findLibraryAsset } from "../services/game/asset-meaning-match.service.js";
 
 // OpenAI built-in voices used as fallback when the provider has no /audio/voices endpoint
 const OPENAI_FALLBACK_VOICES = ["alloy", "ash", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"];
@@ -211,6 +213,35 @@ export async function generateRoleplaySoundEffect(
   signal?: AbortSignal,
 ) {
   return generateAudioAsset(db, { kind: "sfx", prompt, audioConnectionId: connectionId, debugMode, signal });
+}
+
+/**
+ * The clip for a Roleplay [sound] cue: a Game Assets sound effect found as Game Mode finds one (bundled, uploaded or
+ * generated earlier), else a generated clip when the chat allows generation. Null when the library has none and the
+ * chat uses the library only.
+ */
+export async function resolveRoleplaySoundCue(
+  db: DB,
+  description: string,
+  options: {
+    source: RoleplaySoundSource;
+    connectionId: string | null;
+    debugMode: boolean;
+    signal?: AbortSignal;
+  },
+): Promise<{ path: string; library: boolean } | null> {
+  const library = await findLibraryAsset(db, description, "sfx", { signal: options.signal });
+  options.signal?.throwIfAborted();
+  if (library) return { path: library.path, library: true };
+  if (options.source === "library") return null;
+  const generated = await generateRoleplaySoundEffect(
+    db,
+    description,
+    options.connectionId,
+    options.debugMode,
+    options.signal,
+  );
+  return { path: generated.path, library: false };
 }
 
 // ── Helpers ─────────────────────────────────────

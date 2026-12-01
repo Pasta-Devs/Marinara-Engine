@@ -1,26 +1,26 @@
-# Interactive Onboarding
+# Player Setup
 
-You only need this if you make cards for other people to play. Interactive onboarding lets a character card ask the player questions when they start a Roleplay chat, then builds a persona from the answers. Authors set it up in the Character Editor. Players answer in the new chat wizard.
+You only need this if you make cards for other people to play. Player Setup (called Interactive Onboarding before) lets a character card ask the player questions when they start a Roleplay or Conversation chat, then builds a persona from the answers. Authors set it up in the Character Editor. Players answer in the new chat wizard.
 
 ## What it does
 
-A persona is the character card that stands for you in a chat. See [Personas](personas.md). Normally you write one yourself before you play. With onboarding, the card ships a persona template instead: the five persona fields (**Description**, **Personality**, **Backstory**, **Appearance** and **Scenario**) with blanks for the player, plus the questions that fill them.
+A persona is the character card that stands for you in a chat. See [Personas](personas.md). Normally you write one yourself before you play. With Player Setup, the card ships a persona template instead: the five persona fields (**Description**, **Personality**, **Backstory**, **Appearance** and **Scenario**) with blanks for the player, plus the questions that fill them.
 
-When a player starts a Roleplay chat with the card, they can choose **Create your persona**, answer the questions and get a new, ordinary persona. The answers are written into the text once. The player can edit, keep or delete the persona like any other. The card does not change.
+When a player starts a Roleplay or Conversation chat with the card, they can choose **Create your persona**, answer the questions and get a new, ordinary persona. The answers are written into the text once. The player can edit, keep or delete the persona like any other. The card does not change.
 
-A card can also ask character questions, whose answers are saved on that one chat instead of in a persona. See [Character questions](#character-questions). Onboarding uses the existing macro syntax and runs no scripts.
+A card can also ask character questions, whose answers are saved on that one chat instead of in a persona. See [Character questions](#character-questions). Player Setup uses the existing macro syntax and runs no scripts.
 
 ## Setting it up as an author
 
 1. Open the character in the Character Editor. See [Creating and Editing Characters](creating-and-editing-characters.md).
-2. Open the **Onboarding** tab, next to **Card**.
-3. Turn on **Interactive onboarding**. A short **How onboarding works** guide appears under the switch.
+2. Open the **Player Setup** tab, next to **Card**.
+3. Turn on **Ask players these questions**. A short **How Player Setup works** guide appears under the switch.
 
-Turning the switch off hides the onboarding fields but keeps what you wrote.
+Turning the switch off hides the Player Setup fields but keeps what you wrote.
 
 ### Let Professor Mari write it
 
-Ask [Professor Mari](../home/professor-mari.md), for example: "Write a fun onboarding for Queen Ayrene, with a template persona." She writes the questions and the persona fields and turns onboarding on. The app checks her work before it saves. A misspelled name, a `{{name}}` without a question, or a condition missing its `#` is sent back to her to fix. For a character question she also adds its `{{name}}` to one of the card's own fields. Her changes show on a change card you can review or undo.
+Ask [Professor Mari](../home/professor-mari.md), for example: "Write a fun Player Setup for Queen Ayrene, with a template persona." She writes the questions and the persona fields and turns Player Setup on. The app checks her work before it saves. A misspelled name, a `{{name}}` without a question, or a condition missing its `#` is sent back to her to fix. For a character question she also adds its `{{name}}` to one of the card's own fields. Her changes show on a change card you can review or undo.
 
 ### Add persona questions
 
@@ -62,7 +62,7 @@ The **Rendered preview** at the bottom shows the persona built from example answ
 
 ### Character questions
 
-The same tab has a second list, **Character Questions**. They work like persona questions, but the answers are saved on the chat, not in a persona. Put the name in one of the card's own fields (**Description**, **Personality**, **Backstory**, **Appearance** or **Scenario**), because those are the fields the model reads.
+The same tab has a second list, **Character Questions**. They work like persona questions, but the answers are saved on the chat, not in a persona. Put the name in one of the card's own fields (**Description**, **Personality**, **Backstory**, **Appearance** or **Scenario**), because those are the fields the model reads. In Conversation chats the model also reads the card's **About Me** and **Convo Behavior** on the **Convo** tab, so a name there works too, and the Convo tab offers the same **Available variables**.
 
 ```text
 {{char}} treats {{relationshipToUser}} with open warmth.
@@ -80,7 +80,7 @@ Three things to know:
 
 ## Answer the questions as a player
 
-1. Start a new Roleplay chat. In the **Persona & Characters** step, cards with onboarding show a small person-with-plus icon in the character list.
+1. Start a new Roleplay or Conversation chat. In the **Persona & Characters** step, cards with Player Setup show a small person-with-plus icon in the character list.
 2. Add the character. To get a new persona, select **Create your persona** at the top of **Your Persona**. It names the card it belongs to. Any other choice, including **None**, skips the persona.
 3. Click **Next**. The questions window opens whenever a card in the chat has character questions, whether or not you are creating a persona.
 4. Answer the questions. Character questions come first, one section per card, then **About you** when a persona is being made. Follow-up questions appear as your answers make them relevant.
@@ -89,18 +89,18 @@ Three things to know:
 
 If it did not work: if the persona was created but not picked, choose it under **Your Persona**. If answers could not be saved, the chat uses each card's own default text instead.
 
-Onboarding questions are asked in the Roleplay new chat wizard. Quick Start, the Conversation setup and starting a chat straight from a character card do not ask them yet. A chat started that way fills in each question's first option, so `{{relationshipToUser}}` resolves instead of showing the tag. Answering in the wizard replaces that default for that chat only.
+The questions are asked in the Roleplay and Conversation new chat wizards. Quick Start and starting a chat straight from a character card do not ask them yet. A chat started that way fills in each choice question's first option, so `{{relationshipToUser}}` resolves instead of showing the tag; a free-text question stays a literal tag. Answering in the wizard replaces that default for that chat only.
 
 You can also answer after setup, from **Chat Settings**:
 
-- The **Persona** picker in a Roleplay chat lists **Create your persona** for every card in the chat that offers one. Use it when you skipped the wizard or want a new persona later. See [Choosing Your Persona in a Chat](choosing-your-persona.md).
-- The onboarding marker next to a character in **Characters** reopens that card's character questions on their own. It opens on the answers the chat already holds, so saving one change leaves the others as they were. Saving also restores an answer you deleted from **Chat Variables**. Other cards' answers are not touched, except a name two cards share, which is one value, so both cards read the new answer.
+- The **Persona** picker in a Roleplay or Conversation chat lists **Create your persona** for every card in the chat that offers one. Use it when you skipped the wizard or want a new persona later. See [Choosing Your Persona in a Chat](choosing-your-persona.md).
+- The Player Setup marker next to a character in **Characters** reopens that card's character questions on their own. It opens on the answers the chat already holds, so saving one change leaves the others as they were. Saving also restores an answer you deleted from **Chat Variables**. Other cards' answers are not touched, except a name two cards share, which is one value, so both cards read the new answer.
 
-Adding a card with character questions to a running Roleplay chat, from **Chat Settings** or by dropping it on the chat, asks its questions first. It then offers its greeting with your answers filled in and marked.
+Adding a card with character questions to a running Roleplay or Conversation chat, from **Chat Settings** or by dropping it on the chat, asks its questions first. In a Roleplay chat it then offers its greeting with your answers filled in and marked. A Conversation chat has no greeting, so it stops after the questions.
 
-## Sharing cards with onboarding
+## Sharing cards with Player Setup
 
-Onboarding is stored with the card. **Marinara Native** and **Compatible PNG Card** exports keep it, so a player who imports the card gets the questions too. **Compatible JSON** leaves it out. A card imported with more than 100 questions keeps the first 100. See [Importing and Exporting Character Cards](import-export.md).
+Player Setup is stored with the card. **Marinara Native** and **Compatible PNG Card** exports keep it, so a player who imports the card gets the questions too. **Compatible JSON** leaves it out. A card imported with more than 100 questions keeps the first 100. See [Importing and Exporting Character Cards](import-export.md).
 
 ## Related guides
 

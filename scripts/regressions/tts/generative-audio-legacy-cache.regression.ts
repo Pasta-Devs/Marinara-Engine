@@ -13,11 +13,14 @@ Object.assign(process.env, {
   LOG_LEVEL: "silent",
 });
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
-const { createAppSettingsStorage } = await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createAppSettingsStorage } =
+  await import("../../../packages/server/src/services/storage/app-settings.storage.js");
 const { migrateGenerativeAudioConnections } =
   await import("../../../packages/server/src/services/connections/generative-audio-connection-migration.js");
 const { generateAudioAsset } = await import("../../../packages/server/src/services/audio/generative-audio.service.js");
+const { buildAssetManifest } = await import("../../../packages/server/src/services/game/asset-manifest.service.js");
 const { createConnectionSchema, ttsConfigSchema, TTS_SETTINGS_KEY } =
   await import("../../../packages/shared/dist/index.js");
 const { encryptApiKey } = await import("../../../packages/server/src/utils/crypto.js");
@@ -129,6 +132,21 @@ try {
   assert.equal(independent.cached, false);
   assert.equal(concurrent.path, independent.path);
   assert.equal(calls.length, 1, "concurrent listeners still share one composition");
+  const manifest = buildAssetManifest();
+  assert.equal(
+    manifest.assets[independent.tag]?.description,
+    prompt,
+    "a new clip keeps its prompt, so a request worded differently can find it in the library",
+  );
+  assert.equal(
+    manifest.assets[
+      seed("sfx")
+        .replace(/\.mp3$/, "")
+        .replaceAll("/", ":")
+    ]?.description,
+    prompt,
+    "a clip made before prompts were kept gets its prompt when the prompt asks for it again",
+  );
   assert.deepEqual(
     bodies[0],
     { text: prompt, model_id: "eleven_text_to_sound_v2", prompt_influence: 0.3 },

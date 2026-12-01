@@ -13,6 +13,7 @@ import {
   parseDeferredConditionalPayload,
   selectConditionalPayloadBranch,
   CHAT_VARIABLE_STORED_NAME_RE,
+  expandLorebookIncludes,
   MAX_CHAT_VARIABLES,
   PERSONA_REFERENCE_ID_PATTERN,
   formatRpgStatsForPrompt,
@@ -32,8 +33,9 @@ import {
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { loadLorebookIncludes, processLorebooks, type LorebookScanResult } from "../lorebook/index.js";
-import { createCharactersStorage, type PersonaStorageRow } from "../storage/characters.storage.js";
+import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
+import type { SwipeOverride } from "../storage/lorebook-provenance.js";
 import { createChatsStorage, parseCharacterIds } from "../storage/chats.storage.js";
 import { createGameStateStorage } from "../storage/game-state.storage.js";
 import { wrapContent } from "./format-engine.js";
@@ -49,6 +51,11 @@ import {
   type ReferencedCardText,
 } from "./card-text.js";
 import { logger } from "../../lib/logger.js";
+import { readPersonaFields, type PersonaFields as StoredPersonaFields } from "@marinara-engine/shared";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 type PersonaFields = NonNullable<MacroContext["personaFields"]>;
 
@@ -75,6 +82,8 @@ export interface BuildPromptMacroContextInput {
   worldState?: MacroContext["worldState"];
   /** Extra prompt templates that may contain macros outside card/persona fields. */
   macroSources?: readonly string[];
+  /** #9999: a regenerate's swipe override for `{{include::...}}` (see SwipeOverride). */
+  swipeOverride?: SwipeOverride;
   /**
    * Name the `{{<card ID>}}` macros found in these sources. For prompts the preset
    * assembler does not build: it names them itself, as it pulls their cards in (#6956).
@@ -474,7 +483,7 @@ function buildReferencedCharacterFields(
   return wrapContent(fields.join("\n"), "referenced_character", wrapFormat, 1);
 }
 
-function referencedPersonaProfile(persona: PersonaStorageRow): CharacterMacroProfile {
+function referencedPersonaProfile(persona: StoredPersonaFields): CharacterMacroProfile {
   return {
     name: persona.name || "User",
     phoneticName: persona.phoneticName ?? "",
@@ -484,18 +493,18 @@ function referencedPersonaProfile(persona: PersonaStorageRow): CharacterMacroPro
     appearance: persona.appearance ?? "",
     publicFace: persona.publicFace ?? "",
     scenario: persona.scenario ?? "",
-    example: persona.mes_example ?? "",
+    example: persona.mesExample ?? "",
   };
 }
 
-function referencedPersonaMacroContext(macroCtx: MacroContext, persona: PersonaStorageRow): MacroContext {
+function referencedPersonaMacroContext(macroCtx: MacroContext, persona: StoredPersonaFields): MacroContext {
   const { name, ...personaFields } = referencedPersonaProfile(persona);
   return { ...macroCtx, user: name, userPhonetic: persona.phoneticName || name, personaFields };
 }
 
 function buildReferencedPersonaFields(
   id: string,
-  persona: PersonaStorageRow,
+  persona: StoredPersonaFields,
   macroCtx: MacroContext,
   wrapFormat: WrapFormat,
   lorebookScan: LorebookScanResult | null,
@@ -513,9 +522,10 @@ function buildReferencedPersonaFields(
     // Only `{{persona-<ID>.all}}` adds these (#9906).
     ...(all
       ? [
-          { label: "example_dialogue", value: persona.mes_example },
+          { label: "example_dialogue", value: persona.mesExample },
           { label: "creator", value: persona.creator },
-          { label: "persona_version", value: persona.personaVersion },
+          // The flat row read a missing version as "1.0"; keep that for the macro.
+          { label: "persona_version", value: persona.version || "1.0" },
           { label: "about_me", value: persona.aboutMe },
         ]
       : []),
@@ -543,6 +553,8 @@ export async function buildReferencedPersonaContext(input: {
   includeLorebooks?: boolean;
   excludedLorebookIds?: string[];
   excludedLorebookSourceAgentIds?: string[];
+  /** #9999: a regenerate's swipe override (see SwipeOverride). */
+  swipeOverride?: SwipeOverride;
   knownPersonaIds?: string[];
   maxReferences?: number;
   /** In an Individual group, which texts add a card to which turns; see buildReferencedCharacterContext. */
@@ -562,7 +574,9 @@ export async function buildReferencedPersonaContext(input: {
   // Every referenced persona gets its name and fields; the cap only limits which cards are added, as for characters.
   const candidateIds = [...mentions.keys()].filter((id) => !knownPersonaIds.has(id));
   const referencedIds = candidateIds.filter((id) => id !== input.activePersonaId);
-  const referencedRows = await Promise.all(referencedIds.map((id) => characters.getPersona(id, input.chatId)));
+  const referencedRows = await Promise.all(
+    referencedIds.map((id) => characters.getPersona(id, input.chatId).then(personaFieldsOrNull)),
+  );
   const referenced = referencedIds.flatMap((id, index) => {
     const persona = referencedRows[index];
     return persona ? [{ id, persona }] : [];
@@ -638,6 +652,7 @@ export async function buildReferencedPersonaContext(input: {
             activeLorebookIds: [],
             excludedLorebookIds,
             excludedSourceAgentIds: input.excludedLorebookSourceAgentIds,
+            swipeOverride: input.swipeOverride,
             previewOnly: true,
             generationTriggers: input.generationTriggers,
             resolveContent: (value, lorebookEntryCounts) => {
@@ -687,6 +702,8 @@ export async function buildReferencedCharacterContext(input: {
   includeLorebooks?: boolean;
   excludedLorebookIds?: string[];
   excludedLorebookSourceAgentIds?: string[];
+  /** #9999: a regenerate's swipe override (see SwipeOverride). */
+  swipeOverride?: SwipeOverride;
   maxReferences?: number;
   /** Only the names: no card text and no lorebook scan. */
   namesOnly?: boolean;
@@ -790,6 +807,7 @@ export async function buildReferencedCharacterContext(input: {
             activeLorebookIds: [],
             excludedLorebookIds,
             excludedSourceAgentIds: input.excludedLorebookSourceAgentIds,
+            swipeOverride: input.swipeOverride,
             previewOnly: true,
             generationTriggers: input.generationTriggers,
             resolveContent: (value, lorebookEntryCounts) => {
@@ -1015,10 +1033,14 @@ export async function loadLorebookIncludesFor(
   db: DB,
   chatId: string | undefined,
   sources: readonly string[],
+  swipeOverride?: SwipeOverride,
 ): Promise<LorebookIncludeSource | undefined> {
   if (!sources.some(usesLorebookIncludes)) return undefined;
   try {
-    return await loadLorebookIncludes(db, chatId);
+    return await loadLorebookIncludes(db, chatId, {
+      expand: (source) => sources.forEach((text) => expandLorebookIncludes(text, source)),
+      swipeOverride,
+    });
   } catch (err) {
     logger.warn(err, "Failed to load lorebooks for include macros; leaving them as written");
     return undefined;
@@ -1065,7 +1087,7 @@ export async function buildPromptMacroContext(input: BuildPromptMacroContextInpu
       // If the count fails, continue with empty counts — {{lorebooksize::ID}} resolves to 0.
     }
   }
-  const lorebookIncludes = await loadLorebookIncludesFor(input.db, input.chatId, macroSources);
+  const lorebookIncludes = await loadLorebookIncludesFor(input.db, input.chatId, macroSources, input.swipeOverride);
 
   const macroCtx: MacroContext = {
     user: input.personaName || "User",

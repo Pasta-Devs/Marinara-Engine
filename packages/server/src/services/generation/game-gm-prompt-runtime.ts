@@ -24,6 +24,7 @@ import {
   resolveGameContentBoundaries,
   resolveGameStoryStyle,
   resolveGameViolenceLevel,
+  readCardFields,
 } from "@marinara-engine/shared";
 import { buildGmSystemPrompt, type GmPromptContext } from "../game/gm-prompts.js";
 import { listPartySprites } from "../game/sprite.service.js";
@@ -336,7 +337,8 @@ export async function injectGameGmPromptRuntime(args: {
   const roomPersona = roomHostIdentity();
   if (playerPersonaId || roomPersona) {
     try {
-      const persona = roomPersona ?? (await args.chars.getPersona(playerPersonaId!, args.chatId));
+      const stored = roomPersona ? null : await args.chars.getPersona(playerPersonaId!, args.chatId);
+      const persona = roomPersona ?? (stored ? readCardFields(stored.data) : null);
       if (persona) {
         const parts = [`Name: ${persona.name}`];
         const description = cardPromptText(persona.description);
@@ -347,7 +349,7 @@ export async function injectGameGmPromptRuntime(args: {
         if (personality) parts.push(`Personality: ${personality}`);
         if (backstory) parts.push(`Backstory: ${backstory}`);
         if (appearance) parts.push(`Appearance: ${appearance}`);
-        const example = cardPromptText(persona.mesExample ?? persona.mes_example);
+        const example = cardPromptText(persona.mesExample);
         if (example) parts.push(`Example dialogue: ${example}`);
         appendGameCardDetails(parts, gameCardByName.get(normalizeTextForMatch(persona.name)));
         playerCard = parts.join("\n");

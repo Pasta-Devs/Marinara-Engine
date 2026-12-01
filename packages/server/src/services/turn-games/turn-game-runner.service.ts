@@ -17,6 +17,11 @@ import {
   type GameEngineStateRow,
   type GameEngineVisibleAnchor,
 } from "../storage/game-engine-state.storage.js";
+import { readPersonaFields } from "@marinara-engine/shared";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 // Every turn-game read and wipe excludes the host-owned experience-state namespace (#5102):
 // without this, a newer "experience:<id>" row shadows an active turn-game (unknown gameType →
@@ -105,7 +110,7 @@ async function resolveSeats(
   let humanName = "You";
   if (personaId) {
     try {
-      const persona = await characters.getPersona(personaId);
+      const persona = await characters.getPersona(personaId).then(personaFieldsOrNull);
       const name = (persona as { name?: unknown } | null)?.name;
       if (typeof name === "string" && name.trim()) humanName = name.trim();
     } catch {
