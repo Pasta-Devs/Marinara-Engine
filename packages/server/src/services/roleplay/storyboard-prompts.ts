@@ -1,4 +1,5 @@
 import { normalizeAgentPromptTemplateOptions, type AgentPromptTemplateOption } from "@marinara-engine/shared";
+import { buildStoryboardCharacterPromptInstruction } from "../image/character-prompts.js";
 import type { ChatMessage } from "../llm/base-provider.js";
 import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 import { renderTemplate } from "../prompt-overrides/index.js";
@@ -37,6 +38,8 @@ export function buildRoleplayStoryboardMessages(args: {
   generateVideos: boolean;
   continuityContextBlock?: string | null;
   characterAppearanceContextBlock?: string | null;
+  /** NovelAI captions are on: the caption cap for this model, else 0. */
+  characterPromptLimit?: number;
 }): { systemPrompt: string; messages: ChatMessage[]; selectedTemplateIds: string[] } {
   const episodeTemplate = selectTemplate(
     args.meta.roleplayStoryboardEpisodeTemplates,
@@ -72,6 +75,9 @@ export function buildRoleplayStoryboardMessages(args: {
     render(styleTemplate),
     animationTemplate ? render(animationTemplate) : "",
     render(outputTemplate),
+    // The same caption rules as the Game planner (#10018): without them the planner put every character's
+    // appearance in imagePrompt and the captions carried only names.
+    buildStoryboardCharacterPromptInstruction(args.characterPromptLimit ?? 0),
     args.characterAppearanceContextBlock?.trim() ?? "",
   ]
     .filter(Boolean)

@@ -771,7 +771,6 @@ export async function reviseImagePromptDraft(
                   "When a separate caption helps fulfill the guidance, move character-specific details from the draft into one caption per visible subject, including solo subjects. Use a short descriptive name if the draft gives no name. Keep counts, shared actions, composition and setting in the main prompt.",
                   `Return at most ${captionLimit} captions. Use an empty array when no separate caption is needed. Preserve the draft's characters.`,
                   ...NOVELAI_CHARACTER_PROMPT_RULES,
-                  'Omit "position" unless the layout is clear and you can give both x and y as numbers.',
                 ]),
           ]
         : hasDraftCaptions
