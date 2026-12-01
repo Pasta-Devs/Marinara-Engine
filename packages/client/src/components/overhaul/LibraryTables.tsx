@@ -531,15 +531,30 @@ export function ViewSwitch({
       </div>
     );
   }
+  // Computer: icon buttons in the same segment as Characters' card-size switch, whose first stop is the same List
+  // icon, so every Library page shows one kind of view switch (QC panel 3, p9-03: text "List | Gallery" here,
+  // icons there).
   return (
-    <div className="ov-seg" role="group" aria-label={localize("View")}>
-      <button type="button" className={cn(!gallery && "is-on")} aria-pressed={!gallery} onClick={() => onChange(false)}>
-        <List size={13} aria-hidden="true" />
-        {localize("List")}
+    <div className={cn("ov-seg ov-gallery__size", className)} role="group" aria-label={localize("View")}>
+      <button
+        type="button"
+        className={cn(!gallery && "is-on")}
+        aria-pressed={!gallery}
+        title={localize("List")}
+        aria-label={localize("List")}
+        onClick={() => onChange(false)}
+      >
+        <List size={14} aria-hidden="true" />
       </button>
-      <button type="button" className={cn(gallery && "is-on")} aria-pressed={gallery} onClick={() => onChange(true)}>
-        <LayoutGrid size={13} aria-hidden="true" />
-        {localize("Gallery")}
+      <button
+        type="button"
+        className={cn(gallery && "is-on")}
+        aria-pressed={gallery}
+        title={localize("Gallery")}
+        aria-label={localize("Gallery")}
+        onClick={() => onChange(true)}
+      >
+        <LayoutGrid size={14} aria-hidden="true" />
       </button>
     </div>
   );
@@ -1082,26 +1097,32 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
     return parts.join(" · ") || "—";
   };
 
+  const browseButton = (
+    <button
+      type="button"
+      className="ov-btn ov-gallery__browse"
+      onClick={openLorebookBrowser}
+      title={localizeUi("ui.panels.resourceLibraryLauncher.downloadLorebooks")}
+    >
+      <Globe size={14} aria-hidden="true" />
+      {localizeUi("ui.overhaul.text.browseOnline")}
+    </button>
+  );
+
   return (
     <ListPage
       title={localize("Lorebooks")}
       titleSlot={<LorebooksTitle tab="books" onTab={onTab} />}
       actions={
         <>
-          <button
-            type="button"
-            className={cn("ov-btn", mobile && "ov-btn--icon")}
-            onClick={openLorebookBrowser}
-            aria-label={localizeUi("ui.overhaul.text.browseOnline")}
-            title={localizeUi("ui.panels.resourceLibraryLauncher.downloadLorebooks")}
-          >
-            <Globe size={14} aria-hidden="true" />
-            {mobile ? null : localizeUi("ui.overhaul.text.browseOnline")}
-          </button>
+          {/* Labelled and placed as on Characters: before Import on a computer, after it on phones and tablets
+              (a bare globe here beside Characters' labelled button, QC panel 3, p9-03). */}
+          {mobile ? null : browseButton}
           <button type="button" className="ov-btn" onClick={() => openModal("import-lorebook")}>
             <Download size={14} aria-hidden="true" />
             {localize("Import")}
           </button>
+          {mobile ? browseButton : null}
           <NewButton label={localize("New lorebook")} onClick={() => openModal("create-lorebook")} />
         </>
       }

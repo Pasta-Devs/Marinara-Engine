@@ -296,8 +296,9 @@ export function OvViewer({
                     <span className="ov-vw__tool-text">{label}</span>
                   </button>
                 ))}
-              {/* With nothing yet, + New sits in the empty state instead (one button, not two). */}
-              {total > 0 || search ? newButton : null}
+              {/* + New stays in the header with nothing yet too, where every other Library page keeps it
+                  (QC panel 3, p9-12); the empty state below only says what goes here. */}
+              {newButton}
             </div>
           ) : null}
         </header>
@@ -492,7 +493,7 @@ export function OvViewer({
           {landing ? (
             total === 0 && !search ? (
               <div className="ov-vw__pick">
-                <KitEmpty title={emptyList} text={emptyText} action={newButton} />
+                <KitEmpty title={emptyList} text={emptyText} />
               </div>
             ) : (
               <p className="ov-vw__pick">{emptyDetail}</p>

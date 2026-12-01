@@ -1086,10 +1086,7 @@ export function ConnectionsLanding() {
             </span>
           )}
         </h1>
-        <button type="button" className="ov-btn" onClick={() => openModal("import-connection")}>
-          <Download size={14} aria-hidden="true" />
-          {localize("Import")}
-        </button>
+        {/* Icon buttons first, then Import, then New, as on the other Library pages (QC panel 3, p9-03). */}
         <button
           type="button"
           className="ov-btn ov-btn--icon"
@@ -1099,6 +1096,10 @@ export function ConnectionsLanding() {
           onClick={() => void exportConnections(allRows)}
         >
           <Upload size={15} aria-hidden="true" />
+        </button>
+        <button type="button" className="ov-btn" onClick={() => openModal("import-connection")}>
+          <Download size={14} aria-hidden="true" />
+          {localize("Import")}
         </button>
         <button
           type="button"

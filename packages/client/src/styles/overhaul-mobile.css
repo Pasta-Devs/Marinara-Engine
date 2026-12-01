@@ -5362,6 +5362,17 @@
     display: inline;
   }
 }
+/* Tablets: the card-size switch starts with List, so it stands in for the List / Gallery switch, as on a computer
+   (QC panel 3, p6-21: the two groups sat side by side). Phones hide the card sizes and keep List / Gallery. */
+@media (min-width: 34.01rem) {
+  @container mari-main (min-width: 22.01rem) {
+    :root[data-overhaul="mobile"]
+      .ov-libbar:has(> .ov-gallery__size)
+      > .ovm-lp-view--tools:not(#ovm-x):not(#ovm-y):not(#ovm-z) {
+      display: none;
+    }
+  }
+}
 /* Tablets: the card-size switch keeps its own width in the search line (the shared .ov-seg rule fills the
    line, which squeezed search down to a square). */
 :root[data-overhaul="mobile"] .ov-gallery__tools > .ov-gallery__size:not(#ovm-x):not(#ovm-y) {
@@ -5879,6 +5890,9 @@
   :root[data-ov-split-pane][data-overhaul="mobile"] .ov-libbar > .ovm-lp-view--tools > button:not(#ovm-x) {
     width: 1.625rem;
   }
+  :root[data-ov-split-pane][data-overhaul="mobile"] .ov-libbar > .ov-gallery__size:not(#ovm-x):not(#ovm-y) {
+    display: none;
+  }
 }
 .ov-gallery__tools > .ovm-lp-view--tools {
   display: none;
@@ -5906,6 +5920,14 @@
 :root[data-overhaul="mobile"] .ov-libbar > .ovm-lp-view--tools:not(#ovm-x):not(#ovm-y) {
   flex-shrink: 0;
   margin-left: auto;
+}
+/* Tablets too: a toolbar with a kind filter gives the search its own line, as on a phone, rather than squeezing it
+   to "Searc…" and the filter to "All sources (1" on one line (QC panel 3, p9-05). */
+:root[data-overhaul="mobile"] .ov-libbar:has(> .ovm-lp-filter--tools):not(#ovm-x):not(#ovm-y) {
+  flex-wrap: wrap;
+}
+:root[data-overhaul="mobile"] .ov-libbar:has(> .ovm-lp-filter--tools) > .ov-search:not(#ovm-x):not(#ovm-y) {
+  flex: 1 1 100%;
 }
 @container mari-main (max-width: 34rem) {
   :root[data-overhaul="mobile"] .ov-libbar:has(> .ovm-lp-filter--tools):not(#ovm-x):not(#ovm-y),
