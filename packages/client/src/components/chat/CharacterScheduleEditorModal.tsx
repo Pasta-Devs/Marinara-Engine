@@ -35,6 +35,7 @@ import {
 } from "../../lib/connection-filters";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
+import { scheduleDayName, scheduleStartDay } from "./schedule-start-day";
 
 type CharacterScheduleEditorModalProps = {
   open: boolean;
@@ -369,9 +370,7 @@ export function CharacterScheduleEditorModal({
   const [draft, setDraft] = useState<DraftSchedule>(() => createDraft(schedule));
   // On the schedules page the calendar opens on today, so today's activities are editable straight away
   // instead of only after picking some other day (phone panel p8-05).
-  const [expandedDay, setExpandedDay] = useState<string | null>(
-    () => initialDay ?? (embedded ? CONVERSATION_SCHEDULE_DAYS[(new Date().getDay() + 6) % 7]! : null),
-  );
+  const [expandedDay, setExpandedDay] = useState<string | null>(() => scheduleStartDay(initialDay, embedded));
   /** Phone day view: the block just tapped, scrolled to and highlighted in the day's editor below. */
   const [focusBlock, setFocusBlock] = useState<string | null>(null);
   useEffect(() => {
@@ -1737,7 +1736,7 @@ function OvDayCalendar({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const now = new Date();
-  const todayName = CONVERSATION_SCHEDULE_DAYS[(now.getDay() + 6) % 7]!;
+  const todayName = scheduleDayName(now);
   const nowTop = ((now.getHours() * 60 + now.getMinutes()) / 1440) * 100;
   const [shownDay, setShownDay] = useState<string>(expandedDay ?? todayName);
   useEffect(() => {

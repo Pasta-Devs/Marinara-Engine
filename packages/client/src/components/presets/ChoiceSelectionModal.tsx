@@ -6,7 +6,6 @@
 // ──────────────────────────────────────────────
 import { scrollBehavior } from "../../lib/reduced-motion";
 import type { ChoiceDisplayMode, ChoiceOptionSort, ChoiceOption } from "@marinara-engine/shared";
-import { matchChoiceValue } from "@marinara-engine/shared";
 import { forwardRef, useState, useMemo, useCallback, useRef, useEffect, useImperativeHandle } from "react";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
@@ -20,6 +19,15 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { Spinner } from "../ui/Spinner";
 import { OvRow } from "../overhaul/EditorChrome";
+import {
+  buildBaseSelections,
+  newChatStartHints,
+  readRememberedRating,
+  STOCK_ROLE_QUESTION,
+  writeLastRating,
+  writeRememberedRating,
+  type VariableData,
+} from "./choice-selection-defaults";
 
 interface ChoiceSelectionModalProps {
   open: boolean;
@@ -33,50 +41,12 @@ interface ChoiceSelectionModalProps {
   chatFloatingPanel?: boolean;
 }
 
-interface VariableData {
-  id: string;
-  variableName: string;
-  question: string;
-  options: ChoiceOption[];
-  multiSelect: boolean;
-  randomPick: boolean;
-  displayMode: ChoiceDisplayMode;
-  optionSort: ChoiceOptionSort;
-}
-
 function readChoiceDisplayMode(value: unknown): ChoiceDisplayMode {
   return value === "buttons" || value === "listbox" ? value : "auto";
 }
 
 function readChoiceOptionSort(value: unknown): ChoiceOptionSort {
   return value === "alphabetical" ? "alphabetical" : "manual";
-}
-
-function sanitizeChoiceSelection(
-  variable: VariableData,
-  selection: string | string[] | undefined,
-): string | string[] | undefined {
-  const validValues = new Set(variable.options.map((opt) => opt.value));
-  const candidates = Array.isArray(selection) ? selection : typeof selection === "string" ? [selection] : [];
-
-  // A stored pick made before a bundled option was reworded still selects that option.
-  const matched = candidates.flatMap((value) => {
-    const match = matchChoiceValue(value, validValues);
-    return match === undefined ? [] : [match];
-  });
-
-  if (variable.multiSelect) {
-    return matched.filter((value, index) => matched.indexOf(value) === index);
-  }
-
-  return matched[0];
-}
-
-/** A content-rating question (an NSFW option next to a SFW one). A new chat asks it rather than preselecting either. */
-function isContentRatingVariable(variable: VariableData): boolean {
-  if (variable.multiSelect || variable.randomPick) return false;
-  const labels = variable.options.map((opt) => `${opt.label ?? ""} ${opt.value ?? ""}`);
-  return labels.some((label) => /\bNSFW\b/i.test(label)) && labels.some((label) => /\bSFW\b/i.test(label));
 }
 
 /** Macros read as words in the question a person answers ({{char}} is "the character", {{user}} is "you"). */
@@ -91,7 +61,6 @@ function readableChoiceText(text: string, localize: (key: string) => string): st
  * so copies of the stock preset get them and custom presets keep their own words. The preset text stays what the
  * model is sent; the original question is the row's tooltip.
  */
-const STOCK_ROLE_QUESTION = "Choose what you want the model to be.";
 
 const PLAIN_STOCK_CHOICES: Record<
   string,
@@ -125,59 +94,6 @@ const PLAIN_STOCK_CHOICES: Record<
   "Choose the response length.": { labelKey: "chat.setupPage.plain.length" },
   "Choose the response language.": { labelKey: "chat.setupPage.plain.language" },
 };
-
-/**
- * "Remember these choices" with a content rating picked: the next new chat on this device starts with that rating
- * instead of asking again. The preset's shipped default choices carry a rating too, which must never be picked for
- * someone, so only a rating the person chose (marked here) is reused.
- */
-const REMEMBERED_RATING_KEY = "marinara-setup-rating-remembered:";
-
-function readRememberedRating(presetId: string | null): boolean {
-  if (!presetId) return false;
-  try {
-    return localStorage.getItem(REMEMBERED_RATING_KEY + presetId) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function writeRememberedRating(presetId: string, variables: VariableData[], selections: Record<string, unknown>) {
-  const rating = variables.find(isContentRatingVariable);
-  if (!rating || typeof selections[rating.variableName] !== "string" || !selections[rating.variableName]) return;
-  try {
-    localStorage.setItem(REMEMBERED_RATING_KEY + presetId, "1");
-  } catch {
-    /* private mode: it asks again next time */
-  }
-}
-
-/**
- * The content rating the person picked when they last started a roleplay with this preset, on this device. A new
- * setup starts on it instead of asking every time (panel p1-05). It is always a rating they chose themselves, never
- * the preset's shipped default.
- */
-const LAST_RATING_KEY = "marinara-setup-last-rating:";
-
-function readLastRating(presetId: string | null): string | null {
-  if (!presetId) return null;
-  try {
-    return localStorage.getItem(LAST_RATING_KEY + presetId);
-  } catch {
-    return null;
-  }
-}
-
-function writeLastRating(presetId: string, variables: VariableData[], selections: Record<string, unknown>) {
-  const rating = variables.find(isContentRatingVariable);
-  const value = rating ? selections[rating.variableName] : undefined;
-  if (typeof value !== "string" || !value) return;
-  try {
-    localStorage.setItem(LAST_RATING_KEY + presetId, value);
-  } catch {
-    /* private mode: it asks again next time */
-  }
-}
 
 /** The setup page keeps its picks for the tab's life, so a reload mid-setup doesn't lose them. */
 const SETUP_CHOICES_KEY = "marinara-setup-choices:";
@@ -251,57 +167,6 @@ function buildFallbackSelections(variables: VariableData[]): Record<string, stri
   return Object.fromEntries(
     variables.map((variable) => [variable.variableName, fallbackChoiceSelection(variable) ?? ""]),
   );
-}
-
-function buildBaseSelections(
-  variables: VariableData[],
-  existingChoices: Record<string, string | string[]>,
-  defaultChoices: Record<string, string | string[]>,
-  fallbackSelections: Record<string, string | string[]>,
-  /** The person chose the saved rating ("Remember these choices"), so it may be reused. */
-  ratingRemembered = false,
-  /**
-   * A new roleplay's character count (the setup page only): with none picked yet or one, the stock "The AI plays"
-   * starts on Roleplayer, the Roleplay mode's own role, rather than Game Master (panel p1-05).
-   */
-  characterCount?: number,
-  /** The rating the person picked when they last started a roleplay with this preset. */
-  lastRating?: string | null,
-): Record<string, string | string[]> {
-  const initial: Record<string, string | string[]> = {};
-  for (const v of variables) {
-    const existing = existingChoices[v.variableName];
-    const saved = defaultChoices[v.variableName];
-    const roleplayer =
-      characterCount !== undefined && characterCount <= 1 && v.question === STOCK_ROLE_QUESTION
-        ? v.options.find((opt) => opt.label === "Roleplayer")?.value
-        : undefined;
-    if (
-      existing === undefined &&
-      roleplayer !== undefined &&
-      (saved === undefined || sanitizeChoiceSelection(v, saved) === undefined)
-    ) {
-      // A roleplay with one character (or none picked yet): the AI plays the character. Game Master (runs the world
-      // and everyone in it) is the start for a group, and a role the person saved as the preset's default still
-      // wins (CA-8).
-      initial[v.variableName] = roleplayer;
-    } else if (existing !== undefined) {
-      initial[v.variableName] = sanitizeChoiceSelection(v, existing) ?? fallbackSelections[v.variableName] ?? "";
-    } else if (isContentRatingVariable(v) && !(ratingRemembered && saved !== undefined)) {
-      // Never pick mature content for someone: they choose it themselves (Confirm waits for the pick). A rating
-      // they asked to remember is theirs, so it is used (QC panel 2, D4: daily users were asked every time), and so
-      // is the one they picked when they last started a roleplay with this preset (panel p1-05).
-      const last = lastRating ? sanitizeChoiceSelection(v, lastRating) : undefined;
-      initial[v.variableName] = typeof last === "string" ? last : "";
-    } else if (saved !== undefined && !(v.randomPick && !v.multiSelect)) {
-      initial[v.variableName] = sanitizeChoiceSelection(v, saved) ?? fallbackSelections[v.variableName] ?? "";
-    } else if (v.multiSelect) {
-      initial[v.variableName] = [];
-    } else {
-      initial[v.variableName] = fallbackSelections[v.variableName] ?? "";
-    }
-  }
-  return initial;
 }
 
 export function ChoiceSelectionModal(props: ChoiceSelectionModalProps) {
@@ -557,7 +422,10 @@ export const InlineStoryChoices = forwardRef<
   const fallbackSelections = useMemo(() => buildFallbackSelections(variables), [variables]);
   const ratingRemembered = useMemo(() => readRememberedRating(presetId), [presetId]);
   // Only a new chat's setup page starts on the last rating; Chat settings shows what the chat has.
-  const lastRating = useMemo(() => (saveOnChange ? null : readLastRating(presetId)), [presetId, saveOnChange]);
+  const startHints = useMemo(
+    () => newChatStartHints(presetId, saveOnChange, characterCount),
+    [presetId, saveOnChange, characterCount],
+  );
   const baseSelections = useMemo(
     () =>
       buildBaseSelections(
@@ -566,19 +434,10 @@ export const InlineStoryChoices = forwardRef<
         defaultChoices,
         fallbackSelections,
         ratingRemembered,
-        saveOnChange ? undefined : characterCount,
-        lastRating,
+        startHints.characterCount,
+        startHints.lastRating,
       ),
-    [
-      variables,
-      existingChoices,
-      defaultChoices,
-      fallbackSelections,
-      ratingRemembered,
-      saveOnChange,
-      characterCount,
-      lastRating,
-    ],
+    [variables, existingChoices, defaultChoices, fallbackSelections, ratingRemembered, startHints],
   );
   const selections = useMemo(() => ({ ...baseSelections, ...overrides }), [baseSelections, overrides]);
   const unanswered = variables.filter((variable) => !arePresetChoiceSelectionsComplete([variable], selections));

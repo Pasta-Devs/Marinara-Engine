@@ -115,7 +115,7 @@ import { CharacterSelect } from "../characters/CharacterSelect";
 import { useDefaultPreset, usePresets } from "../../hooks/use-presets";
 import { useCharacterGroups, usePersonas } from "../../hooks/use-characters";
 import { useChat, useChats } from "../../hooks/use-chats";
-import { defaultNewChatPersonaId } from "../../lib/new-chat-persona";
+import { gameSetupStartPersonaId } from "../../lib/new-chat-persona";
 import { GameRulesetUpdate } from "./GameRulesetUpdate";
 import { GameSetupRulesChooser, GameSetupRulesetSheetStatus } from "./GameSetupRulesChooser";
 import { getCombatStyle, isBuiltInCombatStyle, listCombatStyles, resolveCombatStyle } from "./combat-styles";
@@ -1820,10 +1820,7 @@ export function GameSetupWizard({
     if (!stored?.file) {
       // Your persona starts as in a new Conversation or Roleplay: the one this game was made with (the persona
       // used last), else the last chat's, else the only one, instead of None (panel p8-03).
-      const startPersona =
-        setupChat?.personaId && personas.some((persona) => persona.id === setupChat.personaId)
-          ? setupChat.personaId
-          : defaultNewChatPersonaId(allChats, personas);
+      const startPersona = gameSetupStartPersonaId(setupChat?.personaId, allChats, personas);
       if (startPersona) setPersonaId((current) => current ?? startPersona);
       return;
     }

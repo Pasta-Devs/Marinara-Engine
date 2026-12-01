@@ -4755,7 +4755,7 @@ function sendJsonRepairRouteResult(reply: FastifyReply, result: JsonRepairRouteR
   sendJsonRepairError(reply, result.error, result.repair, result.validationError);
 }
 
-function validateGameSetupPayload(setupData: Record<string, unknown>): string | null {
+export function validateGameSetupPayload(setupData: Record<string, unknown>): string | null {
   const missing = findMissingGameSetupFields(setupData);
   return missing.length > 0
     ? `Setup generation incomplete — missing: ${missing.join(", ")}. Try again or repair the JSON manually.`

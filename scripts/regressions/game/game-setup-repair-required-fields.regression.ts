@@ -20,13 +20,25 @@ assert.deepEqual(
   [],
 );
 
-const modal = readFileSync(
-  new URL("../../../packages/client/src/components/game/GameJsonRepairModal.tsx", import.meta.url),
-  "utf8",
+// The repair dialog's own check names what is missing instead of "JSON is valid".
+const { validateJson } = await import("../../../packages/client/src/components/game/game-json-check.js");
+assert.deepEqual(validateJson("```json\n{}\n```", "game_setup"), {
+  valid: false,
+  parsed: {},
+  missing: ["storyArc", "worldOverview", "plotTwists", "startingNpcs"],
+});
+assert.equal(validateJson("{}").valid, true, "other repairs only need JSON that parses");
+assert.equal(validateJson("{ nope", "game_setup").valid, false);
+const en = JSON.parse(
+  readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+) as Record<string, string>;
+assert.match(en["ui.game.gamejsonrepairmodal.missingFields"] ?? "", /\{\{fields\}\}/u, "the dialog names the missing ones");
+// The server rejects the same payload with the same list.
+const { validateGameSetupPayload } = await import("../../../packages/server/src/routes/game.routes.js");
+assert.match(validateGameSetupPayload({ storyArc: "a" }) ?? "", /missing: worldOverview, plotTwists, startingNpcs\./u);
+assert.equal(
+  validateGameSetupPayload({ storyArc: "a", worldOverview: "w", plotTwists: ["t"], startingNpcs: [{ name: "Ada" }] }),
+  null,
 );
-assert.match(modal, /findMissingGameSetupFields\(parsed\)/u, "the dialog checks required setup fields as you edit");
-assert.match(modal, /ui\.game\.gamejsonrepairmodal\.missingFields/u, "and names the missing ones");
-const routes = readFileSync(new URL("../../../packages/server/src/routes/game.routes.ts", import.meta.url), "utf8");
-assert.match(routes, /const missing = findMissingGameSetupFields\(setupData\);/u, "the server uses the same list");
 
 console.info("Game setup repair: the dialog and the server agree on the required fields.");

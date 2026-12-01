@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Braces, CheckCircle2, RotateCcw, Wand2 } from "lucide-react";
 import { toast } from "sonner";
-import { findMissingGameSetupFields } from "@marinara-engine/shared";
-import { api, type JsonRepairKind, type JsonRepairRequest } from "../../lib/api-client";
+import { api, type JsonRepairRequest } from "../../lib/api-client";
 import { cn } from "../../lib/utils";
 import { GAME_DIALOG_CLASS } from "../../lib/chat-widget-colors";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY, SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import { validateJson } from "./game-json-check";
 
 type GameJsonRepairModalProps = {
   request: JsonRepairRequest | null;
@@ -20,40 +20,6 @@ type GameJsonRepairModalProps = {
    */
   onRetry?: () => void;
 };
-
-function extractJsonCandidate(raw: string): string {
-  let cleaned = raw
-    .trim()
-    .replace(/^```(?:json|markdown)?\s*\n?/i, "")
-    .replace(/\n?```\s*$/i, "");
-  const start = cleaned.indexOf("{");
-  const end = cleaned.lastIndexOf("}");
-  if (start !== -1 && end > start) cleaned = cleaned.slice(start, end + 1);
-  return cleaned.trim();
-}
-
-type JsonCheck =
-  | { valid: true; parsed: unknown }
-  | { valid: false; error: string; parsed?: undefined; missing?: undefined }
-  | { valid: false; parsed: unknown; missing: string[]; error?: undefined };
-
-/**
- * Parses the draft and, for a game setup, checks the fields the server requires, so the dialog says what is
- * missing straight away instead of "JSON is valid" for a reply it then rejects (phone panel p8-09).
- */
-function validateJson(raw: string, kind?: JsonRepairKind): JsonCheck {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(extractJsonCandidate(raw));
-  } catch (error) {
-    return { valid: false, error: error instanceof Error ? error.message : "Invalid JSON" };
-  }
-  if (kind === "game_setup") {
-    const missing = findMissingGameSetupFields(parsed);
-    if (missing.length) return { valid: false, parsed, missing };
-  }
-  return { valid: true, parsed };
-}
 
 export function GameJsonRepairModal({ request, onClose, onApplied, onRetry }: GameJsonRepairModalProps) {
   const { t: localizeUi } = useUiTranslation();

@@ -1,34 +1,34 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 
 // Panel p8-03: the game setup page was five phone screens of settings before Party and Goals, and Your persona
-// started on None. The page now opens on who's playing (persona, party, goal, model) with the rest folded.
-const source = readFileSync(
-  new URL("../../../packages/client/src/components/game/GameSetupWizard.tsx", import.meta.url),
-  "utf8",
-).replace(/\r\n?/gu, "\n");
-const page = readFileSync(new URL("../../../packages/client/src/components/chat/ChatSetupPage.tsx", import.meta.url), "utf8");
+// started on None. The page now opens on who's playing with the rest folded under More options, which unfolds by
+// itself when one of its fields blocks Start, and Your persona starts like a new Conversation's.
+const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
+const React = requireClient("react");
+const { renderToStaticMarkup } = requireClient("react-dom/server");
+(globalThis as { React?: unknown }).React = React;
+const { SetupMoreOptions } = await import("../../../packages/client/src/components/chat/ChatSetupPage.js");
+const { gameSetupStartPersonaId } = await import("../../../packages/client/src/lib/new-chat-persona.js");
 
-const quick = /const renderPageQuick = \(\) => \(([\s\S]*?)\n  \);\n/u.exec(source)?.[1] ?? "";
-assert.ok(quick, "the page has a quick part");
-for (const [what, pattern] of [
-  ["persona", /chat\.setupPage\.yourPersona/u],
-  ["party members", /game\.setupPage\.partyMembers/u],
-  ["goals", /\$\{activeChatId\}:goals/u],
-  ["Game Master model", /\$\{activeChatId\}:gm-model/u],
-] as const) {
-  assert.match(quick, pattern, `the quick part holds ${what}`);
-}
-assert.match(
-  source,
-  /\{renderPageQuick\(\)\}\s*\{\/\*[^*]*\*\/\}\s*<SetupMoreOptions summary=\{localizeUi\("game\.setupPage\.more"\)\} openWhen=\{foldedFieldNeedsFix\}>[\s\S]*?\{renderPageGame\(\)\}\s*\{renderPageWorld\(\)\}\s*\{renderPageParty\(\)\}/u,
-  "game, world and Game Master settings sit under More options on the same page",
-);
-assert.match(page, /if \(openWhen\) setOpen\(true\);/u, "More options unfolds when one of its fields blocks Start");
-assert.match(
-  source,
-  /: defaultNewChatPersonaId\(allChats, personas\);\s*if \(startPersona\) setPersonaId\(\(current\) => current \?\? startPersona\);/u,
-  "Your persona starts like a new Conversation's, not on None",
-);
+const more = (openWhen: boolean) =>
+  renderToStaticMarkup(
+    React.createElement(SetupMoreOptions, { summary: "Game, world", openWhen }, React.createElement("p", null, "folded")),
+  ) as string;
+assert.match(more(false), /aria-expanded="false"/u, "More options starts folded");
+assert.doesNotMatch(more(false), /folded/u, "its settings are hidden until asked for");
+assert.match(more(true), /aria-expanded="true"/u, "it unfolds when one of its fields blocks Start");
+assert.match(more(true), /<p>folded<\/p>/u);
 
-console.info("Game setup page: quick path first, the rest folded, persona pre-filled.");
+const personas = [{ id: "ada" }, { id: "bo" }];
+const chats = [
+  { personaId: "ada", updatedAt: "2026-11-01" },
+  { personaId: "bo", updatedAt: "2026-11-20" },
+];
+assert.equal(gameSetupStartPersonaId(null, chats, personas), "bo", "the persona used last, not None");
+assert.equal(gameSetupStartPersonaId("ada", chats, personas), "ada", "the persona the game was made with wins");
+assert.equal(gameSetupStartPersonaId("gone", chats, personas), "bo", "a deleted persona is not kept");
+assert.equal(gameSetupStartPersonaId(null, [], [{ id: "only" }]), "only", "else the only persona");
+assert.equal(gameSetupStartPersonaId(null, [], personas), null);
+
+console.info("Game setup page: the rest folded until needed, persona pre-filled.");

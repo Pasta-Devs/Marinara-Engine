@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import type { GameMap, GameActiveState, SpatialContextResponse } from "@marinara-engine/shared";
 import { GameGridMap } from "./GameGridMap";
 import { GameNodeMap } from "./GameNodeMap";
+import { MAP_ZOOM_MAX, MAP_ZOOM_MIN, MAP_ZOOM_STEP, nextMapZoom } from "./map-zoom";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { useChatStore, type PendingSpatialTransitionDraft } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
@@ -47,9 +48,6 @@ const STATE_CONFIG: Record<GameActiveState, { icon: typeof Compass; label: strin
   travel_rest: { icon: Moon, label: "Travel & Rest", color: "text-amber-300" },
 };
 
-const MAP_ZOOM_MIN = 0.5;
-const MAP_ZOOM_MAX = 1.8;
-const MAP_ZOOM_STEP = 0.25;
 // The panel shares the narration box's colors, so it reuses that box's chat style owner.
 const GAME_MAP_PANEL_CLASS =
   "mari-chat-style-surface mari-game-narration-surface rounded-lg border border-[var(--border)] bg-[var(--card)]/90 text-[var(--foreground)] shadow-lg backdrop-blur-md dark:border-white/15 dark:bg-black/50";
@@ -442,11 +440,6 @@ function buildMapOptions(map: GameMap | null, maps?: GameMap[]): GameMap[] {
     seen.add(id);
     return true;
   });
-}
-
-function nextMapZoom(current: number, delta: number): number {
-  const next = Math.round((current + delta) * 100) / 100;
-  return Math.min(MAP_ZOOM_MAX, Math.max(MAP_ZOOM_MIN, next));
 }
 
 interface MapZoomControlsProps {
