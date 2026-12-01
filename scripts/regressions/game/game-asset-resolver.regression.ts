@@ -1,0 +1,214 @@
+// The Game Assets resolver that Game Mode and Roleplay sound cues share (#10012, #10013): keyword matching that reads
+// a generated clip's prompt, matching by meaning with an embedding model when that setting is on (vectors kept by
+// content), the client's prefetch of those matches, and a Roleplay [sound] cue taking a library clip before it
+// generates one.
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { runNamedCases } from "../fixtures/named-cases.js";
+
+const directory = mkdtempSync(join(tmpdir(), "marinara-asset-resolver-"));
+Object.assign(process.env, {
+  DATA_DIR: directory,
+  FILE_STORAGE_DIR: join(directory, "storage"),
+  MARINARA_ENV_FILE: join(directory, ".env"),
+  LOG_LEVEL: "silent",
+});
+const { assetKeywordScore, matchAssetTag, resolveAssetTag } = await import("../../../packages/shared/dist/index.js");
+const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
+const { buildAssetManifest, describeGeneratedGameAsset, GAME_ASSETS_DIR } =
+  await import("../../../packages/server/src/services/game/asset-manifest.service.js");
+const { findLibraryAsset, rankAssetsByMeaning, setAssetMeaningMatchEnabled, warmAssetMeaningVectors } =
+  await import("../../../packages/server/src/services/game/asset-meaning-match.service.js");
+const { resolveRoleplaySoundCue } = await import("../../../packages/server/src/routes/tts.routes.js");
+const { AudioGenerationConfigurationError } =
+  await import("../../../packages/server/src/services/audio/generative-audio.service.js");
+const client = await import("../../../packages/client/src/lib/asset-fuzzy-match.js");
+
+const generatedHash = "0123456789abcdef0bed0123456789abcdef0123456789abcdef0123456789ab";
+const files = [
+  "sfx/exploration/door-creak.wav",
+  "sfx/ui/click.ogg",
+  `sfx/generated/${generatedHash}.mp3`,
+  "ambient/interior/hearth.ogg",
+  "music/drama/calm/sad_cello.mp3",
+  "backgrounds/custom/castle-hall.png",
+];
+for (const file of files) {
+  mkdirSync(join(GAME_ASSETS_DIR, file, ".."), { recursive: true });
+  writeFileSync(join(GAME_ASSETS_DIR, file), Buffer.from([0]));
+}
+const generatedTag = `sfx:generated:${generatedHash}`;
+const db = await createFileNativeDB();
+
+// Words stand for meanings: a text gets 1 in each group it names. A text that names none gets 1 in a slot picked by its
+// letters, so two unrelated texts rarely point the same way. The calibration sentences land in groups of their own,
+// so they read as unrelated, as with a real model.
+const groups = [
+  ["door", "hinge", "creak", "squeal"],
+  ["fire", "hearth", "flame", "crackl"],
+  ["melancholy", "sad", "cello", "mourn"],
+  ["bread", "recipe"],
+  ["galax", "spacecraft"],
+  ["council", "zoning"],
+];
+const embedded: string[] = [];
+const embeddingSource = {
+  spaceId: "fixture:meaning",
+  label: "Fixture meanings",
+  async embed(texts: string[], _signal?: AbortSignal, inputType?: string) {
+    if (inputType !== "query") embedded.push(...texts);
+    return texts.map((text) => {
+      const meanings = groups.map((words) => (words.some((word) => text.toLowerCase().includes(word)) ? 1 : 0));
+      const other = Array.from({ length: 32 }, () => 0);
+      if (!meanings.includes(1)) other[[...text].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 32] = 1;
+      return [...meanings, ...other];
+    });
+  },
+};
+
+try {
+  await runNamedCases([
+    {
+      name: "a generated clip is found by its prompt, worded differently",
+      run: () => {
+        describeGeneratedGameAsset(`sfx/generated/${generatedHash}.mp3`, "Knuckles knocking on wood");
+        const manifest = buildAssetManifest();
+        assert.equal(manifest.assets[generatedTag]?.description, "Knuckles knocking on wood");
+        assert.equal(matchAssetTag("Knocking on a wooden table", "sfx", manifest.assets), generatedTag);
+        const withoutPrompt = { [generatedTag]: { path: `sfx/generated/${generatedHash}.mp3` } };
+        assert.equal(matchAssetTag("Knocking on a wooden table", "sfx", withoutPrompt), null);
+      },
+    },
+    {
+      name: "hash digits, two-letter folders and filler words never make a match",
+      run: () => {
+        assert.equal(assetKeywordScore("a bed creaks", generatedTag, "sfx"), 0, "'bed' inside the prompt hash");
+        assert.equal(assetKeywordScore("a quiet sigh", "sfx:ui:click", "sfx"), 0, "'ui' inside 'quiet'");
+        assert.equal(assetKeywordScore("the wind", "sfx:foley:leather", "sfx"), 0, "'the' inside 'leather'");
+        assert.equal(assetKeywordScore("a door creaks", "sfx:exploration:door-creak", "sfx"), 2);
+      },
+    },
+    {
+      name: "a match by meaning wins when this manifest holds it; a background with none is still generated",
+      run: () => {
+        const manifest = buildAssetManifest().assets;
+        const ranked = ["sfx:gone", "ambient:interior:hearth", "sfx:ui:click"];
+        assert.equal(matchAssetTag("a hinge squeals", "sfx", manifest, ranked), "sfx:ui:click");
+        assert.equal(matchAssetTag("a hinge squeals", "sfx", manifest), null);
+        assert.equal(resolveAssetTag("sfx:ui:click", "sfx", manifest, ["sfx:exploration:door-creak"]), "sfx:ui:click");
+        assert.equal(
+          resolveAssetTag("A moonlit harbor", "backgrounds", manifest),
+          "backgrounds:generated:a-moonlit-harbor",
+        );
+        assert.equal(resolveAssetTag("none", "backgrounds", manifest, ["backgrounds:x"]), "backgrounds:generated:none");
+      },
+    },
+    {
+      name: "matching by meaning finds assets no keyword reaches, only when it is on",
+      run: async () => {
+        const manifest = buildAssetManifest();
+        assert.equal(await findLibraryAsset(db, "a hinge squeals", "sfx", { embeddingSource }), null);
+        await setAssetMeaningMatchEnabled(db, true);
+        assert.equal(
+          (await findLibraryAsset(db, "a hinge squeals", "sfx", { embeddingSource }))?.tag,
+          "sfx:exploration:door-creak",
+        );
+        assert.deepEqual(await rankAssetsByMeaning(db, "crackling flames", "ambient", { embeddingSource, manifest }), [
+          "ambient:interior:hearth",
+        ]);
+        assert.deepEqual(await rankAssetsByMeaning(db, "mournful strings", "music", { embeddingSource, manifest }), [
+          "music:drama:calm:sad_cello",
+        ]);
+        assert.deepEqual(
+          await rankAssetsByMeaning(db, "a spaceship lands", "sfx", { embeddingSource, manifest }),
+          [],
+          "nothing close enough: keywords decide",
+        );
+      },
+    },
+    {
+      name: "a rescan embeds only new or changed assets",
+      run: async () => {
+        embedded.length = 0;
+        await warmAssetMeaningVectors(db, embeddingSource);
+        assert.equal(embedded.length, 1, "only the background: no background request was ranked before");
+        embedded.length = 0;
+        await warmAssetMeaningVectors(db, embeddingSource);
+        assert.equal(embedded.length, 0, "unchanged assets keep their vectors");
+        writeFileSync(join(GAME_ASSETS_DIR, "sfx/exploration/footsteps.ogg"), Buffer.from([0]));
+        describeGeneratedGameAsset(`sfx/generated/${generatedHash}.mp3`, "A fist pounds on an oak door");
+        buildAssetManifest();
+        await warmAssetMeaningVectors(db, embeddingSource);
+        assert.equal(embedded.length, 2, "the new file and the clip whose prompt changed");
+        assert.ok(embedded.some((text) => text.includes("A fist pounds on an oak door")));
+        const kept = JSON.parse(readFileSync(join(GAME_ASSETS_DIR, ".meaning-vectors.json"), "utf8"));
+        assert.equal(kept.space, "fixture:meaning");
+        assert.equal(Object.keys(kept.vectors).length, 7, "a vector per asset; the old prompt's is dropped");
+        describeGeneratedGameAsset(`sfx/generated/${generatedHash}.mp3`, "Knuckles knocking on wood");
+        buildAssetManifest();
+        await setAssetMeaningMatchEnabled(db, false);
+      },
+    },
+    {
+      name: "the client waits for the server's matches only while the setting is on",
+      run: async () => {
+        const manifest = buildAssetManifest().assets;
+        const requests: string[] = [];
+        const originalFetch = globalThis.fetch;
+        globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+          requests.push(String(input));
+          const body = String(input).endsWith("/meaning-match")
+            ? { enabled: true }
+            : {
+                enabled: true,
+                matches: JSON.parse(String(init?.body)).requests.map(() => ["sfx:exploration:door-creak"]),
+              };
+          return new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+        }) as typeof fetch;
+        try {
+          const asks = client.assetMatchRequests([{ sfx: ["a hinge squeals", "sfx:ui:click"], background: "none" }]);
+          assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "a hinge squeals");
+          const pending = client.prefetchAssetMatches(asks, manifest);
+          assert.ok(pending, "a request with no exact tag is matched on the server first");
+          await pending;
+          assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "sfx:exploration:door-creak");
+          assert.equal(client.prefetchAssetMatches(asks, manifest), null, "an answered request is not asked again");
+          assert.equal(requests.filter((url) => url.endsWith("/game-assets/resolve")).length, 1);
+          client.setAssetMeaningMatchEnabled(false);
+          assert.equal(client.prefetchAssetMatches(asks, manifest), null, "off: the turn does not wait");
+          assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "a hinge squeals");
+        } finally {
+          globalThis.fetch = originalFetch;
+        }
+      },
+    },
+    {
+      name: "a Roleplay sound cue plays a library clip before it generates one",
+      run: async () => {
+        const options = { connectionId: null, debugMode: false };
+        assert.deepEqual(
+          await resolveRoleplaySoundCue(db, "Knocking on a wooden table", { ...options, source: "library" }),
+          { path: `sfx/generated/${generatedHash}.mp3`, library: true },
+        );
+        assert.deepEqual(
+          await resolveRoleplaySoundCue(db, "Knocking on a wooden table", {
+            ...options,
+            source: "library_then_generate",
+          }),
+          { path: `sfx/generated/${generatedHash}.mp3`, library: true },
+          "a library clip costs no generation",
+        );
+        assert.equal(await resolveRoleplaySoundCue(db, "Thunder rolls", { ...options, source: "library" }), null);
+        await assert.rejects(
+          resolveRoleplaySoundCue(db, "Thunder rolls", { ...options, source: "library_then_generate" }),
+          AudioGenerationConfigurationError,
+          "nothing in the library: the cue goes on to generation",
+        );
+      },
+    },
+  ]);
+} finally {
+  rmSync(directory, { recursive: true, force: true });
+}

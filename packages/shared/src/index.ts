@@ -342,6 +342,7 @@ export * from "./utils/game-narration-text.js";
 export * from "./utils/message-marks.js";
 
 export * from "./utils/game-tag-parser.js";
+export * from "./utils/asset-tag-resolver.js";
 export * from "./utils/game-widget-update.js";
 export * from "./utils/gallery-tags.js";
 export * from "./utils/chat-image-variants.js";
