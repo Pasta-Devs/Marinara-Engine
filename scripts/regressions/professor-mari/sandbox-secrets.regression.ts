@@ -162,7 +162,11 @@ try {
     assert.equal(workspacePathAccessPolicy(workspace, join(workspace, path)), "normal", path);
   }
   const secretRefusal = /cannot access secret files/u;
-  for (const path of ["packages/server/data/.encryption-key", ...(linked ? ["key-link"] : [])]) {
+  for (const path of [
+    "packages/server/data/.encryption-key",
+    "packages/server/data/.remote-sessions.json",
+    ...(linked ? ["key-link"] : []),
+  ]) {
     assert.throws(() => workspaceMutationTargetForPath(workspace, path, { readOnly: true }), secretRefusal, path);
     assert.throws(
       () =>
@@ -207,7 +211,8 @@ try {
     `${data}/capability-packages/versions/pkg/1.0.0/client.js`,
     `${data}/sidecar-runtime/llama/llama-server`,
     `${data}/.mari-workspace/bin/git`,
-    `${data}/.remote-sessions.json`,
+    // A login file such as .remote-sessions.json is refused as a secret (1b) before this rule is reached.
+    `${data}/.launcher-state.json`,
     `${data}/backgrounds/new.png`,
     `${data}/fonts`,
     `${data}/prompts`,
