@@ -117,6 +117,7 @@ import {
 import { HomeCharacterLibrary } from "./HomeCharacterLibrary";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { ThingsToTryList, ThingsToTrySeeAll, ThingsToTryWidget } from "./HomeThingsToTry";
+import { fitHomeModesRow } from "./home-modes-fit";
 
 const HOME_BROWSER_PANEL_ID = "marinara-home-browser-panel";
 // Outside homeBrowserTabId's `marinara-home-tab-` namespace, so no package id can produce them.
@@ -1282,21 +1283,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   useLayoutEffect(() => {
     const row = homeModesRef.current;
     if (!overhaulActive || !row || typeof ResizeObserver === "undefined") return;
-    const clipped = () =>
-      row.scrollWidth > row.clientWidth ||
-      Array.from(row.children).some((pill) => {
-        const label = pill.lastElementChild as HTMLElement | null;
-        return !!label && label.scrollWidth > label.clientWidth;
-      });
-    const check = () => {
-      row.removeAttribute("data-compact");
-      row.removeAttribute("data-wrap");
-      if (!clipped()) return;
-      row.setAttribute("data-compact", "");
-      if (!clipped()) return;
-      row.removeAttribute("data-compact");
-      row.setAttribute("data-wrap", "");
-    };
+    const check = () => fitHomeModesRow(row);
     check();
     const observer = new ResizeObserver(check);
     observer.observe(row);
