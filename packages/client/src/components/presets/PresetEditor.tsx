@@ -1063,7 +1063,7 @@ export function PresetEditor() {
               <button
                 type="button"
                 className="ovm-drill-page__back"
-                aria-label={localizeUi("Back")}
+                aria-label={localizeUi("common.back")}
                 onClick={() => setOvmPage(null)}
               >
                 <ChevronLeft size={26} aria-hidden="true" />
@@ -1102,11 +1102,11 @@ export function PresetEditor() {
                 {hubRow("parameters", <SlidersHorizontal />)}
                 {hubRow("regex", <Regex />)}
                 {hubRow("overview", <FileText />, localAuthor || undefined)}
-                <p className="ovm-drill-group">{localizeUi("More")}</p>
-                {actionRow(localizeUi("Macro Reference"), <ExternalLink />, () =>
+                <p className="ovm-drill-group">{localizeUi("ui.overhaul.more")}</p>
+                {actionRow(localizeUi("ui.ui.macrosreferencemodal.macroReference"), <ExternalLink />, () =>
                   useUIStore.getState().openModal("docs-viewer", { initialDoc: "prompts/macros.md", newTab: true }),
                 )}
-                {actionRow(localizeUi("Export"), <Upload />, handleExportPreset)}
+                {actionRow(localizeUi("ui.presets.preseteditor.export"), <Upload />, handleExportPreset)}
                 {actionRow(localizeUi("professorMari.handoff.ask"), <MessageCircleQuestion />, () =>
                   requestProfessorMariOpen({
                     destination: "omnibar",
@@ -1118,7 +1118,7 @@ export function PresetEditor() {
                     },
                   }),
                 )}
-                {actionRow(localizeUi("Delete preset"), <Trash2 />, handleDelete, true)}
+                {actionRow(localizeUi("ui.presets.preseteditor.deletePreset"), <Trash2 />, handleDelete, true)}
               </>
             ) : null}
             {ovmPage === "order" ? renderSections({ compact: true, variablesTarget: null }) : null}
@@ -1157,12 +1157,12 @@ export function PresetEditor() {
                   useUIStore.getState().openModal("docs-viewer", { initialDoc: "prompts/macros.md", newTab: true })
                 }
               >
-                {localizeUi("Macro Reference")}
+                {localizeUi("ui.ui.macrosreferencemodal.macroReference")}
                 <ExternalLink size={13} aria-hidden="true" />
               </button>
               <button type="button" className="ov-btn" onClick={handleExportPreset}>
                 <Upload size={13} aria-hidden="true" />
-                {localizeUi("Export")}
+                {localizeUi("ui.presets.preseteditor.export")}
               </button>
             </>
           }
@@ -1182,7 +1182,7 @@ export function PresetEditor() {
                 }),
             },
             {
-              label: localizeUi("Delete preset"),
+              label: localizeUi("ui.presets.preseteditor.deletePreset"),
               icon: <Trash2 size={13} aria-hidden="true" />,
               danger: true,
               onSelect: () => void handleDelete(),
@@ -1191,9 +1191,9 @@ export function PresetEditor() {
         />
         <div className="ov-preset__body">
           <aside className="ov-preset__left">
-            <p className="ov-preset__eyebrow">{localizeUi("Preset")}</p>
+            <p className="ov-preset__eyebrow">{localizeUi("ui.presets.preseteditor.preset")}</p>
             {/* One row per page (never two lines of wrapping pills), like the Library lists. */}
-            <nav className="ov-preset__pages" aria-label={localizeUi("Preset")}>
+            <nav className="ov-preset__pages" aria-label={localizeUi("ui.presets.preseteditor.preset")}>
               {pages.map((page) => (
                 <button
                   key={page.id}
@@ -1211,7 +1211,7 @@ export function PresetEditor() {
               ))}
             </nav>
             <p className="ov-preset__eyebrow">
-              {localizeUi("Prompt order")}
+              {localizeUi("ui.overhaul.text.promptOrder")}
               <small>
                 ~{totalTokens.toLocaleString()} {localizeUi("ui.presets.preseteditor.tk")}
               </small>
@@ -1763,7 +1763,7 @@ function PresetTagChips({ tags, onChange }: { tags: string[]; onChange: (next: s
           }
         }}
         onBlur={() => draft.trim() && add()}
-        placeholder={localizeUi("tag…")}
+        placeholder={localizeUi("ui.presets.preseteditor.tagPlaceholder")}
       />
     </div>
   );
