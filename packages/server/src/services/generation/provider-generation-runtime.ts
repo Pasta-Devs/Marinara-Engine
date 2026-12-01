@@ -86,6 +86,31 @@ export type GenerationParameterArgs = {
   };
 };
 
+/** Number settings whose value set in a chat also turns that chat's Send switch on. */
+const CHAT_VALUE_SENDS_KEYS = [
+  "temperature",
+  "maxTokens",
+  "topP",
+  "topK",
+  "frequencyPenalty",
+  "presencePenalty",
+] as const;
+
+/**
+ * A chat's own sampler value is sent unless that chat switched it off: the Send switches it implies, or null. Without
+ * this a model whose defaults leave the switch off (or a switch to such a model) dropped the value the chat still shows.
+ */
+export function chatValueSendSwitches(
+  params: ReturnType<typeof parseStoredGenerationParameters>,
+): GenerationParameterSendMap | null {
+  if (!params) return null;
+  const implied: GenerationParameterSendMap = {};
+  for (const key of CHAT_VALUE_SENDS_KEYS) {
+    if (typeof params[key] === "number" && typeof params.enabledParameters?.[key] !== "boolean") implied[key] = true;
+  }
+  return Object.keys(implied).length > 0 ? implied : null;
+}
+
 type GenerationProviderRuntimeArgs = GenerationParameterArgs & {
   connectionId: string;
   connection: GenerationConnection;
@@ -156,6 +181,13 @@ export function resolveGenerationParameters(args: GenerationParameterArgs): Reso
     if (params.enabledParameters) {
       runtime.enabledParameters = { ...(runtime.enabledParameters ?? {}), ...params.enabledParameters };
       for (const key of Object.keys(params.enabledParameters)) parameterSources[`send:${key}`] = source;
+    }
+    if (source === "chat") {
+      const implied = chatValueSendSwitches(params);
+      if (implied) {
+        runtime.enabledParameters = { ...(runtime.enabledParameters ?? {}), ...implied };
+        for (const key of Object.keys(implied)) parameterSources[`send:${key}`] = source;
+      }
     }
     if (Array.isArray(params.stopSequences)) {
       // Kept as written: a leading newline ("\nUser:") is part of a stop string.

@@ -141,7 +141,12 @@ export function useDrawerContentVisible(id: string, open: boolean): boolean {
   const host = useDrawerHost();
   const windowId = host ? getDrawerWindowId(host.id, id) : null;
   const detached = useDrawerPoppedOut(host?.id ?? null, windowId);
-  return open || detached;
+  // New layout on phones and tablets: Chat settings shows a section as its own page, whatever its open state.
+  const overhaulMobile = useOverhaulMobile();
+  const isCurrentPage = useMobileChatSettingsNav(
+    (state) => state.view === "page" && state.page === id && overhaulMobile && host?.id === CHAT_SETTINGS_WINDOW_ID,
+  );
+  return open || detached || isCurrentPage;
 }
 
 /**

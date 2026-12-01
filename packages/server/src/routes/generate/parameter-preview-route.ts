@@ -80,6 +80,7 @@ export async function registerParameterPreviewRoute(app: FastifyInstance) {
       ...Object.fromEntries(
         [
           ...GENERATION_PARAMETER_SEND_KEYS,
+          "minP",
           "serviceTier",
           "assistantPrefill",
           "assistantReasoningPrefill",
@@ -116,6 +117,7 @@ export async function registerParameterPreviewRoute(app: FastifyInstance) {
     if (cappedOutput !== runtime.maxTokens) sources.maxTokens = "outputCap";
     const keys = [
       ...GENERATION_PARAMETER_SEND_KEYS,
+      "minP",
       "serviceTier",
       "strictRoleFormatting",
       "singleUserMessage",
@@ -155,7 +157,9 @@ export async function registerParameterPreviewRoute(app: FastifyInstance) {
                 !disabled &&
                 !suppressed &&
                 (values[key] !== undefined || key === "reasoningEffort") &&
-                !(key === "reasoningEffort" && reasoningLevelUnsent),
+                !(key === "reasoningEffort" && reasoningLevelUnsent) &&
+                // Min P has no Send switch: 0 sends nothing.
+                !(key === "minP" && !(typeof values[key] === "number" && values[key] > 0)),
             },
           ];
         }),
