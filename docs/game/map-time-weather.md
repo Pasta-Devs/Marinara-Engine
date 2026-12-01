@@ -14,7 +14,7 @@ Game Mode shows a map panel on the game screen. It lists the current map name, t
 Marinara picks the view from the kind of place the map shows. You do not switch by hand.
 
 - The **grid** view is for open areas such as a region or a city. It shows terrain-colored squares: grass, forest, water, mountain, desert, snow, town, road and cave.
-- The **node** view is for enclosed areas such as dungeons and interiors. It shows locations as circles joined by lines. An undiscovered location shows a question mark. A dashed line is a path you have not traveled, and a solid line is one you have used.
+- The **node** view is for enclosed areas such as dungeons and interiors. It shows locations as circles joined by lines, with each discovered place's name under its circle. An undiscovered location shows a question mark. The whole map fits its box when it opens. A dashed line is a path you have not traveled, and a solid line is one you have used.
 
 ## Move your party
 
@@ -32,7 +32,7 @@ If it did not work, check that the square is next to your party and discovered, 
 
 ### Zoom, switch and generate maps
 
-- **Zoom.** Use **Zoom in** (plus) and **Zoom out** (minus) in the top-right corner. Zoom runs from 75% to 180% in steps of 25%.
+- **Zoom.** Use **Zoom in** (plus) and **Zoom out** (minus) in the top-right corner. Zoom runs from 50% to 180% in steps of 25%.
 - **Switch maps.** When a game has more than one map or region, a dropdown at the top of the panel lets you view another. The map you are on is marked **(Current)**.
 - **Generate a map.** Click the wand button **Generate another map** in the top-left corner to replace the current map with a new one. A game with no map shows **No map yet** and a **Generate** button that does the same.
 

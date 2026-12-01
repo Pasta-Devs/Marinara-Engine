@@ -47,7 +47,7 @@ const STATE_CONFIG: Record<GameActiveState, { icon: typeof Compass; label: strin
   travel_rest: { icon: Moon, label: "Travel & Rest", color: "text-amber-300" },
 };
 
-const MAP_ZOOM_MIN = 0.75;
+const MAP_ZOOM_MIN = 0.5;
 const MAP_ZOOM_MAX = 1.8;
 const MAP_ZOOM_STEP = 0.25;
 // The panel shares the narration box's colors, so it reuses that box's chat style owner.
@@ -757,7 +757,10 @@ export function GameMapPanel({
             <DayTimeIndicator day={day} timeOfDay={timeOfDay} onDayChange={onDayChange} onTimeChange={onTimeChange} />
           </div>
         )}
-        <span className="block min-w-0 flex-1 overflow-hidden text-center font-semibold text-[var(--marinara-chat-chrome-panel-title)]">
+        <span
+          className="block min-w-0 flex-1 overflow-hidden text-center font-semibold text-[var(--marinara-chat-chrome-panel-title)]"
+          title={mapName}
+        >
           {shouldMarquee ? (
             <span className="game-map-marquee-track inline-flex whitespace-nowrap">
               <span className="pr-8">{mapName}</span>
