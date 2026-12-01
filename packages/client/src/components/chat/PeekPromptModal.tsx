@@ -1149,8 +1149,10 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
     }
 
     let outlineHistoryShown = false;
-    // Phones: quick jumps to the start of the system prompt, the chat history and the last message.
-    const mobileChips: Array<{ key: string; kind: PeekRoleKind; label: string; target: string; tokens: number }> = [];
+    // Phones: quick jumps to the start of the system prompt, the chat history and the last message. They carry no token
+    // counts: a jump target's span overlaps the others and mixes roles, so its count disagreed with the one split this
+    // view gives (by role, under All parts) and with the parts' own counts.
+    const mobileChips: Array<{ key: string; kind: PeekRoleKind; label: string; target: string }> = [];
     if (ovMobile && peekRows.length > 0) {
       const firstSystem = peekRows.find((row) => !row.inHistory);
       const firstHistory = peekRows.find((row) => row.firstInHistory);
@@ -1161,7 +1163,6 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
           kind: "system",
           label: peekRoleName("system", ovT),
           target: firstSystem.parts[0]!.id,
-          tokens: peekRows.filter((row) => !row.inHistory).reduce((sum, row) => sum + row.tokens, 0),
         });
       if (firstHistory)
         mobileChips.push({
@@ -1169,7 +1170,6 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
           kind: "system",
           label: ovT("ui.chat.peekpromptmodal.ov.chatHistory", "Chat history"),
           target: firstHistory.parts[0]!.id,
-          tokens: peekRows.filter((row) => row.inHistory).reduce((sum, row) => sum + row.tokens, 0),
         });
       if (last !== firstSystem && last !== firstHistory)
         mobileChips.push({
@@ -1177,7 +1177,6 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
           kind: last.kind,
           label: ovT("ui.chat.peekpromptmodal.ov.last", "Last"),
           target: last.parts[0]!.id,
-          tokens: last.tokens,
         });
     }
     return (
@@ -1336,7 +1335,6 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                 >
                   <span className="ov-peek__mark" aria-hidden="true" />
                   {chip.label}
-                  <span className="ov-peek__item-tok">{fmtTokens(chip.tokens)}</span>
                 </button>
               ))}
             </nav>
