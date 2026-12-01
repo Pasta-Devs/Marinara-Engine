@@ -644,11 +644,13 @@ try {
       lorebookId: book.id,
       name: "Clara",
       content: "Clara is a courier.",
+      description: "Clara carries letters.",
       keys: ["clara"],
       ...keeper(earlierReply.id, 0),
     }))!;
     await lorebooks.updateEntry(clara.id, {
       content: "Clara is a courier.\n\n- Clara burned the tower.",
+      description: "Swipe 0: Clara burned the tower.",
       keys: ["clara", "burned tower"],
       ...keeper(reply.id, 0),
     });
@@ -671,7 +673,7 @@ try {
     const { processLorebooks } = await import("../../../packages/server/src/services/lorebook/index.js");
     const { loadLorebookKeeperExistingEntries } =
       await import("../../../packages/server/src/routes/generate/lorebook-keeper-utils.js");
-    const { chat, reply, book } = await rollbackFixture("Regenerate request");
+    const { chat, reply, book, clara } = await rollbackFixture("Regenerate request");
     await lorebooks.createEntry({
       lorebookId: book.id,
       name: "Summary",
@@ -711,7 +713,31 @@ try {
       ["Clara is a courier."],
       "lore search reads the same view",
     );
+    assert.equal(
+      (await lorebooks.withActiveSwipes([(await lorebooks.getEntry(clara.id))!], regenerating))[0]?.description,
+      "Clara carries letters.",
+      "and the earlier version's description, which the Knowledge Router lists as the entry's summary",
+    );
     assert.equal((await chats.getMessage(reply.id))?.activeSwipeIndex, 0, "reading leaves the reply on its swipe");
+    const { createMessageTrashStorage } =
+      await import("../../../packages/server/src/services/storage/message-trash.storage.js");
+    const trash = createMessageTrashStorage(db);
+    const claraNow = async () => {
+      const entry = await lorebooks.getEntry(clara.id);
+      return [entry?.content, entry?.description];
+    };
+    await trash.trashMessages(chat.id, [reply.id]);
+    assert.deepEqual(
+      await claraNow(),
+      ["Clara is a courier.", "Clara carries letters."],
+      "deleting the reply reverts the description with the content",
+    );
+    await trash.restore(chat.id, [(await trash.list(chat.id)).find((item) => item.messageId === reply.id)!.id]);
+    assert.deepEqual(
+      await claraNow(),
+      ["Clara is a courier.\n\n- Clara burned the tower.", "Swipe 0: Clara burned the tower."],
+      "and restoring it from the trash brings both back",
+    );
   }
 
   // ── part 7: a write is judged by the swipe it came from, not the one shown when it lands ──
@@ -735,6 +761,11 @@ try {
       (await lorebooks.getEntry(clara.id))?.content,
       "Clara is a courier.\n\n- Clara met the player at the docks.",
       "swipe 1's write builds on what swipe 1 reads, though swipe 0 is shown",
+    );
+    assert.equal(
+      (await lorebooks.getEntry(clara.id))?.description,
+      "Clara carries letters.",
+      "nor does it keep swipe 0's description",
     );
     assert.equal(
       (await storedRow(clara.id))?.previousContent,
@@ -773,6 +804,7 @@ try {
       }) as any;
     const [first, second] = [agent("tool-writer"), agent("second-writer")];
     const swipeOverride = new Map([[reply.id, -1]]);
+    const run = new AbortController();
     // A regenerate has no user message and no saved reply until the save, so its refs are empty until then.
     let refs: Array<{ id: string; swipeIndex: number | null }> = [];
     const tools = await resolveGenerationTools({
@@ -803,6 +835,7 @@ try {
         memory: {},
         writableLorebookIds: [book.id],
         chatSummary: null,
+        signal: run.signal,
       },
       emitMetadataPatch() {},
       getLorebookSourceMessageRefs: () => refs,
@@ -859,6 +892,7 @@ try {
       "append builds on the earlier version, without the replaced reply's facts",
     );
     assert.deepEqual(claraNow?.keys, ["clara", "tower"], "nor its keys");
+    assert.equal(claraNow?.description, "Clara carries letters.", "nor its description");
     assert.equal(
       (await storedRow(clara.id))?.previousContent,
       "Clara is a courier.",
@@ -874,6 +908,14 @@ try {
       (await lorebooks.listEntries(book.id)).find((entry) => entry.name === "Gate")?.sourceMessageRefs,
       refs,
       "a call after the save writes at once",
+    );
+    // A run cancelled for its reply (regenerated again, or a swipe deleted) can still have a call on its way.
+    run.abort();
+    assert.ok((await save(first, "Gate", "The gate fell.", "replace")).error, "a cancelled run's call is refused");
+    assert.equal(
+      (await lorebooks.listEntries(book.id)).find((entry) => entry.name === "Gate")?.content,
+      "The gate is shut.",
+      "and writes nothing",
     );
 
     await chats.setActiveSwipe(reply.id, 0);
@@ -1016,7 +1058,8 @@ try {
 
   // ── part 12: deleting a swipe cancels agents still working for it or a later swipe, and waits for them ──
   // Their refs name the swipe numbers from before the delete, so their lore would land under a number that is gone or
-  // now names another swipe. A cancelled run can still be writing; the delete renumbers only once it has unwound.
+  // now names another swipe. A cancelled run can still be writing; the delete renumbers only once it has unwound. A
+  // request still generating (Conversation and Game mode run their agents until it ends) refuses the delete instead.
   {
     const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
     const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
@@ -1026,9 +1069,11 @@ try {
     await chats.addSwipe(reply.id, "swipe 1");
     await chats.addSwipe(reply.id, "swipe 2");
     const runs = new Map<string, Set<{ abortController: AbortController; messageId: string; swipeIndex: number }>>();
+    const generations = new Map<string, { abortController: AbortController }>();
     const app = Fastify();
     app.decorate("db", db);
     app.decorate("activeAgentRuns", runs);
+    app.decorate("activeGenerations", generations);
     await app.register(chatsRoutes, { prefix: "/api/chats" });
     const run = (messageId: string, swipeIndex: number) => ({
       abortController: new AbortController(),
@@ -1048,6 +1093,20 @@ try {
       return entry;
     };
     try {
+      const generating = { abortController: new AbortController() };
+      generations.set(chat.id, generating);
+      for (const url of ["swipes/2", "swipes/others/2"]) {
+        const refused = await app.inject({
+          method: "DELETE",
+          url: `/api/chats/${chat.id}/messages/${reply.id}/${url}`,
+        });
+        assert.equal(refused.statusCode, 409, `a generation still running refuses DELETE ${url}`);
+      }
+      assert.equal((await chats.getSwipes(reply.id)).length, 3, "and nothing is deleted");
+      // Stopped, it is waited for as generate waits for it.
+      generating.abortController.abort();
+      setTimeout(() => generations.delete(chat.id), 300);
+
       const [onZero, onTwo, onOther] = [run(reply.id, 0), unwindsLate(run(reply.id, 2)), run(other.id, 2)];
       runs.set(chat.id, new Set([onZero, onTwo, onOther]));
       const deleted = await app.inject({

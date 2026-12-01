@@ -704,6 +704,8 @@ function createLorebookEntryWriter(
     swipeOverride?: SwipeOverride;
     /** #9999: the request's held writes while a regenerate has not saved its swipe yet. */
     heldWrites: () => HeldLorebookWrites | null;
+    /** The agents' signal: a run cancelled for its reply (regenerated, swipe deleted) or stopped writes nothing. */
+    signal: () => AbortSignal | undefined;
     onWrite: (entry: any) => void;
   },
 ) {
@@ -755,6 +757,11 @@ function createLorebookEntryWriter(
 
     if (existing && entry.mode === "create" && swipeStates.get(existing.id)?.view !== "hidden") {
       return { ...applied("exists", existing.id), applied: false };
+    }
+    // #9999: checked after every read, so a call that was already running when its run was cancelled (a slow tool
+    // before it in the batch) does not land its lore under a swipe that was replaced or renumbered meanwhile.
+    if (!preview && options.signal()?.aborted) {
+      return { error: "This agent run was stopped, so nothing was saved.", lorebookId: writableLorebookId };
     }
 
     if (!existing) {
@@ -1228,6 +1235,7 @@ async function resolveToolRuntime(
       sourceMessageRefs,
       swipeOverride,
       heldWrites: () => heldLorebookWrites,
+      signal: () => agentContext.signal as AbortSignal | undefined,
       onWrite: (entry) => {
         if (!entry?.id || typeof entry.updatedAt !== "string") return;
         pendingLorebookWrites.set(entry.id, () =>

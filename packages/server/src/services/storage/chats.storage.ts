@@ -818,7 +818,7 @@ type AgentLoreProvenance = Pick<
   typeof lorebookEntries.$inferSelect,
   "sourceMessageRefs" | "previousContent" | "previousSourceMessageRefs" | "previousSourceAgentId"
 > &
-  Partial<Pick<typeof lorebookEntries.$inferSelect, "previousKeys" | "previousTag">>;
+  Partial<Pick<typeof lorebookEntries.$inferSelect, "previousKeys" | "previousTag" | "previousDescription">>;
 
 /**
  * What deleting the sources `isDeleted` names does to one agent-authored lorebook entry (the
@@ -836,14 +836,17 @@ export function agentLoreCascadeChange(entry: AgentLoreProvenance, isDeleted: (r
     previousSourceAgentId: null,
     previousKeys: null,
     previousTag: null,
+    previousDescription: null,
   };
   if (!currentHit) return clearedSnapshot;
   if (snapshotPoisoned || typeof entry.previousContent !== "string") return "delete" as const;
   return {
     content: entry.previousContent,
-    // #9999: the snapshot's keys and tag go back with its content (older snapshots have none and keep the entry's).
+    // #9999: the snapshot's keys, tag and description go back with its content (older snapshots have none and keep
+    // the entry's).
     ...(typeof entry.previousKeys === "string" ? { keys: entry.previousKeys } : {}),
     ...(typeof entry.previousTag === "string" ? { tag: entry.previousTag } : {}),
+    ...(typeof entry.previousDescription === "string" ? { description: entry.previousDescription } : {}),
     embedding: null,
     embeddingSpaceId: null,
     sourceMessageRefs: entry.previousSourceAgentId ? (entry.previousSourceMessageRefs ?? "[]") : "[]",
@@ -1378,6 +1381,7 @@ export function createChatsStorage(db: DB) {
         previousSourceAgentId: lorebookEntries.previousSourceAgentId,
         previousKeys: lorebookEntries.previousKeys,
         previousTag: lorebookEntries.previousTag,
+        previousDescription: lorebookEntries.previousDescription,
       })
       .from(lorebookEntries)
       .where(isNotNull(lorebookEntries.sourceAgentId));

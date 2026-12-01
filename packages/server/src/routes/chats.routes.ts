@@ -4855,17 +4855,28 @@ export async function chatsRoutes(app: FastifyInstance) {
    * #9999: deleting swipe `from` of a message renumbers the swipes after it, so agents still working for that swipe or
    * a later one would write their lore under a number that is gone or now names another swipe. They are cancelled,
    * and the delete waits (a bounded while) for them to unwind, so a write already on its way lands before the refs are
-   * renumbered and moves with them.
+   * renumbered and moves with them. A request still in activeGenerations is not one of them: a reply not saved yet has
+   * no swipe, and Conversation and Game requests run their agents there until they end. The delete is refused then
+   * (false), as generate refuses a second request, after the same wait for one already stopped.
    */
   const cancelAgentRunsFromSwipe = async (chatId: string, messageId: string, from: number) => {
-    const activeAgentRuns = (
-      app as unknown as {
-        activeAgentRuns?: Map<
-          string,
-          Set<{ abortController: AbortController; messageId: string | null; swipeIndex: number | null }>
-        >;
-      }
-    ).activeAgentRuns;
+    const { activeGenerations, activeAgentRuns } = app as unknown as {
+      activeGenerations?: Map<string, { abortController: AbortController }>;
+      activeAgentRuns?: Map<
+        string,
+        Set<{ abortController: AbortController; messageId: string | null; swipeIndex: number | null }>
+      >;
+    };
+    const stopped = activeGenerations?.get(chatId);
+    let deadline = performance.now() + CANCELLED_AGENT_RUN_WAIT_MS;
+    while (
+      stopped?.abortController.signal.aborted &&
+      activeGenerations?.get(chatId) === stopped &&
+      performance.now() < deadline
+    ) {
+      await sleep(100);
+    }
+    if (activeGenerations?.has(chatId)) return false;
     const cancelled = [...(activeAgentRuns?.get(chatId) ?? [])].filter(
       (run) => run.messageId === messageId && (run.swipeIndex ?? 0) >= from,
     );
@@ -4873,11 +4884,14 @@ export async function chatsRoutes(app: FastifyInstance) {
       logger.info("[agents] Cancelling work for %s:%d before deleting swipe %d", messageId, run.swipeIndex ?? 0, from);
       run.abortController.abort();
     }
-    const deadline = performance.now() + CANCELLED_AGENT_RUN_WAIT_MS;
+    deadline = performance.now() + CANCELLED_AGENT_RUN_WAIT_MS;
     while (cancelled.some((run) => activeAgentRuns?.get(chatId)?.has(run)) && performance.now() < deadline) {
       await sleep(100);
     }
+    return true;
   };
+  const generationRunning = (reply: FastifyReply) =>
+    reply.status(409).send({ error: "Wait for the current generation to finish before deleting a swipe." });
 
   // Delete a swipe without deleting the parent message
   app.delete<{ Params: { chatId: string; messageId: string; index: string } }>(
@@ -4901,7 +4915,9 @@ export async function chatsRoutes(app: FastifyInstance) {
         }
 
         const previous = await storage.getMessage(req.params.messageId);
-        await cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, index);
+        if (!(await cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, index))) {
+          return generationRunning(reply);
+        }
         const updated = await storage.removeSwipe(req.params.messageId, index);
         if (!updated) {
           return notFound(reply, "Message not found");
@@ -4940,7 +4956,9 @@ export async function chatsRoutes(app: FastifyInstance) {
 
         // Descending indexes keep the selected swipe stable until lower rows are
         // removed, after which the existing removal path shifts it safely to 0.
-        await cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, keepIndex === 0 ? 1 : 0);
+        if (!(await cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, keepIndex === 0 ? 1 : 0))) {
+          return generationRunning(reply);
+        }
         let shown = message.activeSwipeIndex ?? 0;
         for (const swipe of [...swipes].sort((a: any, b: any) => b.index - a.index)) {
           if (swipe.index === keepIndex) continue;

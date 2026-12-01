@@ -660,13 +660,14 @@ export async function persistLorebookKeeperUpdates(args: {
     content?: string | null;
     keys?: string[] | null;
     tag?: string | null;
+    description?: string | null;
     locked?: unknown;
   }>;
   signal?.throwIfAborted();
   // #9999: an entry a swipe the chat has left wrote is updated from what the active swipes read: its earlier version
-  // (content, keys and tag), or nothing when that swipe created it, so the left swipe's facts, and keys naming them,
-  // are never merged into the new entry. The swipes are the ones these updates came from, not the one shown now: the
-  // user may have swiped back while Keeper ran, or before approving its proposal.
+  // (content, keys, tag and description), or nothing when that swipe created it, so the left swipe's facts, and keys
+  // naming them, are never merged into the new entry. The swipes are the ones these updates came from, not the one
+  // shown now: the user may have swiped back while Keeper ran, or before approving its proposal.
   const swipeStates = await lorebooksStore.readAgentLoreSwipeStates(
     existingEntries as Array<{ id: string; sourceMessageRefs?: SourceMessageRef[] | null }>,
     swipeOverrideFromRefs(sourceMessageRefs),
@@ -710,6 +711,8 @@ export async function persistLorebookKeeperUpdates(args: {
         content: mergedContent,
         keys: mergedKeys,
         tag: mergedTag,
+        // Keeper writes no description of its own; this keeps the one its view reads (#9999).
+        ...(typeof existing.description === "string" ? { description: existing.description } : {}),
         ...(order !== undefined ? { order } : {}),
         ...(provenance ?? {}),
         ...(provenance ? { preserveProvenanceSnapshot: writtenEntryIds.has(existing.id) } : {}),

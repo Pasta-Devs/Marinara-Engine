@@ -284,6 +284,7 @@ function parseEntryRow(row: Record<string, unknown>) {
   delete (parsed as Record<string, unknown>).previousSourceAgentId;
   delete (parsed as Record<string, unknown>).previousKeys;
   delete (parsed as Record<string, unknown>).previousTag;
+  delete (parsed as Record<string, unknown>).previousDescription;
   return parsed;
 }
 
@@ -532,6 +533,7 @@ export function createLorebooksStorage(db: DB) {
             previousSourceAgentId: lorebookEntries.previousSourceAgentId,
             previousKeys: lorebookEntries.previousKeys,
             previousTag: lorebookEntries.previousTag,
+            previousDescription: lorebookEntries.previousDescription,
           })
           .from(lorebookEntries)
           .where(
@@ -1188,6 +1190,7 @@ export function createLorebooksStorage(db: DB) {
             content: state.content,
             ...(state.keys ? { keys: state.keys } : {}),
             ...(state.tag !== null ? { tag: state.tag } : {}),
+            ...(state.description !== null ? { description: state.description } : {}),
             sourceMessageRefs: state.sourceMessageRefs,
             sourceAgentId: state.sourceAgentId,
             embedding: null,
@@ -1335,6 +1338,7 @@ export function createLorebooksStorage(db: DB) {
               updates.previousSourceAgentId = current.sourceAgentId ?? null;
               updates.previousKeys = current.keys ?? "[]";
               updates.previousTag = current.tag ?? "";
+              updates.previousDescription = current.description ?? "";
             }
           }
         }
@@ -1351,6 +1355,7 @@ export function createLorebooksStorage(db: DB) {
         updates.previousSourceAgentId = null;
         updates.previousKeys = null;
         updates.previousTag = null;
+        updates.previousDescription = null;
       }
 
       await db

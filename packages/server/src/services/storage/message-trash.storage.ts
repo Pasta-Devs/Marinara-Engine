@@ -50,6 +50,7 @@ const PROVENANCE_COLUMNS = [
   "content",
   "keys",
   "tag",
+  "description",
   "sourceAgentId",
   "sourceMessageRefs",
   "previousContent",
@@ -57,6 +58,7 @@ const PROVENANCE_COLUMNS = [
   "previousSourceAgentId",
   "previousKeys",
   "previousTag",
+  "previousDescription",
 ] as const;
 
 const RETENTION_MS = MESSAGE_TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000;
@@ -165,6 +167,7 @@ export function createMessageTrashStorage(db: DB) {
         content: entry.content,
         keys: entry.keys,
         tag: entry.tag,
+        description: entry.description,
         sourceAgentId: entry.sourceAgentId,
         sourceMessageRefs: entry.sourceMessageRefs,
         previousContent: keepUndo ? entry.previousContent : null,
@@ -172,6 +175,7 @@ export function createMessageTrashStorage(db: DB) {
         previousSourceAgentId: keepUndo ? entry.previousSourceAgentId : null,
         previousKeys: keepUndo ? (entry.previousKeys ?? null) : null,
         previousTag: keepUndo ? (entry.previousTag ?? null) : null,
+        previousDescription: keepUndo ? (entry.previousDescription ?? null) : null,
         embedding: null,
         embeddingSpaceId: null,
         updatedAt: now(),

@@ -52,9 +52,10 @@ export type AgentLoreSwipeState =
       content: string;
       sourceMessageRefs: SourceMessageRef[];
       sourceAgentId: string | null;
-      /** The snapshot's keys and tag; null for a snapshot taken before they were kept (the entry's own stay). */
+      /** The snapshot's keys, tag and description; null for a snapshot from before they were kept (entry's stay). */
       keys: string[] | null;
       tag: string | null;
+      description: string | null;
     }
   | { view: "hidden" };
 
@@ -96,6 +97,7 @@ export function agentLoreSwipeState(
         previousSourceAgentId: unknown;
         previousKeys?: unknown;
         previousTag?: unknown;
+        previousDescription?: unknown;
       }
     | undefined,
   activeSwipes: ReadonlyMap<string, number>,
@@ -111,6 +113,7 @@ export function agentLoreSwipeState(
     sourceAgentId: typeof snapshot.previousSourceAgentId === "string" ? snapshot.previousSourceAgentId : null,
     keys: parseSnapshotKeys(snapshot.previousKeys),
     tag: typeof snapshot.previousTag === "string" ? snapshot.previousTag : null,
+    description: typeof snapshot.previousDescription === "string" ? snapshot.previousDescription : null,
   };
 }
 
@@ -126,6 +129,7 @@ export function agentLoreWriteBase<T extends object>(entry: T, state: AgentLoreS
     content: state.content,
     ...(state.keys ? { keys: state.keys } : {}),
     ...(state.tag !== null ? { tag: state.tag } : {}),
+    ...(state.description !== null ? { description: state.description } : {}),
   };
 }
 
