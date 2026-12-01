@@ -143,6 +143,16 @@ Auto-play fires once, on the newest reply, when it finishes. It does not re-read
 
 In Roleplay, voice preparation starts as soon as the main reply is saved. If an enabled agent rewrites the reply, such as Prose Guardian, Marinara waits for the final text.
 
+### Roleplay sound cues
+
+When Auto-play or **Speak** reads a Roleplay reply, each sound from **Sound Cues** plays where the character wrote it, between two spoken lines. A line with a sound in the middle is read in two parts, with the sound between them. The next line does not wait for the sound to end.
+
+- If a sound is still being made, the reading waits for it, for up to 20 seconds. If it fails, the reading goes on without it.
+- With **Only read dialogues** on, a sound in narration that is not read plays before the next spoken line.
+- Older replies saved no place for their sounds, so **Speak** reads them without sounds.
+
+When nothing reads the reply, each sound plays as soon as it is ready.
+
 ### Text filters and emotion directions
 
 These filters apply to manual playback and auto-play, including Game narration and Roleplay speaker extraction. Code blocks are skipped by default. The other two start off.

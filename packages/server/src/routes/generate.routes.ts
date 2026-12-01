@@ -10460,6 +10460,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 activity.error = HTML_ARTIFACT_LIMIT_ERROR;
               if (
                 command.type === "html" ||
+                // A sound's place lets text to speech play it at that point of the reading (#10011).
+                command.type === "sound" ||
                 (command.type === "illustrate" && chatMeta.roleplayIllustrateInline === true)
               ) {
                 // Saved like a whisper's place, so edits keep the result next to the same text.

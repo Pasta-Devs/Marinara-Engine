@@ -17,12 +17,14 @@ const { getDB, closeDB } = await import("../../../packages/server/src/db/connect
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const {
   characterDataSchema,
   formatTextQuotes,
+  getRoleplayCommandActivity,
   getRoleplayCommandContentOffset,
   getRoleplayWhispers,
   reanchorRoleplayCommandActivity,
@@ -430,6 +432,13 @@ try {
       '"Drink first."',
     ).endsWith("[W]"),
   );
+  // #10011: a sound cue keeps its place in the reply as a whisper does, so text to speech can play it there.
+  await chats.patchMetadata(chat.id, { roleplayCommandToggles: { whisper: true, sound: true } });
+  await generate('She knocks. [sound: description="three knocks"] "Come in."');
+  const knocked = (await chats.listMessages(chat.id)).at(-1)!;
+  const knock = getRoleplayCommandActivity(JSON.parse(knocked.extra)).find(({ command }) => command.type === "sound");
+  assert(knock && typeof knock.contentOffset === "number", "the sound cue saves its place");
+  assert.equal(getRoleplayCommandContentOffset(knocked.content, knock), "She knocks.".length);
   await chats.patchMetadata(chat.id, { groupChatMode: "merged", roleplayWhisperAudience: "all" });
   assert(!(await preview(bob.id)).includes("BOB_REEDITED_SECRET"), "merged voices must not receive private knowledge");
   await generate('Merged. [whisper: character="Bob" text="MERGED_SECRET"]');

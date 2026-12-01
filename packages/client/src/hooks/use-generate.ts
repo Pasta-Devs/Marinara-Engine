@@ -36,6 +36,7 @@ import {
   takeTypewriterCharacters,
 } from "../lib/generation-stream-policy";
 import { requestChatScrollToBottom } from "../lib/chat-scroll-events";
+import { openRoleplaySoundStream, receiveRoleplaySound, roleplaySoundPath } from "../lib/roleplay-tts-sounds";
 import {
   notifyTTSUserMessageReady,
   TTS_AUTOPLAY_MESSAGE_READY_EVENT,
@@ -49,6 +50,7 @@ import { advancedMemoryKeys, ADVANCED_MEMORY_SETTINGS_EVENT, notifyAdvancedMemor
 import type { AdvancedMemoryJob, AdvancedMemoryReceipt, AdvancedMemoryStatus } from "@marinara-engine/shared";
 import { discardPendingGameStatePatch } from "./use-game-state-patcher";
 import { spatialContextKeys } from "./use-spatial-context";
+import { getCachedTTSConfig } from "./use-tts";
 import {
   shouldKeepPendingSpatialTransition,
   spatialOwnerTurnRecoveryPath,
@@ -1612,6 +1614,20 @@ export function useGenerate() {
         (splitPartIdsBefore.get(id) ?? []).flatMap((partId) => persistedMessages.get(partId) ?? []);
       const isSplitPart = (id: string) =>
         pendingSplitPartIds.includes(id) || [...splitPartIdsBefore.values()].some((ids) => ids.includes(id));
+      // Roleplay sound cues (#10011). Auto-play holds a reply's sounds from when the reply is ready to read, so a
+      // sound that comes sooner (an agent still rewriting the reply) waits for that instead of playing first.
+      const readyReplyIds = new Set<string>();
+      const soundsBeforeReady: Array<{ messageId: string; receive: () => void }> = [];
+      const playRoleplaySound = (path: string) => {
+        if (isActiveChat()) audioManager.playSfx(path);
+      };
+      const receiveSoundsBeforeReady = (all = false) => {
+        for (const sound of [...soundsBeforeReady]) {
+          if (!all && !readyReplyIds.has(sound.messageId)) continue;
+          soundsBeforeReady.splice(soundsBeforeReady.indexOf(sound), 1);
+          sound.receive();
+        }
+      };
       // A reply held for a rewrite is shown by the live stream and joins the message list only after its
       // agent results, so while this stream is live they check the held reply (#7592). Any other reply
       // the list does not show, such as one the user deleted, still turns its results away. Deletes are hidden
@@ -1981,6 +1997,8 @@ export function useGenerate() {
             stallCheckPending = false;
           });
       }, STREAM_STALL_POLL_MS);
+      // Sounds still being made for this stream's replies can come until it closes.
+      const closeRoleplaySoundStream = openRoleplaySoundStream(params.chatId);
 
       try {
         const {
@@ -2937,6 +2955,9 @@ export function useGenerate() {
                   setDelayedCharacterInfo(null);
                 }
               }
+              // Auto-play has now taken hold of this reply's sounds if it reads it.
+              for (const { id } of [...splitPartsBefore(message.id), message]) readyReplyIds.add(id);
+              receiveSoundsBeforeReady();
               break;
             }
 
@@ -3096,10 +3117,22 @@ export function useGenerate() {
               break;
             }
             case "roleplay_sound": {
-              const data = event.data as { url?: string };
+              const data = event.data as { url?: string; messageId?: string; name?: string };
               qc.invalidateQueries({ queryKey: chatKeys.messages(params.chatId) });
-              if (isActiveChat() && data.url?.startsWith("/api/game-assets/file/sfx/")) {
-                audioManager.playSfx(decodeURIComponent(data.url.slice("/api/game-assets/file/".length)));
+              const path = roleplaySoundPath(data.url);
+              if (isActiveChat() && path) {
+                const messageId = data.messageId ?? "";
+                // A reading of the reply plays the sound at its place; otherwise it plays now, as it comes.
+                const receive = () => receiveRoleplaySound(messageId, data.name ?? "", path, playRoleplaySound);
+                const tts = getCachedTTSConfig(qc);
+                if (
+                  chatModeForGeneration === "roleplay" &&
+                  tts?.enabled &&
+                  tts.autoplayRP &&
+                  !readyReplyIds.has(messageId)
+                )
+                  soundsBeforeReady.push({ messageId, receive });
+                else receive();
               }
               break;
             }
@@ -3600,6 +3633,8 @@ export function useGenerate() {
         return await confirmDurableSubmittedUserTurn();
       } finally {
         clearInterval(stallWatchdog);
+        receiveSoundsBeforeReady(true);
+        closeRoleplaySoundStream();
         abortController.signal.removeEventListener("abort", forwardStreamAbort);
         // Stream has terminated (done, error, abort, or unexpected throw) —
         // guarantee the Mari indicator clears even if the end SSE never arrived.

@@ -115,6 +115,13 @@ import { useTranslate } from "../../hooks/use-translate";
 import { api } from "../../lib/api-client";
 import { applyTextareaQuoteFormat } from "../../lib/textarea-quotes";
 import { ttsService } from "../../lib/tts-service";
+import { audioManager } from "../../lib/game-audio";
+import {
+  holdRoleplaySounds,
+  placeRoleplaySoundCues,
+  roleplaySoundCuePlaces,
+  roleplayTTSSoundCues,
+} from "../../lib/roleplay-tts-sounds";
 import { useTTSConfig } from "../../hooks/use-tts";
 import {
   buildTTSVoiceRequests,
@@ -2759,19 +2766,24 @@ export const ChatMessage = memo(function ChatMessage({
     (speaker?: string | null) => isTTSSpeakerAmbiguous(speaker, characterMap ?? [], ttsPersona),
     [characterMap, ttsPersona],
   );
-  // The visual novel's paragraphs, then the cache keys Auto-play gives the same lines.
+  const soundCuePlaces = useMemo(() => roleplaySoundCuePlaces(spokenContent, extra), [extra, spokenContent]);
+  // The visual novel's paragraphs, the cuts at sound cues, then the cache keys Auto-play gives the same lines.
   const keyTTSVoiceRequests = useCallback(
     (requests: TTSVoiceRequest[]) =>
       ttsConfig
         ? withTTSVoiceRequestCacheKeys(
-            visualNovel || followSpeechParagraphs
-              ? withRoleplayTTSParagraphs(requests, spokenContent, ttsConfig)
-              : requests,
+            placeRoleplaySoundCues(
+              visualNovel || followSpeechParagraphs
+                ? withRoleplayTTSParagraphs(requests, spokenContent, ttsConfig)
+                : requests,
+              spokenContent,
+              soundCuePlaces,
+            ).lines,
             ttsConfig,
             message.id,
           )
         : [],
-    [followSpeechParagraphs, message.id, spokenContent, ttsConfig, visualNovel],
+    [followSpeechParagraphs, message.id, soundCuePlaces, spokenContent, ttsConfig, visualNovel],
   );
   const ttsVoiceRequests = useMemo(() => {
     if (!ttsConfig) return [];
@@ -2885,24 +2897,38 @@ export const ChatMessage = memo(function ChatMessage({
     } else {
       if (!hasTTSContent) return;
       let spoken = ttsVoiceRequests;
-      void ttsService.speakSequence(
-        usesTTSSpeakerExtractor
-          ? buildExtractedTTSVoiceRequests().then(({ requests }) => (spoken = requests))
-          : ttsVoiceRequests,
-        message.id,
-        {
-          chatId: message.chatId,
-          progressive: ttsConfig?.progressivePlayback,
-          volume: ttsLinePlaybackVolume,
-          onChunkStart: (_request, index) => notifyRoleplayTTSParagraph(message.chatId, message.id, spoken, index),
-        },
-      );
+      // The reading plays the reply's sound cues at their places, so it holds any still coming (#10011).
+      const releaseSounds = holdRoleplaySounds([message.id]);
+      void ttsService
+        .speakSequence(
+          usesTTSSpeakerExtractor
+            ? buildExtractedTTSVoiceRequests().then(({ requests }) => (spoken = requests))
+            : ttsVoiceRequests,
+          message.id,
+          {
+            chatId: message.chatId,
+            progressive: ttsConfig?.progressivePlayback,
+            volume: ttsLinePlaybackVolume,
+            onChunkStart: (_request, index) => notifyRoleplayTTSParagraph(message.chatId, message.id, spoken, index),
+            soundCues: (requests) =>
+              roleplayTTSSoundCues({
+                chatId: message.chatId,
+                message: { id: message.id, extra },
+                text: spokenContent,
+                requests,
+                play: (path) => audioManager.playSfx(path),
+              }),
+          },
+        )
+        .finally(releaseSounds);
     }
   }, [
     buildExtractedTTSVoiceRequests,
+    extra,
     hasTTSContent,
     message.chatId,
     message.id,
+    spokenContent,
     ttsConfig?.progressivePlayback,
     ttsLinePlaybackVolume,
     ttsVoiceRequests,
