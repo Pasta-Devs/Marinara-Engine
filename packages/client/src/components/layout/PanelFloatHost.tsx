@@ -178,9 +178,11 @@ export function PanelFloatHost<L extends string>({
     onClose: close,
   });
 
-  // In the sidebar its header pulls it out (#10021). The sidebar slot is what gives and springs back: the panel inside
-  // it is clipped by the slot. Torn off, it floats free under the pointer.
+  // In the sidebar its header pulls it out (#10021). The slot's panel is what gives and springs back, lifted out of
+  // its place like a card (CSS). Torn off, it floats free under the pointer; dropped back on the sidebar's side
+  // before the press ends, it goes back into the sidebar (a pull made by mistake).
   const sidebarRef = useRef<HTMLElement | null>(null);
+  const sidebarPlaceRef = useRef<FloatRect | null>(null);
   const readPlace = useCallback((): SnapFloatPlace => {
     const place = selectPanelFloat(useUIStore.getState(), id);
     return { rect: place.rect, zone: place.zone, dockWidth: place.dockWidth };
@@ -199,9 +201,22 @@ export function PanelFloatHost<L extends string>({
       enabled: desktop && !floats && inSidebar,
       panelRef: sidebarRef,
       onTear: (origin) => {
+        const place = sidebarRef.current?.getBoundingClientRect();
+        sidebarPlaceRef.current = place
+          ? { left: place.left, top: place.top, width: place.width, height: place.height }
+          : null;
         const ui = useUIStore.getState();
         ui.setPanelFloatPlace(id, origin, null);
         ui.setPanelPresentation(id, "float");
+      },
+    },
+    zoneTarget: {
+      preview: (zone, { tornOff }) =>
+        tornOff && zone === useUIStore.getState().sidebarSide ? sidebarPlaceRef.current : null,
+      drop: (zone, { tornOff }) => {
+        if (!tornOff || zone !== useUIStore.getState().sidebarSide) return false;
+        useUIStore.getState().setPanelPresentation(id, "sidebar");
+        return true;
       },
     },
   });
@@ -211,7 +226,7 @@ export function PanelFloatHost<L extends string>({
   });
   useEffect(() => {
     const pull: HeaderPress = (event) => {
-      sidebarRef.current = document.querySelector<HTMLElement>('[data-component="SidebarSlot"]');
+      sidebarRef.current = document.querySelector<HTMLElement>('[data-component="SidebarSlotPanel"]');
       pullRef.current(event);
     };
     sidebarPulls.set(id, pull);

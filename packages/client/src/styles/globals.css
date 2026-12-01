@@ -5799,6 +5799,28 @@ strong {
   transform: translate3d(100%, 0, 0);
 }
 
+/* #10021: a panel pulled by its header lifts out of the sidebar like a card, over the top bar, and its place shows as
+   an empty socket (the sidebar has no surface of its own: its panel paints it). */
+.mari-shell-panel-slot:has(> [data-snap-float-pulling]) {
+  z-index: 20;
+  overflow: visible;
+  contain: none;
+  background-color: color-mix(in srgb, var(--sidebar) 45%, var(--background));
+}
+.mari-shell-panel-slot:has(> [data-snap-float-pulling])::before {
+  content: "";
+  position: absolute;
+  inset: 0.5rem;
+  border: 1px dashed var(--border);
+  border-radius: 1rem;
+}
+.mari-shell-panel-slot > [data-snap-float-pulling] {
+  border-radius: 1rem;
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 1.5rem 3.75rem -0.75rem rgb(0 0 0 / 0.55);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mari-shell-panel-slot,
   .mari-shell-panel-motion {

@@ -33,12 +33,12 @@ const HEADER_CONTROLS = "button, a, input, textarea, select, label, [role='tab']
 const DRAG_THRESHOLD_PX = 4;
 const EDGES: ResizeEdge[] = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
 /** How far a panel has to be pulled before it tears off into a floating window, in rem: a deliberate pull. */
-const TEAR_OFF_REM = 4.5;
+const TEAR_OFF_REM = 7;
 /**
  * The rubber band before it tears (#10021): a pull of d shows R·d/(d+R), so it gives easily at first and resists
  * more the further it goes. R in rem.
  */
-const TEAR_OFF_GIVE_REM = 2.5;
+const TEAR_OFF_GIVE_REM = 1.75;
 /** Released before it tore, it springs back with a wobble this long. */
 const SPRING_BACK_MS = 450;
 /** Torn off, the new window pops in this long. */
@@ -51,9 +51,12 @@ const prefersReducedMotion = () =>
  * A pulled panel let go before it tore springs back to its place: a damped wobble that overshoots about a fifth of
  * the pull, so a long pull wobbles more than a short one. Reduced motion: a plain snap.
  */
-function springBack(panel: HTMLElement, from: { x: number; y: number }) {
+/** Each pulled panel's running spring, so a new press stops it instead of fighting it. */
+const springs = new WeakMap<HTMLElement, Animation>();
+
+function springBack(panel: HTMLElement, from: { x: number; y: number }): Animation | null {
   panel.style.removeProperty("translate");
-  if (prefersReducedMotion() || Math.hypot(from.x, from.y) < 1) return;
+  if (prefersReducedMotion() || Math.hypot(from.x, from.y) < 1) return null;
   const steps = 18;
   const frames: Keyframe[] = [];
   for (let i = 0; i <= steps; i++) {
@@ -61,7 +64,9 @@ function springBack(panel: HTMLElement, from: { x: number; y: number }) {
     const k = i === steps ? 0 : Math.exp(-5 * t) * Math.cos(3 * Math.PI * t);
     frames.push({ translate: `${from.x * k}px ${from.y * k}px` });
   }
-  panel.animate(frames, { duration: SPRING_BACK_MS, easing: "linear" });
+  const spring = panel.animate(frames, { duration: SPRING_BACK_MS, easing: "linear" });
+  springs.set(panel, spring);
+  return spring;
 }
 
 /**
@@ -139,7 +144,15 @@ export interface SnapFloatOptions {
    * A zone that means something else here (the left edge beside an editor is Mari's companion place): `preview`
    * returns the outline to draw instead, or null for the zone's own; `drop` returns true when it handled the drop.
    */
-  zoneTarget?: { preview: (zone: SnapZone) => FloatRect | null; drop: (zone: SnapZone) => boolean };
+  zoneTarget?: {
+    preview: (zone: SnapZone, gesture: ZoneGesture) => FloatRect | null;
+    drop: (zone: SnapZone, gesture: ZoneGesture) => boolean;
+  };
+}
+
+/** The press a zone target sees: `tornOff` while the window has just been pulled out of its panel by this press. */
+export interface ZoneGesture {
+  tornOff: boolean;
 }
 
 /** What the other windows' docks leave this one (#10004), from the registry. */
@@ -414,13 +427,24 @@ export function useSnapFloat({
     const giveR = TEAR_OFF_GIVE_REM * remPx;
     let give = { x: 0, y: 0 };
     const releaseGive = () => panel?.style.removeProperty("translate");
+    // While pulled, the panel is marked, so its place can lift it like a card (CSS); unmarked once it is back.
+    const endPull = () => {
+      if (panel) delete panel.dataset.snapFloatPulling;
+    };
     if (tearing) {
+      springs.get(panel)?.cancel();
       // Let go before it tore, it springs back; once, whichever of the three ends the press.
       const ends = new AbortController();
       const settle = () => {
         ends.abort();
-        if (torn || !panel) releaseGive();
-        else springBack(panel, give);
+        if (torn || !panel) {
+          releaseGive();
+          endPull();
+          return;
+        }
+        const spring = springBack(panel, give);
+        if (spring) spring.finished.then(endPull, endPull);
+        else endPull();
       };
       for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
         event.currentTarget.addEventListener(type, settle, { signal: ends.signal });
@@ -441,11 +465,15 @@ export function useSnapFloat({
           if (pull < tearPx) {
             const k = giveR / (pull + giveR);
             give = { x: dx * k, y: dy * k };
-            panel?.style.setProperty("translate", `${give.x}px ${give.y}px`);
+            if (panel) {
+              panel.dataset.snapFloatPulling = "";
+              panel.style.setProperty("translate", `${give.x}px ${give.y}px`);
+            }
             return null;
           }
           torn = true;
           releaseGive();
+          endPull();
           tearOff?.onTear(origin);
           popIn(hostRef);
         }
@@ -464,7 +492,7 @@ export function useSnapFloat({
         // Outside a zone the hidden outline rides along with it, so the next zone grows out of its window.
         const zoneRect = !target
           ? next
-          : (zoneTarget?.preview(target) ??
+          : (zoneTarget?.preview(target, { tornOff: tearing }) ??
             (target === "max"
               ? areaMaxRect(view, maxRoom)
               : snapZoneRect(
@@ -477,7 +505,7 @@ export function useSnapFloat({
         return next;
       },
       (last) => {
-        if (target && zoneTarget?.drop(target)) return;
+        if (target && zoneTarget?.drop(target, { tornOff: tearing })) return;
         // Dropped in a zone, it keeps the free place it was dragged from for when it leaves it again.
         const free = tearing ? origin : at.zone ? (at.rect ?? origin) : start;
         if (target) setPlace(free, target);
