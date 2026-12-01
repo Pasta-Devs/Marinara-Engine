@@ -293,7 +293,8 @@ export function OvEditorHead({
   );
   const saveNode = save ? <OvSaveButton {...save} quiet={mobile} /> : null;
   // Phones: ‹ back, the name and ⋯ on the first line; the editor's buttons and Save on the next,
-  // with Save always at the right end (on the first line when the editor has no buttons).
+  // with Save always at the right end. Save keeps that line when the editor has no buttons too: beside
+  // the name it left a long name a few letters ("Home …", QC panel p4-08).
   const head = mobile ? (
     <header
       className={cn("ov-edhead ov-edhead--m", splitCrumbs && "has-crumbs", className)}
@@ -318,7 +319,7 @@ export function OvEditorHead({
             {menuNode}
           </div>
         ) : null}
-        {actions ? null : (
+        {actions || !splitCrumbs ? null : (
           <>
             {status}
             {saveNode}
@@ -326,7 +327,16 @@ export function OvEditorHead({
         )}
         {actions && splitCrumbs ? null : menuNode}
       </div>
-      {meta ? <p className="ov-edhead__meta">{meta}</p> : null}
+      {!actions && !splitCrumbs && (status || saveNode) ? (
+        // No buttons of its own: Save shares the line under the name with the meta.
+        <div className="ov-edhead__bar">
+          {meta ? <p className="ov-edhead__meta">{meta}</p> : <span className="ov-edhead__gap" />}
+          {status}
+          {saveNode}
+        </div>
+      ) : meta ? (
+        <p className="ov-edhead__meta">{meta}</p>
+      ) : null}
       {actions && !splitCrumbs ? (
         <div className="ov-edhead__bar">
           {actions}

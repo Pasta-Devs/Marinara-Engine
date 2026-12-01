@@ -466,7 +466,9 @@ export function GenerationParametersFields({
   };
 
   return (
-    <div className="space-y-3">
+    // A container: the sampler grids go to one column when the panel is narrow (a phone), so labels such as
+    // "Max Output Tokens" and their "In use" lines read in full (QC panel p4-08).
+    <div className="@container space-y-3">
       {(unused.length > 0 || modelNote) && (
         // Which model these are for, and a way to show the settings it ignores.
         <div className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]" data-unused-parameters="">
@@ -484,7 +486,7 @@ export function GenerationParametersFields({
         </div>
       )}
       {showSamplingGrid && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 @[20rem]:grid-cols-2">
           {show("temperature") && (
             <ParamInput
               label={localizeUi("ui.ui.generationparametersfields.temperature")}
@@ -571,7 +573,7 @@ export function GenerationParametersFields({
         </div>
       )}
       {showPenaltyGrid && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 @[20rem]:grid-cols-2">
           {show("frequencyPenalty") && (
             <ParamInput
               label={localizeUi("ui.ui.generationparametersfields.frequency")}
@@ -618,8 +620,9 @@ export function GenerationParametersFields({
             </p>
           )}
           {/* Room for the switches' taller touch target, which otherwise reaches over the help button above. One
-              column on a narrow phone, where two cut the names to "Repetition p…" twice (QC panel 2, p4-08). */}
-          <div className="mt-3 grid grid-cols-1 gap-2 min-[25rem]:grid-cols-2">
+              column in a narrow panel (a phone, or Chat settings beside the chat), where two cut the names to
+              "Repetition p…" twice (QC panel 2, p4-08). */}
+          <div className="mt-3 grid grid-cols-1 gap-2 @[26rem]:grid-cols-2">
             {selfHostedControls.map(managedControl)}
           </div>
         </div>
