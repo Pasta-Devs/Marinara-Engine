@@ -224,6 +224,7 @@ export function ModalRenderer() {
           open
           onClose={closeModal}
           defaultName={(modal?.props?.defaultName as string | undefined) ?? undefined}
+          forChatId={(modal?.props?.forChatId as string | undefined) ?? null}
         />
       );
       break;

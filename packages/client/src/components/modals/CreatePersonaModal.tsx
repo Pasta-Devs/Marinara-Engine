@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
 import { useCreatePersona } from "../../hooks/use-characters";
+import { useUpdateChat } from "../../hooks/use-chats";
+import { toast } from "sonner";
 import { useUIStore } from "../../stores/ui.store";
 import { User } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -14,11 +16,17 @@ interface Props {
   open: boolean;
   onClose: () => void;
   defaultName?: string;
+  /**
+   * Made from a chat's persona picker: the new persona becomes that chat's persona and you stay in the chat, with
+   * "Edit details" on the toast to fill it in later (QC panel 3 #11). Without it, its editor opens as before.
+   */
+  forChatId?: string | null;
 }
 
-export function CreatePersonaModal({ open, onClose, defaultName = "" }: Props) {
+export function CreatePersonaModal({ open, onClose, defaultName = "", forChatId = null }: Props) {
   const { t: localizeUi } = useUiTranslation();
   const createPersona = useCreatePersona();
+  const updateChat = useUpdateChat();
   const openPersonaDetail = useUIStore((s) => s.openPersonaDetail);
   const [name, setName] = useState(defaultName);
   const [wasOpen, setWasOpen] = useState(open);
@@ -39,9 +47,26 @@ export function CreatePersonaModal({ open, onClose, defaultName = "" }: Props) {
         description: "",
       });
       const personaId = (result as { id: string })?.id;
+      const personaName = name.trim();
       onClose();
       reset();
-      if (personaId) openPersonaDetail(personaId);
+      if (!personaId) return;
+      if (!forChatId) {
+        openPersonaDetail(personaId);
+        return;
+      }
+      updateChat.mutate(
+        { id: forChatId, personaId, personaCharacterId: null },
+        {
+          onSuccess: () =>
+            toast.success(localizeUi("ui.modals.createpersonamodal.selectedForChat", { name: personaName }), {
+              action: {
+                label: localizeUi("ui.modals.createpersonamodal.editDetails"),
+                onClick: () => openPersonaDetail(personaId),
+              },
+            }),
+        },
+      );
     } catch {
       // stay in modal on failure
     }
