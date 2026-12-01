@@ -1195,14 +1195,14 @@ test("Chat settings adds a formatted greeting after the setup wizard is skipped"
         { exact: true },
       ),
     ).toBeVisible();
-    await expect(setupWizard.getByLabel("Profile", { exact: true })).toBeVisible();
+    await expect(setupWizard.getByLabel(/^Profile(?::|$)/u)).toBeVisible();
     await setupWizard.getByRole("button", { name: "Back", exact: true }).click();
     await page.getByRole("button", { name: "Skip", exact: true }).click();
 
     const drawer = page.locator(".mari-chat-settings-drawer");
     await expect(drawer).toBeVisible();
     // #9244: the profile field opens the shared picker window instead of a native select.
-    const settingsProfileField = drawer.getByRole("button", { name: "Profile", exact: true });
+    const settingsProfileField = drawer.getByRole("button", { name: /^Profile(?::|$)/u });
     await expect(settingsProfileField).toHaveAttribute("title", "Apply a settings profile to this chat");
     await expect(settingsProfileField).toHaveText("Custom settings profile");
     await settingsProfileField.click();
@@ -4188,7 +4188,7 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
     await expect(connectionPicker).toBeHidden();
     await roleplayWizard.getByRole("button", { name: "Next", exact: true }).click();
     await expect(roleplayWizard.getByRole("heading", { name: "Pick a Preset", exact: true })).toBeVisible();
-    const presetSelect = roleplayWizard.getByRole("button", { name: "Preset", exact: true });
+    const presetSelect = roleplayWizard.getByRole("button", { name: /^Preset(?::|$)/u });
     await presetSelect.click();
     // The preset field opens the shared picker window (#9076), held to the same legibility rules.
     const presetListbox = page.getByRole("dialog", { name: "Preset", exact: true });
@@ -14983,7 +14983,7 @@ test("Chub NSFW search uses filtered totals and spaced pagination", async ({ pag
     .click();
   const library = page.locator('[data-component="BotBrowserView"]');
   await expect(library.getByText("96 cards from ChubAI", { exact: true })).toBeVisible();
-  const pageSelector = library.getByRole("combobox", { name: "Page", exact: true });
+  const pageSelector = library.getByRole("combobox", { name: /^Page(?::|$)/u });
   await expect(pageSelector).toHaveAttribute("data-value", "1");
   await chooseOption(page, pageSelector, "2");
   await expect(pageSelector).toHaveAttribute("data-value", "2");
@@ -19655,11 +19655,7 @@ test("selected Lorebook entries mirror safe edits and choose a move destination 
     await moveButton.click();
     const moveDialog = page.getByRole("dialog", { name: "Move Lorebook Entries", exact: true });
     await expect(moveDialog).toBeVisible();
-    await chooseOption(
-      page,
-      moveDialog.getByRole("combobox", { name: "Destination lorebook", exact: true }),
-      targetName,
-    );
+    await chooseOption(page, moveDialog.getByRole("combobox", { name: /^Destination lorebook(?::|$)/u }), targetName);
     await moveDialog.getByRole("button", { name: "Move entries", exact: true }).click();
     await expect(moveDialog).toBeHidden();
     await expect

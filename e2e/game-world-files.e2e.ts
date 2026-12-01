@@ -224,7 +224,7 @@ test("a world from the library comes into a new game's setup with its kit, hand 
       await wizard.getByRole("button", { name: "Next", exact: true }).click();
       await expect(heading).not.toHaveText(previous);
     }
-    const picker = wizard.getByRole("combobox", { name: "Your worlds", exact: true });
+    const picker = wizard.getByRole("combobox", { name: /^Your worlds(?::|$)/u });
     expect(await pickerLabels(page, picker)).toContain("Library Riverlands (High fantasy)");
     await chooseOption(page, picker, "Library Riverlands (High fantasy)");
     await expect(wizard.getByText("Imported the world Library Riverlands with its setting kit.")).toBeVisible();

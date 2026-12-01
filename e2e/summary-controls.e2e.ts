@@ -426,7 +426,7 @@ test("Chat Summary range fields fit long message numbers in a quiet box", async 
     await page.screenshot({ path: info.outputPath("summary-range-fields.png") });
     // Escape dismisses the template choices without closing the surrounding settings window.
     // The shared Select (#9468): a combobox trigger whose picker window is titled by its label.
-    const template = panel.getByRole("combobox", { name: "Summary prompt template", exact: true });
+    const template = panel.getByRole("combobox", { name: /^Summary prompt template(?::|$)/u });
     await expect(template).toHaveText(/Built-in default/u);
     await template.click();
     const choices = page.getByRole("dialog", { name: "Summary prompt template", exact: true });

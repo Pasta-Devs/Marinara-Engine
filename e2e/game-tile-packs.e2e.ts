@@ -55,7 +55,7 @@ test("a tile pack is imported, chosen for its family, drawn on the overworld, ex
     // Chosen for fantasy.
     await chooseOption(
       page,
-      page.getByRole("combobox", { name: "Tiles for Fantasy", exact: true }),
+      page.getByRole("combobox", { name: /^Tiles for Fantasy(?::|$)/u }),
       "Night meadows (version 1)",
     );
     await expect

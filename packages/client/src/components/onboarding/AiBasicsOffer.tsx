@@ -51,8 +51,18 @@ export function AiBasicsOffer({
     )
       return;
     if (!tipsEnabled || walkthroughDue || slotTaken) return;
-    if (!claimFirstRunSlot("ai-basics-offer")) return;
-    setOpen(true);
+    if (claimFirstRunSlot("ai-basics-offer")) {
+      setOpen(true);
+      return;
+    }
+    // Busy then (a menu, popover or window open): it tries again a little later instead of never asking, as the
+    // chat settings tip does.
+    const timer = window.setInterval(() => {
+      if (!claimFirstRunSlot("ai-basics-offer")) return;
+      window.clearInterval(timer);
+      setOpen(true);
+    }, 2500);
+    return () => window.clearInterval(timer);
   }, [
     answeredElsewhere,
     hasCompletedOnboarding,

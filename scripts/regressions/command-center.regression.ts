@@ -2852,6 +2852,25 @@ assert.ok(!("mariDetailId" in mariSession));
     OMNIBAR_SETTINGS_TOGGLE_BINDINGS[boundId].set = originalSet;
   }
 
+  // A setting with a hand-built toggle row shows once. Reduce motion is one switch listed under Effects and
+  // Accessibility: one row that flips, with the Accessibility crumb and both entries' search words.
+  const reduceMotionRows = controlResults.filter((row) => row.title === "Reduce motion");
+  assert.deepEqual(
+    reduceMotionRows.map((row) => row.id),
+    ["control:reduceAmbientEffects"],
+    "Reduce motion is one omnibar row",
+  );
+  assert.equal(reduceMotionRows[0]?.control?.type, "toggle");
+  assert.match(String(reduceMotionRows[0]?.description), /Accessibility/u);
+  assert.ok(reduceMotionRows[0]?.aliases?.includes("particles"), "the Effects entry's words find it");
+  assert.ok(reduceMotionRows[0]?.aliases?.includes("vestibular"), "the Accessibility entry's words find it");
+  for (const controlId of ["music-player", "speech-to-text", "show-token-usage"]) {
+    assert.ok(
+      !controlResults.some((row) => row.id.endsWith(`:${controlId}`)),
+      `${controlId} shows as its toggle row only`,
+    );
+  }
+
   const sectionRow = controlResults.find((row) => row.id === "settings-section-detail:application");
   assert.equal(sectionRow?.control, undefined, "a row with no bound controlId still just navigates");
 
@@ -4749,4 +4768,23 @@ console.info("Command Center regression checks passed.");
   );
   assert.equal(changesSomething({ id: "nav:settings", category: "navigation" }), false);
   assert.equal(changesSomething({ id: "chat:1", category: "chat" }), false);
+}
+
+// From ui/omnibar-question-shape: CA-4 / ST-10 / LX-15: Ask Professor Mari (the row, Ctrl+Enter) writes the question into the draft her omnibar
+// pane reads. The pane is her tab (embeddedTab), so both sides use the tab's key; a different key left her
+// composer empty and the send had nothing to send.
+{
+  const { readFileSync } = await import("node:fs");
+  const { PROFESSOR_MARI_TAB_DRAFT_KEY } = await import("../../packages/client/src/lib/mari-composer-draft.js");
+  const src = (path: string) => readFileSync(new URL(`../../packages/client/src/${path}`, import.meta.url), "utf8");
+  const omnibar = src("components/layout/GlobalOmnibar.tsx");
+  const pane = src("components/layout/omnibar/OmnibarMariPane.tsx");
+  const chat = src("components/chat/HomeProfessorMariChat.tsx");
+  assert.ok(/\bembeddedTab\b/.test(pane), "the omnibar's Mari pane is her tab");
+  assert.ok(chat.includes("embeddedTab ? PROFESSOR_MARI_TAB_DRAFT_KEY"), "her tab reads the tab draft");
+  assert.ok(
+    !/setInputDraft\((?!PROFESSOR_MARI_TAB_DRAFT_KEY)/.test(omnibar),
+    "every omnibar handoff writes the tab draft",
+  );
+  assert.equal(PROFESSOR_MARI_TAB_DRAFT_KEY, "__home_professor_mari__:tab");
 }

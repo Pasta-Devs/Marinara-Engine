@@ -131,7 +131,7 @@ test("starting gear is taken into the bag on the player's word, with its choices
     await dialog.getByRole("radio", { name: /^A hand axe( \d+)?$/ }).check();
     await dialog.getByRole("radio", { name: /^A second weapon( \d+)?$/ }).check();
     await expect(take).toBeDisabled();
-    const pick = dialog.getByRole("combobox", { name: "Pick one", exact: true });
+    const pick = dialog.getByRole("combobox", { name: /^Pick one(?::|$)/u });
     await chooseOption(page, pick, "Boar spear");
     // Another option's lists are its own: switching away and back clears the pick.
     await dialog.getByRole("radio", { name: /^A leather coat( \d+)?$/ }).check();

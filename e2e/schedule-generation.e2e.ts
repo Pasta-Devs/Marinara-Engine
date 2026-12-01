@@ -181,7 +181,7 @@ for (const theme of ["dark", "light"] as const) {
       await dialog.getByRole("textbox", { name: "Monday activity", exact: true }).fill("Unsaved routine");
       await chooseOption(
         page,
-        dialog.getByRole("combobox", { name: "Weekly generation", exact: true }),
+        dialog.getByRole("combobox", { name: /^Weekly generation(?::|$)/u }),
         "One request per day",
       );
       calls = [];
@@ -242,7 +242,7 @@ for (const theme of ["dark", "light"] as const) {
       await dialog.getByText("Schedule AI", { exact: true }).click();
       await chooseOption(
         page,
-        dialog.getByRole("combobox", { name: "Weekly generation", exact: true }),
+        dialog.getByRole("combobox", { name: /^Weekly generation(?::|$)/u }),
         "One request per day",
       );
       calls = [];

@@ -75,7 +75,7 @@ test("personas share the existing voice selector and assignment shape", async ({
     const rowSaved = page.waitForRequest((r) => r.method() === "PUT" && r.url().endsWith("/api/tts/config"));
     await addVoice.click();
     await rowSaved;
-    await card.getByRole("combobox", { name: "Select character or persona", exact: true }).click();
+    await card.getByRole("combobox", { name: /^Select character or persona(?::|$)/u }).click();
     const choices = page.getByRole("dialog", { name: "Select character or persona", exact: true });
     await expect(choices.locator(`[data-pick-row][title="${name}"]`)).toBeVisible();
     await choices.locator(`[data-pick-row][title="${name} (Persona)"]`).click();

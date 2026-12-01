@@ -74,7 +74,7 @@ async function chooseClassicForNextBattle(page: Page, testInfo: TestInfo) {
   await section.locator('[role="button"][aria-expanded]').click();
   await chooseOption(
     page,
-    section.getByRole("combobox", { name: "Battle system", exact: true }),
+    section.getByRole("combobox", { name: /^Battle system(?::|$)/u }),
     "Turn-Based — cinematic menu battles",
   );
   await page.getByRole("button", { name: "Close chat settings", exact: true }).click();

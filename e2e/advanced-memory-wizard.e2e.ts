@@ -168,7 +168,7 @@ test("Roleplay wizard reuses automatic memory settings without downloaded agents
     const next = wizard.getByRole("button", { name: "Next", exact: true });
     await next.click();
     await expect(wizard.getByRole("heading", { name: "Pick a Preset", exact: true })).toBeVisible();
-    await chooseCharacter(page, wizard.getByRole("button", { name: "Preset", exact: true }), "Preset", "None");
+    await chooseCharacter(page, wizard.getByRole("button", { name: /^Preset(?::|$)/u }), "Preset", "None");
     await next.click();
     await expect(wizard.getByRole("heading", { name: "Persona & Characters", exact: true })).toBeVisible();
     await next.click();

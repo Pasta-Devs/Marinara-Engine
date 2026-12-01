@@ -100,20 +100,20 @@ test("each party member carries their own bag, and stacks are given between them
 
     // Escape in the open picker closes only the picker: the give and the inventory stay.
     await page.getByRole("button", { name: "Give Rope to someone", exact: true }).click();
-    await page.getByRole("combobox", { name: "Give to", exact: true }).click();
+    await page.getByRole("combobox", { name: /^Give to(?::|$)/u }).click();
     const bagPicker = page.getByRole("dialog", { name: "Give to", exact: true });
     await expect(bagPicker).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(bagPicker).toHaveCount(0);
-    await expect(page.getByRole("combobox", { name: "Give to", exact: true })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: /^Give to(?::|$)/u })).toBeVisible();
     await expect(inventory).toBeVisible();
-    await page.getByRole("combobox", { name: "Give to", exact: true }).focus();
+    await page.getByRole("combobox", { name: /^Give to(?::|$)/u }).focus();
     await page.keyboard.press("Escape");
     await expect(page.getByLabel("Give to")).toHaveCount(0);
 
     // Give two of the three ropes to Bram.
     await page.getByRole("button", { name: "Give Rope to someone", exact: true }).click();
-    await chooseOption(page, page.getByRole("combobox", { name: "Give to", exact: true }), "Bram");
+    await chooseOption(page, page.getByRole("combobox", { name: /^Give to(?::|$)/u }), "Bram");
     await page.getByLabel("How many to give (1 to 3)").fill("2");
     await page.screenshot({ path: testInfo.outputPath("inventory-give.png") });
     await page.getByRole("button", { name: "Give", exact: true }).click();

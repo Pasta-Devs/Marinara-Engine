@@ -20,7 +20,7 @@ import type { ThemeSettings } from "@marinara-engine/shared";
 const SHADOW_CSS = `
 :host { all: initial; }
 .wrap {
-  display: flex; justify-content: center; padding: 0 12px calc(12px + env(safe-area-inset-bottom));
+  display: flex; justify-content: center; padding: 0 12px calc(12px + var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
   pointer-events: none; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 .bar {

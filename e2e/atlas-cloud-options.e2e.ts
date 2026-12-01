@@ -85,7 +85,7 @@ for (const theme of ["light", "dark"] as const) {
       };
       // Choices 1 and "1" share a label, so pick by row: row 0 is the model default, then one row per choice.
       const pickShotType = async (row: number) => {
-        await editor.getByRole("combobox", { name: "shot_type", exact: true }).click();
+        await editor.getByRole("combobox", { name: /^shot_type(?::|$)/u }).click();
         const picker = page.getByRole("dialog", { name: "shot_type", exact: true });
         await picker.locator("[data-pick-row]").nth(row).click();
         await expect(picker).toHaveCount(0);
@@ -95,7 +95,7 @@ for (const theme of ["light", "dark"] as const) {
       await pickShotType(2);
       await save();
       await expect.poll(storedOptions).toEqual({ "vendor/first": { prototype: "cinematic", shot_type: "1" } });
-      await editor.getByRole("combobox", { name: "shot_type", exact: true }).scrollIntoViewIfNeeded();
+      await editor.getByRole("combobox", { name: /^shot_type(?::|$)/u }).scrollIntoViewIfNeeded();
       await page.screenshot({ path: testInfo.outputPath(`atlas-options-${theme}.png`) });
       // #8456 replaced the free-text model field with the picker's search, where Enter uses a typed ID.
       const modelSearch = editor.getByRole("searchbox", { name: "Search models or type a model ID", exact: true });

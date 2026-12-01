@@ -99,8 +99,9 @@ assert.match(
 );
 assert.equal(
   appShellSource.match(/MOBILE_SHELL_PANEL_X_CLASS,/gu)?.length,
-  5,
-  "Both backdrops and the detail, tracker and chats/settings sheets must keep out of the side insets",
+  // Professor Mari's page stays mounted beside the detail sheet (747eef29d), so it carries the class too.
+  6,
+  "Both backdrops and the detail, Professor Mari, tracker and chats/settings sheets must keep out of the side insets",
 );
 assert.doesNotMatch(
   appShellSource,

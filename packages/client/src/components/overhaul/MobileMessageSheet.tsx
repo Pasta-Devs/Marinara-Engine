@@ -38,7 +38,28 @@ const MOVE_TOLERANCE_PX = 10;
  * Spread the returned handlers on the message's root element. The click that follows a finger
  * hold is swallowed so it does not also run the tap handler; a right-click or a key has no such click.
  */
+/** One hidden hint every held message points at (aria-describedby), so VoiceOver and TalkBack say how to reach the
+ * actions on older messages too, not only on the newest reply with its ⋯ button (QC panel, a11y leftover). */
+const MESSAGE_HOLD_HINT_ID = "mari-message-hold-hint";
+
+function useMessageHoldHint(enabled: boolean) {
+  const { t } = useUiTranslation();
+  const text = t("chat.message.holdHint");
+  useEffect(() => {
+    if (!enabled || typeof document === "undefined") return;
+    let hint = document.getElementById(MESSAGE_HOLD_HINT_ID);
+    if (!hint) {
+      hint = document.createElement("span");
+      hint.id = MESSAGE_HOLD_HINT_ID;
+      hint.hidden = true;
+      document.body.appendChild(hint);
+    }
+    hint.textContent = text;
+  }, [enabled, text]);
+}
+
 export function useLongPress(onLongPress: () => void, enabled: boolean) {
+  useMessageHoldHint(enabled);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const fired = useRef(false);
@@ -66,6 +87,7 @@ export function useLongPress(onLongPress: () => void, enabled: boolean) {
     // A named stop (aria-label at the call site, "Message from …"), not an unnamed generic div (QC Nov 22 K19).
     role: "group",
     "aria-keyshortcuts": "Enter Space Shift+F10",
+    "aria-describedby": MESSAGE_HOLD_HINT_ID,
     onKeyDown: (event: React.KeyboardEvent) => {
       if ((event.key !== "Enter" && event.key !== " ") || event.target !== event.currentTarget) return;
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;

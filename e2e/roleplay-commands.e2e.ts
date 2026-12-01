@@ -1258,7 +1258,7 @@ test("Roleplay command settings stay interactive during slow saves and preserve 
     for (const label of ["Documents", "Personal Notes", "Rolls", "Personal Notes", "Personal Notes"]) {
       await toggle(label);
     }
-    const audience = commands.getByRole("combobox", { name: "Who can create documents", exact: true });
+    const audience = commands.getByRole("combobox", { name: /^Who can create documents(?::|$)/u });
     await expect(audience).toHaveAttribute("data-value", "all");
     await chooseOption(page, audience, "Narrator");
     await expect(audience).toHaveAccessibleDescription("Choose a Narrator character below to allow this command.");
@@ -1303,7 +1303,7 @@ test("Roleplay command settings stay interactive during slow saves and preserve 
       await toggle("Personal Notes");
       await expect.poll(() => failedSaves).toBe(1);
       await toggle("Documents");
-      await chooseOption(page, commands.getByRole("combobox", { name: "Who can roll dice", exact: true }), "Narrator");
+      await chooseOption(page, commands.getByRole("combobox", { name: /^Who can roll dice(?::|$)/u }), "Narrator");
     } finally {
       releaseFailure();
     }
@@ -1437,7 +1437,7 @@ test("Roleplay commands default off, scope private notes, and follow swipes and 
       .locator("label")
       .filter({ hasText: /^Rolls$/u })
       .click();
-    const rollAudience = commands.getByRole("combobox", { name: "Who can roll dice", exact: true });
+    const rollAudience = commands.getByRole("combobox", { name: /^Who can roll dice(?::|$)/u });
     await expect(rollAudience).toHaveAttribute("data-value", "all");
     await chooseOption(page, rollAudience, "Narrator");
     await expect
@@ -2389,7 +2389,7 @@ test("Roleplay commands require attached agents, enforce combat audience, and fo
     );
     await expect(commands.getByRole("switch", { name: /^Combat\b/u })).toBeChecked();
     await expect(commands.getByRole("switch", { name: /^Illustrations\b/u })).toBeChecked();
-    const combatAudience = commands.getByRole("combobox", { name: "Who can start combat", exact: true });
+    const combatAudience = commands.getByRole("combobox", { name: /^Who can start combat(?::|$)/u });
     await chooseOption(page, combatAudience, "Narrator");
     for (const theme of ["dark", "light"] as const) {
       await page.evaluate(async (theme) => {

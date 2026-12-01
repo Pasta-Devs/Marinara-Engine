@@ -158,7 +158,7 @@ for (const theme of ["dark", "light"] as const) {
     try {
       await prepare(page, theme, { rightPanelOpen: true, rightPanel: "settings", settingsTab: "addons" });
       await page.goto("/");
-      const limit = page.getByLabel("Previous revisions to keep", { exact: true });
+      const limit = page.getByLabel(/^Previous revisions to keep(?::|$)/u);
       await expect(limit).toHaveAttribute("data-value", "10");
       await limit.click();
       const limitRows = page
@@ -208,7 +208,7 @@ for (const theme of ["dark", "light"] as const) {
     });
     await prepare(page, theme, { rightPanelOpen: true, rightPanel: "settings", settingsTab: "addons" });
     await page.goto("/");
-    const limit = page.getByLabel("Previous revisions to keep", { exact: true });
+    const limit = page.getByLabel(/^Previous revisions to keep(?::|$)/u);
     await expect(limit).toHaveAttribute("data-value", "3");
     await chooseOption(page, limit, "5");
     await expect(page.getByText("Remove older extension revisions?", { exact: true })).toBeVisible();

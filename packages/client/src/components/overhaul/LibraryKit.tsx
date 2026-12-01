@@ -20,6 +20,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
   type ReactNode,
   type TouchEvent,
@@ -219,18 +220,39 @@ export function KitMoreButton({
 /** Open layers that take Escape before select mode does: windows, confirms and menus. */
 const SELECTION_ESCAPE_LAYERS = '[role="dialog"], [role="alertdialog"], [role="menu"], [aria-modal="true"]';
 
+/** Pure: the ids from `anchor` to `id` in the shown order, both included (one id when either is not shown). */
+export function selectionRange(order: readonly string[], anchor: string | null, id: string): string[] {
+  const from = anchor === null ? -1 : order.indexOf(anchor);
+  const to = order.indexOf(id);
+  if (from < 0 || to < 0) return [id];
+  return order.slice(Math.min(from, to), Math.max(from, to) + 1);
+}
+
 export function useKitSelection(visibleIds: string[]) {
   const [on, setOn] = useState(false);
   const [ids, setIds] = useState<Set<string>>(() => new Set());
+  // The last item picked on its own: Shift+click picks everything from it to the clicked one, as in a file list.
+  const anchorRef = useRef<string | null>(null);
+  const visibleRef = useRef(visibleIds);
+  visibleRef.current = visibleIds;
   const start = useCallback((first?: string) => {
     setOn(true);
     setIds(first ? new Set([first]) : new Set());
+    anchorRef.current = first ?? null;
   }, []);
   const stop = useCallback(() => {
     setOn(false);
     setIds(new Set());
+    anchorRef.current = null;
   }, []);
-  const toggle = useCallback((id: string) => {
+  /** `range` (Shift+click): adds every item between the last one picked and this one. */
+  const toggle = useCallback((id: string, range = false) => {
+    if (range && anchorRef.current !== null) {
+      const span = selectionRange(visibleRef.current, anchorRef.current, id);
+      setIds((prev) => new Set([...prev, ...span]));
+      return;
+    }
+    anchorRef.current = id;
     setIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -242,6 +264,21 @@ export function useKitSelection(visibleIds: string[]) {
   const toggleAll = useCallback(() => {
     setIds(allSelected ? new Set() : new Set(visibleIds));
   }, [allSelected, visibleIds]);
+  // Ctrl+A (⌘A) picks every item shown while selecting, unless the key is for a text field.
+  useEffect(() => {
+    if (!on) return;
+    const onSelectAll = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "a" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey)
+        return;
+      if (event.defaultPrevented || document.querySelector(SELECTION_ESCAPE_LAYERS)) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])")) return;
+      event.preventDefault();
+      setIds(new Set(visibleRef.current));
+    };
+    window.addEventListener("keydown", onSelectAll);
+    return () => window.removeEventListener("keydown", onSelectAll);
+  }, [on]);
   // Escape leaves selection, like the chat list, but only when nothing sits on top: the first Escape closes an open
   // menu or window and keeps the selection (QC p6-08). Whether one was open is read before the key reaches it, since
   // a menu that closes on Escape is already gone by the time the key bubbles up here.
@@ -278,6 +315,52 @@ export function useKitSelection(visibleIds: string[]) {
   };
 }
 export type KitSelection = ReturnType<typeof useKitSelection>;
+
+const GRID_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]);
+
+/**
+ * Arrow keys in a card grid (QC p6-10): from a card's name, ←/→ go to the card before or after (mirrored in
+ * right-to-left languages), ↑/↓ to the card above or below, Home/End to the first or last. Tab still goes
+ * through each card's controls as before.
+ */
+export function moveInCardGrid(event: ReactKeyboardEvent<HTMLElement>) {
+  if (!GRID_KEYS.has(event.key) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const from = event.target as HTMLElement;
+  if (!from.matches(".ov-card__name")) return;
+  const names = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(".ov-card__name")).filter(
+    (name) => !name.closest("[hidden]") && name.getClientRects().length > 0,
+  );
+  const index = names.indexOf(from);
+  if (index < 0) return;
+  let next: HTMLElement | undefined;
+  if (event.key === "Home") next = names[0];
+  else if (event.key === "End") next = names[names.length - 1];
+  else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+    const forward = (event.key === "ArrowRight") !== rtl;
+    next = names[index + (forward ? 1 : -1)];
+  } else {
+    // The nearest card in the next row up or down, by where the cards sit on screen.
+    const here = from.closest(".ov-card")!.getBoundingClientRect();
+    const centre = here.left + here.width / 2;
+    const down = event.key === "ArrowDown";
+    let best: { name: HTMLElement; rowGap: number; offset: number } | null = null;
+    for (const name of names) {
+      const rect = name.closest(".ov-card")!.getBoundingClientRect();
+      const rowGap = down ? rect.top - here.top : here.top - rect.top;
+      if (rowGap < here.height / 2) continue;
+      const offset = Math.abs(rect.left + rect.width / 2 - centre);
+      if (!best || rowGap < best.rowGap - 1 || (Math.abs(rowGap - best.rowGap) <= 1 && offset < best.offset)) {
+        best = { name, rowGap, offset };
+      }
+    }
+    next = best?.name;
+  }
+  event.preventDefault();
+  if (!next || next === from) return;
+  next.focus();
+  next.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
 
 export function KitCheck({ checked, label }: { checked: boolean; label: string }) {
   return (
@@ -1199,22 +1282,25 @@ export function bulkTagsAction(
       key: "tags",
       label: "Tags",
       icon: <Tag size={14} aria-hidden="true" />,
-      submenu: [newTag, ...tags.map((tag): KitAction => {
-        const have = selectedTags.filter((own) => hasTag(own, tag)).length;
-        const all = selectedTags.length > 0 && have === selectedTags.length;
-        return {
-          key: `tag:${tag}`,
-          label: `#${tag}`,
-          icon: all ? (
-            <CheckSquare size={14} aria-hidden="true" />
-          ) : have ? (
-            <MinusSquare size={14} aria-hidden="true" />
-          ) : (
-            <Square size={14} aria-hidden="true" />
-          ),
-          onSelect: () => onToggle(tag, !all),
-        };
-      })],
+      submenu: [
+        newTag,
+        ...tags.map((tag): KitAction => {
+          const have = selectedTags.filter((own) => hasTag(own, tag)).length;
+          const all = selectedTags.length > 0 && have === selectedTags.length;
+          return {
+            key: `tag:${tag}`,
+            label: `#${tag}`,
+            icon: all ? (
+              <CheckSquare size={14} aria-hidden="true" />
+            ) : have ? (
+              <MinusSquare size={14} aria-hidden="true" />
+            ) : (
+              <Square size={14} aria-hidden="true" />
+            ),
+            onSelect: () => onToggle(tag, !all),
+          };
+        }),
+      ],
     },
   ];
 }

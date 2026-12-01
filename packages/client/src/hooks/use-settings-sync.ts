@@ -169,6 +169,12 @@ function writeLocalUpdatedAt(updatedAt: number): void {
   }
 }
 
+/** After a rewrite lands: a change made meanwhile has a newer local stamp, which must stay. */
+function keepNewerLocalUpdatedAt(updatedAt: number): void {
+  const local = readLocalUpdatedAt();
+  if (local === null || local < updatedAt) writeLocalUpdatedAt(updatedAt);
+}
+
 function hasLocalPersistedUiState(): boolean {
   return window.localStorage.getItem(LOCAL_SETTINGS_KEY) !== null;
 }
@@ -480,10 +486,12 @@ export function useSettingsSync() {
                 // rewrite the merged complete profile with a real timestamp.
                 useUIStore.setState(mergeUndatedSyncedSettings(localSettings, parsed.settings));
                 lastPushed = serialize();
+                // The server copy is applied: a change made while the rewrite below is on its way is the user's.
+                ready = true;
                 const rewriteUpdatedAt = Date.now();
                 try {
                   await putServerSettingsValue(buildServerSettingsValue(syncedPayload(), rewriteUpdatedAt));
-                  writeLocalUpdatedAt(rewriteUpdatedAt);
+                  keepNewerLocalUpdatedAt(rewriteUpdatedAt);
                 } catch {
                   // Best-effort recovery. The in-memory merge still protects
                   // server-present preferences for this session.
@@ -500,12 +508,15 @@ export function useSettingsSync() {
                 });
                 lastPushed = serialize();
                 if (serverUpdatedAt !== null) writeLocalUpdatedAt(serverUpdatedAt);
+                // The server copy is applied: a change made while the rewrite below is on its way is the user's,
+                // so it is timestamped and pushed after it instead of being dropped.
+                ready = true;
                 if (hadLocalOnlySettings || hadMissingSyncedSettings || staleSyncedShape) {
                   try {
                     const rewriteUpdatedAt =
                       hadMissingSyncedSettings || staleSyncedShape ? Date.now() : (serverUpdatedAt ?? Date.now());
                     await putServerSettingsValue(buildServerSettingsValue(syncedPayload(), rewriteUpdatedAt));
-                    writeLocalUpdatedAt(rewriteUpdatedAt);
+                    keepNewerLocalUpdatedAt(rewriteUpdatedAt);
                   } catch {
                     // Rewriting legacy/incomplete blobs is best-effort. This
                     // browser still ignores removed keys and retains local

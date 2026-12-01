@@ -9,9 +9,9 @@ process.env.LOG_LEVEL = "silent";
 process.env.DISABLE_REQUEST_LOGGING = "true";
 process.env.AUTO_CREATE_DEFAULT_CONNECTION = "false";
 
-const shared = await import("../../packages/shared/src/utils/import-tags.js");
-const { buildApp } = await import("../../packages/server/src/app.js");
-const { closeDB } = await import("../../packages/server/src/db/connection.js");
+const shared = await import("../../../packages/shared/src/utils/import-tags.js");
+const { buildApp } = await import("../../../packages/server/src/app.js");
+const { closeDB } = await import("../../../packages/server/src/db/connection.js");
 
 // The helpers: both tags by default, either one alone, no duplicates in any letter case.
 assert.deepEqual(shared.importTagsFor("st"), ["Imported", "ST"]);

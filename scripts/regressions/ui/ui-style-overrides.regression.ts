@@ -342,11 +342,14 @@ assert.notEqual(serializeUiStyleOverride({ shadow: "soft" }), serializeUiStyleOv
   assert.equal(hexAlpha(gradientStopsFromColor("#ffd93d80")![1]), hexAlpha("#ffd93d80"), "the shade keeps the opacity");
 }
 
-// The persist migrate (v104 -> v105) leaves a Background Color the part cannot hold, so App.tsx still paints it.
+// The persist migrate (v104 -> v105) does not fold Background Color into the Whole app part in the overhaul
+// (it stays its own per-scheme setting), so App.tsx still paints it. Since the theme security audit
+// (da400cbb4) a stored url() is not a safe paint and is dropped; a gradient stays.
 {
   const { UI_PERSISTENCE } = await import("../../../packages/client/src/lib/ui-persistence.js");
+  const keptBackground = "linear-gradient(#101010, #202020)";
   const stored = new Map([
-    [UI_PERSISTENCE.name, JSON.stringify({ state: { appBackgroundColor: "url(wall.png)" }, version: 104 })],
+    [UI_PERSISTENCE.name, JSON.stringify({ state: { appBackgroundColor: keptBackground }, version: 104 })],
   ]);
   Object.defineProperty(globalThis, "localStorage", {
     configurable: true,
@@ -357,31 +360,29 @@ assert.notEqual(serializeUiStyleOverride({ shadow: "soft" }), serializeUiStyleOv
     },
   });
   const { useUIStore } = await import("../../../packages/client/src/stores/ui.store.js");
-  assert.equal(useUIStore.getState().appBackgroundColor, "url(wall.png)", "the migrate keeps what it cannot fold");
+  assert.equal(useUIStore.getState().appBackgroundColor, keptBackground, "the migrate keeps the Background color");
   assert.equal(useUIStore.getState().uiStyleOverrides.app, undefined);
 
-  // Nothing else clears that leftover now, so each way of resetting or replacing the Whole app part does.
-  const legacy = { appBackgroundColor: "url(wall.png)" };
+  // Background color is its own setting in the overhaul: the UI Editor's Whole app background paints over it
+  // while set, and no UI Editor edit, reset or preset clears it.
   const { saveUiStyleOverride, resetUiStyleOverrides, saveUiStylePreset, applyUiStylePreset } =
     useUIStore.getState();
-  useUIStore.setState(legacy);
+  const kept = () => assert.equal(useUIStore.getState().appBackgroundColor, keptBackground);
   saveUiStyleOverride("app", { color: "#eeeeee" });
-  assert.equal(useUIStore.getState().appBackgroundColor, "url(wall.png)", "a Whole app edit without a background keeps it");
-  saveUiStyleOverride("app", null);
-  assert.equal(useUIStore.getState().appBackgroundColor, "", "resetting Whole app clears it");
-  useUIStore.setState(legacy);
+  kept();
   saveUiStyleOverride("app", { background: "#101010" });
-  assert.equal(useUIStore.getState().appBackgroundColor, "", "a Whole app background replaces it");
-  useUIStore.setState(legacy);
+  assert.equal(useUIStore.getState().uiStyleOverrides.app?.background, "#101010");
+  kept();
+  saveUiStyleOverride("app", null);
+  kept();
   saveUiStyleOverride("sidebar", null);
-  assert.equal(useUIStore.getState().appBackgroundColor, "url(wall.png)", "other parts leave it");
+  kept();
   resetUiStyleOverrides();
-  assert.equal(useUIStore.getState().appBackgroundColor, "", "Reset all clears it");
+  kept();
   saveUiStyleOverride("sidebar", { color: "#eeeeee" });
   saveUiStylePreset("Plain");
-  useUIStore.setState(legacy);
   applyUiStylePreset(useUIStore.getState().uiStylePresets[0]!.id);
-  assert.equal(useUIStore.getState().appBackgroundColor, "", "Apply preset clears it");
+  kept();
 }
 
 console.info("UI style override regressions passed.");

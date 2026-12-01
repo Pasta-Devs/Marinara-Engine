@@ -442,8 +442,9 @@ function buildConsole() {
 }
 
 /** Reload every source and the open selection from the server. */
-async function reloadEverything() {
-  await loadAllSources();
+/** `sourcesLoaded`: the four source lists were just fetched, so they are not asked for a second time. */
+async function reloadEverything({ sourcesLoaded = false } = {}) {
+  if (!sourcesLoaded) await loadAllSources();
   if (state.selectedPresetId) await loadPresetFull(state.selectedPresetId);
   for (const lbId of state.selectedLorebookIds) {
     await loadLorebookEntries(lbId);
@@ -524,10 +525,11 @@ export function mountPromptViewer(hostEl) {
   } else if (!state.isDirty && !kaioLoading) {
     // Back on the tab: pick up what changed elsewhere (a card edited in its own editor), and the sources of a chat
     // opened since.
+    // The sources are fetched once: the chat's prefill needs the fresh lists, and the reload reuses them.
     void (async () => {
       await loadAllSources();
       await prefillFromActiveChat();
-      await reloadEverything();
+      await reloadEverything({ sourcesLoaded: true });
     })();
   } else {
     renderAll();

@@ -16,7 +16,7 @@ Open **Library → Characters**. The page shows your characters as portrait card
 - The three size buttons make the cards small, medium or large.
 - **New folder** (the folder icon) and **Select** (the check icon) sit next to the page title.
 
-Click a card to open the character. Its **Chat** button starts a chat with that character. With many characters, click **Load more** at the bottom.
+Click a card to open the character. Its **Chat** button starts a chat with that character. With many characters, click **Load more** at the bottom. With the keyboard, the arrow keys move between the cards' names (<kbd>Home</kbd> and <kbd>End</kbd> go to the first and last), and <kbd>Enter</kbd> opens the card.
 
 ### A card's actions
 
@@ -45,7 +45,7 @@ Click a folder's name to fold or unfold it. The number next to the name is how m
 ### Export or delete many characters
 
 1. Click **Select** next to the page title. A check box appears on each card.
-2. Click the cards you want. A bar at the bottom shows how many are selected, with **Select all**.
+2. Click the cards you want. A bar at the bottom shows how many are selected, with **Select all**. <kbd>Shift</kbd>+click picks every card from the last one you clicked to this one, and <kbd>Ctrl</kbd>+<kbd>A</kbd> (<kbd>⌘</kbd>+<kbd>A</kbd> on a Mac) picks every card shown.
 3. Choose **Move to folder**, **Tags**, **Export** or **Delete** in the bar.
 
 **Tags** in the bar lists every tag in your library: picking one puts it on every selected character, or takes it off when they all have it already. **New tag…** at the top adds a tag you type to all of them. A name that matches an existing tag in other letter case uses the existing tag.

@@ -128,7 +128,7 @@ for (const theme of ["dark", "light"] as const) {
         // #8456 renamed the name field and lists the models inline.
         await expect(page.getByPlaceholder("Model name", { exact: true })).toHaveValue(`${model.id} ${theme} fixture`);
         await pickModel(model.id);
-        const resolution = page.getByRole("combobox", { name: "Resolution", exact: true });
+        const resolution = page.getByRole("combobox", { name: /^Resolution(?::|$)/u });
         if (!(await resolution.count())) await page.getByRole("button", { name: /OpenRouter Video setup/ }).click();
         await expect(resolution).toHaveAttribute("data-value", model.resolution);
         expect(await pickerLabels(page, resolution)).toEqual(model.resolutions);

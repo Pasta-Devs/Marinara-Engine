@@ -9,6 +9,16 @@ const settingsSyncSource = readFileSync(
 );
 assert.match(
   settingsSyncSource,
-  /hadMissingSyncedSettings[\s\S]*pickSyncedSettings\(useUIStore\.getState\(\)\)/u,
+  /hadMissingSyncedSettings[\s\S]*putServerSettingsValue\(buildServerSettingsValue\(syncedPayload\(\), rewriteUpdatedAt\)\)/u,
   "Incomplete server settings blobs must be rewritten with newly synced preferences",
+);
+// syncedPayload() is pickSyncedSettings(useUIStore.getState()) with the shared look kept in place.
+assert.match(
+  settingsSyncSource,
+  /function syncedPayload\(state = useUIStore\.getState\(\)\)[\s\S]*?pickSyncedSettings\(state\)/u,
+);
+// A setting changed while the rewrite is on its way is timestamped and pushed, not dropped.
+assert.match(
+  settingsSyncSource,
+  /ready = true;\s*if \(hadLocalOnlySettings \|\| hadMissingSyncedSettings \|\| staleSyncedShape\) \{[\s\S]*?keepNewerLocalUpdatedAt\(rewriteUpdatedAt\)/u,
 );

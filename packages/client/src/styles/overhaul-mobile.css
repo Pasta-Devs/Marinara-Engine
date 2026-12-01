@@ -480,7 +480,7 @@
   flex: none;
   align-items: center;
   gap: 0.625rem;
-  padding: 0.5rem 0.875rem calc(max(env(safe-area-inset-bottom), 0.75rem) + 0.5rem);
+  padding: 0.5rem 0.875rem calc(max(var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)), 0.75rem) + 0.5rem);
 }
 .ovm-round {
   display: grid;
@@ -586,7 +586,7 @@
   max-height: 82dvh;
   overflow-y: auto;
   /* Compact (Nov 15): the menu grew tall, so the bottom keeps only the home-indicator inset. */
-  padding: 0.375rem 0.75rem max(env(safe-area-inset-bottom), 0.5rem);
+  padding: 0.375rem 0.75rem max(var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)), 0.5rem);
   border-top: 1px solid var(--ov-line);
   border-radius: 1.375rem 1.375rem 0 0;
   background: var(--ovm-raised);
@@ -1195,7 +1195,7 @@
   position: fixed;
   z-index: 45;
   right: 1rem;
-  bottom: calc(1rem + env(safe-area-inset-bottom));
+  bottom: calc(1rem + var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
   display: grid;
   width: 3rem;
   height: 3rem;
@@ -1380,7 +1380,7 @@
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom));
 }
 .ovm-trk-sheet__body > div,
 .ovm-trk-sheet [data-component="TrackerDataSidebar"] {
@@ -1497,14 +1497,14 @@
 @media (max-width: 599.98px) {
   :root[data-overhaul="mobile"] .mari-window.ov-cs:has([data-ovm-cs-view="quick"]) {
     top: auto !important;
-    bottom: calc(0.5rem + env(safe-area-inset-bottom)) !important;
+    bottom: calc(0.5rem + var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom))) !important;
     height: auto !important;
     max-height: 80dvh !important;
   }
   /* Its loading pane: the same bottom sheet, as tall as the quick page was last time (QC Nov 14 #1). */
   :root[data-overhaul="mobile"] .mari-window.ov-cs.ov-cs--placeholder {
     top: auto !important;
-    bottom: calc(0.5rem + env(safe-area-inset-bottom)) !important;
+    bottom: calc(0.5rem + var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom))) !important;
     height: var(--ovm-cs-sheet-h, min(32rem, 62dvh)) !important;
     max-height: 80dvh !important;
   }
@@ -2657,7 +2657,7 @@
   z-index: 90;
   top: auto;
   right: 0.75rem;
-  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  bottom: calc(0.75rem + var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
   left: 0.75rem;
   min-width: 0;
   padding: 0.375rem;
@@ -3173,7 +3173,7 @@
   order: 5;
   height: auto;
   gap: 0.5rem;
-  padding: 0.25rem 0.75rem calc(0.625rem + env(safe-area-inset-bottom, 0px));
+  padding: 0.25rem 0.75rem calc(0.625rem + var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
   border-bottom: 0;
 }
 .ovm-omni-field {
@@ -3315,7 +3315,7 @@
   inset: auto 0 0 0;
   width: auto;
   max-height: 88dvh;
-  padding: 0.25rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  padding: 0.25rem 1rem calc(1rem + var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
   border-width: 1px 0 0;
   border-radius: 1.25rem 1.25rem 0 0;
   background: var(--ovm-surface, var(--marinara-chat-chrome-panel-bg));
@@ -3388,7 +3388,7 @@
   height: min(40rem, 85dvh, calc(var(--mari-visual-viewport-height, 100dvh) - 1.5rem));
   max-height: 85dvh;
   padding-top: 0.5rem;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom));
   border-width: 1px 0 0;
   border-radius: 1.375rem 1.375rem 0 0;
   background: var(--ovm-raised);
@@ -4026,7 +4026,7 @@
   flex-shrink: 0;
   flex-direction: column;
   gap: 0.375rem;
-  padding: 0.625rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  padding: 0.625rem 1rem calc(0.75rem + var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
   border-top: 1px solid var(--ov-line);
   color: var(--ov-muted);
   font-size: 0.8125rem;
@@ -4110,7 +4110,7 @@
   font-size: 0.8125rem;
 }
 :root[data-overhaul="mobile"] .ov-peek__outline-foot {
-  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(0.75rem + var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
   font-size: 0.8125rem;
 }
 :root[data-overhaul="mobile"] .ov-peek__outline-foot .ov-peek__link {
@@ -4318,7 +4318,7 @@
   height: auto;
   max-height: 88dvh;
   padding-top: 0.875rem;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom));
   border-width: 1px 0 0;
   border-radius: 1.375rem 1.375rem 0 0;
   background: var(--ovm-raised);
@@ -4929,7 +4929,7 @@
   height: 88dvh;
   max-height: 88dvh;
   padding-top: 0.875rem;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom));
   border-width: 1px 0 0;
   border-radius: 1.375rem 1.375rem 0 0;
   background: var(--ovm-raised);
@@ -5094,12 +5094,12 @@
 }
 /* Landscape phones: keep the top bar and composer clear of the notch. */
 :root[data-overhaul="mobile"] .ovm-topbar:not(#ovm-x) {
-  padding-left: max(0.375rem, env(safe-area-inset-left));
-  padding-right: max(0.375rem, env(safe-area-inset-right));
+  padding-left: max(0.375rem, var(--mari-safe-area-inset-left));
+  padding-right: max(0.375rem, var(--mari-safe-area-inset-right));
 }
 :root[data-overhaul="mobile"] .mari-chat-input-box {
-  margin-left: env(safe-area-inset-left);
-  margin-right: env(safe-area-inset-right);
+  margin-left: var(--mari-safe-area-inset-left);
+  margin-right: var(--mari-safe-area-inset-right);
 }
 
 /* An account page on phones brings the shared editor header; the drill head stays out. */
@@ -5459,7 +5459,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.25rem;
   margin: 0 0.75rem;
-  padding: 0.375rem 0 max(0.5rem, env(safe-area-inset-bottom));
+  padding: 0.375rem 0 max(0.5rem, var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
   border-top: 1px solid var(--ov-line);
 }
 
@@ -6186,7 +6186,7 @@
    drill rows behind them, not 13px from it (QC panel 9, p9-36). */
 @media (max-width: 639px) {
   .mari-modal-panel [data-picker-list] {
-    padding: 0.25rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+    padding: 0.25rem 0.75rem calc(0.5rem + var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
   }
 }
 

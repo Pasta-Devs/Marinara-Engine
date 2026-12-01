@@ -813,7 +813,7 @@ test("Advanced Memory stays in Chat settings with confirmed knowledge, resumable
     await sceneLimit.scrollIntoViewIfNeeded();
     await captureThemes(page, info, "advanced-memory-scene-limit", settings);
 
-    await expect(settings.getByLabel("Narrator", { exact: true })).toHaveAttribute("data-value", "");
+    await expect(settings.getByLabel(/^Narrator(?::|$)/u)).toHaveAttribute("data-value", "");
     await expect(settings).toContainText("Moving context");
     const minimum = settings.getByLabel("Minimum messages per excerpt");
     const maximum = settings.getByLabel("Maximum messages per excerpt");
@@ -855,8 +855,8 @@ test("Advanced Memory stays in Chat settings with confirmed knowledge, resumable
     await expect(confirm).toBeDisabled();
     await expect(confirmation).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(confirmation.getByRole("combobox", { name: "Dottore", exact: true })).toBeFocused();
-    const dottore = confirmation.getByRole("combobox", { name: "Dottore", exact: true });
+    await expect(confirmation.getByRole("combobox", { name: /^Dottore(?::|$)/u })).toBeFocused();
+    const dottore = confirmation.getByRole("combobox", { name: /^Dottore(?::|$)/u });
     await chooseOption(page, dottore, "From the beginning of eligible history");
     await expect(confirmation).toContainText("Showing messages 55–104");
     // Dottore has no knowledge start yet, so there is no "keep" row: the beginning plus this page's 50 messages.
@@ -977,17 +977,17 @@ test("Advanced Memory stays in Chat settings with confirmed knowledge, resumable
     const progressWidth = await progress.evaluate((element) => element.getBoundingClientRect().width);
     expect(Math.abs(toggleWidth - progressWidth)).toBeLessThan(2);
     await settings.getByRole("button", { name: "Review character knowledge", exact: true }).click();
-    await expect(confirmation.getByRole("combobox", { name: "Dottore", exact: true })).toHaveAttribute(
+    await expect(confirmation.getByRole("combobox", { name: /^Dottore(?::|$)/u })).toHaveAttribute(
       "data-value",
       "historical-2",
     );
-    await expect(confirmation.getByRole("combobox", { name: "Narrator", exact: true })).toHaveAttribute(
+    await expect(confirmation.getByRole("combobox", { name: /^Narrator(?::|$)/u })).toHaveAttribute(
       "data-value",
       "historical-0",
     );
     await chooseOption(
       page,
-      confirmation.getByRole("combobox", { name: "Dottore", exact: true }),
+      confirmation.getByRole("combobox", { name: /^Dottore(?::|$)/u }),
       `#104 — ${lastMessage.content}`,
     );
     await confirm.click();

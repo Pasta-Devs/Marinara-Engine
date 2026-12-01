@@ -641,7 +641,7 @@ test("automatic button rows and columns resize, persist, and restore free positi
     await dragBubble(page, launcher, { x: 680, y: 220 });
     const free = await box(launcher);
     const settings = await openChatSettings(page);
-    const layout = settings.getByLabel("Chat button layout", { exact: true });
+    const layout = settings.getByLabel(/^Chat button layout(?::|$)/u);
     await chooseOption(page, layout, "Horizontal rows");
     await expect.poll(async () => (await savedWindowLayout(request, gameId))?.buttonLayout).toBe("horizontal");
     await closeChatSettings(page);
@@ -651,17 +651,14 @@ test("automatic button rows and columns resize, persist, and restore free positi
     await page.reload();
     await expect(launcher).toBeVisible();
     const reopened = await openChatSettings(page);
-    await expect(reopened.getByLabel("Chat button layout", { exact: true })).toHaveAttribute(
-      "data-value",
-      "horizontal",
-    );
-    await chooseOption(page, reopened.getByLabel("Chat button layout", { exact: true }), "Vertical columns");
+    await expect(reopened.getByLabel(/^Chat button layout(?::|$)/u)).toHaveAttribute("data-value", "horizontal");
+    await chooseOption(page, reopened.getByLabel(/^Chat button layout(?::|$)/u), "Vertical columns");
     await closeChatSettings(page);
     const vertical = await Promise.all([GAME_CONTROLS, SESSION, VOLUME].map((id) => box(bubble(page, id))));
     expect(new Set(vertical.map((rect) => rect.x)).size).toBe(1);
     await page.setViewportSize({ width: 1440, height: 900 });
     const finalSettings = await openChatSettings(page);
-    await chooseOption(page, finalSettings.getByLabel("Chat button layout", { exact: true }), "Free positioning");
+    await chooseOption(page, finalSettings.getByLabel(/^Chat button layout(?::|$)/u), "Free positioning");
     await closeChatSettings(page);
     await expect.poll(async () => (await box(launcher)).x).toBeCloseTo(free.x, 0);
     await expect.poll(async () => (await box(launcher)).y).toBeCloseTo(free.y, 0);

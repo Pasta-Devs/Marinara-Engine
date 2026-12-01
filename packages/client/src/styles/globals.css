@@ -9995,10 +9995,11 @@ html[data-mari-ios-webkit][data-mari-software-keyboard-open] .mari-window.ov-cs-
   text-decoration-color: currentColor;
 }
 
-/* Left-edge swipe back in the installed iPhone / iPad app (lib/edge-swipe-back.ts). */
+/* Left-edge swipe back in the installed iPhone / iPad app (lib/edge-swipe-back.ts). The swipe can close
+   the omnibar or Professor Mari, so the arrow sits just over that layer (and under the toaster). */
 .edge-back-arrow {
   position: fixed;
-  z-index: 2147483000;
+  z-index: calc(var(--mari-layer-omnibar) + 2);
   left: 0;
   display: grid;
   place-items: center;
