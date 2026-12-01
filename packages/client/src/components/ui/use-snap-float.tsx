@@ -355,12 +355,14 @@ export function useSnapFloat({
   /**
    * Runs one pointer gesture on `handle`; `onMove` returns the rectangle to draw, `onEnd` commits it. A gesture
    * that ends without a release that moved it (cancelled, capture lost, a click) calls `onCancel` instead.
+   * `releaseOnly`: a release with nothing drawn yet still counts, when `onMove` tells a click from a move itself.
    */
   const track = (
     event: PointerEvent<HTMLElement>,
     onMove: (move: globalThis.PointerEvent) => FloatRect | null,
     onEnd: (last: FloatRect) => void,
     onCancel?: () => void,
+    releaseOnly = false,
   ) => {
     const handle = event.currentTarget;
     const pointerId = event.pointerId;
@@ -390,9 +392,11 @@ export function useSnapFloat({
     };
     const end = (up: Event) => {
       if (up instanceof globalThis.PointerEvent && up.pointerId !== pointerId) return;
-      // Moves are coalesced per frame, so the release point can be past the last move: take it into account, also
-      // when nothing was drawn yet (a quick pull past the tear-off distance tears on the release, #10024).
-      const final = up.type === "pointerup" ? (onMove(up as globalThis.PointerEvent) ?? last) : null;
+      // Moves are coalesced per frame, so the release point can be past the last move: take it into account. The
+      // header's gesture also takes it when nothing was drawn yet (a quick pull past the tear-off distance tears on the
+      // release, #10024); a resize handle clicked without a move stays a click.
+      const final =
+        up.type === "pointerup" && (last || releaseOnly) ? (onMove(up as globalThis.PointerEvent) ?? last) : null;
       stop();
       if (final) onEnd(final);
       else onCancel?.();
@@ -585,6 +589,7 @@ export function useSnapFloat({
           });
         }
       },
+      true,
     );
     if (tearing) {
       // Let go before it tore, it springs back; once, whichever of the three ends this pointer's press (another
