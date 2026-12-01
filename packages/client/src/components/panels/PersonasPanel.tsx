@@ -49,6 +49,7 @@ import { LibraryToolbar } from "../ui/LibraryToolbar";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { PanelLoadMoreBar } from "./PanelLoadMoreBar";
 import { PanelVirtualList } from "./PanelVirtualList";
+import { usePanelListColumns } from "../layout/panel-layout";
 import { PanelListSkeleton } from "../ui/PanelStates";
 import {
   formatCardLibraryMeta,
@@ -120,6 +121,8 @@ function useTouchSafePersonaDragMode() {
 }
 
 export function PersonasPanel() {
+  // #10024: a wide floating window lays the rows out in columns.
+  const listColumns = usePanelListColumns();
   const manualOrder = useLibraryOrder("persona");
   const { active: manualOrderActive, orderItems: orderLibraryItems } = manualOrder;
   const folderDrag = useLibraryFolderDrag("persona");
@@ -834,6 +837,7 @@ export function PersonasPanel() {
                   </p>
                 ) : (
                   <PanelVirtualList
+                    columns={listColumns}
                     listKey={`personas:folder:${group.id}`}
                     count={renderableMemberIds.length}
                     getItemKey={(index) => renderableMemberIds[index]!}
@@ -1045,6 +1049,7 @@ export function PersonasPanel() {
       )}
 
       <PanelVirtualList
+        columns={listColumns}
         listKey="personas:root"
         count={visibleRootPersonas.length}
         getItemKey={(index) => visibleRootPersonas[index]!.id}

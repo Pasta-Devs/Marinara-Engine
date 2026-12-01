@@ -2208,7 +2208,13 @@ export function pickSyncedSettings(state: UIState) {
 export type PanelPresentation = "sidebar" | "float";
 
 /** The panels that can float (#10021, #10024). Connections and Agents follow later. */
-export const FLOAT_PANEL_IDS = ["settings", "presets"] as const satisfies readonly Panel[];
+export const FLOAT_PANEL_IDS = [
+  "settings",
+  "presets",
+  "characters",
+  "personas",
+  "lorebooks",
+] as const satisfies readonly Panel[];
 export type FloatPanelId = (typeof FLOAT_PANEL_IDS)[number];
 
 export function isFloatPanel(panel: unknown): panel is FloatPanelId {

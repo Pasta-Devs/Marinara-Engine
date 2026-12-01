@@ -33,8 +33,11 @@ interface PanelFloatDefinition {
 const DEFINITIONS: Record<FloatPanelId, PanelFloatDefinition> = {
   // The size of the image-settings mock's medium view.
   settings: { dataComponent: "SettingsFloat", startRect: centredStart(54, 44) },
-  // Medium, so its lists open in two columns.
+  // Medium, so their lists open in two columns.
   presets: { dataComponent: "PresetsFloat", startRect: centredStart(50, 44) },
+  characters: { dataComponent: "CharactersFloat", startRect: centredStart(50, 44) },
+  personas: { dataComponent: "PersonasFloat", startRect: centredStart(50, 44) },
+  lorebooks: { dataComponent: "LorebooksFloat", startRect: centredStart(50, 44) },
 };
 
 function PanelFloatHostFor({ id }: { id: FloatPanelId }) {

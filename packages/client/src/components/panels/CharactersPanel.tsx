@@ -63,6 +63,7 @@ import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { LibraryToolbar } from "../ui/LibraryToolbar";
 import { PanelListSkeleton } from "../ui/PanelStates";
 import { PanelVirtualList } from "./PanelVirtualList";
+import { usePanelListColumns } from "../layout/panel-layout";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
 import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
 import { CharacterBulkTagsModal } from "../characters/CharacterBulkTagsModal";
@@ -175,6 +176,8 @@ function usePanelMobileOverlay() {
 }
 
 export function CharactersPanel() {
+  // #10024: a wide floating window lays the rows out in columns.
+  const listColumns = usePanelListColumns();
   const manualOrder = useLibraryOrder("character");
   const { active: manualOrderActive, orderItems: orderLibraryItems } = manualOrder;
   const folderDrag = useLibraryFolderDrag("character");
@@ -1138,6 +1141,7 @@ export function CharactersPanel() {
                     </div>
                   )}
                 <PanelVirtualList
+                  columns={listColumns}
                   listKey={`characters:folder:${group.id}`}
                   count={renderableMemberIds.length}
                   getItemKey={(index) => renderableMemberIds[index]!}
@@ -1517,6 +1521,7 @@ export function CharactersPanel() {
       )}
 
       <PanelVirtualList
+        columns={listColumns}
         listKey="characters:root"
         count={visibleRootCharacters.length}
         getItemKey={(index) => visibleRootCharacters[index]!.id}
