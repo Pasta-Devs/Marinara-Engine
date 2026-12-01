@@ -59,6 +59,8 @@ A lorebook is a set of background facts the AI looks up during a chat. If a card
 - **Import hidden** creates it too, but keeps it out of your Lorebooks list. It still works for its character. Pick this when the lorebook only matters to this one character and you don't want it among your own lorebooks.
 - **Skip lorebook** keeps the lorebook only inside the card.
 
+While the import waits for an answer here or on **Already in your library**, files you drop or browse to are not lost: the window says how many are waiting, and they import right after you answer. The summary then counts every file, with cards you skipped (or cancelled) listed as **skipped** apart from the ones imported.
+
 ### Import a whole SillyTavern folder
 
 To move a whole SillyTavern install, use the bulk importer in **Settings** on the **Imports** tab. It brings over characters, chats, presets and lorebooks together. See [Importing from SillyTavern](../data/importing-from-sillytavern.md).
