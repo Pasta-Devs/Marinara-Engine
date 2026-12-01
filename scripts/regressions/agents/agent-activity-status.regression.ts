@@ -74,7 +74,12 @@ agents().setProcessingRun("new-reply", false, "tail-chat");
 assert.equal(agents().processingChatIds.includes("tail-chat"), false, "the chat is idle once both runs finish");
 // The composer is released once the reply is saved, and each generation ends only its own agent run.
 const generateHook = read("packages/client/src/hooks/use-generate.ts");
-assert.match(generateHook, /case "assistant_message_ready":[\s\S]{0,1600}setAbortController\(params\.chatId, null\)/u);
+// Bounded by the next case rather than a character count, so comments added inside the case don't break it.
+assert.match(
+  generateHook,
+  /case "assistant_message_ready":(?:(?!\n\s*case ")[\s\S])*?setAbortController\(params\.chatId, null\)/u,
+  "the saved reply releases the composer inside the assistant_message_ready case",
+);
 assert.match(generateHook, /setProcessingRun\(agentProcessingRunId, false, params\.chatId\)/u);
 // Clear Trackers, shared by every Agent activity section, also clears the reply's saved CYOA choices.
 assert.match(

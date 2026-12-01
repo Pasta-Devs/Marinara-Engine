@@ -100,7 +100,8 @@ assert.equal(
 );
 assert.match(
   surface,
-  /const retryWithoutUnsentTurn = useCallback\(\(\) => \{\s*setUnsentTurnChatId\(null\);\s*setGenerationFailed\(false\);\s*generate\(/u,
+  // A setup that hasn't become a game yet has nothing to retry (the guard came with "Don't lose work, round 2").
+  /const retryWithoutUnsentTurn = useCallback\(\(\) => \{\s*(?:if \(!chatMetaRef\.current\.gameId\) return;\s*)?setUnsentTurnChatId\(null\);\s*setGenerationFailed\(false\);\s*generate\(/u,
 );
 // Any generation that starts clears the unsent turn, so a later failure from another path regenerates.
 assert.match(surface, /if \(!isStreaming\) return;\s*setGenerationFailed\(false\);\s*setUnsentTurnChatId\(null\);/u);
