@@ -44,6 +44,7 @@ import { ConversationPresenceScheduleSection } from "./ConversationPresenceSched
 import { formatRelativeContact } from "../../lib/relative-time";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { describeScheduleGenerationError } from "../../lib/schedule-generation-error";
 
 type StatusEntry = {
   status: ConversationPresenceStatus;
@@ -342,12 +343,13 @@ export function ConversationPresenceCard({
             { signal: controller.signal },
           );
           const failure = Object.values(result.results).find((entry) => entry.status.startsWith("error:"));
-          if (failure) toast.error(failure.status.slice("error:".length).trim());
+          if (failure) toast.error(describeScheduleGenerationError(localizeUi, failure.status));
           await queryClient.refetchQueries({ queryKey: chatKeys.detail(chatId) });
         }
         await refetchStatuses();
       } catch (error) {
-        if (!controller.signal.aborted && error instanceof Error) toast.error(error.message);
+        if (!controller.signal.aborted && error instanceof Error)
+          toast.error(describeScheduleGenerationError(localizeUi, error.message));
       } finally {
         if (scheduleAbortRef.current === controller) {
           scheduleAbortRef.current = null;
@@ -355,7 +357,7 @@ export function ConversationPresenceCard({
         }
       }
     },
-    [chatCharIds, chatId, needsScheduleRefresh, queryClient, refetchStatuses],
+    [chatCharIds, chatId, localizeUi, needsScheduleRefresh, queryClient, refetchStatuses],
   );
 
   // Only characters explicitly opted into automatic renewal report needsRefresh.
@@ -726,7 +728,9 @@ export function ConversationPresenceCard({
                             <span className="text-[0.625rem] text-[var(--muted-foreground)]">
                               {isManual
                                 ? localizeUi("ui.chat.conversationpresencecard.manualOverride")
-                                : localizeUi("ui.chat.conversationpresencecard.followingSchedule")}
+                                : schedulesEnabled && character.schedule
+                                  ? localizeUi("ui.chat.conversationpresencecard.followingSchedule")
+                                  : localizeUi("ui.chat.conversationpresencecard.automaticNoSchedule")}
                             </span>
                             {lastContactLabel && (
                               <span className="text-[0.625rem] text-[var(--muted-foreground)]/90">

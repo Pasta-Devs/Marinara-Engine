@@ -595,7 +595,15 @@ export function ChatSettingsDrawer({
   useEffect(() => {
     const nav = useMobileChatSettingsNav.getState();
     if (!overhaulMobile || ovEditing) nav.turnOff();
-    else if (windowOpen) nav.showOnOpen();
+    else if (windowOpen) {
+      // A link to one section (the Presence card's autonomous settings button) opens on that section's page,
+      // not on the Quick page (phone panel p8-07).
+      if (initialSection === "autonomous" && !nav.pendingPlace)
+        nav.setPendingPlace({ view: "page", page: "conversation-autonomous-messaging", back: "quick" });
+      nav.showOnOpen();
+    }
+    // initialSection is read once as the sheet opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [overhaulMobile, ovEditing, windowOpen]);
   const ovDocked = overhaulDesktop && !ovFloating;
   // Docked Chat settings narrows the chat beside it instead of covering it. In Game Mode it slides over
