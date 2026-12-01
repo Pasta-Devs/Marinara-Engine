@@ -29,6 +29,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { preloadRightPanel } from "./right-panel-panels";
+import { iconPullFor } from "./PanelFloatHost";
 import { useTranslation } from "react-i18next";
 import { selectSettingsShown, selectSidebarShown, useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
@@ -559,6 +560,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
         {chatsButton}
         <button
           onClick={() => handleRightPanelClick("characters")}
+          onPointerDown={(event) => iconPullFor("characters")?.(event)}
           aria-pressed={isCharactersPanelActive}
           data-tour="panel-characters"
           data-topbar-hover-key="characters"
@@ -591,6 +593,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
             <button
               key={panel}
               onClick={() => handleRightPanelClick(panel)}
+              onPointerDown={(event) => iconPullFor(panel)?.(event)}
               aria-pressed={isActive}
               data-tour={`panel-${panel}`}
               data-topbar-hover-key={panel}
@@ -620,6 +623,8 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
         {/* Settings */}
         <button
           onClick={() => handleRightPanelClick("settings")}
+          // Dragged, a floating panel's button hands you its window (#10047); a click still toggles it.
+          onPointerDown={(event) => iconPullFor("settings")?.(event)}
           data-tour="panel-settings"
           data-topbar-hover-key="settings"
           aria-pressed={settingsShown}

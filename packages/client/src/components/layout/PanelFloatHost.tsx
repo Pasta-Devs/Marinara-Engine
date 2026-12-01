@@ -27,6 +27,7 @@ import {
   PANEL_FLOAT_MEDIA,
   selectFloatZIndex,
   selectPanelFloat,
+  type PanelFloat,
   selectPanelFloatOpen,
   useUIStore,
   type FloatPanelId,
@@ -48,6 +49,28 @@ const sidebarPulls = new Map<FloatPanelId, HeaderPress>();
 /** The press handler that pulls this panel out of the sidebar's header, if it can float. Read at press time. */
 export function sidebarPullFor(panel: string): HeaderPress | undefined {
   return isFloatPanel(panel) ? sidebarPulls.get(panel) : undefined;
+}
+
+/** Each floating panel's pull out of its top-bar button (#10047), registered by its host like the sidebar pull. */
+const iconPulls = new Map<FloatPanelId, HeaderPress>();
+
+/** The press handler that pulls this panel out of its top-bar button, if it can float. Read at press time. */
+export function iconPullFor(panel: string): HeaderPress | undefined {
+  return isFloatPanel(panel) ? iconPulls.get(panel) : undefined;
+}
+
+/**
+ * Pulled out of its top-bar button, the button resists more than the sidebar does (Ylli: a stronger tug, so a click
+ * never pulls it out by accident): a longer pull and a stiffer give.
+ */
+const ICON_TEAR_REM = 6;
+const ICON_GIVE_REM = 1;
+
+/** Where a panel was before a pull out of its top-bar button: let go back home, it goes back there. */
+interface PullBefore {
+  float: PanelFloat;
+  open: boolean;
+  inSidebar: boolean;
 }
 
 export interface PanelFloatHostProps<L extends string> {
@@ -192,6 +215,17 @@ export function PanelFloatHost<L extends string>({
   // before the press ends, it goes back into the sidebar (a pull made by mistake).
   const sidebarRef = useRef<HTMLElement | null>(null);
   const sidebarPlaceRef = useRef<FloatRect | null>(null);
+  // Set by a pull out of its top-bar button, cleared by any other press (#10047).
+  const pullBeforeRef = useRef<PullBefore | null>(null);
+  // Let go back home (on its top-bar button, or where the pull started). Pulled out of its button, it goes back where
+  // it was: closed stays closed, the sidebar stays the sidebar. A window that was already floating goes to the sidebar.
+  const goHome = () => {
+    const before = pullBeforeRef.current;
+    const ui = useUIStore.getState();
+    const wasFloating = before !== null && before.float.presentation === "float" && before.open;
+    if (before && !wasFloating && !before.inSidebar) ui.restorePanelFloat(id, before.float, before.open);
+    else ui.setPanelPresentation(id, "sidebar");
+  };
   const readPlace = useCallback((): SnapFloatPlace => {
     const place = selectPanelFloat(useUIStore.getState(), id);
     return { rect: place.rect, zone: place.zone, dockWidth: place.dockWidth };
@@ -218,13 +252,15 @@ export function PanelFloatHost<L extends string>({
         ui.setPanelFloatPlace(id, origin, null);
         ui.setPanelPresentation(id, "float");
       },
-      onReattach: () => useUIStore.getState().setPanelPresentation(id, "sidebar"),
+      onReattach: () => goHome(),
     },
     zoneTarget: {
       preview: (zone, { tornOff }) =>
         tornOff && zone === useUIStore.getState().sidebarSide ? sidebarPlaceRef.current : null,
+      // Only a panel torn out of the sidebar goes back there from its edge, as its outline shows; pulled out of its
+      // top-bar button while closed, that edge docks it (#10047).
       drop: (zone, { tornOff }) => {
-        if (!tornOff || zone !== useUIStore.getState().sidebarSide) return false;
+        if (!tornOff || zone !== useUIStore.getState().sidebarSide || !sidebarPlaceRef.current) return false;
         useUIStore.getState().setPanelPresentation(id, "sidebar");
         return true;
       },
@@ -232,21 +268,41 @@ export function PanelFloatHost<L extends string>({
     // Held, its own top-bar button is its way home: dropped near it, it goes back to the sidebar (#10047).
     homeBeacon: {
       selector: `[data-component="TopBar"] [data-tour="panel-${id}"]`,
-      onDrop: () => useUIStore.getState().setPanelPresentation(id, "sidebar"),
+      onDrop: () => goHome(),
     },
   });
-  const pullRef = useRef<HeaderPress>(float.onHeaderPointerDown);
+  const pullRef = useRef(float.onHeaderPointerDown);
+  const desktopRef = useRef(desktop);
   useLayoutEffect(() => {
     pullRef.current = float.onHeaderPointerDown;
+    desktopRef.current = desktop;
   });
   useEffect(() => {
     const pull: HeaderPress = (event) => {
+      pullBeforeRef.current = null;
       sidebarRef.current = document.querySelector<HTMLElement>('[data-component="SidebarSlotPanel"]');
       pullRef.current(event);
     };
+    // Out of its top-bar button (#10047): it remembers where it was, so a change of mind puts it back there.
+    const pullIcon: HeaderPress = (event) => {
+      if (!desktopRef.current) return;
+      const ui = useUIStore.getState();
+      const inSidebarNow = ui.rightPanelOpen && ui.rightPanel === id;
+      pullBeforeRef.current = {
+        float: selectPanelFloat(ui, id),
+        open: selectPanelFloatOpen(ui, id),
+        inSidebar: inSidebarNow,
+      };
+      sidebarRef.current = inSidebarNow
+        ? document.querySelector<HTMLElement>('[data-component="SidebarSlotPanel"]')
+        : null;
+      pullRef.current(event, { element: event.currentTarget, tearRem: ICON_TEAR_REM, giveRem: ICON_GIVE_REM });
+    };
     sidebarPulls.set(id, pull);
+    iconPulls.set(id, pullIcon);
     return () => {
       if (sidebarPulls.get(id) === pull) sidebarPulls.delete(id);
+      if (iconPulls.get(id) === pullIcon) iconPulls.delete(id);
     };
   }, [id]);
 
@@ -282,7 +338,10 @@ export function PanelFloatHost<L extends string>({
       >
         <header
           className="mari-snap-float__header mari-right-panel-header relative flex h-12 flex-shrink-0 items-center justify-between px-4"
-          onPointerDown={float.onHeaderPointerDown}
+          onPointerDown={(event) => {
+            pullBeforeRef.current = null;
+            float.onHeaderPointerDown(event);
+          }}
         >
           <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--border)]/30" />
           <PanelHeaderIdentity panel={id} config={config} />

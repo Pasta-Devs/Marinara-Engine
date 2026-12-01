@@ -87,6 +87,17 @@ function springBack(panel: HTMLElement, from: { x: number; y: number }): Animati
  * The window that just tore off pops in under the pointer. The last keyframe is left out, so it settles at whatever
  * scale its CSS gives it (the held lift while moved, or none).
  */
+/** The click that follows a release on `element` is not a click: it ended a pull (#10047). */
+function swallowClick(element: HTMLElement) {
+  const swallow = (click: Event) => {
+    click.preventDefault();
+    click.stopPropagation();
+  };
+  element.addEventListener("click", swallow, { capture: true, once: true });
+  // The click comes in the same task as the release, if at all.
+  window.setTimeout(() => element.removeEventListener("click", swallow, { capture: true }), 0);
+}
+
 function popIn(hostRef: RefObject<HTMLElement | null>) {
   if (prefersReducedMotion()) return;
   // Its window renders on the next frames, after the store change that opened it.
@@ -176,6 +187,18 @@ export interface SnapFloatOptions {
     selector: string;
     onDrop: () => void;
   };
+}
+
+/**
+ * A press that pulls the window out of something other than its own header (#10047: its top-bar button). That element
+ * gives under the pull like the sidebar does, then the window tears off under the pointer, floating or not before.
+ */
+export interface SnapFloatPull {
+  element: HTMLElement;
+  /** How far it is pulled before it tears, in rem. */
+  tearRem: number;
+  /** The rubber band's R in rem (TEAR_OFF_GIVE_REM): smaller is stiffer. */
+  giveRem: number;
 }
 
 /** The press a zone target sees: `tornOff` while the window has just been pulled out of its panel by this press. */
@@ -489,12 +512,12 @@ export function useSnapFloat({
     };
   };
 
-  const onHeaderPointerDown = (event: PointerEvent<HTMLElement>) => {
+  const onHeaderPointerDown = (event: PointerEvent<HTMLElement>, from?: SnapFloatPull) => {
     if (
-      !(active || tearOff?.enabled) ||
+      !(active || tearOff?.enabled || from) ||
       gestureRef.current ||
       event.button !== 0 ||
-      (event.target as Element).closest(HEADER_CONTROLS)
+      (!from && (event.target as Element).closest(HEADER_CONTROLS))
     )
       return;
     // No text selection or focus change while it is moved.
@@ -506,27 +529,25 @@ export function useSnapFloat({
     const { taken: takenAtStart } = readDockContext(dockId, null, limits.minWidth);
     const startX = event.clientX;
     const startY = event.clientY;
-    const panel = tearOff?.panelRef.current ?? null;
-    // A torn-off panel is drawn where it is; it has to tear off before it moves.
-    const tearing = !active && panel !== null;
+    const panel = from?.element ?? tearOff?.panelRef.current ?? null;
+    // A torn-off panel is drawn where it is; it has to tear off before it moves. Pulled out of something else, the
+    // window tears off too, floating or not: it jumps under the pointer.
+    const tearing = panel !== null && (from !== undefined || !active);
     let torn = !tearing;
     const panelRect = tearing ? panel.getBoundingClientRect() : null;
     const start: FloatRect = panelRect
       ? { left: panelRect.left, top: panelRect.top, width: panelRect.width, height: panelRect.height }
       : drawnRef.current;
     // A snapped (or torn-off) window leaves its place at its free size, still under the pointer.
-    const origin =
-      at.zone || tearing
-        ? clampFloatRect(
-            unsnapFloatRect(at.rect ?? startRect(view, remPx), start, { x: startX, y: startY }),
-            view,
-            limits,
-          )
-        : start;
+    // Pulled out of a button at the screen's edge, it is not clamped here: each move is, so once the pointer leaves the
+    // edge the window sits under it at the same share as on the button.
+    const unsnapped =
+      at.zone || tearing ? unsnapFloatRect(at.rect ?? startRect(view, remPx), start, { x: startX, y: startY }) : start;
+    const origin = at.zone || (tearing && !from) ? clampFloatRect(unsnapped, view, limits) : unsnapped;
     // Leaving a side dock gives the app its room back at once, not on release.
     const fromDock = active && (at.zone === "left" || at.zone === "right");
-    const tearPx = TEAR_OFF_REM * remPx;
-    const giveR = TEAR_OFF_GIVE_REM * remPx;
+    const tearPx = (from?.tearRem ?? TEAR_OFF_REM) * remPx;
+    const giveR = (from?.giveRem ?? TEAR_OFF_GIVE_REM) * remPx;
     let give = { x: 0, y: 0 };
     const releaseGive = () => panel?.style.removeProperty("translate");
     // While pulled, the panel is marked, so its place can lift it like a card (CSS); unmarked once it is back.
@@ -742,6 +763,8 @@ export function useSnapFloat({
       const settle = (end: Event) => {
         if (end instanceof globalThis.PointerEvent && end.pointerId !== pointerId) return;
         ends.abort();
+        // Pulled out of a button: the release is not its click.
+        if (from && (torn || Math.hypot(pulled.x, pulled.y) >= DRAG_THRESHOLD_PX)) swallowClick(from.element);
         if (torn || !panel) {
           releaseGive();
           endPull();

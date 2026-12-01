@@ -1510,6 +1510,8 @@ export interface UIState {
   setPanelFloatOpen: (id: FloatPanelId, open: boolean) => void;
   setPanelFloatPlace: (id: FloatPanelId, rect: FloatRect | null, zone: SnapZone | null) => void;
   setPanelFloatDockWidth: (id: FloatPanelId, width: number | null) => void;
+  /** Puts a panel's float entry and open state back as they were before a pull out of its top-bar button (#10047). */
+  restorePanelFloat: (id: FloatPanelId, float: PanelFloat, open: boolean) => void;
   /** Settings' setPanelPresentation. */
   setSettingsPresentation: (presentation: PanelPresentation, rect?: FloatRect | null) => void;
   /** Settings' setPanelFloatOpen. */
@@ -3306,6 +3308,11 @@ export const useUIStore = create<UIState>()(
               dockWidth: typeof width === "number" && Number.isFinite(width) ? Math.round(width) : null,
             }),
           ),
+        restorePanelFloat: (id, float, open) =>
+          set((s) => ({
+            panelFloats: { ...s.panelFloats, [id]: float },
+            panelFloatOpen: { ...s.panelFloatOpen, [id]: open },
+          })),
         setSettingsPresentation: (presentation, rect) => get().setPanelPresentation("settings", presentation, rect),
         setSettingsFloatOpen: (open) => get().setPanelFloatOpen("settings", open),
         setFloatInUse: (id, inUse) =>

@@ -238,4 +238,21 @@ stored.set(
 await useUIStore.persist.rehydrate();
 assert.deepEqual(settings(), { presentation: "float", rect: null, zone: null, dockWidth: 300 });
 
+// #10047: a pull out of its top-bar button that ends back home puts the panel back exactly as it was, closed too.
+{
+  const before = {
+    presentation: "sidebar" as const,
+    rect: { left: 40, top: 60, width: 500, height: 400 },
+    zone: null,
+    dockWidth: 330,
+  };
+  useUIStore.getState().restorePanelFloat("presets", before, false);
+  useUIStore.getState().setPanelFloatPlace("presets", { left: 900, top: 20, width: 600, height: 500 }, null);
+  useUIStore.getState().setPanelPresentation("presets", "float");
+  assert.equal(useUIStore.getState().panelFloatOpen.presets, true);
+  useUIStore.getState().restorePanelFloat("presets", before, false);
+  assert.deepEqual(useUIStore.getState().panelFloats.presets, before);
+  assert.equal(useUIStore.getState().panelFloatOpen.presets, false, "closed stays closed");
+}
+
 console.log("settings-float regression passed");
