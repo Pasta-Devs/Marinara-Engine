@@ -856,24 +856,18 @@ export interface UIState {
    */
   floatDocks: FloatDocks;
   /**
-   * Desktop: where Settings opens, in the right sidebar or as a floating window like Prof. Mari's (#10004). The
-   * Float button in its header sets it; Dock back resets it. Narrower than 1024px it always opens in the sidebar.
-   * This device only.
+   * Desktop: where each panel opens, in the one sidebar or as a floating window like Prof. Mari's, and where that
+   * window was left (#10004, #10021). A panel's Float button sets it; Dock back resets it. Narrower than 1024px a
+   * panel always opens in the sidebar. A panel with no entry opens in the sidebar. This device only.
    */
-  settingsPresentation: SettingsPresentation;
-  /** The floating Settings window's free rectangle, in CSS px; null until first moved or resized. This device only. */
-  settingsFloatRect: FloatRect | null;
-  /** The snap zone it floats in, if any; it wins over the free rectangle. This device only. */
-  settingsFloatZone: SnapZone | null;
-  /** Its side dock's width in CSS px, once resized there; null is the default. This device only. */
-  settingsFloatDockWidth: number | null;
-  /** Transient: the floating Settings window is open. */
-  settingsFloatOpen: boolean;
+  panelFloats: Partial<Record<FloatPanelId, PanelFloat>>;
+  /** Transient: which floating panel windows are open. */
+  panelFloatOpen: Partial<Record<FloatPanelId, boolean>>;
   /**
-   * Transient: the floating Settings window was the last part of the app pressed or focused, so Prof. Mari takes it
-   * for where you are (selectSettingsInView). Set by SettingsFloatHost.
+   * Transient: the floating panel that was the last part of the app pressed or focused. Prof. Mari takes it for where
+   * you are, and it sits in front of an open editor (selectFloatInFront, #10004). Set by PanelFloatHost.
    */
-  settingsFloatInUse: boolean;
+  floatInUse: FloatPanelId | null;
   /** Desktop: Prof. Mari docks as a companion panel beside an open editor (header toggle). */
   mariCompanionDocked: boolean;
   /** Companion panel width in rem. */
@@ -1500,12 +1494,19 @@ export interface UIState {
   setMariFloatDockWidth: (width: number | null) => void;
   /** Publishes (or clears, with null) where window `id` is docked, for AppShell to make room (#10004). */
   setFloatDock: (id: string, dock: FloatDock | null) => void;
-  /** "float" lifts Settings out of the sidebar into its window (at `rect`, the sidebar's own, the first time). */
-  setSettingsPresentation: (presentation: SettingsPresentation, rect?: FloatRect | null) => void;
+  /** "float" lifts a panel out of the sidebar into its window (at `rect`, the sidebar's own, the first time). */
+  setPanelPresentation: (id: FloatPanelId, presentation: PanelPresentation, rect?: FloatRect | null) => void;
+  setPanelFloatOpen: (id: FloatPanelId, open: boolean) => void;
+  setPanelFloatPlace: (id: FloatPanelId, rect: FloatRect | null, zone: SnapZone | null) => void;
+  setPanelFloatDockWidth: (id: FloatPanelId, width: number | null) => void;
+  /** Settings' setPanelPresentation. */
+  setSettingsPresentation: (presentation: PanelPresentation, rect?: FloatRect | null) => void;
+  /** Settings' setPanelFloatOpen. */
   setSettingsFloatOpen: (open: boolean) => void;
+  /** Window `id` was (or stopped being) the last part of the app pressed or focused. */
+  setFloatInUse: (id: FloatPanelId, inUse: boolean) => void;
+  /** Settings' setFloatInUse. */
   setSettingsFloatInUse: (inUse: boolean) => void;
-  setSettingsFloatPlace: (rect: FloatRect | null, zone: SnapZone | null) => void;
-  setSettingsFloatDockWidth: (width: number | null) => void;
   setMariCompanionDocked: (docked: boolean) => void;
   setMariCompanionWidthRem: (width: number) => void;
   setMariCompanionRoot: (root: HTMLElement | null) => void;
@@ -2203,59 +2204,111 @@ export function pickSyncedSettings(state: UIState) {
   };
 }
 
-/**
- * Whether the chat list is drawn: the player's choice, unless a fight on a board has it hidden. Chats shares the one
- * sidebar with the other panels, so an open panel is drawn in its place.
- */
-export type SettingsPresentation = "sidebar" | "float";
+/** Where a panel opens on a computer: in the one sidebar, or as a floating window (#10004, #10021). */
+export type PanelPresentation = "sidebar" | "float";
 
-/** The floating Settings window needs a computer-sized screen, like Prof. Mari's (#10004). */
-/** The side the sidebar Settings was on, from its rectangle: the first float docks there. */
+/** The panels that can float. Settings first; the libraries follow (#10021). */
+export const FLOAT_PANEL_IDS = ["settings"] as const satisfies readonly Panel[];
+export type FloatPanelId = (typeof FLOAT_PANEL_IDS)[number];
+
+export function isFloatPanel(panel: unknown): panel is FloatPanelId {
+  return (FLOAT_PANEL_IDS as readonly unknown[]).includes(panel);
+}
+
+/** A floating panel's presentation and place on this device. */
+export interface PanelFloat {
+  presentation: PanelPresentation;
+  /** Its free rectangle, in CSS px; null until first moved or resized. */
+  rect: FloatRect | null;
+  /** The snap zone it floats in, if any; it wins over the free rectangle. */
+  zone: SnapZone | null;
+  /** Its side dock's width in CSS px, once resized there; null is the default. */
+  dockWidth: number | null;
+}
+
+/** A panel with no saved entry: in the sidebar, never placed. One object, so selectors stay stable. */
+export const SIDEBAR_PANEL_FLOAT: PanelFloat = Object.freeze({
+  presentation: "sidebar",
+  rect: null,
+  zone: null,
+  dockWidth: null,
+});
+
+/** The side the sidebar panel was on, from its rectangle: the first float docks there. */
 function sidebarDockSide(rect: FloatRect): DockSide {
   const width = typeof window === "undefined" ? 0 : window.innerWidth;
   return width > 0 && rect.left + rect.width / 2 < width / 2 ? "left" : "right";
 }
 
-export const SETTINGS_FLOAT_MEDIA = "(min-width: 1024px)";
+/** Floating panels need a computer-sized screen, like Prof. Mari's (#10004). */
+export const PANEL_FLOAT_MEDIA = "(min-width: 1024px)";
 
 /**
- * Settings floats on a computer-wide screen that is not in the phone shell: there the right panel is a full-screen
- * sheet, and Settings stays in it (the same decision AppShell makes, isMobileShellViewport).
+ * Panels float on a computer-wide screen that is not in the phone shell: there the sidebar is a full-screen sheet,
+ * and the panels stay in it (the same decision AppShell makes, isMobileShellViewport).
  */
-export function isSettingsFloatAvailable(): boolean {
+export function isPanelFloatAvailable(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
-  return window.matchMedia(SETTINGS_FLOAT_MEDIA).matches && !isMobileShellViewport();
+  return window.matchMedia(PANEL_FLOAT_MEDIA).matches && !isMobileShellViewport();
 }
 
-/** True when Settings opens as its floating window on this screen. */
-function settingsFloats(state: Pick<UIState, "settingsPresentation">): boolean {
-  return state.settingsPresentation === "float" && isSettingsFloatAvailable();
+export function selectPanelFloat(state: Pick<UIState, "panelFloats">, id: FloatPanelId): PanelFloat {
+  return state.panelFloats[id] ?? SIDEBAR_PANEL_FLOAT;
 }
 
-/** Settings is showing, in the right sidebar or in its floating window (#10004). */
-export function selectSettingsShown(
-  state: Pick<UIState, "rightPanelOpen" | "rightPanel" | "settingsFloatOpen">,
+export function selectPanelFloatOpen(state: Pick<UIState, "panelFloatOpen">, id: FloatPanelId): boolean {
+  return state.panelFloatOpen[id] === true;
+}
+
+/** True when the panel opens as its floating window on this screen. */
+function panelFloats(state: Pick<UIState, "panelFloats">, id: FloatPanelId): boolean {
+  return selectPanelFloat(state, id).presentation === "float" && isPanelFloatAvailable();
+}
+
+/** The panel is showing, in the sidebar or in its floating window. */
+export function selectPanelShown(
+  state: Pick<UIState, "rightPanelOpen" | "rightPanel" | "panelFloatOpen">,
+  id: FloatPanelId,
 ): boolean {
-  return (state.rightPanelOpen && state.rightPanel === "settings") || state.settingsFloatOpen;
+  return (state.rightPanelOpen && state.rightPanel === id) || selectPanelFloatOpen(state, id);
+}
+
+/** Settings is showing, in the sidebar or in its floating window (#10004). */
+export function selectSettingsShown(state: Pick<UIState, "rightPanelOpen" | "rightPanel" | "panelFloatOpen">): boolean {
+  return selectPanelShown(state, "settings");
 }
 
 /**
- * Settings is where you are, for Prof. Mari's sense of the screen (#10004). The sidebar's Settings counts while it
- * shows, like every sidebar panel. The floating window stays open beside your work, so it counts only while it was
- * the last thing you pressed or focused: click into the chat and she follows you there.
+ * The floating panel you are using, while its window is open (#10004, #10021). A floating window stays open beside
+ * your work, so it counts only while it was the last thing you pressed or focused: click into the chat and Prof.
+ * Mari follows you there. It sits in front of an open editor; the sidebar's panels do not.
  */
-export function selectSettingsInView(
-  state: Pick<UIState, "rightPanelOpen" | "rightPanel" | "settingsFloatOpen" | "settingsFloatInUse">,
+export function selectFloatInFront(state: Pick<UIState, "floatInUse" | "panelFloatOpen">): FloatPanelId | null {
+  return state.floatInUse && selectPanelFloatOpen(state, state.floatInUse) ? state.floatInUse : null;
+}
+
+/**
+ * The panel is where you are, for Prof. Mari's sense of the screen: shown in the sidebar, like every sidebar panel,
+ * or its floating window is the one you are using (selectFloatInFront).
+ */
+export function selectPanelInView(
+  state: Pick<UIState, "rightPanelOpen" | "rightPanel" | "panelFloatOpen" | "floatInUse">,
+  id: FloatPanelId,
 ): boolean {
-  if (state.rightPanelOpen && state.rightPanel === "settings") return true;
-  return state.settingsFloatOpen && state.settingsFloatInUse;
+  return (state.rightPanelOpen && state.rightPanel === id) || selectFloatInFront(state) === id;
 }
 
-/** The floating Settings is open and in use, so it sits in front of an open editor (#10004). */
-export function selectSettingsFloatInUse(state: Pick<UIState, "settingsFloatOpen" | "settingsFloatInUse">): boolean {
-  return state.settingsFloatOpen && state.settingsFloatInUse;
+/** Settings is where you are (selectPanelInView). */
+export function selectSettingsInView(
+  state: Pick<UIState, "rightPanelOpen" | "rightPanel" | "panelFloatOpen" | "floatInUse">,
+): boolean {
+  return selectPanelInView(state, "settings");
 }
 
+/**
+ * Whether the chat list is drawn: the player's choice, unless a fight on a board has it hidden. Chats shares the one
+ * sidebar with the other panels, so an open panel is drawn in its place.
+ */
 export function selectSidebarShown(state: Pick<UIState, "sidebarOpen" | "sidebarHiddenForFight" | "rightPanelOpen">) {
   return state.sidebarOpen && !state.sidebarHiddenForFight && !state.rightPanelOpen;
 }
@@ -2273,15 +2326,63 @@ export function selectSharedSidebarWidth(state: Pick<UIState, "sidebarWidth" | "
   );
 }
 
+/** A copy of the panels' places with one panel's entry changed. */
+function patchPanelFloat(
+  state: Pick<UIState, "panelFloats">,
+  id: FloatPanelId,
+  patch: Partial<PanelFloat>,
+): Pick<UIState, "panelFloats"> {
+  return { panelFloats: { ...state.panelFloats, [id]: { ...selectPanelFloat(state, id), ...patch } } };
+}
+
+/** Settings' place before #10021, one flat key each; read once into its entry, then dropped. */
+const LEGACY_SETTINGS_FLOAT_KEYS = [
+  "settingsPresentation",
+  "settingsFloatRect",
+  "settingsFloatZone",
+  "settingsFloatDockWidth",
+] as const;
+
+/** The saved panel places, checked field by field; Settings' older flat keys fill its entry if it has none. */
+function normalizePanelFloats(persisted: Record<string, unknown>): Partial<Record<FloatPanelId, PanelFloat>> {
+  const saved =
+    persisted.panelFloats && typeof persisted.panelFloats === "object"
+      ? (persisted.panelFloats as Record<string, unknown>)
+      : {};
+  const legacySettings =
+    persisted.settingsPresentation === undefined
+      ? undefined
+      : {
+          presentation: persisted.settingsPresentation,
+          rect: persisted.settingsFloatRect,
+          zone: persisted.settingsFloatZone,
+          dockWidth: persisted.settingsFloatDockWidth,
+        };
+  const result: Partial<Record<FloatPanelId, PanelFloat>> = {};
+  for (const id of FLOAT_PANEL_IDS) {
+    const raw = saved[id] ?? (id === "settings" ? legacySettings : undefined);
+    if (!raw || typeof raw !== "object") continue;
+    const entry = raw as Record<string, unknown>;
+    result[id] = {
+      presentation: entry.presentation === "float" ? "float" : "sidebar",
+      rect: normalizeFloatRect(entry.rect),
+      zone: isSnapZone(entry.zone) ? entry.zone : null,
+      dockWidth: typeof entry.dockWidth === "number" && Number.isFinite(entry.dockWidth) ? entry.dockWidth : null,
+    };
+  }
+  return result;
+}
+
 export function pickPersistedUIState(state: UIState) {
   return {
     connectionTestFailures: state.connectionTestFailures,
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
     sidebarOpen: state.sidebarOpen,
     sidebarWidth: state.sidebarWidth,
-    // A floating Settings never reopens as the sidebar: after a narrow-screen fallback it would come back docked.
+    // A floating panel never reopens as the sidebar: after a narrow-screen fallback it would come back docked.
     rightPanelOpen:
-      state.rightPanelOpen && !(state.rightPanel === "settings" && state.settingsPresentation === "float"),
+      state.rightPanelOpen &&
+      !(isFloatPanel(state.rightPanel) && selectPanelFloat(state, state.rightPanel).presentation === "float"),
     rightPanelWidth: state.rightPanelWidth,
     rightPanel: state.rightPanel,
     sidebarSide: state.sidebarSide,
@@ -2357,10 +2458,7 @@ export function pickPersistedUIState(state: UIState) {
     mariFloatRect: state.mariFloatRect,
     mariFloatZone: state.mariFloatZone,
     mariFloatDockWidth: state.mariFloatDockWidth,
-    settingsPresentation: state.settingsPresentation,
-    settingsFloatRect: state.settingsFloatRect,
-    settingsFloatZone: state.settingsFloatZone,
-    settingsFloatDockWidth: state.settingsFloatDockWidth,
+    panelFloats: state.panelFloats,
     mariCompanionDocked: state.mariCompanionDocked,
     mariCompanionWidthRem: state.mariCompanionWidthRem,
     omnibarWindowWidthRem: normalizeOmnibarWindowWidthRem(state.omnibarWindowWidthRem),
@@ -2655,12 +2753,9 @@ export const useUIStore = create<UIState>()(
         mariFloatZone: null,
         mariFloatDockWidth: null,
         floatDocks: {},
-        settingsPresentation: "sidebar",
-        settingsFloatRect: null,
-        settingsFloatZone: null,
-        settingsFloatDockWidth: null,
-        settingsFloatOpen: false,
-        settingsFloatInUse: false,
+        panelFloats: {},
+        panelFloatOpen: {},
+        floatInUse: null,
         mariCompanionDocked: true,
         mariCompanionWidthRem: MARI_COMPANION_WIDTH_DEFAULT_REM,
         mariCompanionRoot: null,
@@ -3019,8 +3114,9 @@ export const useUIStore = create<UIState>()(
         // A panel takes the place of Chats in the one sidebar.
         openRightPanel: (panel) =>
           set((s) => {
-            // Settings set to float opens its window instead; the sidebar keeps whatever it shows (#10004).
-            if (panel === "settings" && settingsFloats(s)) return { settingsFloatOpen: true };
+            // A panel set to float opens its window instead; the sidebar keeps whatever it shows (#10004).
+            if (isFloatPanel(panel) && panelFloats(s, panel))
+              return { panelFloatOpen: { ...s.panelFloatOpen, [panel]: true } };
             dismissChatFloatingUiForMobilePanel(true);
             return { rightPanelOpen: true, rightPanel: panel, sidebarOpen: false, sidebarHiddenForFight: false };
           }),
@@ -3042,7 +3138,8 @@ export const useUIStore = create<UIState>()(
         closeRightPanel: () => set((s) => (s.rightPanelOpen ? { rightPanelOpen: false, sidebarOpen: false } : {})),
         toggleRightPanel: (panel) =>
           set((s) => {
-            if (panel === "settings" && settingsFloats(s)) return { settingsFloatOpen: !s.settingsFloatOpen };
+            if (isFloatPanel(panel) && panelFloats(s, panel))
+              return { panelFloatOpen: { ...s.panelFloatOpen, [panel]: !selectPanelFloatOpen(s, panel) } };
             if (s.rightPanelOpen && s.rightPanel === panel) return { rightPanelOpen: false, sidebarOpen: false };
             dismissChatFloatingUiForMobilePanel(true);
             return { rightPanelOpen: true, rightPanel: panel, sidebarOpen: false, sidebarHiddenForFight: false };
@@ -3129,42 +3226,53 @@ export const useUIStore = create<UIState>()(
         setMariFloatPlace: (rect, zone) => set({ mariFloatRect: rect, mariFloatZone: zone }),
         setMariFloatDockWidth: (width) =>
           set({ mariFloatDockWidth: typeof width === "number" && Number.isFinite(width) ? Math.round(width) : null }),
-        setSettingsPresentation: (presentation, rect) =>
+        setPanelPresentation: (id, presentation, rect) =>
           set((s) => {
+            const place = selectPanelFloat(s, id);
             if (presentation === "float") {
-              const fromSidebar = s.rightPanelOpen && s.rightPanel === "settings";
+              const fromSidebar = s.rightPanelOpen && s.rightPanel === id;
               return {
-                settingsPresentation: "float",
-                settingsFloatOpen: true,
                 // The first float docks where the sidebar was, at its width, so nothing jumps; dragged out, it
                 // becomes a window of its own size (no free place saved yet). Later ones open where it was left.
-                ...(rect &&
-                  !s.settingsFloatRect &&
-                  !s.settingsFloatZone && {
-                    settingsFloatZone: sidebarDockSide(rect),
-                    settingsFloatDockWidth: Math.round(rect.width),
-                  }),
+                ...patchPanelFloat(s, id, {
+                  presentation: "float",
+                  ...(rect &&
+                    !place.rect &&
+                    !place.zone && { zone: sidebarDockSide(rect), dockWidth: Math.round(rect.width) }),
+                }),
+                panelFloatOpen: { ...s.panelFloatOpen, [id]: true },
                 ...(fromSidebar && { rightPanelOpen: false, sidebarOpen: false }),
               };
             }
             dismissChatFloatingUiForMobilePanel(true);
             return {
-              settingsPresentation: "sidebar",
-              settingsFloatOpen: false,
+              ...patchPanelFloat(s, id, { presentation: "sidebar" }),
+              panelFloatOpen: { ...s.panelFloatOpen, [id]: false },
               rightPanelOpen: true,
-              rightPanel: "settings" as Panel,
+              rightPanel: id as Panel,
               sidebarOpen: false,
               sidebarHiddenForFight: false,
             };
           }),
-        setSettingsFloatOpen: (open) => set({ settingsFloatOpen: open }),
-        setSettingsFloatInUse: (inUse) =>
-          set((s) => (s.settingsFloatInUse === inUse ? s : { settingsFloatInUse: inUse })),
-        setSettingsFloatPlace: (rect, zone) => set({ settingsFloatRect: rect, settingsFloatZone: zone }),
-        setSettingsFloatDockWidth: (width) =>
-          set({
-            settingsFloatDockWidth: typeof width === "number" && Number.isFinite(width) ? Math.round(width) : null,
+        setPanelFloatOpen: (id, open) =>
+          set((s) =>
+            selectPanelFloatOpen(s, id) === open ? s : { panelFloatOpen: { ...s.panelFloatOpen, [id]: open } },
+          ),
+        setPanelFloatPlace: (id, rect, zone) => set((s) => patchPanelFloat(s, id, { rect, zone })),
+        setPanelFloatDockWidth: (id, width) =>
+          set((s) =>
+            patchPanelFloat(s, id, {
+              dockWidth: typeof width === "number" && Number.isFinite(width) ? Math.round(width) : null,
+            }),
+          ),
+        setSettingsPresentation: (presentation, rect) => get().setPanelPresentation("settings", presentation, rect),
+        setSettingsFloatOpen: (open) => get().setPanelFloatOpen("settings", open),
+        setFloatInUse: (id, inUse) =>
+          set((s) => {
+            if (inUse) return s.floatInUse === id ? s : { floatInUse: id };
+            return s.floatInUse === id ? { floatInUse: null } : s;
           }),
+        setSettingsFloatInUse: (inUse) => get().setFloatInUse("settings", inUse),
         setFloatDock: (id, dock) =>
           set((state) => {
             const current = state.floatDocks[id];
@@ -3730,7 +3838,10 @@ export const useUIStore = create<UIState>()(
           })),
         // Swipe-menu choices intentionally survive appearance resets; only their toggles change them.
         resetAppearanceSettings: () => {
-          const { settingsPresentation, settingsFloatOpen } = get();
+          // #10004: like Mari, a floating panel goes back into the sidebar; an open one stays on screen there.
+          const openFloats = FLOAT_PANEL_IDS.filter(
+            (id) => selectPanelFloat(get(), id).presentation === "float" && selectPanelFloatOpen(get(), id),
+          );
           set({
             sidebarSide: "right" as SidebarSide,
             trackerPanelEnabled: true,
@@ -3765,9 +3876,7 @@ export const useUIStore = create<UIState>()(
             mariFloatRect: null,
             mariFloatZone: null,
             mariFloatDockWidth: null,
-            settingsFloatRect: null,
-            settingsFloatZone: null,
-            settingsFloatDockWidth: null,
+            panelFloats: {},
             omnibarWindowWidthRem: OMNIBAR_WINDOW_WIDTH_DEFAULT_REM,
             omnibarWindowHeightRem: null,
             mariAppearancePackId: "basic",
@@ -3826,10 +3935,7 @@ export const useUIStore = create<UIState>()(
             },
             weatherEffects: true,
           });
-          // #10004: like Mari, a floating Settings goes back into the sidebar; an open one stays on screen there.
-          if (settingsPresentation !== "float") return;
-          if (settingsFloatOpen) get().setSettingsPresentation("sidebar");
-          else set({ settingsPresentation: "sidebar" });
+          for (const id of openFloats) get().setPanelPresentation(id, "sidebar");
         },
         setConvoNotificationSound: (v) => set({ convoNotificationSound: v }),
         setRpNotificationSound: (v) => set({ rpNotificationSound: v }),
@@ -4650,6 +4756,8 @@ export const useUIStore = create<UIState>()(
       merge: (persistedState: unknown, currentState) => {
         const persisted =
           persistedState && typeof persistedState === "object" ? (persistedState as Record<string, unknown>) : {};
+        const savedPanelFloats = normalizePanelFloats(persisted);
+        for (const key of LEGACY_SETTINGS_FLOAT_KEYS) delete persisted[key];
         return {
           ...currentState,
           ...persisted,
@@ -4661,14 +4769,8 @@ export const useUIStore = create<UIState>()(
               ? persisted.mariFloatDockWidth
               : null,
           floatDocks: {},
-          settingsPresentation: persisted.settingsPresentation === "float" ? "float" : "sidebar",
-          settingsFloatRect: normalizeFloatRect(persisted.settingsFloatRect),
-          settingsFloatZone: isSnapZone(persisted.settingsFloatZone) ? persisted.settingsFloatZone : null,
-          settingsFloatDockWidth:
-            typeof persisted.settingsFloatDockWidth === "number" && Number.isFinite(persisted.settingsFloatDockWidth)
-              ? persisted.settingsFloatDockWidth
-              : null,
-          settingsFloatOpen: false,
+          panelFloats: savedPanelFloats,
+          panelFloatOpen: {},
           mariCompanionDocked: persisted.mariCompanionDocked !== false,
           mariCompanionWidthRem: normalizeMariCompanionWidthRem(persisted.mariCompanionWidthRem),
           omnibarWindowWidthRem: normalizeOmnibarWindowWidthRem(persisted.omnibarWindowWidthRem),

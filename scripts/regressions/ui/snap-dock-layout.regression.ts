@@ -15,6 +15,7 @@ import {
   resizeFloatRect,
   resizeFloatRectIn,
   snapZoneRect,
+  withSidebarRoom,
   type FloatDocks,
 } from "../../../packages/client/src/lib/snap-dock-layout";
 
@@ -121,6 +122,17 @@ const limits = { minWidth: 400, minHeight: 300 };
   // Squeezed below its minimum, it keeps what is there instead of collapsing.
   const tight = clampFloatRectIn({ left: 0, top: 0, width: 500, height: 400 }, view, { left: 800, right: 600 }, limits);
   assert.ok(tight.width >= 1 && tight.left >= 800);
+}
+
+// 7. #10021: the full-screen zone stops at the open sidebar too, on whichever side it sits; a closed one is no room.
+{
+  const room = { left: 0, right: 448 };
+  assert.deepEqual(withSidebarRoom(room, { side: "right", width: 320 }), { left: 0, right: 768 }, "inside Mari's dock");
+  assert.deepEqual(withSidebarRoom(room, { side: "left", width: 320 }), { left: 320, right: 448 });
+  assert.equal(withSidebarRoom(room, { side: "left", width: 0 }), room, "a closed sidebar changes nothing");
+  const max = areaMaxRect({ ...view, top: 48 }, withSidebarRoom({ left: 0, right: 0 }, { side: "left", width: 320 }));
+  assert.equal(max.left, 320 + 12, "full screen starts beside the sidebar");
+  assert.equal(max.left + max.width, 1440 - 12);
 }
 
 console.log("snap-dock-layout regression passed");

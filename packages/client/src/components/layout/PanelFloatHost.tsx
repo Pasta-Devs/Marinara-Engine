@@ -1,0 +1,323 @@
+// ──────────────────────────────────────────────
+// Floating panels (#10004, #10021)
+//
+// On a computer, a sidebar panel can leave the one sidebar and float like Prof. Mari's window: dragged by its
+// header, resized from its edges, snapped to full screen, or docked at a side where the app makes room for it (the
+// shared snap float, use-snap-float). The Float button in the sidebar's header lifts it out, and so does pulling the
+// header (#10021: a rubber band, then it tears off under the pointer); Dock back returns it.
+// A panel renders in one place at a time, so the sidebar leaves it out while it floats (RightPanel). Each floating
+// panel mounts its own host with its body and layout (SettingsFloatHost for Settings).
+// ──────────────────────────────────────────────
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
+import { PictureInPicture2, X } from "lucide-react";
+import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
+import {
+  isFloatPanel,
+  isPanelFloatAvailable,
+  MOBILE_SHELL_MEDIA_QUERY,
+  PANEL_FLOAT_MEDIA,
+  selectPanelFloat,
+  selectPanelFloatOpen,
+  useUIStore,
+  type FloatPanelId,
+} from "../../stores/ui.store";
+import { FLOATING_WINDOW_Z_BASE } from "../../stores/floating-window.store";
+import { PersonalExtensionContributionSlot } from "../extensions/PersonalExtensionContributionSlot";
+import { FloatZonePreview } from "../ui/FloatZonePreview";
+import { floatRemPx, SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui/use-snap-float";
+import { FALLBACK_PANEL_CONFIG, PANEL_CONFIG, PANEL_CONTRIBUTION_SURFACES, PanelHeaderIdentity } from "./panel-config";
+import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
+import type { FloatLimits, FloatRect, FloatView } from "../../lib/snap-dock-layout";
+
+type PanelKeyHandler = ReturnType<typeof usePanelKeyboardFocus>["onKeyDown"];
+type HeaderPress = (event: ReactPointerEvent<HTMLElement>) => void;
+
+/** Each floating panel's pull from the sidebar header (#10021), registered by its host, which owns the gesture. */
+const sidebarPulls = new Map<FloatPanelId, HeaderPress>();
+
+/** The press handler that pulls this panel out of the sidebar's header, if it can float. Read at press time. */
+export function sidebarPullFor(panel: string): HeaderPress | undefined {
+  return isFloatPanel(panel) ? sidebarPulls.get(panel) : undefined;
+}
+
+export interface PanelFloatHostProps<L extends string> {
+  /** The panel, also its id in the dock registry (not in FLOAT_DOCK_ORDER: Prof. Mari keeps the screen edge). */
+  id: FloatPanelId;
+  /** The window's data-component, kept per panel for themes (Settings: "SettingsFloat"). */
+  dataComponent: string;
+  /** Smallest window. */
+  limits: FloatLimits;
+  /** Where a first float opens when there is no sidebar to lift off from. Module-level, so it stays the same. */
+  startRect: (view: FloatView, remPx: number) => FloatRect;
+  /** The body's layout for its width, given the current one (for hysteresis). Module-level, so it stays the same. */
+  layoutFor: (width: number, remPx: number, current: L) => L;
+  initialLayout: L;
+  labels: { dock: string; close: string; resize: string };
+  children: (body: { layout: L; onKeyDown: PanelKeyHandler }) => ReactNode;
+}
+
+/** The sidebar, where a first Float lifts the window off, so only its frame changes. */
+export function readSidebarPanelRect(): FloatRect | null {
+  const panel = document.querySelector<HTMLElement>('[data-component="RightPanel"]');
+  const rect = panel?.getBoundingClientRect();
+  if (!rect || rect.width < 1 || rect.height < 1) return null;
+  return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+}
+
+/**
+ * Whether panels can float on this screen, as the store decides it (isPanelFloatAvailable): a computer-wide screen
+ * that is not in the phone shell. Follows the same changes AppShell's shell switch does.
+ */
+export function usePanelFloatAvailable(): boolean {
+  const panelWidth = useUIStore((s) => s.rightPanelWidth || s.sidebarWidth);
+  const [available, setAvailable] = useState(isPanelFloatAvailable);
+  useEffect(() => {
+    const queries = [PANEL_FLOAT_MEDIA, MOBILE_SHELL_MEDIA_QUERY].map((query) => window.matchMedia(query));
+    const update = () => setAvailable(isPanelFloatAvailable());
+    update();
+    for (const query of queries) query.addEventListener("change", update);
+    window.addEventListener("resize", update);
+    return () => {
+      for (const query of queries) query.removeEventListener("change", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [panelWidth]);
+  return available;
+}
+
+export function PanelFloatHost<L extends string>({
+  id,
+  dataComponent,
+  limits,
+  startRect,
+  layoutFor,
+  initialLayout,
+  labels,
+  children,
+}: PanelFloatHostProps<L>) {
+  const localize = useLocalizedUiText();
+  const desktop = usePanelFloatAvailable();
+  const { presentation, rect, zone, dockWidth } = useUIStore((s) => selectPanelFloat(s, id));
+  const open = useUIStore((s) => selectPanelFloatOpen(s, id));
+  const inSidebar = useUIStore((s) => s.rightPanelOpen && s.rightPanel === id);
+  const floats = desktop && presentation === "float";
+  const active = floats && open;
+  const hostRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // Prof. Mari follows where you work (selectFloatInFront): opened, the window is in use; a press or focus anywhere
+  // else in the app hands that back. Her own window and anything outside the app shell (menus and pickers on <body>,
+  // opened from the panel) change nothing.
+  useEffect(() => {
+    if (!active) return;
+    const setInUse = (inUse: boolean) => useUIStore.getState().setFloatInUse(id, inUse);
+    setInUse(true);
+    const onPress = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const inWindow = hostRef.current?.contains(target) ?? false;
+      if (
+        !inWindow &&
+        (!target.closest('[data-component="AppShell"]') || target.closest('[data-component="GlobalOmnibar"]'))
+      )
+        return;
+      setInUse(inWindow);
+    };
+    document.addEventListener("pointerdown", onPress, true);
+    document.addEventListener("focusin", onPress, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPress, true);
+      document.removeEventListener("focusin", onPress, true);
+      setInUse(false);
+    };
+  }, [active, id]);
+
+  // How much room the body has: measured on the window's body, so it follows a drag or a resize as it happens.
+  const [layout, setLayout] = useState<L>(initialLayout);
+  const bodyRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (!node) return;
+      const measure = (width: number) => setLayout((current) => layoutFor(width, floatRemPx(), current));
+      measure(node.getBoundingClientRect().width);
+      const observer = new ResizeObserver(([entry]) => {
+        if (entry) measure(entry.contentRect.width);
+      });
+      observer.observe(node);
+      return () => observer.disconnect();
+    },
+    [layoutFor],
+  );
+
+  // A panel shows in one place. Anything that put it in the sidebar while it floats (a restored session, an older
+  // path that sets the panel directly) moves it into its window; a screen too narrow to float moves it back.
+  useLayoutEffect(() => {
+    const ui = useUIStore.getState();
+    if (floats && inSidebar) {
+      ui.closeRightPanel();
+      ui.setPanelFloatOpen(id, true);
+    } else if (!desktop && open) {
+      ui.setPanelFloatOpen(id, false);
+      ui.openRightPanel(id);
+    }
+  }, [desktop, floats, id, inSidebar, open]);
+
+  const close = () => useUIStore.getState().setPanelFloatOpen(id, false);
+  const { onKeyDown } = usePanelKeyboardFocus({
+    open: active,
+    panelKey: id,
+    containerRef: sectionRef,
+    toggleSelector: `[data-component="TopBar"] [data-tour="panel-${id}"]`,
+    onClose: close,
+  });
+
+  // In the sidebar its header pulls it out (#10021). The slot's panel is what gives and springs back, lifted out of
+  // its place like a card (CSS). Torn off, it floats free under the pointer; dropped back on the sidebar's side
+  // before the press ends, it goes back into the sidebar (a pull made by mistake).
+  const sidebarRef = useRef<HTMLElement | null>(null);
+  const sidebarPlaceRef = useRef<FloatRect | null>(null);
+  const readPlace = useCallback((): SnapFloatPlace => {
+    const place = selectPanelFloat(useUIStore.getState(), id);
+    return { rect: place.rect, zone: place.zone, dockWidth: place.dockWidth };
+  }, [id]);
+  const float = useSnapFloat({
+    dockId: id,
+    limits,
+    active,
+    hostRef,
+    place: { rect, zone, dockWidth },
+    readPlace,
+    setPlace: (next, nextZone) => useUIStore.getState().setPanelFloatPlace(id, next, nextZone),
+    setDockWidth: (width) => useUIStore.getState().setPanelFloatDockWidth(id, width),
+    startRect,
+    tearOff: {
+      enabled: desktop && !floats && inSidebar,
+      panelRef: sidebarRef,
+      onTear: (origin) => {
+        const place = sidebarRef.current?.getBoundingClientRect();
+        sidebarPlaceRef.current = place
+          ? { left: place.left, top: place.top, width: place.width, height: place.height }
+          : null;
+        const ui = useUIStore.getState();
+        ui.setPanelFloatPlace(id, origin, null);
+        ui.setPanelPresentation(id, "float");
+      },
+    },
+    zoneTarget: {
+      preview: (zone, { tornOff }) =>
+        tornOff && zone === useUIStore.getState().sidebarSide ? sidebarPlaceRef.current : null,
+      drop: (zone, { tornOff }) => {
+        if (!tornOff || zone !== useUIStore.getState().sidebarSide) return false;
+        useUIStore.getState().setPanelPresentation(id, "sidebar");
+        return true;
+      },
+    },
+  });
+  const pullRef = useRef<HeaderPress>(float.onHeaderPointerDown);
+  useLayoutEffect(() => {
+    pullRef.current = float.onHeaderPointerDown;
+  });
+  useEffect(() => {
+    const pull: HeaderPress = (event) => {
+      sidebarRef.current = document.querySelector<HTMLElement>('[data-component="SidebarSlotPanel"]');
+      pullRef.current(event);
+    };
+    sidebarPulls.set(id, pull);
+    return () => {
+      if (sidebarPulls.get(id) === pull) sidebarPulls.delete(id);
+    };
+  }, [id]);
+
+  if (!active) return null;
+  const config = PANEL_CONFIG[id] ?? FALLBACK_PANEL_CONFIG;
+  const contributionSurface = PANEL_CONTRIBUTION_SURFACES[id];
+
+  return (
+    <div
+      ref={hostRef}
+      data-component={dataComponent}
+      data-panel-float={id}
+      data-snap-float={zone ?? "free"}
+      data-snap-float-dragging={float.dragging ? "true" : undefined}
+      className="mari-snap-float"
+      style={{ zIndex: FLOATING_WINDOW_Z_BASE }}
+    >
+      <FloatZonePreview ref={float.previewRef} className="mari-snap-float__zone-preview" />
+      <section
+        ref={sectionRef}
+        aria-label={localize(config.title)}
+        tabIndex={-1}
+        onKeyDown={onKeyDown}
+        data-presentation="float"
+        className="mari-snap-float__panel mari-right-panel-content mari-chrome-token-scope flex min-h-0 flex-col outline-none"
+      >
+        <header
+          className="mari-snap-float__header mari-right-panel-header relative flex h-12 flex-shrink-0 items-center justify-between px-4"
+          onPointerDown={float.onHeaderPointerDown}
+        >
+          <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--border)]/30" />
+          <PanelHeaderIdentity panel={id} config={config} />
+          <div className="flex min-w-0 shrink-0 items-center gap-1">
+            {contributionSurface && (
+              <PersonalExtensionContributionSlot surface={contributionSurface} position="header" className="max-w-28" />
+            )}
+            <button
+              type="button"
+              onClick={() => useUIStore.getState().setPanelPresentation(id, "sidebar")}
+              aria-pressed="true"
+              aria-label={labels.dock}
+              title={labels.dock}
+              className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90"
+            >
+              <PictureInPicture2 size="0.875rem" />
+            </button>
+            <button
+              type="button"
+              onClick={close}
+              aria-label={labels.close}
+              title={labels.close}
+              className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90"
+            >
+              <X size="0.875rem" />
+            </button>
+          </div>
+        </header>
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          <div
+            ref={bodyRef}
+            data-panel-key={id}
+            className="mari-snap-float__body absolute inset-0 overflow-y-auto [scrollbar-gutter:stable]"
+          >
+            {contributionSurface && (
+              <PersonalExtensionContributionSlot
+                surface={contributionSurface}
+                position="before-content"
+                className="shrink-0 border-b border-[var(--border)]/40"
+              />
+            )}
+            {children({ layout, onKeyDown })}
+            {contributionSurface && (
+              <PersonalExtensionContributionSlot
+                surface={contributionSurface}
+                position="after-content"
+                className="shrink-0 border-t border-[var(--border)]/40"
+              />
+            )}
+          </div>
+        </div>
+      </section>
+      <SnapFloatResizeHandles
+        title={labels.resize}
+        className="mari-snap-float__frame"
+        onResizePointerDown={float.onResizePointerDown}
+      />
+    </div>
+  );
+}

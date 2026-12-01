@@ -215,25 +215,26 @@ export function resolveOmnibarScreen(ui: {
   connectionDetailId: string | null;
   agentDetailId: string | null;
   settingsPanelVisible: boolean;
-  /** A floating Settings you are using sits in front of an open editor (#10004); the sidebar's Settings does not. */
-  settingsInFront?: boolean;
+  /** A floating panel you are using sits in front of an open editor (#10004, #10021); the sidebar's panels do not. */
+  panelInFront?: boolean;
   gameAssetsBrowserOpen: boolean;
   botBrowserOpen: boolean;
   characterLibraryOpen: boolean;
   agentCatalogOpen: boolean;
   activeChatId: string | null;
 }): { surface: OmnibarSurface; openResource?: NonNullable<OmnibarContext["openResource"]> } {
-  if (ui.settingsInFront) return { surface: "settings", openResource: undefined };
-  const open = (
-    [
-      ["character", ui.characterDetailId],
-      ["persona", ui.personaDetailId],
-      ["lorebook", ui.lorebookDetailId],
-      ["preset", ui.presetDetailId],
-      ["connection", ui.connectionDetailId],
-      ["agent", ui.agentDetailId],
-    ] as const
-  ).find(([, id]) => id);
+  const open = ui.panelInFront
+    ? undefined
+    : (
+        [
+          ["character", ui.characterDetailId],
+          ["persona", ui.personaDetailId],
+          ["lorebook", ui.lorebookDetailId],
+          ["preset", ui.presetDetailId],
+          ["connection", ui.connectionDetailId],
+          ["agent", ui.agentDetailId],
+        ] as const
+      ).find(([, id]) => id);
   const surface: OmnibarSurface = open
     ? "editor"
     : ui.settingsPanelVisible
