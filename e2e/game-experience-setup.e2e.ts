@@ -1084,7 +1084,7 @@ test("The wizard suggests settings from across settings, and a picked kit brings
   await chooseConnection(page, wizard.locator("[data-connection-value]").first(), "wizard-connection");
   // A Classic game has no kit, so its ideas come from across the settings.
   const styles = wizard.getByTestId("game-style-chooser");
-  await styles.getByRole("radio", { name: /^VN/ }).click();
+  await styles.getByRole("radio", { name: /^Visual novel/ }).click();
   const { next, back } = stepNavigation(wizard);
   await next();
 

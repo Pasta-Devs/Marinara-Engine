@@ -4626,7 +4626,8 @@ export function GameSetupWizard({
           {/* With Overworld not ready there is one mode: say which, instead of a picker with one choice (p8-20). */}
           {!overworldEnabled ? (
             <div className="ov-grow ov-setup__field" data-testid="game-style-chooser">
-              <span className="font-medium">{localizeUi("game.style.classic.title")}</span>
+              {/* Plain text in the row's description size, so it does not read as a control (panel p8-15). */}
+              <p className="ov-setup__sub m-0">{localizeUi("game.style.classic.title")}</p>
             </div>
           ) : (
             <div className="ov-grow ov-setup__field" data-testid="game-style-chooser">
