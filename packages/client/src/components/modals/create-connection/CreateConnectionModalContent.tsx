@@ -1040,12 +1040,7 @@ export function CreateConnectionModalContent({
     footerRight = (
       <div className="flex items-center gap-3">
         {canContinueAnyway && (
-          <button
-            type="button"
-            onClick={() => void saveAndTest(true)}
-            disabled={busy}
-            className="mari-chrome-control mari-chrome-control--small text-xs"
-          >
+          <button type="button" onClick={() => void saveAndTest(true)} disabled={busy} className={SECONDARY_CLASS}>
             {t("connections.add.continueAnyway")}
           </button>
         )}

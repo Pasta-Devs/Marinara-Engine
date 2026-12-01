@@ -1422,6 +1422,21 @@
   padding-inline: 0.375rem;
 }
 
+/* A dialog's footer buttons (Add connection: Skip for now / Done, Continue anyway / Connect): primary and secondary
+   share one height, padding and label size, which no layout or scope rule below changes. */
+.mari-chrome-control.mari-chrome-control--dialog,
+:root[data-overhaul] .mari-chrome-control.mari-chrome-control--dialog {
+  min-height: 2.125rem;
+  padding: 0.375rem 1rem;
+  font-size: 0.8125rem;
+}
+@media (max-width: 47.9375rem), (pointer: coarse) {
+  .mari-chrome-control.mari-chrome-control--dialog,
+  :root[data-overhaul] .mari-chrome-control.mari-chrome-control--dialog {
+    min-height: 2.75rem;
+  }
+}
+
 /* Square icon-only button; pair with --small so the height matches. */
 .mari-chrome-control--icon {
   width: 1.75rem;
