@@ -274,6 +274,78 @@ try {
       },
     },
     {
+      name: "an answer saying the setting was turned off elsewhere forgets the matches kept while it was on",
+      run: async () => {
+        const manifest = buildAssetManifest().assets;
+        const originalFetch = globalThis.fetch;
+        let enabled = true;
+        globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+          const requests: unknown[] = JSON.parse(String(init?.body)).requests;
+          const matches = requests.map(() => (enabled ? ["sfx:exploration:door-creak"] : []));
+          return new Response(JSON.stringify({ enabled, matches }), {
+            headers: { "content-type": "application/json" },
+          });
+        }) as typeof fetch;
+        try {
+          client.setAssetMeaningMatchEnabled(true);
+          await client.prefetchAssetMatches([{ tag: "a hinge squeals", category: "sfx" }], manifest);
+          assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "sfx:exploration:door-creak");
+          enabled = false;
+          await client.prefetchAssetMatches([{ tag: "crackling flames", category: "ambient" }], manifest);
+          assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "a hinge squeals", "keywords");
+          assert.equal(
+            client.prefetchAssetMatches([{ tag: "a door groans", category: "sfx" }], manifest),
+            null,
+            "off: the next turn does not wait",
+          );
+        } finally {
+          globalThis.fetch = originalFetch;
+          client.setAssetMeaningMatchEnabled(false);
+        }
+      },
+    },
+    {
+      name: "a setting read that never answers holds a turn no longer than the match deadline",
+      run: async () => {
+        // A fresh copy of the module, which has not read the setting yet.
+        const modulePath = "../../../packages/client/src/lib/asset-fuzzy-match.js";
+        const fresh = (await import(`${modulePath}?stalled-setting`)) as typeof client;
+        const manifest = buildAssetManifest().assets;
+        const originalFetch = globalThis.fetch;
+        const originalSetTimeout = globalThis.setTimeout;
+        const requests: string[] = [];
+        // The server never answers; a request ends only when its signal aborts.
+        globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
+          requests.push(String(input));
+          return new Promise<Response>((_resolve, reject) => {
+            const signal = init?.signal;
+            if (signal?.aborted) reject(signal.reason);
+            else signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+          });
+        }) as typeof fetch;
+        let guard: ReturnType<typeof setTimeout> | undefined;
+        try {
+          const asks = [{ tag: "a hinge squeals", category: "sfx" as const }];
+          // The deadline is started while the turn asks; it runs out at once here, so the case stays fast.
+          globalThis.setTimeout = ((handler: () => void) => originalSetTimeout(handler, 0)) as typeof setTimeout;
+          const pending = fresh.prefetchAssetMatches(asks, manifest);
+          globalThis.setTimeout = originalSetTimeout;
+          assert.ok(pending, "the setting is not known yet, so the turn asks");
+          const stalled = new Promise((_resolve, reject) => {
+            guard = originalSetTimeout(() => reject(new Error("the turn is still waiting on the setting read")), 2_000);
+          });
+          await Promise.race([pending, stalled]);
+          assert.equal(requests.length, 1);
+          assert.ok(requests[0]?.endsWith("/game-assets/meaning-match"), "no ask is sent while the setting is unknown");
+          assert.equal(fresh.prefetchAssetMatches(asks, manifest), null, "an unread setting counts as off");
+        } finally {
+          clearTimeout(guard);
+          globalThis.setTimeout = originalSetTimeout;
+          globalThis.fetch = originalFetch;
+        }
+      },
+    },
+    {
       name: "a Roleplay sound cue plays a library clip before it generates one",
       run: async () => {
         const options = { connectionId: null, debugMode: false };

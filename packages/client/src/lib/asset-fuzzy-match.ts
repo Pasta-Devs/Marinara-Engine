@@ -52,9 +52,10 @@ export function clearAssetMeaningMatches(): void {
   askAgainAt.clear();
 }
 
-function loadMeaningMatchSetting(): Promise<void> {
+// A read that fails or times out counts as off until Settings reads the setting.
+function loadMeaningMatchSetting(signal: AbortSignal): Promise<void> {
   meaningMatchSetting ??= api
-    .get<{ enabled: boolean }>("/game-assets/meaning-match")
+    .get<{ enabled: boolean }>("/game-assets/meaning-match", { signal })
     .then((response) => {
       meaningMatchEnabled ??= response.enabled === true;
     })
@@ -65,11 +66,15 @@ function loadMeaningMatchSetting(): Promise<void> {
 }
 
 async function askServer(batch: readonly AssetMatchRequest[]): Promise<void> {
-  if (meaningMatchEnabled === null) await loadMeaningMatchSetting();
-  if (!meaningMatchEnabled) return;
-  const generation = matchGeneration;
+  // One deadline covers the setting read and the ask.
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), MEANING_MATCH_TIMEOUT_MS);
+  if (meaningMatchEnabled === null) await loadMeaningMatchSetting(controller.signal);
+  if (!meaningMatchEnabled) {
+    clearTimeout(timer);
+    return;
+  }
+  const generation = matchGeneration;
   let matches: unknown[] | null = null;
   try {
     const response = await api.post<{ enabled: boolean; matches: unknown[] }>(
@@ -77,7 +82,8 @@ async function askServer(batch: readonly AssetMatchRequest[]): Promise<void> {
       { requests: batch.map((request) => ({ tag: request.tag.trim(), category: request.category })) },
       { signal: controller.signal },
     );
-    if (response.enabled === false) meaningMatchEnabled = false;
+    // Turned off elsewhere: forget the answers kept while it was on, and drop this batch.
+    if (response.enabled === false) setAssetMeaningMatchEnabled(false);
     else matches = Array.isArray(response.matches) ? response.matches : [];
   } catch (error) {
     console.warn("[asset-resolve] Matching by meaning failed; using keywords", error);
