@@ -215,17 +215,23 @@ export function PanelFloatHost<L extends string>({
   // before the press ends, it goes back into the sidebar (a pull made by mistake).
   const sidebarRef = useRef<HTMLElement | null>(null);
   const sidebarPlaceRef = useRef<FloatRect | null>(null);
-  // Set by a pull out of its top-bar button, cleared by any other press (#10047).
+  // Set by a pull out of its top-bar button (#10047). It lasts while the window it opened stays open, so moving that
+  // window again by its header and then sending it home still puts it back (Ylli: "going back to previous state").
+  // Cleared by a pull out of the sidebar, by going home, and when the window closes.
   const pullBeforeRef = useRef<PullBefore | null>(null);
   // Let go back home (on its top-bar button, or where the pull started). Pulled out of its button, it goes back where
   // it was: closed stays closed, the sidebar stays the sidebar. A window that was already floating goes to the sidebar.
   const goHome = () => {
     const before = pullBeforeRef.current;
+    pullBeforeRef.current = null;
     const ui = useUIStore.getState();
     const wasFloating = before !== null && before.float.presentation === "float" && before.open;
     if (before && !wasFloating && !before.inSidebar) ui.restorePanelFloat(id, before.float, before.open);
     else ui.setPanelPresentation(id, "sidebar");
   };
+  useEffect(() => {
+    if (!active) pullBeforeRef.current = null;
+  }, [active]);
   const readPlace = useCallback((): SnapFloatPlace => {
     const place = selectPanelFloat(useUIStore.getState(), id);
     return { rect: place.rect, zone: place.zone, dockWidth: place.dockWidth };
@@ -356,9 +362,7 @@ export function PanelFloatHost<L extends string>({
       >
         <header
           className="mari-snap-float__header mari-right-panel-header relative flex h-12 flex-shrink-0 items-center justify-between px-4"
-          onPointerDown={(event) => {
-            if (float.onHeaderPointerDown(event)) pullBeforeRef.current = null;
-          }}
+          onPointerDown={(event) => float.onHeaderPointerDown(event)}
         >
           <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--border)]/30" />
           <PanelHeaderIdentity panel={id} config={config} />
