@@ -114,7 +114,8 @@ function readTrimmedString(value: unknown): string | null {
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
 }
 
-function resolveAgentConnectionRequest(args: {
+/** The agent's connection id after its own pick, the chat's Illustrator pick and the agents default. */
+export function resolveAgentConnectionRequest(args: {
   agentType: string;
   configuredConnectionId: string | null | undefined;
   defaultAgentConnectionId: string | null | undefined;
@@ -160,6 +161,26 @@ export function resolveAgentsDefaultConnectionId(args: {
 }): string | null {
   if (args.useLocalSidecarAsAgentsDefault && args.localSidecarAvailable) return LOCAL_SIDECAR_CONNECTION_ID;
   return args.rowDefaultConnectionId;
+}
+
+const AGENT_CONNECTION_UNAVAILABLE_TEXT = {
+  deleted: "the configured connection was deleted",
+  no_model: "no model is selected",
+  no_base_url: "the Base URL is empty or cannot be resolved",
+} as const;
+
+/**
+ * Why an agent's own connection cannot answer, or null when it can. Agent runs and the Agents list (#10017) both ask
+ * this, so the list says what a run would do.
+ */
+export function agentConnectionUnavailableReason(
+  connection: { model?: unknown; provider: string; baseUrl: string | null; treatAsLocalEndpoint?: unknown } | null,
+  resolveBaseUrl: (connection: { baseUrl: string | null; provider: string }) => string,
+): keyof typeof AGENT_CONNECTION_UNAVAILABLE_TEXT | null {
+  if (!connection) return "deleted";
+  const model = typeof connection.model === "string" ? connection.model.trim() : "";
+  if (!model && !allowsDefaultChatModel(connection)) return "no_model";
+  return resolveBaseUrl(connection) ? null : "no_base_url";
 }
 
 export type ResolvedAgentPipelineAgents = {
@@ -321,27 +342,17 @@ async function resolveAgentConnectionProvider(args: {
   }
 
   const agentConn = await args.connections.getWithKey(args.connectionId);
-  if (!agentConn) {
-    return { entry: null, unavailableReason: "the configured connection was deleted" };
+  const unavailable = agentConnectionUnavailableReason(agentConn, args.resolveBaseUrl);
+  if (unavailable) {
+    return {
+      entry: null,
+      unavailableReason: AGENT_CONNECTION_UNAVAILABLE_TEXT[unavailable],
+      connectionName: agentConn?.name,
+    };
   }
 
   const model = typeof agentConn.model === "string" ? agentConn.model.trim() : "";
-  if (!model && !allowsDefaultChatModel(agentConn)) {
-    return {
-      entry: null,
-      unavailableReason: "no model is selected",
-      connectionName: agentConn.name,
-    };
-  }
-
   const agentBaseUrl = args.resolveBaseUrl(agentConn);
-  if (!agentBaseUrl) {
-    return {
-      entry: null,
-      unavailableReason: "the Base URL is empty or cannot be resolved",
-      connectionName: agentConn.name,
-    };
-  }
 
   const primaryProvider = createLLMProvider(
     agentConn.provider,
@@ -367,6 +378,7 @@ async function resolveAgentConnectionProvider(args: {
     provider: withConnectionFallbackProvider({
       primary: primaryProvider,
       primaryConnectionId: agentConn.id,
+      primaryConnectionName: agentConn.name,
       fallbackConnection: args.fallbackConnection,
       fallbackBaseUrl: args.fallbackConnection ? args.resolveBaseUrl(args.fallbackConnection) : "",
       category: "agents",

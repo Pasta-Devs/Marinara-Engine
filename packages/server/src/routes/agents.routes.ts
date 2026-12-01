@@ -35,6 +35,7 @@ import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { withLongTermMemoryEmbeddingChange } from "../services/generation/long-term-memory-runtime.js";
 import { applyIllustratorChatRunInterval } from "../services/generation/agent-cadence.js";
+import { summarizeAgentModels } from "../services/generation/agent-model-summary.js";
 import { createLLMProvider } from "../services/llm/provider-registry.js";
 import { normalizeBeholderState } from "../services/agents/beholder-state.js";
 import { DATA_DIR } from "../utils/data-dir.js";
@@ -249,6 +250,17 @@ export async function agentsRoutes(app: FastifyInstance) {
   });
 
   app.get("/import-policy", async () => getCustomAgentImportPolicy(app.db));
+
+  // Each agent's model, fallback and budgets for the Agents list, read in a chat when chatId is given (#10017).
+  app.get<{ Querystring: { chatId?: string } }>("/model-summary", async (req) => {
+    const chat = req.query.chatId ? await chats.getById(req.query.chatId) : null;
+    return summarizeAgentModels({
+      connections,
+      configuredAgents: await storage.list(),
+      chatMetadata: chat ? parseAgentSettings(chat.metadata) : undefined,
+      chatConnectionId: chat?.connectionId && chat.connectionId !== "random" ? chat.connectionId : null,
+    });
+  });
 
   app.patch("/import-policy", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Custom Agent imports" })) return;
