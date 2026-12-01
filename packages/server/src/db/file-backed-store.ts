@@ -53,6 +53,7 @@ import { migrateLegacyNoodleAccountRow } from "./noodle-platform-migration.js";
 import { migrateLegacyNoodlePostAccessRow } from "./noodle-access-migration.js";
 import { migrateRetiredChatModeRow, RETIRED_CHAT_MODE_TABLES } from "./retired-chat-mode-migration.js";
 import { migrateLegacyPersonaRow, personaRowNeedsCardMigration } from "./persona-card-migration.js";
+import { assertFreeSpaceForMigration } from "./migration-free-space.js";
 import {
   getFileTableConfig,
   FileUniqueConstraintError,
@@ -1285,6 +1286,19 @@ async function unlinkIgnoringMissing(path: string) {
  * Never clobbers: an identical copy (a crash before the first flush) is skipped, a different
  * one gets a timestamped name. Returns the copies made.
  */
+/** The size of the larger of the given files that exist (0 when none does). */
+function existingFileBytes(...paths: string[]): number {
+  let bytes = 0;
+  for (const path of paths) {
+    try {
+      bytes = Math.max(bytes, statSync(path).size);
+    } catch {
+      // Missing or unreadable: the loader reports it; it adds nothing to write.
+    }
+  }
+  return bytes;
+}
+
 async function preservePreV11Copies(path: string): Promise<string[]> {
   const preserved: string[] = [];
   for (const source of [path, `${path}.bak`]) {
@@ -1475,6 +1489,9 @@ function tableFilePath(rootDir: string, table: string) {
 
 /** Thrown when on-disk data was written by a newer storage format (#4708). */
 export class StorageFormatTooNewError extends Error {
+  readonly onDiskVersion: number;
+  readonly supportedVersion: number;
+
   constructor(onDiskVersion: number, supportedVersion: number) {
     super(
       `This data directory was written by storage format ${onDiskVersion}, but this build supports up to ` +
@@ -1482,6 +1499,8 @@ export class StorageFormatTooNewError extends Error {
         `running an older build against newer data.`,
     );
     this.name = "StorageFormatTooNewError";
+    this.onDiskVersion = onDiskVersion;
+    this.supportedVersion = supportedVersion;
   }
 }
 
@@ -3479,6 +3498,9 @@ class FileTableStore {
     migrationIndex: Map<string, string>,
   ) {
     const meta = getMeta(table);
+    // Each shard is written beside its own .bak, so the migration needs about twice the monolith.
+    // Checked before the sentinel: a refusal leaves the directory exactly as it was.
+    assertFreeSpaceForMigration(this.rootDir, 2 * existingFileBytes(monolithPath, monolithBak), `the ${table} table`);
     mkdirSync(dir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
     await writeFile(sentinelPath, new Date().toISOString(), { encoding: "utf8", mode: PRIVATE_FILE_MODE });
 
@@ -5840,6 +5862,8 @@ class FileTableStore {
         }
         const needsRowMigration = source.some((row) => fileBackedRowNeedsMigration(table, row));
         if (needsRowMigration && table === "personas") {
+          // The copies, then the rewritten shard beside its .bak.
+          assertFreeSpaceForMigration(this.rootDir, 3 * existingFileBytes(path, `${path}.bak`), "a persona");
           // The rewrite is semantic, so keep the pre-format-11 bytes for manual recovery.
           const copies = await preservePreV11Copies(path);
           if (!this.convertedTables.includes(table)) {

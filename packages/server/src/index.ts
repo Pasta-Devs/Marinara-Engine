@@ -7,6 +7,11 @@ import { fileURLToPath } from "url";
 import { buildApp } from "./app.js";
 import { StorageWriterLeaseError } from "./db/file-backed-store.js";
 import { logger } from "./lib/logger.js";
+import {
+  createStorageBlockedServer,
+  storageBlockedReason,
+  type StorageBlockedReason,
+} from "./lib/storage-blocked-server.js";
 import { startup } from "./lib/startup-timeline.js";
 import { startFreezeDetector, stopFreezeDetector } from "./lib/freeze-detector.js";
 import { finalizeSessionExit, noteSessionExitKind, startSessionPostmortem } from "./lib/session-postmortem.js";
@@ -73,10 +78,58 @@ function stopDevelopmentWatcherAfterLeaseConflict(error: unknown): void {
   }
 }
 
+/**
+ * This build can't open the data directory (newer storage format, or no room to migrate). Answer
+ * every request with the reason instead of exiting, so the browser, the Android app and
+ * `docker logs` all show it. Storage stays closed; a shutdown signal ends the process.
+ */
+async function serveStorageBlocked(
+  reason: StorageBlockedReason,
+  tls: ReturnType<typeof loadTlsOptions>,
+): Promise<void> {
+  logger.error(
+    { event: "startup.storage_blocked", reason: reason.error },
+    "[startup] %s Serving this explanation instead of the app until Marinara Engine is updated or restarted.",
+    reason.message,
+  );
+  const server = createStorageBlockedServer(reason, tls);
+  const port = getPort();
+  const host = getHost();
+  try {
+    await new Promise<void>((resolveListen, rejectListen) => {
+      server.once("error", rejectListen);
+      server.listen(port, host, () => {
+        server.off("error", rejectListen);
+        resolveListen();
+      });
+    });
+  } catch (err) {
+    logger.error(err, "[startup] Could not serve the storage explanation on port %d", port);
+    process.exit(1);
+  }
+  logger.warn("[startup] Explaining the storage problem at %s://%s:%d", tls ? "https" : "http", host, port);
+  const stop = () => {
+    server.close();
+    process.exit(1);
+  };
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+  // The launcher opens its browser on ready; here that shows the explanation.
+  if (process.connected) process.send?.({ type: "marinara:ready" });
+}
+
 async function main() {
   const tls = await startup.phase("config.tls", () => loadTlsOptions());
   await startup.phase("storage.diagnostics", () => logStorageDiagnostics());
-  const app = await startup.phase("app.build", () => buildApp(tls ?? undefined));
+  let app: Awaited<ReturnType<typeof buildApp>>;
+  try {
+    app = await startup.phase("app.build", () => buildApp(tls ?? undefined));
+  } catch (err) {
+    const blocked = storageBlockedReason(err);
+    if (!blocked) throw err;
+    await serveStorageBlocked(blocked, tls);
+    return;
+  }
   const envWatcher = startEnvWatcher();
   const protocol = tls ? "https" : getServerProtocol();
   const port = getPort();
