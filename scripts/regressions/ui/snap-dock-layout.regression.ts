@@ -185,6 +185,8 @@ const limits = { minWidth: 400, minHeight: 300 };
   assert.equal(dockToLeave(both, 300), "personas");
   assert.equal(dockToLeave({ mari: docks.mari! }, 100), null);
   assert.equal(middleDockCap({ mari: docks.mari! }, "mari", 360, 300), 300, "Mari never leaves, so she gets narrower");
+  assert.equal(middleResizeCap({ mari: docks.mari! }, "mari", 360, 300), 300, "and stays narrower while resized");
+  assert.equal(middleResizeCap(docks, "characters", 320, 500), 320, "a panel's resize keeps its minimum");
 }
 
 console.log("snap-dock-layout regression passed");

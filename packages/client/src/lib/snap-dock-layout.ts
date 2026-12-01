@@ -363,7 +363,8 @@ export function middleDockCap(docks: FloatDocks, id: string, min: number, spare:
 export function middleResizeCap(docks: FloatDocks, id: string, min: number, spare: number): number {
   if (spare === Infinity) return Infinity;
   const others = Object.entries(docks).reduce((total, [other, dock]) => (other === id ? total : total + dock.width), 0);
-  return Math.max(min, Math.floor(spare - others));
+  // Prof. Mari, squeezed under her minimum (middleDockCap), stays there while resized.
+  return Math.max(listed(id) ? 0 : min, Math.floor(spare - others));
 }
 
 /**
