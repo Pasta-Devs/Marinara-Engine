@@ -4904,6 +4904,11 @@ export async function chatsRoutes(app: FastifyInstance) {
 
       // One at a time with swipe switches, since both move which telling a game's inventory follows.
       return withChatSwipeSelectionQueue(req.params.chatId, async () => {
+        // The chat's queue, generation check and agent runs only cover the message when it is this chat's.
+        const previous = await storage.getMessage(req.params.messageId);
+        if (!previous || previous.chatId !== req.params.chatId) {
+          return notFound(reply, "Message not found");
+        }
         const swipes = await storage.getSwipes(req.params.messageId);
         if (swipes.length <= 1) {
           return reply.status(400).send({ error: "Cannot delete the last remaining swipe" });
@@ -4914,7 +4919,6 @@ export async function chatsRoutes(app: FastifyInstance) {
           return notFound(reply, "Swipe not found");
         }
 
-        const previous = await storage.getMessage(req.params.messageId);
         if (!(await cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, index))) {
           return generationRunning(reply);
         }

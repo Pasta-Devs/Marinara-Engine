@@ -427,41 +427,48 @@ export async function loadLorebookIncludes(
   };
   if (!swipeView) return source;
 
-  // ponytail: an include reached only through an entry's earlier version reads as stored. Probing again after the view
-  // would cover it.
+  // Expand with the content each entry reads as, and view the attributed entries an include reaches, until no new one
+  // is reached: an entry's earlier version can include one its stored text never names. Entries no include reaches
+  // are never looked up, so plain lore costs nothing here.
   const attributed = new Set(entries.filter((entry) => entry.sourceMessageRefs?.length).map((entry) => entry.id));
-  const reached = new Set<string>();
-  swipeView.expand({
-    ...source,
-    entries: source.entries.map((entry) =>
-      attributed.has(entry.id)
-        ? {
-            ...entry,
-            get content() {
-              reached.add(entry.id);
-              return entry.content;
-            },
-          }
-        : entry,
-    ),
-  });
-  if (reached.size === 0) return source;
-  const viewed = new Map(
-    (
-      await storage.withActiveSwipes(
-        entries.filter((entry) => reached.has(entry.id)),
-        swipeView.swipeOverride,
-      )
-    ).map((entry) => [entry.id, entry.content]),
-  );
-  return {
-    ...source,
-    entries: source.entries.flatMap((entry) => {
-      if (!reached.has(entry.id)) return [entry];
-      const content = viewed.get(entry.id);
-      return content === undefined ? [] : [{ ...entry, content }];
-    }),
-  };
+  const viewed = new Map<string, string | null>();
+  let current: LorebookIncludeSource = source;
+  for (;;) {
+    const reached = new Set<string>();
+    swipeView.expand({
+      ...current,
+      entries: current.entries.map((entry) =>
+        attributed.has(entry.id)
+          ? {
+              ...entry,
+              get content() {
+                reached.add(entry.id);
+                return entry.content;
+              },
+            }
+          : entry,
+      ),
+    });
+    const fresh = [...reached].filter((id) => !viewed.has(id));
+    if (fresh.length === 0) return current;
+    const contentById = new Map(
+      (
+        await storage.withActiveSwipes(
+          entries.filter((entry) => fresh.includes(entry.id)),
+          swipeView.swipeOverride,
+        )
+      ).map((entry) => [entry.id, entry.content]),
+    );
+    for (const id of fresh) viewed.set(id, contentById.get(id) ?? null);
+    current = {
+      ...source,
+      entries: source.entries.flatMap((entry) => {
+        if (!viewed.has(entry.id)) return [entry];
+        const content = viewed.get(entry.id);
+        return content === null || content === undefined ? [] : [{ ...entry, content }];
+      }),
+    };
+  }
 }
 
 function readLorebookScope(value: unknown): { mode: "all" | "disabled" | "specific"; chatIds: string[] } {

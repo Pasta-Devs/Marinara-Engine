@@ -1147,7 +1147,8 @@ try {
     let towerId = "";
     // When the main request comes, the agent has already called the tool: what storage holds then.
     let towerAtMainRequest: unknown = null;
-    let toolAnswered = false;
+    // Each agent's tool call, by the text it saves: answered as written or not.
+    const toolAnswered = new Map<string, boolean>();
     const provider = createServer(async (request, response) => {
       const chunks: Buffer[] = [];
       for await (const chunk of request) chunks.push(Buffer.from(chunk));
@@ -1172,7 +1173,7 @@ try {
         },
       };
       const toolResult = body.messages.find((m: { role: string }) => m.role === "tool");
-      if (toolResult) toolAnswered = JSON.parse(toolResult.content).applied === true;
+      if (toolResult) toolAnswered.set(content, JSON.parse(toolResult.content).applied === true);
       const [delta, finish] = !agentCall
         ? [{ content: mainReply }, "stop"]
         : toolResult
@@ -1224,7 +1225,7 @@ try {
         }))!;
         towerId = tower.id;
         towerAtMainRequest = null;
-        toolAnswered = false;
+        toolAnswered.clear();
         const saver = (promptTemplate: string) =>
           createAgentsStorage(db).create({
             type: `${label}-${promptTemplate}`.toLowerCase().replace(/\W+/g, "-"),
@@ -1262,7 +1263,14 @@ try {
 
       mainReply = '[react: emoji="😂"]';
       const anchored = await regenerate("Commands-only regenerate");
-      assert.equal(toolAnswered, true, "the agents' tool calls were answered as written");
+      assert.deepEqual(
+        [...toolAnswered.entries()].sort(),
+        [
+          ["The bell rang.", true],
+          ["The tower still stands.", true],
+        ],
+        "both agents' tool calls were answered as written",
+      );
       assert.equal(towerAtMainRequest, "The tower burned down.", "but held: storage was unchanged before the save");
       assert.equal(anchored.swipe, 1, "the hidden anchor is the new swipe");
       assert.deepEqual(
@@ -1279,7 +1287,14 @@ try {
 
       mainReply = null;
       const failed = await regenerate("Failed regenerate");
-      assert.equal(toolAnswered, true, "the agents' tool calls were answered as written");
+      assert.deepEqual(
+        [...toolAnswered.entries()].sort(),
+        [
+          ["The bell rang.", true],
+          ["The tower still stands.", true],
+        ],
+        "both agents' tool calls were answered as written",
+      );
       assert.equal(
         towerAtMainRequest,
         "The tower burned down.",
@@ -1361,6 +1376,43 @@ try {
     const reached = await loadLorebookIncludesFor(db, plainChat.id, ["{{include::Far keeper book::Far fact}}"]);
     assert.equal(reached?.entries.find((entry) => entry.name === "Far fact")?.content, "A fact from another chat.");
     assert.equal(keeperChatLoaded(), true, "one that reaches Keeper lore looks up its swipe");
+  }
+
+  // ── part 16: an include through an entry's earlier version is viewed too ──
+  // A reached entry that reads as its earlier version can include one its stored text never names; that one is looked
+  // up as well, so lore only the left swipe wrote never comes back through it.
+  {
+    const { loadLorebookIncludesFor } = await import("../../../packages/server/src/services/prompt/macro-context.js");
+    const nestChat = (await chats.create({ name: "Nested includes", mode: "roleplay", characterIds: [] }))!;
+    const earlier = (await chats.createMessage({ chatId: nestChat.id, role: "assistant", content: "earlier" }))!;
+    const reply = (await chats.createMessage({ chatId: nestChat.id, role: "assistant", content: "left" }))!;
+    const nestBook = (await lorebooks.create({ name: "Nest book" }))!;
+    const keeper = (messageId: string) => ({
+      sourceAgentId: "lorebook-keeper",
+      sourceMessageRefs: [{ id: messageId, swipeIndex: 0 }],
+    });
+    const outer = (await lorebooks.createEntry({
+      lorebookId: nestBook.id,
+      name: "Outer",
+      content: "{{include::Nest book::Inner}}",
+      ...keeper(earlier.id),
+    }))!;
+    await lorebooks.updateEntry(outer.id, { content: "Outer from the left swipe.", ...keeper(reply.id) });
+    await lorebooks.createEntry({
+      lorebookId: nestBook.id,
+      name: "Inner",
+      content: "Inner from the left swipe.",
+      ...keeper(reply.id),
+    });
+    await chats.addSwipe(reply.id, "regenerated");
+    await chats.setActiveSwipe(reply.id, 1);
+    const includes = await loadLorebookIncludesFor(db, nestChat.id, ["{{include::Nest book::Outer}}"]);
+    const nested = includes?.entries.filter((entry) => entry.lorebookId === nestBook.id);
+    assert.deepEqual(
+      nested?.map((entry) => [entry.name, entry.content]),
+      [["Outer", "{{include::Nest book::Inner}}"]],
+      "the earlier version's include of lore only the left swipe wrote reaches nothing",
+    );
   }
 
   // ── an explicit-but-empty refs array still stamps (agent rewrite on a turn

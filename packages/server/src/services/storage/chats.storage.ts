@@ -3924,7 +3924,20 @@ export function createChatsStorage(db: DB) {
           : null;
         return { message: await this.getMessage(messageId), variables, removedLore };
       });
-      if (removed?.removedLore.length) await this.pruneLorebookChatMetadata(async (_tx) => removed.removedLore);
+      // The swipe is gone once the transaction commits: a failed metadata prune leaves only per-chat entry states for
+      // entries that no longer exist (read past as missing), so it must not stop the variable replay or fail the delete.
+      if (removed?.removedLore.length) {
+        try {
+          await this.pruneLorebookChatMetadata(async (_tx) => removed.removedLore);
+        } catch (error) {
+          logger.warn(
+            error,
+            "[chats] Could not prune chat metadata for lore removed with swipe %d of %s",
+            index,
+            messageId,
+          );
+        }
+      }
       const variables = removed?.variables;
       if (variables) await this.replayVariableChanges(variables.chatId, [variables.undo], [variables.redo]);
       return removed?.message ?? null;
