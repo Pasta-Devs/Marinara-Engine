@@ -127,7 +127,7 @@ import {
 } from "../services/conversation/call-character-videos.service.js";
 import { removeSavedVideoFromDisk } from "../services/video/video-generation.js";
 import { copyFile, cp, lstat, writeFile, mkdir, readFile, readdir, stat, unlink } from "fs/promises";
-import { basename, join, resolve, sep } from "path";
+import { join, resolve, sep } from "path";
 import { DATA_DIR } from "../utils/data-dir.js";
 import {
   createJsonSlot,
