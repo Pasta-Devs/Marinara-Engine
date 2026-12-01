@@ -7,7 +7,7 @@ A slash command is a shortcut you type in the message box, starting with `/`, to
 1. Type the command in the message box at the bottom of a chat.
 2. Click **Send**, or press <kbd>Enter</kbd> if **Send on Enter** is on for your chat mode. See [Sending and Streaming](sending-and-streaming.md#send-on-enter).
 
-As soon as you type `/`, a menu of matching commands appears above the box. Each row shows the command format and a short description. Click a row to fill it into the box, add any extra text, and send. The box hint also mentions commands: **Write your response, / for commands** in Roleplay, and "Message @Alice, / for commands" in Conversation.
+As soon as you type `/`, a menu of matching commands appears above the box. Each row shows the command format and a short description. Click a row to fill it into the box, add any extra text, and send. The box hint also mentions commands: **Write your response, / for commands** in Roleplay, and "Message @Alice, / for commands" in Conversation. On a phone the box is too narrow for that, so its hint is just **Message…** or **Write…**; typing `/` still opens the menu.
 
 In the tables, the format of each command is in its row. Replace bracketed labels such as `[name]` or `[range]` with your own values and do not type the brackets. Inputs marked `(optional)` can be left out. A `|` separates alternatives. Many commands have shorter aliases, such as `/cont` for `/continue`. To see every command in the app, type:
 
