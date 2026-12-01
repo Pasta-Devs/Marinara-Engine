@@ -4187,6 +4187,9 @@ const LocalChatArea = memo(function LocalChatArea({
         activeChatId={chat.id}
         isFirstChat={(allChats ?? []).filter((candidate) => candidate.mode === chatMode).length === 1}
         autoOpenBlocked={
+          // Phones keep the chat mounted under editors and panels, so the first-visit help waits, like the
+          // chat window intro, until the chat is in view and nothing else is showing.
+          !chatWindowIntroAllowed ||
           !chatWindowIntroDismissed ||
           wizardOpen ||
           settingsOpen ||
