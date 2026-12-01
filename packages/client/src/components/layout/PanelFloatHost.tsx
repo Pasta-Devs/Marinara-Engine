@@ -268,7 +268,8 @@ export function PanelFloatHost<L extends string>({
       data-snap-float={zone ?? "free"}
       data-snap-float-dragging={float.dragging ? "true" : undefined}
       className="mari-snap-float"
-      style={{ zIndex }}
+      // Held, it is in front: a docked panel dragged out must not pass under the free windows until it is dropped.
+      style={{ zIndex: float.dragging ? FLOATING_WINDOW_Z_BASE : zIndex }}
     >
       <FloatZonePreview ref={float.previewRef} className="mari-snap-float__zone-preview" />
       <section
