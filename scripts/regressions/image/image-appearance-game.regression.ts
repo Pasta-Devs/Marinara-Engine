@@ -1437,6 +1437,19 @@ try {
   assert.match(imagePrompts.at(-1)!, /hazel eyes/);
   assert.match(imagePrompts.at(-1)!, /Character portrait, head and shoulders, detailed face, high quality/);
 
+  // The card's negative tags reach the portrait's negative prompt, which OpenAI appends as "Do not include" prose.
+  assert.doesNotMatch(imagePrompts.at(-1)!, /NEG_TAG_X/, "no tags, nothing added");
+  await generateTrackerPortrait({
+    db,
+    connectionId: connection.id,
+    chatId: trackerChat.id,
+    styleProfileId: "auto",
+    character: { name: "Tagged Portrait", appearance: "hazel eyes" },
+    includeOutfit: false,
+    negativeTags: "NEG_TAG_X",
+  });
+  assert.match(imagePrompts.at(-1)!, /NEG_TAG_X/, "the card's negative tags join the portrait's negative");
+
   console.info(
     "Game image appearance route regression passed (5 plain-text and 8 macro preview/dispatch pairs; 2 historical storyboard planner cases).",
   );

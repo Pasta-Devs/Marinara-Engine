@@ -5,6 +5,7 @@ import { join } from "path";
 import {
   DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT,
   findImageStyleProfile,
+  mergeNegativePrompt,
   resolveTrackerPortraitRewriteSettings,
   type ImageGenRequest,
 } from "@marinara-engine/shared";
@@ -119,6 +120,8 @@ export async function generateTrackerPortrait(args: {
   uniqueFilename?: boolean;
   referenceImage?: string;
   referenceLine?: string | null;
+  /** The card's negative image tags. The rewriter writes the positive only, so they join the negative here. */
+  negativeTags?: string | null;
   rewritePrompt?: TrackerPortraitRewriteOption;
   rewriteFn?: (args: RewriteTrackerPortraitPromptArgs) => Promise<string | null>;
   debugMode?: boolean;
@@ -181,6 +184,7 @@ export async function generateTrackerPortrait(args: {
       prompt:
         promptToCompile ??
         buildTrackerPortraitPrompt(args.character, args.includeOutfit, { referenceLine: args.referenceLine }),
+      negativePrompt: mergeNegativePrompt("", args.negativeTags ?? "") || undefined,
       styleProfiles: imageSettings.styleProfiles,
       styleProfileId: args.styleProfileId,
       imageDefaults,

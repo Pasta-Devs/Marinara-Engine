@@ -1486,6 +1486,7 @@ export function CharacterEditor() {
             formData.extensions,
             (formData.extensions.appearance as string | undefined) || formData.description || formData.personality,
           )}
+          negativeTags={imageNegativeTagsGeneratorSeed(formData.extensions)}
           defaultAvatarUrl={avatarPreview}
           onClose={() => setAvatarGeneratorOpen(false)}
           onUseAvatar={handleGeneratedAvatar}
@@ -3067,6 +3068,12 @@ function imageAppearanceGeneratorSeed(extensions: Record<string, unknown>, fallb
   const override = typeof extensions.imageAppearance === "string" ? extensions.imageAppearance.trim() : "";
   if (enabled && override) return override;
   return fallback ?? "";
+}
+
+/** The draft's negative tags for the avatar generator: only while the image tags checkmark is on. */
+function imageNegativeTagsGeneratorSeed(extensions: Record<string, unknown>): string {
+  if (extensions.imageAppearanceEnabled !== true) return "";
+  return typeof extensions.imageNegativeTags === "string" ? extensions.imageNegativeTags.trim() : "";
 }
 
 function getVersionFieldValue(data: CharacterData, key: string): string {

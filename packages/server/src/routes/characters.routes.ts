@@ -42,6 +42,7 @@ import {
   DEFAULT_AGENT_PROMPT_TEMPLATE_ID,
   getAgentPromptTemplateOptions,
   resolveDefaultAgentPromptTemplateId,
+  mergeNegativePrompt,
 } from "@marinara-engine/shared";
 import type {
   CharacterData,
@@ -514,6 +515,8 @@ type AvatarGenerationBody = {
   connectionId?: string;
   name?: string;
   appearance?: string;
+  /** The editor draft's negative image tags, sent only with an enabled image appearance; used for avatars only. */
+  negativeTags?: string;
   purpose?: AvatarGenerationPurpose;
   /** Sticker and emoji sheets: the names drawn, one cell each, in grid order. */
   stickers?: string[];
@@ -558,6 +561,12 @@ const DEFAULT_GALLERY_SHEET_NAMES = [
   "sleepy",
   "thumbs up",
 ];
+
+/** The draft's negative tags for the request's negative, for an avatar only (a sheet, cover or background is no one subject). */
+function avatarGenerationNegativeTags(body: AvatarGenerationBody, kind: string): string | undefined {
+  if (kind !== "avatar" || typeof body.negativeTags !== "string") return undefined;
+  return mergeNegativePrompt("", body.negativeTags.slice(0, 2000)) || undefined;
+}
 
 function avatarGenerationPurposeInfo(purpose: AvatarGenerationBody["purpose"]) {
   switch (purpose) {
@@ -1847,6 +1856,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         gallerySheetUsesTransparencyTags(resolved.conn),
       ),
       userPositive: purposeInfo.kind === "avatar" ? body.appearance : undefined,
+      negativePrompt: avatarGenerationNegativeTags(body, purposeInfo.kind),
       styleProfiles: imageSettings.styleProfiles,
       styleProfileId: body.styleProfileId,
       imageDefaults,
@@ -1945,6 +1955,7 @@ export async function charactersRoutes(app: FastifyInstance) {
             seeThrough && gallerySheetUsesTransparencyTags(conn),
           ),
           userPositive: purposeInfo.kind === "avatar" ? body.appearance : undefined,
+          negativePrompt: avatarGenerationNegativeTags(body, purposeInfo.kind),
           styleProfiles: imageSettings.styleProfiles,
           styleProfileId: body.styleProfileId,
           imageDefaults,

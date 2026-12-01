@@ -1488,6 +1488,24 @@ try {
         .statusCode,
       404,
     );
+    // The editor draft's negative tags join an avatar's negative prompt, and no other purpose's.
+    const previewNegative = async (purpose: string) => {
+      const preview = await app.inject({
+        method: "POST",
+        url: "/api/characters/avatar-generation/preview",
+        payload: {
+          connectionId: connection.id,
+          name: "Kai",
+          appearance: "garden at dusk",
+          purpose,
+          negativeTags: "NEG_TAG_X",
+        },
+      });
+      assert.equal(preview.statusCode, 200, preview.body);
+      return preview.json().items[0].negativePrompt as string;
+    };
+    assert.match(await previewNegative("avatar"), /NEG_TAG_X/);
+    assert.doesNotMatch(await previewNegative("character-sheet"), /NEG_TAG_X/);
     const sentBefore = novelAiRequests.length;
     const painted = await app.inject({
       method: "POST",

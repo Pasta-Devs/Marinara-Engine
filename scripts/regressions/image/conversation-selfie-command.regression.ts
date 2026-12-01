@@ -4,6 +4,7 @@
 // - debug mode logs the prompt writer's system prompt;
 // - a group selfie, asked for in the request, describes every character and not the user's Persona, and is saved to
 //   every depicted character's gallery; an ordinary selfie only to the speaker's;
+// - a selfie of one character adds that card's negative tags to the negative prompt, a group selfie adds none;
 // - an activated lorebook entry's picture goes only to an image connection that takes references, and never to one
 //   that would start the picture from it.
 import assert from "node:assert/strict";
@@ -43,6 +44,8 @@ const writerUrls: string[] = [];
 const imagePrompts: string[] = [];
 // Reference pictures sent: init images to SD Web UI, edit inputs to xAI.
 const initImages: string[] = [];
+// The negative prompt of every SD Web UI request.
+const negativePrompts: string[] = [];
 const provider = createServer(async (request, response) => {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(Buffer.from(chunk));
@@ -56,6 +59,7 @@ const provider = createServer(async (request, response) => {
   }
   if (request.url?.includes("/sdapi/v1/")) {
     imagePrompts.push(String(body.prompt));
+    negativePrompts.push(String(body.negative_prompt ?? ""));
     initImages.push(...(body.init_images ?? []));
     response.end(JSON.stringify({ images: [png] }));
     return;
@@ -102,8 +106,20 @@ try {
   });
   assert.ok(text && chatWriter && image);
 
-  const aster = await characters.create(characterDataSchema.parse({ name: "Aster", appearance: "ASTER_LOOK" }));
-  const brin = await characters.create(characterDataSchema.parse({ name: "Brin", appearance: "BRIN_LOOK" }));
+  const aster = await characters.create(
+    characterDataSchema.parse({
+      name: "Aster",
+      appearance: "ASTER_LOOK",
+      extensions: { imageAppearanceEnabled: true, imageNegativeTags: "NEG_ASTER" },
+    }),
+  );
+  const brin = await characters.create(
+    characterDataSchema.parse({
+      name: "Brin",
+      appearance: "BRIN_LOOK",
+      extensions: { imageAppearanceEnabled: true, imageNegativeTags: "NEG_BRIN" },
+    }),
+  );
   assert.ok(aster && brin);
   const conversation = await chats.create({
     name: "Conversation",
@@ -119,11 +135,13 @@ try {
     generationGuide?: string;
     chatMeta?: Record<string, unknown>;
     debugMode?: boolean;
+    withNegativeTags?: boolean;
     lorebookImageEntries?: Parameters<typeof handleConversationSelfieCommand>[0]["lorebookImageEntries"];
   }) => {
     writerUrls.length = 0;
     imagePrompts.length = 0;
     initImages.length = 0;
+    negativePrompts.length = 0;
     const events: Array<Record<string, unknown>> = [];
     const handled = await handleConversationSelfieCommand({
       command: { type: "selfie" } as Parameters<typeof handleConversationSelfieCommand>[0]["command"],
@@ -131,8 +149,18 @@ try {
       chatId: conversation.id,
       chatMeta: options.chatMeta ?? chatMeta,
       charInfo: [
-        { id: aster.id, name: "Aster", appearance: "ASTER_LOOK" },
-        { id: brin.id, name: "Brin", appearance: "BRIN_LOOK" },
+        {
+          id: aster.id,
+          name: "Aster",
+          appearance: "ASTER_LOOK",
+          ...(options.withNegativeTags ? { imageNegativeTags: "NEG_ASTER" } : {}),
+        },
+        {
+          id: brin.id,
+          name: "Brin",
+          appearance: "BRIN_LOOK",
+          ...(options.withNegativeTags ? { imageNegativeTags: "NEG_BRIN" } : {}),
+        },
       ],
       persona: { id: null, name: "Pat", appearance: "PERSONA_LOOK" },
       promptConnection: (await connections.getWithKey(text.id))!,
@@ -223,6 +251,38 @@ try {
   });
   assert.deepEqual(initImages, [png], "the entry's picture is sent as the reference");
   assert.match(withReference, /reference images for Red coat: festival wear\./u);
+
+  // A selfie of one character adds that card's negative tags; a group selfie adds nobody's, and with the appearance
+  // switch off neither does the Gallery's selfie.
+  const a1111Meta = { ...chatMeta, imageGenConnectionId: a1111.id, selfieNegativePrompt: "CHAT_NEG" };
+  await selfie({ chatMeta: a1111Meta, withNegativeTags: true });
+  assert.match(negativePrompts[0]!, /CHAT_NEG/u);
+  assert.match(negativePrompts[0]!, /NEG_ASTER/u, "one character's negative tags join the negative prompt");
+  assert.doesNotMatch(negativePrompts[0]!, /NEG_BRIN/u);
+  await selfie({
+    chatMeta: a1111Meta,
+    generationGuide: "Take a group selfie with everyone.",
+    withNegativeTags: true,
+  });
+  assert.match(negativePrompts[0]!, /CHAT_NEG/u);
+  assert.doesNotMatch(negativePrompts[0]!, /NEG_ASTER|NEG_BRIN/u, "a group selfie adds no one's negative tags");
+  await selfie({ chatMeta: { ...a1111Meta, selfieIncludeCharacterAppearance: false }, withNegativeTags: true });
+  assert.doesNotMatch(negativePrompts[0]!, /NEG_ASTER/u, "the tags follow the include-appearance switch");
+  const galleryNegatives = async (includeAppearance: boolean) => {
+    await chats.patchMetadata(conversation.id, { ...a1111Meta, selfieIncludeCharacterAppearance: includeAppearance });
+    negativePrompts.length = 0;
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/gallery/${conversation.id}/selfie`,
+      payload: { characterId: aster.id },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return negativePrompts[0] ?? "";
+  };
+  const galleryWith = await galleryNegatives(true);
+  assert.match(galleryWith, /CHAT_NEG/u);
+  assert.match(galleryWith, /NEG_ASTER/u, "the Gallery selfie adds its character's negative tags");
+  assert.doesNotMatch(await galleryNegatives(false), /NEG_ASTER/u);
 
   // Debug mode logs the system prompt the prompt writer is given.
   const logged: string[] = [];

@@ -6,7 +6,7 @@ import type { FastifyInstance } from "fastify";
 import { existsSync, mkdirSync, writeFileSync } from "fs";
 import { basename, join } from "path";
 import { z } from "zod";
-import { parseAgentSettingsRecord, readImageAppearanceOverride } from "@marinara-engine/shared";
+import { parseAgentSettingsRecord, readImageAppearanceOverride, readImageNegativeTags } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { parseJsonRecord } from "../utils/large-json.js";
@@ -223,10 +223,12 @@ export async function avatarsRoutes(app: FastifyInstance) {
     } = body.data;
     let referenceImage: string | undefined;
     let referenceLine: string | null = null;
+    let negativeTags: string | null = null;
     if (card) {
       const cardData = parseJsonRecord(card.data);
       const extensions = parseJsonRecord(cardData.extensions);
       const imageAppearance = readImageAppearanceOverride(extensions, null);
+      negativeTags = readImageNegativeTags(extensions);
       const trackerLook =
         typeof body.data.appearance === "string" && body.data.appearance.trim() ? body.data.appearance : null;
       const cardLook =
@@ -282,6 +284,7 @@ export async function avatarsRoutes(app: FastifyInstance) {
         uniqueFilename: isCardScenePortrait,
         referenceImage,
         referenceLine,
+        negativeTags,
         rewritePrompt: trackerPortraitRewriteOption(trackerSettings, chatMeta, chat.connectionId),
         debugMode: body.data.debugMode,
       });

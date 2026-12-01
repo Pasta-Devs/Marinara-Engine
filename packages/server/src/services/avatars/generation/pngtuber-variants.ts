@@ -26,6 +26,7 @@ import {
   detectSpriteEmotionBindings,
   detectSpriteFeelingBindings,
   isAvatarFilePath,
+  mergeNegativePrompt,
   normalizeSpriteExpressionKey,
   type AvatarExpressionBinding,
   type AvatarExpressionMap,
@@ -305,7 +306,7 @@ export function avatarVariantPrompt(
   });
   return resolveReviewedImagePromptSubmission({
     generatedPrompt: rendered,
-    generatedNegativePrompt: "",
+    generatedNegativePrompt: mergeNegativePrompt("", context.negativeTags),
     promptOverride: override?.prompt,
     negativePromptOverride: override?.negativePrompt,
   });
@@ -409,7 +410,7 @@ async function pngtuberSetPrompt(
     ...built,
     ...resolveReviewedImagePromptSubmission({
       generatedPrompt: built.prompt,
-      generatedNegativePrompt: built.negativePrompt,
+      generatedNegativePrompt: mergeNegativePrompt(built.negativePrompt, owner.negativeTags),
       promptOverride: override?.prompt,
       negativePromptOverride: override?.negativePrompt,
     }),
