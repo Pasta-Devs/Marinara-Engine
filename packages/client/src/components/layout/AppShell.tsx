@@ -311,6 +311,8 @@ function MountOnceWhenOpened({
         initial={{ opacity: 0, x: 30 }}
         animate={open ? { opacity: 1, x: 0 } : { opacity: 0, x: 30 }}
         transition={{ duration: 0.2 }}
+        // A closed pane stays mounted (faded out) to keep its state; inert keeps Tab and screen readers out of it.
+        inert={!open}
         className={cn(
           "mari-app-background-paint absolute inset-0 flex flex-col overflow-hidden",
           open ? "z-20" : "z-10 pointer-events-none",

@@ -2,6 +2,7 @@ import { WindowTitle } from "../../lib/theme-slots";
 import { GroupGreetingIdsContext } from "../../lib/group-greetings";
 import { dropMessageEditDraft, keepMessageEditDraft, readMessageEditDraft } from "../../lib/message-edit-drafts";
 import { useMessagePresetVariables } from "../../hooks/use-message-preset-variables";
+import { useEditFocusReturn } from "../../hooks/use-edit-focus-return";
 import { avatarInitial } from "../../lib/avatar-initial";
 import { MiniAvatar } from "./MiniAvatar";
 import { messageHooks } from "../../lib/message-hooks";
@@ -171,7 +172,7 @@ import { OvRpMessageFooter } from "../overhaul/RpMessageFooter";
 import { OvThinkingText, OvThinkingToggle, useThinkingToggle } from "./OvThinking";
 import { useMessageButtons, type MessageButtonId } from "../overhaul/message-buttons";
 import { useContinueMessage } from "../../stores/continue-message.store";
-import { SwipeCountChip } from "../overhaul/SwipeCountChip";
+import { TouchReplyBar } from "../overhaul/SwipeCountChip";
 import { SwipeJumpControl } from "./SwipeJumpControl";
 import { toast } from "sonner";
 import { MessageThinkingModal } from "./MessageThinkingModal";
@@ -955,8 +956,12 @@ const EditTextarea = memo(function EditTextarea({
       autoResize();
       // A kept edit reopens quietly: no keyboard popping up just for coming back to the chat.
       if (keptText !== null) return;
-      if (window.matchMedia("(max-width: 767px)").matches) ref.current.setSelectionRange(0, 0);
+      // Phones start at the top (the editor scrolls there); elsewhere the caret goes to the end, where you keep
+      // typing, as Up Arrow edits do in chat apps (QC p6-04: it sat at 0 of a 255-character reply).
+      const end = window.matchMedia("(max-width: 767px)").matches ? 0 : ref.current.value.length;
+      ref.current.setSelectionRange(end, end);
       ref.current.focus({ preventScroll: true });
+      if (end > 0) ref.current.scrollTop = ref.current.scrollHeight;
     }
   }, [autoResize, keptText]);
 
@@ -2240,6 +2245,8 @@ export const ChatMessage = memo(function ChatMessage({
   // Where the transcript was before Edit, so closing the editor reads on from there (m2 M6).
   const preEditScrollRef = useRef<{ el: HTMLElement; top: number } | null>(null);
   const msgRef = useRef<HTMLDivElement>(null);
+  // Saving or cancelling an edit puts focus back where the edit started (QC p6-03).
+  useEditFocusReturn(editing, msgRef);
   const thinkingButtonRef = useRef<HTMLButtonElement>(null);
   const editSwipeIndexRef = useRef<number | null>(null);
   const editSavePendingRef = useRef(false);
@@ -5292,7 +5299,16 @@ export const ChatMessage = memo(function ChatMessage({
             )}
 
             {overhaulMobile && !overhaulActive && isLastAssistantMessage && !isUser && !editing ? (
-              <SwipeCountChip index={message.activeSwipeIndex ?? 0} count={swipeCount} onOpen={openMobileSheet} />
+              <TouchReplyBar
+                index={message.activeSwipeIndex ?? 0}
+                count={swipeCount}
+                showSwipes={swipeCount > 1 || alwaysDisplaySwipeMenu}
+                busy={isStreaming}
+                onSetSwipe={handleSetActiveSwipe}
+                onCreateSwipe={canCreateNextSwipe ? () => onRegenerate?.(message.id) : undefined}
+                onRegenerate={onRegenerate ? () => onRegenerate(message.id) : undefined}
+                onMore={openMobileSheet}
+              />
             ) : null}
 
             <MessageMarkIndicators message={message} className="px-1" />

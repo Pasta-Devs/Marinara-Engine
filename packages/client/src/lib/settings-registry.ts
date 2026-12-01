@@ -1343,6 +1343,17 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Toggle",
   },
   {
+    id: "confirm-touch-regenerate",
+    sectionId: "editing-swipes",
+    labelKey: "settings.controls.confirmTouchRegenerate.label",
+    label: "Ask before Regenerate on touch screens",
+    description:
+      'On a phone or tablet, Regenerate asks first so a stray tap does not call your model. "Don\'t ask again" in that question turns this off.',
+    descriptionKey: "settings.controls.confirmTouchRegenerate.help",
+    aliases: ["regenerate", "confirm", "swipe", "touch", "ask"],
+    kind: "Toggle",
+  },
+  {
     id: "conversation-avatar-shape",
     sectionId: "chat-display",
     labelKey: "ui.panels.appearancesettings.conversationAvatarShape",

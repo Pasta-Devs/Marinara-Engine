@@ -2,7 +2,7 @@
 
 Every message, yours or the AI's, has a toolbar. Use it to edit, delete, regenerate, hide or branch from one message.
 
-On a computer, point at a message and its toolbar appears. In Roleplay it shows **Edit**, **Copy**, **Branch from here** and **⋯** (**More actions**), with **Regenerate** and the swipe arrows under the reply. In Conversation it shows quick reactions, **Reply** and **⋯**, and **Edit** is inside **⋯**. On the newest reply, **Regenerate** and the swipe arrows stay in view without pointing at it. On a phone or tablet, long-press a message: the same actions open in a sheet.
+On a computer, point at a message and its toolbar appears. In Roleplay it shows **Edit**, **Copy**, **Branch from here** and **⋯** (**More actions**), with **Regenerate** and the swipe arrows under the reply. In Conversation it shows quick reactions, **Reply** and **⋯**, and **Edit** is inside **⋯**. On the newest reply, **Regenerate** and the swipe arrows stay in view without pointing at it. On a phone or tablet, long-press a message: the same actions open in a sheet. The newest reply also shows **Regenerate**, the swipe arrows and **⋯** under it, and **⋯** opens that sheet with one tap (handy with VoiceOver or TalkBack, where a double-tap is a tap).
 
 ## The message toolbar
 
@@ -47,7 +47,7 @@ More: [Peek Prompt](peek-prompt.md), [Chat Branches](branches.md), [Scenes](../r
 
 Two settings in **Settings → Chatting → Editing & Swipes** start an edit faster. Both are on by default.
 
-- **Up Arrow edits last message**: press <kbd>Up</kbd> while the input box is empty.
+- **Up Arrow edits last message**: press <kbd>Up</kbd> while the input box is empty to edit the latest message, yours or the AI's. <kbd>Ctrl</kbd>+<kbd>Up</kbd> edits your own latest message instead. The cursor starts at the end of the text, and saving or cancelling puts you back in the input box.
 - **Double-click edits messages**: double-click or double-tap a Roleplay message.
 
 ## Delete a message
@@ -86,7 +86,7 @@ In the new layout on a phone or tablet, swipes and long-presses replace the butt
 - **Swipe the newest reply** left or right to move between its swipes. Swiping left past the last one asks "Generate a new reply?" before it makes one, because a new reply costs a request.
 - **Swipe the title** in the top bar left or right to move between your open tabs. Home counts as the tab before the first one. This works in the phone layout, which a tablet uses when held upright; turned sideways, a tablet shows the tab bar instead.
 - **Swipe a chat** in the chat list to the left to show **Pin**, **Rename**, **Tags** and **Delete**.
-- **Long-press a message** for its actions: Regenerate, Edit, Copy, Branch and the rest. Holding a message doesn't select its text. To copy part of a message, open **Edit** and select the words there.
+- **Long-press a message** for its actions: Regenerate, Edit, Copy, Branch and the rest. Holding a message doesn't select its text. To copy part of a message, open **Edit** and select the words there. On the newest reply, **⋯** under it opens the same actions with a tap.
 - **Long-press a chat** in the chat list for the same actions.
 
 Turn the swipes off with **Swipe gestures on touch screens** in **Settings › Shortcuts › Touch Gestures**. Long-press keeps working either way. See [Shortcuts and Gestures](../home/shortcuts-and-gestures.md#turning-swipes-off).
@@ -99,7 +99,7 @@ These three look alike and do different things.
 
 | Action                        | Result                                                                                                                                                                            |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Regenerate**                | A new swipe. The original is kept. On a touch screen the app first asks "Generate a new reply?". With guidance armed, the button reads **Regenerate (guided)**. |
+| **Regenerate**                | A new swipe. The original is kept. On a touch screen the app first asks "Generate a new reply?"; pick **Generate, don't ask again** to skip the question from then on (turn it back on with **Ask before Regenerate on touch screens** in **Settings › Chatting › Editing & Swipes**). With guidance armed, the button reads **Regenerate (guided)**. |
 | **Continue** (or `/continue`) | More text on the same message, with no new swipe.                                                                                                                                 |
 | Empty **Send**                | A fresh reply.                                                                                                                                                                    |
 

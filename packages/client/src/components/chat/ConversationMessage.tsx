@@ -1,5 +1,6 @@
 import { ConversationSceneInvitation } from "./ConversationSceneInvitation";
 import { useMessagePresetVariables } from "../../hooks/use-message-preset-variables";
+import { useEditFocusReturn } from "../../hooks/use-edit-focus-return";
 // ──────────────────────────────────────────────
 // Chat: Conversation message shell
 // Resolves character/persona identity, builds render context,
@@ -59,7 +60,7 @@ import { messageHooks } from "../../lib/message-hooks";
 import { useOverhaulActive, useOverhaulTouchMessages } from "../../stores/overhaul.store";
 import { useMessageButtons } from "../overhaul/message-buttons";
 import { OvThinkingText, OvThinkingToggle, useThinkingToggle } from "./OvThinking";
-import { SwipeCountChip } from "../overhaul/SwipeCountChip";
+import { TouchReplyBar } from "../overhaul/SwipeCountChip";
 import { OvMobileMessageSheet, useLongPress } from "../overhaul/MobileMessageSheet";
 import { SystemMessage } from "./SystemMessage";
 import { RoleplayMessagePreview } from "./ChatMessage";
@@ -205,6 +206,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   const [editValue, setEditValue] = useState(message.content);
   const [showActions, setShowActions] = useState(false);
   const overhaulMobile = useOverhaulTouchMessages();
+  const alwaysDisplaySwipeMenu = useUIStore((state) => state.alwaysDisplayConversationSwipeMenu);
   const overhaulDesktopShell = useOverhaulActive();
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const openMobileSheet = useCallback(() => setMobileSheetOpen(true), []);
@@ -220,6 +222,8 @@ export const ConversationMessage = memo(function ConversationMessage({
   } | null>(null);
   const editRef = useRef<HTMLTextAreaElement>(null);
   const msgRef = useRef<HTMLDivElement>(null);
+  // Saving or cancelling an edit puts focus back where the edit started (QC p6-03).
+  useEditFocusReturn(editing, msgRef);
   const thinkingButtonRef = useRef<HTMLButtonElement>(null);
   const editSwipeIndexRef = useRef<number | null>(null);
 
@@ -791,6 +795,9 @@ export const ConversationMessage = memo(function ConversationMessage({
         el.style.height = "auto";
         el.style.height = `${Math.min(el.scrollHeight, 300)}px`;
         el.focus();
+        // The caret at the end, where you keep typing (QC p6-04).
+        el.setSelectionRange(el.value.length, el.value.length);
+        el.scrollTop = el.scrollHeight;
       }
     });
   }, [formattedEditSourceContent, message.activeSwipeIndex]);
@@ -1374,11 +1381,16 @@ export const ConversationMessage = memo(function ConversationMessage({
           <ConversationMessageSwipes ctx={ctx} />
         </div>
         <div className="px-4">
-          {overhaulMobile && !overhaulDesktopShell && isLastAssistantMessage && !isUser ? (
-            <SwipeCountChip
+          {overhaulMobile && !overhaulDesktopShell && isLastAssistantMessage && !isUser && !editing ? (
+            <TouchReplyBar
               index={message.activeSwipeIndex ?? 0}
               count={message.swipeCount ?? 1}
-              onOpen={openMobileSheet}
+              showSwipes={(message.swipeCount ?? 1) > 1 || alwaysDisplaySwipeMenu}
+              busy={!!isStreaming}
+              onSetSwipe={(index) => handleSetActiveSwipe(message.id, index)}
+              onCreateSwipe={canRegenerate && onRegenerate ? () => onRegenerate(message.id) : undefined}
+              onRegenerate={canRegenerate && onRegenerate ? () => onRegenerate(message.id) : undefined}
+              onMore={openMobileSheet}
             />
           ) : null}
           <MessageMarkIndicators message={message} className="px-1" />

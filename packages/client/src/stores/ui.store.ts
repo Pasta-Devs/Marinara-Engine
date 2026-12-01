@@ -1275,6 +1275,8 @@ export interface UIState {
   conversationMessageStyle: ConversationMessageStyle;
   alwaysDisplayConversationSwipeMenu: boolean;
   alwaysDisplayRoleplaySwipeMenu: boolean;
+  /** Touch screens ask before Regenerate makes a new reply (a stray tap costs a model call). */
+  confirmTouchRegenerate: boolean;
   conversationAvatarShape: ConversationAvatarShape;
   phoneChatAvatars: PhoneChatAvatars;
   showTimestamps: boolean;
@@ -1817,6 +1819,7 @@ export interface UIState {
   setConversationMessageStyle: (v: ConversationMessageStyle) => void;
   setAlwaysDisplayConversationSwipeMenu: (v: boolean) => void;
   setAlwaysDisplayRoleplaySwipeMenu: (v: boolean) => void;
+  setConfirmTouchRegenerate: (v: boolean) => void;
   setConversationAvatarShape: (v: ConversationAvatarShape) => void;
   setPhoneChatAvatars: (v: PhoneChatAvatars) => void;
   setShowTimestamps: (v: boolean) => void;
@@ -2274,6 +2277,7 @@ export function pickSyncedSettings(state: UIState) {
     conversationMessageStyle: state.conversationMessageStyle,
     alwaysDisplayConversationSwipeMenu: state.alwaysDisplayConversationSwipeMenu,
     alwaysDisplayRoleplaySwipeMenu: state.alwaysDisplayRoleplaySwipeMenu,
+    confirmTouchRegenerate: state.confirmTouchRegenerate,
     conversationAvatarShape: state.conversationAvatarShape,
     phoneChatAvatars: state.phoneChatAvatars,
     showTimestamps: state.showTimestamps,
@@ -2595,6 +2599,7 @@ export function pickPersistedUIState(state: UIState) {
     conversationMessageStyle: state.conversationMessageStyle,
     alwaysDisplayConversationSwipeMenu: state.alwaysDisplayConversationSwipeMenu,
     alwaysDisplayRoleplaySwipeMenu: state.alwaysDisplayRoleplaySwipeMenu,
+    confirmTouchRegenerate: state.confirmTouchRegenerate,
     conversationAvatarShape: state.conversationAvatarShape,
     phoneChatAvatars: state.phoneChatAvatars,
     showTimestamps: state.showTimestamps,
@@ -2976,6 +2981,7 @@ export const useUIStore = create<UIState>()(
         conversationMessageStyle: "classic" as ConversationMessageStyle,
         alwaysDisplayConversationSwipeMenu: true,
         alwaysDisplayRoleplaySwipeMenu: true,
+        confirmTouchRegenerate: true,
         conversationAvatarShape: "circle" as ConversationAvatarShape,
         phoneChatAvatars: "mini" as PhoneChatAvatars,
         showTimestamps: false,
@@ -3813,6 +3819,7 @@ export const useUIStore = create<UIState>()(
         setConversationMessageStyle: (v) => set({ conversationMessageStyle: normalizeConversationMessageStyle(v) }),
         setAlwaysDisplayConversationSwipeMenu: (v) => set({ alwaysDisplayConversationSwipeMenu: v }),
         setAlwaysDisplayRoleplaySwipeMenu: (v) => set({ alwaysDisplayRoleplaySwipeMenu: v }),
+        setConfirmTouchRegenerate: (v) => set({ confirmTouchRegenerate: v }),
         setConversationAvatarShape: (v) => set({ conversationAvatarShape: normalizeConversationAvatarShape(v) }),
         setPhoneChatAvatars: (v) => set({ phoneChatAvatars: normalizePhoneChatAvatars(v) }),
         setShowTimestamps: (v) => set({ showTimestamps: v }),

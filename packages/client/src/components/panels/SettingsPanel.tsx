@@ -2183,6 +2183,8 @@ function GeneralSettings() {
   const setAlwaysDisplayConversationSwipeMenu = useUIStore((s) => s.setAlwaysDisplayConversationSwipeMenu);
   const alwaysDisplayRoleplaySwipeMenu = useUIStore((s) => s.alwaysDisplayRoleplaySwipeMenu);
   const setAlwaysDisplayRoleplaySwipeMenu = useUIStore((s) => s.setAlwaysDisplayRoleplaySwipeMenu);
+  const confirmTouchRegenerate = useUIStore((s) => s.confirmTouchRegenerate);
+  const setConfirmTouchRegenerate = useUIStore((s) => s.setConfirmTouchRegenerate);
   const showRoleplayThinkingInMessages = useUIStore((s) => s.showRoleplayThinkingInMessages);
   const setShowRoleplayThinkingInMessages = useUIStore((s) => s.setShowRoleplayThinkingInMessages);
   const keepRoleplayThinkingExpanded = useUIStore((s) => s.keepRoleplayThinkingExpanded);
@@ -2403,6 +2405,7 @@ function GeneralSettings() {
               />
             </div>
             <input
+              aria-label={localize("Streaming speed")}
               type="range"
               min={1}
               max={100}
@@ -2592,6 +2595,13 @@ function GeneralSettings() {
             onChange={setAlwaysDisplayRoleplaySwipeMenu}
             help={localizeUi("settings.controls.alwaysDisplaySwipeMenu.help")}
           />
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("confirm-touch-regenerate")}
+            label={localizeUi("settings.controls.confirmTouchRegenerate.label")}
+            checked={confirmTouchRegenerate}
+            onChange={setConfirmTouchRegenerate}
+            help={localizeUi("settings.controls.confirmTouchRegenerate.help")}
+          />
         </div>
       </SettingsSection>
 
@@ -2718,6 +2728,7 @@ function GeneralSettings() {
                 />
               </div>
               <input
+                aria-label={localize("Game narration speed")}
                 type="range"
                 min={1}
                 max={100}
@@ -2754,6 +2765,7 @@ function GeneralSettings() {
               />
             </div>
             <input
+              aria-label={localize("Game auto-play segment delay")}
               type="range"
               min={200}
               max={5000}
@@ -4195,6 +4207,7 @@ function AppearanceSettings({
                   />
                 </span>
                 <select
+                  aria-label={localizeUi("ui.panels.appearancesettings.colorScheme")}
                   value={themeAuto === "off" ? theme : themeAuto}
                   onChange={(e) => {
                     const value = e.target.value;
@@ -4340,6 +4353,7 @@ function AppearanceSettings({
                   />
                 </span>
                 <select
+                  aria-label={localizeUi("ui.panels.appearancesettings.font")}
                   value={fontFamily}
                   onChange={(e) => setFontFamily(e.target.value)}
                   className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
@@ -4470,6 +4484,7 @@ function AppearanceSettings({
                 </span>
                 <div className="flex items-center gap-3">
                   <input
+                    aria-label={localizeUi("ui.panels.appearancesettings.chatFontSize")}
                     type="range"
                     min={12}
                     max={72}
@@ -4743,6 +4758,7 @@ function AppearanceSettings({
                   </span>
                   <div className="flex items-center gap-3">
                     <input
+                      aria-label={localizeUi("ui.panels.appearancesettings.backgroundBlur")}
                       type="range"
                       min={0}
                       max={24}
