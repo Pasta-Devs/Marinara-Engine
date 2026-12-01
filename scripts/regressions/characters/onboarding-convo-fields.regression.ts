@@ -7,7 +7,7 @@ import {
   readCardOnboarding,
   readConvoBehaviorInstruction,
   validateOnboarding,
-} from "../../packages/shared/src/utils/onboarding.js";
+} from "../../../packages/shared/src/utils/onboarding.js";
 
 const question = (variableName: string) => ({
   id: variableName,
