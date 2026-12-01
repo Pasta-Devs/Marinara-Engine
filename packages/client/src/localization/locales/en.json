@@ -9749,6 +9749,7 @@
   "ui.cards.wardrobe.sprites": "Sprites",
   "ui.cards.wardrobe.spritesHint": "While a chat wears this, the Expression Engine picks from this folder first, and from the full-body folder of the same name. Expressions the folder lacks come from the other sprites.",
   "ui.cards.wardrobe.spritesLabel": "Sprite folder for {{name}}",
+  "ui.cards.wardrobe.spritesMissing": "Missing folder",
   "ui.cards.wardrobe.spritesNone": "Any sprite",
   "ui.cards.wardrobe.subtitle": "Outfits add to Appearance; transformations replace it. Nothing changes until a chat picks one in its settings.",
   "ui.cards.wardrobe.title": "Wardrobe",
