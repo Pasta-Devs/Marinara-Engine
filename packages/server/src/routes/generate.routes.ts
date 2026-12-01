@@ -5263,6 +5263,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   characterSheetImageId:
                     typeof persona.characterSheetImageId === "string" ? persona.characterSheetImageId : null,
                   useCharacterSheetAsReference: persona.useCharacterSheetAsReference,
+                  nameAliases: persona.nameAliases ?? [],
                 }
               : null,
         });
@@ -6756,6 +6757,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             personaName !== "User"
               ? {
                   name: personaName,
+                  ...(persona?.nameAliases?.length ? { nameAliases: persona.nameAliases } : {}),
                   description: resolvePersonaPromptText(personaDescription) ?? "",
                   personality: resolvePersonaPromptText(personaFields.personality) || undefined,
                   backstory: resolvePersonaPromptText(personaFields.backstory) || undefined,

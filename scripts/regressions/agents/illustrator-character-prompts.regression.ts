@@ -730,7 +730,9 @@ assert.equal(
   assert.equal(illustratorCastNameMatches("Fel", "Fel Lockheart", "persona"), false);
   assert.equal(illustratorCastNameMatches("Raven", "Raven Blackwood", "character"), true);
   // An exact card name wins over aliases, as in the reference resolver: "Raven" picks the card "Raven" alone.
-  const exactFirst = selectIllustratorNamedCast(["raven"], [{ name: "Raven Blackwood" }, { name: "Raven" }], "Felix");
+  const exactFirst = selectIllustratorNamedCast(["raven"], [{ name: "Raven Blackwood" }, { name: "Raven" }], {
+    name: "Felix",
+  });
   assert.deepEqual(exactFirst, { characters: [{ name: "Raven" }], persona: false });
   // An alias that names two cards names neither, as the reference pictures reject it.
   assert.deepEqual(
@@ -771,6 +773,15 @@ assert.equal(
   const byNickname = buildManualIllustratorCharacterPromptInstruction(nicknameContext, instruction, true) ?? "";
   assert.match(byNickname, /\[Raven Blackwood\] 1girl, silver hair/u, "an Other name picks the card for the writer");
   assert.doesNotMatch(byNickname, /Jayden|Felix/u);
+  // The persona's Other names pick it too.
+  const personaNickname = {
+    ...nicknameContext,
+    persona: { name: "Felix Lockheart", nameAliases: ["Fox"], appearance: "1boy, green eyes, scar" },
+    memory: { [WRITER_REFERENCE_NAMES_MEMORY_KEY]: ["fox"] },
+  } as unknown as Parameters<typeof buildManualIllustratorCharacterPromptInstruction>[0];
+  const byPersonaNickname = buildManualIllustratorCharacterPromptInstruction(personaNickname, instruction, true) ?? "";
+  assert.match(byPersonaNickname, /\[Felix Lockheart\] 1boy, green eyes, scar/u, "a persona Other name picks it");
+  assert.doesNotMatch(byPersonaNickname, /Raven|Jayden/u);
 
   // A cast of names with no card (an NPC) leaves no appearance reference at all.
   const npcOnly = buildManualIllustratorCharacterPromptInstruction(castContext(["Old Tom"]), instruction, true) ?? "";

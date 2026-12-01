@@ -439,6 +439,8 @@ export interface AgentContext {
   /** User persona info */
   persona: {
     name: string;
+    /** Other names the persona goes by (`nameAliases`), so a named illustrate cast can pick it by nickname. */
+    nameAliases?: string[];
     description: string;
     personality?: string;
     backstory?: string;

@@ -391,6 +391,8 @@ type PersonaContext = {
   imageNegativeTags: string;
   /** The worn outfit's segment inside the image tags, labelled for the prompt writer only (#10061). */
   wardrobeOutfitTags?: { name: string; tags: string } | null;
+  /** Other names (`nameAliases`) of the user identity. */
+  nameAliases?: string[];
   personaAvatarPath?: string | null;
   personaStats: any;
   rpgStats: any;
@@ -872,6 +874,7 @@ async function retryIllustratorClipCast(
           characterSheetImageId:
             typeof personaRow?.characterSheetImageId === "string" ? personaRow.characterSheetImageId : null,
           useCharacterSheetAsReference: personaRow?.useCharacterSheetAsReference === true,
+          nameAliases: agentContext.persona.nameAliases ?? [],
         }
       : null;
   return { chatCharacters, persona };
@@ -956,6 +959,7 @@ async function resolvePersonaContext(
     imageAppearanceOverride,
     imageNegativeTags,
     wardrobeOutfitTags: persona.wardrobeOutfitTags,
+    nameAliases: persona.nameAliases ?? [],
   };
 }
 
@@ -1464,6 +1468,7 @@ async function buildRetryAgentContext(args: {
         personaStats: personaContext.personaStats,
         rpgStats: personaContext.rpgStats,
         wardrobeOutfitTags: personaContext.wardrobeOutfitTags ?? null,
+        nameAliases: personaContext.nameAliases ?? [],
       },
       resolvePersonaPromptText,
     ),

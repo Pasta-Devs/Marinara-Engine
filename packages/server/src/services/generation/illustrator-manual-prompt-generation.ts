@@ -241,7 +241,7 @@ export function buildManualIllustratorCharacterPromptInstruction(
   const namedCast = readWriterReferenceNames(context.memory).filter((name) => name.trim().length > 0);
   const cast =
     namedCast.length > 0
-      ? selectIllustratorNamedCast(namedCast, context.characters, context.persona?.name)
+      ? selectIllustratorNamedCast(namedCast, context.characters, context.persona)
       : { characters: context.characters, persona: true };
   const sources = [
     ...cast.characters.map((char) =>
