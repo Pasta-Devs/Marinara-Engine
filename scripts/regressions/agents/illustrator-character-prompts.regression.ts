@@ -285,11 +285,14 @@ console.log("illustrator character prompts regression (manual + executor) passed
   assert.match(native, /\[Kakeru\] Negative tags: bangs, blunt bangs/, "negatives get their own line");
   assert.doesNotMatch(native, /\[Raven\] Negative tags/, "a card without negatives gets no negative line");
   assert.match(native, /verbatim into that character's caption negativePrompt/);
-  assert.doesNotMatch(
+  // #10018 (Ylli's request): a lone character has a caption too, so every visible character's negatives go in its
+  // own caption negativePrompt, never the picture's top-level one.
+  assert.match(
     native,
-    /only visible character/,
-    "a lone character has a caption too, so its negatives go there",
+    /When they are visible, copy those tags verbatim into that character's caption negativePrompt, unless a tag directly conflicts/u,
+    "every visible character's negatives go in its own caption",
   );
+  assert.doesNotMatch(native, /top-level "negativePrompt"/u, "no top-level route for a lone character on NovelAI");
   assert.match(native, /directly conflicts with what the scene describes/, "the scene may overrule a tag");
   assert.match(native, /Never put them in a positive prompt/);
 
