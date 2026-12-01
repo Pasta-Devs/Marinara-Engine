@@ -989,7 +989,7 @@
   "chat.input.selectChat": "Select a chat first",
   "chat.input.send": "Send",
   "chat.input.show": "Show message input",
-  "chat.input.showComposerTools": "Attach and Quick Switcher",
+  "chat.input.showComposerTools": "Attach, model and persona",
   "chat.input.showKeyboard": "Show keyboard",
   "chat.input.stopGenerating": "Stop generating",
   "chat.input.tools": "Tools",

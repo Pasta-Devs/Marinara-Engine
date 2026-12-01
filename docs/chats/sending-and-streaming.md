@@ -27,7 +27,7 @@ Roleplay is off by default because roleplay messages are often long and need lin
 
 ## Attach images and files
 
-1. Tap the paperclip in the input bar.
+1. Tap the paperclip in the input bar. On a phone, while you type, the paperclip and the **Model and persona** button fold into one arrow button to leave room for your text; tap the arrow to bring them back.
 2. Pick a file. It shows as a small chip above the input.
 3. Send as usual.
 
@@ -89,7 +89,11 @@ In Roleplay, an empty **Send** also starts a brand new reply after the AI alread
 
 ## When a generation error appears
 
-A failed reply shows a toast (a short pop-up message) at the bottom of the screen for about 15 seconds. You can copy its text. Marinara rewrites some errors into a next step:
+A failed reply shows a toast (a short pop-up message) at the bottom of the screen for a few seconds, and your message gets a **Failed · Retry** line. Click **Failed** to see the reason again, or **Retry** to ask for the reply again. You can copy the toast's text.
+
+When the chat's connection is the problem (its server can't be reached, it turned the key down, or the account is out of credit), the toast says so in one sentence and has an **Open connection** button that opens that connection's page.
+
+Marinara rewrites some other errors into a next step:
 
 | Cause                                             | What the toast tells you                                                               |
 | ------------------------------------------------- | -------------------------------------------------------------------------------------- |
