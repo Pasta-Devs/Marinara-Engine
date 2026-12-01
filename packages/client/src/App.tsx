@@ -99,7 +99,12 @@ import { getStoreBackLayers, watchLibraryHubReturn } from "./lib/back-layers";
 import { initBackNavigation, syncBackNavigation } from "./lib/back-navigation";
 import { watchChatSettingsClose } from "./lib/chat-settings-close";
 import { setCustomNotificationSoundUrl } from "./lib/notification-sound";
-import { PHONE_TOAST_TOP_VARIABLE, watchPhoneToastTop } from "./lib/phone-toast-top";
+import {
+  PHONE_TOAST_TOP_VARIABLE,
+  TOAST_BOTTOM_VARIABLE,
+  watchPhoneToastTop,
+  watchToastBottom,
+} from "./lib/phone-toast-top";
 import { useCombatScreenStore } from "./stores/combat-screen.store";
 import { SpriteGeneratorHost } from "./components/ui/SpriteGeneratorHost";
 
@@ -795,24 +800,24 @@ export function App() {
 
   // A phone toast sits below the header rows at the top, never over their controls (lib/phone-toast-top).
   const toasterHostRef = useRef<HTMLDivElement>(null);
-  // Every shell: top toasts stay below the page headers too, so they never cover Close or Save (QC panel 2, #7).
-  // The computer's omnibar keeps its toasts bottom right.
-  const overhaulEnabled = useOverhaulStore((state) => state.enabled);
-  const phoneToastsAtTop = isMobileShell
-    ? omnibarOpen || notificationPosition !== "bottom"
-    : overhaulEnabled && !omnibarOpen && notificationPosition !== "bottom";
+  // Computers and tablets: toasts sit in the bottom-right corner, above the composer when the corner is over the chat
+  // (lib/phone-toast-top). Top-centre ones covered page headings, toolbars and a chat's first message (QC panel Dec
+  // 1, #25). Notification position picks the phone's edge, where a toast spans the screen.
+  const cornerToasts = !isMobileShell;
+  const phoneToastsAtTop = isMobileShell && (omnibarOpen || notificationPosition !== "bottom");
   // Top toasts, such as the lasting update notice, stack under an app banner instead of over it.
   const belowAppBanner = `calc(var(${APP_BANNER_BOTTOM_VARIABLE}, 0px) + 8px)`;
-  const phoneToastOffsetTop =
-    !isMobileShell && overhaulEnabled
-      ? `max(4rem, var(${PHONE_TOAST_TOP_VARIABLE}, 0px), ${belowAppBanner})`
-      : omnibarOpen
-        ? "calc(env(safe-area-inset-top) + 5rem)"
-        : `max(calc(env(safe-area-inset-top) + 3.5rem), var(${PHONE_TOAST_TOP_VARIABLE}, 0px), ${belowAppBanner})`;
+  const phoneToastOffsetTop = omnibarOpen
+    ? "calc(env(safe-area-inset-top) + 5rem)"
+    : `max(calc(env(safe-area-inset-top) + 3.5rem), var(${PHONE_TOAST_TOP_VARIABLE}, 0px), ${belowAppBanner})`;
   useLayoutEffect(() => {
     if (!phoneToastsAtTop || !toasterHostRef.current) return;
     return watchPhoneToastTop(toasterHostRef.current);
   }, [phoneToastsAtTop]);
+  useLayoutEffect(() => {
+    if (!cornerToasts || !toasterHostRef.current) return;
+    return watchToastBottom(toasterHostRef.current);
+  }, [cornerToasts]);
 
   // Hardware / gesture back dismisses the topmost overlay instead of exiting.
   useEffect(() => {
@@ -1678,26 +1683,26 @@ export function App() {
       >
         <Toaster
           position={
-            omnibarOpen
-              ? isMobileShell
+            cornerToasts
+              ? "bottom-right"
+              : omnibarOpen
                 ? "top-center"
-                : "bottom-right"
-              : notificationPosition === "bottom"
-                ? "bottom-center"
-                : "top-center"
+                : notificationPosition === "bottom"
+                  ? "bottom-center"
+                  : "top-center"
           }
           swipeDirections={[
             "left",
             "right",
-            omnibarOpen ? (isMobileShell ? "top" : "bottom") : notificationPosition === "bottom" ? "bottom" : "top",
+            cornerToasts || (!omnibarOpen && notificationPosition === "bottom") ? "bottom" : "top",
           ]}
           // Sonner's mobileOffset applies only up to 600px; wider touch shells and phone landscape
           // need the same clearance without changing desktop placement or bottom notifications.
           offset={{
             top: phoneToastsAtTop ? phoneToastOffsetTop : `max(4rem, ${belowAppBanner})`,
-            bottom: "4rem",
+            bottom: cornerToasts ? `max(1rem, var(${TOAST_BOTTOM_VARIABLE}, 0px))` : "4rem",
             left: "4rem",
-            right: "4rem",
+            right: cornerToasts ? "1rem" : "4rem",
           }}
           mobileOffset={{
             // On the mobile omnibar the toast sits under the omnibar's own header

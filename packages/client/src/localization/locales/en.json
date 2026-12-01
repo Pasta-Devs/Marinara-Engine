@@ -9147,7 +9147,7 @@
   "settings.notifications.gameMode": "Game mode",
   "settings.notifications.mobileApp": "Mobile app",
   "settings.notifications.position.bottom": "Bottom",
-  "settings.notifications.position.help": "Choose where error messages and other notifications appear.",
+  "settings.notifications.position.help": "Choose where error messages and other notifications appear on a phone or an upright tablet. On wider screens they appear in the bottom-right corner.",
   "settings.notifications.position.label": "Notification position",
   "settings.notifications.position.top": "Top",
   "settings.notifications.push.autonomous": "Messages characters send on their own",
