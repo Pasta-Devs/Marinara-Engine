@@ -235,7 +235,9 @@ function useSettingsSearch(
     };
     const sectionMatches = (id: SettingsSectionId) => {
       const meta = SETTINGS_SECTIONS.find((section) => section.id === id);
-      return matches([sectionLabel(id), meta?.label, meta?.description, ...(meta?.aliases ?? [])].filter(Boolean).join(" "));
+      return matches(
+        [sectionLabel(id), meta?.label, meta?.description, ...(meta?.aliases ?? [])].filter(Boolean).join(" "),
+      );
     };
     const matchingControls = (id: SettingsSectionId) =>
       SETTINGS_SEARCHABLE_CONTROLS.filter(
@@ -271,15 +273,27 @@ function useSettingsSearch(
 const GENERATION_WORDS =
   /\b(temp|temperature|sampl\w*|tokens?|max_tokens|stop|top ?[pk]|min ?p|penalt\w*|rep pen|context( size| length)?|response length)\b/i;
 
-/** What an empty search says, with where generation settings live when the words were about those (QC panel Dec 1, #9). */
-function SettingsNoMatch({ query, className }: { query: string; className?: string }) {
+/** What a search says under its results: "No settings match." when there are none, and where generation settings
+ *  live when the words were about those, with or without results ("temperature" alone finds the tracker's
+ *  Temperature unit) (QC panel Dec 1, #9). */
+function SettingsNoMatch({
+  query,
+  className,
+  hasResults = false,
+}: {
+  query: string;
+  className?: string;
+  hasResults?: boolean;
+}) {
   const localize = useLocalizedUiText();
+  const generation = GENERATION_WORDS.test(query);
+  if (hasResults && !generation) return null;
   return (
     <p className={className} role="status">
-      {localize("No settings match.")}
-      {GENERATION_WORDS.test(query) ? (
+      {hasResults ? null : localize("No settings match.")}
+      {generation ? (
         <>
-          {" "}
+          {hasResults ? null : " "}
           {localize(
             "Temperature, max tokens, stop sequences and other samplers are set per chat in Chat settings › Advanced Parameters, and per connection in Connections.",
           )}
@@ -492,27 +506,30 @@ function OverhaulSettingsPhone() {
           <div className="ovm-settings__rows">
             {query.trim()
               ? results.length
-                ? results.map((result) =>
-                    row(
-                      `${result.tab.id}:${result.id}`,
-                      localize(result.control?.label ?? sectionLabel(result.id)),
-                      localize(result.control ? sectionLabel(result.id) : result.tab.label),
-                      () => {
-                        setQuery("");
-                        if (result.page) {
-                          openLibrarySection(result.page);
-                          return;
-                        }
-                        scrolls.current.tab = 0;
-                        setTab(result.tab.id);
-                        const small = MOBILE_TABS[result.tab.id]?.onePage;
-                        setSectionId(result.id);
-                        go(small ? "tab" : "section");
-                        if (small) scrollToSectionIn(result.id, rootRef.current);
-                        else if (result.control) scrollToSection(result.id, 0, result.control.id);
-                      },
+                ? [
+                    ...results.map((result) =>
+                      row(
+                        `${result.tab.id}:${result.id}`,
+                        localize(result.control?.label ?? sectionLabel(result.id)),
+                        localize(result.control ? sectionLabel(result.id) : result.tab.label),
+                        () => {
+                          setQuery("");
+                          if (result.page) {
+                            openLibrarySection(result.page);
+                            return;
+                          }
+                          scrolls.current.tab = 0;
+                          setTab(result.tab.id);
+                          const small = MOBILE_TABS[result.tab.id]?.onePage;
+                          setSectionId(result.id);
+                          go(small ? "tab" : "section");
+                          if (small) scrollToSectionIn(result.id, rootRef.current);
+                          else if (result.control) scrollToSection(result.id, 0, result.control.id);
+                        },
+                      ),
                     ),
-                  )
+                    <SettingsNoMatch key="hint" query={query} className="ovm-drill-help" hasResults />,
+                  ]
                 : [<SettingsNoMatch key="none" query={query} className="ovm-drill-help" />]
               : OVERHAUL_SETTINGS_TABS.map((item) =>
                   row(item.id, localize(item.label), localize(MOBILE_TABS[item.id]?.blurb ?? item.blurb), () => {
@@ -671,6 +688,7 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
                   <small>{localize(result.control ? sectionLabel(result.id) : result.tab.label)}</small>
                 </button>
               ))}
+              <SettingsNoMatch query={query} className="ov-settings__no-match" hasResults />
             </div>
           ) : null}
         </div>
