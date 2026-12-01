@@ -219,19 +219,29 @@ export function activeWardrobeOutfitTags(data: unknown): { name: string; tags: s
 }
 
 /**
- * For the image prompt writer only: marks the outfit's tags at the end of a card's image tags as
- * `Outfit (<name>): …`, so it can swap the card's default clothing for them. Anything that sends
- * the tags to the image model as they are keeps the plain list; a list that does not end with the
- * outfit's tags (a scene override, an edit) is returned unchanged.
+ * For the image prompt writer only: splits the worn outfit off the end of a card's appearance,
+ * so the writer gets it as its own `[Name] Outfit (<name>): …` line and can drop the card's
+ * default clothing for it. Tag cards end with the outfit's tag segment (`outfit.tags`), prose
+ * cards with its `Outfit (<name>): …` line (`outfitLine`). Anything that sends the appearance to
+ * the image model as it is keeps the plain text; an appearance that does not end with the
+ * outfit (a scene override, an edit) comes back whole, with no outfit.
  */
-export function labelWardrobeOutfitTags(
+export function splitWardrobeOutfit(
   appearance: string,
   outfit: { name?: string; tags?: string } | null | undefined,
-): string {
-  const tags = text(outfit?.tags);
+  outfitLine?: string | null,
+): { appearance: string; outfit: string } {
   const value = appearance.trim();
-  if (!tags || !value.endsWith(tags) || value.length === tags.length) return appearance;
-  const base = trimTagSeparators(value.slice(0, value.length - tags.length));
-  if (!base) return appearance;
-  return `${base}; ${wardrobeOutfitLine({ name: text(outfit?.name), prose: tags })}`;
+  const cut = (tail: string) => {
+    if (!tail || !value.endsWith(tail) || value.length === tail.length) return null;
+    const base = trimTagSeparators(value.slice(0, value.length - tail.length));
+    return base || null;
+  };
+  const tags = text(outfit?.tags);
+  const tagBase = cut(tags);
+  if (tagBase) return { appearance: tagBase, outfit: wardrobeOutfitLine({ name: text(outfit?.name), prose: tags }) };
+  const line = text(outfitLine);
+  const proseBase = cut(line);
+  if (proseBase) return { appearance: proseBase, outfit: line };
+  return { appearance, outfit: "" };
 }

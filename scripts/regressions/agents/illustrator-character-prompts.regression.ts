@@ -284,6 +284,20 @@ console.log("illustrator character prompts regression (manual + executor) passed
   assert.match(native, /\[Kakeru\] 1girl, long hair, swept back hair/);
   assert.match(native, /\[Kakeru\] Negative tags: bangs, blunt bangs/, "negatives get their own line");
   assert.doesNotMatch(native, /\[Raven\] Negative tags/, "a card without negatives gets no negative line");
+  // #10061: the chat's worn outfit gets its own line, so no label sits inside a tag run the writer copies.
+  const dressed = buildCharacterAppearanceReferenceBlock([
+    {
+      name: "Raven",
+      appearance: "1girl, short hair",
+      outfit: "Outfit (White Raven): white dress",
+      negativeTags: "hat",
+    },
+  ]);
+  assert.match(
+    dressed,
+    /\[Raven\] 1girl, short hair\n\[Raven\] Outfit \(White Raven\): white dress\n\[Raven\] Negative tags: hat/u,
+  );
+  assert.match(dressed, /A "\[Name\] Outfit \(name\):" line is what this chat dressed them in/u);
   assert.match(native, /verbatim into that character's caption negativePrompt/);
   // #10018 (Ylli's request): a lone character has a caption too, so every visible character's negatives go in its
   // own caption negativePrompt, never the picture's top-level one.

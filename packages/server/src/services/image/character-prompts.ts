@@ -1,6 +1,6 @@
 import {
   isNativeNovelAiHost,
-  labelWardrobeOutfitTags,
+  splitWardrobeOutfit,
   stripMacroComments,
   type SceneIllustrationCharacterPrompt,
 } from "@marinara-engine/shared";
@@ -201,7 +201,13 @@ export function readCharacterPrompts(
   return sanitizeCharacterPrompts(data.characterPrompts, characters, limit);
 }
 
-export type CharacterAppearanceSource = { name: string; appearance: string; negativeTags?: string | null };
+export type CharacterAppearanceSource = {
+  name: string;
+  appearance: string;
+  /** The chat's worn outfit, `Outfit (<name>): …`, given its own line in the writer's reference (#10061). */
+  outfit?: string | null;
+  negativeTags?: string | null;
+};
 
 /**
  * Per-character image-prompt appearance overrides (#7053), keyed by character id
@@ -227,17 +233,27 @@ export function readIllustratorImageAppearanceOverride(
 }
 
 /**
- * The override as the prompt writer reads it: a worn outfit's tags at the end are labelled
- * `Outfit (<name>): …` (#10061), so the writer can drop the card's default clothing for them.
- * Paths that send the override to the image model as it is keep reading the plain list.
+ * One character's (or the persona's) entry in the prompt writer's appearance reference: the
+ * image override (#7053) or else the card appearance, with the chat's worn outfit split onto its
+ * own line (#10061), plus the negatives. Paths that send the override to the image model as it
+ * is keep reading the plain list through `readImageAppearanceOverride`.
  */
-export function readWriterImageAppearanceOverride(
-  memory: Record<string, unknown> | undefined,
-  entityId: string | null | undefined,
-  outfit: { name: string; tags: string } | null | undefined,
-): string | null {
-  const override = readIllustratorImageAppearanceOverride(memory, entityId);
-  return override ? labelWardrobeOutfitTags(override, outfit) : null;
+export function buildWriterAppearanceSource(input: {
+  name: string;
+  memory: Record<string, unknown> | undefined;
+  entityId: string | null | undefined;
+  appearance: string | null | undefined;
+  outfitTags: { name: string; tags: string } | null | undefined;
+  outfitLine: string | null | undefined;
+}): CharacterAppearanceSource {
+  const base = readIllustratorImageAppearanceOverride(input.memory, input.entityId) ?? input.appearance ?? "";
+  const split = splitWardrobeOutfit(base, input.outfitTags, input.outfitLine);
+  return {
+    name: input.name,
+    appearance: split.appearance,
+    outfit: split.outfit,
+    negativeTags: readIllustratorImageNegativeTags(input.memory, input.entityId),
+  };
 }
 
 /**
@@ -338,11 +354,11 @@ export function buildCharacterAppearanceReferenceBlock(
   if (lines.length === 0) return "";
   return [
     "<character_appearance_reference>",
-    "Card and persona Appearance fields for this chat, one line per character. Use them only for characters who are visible in the scene.",
+    "Card and persona Appearance fields for this chat, each line starting with the character's name. Use them only for characters who are visible in the scene.",
     nativeCaptions
       ? "Fixed traits (body, face, hair, eyes, skin, markings) go verbatim into that character's caption when they are already Danbooru tags; convert prose into Danbooru tags."
       : "Use these fixed traits (body, face, hair, eyes, skin, markings) instead of the normal card appearance in the image prompt. Follow the selected image model's prompt format.",
-    "Clothing and accessory tags here are the character's default outfit. An \"Outfit (name):\" part is what this chat dressed them in and replaces other clothing on that line. The tracker's current outfit or what the scene describes overrides both; drop the default clothing tags when it does.",
+    "Clothing and accessory tags here are the character's default outfit. A \"[Name] Outfit (name):\" line is what this chat dressed them in and replaces that character's default clothing. The tracker's current outfit or what the scene describes overrides both; drop the default clothing tags when it does.",
     nativeCaptions ? "Do not repeat these traits in the base prompt." : "",
     hasNegativeTags ? characterNegativeTagsRule(nativeCaptions) : "",
     ...lines,
@@ -380,12 +396,16 @@ function characterReferenceLines(
     const negative = stripMacroComments(source.negativeTags ?? "")
       .trim()
       .replace(/\s+/g, " ");
-    if (!negative && (!includeAppearance || !text)) continue;
+    const outfit = stripMacroComments(source.outfit ?? "")
+      .trim()
+      .replace(/\s+/g, " ");
+    if (!negative && (!includeAppearance || (!text && !outfit))) continue;
     // An ensemble card's negatives belong to the card, so every named character on it gets them.
     const segments = (text ? splitEnsembleAppearance(text) : null) ?? [{ name: source.name.trim(), appearance: text }];
     for (const segment of segments) {
       if (!segment.name) continue;
       if (includeAppearance && segment.appearance) lines.push(`[${segment.name}] ${segment.appearance}`);
+      if (includeAppearance && outfit) lines.push(`[${segment.name}] ${outfit}`);
       if (negative) {
         lines.push(`[${segment.name}] Negative tags: ${negative}`);
         hasNegativeTags = true;

@@ -10,8 +10,7 @@ import {
   buildCharacterNegativeTagsReferenceBlock,
   NOVELAI_V5_MAX_CHARACTER_PROMPTS,
   personaEntityId,
-  readWriterImageAppearanceOverride,
-  readIllustratorImageNegativeTags,
+  buildWriterAppearanceSource,
 } from "../image/character-prompts.js";
 import { debugJson, logger } from "../../lib/logger.js";
 import { messageTextWithImagesForLog } from "../../lib/log-redaction.js";
@@ -235,29 +234,28 @@ export function buildManualIllustratorCharacterPromptInstruction(
 ): string | undefined {
   if (!attachCardAppearance) return characterPromptInstruction || undefined;
   const sources = [
-    ...context.characters.map((char) => ({
-      name: char.name,
-      // #7053: the image override replaces the card appearance for the
-      // manual illustrator prompt only.
-      appearance:
-        readWriterImageAppearanceOverride(context.memory, char.id, char.wardrobeOutfitTags) ?? char.appearance ?? "",
-      negativeTags: readIllustratorImageNegativeTags(context.memory, char.id),
-    })),
+    ...context.characters.map((char) =>
+      // #7053 override else card appearance; #10061 the worn outfit on its own line.
+      buildWriterAppearanceSource({
+        name: char.name,
+        memory: context.memory,
+        entityId: char.id,
+        appearance: char.appearance,
+        outfitTags: char.wardrobeOutfitTags,
+        outfitLine: char.outfit,
+      }),
+    ),
     ...(context.persona
       ? [
-          {
+          // Personas are keyed by their own id, like characters (#7053); it lives on memory.
+          buildWriterAppearanceSource({
             name: context.persona.name,
-            // Personas are keyed by their own id, like characters (#7053).
-            appearance:
-              readWriterImageAppearanceOverride(
-                context.memory,
-                personaEntityId(context.memory),
-                context.persona.wardrobeOutfitTags,
-              ) ??
-              context.persona.appearance ??
-              "",
-            negativeTags: readIllustratorImageNegativeTags(context.memory, personaEntityId(context.memory)),
-          },
+            memory: context.memory,
+            entityId: personaEntityId(context.memory),
+            appearance: context.persona.appearance,
+            outfitTags: context.persona.wardrobeOutfitTags,
+            outfitLine: context.persona.outfit,
+          }),
         ]
       : []),
   ];

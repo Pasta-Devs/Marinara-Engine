@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import {
   activeWardrobeOutfitTags,
   activeWardrobeOutfitText,
-  labelWardrobeOutfitTags,
   applyCardWardrobe,
   applyCharacterCardFieldAlternatives,
   cardFromPersona,
@@ -10,6 +9,7 @@ import {
   characterExtensionsSchema,
   canonicalizeLegacyPersonaInput,
   normalizeWardrobeItems,
+  splitWardrobeOutfit,
   personaCreateInputSchema,
   personaFromCard,
   personaUpdateInputSchema,
@@ -106,18 +106,26 @@ assert.equal(imageTags(swim), "Petite, green hair.\n\nOutfit (Swimsuit): swimsui
 assert.equal(activeWardrobeOutfitText(swim), "Outfit (Swimsuit): swimsuit");
 assert.equal(activeWardrobeOutfitTags(swim), null, "a prose card appends no tags to label");
 
-// The prompt writer sees the outfit's tags labelled; the plain list stays plain for direct image paths (Ylli, #10062).
+// The prompt writer gets the worn outfit split off as its own line; direct image paths keep the plain list (Ylli, #10062).
 assert.deepEqual(activeWardrobeOutfitTags(pj), { name: "Pyjamas", tags: "pajamas, animal print" });
-assert.equal(
-  labelWardrobeOutfitTags(imageTags(pj)!, activeWardrobeOutfitTags(pj)),
-  "1girl, petite, green hair; Outfit (Pyjamas): pajamas, animal print",
+assert.deepEqual(splitWardrobeOutfit(imageTags(pj)!, activeWardrobeOutfitTags(pj)), {
+  appearance: "1girl, petite, green hair",
+  outfit: "Outfit (Pyjamas): pajamas, animal print",
+});
+assert.deepEqual(splitWardrobeOutfit(imageTags(coat)!, activeWardrobeOutfitTags(coat)), {
+  appearance: "1girl, petite, green hair",
+  outfit: "Outfit (Coat): A long grey coat.",
+});
+assert.deepEqual(
+  splitWardrobeOutfit(imageTags(swim)!, activeWardrobeOutfitTags(swim), activeWardrobeOutfitText(swim)),
+  { appearance: "Petite, green hair.", outfit: "Outfit (Swimsuit): swimsuit" },
+  "a prose card's outfit line is split off too",
 );
-assert.equal(
-  labelWardrobeOutfitTags(imageTags(coat)!, activeWardrobeOutfitTags(coat)),
-  "1girl, petite, green hair; Outfit (Coat): A long grey coat.",
-);
-assert.equal(labelWardrobeOutfitTags("1girl, red dress", activeWardrobeOutfitTags(pj)), "1girl, red dress");
-assert.equal(labelWardrobeOutfitTags("1girl", null), "1girl");
+assert.deepEqual(splitWardrobeOutfit("1girl, red dress", activeWardrobeOutfitTags(pj)), {
+  appearance: "1girl, red dress",
+  outfit: "",
+});
+assert.deepEqual(splitWardrobeOutfit("1girl", null), { appearance: "1girl", outfit: "" });
 
 // Form replaces Appearance, tags and negatives.
 const esper = applyCardWardrobe(card, { formId: "esper" });
