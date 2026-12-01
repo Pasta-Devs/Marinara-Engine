@@ -10,6 +10,12 @@ export async function chooseOption(page: Page, trigger: Locator, label: string) 
   const title = await trigger.getAttribute("aria-label");
   await trigger.click();
   const picker = page.getByRole("dialog", { name: title ?? undefined, exact: true });
+  await expect(picker).toBeVisible();
+  // A phone sheet (#8795) waits a frame below the screen, then slides up. The click's stable check can pass in that
+  // wait, so the click pressed a row as the slide began and released over the next row once the sheet had risen: the
+  // click went to the box holding both rows and nothing was picked. Press a row once the sheet has landed.
+  const sheet = picker.locator(".mari-modal-panel");
+  if (await sheet.count()) await expect(sheet).toHaveCSS("transform", "none");
   await picker
     .locator("[data-pick-row]")
     .filter({ has: page.getByText(label, { exact: true }) })
