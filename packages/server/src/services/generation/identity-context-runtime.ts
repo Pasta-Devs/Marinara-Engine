@@ -19,6 +19,7 @@ export function buildRetryAgentPersona(
     personality?: string;
     backstory?: string;
     appearance?: string;
+    outfit?: string;
     scenario?: string;
     publicFace?: string;
     personaStats?: NonNullable<AgentContext["persona"]>["personaStats"];
@@ -33,6 +34,7 @@ export function buildRetryAgentPersona(
     personality: resolveText(identity.personality) || undefined,
     backstory: resolveText(identity.backstory) || undefined,
     appearance: resolveText(identity.appearance) || undefined,
+    outfit: resolveText(identity.outfit) || undefined,
     scenario: resolveText(identity.scenario) || undefined,
     publicFace: resolveText(identity.publicFace) || undefined,
     ...(identity.personaStats ? { personaStats: identity.personaStats } : {}),
