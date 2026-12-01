@@ -454,9 +454,13 @@ export function CardGallery({
       {...bindDrag(card.id, folderId)}
       onContextMenu={(event) => menu.openFromEvent(event, card.name, cardActions(card))}
     >
+      {/* The picture and the name open the same card: one Tab stop (the name), and in select mode both say whether
+          the card is picked (QC p6-10, p7-17). */}
       <button
         type="button"
         className="ov-card__art"
+        tabIndex={-1}
+        aria-pressed={selection.on ? selection.has(card.id) : undefined}
         onClick={() => activate(card)}
         // A card with no picture: --mari-card-art-placeholder (any background) replaces the gradient.
         data-mari-part="card-art"
@@ -494,6 +498,7 @@ export function CardGallery({
           })}
         >
           {card.tokens}
+          <span className="sr-only"> {localize(card.tokens === "1" ? "token" : "tokens")}</span>
         </span>
         {selection.on ? (
           <span className="ov-card__check">
@@ -503,7 +508,7 @@ export function CardGallery({
       </button>
       <KitMoreButton
         className="ov-card__more"
-        label={localize("More actions")}
+        label={localizeUi("ui.overhaul.cardgallery.moreActionsFor", { name: card.name })}
         onOpen={(event) => menu.openFromEvent(event, card.name, cardActions(card), "button")}
       />
       {onChat ? (
@@ -512,7 +517,7 @@ export function CardGallery({
           className="ov-card__chat"
           onClick={() => onChat(card.id)}
           title={localize("Chat")}
-          aria-label={localize("Chat")}
+          aria-label={localizeUi("ui.overhaul.cardgallery.chatWith", { name: card.name })}
         >
           <MessageCircle size={14} />
         </button>
@@ -520,6 +525,7 @@ export function CardGallery({
       <button
         type="button"
         className="ov-card__name"
+        aria-pressed={selection.on ? selection.has(card.id) : undefined}
         onClick={() => activate(card)}
         title={tagTooltip(card)}
         data-drag-surface

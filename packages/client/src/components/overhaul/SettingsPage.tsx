@@ -477,7 +477,7 @@ function OverhaulSettingsPhone() {
       <button type="button" className="ovm-drill-page__back" aria-label={localize("Back")} onClick={onBack}>
         <ChevronLeft size={26} aria-hidden="true" />
       </button>
-      <span className="ovm-drill-page__title">{title}</span>
+      <h1 className="ovm-drill-page__title">{title}</h1>
       {edit ? <EditToggle editing={editing} onToggle={() => setEditing((on) => !on)} /> : <span aria-hidden="true" />}
     </div>
   );

@@ -622,6 +622,62 @@ interface ChatWindowIntroProps {
   onChatWindowIntroOpenChange?: (open: boolean) => void;
 }
 
+
+/**
+ * Regenerate replaces the message's element while the new reply streams, which took the focused Regenerate button
+ * with it and dropped focus on the page's hidden heading (QC p6-03). When the press came from inside that message,
+ * focus follows it: to the message while the reply streams, then back to its Regenerate button, so a keyboard user
+ * can press it again or arrow through the swipes.
+ */
+function followRegeneratedMessageFocus(messageId: string, regenerateLabel: string) {
+  const selector = `[data-message-id="${CSS.escape(messageId)}"]`;
+  if (!document.activeElement?.closest(selector)) return { settle: () => {} };
+  const lost = () => {
+    const active = document.activeElement;
+    return !active || active === document.body || (active as HTMLElement).matches("h1.sr-only, #mari-main");
+  };
+  const regenerateButton = (root: HTMLElement) =>
+    Array.from(root.querySelectorAll<HTMLButtonElement>("button")).find(
+      (candidate) => candidate.getAttribute("aria-label") === regenerateLabel && !candidate.disabled,
+    );
+  let frame = 0;
+  let stopTimer = 0;
+  const observer = new MutationObserver(() => schedule());
+  const stop = () => {
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+    window.clearTimeout(stopTimer);
+  };
+  const tick = () => {
+    const root = document.querySelector<HTMLElement>(selector);
+    const active = document.activeElement;
+    // Focus moved on to something else: stop following.
+    // (An old copy of the message may still hold focus for a moment while the new one mounts.)
+    if (!lost() && !active?.closest(selector)) return stop();
+    if (!root || (active && !lost() && active !== root && root.contains(active))) return;
+    const button = regenerateButton(root);
+    if (button) {
+      button.focus({ preventScroll: true });
+      return;
+    }
+    if (active === root) return;
+    if (!root.hasAttribute("tabindex")) root.setAttribute("tabindex", "-1");
+    root.focus({ preventScroll: true });
+  };
+  // After the page's own focus rescue (two frames), so the message takes focus rather than the heading.
+  const schedule = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(tick)));
+  };
+  observer.observe(document.body, { childList: true, subtree: true });
+  // A reply streams for a while; nothing is followed past two minutes.
+  stopTimer = window.setTimeout(stop, 120_000);
+  return {
+    // The generation call returned: check once more (the saved reply re-renders the message).
+    settle: () => schedule(),
+  };
+}
+
 export const ChatArea = memo(function ChatArea({
   chatWindowIntroAllowed,
   onChatWindowIntroOpenChange,
@@ -2933,20 +2989,27 @@ const LocalChatArea = memo(function LocalChatArea({
   const handleRegenerate = useCallback(
     async (messageId: string, options?: { skipTouchConfirm?: boolean }) => {
       if (!activeChatId || isStreaming) return;
-      // On touch devices, confirm to prevent accidental taps
+      const focus = followRegeneratedMessageFocus(messageId, localizeUi("ui.agents.secretplotpanel.regenerate"));
+      // On touch devices, confirm to prevent accidental taps, until "Don't ask again" (Settings > Chatting turns it
+      // back on). A new reply costs money, so it says so in plain words (panel 3, PP3/PV5).
       if (
         !options?.skipTouchConfirm &&
-        window.matchMedia("(pointer: coarse)").matches &&
-        // A new reply costs money, so it says so in plain words (panel 3, PP3/PV5).
-        !(await showConfirmDialog({
+        useUIStore.getState().confirmTouchRegenerate &&
+        window.matchMedia("(pointer: coarse)").matches
+      ) {
+        const answer = await showChoiceDialog({
           title: localizeUi("ui.chat.chatarea.generateANewReply"),
           message: localizeUi("ui.chat.chatarea.generateANewReplyDetail"),
-          confirmLabel: localizeUi("ui.chat.chatarea.generate"),
+          layout: "row",
           tone: "accent",
           chatStyle: true,
-        }))
-      ) {
-        return;
+          choices: [
+            { key: "generate", label: localizeUi("ui.chat.chatarea.generate"), tone: "accent" },
+            { key: "always", label: localizeUi("ui.chat.chatarea.generateDontAskAgain") },
+          ],
+        });
+        if (answer !== "generate" && answer !== "always") return;
+        if (answer === "always") useUIStore.getState().setConfirmTouchRegenerate(false);
       }
       // The confirmation can outlive this chat. Never use another chat's draft as guidance.
       if (useChatStore.getState().activeChatId !== activeChatId) return;
@@ -2987,6 +3050,8 @@ const LocalChatArea = memo(function LocalChatArea({
       } catch {
         if (clearsGuidance) replaceGuidanceDraft("", currentInput);
         // Error toast is shown by the generate hook
+      } finally {
+        focus.settle();
       }
     },
     [activeChatId, isStreaming, generate, guideGenerations, keepGuidanceAfterRegenerate, localizeUi],
@@ -3364,8 +3429,10 @@ const LocalChatArea = memo(function LocalChatArea({
     };
   }, [activeChatId, handlePeekPrompt, handleRegenerate, latestAssistantMessageForSwipes, handleRetryWithConnection]);
 
-  const latestMessageForEdit = useMemo(() => {
-    if (!messages) return null;
+  // Up Arrow edits the latest message, yours or the AI's; Ctrl+Up edits your own latest one (as in SillyTavern).
+  const latestMessagesForEdit = useMemo(() => {
+    if (!messages) return { any: null, user: null };
+    let any: (typeof messages)[number] | null = null;
     for (let i = messages.length - 1; i >= 0; i--) {
       const candidate = messages[i]!;
       if (candidate.role !== "user" && candidate.role !== "assistant") continue;
@@ -3380,9 +3447,10 @@ const LocalChatArea = memo(function LocalChatArea({
             })()
           : (candidate.extra ?? {});
       if (extra?.hiddenFromUser === true) continue;
-      return candidate;
+      any ??= candidate;
+      if (candidate.role === "user") return { any, user: candidate };
     }
-    return null;
+    return { any, user: null };
   }, [messages]);
 
   const intuitiveSwipeBlocked =
@@ -3476,7 +3544,8 @@ const LocalChatArea = memo(function LocalChatArea({
       if (event.defaultPrevented || (isModalOverlayOpen() && document.querySelector('.mari-modal[aria-modal="true"]')))
         return;
       if (event.key !== "ArrowUp") return;
-      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.repeat || event.altKey || event.metaKey || event.shiftKey) return;
+      const latestMessageForEdit = event.ctrlKey ? latestMessagesForEdit.user : latestMessagesForEdit.any;
       if (!latestMessageForEdit) return;
       // Don't try to edit a message that's currently streaming/regenerating.
       if (isTextStreaming || (agentProcessing && !isBackgroundIllustration)) return;
@@ -3516,7 +3585,7 @@ const LocalChatArea = memo(function LocalChatArea({
     intuitiveSwipeBlocked,
     isRoleplay,
     isTextStreaming,
-    latestMessageForEdit,
+    latestMessagesForEdit,
   ]);
 
   useEffect(() => {

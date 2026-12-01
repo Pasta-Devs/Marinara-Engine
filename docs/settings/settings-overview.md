@@ -142,12 +142,13 @@ If the test fails, Marinara shows a message that says why. The most common cause
 | **Quick replies** | Message Box | Adds draft actions beside the Send button. See [Guided Generation and Impersonate](../chats/guided-and-impersonate.md). |
 | **Speech-to-text microphone** | Message Box | Shows a microphone button in chat inputs. |
 | **Show characters in Persona pickers** | Message Box | Lists your characters in persona pickers so you can play as one. |
-| **Up Arrow edits last message** | Editing & Swipes | Press Up Arrow on an empty input to edit your last message. |
+| **Up Arrow edits last message** | Editing & Swipes | Press Up Arrow on an empty input to edit the latest message (Ctrl+Up: your own latest message). |
 | **Double-click edits messages** | Editing & Swipes | Double-click a Roleplay message to edit it. |
 | **Left/Right Arrow move between swipes** | Editing & Swipes | Moves between swipes (several answers kept on one message) with arrow keys or a touch swipe. |
 | **Reroll past the newest swipe** | Editing & Swipes | Makes a new reply when you swipe past the newest one. |
 | **Guide swipes/regens with chat input** | Editing & Swipes | Uses your draft as direction when you regenerate. |
 | **Show swipe arrows from the first reply (Conversation)** / **(Roleplay)** | Editing & Swipes | Shows the swipe arrows and the counter from the first reply. When off, they show only after you regenerate. |
+| **Ask before Regenerate on touch screens** | Editing & Swipes | On a phone or tablet, Regenerate asks "Generate a new reply?" first. **Generate, don't ask again** in that question turns it off. |
 
 **Swipe gestures on touch screens** is in **Settings → Shortcuts → Touch Gestures**. See [The Shortcuts tab](#the-shortcuts-tab).
 

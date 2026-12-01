@@ -16,13 +16,18 @@ function landingSpot(): HTMLElement | null {
   return heading ?? main;
 }
 
+/**
+ * Safari (WebKit) and Firefox send no focusout when the focused element is removed, so there the rescue never ran
+ * and focus stayed on <body> after a walkthrough's Get Started, an overlay's Done or a saved edit (QC p7-14). There
+ * the focused element is watched instead: when a DOM change takes it out of the page, the same rescue runs.
+ */
+const NO_FOCUSOUT_ON_REMOVE =
+  typeof navigator !== "undefined" && !/\b(Chrome|Chromium|Edg)\//.test(navigator.userAgent ?? "");
+
 export function useKeepFocusOnPage() {
   useEffect(() => {
     let frame = 0;
-    const onFocusOut = (event: FocusEvent) => {
-      if (event.relatedTarget) return;
-      const lost = event.target;
-      if (!(lost instanceof HTMLElement)) return;
+    const rescue = (lost: HTMLElement) => {
       cancelAnimationFrame(frame);
       // Two frames: the new page renders, and a closing window gets to hand focus back first.
       frame = requestAnimationFrame(() => {
@@ -38,10 +43,35 @@ export function useKeepFocusOnPage() {
         });
       });
     };
+    const onFocusOut = (event: FocusEvent) => {
+      if (event.relatedTarget) return;
+      const lost = event.target;
+      if (!(lost instanceof HTMLElement)) return;
+      rescue(lost);
+    };
     document.addEventListener("focusout", onFocusOut);
+    let watched: HTMLElement | null = null;
+    // Only a check of one element per batch of DOM changes; nothing is read unless something has focus.
+    const observer = NO_FOCUSOUT_ON_REMOVE
+      ? new MutationObserver(() => {
+          if (!watched || watched.isConnected) return;
+          const lost = watched;
+          watched = null;
+          rescue(lost);
+        })
+      : null;
+    const onFocusIn = (event: FocusEvent) => {
+      watched = event.target instanceof HTMLElement && event.target !== document.body ? event.target : null;
+    };
+    if (observer) {
+      document.addEventListener("focusin", onFocusIn);
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
     return () => {
       cancelAnimationFrame(frame);
       document.removeEventListener("focusout", onFocusOut);
+      document.removeEventListener("focusin", onFocusIn);
+      observer?.disconnect();
     };
   }, []);
 }

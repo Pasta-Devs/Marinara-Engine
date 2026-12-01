@@ -6,7 +6,7 @@
 // which version is showing (panel 3, PP4). It looks like a control, so a tap
 // opens the same sheet a hold does, where the swipes are (QC Nov 21, MOB4).
 // ──────────────────────────────────────────────
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, MoreHorizontal, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 export function SwipeCountChip({ index, count, onOpen }: { index: number; count: number; onOpen?: () => void }) {
@@ -40,5 +40,86 @@ export function SwipeCountChip({ index, count, onOpen }: { index: number; count:
     >
       {content}
     </button>
+  );
+}
+
+/**
+ * Phones and tablets: the bar under the newest reply. Regenerate, the swipe arrows (from the first reply when
+ * "Show swipe arrows from the first reply" is on, as on a computer) and ⋯, which opens the same sheet a hold does.
+ * A screen reader's double-tap is a click, so these keep every message action one tap away without the hold
+ * (QC p2-15, p5-26, p7-09).
+ */
+export function TouchReplyBar({
+  index,
+  count,
+  showSwipes,
+  busy,
+  onSetSwipe,
+  onCreateSwipe,
+  onRegenerate,
+  onMore,
+}: {
+  index: number;
+  count: number;
+  /** The arrows show once there are two versions, or from the first reply with the setting on. */
+  showSwipes: boolean;
+  /** A reply is generating: the arrows and Regenerate wait. */
+  busy?: boolean;
+  onSetSwipe: (index: number) => void;
+  onCreateSwipe?: () => void;
+  onRegenerate?: () => void;
+  onMore: () => void;
+}) {
+  const { t } = useTranslation();
+  const total = Math.max(1, count);
+  const current = Math.min(Math.max(index, 0), total - 1);
+  const atLast = current >= total - 1;
+  const nextLabel = atLast ? t("ui.overhaul.ovrpmessagefooter.generateAnotherSwipe") : t("ui.chat.swipejumpcontrol.nextSwipe");
+  return (
+    <div className="ov-touch-reply" role="group" aria-label={t("ui.overhaul.swipechip.replyOfCount", { current: current + 1, count: total })}>
+      {onRegenerate ? (
+        <button
+          type="button"
+          className="ov-rpf__btn is-accent"
+          aria-label={t("ui.agents.secretplotpanel.regenerate")}
+          disabled={busy}
+          onClick={onRegenerate}
+        >
+          <RefreshCw size={14} aria-hidden="true" />
+        </button>
+      ) : null}
+      {showSwipes ? (
+        <span className="ov-rpf__swipes">
+          <button
+            type="button"
+            aria-label={t("ui.chat.swipejumpcontrol.previousSwipe")}
+            disabled={busy || current <= 0}
+            onClick={() => onSetSwipe(current - 1)}
+          >
+            <ChevronLeft size={15} aria-hidden="true" />
+          </button>
+          <span className="ov-touch-reply__count" aria-hidden="true">
+            {current + 1} / {total}
+          </span>
+          <button
+            type="button"
+            aria-label={nextLabel}
+            disabled={busy || (atLast && !onCreateSwipe)}
+            onClick={() => (atLast ? onCreateSwipe?.() : onSetSwipe(current + 1))}
+          >
+            <ChevronRight size={15} aria-hidden="true" />
+          </button>
+        </span>
+      ) : null}
+      <button
+        type="button"
+        className="ov-rpf__btn"
+        aria-label={t("ui.overhaul.ovrpmessagefooter.messageActions")}
+        aria-haspopup="dialog"
+        onClick={onMore}
+      >
+        <MoreHorizontal size={15} aria-hidden="true" />
+      </button>
+    </div>
   );
 }

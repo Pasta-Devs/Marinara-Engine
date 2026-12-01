@@ -25,7 +25,10 @@ export function PickerSearch({
   onChange,
   onKeyDown,
   autoFocus,
+  combobox,
 }: {
+  /** The list under it is a listbox of options: the box is its combobox, so the ringed row reads as the choice. */
+  combobox?: boolean;
   inputRef: RefObject<HTMLInputElement | null>;
   listId: string;
   /** Placeholder and accessible name. */
@@ -42,6 +45,9 @@ export function PickerSearch({
       <input
         type="search"
         ref={inputRef}
+        role={combobox ? "combobox" : undefined}
+        aria-expanded={combobox ? true : undefined}
+        aria-autocomplete={combobox ? "list" : undefined}
         aria-controls={listId}
         value={value}
         autoFocus={autoFocus}

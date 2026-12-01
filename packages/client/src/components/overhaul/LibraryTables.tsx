@@ -1123,7 +1123,8 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
       leading={(book) => (
         <Toggle
           on={book.enabled}
-          label={localize(book.enabled ? "Disable lorebook" : "Enable lorebook")}
+          // The switch's state is its own (on/off); its name says which book (QC p7-17).
+          label={localizeUi("ui.overhaul.librarytables.lorebookEnabled", { name: book.name })}
           onChange={(enabled) => updateLorebook.mutate({ id: book.id, enabled })}
         />
       )}

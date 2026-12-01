@@ -96,6 +96,10 @@ export function accessibilityCss(choices: AccessibilityChoices) {
     rules.push(
       `:focus-visible:not(#mari-main) { outline: ${width}px solid ${ring.line} !important; outline-offset: 2px !important;` +
         ` box-shadow: 0 0 0 ${width + 2}px ${ring.halo} !important; filter: none !important; opacity: 1 !important; visibility: visible !important; }`,
+      // The tab strips clip what is drawn outside a tab, which left two bars of the ring (QC p7-13): there it is
+      // drawn inside the tab.
+      `:is(.ov-tabs, [role="tablist"]) :focus-visible:not(#mari-main) { outline-offset: -${width}px !important;` +
+        ` box-shadow: inset 0 0 0 ${width + 2}px ${ring.halo} !important; }`,
     );
   }
 
@@ -147,8 +151,11 @@ export function accessibilityCss(choices: AccessibilityChoices) {
       `:is(span, p, small, time, h1, h2, h3, h4, label):is(.opacity-40, .opacity-50, .opacity-60, .opacity-70, .opacity-75, .opacity-80),` +
         ` :is([class*="text-[var(--foreground)]/"], [class*="text-[var(--muted-foreground)]/"]):not(svg, svg *)` +
         ` { opacity: 1 !important; color: ${mix(88)} !important; }`,
-      `:is([role="tab"][aria-selected="true"], [aria-pressed="true"], [aria-current="page"], [aria-current="true"], .is-active)` +
-        `:not(svg, svg *) { outline: 2px solid ${fg} !important; outline-offset: -2px !important; }`,
+      // Selected is a bar under the tab and a thin dashed edge on a pressed button, so it never looks like the
+      // focus ring (a solid ring outside): with both the same, two items looked focused (QC p7-13).
+      `:is([role="tab"][aria-selected="true"], [aria-current="page"], [aria-current="true"]):not(svg, svg *)` +
+        ` { box-shadow: inset 0 -3px 0 ${fg} !important; }`,
+      `:is([aria-pressed="true"], .is-active):not(svg, svg *) { outline: 1px dashed ${fg} !important; outline-offset: -2px !important; }`,
     );
   }
 

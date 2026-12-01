@@ -115,6 +115,7 @@ export const KEYBOARD_SHORTCUT_GROUPS: readonly KeyboardShortcutGroup[] = [
       { keys: [["Mod", "Enter"]], labelKey: "shortcuts.composer.sendModifier" },
       // ChatArea handleArrowUp ("Up arrow edits last message")
       { keys: [["↑"]], labelKey: "shortcuts.composer.editLast" },
+      { keys: [["Ctrl", "↑"]], labelKey: "shortcuts.composer.editOwnLast" },
       // slash, @mention and :emoji: completion lists in ChatInput / ConversationInput
       { keys: [["↑"], ["↓"]], labelKey: "shortcuts.composer.completionMove" },
       { keys: [["Tab"], ["Enter"]], labelKey: "shortcuts.composer.completionAccept" },

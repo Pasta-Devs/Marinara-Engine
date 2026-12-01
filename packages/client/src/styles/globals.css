@@ -5058,6 +5058,31 @@ html[data-marinara-reduced-effects="true"] .os-window {
   backdrop-filter: none !important;
 }
 
+/* Without that blur, a see-through glass panel on a blurred scrim (the Ctrl+K search, windows) let the page show
+   through its results (QC p7-05). Its own colour is laid over the opaque page colour instead. */
+html[data-marinara-reduced-effects="true"] [class*="backdrop-blur"] > [class*="bg-[var(--card)]"] {
+  background-image: linear-gradient(var(--card), var(--card));
+  background-color: var(--background);
+}
+html[data-marinara-reduced-effects="true"] [class*="backdrop-blur"] > [class*="bg-[var(--popover)]"] {
+  background-image: linear-gradient(var(--popover), var(--popover));
+  background-color: var(--background);
+}
+
+/* A small icon button (help ?, a tag's ×) keeps its look but takes clicks over at least 24 x 24 px (WCAG 2.5.8; QC p9-26,
+   p7-19). Touch screens make it 44 px with the overhaul's hit areas. */
+.mari-hit-24 {
+  position: relative;
+}
+.mari-hit-24::after {
+  content: "";
+  position: absolute;
+  top: min(0px, calc((100% - 1.5rem) / 2));
+  right: min(0px, calc((100% - 1.5rem) / 2));
+  bottom: min(0px, calc((100% - 1.5rem) / 2));
+  left: min(0px, calc((100% - 1.5rem) / 2));
+}
+
 /* Tailwind v4 preflight does not restore italic/bold for semantic elements.
    Explicit rules ensure *italic* and **bold** markdown renders correctly
    across all browsers (fixes Opera GX and others). */

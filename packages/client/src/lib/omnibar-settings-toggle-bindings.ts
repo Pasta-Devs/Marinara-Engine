@@ -164,6 +164,10 @@ export const OMNIBAR_SETTINGS_TOGGLE_BINDINGS: Readonly<Record<string, OmnibarSe
     get: (state) => state.alwaysDisplayRoleplaySwipeMenu,
     set: (value) => useUIStore.getState().setAlwaysDisplayRoleplaySwipeMenu(value),
   },
+  "confirm-touch-regenerate": {
+    get: (state) => state.confirmTouchRegenerate,
+    set: (value) => useUIStore.getState().setConfirmTouchRegenerate(value),
+  },
   "show-characters-in-persona-pickers": {
     get: (state) => state.showCharactersInPersonaPickers,
     set: (value) => useUIStore.getState().setShowCharactersInPersonaPickers(value),

@@ -2501,6 +2501,7 @@ export function LorebookEditor() {
       </span>
       <span className="ov-bk__num">
         <input
+          aria-label={label}
           type="number"
           value={value}
           min={props?.min}
@@ -2951,6 +2952,7 @@ export function LorebookEditor() {
                   </span>
                   <span className="ov-bk__num">
                     <input
+                      aria-label={localizeUi("ui.lorebooks.vectorizesection.scoreThreshold")}
                       type="number"
                       value={formVectorScoreThreshold}
                       min={0}
@@ -5005,6 +5007,7 @@ function VectorizeSection({
             />
           </span>
           <input
+            aria-label={localizeUi("ui.lorebooks.vectorizesection.queryMessages")}
             type="number"
             value={vectorQueryDepth}
             onChange={(e) =>
@@ -5027,6 +5030,7 @@ function VectorizeSection({
             />
           </span>
           <input
+            aria-label={localizeUi("ui.lorebooks.vectorizesection.scoreThreshold")}
             type="number"
             value={vectorScoreThreshold}
             onChange={(e) =>
@@ -5046,6 +5050,7 @@ function VectorizeSection({
             />
           </span>
           <input
+            aria-label={localizeUi("ui.lorebooks.vectorizesection.vectorLimit")}
             type="number"
             value={vectorMaxResults}
             onChange={(e) =>

@@ -215,6 +215,9 @@ export function KitMoreButton({
 
 // ── Selection ──
 
+/** Open layers that take Escape before select mode does: windows, confirms and menus. */
+const SELECTION_ESCAPE_LAYERS = '[role="dialog"], [role="alertdialog"], [role="menu"], [aria-modal="true"]';
+
 export function useKitSelection(visibleIds: string[]) {
   const [on, setOn] = useState(false);
   const [ids, setIds] = useState<Set<string>>(() => new Set());
@@ -238,14 +241,26 @@ export function useKitSelection(visibleIds: string[]) {
   const toggleAll = useCallback(() => {
     setIds(allSelected ? new Set() : new Set(visibleIds));
   }, [allSelected, visibleIds]);
-  // Escape leaves selection, like the chat list.
+  // Escape leaves selection, like the chat list, but only when nothing sits on top: the first Escape closes an open
+  // menu or window and keeps the selection (QC p6-08). Whether one was open is read before the key reaches it, since
+  // a menu that closes on Escape is already gone by the time the key bubbles up here.
   useEffect(() => {
     if (!on) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector('[role="dialog"]')) stop();
+    let layerWasOpen = false;
+    const onKeyCapture = (event: KeyboardEvent) => {
+      if (event.key === "Escape") layerWasOpen = !!document.querySelector(SELECTION_ESCAPE_LAYERS);
     };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || layerWasOpen) return;
+      if (document.querySelector(SELECTION_ESCAPE_LAYERS)) return;
+      stop();
+    };
+    window.addEventListener("keydown", onKeyCapture, true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKeyCapture, true);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [on, stop]);
   return {
     on,

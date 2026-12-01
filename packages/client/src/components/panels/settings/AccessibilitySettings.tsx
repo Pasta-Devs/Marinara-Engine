@@ -73,6 +73,7 @@ export function AccessibilitySettings({ anchorId }: { anchorId: string }) {
             />
           </span>
           <select
+            aria-label={t("theming.a11y.lineSpacing", "Line spacing")}
             id="settings-control-a11y-line-spacing"
             value={String(lineHeight)}
             onChange={(event) => setLineHeight(Number(event.target.value))}
@@ -91,6 +92,7 @@ export function AccessibilitySettings({ anchorId }: { anchorId: string }) {
             <HelpTooltip text={t("theming.a11y.letterSpacingHelp", "Space between letters, everywhere in the app.")} />
           </span>
           <select
+            aria-label={t("theming.a11y.letterSpacing", "Letter spacing")}
             id="settings-control-a11y-letter-spacing"
             value={String(letterSpacing)}
             onChange={(event) => setLetterSpacing(Number(event.target.value))}
@@ -114,6 +116,7 @@ export function AccessibilitySettings({ anchorId }: { anchorId: string }) {
             />
           </span>
           <select
+            aria-label={t("theming.a11y.contrast", "High contrast")}
             id="settings-control-a11y-contrast"
             value={contrast}
             onChange={(event) => setContrast(event.target.value as typeof contrast)}
@@ -156,6 +159,7 @@ export function AccessibilitySettings({ anchorId }: { anchorId: string }) {
             <span className="ml-auto font-normal tabular-nums text-[var(--muted-foreground)]">{backdropStrength}%</span>
           </span>
           <input
+            aria-label={t("theming.a11y.backdropStrength", "Theme art strength")}
             id="settings-control-a11y-backdrop-strength"
             type="range"
             min={0}

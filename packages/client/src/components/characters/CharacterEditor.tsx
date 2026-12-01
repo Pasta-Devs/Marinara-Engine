@@ -3314,8 +3314,9 @@ function MetadataTab({
               <button
                 type="button"
                 onClick={() => removeTag(tag)}
-                className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
+                className="mari-hit-24 ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
                 title={localizeUi("ui.characters.metadatatab.removeTagValue1", { value1: tag })}
+                aria-label={localizeUi("ui.characters.metadatatab.removeTagValue1", { value1: tag })}
               >
                 <X size="0.625rem" />
               </button>

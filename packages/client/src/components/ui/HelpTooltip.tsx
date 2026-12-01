@@ -48,13 +48,18 @@ function visibleLabelText(node: HTMLElement, skip: HTMLElement): string {
   let text = "";
   const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, {
     acceptNode: (textNode) =>
-      textNode.parentElement?.closest("select, textarea, [aria-hidden='true'], script, style") ||
+      // A value shown beside the label (".tabular-nums": "100%", "16px") is not part of what the help is about.
+      textNode.parentElement?.closest("select, textarea, output, .tabular-nums, [aria-hidden='true'], script, style") ||
       skip.contains(textNode)
         ? NodeFilter.FILTER_REJECT
         : NodeFilter.FILTER_ACCEPT,
   });
   while (walker.nextNode()) text += ` ${walker.currentNode.nodeValue ?? ""}`;
-  return text.replace(/\s+/gu, " ").trim();
+  // A count after the label ("Alternate greetings (0)") is a value too.
+  return text
+    .replace(/\s+/gu, " ")
+    .replace(/\s*\(\s*\d+\s*\)\s*$/u, "")
+    .trim();
 }
 
 /** The nearest text around a help button (its row's label or section title), cut to a short name. */
@@ -63,6 +68,8 @@ export function findHelpTopic(wrap: HTMLElement | null): string | null {
   let node = wrap.parentElement;
   for (let depth = 0; node && depth < 4; depth += 1, node = node.parentElement) {
     if (node.matches("[role='dialog'], main, body, .mari-window")) return null;
+    // The span that keeps a label's last word on the ? icon's line holds only that word; the label is its parent.
+    if (node.matches("[data-help-label-tail]")) continue;
     const text = visibleLabelText(node, wrap);
     if (!text) continue;
     if (text.length <= TOPIC_MAX) return text;
@@ -221,7 +228,7 @@ export function HelpTooltip({
         }
         aria-expanded={show}
         className={cn(
-          "mari-chrome-accent-text-muted mari-accent-animated inline-flex cursor-help items-center gap-1 rounded-full opacity-70 transition-opacity hover:text-[var(--marinara-chat-chrome-button-text-hover)] hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
+          "mari-hit-24 mari-chrome-accent-text-muted mari-accent-animated inline-flex cursor-help items-center gap-1 rounded-full opacity-70 transition-opacity hover:text-[var(--marinara-chat-chrome-button-text-hover)] hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
           buttonClassName,
         )}
         // A mouse that moves onto the icon, not one that is merely there: after a tap or click that opens a new page,
