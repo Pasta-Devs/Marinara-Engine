@@ -385,6 +385,33 @@ export function illustratorCastNameMatches(
   );
 }
 
+/**
+ * The cards and persona a named cast picks, exact names first like `resolveIllustratorCharacterReferences`:
+ * "Raven" picks the card "Raven" alone when there is one, and "Raven Blackwood" only when there isn't.
+ */
+export function selectIllustratorNamedCast<T extends { name: string }>(
+  requestedNames: readonly string[],
+  characters: readonly T[],
+  personaName: string | null | undefined,
+): { characters: T[]; persona: boolean } {
+  const picked = new Set<T>();
+  for (const requestedName of requestedNames) {
+    const requested = normalizeReferenceName(requestedName);
+    if (!requested) continue;
+    const exact = characters.filter((character) => normalizeReferenceName(character.name) === requested);
+    const matches = exact.length
+      ? exact
+      : characters.filter((character) => illustratorCastNameMatches(requestedName, character.name, "character"));
+    for (const match of matches) picked.add(match);
+  }
+  return {
+    characters: characters.filter((character) => picked.has(character)),
+    persona:
+      !!personaName?.trim() &&
+      requestedNames.some((requestedName) => illustratorCastNameMatches(requestedName, personaName, "persona")),
+  };
+}
+
 function characterRowToSource(row: CharacterRowLike, sourceOrder: number): CharacterReferenceSource | null {
   const data = parseRecord(row.data);
   const extensions = parseRecord(data.extensions);

@@ -16,7 +16,10 @@ import {
 } from "../../../packages/server/src/services/image/character-prompts.js";
 import { resolveIllustratorCharacterPromptInstruction } from "../../../packages/server/src/services/generation/illustrator-background-generation.js";
 import { buildManualIllustratorCharacterPromptInstruction } from "../../../packages/server/src/services/generation/illustrator-manual-prompt-generation.js";
-import { illustratorCastNameMatches } from "../../../packages/server/src/services/image/illustrator-references.js";
+import {
+  illustratorCastNameMatches,
+  selectIllustratorNamedCast,
+} from "../../../packages/server/src/services/image/illustrator-references.js";
 import { WRITER_REFERENCE_NAMES_MEMORY_KEY } from "../../../packages/server/src/services/image/writer-reference-pictures.js";
 import { readFileSync } from "node:fs";
 
@@ -726,6 +729,9 @@ assert.equal(
   // Same alias rules as the reference pictures: a persona token under four letters is no alias on its own.
   assert.equal(illustratorCastNameMatches("Fel", "Fel Lockheart", "persona"), false);
   assert.equal(illustratorCastNameMatches("Raven", "Raven Blackwood", "character"), true);
+  // An exact card name wins over aliases, as in the reference resolver: "Raven" picks the card "Raven" alone.
+  const exactFirst = selectIllustratorNamedCast(["raven"], [{ name: "Raven Blackwood" }, { name: "Raven" }], "Felix");
+  assert.deepEqual(exactFirst, { characters: [{ name: "Raven" }], persona: false });
 
   // A cast of names with no card (an NPC) leaves no appearance reference at all.
   const npcOnly = buildManualIllustratorCharacterPromptInstruction(castContext(["Old Tom"]), instruction, true) ?? "";
