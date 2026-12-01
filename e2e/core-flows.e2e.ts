@@ -1195,14 +1195,14 @@ test("Chat settings adds a formatted greeting after the setup wizard is skipped"
         { exact: true },
       ),
     ).toBeVisible();
-    await expect(setupWizard.getByLabel("Profile", { exact: true })).toBeVisible();
+    await expect(setupWizard.getByLabel(/^Profile(?::|$)/u)).toBeVisible();
     await setupWizard.getByRole("button", { name: "Back", exact: true }).click();
     await page.getByRole("button", { name: "Skip", exact: true }).click();
 
     const drawer = page.locator(".mari-chat-settings-drawer");
     await expect(drawer).toBeVisible();
     // #9244: the profile field opens the shared picker window instead of a native select.
-    const settingsProfileField = drawer.getByRole("button", { name: "Profile", exact: true });
+    const settingsProfileField = drawer.getByRole("button", { name: /^Profile(?::|$)/u });
     await expect(settingsProfileField).toHaveAttribute("title", "Apply a settings profile to this chat");
     await expect(settingsProfileField).toHaveText("Custom settings profile");
     await settingsProfileField.click();
@@ -4188,7 +4188,7 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
     await expect(connectionPicker).toBeHidden();
     await roleplayWizard.getByRole("button", { name: "Next", exact: true }).click();
     await expect(roleplayWizard.getByRole("heading", { name: "Pick a Preset", exact: true })).toBeVisible();
-    const presetSelect = roleplayWizard.getByRole("button", { name: "Preset", exact: true });
+    const presetSelect = roleplayWizard.getByRole("button", { name: /^Preset(?::|$)/u });
     await presetSelect.click();
     // The preset field opens the shared picker window (#9076), held to the same legibility rules.
     const presetListbox = page.getByRole("dialog", { name: "Preset", exact: true });

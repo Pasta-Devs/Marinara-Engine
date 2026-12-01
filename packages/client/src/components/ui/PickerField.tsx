@@ -162,6 +162,9 @@ export function PickerField({
   const leadingItems = noneLabel === undefined ? undefined : [{ id: "", label: noneLabel, icon: <PickerNoneArt /> }];
   const fallback = noneLabel ?? missingLabel ?? "";
   const selectedLabel = value ? (items.find((item) => item.id === value)?.label ?? missingLabel ?? fallback) : fallback;
+  // Named with what it shows ("Prompt Preset: None"), as Select is (QC panel p7-18, label in name).
+  const { t } = useTranslation();
+  const name = selectedLabel ? t("ui.select.nameWithValue", { label: ariaLabel, value: selectedLabel }) : ariaLabel;
 
   return (
     <>
@@ -169,7 +172,7 @@ export function PickerField({
         ref={triggerRef}
         type="button"
         {...triggerData}
-        aria-label={ariaLabel}
+        aria-label={name}
         aria-haspopup="dialog"
         aria-expanded={open}
         title={triggerTitle}
@@ -177,7 +180,9 @@ export function PickerField({
         onClick={toggle}
         className={cn(triggerClassName, "flex items-center justify-between gap-2 pr-3 text-left")}
       >
-        <span className="min-w-0 flex-1 truncate">{selectedLabel}</span>
+        <span aria-hidden="true" className="min-w-0 flex-1 truncate">
+          {selectedLabel}
+        </span>
         <PickerChevron open={open} />
       </button>
       {open && (

@@ -181,7 +181,7 @@ test("new chat setup keeps Play as a character folders usable", async ({ page, r
     await next.click();
     await expect(wizard.getByRole("heading", { name: "Pick a Preset", exact: true })).toBeVisible();
     // The default preset asks for its variables first; no preset keeps the walk to the persona step short.
-    await chooseCharacter(page, wizard.getByRole("button", { name: "Preset", exact: true }), "Preset", "None");
+    await chooseCharacter(page, wizard.getByRole("button", { name: /^Preset(?::|$)/u }), "Preset", "None");
     await next.click();
     await expect(wizard.getByRole("heading", { name: "Persona & Characters", exact: true })).toBeVisible();
     await wizard.getByRole("button", { name: "None", exact: true }).click();

@@ -157,7 +157,7 @@ test("profile editor keeps library navigation accessible and saves native select
       const defaultProfile = profiles.find((profile) => profile.isDefault);
       if (!defaultProfile) throw new Error("Expected the default profile");
       // The Profile field is the shared profile picker: open it and pick the row by its name.
-      const profileField = reopenedSettings.getByLabel("Profile", { exact: true });
+      const profileField = reopenedSettings.getByLabel(/^Profile(?::|$)/u);
       // The open profile editor may cover the field, so open it from the keyboard, as a user would.
       const pickProfile = async (profile: { id: string; name: string }) => {
         // A dialog moves focus a frame after it opens or closes. The chats step hands it back to New, which opened the
