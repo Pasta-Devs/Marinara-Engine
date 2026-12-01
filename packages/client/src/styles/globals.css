@@ -1428,6 +1428,11 @@
   padding: 0;
 }
 
+/* The icon never gives up its width to the button's padding (QC panel 3, p5-05). */
+.mari-chrome-control--icon > svg {
+  flex: none;
+}
+
 /* Row and card-heading buttons: no fill until hover or focus, so lists stay calm.
    !important on purpose: theme and accent-mode rules kept outranking this and the
    bubbles came back each time. scripts/regressions/ui/quiet-row-buttons.regression.ts pins it. */

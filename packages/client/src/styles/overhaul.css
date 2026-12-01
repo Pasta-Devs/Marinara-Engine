@@ -8385,6 +8385,15 @@ input.ov-edhead__title:focus {
   font-size: 0.75rem;
   font-weight: 600;
 }
+/* An icon-only button keeps its square shape under that rule: the 0.75rem side padding left a 30px button about
+   4px for its icon, so the theme card's Credits, Clone + edit, Export and Remove icons shrank to 2px slivers
+   (QC panel 3, p5-05). */
+:root[data-overhaul="on"]
+  [data-ov-settings-sections]
+  .mari-chrome-control.mari-chrome-control--icon:not([role="switch"]) {
+  width: 1.875rem;
+  padding: 0;
+}
 :root[data-overhaul="on"] .mari-chrome-control--card {
   padding: 0.4375rem 0.625rem;
 }
