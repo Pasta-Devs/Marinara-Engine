@@ -92,14 +92,14 @@ import { useConnections } from "../../hooks/use-connections";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { RulesetSheetsSection } from "../rulesets/RulesetSheetsSection";
 import { CharacterCombatIconSection } from "./GameModeIconSection";
-import { showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
+import { showChoiceDialog, showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
 import { formatCardVersionTimestamp, getCardVersionTitle } from "../../lib/card-version-history";
 import { dataImageUrlToFile } from "../../lib/data-image-file";
 import { galleryCreateSeeds, saveGalleryCreation } from "../../lib/gallery-create-save";
 import { rebaseForm } from "../../lib/form-rebase";
 import { formFieldValue, withFormFieldValue } from "../../lib/mari-editor-fields";
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "./MariFieldReview";
-import { mergeEmbeddedCharacterCardFields } from "../../lib/character-import";
+import { listEmbeddedCardChanges, readCharacterCardData } from "../../lib/character-import";
 import { parsePngCharacterCard } from "../../lib/png-parser";
 import { SpriteGenerationModal } from "../ui/SpriteGenerationModal";
 import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGenerationModal";
@@ -465,7 +465,7 @@ function formatCharacterExtensionValue(key: string, value: unknown, formatQuotes
 }
 
 export function CharacterEditor() {
-  const { t: localizeUi } = useUiTranslation();
+  const { t: localizeUi, i18n } = useUiTranslation();
   const characterId = useUIStore((s) => s.characterDetailId);
   const closeDetail = useUIStore((s) => s.closeCharacterDetail);
   const { data: rawCharacter, isLoading, refetch: refetchCharacter } = useCharacter(characterId);
@@ -1006,16 +1006,74 @@ export function CharacterEditor() {
     saving || updateSheet.isPending || avatarUploading || lorebookEmbedding,
   );
 
+  const cardUpdate = useCharacterCardUpdate({
+    characterId,
+    name: formData?.name ?? "",
+    botBrowserSource: formData?.extensions.botBrowserSource,
+    dirty,
+  });
+
+  /**
+   * A PNG avatar can carry a character card. Using it only as a picture is the default; updating the card from it
+   * is an explicit choice that opens the same update as ⋯ → Update from card file… (#10056). Resolves "image",
+   * "card", or null when the question is dismissed (nothing is uploaded then).
+   */
+  const askAboutEmbeddedCard = async (file: File): Promise<"image" | "card" | null> => {
+    if (!formData || !(file.type === "image/png" || file.name.toLowerCase().endsWith(".png"))) return "image";
+    let card: Awaited<ReturnType<typeof parsePngCharacterCard>>;
+    try {
+      card = await parsePngCharacterCard(file);
+    } catch {
+      return "image"; // Ordinary PNG avatars carry no card.
+    }
+    const changes = listEmbeddedCardChanges(formData, card.json);
+    if (changes.length === 0) return "image";
+    const cardData = readCharacterCardData(card.json);
+    // Same precedence as the merge: `name` when the card has it, else a legacy card's `char_name`.
+    const embeddedName = Object.hasOwn(cardData, "name") ? cardData.name : cardData.char_name;
+    const message = localizeUi("editor.avatar.cardChoice.message", {
+      name:
+        typeof embeddedName === "string" && embeddedName.trim()
+          ? embeddedName
+          : localizeUi("editor.avatar.cardChoice.unnamed"),
+      fields: new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language, { type: "conjunction" }).format(
+        changes.map((field) => localizeUi(`editor.avatar.cardChoice.field.${field}`)),
+      ),
+    });
+    // The card update refuses to run over unsaved edits, so with edits pending it isn't offered at all.
+    const hasEdits = dirtyRef.current;
+    const choice = await showChoiceDialog({
+      title: localizeUi("editor.avatar.cardChoice.title"),
+      message: hasEdits ? `${message} ${localizeUi("editor.avatar.cardChoice.saveFirst")}` : message,
+      choices: [
+        // Tinted chrome like the delete confirm's button, not the bright filled primary.
+        { key: "image", label: localizeUi("editor.avatar.cardChoice.imageOnly"), tone: "accent" as const },
+        ...(hasEdits ? [] : [{ key: "card", label: localizeUi("editor.avatar.cardChoice.updateCard") }]),
+      ],
+    });
+    return choice === "image" || choice === "card" ? choice : null;
+  };
+
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file || !characterId) return;
     if (saving) {
-      e.target.value = "";
       toast.error(localizeUi("ui.characters.charactereditor.waitForTheCurrentSaveToFinishBeforeUploading"));
       return;
     }
+    if (avatarUploading) {
+      toast.error(localizeUi("ui.characters.charactereditor.waitForTheCurrentAvatarUploadToFinish"));
+      return;
+    }
+    const choice = await askAboutEmbeddedCard(file);
+    // Another character may be open by now; this file was meant for the one it was picked in.
+    if (choice === null || useUIStore.getState().characterDetailId !== characterId) return;
+    if (choice === "card") {
+      cardUpdate.updateFromFile(file, dirtyRef.current);
+      return;
+    }
     if (!beginAvatarUpload()) {
-      e.target.value = "";
       toast.error(localizeUi("ui.characters.charactereditor.waitForTheCurrentAvatarUploadToFinish"));
       return;
     }
@@ -1028,7 +1086,6 @@ export function CharacterEditor() {
     const shouldClearAvatarCrop = fallbackAvatarCrop !== undefined;
     const fallbackDirty = dirtyRef.current;
     const editRevisionAtUploadStart = editRevisionRef.current;
-    const formDataAtUploadStart = formData;
 
     const reader = new FileReader();
     reader.onload = async () => {
@@ -1045,30 +1102,8 @@ export function CharacterEditor() {
         setDirtyState(true);
       }
       try {
-        let replacementData: CharacterData | undefined;
-        if ((file.type === "image/png" || file.name.toLowerCase().endsWith(".png")) && formDataAtUploadStart) {
-          try {
-            const card = await parsePngCharacterCard(file);
-            const baseData = shouldClearAvatarCrop
-              ? {
-                  ...formDataAtUploadStart,
-                  extensions: { ...formDataAtUploadStart.extensions, avatarCrop: null },
-                }
-              : formDataAtUploadStart;
-            replacementData = mergeEmbeddedCharacterCardFields(baseData, card.json) ?? undefined;
-          } catch {
-            // Ordinary PNG avatars carry no card metadata and keep the current character fields.
-          }
-        }
-        await uploadAvatar.mutateAsync({ id: uploadCharacterId, avatar: dataUrl, data: replacementData });
-        if (
-          replacementData &&
-          isCurrentAvatarUpload(uploadToken, uploadCharacterId) &&
-          editRevisionRef.current === editRevisionAtUploadStart
-        ) {
-          setFormData(replacementData);
-          setDirtyState(false);
-        }
+        // Image only: an embedded card is applied through the card update instead (askAboutEmbeddedCard).
+        await uploadAvatar.mutateAsync({ id: uploadCharacterId, avatar: dataUrl });
       } catch {
         if (!isCurrentAvatarUpload(uploadToken, uploadCharacterId)) return;
         setAvatarPreview(fallbackAvatarPreview);
@@ -1087,7 +1122,6 @@ export function CharacterEditor() {
       toast.error(localizeUi("ui.characters.charactereditor.failedToReadAvatarImage"));
       finishAvatarUpload(uploadToken, uploadCharacterId);
     };
-    e.target.value = "";
     try {
       reader.readAsDataURL(file);
     } catch {
@@ -1328,13 +1362,6 @@ export function CharacterEditor() {
     if (!formData || formData.tags.length === 0) return;
     updateField("tags", []);
   };
-
-  const cardUpdate = useCharacterCardUpdate({
-    characterId,
-    name: formData?.name ?? "",
-    botBrowserSource: formData?.extensions.botBrowserSource,
-    dirty,
-  });
 
   if (isLoading || !formData) {
     return (
@@ -2810,6 +2837,7 @@ function MetadataTab({
           onEdit={onEditAvatar}
           editing={avatarEditPreparing}
           onOpenGallery={onOpenGallery}
+          hint={t("editor.avatar.character.cardHint")}
         />
       </div>
 

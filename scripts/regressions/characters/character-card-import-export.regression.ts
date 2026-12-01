@@ -14,7 +14,10 @@ import { takeEmbeddedMarinaraSprites } from "../../../packages/server/src/servic
 import { characterDataSchema, updateCharacterSchema } from "../../../packages/shared/src/schemas/character.schema.js";
 import { MAX_FILE_SIZES } from "../../../packages/shared/src/constants/defaults.js";
 import { normalizeNativeCharacterData } from "../../../packages/server/src/services/import/marinara.importer.js";
-import { mergeEmbeddedCharacterCardFields } from "../../../packages/client/src/lib/character-import.js";
+import {
+  listEmbeddedCardChanges,
+  mergeEmbeddedCharacterCardFields,
+} from "../../../packages/client/src/lib/character-import.js";
 import { type CharacterData } from "../../../packages/shared/src/index.js";
 
 const existingCharacterCard = {
@@ -61,6 +64,54 @@ assert.equal(replacedCharacterCard.extensions.backstory, "Updated backstory");
 assert.equal(replacedCharacterCard.extensions.appearance, "Updated appearance");
 assert.equal(replacedCharacterCard.personality, "Keep this personality", "Missing card fields must remain untouched");
 assert.equal(replacedCharacterCard.extensions.nameColor, "#123456", "Local display extensions must be preserved");
+
+// Avatar upload asks before applying an embedded card (#10056), and only when applying it would change something.
+assert.deepEqual(
+  listEmbeddedCardChanges(existingCharacterCard, {
+    spec: "chara_card_v3",
+    data: {
+      name: "Updated name",
+      description: "Updated description",
+      scenario: "",
+      tags: ["updated-tag"],
+      extensions: { backstory: "Updated backstory", appearance: "Updated appearance" },
+    },
+  }),
+  ["name", "description", "scenario", "tags", "backstory", "appearance"],
+  "The question must list exactly the fields the card would change",
+);
+assert.deepEqual(
+  listEmbeddedCardChanges(existingCharacterCard, {
+    spec: "chara_card_v2",
+    data: {
+      name: "Old name",
+      description: "Old description",
+      tags: ["old-tag"],
+      alternate_greetings: ["Old alternate"],
+      extensions: { world: "Old world", depth_prompt: { prompt: "Keep depth", depth: 4, role: "system" } },
+    },
+  }),
+  [],
+  "Re-uploading the card's own picture must not ask",
+);
+assert.deepEqual(
+  listEmbeddedCardChanges(existingCharacterCard, { char_name: "Old name", char_persona: "Legacy persona" }),
+  ["description"],
+  "Legacy V1 field names count as changes too",
+);
+assert.deepEqual(
+  listEmbeddedCardChanges(existingCharacterCard, { spec: "chara_card_v2", data: { unrelated: true } }),
+  [],
+  "A card with no known fields changes nothing",
+);
+assert.deepEqual(
+  listEmbeddedCardChanges(
+    { ...existingCharacterCard, tags: ["old-tag", "my-own-tag"] },
+    { spec: "chara_card_v2", data: { tags: ["old-tag"] } },
+  ),
+  [],
+  "The card update keeps your own tags, so card tags you already have are no change",
+);
 const portableSprites = [
   { filename: "happy.png", data: "data:image/png;base64,iVBORw0KGgo=" },
   { filename: "full_idle.webp", data: "data:image/webp;base64,UklGRg==" },
