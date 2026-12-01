@@ -225,7 +225,8 @@
   --muted-foreground: #a1a1aa;
   --accent: #2a1a3e;
   --accent-foreground: #f0e8ff;
-  --destructive: #ff6b9d;
+  /* Errors and deletes: a red of their own, not the brand pink of links and primary buttons (QC panel 3, p9-20). */
+  --destructive: #ff6b6b;
   --warning: #eeaa37;
   --destructive-foreground: #0a0a0a;
   --border: color-mix(in srgb, var(--primary) 20%, transparent);
