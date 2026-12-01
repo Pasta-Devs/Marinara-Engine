@@ -14474,6 +14474,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
                     : null,
               }),
               characterAppearanceContextBlock: storyboardAppearanceContextBlock,
+              characterPromptLimit: storyboardCharacterPromptLimit,
             });
       if (debugLogsEnabled) {
         debugLog(
