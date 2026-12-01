@@ -291,17 +291,8 @@ const OVERHAUL_STEPS: TourStep[] = [
     openPanel: "connections",
     sprite: { pose: "point-middle", flip: true },
   },
-  {
-    target: "panel-agents",
-    // Phones: the section's row is inside the closed Library page, so its Library button lights instead (PH-15).
-    highlightTargets: ["panel-buttons"],
-    titleKey: "onboarding.overhaul.agents.title",
-    bodyKey: "onboarding.overhaul.agents.body",
-    side: "left",
-    besideTarget: true,
-    openPanel: "agents",
-    sprite: { pose: "point-middle", flip: true },
-  },
+  // No Agents step: optional add-ons are not where a first-timer starts, and the Docs step points to the guides
+  // (QC panel Dec 1, p1-04: the desktop tour ran nine steps of words like Agents and Regex).
   {
     target: "panel-settings",
     // Phones: the section's row is inside the closed Library page, so its Library button lights instead (PH-15).
