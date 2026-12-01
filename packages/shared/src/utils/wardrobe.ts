@@ -163,8 +163,12 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
     negative = tagsOn ? text(form.imageNegativeTags) : "";
   }
 
+  // An outfit written only as ticked image tags still has to reach a card that sends prose.
+  const outfitText = outfit ? text(outfit.prose) || (itemTagsOn(outfit) ? text(outfit.imageTags) : "") : "";
   if (outfit) {
-    appearance = [appearance, wardrobeOutfitLine(outfit)].filter(Boolean).join("\n\n");
+    appearance = [appearance, wardrobeOutfitLine({ name: outfit.name, prose: outfitText })]
+      .filter(Boolean)
+      .join("\n\n");
     const outfitOn = itemTagsOn(outfit);
     if (tagsOn && tags) tags = joinTags(tags, (outfitOn && text(outfit.imageTags)) || text(outfit.prose));
     const outfitNegative = outfitOn ? text(outfit.imageNegativeTags) : "";
@@ -186,7 +190,7 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
     imageNegativeTags: negative,
     wardrobeActive: {
       form: form ? { id: form.id, name: form.name } : null,
-      outfit: outfit ? { id: outfit.id, name: outfit.name, prose: text(outfit.prose) } : null,
+      outfit: outfit ? { id: outfit.id, name: outfit.name, prose: outfitText } : null,
     },
   };
   const projected: Record<string, unknown> = { ...data, extensions: projectedExtensions };

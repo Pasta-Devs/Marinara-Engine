@@ -334,6 +334,7 @@ export function buildAgentPromptMacroContext(
       personality: value(character.personality),
       backstory: value(character.backstory),
       appearance: value(character.appearance),
+      outfit: value(character.outfit),
       publicFace: value(character.publicFace),
       scenario: value(character.scenario),
       example: value(character.mesExample),
@@ -346,6 +347,7 @@ export function buildAgentPromptMacroContext(
           personality: value(firstCharacter.personality),
           backstory: value(firstCharacter.backstory),
           appearance: value(firstCharacter.appearance),
+          outfit: value(firstCharacter.outfit),
           publicFace: value(firstCharacter.publicFace),
           scenario: value(firstCharacter.scenario),
           example: value(firstCharacter.mesExample),
@@ -359,6 +361,7 @@ export function buildAgentPromptMacroContext(
           personality: value(context.persona.personality),
           backstory: value(context.persona.backstory),
           appearance: value(context.persona.appearance),
+          outfit: value(context.persona.outfit),
           scenario: value(context.persona.scenario),
           publicFace: value(context.persona.publicFace),
         }

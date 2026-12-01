@@ -16,6 +16,7 @@ import {
   readImageAppearanceOverride,
   readImageNegativeTags,
   resolveDeferredCharacterMacros,
+  resolveCharacterScopedMacros,
   resolveMacros,
   setChatWardrobePick,
   type MacroContext,
@@ -86,6 +87,21 @@ assert.equal(readImageNegativeTags(ext(proseCoat)), null);
 const prosePj = applyCardWardrobe(proseCard, { outfitId: "pj" });
 assert.equal(imageTags(prosePj), "Petite, green hair.\n\nOutfit (Pyjamas): Green cat-print pyjamas.");
 assert.equal(readImageNegativeTags(ext(prosePj)), "shoes", "the card's switched-off negatives stay out");
+// ...and an outfit written only as ticked tags still reaches the prose (CodeRabbit, #10062).
+const tagsOnlyCard = {
+  ...proseCard,
+  extensions: {
+    ...proseCard.extensions,
+    wardrobe: {
+      items: [
+        { id: "swim", name: "Swimsuit", mode: "outfit", prose: "", imageTags: "swimsuit", imageTagsEnabled: true },
+      ],
+    },
+  },
+};
+const swim = applyCardWardrobe(tagsOnlyCard, { outfitId: "swim" });
+assert.equal(imageTags(swim), "Petite, green hair.\n\nOutfit (Swimsuit): swimsuit");
+assert.equal(activeWardrobeOutfitText(swim), "Outfit (Swimsuit): swimsuit");
 
 // Form replaces Appearance, tags and negatives.
 const esper = applyCardWardrobe(card, { formId: "esper" });
@@ -172,6 +188,16 @@ assert.equal(resolveMacros("{{outfit}}", { ...macroContext, characterFields: und
 assert.equal(resolveMacros("{{personaOutfit}}", { ...macroContext, personaFields: undefined }), "");
 assert.equal(resolveMacros("{{outfit}}", { ...macroContext, characterFields: {} }), "");
 assert.equal(resolveMacros("{{personaOutfit}}", { ...macroContext, personaFields: {} }), "");
+// Per-character blocks resolve each character's own outfit, not the outer context's (CodeRabbit, #10062).
+assert.equal(
+  resolveCharacterScopedMacros("{{char}}: {{outfit}}", { name: "A", outfit: "Outfit (Coat): A long grey coat." }),
+  "A: Outfit (Coat): A long grey coat.",
+);
+assert.equal(
+  resolveCharacterScopedMacros("{{char}}: {{outfit}}", { name: "B", outfit: "Outfit (Pyjamas): Green pyjamas." }),
+  "B: Outfit (Pyjamas): Green pyjamas.",
+);
+assert.equal(resolveCharacterScopedMacros("{{char}}: {{outfit}}", { name: "C" }), "C: ");
 assert.equal(resolveMacros("{{#if outfit}}dressed{{else}}none{{/if}}", macroContext), "dressed");
 assert.equal(resolveMacros("{{#if personaOutfit}}dressed{{else}}none{{/if}}", macroContext), "dressed");
 const deferredOutfit = resolveMacros("{{outfit}}", macroContext, { deferCharacterMacros: "all" });

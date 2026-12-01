@@ -415,6 +415,8 @@ export interface AgentContext {
     systemPrompt?: string;
     backstory?: string;
     appearance?: string;
+    /** The outfit this chat's wardrobe puts on the character ("Outfit (name): …"), for `{{outfit}}`. */
+    outfit?: string;
     /** Sent instead of the card when the agent's Characters source is set to Public Face. */
     publicFace?: string;
     mesExample?: string;
@@ -439,6 +441,8 @@ export interface AgentContext {
     personality?: string;
     backstory?: string;
     appearance?: string;
+    /** The persona's outfit from this chat's wardrobe, for `{{personaOutfit}}`. */
+    outfit?: string;
     scenario?: string;
     /** Sent instead of the card when the agent's Persona source is set to Public Face. */
     publicFace?: string;

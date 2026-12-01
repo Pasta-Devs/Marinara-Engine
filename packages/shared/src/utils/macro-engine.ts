@@ -916,6 +916,7 @@ export function resolveCharacterScopedMacros(
     )
     .replace(/\{\{\s*backstory\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "backstory", depth, baseContext))
     .replace(/\{\{\s*appearance\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "appearance", depth, baseContext))
+    .replace(/\{\{\s*outfit\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "outfit", depth, baseContext))
     .replace(/\{\{\s*publicFace\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "publicFace", depth, baseContext))
     .replace(/\{\{\s*scenario\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "scenario", depth, baseContext))
     .replace(/\{\{\s*example\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "example", depth, baseContext))

@@ -7,7 +7,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { WARDROBE_ITEM_NAME_MAX, type WardrobeItem, type WardrobeMode } from "@marinara-engine/shared";
+import {
+  WARDROBE_ITEM_NAME_MAX,
+  WARDROBE_ITEMS_MAX,
+  type WardrobeItem,
+  type WardrobeMode,
+} from "@marinara-engine/shared";
 
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { cn, generateClientId } from "../../lib/utils";
@@ -39,7 +44,10 @@ export function CardWardrobe({ variant, entityId, items, onChange }: Props) {
   const { t } = useTranslation();
   // New items open; saved ones start folded so a long wardrobe stays scannable.
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
+  // The schema keeps the first WARDROBE_ITEMS_MAX items, so one more would vanish on save.
+  const full = items.length >= WARDROBE_ITEMS_MAX;
   const add = (mode: WardrobeMode) => {
+    if (full) return;
     const id = generateClientId();
     setOpenIds((current) => new Set(current).add(id));
     onChange([...items, { id, name: "", mode, prose: "" }]);
@@ -77,6 +85,7 @@ export function CardWardrobe({ variant, entityId, items, onChange }: Props) {
           <button
             type="button"
             className="mari-editor-action inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-2 text-xs"
+            disabled={full}
             onClick={() => add("outfit")}
           >
             <Plus size="0.875rem" aria-hidden />
@@ -85,6 +94,7 @@ export function CardWardrobe({ variant, entityId, items, onChange }: Props) {
           <button
             type="button"
             className="mari-editor-action inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-2 text-xs"
+            disabled={full}
             onClick={() => add("transformation")}
           >
             <Plus size="0.875rem" aria-hidden />

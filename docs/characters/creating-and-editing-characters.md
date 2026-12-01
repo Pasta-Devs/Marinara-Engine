@@ -230,17 +230,17 @@ Nothing changes until a chat picks one, so normal play stays the same.
 4. Optional: open **Image tags** and add tags and **Negative tags** for image prompts, as on Appearance.
 5. Click **Save**.
 
-To choose what a character wears in a chat, open **Chat Settings** and expand **Wardrobe**. Each character and the persona with wardrobe items gets an **Outfit** menu, and a **Form** menu when the card has a transformation. Pick **None** or **Original** to go back to the card as written. The choice is saved to the chat, not the card, and applies from the next reply.
+To choose what a character wears in a chat, open **Chat Settings** and expand **Wardrobe**. Each character and the persona with wardrobe items gets an **Outfit** menu, and a **Form** menu when the card has a transformation. Pick **None** to take the outfit off, or **Original** to drop the transformation. Each menu clears only its own pick, so the card is back as written once both are cleared. The choice is saved to the chat, not the card, and applies from the next reply.
 
 How image prompts use it:
 
-- An outfit's ticked **Image tags** go after the card's own tags. Without them, its prose is added instead. Its **Negative tags** are added to the card's.
+- When the card uses **Image tags**, an outfit's ticked tags go after them. Without ticked tags, its prose is added instead. Its **Negative tags** are added to the card's.
 - A transformation's ticked tags and negative tags replace the card's. Without them, image prompts use the transformation's prose, never the card's tags.
 - What the scene describes, including the Character Tracker's outfit line, still wins over the wardrobe.
 
 Presets can place the outfit on its own with `{{outfit}}` and `{{personaOutfit}}`. They are empty when nothing is worn. Appearance already includes the outfit, so most presets need neither.
 
-To remove an item, click its trash button, confirm **Delete**, then **Save**. Chats wearing it go back to the card as written.
+To remove an item, click its trash button, confirm **Delete**, then **Save**. Chats that picked it stop wearing it; their other pick stays.
 
 ## Version history
 
