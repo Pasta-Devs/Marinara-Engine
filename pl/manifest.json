@@ -124,8 +124,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "2f5a03130c158e6ef95ccbc012778a69d6dd019b425739987e125b564ca212b5",
-      "bytes": 25931
+      "sha256": "a5fee71fd1f73181d2f73b29726184142d2e74108fb418f8879db31d5a3918e1",
+      "bytes": 25927
     },
     {
       "path": "characters/galleries.md",
@@ -134,8 +134,8 @@
     },
     {
       "path": "characters/import-export.md",
-      "sha256": "ee2d11bca64c4024cebba6840b055f9b62894ef7cd423c64950fd853b6eab8d8",
-      "bytes": 9453
+      "sha256": "30020f13462ef7e6e81b537ae3930a7c8a7af1af72c7a80a4375dc2fd3d078eb",
+      "bytes": 9454
     },
     {
       "path": "characters/interactive-onboarding.md",
@@ -394,8 +394,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "04beb50ce132c5cd320e42cb37caba656549485bf5ae38111aeba74f73f35144",
-      "bytes": 195018
+      "sha256": "254b49eed4dfb8ce00f7e97e914740072ae4502ff0728773177873b0081dd7c4",
+      "bytes": 195021
     },
     {
       "path": "development/overworld-games.md",
@@ -559,8 +559,8 @@
     },
     {
       "path": "home/professor-mari.md",
-      "sha256": "bdc7514fc6c6721d108953829fe0bb3ff15a9fa52bdd622a4aa03c03a8946b01",
-      "bytes": 33042
+      "sha256": "2a2ee0deae00c90dd1d8b2e4efb109fa2ed04dc41a6f45fd1457e58fb9fdb5d7",
+      "bytes": 33020
     },
     {
       "path": "home/tutorial.md",

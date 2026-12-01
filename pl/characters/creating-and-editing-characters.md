@@ -110,7 +110,7 @@ Pod tagami pole **Negative tags** wymienia to, czym postać nigdy nie może być
 - **Tylko ta postać na obrazie** (ilustracja, selfie, awatar, portret z trackera): do promptu negatywnego obrazu.
 - **Kilka postaci na innym modelu obrazów**: pomijane we wspólnym prompcie negatywnym, który dotknąłby wszystkich. Agent Illustrator nadal usuwa te cechy z obrazu.
 
-W agencie Illustrator podążają one za ustawieniem **Attach Card Appearance**. Zobacz [Agent Illustrator](../media/illustrator-agent.md).
+W agencie Illustrator zależą one od ustawienia **Attach Card Appearance**. Zobacz [Agent Illustrator](../media/illustrator-agent.md).
 
 Sekcja **Dialogue & Greetings** ustala, jak zaczyna się czat i jak brzmi postać:
 

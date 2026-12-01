@@ -1114,7 +1114,7 @@ Starsze wersje silnika ignorują tę opcję, więc pakiet może ją zawsze przek
 
 `runtime.resources.listPersonas()` i `createPersona()` zwracają personę tak, jak `listCharacters()` zwraca postać:
 
-- `data` to karta persony napisana przez autora (obiekt CharacterData). Imię, opis, osobowość, scenariusz, przykładowy dialog i tagi leżą na jego najwyższym poziomie; historia postaci, wygląd, About Me, kolory, wygląd obrazów i paski stanu (`personaStats`) leżą w `data.extensions`.
+- `data` to karta persony napisana przez autora (obiekt CharacterData). Imię, opis, osobowość, scenariusz, przykładowy dialog i tagi leżą na jego najwyższym poziomie; historia postaci, wygląd, About Me, kolory, wygląd do obrazów i paski stanu (`personaStats`) leżą w `data.extensions`.
 - `comment`, `avatarPath`, `isActive` (zapisany tekst `"true"` / `"false"`), `createdAt` i `updatedAt` leżą w rekordzie.
 - `data.avatarPath` powtarza `avatarPath` z rekordu, więc pakiet, który wciąż czyta płaski wiersz, zachowuje prawdziwą ścieżkę portretu. To kopia dla zgodności, a nie część karty: czytaj `avatarPath` z rekordu.
 
