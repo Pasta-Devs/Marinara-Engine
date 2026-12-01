@@ -56,3 +56,20 @@ export function findScrollParent(node: Element): HTMLElement | null {
   while (root && !/(auto|scroll)/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
   return root;
 }
+
+/**
+ * The vertical scale a transform puts on the scroller: drawn height over layout height. A floating window that morphs
+ * or grows in is scaled meanwhile (#10047), and its drawn offsets with it. The layout height is the computed one
+ * (fractional, untouched by transforms; border-box everywhere): a whole-pixel offsetHeight would read rounding as a
+ * scale, and the scroll position magnifies it. Under a hundredth of a pixel apart, there is no transform.
+ */
+export function layoutScale(drawnHeight: number, layoutHeight: number): number {
+  return drawnHeight > 0 && layoutHeight > 0 && Math.abs(drawnHeight - layoutHeight) > 0.01
+    ? drawnHeight / layoutHeight
+    : 1;
+}
+
+/** The list's offset from the top of its scroller's content, in layout pixels, from drawn rects and the scroll. */
+export function layoutOffset(drawnOffset: number, scale: number, scrollTop: number): number {
+  return drawnOffset / scale + scrollTop;
+}

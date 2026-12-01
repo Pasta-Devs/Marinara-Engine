@@ -2,6 +2,8 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode,
 import { defaultRangeExtractor, useVirtualizer, type VirtualItem } from "@tanstack/react-virtual";
 import {
   findScrollParent,
+  layoutOffset,
+  layoutScale,
   loadMeasurementSnapshot,
   observeCurrentOffset,
   saveMeasurementSnapshot,
@@ -131,17 +133,18 @@ export function PanelVirtualList({
       const current = findScrollParent(listEl) ?? container;
       setScroller(current);
       setWidth(listEl.clientWidth);
-      // In layout pixels: a floating window that morphs or grows in is scaled meanwhile (#10047), and its drawn
-      // offsets with it; a transform never fires the observer, so a scaled value would stay. The computed height is the
-      // fractional layout height (border-box everywhere), which a whole-pixel offsetHeight is not: the scroll position
-      // would magnify its rounding.
-      const drawnHeight = current.getBoundingClientRect().height;
+      // In layout pixels (layoutScale): a transform never fires the observer, so a value measured mid-morph would stay.
       const computed = parseFloat(getComputedStyle(current).height);
-      const laidOut = Number.isFinite(computed) && computed > 0 ? computed : current.offsetHeight;
-      const scale =
-        drawnHeight > 0 && laidOut > 0 && Math.abs(drawnHeight - laidOut) > 0.01 ? drawnHeight / laidOut : 1;
+      const scale = layoutScale(
+        current.getBoundingClientRect().height,
+        Number.isFinite(computed) && computed > 0 ? computed : current.offsetHeight,
+      );
       setScrollMargin(
-        (listEl.getBoundingClientRect().top - current.getBoundingClientRect().top) / scale + current.scrollTop,
+        layoutOffset(
+          listEl.getBoundingClientRect().top - current.getBoundingClientRect().top,
+          scale,
+          current.scrollTop,
+        ),
       );
       // A header outside the scroller (a pane that scrolls on its own) covers nothing.
       const header = stickyHeaderRef?.current;
