@@ -43,7 +43,7 @@ Tabs that have their own guide:
 
 | Tab | Guide |
 | --- | --- |
-| **Onboarding** | [Interactive Onboarding](interactive-onboarding.md) |
+| **Player Setup** | [Player Setup](interactive-onboarding.md) |
 | **Convo** | [Conversation Mode Profiles](../conversation/profiles.md) |
 | **Lorebook** | [Linking Lorebooks to Characters](../lorebooks/linking-to-characters.md) |
 | **Images** | [Character Sprites](sprites.md) and [Character and Persona Galleries](galleries.md). See [Images tab](#images-tab) below. |
