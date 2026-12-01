@@ -19,13 +19,19 @@ import type {
 import { personaWriteFromEncoded } from "../personas/persona-card-storage.js";
 import type { PersonaCardRow } from "../storage/characters.storage.js";
 
-/** A persona for packages (Capability API 1.838): its card as `data`, record fields beside it. */
+/**
+ * A persona for packages (Capability API 1.838): its card as `data`, record fields beside it.
+ * `data.avatarPath` mirrors the record's `avatarPath` for packages that still read the flat row:
+ * Quartermaster 0.1.34 caches `data.avatarPath` as the real portrait and writes it back on revert,
+ * so a missing value would clear the persona's avatar.
+ */
 function personaRecord(row: PersonaCardRow): CapabilityPersonaRecord {
+  const avatarPath = row.avatarPath ?? null;
   return {
     id: row.id,
-    data: row.data,
+    data: { ...row.data, avatarPath },
     comment: row.comment ?? "",
-    avatarPath: row.avatarPath ?? null,
+    avatarPath,
     isActive: row.isActive,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

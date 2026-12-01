@@ -1883,6 +1883,7 @@ Older Engines ignore the option, so a package can always pass it. Declare 1.815 
 
 - `data` is the persona's authored card (a CharacterData object). Name, description, personality, scenario, example dialogue and tags sit at its top level; backstory, appearance, About Me, colors, image appearance and the status bars (`personaStats`) sit in `data.extensions`.
 - `comment`, `avatarPath`, `isActive` (the stored text `"true"` / `"false"`), `createdAt` and `updatedAt` sit on the record.
+- `data.avatarPath` repeats the record's `avatarPath`, so a package that still reads the flat row keeps the real portrait path. It is a compatibility copy, not part of the card: read `avatarPath` from the record.
 
 Before 1.838, `data` was the flat persona row (`data.appearance`, `data.tags` as JSON text). Read both shapes, preferring the record fields and `data.extensions.<key>`, so one package version works on older and newer Engines. The writes (`createPersona`, `updatePersona`) take the same fields as before.
 

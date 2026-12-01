@@ -129,7 +129,9 @@ try {
     assert.equal(card.extensions.backstory, "Intent backstory");
     assert.equal(card.extensions.appearance, "Intent appearance");
     assert.equal("backstory" in card, false, `${label}: the card has no flat persona columns`);
-    // `isActive` must be present; whether it is a boolean or the stored text flag is left to D2.
+    // Packages that still read the flat row (Quartermaster 0.1.34) find the portrait at data.avatarPath.
+    assert.equal(card.avatarPath, record.avatarPath, `${label}: data.avatarPath mirrors the record`);
+    assert.equal(record.isActive, "false", `${label}: isActive is the stored text flag`);
     assert.deepEqual(
       Object.keys(record).sort(),
       ["avatarPath", "comment", "createdAt", "data", "id", "isActive", "updatedAt"],
@@ -149,6 +151,20 @@ try {
       records.find((record) => record.id === personaId),
       "listPersonas()",
     );
+  });
+
+  await intent("(b3) capability createPersona keeps avatarPath beside the card", async () => {
+    const created = (await resources.createPersona!({
+      name: "Package Persona",
+      description: "Made by a package",
+      avatarPath: "/api/avatars/package.png",
+    })) as unknown as Record<string, any>;
+    assert.equal(created.avatarPath, "/api/avatars/package.png");
+    assert.equal(created.data.name, "Package Persona");
+    assert.equal(created.data.avatarPath, "/api/avatars/package.png");
+    const [found] = (await resources.listPersonas([created.id])) as unknown as Array<Record<string, any>>;
+    assert.equal(found?.avatarPath, "/api/avatars/package.png");
+    assert.equal(found?.data.avatarPath, "/api/avatars/package.png");
   });
 
   await intent("(b2) capability listPersonas([id]) returns the card record", async () => {

@@ -444,11 +444,19 @@ try {
 
   // A PATCH that changes nothing leaves the version alone.
   const beforeNoop = await getPersona(richId);
-  assertPersona(await patchPersona(richId, { tags: ["c"] }), rich, "an unchanged value does not bump the version");
+  const historyBeforeNoop = await requestJson("GET", `/api/characters/personas/${richId}/versions`);
   assert.equal(
-    (await requestJson("GET", `/api/characters/personas/${richId}/versions`)).length,
+    historyBeforeNoop.length,
     14,
     "thirteen content PATCHes left thirteen saved versions plus the current entry",
+  );
+  assertPersona(await patchPersona(richId, { tags: ["c"] }), rich, "an unchanged value does not bump the version");
+  // The current entry follows the persona's updatedAt; only the saved versions must stay the same.
+  const savedVersions = (history: Array<{ isCurrent: boolean }>) => history.filter((entry) => !entry.isCurrent);
+  assert.deepEqual(
+    savedVersions(await requestJson("GET", `/api/characters/personas/${richId}/versions`)),
+    savedVersions(historyBeforeNoop),
+    "the no-op PATCH saves no version",
   );
   assert.equal(beforeNoop.personaVersion, "2.16");
   await request("PATCH", "/api/characters/personas/no-such-persona", 404, { description: "x" });
