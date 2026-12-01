@@ -14,7 +14,7 @@ export type AssetTagManifest = Record<string, { path: string; description?: stri
 /** App setting ("on" / "off", missing = off): match Game Assets by meaning with the embedding model. */
 export const ASSET_MEANING_MATCH_SETTINGS_KEY = "game-asset-meaning-match";
 
-// Words that carry no sound or place. Left in, "the" would match any part that contains it ("weather", "leather").
+// Words that carry no sound or place. Left in, one would match a part that starts with it ("them" in `theme`).
 const STOPWORDS = new Set([
   "the",
   "and",
@@ -35,8 +35,12 @@ const STOPWORDS = new Set([
   "has",
   "had",
   "have",
+  "she",
+  "him",
   "his",
   "her",
+  "they",
+  "them",
   "their",
   "our",
   "your",
@@ -61,9 +65,11 @@ function words(text: string, category: string): string[] {
 
 /**
  * Score how well a prose description matches an asset tag by keyword overlap: the number of tag parts (and words of
- * the asset's description) that share a substring with a word of the request. The category word is excluded on both
- * sides because it is the prefix of every tag in the category, and would give every candidate a free point. Parts of
- * one or two letters (the `ui` folder) can only match inside longer words ("quiet"), so they never count.
+ * the asset's description) that a word of the request starts with ("creaks" for `creak`), or that start with a request
+ * word of four letters or more ("foot" for `footstep`). An overlap inside a word does not count: "pattering" does not
+ * match `ring`, nor "bat" `combat`. The category word is excluded on both sides because it is the prefix of every
+ * tag in the category, and would give every candidate a free point. Parts of one or two letters (the `ui` folder)
+ * never count.
  */
 export function assetKeywordScore(prose: string, tag: string, category: string, description?: string): number {
   const categoryLower = category.toLowerCase();
@@ -79,7 +85,9 @@ export function assetKeywordScore(prose: string, tag: string, category: string, 
   let score = 0;
   for (const part of parts) {
     for (const word of proseWords) {
-      if (part.includes(word) || word.includes(part)) {
+      // ponytail: prefixes, not stems, so a longer word that starts with a part still counts ("castle" for `cast`).
+      // A stemmer would be the upgrade.
+      if (word.startsWith(part) || (word.length >= 4 && part.startsWith(word))) {
         score++;
         break;
       }

@@ -24,6 +24,9 @@ type AssetEffects = {
 
 // Matches by meaning, best first, per category and request. An empty list means none (keywords decide).
 const meaningMatches = new Map<string, string[]>();
+// Requests whose ask failed or timed out (the server may still be vectorizing), and when they may be asked again.
+const askAgainAt = new Map<string, number>();
+const FAILED_MATCH_RETRY_MS = 60_000;
 const inFlight = new Map<string, Promise<void>>();
 const MAX_KEPT_MATCHES = 500;
 // The server may vectorize a large library on its first match; a turn waits this long at most, then uses keywords.
@@ -37,12 +40,13 @@ const matchKey = (category: AssetTagCategory, tag: string) => `${category}\0${ta
 export function setAssetMeaningMatchEnabled(enabled: boolean): void {
   if (meaningMatchEnabled === enabled) return;
   meaningMatchEnabled = enabled;
-  meaningMatches.clear();
+  clearAssetMeaningMatches();
 }
 
 /** Forget matches by meaning, after the library changed. */
 export function clearAssetMeaningMatches(): void {
   meaningMatches.clear();
+  askAgainAt.clear();
 }
 
 function loadMeaningMatchSetting(): Promise<void> {
@@ -62,7 +66,7 @@ async function askServer(batch: readonly AssetMatchRequest[]): Promise<void> {
   if (!meaningMatchEnabled) return;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), MEANING_MATCH_TIMEOUT_MS);
-  let matches: unknown[] = [];
+  let matches: unknown[] | null = null;
   try {
     const response = await api.post<{ enabled: boolean; matches: unknown[] }>(
       "/game-assets/resolve",
@@ -70,28 +74,35 @@ async function askServer(batch: readonly AssetMatchRequest[]): Promise<void> {
       { signal: controller.signal },
     );
     if (response.enabled === false) meaningMatchEnabled = false;
-    else if (Array.isArray(response.matches)) matches = response.matches;
+    else matches = Array.isArray(response.matches) ? response.matches : [];
   } catch (error) {
     console.warn("[asset-resolve] Matching by meaning failed; using keywords", error);
   } finally {
     clearTimeout(timer);
-    if (meaningMatches.size + batch.length > MAX_KEPT_MATCHES) meaningMatches.clear();
-    // A failed or timed-out request is kept as no match, so the turn is not held up by it again.
-    batch.forEach((request, index) => {
-      const ranked = matches[index];
-      meaningMatches.set(
-        matchKey(request.category, request.tag),
-        Array.isArray(ranked) ? ranked.filter((tag): tag is string => typeof tag === "string") : [],
-      );
-    });
   }
+  if (meaningMatches.size + askAgainAt.size + batch.length > MAX_KEPT_MATCHES) clearAssetMeaningMatches();
+  batch.forEach((request, index) => {
+    const key = matchKey(request.category, request.tag);
+    // Only an answer is kept. A failed or timed-out ask uses keywords and is asked again after a minute, so turns are
+    // not held up by it meanwhile and a library still being vectorized is matched by meaning once it is done.
+    if (!matches) {
+      askAgainAt.set(key, Date.now() + FAILED_MATCH_RETRY_MS);
+      return;
+    }
+    const ranked = matches[index];
+    askAgainAt.delete(key);
+    meaningMatches.set(
+      key,
+      Array.isArray(ranked) ? ranked.filter((tag): tag is string => typeof tag === "string") : [],
+    );
+  });
 }
 
 /**
  * Ask the server to match these requests by meaning, when that setting is on, so resolveAssetTag can use the answers.
- * Returns null when there is nothing to wait for (the setting is off, or every request is exact or already answered),
- * so callers keep their timing; otherwise a promise that settles once the answers, or a failure, are kept. A request
- * already on its way is waited for, not sent again.
+ * Returns null when there is nothing to wait for (the setting is off, or every request is exact, already answered or
+ * failed less than a minute ago), so callers keep their timing; otherwise a promise that settles once the answers are
+ * kept, or the ask failed. A request already on its way is waited for, not sent again.
  */
 export function prefetchAssetMatches(
   requests: readonly AssetMatchRequest[],
@@ -102,7 +113,8 @@ export function prefetchAssetMatches(
   const pending = new Map<string, AssetMatchRequest>();
   for (const request of requests) {
     const key = matchKey(request.category, request.tag);
-    if (meaningMatches.has(key) || !assetTagNeedsMatch(request.tag, request.category, manifest)) continue;
+    if (meaningMatches.has(key) || (askAgainAt.get(key) ?? 0) > Date.now()) continue;
+    if (!assetTagNeedsMatch(request.tag, request.category, manifest)) continue;
     const running = inFlight.get(key);
     if (running) waits.add(running);
     else if (pending.size < 50) pending.set(key, request);

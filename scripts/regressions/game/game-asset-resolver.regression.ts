@@ -91,6 +91,22 @@ try {
       },
     },
     {
+      name: "a word matches a tag part from its start, never from inside",
+      run: () => {
+        const bundled = Object.fromEntries(
+          ["combat:metal-ring", "combat:sword-unsheathe", "exploration:door-close", "exploration:footstep-1"].map(
+            (tag) => [`sfx:${tag}`, { path: `sfx/${tag.replace(":", "/")}.wav` }],
+          ),
+        );
+        assert.equal(matchAssetTag("rain pattering against the window", "sfx", bundled), null, "'ring' in 'pattering'");
+        assert.equal(matchAssetTag("a bat screeches", "sfx", bundled), null, "'bat' in 'combat'");
+        assert.equal(assetKeywordScore("she slams the door", "sfx:combat:sword-unsheathe", "sfx"), 0, "'she'");
+        assert.equal(matchAssetTag("she slams the door", "sfx", bundled), "sfx:exploration:door-close");
+        assert.equal(matchAssetTag("footsteps on gravel", "sfx", bundled), "sfx:exploration:footstep-1");
+        assert.equal(matchAssetTag("bells ringing", "sfx", bundled), "sfx:combat:metal-ring");
+      },
+    },
+    {
       name: "a match by meaning wins when this manifest holds it; a background with none is still generated",
       run: () => {
         const manifest = buildAssetManifest().assets;
@@ -181,6 +197,42 @@ try {
           assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "a hinge squeals");
         } finally {
           globalThis.fetch = originalFetch;
+        }
+      },
+    },
+    {
+      name: "a failed match by meaning is asked again a minute later, not kept as none",
+      run: async () => {
+        const manifest = buildAssetManifest().assets;
+        const originalFetch = globalThis.fetch;
+        const originalNow = Date.now;
+        const originalWarn = console.warn;
+        let failing = true;
+        globalThis.fetch = (async () =>
+          failing
+            ? new Response("{}", { status: 503, headers: { "content-type": "application/json" } })
+            : new Response(JSON.stringify({ enabled: true, matches: [["sfx:exploration:door-creak"]] }), {
+                headers: { "content-type": "application/json" },
+              })) as typeof fetch;
+        console.warn = () => {};
+        try {
+          client.setAssetMeaningMatchEnabled(true);
+          const asks = [{ tag: "a hinge squeals", category: "sfx" as const }];
+          await client.prefetchAssetMatches(asks, manifest);
+          assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "a hinge squeals", "keywords");
+          assert.equal(client.prefetchAssetMatches(asks, manifest), null, "the next turn does not wait on it");
+          failing = false;
+          const later = originalNow() + 61_000;
+          Date.now = () => later;
+          const again = client.prefetchAssetMatches(asks, manifest);
+          assert.ok(again, "asked again once the minute is up");
+          await again;
+          assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "sfx:exploration:door-creak");
+        } finally {
+          globalThis.fetch = originalFetch;
+          Date.now = originalNow;
+          console.warn = originalWarn;
+          client.setAssetMeaningMatchEnabled(false);
         }
       },
     },

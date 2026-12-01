@@ -687,6 +687,18 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Slider",
   },
   {
+    id: "game-assets-meaning-match",
+    sectionId: "game-assets",
+    labelKey: "settings.gameAssets.meaningMatch.label",
+    label: "Match assets by meaning",
+    description:
+      "Find music, sounds, ambience and backgrounds by meaning as well as by the words in their names, in Game Mode and for Roleplay sound cues. Uses the Embeddings model chosen in Connections, or Marinara's own search. The first use vectorizes the whole library, which takes a while for a large one.",
+    descriptionKey: "settings.gameAssets.meaningMatch.description",
+    aliases: ["semantic", "embeddings", "game assets", "sound cues"],
+    keywords: ["match by meaning", "semantic search", "vectorize"],
+    kind: "Toggle",
+  },
+  {
     id: "queue-media-generation",
     sectionId: "overall-generations",
     labelKey: "settings.controls.queueMedia.label",
