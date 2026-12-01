@@ -13749,7 +13749,7 @@ input.ov-edhead__title:not(#ov-x) {
   position: fixed;
   z-index: 10001;
   right: 0.5rem;
-  bottom: calc(0.5rem + env(safe-area-inset-bottom));
+  bottom: calc(0.5rem + var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)));
   left: 0.5rem;
   display: flex;
   flex-direction: column;
@@ -13757,7 +13757,7 @@ input.ov-edhead__title:not(#ov-x) {
   /* Never taller than the screen inside its safe area: a long list (Tags with many tags) scrolls inside the sheet,
      under its title, instead of starting above the screen with its title cut off (QC p6-15: top -63px). */
   max-height: calc(
-    var(--mari-visual-viewport-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem
+    var(--mari-visual-viewport-height, 100dvh) - env(safe-area-inset-top) - var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)) - 1rem
   );
   animation: ov-action-sheet-up 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }

@@ -971,7 +971,7 @@ const boundsSource = ts.createSourceFile("FloatingWindow.tsx", floatingWindowSou
 const boundsCode = boundsSource.statements
   .filter((statement) =>
     ts.isFunctionDeclaration(statement)
-      ? ["readFloatingWindowBounds", "observeWindowBounds"].includes(statement.name?.text ?? "")
+      ? ["readFloatingWindowBounds", "observeWindowBounds", "topBarBottom"].includes(statement.name?.text ?? "")
       : ts.isVariableStatement(statement) &&
         statement.declarationList.declarations.some((declaration) =>
           ["CENTER_CONTENT_SELECTOR", "CHAT_WINDOW_TOP_OBSTACLE_SELECTOR"].includes(
@@ -1028,7 +1028,9 @@ const domBounds = runInNewContext(
           ? [center, topbar, ...obstacles]
           : selector.includes("data-chat-window-top-obstacle")
             ? obstacles
-            : [],
+            : selector.includes('data-component="TopBar"')
+              ? [topbar]
+              : [],
     },
     ResizeObserver: class {
       constructor(callback: () => void) {
