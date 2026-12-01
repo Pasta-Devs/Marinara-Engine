@@ -1459,6 +1459,35 @@ try {
     "the negative tags stay out of the positive",
   );
 
+  // Auto-generate avatars passes no negativeTags: a card-backed row reads them from its card.
+  const negativeCard = await characters.create(
+    characterDataSchema.parse({
+      name: "Card Negatives",
+      description: "Tracker card.",
+      extensions: { appearance: "grey eyes", imageAppearanceEnabled: true, imageNegativeTags: "NEG_CARD_Y" },
+    }),
+  );
+  assert.ok(negativeCard);
+  await generateTrackerPortrait({
+    db,
+    connectionId: connection.id,
+    chatId: trackerChat.id,
+    styleProfileId: "auto",
+    character: { name: "Card Negatives", appearance: "grey eyes", characterId: negativeCard.id },
+    includeOutfit: false,
+  });
+  assert.match(imagePrompts.at(-1)!, /\n\nDo not include: [^\n]*NEG_CARD_Y/, "an auto-drawn card row keeps its tags");
+  await generateTrackerPortrait({
+    db,
+    connectionId: connection.id,
+    chatId: trackerChat.id,
+    styleProfileId: "auto",
+    character: { name: "Card Negatives", appearance: "grey eyes", characterId: negativeCard.id },
+    includeOutfit: false,
+    negativeTags: null,
+  });
+  assert.doesNotMatch(imagePrompts.at(-1)!, /NEG_CARD_Y/, "an explicit null (manual route, no card) reads nothing");
+
   console.info(
     "Game image appearance route regression passed (5 plain-text and 8 macro preview/dispatch pairs; 2 historical storyboard planner cases).",
   );

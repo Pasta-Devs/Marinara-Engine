@@ -565,7 +565,8 @@ const DEFAULT_GALLERY_SHEET_NAMES = [
 /** The draft's negative tags for the request's negative, for an avatar only (a sheet, cover or background is no one subject). */
 function avatarGenerationNegativeTags(body: AvatarGenerationBody, kind: string): string | undefined {
   if (kind !== "avatar" || typeof body.negativeTags !== "string") return undefined;
-  return mergeNegativePrompt("", body.negativeTags.slice(0, 2000)) || undefined;
+  // Uncapped like the draft's appearance: a silent cut would drop the later tags (#10009 review).
+  return mergeNegativePrompt("", body.negativeTags) || undefined;
 }
 
 function avatarGenerationPurposeInfo(purpose: AvatarGenerationBody["purpose"]) {

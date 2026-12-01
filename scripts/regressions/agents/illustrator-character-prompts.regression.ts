@@ -296,6 +296,51 @@ console.log("illustrator character prompts regression (manual + executor) passed
   ]);
   assert.match(ensemble, /\[MALI\] Negative tags: hat/, "an ensemble card's negatives go to each named character");
   assert.match(ensemble, /\[ZOE\] Negative tags: hat/);
+
+  // Without NovelAI captions the server appends the appearance, so the writer gets the negatives alone.
+  const { buildCharacterNegativeTagsReferenceBlock } =
+    await import("../../../packages/server/src/services/image/character-prompts.js");
+  const alone = buildCharacterNegativeTagsReferenceBlock([
+    { name: "Kakeru", appearance: "1girl, long hair", negativeTags: "bangs" },
+    { name: "Raven", appearance: "short hair" },
+    { name: "Duo", appearance: "[MALI] black hair | [ZOE] short hair", negativeTags: "hat" },
+  ]);
+  assert.match(alone, /^<character_negative_tags>/u);
+  assert.match(alone, /\[Kakeru\] Negative tags: bangs/);
+  assert.match(alone, /\[MALI\] Negative tags: hat/);
+  assert.match(alone, /When several characters are visible, leave them out of "negativePrompt"/u);
+  assert.doesNotMatch(alone, /long hair|short hair|black hair|\[Raven\]/u, "no appearance: the server appends that");
+  assert.equal(buildCharacterNegativeTagsReferenceBlock([{ name: "Raven", appearance: "short hair" }]), "");
+
+  // Illustrate commands and the manual writer: the same split.
+  const manualContext = {
+    characters: [{ id: "char-1", name: "Kakeru", appearance: "1girl, long hair" }],
+    persona: null,
+    memory,
+  } as unknown as Parameters<typeof buildManualIllustratorCharacterPromptInstruction>[0];
+  const manualAlone = buildManualIllustratorCharacterPromptInstruction(manualContext, undefined, true) ?? "";
+  assert.match(manualAlone, /<character_negative_tags>[\s\S]*\[Kakeru\] Negative tags: bangs, blunt bangs/u);
+  assert.doesNotMatch(manualAlone, /long hair/u);
+  assert.equal(buildManualIllustratorCharacterPromptInstruction(manualContext, undefined, false), undefined);
+
+  // Both routes and the executor flag the built-in Illustrator for that block outside the caption branch.
+  const routeSources = ["generate.routes.ts", "generate/retry-agents-route.ts"].map((path) =>
+    readFileSync(new URL(`../../../packages/server/src/routes/${path}`, import.meta.url), "utf8"),
+  );
+  for (const source of routeSources) {
+    assert.match(
+      source,
+      /!characterPromptInstruction && attachCardAppearance && imageNegativeTags\)[\s\S]{0,300}_illustratorNegativeTagsReference = true/u,
+    );
+  }
+  const executorSource = readFileSync(
+    new URL("../../../packages/server/src/services/agents/agent-executor.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    executorSource,
+    /agentTypes\.includes\("illustrator"\) && context\.memory\._illustratorNegativeTagsReference === true\s*\? buildCharacterNegativeTagsReferenceBlock\(appearanceSources\)/u,
+  );
 }
 
 // #7053: an enabled, non-empty card override replaces the card appearance for

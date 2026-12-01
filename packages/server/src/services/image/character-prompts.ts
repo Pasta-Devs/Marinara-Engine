@@ -317,25 +317,7 @@ export function buildCharacterAppearanceReferenceBlock(
   sources: CharacterAppearanceSource[],
   nativeCaptions = true,
 ): string {
-  const lines: string[] = [];
-  let hasNegativeTags = false;
-  for (const source of sources) {
-    const text = stripMacroComments(source.appearance).trim().replace(/\s+/g, " ");
-    const negative = stripMacroComments(source.negativeTags ?? "")
-      .trim()
-      .replace(/\s+/g, " ");
-    if (!text && !negative) continue;
-    // An ensemble card's negatives belong to the card, so every named character on it gets them.
-    const segments = (text ? splitEnsembleAppearance(text) : null) ?? [{ name: source.name.trim(), appearance: text }];
-    for (const segment of segments) {
-      if (!segment.name) continue;
-      if (segment.appearance) lines.push(`[${segment.name}] ${segment.appearance}`);
-      if (negative) {
-        lines.push(`[${segment.name}] Negative tags: ${negative}`);
-        hasNegativeTags = true;
-      }
-    }
-  }
+  const { lines, hasNegativeTags } = characterReferenceLines(sources, true);
   if (lines.length === 0) return "";
   return [
     "<character_appearance_reference>",
@@ -351,6 +333,49 @@ export function buildCharacterAppearanceReferenceBlock(
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+/**
+ * The negative tags alone (#10009), for a writer that gets no appearance reference: the built-in Illustrator and
+ * Illustrate commands without NovelAI captions, where the server appends the appearance itself. The writer still
+ * owns the negatives there, as everywhere it writes the prompt.
+ */
+export function buildCharacterNegativeTagsReferenceBlock(sources: CharacterAppearanceSource[]): string {
+  const { lines } = characterReferenceLines(sources, false);
+  if (lines.length === 0) return "";
+  return [
+    "<character_negative_tags>",
+    "Negative image tags from the card and persona Appearance fields for this chat, one line per character. Use them only for characters who are visible in the scene.",
+    characterNegativeTagsRule(false),
+    ...lines,
+    "</character_negative_tags>",
+  ].join("\n");
+}
+
+function characterReferenceLines(
+  sources: CharacterAppearanceSource[],
+  includeAppearance: boolean,
+): { lines: string[]; hasNegativeTags: boolean } {
+  const lines: string[] = [];
+  let hasNegativeTags = false;
+  for (const source of sources) {
+    const text = stripMacroComments(source.appearance).trim().replace(/\s+/g, " ");
+    const negative = stripMacroComments(source.negativeTags ?? "")
+      .trim()
+      .replace(/\s+/g, " ");
+    if (!negative && (!includeAppearance || !text)) continue;
+    // An ensemble card's negatives belong to the card, so every named character on it gets them.
+    const segments = (text ? splitEnsembleAppearance(text) : null) ?? [{ name: source.name.trim(), appearance: text }];
+    for (const segment of segments) {
+      if (!segment.name) continue;
+      if (includeAppearance && segment.appearance) lines.push(`[${segment.name}] ${segment.appearance}`);
+      if (negative) {
+        lines.push(`[${segment.name}] Negative tags: ${negative}`);
+        hasNegativeTags = true;
+      }
+    }
+  }
+  return { lines, hasNegativeTags };
 }
 
 /**

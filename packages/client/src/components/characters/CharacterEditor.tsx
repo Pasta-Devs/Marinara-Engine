@@ -3053,7 +3053,11 @@ const VERSION_COMPARE_FIELDS: Array<{ key: string; label: string; labelKey?: str
   { key: "extensions.publicFace", label: "Public Face", labelKey: "chat.settings.inlineEditor.fields.publicFace" },
   { key: "extensions.imageAppearance", label: "Image Appearance Override" },
   { key: "extensions.imageAppearanceEnabled", label: "Use Image Appearance Override" },
-  { key: "extensions.imageNegativeTags", label: "Negative Image Tags" },
+  {
+    key: "extensions.imageNegativeTags",
+    label: "Negative Image Tags",
+    labelKey: "ui.cards.appearanceImageTags.negativeTags",
+  },
   { key: "creator_notes", label: "Creator Notes" },
   { key: "system_prompt", label: "System Prompt" },
   { key: "post_history_instructions", label: "Post-History Instructions" },

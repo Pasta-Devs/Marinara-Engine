@@ -7066,12 +7066,17 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               chatMode: requestChatMode,
               chatMetadata: chatMeta,
             });
+            const attachCardAppearance =
+              typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
+                ? chatMeta.illustratorIncludeCharacterAppearance
+                : illustratorPromptAgent.settings.includeCharacterAppearance === true;
+            if (!characterPromptInstruction && attachCardAppearance && imageNegativeTags) {
+              // #10009: without captions the server appends the appearance, but only the writer can place the
+              // negatives, so it gets them alone.
+              agentContext.memory._illustratorNegativeTagsReference = true;
+            }
             if (characterPromptInstruction) {
               agentContext.memory._illustratorCharacterPromptInstruction = characterPromptInstruction;
-              const attachCardAppearance =
-                typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
-                  ? chatMeta.illustratorIncludeCharacterAppearance
-                  : illustratorPromptAgent.settings.includeCharacterAppearance === true;
               if (attachCardAppearance) agentContext.memory._illustratorCaptionAppearanceReference = true;
             }
           } catch (error) {
@@ -14463,7 +14468,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     typeof agentContext.memory._illustratorCharacterPromptInstruction === "string"
                       ? agentContext.memory._illustratorCharacterPromptInstruction
                       : undefined,
-                    agentContext.memory._illustratorCaptionAppearanceReference === true,
+                    agentContext.memory._illustratorCaptionAppearanceReference === true ||
+                      agentContext.memory._illustratorNegativeTagsReference === true,
                   ),
                 });
                 result = {

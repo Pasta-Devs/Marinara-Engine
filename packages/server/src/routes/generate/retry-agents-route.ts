@@ -5594,11 +5594,16 @@ export async function registerRetryAgentsRoute(
               chatMetadata: chatMeta,
             }),
           );
+          const attachCardAppearance =
+            typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
+              ? chatMeta.illustratorIncludeCharacterAppearance
+              : retryIllustratorPromptAgent.resolved.settings.includeCharacterAppearance === true;
+          if (!characterPromptInstruction && attachCardAppearance && imageNegativeTags) {
+            // #10009: as in the generate route, the writer gets the negatives alone without captions.
+            agentContext.memory._illustratorNegativeTagsReference = true;
+            if (preGenerationAgentContext) preGenerationAgentContext.memory._illustratorNegativeTagsReference = true;
+          }
           if (characterPromptInstruction) {
-            const attachCardAppearance =
-              typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
-                ? chatMeta.illustratorIncludeCharacterAppearance
-                : retryIllustratorPromptAgent.resolved.settings.includeCharacterAppearance === true;
             agentContext.memory._illustratorCharacterPromptInstruction = characterPromptInstruction;
             if (attachCardAppearance) agentContext.memory._illustratorCaptionAppearanceReference = true;
             if (preGenerationAgentContext) {
