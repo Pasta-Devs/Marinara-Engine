@@ -278,25 +278,31 @@ export function PanelFloatHost<L extends string>({
     desktopRef.current = desktop;
   });
   useEffect(() => {
+    // Only a press the gesture takes changes what home means: a second finger mid-pull is turned away first.
     const pull: HeaderPress = (event) => {
-      pullBeforeRef.current = null;
-      sidebarRef.current = document.querySelector<HTMLElement>('[data-component="SidebarSlotPanel"]');
-      pullRef.current(event);
+      const sidebar = document.querySelector<HTMLElement>('[data-component="SidebarSlotPanel"]');
+      const previous = sidebarRef.current;
+      sidebarRef.current = sidebar;
+      if (pullRef.current(event)) pullBeforeRef.current = null;
+      else sidebarRef.current = previous;
     };
     // Out of its top-bar button (#10047): it remembers where it was, so a change of mind puts it back there.
     const pullIcon: HeaderPress = (event) => {
       if (!desktopRef.current) return;
       const ui = useUIStore.getState();
       const inSidebarNow = ui.rightPanelOpen && ui.rightPanel === id;
-      pullBeforeRef.current = {
+      const before: PullBefore = {
         float: selectPanelFloat(ui, id),
         open: selectPanelFloatOpen(ui, id),
         inSidebar: inSidebarNow,
       };
+      const previous = sidebarRef.current;
       sidebarRef.current = inSidebarNow
         ? document.querySelector<HTMLElement>('[data-component="SidebarSlotPanel"]')
         : null;
-      pullRef.current(event, { element: event.currentTarget, tearRem: ICON_TEAR_REM, giveRem: ICON_GIVE_REM });
+      const from = { element: event.currentTarget, tearRem: ICON_TEAR_REM, giveRem: ICON_GIVE_REM };
+      if (pullRef.current(event, from)) pullBeforeRef.current = before;
+      else sidebarRef.current = previous;
     };
     sidebarPulls.set(id, pull);
     iconPulls.set(id, pullIcon);
@@ -339,8 +345,7 @@ export function PanelFloatHost<L extends string>({
         <header
           className="mari-snap-float__header mari-right-panel-header relative flex h-12 flex-shrink-0 items-center justify-between px-4"
           onPointerDown={(event) => {
-            pullBeforeRef.current = null;
-            float.onHeaderPointerDown(event);
+            if (float.onHeaderPointerDown(event)) pullBeforeRef.current = null;
           }}
         >
           <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--border)]/30" />

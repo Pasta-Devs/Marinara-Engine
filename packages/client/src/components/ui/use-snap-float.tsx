@@ -512,14 +512,15 @@ export function useSnapFloat({
     };
   };
 
-  const onHeaderPointerDown = (event: PointerEvent<HTMLElement>, from?: SnapFloatPull) => {
+  /** Starts a move or pull with this press; false when it does not take it (another one runs, a control, ...). */
+  const onHeaderPointerDown = (event: PointerEvent<HTMLElement>, from?: SnapFloatPull): boolean => {
     if (
       !(active || tearOff?.enabled || from) ||
       gestureRef.current ||
       event.button !== 0 ||
       (!from && (event.target as Element).closest(HEADER_CONTROLS))
     )
-      return;
+      return false;
     // No text selection or focus change while it is moved.
     event.preventDefault();
     const view = readFloatView();
@@ -583,8 +584,8 @@ export function useSnapFloat({
       squeezed = { hosts, key };
     };
     // The home beacon (#10047): its own top-bar button lights up once it moves, and brightens with the pointer near
-    // it. Like the top zone, it arms only once the pointer has been out of its reach: a panel torn off the sidebar
-    // starts right beside its button, and a short pull must not send it straight back.
+    // it. A press that starts within its reach (a pull out of the button itself, or a sidebar header beside it) arms it
+    // only once the pointer has left that reach, so a short pull never sends it straight back.
     const beaconReach = HOME_BEACON_REACH_REM * remPx;
     let beacon: HTMLElement | null = null;
     let homeArmed = false;
@@ -636,7 +637,11 @@ export function useSnapFloat({
           liveRef.current.moving = true;
           if (hostRef.current) hostRef.current.dataset.snapFloatMoving = "";
           beacon = homeBeacon ? document.querySelector<HTMLElement>(homeBeacon.selector) : null;
-          if (beacon) beacon.dataset.homeBeacon = "armed";
+          if (beacon) {
+            beacon.dataset.homeBeacon = "armed";
+            // Pressed out of its reach, the pointer has left it already, however fast it then comes back.
+            homeArmed = !nearBeacon(startX, startY, beacon.getBoundingClientRect(), beaconReach);
+          }
         }
         moved = true;
         if (move.clientY > SNAP_EDGE_PX) topArmed = true;
@@ -777,6 +782,7 @@ export function useSnapFloat({
       for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
         event.currentTarget.addEventListener(type, settle, { signal: ends.signal });
     }
+    return true;
   };
 
   const onResizePointerDown = (edge: ResizeEdge) => (event: PointerEvent<HTMLElement>) => {
