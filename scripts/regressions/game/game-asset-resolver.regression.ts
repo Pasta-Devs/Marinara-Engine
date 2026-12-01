@@ -2,6 +2,7 @@
 // a generated clip's prompt, matching by meaning with an embedding model when that setting is on (vectors kept by
 // content), the client's prefetch of those matches, and a Roleplay [sound] cue taking a library clip before it
 // generates one.
+// regression-layout: source-path it imports a fresh copy of the client resolver module to call it; it reads no source as text.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
