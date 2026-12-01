@@ -382,8 +382,8 @@ export const ChatSidebar = memo(function ChatSidebar() {
   // The overhaul look (compact rows, previews, mode counts) applies to phones too.
   const overhaulActive = overhaulDesktop || overhaulMobile;
   const { data: chats, isError: chatsError, isLoading, isFetching, refetch: refetchChats } = useChats();
-  // Conversation / Roleplay / Game in a narrow sidebar: "Conversation" becomes "Convo" first, then the
-  // counts step aside, then the icons, so nothing spills out of its pill (data-fit 1-3, overhaul.css).
+  // Conversation / Roleplay / Game in a narrow sidebar: the icons step aside first, then the counts, and only then
+  // does "Conversation" become "Convo", so nothing spills out of its pill (data-fit 1-3, overhaul.css).
   const modeTabsRef = useSegmentedFit<HTMLDivElement>(3, overhaulActive, [chats?.length, localize]);
   const chatRowPreviewSlot = useChatRowPreviewSlot();
   const { data: chatRowPreviews } = useChatRowPreviews(chats, chatRowPreviewSlot);
@@ -552,6 +552,24 @@ export const ChatSidebar = memo(function ChatSidebar() {
       ),
     [chats, activeTab],
   );
+  // With no chat open, the list first opens on the mode of the most recent chat, not always on Conversation: someone
+  // with only Roleplay chats saw "No conversations yet" next to Home's three recent chats (QC panel Dec 1, #7). An open
+  // chat picks its own mode (the sync below), and a mode picked here is kept.
+  const initialModePickedRef = useRef(false);
+  useEffect(() => {
+    if (initialModePickedRef.current || !chats) return;
+    initialModePickedRef.current = true;
+    if (activeChatId && chats.some((chat) => chat.id === activeChatId)) return;
+    const latest = chats
+      .filter(
+        (chat) =>
+          (chat.mode === "conversation" || chat.mode === "roleplay" || chat.mode === "game") &&
+          !(chat.mode === "conversation" && chat.metadata?.gameId) &&
+          !isUnfinishedSetup(chat),
+      )
+      .sort(compareChatsByActivityDesc)[0];
+    if (latest) setActiveTab(latest.mode as "conversation" | "roleplay" | "game");
+  }, [activeChatId, chats]);
   const sidebarCharacterIds = useMemo(() => {
     const ids = new Set<string>();
     for (const chat of chats ?? []) {

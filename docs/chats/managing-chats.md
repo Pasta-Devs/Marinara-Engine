@@ -4,11 +4,11 @@ Your chats live in the sidebar on the right, under **Chats**. Click **Library** 
 
 ## The chat list and mode tabs
 
-At the top are **Import**, **New folder**, **Select chats** and **New**. On a phone, all but **New** are in the **⋯** menu beside it. Under them are three mode tabs, each with how many chats it holds (on a phone the first reads **Conversation**). Each tab lists only the chats of that mode.
+At the top are **Import**, **New folder**, **Select chats** and **New**. On a phone, all but **New** are in the **⋯** menu beside it. Under them are three mode tabs, each with how many chats it holds. Each tab lists only the chats of that mode. With no chat open, the list starts on the mode of your most recent chat; an open chat shows its own mode's tab. In a very narrow sidebar the tabs drop their icons and counts first, and only then shorten **Conversation** to **Convo**.
 
 | Tab | Mode |
 | --- | --- |
-| **Convo** | Conversation: a messaging-style chat. |
+| **Conversation** | Conversation: a messaging-style chat. |
 | **Roleplay** | Roleplay: a scene with characters and world tracking. |
 | **Game** | Game: a single-player RPG run by the AI. |
 
