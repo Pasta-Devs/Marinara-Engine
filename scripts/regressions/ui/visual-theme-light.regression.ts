@@ -76,8 +76,14 @@ Object.defineProperty(globalThis, "localStorage", {
     removeItem: (key: string) => void storage.delete(key),
   },
 });
-const { getVisualStyleDefaultAccent, getDefaultAppAccentColor, selectTextStrokeColor, useUIStore } =
-  await import("../../../packages/client/src/stores/ui.store.ts");
+const {
+  getVisualStyleDefaultAccent,
+  getDefaultAppAccentColor,
+  selectTextStrokeColor,
+  selectTextStrokeWidth,
+  chatFontSizeCss,
+  useUIStore,
+} = await import("../../../packages/client/src/stores/ui.store.ts");
 for (const theme of ["sillytavern", "stage"] as const) {
   const css = read(`themes/${theme}.css`);
   for (const scheme of ["dark", "light"] as const) {
@@ -100,3 +106,16 @@ assert.equal(outline("light", ""), "#000000", "Light follows Dark until it has i
 ui.setTextStrokeColorLight("#cccccc");
 assert.equal(useUIStore.getState().textStrokeColorLight, "#cccccc");
 assert.equal(useUIStore.getState().textStrokeColor, "#000000", "setting Light's outline leaves Dark's alone");
+
+// p9-23: Light does not draw the default black outline (dark text over a light page looked faux-bold); a Light
+// outline colour of its own, or a non-black shared one, draws it; Dark keeps the setting.
+const width = (theme: "dark" | "light", shared: string, light: string) =>
+  selectTextStrokeWidth({ ...ui, theme, textStrokeWidth: 0.5, textStrokeColor: shared, textStrokeColorLight: light });
+assert.equal(width("dark", "#000000", ""), 0.5);
+assert.equal(width("light", "#000000", ""), 0, "Light skips the default black outline");
+assert.equal(width("light", "#000000", "#cccccc"), 0.5, "a Light outline colour turns it back on");
+assert.equal(width("light", "#3b2a1a", ""), 0.5, "a non-black shared outline still draws in Light");
+
+// p7-07: chat text is sized against the Default display size, so Display size scales it with the rest of the app.
+assert.equal(chatFontSizeCss(17), "var(--mari-chat-font-size, 1rem)");
+assert.equal(chatFontSizeCss(16), "var(--mari-chat-font-size, 0.9412rem)");

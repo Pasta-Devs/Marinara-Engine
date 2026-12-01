@@ -343,6 +343,18 @@ export const SHARED_SIDEBAR_WIDTH_DEFAULT = 380;
 const PREVIOUS_SHARED_SIDEBAR_WIDTH_DEFAULT = 320;
 
 /** The side panes grow with Display Size: the stored width is the one at the default size, times this on screen. */
+/** The Display size every other size is drawn against (Default). */
+export const DEFAULT_DISPLAY_SIZE_PX = 17;
+
+/**
+ * Message text size as CSS: the Chat font size at the Default display size, scaled with Display size like the rest
+ * of the app (QC panel 7, p7-07: at Extra extra large everything grew except the story text). A theme's
+ * --mari-chat-font-size still wins.
+ */
+export function chatFontSizeCss(chatFontSize: number): string {
+  return `var(--mari-chat-font-size, ${+(chatFontSize / DEFAULT_DISPLAY_SIZE_PX).toFixed(4)}rem)`;
+}
+
 export function sidebarScaleForFontSize(fontSize: number) {
   return Math.max(0.7, fontSize / 17);
 }
@@ -5034,3 +5046,12 @@ export const selectChatChromeTextColor = (state: UIState) =>
   schemeTextColor(state.theme, state.chatChromeTextColor, state.chatChromeTextColorLight);
 export const selectTextStrokeColor = (state: UIState) =>
   schemeTextColor(state.theme, state.textStrokeColor, state.textStrokeColorLight);
+/** The outline width messages draw with. In Light the default black outline is not drawn (it made dark text over a
+ *  light page look faux-bold, QC panel 9 p9-23); a Light outline colour of its own, or a non-black shared one, turns
+ *  it back on. Dark keeps the setting as it is. */
+export const selectTextStrokeWidth = (state: UIState) =>
+  state.theme === "light" &&
+  !state.textStrokeColorLight &&
+  (!state.textStrokeColor || state.textStrokeColor.toLowerCase() === "#000000")
+    ? 0
+    : state.textStrokeWidth;

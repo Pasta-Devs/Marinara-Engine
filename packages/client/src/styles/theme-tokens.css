@@ -341,7 +341,7 @@
   color: var(--mari-home-widget-eyebrow-color, var(--marinara-chat-chrome-button-text-active));
 }
 .mari-home-professor-widget [data-home-professor-action] {
-  font-size: var(--mari-home-widget-action-size, clamp(0.56rem, 2.2cqw, 0.75rem));
+  font-size: var(--mari-home-widget-action-size, 0.75rem);
 }
 .mari-home-professor-widget [data-home-professor-art] {
   transform: scale(var(--mari-professor-sprite-scale, 1));

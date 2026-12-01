@@ -28,7 +28,7 @@ import {
   type MessageReaction,
 } from "@marinara-engine/shared";
 import { toast } from "sonner";
-import { useUIStore, type ConversationMessageStyle, selectChatFontColor } from "../../stores/ui.store";
+import { useUIStore, type ConversationMessageStyle, selectChatFontColor, chatFontSizeCss } from "../../stores/ui.store";
 import { queueAnnouncement } from "../../lib/reply-announcer";
 import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
 import { normalizeAvatarCrop } from "@marinara-engine/shared";
@@ -254,7 +254,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     : undefined;
   const messageTextStyle = useMemo<CSSProperties>(
     () => ({
-      fontSize: `var(--mari-chat-font-size, ${chatFontSize}px)`,
+      fontSize: chatFontSizeCss(chatFontSize),
       ...(chatFontColor ? { color: `var(--mari-chat-resolved-text, ${chatFontColor})` } : {}),
     }),
     [chatFontSize, chatFontColor],

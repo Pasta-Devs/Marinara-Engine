@@ -123,6 +123,8 @@ import {
   selectChatFontColor,
   selectDefaultDialogueColor,
   selectTextStrokeColor,
+  selectTextStrokeWidth,
+  chatFontSizeCss,
 } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
@@ -1961,7 +1963,7 @@ export function RoleplayMessagePreview({
         chatFontColor: selectChatFontColor(state),
         defaultDialogueColor: selectDefaultDialogueColor(state),
         theme: state.theme,
-        textStrokeWidth: state.textStrokeWidth,
+        textStrokeWidth: selectTextStrokeWidth(state),
         textStrokeColor: selectTextStrokeColor(state),
         boldDialogue: state.boldDialogue ?? true,
         quoteFormat: state.quoteFormat,
@@ -2158,7 +2160,7 @@ export const ChatMessage = memo(function ChatMessage({
       roleplayNarratorAvatarBorders: s.roleplayNarratorAvatarBorders,
       showRoleplayThinkingInMessages: s.showRoleplayThinkingInMessages,
       keepRoleplayThinkingExpanded: s.keepRoleplayThinkingExpanded,
-      textStrokeWidth: s.textStrokeWidth,
+      textStrokeWidth: selectTextStrokeWidth(s),
       textStrokeColor: selectTextStrokeColor(s),
       showModelName: s.showModelName,
       showTokenUsage: s.showTokenUsage,
@@ -2188,7 +2190,7 @@ export const ChatMessage = memo(function ChatMessage({
   const textShadowStr = textStrokeWidth > 0 ? `0px 0px ${textStrokeWidth}px ${textStrokeColor}` : "";
   const messageTextStyle = useMemo<React.CSSProperties>(
     () => ({
-      fontSize: `var(--mari-chat-font-size, ${chatFontSize}px)`,
+      fontSize: chatFontSizeCss(chatFontSize),
       // Themes set reading line height with --mari-chat-line-height; Accessibility > Line spacing still wins.
       lineHeight: "var(--mari-chat-line-height, 1.5)",
       ...(chatFontColor ? { color: `var(--mari-chat-resolved-text, ${chatFontColor})` } : {}),
