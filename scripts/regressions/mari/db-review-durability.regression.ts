@@ -138,6 +138,17 @@ try {
         "false",
         "the persona stores the required character-sheet reference default",
       );
+      // The same defaults on the persona.get response, in its card shape.
+      const fetchedCard = (
+        fetched.output as { data: Record<string, unknown> & { extensions: Record<string, unknown> } }
+      ).data;
+      assert.equal(fetchedCard.summary, "", "persona.get shows the summary default");
+      assert.equal(fetchedCard.mes_example, "", "persona.get shows the dialogue default");
+      assert.equal(
+        fetchedCard.extensions.useCharacterSheetAsReference,
+        false,
+        "persona.get shows the character-sheet reference default (a boolean in the card)",
+      );
 
       const authored = { summary: "A scientist's library summary.", mes_example: "{{user}}: Observe carefully." };
       const authoredCreate = await mari.executeAction({

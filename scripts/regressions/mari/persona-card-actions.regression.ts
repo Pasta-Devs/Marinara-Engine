@@ -137,6 +137,10 @@ try {
     assert.equal(Object.hasOwn((await storedCard(id)).extensions, "convoBehavior"), false, '"" clears convoBehavior');
     await update(id, {}, { comment: "" });
     assert.equal((await storedRow(id)).comment, "", 'a persona comment clears with ""');
+    await update(id, {}, { comment: "the countess" });
+    const sameComment = await update(id, {}, { comment: "the countess" });
+    assert.equal(sameComment.ok, true, `an unchanged comment-only update is a no-op: ${sameComment.error ?? ""}`);
+    assert.match(JSON.stringify(sameComment), /No changes/);
 
     // 7. Extensions and card keys the persona does not know survive; record columns stay.
     const before = await storedRow(id);

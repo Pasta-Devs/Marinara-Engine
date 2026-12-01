@@ -4181,9 +4181,11 @@ export class MariDbService {
         );
         const existingComment = typeof stored.comment === "string" ? stored.comment : "";
         // A persona's comment has always cleared with ""; a character's does not (see characters.md).
-        const comment = typeof patchData.comment === "string" ? patchData.comment.trim() : existingComment;
+        const commentSent = typeof patchData.comment === "string";
+        const comment = commentSent ? (patchData.comment as string).trim() : existingComment;
         delete patchData.comment;
-        if (Object.keys(patchData).length === 0 && comment === existingComment) {
+        // An unchanged comment is still a field: it reaches the write and comes back as "No changes".
+        if (Object.keys(patchData).length === 0 && !commentSent) {
           throw new Error(
             'persona.update needs a patch field such as name, summary, description, personality, scenario, backstory, appearance, aboutMe, publicFace, creator, creatorNotes, tags, comment, or extensions.<key> (no known field arrived). Send them top-level or inside "patch" or "data"; persona-only values such as imageNegativeTags go in "patch.extensions".',
           );
