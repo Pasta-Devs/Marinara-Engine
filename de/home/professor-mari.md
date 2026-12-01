@@ -19,7 +19,7 @@ Alle ihre Einstellungen findest du unter **Settings → General → Search and P
 
 ### Sie neben deiner Arbeit schweben lassen (Computer)
 
-Ihr Fenster öffnet sich in der Mitte des Bildschirms, über der abgedunkelten App. Willst du die App weiter nutzen, während sie offen ist, klick in ihrer Kopfzeile auf **Float Prof. Mari** (Prof. Mari schweben lassen), die Bild-in-Bild-Schaltfläche, oder zieh kräftig an ihrer Kopfzeile, bis sie sich als Fenster unter deinem Zeiger herauslöst. Die Schaltfläche erscheint, wenn das App-Fenster mindestens 1.024 Pixel breit ist.
+Ihr Fenster öffnet sich in der Mitte des Bildschirms, über der abgedunkelten App. Willst du die App weiter nutzen, während sie offen ist, klick in ihrer Kopfzeile auf **Float Prof. Mari** (Prof. Mari als schwebendes Fenster öffnen), die Bild-in-Bild-Schaltfläche, oder zieh kräftig an ihrer Kopfzeile, bis sie sich als Fenster unter deinem Zeiger herauslöst. Die Schaltfläche erscheint, wenn das App-Fenster mindestens 1.024 Pixel breit ist.
 
 - Eine schwebende Mari hat keinen abgedunkelten Hintergrund, und ein Klick daneben schließt sie nicht. So kannst du Text aus einem Feld in ihren Chat kopieren.
 - Zieh an ihrer Kopfzeile, um sie zu verschieben. Zieh an einer Kante oder Ecke, um ihre Größe zu ändern.
