@@ -10,7 +10,7 @@ import {
   buildCharacterNegativeTagsReferenceBlock,
   NOVELAI_V5_MAX_CHARACTER_PROMPTS,
   personaEntityId,
-  readIllustratorImageAppearanceOverride,
+  readWriterImageAppearanceOverride,
   readIllustratorImageNegativeTags,
 } from "../image/character-prompts.js";
 import { debugJson, logger } from "../../lib/logger.js";
@@ -239,7 +239,8 @@ export function buildManualIllustratorCharacterPromptInstruction(
       name: char.name,
       // #7053: the image override replaces the card appearance for the
       // manual illustrator prompt only.
-      appearance: readIllustratorImageAppearanceOverride(context.memory, char.id) ?? char.appearance ?? "",
+      appearance:
+        readWriterImageAppearanceOverride(context.memory, char.id, char.wardrobeOutfitTags) ?? char.appearance ?? "",
       negativeTags: readIllustratorImageNegativeTags(context.memory, char.id),
     })),
     ...(context.persona
@@ -248,7 +249,11 @@ export function buildManualIllustratorCharacterPromptInstruction(
             name: context.persona.name,
             // Personas are keyed by their own id, like characters (#7053).
             appearance:
-              readIllustratorImageAppearanceOverride(context.memory, personaEntityId(context.memory)) ??
+              readWriterImageAppearanceOverride(
+                context.memory,
+                personaEntityId(context.memory),
+                context.persona.wardrobeOutfitTags,
+              ) ??
               context.persona.appearance ??
               "",
             negativeTags: readIllustratorImageNegativeTags(context.memory, personaEntityId(context.memory)),

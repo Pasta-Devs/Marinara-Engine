@@ -7,7 +7,7 @@ import {
   buildCharacterAppearanceReferenceBlock,
   buildCharacterNegativeTagsReferenceBlock,
   personaEntityId,
-  readIllustratorImageAppearanceOverride,
+  readWriterImageAppearanceOverride,
   readIllustratorImageNegativeTags,
 } from "../image/character-prompts.js";
 import { basename, extname, join, relative, resolve } from "node:path";
@@ -3323,7 +3323,8 @@ function buildAgentExtras(
     const appearanceSources = [
       ...context.characters.map((char) => ({
         name: char.name,
-        appearance: readIllustratorImageAppearanceOverride(context.memory, char.id) ?? char.appearance ?? "",
+        appearance:
+          readWriterImageAppearanceOverride(context.memory, char.id, char.wardrobeOutfitTags) ?? char.appearance ?? "",
         negativeTags: readIllustratorImageNegativeTags(context.memory, char.id),
       })),
       ...(context.persona
@@ -3335,7 +3336,11 @@ function buildAgentExtras(
               // The id lives on memory because AgentContext["persona"] has
               // no id field.
               appearance:
-                readIllustratorImageAppearanceOverride(context.memory, personaEntityId(context.memory)) ??
+                readWriterImageAppearanceOverride(
+                  context.memory,
+                  personaEntityId(context.memory),
+                  context.persona.wardrobeOutfitTags,
+                ) ??
                 context.persona.appearance ??
                 "",
               negativeTags: readIllustratorImageNegativeTags(context.memory, personaEntityId(context.memory)),

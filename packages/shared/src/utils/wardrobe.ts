@@ -165,12 +165,17 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
 
   // An outfit written only as ticked image tags still has to reach a card that sends prose.
   const outfitText = outfit ? text(outfit.prose) || (itemTagsOn(outfit) ? text(outfit.imageTags) : "") : "";
+  // The segment appended to the card's tags, kept so the prompt writer can label it (labelWardrobeOutfitTags).
+  let outfitTags = "";
   if (outfit) {
     appearance = [appearance, wardrobeOutfitLine({ name: outfit.name, prose: outfitText })]
       .filter(Boolean)
       .join("\n\n");
     const outfitOn = itemTagsOn(outfit);
-    if (tagsOn && tags) tags = joinTags(tags, (outfitOn && text(outfit.imageTags)) || text(outfit.prose));
+    if (tagsOn && tags) {
+      outfitTags = trimTagSeparators((outfitOn && text(outfit.imageTags)) || text(outfit.prose));
+      tags = joinTags(tags, outfitTags);
+    }
     const outfitNegative = outfitOn ? text(outfit.imageNegativeTags) : "";
     if (outfitNegative) {
       negative = joinTags(tagsOn ? negative : "", outfitNegative);
@@ -190,7 +195,7 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
     imageNegativeTags: negative,
     wardrobeActive: {
       form: form ? { id: form.id, name: form.name } : null,
-      outfit: outfit ? { id: outfit.id, name: outfit.name, prose: outfitText } : null,
+      outfit: outfit ? { id: outfit.id, name: outfit.name, prose: outfitText, tags: outfitTags } : null,
     },
   };
   const projected: Record<string, unknown> = { ...data, extensions: projectedExtensions };
@@ -204,4 +209,29 @@ export function activeWardrobeOutfitText(data: unknown): string {
   const active = record(record(record(data).extensions).wardrobeActive);
   const outfit = record(active.outfit);
   return wardrobeOutfitLine({ name: text(outfit.name), prose: text(outfit.prose) });
+}
+
+/** The worn outfit's name and the tag segment it appended to the card's image tags, or null. */
+export function activeWardrobeOutfitTags(data: unknown): { name: string; tags: string } | null {
+  const outfit = record(record(record(record(data).extensions).wardrobeActive).outfit);
+  const tags = text(outfit.tags);
+  return tags ? { name: text(outfit.name), tags } : null;
+}
+
+/**
+ * For the image prompt writer only: marks the outfit's tags at the end of a card's image tags as
+ * `Outfit (<name>): …`, so it can swap the card's default clothing for them. Anything that sends
+ * the tags to the image model as they are keeps the plain list; a list that does not end with the
+ * outfit's tags (a scene override, an edit) is returned unchanged.
+ */
+export function labelWardrobeOutfitTags(
+  appearance: string,
+  outfit: { name?: string; tags?: string } | null | undefined,
+): string {
+  const tags = text(outfit?.tags);
+  const value = appearance.trim();
+  if (!tags || !value.endsWith(tags) || value.length === tags.length) return appearance;
+  const base = trimTagSeparators(value.slice(0, value.length - tags.length));
+  if (!base) return appearance;
+  return `${base}; ${wardrobeOutfitLine({ name: text(outfit?.name), prose: tags })}`;
 }

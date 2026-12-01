@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import {
+  activeWardrobeOutfitTags,
   activeWardrobeOutfitText,
+  labelWardrobeOutfitTags,
   applyCardWardrobe,
   applyCharacterCardFieldAlternatives,
   cardFromPersona,
@@ -102,6 +104,20 @@ const tagsOnlyCard = {
 const swim = applyCardWardrobe(tagsOnlyCard, { outfitId: "swim" });
 assert.equal(imageTags(swim), "Petite, green hair.\n\nOutfit (Swimsuit): swimsuit");
 assert.equal(activeWardrobeOutfitText(swim), "Outfit (Swimsuit): swimsuit");
+assert.equal(activeWardrobeOutfitTags(swim), null, "a prose card appends no tags to label");
+
+// The prompt writer sees the outfit's tags labelled; the plain list stays plain for direct image paths (Ylli, #10062).
+assert.deepEqual(activeWardrobeOutfitTags(pj), { name: "Pyjamas", tags: "pajamas, animal print" });
+assert.equal(
+  labelWardrobeOutfitTags(imageTags(pj)!, activeWardrobeOutfitTags(pj)),
+  "1girl, petite, green hair; Outfit (Pyjamas): pajamas, animal print",
+);
+assert.equal(
+  labelWardrobeOutfitTags(imageTags(coat)!, activeWardrobeOutfitTags(coat)),
+  "1girl, petite, green hair; Outfit (Coat): A long grey coat.",
+);
+assert.equal(labelWardrobeOutfitTags("1girl, red dress", activeWardrobeOutfitTags(pj)), "1girl, red dress");
+assert.equal(labelWardrobeOutfitTags("1girl", null), "1girl");
 
 // Form replaces Appearance, tags and negatives.
 const esper = applyCardWardrobe(card, { formId: "esper" });
@@ -122,7 +138,7 @@ assert.equal(imageTags(both), "levitation, glowing eyes, pajamas, animal print")
 assert.equal(readImageNegativeTags(ext(both)), "standing, shoes");
 assert.deepEqual(ext(both).wardrobeActive, {
   form: { id: "esper", name: "Esper overdrive" },
-  outfit: { id: "pj", name: "Pyjamas", prose: "Green cat-print pyjamas." },
+  outfit: { id: "pj", name: "Pyjamas", prose: "Green cat-print pyjamas.", tags: "pajamas, animal print" },
 });
 
 // Legacy top-level appearance follows the projection.

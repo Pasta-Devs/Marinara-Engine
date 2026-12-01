@@ -3120,6 +3120,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     backstory: personaFields.backstory,
                     appearance: personaFields.appearance,
                     outfit: personaFields.outfit,
+                    wardrobeOutfitTags: persona?.wardrobeOutfitTags ?? null,
                     scenario: personaFields.scenario,
                     publicFace: personaFields.publicFace,
                   }
@@ -6755,6 +6756,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   backstory: resolvePersonaPromptText(personaFields.backstory) || undefined,
                   appearance: resolvePersonaPromptText(personaFields.appearance) || undefined,
                   outfit: resolvePersonaPromptText(personaFields.outfit) || undefined,
+                  wardrobeOutfitTags: persona?.wardrobeOutfitTags ?? null,
                   scenario: resolvePersonaPromptText(personaFields.scenario) || undefined,
                   publicFace: resolvePersonaPromptText(personaFields.publicFace) || undefined,
                   ...(persona?.personaStats

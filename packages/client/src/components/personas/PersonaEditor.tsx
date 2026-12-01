@@ -222,6 +222,7 @@ const PERSONA_CARD_SECTIONS = [
   { id: "persona-card-personality", field: "personality" },
   { id: "persona-card-backstory", field: "backstory" },
   { id: "persona-card-appearance", field: "appearance" },
+  { id: "persona-card-wardrobe", labelKey: "ui.cards.wardrobe.title" },
   { id: "persona-card-scenario", field: "scenario" },
   { id: "persona-card-public-face", field: "publicFace" },
   { id: "persona-card-dialogue", field: "mes_example" },
@@ -4475,7 +4476,12 @@ function PersonaCardTab({
         onWardrobeChange={(items) => updateField("wardrobe", { items })}
         onAlternativesChange={(next) => updateField("cardFieldAlternatives", next)}
         renderJumps={(labels) => (
-          <EditorSectionJumps items={PERSONA_CARD_SECTIONS.map(({ id, field }) => ({ id, label: labels[field] }))} />
+          <EditorSectionJumps
+            items={PERSONA_CARD_SECTIONS.map((section) => ({
+              id: section.id,
+              label: "field" in section ? labels[section.field] : localizeUi(section.labelKey),
+            }))}
+          />
         )}
       />
     </div>

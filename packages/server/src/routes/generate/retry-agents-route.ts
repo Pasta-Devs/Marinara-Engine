@@ -33,6 +33,7 @@ import {
   type WrapFormat,
   type ManagedGenerationParameterDefinition,
   CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,
+  activeWardrobeOutfitTags,
   activeWardrobeOutfitText,
   buildChatImageGenerationRecord,
   parseManagedGenerationParameterDefinitions,
@@ -385,6 +386,8 @@ type PersonaContext = {
   imageAppearanceOverride: string;
   /** Negative image tags (#10009); empty when the user has none. */
   imageNegativeTags: string;
+  /** The worn outfit's segment inside the image tags, labelled for the prompt writer only (#10061). */
+  wardrobeOutfitTags?: { name: string; tags: string } | null;
   personaAvatarPath?: string | null;
   personaStats: any;
   rpgStats: any;
@@ -949,6 +952,7 @@ async function resolvePersonaContext(
     rpgStats,
     imageAppearanceOverride,
     imageNegativeTags,
+    wardrobeOutfitTags: persona.wardrobeOutfitTags,
   };
 }
 
@@ -1150,6 +1154,7 @@ async function buildRetryAgentContext(args: {
       backstory: cardPromptText(extensions.backstory ?? charData.backstory) || undefined,
       appearance: cardPromptText(extensions.appearance ?? charData.appearance) || undefined,
       outfit: activeWardrobeOutfitText(charData) || undefined,
+      wardrobeOutfitTags: activeWardrobeOutfitTags(charData),
       publicFace: cardPromptText(extensions.publicFace) || undefined,
       mesExample: cardPromptText(charData.mes_example) || undefined,
       firstMes: cardPromptText(charData.first_mes) || undefined,
@@ -1453,6 +1458,7 @@ async function buildRetryAgentContext(args: {
         ...personaContext.personaFields,
         personaStats: personaContext.personaStats,
         rpgStats: personaContext.rpgStats,
+        wardrobeOutfitTags: personaContext.wardrobeOutfitTags ?? null,
       },
       resolvePersonaPromptText,
     ),

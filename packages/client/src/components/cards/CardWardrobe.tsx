@@ -52,8 +52,9 @@ export function CardWardrobe({ variant, entityId, items, onChange }: Props) {
     setOpenIds((current) => new Set(current).add(id));
     onChange([...items, { id, name: "", mode, prose: "" }]);
   };
+  // The same frame as the card's prose fields (CardProseTextarea), so it reads as Appearance's sibling.
   return (
-    <div>
+    <div className="mari-editor-panel space-y-3 p-3">
       <CardProseSectionHeader
         variant={variant}
         title={t("ui.cards.wardrobe.title")}

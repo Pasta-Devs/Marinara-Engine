@@ -1,5 +1,6 @@
 import {
   isNativeNovelAiHost,
+  labelWardrobeOutfitTags,
   stripMacroComments,
   type SceneIllustrationCharacterPrompt,
 } from "@marinara-engine/shared";
@@ -223,6 +224,20 @@ export function readIllustratorImageAppearanceOverride(
   const overrides = memory?.[IMAGE_APPEARANCE_OVERRIDES_MEMORY_KEY];
   if (!overrides || typeof overrides !== "object") return null;
   return normalizeIllustratorAppearance((overrides as Record<string, unknown>)[entityId]);
+}
+
+/**
+ * The override as the prompt writer reads it: a worn outfit's tags at the end are labelled
+ * `Outfit (<name>): …` (#10061), so the writer can drop the card's default clothing for them.
+ * Paths that send the override to the image model as it is keep reading the plain list.
+ */
+export function readWriterImageAppearanceOverride(
+  memory: Record<string, unknown> | undefined,
+  entityId: string | null | undefined,
+  outfit: { name: string; tags: string } | null | undefined,
+): string | null {
+  const override = readIllustratorImageAppearanceOverride(memory, entityId);
+  return override ? labelWardrobeOutfitTags(override, outfit) : null;
 }
 
 /**

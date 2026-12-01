@@ -286,6 +286,7 @@ const CHARACTER_CARD_SECTIONS = [
   { id: "character-card-personality", label: "Personality" },
   { id: "character-card-backstory", label: "Backstory" },
   { id: "character-card-appearance", label: "Appearance" },
+  { id: "character-card-wardrobe", label: "Wardrobe", labelKey: "ui.cards.wardrobe.title" },
   { id: "character-card-scenario", label: "Scenario" },
   { id: "character-card-public-face", label: "Public Face", labelKey: "chat.settings.inlineEditor.fields.publicFace" },
   { id: "character-card-dialogue", label: "Dialogue" },

@@ -261,7 +261,7 @@ export function CardFieldsTab({
           <Fragment key={field.key}>
             <EditorSectionAnchor id={field.sectionId}>{renderField(field)}</EditorSectionAnchor>
             {field.key === "appearance" && (
-              <EditorSectionAnchor id={`${variant}-wardrobe`}>
+              <EditorSectionAnchor id={`${variant}-card-wardrobe`}>
                 <CardWardrobe variant={variant} entityId={entityId} items={wardrobe} onChange={onWardrobeChange} />
               </EditorSectionAnchor>
             )}
