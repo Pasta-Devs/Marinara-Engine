@@ -19,7 +19,7 @@ Todos sus ajustes están en **Settings → General → Search and Professor Mari
 
 ### Hacerla flotar junto a tu trabajo (computadora)
 
-Su ventana se abre en el centro de la pantalla, sobre la app atenuada. Para seguir usando la app mientras está abierta, haz clic en **Float Prof. Mari** (Hacer flotar a Professor Mari), el botón de imagen en imagen de su cabecera, o tira con firmeza de su cabecera hasta que se separe como una ventana bajo el puntero. El botón aparece cuando la ventana de la app mide al menos 1.024 píxeles de ancho.
+Su ventana se abre en el centro de la pantalla, sobre la app atenuada. Para seguir usando la app mientras está abierta, haz clic en **Float Prof. Mari** (Hacer flotar a Prof. Mari), el botón de imagen en imagen de su cabecera, o tira con firmeza de su cabecera hasta que se separe como una ventana bajo el puntero. El botón aparece cuando la ventana de la app mide al menos 1.024 píxeles de ancho.
 
 - Una Mari flotante no tiene el fondo atenuado y no se cierra al hacer clic en otro lugar, así que puedes copiar texto de un campo a su chat.
 - Arrastra su cabecera para moverla. Arrastra un borde o una esquina para cambiar su tamaño.
@@ -27,7 +27,7 @@ Su ventana se abre en el centro de la pantalla, sobre la app atenuada. Para segu
 - Flota por encima de los paneles acoplados. Si la sueltas en un borde donde hay un panel acoplado, conserva el borde y el panel se coloca junto a ella. Mientras se mantiene sobre ese borde, el panel se desliza un poco hacia dentro para mostrarlo.
 - Junto a un editor, si la sueltas en el borde izquierdo, se acopla como acompañante del editor. Tira con firmeza de su cabecera para sacarla de nuevo a una ventana flotante: al principio se resiste, y vuelve a su sitio si la sueltas demasiado pronto. ¿La separaste sin querer? Llévala de vuelta al punto donde empezaste a tirar y suéltala, y vuelve a donde estaba.
 - Vuelve a abrirse flotando, donde la dejaste.
-- Pulsa <kbd>Esc</kbd> dentro de su ventana, o haz clic en **X**, para cerrarla. Haz clic en **Dock Prof. Mari back** (Volver a acoplar a Professor Mari), el mismo botón, para volver a la ventana centrada.
+- Pulsa <kbd>Esc</kbd> dentro de su ventana, o haz clic en **X**, para cerrarla. Haz clic en **Dock Prof. Mari back** (Volver a acoplar a Prof. Mari), el mismo botón, para volver a la ventana centrada.
 - Abrir Search con <kbd>Ctrl</kbd>+<kbd>J</kbd> dentro de ella o con **Back to Search** (Volver a la búsqueda) muestra la Search centrada de siempre. Al volver con ella, aparece donde flotaba.
 
 ## Crear un personaje con Mari
