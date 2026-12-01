@@ -5033,7 +5033,8 @@ export async function registerRetryAgentsRoute(
       let retrySwipeIndex = (rangeTarget ?? lastAssistant)?.activeSwipeIndex ?? 0;
       activeAgentRun.messageId = retryMessageId || null;
       activeAgentRun.swipeIndex = retryMessageId ? retrySwipeIndex : null;
-      activeAgentRun.targetPending = false;
+      // A backfill names its own, earlier target from this same read below; until then a swipe delete waits.
+      if (!customLorebookBackfill) activeAgentRun.targetPending = false;
 
       const activeMusicPlayerSource =
         musicPlayerEnabled === false
@@ -5112,6 +5113,7 @@ export async function registerRetryAgentsRoute(
         retrySwipeIndex = chunk.target.activeSwipeIndex ?? 0;
         activeAgentRun.messageId = retryMessageId;
         activeAgentRun.swipeIndex = retrySwipeIndex;
+        activeAgentRun.targetPending = false;
         historicalGameStateAnchor = resolveLorebookKeeperRetryAnchor(chunk.target);
         entry.resolved.settings = {
           ...entry.resolved.settings,
