@@ -267,7 +267,9 @@ export function ImageStyleProfilesEditor({
         </nav>
       )}
 
-      <div className="flex min-w-0 flex-col gap-3">
+      {/* Its columns follow this editor's own width, not the window's: beside Image settings' style list in a
+          narrow pane (a tablet's landscape page beside the sidebar) a window-wide breakpoint split ~220px in two. */}
+      <div className="@container flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {isDefault ? (
             <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
@@ -328,7 +330,7 @@ export function ImageStyleProfilesEditor({
 
         {part === "general" && (
           <div className="flex flex-col gap-3">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 @md:grid-cols-2">
               <label className="min-w-0">
                 <span className={label}>{localizeUi("ui.panels.imagestyleprofileseditor.name")}</span>
                 <input
@@ -364,7 +366,7 @@ export function ImageStyleProfilesEditor({
                 className={cn(area, "min-h-16")}
               />
             </label>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 @md:grid-cols-2">
               <label className="block">
                 <span className={label}>{localizeUi("ui.panels.imagestyleprofileseditor.positiveTags")}</span>
                 <textarea
@@ -388,7 +390,7 @@ export function ImageStyleProfilesEditor({
         {part === "perImage" && (
           <div className="flex flex-col gap-2">
             <p className="text-xs text-[var(--muted-foreground)]">{localizeUi("imageSettings.styles.perImageHint")}</p>
-            <div className="min-w-0 sm:max-w-xs">
+            <div className="min-w-0 @md:max-w-xs">
               <span className={label}>{localizeUi("ui.panels.imagestyleprofileseditor.imageKind")}</span>
               <Select
                 value={tagKind}
@@ -411,7 +413,7 @@ export function ImageStyleProfilesEditor({
         )}
 
         {part === "testBench" && (
-          <div className="grid gap-2 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+          <div className="grid gap-2 @2xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
             <div className="space-y-2">
               <div className="block">
                 <span className={label}>{localizeUi("ui.panels.imagestyleprofileseditor.imageKind")}</span>
