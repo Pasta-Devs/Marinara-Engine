@@ -868,7 +868,11 @@ export function OvToolsViewer({ children }: { children: ReactNode }) {
       onSearch={setSearch}
       searchPlaceholder={localize("Search tools")}
       newLabel={localize("New tool")}
+      newShortLabel={localize("New")}
       onNew={() => openToolDetail("__new__")}
+      // Phones and tablets: the list, then the open tool as its own page, with the title line's Import and
+      // Export all as icons, like Settings profiles (the header ran + New tool off a phone's edge).
+      className="ov-vw--drill ov-vw--tools"
       groups={groups}
       selectedId={selectedId}
       onSelect={(id) => openToolDetail(id)}
