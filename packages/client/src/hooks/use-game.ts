@@ -334,10 +334,8 @@ export function useGameSetup({ quietFailure = false }: { quietFailure?: boolean 
         return;
       }
       console.error("[gameSetup] Error:", err);
-      if (isJsonRepairApiError(err)) {
-        toast.info("The model response needs a quick JSON repair before it can be applied.", { duration: 8000 });
-        return;
-      }
+      // The repair window opens and says what happened (with Try again), so no toast repeats it.
+      if (isJsonRepairApiError(err)) return;
       if (quietFailure) return;
       toast.error(err.message || "Game setup failed. Try again or use a different model.", { duration: 10000 });
     },
