@@ -210,4 +210,10 @@ assert.deepEqual(personaFromCard(personaCard).wardrobe, flatPersona.wardrobe);
 assert.deepEqual(readPersonaFields({ id: "player", data: personaCard }).wardrobe, flatPersona.wardrobe);
 assert.deepEqual(readPersonaFields({ id: "player", data: JSON.stringify(personaCard) }).wardrobe, flatPersona.wardrobe);
 
+// Per-character markers build their {{outfit}} from the card as read for the chat (CodeRabbit, #10062).
+const { characterMacroProfileFromData } =
+  await import("../../../packages/server/src/services/prompt/marker-expander.js");
+assert.equal(characterMacroProfileFromData(pj).outfit, "Outfit (Pyjamas): Green cat-print pyjamas.");
+assert.equal(characterMacroProfileFromData(card).outfit, "", "nothing worn: {{outfit}} stays empty");
+
 console.log("character wardrobe regression passed");

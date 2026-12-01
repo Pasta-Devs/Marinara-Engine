@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Shirt } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -8,10 +9,11 @@ import {
   normalizeWardrobeItems,
   readChatWardrobePick,
   setChatWardrobePick,
+  type Chat,
   type WardrobeEntityKind,
   type WardrobeItem,
 } from "@marinara-engine/shared";
-import { useUpdateChatMetadata } from "../../../hooks/use-chats";
+import { chatKeys, useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { Select } from "../../../components/ui/Select";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 
@@ -50,7 +52,9 @@ function characterEntity(character: { id: string; data: unknown }): Entity {
  */
 export function WardrobeSection({ chat, characters, personas }: WardrobeSectionProps) {
   const { t } = useTranslation();
-  // Serialized: two quick picks each send the whole map, so the second must be built after the first lands.
+  // Each pick sends the whole map. Serialized keeps the requests in order; building the map from the cache,
+  // which already holds the previous pick's optimistic update, keeps Outfit-then-Form from dropping the Outfit.
+  const qc = useQueryClient();
   const updateMetadata = useUpdateChatMetadata({ serialize: true });
 
   const entities = useMemo(() => {
@@ -73,7 +77,8 @@ export function WardrobeSection({ chat, characters, personas }: WardrobeSectionP
   if (entities.length === 0) return null;
 
   const choose = (entity: Entity, slot: "form" | "outfit", itemId: string) => {
-    const next = setChatWardrobePick(chat.metadata, entity.kind, entity.id, slot, itemId || null);
+    const metadata = qc.getQueryData<Chat>(chatKeys.detail(chat.id))?.metadata ?? chat.metadata;
+    const next = setChatWardrobePick(metadata, entity.kind, entity.id, slot, itemId || null);
     updateMetadata.mutate(
       { id: chat.id, [CHAT_WARDROBE_METADATA_KEY]: next[CHAT_WARDROBE_METADATA_KEY] ?? null },
       { onError: () => toast.error(t("ui.chatSettings.wardrobe.saveFailed", { name: entity.name })) },
