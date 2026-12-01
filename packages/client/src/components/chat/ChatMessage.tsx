@@ -1,4 +1,5 @@
 import { WindowTitle } from "../../lib/theme-slots";
+import { formatMessageTime, formatMessageTimeTitle } from "../../lib/message-time";
 import { GroupGreetingIdsContext } from "../../lib/group-greetings";
 import { dropMessageEditDraft, keepMessageEditDraft, readMessageEditDraft } from "../../lib/message-edit-drafts";
 import { useMessagePresetVariables } from "../../hooks/use-message-preset-variables";
@@ -2105,6 +2106,8 @@ export const ChatMessage = memo(function ChatMessage({
   const isNarrator = message.role === "narrator";
   const isRoleplay = chatMode === "roleplay";
   const vnPortraitScale = useUIStore((state) => (visualNovel ? state.roleplayVnPortraitScale : 1));
+  // Settings › Chatting › Show message timestamps: the date on every message, not only on another day's.
+  const showTimestampDates = useUIStore((state) => state.showTimestamps);
   const overhaulActive = useOverhaulActive();
   // Phones and tablets with the overhaul: no action row on messages; long-press opens the action sheet.
   const overhaulMobile = useOverhaulTouchMessages();
@@ -4676,8 +4679,12 @@ export const ChatMessage = memo(function ChatMessage({
         >
           {isMergedGroup ? mergedNameElement : <NameColorText color={msgNameColor}>{displayName}</NameColorText>}
         </span>
-        <span className="text-[0.625rem] text-[var(--muted-foreground)]" data-mari-part="time">
-          {formatTime(message.createdAt)}
+        <span
+          className="text-[0.625rem] text-[var(--muted-foreground)]"
+          data-mari-part="time"
+          title={formatMessageTimeTitle(message.createdAt)}
+        >
+          {formatMessageTime(message.createdAt, { withDate: showTimestampDates })}
         </span>
         {isGrouped ? null : ovThinkingButton}
         {genLabel && (
@@ -5612,8 +5619,9 @@ export const ChatMessage = memo(function ChatMessage({
               <span
                 className="mari-message-timestamp text-[0.625rem] text-[var(--muted-foreground)]/50"
                 data-mari-part="time"
+                title={formatMessageTimeTitle(message.createdAt)}
               >
-                {formatTime(message.createdAt)}
+                {formatMessageTime(message.createdAt, { withDate: showTimestampDates })}
               </span>
               {genLabel && (
                 <span
@@ -6050,19 +6058,4 @@ function ActionBtn({
       thinkingAction={thinkingAction}
     />
   );
-}
-
-// One formatter for every message: toLocaleTimeString builds a new one per call, which made it a
-// noticeable part of opening a chat.
-let messageTimeFormat: Intl.DateTimeFormat | null = null;
-
-function formatTime(dateStr: string): string {
-  try {
-    const date = new Date(dateStr);
-    if (Number.isNaN(date.getTime())) return date.toLocaleTimeString();
-    messageTimeFormat ??= new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
-    return messageTimeFormat.format(date);
-  } catch {
-    return "";
-  }
 }
