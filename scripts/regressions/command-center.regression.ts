@@ -3722,7 +3722,7 @@ assert.ok(!("mariDetailId" in mariSession));
   // #10004: the sidebar's Settings stays behind an open editor; a floating Settings in use sits in front of it.
   const editorOpen = { ...ids, agentDetailId: "illustrator", settingsPanelVisible: true };
   assert.equal(resolveOmnibarScreen(editorOpen).surface, "editor");
-  assert.deepEqual(resolveOmnibarScreen({ ...editorOpen, settingsInFront: true }), {
+  assert.deepEqual(resolveOmnibarScreen({ ...editorOpen, panelInFront: true }), {
     surface: "settings",
     openResource: undefined,
   });

@@ -42,11 +42,6 @@ export interface PanelFloatHostProps<L extends string> {
   layoutFor: (width: number, remPx: number, current: L) => L;
   initialLayout: L;
   labels: { dock: string; close: string; resize: string };
-  /**
-   * Told whether the window was the last part of the app pressed or focused, for Prof. Mari's sense of where you
-   * are. Module-level, so it stays the same.
-   */
-  onInUseChange?: (inUse: boolean) => void;
   children: (body: { layout: L; onKeyDown: PanelKeyHandler }) => ReactNode;
 }
 
@@ -87,7 +82,6 @@ export function PanelFloatHost<L extends string>({
   layoutFor,
   initialLayout,
   labels,
-  onInUseChange,
   children,
 }: PanelFloatHostProps<L>) {
   const localize = useLocalizedUiText();
@@ -100,12 +94,13 @@ export function PanelFloatHost<L extends string>({
   const hostRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
 
-  // Prof. Mari follows where you work: opened, the window is in use; a press or focus anywhere else in the app hands
-  // that back. Her own window and anything outside the app shell (menus and pickers on <body>, opened from the
-  // panel) change nothing.
+  // Prof. Mari follows where you work (selectFloatInFront): opened, the window is in use; a press or focus anywhere
+  // else in the app hands that back. Her own window and anything outside the app shell (menus and pickers on <body>,
+  // opened from the panel) change nothing.
   useEffect(() => {
-    if (!active || !onInUseChange) return;
-    onInUseChange(true);
+    if (!active) return;
+    const setInUse = (inUse: boolean) => useUIStore.getState().setFloatInUse(id, inUse);
+    setInUse(true);
     const onPress = (event: Event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -115,16 +110,16 @@ export function PanelFloatHost<L extends string>({
         (!target.closest('[data-component="AppShell"]') || target.closest('[data-component="GlobalOmnibar"]'))
       )
         return;
-      onInUseChange(inWindow);
+      setInUse(inWindow);
     };
     document.addEventListener("pointerdown", onPress, true);
     document.addEventListener("focusin", onPress, true);
     return () => {
       document.removeEventListener("pointerdown", onPress, true);
       document.removeEventListener("focusin", onPress, true);
-      onInUseChange(false);
+      setInUse(false);
     };
-  }, [active, onInUseChange]);
+  }, [active, id]);
 
   // How much room the body has: measured on the window's body, so it follows a drag or a resize as it happens.
   const [layout, setLayout] = useState<L>(initialLayout);

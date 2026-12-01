@@ -864,10 +864,10 @@ export interface UIState {
   /** Transient: which floating panel windows are open. */
   panelFloatOpen: Partial<Record<FloatPanelId, boolean>>;
   /**
-   * Transient: the floating Settings window was the last part of the app pressed or focused, so Prof. Mari takes it
-   * for where you are (selectSettingsInView). Set by SettingsFloatHost.
+   * Transient: the floating panel that was the last part of the app pressed or focused. Prof. Mari takes it for where
+   * you are, and it sits in front of an open editor (selectFloatInFront, #10004). Set by PanelFloatHost.
    */
-  settingsFloatInUse: boolean;
+  floatInUse: FloatPanelId | null;
   /** Desktop: Prof. Mari docks as a companion panel beside an open editor (header toggle). */
   mariCompanionDocked: boolean;
   /** Companion panel width in rem. */
@@ -1503,6 +1503,9 @@ export interface UIState {
   setSettingsPresentation: (presentation: PanelPresentation, rect?: FloatRect | null) => void;
   /** Settings' setPanelFloatOpen. */
   setSettingsFloatOpen: (open: boolean) => void;
+  /** Window `id` was (or stopped being) the last part of the app pressed or focused. */
+  setFloatInUse: (id: FloatPanelId, inUse: boolean) => void;
+  /** Settings' setFloatInUse. */
   setSettingsFloatInUse: (inUse: boolean) => void;
   setMariCompanionDocked: (docked: boolean) => void;
   setMariCompanionWidthRem: (width: number) => void;
@@ -2276,20 +2279,30 @@ export function selectSettingsShown(state: Pick<UIState, "rightPanelOpen" | "rig
 }
 
 /**
- * Settings is where you are, for Prof. Mari's sense of the screen (#10004). The sidebar's Settings counts while it
- * shows, like every sidebar panel. The floating window stays open beside your work, so it counts only while it was
- * the last thing you pressed or focused: click into the chat and she follows you there.
+ * The floating panel you are using, while its window is open (#10004, #10021). A floating window stays open beside
+ * your work, so it counts only while it was the last thing you pressed or focused: click into the chat and Prof.
+ * Mari follows you there. It sits in front of an open editor; the sidebar's panels do not.
  */
-export function selectSettingsInView(
-  state: Pick<UIState, "rightPanelOpen" | "rightPanel" | "panelFloatOpen" | "settingsFloatInUse">,
-): boolean {
-  if (state.rightPanelOpen && state.rightPanel === "settings") return true;
-  return selectSettingsFloatInUse(state);
+export function selectFloatInFront(state: Pick<UIState, "floatInUse" | "panelFloatOpen">): FloatPanelId | null {
+  return state.floatInUse && selectPanelFloatOpen(state, state.floatInUse) ? state.floatInUse : null;
 }
 
-/** The floating Settings is open and in use, so it sits in front of an open editor (#10004). */
-export function selectSettingsFloatInUse(state: Pick<UIState, "panelFloatOpen" | "settingsFloatInUse">): boolean {
-  return selectPanelFloatOpen(state, "settings") && state.settingsFloatInUse;
+/**
+ * The panel is where you are, for Prof. Mari's sense of the screen: shown in the sidebar, like every sidebar panel,
+ * or its floating window is the one you are using (selectFloatInFront).
+ */
+export function selectPanelInView(
+  state: Pick<UIState, "rightPanelOpen" | "rightPanel" | "panelFloatOpen" | "floatInUse">,
+  id: FloatPanelId,
+): boolean {
+  return (state.rightPanelOpen && state.rightPanel === id) || selectFloatInFront(state) === id;
+}
+
+/** Settings is where you are (selectPanelInView). */
+export function selectSettingsInView(
+  state: Pick<UIState, "rightPanelOpen" | "rightPanel" | "panelFloatOpen" | "floatInUse">,
+): boolean {
+  return selectPanelInView(state, "settings");
 }
 
 /**
@@ -2742,7 +2755,7 @@ export const useUIStore = create<UIState>()(
         floatDocks: {},
         panelFloats: {},
         panelFloatOpen: {},
-        settingsFloatInUse: false,
+        floatInUse: null,
         mariCompanionDocked: true,
         mariCompanionWidthRem: MARI_COMPANION_WIDTH_DEFAULT_REM,
         mariCompanionRoot: null,
@@ -3254,8 +3267,12 @@ export const useUIStore = create<UIState>()(
           ),
         setSettingsPresentation: (presentation, rect) => get().setPanelPresentation("settings", presentation, rect),
         setSettingsFloatOpen: (open) => get().setPanelFloatOpen("settings", open),
-        setSettingsFloatInUse: (inUse) =>
-          set((s) => (s.settingsFloatInUse === inUse ? s : { settingsFloatInUse: inUse })),
+        setFloatInUse: (id, inUse) =>
+          set((s) => {
+            if (inUse) return s.floatInUse === id ? s : { floatInUse: id };
+            return s.floatInUse === id ? { floatInUse: null } : s;
+          }),
+        setSettingsFloatInUse: (inUse) => get().setFloatInUse("settings", inUse),
         setFloatDock: (id, dock) =>
           set((state) => {
             const current = state.floatDocks[id];

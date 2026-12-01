@@ -5,7 +5,6 @@
 // (SettingsSlot), laid out narrow or medium by the window's width.
 // ──────────────────────────────────────────────
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { useUIStore } from "../../stores/ui.store";
 import { settingsLayoutFor } from "../panels/settings/settings-layout";
 import { PanelFloatHost } from "./PanelFloatHost";
 import { SettingsSlot } from "./SettingsHome";
@@ -24,8 +23,6 @@ function startRect(view: FloatView, remPx: number): FloatRect {
   return { left: Math.round((view.width - width) / 2), top: Math.round(top + 12), width, height };
 }
 
-const setInUse = (inUse: boolean) => useUIStore.getState().setSettingsFloatInUse(inUse);
-
 export function SettingsFloatHost() {
   const { t: localizeUi } = useUiTranslation();
   return (
@@ -41,7 +38,6 @@ export function SettingsFloatHost() {
         close: localizeUi("ui.layout.settingsFloat.close"),
         resize: localizeUi("ui.layout.settingsFloat.resize"),
       }}
-      onInUseChange={setInUse}
     >
       {({ layout, onKeyDown }) => <SettingsSlot layout={layout} onKeyDown={onKeyDown} />}
     </PanelFloatHost>

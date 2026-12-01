@@ -17,7 +17,9 @@ const {
   pickPersistedUIState,
   pickSyncedSettings,
   selectPanelFloat,
+  selectFloatInFront,
   selectPanelFloatOpen,
+  selectPanelInView,
   selectSettingsInView,
   selectSettingsShown,
   PANEL_FLOAT_MEDIA,
@@ -70,7 +72,16 @@ assert.equal(selectSettingsInView(ui()), true, "in use, Settings is where you ar
 ui().setSettingsFloatInUse(false);
 assert.equal(selectSettingsShown(ui()), true);
 assert.equal(selectSettingsInView(ui()), false, "clicked elsewhere, she follows you there");
-assert.ok(!("settingsFloatInUse" in pickPersistedUIState(ui())), "in use is not saved");
+assert.ok(!("floatInUse" in pickPersistedUIState(ui())), "in use is not saved");
+// #10021: in use is one floating panel at a time, by id; the sidebar's panel counts while it shows.
+ui().setFloatInUse("settings", true);
+assert.equal(selectFloatInFront(ui()), "settings");
+assert.equal(selectPanelInView(ui(), "settings"), true);
+ui().setSettingsFloatOpen(false);
+assert.equal(selectFloatInFront(ui()), null, "a closed window is not in front, whatever was pressed last");
+ui().setSettingsFloatOpen(true);
+ui().setFloatInUse("settings", false);
+assert.equal(selectFloatInFront(ui()), null);
 
 // The Settings icon toggles the float; the sidebar is free for another panel meanwhile.
 ui().toggleRightPanel("settings");
