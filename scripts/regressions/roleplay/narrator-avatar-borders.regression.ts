@@ -106,7 +106,8 @@ assert.match(
 );
 assert.match(
   message,
-  /const showRoleplayAvatarPanel = isRoleplay && roleplayAvatarStyle === "panel" && !isGrouped;\s*const showCompactRoleplayAvatar = isRoleplay && !isGrouped && !hideRoleplayAvatars && !showRoleplayAvatarPanel;/u,
+  /const showRoleplayAvatarPanel =\s*isRoleplay && \(roleplayAvatarStyle === "panel" \|\| roleplayAvatarStyle === "faded"\) && !isGrouped;[\s\S]{0,200}?const showCompactRoleplayAvatar = isRoleplay && !isGrouped && !hideRoleplayAvatars && !showRoleplayAvatarPanel;/u,
+  // The Faded Side Panel is the glued panel's layout too, so it shares the panel's borders.
   "circles and rectangles are never the Glued Side Panel, so their side-by-side borders split the ring",
 );
 assert.match(

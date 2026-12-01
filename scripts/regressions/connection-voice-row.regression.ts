@@ -57,7 +57,8 @@ assert.match(
 // A built-in source has no connection: its Voice row opens the picker, where it is listed On this device.
 assert.match(
   read("../../packages/client/src/components/connections/ConnectionDefaults.tsx"),
-  /role\.key === "voice" && tts\?\.enabled\) \{\s*return \{ \.\.\.tile, value: t\(`connections\.device\.ttsSource\.\$\{tts\.source\}`\)/,
+  // The built-in voice model names itself ("Built-in model · Kokoro-82M"); other device sources name the source.
+  /role\.key === "voice" && tts\?\.enabled\) \{\s*if \(tts\.source === "builtin"\) return \{ \.\.\.tile, \.\.\.builtIn\(builtinTtsActive\?\.label\) \};\s*return \{ \.\.\.tile, value: t\(`connections\.device\.ttsSource\.\$\{tts\.source\}`\)/,
 );
 // Its page saves the Base URL as it is typed, so it stays open while text to speech is on, even when a half-typed
 // address takes its row off the list for a moment.
