@@ -3198,7 +3198,8 @@
   min-height: 2.75rem;
   flex-shrink: 0;
   padding: 0 0.125rem;
-  color: var(--primary);
+  /* The accent as text: darker on light looks, so it reads at 4.5:1 (QC p7-10: 3.49:1 in Light). */
+  color: var(--ov-accent-text, var(--primary));
   font-size: 1rem;
   font-weight: 600;
 }
@@ -3230,10 +3231,15 @@
 }
 .ovm-omni-cat[aria-pressed="true"] {
   background: color-mix(in srgb, var(--primary) 16%, transparent);
-  color: var(--primary);
+  color: var(--ov-accent-text, var(--primary));
 }
-.ovm-omni-cat[data-empty] {
+/* A category with no results: the icon dims, the name stays readable (QC p7-10: the whole tab at 35% was 1.65:1
+   in Light). The button says aria-disabled, since a tap on it does nothing. */
+.ovm-omni-cat[data-empty] > svg {
   opacity: 0.35;
+}
+.ovm-omni-cat[data-empty] > span {
+  font-weight: 500;
 }
 .ovm-omni-cat--settings .omnibar-settings-menu__trigger {
   width: 2.5rem;

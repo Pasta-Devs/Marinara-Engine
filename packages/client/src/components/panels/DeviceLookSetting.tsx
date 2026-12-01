@@ -63,6 +63,7 @@ export function DeviceLookSetting({ anchorId }: { anchorId?: string }) {
           {t("settings.deviceLook.label")} <HelpTooltip text={t("settings.deviceLook.help")} />
         </span>
         <select
+          aria-label={t("settings.deviceLook.label")}
           value={enabled ? "device" : "shared"}
           onChange={(e) => choose(e.target.value === "device")}
           className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"

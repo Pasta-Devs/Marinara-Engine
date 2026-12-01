@@ -376,6 +376,7 @@ export function ConversationAgentsSection({
                 />
               </span>
               <textarea
+                aria-label={localizeUi("ui.chat.chatsettingsdrawer.scheduleGenerationPreferences")}
                 value={scheduleGenerationPreferences}
                 onChange={(e) => setScheduleGenerationPreferences(e.target.value)}
                 placeholder={localizeUi("ui.chat.chatsettingsdrawer.eGMakeEveryoneGoToSleepBeforeMidnight")}

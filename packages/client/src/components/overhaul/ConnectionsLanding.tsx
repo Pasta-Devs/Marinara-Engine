@@ -311,20 +311,21 @@ function DeviceCard({ onOpen }: { onOpen: (item: DeviceItem) => void }) {
           {shown.map((row) => (
             <tr key={row.item}>
               <td className="ov-table__name">
-                <div
-                  className="ov-conn-row ov-conn-row--device"
-                  role="button"
-                  tabIndex={0}
-                  onClick={row.open}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") row.open();
-                  }}
-                >
+                {/* The row is a plain click target for the mouse; its name is the button (QC p7-04: a row that was a
+                    button with Download inside it, axe nested-interactive). */}
+                <div className="ov-conn-row ov-conn-row--device" onClick={row.open}>
                   <ProviderIcon provider={row.item} size="sm" dim={row.tone !== "ok"} />
-                  <span className="ov-conn-row__name">
+                  <button
+                    type="button"
+                    className="ov-conn-row__name"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      row.open();
+                    }}
+                  >
                     <b>{row.name}</b>
                     {row.detail ? <span className="ov-conn__dim">{row.detail}</span> : null}
-                  </span>
+                  </button>
                   <span className="ov-conn-row__trail">
                     {row.jobs.map((job) => (
                       <span key={job} className="ov-conn__chip" title={job} data-conn-device-job>
@@ -642,17 +643,14 @@ export function ConnectionsLanding() {
     const ownAddress = (row as { modelBaseUrl?: string | null }).modelBaseUrl?.trim() || "";
     const ownPath = ownAddress ? ownAddressPath(ownAddress) : "";
     return (
+      // The row is a plain click target for the mouse; the Model's name is its button, beside the star and ⋯
+      // rather than around them (QC p7-04: axe nested-interactive, and VoiceOver read the row as one button).
       <div
         key={row.id}
         className="ov-conn-row"
-        role="button"
-        tabIndex={0}
         data-conn-model={row.id}
         onClick={() => openConnectionDetail(row.id)}
         onContextMenu={(event) => modelMenu.openFromEvent(event, row.name || row.model, modelActions(row))}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && event.target === event.currentTarget) openConnectionDetail(row.id);
-        }}
       >
         <button
           type="button"
@@ -672,7 +670,14 @@ export function ConnectionsLanding() {
         >
           <Star size={13} aria-hidden="true" />
         </button>
-        <span className="ov-conn-row__name">
+        <button
+          type="button"
+          className="ov-conn-row__name"
+          onClick={(event) => {
+            event.stopPropagation();
+            openConnectionDetail(row.id);
+          }}
+        >
           <b title={row.name || row.model}>{row.name || row.model}</b>
           {row.name && row.model && row.name !== row.model ? (
             <span className="ov-conn__dim">{row.model}</span>
@@ -691,7 +696,7 @@ export function ConnectionsLanding() {
               · {ownPath}
             </span>
           ) : null}
-        </span>
+        </button>
         <span className="ov-conn-row__trail">
           {tuned ? (
             <span className="ov-conn-tuned" title={t("connections.home.tunedHint")}>

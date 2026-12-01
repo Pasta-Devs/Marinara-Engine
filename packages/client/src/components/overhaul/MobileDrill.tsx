@@ -68,7 +68,7 @@ export function OvmDrill({
         >
           <ChevronLeft size={26} aria-hidden="true" />
         </button>
-        <span className="ovm-drill-page__title">{title}</span>
+        <h2 className="ovm-drill-page__title">{title}</h2>
         <span aria-hidden="true" />
       </div>
       <div className="ovm-drill-page__body">{children}</div>

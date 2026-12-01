@@ -112,7 +112,8 @@ export function SettingsSection({
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <div
+          {/* A heading, so a screen reader's heading list (VoiceOver rotor, NVDA "H") can jump between sections. */}
+          <h2
             className={cn(
               "inline-flex items-center gap-1 text-xs font-semibold",
               tone === "danger" ? "text-[var(--destructive)]" : "text-[var(--marinara-chat-chrome-panel-title)]",
@@ -120,7 +121,7 @@ export function SettingsSection({
           >
             {localize(title)}
             {help && <HelpTooltip text={localize(help)} />}
-          </div>
+          </h2>
           {localizedDescription && (
             <div className="mt-1 text-[0.625rem] leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]">
               {localizedDescription}
@@ -518,7 +519,7 @@ function LabelWithHelp({
   }
   if (cut < 0) {
     return (
-      <span className="whitespace-nowrap">
+      <span className="whitespace-nowrap" data-help-label-tail="">
         {wrap(text)}
         {help}
       </span>
@@ -527,7 +528,7 @@ function LabelWithHelp({
   return (
     <>
       {wrap(text.slice(0, cut + 1))}
-      <span className="whitespace-nowrap">
+      <span className="whitespace-nowrap" data-help-label-tail="">
         {wrap(text.slice(cut + 1))}
         {help}
       </span>
