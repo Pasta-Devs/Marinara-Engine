@@ -10460,6 +10460,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 activity.error = HTML_ARTIFACT_LIMIT_ERROR;
               if (
                 command.type === "html" ||
+                // A sound's place lets text to speech play it at that point of the reading (#10011).
+                command.type === "sound" ||
                 (command.type === "illustrate" && chatMeta.roleplayIllustrateInline === true)
               ) {
                 // Saved like a whisper's place, so edits keep the result next to the same text.
@@ -12533,9 +12535,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             }
 
             clientGoneAtDelivery = clientDisconnected;
+            // The turn goes on with the row as now saved, so the ready reply carries these extras, such as where its
+            // sound cues are, without reading the row again (#10011).
+            savedMsg = refreshedMsg ?? savedMsg;
             sendSseEvent(reply, {
               type: "message_saved",
-              data: heldForRewrite(refreshedMsg ?? savedMsg),
+              data: heldForRewrite(savedMsg),
             });
 
             if (chatMode === "game" && !input.impersonate) {
@@ -14370,9 +14375,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   } catch (error) {
                     if (agentSignal.aborted) return;
                     logger.error(error, "[roleplay/commands] Sound cue failed");
+                    // The message and name let a reading waiting for this sound go on without it (#10011).
                     sendSseEvent(reply, {
                       type: "roleplay_command_error",
-                      data: { error: error instanceof Error ? error.message : "Sound generation failed" },
+                      data: {
+                        error: error instanceof Error ? error.message : "Sound generation failed",
+                        messageId: request.messageId,
+                        name: command.description,
+                      },
                     });
                   }
                 })(),

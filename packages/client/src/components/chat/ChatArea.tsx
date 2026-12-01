@@ -1,4 +1,10 @@
 import { notifyRoleplayTTSParagraph, withRoleplayTTSParagraphs } from "../../lib/roleplay-vn-tts";
+import {
+  holdRoleplaySounds,
+  placeRoleplaySoundCues,
+  roleplaySoundCuePlaces,
+  roleplayTTSSoundCues,
+} from "../../lib/roleplay-tts-sounds";
 // ──────────────────────────────────────────────
 // Chat: Main chat area — mode-aware rendering
 // ──────────────────────────────────────────────
@@ -110,6 +116,7 @@ import {
   type ReplyCheckupLink,
 } from "@marinara-engine/shared";
 import { ttsService } from "../../lib/tts-service";
+import { audioManager } from "../../lib/game-audio";
 import { useTTSConfig } from "../../hooks/use-tts";
 import {
   findTTSCharacterIdBySpeakerName,
@@ -3707,12 +3714,18 @@ const LocalChatArea = memo(function LocalChatArea({
                   }
                 : null,
           });
-          return visualNovel ? withRoleplayTTSParagraphs(requests, text, cfg) : requests;
+          // A line a sound cue falls inside is cut there, so the sound plays at its place (#10011).
+          const lines = placeRoleplaySoundCues(
+            visualNovel ? withRoleplayTTSParagraphs(requests, text, cfg) : requests,
+            text,
+            roleplaySoundCuePlaces(text, message.extra),
+          ).lines;
+          return { requests: lines, text };
         };
         // A reply split at scene breaks (#7481) is read part by part, in order, as one sequence. Its parts are
         // prepared at once so playback doesn't wait one round trip per part.
         const parts = await Promise.all(
-          [...earlierMessages, lastMsg].map(async (message) => ({ message, requests: await requestsFor(message) })),
+          [...earlierMessages, lastMsg].map(async (message) => ({ message, ...(await requestsFor(message)) })),
         );
 
         const currentGeneration = ttsGenerationRef.current;
@@ -3741,6 +3754,20 @@ const LocalChatArea = memo(function LocalChatArea({
             onChunkStart: (_request, index) => {
               const chunk = chunks[index];
               if (chunk) notifyRoleplayTTSParagraph(targetChatId, chunk.messageId, chunk.requests, chunk.index);
+            },
+            soundCues: () => {
+              let firstIndex = 0;
+              return parts.flatMap(({ message, requests, text }) => {
+                const cues = roleplayTTSSoundCues({
+                  message,
+                  text,
+                  requests,
+                  firstIndex,
+                  play: (path) => audioManager.playSfx(path),
+                });
+                firstIndex += requests.length;
+                return cues;
+              });
             },
           },
         );
@@ -3780,6 +3807,11 @@ const LocalChatArea = memo(function LocalChatArea({
       )
         return Promise.resolve();
       const controller = userMessage ? new AbortController() : null;
+      // Auto-play reads this reply, so it holds the reply's sound cues to play each at its place (#10011).
+      const releaseSounds =
+        !userMessage && mode === "roleplay" && cfg?.enabled && cfg.autoplayRP
+          ? holdRoleplaySounds([...earlierMessages, message].map(({ id }) => id))
+          : null;
       const readingId = controller ? nextTTSAutoplayReadingId() : "";
       let finished = false;
       const finish = () => {
@@ -3807,6 +3839,7 @@ const LocalChatArea = memo(function LocalChatArea({
           await runTTSAutoplayMessage(message, chatId, generation, earlierMessages, controller?.signal);
         } finally {
           finish();
+          releaseSounds?.();
         }
       });
       ttsAutoplayTailRef.current = queued.catch((error) => console.warn("[TTS] Autoplay failed.", error));
