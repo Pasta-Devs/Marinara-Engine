@@ -14127,7 +14127,10 @@ input.ov-edhead__title:not(#ov-x) {
 .ov-split-pane__loading {
   position: absolute;
   inset: 0;
+  display: grid;
+  place-items: center;
   background: var(--background);
+  color: var(--ov-muted);
 }
 
 /* Drop targets while a tab is dragged: the outer quarter of each side splits the page. */
