@@ -33,12 +33,12 @@ const HEADER_CONTROLS = "button, a, input, textarea, select, label, [role='tab']
 const DRAG_THRESHOLD_PX = 4;
 const EDGES: ResizeEdge[] = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
 /** How far a panel has to be pulled before it tears off into a floating window, in rem: a deliberate pull. */
-const TEAR_OFF_REM = 7;
+const TEAR_OFF_REM = 8.5;
 /**
  * The rubber band before it tears (#10021): a pull of d shows R·d/(d+R), so it gives easily at first and resists
  * more the further it goes. R in rem.
  */
-const TEAR_OFF_GIVE_REM = 1.75;
+const TEAR_OFF_GIVE_REM = 1.5;
 /** Released before it tore, it springs back with a wobble this long. */
 const SPRING_BACK_MS = 450;
 /** Torn off, the new window pops in this long. */
