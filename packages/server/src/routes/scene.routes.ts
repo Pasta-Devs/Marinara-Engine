@@ -30,6 +30,7 @@ import type { ChatCompletionResult, ChatMessage } from "../services/llm/base-pro
 import {
   chatPresetVariablesFor,
   normalizeGroupChatMode,
+  matchChoiceValue,
   parseChoiceOptions,
   defaultGameRatingGuidelines,
   gameContentBoundariesBlock,
@@ -111,10 +112,10 @@ function areScenePresetChoicesValid(
       return (
         (isMulti || isRandom) &&
         new Set(selection).size === selection.length &&
-        selection.every((value) => values.has(value))
+        selection.every((value) => matchChoiceValue(value, values) !== undefined)
       );
     }
-    return !isMulti && values.has(selection);
+    return !isMulti && matchChoiceValue(selection, values) !== undefined;
   });
 }
 
