@@ -420,7 +420,10 @@ const closeScope = balanced(editor, "const handleClose = useCallback(", "local B
 assert.match(closeScope, /if \(mutationTokenRef\.current\) return;/u);
 assert.match(closeScope, /closeDetail\(\);/u);
 // The fifth argument keeps unsaved edits across a reload, as in the Character editor (user panel 3, PN2).
-assert.match(editor, /useEditorLeaveSave\(`personaDetailId:\$\{personaId\}`, dirty, handleSave, mutationBusy(?:\);|, \{)/u);
+assert.match(
+  editor,
+  /useEditorLeaveSave\(`personaDetailId:\$\{personaId\}`, dirty, handleSave, mutationBusy(?:\);|, \{)/u,
+);
 assert.doesNotMatch(
   balanced(saveScope, "(error) => {", "save failure"),
   /adoptAuthoritativePersona|commitBaseline|reconcileVersionedPersonaEditorSave/u,

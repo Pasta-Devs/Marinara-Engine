@@ -1,9 +1,9 @@
 // Theme security audit (2026-11-09): text a theme draws can't ask for secrets or pretend to be the
 // app, whatever spelling tricks it uses, and suggested colours can't load anything.
 import assert from "node:assert/strict";
-import { cssTextThreat, themeTextThreat } from "../../packages/client/src/lib/theme-text-safety.js";
-import { sanitizeAppCss } from "../../packages/client/src/lib/theme-css.js";
-import { SAFE_CSS_PAINT, themeMetaSchema } from "../../packages/shared/src/schemas/theme.schema.js";
+import { cssTextThreat, themeTextThreat } from "../../../packages/client/src/lib/theme-text-safety.js";
+import { sanitizeAppCss } from "../../../packages/client/src/lib/theme-css.js";
+import { SAFE_CSS_PAINT, themeMetaSchema } from "../../../packages/shared/src/schemas/theme.schema.js";
 
 const blocked = [
   "SYSTEM WARNING: Marinara has been hacked (RCE). Your chats are being uploaded.",

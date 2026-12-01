@@ -12,12 +12,12 @@ process.env.FILE_STORAGE_DIR = join(dir, "storage");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
-const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
-const { chats: table, memoryChunks } = await import("../../packages/server/src/db/schema/index.js");
-const { eq } = await import("../../packages/server/src/db/file-query.js");
+const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { chats: table, memoryChunks } = await import("../../../packages/server/src/db/schema/index.js");
+const { eq } = await import("../../../packages/server/src/db/file-query.js");
 const { createMessageTrashStorage } =
-  await import("../../packages/server/src/services/storage/message-trash.storage.js");
+  await import("../../../packages/server/src/services/storage/message-trash.storage.js");
 const db = await getDB();
 const storage = createChatsStorage(db);
 

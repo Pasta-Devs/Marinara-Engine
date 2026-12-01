@@ -11,14 +11,14 @@ process.env.DATA_DIR = dataDir;
 const bgDir = join(dataDir, "backgrounds");
 mkdirSync(bgDir, { recursive: true });
 
-const shared = await import("../../packages/shared/src/utils/location-backgrounds.js");
+const shared = await import("../../../packages/shared/src/utils/location-backgrounds.js");
 const {
   pinnedSceneBackground,
   pinnedBackgroundMetadataPatch,
   locationBackgroundPinsApply,
   matchLibraryBackgroundForLocation,
   findExistingSceneBackground,
-} = await import("../../packages/server/src/services/generation/location-background-pins.js");
+} = await import("../../../packages/server/src/services/generation/location-background-pins.js");
 
 const pins = [
   { id: "john", names: ["John's bedroom", "John's room"], background: "john.png" },

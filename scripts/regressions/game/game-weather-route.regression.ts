@@ -9,21 +9,21 @@
  */
 import assert from "node:assert/strict";
 
-import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
+import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import {
   WORLD_GENERATOR_VERSION,
   WORLD_STARTER_KITS,
   parseWorldKit,
   worldBriefSchema,
-} from "../../packages/shared/src/index.js";
-import { gameRoutes } from "../../packages/server/src/routes/game.routes.js";
-import { createChatsStorage } from "../../packages/server/src/services/storage/chats.storage.js";
+} from "../../../packages/shared/src/index.js";
+import { gameRoutes } from "../../../packages/server/src/routes/game.routes.js";
+import { createChatsStorage } from "../../../packages/server/src/services/storage/chats.storage.js";
 
 const parsed = parseWorldKit(WORLD_STARTER_KITS.find((each) => each.id === "high_fantasy")!);
 assert.ok(parsed.ok);
 const kit = parsed.kit;
 
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const db = await getDB();
 const chats = createChatsStorage(db);
 const app = Fastify();

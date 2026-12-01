@@ -1,13 +1,12 @@
 // The weather layer keeps one canvas and one worker while it shows, and steps itself down on a slow
 // device instead of taking the page with it (phone panel p8-01: WebKit died with snow over a Game scene).
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import {
   resolveWeatherRenderConfig,
   STOCK_WEATHER_LOOK,
   weatherCanvasScaleCap,
   weatherPopulation,
-} from "../../packages/client/src/lib/weather-renderer.js";
+} from "../../../packages/client/src/lib/weather-renderer.js";
 import {
   createWeatherJankMeter,
   degradeWeatherConfig,
@@ -17,7 +16,7 @@ import {
   WEATHER_HANG_MS,
   WEATHER_JANK_GRACE_MS,
   WEATHER_LONG_FRAMES_PER_WINDOW,
-} from "../../packages/client/src/lib/weather-safety.js";
+} from "../../../packages/client/src/lib/weather-safety.js";
 
 // ── Step-down levels ──
 const snow = resolveWeatherRenderConfig("heavy snow", "Day 1, 21:00");
@@ -98,7 +97,7 @@ const worker = {
   onmessage: null as ((event: { data: unknown }) => void) | null,
 };
 Object.assign(globalThis, { self: worker });
-await import("../../packages/client/src/workers/weather-effects.worker.js");
+await import("../../../packages/client/src/workers/weather-effects.worker.js");
 const send = (data: unknown) => worker.onmessage?.({ data });
 try {
   send({ type: "init", canvas, config: snow, showCelestial: false, width: 390, height: 844, scale: 1 });
@@ -125,17 +124,5 @@ try {
 } finally {
   send({ type: "visibility", hidden: true });
 }
-
-// ── Component: the canvas key no longer carries the weather, the clock or the look ──
-const component = readFileSync(
-  new URL("../../packages/client/src/components/chat/WeatherEffects.tsx", import.meta.url),
-  "utf8",
-);
-const key = component.match(/key=\{([^}]*)\}/)?.[1] ?? "";
-assert.ok(key, "the canvas has a key");
-for (const word of ["timeOfDay", "weather", "shelter", "lookVersion"])
-  assert.ok(!key.includes(word), `the canvas key leaves out ${word}`);
-assert.match(component, /\}, \[shouldRender, useWorker\]\);/, "the worker lives as long as the weather shows");
-assert.match(component, /type: "update"/, "changes go to the running worker");
 
 console.log("weather effects one canvas regression passed");

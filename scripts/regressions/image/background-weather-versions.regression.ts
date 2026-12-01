@@ -12,9 +12,9 @@ process.env.DATA_DIR = dataDir;
 const bgDir = join(dataDir, "backgrounds");
 mkdirSync(bgDir, { recursive: true });
 
-const shared = await import("../../packages/shared/src/utils/scene-weather.js");
+const shared = await import("../../../packages/shared/src/utils/scene-weather.js");
 const { paintedWeatherRenderConfig, resolveWeatherRenderConfig, shelterWeatherRenderConfig } =
-  await import("../../packages/client/src/lib/weather-renderer.js");
+  await import("../../../packages/client/src/lib/weather-renderer.js");
 const {
   planChatBackgroundWeather,
   planChatBackgroundVersion,
@@ -31,7 +31,7 @@ const {
   pictureDifference,
   renameChatBackgroundVersionsOf,
   removeChatBackgroundVersionsOf,
-} = await import("../../packages/server/src/services/game/game-asset-generation.js");
+} = await import("../../../packages/server/src/services/game/game-asset-generation.js");
 
 // ── Weather words ──
 assert.equal(shared.sceneWeatherCategory("Heavy thunderstorm"), "storm");
@@ -59,7 +59,7 @@ assert.equal(resolveWeatherRenderConfig("blizzard", "noon").category, "snow");
 assert.equal(resolveWeatherRenderConfig("cherry blossoms drifting", "noon").category, "blossom");
 
 // A painted aurora or unusual clear sky (meteor shower) is left still: nothing drawn over it.
-const { paintedSkyStill, stillPaintedSky } = await import("../../packages/client/src/lib/weather-renderer.js");
+const { paintedSkyStill, stillPaintedSky } = await import("../../../packages/client/src/lib/weather-renderer.js");
 assert.equal(paintedSkyStill(resolveWeatherRenderConfig("aurora borealis", "night")), true);
 assert.equal(paintedSkyStill(resolveWeatherRenderConfig("meteor shower", "night")), true);
 assert.equal(paintedSkyStill(resolveWeatherRenderConfig("heavy rain", "night")), false);
@@ -96,7 +96,7 @@ assert.equal(
 
 // ── The picture already shows the weather ──
 const { backgroundShowsWeather, backgroundFileName } =
-  await import("../../packages/client/src/hooks/use-scene-shelter.js");
+  await import("../../../packages/client/src/hooks/use-scene-shelter.js");
 assert.equal(backgroundFileName("/api/backgrounds/file/old%20inn--wx-rain.png"), "old inn--wx-rain.png");
 assert.equal(backgroundShowsWeather("inn--wx-rain.png", "light rain"), true);
 assert.equal(backgroundShowsWeather("inn--wx-rain.png", "snow"), false, "an outdated version doesn't count");
@@ -324,7 +324,7 @@ assert.equal(chatBackgroundWindowMaskPath("inn--wx-rain.png"), null, "no stencil
 // and alpha checks are skipped.
 let sharp: any = null;
 try {
-  sharp = createRequire(new URL("../../packages/server/package.json", import.meta.url))("sharp");
+  sharp = createRequire(new URL("../../../packages/server/package.json", import.meta.url))("sharp");
 } catch {
   console.warn("background weather versions: sharp is not installed; skipping the stencil painting checks");
 }
@@ -415,7 +415,7 @@ assert.equal(weatherNamedInPrompt("A sunny market square"), "");
 // ── Background writes belong to the newest reply ──
 {
   const { showBackgroundIfUnchanged, saveDecisionPicksIfNewest } =
-    await import("../../packages/server/src/services/generation/illustrator-background-reply-guard.js");
+    await import("../../../packages/server/src/services/generation/illustrator-background-reply-guard.js");
   // A chat whose metadata writes run one at a time, like the real queue.
   const fakeChat = (newest: { id: string; activeSwipeIndex: number }) => {
     let metadata: Record<string, unknown> = { background: "inn.png" };
@@ -529,7 +529,7 @@ assert.equal(chatBackgroundPlaceWords("IMG_2024.png"), "", "a name that is only 
 
 // A version that came back looking like its original is caught (Codex returned a clear day as "storm").
 {
-  const sharp = createRequire(new URL("../../packages/server/package.json", import.meta.url))("sharp");
+  const sharp = createRequire(new URL("../../../packages/server/package.json", import.meta.url))("sharp");
   const plain = await sharp({ create: { width: 32, height: 32, channels: 3, background: "#4a7ab0" } })
     .png()
     .toBuffer();

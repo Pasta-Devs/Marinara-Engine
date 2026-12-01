@@ -164,4 +164,18 @@ for (const suspendedBy of ["paused", "hidden"]) {
     }
   }
 }
+// From weather-effects-one-canvas (roleplay/): the component side of the one-canvas weather layer.
+{
+  // ── Component: the canvas key no longer carries the weather, the clock or the look ──
+  const component = readFileSync(
+    new URL("../../packages/client/src/components/chat/WeatherEffects.tsx", import.meta.url),
+    "utf8",
+  );
+  const key = component.match(/key=\{([^}]*)\}/)?.[1] ?? "";
+  assert.ok(key, "the canvas has a key");
+  for (const word of ["timeOfDay", "weather", "shelter", "lookVersion"])
+    assert.ok(!key.includes(word), `the canvas key leaves out ${word}`);
+  assert.match(component, /\}, \[shouldRender, useWorker\]\);/, "the worker lives as long as the weather shows");
+  assert.match(component, /type: "update"/, "changes go to the running worker");
+}
 console.log("weather-effects suspended repaint regression passed");

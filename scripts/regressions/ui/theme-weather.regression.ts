@@ -1,6 +1,6 @@
 // Theme weather tokens (Nov 2026): a theme restyles the in-chat weather, but only through checked values.
 import assert from "node:assert/strict";
-import { readThemeWeatherTokens, parseWeatherColor } from "../../packages/client/src/lib/theme-weather.js";
+import { readThemeWeatherTokens, parseWeatherColor } from "../../../packages/client/src/lib/theme-weather.js";
 import {
   createWeatherBolt,
   drawWeatherBolt,
@@ -13,7 +13,7 @@ import {
   weatherPopulation,
   WEATHER_CATEGORIES,
   type WeatherLook,
-} from "../../packages/client/src/lib/weather-renderer.js";
+} from "../../../packages/client/src/lib/weather-renderer.js";
 
 // A browser-like colour normaliser: canvas fillStyle turns valid colours into #rrggbb and ignores the rest.
 const named: Record<string, string> = { white: "#ffffff", hotpink: "#ff69b4" };

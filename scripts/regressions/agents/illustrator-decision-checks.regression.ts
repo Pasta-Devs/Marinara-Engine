@@ -10,7 +10,7 @@ const {
   ILLUSTRATOR_DECISION_WEATHER_STATEMENT,
   ILLUSTRATOR_DECISION_WEATHER_OPTIONS,
   ILLUSTRATOR_DECISION_TIME_STATEMENT,
-} = await import("../../packages/server/src/services/generation/illustrator-decision-checks.js");
+} = await import("../../../packages/server/src/services/generation/illustrator-decision-checks.js");
 
 const both = { automaticBackgrounds: true, weatherVersions: true };
 // Off by default, and each check needs its background feature on.
