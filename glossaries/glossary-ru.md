@@ -912,3 +912,7 @@ These are translation choices, not a new native-reader review.
 - Residual: glosses that differ from `ui/ru.json`, kept as the pack's wording: **Story location** (локация истории) against **Место истории:**, **Talk to GM** (говорить с GM) against **Говорить с ведущим**, the extractor against **Определитель говорящих Roleplay**, and **Built-in model (TTS)** without the UI's "(TTS)". The paragraph after the field table still opens with bold Russian **Скрытая память для модели** where English bolds **Private model memory**.
 
 These are translation choices, not a new native-reader review.
+
+## Floating panels (2026-12-01, #10041)
+
+- Coined on the Prof. Mari pattern: **Float Settings** (сделать панель Settings плавающей), likewise for Characters, Personas, Lorebooks and Presets; **Dock Settings back into the sidebar** (вернуть Settings в боковую панель). *Reduced motion* is **уменьшение анимации**, as in `appearance/appearance-settings.md` and `agents/avatars.md`, never уменьшение движения.
