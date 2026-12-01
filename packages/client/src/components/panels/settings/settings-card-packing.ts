@@ -54,10 +54,12 @@ export function useSettingsCardPacking(rootRef: RefObject<HTMLElement | null>, e
       packed.add(grid);
       const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
       const bottom = [0, 0];
-      // Every height first: reading after a write would force a layout per card.
+      // Every height first: reading after a write would force a layout per card. The layout height, not the drawn one:
+      // a window that grows out of its button or morphs out of a dock is scaled while it does, and its cards measured
+      // through that scale reserved a quarter of their rows and overlapped once it was full size (#10065).
       const cards = (Array.from(grid.children) as HTMLElement[]).map((child) => ({
         child,
-        height: child.getBoundingClientRect().height,
+        height: child.offsetHeight,
       }));
       for (const { child, height } of cards) {
         if (height === 0) continue;
