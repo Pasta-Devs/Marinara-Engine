@@ -2016,9 +2016,7 @@ export function HomeProfessorMariChat({
     transcriptFollowOutputRef.current = decision.following;
     // Scrolled up, or into the room a send reserved under her reply: the arrow shows only with newer lines below.
     const stack = transcriptStackRef.current;
-    setShowJumpToLatest(
-      !transcriptFollowOutputRef.current && (stack ? isNewestContentBelowFold(node, stack) : true),
-    );
+    setShowJumpToLatest(!transcriptFollowOutputRef.current && (stack ? isNewestContentBelowFold(node, stack) : true));
   }, []);
   const jumpToLatest = useCallback(() => {
     const node = scrollRef.current;

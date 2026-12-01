@@ -14,7 +14,13 @@ const line = (id: string, content: string, extra: { activeSwipeIndex?: number; s
 });
 
 // The newest page comes first, and each page runs oldest to newest.
-const cached = { pages: [[line("m3", "c"), line("m4", "d")], [line("m1", "a"), line("m2", "b")]], pageParams: [] };
+const cached = {
+  pages: [
+    [line("m3", "c"), line("m4", "d")],
+    [line("m1", "a"), line("m2", "b")],
+  ],
+  pageParams: [],
+};
 assert.equal(newestCachedMessage(cached)?.id, "m4");
 assert.equal(newestCachedMessage({ pages: [], pageParams: [] }), undefined);
 assert.equal(newestCachedMessage(undefined), undefined);
@@ -30,6 +36,14 @@ assert.equal(newestMessageSignature(null), "");
 const source = readFileSync(new URL("../../../packages/client/src/hooks/use-chats.ts", import.meta.url), "utf8");
 assert.match(source, /useRemoteTurnSync\(chatId, !!chatId && enabled\)/u, "the transcript hook runs the remote check");
 assert.match(source, /addEventListener\("visibilitychange"/u, "coming back to the app checks at once");
-assert.match(source, /setInterval\(\(\) => void check\(\), REMOTE_TURN_SYNC_INTERVAL_MS\)/u, "a visible chat checks on a timer");
-assert.match(source, /hasLocalGeneration\(useChatStore\.getState\(\), chatId\)\) return;/u, "a local stream is left alone");
+assert.match(
+  source,
+  /setInterval\(\(\) => void check\(\), REMOTE_TURN_SYNC_INTERVAL_MS\)/u,
+  "a visible chat checks on a timer",
+);
+assert.match(
+  source,
+  /hasLocalGeneration\(useChatStore\.getState\(\), chatId\)\) return;/u,
+  "a local stream is left alone",
+);
 console.log("An open chat picks up turns written on another device.");

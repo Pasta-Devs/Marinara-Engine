@@ -11,6 +11,9 @@ const source = readFileSync(
 const start = source.indexOf("const handleRegenerate = useCallback(");
 assert.ok(start > 0);
 const body = source.slice(start, start + 3000);
-assert.match(body, /if \(answer !== "generate"\) return focus\.stop\(\);\s*useUIStore\.getState\(\)\.setConfirmTouchRegenerate\(false\);/u);
+assert.match(
+  body,
+  /if \(answer !== "generate"\) return focus\.stop\(\);\s*useUIStore\.getState\(\)\.setConfirmTouchRegenerate\(false\);/u,
+);
 assert.doesNotMatch(body, /generateDontAskAgain/u, "one Generate button, since it asks only once");
 console.log("Touch Regenerate asks only the first time.");

@@ -643,7 +643,9 @@ function useRemoteTurnSync(chatId: string | null, enabled: boolean) {
       try {
         const [latest] = await api.get<Message[]>(`/chats/${chatId}/messages?limit=1`);
         if (cancelled) return;
-        const serverSignature = newestMessageSignature(latest ? preserveRecentMessageContentEdit(chatId, latest) : null);
+        const serverSignature = newestMessageSignature(
+          latest ? preserveRecentMessageContentEdit(chatId, latest) : null,
+        );
         const shownSignature = newestMessageSignature(
           newestCachedMessage(queryClient.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId))),
         );

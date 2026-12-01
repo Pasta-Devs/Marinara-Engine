@@ -37,7 +37,11 @@ import { normalizeSpriteDisplayModes } from "../../packages/client/src/component
   // A merged reply keeps "Narrator" after the chat switches to individual turns (QC panel 3 #9), and an
   // individual reply keeps its character after a switch back to merged.
   assert.equal(
-    isMergedNarratorReply({ ...reply, groupChatMode: "individual", extra: { mergedRosterCharacterIds: ["ana", "ben"] } }),
+    isMergedNarratorReply({
+      ...reply,
+      groupChatMode: "individual",
+      extra: { mergedRosterCharacterIds: ["ana", "ben"] },
+    }),
     true,
   );
   assert.equal(

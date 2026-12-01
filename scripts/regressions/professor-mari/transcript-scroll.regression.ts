@@ -377,9 +377,8 @@ assert.equal(
 // reserves the view's height under the question, so the scroll height counted empty room as "below". The arrow now
 // asks whether her newest line is out of view, and the follow reports both ways, so a raised arrow goes away.
 {
-  const { isNewestContentBelowFold } = await import(
-    "../../../packages/client/src/lib/professor-mari-transcript-scroll.js"
-  );
+  const { isNewestContentBelowFold } =
+    await import("../../../packages/client/src/lib/professor-mari-transcript-scroll.js");
   const box = (top: number, bottom: number) => ({ top, bottom, height: bottom - top });
   const line = (top: number, bottom: number) => ({ getBoundingClientRect: () => box(top, bottom), children: [] });
   const reply = line(120, 300); // her reply ends well inside the view
