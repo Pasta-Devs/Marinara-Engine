@@ -91,21 +91,25 @@ export function clampFloatRect(rect: FloatRect, view: FloatView, limits: FloatLi
   };
 }
 
-/** A side dock's width: the saved one (or the default), at least the minimum and at most half the screen. */
-/** A dock's widest: half the screen, minus the docks outside it on that side (#10004), so two docks leave the app room. */
-function maxDockWidth(view: FloatView, outside: number): number {
-  return Math.floor(Math.max(0, view.width - outside) / 2);
+/**
+ * A dock's widest: half of what the docks ranked before it leave (#10004), on either side (earlierDocksWidth).
+ * Prof. Mari, first, always keeps half the screen; a second dock gets half of the rest, so the app keeps room. By
+ * rank, not by "every other dock", so two docks never shrink each other back and forth.
+ */
+function maxDockWidth(view: FloatView, taken: number): number {
+  return Math.floor(Math.max(0, view.width - taken) / 2);
 }
 
+/** A side dock's width: the saved one (or the default), at least the minimum and at most maxDockWidth. */
 export function floatDockWidth(
   saved: number | null,
   view: FloatView,
   remPx: number,
   limits: FloatLimits,
-  outside = 0,
+  taken = 0,
 ): number {
   const width = saved ?? DOCK_DEFAULT_REM * remPx;
-  const max = maxDockWidth(view, outside);
+  const max = maxDockWidth(view, taken);
   return Math.round(clamp(width, Math.min(limits.minWidth, max), max));
 }
 
@@ -134,9 +138,9 @@ export function resizeFloatDock(
   dx: number,
   view: FloatView,
   limits: FloatLimits,
-  outside = 0,
+  taken = 0,
 ): number {
-  const max = maxDockWidth(view, outside);
+  const max = maxDockWidth(view, taken);
   return Math.round(clamp(side === "left" ? start + dx : start - dx, Math.min(limits.minWidth, max), max));
 }
 
@@ -235,4 +239,63 @@ export function floatDockOrder(docks: FloatDocks, id: string): number | undefine
   if (!dock) return undefined;
   const position = docksOnSide(docks, dock.side).findIndex((entry) => entry.id === id);
   return dock.side === "left" ? -10 + position : 10 - position;
+}
+
+const before = (a: string, b: string) =>
+  dockRank(a) < dockRank(b) || (dockRank(a) === dockRank(b) && a.localeCompare(b) < 0);
+
+/** The width of the docks ranked before window `id`, on both sides: what its dock may not take (maxDockWidth). */
+export function earlierDocksWidth(docks: FloatDocks, id: string): number {
+  return Object.entries(docks)
+    .filter(([other]) => other !== id && before(other, id))
+    .reduce((total, [, dock]) => total + dock.width, 0);
+}
+
+/** The room the other windows' docks take on each side: the space window `id` lives in is what is left. */
+export interface DockRoom {
+  left: number;
+  right: number;
+}
+
+export function otherDocksRoom(docks: FloatDocks, id: string): DockRoom {
+  const others = Object.fromEntries(Object.entries(docks).filter(([other]) => other !== id));
+  return floatDockInsets(others);
+}
+
+/** The view between the other windows' docks, never narrower than 1px. */
+function areaView(view: FloatView, room: DockRoom): FloatView {
+  return { ...view, width: Math.max(1, view.width - room.left - room.right) };
+}
+
+const shift = (rect: FloatRect, dx: number): FloatRect => ({ ...rect, left: rect.left + dx });
+
+/**
+ * The zone under the pointer, with the other windows' docks taken into account (#10004): the side zones start at
+ * their inner edge, not behind them at the screen edge.
+ */
+export function areaZoneAt(x: number, y: number, view: FloatView, room: DockRoom, allowTop = true): SnapZone | null {
+  return snapZoneAt(x - room.left, y, areaView(view, room), allowTop);
+}
+
+/** A free window stays out of the other windows' docks: it can no longer slide behind a docked Prof. Mari. */
+export function clampFloatRectIn(rect: FloatRect, view: FloatView, room: DockRoom, limits: FloatLimits): FloatRect {
+  return shift(clampFloatRect(shift(rect, -room.left), areaView(view, room), limits), room.left);
+}
+
+/** A free window's resize, kept out of the other windows' docks. */
+export function resizeFloatRectIn(
+  start: FloatRect,
+  edge: ResizeEdge,
+  dx: number,
+  dy: number,
+  view: FloatView,
+  room: DockRoom,
+  limits: FloatLimits,
+): FloatRect {
+  return shift(resizeFloatRect(shift(start, -room.left), edge, dx, dy, areaView(view, room), limits), room.left);
+}
+
+/** The top zone fills the space between the other windows' docks, below the top bar. */
+export function areaMaxRect(view: FloatView, room: DockRoom): FloatRect {
+  return shift(snapZoneRect("max", areaView(view, room), 0), room.left);
 }

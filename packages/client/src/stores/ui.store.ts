@@ -61,6 +61,7 @@ import {
   isSnapZone,
   normalizeFloatRect,
   type FloatDock,
+  type DockSide,
   type FloatDocks,
   type FloatRect,
   type SnapZone,
@@ -2203,12 +2204,21 @@ export function pickSyncedSettings(state: UIState) {
 export type SettingsPresentation = "sidebar" | "float";
 
 /** The floating Settings window needs a computer-sized screen, like Prof. Mari's (#10004). */
+/** The side the sidebar Settings was on, from its rectangle: the first float docks there. */
+function sidebarDockSide(rect: FloatRect): DockSide {
+  const width = typeof window === "undefined" ? 0 : window.innerWidth;
+  return width > 0 && rect.left + rect.width / 2 < width / 2 ? "left" : "right";
+}
+
 export const SETTINGS_FLOAT_MEDIA = "(min-width: 1024px)";
 
+/**
+ * Settings floats on a computer-wide screen that is not in the phone shell: there the right panel is a full-screen
+ * sheet, and Settings stays in it (the same decision AppShell makes, isMobileShellViewport).
+ */
 export function isSettingsFloatAvailable(): boolean {
-  return typeof window !== "undefined" && typeof window.matchMedia === "function"
-    ? window.matchMedia(SETTINGS_FLOAT_MEDIA).matches
-    : false;
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
+  return window.matchMedia(SETTINGS_FLOAT_MEDIA).matches && !isMobileShellViewport();
 }
 
 /** True when Settings opens as its floating window on this screen. */
@@ -2246,7 +2256,9 @@ export function pickPersistedUIState(state: UIState) {
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
     sidebarOpen: state.sidebarOpen,
     sidebarWidth: state.sidebarWidth,
-    rightPanelOpen: state.rightPanelOpen,
+    // A floating Settings never reopens as the sidebar: after a narrow-screen fallback it would come back docked.
+    rightPanelOpen:
+      state.rightPanelOpen && !(state.rightPanel === "settings" && state.settingsPresentation === "float"),
     rightPanelWidth: state.rightPanelWidth,
     rightPanel: state.rightPanel,
     sidebarSide: state.sidebarSide,
@@ -3100,8 +3112,14 @@ export const useUIStore = create<UIState>()(
               return {
                 settingsPresentation: "float",
                 settingsFloatOpen: true,
-                // The first float lifts off where the sidebar was; later ones open where it was left.
-                ...(rect && !s.settingsFloatRect && { settingsFloatRect: rect, settingsFloatZone: null }),
+                // The first float docks where the sidebar was, at its width, so nothing jumps; dragged out, it
+                // becomes a window of its own size (no free place saved yet). Later ones open where it was left.
+                ...(rect &&
+                  !s.settingsFloatRect &&
+                  !s.settingsFloatZone && {
+                    settingsFloatZone: sidebarDockSide(rect),
+                    settingsFloatDockWidth: Math.round(rect.width),
+                  }),
                 ...(fromSidebar && { rightPanelOpen: false, sidebarOpen: false }),
               };
             }

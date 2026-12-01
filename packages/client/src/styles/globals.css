@@ -1110,6 +1110,15 @@
     pointer-events: none;
     user-select: none;
   }
+  /* Held while it moves, it lifts a little, so the zone outline under it shows at its edges even when it is as big
+     as the zone. */
+  .mari-snap-float > .mari-snap-float__panel {
+    transform-origin: top center;
+    transition: scale 150ms ease-out;
+  }
+  .mari-snap-float[data-snap-float-moving] > .mari-snap-float__panel {
+    scale: 0.96;
+  }
   /* Docked at a side it is a sidebar: flush with the screen edge, square, one divider toward the app, and only its
      inner edge resizes it, along its whole height. */
   .mari-snap-float:is([data-snap-float="left"], [data-snap-float="right"]) > .mari-snap-float__panel {
@@ -1138,7 +1147,8 @@
       left 200ms ease-out,
       top 200ms ease-out,
       width 200ms ease-out,
-      height 200ms ease-out;
+      height 200ms ease-out,
+      scale 150ms ease-out;
   }
   /* Its resize handles sit on the panel's border in a frame over it; the panel clips its rounded corners. */
   .mari-snap-float > .mari-snap-float__frame {
@@ -1161,6 +1171,7 @@
     height: var(--mari-snap-zone-height, var(--mari-float-height, 0));
   }
   @media (prefers-reduced-motion: reduce) {
+    .mari-snap-float > .mari-snap-float__panel,
     .mari-snap-float[data-float-settling] > :is(.mari-snap-float__panel, .mari-snap-float__frame) {
       transition: none;
     }

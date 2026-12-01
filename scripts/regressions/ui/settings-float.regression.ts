@@ -40,13 +40,15 @@ assert.equal(ui().rightPanel, "settings");
 assert.equal(ui().settingsFloatOpen, false);
 assert.equal(selectSettingsShown(ui()), true, "Settings in the sidebar counts as shown");
 
-// Float lifts it out where the sidebar was, and frees the sidebar.
+// The first Float docks it where the sidebar was, at its width, and frees the sidebar. It has no free place yet, so
+// dragged out it becomes a window of its own size instead of a full-height strip.
 const sidebarRect = { left: 960, top: 0, width: 320, height: 800 };
 ui().setSettingsPresentation("float", sidebarRect);
 assert.equal(ui().settingsPresentation, "float");
 assert.equal(ui().settingsFloatOpen, true);
-assert.deepEqual(ui().settingsFloatRect, sidebarRect, "the first float starts at the sidebar's own rect");
-assert.equal(ui().settingsFloatZone, null);
+assert.equal(ui().settingsFloatZone, "right", "the sidebar was on the right");
+assert.equal(ui().settingsFloatDockWidth, 320);
+assert.equal(ui().settingsFloatRect, null);
 assert.equal(ui().rightPanelOpen, false, "Settings shows in one place: the sidebar closes");
 assert.equal(selectSettingsShown(ui()), true, "the float counts as shown");
 
@@ -62,6 +64,12 @@ assert.equal(ui().rightPanel, "characters", "another panel keeps the sidebar whi
 assert.equal(ui().rightPanelOpen, true);
 ui().openRightPanel("settings");
 assert.equal(ui().rightPanel, "characters", "opening Settings while it floats never puts it in the sidebar");
+// Closed while Characters holds the sidebar, it reopens as the window from any way in.
+ui().setSettingsFloatOpen(false);
+ui().openRightPanel("settings");
+assert.equal(ui().settingsFloatOpen, true, "openRightPanel reopens the float");
+assert.equal(ui().rightPanel, "characters");
+assert.equal(ui().rightPanelOpen, true, "Characters stays in the sidebar");
 
 // Later floats open where it was left, not at the sidebar again.
 ui().setSettingsFloatPlace({ left: 100, top: 80, width: 900, height: 600 }, "right");
@@ -116,5 +124,15 @@ for (const key of ["settingsPresentation", "settingsFloatRect", "settingsFloatZo
   assert.ok(!(key in synced), `${key} belongs to this screen and must not sync`);
 }
 assert.ok(!("settingsFloatOpen" in persisted), "whether the float is open is not saved");
+// A float that fell back to the sidebar on a narrow screen is not restored as the sidebar.
+ui().setSettingsPresentation("float");
+wide = false;
+ui().openRightPanel("settings");
+assert.equal(ui().rightPanelOpen, true);
+assert.equal(pickPersistedUIState(ui()).rightPanelOpen, false, "Settings comes back as the window, not docked");
+wide = true;
+ui().closeRightPanel();
+ui().openRightPanel("characters");
+assert.equal(pickPersistedUIState(ui()).rightPanelOpen, true, "other panels still reopen");
 
 console.log("settings-float regression passed");

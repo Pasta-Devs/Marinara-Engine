@@ -1,16 +1,21 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
 import type { ResizeEdge } from "../../lib/floating-window-layout";
 import {
-  clampFloatRect,
+  areaMaxRect,
+  areaZoneAt,
+  clampFloatRectIn,
   docksOnSide,
+  earlierDocksWidth,
   floatDockWidth,
+  otherDocksRoom,
   outsideDockWidth,
   resizeFloatDock,
-  resizeFloatRect,
+  resizeFloatRectIn,
   SNAP_EDGE_PX,
-  snapZoneAt,
   snapZoneRect,
   unsnapFloatRect,
+  type DockRoom,
+  type FloatDocks,
   type FloatLimits,
   type FloatRect,
   type FloatView,
@@ -88,9 +93,34 @@ export interface SnapFloatOptions {
   zoneTarget?: { preview: (zone: SnapZone) => FloatRect | null; drop: (zone: SnapZone) => boolean };
 }
 
-/** The width of the docks outside this window on a side, from the registry. */
-const outsideOf = (dockId: string, zone: SnapZone | null) =>
-  zone === "left" || zone === "right" ? outsideDockWidth(useUIStore.getState().floatDocks, dockId, zone) : 0;
+/** What the other windows' docks leave this one (#10004), from the registry. */
+interface DockContext {
+  /** The docks between it and the screen edge on its side: where its side dock starts. */
+  outside: number;
+  /** The docks ranked before it, on both sides: its dock gets at most half of what they leave. */
+  taken: number;
+  /** The other docks on each side: free, it stays between them, and their inner edges are its snap edges. */
+  room: DockRoom;
+}
+
+const dockContext = (docks: FloatDocks, dockId: string, zone: SnapZone | null): DockContext => ({
+  outside: zone === "left" || zone === "right" ? outsideDockWidth(docks, dockId, zone) : 0,
+  taken: earlierDocksWidth(docks, dockId),
+  room: otherDocksRoom(docks, dockId),
+});
+
+const readDockContext = (dockId: string, zone: SnapZone | null) =>
+  dockContext(useUIStore.getState().floatDocks, dockId, zone);
+
+/** The hosts of the windows docked further in on a side than this one: they sit against its width. */
+const followerHosts = (dockId: string, side: "left" | "right"): HTMLElement[] => {
+  const onSide = docksOnSide(useUIStore.getState().floatDocks, side);
+  const mine = onSide.findIndex((dock) => dock.id === dockId);
+  return onSide
+    .slice(mine + 1)
+    .map((dock) => document.querySelector<HTMLElement>(`[data-float-dock-id="${CSS.escape(dock.id)}"]`))
+    .filter((host): host is HTMLElement => host !== null);
+};
 
 /**
  * A floating window that moves, resizes and snaps like Prof. Mari's (#9818, shared by #10004). It is dragged by its
@@ -116,10 +146,13 @@ export function useSnapFloat({
   const previewRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
   const { zone } = place;
-  // The docks outside it on its side: a side dock starts where they end. Subscribed, so it follows them.
+  // The other windows' docks (DockContext). Subscribed as numbers, so it follows them and nothing else.
   const outside = useUIStore((s) =>
     zone === "left" || zone === "right" ? outsideDockWidth(s.floatDocks, dockId, zone) : 0,
   );
+  const taken = useUIStore((s) => earlierDocksWidth(s.floatDocks, dockId));
+  const roomLeft = useUIStore((s) => otherDocksRoom(s.floatDocks, dockId).left);
+  const roomRight = useUIStore((s) => otherDocksRoom(s.floatDocks, dockId).right);
 
   // A layout effect: a window resized while it was elsewhere must not paint one frame at the old size.
   useLayoutEffect(() => {
@@ -130,18 +163,21 @@ export function useSnapFloat({
     return () => window.removeEventListener("resize", onResize);
   }, [active]);
 
-  const drawnRect = (at: SnapFloatPlace, atView: FloatView, outsideWidth: number): FloatRect => {
+  const drawnRect = (at: SnapFloatPlace, atView: FloatView, docks: DockContext): FloatRect => {
     const remPx = floatRemPx();
+    if (at.zone === "max") return areaMaxRect(atView, docks.room);
     if (at.zone)
       return snapZoneRect(
         at.zone,
         atView,
-        floatDockWidth(at.dockWidth, atView, remPx, limits, outsideWidth),
-        outsideWidth,
+        floatDockWidth(at.dockWidth, atView, remPx, limits, docks.taken),
+        docks.outside,
       );
-    return at.rect ? clampFloatRect(at.rect, atView, limits) : startRect(atView, remPx);
+    // Free, it stays out of the other docks: never behind a docked Prof. Mari. Clamped when drawn, not saved, so it
+    // gets its place back when she leaves.
+    return clampFloatRectIn(at.rect ?? startRect(atView, remPx), atView, docks.room, limits);
   };
-  const drawn = drawnRect(place, view, outside);
+  const drawn = drawnRect(place, view, { outside, taken, room: { left: roomLeft, right: roomRight } });
   const drawnRef = useRef(drawn);
   drawnRef.current = drawn;
   const { left, top, width, height } = drawn;
@@ -158,6 +194,17 @@ export function useSnapFloat({
     useUIStore.getState().setFloatDock(dockId, { side: dockSide, width });
     return () => useUIStore.getState().setFloatDock(dockId, null);
   }, [dockId, dockSide, width]);
+
+  // Marks its host, so a dock further out can carry it along while it is resized (followerHosts).
+  useLayoutEffect(() => {
+    const host = hostRef.current;
+    if (!active || !host) return;
+    host.dataset.floatDockId = dockId;
+    return () => {
+      delete host.dataset.floatDockId;
+      host.style.removeProperty("translate");
+    };
+  }, [active, dockId, hostRef]);
 
   // One gesture at a time: a second press (another finger, a pen) while one runs is ignored.
   const gestureRef = useRef(false);
@@ -183,9 +230,20 @@ export function useSnapFloat({
   ) => {
     const handle = event.currentTarget;
     const pointerId = event.pointerId;
-    gestureRef.current = true;
+    // First: capture throws for a pointer that is already gone, and the window must not stay locked in a gesture.
     handle.setPointerCapture(pointerId);
+    gestureRef.current = true;
     let last: FloatRect | null = null;
+    const stop = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+      handle.removeEventListener("lostpointercapture", end);
+      gestureRef.current = false;
+      abortRef.current = null;
+      if (hostRef.current) delete hostRef.current.dataset.snapFloatMoving;
+      setDragging(false);
+    };
     const move = (next: globalThis.PointerEvent) => {
       if (next.pointerId !== pointerId) return;
       const rect = onMove(next);
@@ -196,21 +254,15 @@ export function useSnapFloat({
     };
     const end = (up: Event) => {
       if (up instanceof globalThis.PointerEvent && up.pointerId !== pointerId) return;
-      handle.removeEventListener("pointermove", move);
-      handle.removeEventListener("pointerup", end);
-      handle.removeEventListener("pointercancel", end);
-      handle.removeEventListener("lostpointercapture", end);
-      gestureRef.current = false;
-      abortRef.current = null;
       // Moves are coalesced per frame, so the release point can be past the last move: take it into account.
       const final = up.type === "pointerup" && last ? (onMove(up as globalThis.PointerEvent) ?? last) : null;
-      setDragging(false);
+      stop();
       if (final) onEnd(final);
       else onCancel?.();
       // Draw what the store now says. A drop into the zone it was already in changes nothing the layout effect
       // watches, so without this it would stay where the drag left it. It glides there.
       const now = readPlace();
-      const settled = drawnRect(now, readFloatView(), outsideOf(dockId, now.zone));
+      const settled = drawnRect(now, readFloatView(), readDockContext(dockId, now.zone));
       const host = hostRef.current;
       if (host) {
         host.dataset.floatSettling = "true";
@@ -225,14 +277,10 @@ export function useSnapFloat({
     handle.addEventListener("pointercancel", end);
     // Capture can be lost without a pointerup (the window loses focus mid-drag): end the gesture there too.
     handle.addEventListener("lostpointercapture", end);
+    // The window went away mid-gesture: it ends as cancelled, so nothing it changed for the gesture stays behind.
     abortRef.current = () => {
-      handle.removeEventListener("pointermove", move);
-      handle.removeEventListener("pointerup", end);
-      handle.removeEventListener("pointercancel", end);
-      handle.removeEventListener("lostpointercapture", end);
-      gestureRef.current = false;
-      abortRef.current = null;
-      setDragging(false);
+      stop();
+      onCancel?.();
     };
   };
 
@@ -249,6 +297,8 @@ export function useSnapFloat({
     const view = readFloatView();
     const remPx = floatRemPx();
     const at = readPlace();
+    // Other windows do not dock or leave while this one moves; only its own dock changes, and it is not counted.
+    const { room, taken: takenAtStart } = readDockContext(dockId, null);
     const startX = event.clientX;
     const startY = event.clientY;
     const panel = tearOff?.panelRef.current ?? null;
@@ -262,9 +312,10 @@ export function useSnapFloat({
     // A snapped (or torn-off) window leaves its place at its free size, still under the pointer.
     const origin =
       at.zone || tearing
-        ? clampFloatRect(
+        ? clampFloatRectIn(
             unsnapFloatRect(at.rect ?? startRect(view, remPx), start, { x: startX, y: startY }),
             view,
+            room,
             limits,
           )
         : start;
@@ -295,21 +346,28 @@ export function useSnapFloat({
           tearOff?.onTear(origin);
         }
         if (!moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return null;
-        if (!moved && fromDock) useUIStore.getState().setFloatDock(dockId, null);
+        if (!moved) {
+          if (fromDock) useUIStore.getState().setFloatDock(dockId, null);
+          // Held, it lifts a little (CSS), so the zone outline under it shows at its edges.
+          if (hostRef.current) hostRef.current.dataset.snapFloatMoving = "";
+        }
         moved = true;
         if (move.clientY > SNAP_EDGE_PX) topArmed = true;
-        target = snapZoneAt(move.clientX, move.clientY, view, topArmed);
-        const next = clampFloatRect({ ...origin, left: origin.left + dx, top: origin.top + dy }, view, limits);
+        // The other docks' inner edges are its snap edges, and it never slides behind them.
+        target = areaZoneAt(move.clientX, move.clientY, view, room, topArmed);
+        const next = clampFloatRectIn({ ...origin, left: origin.left + dx, top: origin.top + dy }, view, room, limits);
         // Outside a zone the hidden outline rides along with it, so the next zone grows out of its window.
-        const zoneRect = target
-          ? (zoneTarget?.preview(target) ??
-            snapZoneRect(
-              target,
-              view,
-              floatDockWidth(at.dockWidth, view, remPx, limits, outsideOf(dockId, target)),
-              outsideOf(dockId, target),
-            ))
-          : next;
+        const zoneRect = !target
+          ? next
+          : (zoneTarget?.preview(target) ??
+            (target === "max"
+              ? areaMaxRect(view, room)
+              : snapZoneRect(
+                  target,
+                  view,
+                  floatDockWidth(at.dockWidth, view, remPx, limits, takenAtStart),
+                  outsideDockWidth(useUIStore.getState().floatDocks, dockId, target),
+                )));
         writeFloatZonePreview(previewRef.current, zoneRect, target !== null);
         return next;
       },
@@ -321,10 +379,17 @@ export function useSnapFloat({
         else setPlace(last, null);
         // Back into a side dock (the same one too, which changes nothing the publishing effect watches): the app
         // makes room again.
+        // The screen may have changed size since the press: the dock is sized for the one it lands on.
         if ((target === "left" || target === "right") && activeRef.current) {
           useUIStore.getState().setFloatDock(dockId, {
             side: target,
-            width: floatDockWidth(at.dockWidth, view, remPx, limits, outsideOf(dockId, target)),
+            width: floatDockWidth(
+              at.dockWidth,
+              readFloatView(),
+              floatRemPx(),
+              limits,
+              readDockContext(dockId, target).taken,
+            ),
           });
         }
       },
@@ -334,7 +399,13 @@ export function useSnapFloat({
         if (moved && fromDock && activeRef.current && (now.zone === "left" || now.zone === "right")) {
           useUIStore.getState().setFloatDock(dockId, {
             side: now.zone,
-            width: floatDockWidth(now.dockWidth, view, remPx, limits, outsideOf(dockId, now.zone)),
+            width: floatDockWidth(
+              now.dockWidth,
+              readFloatView(),
+              floatRemPx(),
+              limits,
+              readDockContext(dockId, now.zone).taken,
+            ),
           });
         }
       },
@@ -353,29 +424,44 @@ export function useSnapFloat({
     // Docked, only its inner edge resizes it, and the app's room for it follows without its slide.
     if (side === "left" || side === "right") {
       const space = floatDockSpace(dockId);
-      const outsideWidth = outsideOf(dockId, side);
-      // A dock further in (Settings beside Mari) sits against this one's width: it follows live, not on release.
-      const onSide = docksOnSide(useUIStore.getState().floatDocks, side);
-      const followers = onSide.findIndex((dock) => dock.id === dockId) < onSide.length - 1;
+      // A dock further in (Settings beside Mari) sits against this one's width. It is carried along by a translate
+      // of its own, not through the store: a store write per move re-rendered the app shell (#10004, ~5 fps).
+      const followers = followerHosts(dockId, side);
+      const carry = (by: number) => {
+        for (const host of followers) host.style.setProperty("translate", `${side === "left" ? by : -by}px 0`);
+      };
+      const release = () => {
+        for (const host of followers) host.style.removeProperty("translate");
+      };
       if (space) space.style.transition = "none";
       track(
         event,
         (move) => {
-          const width = resizeFloatDock(start.width, side, move.clientX - startX, view, limits, outsideWidth);
+          // Read per move: the registry is what the docks are now, not at the press.
+          const docks = readDockContext(dockId, side);
+          const width = resizeFloatDock(start.width, side, move.clientX - startX, view, limits, docks.taken);
           if (space) space.style.width = `${width}px`;
-          if (followers) useUIStore.getState().setFloatDock(dockId, { side, width });
-          return snapZoneRect(side, view, width, outsideWidth);
+          carry(width - start.width);
+          return snapZoneRect(side, view, width, docks.outside);
         },
         (last) => {
-          // The width stays as drawn: the next render writes the same value. Only the slide comes back.
+          // The width stays as drawn: the next render writes the same value. Only the slide comes back. The
+          // followers redraw against the new width before the next frame, which is when they let go of the carry.
           setDockWidth(last.width);
+          requestAnimationFrame(release);
           window.setTimeout(() => space?.style.removeProperty("transition"), SETTLE_MS);
         },
         () => {
           // Cancelled: the room goes back to the saved width (React would not rewrite an unchanged value).
-          const saved = floatDockWidth(readPlace().dockWidth, view, floatRemPx(), limits, outsideWidth);
-          if (followers) useUIStore.getState().setFloatDock(dockId, { side, width: saved });
+          release();
           if (!space) return;
+          const saved = floatDockWidth(
+            readPlace().dockWidth,
+            readFloatView(),
+            floatRemPx(),
+            limits,
+            readDockContext(dockId, side).taken,
+          );
           space.style.width = `${saved}px`;
           space.style.removeProperty("transition");
         },
@@ -383,9 +469,10 @@ export function useSnapFloat({
       return;
     }
     // Resizing a snapped window unsnaps it at the zone's rectangle.
+    const { room } = readDockContext(dockId, null);
     track(
       event,
-      (move) => resizeFloatRect(start, edge, move.clientX - startX, move.clientY - startY, view, limits),
+      (move) => resizeFloatRectIn(start, edge, move.clientX - startX, move.clientY - startY, view, room, limits),
       (last) => setPlace(last, null),
     );
   };

@@ -6,12 +6,16 @@
 // snap float, use-snap-float). The Float button in the sidebar's header lifts it out; Dock back returns it. Settings
 // renders in one place at a time, so the sidebar leaves it out while it floats (RightPanel).
 // ──────────────────────────────────────────────
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PictureInPicture2, Settings, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { useMatchMedia } from "../../hooks/use-match-media";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
-import { SETTINGS_FLOAT_MEDIA, useUIStore } from "../../stores/ui.store";
+import {
+  isSettingsFloatAvailable,
+  MOBILE_SHELL_MEDIA_QUERY,
+  SETTINGS_FLOAT_MEDIA,
+  useUIStore,
+} from "../../stores/ui.store";
 import { FLOATING_WINDOW_Z_BASE } from "../../stores/floating-window.store";
 import { PersonalExtensionContributionSlot } from "../extensions/PersonalExtensionContributionSlot";
 import { FloatZonePreview } from "../ui/FloatZonePreview";
@@ -50,10 +54,31 @@ export function readSidebarSettingsRect(): FloatRect | null {
   return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
 }
 
+/**
+ * Whether Settings can float on this screen, as the store decides it (isSettingsFloatAvailable): a computer-wide
+ * screen that is not in the phone shell. Follows the same changes AppShell's shell switch does.
+ */
+export function useSettingsFloatAvailable(): boolean {
+  const panelWidth = useUIStore((s) => s.rightPanelWidth || s.sidebarWidth);
+  const [available, setAvailable] = useState(isSettingsFloatAvailable);
+  useEffect(() => {
+    const queries = [SETTINGS_FLOAT_MEDIA, MOBILE_SHELL_MEDIA_QUERY].map((query) => window.matchMedia(query));
+    const update = () => setAvailable(isSettingsFloatAvailable());
+    update();
+    for (const query of queries) query.addEventListener("change", update);
+    window.addEventListener("resize", update);
+    return () => {
+      for (const query of queries) query.removeEventListener("change", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [panelWidth]);
+  return available;
+}
+
 export function SettingsFloatHost() {
   const { t: localizeUi } = useUiTranslation();
   const localize = useLocalizedUiText();
-  const desktop = useMatchMedia(SETTINGS_FLOAT_MEDIA);
+  const desktop = useSettingsFloatAvailable();
   const presentation = useUIStore((s) => s.settingsPresentation);
   const open = useUIStore((s) => s.settingsFloatOpen);
   const rect = useUIStore((s) => s.settingsFloatRect);

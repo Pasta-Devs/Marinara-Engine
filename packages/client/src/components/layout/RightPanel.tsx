@@ -15,9 +15,8 @@ import {
   Puzzle,
   PictureInPicture2,
 } from "lucide-react";
-import { SETTINGS_FLOAT_MEDIA, useUIStore } from "../../stores/ui.store";
-import { useMatchMedia } from "../../hooks/use-match-media";
-import { readSidebarSettingsRect } from "./SettingsFloatHost";
+import { useUIStore } from "../../stores/ui.store";
+import { readSidebarSettingsRect, useSettingsFloatAvailable } from "./SettingsFloatHost";
 import { cn } from "../../lib/utils";
 import { usePersonalExtensionContributions } from "../../lib/personal-extension-contributions";
 import { PersonalExtensionContributionIcon } from "../extensions/PersonalExtensionContributionIcon";
@@ -28,6 +27,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
 import { SettingsSlot } from "./SettingsHome";
+import { PanelFallback } from "./panel-fallback";
 import type { PersonalExtensionContributionSurface } from "@marinara-engine/shared";
 
 // Panels load through right-panel-panels so the top bar can preload them on hover.
@@ -95,15 +95,6 @@ const PANEL_CONTRIBUTION_SURFACES: Partial<Record<string, Exclude<PersonalExtens
   settings: "settings",
 };
 
-function PanelFallback() {
-  const { t: localizeUi } = useUiTranslation();
-  return (
-    <div className="mari-chrome-text-muted flex h-full items-center justify-center text-sm">
-      {localizeUi("ui.characters.characterlibraryview.loading")}
-    </div>
-  );
-}
-
 export function RightPanel() {
   const { t: localizeUi } = useUiTranslation();
   const localize = useLocalizedUiText();
@@ -112,7 +103,7 @@ export function RightPanel() {
   const [mountedPanels] = useState(() => new Set<string>());
   const close = useUIStore((s) => s.closeRightPanel);
   // #10004: on a computer Settings can float instead; while it does, it renders there and not here.
-  const floatAvailable = useMatchMedia(SETTINGS_FLOAT_MEDIA);
+  const floatAvailable = useSettingsFloatAvailable();
   const settingsFloating = useUIStore((s) => s.settingsPresentation === "float") && floatAvailable;
   const sectionRef = useRef<HTMLElement>(null);
   const { onKeyDown } = usePanelKeyboardFocus({
