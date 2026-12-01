@@ -264,7 +264,10 @@ export function EditorRail({
       {crumbs}
       <div className={cn("ov-rail__portrait", !avatarUrl && "is-empty")}>
         {avatarUrl ? (
-          <img src={avatarUrl} alt="" style={avatarStyle} />
+          // The frame clips the picture to its crop; on a narrow page it is the small square beside the name.
+          <div className="ov-rail__portrait-frame">
+            <img src={avatarUrl} alt="" style={avatarStyle} />
+          </div>
         ) : (
           <button type="button" className="ov-rail__portrait-empty" onClick={onReplaceAvatar}>
             <PlaceholderIcon size={36} aria-hidden="true" />

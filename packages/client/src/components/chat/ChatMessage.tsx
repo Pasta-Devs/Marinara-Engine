@@ -5040,7 +5040,11 @@ export const ChatMessage = memo(function ChatMessage({
               >
                 {/* Phones (Mini profile pictures): first in the DOM, so it leads a character's
                     name and, through flex-row-reverse, trails yours. */}
-                {!isMergedGroup && (
+                {isMergedGroup ? (
+                  // One narrator speaks for the whole group: its own steady initial rather than no picture at
+                  // all (a member's face here would change from message to message; Nov 30 panel p5-22).
+                  <MiniAvatar url={null} name={localizeUi("ui.chat.chatmessage.narrator")} isUser={false} />
+                ) : (
                   <MiniAvatar
                     url={displayAvatarUrl}
                     name={displayName}

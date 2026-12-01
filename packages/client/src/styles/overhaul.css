@@ -732,6 +732,15 @@
   border-radius: 0.875rem;
   background: linear-gradient(160deg, color-mix(in srgb, var(--ov-accent) 18%, var(--secondary)), var(--secondary));
 }
+.ov-rail__portrait-frame {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
 .ov-rail__portrait img {
   width: 100%;
   height: 100%;
@@ -19979,7 +19988,8 @@ button.ov-conn-card__name:hover b {
     border-radius: 0;
     background: none;
   }
-  :root[data-overhaul] .ov-ed > .ov-rail > .ov-rail__portrait > :is(img, .ov-rail__portrait-empty) {
+  :root[data-overhaul] .ov-ed > .ov-rail > .ov-rail__portrait > :is(.ov-rail__portrait-frame, .ov-rail__portrait-empty) {
+    position: relative;
     width: 100%;
     height: auto;
     aspect-ratio: 1;
