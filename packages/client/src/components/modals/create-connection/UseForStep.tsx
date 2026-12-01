@@ -301,11 +301,14 @@ export function UseForStep({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-3 py-4">
-        <p className="text-sm text-[var(--muted-foreground)]">
-          {catalog.data?.models?.length
-            ? t("connections.add.foundCount", { name: accountName, count: catalog.data.models.length })
-            : t("connections.add.foundIn", { name: accountName })}
-        </p>
+        {/* No "Found in" when the server did not answer: the heading and the line below say so. */}
+        {!catalog.isError && (
+          <p className="text-sm text-[var(--muted-foreground)]">
+            {catalog.data?.models?.length
+              ? t("connections.add.foundCount", { name: accountName, count: catalog.data.models.length })
+              : t("connections.add.foundIn", { name: accountName })}
+          </p>
+        )}
         {catalog.isError && (
           <p role="alert" className="flex flex-wrap items-center gap-2 text-sm text-[var(--destructive)]">
             {t("connections.modelPicker.loadFailed")}
@@ -350,8 +353,8 @@ export function UseForStep({
                       value={typed[use.job] ?? ""}
                       onChange={(event) => setTyped({ ...typed, [use.job]: event.target.value })}
                       disabled={busy}
-                      aria-label={t("connections.move.manualLabel")}
-                      placeholder={t("connections.move.manualLabel")}
+                      aria-label={t("connections.add.modelIdLabel")}
+                      placeholder={t("connections.add.modelIdLabel")}
                       className="h-9 w-full rounded-lg border border-[var(--border)] bg-transparent px-2.5 text-base sm:text-sm"
                     />
                   )}

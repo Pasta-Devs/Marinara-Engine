@@ -69,6 +69,7 @@ import { useFolderChooser } from "../connections/ConnectionFolderGroup";
 import { MoveConnectionDialog } from "../connections/MoveConnectionDialog";
 import { useKitMenu, type KitAction } from "./LibraryKit";
 import { ACCOUNT_PREFIX } from "./LibraryViewers";
+import { formatCompactTokenCount } from "../../lib/professor-mari-context-budget";
 
 type KindFilter = "all" | "chat" | "image" | "video" | "voice";
 
@@ -81,9 +82,7 @@ function rowKind(row: ConnectionRowData): Exclude<KindFilter, "all"> {
 
 function fmtContext(tokens: number | undefined) {
   if (!tokens) return null;
-  if (tokens >= 1_000_000) return `${+(tokens / 1_000_000).toFixed(1)}M`;
-  if (tokens >= 1000) return `${Math.round(tokens / 1000)}k`;
-  return String(tokens);
+  return formatCompactTokenCount(tokens);
 }
 
 /** The path of a Model's own address, as the table shows it ("/proxy/openai"). */

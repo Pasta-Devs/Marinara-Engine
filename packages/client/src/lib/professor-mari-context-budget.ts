@@ -72,14 +72,24 @@ export function resolveChatContextBudget(
   return resolveProfessorMariContextBudget(messages, connection?.maxContext);
 }
 
+/**
+ * A token count or context size, short: the one format for context sizes everywhere (QC panel 2, p4-12, had 32,768
+ * as "33K", "32.8k" and "33k"). Binary sizes read the way local servers name them (32,768 is "32K", 1,048,576 is
+ * "1M"); round decimal sizes stay decimal (128,000 is "128K"); other counts are rounded thousands ("1.2K").
+ */
 export function formatCompactTokenCount(value: number): string {
+  // A round decimal size (128,000) stays decimal; only a size that is not one reads in binary units.
+  if (value % 1_000 !== 0) {
+    if (value >= 1_048_576 && value % 1_048_576 === 0) return `${value / 1_048_576}M`;
+    if (value >= 1_024 && value < 1_048_576 && value % 1_024 === 0) return `${value / 1_024}K`;
+  }
   if (value >= 1_000_000) {
     const millions = value / 1_000_000;
-    return `${millions >= 100 || Number.isInteger(millions) ? millions.toFixed(0) : millions.toFixed(1)}m`;
+    return `${millions >= 100 || Number.isInteger(millions) ? millions.toFixed(0) : millions.toFixed(1)}M`;
   }
   if (value >= 1_000) {
     const thousands = value / 1_000;
-    return `${thousands >= 100 || Number.isInteger(thousands) ? thousands.toFixed(0) : thousands.toFixed(1)}k`;
+    return `${thousands >= 100 || Number.isInteger(thousands) ? thousands.toFixed(0) : thousands.toFixed(1)}K`;
   }
   return String(value);
 }
