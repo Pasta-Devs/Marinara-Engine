@@ -41,8 +41,8 @@ false for those answers — say which.
 
 ## Workflow
 
-1. **Read both halves, then the lore.** `character.get` for the card's own five fields (what a
-   character question can reach) and its `lorebooks` — the books linked to the card plus the one it
+1. **Read both halves, then the lore.** `character.get` for the card's own five fields and its Convo tab
+   About me (`aboutMe`) and behavior (what a character question can reach) and its `lorebooks` — the books linked to the card plus the one it
    owns, each marked `attached: "linked"` or `"owned"` — then `character.onboarding.get` for
    `onboarding`, `errors`, `warnings` and `samplePersona`. If `onboarding` is `null`, `note` says
    whether the card has none or carries a block the editor cannot read (a full replacement fixes the
@@ -63,7 +63,7 @@ false for those answers — say which.
 4. **Check the two lists against their own readers before you write:**
    - a persona question is asked only while a template field reads its `{{name}}` (or another
      question's option value does), and a character question only while one of the card's own five
-     fields reads it; anything unread is skipped with a warning;
+     fields, its About me or its behavior reads it; anything unread is skipped with a warning;
    - every `{{variableName}}` in a template field must match a persona question exactly
      (case-sensitive). The validator only checks the template side, so the card side is yours: a
      `{{name}}` in a card field with no character question is not reported;
@@ -183,6 +183,6 @@ Warnings do not block the save, but they mean a question does nothing:
 
 - `Question "X" isn't used in any of the five template fields, so players won't be asked it.` → put
   `{{X}}` in a template field.
-- `Character question "X" isn't used in the card's description, personality, backstory, appearance
-or scenario, so it is skipped.` → `character.update` the card field to read `{{X}}`, then send the
+- `Character question "X" isn't used in the card's description, personality, backstory, appearance,
+scenario, About me or behavior, so it is skipped.` → `character.update` the card field to read `{{X}}`, then send the
   block again.

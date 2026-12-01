@@ -142,10 +142,17 @@ export function ConvoProfileFields({
   const insertVariable = (field: "aboutMe" | "behavior", name: string) => {
     const token = "{{" + name + "}}";
     const el = field === "aboutMe" ? aboutMeRef.current : behaviorRef.current;
-    const current = field === "aboutMe" ? aboutMe : behaviorInstruction;
+    const raw = field === "aboutMe" ? aboutMe : behaviorInstruction;
+    // Text boxes report positions with plain line breaks: count in that form, then map back so CRLF stays.
+    const current = raw.replace(/\r\n/g, "\n");
+    const toRaw = (position: number) => {
+      let index = 0;
+      for (let seen = 0; seen < position && index < raw.length; seen++) index += raw.startsWith("\r\n", index) ? 2 : 1;
+      return index;
+    };
     const start = el?.selectionStart ?? current.length;
     const end = el?.selectionEnd ?? current.length;
-    const next = current.slice(0, start) + token + current.slice(end);
+    const next = raw.slice(0, toRaw(start)) + token + raw.slice(toRaw(end));
     if (field === "aboutMe") changeAboutMe(next);
     else onBehaviorChange({ instruction: next, insertionStrategy: behaviorStrategy });
     requestAnimationFrame(() => {

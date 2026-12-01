@@ -8,6 +8,7 @@ import {
   readConvoBehaviorInstruction,
   validateOnboarding,
 } from "../../../packages/shared/src/utils/onboarding.js";
+import { resolveMacros } from "../../../packages/shared/src/utils/macro-engine.js";
 
 const question = (variableName: string) => ({
   id: variableName,
@@ -52,5 +53,19 @@ assert.ok(!unused.includes("bond") && !unused.includes("nickname"), "Convo tab u
 assert.equal(readConvoBehaviorInstruction(undefined), undefined);
 assert.equal(readConvoBehaviorInstruction("text"), undefined, "a non-object behavior is not read");
 assert.equal(readConvoBehaviorInstruction({ instruction: 3 }), undefined);
+
+// The "macro" behavior strategy places the raw instruction through {{convo_behavior}};
+// the saved answer must still resolve there (the other strategies resolve in buildConversationProfileBlocks).
+assert.equal(
+  resolveMacros("{{convo_behavior}}", {
+    user: "Ylli",
+    char: "Raven",
+    characters: ["Raven"],
+    localVariables: { nickname: "Captain" },
+    convoFields: { convoBehavior: "Call them {{nickname}}." },
+  }),
+  "Call them Captain.",
+  "a saved answer resolves inside {{convo_behavior}}",
+);
 
 console.log("onboarding-convo-fields: all assertions passed");
