@@ -1019,9 +1019,17 @@
     border-bottom-right-radius: inherit;
   }
 
-  /* #9818, #10004: the app's room for a window docked at a side (Prof. Mari); it slides like the sidebar. */
+  /* #9818, #10004: the app's room for a window docked at a side (Prof. Mari); it slides like the sidebar, with the
+     sidebar's timing (#10080). A new room starts at 0 and slides open; one that closes stays a moment at 0 (AppShell
+     useDockSpaces). Its window slides with it (use-snap-float, DOCK_SLIDE_MS). */
   .mari-dock-space {
-    transition: width 200ms ease-out;
+    width: var(--mari-dock-space-width, 0px);
+    transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @starting-style {
+    .mari-dock-space {
+      width: 0px;
+    }
   }
 
   /* Where a drop at this edge would snap a floating window: it grows out of the window into the zone, like

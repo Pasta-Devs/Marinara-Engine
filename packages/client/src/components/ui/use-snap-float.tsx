@@ -1053,7 +1053,7 @@ export function useSnapFloat({
             docks.taken,
             middleResizeCap(readDocks(), dockId, limits.minWidth, docks.spare),
           );
-          if (space) space.style.width = `${width}px`;
+          space?.style.setProperty("--mari-dock-space-width", `${width}px`);
           carry(width - start.width);
           return snapZoneRect(side, view, width, docks.outside);
         },
@@ -1077,7 +1077,7 @@ export function useSnapFloat({
             back.taken,
             back.cap,
           );
-          space.style.width = `${saved}px`;
+          space.style.setProperty("--mari-dock-space-width", `${saved}px`);
           space.style.removeProperty("transition");
         },
       );

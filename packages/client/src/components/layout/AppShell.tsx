@@ -46,7 +46,7 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { isIosWebKitBrowser } from "../../lib/generation-stream-policy";
 import { isTypingTarget } from "../../lib/keyboard-shortcuts";
 import { cn } from "../../lib/utils";
-import { floatDockInsets, floatDockOrder } from "../../lib/snap-dock-layout";
+import { floatDockInsets, floatDockOrder, type FloatDocks } from "../../lib/snap-dock-layout";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { openGlobalSearch } from "../../lib/chat-insights";
 import { requestChatSummaryOpen } from "../../lib/chat-floating-ui-events";
@@ -123,6 +123,48 @@ const OnboardingTutorial = lazy(() =>
 
 function clampWidth(width: number, min: number, max: number) {
   return Math.max(min, Math.min(max, width));
+}
+
+/**
+ * The rooms the app keeps for docked windows (#10080). A dock that just closed keeps its room for one slide, at width 0
+ * and in its old place in the row, so the room slides shut with its window instead of vanishing (a new room slides
+ * open by itself: @starting-style in globals.css). Its order is worked out together with the live docks, so a room
+ * sliding shut never ties with one that stays.
+ */
+function useDockSpaces(floatDocks: FloatDocks): { id: string; width: number; order: number | undefined }[] {
+  const [seen, setSeen] = useState(floatDocks);
+  const [closing, setClosing] = useState<FloatDocks>({});
+  // Adjusted while rendering, not in an effect: the closing room must never miss a commit, or it would mount again
+  // at width 0 and have nothing to slide from.
+  if (seen !== floatDocks) {
+    const next: Record<string, FloatDocks[string]> = { ...closing };
+    for (const [id, dock] of Object.entries(seen)) if (!(id in floatDocks)) next[id] = dock;
+    for (const id of Object.keys(floatDocks)) delete next[id];
+    setSeen(floatDocks);
+    setClosing(next);
+  }
+  useEffect(() => {
+    const ids = Object.keys(closing);
+    if (ids.length === 0) return;
+    const timer = window.setTimeout(
+      () =>
+        setClosing((current) => {
+          const next = { ...current };
+          for (const id of ids) delete next[id];
+          return next;
+        }),
+      SHELL_PANEL_SLIDE_MS + 50,
+    );
+    return () => window.clearTimeout(timer);
+  }, [closing]);
+  return useMemo(() => {
+    const all: FloatDocks = { ...closing, ...floatDocks };
+    return Object.keys(all).map((id) => ({
+      id,
+      width: id in floatDocks ? floatDocks[id]!.width : 0,
+      order: floatDockOrder(all, id),
+    }));
+  }, [closing, floatDocks]);
 }
 
 const PANEL_RESIZE_STEP = 16;
@@ -524,6 +566,7 @@ export function AppShell({
   const rightPanelOpen = useUIStore((s) => s.rightPanelOpen);
   const sidebarSide = useUIStore((s) => s.sidebarSide);
   const floatDocks = useUIStore((s) => s.floatDocks);
+  const dockSpaces = useDockSpaces(floatDocks);
   const sharedSidebarWidth = useUIStore(selectSharedSidebarWidth);
   const setRightPanelWidth = useUIStore((s) => s.setRightPanelWidth);
   const closeRightPanel = useUIStore((s) => s.closeRightPanel);
@@ -1836,15 +1879,16 @@ export function AppShell({
       )}
       {/* Room for each floating window docked at a side (#9818, #10004); the window is drawn over it (Prof. Mari by
           the omnibar). Outside the sidebar, outermost first (FLOAT_DOCK_ORDER), so where a dock sits never depends
-          on the sidebar. The window's own drag resizes its room by hand (floatDockSpace). */}
-      {Object.entries(floatDocks).map(([id, dock]) => (
+          on the sidebar. The window's own drag resizes its room by hand (floatDockSpace). Its width is a variable,
+          so a new room can start at 0 and slide open (#10080). */}
+      {dockSpaces.map(({ id, width, order }) => (
         <div
           key={id}
           aria-hidden="true"
           data-component="FloatDockSpace"
           data-dock-id={id}
           className="mari-dock-space shrink-0"
-          style={{ width: dock.width, order: floatDockOrder(floatDocks, id) }}
+          style={{ "--mari-dock-space-width": `${width}px`, order } as CSSProperties}
         />
       ))}
       <PanelFloatHosts />
