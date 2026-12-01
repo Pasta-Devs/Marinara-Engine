@@ -4623,23 +4623,30 @@ export function GameSetupWizard({
           )}
           top
         >
-          <div className="ov-grow ov-setup__field" data-testid="game-style-chooser">
-            <Select
-              label={localizeUi("game.style.label")}
-              value={overworldEnabled ? gameStyle : "classic"}
-              options={[
-                {
-                  value: "overworld",
-                  label: localizeUi("game.style.overworld.title"),
-                  ...(overworldEnabled ? {} : { disabledReason: localizeUi("game.worldKit.setup.overworldLocked") }),
-                },
-                { value: "classic", label: localizeUi("game.style.classic.title") },
-              ]}
-              onChange={(style) => setGameStyle(style === "overworld" ? "overworld" : "classic")}
-              disabled={isLoading}
-              className={pageInput}
-            />
-          </div>
+          {/* With Overworld not ready there is one mode: say which, instead of a picker with one choice (p8-20). */}
+          {!overworldEnabled ? (
+            <div className="ov-grow ov-setup__field" data-testid="game-style-chooser">
+              <span className="font-medium">{localizeUi("game.style.classic.title")}</span>
+            </div>
+          ) : (
+            <div className="ov-grow ov-setup__field" data-testid="game-style-chooser">
+              <Select
+                label={localizeUi("game.style.label")}
+                value={overworldEnabled ? gameStyle : "classic"}
+                options={[
+                  {
+                    value: "overworld",
+                    label: localizeUi("game.style.overworld.title"),
+                    ...(overworldEnabled ? {} : { disabledReason: localizeUi("game.worldKit.setup.overworldLocked") }),
+                  },
+                  { value: "classic", label: localizeUi("game.style.classic.title") },
+                ]}
+                onChange={(style) => setGameStyle(style === "overworld" ? "overworld" : "classic")}
+                disabled={isLoading}
+                className={pageInput}
+              />
+            </div>
+          )}
         </OvRow>
       )}
       {isNewGame && !multiplayerPlayers && (

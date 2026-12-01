@@ -5967,8 +5967,9 @@ input.ov-edhead__title:focus {
     -1px 0 0 color-mix(in srgb, var(--primary) 25%, transparent),
     -16px 0 36px rgb(0 0 0 / 0.5);
 }
-/* The pane floats over the scene: the narration keeps to the uncovered part (but never under 18rem). */
-.ov-gwrap.is-pane-over :has(> .mari-game-narration-surface) {
+/* The pane floats over the scene: the narration keeps to the uncovered part (but never under 18rem).
+   Not inside the pane itself: its Map tab's card shares the narration's surface class (phone panel p8-21). */
+.ov-gwrap.is-pane-over :has(> .mari-game-narration-surface):not(.ov-gpane__body) {
   max-width: max(18rem, calc(100% - var(--ov-gpane-cover, 23.5rem) - 1rem)) !important;
   margin-left: 0 !important;
   margin-right: auto !important;
@@ -6067,6 +6068,12 @@ input.ov-edhead__title:focus {
 }
 .ov-gpane__body.is-map > * {
   width: 100% !important;
+}
+/* In the pane the map is not the small floating HUD card: phones drop that card's 200px cap here, so
+   the map fills the pane's width (phone panel p8-21). */
+.ov-gpane__body.is-map > .game-map-container {
+  max-height: none;
+  overflow: visible;
 }
 .ov-gpane__table {
   width: 100%;
@@ -6458,8 +6465,14 @@ input.ov-edhead__title:focus {
 .ov-schedEd > .ov-week {
   order: -2;
 }
+/* The picked day's activities come right under the calendar; the settings follow them (phone panel p8-08). */
 .ov-schedEd > fieldset {
-  order: 5;
+  order: -1;
+}
+.ov-sched__who {
+  margin: 0 0 0.5rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
 }
 /* The editor as a page: the week on the left, Schedule AI and Tuning on the right. */
 @container ov-sched (min-width: 44rem) {
@@ -6816,7 +6829,7 @@ input.ov-edhead__title:focus {
   grid-template-columns: 1fr !important;
 }
 .ov-schedEd fieldset:not(:has(> section > div))::before {
-  content: "Click a day in the calendar to edit its blocks.";
+  content: "Pick a day in the calendar to edit its activities.";
   display: block;
   padding: 0.5rem 0;
   color: var(--ov-dim);
