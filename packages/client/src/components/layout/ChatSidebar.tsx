@@ -86,7 +86,7 @@ import { resolveLiveConversationStatus } from "../../lib/conversation-presence-s
 import { Modal } from "../ui/Modal";
 import { SHEET_CHOICE_GROUP_CLASS, SHEET_CHOICE_ROW_CLASS } from "../ui/neutral-surface-styles";
 import { Reorder } from "framer-motion";
-import { parseChatMetadata, getChatDisplayName } from "../../lib/chat-display";
+import { parseChatMetadata, getChatDisplayName, normalizeChatCharacterIds } from "../../lib/chat-display";
 import { buildChatBranchRows, hasChatBranchLineage, type BranchTreeRow } from "../../lib/chat-branch-tree";
 import {
   compareChatsByActivityDesc,
@@ -191,21 +191,6 @@ function toSearchText(value: unknown): string {
   return typeof value === "string" ? value : value == null ? "" : String(value);
 }
 
-function normalizeChatCharacterIds(value: unknown): string[] {
-  const parsed = (() => {
-    if (typeof value !== "string") return value;
-    try {
-      return JSON.parse(value);
-    } catch {
-      return value.trim() ? [value] : [];
-    }
-  })();
-
-  return Array.isArray(parsed)
-    ? parsed.filter((id): id is string => typeof id === "string" && id.trim().length > 0).map((id) => id.trim())
-    : [];
-}
-
 function getNextUnnamedFolderName(existingFolders: Array<{ name: string }>): string {
   const names = new Set(existingFolders.map((folder) => folder.name.trim().toLowerCase()).filter(Boolean));
   if (!names.has("unnamed")) return "unnamed";
@@ -272,7 +257,6 @@ export function ChatSidebar() {
   const activeChatId = useChatStore((s) => s.activeChatId);
   const setActiveChatId = useChatStore((s) => s.setActiveChatId);
   const unreadCounts = useChatStore((s) => s.unreadCounts);
-  const hydrateUnread = useChatStore((s) => s.hydrateUnread);
   // Liveness signals for the rows. All three are already maintained per-chat by the store,
   // so a backgrounded chat can show what it is doing without any extra fetching.
   // `inputDrafts` writes are debounced (ConversationInput handleInput), so subscribing to
@@ -362,8 +346,12 @@ export function ChatSidebar() {
     setSelectedChatIds(new Set());
   }, []);
 
+  // The list keeps one instance and pauses while hidden (PanelHome, #10065); its effects run again when it shows, so
+  // a request is applied once, not on every return.
+  const handledShortcutRef = useRef<typeof chatModeShortcutRequest>(null);
   useEffect(() => {
-    if (!chatModeShortcutRequest) return;
+    if (!chatModeShortcutRequest || handledShortcutRef.current === chatModeShortcutRequest) return;
+    handledShortcutRef.current = chatModeShortcutRequest;
     setActiveTab(chatModeShortcutRequest.mode);
     setSearchQuery("");
     setActiveTag(null);
@@ -371,8 +359,11 @@ export function ChatSidebar() {
     exitMultiSelect();
   }, [chatModeShortcutRequest, exitMultiSelect]);
 
-  // Exit multi-select when switching tabs
+  // Exit multi-select when switching tabs: an actual switch, not the list showing again (PanelHome, #10065).
+  const shownTabRef = useRef(activeTab);
   useEffect(() => {
+    if (shownTabRef.current === activeTab) return;
+    shownTabRef.current = activeTab;
     exitMultiSelect();
     setActiveTag(null);
     setTagsExpanded(false);
@@ -617,32 +608,7 @@ export function ChatSidebar() {
   }, [folders, activeTab]);
   const folderOrder = sort === "custom" ? localFolderOrder : modeFolders.map((folder) => folder.id);
 
-  useEffect(() => {
-    const allChats = chats ?? [];
-    const unread = allChats
-      .map((chat) => {
-        const metadata = parseChatMetadata(chat.metadata);
-        const count = typeof metadata.autonomousUnreadCount === "number" ? metadata.autonomousUnreadCount : 0;
-        if (count <= 0) return null;
-        const characterId =
-          (Array.isArray(metadata.autonomousUnreadCharacterIds)
-            ? metadata.autonomousUnreadCharacterIds.find((id): id is string => typeof id === "string")
-            : null) ?? normalizeChatCharacterIds(chat.characterIds)[0];
-        const character = characterId ? charLookup.get(characterId) : null;
-        return {
-          chatId: chat.id,
-          count,
-          characterName: character?.name ?? "Someone",
-          avatarUrl: character?.avatarUrl ?? null,
-          avatarCrop: character?.avatarCrop ?? null,
-        };
-      })
-      .filter((item): item is NonNullable<typeof item> => item !== null);
-    hydrateUnread(
-      unread,
-      allChats.map((chat) => chat.id),
-    );
-  }, [chats, charLookup, hydrateUnread]);
+  // Unread counts and bubbles come from the server's list in AppShell (useChatUnreadHydration, #10065).
 
   // ── Sync sidebar tab + folder with the currently active chat ──
   // Covers: recent-chat clicks, page refresh, connected-chat switch,
