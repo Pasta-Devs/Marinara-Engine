@@ -5,6 +5,12 @@ import { useState, useCallback, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import type { GameMap } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import {
+  layoutNodeMap,
+  NODE_MAP_LABEL_FONT_SIZE,
+  NODE_MAP_MIN_PIXELS_PER_UNIT,
+  NODE_MAP_NODE_RADIUS,
+} from "./node-map-layout";
 
 interface GameNodeMapProps {
   map: GameMap;
@@ -57,14 +63,15 @@ export function GameNodeMap({
     );
   }
 
-  // Calculate SVG bounds from node positions. The padding leaves room for the place names under the nodes.
-  const xs = nodes.map((n) => n.x);
-  const ys = nodes.map((n) => n.y);
-  const padding = 40;
-  let minX = Math.min(...xs) - padding;
-  let maxX = Math.max(...xs) + padding;
-  let minY = Math.min(...ys) - padding;
-  let maxY = Math.max(...ys) + padding + 12;
+  // Spread the places so circles and names never cover each other, then frame them. The padding leaves room for
+  // the place names beside the outermost nodes (panel p8-02, one-row maps at 375 px).
+  const visualScale = Math.pow(Math.max(zoom, 1), -1.12);
+  const layout = layoutNodeMap(
+    nodes.map((n) => ({ id: n.id, x: n.x, y: n.y, label: n.discovered ? n.label : null })),
+    visualScale,
+  );
+  let { minX, maxX, minY, maxY } = layout.bounds;
+  const positionOf = (n: { id: string; x: number; y: number }) => layout.positions.get(n.id) ?? { x: n.x, y: n.y };
   // A map whose places sit in one column or row would otherwise be a thin strip: drawn at full width, its first
   // node filled a phone screen and the rest sat off the canvas (phone panel p8-02). Keep the view between
   // 1:1 and 2:1 by widening the short side around the middle.
@@ -92,6 +99,11 @@ export function GameNodeMap({
   // At 100% or less the whole map fits the box (fit to view); zooming in makes it wider than the box, to scroll.
   const fitWidth = `min(100%, calc(${mapViewportMaxHeight} * ${ratio}))`;
   const mapWidth = zoom > 1 ? `${zoom * 100}%` : compactFit ? compactFitWidth : fitWidth;
+  // At 100% never drawn so small that names can't be read: a narrow box pans sideways instead. Zoomed out, the
+  // minimum shrinks with it, so the whole map fits the box at half size.
+  const minContentWidth = Math.round(viewWidth * NODE_MAP_MIN_PIXELS_PER_UNIT * zoom);
+  // The box is as tall as that drawing, with its 1px border, so panning sideways never adds a vertical scroll.
+  const minContentHeight = `min(${mapViewportMaxHeight}, ${Math.ceil(minContentWidth / (viewWidth / viewHeight)) + 2}px)`;
 
   // Build adjacency for current node highlighting
   const adjacentIds = new Set<string>();
@@ -100,45 +112,53 @@ export function GameNodeMap({
     if (edge.to === currentNodeId) adjacentIds.add(edge.from);
   }
 
-  const visualScale = Math.pow(Math.max(zoom, 1), -1.12);
   const edgeStrokeWidth = 2 * visualScale;
-  const nodeRadius = 16 * visualScale;
+  const nodeRadius = NODE_MAP_NODE_RADIUS * visualScale;
   const emojiFontSize = 12 * visualScale;
-  const labelOffset = nodeRadius + 10 * visualScale;
-  const labelFontSize = 9 * visualScale;
+  const labelFontSize = NODE_MAP_LABEL_FONT_SIZE * visualScale;
 
   return (
     <div className="relative" onMouseLeave={() => setHoveredNodeId(null)}>
+      {/* The map controls sit on the box, not on the drawing, so they stay in view while the map pans. */}
+      {topLeftAction}
+      {topRightAction}
       <div
         className={cn(
           "relative w-full rounded-lg",
-          compactFit && zoom <= 1 ? "flex justify-center overflow-hidden" : "overflow-auto",
+          // At 100% or less the map only ever pans sideways (its minimum width); the 1px border would otherwise
+          // add a vertical scroll.
+          zoom <= 1 ? "overflow-x-auto overflow-y-hidden" : "overflow-auto",
+          compactFit && zoom <= 1 && "flex",
         )}
+        data-node-map-min-width={minContentWidth}
         style={{
           aspectRatio: `${viewWidth} / ${viewHeight}`,
           maxHeight: mapViewportMaxHeight,
+          minHeight: minContentHeight,
         }}
       >
         <div
           className="relative"
           style={{
             width: mapWidth,
+            minWidth: `${minContentWidth}px`,
+            flexShrink: 0,
             marginLeft: zoom <= 1 ? "auto" : undefined,
             marginRight: zoom <= 1 ? "auto" : undefined,
           }}
         >
-          {topLeftAction}
-          {topRightAction}
           <svg
             viewBox={`${visibleMinX} ${visibleMinY} ${visibleViewWidth} ${visibleViewHeight}`}
             className="block w-full rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--marinara-chat-chrome-input-bg)]"
           >
             {/* Edges */}
             {edges.map((edge) => {
-              const from = nodes.find((n) => n.id === edge.from);
-              const to = nodes.find((n) => n.id === edge.to);
-              if (!from || !to) return null;
-              const isTraversed = from.discovered && to.discovered;
+              const fromNode = nodes.find((n) => n.id === edge.from);
+              const toNode = nodes.find((n) => n.id === edge.to);
+              if (!fromNode || !toNode) return null;
+              const from = positionOf(fromNode);
+              const to = positionOf(toNode);
+              const isTraversed = fromNode.discovered && toNode.discovered;
               return (
                 <line
                   key={`${edge.from}-${edge.to}`}
@@ -162,6 +182,8 @@ export function GameNodeMap({
               const isClickable = !disabled && (isCurrent || isAdjacent || isDiscovered);
               const isHovered = hoveredNodeId === node.id;
               const name = isDiscovered ? node.label : localizeUi("ui.game.gamegridmap.undiscovered");
+              const { x: nodeX, y: nodeY } = positionOf(node);
+              const label = layout.labels.get(node.id);
 
               return (
                 <g
@@ -175,8 +197,8 @@ export function GameNodeMap({
                   <title>{name}</title>
                   {/* Background circle */}
                   <circle
-                    cx={node.x}
-                    cy={node.y}
+                    cx={nodeX}
+                    cy={nodeY}
                     r={nodeRadius}
                     fill={
                       isCurrent
@@ -202,8 +224,8 @@ export function GameNodeMap({
                   />
                   {/* Emoji */}
                   <text
-                    x={node.x}
-                    y={node.y}
+                    x={nodeX}
+                    y={nodeY}
                     textAnchor="middle"
                     dominantBaseline="central"
                     fontSize={emojiFontSize}
@@ -211,11 +233,13 @@ export function GameNodeMap({
                   >
                     {node.discovered ? node.emoji : "❓"}
                   </text>
-                  {/* Place name under every discovered node, not only on hover (panel p8-02). */}
-                  {isDiscovered && node.label && (
+                  {/* Place name by every discovered node, not only on hover (panel p8-02): below it, or above when a
+                      close neighbour's name sits below, shortened to the room between them. */}
+                  {isDiscovered && label && (
                     <text
-                      x={node.x}
-                      y={node.y + labelOffset}
+                      x={label.x}
+                      y={label.y}
+                      data-placement={label.placement}
                       textAnchor="middle"
                       dominantBaseline="central"
                       fontSize={labelFontSize}
@@ -226,7 +250,7 @@ export function GameNodeMap({
                       paintOrder="stroke"
                       className="pointer-events-none"
                     >
-                      {node.label.length > 18 ? node.label.slice(0, 17) + "…" : node.label}
+                      {label.text}
                     </text>
                   )}
                 </g>
