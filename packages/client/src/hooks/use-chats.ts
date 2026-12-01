@@ -630,59 +630,72 @@ function useRemoteTurnSync(chatId: string | null, enabled: boolean) {
   useEffect(() => {
     lastReloadedSignature.current = null;
     if (!chatId || !enabled || typeof document === "undefined") return;
-    let cancelled = false;
-    let checking = false;
-    const check = async () => {
-      if (cancelled || checking || document.visibilityState !== "visible") return;
-      if (hasLocalGeneration(useChatStore.getState(), chatId)) return;
-      if (useAgentStore.getState().processingChatIds.includes(chatId)) return;
-      if (queryClient.isMutating() > 0 || queryClient.isFetching({ queryKey: chatKeys.messages(chatId) }) > 0) return;
-      const cached = queryClient.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId));
-      if (!cached) return;
-      checking = true;
-      try {
-        const [latest] = await api.get<Message[]>(`/chats/${chatId}/messages?limit=1`);
-        if (cancelled) return;
-        const serverSignature = newestMessageSignature(
-          latest ? preserveRecentMessageContentEdit(chatId, latest) : null,
-        );
-        const shownSignature = newestMessageSignature(
-          newestCachedMessage(queryClient.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId))),
-        );
-        if (serverSignature === shownSignature || serverSignature === lastReloadedSignature.current) return;
-        // A local stream or save may have started while the check was out; the next check picks it up then.
-        if (hasLocalGeneration(useChatStore.getState(), chatId) || queryClient.isMutating() > 0) return;
-        lastReloadedSignature.current = serverSignature;
-        for (const queryKey of [
-          chatKeys.messages(chatId),
-          chatKeys.messageCount(chatId),
-          chatKeys.messagePeek(chatId),
-          chatKeys.detail(chatId),
-          chatKeys.list(),
-        ]) {
-          void queryClient.invalidateQueries({ queryKey });
-        }
-      } catch {
-        // Offline or the server is restarting: the next check tries again.
-      } finally {
-        checking = false;
-      }
-    };
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void check();
-    };
-    const timer = window.setInterval(() => void check(), REMOTE_TURN_SYNC_INTERVAL_MS);
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", onVisible);
-    window.addEventListener("pageshow", onVisible);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", onVisible);
-      window.removeEventListener("pageshow", onVisible);
-    };
+    return startRemoteTurnSync(chatId, queryClient, lastReloadedSignature);
   }, [chatId, enabled, queryClient]);
+}
+
+/**
+ * The check behind useRemoteTurnSync, for an open chat: on coming back to the front and every
+ * REMOTE_TURN_SYNC_INTERVAL_MS. `lastReloadedSignature` keeps the newest line it already reloaded for. Returns the
+ * function that stops it.
+ */
+export function startRemoteTurnSync(
+  chatId: string,
+  queryClient: QueryClient,
+  lastReloadedSignature: { current: string | null },
+): () => void {
+  let cancelled = false;
+  let checking = false;
+  const check = async () => {
+    if (cancelled || checking || document.visibilityState !== "visible") return;
+    if (hasLocalGeneration(useChatStore.getState(), chatId)) return;
+    if (useAgentStore.getState().processingChatIds.includes(chatId)) return;
+    if (queryClient.isMutating() > 0 || queryClient.isFetching({ queryKey: chatKeys.messages(chatId) }) > 0) return;
+    const cached = queryClient.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId));
+    if (!cached) return;
+    checking = true;
+    try {
+      const [latest] = await api.get<Message[]>(`/chats/${chatId}/messages?limit=1`);
+      if (cancelled) return;
+      const serverSignature = newestMessageSignature(
+        latest ? preserveRecentMessageContentEdit(chatId, latest) : null,
+      );
+      const shownSignature = newestMessageSignature(
+        newestCachedMessage(queryClient.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId))),
+      );
+      if (serverSignature === shownSignature || serverSignature === lastReloadedSignature.current) return;
+      // A local stream or save may have started while the check was out; the next check picks it up then.
+      if (hasLocalGeneration(useChatStore.getState(), chatId) || queryClient.isMutating() > 0) return;
+      lastReloadedSignature.current = serverSignature;
+      for (const queryKey of [
+        chatKeys.messages(chatId),
+        chatKeys.messageCount(chatId),
+        chatKeys.messagePeek(chatId),
+        chatKeys.detail(chatId),
+        chatKeys.list(),
+      ]) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
+    } catch {
+      // Offline or the server is restarting: the next check tries again.
+    } finally {
+      checking = false;
+    }
+  };
+  const onVisible = () => {
+    if (document.visibilityState === "visible") void check();
+  };
+  const timer = window.setInterval(() => void check(), REMOTE_TURN_SYNC_INTERVAL_MS);
+  document.addEventListener("visibilitychange", onVisible);
+  window.addEventListener("focus", onVisible);
+  window.addEventListener("pageshow", onVisible);
+  return () => {
+    cancelled = true;
+    window.clearInterval(timer);
+    document.removeEventListener("visibilitychange", onVisible);
+    window.removeEventListener("focus", onVisible);
+    window.removeEventListener("pageshow", onVisible);
+  };
 }
 
 /**

@@ -85,6 +85,7 @@ import { resolveSpriteExpression } from "../../lib/sprite-expression-match";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { showChoiceDialog, showConfirmDialog } from "../../lib/app-dialogs";
+import { confirmTouchRegenerate } from "./touch-regenerate-confirm";
 import { parseMessageExtraRecord } from "../../lib/chat-message-extra";
 import { trimInactiveMessagePageCaches } from "../../lib/message-page-cache";
 import {
@@ -3024,22 +3025,7 @@ const LocalChatArea = memo(function LocalChatArea({
       // On touch devices, confirm the first time so a stray tap is caught and the cost is said in plain words (panel 3,
       // PP3/PV5). Only the first time: asking on every swipe was a speed bump desktop never had (QC panel 3, p2-13 and
       // p5-09). Settings > Chatting turns the question back on.
-      if (
-        !options?.skipTouchConfirm &&
-        useUIStore.getState().confirmTouchRegenerate &&
-        window.matchMedia("(pointer: coarse)").matches
-      ) {
-        const answer = await showChoiceDialog({
-          title: localizeUi("ui.chat.chatarea.generateANewReply"),
-          message: localizeUi("ui.chat.chatarea.generateANewReplyOnceDetail"),
-          layout: "row",
-          tone: "accent",
-          chatStyle: true,
-          choices: [{ key: "generate", label: localizeUi("ui.chat.chatarea.generate"), tone: "accent" }],
-        });
-        if (answer !== "generate") return focus.stop();
-        useUIStore.getState().setConfirmTouchRegenerate(false);
-      }
+      if (!options?.skipTouchConfirm && !(await confirmTouchRegenerate(localizeUi))) return focus.stop();
       // The confirmation can outlive this chat. Never use another chat's draft as guidance.
       if (useChatStore.getState().activeChatId !== activeChatId) return focus.stop();
       const composer = document.querySelector<HTMLTextAreaElement>("textarea[data-chat-composer]");

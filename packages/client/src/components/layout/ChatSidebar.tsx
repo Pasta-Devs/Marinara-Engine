@@ -56,7 +56,7 @@ import {
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePullToRefresh } from "../../hooks/use-pull-to-refresh";
-import { openActivityOverview, openGlobalSearch } from "../../lib/chat-insights";
+import { openActivityOverview, openGlobalSearch, searchAllChatsOffer } from "../../lib/chat-insights";
 import { normalizeChatTags } from "../../lib/chat-tags";
 import {
   chatKeys,
@@ -469,6 +469,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
   const moveChatMut = useMoveChat();
 
   const [searchQuery, setSearchQuery] = useState("");
+  const searchAllOffer = searchAllChatsOffer(searchQuery);
   const manualOrder = useLibraryOrder("chat");
   const { active: manualOrderActive, orderItems: orderLibraryItems } = manualOrder;
   const [sort, setSort] = useState<ChatSortOption>("recent");
@@ -2775,14 +2776,14 @@ export const ChatSidebar = memo(function ChatSidebar() {
             </button>
             {/* The list matches names only: a word from inside the chats is one tap from searching their messages
                 (QC panel 3, p5-08). */}
-            {searchQuery.trim() ? (
+            {searchAllOffer ? (
               <button
                 type="button"
-                onClick={() => openGlobalSearch(searchQuery.trim())}
+                onClick={() => openGlobalSearch(searchAllOffer)}
                 className={overhaulActive ? "ov-btn mt-1" : "mari-chrome-control mari-chrome-control--compact mt-1"}
               >
                 <TextSearch size="0.875rem" aria-hidden="true" />
-                {t("chatInsights.search.openFor", { query: searchQuery.trim() })}
+                {t("chatInsights.search.openFor", { query: searchAllOffer })}
               </button>
             ) : null}
           </div>

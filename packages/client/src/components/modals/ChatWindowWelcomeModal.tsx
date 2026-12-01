@@ -8,15 +8,10 @@ import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/fl
 import { Modal } from "../ui/Modal";
 import { claimFirstRunSlot, releaseFirstRunSlot } from "../../lib/first-run-queue";
 import { SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
+import { chatSettingsAnswersTip, chatSettingsTipMayShow } from "./chat-settings-tip";
 
 /** Keeps a tip this far from every screen edge. */
 const TIP_EDGE = 8;
-/**
- * How long nothing is typed, tapped or scrolled before the tip shows: it waits for a quiet moment instead of
- * covering the first exchange you are reading or the next message you are writing (QC panel 3, p8-08).
- */
-const TIP_IDLE_MS = 8_000;
-
 /**
  * New layout: a small tip that points at the Chat settings button in the top bar (desktop, phone and
  * tablet). It measures itself and stays fully on screen however wide a theme or font makes it, and the
@@ -122,7 +117,7 @@ export function ChatWindowWelcomeModal({
   // afterwards pointing at a button you already used (QC panel 3, p3-20c).
   const chatSettingsOpen = useFloatingWindowStore((state) => state.open[CHAT_SETTINGS_WINDOW_ID] === true);
   useEffect(() => {
-    if (chatSettingsOpen && settingsSyncReady && !dismissed) dismiss();
+    if (chatSettingsAnswersTip(chatSettingsOpen, settingsSyncReady, dismissed)) dismiss();
   }, [chatSettingsOpen, dismiss, dismissed, settingsSyncReady]);
   // A quiet moment after the reply lands before it shows: it came in the same second as the "replied"
   // announcement, so a screen reader got both at once (QC panel Dec 1, p7-15). It holds the one first-run slot while
@@ -142,8 +137,7 @@ export function ChatWindowWelcomeModal({
     const activity = ["pointerdown", "keydown", "wheel", "touchstart", "input"] as const;
     for (const type of activity) window.addEventListener(type, noteActivity, { capture: true, passive: true });
     const timer = window.setInterval(() => {
-      if (Date.now() - lastActivity < TIP_IDLE_MS) return;
-      if (document.activeElement?.matches("textarea, input, [contenteditable='true']")) return;
+      if (!chatSettingsTipMayShow(Date.now(), lastActivity, document.activeElement)) return;
       if (!claimFirstRunSlot("chat-settings-tip")) return;
       window.clearInterval(timer);
       setOpen(true);

@@ -16,6 +16,14 @@ export function openGlobalSearch(initialQuery?: string) {
   useUIStore.getState().openModal(GLOBAL_SEARCH_MODAL, initialQuery ? { initialQuery } : undefined);
 }
 
+/**
+ * The chat list's search matches names only. With no matching chat, its empty state offers to search inside every
+ * chat for the same words (QC panel 3, p5-08): those words, or null when nothing was typed.
+ */
+export function searchAllChatsOffer(listSearch: string): string | null {
+  return listSearch.trim() || null;
+}
+
 export function openChatStats(chatId: string) {
   useUIStore.getState().openModal(CHAT_STATS_MODAL, { chatId });
 }

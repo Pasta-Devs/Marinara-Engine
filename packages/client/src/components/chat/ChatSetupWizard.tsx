@@ -26,7 +26,7 @@ import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { LorebookListField, PresetPickerField, type LibraryLorebook, type LibraryPreset } from "../ui/LibraryPickers";
 import { ProfilePickerField } from "./ProfilePickerField";
 import { advanceChatSetupDraft } from "../../lib/chat-setup-draft";
-import { chatNameForCharacters, numberedChatName } from "../../lib/chat-naming";
+import { newChatName } from "../../lib/chat-naming";
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import {
   askLeaveSetup,
@@ -1337,9 +1337,7 @@ function ConversationQuickSetup({
         const c = characters.find((ch) => ch.id === id);
         return c ? charName(c) : null;
       });
-      const base = chatNameForCharacters(names, "");
-      if (!base) return "New Conversation";
-      return numberedChatName(base, queryClient.getQueryData<Chat[]>(chatKeys.list()), chat);
+      return newChatName(names, "New Conversation", queryClient.getQueryData<Chat[]>(chatKeys.list()), chat);
     },
     [characters, charName, chat, queryClient],
   );
@@ -2476,12 +2474,12 @@ function RoleplaySetupWizard({
   // One rule wherever the chat started (QC panel 3 #12): its characters' names, numbered when another chat has it.
   const buildAutoName = useCallback(
     (charIds: string[]) => {
-      const base = chatNameForCharacters(
+      return newChatName(
         charIds.map((id) => charInfoMap.get(id)?.name),
-        "",
+        "New Roleplay",
+        queryClient.getQueryData<Chat[]>(chatKeys.list()),
+        chat,
       );
-      if (!base) return "New Roleplay";
-      return numberedChatName(base, queryClient.getQueryData<Chat[]>(chatKeys.list()), chat);
     },
     [charInfoMap, chat, queryClient],
   );

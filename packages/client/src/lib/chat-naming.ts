@@ -37,3 +37,17 @@ export function numberedChatName(
   while (taken.has(`${trimmed} (${n})`.toLocaleLowerCase())) n += 1;
   return `${trimmed} (${n})`;
 }
+
+/**
+ * The name a new chat gets wherever it starts, Home's setup or a character's page: its characters' names, numbered
+ * when another chat has it, else `fallback` ("New Roleplay") while no character is known.
+ */
+export function newChatName(
+  names: ReadonlyArray<string | null | undefined>,
+  fallback: string,
+  chats: ReadonlyArray<NamedChat> | null | undefined,
+  own?: { id?: string | null; groupId?: string | null },
+): string {
+  const base = chatNameForCharacters(names, "");
+  return base ? numberedChatName(base, chats, own) : fallback;
+}
