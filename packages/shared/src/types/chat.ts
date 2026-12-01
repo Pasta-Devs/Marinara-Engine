@@ -376,6 +376,8 @@ export interface ChatMetadata {
   summary: string | null;
   /** Display label for a branch; absent on root chats and older branches. */
   branchName?: string;
+  /** An unnamed branch's own number ("· branch 3"), given once so deleting another branch never renumbers it. */
+  branchNumber?: number;
   /** Immediate source chat for Engine-created branches. */
   branchParentChatId?: string | null;
   /** Source message at which an Engine-created branch was forked. */
