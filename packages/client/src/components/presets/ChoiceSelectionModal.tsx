@@ -144,6 +144,33 @@ function writeRememberedRating(presetId: string, variables: VariableData[], sele
   }
 }
 
+/**
+ * The content rating the person picked when they last started a roleplay with this preset, on this device. A new
+ * setup starts on it instead of asking every time (panel p1-05). It is always a rating they chose themselves, never
+ * the preset's shipped default.
+ */
+const LAST_RATING_KEY = "marinara-setup-last-rating:";
+
+function readLastRating(presetId: string | null): string | null {
+  if (!presetId) return null;
+  try {
+    return localStorage.getItem(LAST_RATING_KEY + presetId);
+  } catch {
+    return null;
+  }
+}
+
+function writeLastRating(presetId: string, variables: VariableData[], selections: Record<string, unknown>) {
+  const rating = variables.find(isContentRatingVariable);
+  const value = rating ? selections[rating.variableName] : undefined;
+  if (typeof value !== "string" || !value) return;
+  try {
+    localStorage.setItem(LAST_RATING_KEY + presetId, value);
+  } catch {
+    /* private mode: it asks again next time */
+  }
+}
+
 /** The setup page keeps its picks for the tab's life, so a reload mid-setup doesn't lose them. */
 const SETUP_CHOICES_KEY = "marinara-setup-choices:";
 
@@ -225,15 +252,20 @@ function buildBaseSelections(
   fallbackSelections: Record<string, string | string[]>,
   /** The person chose the saved rating ("Remember these choices"), so it may be reused. */
   ratingRemembered = false,
-  /** A new chat's character count: with one character, the stock "The AI plays" starts on Roleplayer. */
+  /**
+   * A new roleplay's character count (the setup page only): with none picked yet or one, the stock "The AI plays"
+   * starts on Roleplayer, the Roleplay mode's own role, rather than Game Master (panel p1-05).
+   */
   characterCount?: number,
+  /** The rating the person picked when they last started a roleplay with this preset. */
+  lastRating?: string | null,
 ): Record<string, string | string[]> {
   const initial: Record<string, string | string[]> = {};
   for (const v of variables) {
     const existing = existingChoices[v.variableName];
     const saved = defaultChoices[v.variableName];
     const roleplayer =
-      characterCount === 1 && v.question === STOCK_ROLE_QUESTION
+      characterCount !== undefined && characterCount <= 1 && v.question === STOCK_ROLE_QUESTION
         ? v.options.find((opt) => opt.label === "Roleplayer")?.value
         : undefined;
     if (
@@ -241,15 +273,18 @@ function buildBaseSelections(
       roleplayer !== undefined &&
       (saved === undefined || sanitizeChoiceSelection(v, saved) === undefined)
     ) {
-      // One character: the AI plays that character. Game Master (runs the world and everyone in it) stays the
-      // start for a narrator chat or a group, and a role the person saved as the preset's default still wins (CA-8).
+      // A roleplay with one character (or none picked yet): the AI plays the character. Game Master (runs the world
+      // and everyone in it) is the start for a group, and a role the person saved as the preset's default still
+      // wins (CA-8).
       initial[v.variableName] = roleplayer;
     } else if (existing !== undefined) {
       initial[v.variableName] = sanitizeChoiceSelection(v, existing) ?? fallbackSelections[v.variableName] ?? "";
     } else if (isContentRatingVariable(v) && !(ratingRemembered && saved !== undefined)) {
       // Never pick mature content for someone: they choose it themselves (Confirm waits for the pick). A rating
-      // they asked to remember is theirs, so it is used (QC panel 2, D4: daily users were asked every time).
-      initial[v.variableName] = "";
+      // they asked to remember is theirs, so it is used (QC panel 2, D4: daily users were asked every time), and so
+      // is the one they picked when they last started a roleplay with this preset (panel p1-05).
+      const last = lastRating ? sanitizeChoiceSelection(v, lastRating) : undefined;
+      initial[v.variableName] = typeof last === "string" ? last : "";
     } else if (saved !== undefined && !(v.randomPick && !v.multiSelect)) {
       initial[v.variableName] = sanitizeChoiceSelection(v, saved) ?? fallbackSelections[v.variableName] ?? "";
     } else if (v.multiSelect) {
@@ -513,6 +548,8 @@ export const InlineStoryChoices = forwardRef<
   const defaultChoices = useMemo(() => parseDefaultChoices(data?.preset), [data?.preset]);
   const fallbackSelections = useMemo(() => buildFallbackSelections(variables), [variables]);
   const ratingRemembered = useMemo(() => readRememberedRating(presetId), [presetId]);
+  // Only a new chat's setup page starts on the last rating; Chat settings shows what the chat has.
+  const lastRating = useMemo(() => (saveOnChange ? null : readLastRating(presetId)), [presetId, saveOnChange]);
   const baseSelections = useMemo(
     () =>
       buildBaseSelections(
@@ -522,8 +559,18 @@ export const InlineStoryChoices = forwardRef<
         fallbackSelections,
         ratingRemembered,
         saveOnChange ? undefined : characterCount,
+        lastRating,
       ),
-    [variables, existingChoices, defaultChoices, fallbackSelections, ratingRemembered, saveOnChange, characterCount],
+    [
+      variables,
+      existingChoices,
+      defaultChoices,
+      fallbackSelections,
+      ratingRemembered,
+      saveOnChange,
+      characterCount,
+      lastRating,
+    ],
   );
   const selections = useMemo(() => ({ ...baseSelections, ...overrides }), [baseSelections, overrides]);
   const unanswered = variables.filter((variable) => !arePresetChoiceSelectionsComplete([variable], selections));
@@ -552,6 +599,7 @@ export const InlineStoryChoices = forwardRef<
         if (!presetId || variables.length === 0) return true;
         if (!arePresetChoiceSelectionsComplete(variables, selections)) return false;
         await updateMetadata.mutateAsync({ id: chatId, presetChoices: selections });
+        writeLastRating(presetId, variables, selections);
         if (saveAsDefault) {
           updatePreset.mutate({ id: presetId, defaultChoices: selections });
           writeRememberedRating(presetId, variables, selections);

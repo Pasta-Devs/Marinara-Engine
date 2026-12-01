@@ -10,9 +10,9 @@ Before you start: add an account in **Connections**. See [Connecting to an AI Pr
 
 1. Click **Roleplay** on the Home screen. Or open your chats (**Library** at the top right, then **Chats** at the top of the sidebar), pick the **Roleplay** tab and click **New**.
 2. The **New Roleplay** page opens in its own tab. Click the title at the top to name the roleplay (optional).
-3. Under **Who**, pick your **Characters** and **Your persona**. **Random** adds a character picked by dice.
+3. Under **Who**, pick your **Characters** and **Your persona**. **Add a random character** adds one picked by a dice roll from the characters not in the roleplay yet.
 4. Under **How it's told**, check the **Model** and the **Preset**. The default preset works for most chats.
-5. Answer the preset's story choices below **Preset**. **Content rating** has no default, so you must pick **NSFW** or **SFW** before you can start.
+5. Answer the preset's story choices below **Preset**. The first time, **Content rating** has no default, so you must pick **NSFW** or **SFW** before you can start. After that, a new roleplay on this device starts on the rating you picked last time with that preset; you can still change it.
 6. Click **Start roleplay** at the bottom.
 
 The bottom bar says what is still missing: **Pick a model to start**, or **1 story choice to make** (click it to jump to the choice). Everything on the page stays editable later in **Chat settings**.
@@ -32,6 +32,8 @@ These come from the preset. With the default preset, **Marinara's Universal Pres
 | **Reply language** | The language the AI writes in. |
 
 **The AI plays** has three choices:
+
+A new roleplay starts on **Roleplayer**, or on **Game Master** once you add a second character, unless you saved another role as the preset's default.
 
 - **Game Master**: runs the world and every other character. Good for adventures with many people and places.
 - **Roleplayer**: plays the character, like a co-writer. Good for a one-on-one scene with one character.

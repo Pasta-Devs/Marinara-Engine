@@ -15,7 +15,7 @@ The label above the picker changes. In Conversation it reads **Group Chat** and 
 
 There is no fixed limit on characters. More characters mean a longer prompt and a higher cost per reply, so add only the characters the scene needs.
 
-To add a whole Folder at once, open **Add from Folder** in the same step, pick a Folder, and click **Add**. Characters already in the chat are skipped. The control appears only if you have at least one Folder. See [Organizing Your Character Library](../characters/library-organization.md). The **Random** row (labeled **Dice pick**) adds one random character who is not already in the chat.
+To add a whole Folder at once, open **Add from Folder** in the same step, pick a Folder, and click **Add**. Characters already in the chat are skipped. The control appears only if you have at least one Folder. See [Organizing Your Character Library](../characters/library-organization.md). The **Add a random character** row adds one random character who is not already in the chat.
 
 ## Manage members
 

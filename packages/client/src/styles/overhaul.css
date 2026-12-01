@@ -16610,7 +16610,25 @@ input.ov-edhead__title:not(#ov-x) {
   border-left: 2px solid var(--ov-line);
 }
 .ov-setup__choices .ov-row {
-  grid-template-columns: 8.875rem minmax(0, 1fr);
+  /* 10rem less the group's indent and its 2px rule, so the answers line up with the fields above (p1-05). */
+  grid-template-columns: calc(8.875rem - 2px) minmax(0, 1fr);
+}
+/* One look for every picker row of a setup page: the model, the preset and the preset's story choices share one
+   height, type size and fill, on a phone too (panel p1-05). The game page's own rule below sets the same sizes. */
+.ov-setup .ov-setup__field > :is(select, button[aria-haspopup]:not(.ov-ideas)),
+.ov-setup .ov-setup__choices .ov-setup__field select:not([multiple]) {
+  width: 100%;
+  min-height: 2.25rem;
+  border-radius: 0.4375rem !important;
+  font-size: 0.8125rem !important;
+}
+.ov-setup .ov-setup__choices .ov-setup__field select:not([multiple]) {
+  background-color: var(--secondary);
+}
+:root[data-overhaul="mobile"]
+  .ov-setup
+  :is(.ov-setup__field > :is(select, button[aria-haspopup]:not(.ov-ideas)), .ov-setup__choices .ov-setup__field select:not([multiple])) {
+  min-height: 2.75rem;
 }
 /* In a narrow column (the docked Chat settings pane) each question sits above its answer. */
 @container (max-width: 30rem) {
