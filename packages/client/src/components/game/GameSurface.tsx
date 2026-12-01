@@ -14512,8 +14512,9 @@ function GameSurfaceComponent({
                       experienceOwnsGame && "hidden",
                     )}
                   >
-                    {/* Desktop: inline minimap */}
-                    <div className="hidden md:block">
+                    {/* Inline minimap from a tablet held upright up (720px): there the stage is tall and was left
+                        empty, with the map only in landscape (tablet panel p8-14). Phones keep it in the Map tab. */}
+                    <div className="hidden min-[720px]:block">
                       <GameMapPanel
                         map={viewedMap}
                         maps={availableMaps}
