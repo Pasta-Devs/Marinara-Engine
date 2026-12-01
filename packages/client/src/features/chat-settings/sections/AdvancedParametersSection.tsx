@@ -40,6 +40,7 @@ import {
   normalizeSummaryTailMessages,
   parseConnectionImageCaptioningDefaults,
   summaryFriendlyMessageLimit,
+  readChatModelOverride,
 } from "@marinara-engine/shared";
 
 const EDITABLE_PARAMETER_KEYS: Array<keyof EditableGenerationParameters> = [
@@ -211,7 +212,10 @@ export function AdvancedParametersSection({
     if (forceOpen) setExpanded(true);
   }, [forceOpen]);
   const contentVisible = useDrawerContentVisible("advanced-parameters", expanded);
-  const preview = useEffectiveGenerationParameters(generationConnectionId, contentVisible);
+  // A model the chat tries on its Connection (composer model button) runs with plain settings, not the saved Model's.
+  const triedModel = connectionId ? readChatModelOverride({ connectionId, metadata }) : null;
+  // For the model this chat runs: one it only tries on this Connection is sent with plain settings.
+  const preview = useEffectiveGenerationParameters(generationConnectionId, contentVisible, true);
   const awaitingDefaults = preview.canPreview && !preview.data;
   const defaults = getEditableGenerationParameters(
     strictModeDefaults,
@@ -378,7 +382,12 @@ export function AdvancedParametersSection({
                 ? localizeUi("generationParameters.model.followsMain", {
                     model: effectiveModel?.title || filterModel || "",
                   })
-                : undefined
+                : triedModel
+                  ? localizeUi("generationParameters.model.trying", {
+                      model: triedModel.name ?? triedModel.model,
+                      connection: effectiveModel?.connectionName ?? "",
+                    })
+                  : undefined
           }
         />
       </fieldset>
@@ -603,7 +612,8 @@ export function AdvancedParametersSection({
           </div>
         )}
       </div>
-      {canSaveConnectionDefaults && (
+      {/* A tried model has no saved defaults of its own; these would land on the saved Model it borrows. */}
+      {canSaveConnectionDefaults && !triedModel && (
         <AgentSettingsActionButton
           type="button"
           variant="primary"

@@ -20,19 +20,32 @@ import { sentOutputBudget } from "../../services/generation/empty-response-reaso
 import { buildGenerationPromptPresetCandidates } from "./prompt-preset-selection.js";
 import { resolveBaseUrl, parseExtra, parseStoredGenerationParameters } from "./generate-route-utils.js";
 import { notFound } from "../../utils/not-found.js";
+import { applyChatModelOverride, readChatModelOverride } from "../../services/generation/connection-resolution.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import { localCustomEndpointSendsReasoningLevel } from "../../services/llm/providers/openai.provider.js";
 
-const previewSchema = z.object({ connectionId: z.string().min(1), chatId: z.string().min(1).optional() });
+const previewSchema = z.object({
+  connectionId: z.string().min(1),
+  chatId: z.string().min(1).optional(),
+  /**
+   * Chat settings: a model the chat tries on this Connection runs with plain settings, not the saved Model's
+   * (applyChatModelOverride), so show those. The model page leaves it off: it shows the saved Model.
+   */
+  applyChatModel: z.boolean().optional(),
+});
 
 /** Read saved settings using the same layer resolver as generation, without assembling a prompt or calling a model. */
 export async function registerParameterPreviewRoute(app: FastifyInstance) {
   app.post("/parameters", async (request, reply) => {
     const input = previewSchema.parse(request.body);
-    const connection = await createConnectionsStorage(app.db).getById(input.connectionId);
-    if (!connection) return notFound(reply, "Connection not found");
+    const savedConnection = await createConnectionsStorage(app.db).getById(input.connectionId);
+    if (!savedConnection) return notFound(reply, "Connection not found");
     const chat = input.chatId ? await createChatsStorage(app.db).getById(input.chatId) : null;
     if (input.chatId && !chat) return notFound(reply, "Chat not found");
+    const connection =
+      chat && input.applyChatModel
+        ? applyChatModelOverride(savedConnection, readChatModelOverride(chat))
+        : savedConnection;
     const metadata = parseExtra(chat?.metadata);
     const chatMode = chat?.mode ?? "roleplay";
     const presets = createPromptsStorage(app.db);

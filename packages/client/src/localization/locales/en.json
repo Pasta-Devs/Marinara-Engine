@@ -6339,6 +6339,7 @@
   "generationParameters.level.xhigh": "Extra high",
   "generationParameters.model.followsMain": "This chat has no model of its own, so it uses your Main model, {{model}}. The settings below are the ones that model uses.",
   "generationParameters.model.shuffle": "Shuffle: every setting is shown.",
+  "generationParameters.model.trying": "This chat is trying {{model}} on {{connection}}. It is sent with plain settings, not the saved model's defaults, so the values below are the ones it uses.",
   "generationParameters.preset.hint": "Starting settings for chats using this preset, with context and output limits controlled in Connections or Chat settings.",
   "generationParameters.preset.title": "Generation parameters",
   "generationParameters.providerDefaultLevel": "Provider default: {{level}}",

@@ -6,7 +6,11 @@ import { usePresetFull } from "./use-presets";
 
 export type EffectiveGenerationParameters = Record<string, { value: unknown; source: string; enabled: boolean }>;
 
-export function useEffectiveGenerationParameters(connectionId: string | null, enabled = true) {
+/**
+ * `applyChatModel`: read the settings for the model the open chat runs, so a model it only tries on this Connection
+ * shows the plain settings it is sent with (Chat settings). Off on the model page, which shows the saved Model.
+ */
+export function useEffectiveGenerationParameters(connectionId: string | null, enabled = true, applyChatModel = false) {
   const canPreview = enabled && !!connectionId && connectionId !== "random" && connectionId !== "__local_sidecar__";
   const chat = useChatStore((state) => state.activeChat);
   const { data: connection } = useConnection(canPreview ? connectionId : null);
@@ -20,6 +24,7 @@ export function useEffectiveGenerationParameters(connectionId: string | null, en
       chat?.id,
       chat?.metadata,
       chat?.mode,
+      applyChatModel,
       connection?.updatedAt,
       preset?.preset.updatedAt,
     ],
@@ -32,6 +37,7 @@ export function useEffectiveGenerationParameters(connectionId: string | null, en
       }>("/generate/parameters", {
         connectionId,
         ...(chat?.id ? { chatId: chat.id } : {}),
+        ...(applyChatModel ? { applyChatModel: true } : {}),
       }),
     staleTime: 0,
   });
