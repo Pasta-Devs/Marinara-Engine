@@ -2712,7 +2712,7 @@ export class MariImagesService {
 
   // #9342: Mari sees the pictures. Each one is scaled down and re-encoded, rides on `images` (her runtime attaches
   // them to her next request), and the text output only names them, so history keeps a small stub, never pixels.
-  // Small pictures (stickers, weather sprites) are enlarged and see-through parts shown on mid grey (lookCopy), and
+  // Small pictures (stickers, weather sprites) are enlarged and see-through parts shown on a grey checkerboard (lookCopy), and
   // an SVG theme picture also comes back as its text so she can recolour it.
   private async look(
     context: ImageCommandContext,
@@ -2781,6 +2781,9 @@ export class MariImagesService {
               ...(image.asset ? { kind: image.asset.kind, prompt: clip(image.asset.prompt, 300) } : {}),
               original: copies[index]!.original,
               sent: copies[index]!.sent,
+              bytes: copies[index]!.bytes,
+              sizeLimited: copies[index]!.sizeLimited,
+              transparency: copies[index]!.transparency,
             },
           ]
         : [],
@@ -2794,7 +2797,7 @@ export class MariImagesService {
       command: context.command,
       output: {
         looked: looked.map((entry, index) => ({ image: index + 1, ...entry })),
-        note: "The pictures are attached to your next message, in this order. Look at them yourself before you tell the user about them: composition, colour, readability behind text, edges and leftover backgrounds. See-through areas show as mid grey; small pictures are shown enlarged, so check outlines and edge colours too. Describe only what you see.",
+        note: "The pictures are attached to your next message, in this order. Look at them yourself before you tell the user about them: composition, colour, readability behind text, edges and leftover backgrounds. They are JPEG previews: a grey checkerboard marks see-through (transparent) areas and is not painted content, and transparency.partial means some pixels are only partly see-through. Small pictures are shown enlarged, so check outlines and edge colours too; sizeLimited means quality or size was lowered to fit. The original images are unchanged. Describe only what you see.",
         ...(svgs.length
           ? {
               svgSources: svgs,

@@ -31,7 +31,8 @@ await withHandbook(
     const seenLow = await sharp(pixels(low.images[0])).metadata();
     assert.ok(Math.max(seenLow.width!, seenLow.height!) <= 512, "--detail low sends a smaller copy");
 
-    // A tiny see-through sprite is enlarged and laid on grey, so a pink outline on a white flake can be seen.
+    // A tiny see-through sprite is enlarged and laid on a mid-grey checkerboard (the staging look preview's
+    // checks, in grey), so a pink outline on a white flake can be seen.
     const flake = await sharp({ create: { width: 32, height: 32, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
       .composite([{ input: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="10" fill="#fff" stroke="#ff66cc" stroke-width="3"/></svg>') }])
       .png()
@@ -42,7 +43,8 @@ await withHandbook(
     assert.equal(Math.max(smallMeta.width!, smallMeta.height!), 384, "small pictures are shown enlarged");
     assert.equal(smallMeta.hasAlpha, false, "see-through parts are laid on grey");
     const corner = await sharp(seenSmall).extract({ left: 0, top: 0, width: 1, height: 1 }).raw().toBuffer();
-    assert.deepEqual([...corner].slice(0, 3), [128, 128, 128]);
+    const [red, green, blue] = [...corner];
+    assert.ok(red === green && green === blue && red! > 90 && red! < 170, `a mid grey corner, got ${[...corner]}`);
 
     const adjusted: any = await run("adjust", "--source", source, "--resize", "300");
     assert.equal(adjusted.ok, true, String(adjusted.error ?? ""));
