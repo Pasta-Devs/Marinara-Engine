@@ -40,6 +40,7 @@ import {
 import { useTabScrollMemory } from "./use-tab-scroll-memory";
 import { MobileSidePage } from "./SidePane";
 import { useHorizontalSwipe, type SwipeDirection } from "./use-horizontal-swipe";
+import { pressMobileLibraryButton } from "./library-navigation";
 
 /** Leave the Chats list or a mobile side panel before showing something else in the main area. */
 function closeMobilePanels() {
@@ -446,7 +447,10 @@ export function OverhaulMobileTopBar() {
  */
 export function MobileLibraryButton({ tour = true }: { tour?: boolean }) {
   const localize = useLocalizedUiText();
-  const open = useOverhaulStore((s) => s.mobileSidePageOpen);
+  const pageOpen = useOverhaulStore((s) => s.mobileSidePageOpen);
+  const onLibrary = useOverhaulStore((s) => s.sidePane === "library");
+  // On while the page shows the Library; open on Chats it isn't.
+  const open = pageOpen && onLibrary;
   const wide = useWideEnoughForLabel();
   return (
     <button
@@ -455,11 +459,7 @@ export function MobileLibraryButton({ tour = true }: { tour?: boolean }) {
       aria-expanded={open}
       aria-label={localize("Library")}
       title={localize("Library")}
-      onClick={() => {
-        const ui = useUIStore.getState();
-        if (ui.sidebarOpen) ui.setSidebarOpen(false);
-        useOverhaulStore.getState().setMobileSidePageOpen(!open);
-      }}
+      onClick={pressMobileLibraryButton}
       data-tour={tour ? "panel-buttons" : undefined}
     >
       <Layers size={22} aria-hidden="true" />
