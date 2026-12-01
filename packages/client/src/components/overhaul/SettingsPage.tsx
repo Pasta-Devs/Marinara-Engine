@@ -319,8 +319,9 @@ const MOBILE_TABS: Partial<
   advanced: { blurb: "Updates, server, requests and security" },
 };
 
-/** Sections whose risky buttons (resets, deletes) only show after tapping Edit. */
-const EDIT_SECTIONS = new Set<SettingsSectionId>(["app-style", "danger-zone"]);
+/** Sections whose risky buttons (deletes) only show after tapping Edit. Theme's one reset asks before it does
+ * anything, so it shows at the page's end without an Edit that changed nothing else (QC panel 3, p9-23). */
+const EDIT_SECTIONS = new Set<SettingsSectionId>(["danger-zone"]);
 
 // The Android app (APK), not Chrome on Android: Layout's Android controls need the app's bridge, so in Chrome the
 // section was an empty page (QC panel 2, #13).

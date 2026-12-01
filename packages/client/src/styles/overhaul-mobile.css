@@ -4795,7 +4795,7 @@
 :root[data-overhaul="mobile"] .ovm-hide-phone {
   display: none !important;
 }
-.ovm-settings[data-ovm-edit] .ovm-risky--last {
+.ovm-settings .ovm-risky--last {
   order: 99;
 }
 /* Computer-only settings, and settings waiting on another one: hidden, not greyed out. */
