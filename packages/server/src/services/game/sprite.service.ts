@@ -1,6 +1,11 @@
 import { existsSync, readFileSync } from "fs";
 import { join, extname } from "path";
-import { isSpriteTalkOrBlinkFrame, spriteExpressionFacetKey } from "@marinara-engine/shared";
+import {
+  isSpriteTalkOrBlinkFrame,
+  spriteExpressionFacetKey,
+  type CatalogSprite,
+  type CharacterSpriteCatalog,
+} from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { listSpriteCatalog } from "../sprites/sprite-catalog.js";
 
@@ -99,18 +104,71 @@ export function buildSpriteExpressionChoices(expressions: string[]): string[] {
   return choices;
 }
 
+/** The expression or pose a sprite shows: the first token of its label (`happy_talk_01` is `happy`). */
+function spriteGroupKey(sprite: CatalogSprite): string {
+  return spriteExpressionFacetKey(sprite.label.replace(/^full_/iu, "")).split("_")[0] ?? "";
+}
+
+/**
+ * The sprites a worn wardrobe item allows (#10076). The linked folder's sprites, plus for each expression or pose
+ * the folder lacks, the unfiled sprites of it, or else those in any other folder: a "Pyjamas" folder with only
+ * `happy` still has `angry`, and a plain `angry` beats another outfit's. Folders aren't always outfits ("Front
+ * view"), so nothing is dropped outright. Faces and bodies are narrowed apart: a link to an expressions folder uses
+ * the full-body folder of the same name, and the other way round; a family without one gets the same unfiled-first
+ * rule. A link to a folder that is gone means no folder.
+ */
+export function narrowSpritesToFolder(catalog: CharacterSpriteCatalog, folderId: string | null | undefined) {
+  const linked = folderId ? catalog.folders.find((folder) => folder.id === folderId) : undefined;
+  if (!linked) return catalog.sprites;
+  const name = linked.name.trim().toLowerCase();
+  const isBody = (sprite: CatalogSprite) => sprite.expression.startsWith("full_");
+  const folderFor = (category: "expressions" | "full-body") =>
+    (linked.category ?? "expressions") === category
+      ? linked
+      : catalog.folders.find(
+          (folder) => (folder.category ?? "expressions") === category && folder.name.trim().toLowerCase() === name,
+        );
+  const narrow = (family: CatalogSprite[], folder: { id: string } | undefined) => {
+    const filed = folder ? family.filter((sprite) => sprite.folderId === folder.id) : [];
+    const covered = new Set(filed.map(spriteGroupKey));
+    // What the folder lacks: per expression, the unfiled sprites, else those in any other folder.
+    const rest = new Map<string, CatalogSprite[]>();
+    for (const sprite of family) {
+      const key = spriteGroupKey(sprite);
+      if (sprite.folderId === folder?.id || covered.has(key)) continue;
+      rest.set(key, [...(rest.get(key) ?? []), sprite]);
+    }
+    const fallback = [...rest.values()].flatMap((group) => {
+      const unfiled = group.filter((sprite) => !sprite.folderId);
+      return unfiled.length > 0 ? unfiled : group;
+    });
+    return [...filed, ...fallback];
+  };
+  return [
+    ...narrow(
+      catalog.sprites.filter((sprite) => !isBody(sprite)),
+      folderFor("expressions"),
+    ),
+    ...narrow(catalog.sprites.filter(isBody), folderFor("full-body")),
+  ];
+}
+
 /**
  * List available sprite expressions for a character by reading their sprites directory.
  * Returns expression names (without extension) split into portrait and full-body.
+ * `folderId`: the sprite folder of what the chat has them wear (#10076), see `narrowSpritesToFolder`.
  */
-export function listCharacterSprites(characterId: string): {
+export function listCharacterSprites(
+  characterId: string,
+  options: { folderId?: string | null } = {},
+): {
   expressions: string[];
   fullBody: string[];
   automaticFullBody: string[];
   expressionAliases: Record<string, string>;
   fullBodyAliases: Record<string, string>;
 } | null {
-  const files = listSpriteCatalog(characterId).sprites;
+  const files = narrowSpritesToFolder(listSpriteCatalog(characterId), options.folderId);
   const expressions: string[] = [];
   const fullBody: string[] = [];
   const automaticFullBody: string[] = [];

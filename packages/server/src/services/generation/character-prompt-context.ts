@@ -1,5 +1,6 @@
 import {
   activeWardrobeOutfitTags,
+  activeWardrobeSpriteFolderId,
   activeWardrobeOutfitText,
   formatRpgStatsForPrompt,
   nameToXmlTag,
@@ -41,6 +42,8 @@ export type CharacterPromptInfo = {
   imageAppearanceOverride?: string;
   /** The worn outfit's tag segment inside the override, so the prompt writer can label it (#10061). */
   wardrobeOutfitTags?: { name: string; tags: string } | null;
+  /** The sprite folder the worn Form or Outfit links (#10076); the Expression Engine picks from it first. */
+  wardrobeSpriteFolderId?: string | null;
   /** Negative image tags (#10009), under the same checkmark as the override. Image path only. */
   imageNegativeTags?: string;
   mesExample: string;
@@ -176,6 +179,7 @@ export async function loadCharacterPromptInfo({
       publicFace: cardPromptText(charData.extensions?.publicFace),
       imageAppearanceOverride: readImageAppearanceOverride(charData.extensions, null) ?? undefined,
       wardrobeOutfitTags: activeWardrobeOutfitTags(charData),
+      wardrobeSpriteFolderId: activeWardrobeSpriteFolderId(charData),
       imageNegativeTags: readImageNegativeTags(charData.extensions) ?? undefined,
       mesExample: cardPromptText(charData.mes_example),
       firstMes: cardPromptText(charData.first_mes),

@@ -419,6 +419,8 @@ export interface AgentContext {
     outfit?: string;
     /** The outfit's segment at the end of the image tags, labelled for the prompt writer only. */
     wardrobeOutfitTags?: { name: string; tags: string } | null;
+    /** The sprite folder the worn Form or Outfit links (#10076); the Expression Engine picks from it first. */
+    wardrobeSpriteFolderId?: string | null;
     /** Sent instead of the card when the agent's Characters source is set to Public Face. */
     publicFace?: string;
     mesExample?: string;

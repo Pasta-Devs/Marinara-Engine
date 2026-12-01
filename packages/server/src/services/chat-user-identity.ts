@@ -1,5 +1,6 @@
 import {
   activeWardrobeOutfitTags,
+  activeWardrobeSpriteFolderId,
   activeWardrobeOutfitText,
   characterDataSchema,
   normalizeAvatarCrop,
@@ -37,6 +38,8 @@ export type ChatUserIdentity = {
   imageAppearanceOverride: string;
   /** The worn outfit's segment inside the image tags, labelled for the prompt writer only (#10061). */
   wardrobeOutfitTags: { name: string; tags: string } | null;
+  /** The sprite folder the worn Form or Outfit links (#10076); the Expression Engine picks from it first. */
+  wardrobeSpriteFolderId: string | null;
   /** Negative image tags (#10009) under the same checkmark; empty when off or unset. IMAGE path only. */
   imageNegativeTags: string;
   avatarPath: string | null;
@@ -98,6 +101,7 @@ export async function resolveChatUserIdentity(
       publicFace: stringValue(extensions.publicFace),
       imageAppearanceOverride: readImageAppearanceOverride(extensions, null) ?? "",
       wardrobeOutfitTags: activeWardrobeOutfitTags(data),
+      wardrobeSpriteFolderId: activeWardrobeSpriteFolderId(data),
       imageNegativeTags: readImageNegativeTags(extensions) ?? "",
       avatarPath: row.avatarPath ?? null,
       avatarCrop: normalizeAvatarCrop(extensions.avatarCrop),
@@ -135,6 +139,7 @@ export async function resolveChatUserIdentity(
     publicFace: fields.publicFace,
     imageAppearanceOverride: fields.imageAppearanceOverride,
     wardrobeOutfitTags: activeWardrobeOutfitTags(persona.data),
+    wardrobeSpriteFolderId: activeWardrobeSpriteFolderId(persona.data),
     imageNegativeTags: fields.activeImageNegativeTags,
     avatarPath: persona.avatarPath ?? null,
     avatarCrop: fields.avatarCrop,

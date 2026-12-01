@@ -34,6 +34,7 @@ import {
   type ManagedGenerationParameterDefinition,
   CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,
   activeWardrobeOutfitTags,
+  activeWardrobeSpriteFolderId,
   activeWardrobeOutfitText,
   buildChatImageGenerationRecord,
   parseManagedGenerationParameterDefinitions,
@@ -391,6 +392,8 @@ type PersonaContext = {
   imageNegativeTags: string;
   /** The worn outfit's segment inside the image tags, labelled for the prompt writer only (#10061). */
   wardrobeOutfitTags?: { name: string; tags: string } | null;
+  /** The sprite folder the worn Form or Outfit links (#10076); the Expression Engine picks from it first. */
+  wardrobeSpriteFolderId?: string | null;
   personaAvatarPath?: string | null;
   personaStats: any;
   rpgStats: any;
@@ -956,6 +959,7 @@ async function resolvePersonaContext(
     imageAppearanceOverride,
     imageNegativeTags,
     wardrobeOutfitTags: persona.wardrobeOutfitTags,
+    wardrobeSpriteFolderId: persona.wardrobeSpriteFolderId,
   };
 }
 
@@ -1158,6 +1162,7 @@ async function buildRetryAgentContext(args: {
       appearance: cardPromptText(extensions.appearance ?? charData.appearance) || undefined,
       outfit: activeWardrobeOutfitText(charData) || undefined,
       wardrobeOutfitTags: activeWardrobeOutfitTags(charData),
+      wardrobeSpriteFolderId: activeWardrobeSpriteFolderId(charData),
       publicFace: cardPromptText(extensions.publicFace) || undefined,
       mesExample: cardPromptText(charData.mes_example) || undefined,
       firstMes: cardPromptText(charData.first_mes) || undefined,
@@ -1674,7 +1679,7 @@ async function buildRetryAgentContext(args: {
       }> = [];
       for (const char of agentContext.characters) {
         if (restrictToSelectedSprites && !selectedSpriteIds.has(char.id)) continue;
-        const sprites = listCharacterSprites(char.id);
+        const sprites = listCharacterSprites(char.id, { folderId: char.wardrobeSpriteFolderId });
         if (!sprites) continue;
         const spriteCharacter = buildAvailableSpriteCharacter(char.id, char.name, sprites, spriteDisplayModes);
         if (spriteCharacter) perChar.push(spriteCharacter);
@@ -1691,7 +1696,9 @@ async function buildRetryAgentContext(args: {
         includePersonaSprite &&
         !perChar.some((entry) => entry.characterId === personaContext.identityId)
       ) {
-        const sprites = listCharacterSprites(personaContext.identityId);
+        const sprites = listCharacterSprites(personaContext.identityId, {
+          folderId: personaContext.wardrobeSpriteFolderId,
+        });
         if (sprites) {
           const spritePersona = buildAvailableSpriteCharacter(
             personaContext.identityId,
