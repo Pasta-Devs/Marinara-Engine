@@ -301,7 +301,8 @@ export const useOverhaulStore = create<OverhaulState>()(
         }),
       takeClosedTab: (key) => {
         const closed = get().closedTabs;
-        const index = key === undefined ? closed.length - 1 : closed.findIndex((entry) => overhaulTabKey(entry) === key);
+        const index =
+          key === undefined ? closed.length - 1 : closed.findIndex((entry) => overhaulTabKey(entry) === key);
         const tab = closed[index] ?? null;
         if (tab) set({ closedTabs: closed.filter((_, i) => i !== index) });
         return tab;

@@ -231,9 +231,9 @@ export function ChatCharacterDropOptions({
                             {greeting.alternateIndex === null
                               ? t("ui.characters.dialoguetab.firstMessage")
                               : t("ui.characters.dialoguetab.greetingNumber", {
-                                // First Message is greeting #1, as in the character editor.
-                                number: greeting.alternateIndex + 1,
-                              })}
+                                  // First Message is greeting #1, as in the character editor.
+                                  number: greeting.alternateIndex + 1,
+                                })}
                           </span>
                           <span
                             className={cn(

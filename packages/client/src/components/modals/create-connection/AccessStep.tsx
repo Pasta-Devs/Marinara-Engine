@@ -219,7 +219,11 @@ export function AccessStep(props: AccessStepProps) {
                 />
                 <CheckIcon state={props.check.address.state} />
               </div>
-              <CheckLine id="add-connection-url-check" check={lineFor(props.check.address)} onRecheck={props.onRecheck} />
+              <CheckLine
+                id="add-connection-url-check"
+                check={lineFor(props.check.address)}
+                onRecheck={props.onRecheck}
+              />
             </div>
           )}
           {props.requiresAccessKey && keyField(false)}

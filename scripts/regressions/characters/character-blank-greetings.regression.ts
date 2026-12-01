@@ -11,7 +11,8 @@ process.env.FILE_STORAGE_DIR = join(dir, "storage");
 process.env.LOG_LEVEL = "silent";
 try {
   const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
-  const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+  const { createCharactersStorage } =
+    await import("../../../packages/server/src/services/storage/characters.storage.js");
   const { withoutBlankGreetings } = await import("../../../packages/shared/src/utils/card-greetings.js");
   const db = await createFileNativeDB();
   const storage = createCharactersStorage(db);
