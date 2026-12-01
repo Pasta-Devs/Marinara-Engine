@@ -2209,10 +2209,11 @@ export async function galleryRoutes(app: FastifyInstance) {
           prompt: providerPrompt,
           provider: imageConn.provider ?? "image_generation",
           model: imageModel || "unknown",
-          width,
-          height,
+          width: imageResult.width,
+          height: imageResult.height,
           generation: buildChatImageGenerationRecord({
             prompt: providerPrompt,
+            requestSize: { width, height },
             connectionId: imageResult.effectiveConnection?.connectionId ?? imageConn.id,
             negativePrompt: providerNegativePrompt,
             referenceCharacterIds: referenceImages ? [character.id] : [],
@@ -2231,8 +2232,8 @@ export async function galleryRoutes(app: FastifyInstance) {
           prompt: providerPrompt,
           provider: imageConn.provider ?? "image_generation",
           model: imageModel || "unknown",
-          width,
-          height,
+          width: imageResult.width,
+          height: imageResult.height,
         });
         savedImages.push(image);
       }
@@ -2368,10 +2369,11 @@ export async function galleryRoutes(app: FastifyInstance) {
         prompt: compiledPrompt.prompt,
         provider: context.imageConnection.provider ?? "image_generation",
         model: context.imageModel || "unknown",
-        width: compiledPrompt.width,
-        height: compiledPrompt.height,
+        width: generated.width,
+        height: generated.height,
         generation: buildChatImageGenerationRecord({
           prompt: compiledPrompt.prompt,
+          requestSize: { width: compiledPrompt.width, height: compiledPrompt.height },
           connectionId: context.imageConnection.id,
           negativePrompt: compiledPrompt.negativePrompt,
           seed: generated.seed,
@@ -2606,8 +2608,8 @@ export async function galleryRoutes(app: FastifyInstance) {
         seedOverride = recoveredSeed;
       }
 
-      const width = original.width ?? imageSettings.illustration.width;
-      const height = original.height ?? imageSettings.illustration.height;
+      const width = record?.requestSize?.width ?? original.width ?? imageSettings.illustration.width;
+      const height = record?.requestSize?.height ?? original.height ?? imageSettings.illustration.height;
       const negativePrompt = (input.negativePrompt ?? record?.negativePrompt ?? "").trim();
       const characterPrompts = input.characterPrompts ?? record?.characterPrompts ?? [];
       const captionLimitError = galleryCaptionLimitError(
@@ -2712,8 +2714,6 @@ export async function galleryRoutes(app: FastifyInstance) {
             fallback: imageFallback,
           },
         );
-        const savedWidth = generated.width ?? width;
-        const savedHeight = generated.height ?? height;
         const filePath = saveImageToDisk(chatId, generated.base64, generated.ext, { shared: true });
         savedFilePath = filePath;
         const prompt = generated.effectivePrompt ?? input.prompt;
@@ -2725,10 +2725,11 @@ export async function galleryRoutes(app: FastifyInstance) {
           prompt,
           provider,
           model,
-          width: savedWidth,
-          height: savedHeight,
+          width: generated.width,
+          height: generated.height,
           generation: buildChatImageGenerationRecord({
             prompt: input.prompt,
+            requestSize: generated.requestSize ?? { width, height },
             connectionId: generated.effectiveConnection?.connectionId ?? imageConnection.id,
             negativePrompt,
             characterPrompts,

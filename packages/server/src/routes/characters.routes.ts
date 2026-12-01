@@ -2019,10 +2019,11 @@ export async function charactersRoutes(app: FastifyInstance) {
           negativePrompt: compiled.negativePrompt,
           connectionId: result.effectiveConnection?.connectionId ?? conn.id,
           seed: result.seed,
+          requestSize: result.requestSize ?? { width, height },
           ...(characterPrompts.length ? { characterPrompts } : {}),
         }),
-        width: result.width ?? width,
-        height: result.height ?? height,
+        width: result.width,
+        height: result.height,
         provider: result.effectiveConnection?.provider ?? conn.provider,
         model: result.effectiveConnection?.model || imgModel,
       };

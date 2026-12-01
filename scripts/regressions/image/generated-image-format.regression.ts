@@ -17,6 +17,14 @@ const { createAppSettingsStorage } =
   await import("../../../packages/server/src/services/storage/app-settings.storage.js");
 const { appSettingsRoutes } = await import("../../../packages/server/src/routes/app-settings.routes.js");
 const { backgroundsRoutes } = await import("../../../packages/server/src/routes/backgrounds.routes.js");
+const { charactersRoutes } = await import("../../../packages/server/src/routes/characters.routes.js");
+const { galleryRoutes } = await import("../../../packages/server/src/routes/gallery.routes.js");
+const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createGalleryStorage } = await import("../../../packages/server/src/services/storage/gallery.storage.js");
+const { createCapabilityIntegrationHost } =
+  await import("../../../packages/server/src/services/capability-packages/capability-integrations.service.js");
 const { getSharp } = await import("../../../packages/server/src/services/image/sharp-runtime.js");
 const { generateImage, saveImageToDisk, stageImageToDisk } =
   await import("../../../packages/server/src/services/image/image-generation.js");
@@ -39,10 +47,11 @@ const png = await sharp(pixels, { raw: { width: 64, height: 64, channels: 4 } })
   .toBuffer();
 let providerImage = png.toString("base64");
 let generations = 0;
+let lastRequestSize: unknown;
 const provider = createServer(async (request, response) => {
-  for await (const _chunk of request) {
-    /* consume the request before answering */
-  }
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(Buffer.from(chunk));
+  lastRequestSize = JSON.parse(Buffer.concat(chunks).toString()).size;
   generations++;
   response.setHeader("content-type", "application/json");
   response.end(JSON.stringify({ data: [{ b64_json: providerImage }] }));
@@ -66,9 +75,74 @@ const generate = (preserveProviderOutput = false) =>
 try {
   await app.register(appSettingsRoutes, { prefix: "/app-settings" });
   await app.register(backgroundsRoutes, { prefix: "/backgrounds" });
+  await app.register(charactersRoutes, { prefix: "/characters" });
+  await app.register(galleryRoutes, { prefix: "/gallery" });
   const original = await generate();
   assert.equal(original.base64, png.toString("base64"), "the default keeps PNG bytes unchanged");
   assert.equal(original.ext, "png");
+  assert.deepEqual([original.width, original.height], [64, 64]);
+  assert.equal(lastRequestSize, "1024x1024", "reported dimensions do not modify the provider request");
+
+  const imageConnection = await createConnectionsStorage(db).create({
+    name: "Image dimensions fixture",
+    provider: "image_generation",
+    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    model: "image-dimensions-fixture",
+    imageService: "openai",
+    apiKey: "fixture-key",
+    defaultForAgents: true,
+  });
+  const avatar = await app.inject({
+    method: "POST",
+    url: "/characters/avatar-generation",
+    payload: { connectionId: imageConnection.id, appearance: "A person", width: 1536, height: 864 },
+  });
+  assert.equal(avatar.statusCode, 200, avatar.body);
+  assert.equal(lastRequestSize, "1536x864");
+  assert.deepEqual([avatar.json().width, avatar.json().height], [64, 64]);
+
+  const chat = await createChatsStorage(db).create({
+    name: "Image dimensions fixture",
+    mode: "roleplay",
+    characterIds: [],
+    connectionId: null,
+    promptPresetId: null,
+    personaId: null,
+  });
+  assert.ok(chat);
+  const artwork = await app.inject({
+    method: "POST",
+    url: `/gallery/${chat.id}/generate-image`,
+    payload: { prompt: "A landscape" },
+  });
+  assert.equal(artwork.statusCode, 200, artwork.body);
+  assert.equal(lastRequestSize, "1280x720");
+  const savedArtwork = await createGalleryStorage(db).getById(artwork.json().id, chat.id);
+  assert.deepEqual([savedArtwork?.width, savedArtwork?.height], [64, 64]);
+  assert.deepEqual(readFileSync(join(directory, "gallery", artwork.json().filePath)), png);
+
+  const regenerated = await app.inject({
+    method: "POST",
+    url: `/gallery/${chat.id}/images/${artwork.json().id}/regenerate`,
+    payload: { prompt: "A landscape at dusk" },
+  });
+  assert.equal(regenerated.statusCode, 200, regenerated.body);
+  assert.equal(lastRequestSize, "1280x720", "regeneration uses the original request canvas");
+  const regeneratedImage = regenerated.json().image;
+  assert.deepEqual([regeneratedImage.width, regeneratedImage.height], [64, 64]);
+
+  const packageHost = createCapabilityIntegrationHost(["storage"], db);
+  const packageImage = await packageHost.images.addToChatGallery!({
+    chatId: chat.id,
+    filePath: artwork.json().filePath,
+    prompt: "A landscape",
+    provider: "image_generation",
+    model: "image-dimensions-fixture",
+    width: 1280,
+    height: 720,
+  });
+  const savedPackageImage = await createGalleryStorage(db).getById(packageImage.id, chat.id);
+  assert.deepEqual([savedPackageImage?.width, savedPackageImage?.height], [64, 64]);
 
   const updated = await app.inject({
     method: "PUT",
@@ -81,6 +155,7 @@ try {
   const converted = await generate();
   assert.equal(converted.mimeType, "image/webp");
   assert.equal(converted.ext, "webp");
+  assert.deepEqual([converted.width, converted.height], [64, 64]);
   assert.equal(
     (await generate(true)).base64,
     png.toString("base64"),
@@ -143,6 +218,8 @@ try {
   ] as const) {
     assert.match(path, /\.webp$/, `${label} is saved as WebP`);
     assert.deepEqual(readFileSync(path), encodedOnce, `${label} gets one lossy encode, after resizing`);
+    const { width, height } = await sharp(path).metadata();
+    assert.deepEqual([width, height], [32, 32], `${label} stores its resized pixels`);
   }
 
   // Forced regeneration after the setting changes leaves one file per slug, and every slug or tag lookup finds it.
@@ -262,6 +339,7 @@ try {
   const undecodable = await generate();
   assert.equal(undecodable.base64, providerImage);
   assert.equal(undecodable.ext, "png");
+  assert.deepEqual([undecodable.width, undecodable.height], [undefined, undefined]);
   assert.equal(generations, before + 1);
   providerImage = png.toString("base64");
   for (const raw of ["{not json", "[]", JSON.stringify({ saveGeneratedImagesAsWebp: "true" })]) {

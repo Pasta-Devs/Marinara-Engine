@@ -490,8 +490,8 @@ async function generateSelfie(
       prompt: selfieSubmission.prompt,
       provider: effectiveImageProvider,
       model: effectiveImageModel,
-      width: selfieWidth,
-      height: selfieHeight,
+      width: imageResult.width,
+      height: imageResult.height,
       generation: buildChatImageGenerationRecord({
         prompt: selfieSubmission.prompt,
         connectionId: imageResult.effectiveConnection?.connectionId ?? imgConnFull.id,
@@ -499,6 +499,7 @@ async function generateSelfie(
         referenceCharacterIds: selfieReferenceCharacterIds,
         lorebookImagePaths: lorebookReferences?.paths,
         seed: imageResult.seed,
+        requestSize: { width: selfieWidth, height: selfieHeight },
       }),
     });
     await persistGeneratedImageToEntityGalleries({
@@ -512,8 +513,8 @@ async function generateSelfie(
       prompt: selfieSubmission.prompt,
       provider: effectiveImageProvider,
       model: effectiveImageModel,
-      width: selfieWidth,
-      height: selfieHeight,
+      width: imageResult.width,
+      height: imageResult.height,
     });
 
     const filename = filePath.split("/").pop()!;

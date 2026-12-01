@@ -106,6 +106,7 @@ import {
 } from "../llm/openai-chatgpt-auth.js";
 import { isRecord } from "../../utils/large-json.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
+import { readImageDimensions } from "../../utils/image-metadata.js";
 
 // sharp is an optional native module (no prebuilds on some platforms like Termux).
 // Lazy-load so the server boots even when sharp is missing. The Draw Things img2img
@@ -467,9 +468,15 @@ export async function generateImage(
     const storedResult = request.preserveProviderOutput
       ? primaryResult
       : await formatGeneratedImageForStorage(primaryResult);
-    return flattenedPrompt
-      ? { ...storedResult, effectivePrompt: storedResult.effectivePrompt ?? flattenedPrompt }
-      : storedResult;
+    const dimensions =
+      typeof storedResult.base64 === "string"
+        ? await readImageDimensions(Buffer.from(storedResult.base64, "base64"))
+        : null;
+    return {
+      ...storedResult,
+      ...dimensions,
+      ...(flattenedPrompt ? { effectivePrompt: storedResult.effectivePrompt ?? flattenedPrompt } : {}),
+    };
   } catch (error) {
     const fallback = request.fallback;
     if (error instanceof ToAPIsSubmittedTaskError || error instanceof NovelAiEditInputError) throw error;
@@ -3578,11 +3585,11 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
       : {};
   const mergedBodyParams: Record<string, unknown> = { ...parameters, ...customBodyParams };
   const finalSeed = explicitSeedOverride ?? readValidSeedNumber(mergedBodyParams.seed) ?? seed;
-  let finalWidth =
+  const finalWidth =
     typeof mergedBodyParams.width === "number" && Number.isFinite(mergedBodyParams.width)
       ? mergedBodyParams.width
       : size.width;
-  let finalHeight =
+  const finalHeight =
     typeof mergedBodyParams.height === "number" && Number.isFinite(mergedBodyParams.height)
       ? mergedBodyParams.height
       : size.height;
@@ -3624,10 +3631,7 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
           height: finalHeight,
         },
       };
-  if (editMode) {
-    finalWidth = size.width;
-    finalHeight = size.height;
-  }
+  const requestSize = editInputs ? size : { width: finalWidth, height: finalHeight };
   const metadataBody = cloneNovelAiRequestForMetadata(body);
   const effectivePrompt = getNovelAiDisplayPrompt(body);
   logDebugOverride(
@@ -3682,8 +3686,7 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
         ext: "png",
         effectivePrompt,
         seed: finalSeed,
-        width: finalWidth,
-        height: finalHeight,
+        requestSize,
       };
     }
   }
@@ -3698,8 +3701,7 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
       ext: "png",
       effectivePrompt,
       seed: finalSeed,
-      width: finalWidth,
-      height: finalHeight,
+      requestSize,
     };
   }
 
@@ -3715,8 +3717,7 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
         ext: "png",
         effectivePrompt,
         seed: finalSeed,
-        width: finalWidth,
-        height: finalHeight,
+        requestSize,
       };
     }
   } catch {
@@ -5247,6 +5248,6 @@ async function generateAutomatic1111(
     base64: b64,
     mimeType: "image/png",
     ext: "png",
-    ...(editInputs ? { width: editInputs.width, height: editInputs.height } : {}),
+    ...(editInputs ? { requestSize: { width: editInputs.width, height: editInputs.height } } : {}),
   };
 }

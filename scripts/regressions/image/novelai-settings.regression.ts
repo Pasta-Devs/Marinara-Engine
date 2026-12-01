@@ -570,8 +570,9 @@ try {
     },
   });
   assert.equal(plainSeedOverrideRes.seed, 222);
-  assert.equal(plainSeedOverrideRes.width, 512);
-  assert.equal(plainSeedOverrideRes.height, 768);
+  // The mock returns the same 768x512 image even when the wire request asks for 512x768.
+  assert.equal(plainSeedOverrideRes.width, 768);
+  assert.equal(plainSeedOverrideRes.height, 512);
   const plainOverrideParams = capturedPayloads.at(-1)!.parameters as Record<string, unknown>;
   assert.equal(plainOverrideParams.seed, 222);
   assert.equal(plainOverrideParams.width, 512);

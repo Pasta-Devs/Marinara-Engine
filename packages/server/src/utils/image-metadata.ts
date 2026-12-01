@@ -105,6 +105,20 @@ export function readImageDimensionsFromBuffer(buffer: Buffer): ImageDimensions |
   );
 }
 
+export async function readImageDimensions(buffer: Buffer): Promise<ImageDimensions | null> {
+  const dimensions = readImageDimensionsFromBuffer(buffer);
+  if (dimensions) return dimensions;
+  const sharp = await getSharp();
+  if (!sharp) return null;
+  try {
+    const { width, height } = await sharp(buffer).metadata();
+    return width && height ? { width, height } : null;
+  } catch (error) {
+    logger.debug(error, "[image-metadata] sharp could not read generated image dimensions");
+    return null;
+  }
+}
+
 export async function readImageDimensionsFromFile(filePath: string): Promise<ImageDimensions> {
   const sharp = await getSharp();
   if (sharp) {

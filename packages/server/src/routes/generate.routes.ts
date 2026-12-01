@@ -15772,8 +15772,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                           prompt: renderedPrompt,
                           provider: effectiveImageProvider,
                           model: effectiveImageModel,
-                          width: imgWidth,
-                          height: imgHeight,
+                          width: imageResult.width,
+                          height: imageResult.height,
                           generation: buildChatImageGenerationRecord({
                             prompt: renderedByFallback ? providerAwareImageFallback.prompt : compiledPrompt.prompt,
                             connectionId: imageResult.effectiveConnection?.connectionId ?? imgConnFull.id,
@@ -15788,6 +15788,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                               : null,
                             lorebookImagePaths: lorebookReferences?.paths,
                             seed: imageResult.seed,
+                            requestSize: { width: imgWidth, height: imgHeight },
                           }),
                         });
                         firstGalleryImageId ??= (galleryEntry as { id?: string } | null)?.id ?? null;
@@ -15803,8 +15804,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                           prompt: renderedPrompt,
                           provider: effectiveImageProvider,
                           model: effectiveImageModel,
-                          width: imgWidth,
-                          height: imgHeight,
+                          width: imageResult.width,
+                          height: imageResult.height,
                         });
 
                         // Attach to the assistant message + its specific swipe row

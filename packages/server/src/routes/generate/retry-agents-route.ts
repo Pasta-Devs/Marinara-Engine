@@ -4286,8 +4286,8 @@ async function applyRetryResultEffects(args: {
                 prompt: renderedPrompt,
                 provider: effectiveImageProvider,
                 model: effectiveImageModel,
-                width: imgWidth,
-                height: imgHeight,
+                width: imageResult.width,
+                height: imageResult.height,
                 generation: buildChatImageGenerationRecord({
                   prompt: promptSubmission.prompt,
                   connectionId: imageResult.effectiveConnection?.connectionId ?? imgConnFull.id,
@@ -4298,6 +4298,7 @@ async function applyRetryResultEffects(args: {
                   locationImageId: spatialLocationReferenceImage ? retryOwnerSpatialProjection?.referenceImageId : null,
                   lorebookImagePaths: lorebookReferences?.paths,
                   seed: imageResult.seed,
+                  requestSize: { width: imgWidth, height: imgHeight },
                 }),
               });
               assertRetryActive();
@@ -4313,8 +4314,8 @@ async function applyRetryResultEffects(args: {
                 prompt: renderedPrompt,
                 provider: effectiveImageProvider,
                 model: effectiveImageModel,
-                width: imgWidth,
-                height: imgHeight,
+                width: imageResult.width,
+                height: imageResult.height,
                 signal,
               });
               assertRetryActive();

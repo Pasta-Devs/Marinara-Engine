@@ -375,10 +375,12 @@ export interface ImageGenResult {
   ext: string;
   /** Provider seed used for this generation when known (e.g. native NovelAI). */
   seed?: number;
-  /** Actual pixel width sent/produced by the provider when adjusted (e.g. NovelAI edit canvas). */
+  /** Pixel width measured from the returned image, when readable. */
   width?: number;
-  /** Actual pixel height sent/produced by the provider when adjusted (e.g. NovelAI edit canvas). */
+  /** Pixel height measured from the returned image, when readable. */
   height?: number;
+  /** Resolved canvas sent by adapters that record their chosen request size. */
+  requestSize?: { width: number; height: number };
   /** The provider-specific prompt used when a fallback connection rendered the image. */
   effectivePrompt?: string;
   effectiveNegativePrompt?: string;

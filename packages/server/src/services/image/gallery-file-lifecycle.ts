@@ -7,6 +7,7 @@ import { characterImages, chatImages, chats, globalImages, personaImages } from 
 import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { readImageDimensionsFromFile } from "../../utils/image-metadata.js";
 import { resolveInside } from "../../utils/security.js";
 
 export type StoredGalleryFile = {
@@ -61,6 +62,18 @@ export function resolveStoredGalleryFile(
       directory: dirname(absolutePath),
       filename: basename(absolutePath),
     };
+  } catch {
+    return null;
+  }
+}
+
+/** Read image dimensions through a path held inside the real gallery folder. */
+export async function readStoredGalleryImageDimensions(
+  file: StoredGalleryFile,
+  galleryRoot = join(DATA_DIR, "gallery"),
+) {
+  try {
+    return await readImageDimensionsFromFile(realPathInAppFolder(galleryRoot, file.absolutePath));
   } catch {
     return null;
   }

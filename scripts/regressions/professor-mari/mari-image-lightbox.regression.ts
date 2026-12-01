@@ -115,6 +115,7 @@ try {
   const recordBody = record.json() as { asset: Asset; regenerable: boolean };
   assert.equal(recordBody.asset.url, original.url);
   assert.equal(recordBody.asset.prompt, "a quiet library at night");
+  assert.deepEqual([recordBody.asset.width, recordBody.asset.height], [1, 1], "the manifest reports output pixels");
   assert.equal(recordBody.regenerable, true, "a generated image can be regenerated");
   assert.equal(
     (await app.inject("/api/gallery/mari-images/assets/not-an-asset")).statusCode,
@@ -159,8 +160,8 @@ try {
   };
   assert.equal(sent.at(-1)?.prompt, "a quiet library at night, candles", "the edited prompt is sent as written");
   assert.equal(sent.at(-1)?.negative_prompt, "text, blurry");
-  assert.equal(sent.at(-1)?.width, 832, "the saved width is reused");
-  assert.equal(sent.at(-1)?.height, 512, "the saved height is reused");
+  assert.equal(sent.at(-1)?.width, 832, "regeneration reuses the request width");
+  assert.equal(sent.at(-1)?.height, 512, "regeneration reuses the request height");
   assert.notEqual(result.asset.id, original.id, "a new asset");
   assert.equal(result.asset.kind, "background");
   assert.equal(result.asset.connectionId, connection.id);
