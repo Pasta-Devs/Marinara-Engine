@@ -386,25 +386,39 @@ export function illustratorCastNameMatches(
 }
 
 /**
- * The cards and persona a named cast picks, exact names first like `resolveIllustratorCharacterReferences`:
- * "Raven" picks the card "Raven" alone when there is one, and "Raven Blackwood" only when there isn't.
+ * The cards and persona a named cast picks, in tiers: the exact card name; then a card's Other names
+ * (`nameAliases`, e.g. a nickname the writer copied from the character tracker), when one card alone has it;
+ * then the name aliases `resolveIllustratorCharacterReferences` uses, when they name one card alone.
+ * "Raven" picks the card "Raven" when there is one, and "Raven Blackwood" only when there isn't.
  */
-export function selectIllustratorNamedCast<T extends { name: string }>(
+export function selectIllustratorNamedCast<T extends { name: string; nameAliases?: readonly string[] }>(
   requestedNames: readonly string[],
   characters: readonly T[],
   personaName: string | null | undefined,
 ): { characters: T[]; persona: boolean } {
   const picked = new Set<T>();
+  const unique = (matches: T[]) => (matches.length === 1 ? matches : []);
   for (const requestedName of requestedNames) {
     const requested = normalizeReferenceName(requestedName);
     if (!requested) continue;
     const exact = characters.filter((character) => normalizeReferenceName(character.name) === requested);
-    const aliasMatches = exact.length
+    const otherName = exact.length
       ? []
-      : characters.filter((character) => illustratorCastNameMatches(requestedName, character.name, "character"));
+      : unique(
+          characters.filter((character) =>
+            (Array.isArray(character.nameAliases) ? character.nameAliases : []).some(
+              (alias) => normalizeReferenceName(alias) === requested,
+            ),
+          ),
+        );
     // An alias naming two cards names neither, as in the resolver: "Raven" with "Raven Blackwood" and "Raven Night".
-    const matches = exact.length ? exact : aliasMatches.length === 1 ? aliasMatches : [];
-    for (const match of matches) picked.add(match);
+    const nameAlias =
+      exact.length || otherName.length
+        ? []
+        : unique(
+            characters.filter((character) => illustratorCastNameMatches(requestedName, character.name, "character")),
+          );
+    for (const match of exact.length ? exact : otherName.length ? otherName : nameAlias) picked.add(match);
   }
   return {
     characters: characters.filter((character) => picked.has(character)),

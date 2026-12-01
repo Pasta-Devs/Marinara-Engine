@@ -741,6 +741,36 @@ assert.equal(
     selectIllustratorNamedCast(["Raven Night"], [{ name: "Raven Blackwood" }, { name: "Raven Night" }], null),
     { characters: [{ name: "Raven Night" }], persona: false },
   );
+  // A card's Other names (nameAliases) count, e.g. a nickname copied from the character tracker,
+  // when one card alone has it; a card's own exact name still wins over another card's Other name.
+  const nicknamed = [
+    { name: "Raven Blackwood", nameAliases: ["Birdie", "Rae"] },
+    { name: "Jayden", nameAliases: ["Jay", "Rae"] },
+    { name: "Bird" },
+  ];
+  assert.deepEqual(selectIllustratorNamedCast(["birdie"], nicknamed, null).characters, [nicknamed[0]]);
+  assert.deepEqual(selectIllustratorNamedCast(["Jay"], nicknamed, null).characters, [nicknamed[1]]);
+  assert.deepEqual(
+    selectIllustratorNamedCast(["Rae"], nicknamed, null).characters,
+    [],
+    "a shared Other name names neither",
+  );
+  assert.deepEqual(
+    selectIllustratorNamedCast(["Bird"], [...nicknamed, { name: "Wren", nameAliases: ["Bird"] }], null).characters,
+    [nicknamed[2]],
+    "an exact card name wins over another card's Other name",
+  );
+  const nicknameContext = {
+    characters: [
+      { id: "char-raven", name: "Raven Blackwood", nameAliases: ["Birdie"], appearance: "1girl, silver hair" },
+      { id: "char-jayden", name: "Jayden", appearance: "1girl, black hair" },
+    ],
+    persona: { name: "Felix Lockheart", appearance: "1boy, green eyes, scar" },
+    memory: { [WRITER_REFERENCE_NAMES_MEMORY_KEY]: ["Birdie"] },
+  } as unknown as Parameters<typeof buildManualIllustratorCharacterPromptInstruction>[0];
+  const byNickname = buildManualIllustratorCharacterPromptInstruction(nicknameContext, instruction, true) ?? "";
+  assert.match(byNickname, /\[Raven Blackwood\] 1girl, silver hair/u, "an Other name picks the card for the writer");
+  assert.doesNotMatch(byNickname, /Jayden|Felix/u);
 
   // A cast of names with no card (an NPC) leaves no appearance reference at all.
   const npcOnly = buildManualIllustratorCharacterPromptInstruction(castContext(["Old Tom"]), instruction, true) ?? "";
