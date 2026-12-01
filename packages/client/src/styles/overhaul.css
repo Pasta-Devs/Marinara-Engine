@@ -9259,12 +9259,15 @@ input.ov-edhead__title:focus {
 }
 /* A follow-up message's floating bar sits over the first line's right end: that line keeps room for it, so the bar
    never covers the end of the text (QC p5-06). One rule per button count (each button 1.75rem). */
+/* The text block is the bar's sibling (or sits inside one); match both. */
+.ov-rpmsg__tools-float[data-buttons] ~ .mari-message-content::before,
 .ov-rpmsg__tools-float[data-buttons] ~ * .mari-message-content::before {
   content: "";
   float: right;
   width: calc(var(--ov-rp-tools-n, 0) * 1.75rem + 0.5rem);
   height: 1lh;
 }
+.ov-rpmsg__tools-float[data-buttons="0"] ~ .mari-message-content::before,
 .ov-rpmsg__tools-float[data-buttons="0"] ~ * .mari-message-content::before {
   content: none;
 }
