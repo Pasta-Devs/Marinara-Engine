@@ -430,7 +430,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "notifications",
     labelKey: "settings.notifications.position.label",
     label: "Notification position",
-    description: "Choose where error messages and other notifications appear.",
+    description:
+      "Choose where error messages and other notifications appear on a phone or an upright tablet. On wider screens they appear in the bottom-right corner.",
     descriptionKey: "settings.notifications.position.help",
     aliases: ["error", "toast", "top", "bottom", "position"],
     keywords: ["toast position", "alert location"],

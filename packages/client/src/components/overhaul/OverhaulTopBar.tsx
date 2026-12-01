@@ -83,7 +83,7 @@ import { BrowserPackageTabIcon } from "../chat/BrowserPackageTabIcon";
 import { selectHomeBrowserPackages, useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { resolveCapabilityPackageDisplay } from "../../lib/capability-package-localization";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
-import { isAssetTab, LIBRARY_SECTIONS, openLibrarySection } from "./library-navigation";
+import { isAssetTab, LIBRARY_SECTIONS, openLibrarySection, pressLibraryButton } from "./library-navigation";
 import { editorLeaveKeyForTab, requestEditorClose } from "../../lib/editor-leave";
 import { showChoiceDialog } from "../../lib/app-dialogs";
 import { discardParkedDraft, useEditorDraftOfferStore, useParkedDraftsStore } from "../../hooks/use-editor-leave-save";
@@ -1097,7 +1097,9 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
     void preloadChatSettingsDrawer();
     toggleChatSettingsWindow(button);
   };
-  const libraryOpen = rightPanelOpen;
+  // The Library button shows on only while the sidebar is open on its Library: open on Chats, it isn't (QC p4-19).
+  const sidePane = useOverhaulStore((s) => s.sidePane);
+  const libraryOpen = rightPanelOpen && sidePane === "library";
   const modeLabel = activeChat
     ? localize(activeChat.mode === "conversation" ? "Conversation" : activeChat.mode === "game" ? "Game" : "Roleplay")
     : "";
@@ -1185,12 +1187,8 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
             type="button"
             className={cn("ov-text-btn ov-text-btn--library", libraryOpen && "is-on")}
             aria-pressed={libraryOpen}
-            onClick={() => {
-              const ui = useUIStore.getState();
-              if (ui.rightPanelOpen) ui.closeRightPanel();
-              else ui.openRightPanel(ui.rightPanel === "chat" ? "characters" : ui.rightPanel);
-            }}
-            title={localize(libraryOpen ? "Hide sidebar" : "Show sidebar")}
+            onClick={pressLibraryButton}
+            title={localize(libraryOpen ? "Hide sidebar" : "Library")}
             data-tour="panel-buttons"
           >
             <Layers size={15} aria-hidden="true" />

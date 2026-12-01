@@ -149,6 +149,35 @@ export function openLibraryPane() {
 }
 
 /**
+ * The top bar's Library button on a computer or a tablet held sideways: it opens the sidebar on its Library, also
+ * when the sidebar is open on Chats; pressed while the Library shows, it hides the sidebar. It used to toggle the
+ * whole sidebar, which opened on Chats as often as not (QC panel Dec 1, p1-06, p9-21).
+ */
+export function pressLibraryButton() {
+  const ui = useUIStore.getState();
+  const overhaul = useOverhaulStore.getState();
+  if (ui.rightPanelOpen && overhaul.sidePane === "library") {
+    ui.closeRightPanel();
+    return;
+  }
+  overhaul.setSidePane("library");
+  if (!ui.rightPanelOpen) openLibraryPane();
+}
+
+/** The same button on phones and upright tablets, where the sidebar is a page over the screen. */
+export function pressMobileLibraryButton() {
+  const ui = useUIStore.getState();
+  if (ui.sidebarOpen) ui.setSidebarOpen(false);
+  const overhaul = useOverhaulStore.getState();
+  if (overhaul.mobileSidePageOpen && overhaul.sidePane === "library") {
+    overhaul.setMobileSidePageOpen(false);
+    return;
+  }
+  overhaul.setSidePane("library");
+  if (!overhaul.mobileSidePageOpen) overhaul.setMobileSidePageOpen(true);
+}
+
+/**
  * "Open Connections" buttons (connection gates, setup wizards). In the new
  * layout this lands on the Connections page itself, not just the Library pane.
  */

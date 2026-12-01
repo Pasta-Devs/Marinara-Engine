@@ -7,6 +7,8 @@ import {
 import { translate } from "../localization/i18n";
 import { localizeAchievementTitle } from "./achievement-localization";
 import { useFirstRunQueue } from "./first-run-queue";
+import { useGuideCardStore } from "../stores/guide-card.store";
+import { useUIStore } from "../stores/ui.store";
 
 // A package unlock is written server-side, so the client learns about it from a status refresh
 // rather than from the call that caused it. That refresh repeats every unlock it knows about, so
@@ -35,9 +37,19 @@ export function showAchievementUnlockToasts(
 }
 
 // One first-run thing at a time (QC panel 3, F6): an unlock while a first-run surface holds the slot (the "New to AI
-// chat?" offer right after the tour) waits until it closes.
+// chat?" offer right after the tour) waits until it closes. The same goes for the first-run tour and a guided tour
+// (AI basics): finishing the tour unlocks a badge just as AI basics opens, and the toast covered the guide's headings
+// (QC panel Dec 1, p1-13). The badges show together once the tour is done.
 const waiting: AchievementDefinition[] = [];
-let unsubscribeQueue: (() => void) | null = null;
+let unsubscribers: Array<() => void> = [];
+
+function tourOrTipShowing(): boolean {
+  return (
+    useFirstRunQueue.getState().showing !== null ||
+    useGuideCardStore.getState().cardShowing ||
+    !useUIStore.getState().hasCompletedOnboarding
+  );
+}
 
 function toastUnlock(achievement: AchievementDefinition) {
   toast.success(translate("ui.achievements.unlocked"), {
@@ -45,16 +57,23 @@ function toastUnlock(achievement: AchievementDefinition) {
   });
 }
 
+function flushWhenClear() {
+  if (tourOrTipShowing()) return;
+  for (const unsubscribe of unsubscribers) unsubscribe();
+  unsubscribers = [];
+  waiting.splice(0).forEach(toastUnlock);
+}
+
 function announce(achievement: AchievementDefinition) {
-  if (useFirstRunQueue.getState().showing === null) {
+  if (!tourOrTipShowing()) {
     toastUnlock(achievement);
     return;
   }
   waiting.push(achievement);
-  unsubscribeQueue ??= useFirstRunQueue.subscribe((state) => {
-    if (state.showing !== null) return;
-    unsubscribeQueue?.();
-    unsubscribeQueue = null;
-    waiting.splice(0).forEach(toastUnlock);
-  });
+  if (unsubscribers.length) return;
+  unsubscribers = [
+    useFirstRunQueue.subscribe(flushWhenClear),
+    useGuideCardStore.subscribe(flushWhenClear),
+    useUIStore.subscribe(flushWhenClear),
+  ];
 }

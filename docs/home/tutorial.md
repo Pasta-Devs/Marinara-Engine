@@ -30,7 +30,7 @@ Click **Next** to go to the next card. On a phone or tablet the cards and highli
 | # | Card title | What it covers |
 | --- | --- | --- |
 | 1 | **Welcome to Marinara Engine!** | Professor Mari offers to show you around. |
-| 2 | **The Library** | Opens the Characters page. The sidebar on the right and its **Library** view, starting with the three to know first: Characters, Personas and Connections. The **Library** button in the top bar opens and hides it. |
+| 2 | **The Library** | Opens the Characters page. The sidebar on the right and its **Library** view, starting with the three to know first: Characters, Personas and Connections. The **Library** button in the top bar opens the sidebar on its Library, and hides it when you press it again. |
 | 3 | **Your Chats** | The **Chats** view of the same sidebar, and **Chat settings** inside a chat. |
 | 4 | **Three Ways to Chat** | The **Conversation**, **Roleplay** and **Game** tabs and what each mode is for. |
 | 5 | **Connections: Set This Up First** | Opens the Connections page. Add a connection before you chat. |

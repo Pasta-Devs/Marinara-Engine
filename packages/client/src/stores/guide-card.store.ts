@@ -15,12 +15,15 @@ interface GuideCardState {
   questId: string | null;
   /** Bumped on each start, so the viewer scrolls to the passage again even for the same quest. */
   startedAt: number;
+  /** The card is on screen (its guide is open in the docs viewer); achievement toasts wait while it is. */
+  cardShowing: boolean;
   close: () => void;
 }
 
 export const useGuideCardStore = create<GuideCardState>()((set) => ({
   questId: null,
   startedAt: 0,
+  cardShowing: false,
   close: () => set({ questId: null }),
 }));
 

@@ -197,11 +197,25 @@ export function HelpTooltip({
       }
     };
 
+    // The tip is fixed on screen: when the page under it scrolls, it closes rather than staying over other fields
+    // (QC p4-14). Scrolling the tip's own text keeps it, and so does a scroll the opening tap itself set off.
+    const openedAt = performance.now();
+    const handleScroll = (event: Event) => {
+      if (performance.now() - openedAt < 250) return;
+      const target = event.target;
+      if (target instanceof Node && tipRef.current?.contains(target)) return;
+      closeSelf();
+    };
+
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("scroll", handleScroll, { capture: true, passive: true });
+    window.addEventListener("resize", closeSelf);
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("scroll", handleScroll, { capture: true });
+      window.removeEventListener("resize", closeSelf);
     };
   }, [show, closeSelf]);
 

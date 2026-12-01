@@ -94,9 +94,16 @@ function placeTopBar(bar: HTMLElement, bubble: HTMLElement): number | null {
   const r = line.getBoundingClientRect();
   const top = name?.top ?? r.top;
   const lineHeight = name?.height ?? (parseFloat(getComputedStyle(line).lineHeight) || 24);
-  // Never above the message's own top edge, where the message above has its bottom icons.
-  return Math.max(row.getBoundingClientRect().top + 1, top + (lineHeight - bar.offsetHeight) / 2);
+  // Centred on the first line, but never lower than its bottom: the bar is taller than a name line, and centred it
+  // covered the end of the text's first line (QC p4-19).
+  const wanted = Math.min(top + (lineHeight - bar.offsetHeight) / 2, top + lineHeight - bar.offsetHeight);
+  // Never far above the message's own top edge, where the message above has its bottom icons. Those show only while
+  // that message is hovered, so a hover bar may take a little of the gap; always-shown bars keep to their own row.
+  const alwaysShown = document.documentElement.hasAttribute("data-ov-msg-buttons-always");
+  return Math.max(row.getBoundingClientRect().top + (alwaysShown ? 1 : -TOP_BAR_RISE_PX), wanted);
 }
+/** How far above its message's row a hover bar may sit (into the gap between two messages). */
+const TOP_BAR_RISE_PX = 10;
 
 export interface ConversationMessageActionsProps {
   message: Pick<Message, "id" | "chatId" | "content"> & { extra?: unknown };

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   phoneToastTop,
   PHONE_TOAST_TOP_VARIABLE,
+  toastBottom,
   watchPhoneToastTop,
 } from "../../../packages/client/src/lib/phone-toast-top.js";
 
@@ -354,3 +355,25 @@ assert.equal(layoutObserver.target, undefined);
 assert.equal(resizeObserver.observed.size, 0);
 assert.equal(resizeListeners.size, 0);
 assert.equal(styles.has(PHONE_TOAST_TOP_VARIABLE), false, "unmount removes the offset and every observer");
+
+// Computers and tablets: a bottom-right toast clears the composer only when the composer is under the toast's column
+// (QC panel Dec 1, #25). With the side panel open the corner is over the panel, and the toast keeps to the bottom.
+const desktopWindow = globalThis.window as unknown as { innerWidth: number; innerHeight: number };
+desktopWindow.innerWidth = 1440;
+desktopWindow.innerHeight = 900;
+let bottomObstacles: Header[] = [];
+(globalThis.document as unknown as { querySelectorAll: (selector: string) => Header[] }).querySelectorAll = (
+  selector: string,
+) => (selector.includes('[data-mari-part="composer"]') ? bottomObstacles : []);
+const composer = header(780, 890, 300, 1400, "visible", '[data-mari-part="composer"]');
+bottomObstacles = [composer];
+assert.equal(toastBottom(1044, 1424), 128, "a toast over the chat sits above its composer");
+composer.rect.left = 20;
+composer.rect.right = 1040;
+assert.equal(
+  toastBottom(1044, 1424),
+  8,
+  "a composer beside the corner (side panel open) leaves the toast at the bottom",
+);
+bottomObstacles = [header(700, 890, 300, 1400, "hidden", '[data-mari-part="composer"]')];
+assert.equal(toastBottom(1044, 1424), 8, "a hidden composer does not lift the toast");

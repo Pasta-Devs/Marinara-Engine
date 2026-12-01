@@ -1,6 +1,7 @@
 // The app shell: one visibility listener pauses effects and tells the avatar hook, the static accent gradient is set,
-// toasts move and swipe away from the open omnibar, chats sort by recent activity by default, and closing a detached
-// Tracker window closes the Tracker. Reads component source until a test can drive these.
+// toasts sit in the bottom-right corner on computers and tablets and move away from the open omnibar on phones, chats
+// sort by recent activity by default, and closing a detached Tracker window closes the Tracker. Reads component source
+// until a test can drive these.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,14 +15,22 @@ assert.equal(
 );
 assert.match(appSource, /dispatchEvent\(new CustomEvent\("marinara:effects-paused"/u);
 assert.match(appSource, /--marinara-app-accent-static-gradient/u);
-// While the omnibar is open, toasts move to the edge it does not cover; otherwise the user's position applies.
+// Computers and tablets put toasts in the bottom-right corner (top-centre ones covered page headings, toolbars and
+// a chat's first message, QC panel Dec 1 #25), kept above the composer. On a phone the open omnibar keeps them at
+// the top; otherwise the user's position applies.
+assert.match(appSource, /const cornerToasts = !isMobileShell;/u);
 assert.match(
   appSource,
-  /position=\{\s*omnibarOpen\s*\?[^:]+:[^:]+:\s*notificationPosition === "bottom"\s*\? "bottom-center"\s*: "top-center"\s*\}/u,
+  /position=\{\s*cornerToasts\s*\? "bottom-right"\s*: omnibarOpen\s*\? "top-center"\s*: notificationPosition === "bottom"\s*\? "bottom-center"\s*: "top-center"\s*\}/u,
 );
 assert.match(
   appSource,
-  /swipeDirections=\{\[\s*"left",\s*"right",\s*omnibarOpen \? \(isMobileShell \? "top" : "bottom"\) : notificationPosition === "bottom" \? "bottom" : "top",\s*\]\}/u,
+  /swipeDirections=\{\[\s*"left",\s*"right",\s*cornerToasts \|\| \(!omnibarOpen && notificationPosition === "bottom"\) \? "bottom" : "top",\s*\]\}/u,
+);
+assert.match(appSource, /bottom: cornerToasts \? `max\(1rem, var\(\$\{TOAST_BOTTOM_VARIABLE\}, 0px\)\)`/u);
+assert.match(
+  appSource,
+  /if \(!cornerToasts \|\| !toasterHostRef\.current\) return;\s*return watchToastBottom\(toasterHostRef\.current\);/u,
 );
 
 const REPOSITORY_ROOT = fileURLToPath(new URL("../../..", import.meta.url));

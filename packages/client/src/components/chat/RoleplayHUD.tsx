@@ -10,7 +10,7 @@ import { cn } from "../../lib/utils";
 import { api } from "../../lib/api-client";
 import { WorldCalendarIcon } from "../ui/WorldCalendarIcon";
 import { WorldClockIcon, WorldThermometerIcon } from "../ui/WorldStateInstruments";
-import { useGameStateStore } from "../../stores/game-state.store";
+import { isGameStateLoaded, noteGameStateLoaded, useGameStateStore } from "../../stores/game-state.store";
 import { useAgentStore } from "../../stores/agent.store";
 import { useGameStatePatcher } from "../../hooks/use-game-state-patcher";
 import { useUIStore } from "../../stores/ui.store";
@@ -224,15 +224,15 @@ export function RoleplayHUD({
 
   useEffect(() => {
     if (!chatId) return;
-    // If the store already holds state for this chat, skip the redundant fetch.
+    // If the store already holds state for this chat (or the chat had none a moment ago), skip the redundant fetch.
     // This happens when ChatArea remounts after visiting an editor panel.
-    const existing = useGameStateStore.getState().current;
-    if (existing?.chatId === chatId) return;
+    if (isGameStateLoaded(chatId)) return;
 
     let cancelled = false;
     api
       .get<GameState | null>(`/chats/${chatId}/game-state`)
       .then((gs) => {
+        noteGameStateLoaded(chatId, gs ?? null);
         if (!cancelled) setGameState(gs ?? null);
       })
       .catch(() => {});

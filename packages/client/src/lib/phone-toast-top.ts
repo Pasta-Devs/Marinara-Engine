@@ -23,6 +23,14 @@ const PAGE_HEAD_ROWS = [
   ".ov-settings__head",
   // QC panel 3 p3-13: the Agents page head (toasts covered New agent / Import).
   ".ov-agentpage__head",
+  // QC panel Dec 1 (#25): Library pages (Connections, Agents, lists and galleries) and editors start their head a page
+  // margin below the top bar, too far for STACK_GAP_PX, so toasts landed over New connection, Import and Save.
+  ".ov-gallery__head",
+  ".ov-vw__top",
+  ".ov-edhead",
+  // The game pane: its head and its Party / Inventory / Map tabs (QC panel Dec 1, p8-10).
+  ".ov-gpane__head",
+  ".ov-gpane__tabs",
 ];
 const PAGE_HEAD_SELECTOR = PAGE_HEAD_ROWS.join(",");
 
@@ -191,6 +199,115 @@ export function watchPhoneToastTop(host: HTMLElement): () => void {
     refreshHeaders();
   };
   // Mutation callbacks run before the next paint, so a new toast never shows at the old place first.
+  const observer = new MutationObserver(sync);
+  observer.observe(host, { childList: true, subtree: true });
+  sync();
+  return () => {
+    observer.disconnect();
+    stopWatching();
+  };
+}
+
+// ──────────────────────────────────────────────
+// Toast placement in the bottom-right corner (computers and tablets)
+// ──────────────────────────────────────────────
+// Top-centre toasts covered page headings, toolbars and a chat's first message (QC panel Dec 1, #25). Computers and
+// tablets show them in the bottom-right corner instead, kept above the chat's composer (and the Jump to the latest
+// message button over it) when the corner is over the chat, and above the Chats list's status row when it is over the
+// side panel.
+
+export const TOAST_BOTTOM_VARIABLE = "--mari-toast-bottom";
+
+// The chat's composer and Jump to latest, and the Chats list's status row at the side panel's foot.
+const BOTTOM_OBSTACLES =
+  '[data-mari-part="composer"], .mari-jump-to-latest, .mari-status-footer, [data-toast-bottom-obstacle]';
+
+/** The clearance in px a bottom-right toast needs from the bottom of the window: above whatever sits under it. */
+export function toastBottom(toastLeft: number, toastRight: number): number {
+  let top = window.innerHeight;
+  for (const element of document.querySelectorAll(BOTTOM_OBSTACLES)) {
+    const rect = element.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0 || rect.right <= toastLeft || rect.left >= toastRight) continue;
+    if (rect.bottom <= 0 || rect.top >= window.innerHeight) continue;
+    if (getComputedStyle(element).visibility !== "visible") continue;
+    top = Math.min(top, rect.top);
+  }
+  return Math.round(window.innerHeight - top + TOAST_GAP_PX);
+}
+
+/**
+ * Keeps TOAST_BOTTOM_VARIABLE on the toaster's host current while a toast shows: measured as a toast mounts (before
+ * it paints), when the window resizes and when the composer under it grows. Returns the cleanup.
+ */
+export function watchToastBottom(host: HTMLElement): () => void {
+  let watching = false;
+  const observed = new Set<Element>();
+  const place = () => {
+    const toaster = host.querySelector<HTMLElement>("[data-sonner-toaster]");
+    const box = toaster?.getBoundingClientRect();
+    // Before the toaster has a box, assume Sonner's default width at the right edge.
+    const right = box && box.width > 0 ? box.right : window.innerWidth;
+    const left = box && box.width > 0 ? box.left : right - 380;
+    const bottom = `${toastBottom(left, right)}px`;
+    if (host.style.getPropertyValue(TOAST_BOTTOM_VARIABLE) !== bottom) {
+      host.style.setProperty(TOAST_BOTTOM_VARIABLE, bottom);
+    }
+  };
+  const resizeObserver = new ResizeObserver(place);
+  const refresh = () => {
+    const now = new Set(document.querySelectorAll(BOTTOM_OBSTACLES));
+    for (const element of observed) {
+      if (now.has(element)) continue;
+      resizeObserver.unobserve(element);
+      observed.delete(element);
+    }
+    for (const element of now) {
+      if (observed.has(element)) continue;
+      resizeObserver.observe(element);
+      observed.add(element);
+    }
+    place();
+  };
+  // A composer or status row that comes or goes while a toast shows (a chat opening under a lasting toast): measured
+  // once in the frame after, before it paints.
+  let refreshFrame = 0;
+  const holdsObstacle = (node: Node) =>
+    node instanceof Element && (node.matches(BOTTOM_OBSTACLES) || node.querySelector(BOTTOM_OBSTACLES) !== null);
+  const layoutObserver = new MutationObserver((records) => {
+    if (refreshFrame) return;
+    for (const record of records) {
+      if (host.contains(record.target)) continue;
+      if (![...record.addedNodes, ...record.removedNodes].some(holdsObstacle)) continue;
+      refreshFrame = window.requestAnimationFrame(() => {
+        refreshFrame = 0;
+        if (watching) refresh();
+      });
+      return;
+    }
+  });
+  const stopWatching = () => {
+    watching = false;
+    if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
+    refreshFrame = 0;
+    layoutObserver.disconnect();
+    resizeObserver.disconnect();
+    observed.clear();
+    window.removeEventListener("resize", refresh);
+    host.style.removeProperty(TOAST_BOTTOM_VARIABLE);
+  };
+  const sync = () => {
+    if (!host.querySelector("[data-sonner-toast]")) {
+      if (watching) stopWatching();
+      return;
+    }
+    if (!watching) {
+      watching = true;
+      layoutObserver.observe(document.body, { childList: true, subtree: true });
+      window.addEventListener("resize", refresh);
+    }
+    refresh();
+  };
+  // Mutation callbacks run before the next paint, so a new toast never shows over the composer first.
   const observer = new MutationObserver(sync);
   observer.observe(host, { childList: true, subtree: true });
   sync();

@@ -4951,8 +4951,10 @@ export const ChatMessage = memo(function ChatMessage({
       (!showThinkingAction || rpOnBars.has("thinking")) &&
       (!onBranch || rpOnBars.has("branch")) &&
       (!onContinueMessage || rpOnBars.has("continue"));
+    // Touch screens get no hover bars in either layout (a tablet held sideways included): the newest reply has the
+    // touch bar with Regenerate, swipes and ⋯, and a hold opens the same sheet on any message (QC p2-06, p4-09).
     const rpActions = (part: "tools" | "generate") =>
-      overhaulActive && !editing ? (
+      overhaulActive && !editing && !overhaulMobile ? (
         <OvRpMessageFooter
           id={part === "tools" ? rpToolsId : undefined}
           part={part}
@@ -4992,7 +4994,26 @@ export const ChatMessage = memo(function ChatMessage({
     const ovRpHead = overhaulActive ? (
       isGrouped ? (
         overhaulMobile ? null : (
-          <div className="ov-rpmsg__tools-float">{rpActions("tools")}</div>
+          // How many buttons the floating bar holds: the text's first line keeps that much room on the right, so
+          // the bar never covers the end of a one-line message (QC p5-06).
+          <div
+            className="ov-rpmsg__tools-float"
+            data-buttons={
+              editing
+                ? undefined
+                : [
+                    rpShows("edit"),
+                    rpShows("copy"),
+                    !!onBranch && rpShows("branch"),
+                    rpShows("marks"),
+                    !!onToggleHiddenFromAI && rpShows("hide"),
+                    !!onDelete && rpShows("delete"),
+                    !rpMenuEmpty,
+                  ].filter(Boolean).length
+            }
+          >
+            {rpActions("tools")}
+          </div>
         )
       ) : (
         <div className="ov-rpmsg__head" data-mari-part="header" data-placement="inside">
@@ -5426,7 +5447,7 @@ export const ChatMessage = memo(function ChatMessage({
               />
             )}
 
-            {overhaulMobile && !overhaulActive && isLastAssistantMessage && !isUser && !editing ? (
+            {overhaulMobile && isLastAssistantMessage && !isUser && !editing ? (
               <TouchReplyBar
                 index={message.activeSwipeIndex ?? 0}
                 count={swipeCount}
