@@ -92,6 +92,7 @@ import {
 import {
   MobileChatSettingsGroup,
   MobileChatSettingsHeaderBack,
+  MobileChatSettingsPageActions,
   MobileChatSettingsPageHelp,
   MobileChatSettingsQuick,
   useMobileChatSettingsHeaderTitle,
@@ -3045,9 +3046,19 @@ export function ChatSettingsDrawer({
             helpLayoutButton
           )
         }
-        // Docked keeps a quiet header; Edit still offers Reset View there. A page on phones and tablets keeps only back,
-        // its name, its help and close, so a long page name stays whole (themes may refuse to shorten it).
-        headerControls={ovDocked ? (ovEditing ? resetViewButton : null) : mobileHeaderTitle ? null : headerControls}
+        // Docked keeps a quiet header; Edit still offers Reset View there. A page on phones and tablets keeps back, its
+        // name (on two lines when long), its help, the section's pin and close.
+        headerControls={
+          ovDocked ? (
+            ovEditing ? (
+              resetViewButton
+            ) : null
+          ) : mobileHeaderTitle ? (
+            <MobileChatSettingsPageActions />
+          ) : (
+            headerControls
+          )
+        }
         closeLabel={localizeUi("ui.chat.chatsettingsdrawer.closeChatSettings")}
         {...windowProps}
         // Sidebar presses belong to the modeless profile editor while it is open.

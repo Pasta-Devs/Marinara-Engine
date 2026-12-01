@@ -31,7 +31,7 @@ On a phone or tablet, the field is at the top of the Quick page and **All settin
 
 Pin the sections you use most so they are one tap away.
 
-- **Pin a section:** On a computer, point at a section's title and click the pin beside it. On a phone or tablet, open the section's page and tap the pin at the top. In **Edit**, each row has a pin beside the eye.
+- **Pin a section:** On a computer, point at a section's title and click the pin beside it. On a phone or tablet, open the section's page and tap the pin in its header, beside the close button. In **Edit**, each row has a pin beside the eye.
 - **Phone and tablet:** the Quick page shows your pinned sections, then the Agents, Trackers and Translate switches and **All settings**. It starts with Connection, Prompt Preset, Persona and Lorebooks.
 - **Computer:** switch between **Quick** and **All** beside the search field. Quick shows only your pinned sections, with **All settings** at the end. All is the default.
 - **Order:** drag sections in **Edit**. Quick follows the same order.
