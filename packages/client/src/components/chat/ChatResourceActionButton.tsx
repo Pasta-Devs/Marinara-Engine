@@ -23,7 +23,11 @@ export function ChatResourceActionButton({
   const result = chat ? resolveChatResourceDropAction(payload, chat) : null;
   if (!result || result.type === "blocked") return null;
 
-  const label = t("ui.chat.chatresourceactionbutton.addToActiveChat", { name: payload.label });
+  // A background replaces the chat's picture rather than joining a list, so it says "Use", not "Add".
+  const label =
+    payload.kind === "background"
+      ? t("ui.chat.chatresourceactionbutton.useInActiveChat", { name: payload.label })
+      : t("ui.chat.chatresourceactionbutton.addToActiveChat", { name: payload.label });
   return (
     <button
       type="button"

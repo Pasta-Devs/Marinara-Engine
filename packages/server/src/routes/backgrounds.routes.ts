@@ -42,6 +42,7 @@ import {
   chatBackgroundVersionParts,
   generateChatBackgroundWeatherVersion,
   generateChatBackgroundWindowMask,
+  saveUploadedChatBackgroundVersion,
   turnOffChatBackgroundWindowMask,
   type ChatBackgroundGenRequest,
 } from "../services/game/game-asset-generation.js";
@@ -62,6 +63,7 @@ import {
   sceneShelter,
 } from "@marinara-engine/shared";
 import { parseJsonRecord } from "../utils/large-json.js";
+import { isBundledBackgroundFile } from "../db/seed-backgrounds.js";
 import { notFound } from "../utils/not-found.js";
 
 const BG_DIR = join(DATA_DIR, "backgrounds");
@@ -121,6 +123,14 @@ function knownBackgroundIds(): Set<string> {
     .filter((entry) => !entry.path.startsWith("__user_bg__/"))
     .map((entry) => `game:${entry.tag}`);
   return new Set([...userIds, ...gameIds]);
+}
+
+function fileSize(filePath: string): number {
+  try {
+    return statSync(filePath).size;
+  } catch {
+    return -1;
+  }
 }
 
 function fileCreatedAt(filePath: string): string {
@@ -343,6 +353,8 @@ export async function backgroundsRoutes(app: FastifyInstance) {
         url: `/api/backgrounds/file/${encodeURIComponent(filename)}`,
         tags: meta[filename]?.tags ?? [],
         source: "user" as const,
+        // One of the pictures Marinara ships: the picker labels it "Built-in" rather than "My upload".
+        ...(isBundledBackgroundFile(filename, fileSize(join(BG_DIR, filename))) ? { builtIn: true } : {}),
         editable: true,
         deletable: true,
         renameable: true,
@@ -736,6 +748,54 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     if (!background || !chatBackgroundPlainPicture(background)) return { ready: false, reason: "not-library" };
     const resolved = await resolveWeatherArtConnection(app.db, chat.mode, metadata);
     return resolved.connection ? { ready: true } : { ready: false, reason: resolved.error };
+  });
+
+  /**
+   * The user's own picture as a weather and/or time of day version of the chat's background (no image
+   * model needed): saved under the version's name, then shown while the chat still shows the picture
+   * it started from. Query: chatId, weather, time (as for a remade version).
+   */
+  const uploadVersionQuerySchema = remakeWeatherArtSchema.pick({ chatId: true, weather: true, time: true });
+  app.post("/weather-art/upload", async (req, reply) => {
+    const query = uploadVersionQuerySchema.safeParse(req.query ?? {});
+    if (!query.success) return reply.status(400).send({ error: "chatId, weather and time are required" });
+    const chats = createChatsStorage(app.db);
+    const chat = await chats.getById(query.data.chatId);
+    if (!chat) return reply.status(404).send({ error: "Chat not found" });
+    const background = readTrimmedString(parseJsonRecord(chat.metadata).background);
+    const plain = background ? chatBackgroundPlainPicture(background) : null;
+    if (!background || !plain) {
+      return reply.status(400).send({ error: "This chat's background isn't a picture from your library." });
+    }
+    const wanted = chatBackgroundVersionParts(plain, query.data.weather, query.data.time);
+    if (!wanted.weather && !wanted.time) {
+      return reply.status(400).send({ error: "The plain picture already shows this weather and time of day." });
+    }
+    const data = await req.file({ limits: { fileSize: BACKGROUND_UPLOAD_MAX_BYTES } });
+    if (!data) return reply.status(400).send({ error: "No file uploaded" });
+    const ext = extname(data.filename).toLowerCase();
+    if (!ALLOWED_EXTS.has(ext)) return reply.status(400).send({ error: `Unsupported file type: ${ext}` });
+    let buffer: Buffer;
+    try {
+      buffer = await data.toBuffer();
+    } catch (err) {
+      if ((err as { code?: string }).code === "FST_REQ_FILE_TOO_LARGE") {
+        return reply.status(413).send({ error: "Background image is too large" });
+      }
+      throw err;
+    }
+    if (!isAllowedImageBuffer(buffer, ext)) {
+      return reply.status(400).send({ error: "Unsupported or invalid image file" });
+    }
+    const filename = saveUploadedChatBackgroundVersion(plain, wanted.weather, wanted.time, buffer, ext);
+    if (!filename) return reply.status(400).send({ error: "This picture's name is too long for versions." });
+    let shown = false;
+    await chats.patchMetadata(query.data.chatId, (current) => {
+      if (readTrimmedString(current.background) !== background) return {};
+      shown = true;
+      return { background: filename };
+    });
+    return { success: true, filename, shown };
   });
 
   app.post("/weather-art/remake", async (req, reply) => {

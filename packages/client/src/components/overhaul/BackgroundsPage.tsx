@@ -48,6 +48,7 @@ import { type BackgroundLibrarySort } from "../../lib/background-library";
 import { clearActiveChatResourceDrag } from "../../lib/chat-resource-drag";
 import type { OwnerBackground } from "../../hooks/use-chat-gallery-owners";
 import {
+  backgroundSourceLabelKey,
   useBackgroundLibrary,
   type BackgroundLibrary,
   type BackgroundLibraryFolder,
@@ -67,7 +68,7 @@ import {
   type KitFolder,
 } from "./LibraryKit";
 
-type Source = "all" | "user" | "game_asset" | "characters";
+type Source = "all" | "user" | "builtin" | "game_asset" | "characters";
 
 /** What the detail strip shows: one of the library's pictures, or a character's gallery picture (read only). */
 type Picked = { kind: "library"; id: string } | { kind: "owner"; url: string } | null;
@@ -270,11 +271,7 @@ export function BackgroundsPage() {
     />
   );
   const sourceLabel = (background: BackgroundLibraryItem) =>
-    t(
-      background.source === "game_asset"
-        ? "ui.panels.backgroundpicker.gameAsset"
-        : "ui.panels.backgroundpicker.myUpload",
-    );
+    t(backgroundSourceLabelKey(background));
 
   const renderCard = (background: BackgroundLibraryItem) => {
     const title = backgroundDisplayTitle(background, t);
@@ -517,6 +514,7 @@ export function BackgroundsPage() {
               [
                 ["all", "ui.panels.backgroundpicker.allSources"],
                 ["user", "ui.panels.backgroundpicker.myUploads"],
+                ["builtin", "ui.panels.backgroundpicker.builtIns"],
                 ["game_asset", "ui.panels.backgroundpicker.gameAssets"],
                 ["characters", "ui.panels.backgroundpicker.characters"],
               ] as const
@@ -963,11 +961,7 @@ function BackgroundDetail({
           </h2>
         )}
         <p className="ov-bglib__meta">
-          {t(
-            background.source === "game_asset"
-              ? "ui.panels.backgroundpicker.gameAsset"
-              : "ui.panels.backgroundpicker.myUpload",
-          )}
+          {t(backgroundSourceLabelKey(background))}
           {background.folderId
             ? " " +
               t("ui.characters.characterversionhistorypanel.value1", {

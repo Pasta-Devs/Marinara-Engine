@@ -43,9 +43,8 @@ import { ImageUploadDropzone } from "../../ui/ImageUploadDropzone";
 import { Modal } from "../../ui/Modal";
 import { useOverhaulLook } from "../../../stores/overhaul.store";
 import { openLibrarySection } from "../../overhaul/library-navigation";
-import { useBackgroundLibrary, type BackgroundLibraryItem } from "./use-background-library";
+import { backgroundSourceLabelKey, useBackgroundLibrary, type BackgroundLibraryItem } from "./use-background-library";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../../lib/chat-resource-drag";
-import { ChatResourceActionButton } from "../../chat/ChatResourceActionButton";
 import { ContextMenu, type ContextMenuItem } from "../../ui/ContextMenu";
 import { Select } from "../../ui/Select";
 import {
@@ -471,11 +470,7 @@ export function BackgroundPicker({
             <span className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/70 to-transparent" />
             <span className="absolute bottom-2 left-2 flex items-center gap-1">
               <span className="rounded-md bg-black/60 px-1.5 py-0.5 text-[0.5625rem] max-sm:!text-[13px] font-medium text-white/90 backdrop-blur-sm">
-                {localizeUi(
-                  background.source === "game_asset"
-                    ? "ui.panels.backgroundpicker.gameAsset"
-                    : "ui.panels.backgroundpicker.myUpload",
-                )}
+                {localizeUi(backgroundSourceLabelKey(background))}
               </span>
               {versionCount > 0 && (
                 <span
@@ -550,10 +545,7 @@ export function BackgroundPicker({
                 "md:absolute md:bottom-2 md:right-2 md:flex-nowrap md:rounded-lg md:bg-black/60 md:px-0.5 md:pb-0.5 md:pt-0.5 md:opacity-0 md:backdrop-blur-sm md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100",
             )}
           >
-            <ChatResourceActionButton
-              payload={{ version: 1, kind: "background", ids: [background.url], label: title }}
-              className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!size-11")}
-            />
+            {/* No "use in the active chat" button here: tapping the picture already does that. */}
             {pickerOnly ? null : (
               <button
                 type="button"
@@ -1104,6 +1096,7 @@ export function BackgroundPicker({
                   [
                     ["all", "ui.panels.backgroundpicker.allSources"],
                     ["user", "ui.panels.backgroundpicker.myUploads"],
+                    ["builtin", "ui.panels.backgroundpicker.builtIns"],
                     ["game_asset", "ui.panels.backgroundpicker.gameAssets"],
                     ["characters", "ui.panels.backgroundpicker.characters"],
                   ] as const
@@ -1125,7 +1118,7 @@ export function BackgroundPicker({
             </div>
           ) : (
             <div
-              className="grid grid-cols-4 gap-1 max-sm:flex max-sm:flex-wrap sm:w-fit"
+              className="grid grid-cols-5 gap-1 max-sm:flex max-sm:flex-wrap sm:w-fit"
               role="group"
               aria-label={localizeUi("ui.panels.backgroundpicker.filterBySource")}
             >
@@ -1133,6 +1126,7 @@ export function BackgroundPicker({
                 [
                   ["all", localizeUi("ui.panels.backgroundpicker.allSources")],
                   ["user", localizeUi("ui.panels.backgroundpicker.myUploads")],
+                  ["builtin", localizeUi("ui.panels.backgroundpicker.builtIns")],
                   ["game_asset", localizeUi("ui.panels.backgroundpicker.gameAssets")],
                   ["characters", localizeUi("ui.panels.backgroundpicker.characters")],
                 ] as const

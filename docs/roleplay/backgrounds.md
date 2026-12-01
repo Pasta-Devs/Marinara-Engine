@@ -34,6 +34,12 @@ Your picture shows the bedroom by day, but the story starts there at night in th
 
 Illustrator's image connection repaints the picture from the original (a gallery picture too), and the chat shows the new version. It is saved in your background library, so the story uses it later without making it again. If that version already exists, it is shown right away. The image connection has to be able to start from a picture.
 
+### Use your own picture as a version
+
+No image connection, or you already have the night shot? Pick the **Weather** and **Time of day** as above, then click **Upload a version** and choose the file. Marinara saves it under the version's name next to the original, shows it, and the story switches to it whenever that weather or time comes up, exactly like a painted version. Uploading again for the same weather and time replaces the one you had.
+
+**Make version** stays dimmed when no image connection can repaint pictures; **Upload a version** stays dimmed until you pick a weather or a time of day.
+
 ## Let the Background agent pick
 
 The **Background** agent runs after each reply. It reads the scene and picks the picture that fits best from all your backgrounds. It only picks pictures you have; to paint new ones, use Illustrator.

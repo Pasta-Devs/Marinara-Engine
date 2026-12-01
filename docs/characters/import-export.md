@@ -43,6 +43,8 @@ If it did not work: read the red message next to the file. The other files in th
 | **Import tags** | **Tag imported** (on by default): adds the tag **Imported**. |
 | | **Tag source** (on by default): adds where the file came from: **ST** for a SillyTavern card, **CharX** for a `.charx`, **Marinara** for a Marinara export. |
 
+A card that Marinara itself exported (any **Compatible** or **Marinara Native** file) gets neither tag when you import it back, since it is your own card coming home. Cards from the [Bot Browser](bot-browser.md) are still tagged with their site.
+
 Imported items keep their own name and description. To find everything you imported, pick **Imported** in the **Tags** filter next to search. Every Library import window (Characters, Personas, Lorebooks, Presets) and the chat import has the same two **Import tags** boxes. The [Bot Browser](bot-browser.md) uses the site's name as the source, for example **Chub**.
 
 An imported character's **Created** date is when the card was made: the date saved in the card if it has one, otherwise the file's date on your computer. **Updated** is when you imported it. Updating a character from a newer card keeps its **Created** date. Sorting by **Newest** or **Oldest** uses **Created**.
@@ -54,7 +56,7 @@ Regex scripts are small text-replacement rules. Keep **Character only** unless y
 A lorebook is a set of background facts the AI looks up during a chat. If a card has one built in and **Lorebooks** is set to **Ask**, the import pauses and shows **Embedded lorebook found**. It lists each file and how many entries it has. Choose one option for the whole batch:
 
 - **Import lorebook** also creates a standalone Marinara lorebook linked to the character.
-- **Import hidden** creates it too, but keeps it out of your Lorebooks list. It still works for its character.
+- **Import hidden** creates it too, but keeps it out of your Lorebooks list. It still works for its character. Pick this when the lorebook only matters to this one character and you don't want it among your own lorebooks.
 - **Skip lorebook** keeps the lorebook only inside the card.
 
 ### Import a whole SillyTavern folder
@@ -70,9 +72,9 @@ When a card's author releases a newer version, you can update your copy in place
 1. Import the newer card file as usual (steps above).
 2. If it looks like a character you already have, the import pauses on **Already in your library**. Marinara matches a card downloaded from the same Card Browser page, or one with the same name and creator. The reason is shown under each choice.
 3. For each card, pick one:
-   - **Update "Name"**: update that character in place (the default).
+   - **Update "Name"**: update that character in place. This is the default only for a card from the same Card Browser page.
    - **Update another character…**: pick any character from a list. Use this for a card that came another way, for example from a website into SillyTavern and then into Marinara, so its name or creator no longer matches.
-   - **Add as a new character**: keep both.
+   - **Add as a new character**: keep both. This is the default when only the name and creator match, for example a card you exported yourself, so nothing is overwritten unless you choose to.
    - **Skip this card**: leave it out.
 4. Choose whether to **Use the new card's picture**, and what happens to **Creator's Notes** (see below).
 5. Click **Continue**. If the card has a built-in lorebook, the next step asks about it as usual. An updated character's linked lorebook is refreshed with the new entries, not copied a second time.
@@ -113,6 +115,12 @@ Open the character, find **Version history** under **Details** and restore the v
 | **Marinara Native** | A `.marinara.json` file with Marinara metadata, sprites, gallery images and attached lorebooks. | Moving a character between Marinara installs with full detail. |
 | **Compatible JSON** | A plain card file other apps can read. It drops Marinara-only extras such as sprites and gallery images. | Other apps that read JSON cards. |
 | **Compatible PNG Card** | A card image with the data inside the picture. It carries your sprites but not gallery images. | Apps and sites that expect a PNG card, such as SillyTavern, Chub and Risu. |
+
+**Compatible PNG Card** uses the avatar as you cropped it in the editor, so the framing is the same in other apps. Without a crop, the whole picture is used.
+
+Both **Compatible** formats leave out what only matters to your own library: how and from where the card was imported, and the version-history switch. Marinara's short **Summary** moves into the card's Marinara extension, and comes back when you import the file into Marinara.
+
+If the character has a linked lorebook from **Lorebooks** that isn't embedded in the card, the file won't include it. The **Export Character** window says so before you pick a format. To share it with the card, use **Embed into card** in the character's **Lorebook** section first, or export the lorebook separately.
 
 Both **Compatible** formats append non-empty **Backstory** and **Appearance** fields to the standard **Description**, so other apps keep that information. Your saved card does not change.
 
