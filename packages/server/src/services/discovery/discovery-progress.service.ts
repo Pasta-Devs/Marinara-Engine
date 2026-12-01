@@ -133,18 +133,18 @@ export function createDiscoveryProgressService(db: DB) {
 
     // Chats. Professor Mari's own chat is left out everywhere, and a chat whose setup was never finished doesn't
     // count as started.
-    const chatMeta = chatRows
+    const chatsWithMeta = chatRows
       .map((chat) => ({ chat, meta: parseObject(chat.metadata) }))
       .filter(({ meta }) => meta.internalAssistant !== INTERNAL_ASSISTANT);
-    const ownChatRows = chatMeta.map(({ chat }) => chat);
-    const byMode = (mode: string) => chatMeta.filter((row) => row.chat.mode === mode);
+    const ownChatRows = chatsWithMeta.map(({ chat }) => chat);
+    const byMode = (mode: string) => chatsWithMeta.filter((row) => row.chat.mode === mode);
     const started = (mode: string) =>
       byMode(mode).filter(({ meta }) => meta.setupPending !== true && meta.setupUnfinished !== true);
     const agentsOn = (type: string) =>
-      chatMeta.some(
+      chatsWithMeta.some(
         ({ meta }) => meta.enableAgents === true && parseArray(meta.activeAgentIds).some((id) => id === type),
       );
-    const anyMeta = (test: (meta: Record<string, unknown>) => unknown) => chatMeta.some(({ meta }) => !!test(meta));
+    const anyMeta = (test: (meta: Record<string, unknown>) => unknown) => chatsWithMeta.some(({ meta }) => !!test(meta));
 
     // Started means talked in, not only made (her call, Nov 30): the app ticks these when the first reply comes
     // back. Messages aren't read here, so for chats from before that, one whose last message came well after it
