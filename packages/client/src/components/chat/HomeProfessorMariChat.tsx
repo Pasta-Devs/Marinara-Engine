@@ -134,6 +134,7 @@ import type { MariPromptRenderSide } from "./MariPromptPreviewModal";
 import { showLocalMessageNotification, showNativeMessageNotification } from "../../lib/local-notifications";
 import {
   followTranscriptGrowth,
+  isNewestContentBelowFold,
   isProfessorMariTranscriptNearBottom,
   landProfessorMariTranscript,
   scrollProfessorMariTranscriptToBottom,
@@ -1966,16 +1967,17 @@ export function HomeProfessorMariChat({
   // Same-value state updates bail out, so this re-renders only when the pill appears or leaves.
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
   const transcriptFollowRef = useRef<ReturnType<typeof followTranscriptGrowth> | null>(null);
+  const transcriptStackRef = useRef<HTMLDivElement | null>(null);
   const setTranscriptStackNode = useCallback((node: HTMLDivElement | null) => {
     transcriptFollowRef.current?.stop();
+    transcriptStackRef.current = node;
     transcriptFollowRef.current = node?.parentElement
       ? followTranscriptGrowth(
           node.parentElement,
           node,
           () => transcriptFollowOutputRef.current,
-          (newerBelow) => {
-            if (newerBelow) setShowJumpToLatest(true);
-          },
+          // Only while her newest line is really out of view (QC panel 3 #5), and gone again once it is not.
+          (newerBelow) => setShowJumpToLatest(newerBelow),
         )
       : null;
   }, []);
@@ -1999,7 +2001,11 @@ export function HomeProfessorMariChat({
       movedDown,
     });
     transcriptFollowOutputRef.current = decision.following;
-    setShowJumpToLatest(!transcriptFollowOutputRef.current);
+    // Scrolled up, or into the room a send reserved under her reply: the arrow shows only with newer lines below.
+    const stack = transcriptStackRef.current;
+    setShowJumpToLatest(
+      !transcriptFollowOutputRef.current && (stack ? isNewestContentBelowFold(node, stack) : true),
+    );
   }, []);
   const jumpToLatest = useCallback(() => {
     const node = scrollRef.current;

@@ -372,3 +372,33 @@ assert.equal(
     globalThis.ResizeObserver = realResizeObserver;
   }
 }
+
+// QC panel 3 #5 (p1-09, p3-20a, p6-18): "Jump to the latest message" showed with her whole reply on screen. A send
+// reserves the view's height under the question, so the scroll height counted empty room as "below". The arrow now
+// asks whether her newest line is out of view, and the follow reports both ways, so a raised arrow goes away.
+{
+  const { isNewestContentBelowFold } = await import(
+    "../../../packages/client/src/lib/professor-mari-transcript-scroll.js"
+  );
+  const box = (top: number, bottom: number) => ({ top, bottom, height: bottom - top });
+  const line = (top: number, bottom: number) => ({ getBoundingClientRect: () => box(top, bottom), children: [] });
+  const reply = line(120, 300); // her reply ends well inside the view
+  const turn = {
+    style: { minHeight: "560px" }, // the room a send reserved
+    getBoundingClientRect: () => box(16, 640),
+    children: [line(16, 100), reply],
+    previousElementSibling: null,
+  };
+  const stack = { lastElementChild: turn } as unknown as HTMLElement;
+  const scroller = {
+    clientHeight: 600,
+    scrollHeight: 680, // the reserved room makes it scroll a little
+    scrollTop: 0,
+    getBoundingClientRect: () => box(0, 600),
+  } as unknown as HTMLElement;
+  assert.equal(isNewestContentBelowFold(scroller, stack), false, "a reply on screen above reserved room has no arrow");
+  reply.getBoundingClientRect = () => box(120, 900); // her reply grew past the fold
+  assert.equal(isNewestContentBelowFold(scroller, stack), true, "a reply that runs past the fold gets the arrow");
+  const still = { clientHeight: 600, scrollHeight: 600, scrollTop: 0 } as unknown as HTMLElement;
+  assert.equal(isNewestContentBelowFold(still, stack), false, "nothing scrolls, so nothing is below");
+}
