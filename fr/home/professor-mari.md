@@ -15,14 +15,17 @@ Sa fenêtre s'ouvre. Tu peux aussi la joindre depuis n'importe quel écran : sai
 
 Tous ses réglages se trouvent dans **Settings → General → Search and Professor Mari settings → Open** (Paramètres → Général → réglages de Search et de Professor Mari → ouvrir), ou derrière l'engrenage de Search. Sur téléphone, sa fenêtre occupe tout l'écran.
 
+<a id="float-her-beside-your-work-computer"></a>
+
 ### La faire flotter à côté de ton travail (ordinateur)
 
-Sa fenêtre s'ouvre au milieu de l'écran, par-dessus l'application assombrie. Pour continuer à utiliser l'application pendant qu'elle est ouverte, clique sur **Float Prof. Mari** (faire flotter Prof. Mari) dans son en-tête (le bouton image dans l'image). Le bouton s'affiche quand la fenêtre de l'application fait au moins 1 024 pixels de large.
+Sa fenêtre s'ouvre au milieu de l'écran, par-dessus l'application assombrie. Pour continuer à utiliser l'application pendant qu'elle est ouverte, clique sur **Float Prof. Mari** (faire flotter Prof. Mari) dans son en-tête (le bouton image dans l'image), ou tire fermement sur son en-tête jusqu'à ce qu'elle se détache en fenêtre sous ton pointeur. Le bouton s'affiche quand la fenêtre de l'application fait au moins 1 024 pixels de large.
 
 - Une Mari flottante n'a pas d'arrière-plan assombri, et cliquer ailleurs ne la ferme pas : tu peux donc copier le texte d'un champ dans son chat.
 - Fais glisser son en-tête pour la déplacer. Fais glisser un bord ou un coin pour la redimensionner.
-- Dépose-la sur le bord gauche ou droit de l'écran pour l'y ancrer, comme une barre latérale : l'application lui fait de la place. Fais glisser son bord intérieur pour changer sa largeur. Dépose-la sur le bord supérieur pour qu'elle occupe l'écran sous la barre supérieure. Un contour montre où elle va se placer. Éloigne-la du bord pour lui rendre son ancienne taille.
-- À côté d'un éditeur, la déposer sur le bord gauche l'ancre comme compagne de l'éditeur. Tire fermement sur son en-tête pour la détacher de nouveau dans une fenêtre flottante.
+- Dépose-la sur le bord gauche ou droit de l'écran pour l'y ancrer, comme une barre latérale : l'application lui fait de la place. Fais glisser son bord intérieur pour changer sa largeur. Dépose-la sur le bord supérieur pour qu'elle occupe l'écran sous la barre supérieure, jusqu'à la barre latérale tant qu'elle est ouverte. Un contour montre où elle va se placer. Éloigne-la du bord pour lui rendre son ancienne taille.
+- Elle flotte par-dessus les panneaux ancrés. Dépose-la sur un bord où un panneau est ancré, et elle garde le bord : le panneau se place à côté d'elle. Tant qu'elle survole ce bord, le panneau glisse un peu vers l'intérieur pour le montrer.
+- À côté d'un éditeur, la déposer sur le bord gauche l'ancre comme compagne de l'éditeur. Tire fermement sur son en-tête pour la détacher de nouveau dans une fenêtre flottante : elle résiste d'abord, et revient à sa place si tu relâches trop tôt. Détachée par erreur ? Ramène-la à l'endroit où tu as commencé à tirer et relâche : elle retourne là où elle était.
 - Elle se rouvre en mode flottant, là où tu l'as laissée.
 - Appuie sur <kbd>Esc</kbd> dans sa fenêtre, ou clique sur **X**, pour la fermer. Clique sur **Dock Prof. Mari back** (réancrer Prof. Mari), le même bouton, pour revenir à la fenêtre centrée.
 - Ouvrir Search (<kbd>Ctrl</kbd>+<kbd>J</kbd> dans sa fenêtre, ou **Back to Search** (retour à Search)) affiche Search au centre, comme d'habitude. Revenir vers elle la replace là où elle flottait.
@@ -47,7 +50,7 @@ Elle lit un élément avant de le modifier, et elle pose des questions quand ta 
 
 - Expliquer un réglage, un mode ou un concept.
 - Créer ou modifier un personnage, un persona ou un lorebook. Une fiche de personnage donne à l'IA un nom, une personnalité et une voix. Un persona est la fiche de personnage qui te représente. Un lorebook est un recueil de faits sur ton univers, que l'IA lit quand leurs mots-clés apparaissent.
-- Écrire l'[accueil interactif](../characters/interactive-onboarding.md) d'un personnage, et remplir une [fiche d'ensemble de règles](../characters/colors-and-stats.md#ruleset-sheets) pour un ensemble de règles de Game Mode installé. Sa modification est refusée, avec la raison, quand une valeur ne respecte pas l'ensemble de règles.
+- Écrire le [Player Setup](../characters/interactive-onboarding.md) d'un personnage, et remplir une [fiche d'ensemble de règles](../characters/colors-and-stats.md#ruleset-sheets) pour un ensemble de règles de Game Mode installé. Sa modification est refusée, avec la raison, quand une valeur ne respecte pas l'ensemble de règles.
 - Créer ou modifier un thème, un agent, un preset de prompt ou un brouillon de Personal Extension. Un brouillon reste désactivé tant que tu n'as pas lu son code et ne l'as pas approuvé dans **Settings → Addons** (Paramètres → Modules complémentaires).
 - Modifier une seule section d'un preset sur place, au lieu de remplacer le preset entier.
 - Comparer les agents à télécharger et te dire lesquels correspondent à ton objectif. En mode Workspace, elle peut lire la présentation d'un agent et demander ses guides par sujet quand ils existent. Interroge-la sur une tâche précise, comme la configuration d'un avatar. Pour installer des agents, elle t'oriente vers **Agents → Agent Organizer** (Agents → organisateur d'agents). Voir la [Référence des agents téléchargeables](../agents/built-in-agents.md).

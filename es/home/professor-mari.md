@@ -15,16 +15,19 @@ Escribe tu mensaje en lenguaje sencillo y pulsa <kbd>Enter</kbd>. <kbd>Shift</kb
 
 Todos sus ajustes están en **Settings → General → Search and Professor Mari settings → Open** (Configuración → General → Ajustes de Search y Professor Mari → Abrir), o en el engranaje de Search. En un teléfono, su ventana ocupa toda la pantalla.
 
+<a id="float-her-beside-your-work-computer"></a>
+
 ### Hacerla flotar junto a tu trabajo (computadora)
 
-Su ventana se abre en el centro de la pantalla, sobre la app atenuada. Para seguir usando la app mientras está abierta, haz clic en **Float Prof. Mari** (Hacer flotar a Professor Mari), el botón de imagen en imagen de su cabecera. El botón aparece cuando la ventana de la app mide al menos 1.024 píxeles de ancho.
+Su ventana se abre en el centro de la pantalla, sobre la app atenuada. Para seguir usando la app mientras está abierta, haz clic en **Float Prof. Mari** (Hacer flotar a Prof. Mari), el botón de imagen en imagen de su cabecera, o tira con firmeza de su cabecera hasta que se separe como una ventana bajo el puntero. El botón aparece cuando la ventana de la app mide al menos 1.024 píxeles de ancho.
 
 - Una Mari flotante no tiene el fondo atenuado y no se cierra al hacer clic en otro lugar, así que puedes copiar texto de un campo a su chat.
 - Arrastra su cabecera para moverla. Arrastra un borde o una esquina para cambiar su tamaño.
-- Suéltala en el borde izquierdo o derecho de la pantalla para acoplarla ahí, como una barra lateral: la app le hace sitio. Arrastra su borde interior para cambiar su ancho. Suéltala en el borde superior para que ocupe la pantalla por debajo de la barra superior. Un contorno muestra dónde va a quedar. Arrástrala lejos del borde para recuperar su tamaño anterior.
-- Junto a un editor, si la sueltas en el borde izquierdo, se acopla como acompañante del editor. Tira con firmeza de su cabecera para sacarla de nuevo a una ventana flotante.
+- Suéltala en el borde izquierdo o derecho de la pantalla para acoplarla ahí, como una barra lateral: la app le hace sitio. Arrastra su borde interior para cambiar su ancho. Suéltala en el borde superior para que ocupe la pantalla por debajo de la barra superior, hasta la barra lateral mientras esté abierta. Un contorno muestra dónde va a quedar. Arrástrala lejos del borde para recuperar su tamaño anterior.
+- Flota por encima de los paneles acoplados. Si la sueltas en un borde donde hay un panel acoplado, conserva el borde y el panel se coloca junto a ella. Mientras se mantiene sobre ese borde, el panel se desliza un poco hacia dentro para mostrarlo.
+- Junto a un editor, si la sueltas en el borde izquierdo, se acopla como acompañante del editor. Tira con firmeza de su cabecera para sacarla de nuevo a una ventana flotante: al principio se resiste, y vuelve a su sitio si la sueltas demasiado pronto. ¿La separaste sin querer? Llévala de vuelta al punto donde empezaste a tirar y suéltala, y vuelve a donde estaba.
 - Vuelve a abrirse flotando, donde la dejaste.
-- Pulsa <kbd>Esc</kbd> dentro de su ventana, o haz clic en **X**, para cerrarla. Haz clic en **Dock Prof. Mari back** (Volver a acoplar a Professor Mari), el mismo botón, para volver a la ventana centrada.
+- Pulsa <kbd>Esc</kbd> dentro de su ventana, o haz clic en **X**, para cerrarla. Haz clic en **Dock Prof. Mari back** (Volver a acoplar a Prof. Mari), el mismo botón, para volver a la ventana centrada.
 - Abrir Search con <kbd>Ctrl</kbd>+<kbd>J</kbd> dentro de ella o con **Back to Search** (Volver a la búsqueda) muestra la Search centrada de siempre. Al volver con ella, aparece donde flotaba.
 
 ## Crear un personaje con Mari
@@ -47,7 +50,7 @@ Lee un elemento antes de editarlo, y pregunta cuando tu solicitud es vaga.
 
 - Explicar un ajuste, un modo o un concepto.
 - Crear o editar un personaje, una persona o un lorebook. Una tarjeta de personaje le da a la IA un nombre, una personalidad y una voz. Una persona es la tarjeta de personaje que te representa. Un lorebook es un conjunto de datos del mundo que la IA lee cuando aparecen sus palabras clave.
-- Escribir el [onboarding interactivo](../characters/interactive-onboarding.md) de un personaje y rellenar una [ficha de conjunto de reglas](../characters/colors-and-stats.md#ruleset-sheets) para un conjunto de reglas de Game Mode instalado. Su cambio se rechaza, con un motivo, cuando un valor no encaja con el conjunto de reglas.
+- Escribir el [Player Setup](../characters/interactive-onboarding.md) de un personaje y rellenar una [ficha de conjunto de reglas](../characters/colors-and-stats.md#ruleset-sheets) para un conjunto de reglas de Game Mode instalado. Su cambio se rechaza, con un motivo, cuando un valor no encaja con el conjunto de reglas.
 - Crear o editar un tema, un agente, un preset de prompt o un borrador de Personal Extension (Extensión personal). Un borrador permanece desactivado hasta que lees su código y lo apruebas en **Settings → Addons** (Configuración → Complementos).
 - Editar una sección de un preset directamente, en lugar de reemplazar el preset entero.
 - Comparar los agentes descargables y decirte cuáles encajan con tu objetivo. En el modo Workspace, puede leer la descripción general de un agente y pedir sus guías por tema cuando las hay. Pregúntale por una tarea concreta, como configurar un avatar. Te envía a **Agents → Agent Organizer** (Agentes → Organizador de agentes) para instalar agentes. Consulta [Referencia de agentes descargables](../agents/built-in-agents.md).

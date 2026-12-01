@@ -61,6 +61,30 @@ Zakładka **Advanced** (zaawansowane) zawiera te sekcje, w tej kolejności. Zoba
 - **Storage Optimization**
 - **Danger Zone**
 
+<a id="float-a-panel-beside-your-work-computer"></a>
+
+### Pływające okno panelu obok twojej pracy (komputer)
+
+Settings, **Characters**, **Personas**, **Lorebooks** i **Presets** mogą unosić się każdy we własnym oknie. Wszystkie działają tak samo; tutaj przykładem jest Settings.
+
+Panel Settings otwiera się na pasku bocznym. Żeby dać mu więcej miejsca, kliknij w jego nagłówku **Float Settings** (pływające okno ustawień), czyli przycisk obrazu w obrazie. Przycisk pojawia się, gdy okno aplikacji ma co najmniej 1024 piksele szerokości, a aplikacja nie działa w układzie na telefon. Za pierwszym razem Settings dokuje się tam, gdzie był pasek boczny; przeciągnij jego nagłówek, żeby wyciągnąć go jako okno.
+
+Settings możesz też wyciągnąć prosto z paska bocznego: pociągnij mocno za nagłówek. Najpierw panel stawia opór, a potem odrywa się jako okno pod wskaźnikiem myszy. Puść przed oderwaniem, a wróci na miejsce. Oderwany przez przypadek? Przeciągnij go z powrotem tam, gdzie zaczęło się ciągnięcie, i puść albo upuść go na krawędzi paska bocznego, a wróci na pasek boczny.
+
+Panel możesz też wyciągnąć z jego przycisku na górnym pasku: naciśnij przycisk i pociągnij mocno od niego. Przycisk najpierw rozciąga się za wskaźnikiem, potem panel wyrasta z niego jako okno pod wskaźnikiem, bez względu na to, gdzie był wcześniej, i możesz upuścić go przy krawędzi, żeby go zadokować. Szybkie machnięcie musi sięgnąć dalej, żeby przesunięcie wskaźnika po górnym pasku nie wyciągało panelu. Kliknięcie przycisku nadal otwiera i zamyka panel. Zmiana zdania? Upuść okno z powrotem na jego przycisku, od razu albo później, dopóki jest otwarte: zamknięty panel znów się zamyka, a panel z paska bocznego tam wraca. Panel, który już się unosił, trafia na pasek boczny.
+
+- Przeciągnij nagłówek, żeby przesunąć okno. Przeciągnij krawędź albo róg, żeby zmienić jego rozmiar. Pływające okno przesuwa się nad zadokowanymi panelami, tak jak nad paskiem bocznym.
+- Gdy przeciągasz panel, jego własny przycisk na górnym pasku się podświetla. Zbliż wskaźnik do tego przycisku, a zaświeci jaśniej i zacznie się kołysać (przy włączonym ograniczeniu ruchu tylko zaświeci jaśniej): puść tam, a panel wróci na pasek boczny. Panel wyciągnięty z tego przycisku wraca zamiast tego tak, jak opisano wyżej. Jeśli zaczynasz przeciągać tuż obok tego przycisku, najpierw odsuń się od niego.
+- Upuść okno przy lewej albo prawej krawędzi ekranu, żeby zadokować je tam: aplikacja zrobi dla niego miejsce. Przeciągnij jego wewnętrzną krawędź, żeby zmienić szerokość. Upuść je przy górnej krawędzi, żeby wypełniło ekran pod górnym paskiem, aż do paska bocznego, gdy jest otwarty. Przeciągnij jego krawędź nad pasek boczny, jeśli ma być większe. Obrys pokazuje, gdzie okno wyląduje. Krawędzie to krawędzie ekranu, także gdy są tam zadokowane panele. Gdy [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer) jest zadokowana po tej samej stronie, zachowuje krawędź, a Settings dokuje się obok niej.
+- Szerokie okno pokazuje sześć zakładek w jednym rzędzie, a sekcje w dwóch kolumnach. Listy w Characters, Personas, Lorebooks i Presets pokazują wiersze w dwóch kolumnach, a w bardzo szerokim oknie w trzech.
+- Kilka paneli może unosić się jednocześnie. Kliknij okno, żeby przenieść je na wierzch. Zadokowane panele zostają pod pływającymi oknami. Wyjątkiem jest Prof. Mari: zadokowana nadal jest nad nimi.
+- Każda krawędź ekranu mieści jeden panel. Upuść panel na krawędzi, którą zajmuje inny panel, albo otwórz panel, który był tam zadokowany, a drugi panel zsunie się z krawędzi do własnego okna. Prof. Mari zachowuje swoją krawędź: panel dokuje się obok niej.
+- Zadokowane okna zawsze zostawiają miejsce na każdy przycisk górnego paska. Zadokowane okno przestaje się tam poszerzać, a krawędź bez miejsca pozostaje ciemna, więc okno zostaje tam, gdzie je puszczono. Jeśli miejsca później zabraknie nawet na najwęższe zadokowane okna (mniejsze okno aplikacji albo otwiera się pasek boczny), ostatnio zadokowany panel zsuwa się do własnego okna.
+- Ikona koła zębatego i każdy link do Settings otwierają pływające okno, tam gdzie je zostawiono. Przyciski pozostałych paneli na górnym pasku robią to samo. Naciśnij <kbd>Esc</kbd> w oknie albo kliknij **X**, żeby je zamknąć. W polu tekstowym, w którym jest tekst, <kbd>Esc</kbd> zostaje przy polu: kliknij **X** albo najpierw opuść pole.
+- Kliknij **Dock Settings back into the sidebar** (powrót Settings na pasek boczny), czyli ten sam przycisk, żeby przywrócić panel na pasek boczny. **Reset Appearance** (przywrócenie wyglądu; w **Settings → Appearance**) robi to dla każdego panelu.
+- Unoszenie i dokowanie zachowują twoje miejsce: wyszukiwanie, otwarte foldery i położenie przewijania zostają takie, jakie były.
+- W oknie węższym niż 1024 piksele albo gdy aplikacja używa układu na telefon, panele otwierają się na pasku bocznym. Znów się unoszą, gdy okno ma co najmniej 1024 piksele szerokości, a aplikacja nie jest w układzie na telefon.
+
 ## Zakładka General
 
 Każda sekcja zakładki **General** leży w **Settings → General**.

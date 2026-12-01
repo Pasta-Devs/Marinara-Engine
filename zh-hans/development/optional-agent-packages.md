@@ -1080,6 +1080,18 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 旧版 Engine 会忽略此选项，因此包始终可以传入它。包依赖此选项时，请声明 1.815。
 
+<a id="capability-api-1838-persona-records-carry-the-card"></a>
+
+### Capability API 1.838：用户角色记录自带角色卡
+
+`runtime.resources.listPersonas()` 和 `createPersona()` 返回用户角色的方式，与 `listCharacters()` 返回角色的方式相同：
+
+- `data` 是为该用户角色编写的角色卡（一个 CharacterData 对象）。名称、描述、性格、场景设定、示例对话和标签位于顶层；背景故事、外观、About Me、颜色、图像外观和状态栏（`personaStats`）位于 `data.extensions`。
+- `comment`、`avatarPath`、`isActive`（保存的文本 `"true"` / `"false"`）、`createdAt` 和 `updatedAt` 位于记录本身。
+- `data.avatarPath` 重复记录里的 `avatarPath`，所以仍读取扁平行的包可以继续拿到真实的肖像路径。它是为兼容而保留的副本，不属于角色卡：请从记录里读取 `avatarPath`。
+
+1.838 之前，`data` 是扁平的用户角色行（`data.appearance`，`data.tags` 为 JSON 文本）。两种形态都要读取，优先使用记录字段和 `data.extensions.<key>`，这样同一个包版本就能在较旧和较新的 Engine 上运行。写入（`createPersona`、`updatePersona`）接受的字段与以前相同。
+
 <a id="capability-api-1835-prepare-voice-clips-ahead"></a>
 
 ### Capability API 1.835：提前准备语音片段

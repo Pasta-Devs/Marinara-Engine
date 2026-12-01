@@ -23,7 +23,7 @@ Wybierz postać przy rozpoczynaniu czatu. Zobacz [Tryb Roleplay: pierwsze kroki]
 
 ## Edytor postaci w skrócie
 
-Edytor **Character Editor** zastępuje obszar czatu pełnoekranowym miejscem pracy. Na szerokim ekranie zakładki tworzą rząd przycisków w nagłówku. Przy niektórych pośrednich szerokościach ekranu przyciski pokazują tylko ikony. Najedź kursorem na przycisk, aby zobaczyć jego nazwę. Na wąskim ekranie mieszczą się w menu pod nazwą. Zakładki po kolei to **Metadata**, **Card**, **Onboarding**, **Convo**, **Lorebook**, **Images** (obrazy), **Colors**, **Voice**, **Stats** i **Advanced**. Każda zakładka przeskakuje do swojej sekcji jednego długiego formularza, więc można też po prostu przewijać.
+Edytor **Character Editor** zastępuje obszar czatu pełnoekranowym miejscem pracy. Na szerokim ekranie zakładki tworzą rząd przycisków w nagłówku. Przy niektórych pośrednich szerokościach ekranu przyciski pokazują tylko ikony. Najedź kursorem na przycisk, aby zobaczyć jego nazwę. Na wąskim ekranie mieszczą się w menu pod nazwą. Zakładki po kolei to **Metadata**, **Card**, **Player Setup**, **Convo**, **Lorebook**, **Images** (obrazy), **Colors**, **Voice**, **Stats** i **Advanced**. Każda zakładka przeskakuje do swojej sekcji jednego długiego formularza, więc można też po prostu przewijać.
 
 W nagłówku są elementy używane najczęściej:
 
@@ -43,7 +43,7 @@ Zakładki, które mają własne przewodniki:
 
 | Zakładka | Przewodnik |
 | --- | --- |
-| **Onboarding** | [Interaktywny onboarding](interactive-onboarding.md) |
+| **Player Setup** | [Player Setup](interactive-onboarding.md) |
 | **Convo** | [Profile w trybie Conversation Mode](../conversation/profiles.md) |
 | **Lorebook** | [Podpinanie lorebooków do postaci](../lorebooks/linking-to-characters.md) |
 | **Images** | [Sprite'y postaci](sprites.md) i [Galerie postaci i person](galleries.md). Zobacz [Zakładka Images](#images-tab) poniżej. |
@@ -103,6 +103,14 @@ Zakładka **Card** to główne miejsce pisania. Odnośniki u góry przeskakują 
 **Public Face** to wszystko, co inne postacie mogą zobaczyć lub wiedzieć o tej postaci: wygląd, sposób bycia, rola, reputacja i jawne relacje. Pomiń sekrety, myśli, prywatną przeszłość i instrukcje odgrywania postaci. To pole nigdy nie jest wysyłane w ramach jej karty. Prompt odczytuje je tylko tam, gdzie umieścisz makro `{{publicFace}}`, a w przypadku persony `{{personaPublicFace}}`. Zobacz [Makra promptów](../prompts/macros.md#identity-character-and-persona-macros). W grupowym czacie Roleplay w trybie Individual opcja **Others' Public Faces** wysyła je w turach pozostałych postaci. Zobacz [Dodatkowe ustawienia trybu Individual](../chats/group-chats.md#more-individual-settings). Agent ze źródłem **Characters** lub **Persona** ustawionym na **Public Face** czyta to pole zamiast karty. Zobacz [Inne ustawienia](../agents/custom-agents.md#other-settings). Przy włączonym **Send Public Faces** funkcja Impersonate w Roleplay czyta to pole zamiast karty. Zobacz [Ustawienia Impersonate](../chats/guided-and-impersonate.md#the-impersonate-settings).
 
 Sekcja **Wygląd** ma dwie zakładki: **Proza** i **Tagi obrazów**. **Proza** to sam tekst opisu wyglądu. **Tagi obrazów** zawierają krótkie tagi do promptów obrazów, na przykład słowo wyzwalające LoRA (słowo kluczowe, które włącza własny styl obrazu). Wpisanie tagów zaznacza **Używaj do promptów obrazów**, a kropka na zakładce pokazuje, że są używane. Gdy to pole jest zaznaczone, a tagi wpisane, prompty obrazów używają ich dokładnie w zapisanej formie, a proza zostaje jako kontekst w tle. Odznacz je, żeby zachować tagi bez używania ich: prompty obrazów wracają wtedy do zakładki **Proza**. Z tagów wypełnia się też wstępnie prompt awatara AI. Narrator zawsze widzi tekst z zakładki **Proza**. Zakładka **Obrazy** odsyła tutaj przyciskiem **Przejdź do wyglądu**. Zakładka ma własną różdżkę. Zobacz [Tagi obrazów z różdżki](#image-tags-from-the-wand).
+
+Pod tagami pole **Negative tags** wymienia to, czym postać nigdy nie może być narysowana, na przykład `bangs` dla postaci, której długie włosy na obrazach wciąż dostają grzywkę. Pole dzieli z tagami ustawienie **Używaj do promptów obrazów**: wpisanie negatywnych tagów też je zaznacza. Gdy tagi powyżej są puste, prompty obrazów nadal używają zakładki **Proza**, a do niej dodają negatywne tagi. To, dokąd trafiają, zależy od obrazu:
+
+- **NovelAI z promptami poszczególnych postaci**: do osobnego promptu negatywnego tej postaci, więc pozostałe postacie zachowują swoje grzywki.
+- **Tylko ta postać na obrazie** (ilustracja, selfie, awatar, portret z trackera): do promptu negatywnego obrazu.
+- **Kilka postaci na innym modelu obrazów**: pomijane we wspólnym prompcie negatywnym, który dotknąłby wszystkich. Agent Illustrator nadal usuwa te cechy z obrazu.
+
+W agencie Illustrator zależą one od ustawienia **Attach Card Appearance**. Zobacz [Agent Illustrator](../media/illustrator-agent.md).
 
 Sekcja **Dialogue & Greetings** ustala, jak zaczyna się czat i jak brzmi postać:
 
@@ -209,7 +217,7 @@ Zasady:
 - Czat może używać tylko jednego wariantu danego pola. Zaznaczenie czatu w innym wariancie albo wybranie innego wariantu w Chat Settings przenosi go tam.
 - Bez zaznaczonych czatów wariant pozostaje nieaktywny na później.
 - Pusty wariant czyści to pole w swoich czatach.
-- Wariant pola **Wygląd** ma własne zakładki **Proza** i **Tagi obrazów**. W jego czatach jego tagi zastępują tagi karty. Gdy tagi wariantu są puste lub odznaczone, prompty obrazów używają prozy wariantu, nigdy tagów karty. Nowy wariant kopiuje też tagi karty. Jego zakładka **Tagi obrazów** ma własną różdżkę, która odczytuje prozę i tagi wariantu.
+- Wariant pola **Wygląd** ma własne zakładki **Proza** i **Tagi obrazów** oraz własne **Negative tags**. W jego czatach jego tagi i negatywne tagi zastępują te z karty. Gdy tagi wariantu są puste lub odznaczone, prompty obrazów używają prozy wariantu, nigdy tagów karty. Nowy wariant kopiuje też tagi karty. Jego zakładka **Tagi obrazów** ma własną różdżkę, która odczytuje prozę i tagi wariantu.
 - Nadpisania scenariusza i wyglądu do obrazów ustawione dla konkretnego czatu nadal mają pierwszeństwo.
 - Warianty pola **Summary** pozostają metadanymi i nie trafiają do AI.
 - Jeśli postać opuści czat, jej przypisanie zostaje wstrzymane i wznawia się po ponownym dodaniu postaci.

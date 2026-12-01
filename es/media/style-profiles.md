@@ -59,6 +59,8 @@ Dos botones te ayudan a gestionar los perfiles:
 - **Reset** funciona solo en perfiles integrados. Restaura ese perfil integrado a sus valores originales.
 - **Delete** funciona solo en perfiles que creaste tú, y solo mientras exista más de un perfil.
 
+<a id="prompt-grammar-modes"></a>
+
 ## Modos de gramática de prompt
 
 **Prompt grammar** le dice a Marinara cómo prefiere el modelo de imagen leer un prompt. Elige el modo que coincida con tu modelo.

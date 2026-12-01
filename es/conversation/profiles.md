@@ -29,6 +29,8 @@ Para rellenarlo:
 - En un personaje guardado, haz clic en el botón de la varita (**Generate About Me from this card**, Generar About Me a partir de esta tarjeta).
 - Pídeselo a **Professor Mari** en la pantalla de inicio, por ejemplo `Write Luna's About Me as a cryptic one-line bio.` Ella lee el perfil guardado, escribe la biografía con la voz de esa persona y la guarda. Puedes conservar o restaurar su cambio en el flujo de revisión de siempre.
 
+En una tarjeta con [Player Setup](../characters/interactive-onboarding.md#character-questions), **About Me** y **Convo Behavior** pueden usar el `{{name}}` de una pregunta de personaje, de modo que cada chat lea la respuesta propia del jugador.
+
 Si no funcionó: el botón de la varita no aparece en una tarjeta que aún no está guardada. Guarda primero la tarjeta.
 
 ## Definir Convo Behavior

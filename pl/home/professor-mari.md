@@ -15,14 +15,17 @@ Wpisz wiadomość zwykłym językiem i naciśnij <kbd>Enter</kbd>. <kbd>Shift</k
 
 Wszystkie jej ustawienia są w **Settings → General → Search and Professor Mari settings → Open** (ustawienia, ogólne, ustawienia wyszukiwarki i asystentki Professor Mari, otwarcie) albo pod ikoną zębatki w wyszukiwarce Search. Na telefonie jej okno wypełnia cały ekran.
 
+<a id="float-her-beside-your-work-computer"></a>
+
 ### Pływające okno obok twojej pracy (komputer)
 
-Jej okno otwiera się na środku ekranu, nad przyciemnioną aplikacją. Żeby dalej korzystać z aplikacji, gdy asystentka jest otwarta, kliknij w jej nagłówku **Float Prof. Mari** (pływające okno Professor Mari), czyli przycisk obrazu w obrazie. Przycisk pojawia się, gdy okno aplikacji ma co najmniej 1024 piksele szerokości.
+Jej okno otwiera się na środku ekranu, nad przyciemnioną aplikacją. Żeby dalej korzystać z aplikacji, gdy asystentka jest otwarta, kliknij w jej nagłówku **Float Prof. Mari** (pływające okno Professor Mari), czyli przycisk obrazu w obrazie, albo pociągnij mocno za jej nagłówek, aż oderwie się jako okno pod wskaźnikiem myszy. Przycisk pojawia się, gdy okno aplikacji ma co najmniej 1024 piksele szerokości.
 
 - Pływające okno Professor Mari nie ma przyciemnionego tła, a kliknięcie poza nim go nie zamyka, więc możesz kopiować tekst z pola do jej czatu.
 - Przeciągnij jej nagłówek, żeby przesunąć okno. Przeciągnij krawędź albo róg, żeby zmienić jego rozmiar.
-- Upuść okno przy lewej albo prawej krawędzi ekranu, żeby zadokować je tam jak pasek boczny: aplikacja zrobi dla niego miejsce. Przeciągnij jego wewnętrzną krawędź, żeby zmienić szerokość. Upuść je przy górnej krawędzi, żeby wypełniło ekran pod górnym paskiem. Obrys pokazuje, gdzie okno wyląduje. Odciągnij je od krawędzi, żeby przywrócić poprzedni rozmiar.
-- Gdy obok jest edytor, upuszczenie okna przy lewej krawędzi dokuje asystentkę jako towarzyszkę edytora. Pociągnij mocno za jej nagłówek, żeby z powrotem wyciągnąć ją do pływającego okna.
+- Upuść okno przy lewej albo prawej krawędzi ekranu, żeby zadokować je tam jak pasek boczny: aplikacja zrobi dla niego miejsce. Przeciągnij jego wewnętrzną krawędź, żeby zmienić szerokość. Upuść je przy górnej krawędzi, żeby wypełniło ekran pod górnym paskiem, aż do paska bocznego, gdy jest otwarty. Obrys pokazuje, gdzie okno wyląduje. Odciągnij je od krawędzi, żeby przywrócić poprzedni rozmiar.
+- Jej okno unosi się nad zadokowanymi panelami. Upuść je przy krawędzi, przy której zadokowany jest panel: Professor Mari zachowa krawędź, a panel przesunie się obok niej. Gdy jej okno unosi się nad tą krawędzią, panel lekko się wsuwa, żeby ją pokazać.
+- Gdy obok jest edytor, upuszczenie okna przy lewej krawędzi dokuje asystentkę jako towarzyszkę edytora. Pociągnij mocno za jej nagłówek, żeby z powrotem wyciągnąć ją do pływającego okna: najpierw stawia opór, a gdy puścisz zbyt wcześnie, wraca na miejsce. Oderwana przez przypadek? Przeciągnij ją z powrotem tam, gdzie zaczęło się ciągnięcie, i puść, a wróci tam, gdzie była.
 - Asystentka otwiera się ponownie w pływającym oknie, w miejscu, w którym ją zostawiono.
 - Naciśnij <kbd>Esc</kbd> w jej oknie albo kliknij **X**, żeby ją zamknąć. Kliknij **Dock Prof. Mari back** (powrót Professor Mari na środek ekranu; ten sam przycisk), żeby wrócić do okna na środku ekranu.
 - Gdy otworzysz wyszukiwarkę Search klawiszami <kbd>Ctrl</kbd>+<kbd>J</kbd> w jej oknie albo przyciskiem **Back to Search** (powrót do wyszukiwarki), pojawi się zwykła wyszukiwarka Search na środku ekranu. Po powrocie do asystentki jej okno wraca tam, gdzie się unosiło.
@@ -47,7 +50,7 @@ Zanim coś edytuje, najpierw to czyta, a gdy prośba jest niejasna, dopytuje.
 
 - Wyjaśnienie ustawienia, trybu albo pojęcia.
 - Utworzenie lub edycja postaci, persony albo lorebooka. Karta postaci nadaje AI imię, osobowość i sposób mówienia. Persona to karta postaci, która reprezentuje ciebie. Lorebook to zbiór faktów o świecie, które AI czyta, gdy w rozmowie padną ich słowa kluczowe.
-- Napisanie onboardingu postaci (zobacz [Interaktywny onboarding](../characters/interactive-onboarding.md)) i wypełnienie [arkusza zestawu zasad](../characters/colors-and-stats.md#ruleset-sheets) dla zainstalowanego zestawu zasad Game Mode. Gdy wartość nie pasuje do zestawu zasad, zmiana asystentki zostaje odrzucona z podaniem przyczyny.
+- Napisanie funkcji [Player Setup](../characters/interactive-onboarding.md) postaci i wypełnienie [arkusza zestawu zasad](../characters/colors-and-stats.md#ruleset-sheets) dla zainstalowanego zestawu zasad Game Mode. Gdy wartość nie pasuje do zestawu zasad, zmiana asystentki zostaje odrzucona z podaniem przyczyny.
 - Utworzenie lub edycja motywu, agenta, presetu promptu albo szkicu rozszerzenia Personal Extension. Szkic pozostaje wyłączony, dopóki nie przeczytasz jego kodu i nie zatwierdzisz go w **Settings → Addons** (ustawienia, dodatki).
 - Edycja jednej sekcji presetu na miejscu, bez podmieniania całego presetu.
 - Porównanie agentów do pobrania i podpowiedź, które pasują do twojego celu. W trybie Workspace asystentka może przeczytać omówienie agenta i, jeśli są dostępne, pobrać jego przewodniki po tematach. Zapytaj o konkretne zadanie, na przykład o konfigurację awatara. Do instalacji agentów asystentka kieruje cię do **Agents → Agent Organizer** (agenci, organizowanie agentów). Zobacz [Agenci do pobrania: przegląd pakietów](../agents/built-in-agents.md).

@@ -23,7 +23,7 @@ Elige el personaje cuando empieces un chat. Consulta [Modo Roleplay: primeros pa
 
 ## El Character Editor de un vistazo
 
-El Character Editor reemplaza el área del chat por un espacio de trabajo a página completa. En una pantalla ancha, las pestañas forman una fila de botones en el encabezado. Con algunos anchos intermedios, los botones solo muestran sus iconos. Pasa el puntero por encima de un botón para ver su nombre. En una pantalla estrecha, se agrupan en un menú debajo del nombre. Las pestañas, en orden, son **Metadata**, **Card**, **Onboarding**, **Convo**, **Lorebook**, **Images** (Imágenes), **Colors**, **Voice**, **Stats** y **Advanced**. Cada pestaña salta a su sección de un único formulario largo, así que también puedes desplazarte por él.
+El Character Editor reemplaza el área del chat por un espacio de trabajo a página completa. En una pantalla ancha, las pestañas forman una fila de botones en el encabezado. Con algunos anchos intermedios, los botones solo muestran sus iconos. Pasa el puntero por encima de un botón para ver su nombre. En una pantalla estrecha, se agrupan en un menú debajo del nombre. Las pestañas, en orden, son **Metadata**, **Card**, **Player Setup**, **Convo**, **Lorebook**, **Images** (Imágenes), **Colors**, **Voice**, **Stats** y **Advanced**. Cada pestaña salta a su sección de un único formulario largo, así que también puedes desplazarte por él.
 
 El encabezado contiene las partes que más usas:
 
@@ -43,7 +43,7 @@ Pestañas que tienen su propia guía:
 
 | Pestaña | Guía |
 | --- | --- |
-| **Onboarding** | [Onboarding interactivo](interactive-onboarding.md) |
+| **Player Setup** | [Player Setup](interactive-onboarding.md) |
 | **Convo** | [Perfiles de Conversation Mode](../conversation/profiles.md) |
 | **Lorebook** | [Vincular lorebooks a personajes](../lorebooks/linking-to-characters.md) |
 | **Images** | [Sprites de personaje](sprites.md) y [Galerías de personajes y personas](galleries.md). Consulta [Pestaña Images](#images-tab). |
@@ -103,6 +103,14 @@ La pestaña **Card** es el espacio principal de escritura. Los enlaces de la par
 **Public Face** recoge lo que los demás personajes pueden ver o saber del personaje: su aspecto, sus modales, su papel, su reputación y sus relaciones conocidas. Excluye los secretos, los pensamientos, la historia privada y las instrucciones sobre cómo interpretar al personaje. Este campo nunca se envía como parte de la tarjeta. Un prompt lo lee solo donde insertas la macro `{{publicFace}}`, o `{{personaPublicFace}}` para tu persona. Consulta [Macros de prompt](../prompts/macros.md#identity-character-and-persona-macros). En un chat grupal Individual de Roleplay, **Others' Public Faces** lo envía en los turnos de los demás personajes. Consulta [Más ajustes de Individual](../chats/group-chats.md#more-individual-settings). Un agente con la fuente **Characters** o **Persona** en **Public Face** lee este campo en lugar de la tarjeta. Consulta [Otros ajustes](../agents/custom-agents.md#other-settings). Con **Send Public Faces** activado, Impersonate en Roleplay lee el campo en lugar de la tarjeta. Consulta [Ajustes de Impersonate](../chats/guided-and-impersonate.md#the-impersonate-settings).
 
 **Apariencia** tiene dos pestañas, **Prosa** y **Etiquetas de imagen**. **Prosa** es el texto de apariencia en sí. **Etiquetas de imagen** contiene etiquetas breves para los prompts de imagen, como la palabra de activación de una LoRA (una palabra clave que activa un estilo de imagen personalizado). Escribir etiquetas marca **Usar para los prompts de imagen**, y un punto en la pestaña indica que están en uso. Mientras está marcado y hay etiquetas, los prompts de imagen las usan tal como están escritas, y la prosa se mantiene como contexto de fondo. Desmárcalo para conservar las etiquetas sin usarlas: los prompts de imagen vuelven entonces a **Prosa**. El prompt de avatar de IA también parte de las etiquetas. El narrador siempre ve el texto de **Prosa**. La pestaña **Imágenes** enlaza aquí con **Ir a Apariencia**. La pestaña tiene su propia varita. Consulta [Etiquetas de imagen con la varita](#image-tags-from-the-wand).
+
+Debajo de las etiquetas, **Negative tags** enumera con qué no debe dibujarse nunca al personaje, como `bangs` para un personaje al que el pelo largo le sale siempre con flequillo en las imágenes. Comparten **Usar para los prompts de imagen**: escribirlas también lo marca. Si las etiquetas de arriba están vacías, los prompts de imagen siguen usando **Prosa**, además de las etiquetas negativas. Adónde van depende de la imagen:
+
+- **NovelAI con sus prompts por personaje**: al negativo propio de este personaje, así los demás personajes conservan su flequillo.
+- **Solo este personaje en la imagen** (una ilustración, un selfie, un avatar, un retrato del tracker): al prompt negativo de la imagen.
+- **Varios personajes con otro modelo de imagen**: se dejan fuera del prompt negativo compartido, que afectaría a todos. El Illustrator sigue manteniendo esos rasgos fuera de la imagen.
+
+Para el Illustrator siguen a **Attach Card Appearance**. Consulta [Agente Illustrator](../media/illustrator-agent.md).
 
 La sección **Dialogue & Greetings** define cómo se abre un chat y cómo suena el personaje:
 
@@ -209,7 +217,7 @@ Reglas:
 - Un chat solo puede usar una alternativa por campo. Marcar un chat en otra alternativa, o elegir otra en Chat Settings, lo traslada allí.
 - Sin chats marcados, la alternativa queda inactiva para más adelante.
 - Una alternativa vacía borra ese campo en sus chats.
-- Una alternativa de **Apariencia** tiene sus propias pestañas **Prosa** y **Etiquetas de imagen**. En sus chats, sus etiquetas reemplazan las de la tarjeta. Con las etiquetas vacías o desactivadas, los prompts de imagen usan la prosa de la alternativa, nunca las etiquetas de la tarjeta. Una alternativa nueva también copia las etiquetas de la tarjeta. Su pestaña **Etiquetas de imagen** tiene su propia varita, que lee la prosa y las etiquetas de la alternativa.
+- Una alternativa de **Apariencia** tiene sus propias pestañas **Prosa** y **Etiquetas de imagen**, con sus propias **Negative tags**. En sus chats, sus etiquetas y etiquetas negativas reemplazan las de la tarjeta. Con las etiquetas vacías o desactivadas, los prompts de imagen usan la prosa de la alternativa, nunca las etiquetas de la tarjeta. Una alternativa nueva también copia las etiquetas de la tarjeta. Su pestaña **Etiquetas de imagen** tiene su propia varita, que lee la prosa y las etiquetas de la alternativa.
 - Las sustituciones de escenario y de apariencia para imágenes específicas del chat siguen teniendo prioridad.
 - Las alternativas de **Summary** siguen siendo metadatos y no se envían a la IA.
 - Si el personaje sale de un chat, su asignación se pausa y se reanuda cuando vuelves a añadir al personaje.

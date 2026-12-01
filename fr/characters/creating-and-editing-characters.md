@@ -23,7 +23,7 @@ Choisis le personnage quand tu démarres un chat. Voir [Mode Roleplay : premiers
 
 ## Le Character Editor en un coup d'œil
 
-Le Character Editor remplace la zone de chat par un espace de travail pleine page. Sur un écran large, les onglets forment une rangée de boutons dans l'en-tête. À certaines largeurs intermédiaires, les boutons n'affichent que leurs icônes. Survole un bouton pour voir son nom. Sur un écran étroit, ils se regroupent dans un menu sous le nom. Les onglets, dans l'ordre, sont **Metadata**, **Card**, **Onboarding**, **Convo**, **Lorebook**, **Images** (images), **Colors**, **Voice**, **Stats** et **Advanced**. Chaque onglet mène à sa section d'un seul long formulaire : tu peux donc aussi faire défiler la page.
+Le Character Editor remplace la zone de chat par un espace de travail pleine page. Sur un écran large, les onglets forment une rangée de boutons dans l'en-tête. À certaines largeurs intermédiaires, les boutons n'affichent que leurs icônes. Survole un bouton pour voir son nom. Sur un écran étroit, ils se regroupent dans un menu sous le nom. Les onglets, dans l'ordre, sont **Metadata**, **Card**, **Player Setup**, **Convo**, **Lorebook**, **Images** (images), **Colors**, **Voice**, **Stats** et **Advanced**. Chaque onglet mène à sa section d'un seul long formulaire : tu peux donc aussi faire défiler la page.
 
 L'en-tête regroupe les éléments les plus utilisés :
 
@@ -43,7 +43,7 @@ Onglets qui ont leur propre guide :
 
 | Onglet | Guide |
 | --- | --- |
-| **Onboarding** | [Accueil interactif](interactive-onboarding.md) |
+| **Player Setup** | [Player Setup](interactive-onboarding.md) |
 | **Convo** | [Profils du mode Conversation](../conversation/profiles.md) |
 | **Lorebook** | [Lier des lorebooks à des personnages](../lorebooks/linking-to-characters.md) |
 | **Images** | [Sprites de personnage](sprites.md) et [Galeries de personnages et de personas](galleries.md). Voir [Onglet Images](#images-tab). |
@@ -103,6 +103,14 @@ L'onglet **Card** est l'espace principal de rédaction. Les liens en haut permet
 **Public Face** décrit ce que les autres personnages peuvent voir ou savoir du personnage : son apparence, ses manières, son rôle, sa réputation et les relations connues. Laisse de côté les secrets, les pensées intimes, l'histoire privée et les consignes pour jouer le personnage. Ce champ ne fait jamais partie de la fiche envoyée. Un prompt le lit uniquement là où tu places la macro `{{publicFace}}`, ou `{{personaPublicFace}}` pour ton persona. Voir [Macros de prompt](../prompts/macros.md#identity-character-and-persona-macros). Dans un chat de groupe Individual en Roleplay, **Others' Public Faces** l'envoie aux tours des autres personnages. Voir [Autres réglages Individual](../chats/group-chats.md#more-individual-settings). Un agent dont la source **Characters** ou **Persona** est réglée sur **Public Face** lit ce champ à la place de la fiche. Voir [Autres réglages](../agents/custom-agents.md#other-settings). Quand **Send Public Faces** est activé, Impersonate lit ce champ à la place de la fiche en Roleplay. Voir [Réglages d'Impersonate](../chats/guided-and-impersonate.md#the-impersonate-settings).
 
 **Apparence** a deux onglets, **Prose** et **Tags d'image**. **Prose** contient le texte de l'apparence lui-même. **Tags d'image** contient des tags courts pour les prompts d'image, comme un mot déclencheur de LoRA (un mot-clé qui active un style d'image personnalisé). Saisir des tags coche **Utiliser pour les prompts d'image**, et un point sur l'onglet indique qu'ils sont utilisés. Tant que cette option est cochée et que les tags sont remplis, les prompts d'image utilisent ces tags exactement tels qu'ils sont écrits, avec la prose en contexte. Décoche-la pour garder les tags sans les utiliser : les prompts d'image se rabattent alors sur **Prose**. Un prompt d'avatar IA part aussi des tags. Le narrateur voit toujours le texte de **Prose**. L'onglet **Images** mène ici avec **Aller à Apparence**. L'onglet a sa propre baguette. Voir [Tags d'image avec la baguette](#image-tags-from-the-wand).
+
+Sous les tags, **Negative tags** liste ce avec quoi le personnage ne doit jamais être dessiné, comme `bangs` pour un personnage dont les longs cheveux se retrouvent toujours avec une frange sur les images. Ils partagent **Utiliser pour les prompts d'image** : les saisir le coche aussi. Si les tags du dessus sont vides, les prompts d'image utilisent quand même **Prose**, plus les tags négatifs. Leur destination dépend de l'image :
+
+- **NovelAI avec ses prompts par personnage** : dans le négatif propre à ce personnage, si bien que les autres personnages gardent leur frange.
+- **Ce personnage seul dans l'image** (une illustration, un selfie, un avatar, un portrait du tracker) : dans le prompt négatif de l'image.
+- **Plusieurs personnages sur un autre modèle d'image** : laissés hors du prompt négatif partagé, qui toucherait tout le monde. L'Illustrator continue d'écarter ces traits de l'image.
+
+Pour l'Illustrator, ils suivent **Attach Card Appearance**. Voir [Agent Illustrator](../media/illustrator-agent.md).
 
 La section **Dialogue & Greetings** définit l'ouverture du chat et le ton du personnage :
 
@@ -209,7 +217,7 @@ Règles :
 - Un chat ne peut utiliser qu'une seule alternative par champ. Cocher un chat dans une autre alternative, ou en choisir une autre dans Chat Settings, l'y déplace.
 - Sans chat coché, l'alternative reste inactive pour plus tard.
 - Une alternative vide efface ce champ dans ses chats.
-- Une alternative de **Apparence** a ses propres onglets **Prose** et **Tags d'image**. Dans ses chats, ses tags remplacent ceux de la fiche. Si ses tags sont vides ou décochés, les prompts d'image utilisent la prose de l'alternative, jamais les tags de la fiche. Une nouvelle alternative copie aussi les tags de la fiche. Son onglet **Tags d'image** a sa propre baguette, qui lit la prose et les tags de l'alternative.
+- Une alternative de **Apparence** a ses propres onglets **Prose** et **Tags d'image**, avec ses propres **Negative tags**. Dans ses chats, ses tags et ses tags négatifs remplacent ceux de la fiche. Si ses tags sont vides ou décochés, les prompts d'image utilisent la prose de l'alternative, jamais les tags de la fiche. Une nouvelle alternative copie aussi les tags de la fiche. Son onglet **Tags d'image** a sa propre baguette, qui lit la prose et les tags de l'alternative.
 - Les remplacements de scénario et d'apparence pour les images propres au chat restent prioritaires.
 - Les alternatives de **Summary** restent des métadonnées et ne sont pas envoyées à l'IA.
 - Si le personnage quitte un chat, son affectation est suspendue, puis reprend quand tu ajoutes à nouveau le personnage.

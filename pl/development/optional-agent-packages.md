@@ -1108,6 +1108,18 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 Starsze wersje silnika ignorują tę opcję, więc pakiet może ją zawsze przekazywać. Zadeklaruj wersję 1.815, gdy pakiet na niej polega.
 
+<a id="capability-api-1838-persona-records-carry-the-card"></a>
+
+### Capability API 1.838: rekordy person zawierają kartę
+
+`runtime.resources.listPersonas()` i `createPersona()` zwracają personę tak, jak `listCharacters()` zwraca postać:
+
+- `data` to karta persony napisana przez autora (obiekt CharacterData). Imię, opis, osobowość, scenariusz, przykładowy dialog i tagi leżą na jego najwyższym poziomie; historia postaci, wygląd, About Me, kolory, wygląd do obrazów i paski stanu (`personaStats`) leżą w `data.extensions`.
+- `comment`, `avatarPath`, `isActive` (zapisany tekst `"true"` / `"false"`), `createdAt` i `updatedAt` leżą w rekordzie.
+- `data.avatarPath` powtarza `avatarPath` z rekordu, więc pakiet, który wciąż czyta płaski wiersz, zachowuje prawdziwą ścieżkę portretu. To kopia dla zgodności, a nie część karty: czytaj `avatarPath` z rekordu.
+
+Przed 1.838 `data` było płaskim wierszem persony (`data.appearance`, `data.tags` jako tekst JSON). Czytaj oba kształty, preferując pola rekordu i `data.extensions.<key>`, żeby jedna wersja pakietu działała na starszych i nowszych wersjach Engine. Zapisy (`createPersona`, `updatePersona`) przyjmują te same pola co dawniej.
+
 <a id="capability-api-1835-prepare-voice-clips-ahead"></a>
 
 ### Capability API 1.835: przygotowanie klipów głosowych z wyprzedzeniem

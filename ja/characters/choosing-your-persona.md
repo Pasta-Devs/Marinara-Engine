@@ -28,7 +28,7 @@
 
 ペルソナを解除するには、隣にあるXをクリックするか、ピッカーで**None**(なし)を選びます。
 
-うまくいかなかった場合: 選べるのは、すでに作成したペルソナだけです。先にペルソナを作成するか、ピッカーの**Create your persona**(自分のペルソナを作る)を使ってください([対話式オンボーディング](interactive-onboarding.md)を参照)。
+うまくいかなかった場合: 選べるのは、すでに作成したペルソナだけです。先にペルソナを作成するか、ピッカーの**Create your persona**(自分のペルソナを作る)を使ってください([Player Setup](interactive-onboarding.md)を参照)。
 
 Game Modeでは、このセクションはゲーム内のパーティーとして説明されますが、ラベルは**Persona**のままです。
 
@@ -42,7 +42,7 @@ Roleplayチャットでは、**Persona**セクションに**Color Persona Name i
 
 New Chatの設定ウィザードには**Your Persona**(自分のペルソナ)欄があります。同じ検索付きのピッカーと**None**(なし)の選択肢を使います。New Game Setupの設定ウィザードでは、この欄の名前は**Player's Persona**(プレイヤーのペルソナ)になり、チャットはその選択を保持します。
 
-Roleplayのチャットでは、ピッカーに**Create your persona**(自分のペルソナを作る)が表示されることもあります。これを選ぶと、キャラクターカードの質問が表示され、ペルソナが作られます。[対話式オンボーディング](interactive-onboarding.md)を参照してください。
+RoleplayまたはConversationのチャットでは、ピッカーに**Create your persona**(自分のペルソナを作る)が表示されることもあります。これを選ぶと、キャラクターカードの質問が表示され、ペルソナが作られます。[Player Setup](interactive-onboarding.md)を参照してください。
 
 ## キャラクターとしてプレイする
 
@@ -51,5 +51,5 @@ Roleplayのチャットでは、ピッカーに**Create your persona**(自分の
 ## 関連ガイド
 
 - [ペルソナ](personas.md)
-- [対話式オンボーディング](interactive-onboarding.md)
+- [Player Setup](interactive-onboarding.md)
 - [Chat Settingsの概要](../chats/chat-settings.md)

@@ -109,7 +109,7 @@ Creator's Notes 是 **Characters** 中每张角色卡下方的简短文字，有
 
 两种 **Compatible** 格式都会把非空的 **Backstory**(背景故事) 和 **Appearance**(外观) 字段附加到标准的 **Description** 里，让其他应用也能保留这些信息。你保存的角色卡不会改变。
 
-角色卡的[交互式引导](interactive-onboarding.md)会由 **Marinara Native** 和 **Compatible PNG Card** 保留，所以别人把这张卡导入 Marinara 后，它仍会提出这些问题。**Compatible JSON** 则不会保留。
+角色卡的 [Player Setup](interactive-onboarding.md) 会由 **Marinara Native** 和 **Compatible PNG Card** 保留，所以别人把这张卡导入 Marinara 后，它仍会提出这些问题。**Compatible JSON** 则不会保留。
 
 ## 一次导出多个角色
 

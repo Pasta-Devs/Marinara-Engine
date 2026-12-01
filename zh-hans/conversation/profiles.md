@@ -29,6 +29,8 @@
 - 对已保存的角色，点击魔杖按钮（**Generate About Me from this card**(根据此卡生成自我介绍)）。
 - 在首页向 **Professor Mari** 提出请求，例如 `Write Luna's About Me as a cryptic one-line bio.`。她会读取已保存的资料，以该人物的口吻写出简介并保存。你可以按常规审核流程保留或恢复她的改动。
 
+带有 [Player Setup](../characters/interactive-onboarding.md#character-questions) 的角色卡，可以在 **About Me** 和 **Convo Behavior** 里使用角色问题的 `{{name}}`，这样每个聊天读到的都是玩家自己的回答。
+
 如果没有成功：还没保存的卡片上没有魔杖按钮。请先保存卡片。
 
 ## 设置对话行为

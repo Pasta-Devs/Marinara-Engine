@@ -9,7 +9,7 @@ Conversationモードは、メッセンジャー風のチャットモードで�
 1. チャットのサイドバーで**CONVO**タブを開き、**New Conversation**をクリックします。4ページのセットアップウィザードが開きます。
 2. 最初のページ**Name & Connection**で、チャットに名前を付け、返信を書くアカウントを選びます。
 3. 2ページ目の**Prompt Preset**で、Conversationのプロンプト用のプリセットを選びます。デフォルトのままでもかまいません。
-4. 3ページ目の**Persona & Characters**で、ペルソナと、1人以上のキャラクターを選びます。
+4. 3ページ目の**Persona & Characters**で、ペルソナと、1人以上のキャラクターを選びます。プレイヤーへの質問があるカードは、ここで**Create your persona**(自分のペルソナを作る)を表示でき、**Next**(次へ)をクリックするとその質問が開きます。[Player Setup](../characters/interactive-onboarding.md)を参照してください。
 5. 最後のページ**Automation**で、キャラクターが自分でどこまで動くかを選びます(下の表を参照)。
 6. **Start Chatting**をクリックします。
 

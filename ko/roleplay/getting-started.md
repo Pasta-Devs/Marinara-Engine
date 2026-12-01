@@ -15,7 +15,7 @@ Roleplay(롤플레이)는 이야기를 위한 채팅 모드입니다. 메시지 
 
 1. **Name & Connection**(이름과 연결). 롤플레이 이름을 정하고(선택 사항) 답변을 담당할 연결을 고르세요.
 2. **Pick a Preset**(프리셋 선택). 프리셋은 프롬프트 구조와 생성 값을 정합니다. 대부분의 채팅에는 기본값으로 충분합니다.
-3. **Persona & Characters**(페르소나와 캐릭터). 내 페르소나와 장면에 등장할 캐릭터를 고르세요. 이 단계의 **Create your persona**(내 페르소나 만들기) 버튼은 몇 가지 질문으로 페르소나를 만들어 줍니다. [대화형 온보딩](../characters/interactive-onboarding.md)을 참고하세요.
+3. **Persona & Characters**(페르소나와 캐릭터). 내 페르소나와 장면에 등장할 캐릭터를 고르세요. 이 단계의 **Create your persona**(내 페르소나 만들기) 버튼은 몇 가지 질문으로 페르소나를 만들어 줍니다. [Player Setup](../characters/interactive-onboarding.md)을 참고하세요.
 4. **Attach Lorebooks**(로어북 연결). 로어북은 키워드가 나올 때 AI가 읽는 세계 설정 묶음입니다. 선택 사항입니다.
 5. **Enable Agents**(에이전트 활성화). 이 채팅에서 실행할 에이전트를 고르세요. 나중에 **Chat Settings → Agents**(채팅 설정 → 에이전트)에서 바꿀 수 있습니다.
 

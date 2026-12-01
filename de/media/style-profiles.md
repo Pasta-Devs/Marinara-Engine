@@ -59,6 +59,8 @@ Zwei Schaltflächen helfen bei der Verwaltung:
 - **Reset** (Zurücksetzen) greift nur bei mitgelieferten Profilen und stellt deren ursprüngliche Werte wieder her.
 - **Delete** (Löschen) greift nur bei selbst erstellten Profilen – und nur, solange mehr als ein Profil vorhanden ist.
 
+<a id="prompt-grammar-modes"></a>
+
 ## Die Modi der Prompt-Grammatik
 
 **Prompt grammar** sagt Marinara, in welcher Form das Bildmodell einen Prompt am liebsten liest. Wähl den Modus, der zu deinem Modell passt.

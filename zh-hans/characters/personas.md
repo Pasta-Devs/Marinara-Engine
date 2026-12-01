@@ -40,6 +40,10 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 
 在 **Manual order** 下，拖动某一行，或者在获得焦点的行上按 <kbd>Alt</kbd>+<kbd>Up</kbd> 或 <kbd>Alt</kbd>+<kbd>Down</kbd>。在触屏上，长按某一行即可把它拿起来。鼠标悬停在某一行上会出现 **Duplicate**(复制) 和 **Delete**(删除)。用户角色多到一页放不下时，会出现 **Load more**(加载更多) 按钮。一个用户角色都没有时，面板会显示 **No personas yet**。
 
+### 让 Personas 面板浮动（电脑）
+
+点击面板标题栏里的 **Float Personas**(让 Personas 浮动)（画中画按钮），或者用力拖动标题栏，就能让面板在你工作旁边的独立窗口里打开。拉宽后，列表会把行分成两列显示，窗口特别宽时分成三列。移动、停靠和关闭的方式和 Settings 一样：见[让面板浮在你的工作旁边](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)。
+
 ## Persona Editor
 
 打开一个用户角色后，聊天区域会换成整页的 Persona Editor。顶部标题栏里有：
@@ -95,7 +99,7 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 | **Public Face**(公开形象) | 不含私密内容的角色卡。 | 仅通过 `{{personaPublicFace}}`，或智能体的 **Persona** 来源设为 **Public Face** 时 |
 | **Example Dialogue**(对话示例) | 示例对话。用 `<START>` 分隔各段，用 `{{user}}` 表示你的用户角色，用 `{{char}}` 表示对方角色。 | 是 |
 
-**Appearance** 的 **Image tags**(图片标签) 标签页和 **Public Face** 都与角色上的用法一样，见 [Card 选项卡](creating-and-editing-characters.md#card-tab)。这些文本框支持宏。
+**Appearance** 的 **Image tags**(图片标签) 标签页及其 **Negative tags**(负向标签)，还有 **Public Face**，都与角色上的用法一样，见 [Card 选项卡](creating-and-editing-characters.md#card-tab)。这些文本框支持宏。
 
 下面这些功能和角色上的一样，只是对象换成了用户角色：
 

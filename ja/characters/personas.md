@@ -40,6 +40,10 @@ Marinaraは毎回のプロンプトで、ペルソナをAIに送ります。ペ�
 
 **Manual order**では、行をドラッグするか、行にフォーカスを合わせて<kbd>Alt</kbd>+<kbd>Up</kbd>または<kbd>Alt</kbd>+<kbd>Down</kbd>を押します。タッチスクリーンでは、行を長押しして持ち上げます。行にカーソルを合わせると、**Duplicate**(複製)と**Delete**(削除)が表示されます。1ページに収まらないほどペルソナが多いときは、**Load more**(さらに読み込む)ボタンが表示されます。ペルソナが1つもないときは、パネルに**No personas yet**と表示されます。
 
+### Personasパネルを浮かべる(コンピューター)
+
+パネルのヘッダーにあるピクチャーインピクチャーのボタン**Float Personas**(Personasをフローティング表示)をクリックするか、ヘッダーを強めにドラッグすると、パネルが専用のウィンドウで作業画面の横に開きます。広げるとリストの行が2列で表示され、とても広いウィンドウでは3列になります。移動、ドッキング、閉じる操作はSettingsと同じです。[作業画面の横にパネルを浮かべる](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)を参照してください。
+
 ## Persona Editor
 
 ペルソナを開くと、チャット画面が全画面のPersona Editor(ペルソナエディター)に切り替わります。ヘッダーには次の要素があります。
@@ -95,7 +99,7 @@ Marinaraは毎回のプロンプトで、ペルソナをAIに送ります。ペ�
 | **Public Face**(周囲に知られている情報) | カードから非公開情報を除いた内容。 | `{{personaPublicFace}}`を使うか、エージェントの**Persona**ソースを**Public Face**に設定したときのみ |
 | **Example Dialogue**(会話例) | やり取りの見本です。`<START>`で区切ります。ペルソナには`{{user}}`、相手のキャラクターには`{{char}}`を使います。 | はい |
 
-**Appearance**の**Image tags**(画像タグ)タブと**Public Face**は、キャラクターと同じように動作します。[Cardタブ](creating-and-editing-characters.md#card-tab)を参照してください。テキスト欄はマクロに対応しています。
+**Appearance**の**Image tags**(画像タグ)タブとその**Negative tags**(避けたい語)、そして**Public Face**は、キャラクターと同じように動作します。[Cardタブ](creating-and-editing-characters.md#card-tab)を参照してください。テキスト欄はマクロに対応しています。
 
 次の機能は、対象がペルソナになるだけで、キャラクターと同じように動作します。
 

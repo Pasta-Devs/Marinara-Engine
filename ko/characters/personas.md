@@ -40,6 +40,10 @@ Marinara는 모든 프롬프트에 페르소나를 담아 AI에 보냅니다. �
 
 **Manual order**에서는 행을 끌거나, 포커스가 있는 행에서 <kbd>Alt</kbd>+<kbd>Up</kbd> 또는 <kbd>Alt</kbd>+<kbd>Down</kbd>을 누르세요. 터치스크린에서는 행을 길게 눌러 집어 드세요. 행에 마우스를 올리면 **Duplicate**(복제)와 **Delete**(삭제)가 나타납니다. 한 페이지에 다 담기지 않을 만큼 페르소나가 많으면 **Load more**(더 불러오기) 버튼이 나타납니다. 페르소나가 하나도 없으면 패널에 **No personas yet**(아직 페르소나가 없습니다)이라고 표시됩니다.
 
+### Personas 패널 띄우기(컴퓨터)
+
+패널 머리글의 **Float Personas**(Personas를 떠 있는 창으로 열기)를 클릭하거나(화면 속 화면 버튼) 머리글을 힘껏 끌어당기면, 패널이 작업 옆의 자기 창에서 열립니다. 넓게 늘리면 목록이 행을 2열로 보여 주고, 아주 넓은 창에서는 3열로 보여 줍니다. 이동, 고정, 닫기는 Settings와 같습니다. [작업 옆에 패널 띄워 두기](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)를 참고하세요.
+
 ## Persona Editor
 
 페르소나를 열면 채팅 영역이 전체 화면 Persona Editor로 바뀝니다. 헤더에는 다음이 있습니다.
@@ -95,7 +99,7 @@ Persona Editor는 [캐릭터 편집기](creating-and-editing-characters.md)와 �
 | **Public Face** | 카드에서 비공개 내용을 뺀 정보입니다. | `{{personaPublicFace}}`를 쓰거나 에이전트의 **Persona** 소스가 **Public Face**일 때만 전송 |
 | **Example Dialogue**(예시 대화) | 대화 예시. `<START>`로 구분하세요. 내 페르소나에는 `{{user}}`, 상대 캐릭터에는 `{{char}}`를 쓰세요. | 예 |
 
-**Appearance**의 **Image tags**(이미지 태그) 탭과 **Public Face**는 캐릭터에서와 똑같이 동작합니다. [Card 탭](creating-and-editing-characters.md#card-tab)을 참고하세요. 텍스트 상자에서는 매크로를 쓸 수 있습니다.
+**Appearance**의 **Image tags**(이미지 태그) 탭과 그 **Negative tags**(네거티브 태그), 그리고 **Public Face**는 캐릭터에서와 똑같이 동작합니다. [Card 탭](creating-and-editing-characters.md#card-tab)을 참고하세요. 텍스트 상자에서는 매크로를 쓸 수 있습니다.
 
 다음 기능은 캐릭터에서와 똑같이 동작하며, 대상이 페르소나라는 점만 다릅니다.
 

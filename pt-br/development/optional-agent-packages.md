@@ -1108,6 +1108,18 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 Engines mais antigos ignoram a opção, então um pacote sempre pode passá-la. Declare 1.815 quando o pacote depender dela.
 
+<a id="capability-api-1838-persona-records-carry-the-card"></a>
+
+### Capability API 1.838: os registros de persona trazem o card
+
+`runtime.resources.listPersonas()` e `createPersona()` retornam uma persona do mesmo jeito que `listCharacters()` retorna um personagem:
+
+- `data` é o card de autor da persona (um objeto CharacterData). Nome, descrição, personalidade, cenário, diálogo de exemplo e tags ficam no nível superior dele; histórico, aparência, About Me, cores, aparência para imagens e as barras de status (`personaStats`) ficam em `data.extensions`.
+- `comment`, `avatarPath`, `isActive` (o texto guardado `"true"` / `"false"`), `createdAt` e `updatedAt` ficam no registro.
+- `data.avatarPath` repete o `avatarPath` do registro, para que um pacote que ainda lê a linha plana continue com o caminho real do retrato. É uma cópia de compatibilidade, não parte do card: leia `avatarPath` do registro.
+
+Antes da 1.838, `data` era a linha plana da persona (`data.appearance`, `data.tags` como texto JSON). Leia os dois formatos, preferindo os campos do registro e `data.extensions.<key>`, para que uma única versão do pacote funcione em Engines mais antigos e mais novos. As gravações (`createPersona`, `updatePersona`) aceitam os mesmos campos de antes.
+
 <a id="capability-api-1835-prepare-voice-clips-ahead"></a>
 
 ### Capability API 1.835: preparar clipes de voz com antecedência

@@ -59,6 +59,8 @@ Dois botões ajudam a organizar os perfis:
 - **Reset** (restaurar) funciona só em perfis prontos. Ele devolve aquele perfil pronto aos valores originais.
 - **Delete** (excluir) funciona só nos perfis criados por você, e apenas enquanto existir mais de um perfil.
 
+<a id="prompt-grammar-modes"></a>
+
 ## Modos de gramática do prompt
 
 **Prompt grammar** informa a Marinara como o modelo de imagem prefere ler um prompt. Escolha o modo que combina com o seu modelo.

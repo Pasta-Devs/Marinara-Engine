@@ -1,26 +1,26 @@
-# Interaktives Onboarding
+# Player Setup
 
-Das brauchst du nur, wenn du Karten erstellst, die andere spielen sollen. Mit interaktivem Onboarding stellt eine Charakterkarte dem Spieler Fragen, wenn er einen Roleplay-Chat startet, und baut aus den Antworten eine Persona. Autoren richten es im Charakter-Editor ein. Spieler antworten im Einrichtungsassistenten für neue Chats.
+Das brauchst du nur, wenn du Karten erstellst, die andere spielen sollen. Mit Player Setup (früher Interaktives Onboarding genannt) stellt eine Charakterkarte dem Spieler Fragen, wenn er einen Roleplay- oder Conversation-Chat startet, und baut aus den Antworten eine Persona. Autoren richten es im Charakter-Editor ein. Spieler antworten im Einrichtungsassistenten für neue Chats.
 
 ## Was es bewirkt
 
-Eine Persona ist die Charakterkarte, die dich in einem Chat vertritt. Siehe [Personas](personas.md). Normalerweise schreibst du eine selbst, bevor du spielst. Mit Onboarding bringt die Karte stattdessen eine Persona-Vorlage mit: die fünf Persona-Felder (**Description**, **Personality**, **Backstory**, **Appearance** und **Scenario**) mit Lücken für den Spieler und dazu die Fragen, die diese Lücken füllen.
+Eine Persona ist die Charakterkarte, die dich in einem Chat vertritt. Siehe [Personas](personas.md). Normalerweise schreibst du eine selbst, bevor du spielst. Mit Player Setup bringt die Karte stattdessen eine Persona-Vorlage mit: die fünf Persona-Felder (**Description**, **Personality**, **Backstory**, **Appearance** und **Scenario**) mit Lücken für den Spieler und dazu die Fragen, die diese Lücken füllen.
 
-Startet ein Spieler mit der Karte einen Roleplay-Chat, kann er **Create your persona** (deine Persona erstellen) wählen, die Fragen beantworten und so eine neue, gewöhnliche Persona erhalten. Die Antworten werden einmalig in den Text geschrieben. Der Spieler kann die Persona wie jede andere bearbeiten, behalten oder löschen. Die Karte ändert sich nicht.
+Startet ein Spieler mit der Karte einen Roleplay- oder Conversation-Chat, kann er **Create your persona** (deine Persona erstellen) wählen, die Fragen beantworten und so eine neue, gewöhnliche Persona erhalten. Die Antworten werden einmalig in den Text geschrieben. Der Spieler kann die Persona wie jede andere bearbeiten, behalten oder löschen. Die Karte ändert sich nicht.
 
-Eine Karte kann außerdem Charakterfragen stellen. Ihre Antworten werden im jeweiligen Chat gespeichert statt in einer Persona. Siehe [Charakterfragen](#character-questions). Onboarding nutzt die vorhandene Makro-Syntax und führt keine Skripte aus.
+Eine Karte kann außerdem Charakterfragen stellen. Ihre Antworten werden im jeweiligen Chat gespeichert statt in einer Persona. Siehe [Charakterfragen](#character-questions). Player Setup nutzt die vorhandene Makro-Syntax und führt keine Skripte aus.
 
 ## Als Autor einrichten
 
 1. Öffne den Charakter im Charakter-Editor. Siehe [Charaktere anlegen und bearbeiten](creating-and-editing-characters.md).
-2. Öffne den Tab **Onboarding** neben **Card**.
-3. Schalte **Interactive onboarding** (interaktives Onboarding) ein. Unter dem Schalter erscheint eine kurze Anleitung **How onboarding works** (so funktioniert Onboarding).
+2. Öffne den Tab **Player Setup** neben **Card**.
+3. Schalte **Ask players these questions** (diese Fragen an Spieler stellen) ein. Unter dem Schalter erscheint eine kurze Anleitung **How Player Setup works** (so funktioniert Player Setup).
 
-Schaltest du den Schalter aus, werden die Onboarding-Felder ausgeblendet, dein Text bleibt aber erhalten.
+Schaltest du den Schalter aus, werden die Player-Setup-Felder ausgeblendet, dein Text bleibt aber erhalten.
 
 ### Professor Mari schreiben lassen
 
-Frag [Professor Mari](../home/professor-mari.md), zum Beispiel: „Schreib ein lustiges Onboarding für Königin Ayrene, mit einer Persona-Vorlage.“ Sie schreibt die Fragen und die Persona-Felder und schaltet das Onboarding ein. Die App prüft ihre Arbeit vor dem Speichern. Ein falsch geschriebener Name, ein `{{name}}` ohne zugehörige Frage oder eine Bedingung, der ihr `#` fehlt, geht zur Korrektur an sie zurück. Bei einer Charakterfrage setzt sie außerdem deren `{{name}}` in eines der eigenen Felder der Karte ein. Ihre Änderungen erscheinen auf einer Änderungskarte, die du prüfen oder rückgängig machen kannst.
+Frag [Professor Mari](../home/professor-mari.md), zum Beispiel: „Schreib ein lustiges Player Setup für Königin Ayrene, mit einer Persona-Vorlage.“ Sie schreibt die Fragen und die Persona-Felder und schaltet Player Setup ein. Die App prüft ihre Arbeit vor dem Speichern. Ein falsch geschriebener Name, ein `{{name}}` ohne zugehörige Frage oder eine Bedingung, der ihr `#` fehlt, geht zur Korrektur an sie zurück. Bei einer Charakterfrage setzt sie außerdem deren `{{name}}` in eines der eigenen Felder der Karte ein. Ihre Änderungen erscheinen auf einer Änderungskarte, die du prüfen oder rückgängig machen kannst.
 
 ### Persona-Fragen hinzufügen
 
@@ -64,7 +64,7 @@ Die **Rendered preview** (gerenderte Vorschau) ganz unten zeigt die Persona, die
 
 ### Charakterfragen
 
-Derselbe Tab hat eine zweite Liste, **Character Questions** (Charakterfragen). Sie funktionieren wie Persona-Fragen, aber die Antworten werden im Chat gespeichert, nicht in einer Persona. Setz den Namen in eines der eigenen Felder der Karte ein (**Description**, **Personality**, **Backstory**, **Appearance** oder **Scenario**), denn diese Felder liest das Modell.
+Derselbe Tab hat eine zweite Liste, **Character Questions** (Charakterfragen). Sie funktionieren wie Persona-Fragen, aber die Antworten werden im Chat gespeichert, nicht in einer Persona. Setz den Namen in eines der eigenen Felder der Karte ein (**Description**, **Personality**, **Backstory**, **Appearance** oder **Scenario**), denn diese Felder liest das Modell. In Conversation-Chats liest das Modell außerdem **About Me** und **Convo Behavior** der Karte im Tab **Convo**, ein Name funktioniert dort also ebenfalls, und der Tab Convo bietet dieselben **Available variables**.
 
 ```text
 {{char}} treats {{relationshipToUser}} with open warmth.
@@ -82,7 +82,7 @@ Drei Dinge solltest du wissen:
 
 ## Die Fragen als Spieler beantworten
 
-1. Starte einen neuen Roleplay-Chat. Im Schritt **Persona & Characters** (Persona und Charaktere) zeigen Karten mit Onboarding in der Charakterliste ein kleines Symbol mit Person und Pluszeichen.
+1. Starte einen neuen Roleplay- oder Conversation-Chat. Im Schritt **Persona & Characters** (Persona und Charaktere) zeigen Karten mit Player Setup in der Charakterliste ein kleines Symbol mit Person und Pluszeichen.
 2. Füge den Charakter hinzu. Willst du eine neue Persona bekommen, wähl oben in **Your Persona** (deine Persona) **Create your persona** aus. Der Eintrag nennt die Karte, zu der er gehört. Jede andere Auswahl, auch **None**, überspringt die Persona.
 3. Klick auf **Next** (Weiter). Das Fragenfenster öffnet sich immer dann, wenn eine Karte im Chat Charakterfragen hat, egal ob du eine Persona erstellst.
 4. Beantworte die Fragen. Zuerst kommen die Charakterfragen, ein Abschnitt pro Karte, danach **About you**, wenn eine Persona entsteht. Anschlussfragen erscheinen, sobald deine Antworten sie relevant machen.
@@ -91,18 +91,18 @@ Drei Dinge solltest du wissen:
 
 Wenn es nicht funktioniert hat: Wurde die Persona erstellt, aber nicht ausgewählt, wähl sie unter **Your Persona** aus. Konnten die Antworten nicht gespeichert werden, verwendet der Chat stattdessen den eigenen Standardtext jeder Karte.
 
-Die Onboarding-Fragen werden im Einrichtungsassistenten für neue Roleplay-Chats gestellt. Quick Start, die Einrichtung eines Conversation-Chats und der Start eines Chats direkt von einer Charakterkarte aus stellen sie noch nicht. Ein so gestarteter Chat belegt die erste Option jeder Frage vor, sodass `{{relationshipToUser}}` einen Wert bekommt und nicht als Tag erscheint. Antwortest du im Einrichtungsassistenten, ersetzt das diesen Standardwert nur für diesen Chat.
+Die Fragen werden in den Einrichtungsassistenten für neue Roleplay- und Conversation-Chats gestellt. Quick Start und der Start eines Chats direkt von einer Charakterkarte aus stellen sie noch nicht. Ein so gestarteter Chat belegt die erste Option jeder Auswahlfrage vor, sodass `{{relationshipToUser}}` einen Wert bekommt und nicht als Tag erscheint; eine Freitextfrage bleibt ein unverändertes Tag. Antwortest du im Einrichtungsassistenten, ersetzt das diesen Standardwert nur für diesen Chat.
 
 Du kannst auch nach der Einrichtung antworten, über **Chat Settings** (Chat-Einstellungen):
 
-- Die Auswahl **Persona** in einem Roleplay-Chat listet **Create your persona** für jede Karte im Chat auf, die das anbietet. Nutze sie, wenn du den Einrichtungsassistenten übersprungen hast oder später eine neue Persona willst. Siehe [Die Persona für einen Chat auswählen](choosing-your-persona.md).
-- Die Onboarding-Markierung neben einem Charakter unter **Characters** (Charaktere) öffnet nur die Charakterfragen dieser Karte erneut. Sie startet mit den Antworten, die der Chat bereits hat. Speicherst du eine Änderung, bleiben die anderen Antworten also, wie sie waren. Das Speichern stellt außerdem eine Antwort wieder her, die du unter **Chat Variables** (Chat-Variablen) gelöscht hast. Die Antworten anderer Karten bleiben unberührt, außer bei einem Namen, den zwei Karten teilen: Er ist ein einziger Wert, also lesen beide Karten die neue Antwort.
+- Die Auswahl **Persona** in einem Roleplay- oder Conversation-Chat listet **Create your persona** für jede Karte im Chat auf, die das anbietet. Nutze sie, wenn du den Einrichtungsassistenten übersprungen hast oder später eine neue Persona willst. Siehe [Die Persona für einen Chat auswählen](choosing-your-persona.md).
+- Die Player-Setup-Markierung neben einem Charakter unter **Characters** (Charaktere) öffnet nur die Charakterfragen dieser Karte erneut. Sie startet mit den Antworten, die der Chat bereits hat. Speicherst du eine Änderung, bleiben die anderen Antworten also, wie sie waren. Das Speichern stellt außerdem eine Antwort wieder her, die du unter **Chat Variables** (Chat-Variablen) gelöscht hast. Die Antworten anderer Karten bleiben unberührt, außer bei einem Namen, den zwei Karten teilen: Er ist ein einziger Wert, also lesen beide Karten die neue Antwort.
 
-Fügst du einem laufenden Roleplay-Chat eine Karte mit Charakterfragen hinzu, über **Chat Settings** oder indem du sie auf den Chat ziehst, stellt der Chat zuerst ihre Fragen. Danach bietet er ihre Begrüßung mit deinen eingesetzten und markierten Antworten an.
+Fügst du einem laufenden Roleplay- oder Conversation-Chat eine Karte mit Charakterfragen hinzu, über **Chat Settings** oder indem du sie auf den Chat ziehst, stellt der Chat zuerst ihre Fragen. In einem Roleplay-Chat bietet er danach ihre Begrüßung mit deinen eingesetzten und markierten Antworten an. Ein Conversation-Chat hat keine Begrüßung und hört deshalb nach den Fragen auf.
 
-## Karten mit Onboarding teilen
+## Karten mit Player Setup teilen
 
-Das Onboarding wird mit der Karte gespeichert. Exporte als **Marinara Native** und **Compatible PNG Card** behalten es, sodass ein Spieler, der die Karte importiert, die Fragen ebenfalls bekommt. **Compatible JSON** lässt es weg. Eine importierte Karte mit mehr als 100 Fragen behält die ersten 100. Siehe [Charakterkarten importieren und exportieren](import-export.md).
+Player Setup wird mit der Karte gespeichert. Exporte als **Marinara Native** und **Compatible PNG Card** behalten es, sodass ein Spieler, der die Karte importiert, die Fragen ebenfalls bekommt. **Compatible JSON** lässt es weg. Eine importierte Karte mit mehr als 100 Fragen behält die ersten 100. Siehe [Charakterkarten importieren und exportieren](import-export.md).
 
 ## Verwandte Anleitungen
 

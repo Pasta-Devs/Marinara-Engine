@@ -9,7 +9,7 @@ Bevor du anfängst: Füge unter **Connections** ein Konto hinzu (siehe [Verbindu
 1. Öffne in der Chat-Seitenleiste den Tab **CONVO** und klicke auf **New Conversation**. Ein Einrichtungsassistent mit vier Seiten öffnet sich.
 2. Gib auf der ersten Seite unter **Name & Connection** dem Chat einen Namen und wähle das Konto, das die Antworten schreibt.
 3. Wähle auf der zweiten Seite unter **Prompt Preset** das Preset für den Conversation-Prompt, oder behalte den Standard.
-4. Wähle auf der dritten Seite unter **Persona & Characters** deine Persona und einen oder mehrere Charaktere.
+4. Wähle auf der dritten Seite unter **Persona & Characters** deine Persona und einen oder mehrere Charaktere. Eine Karte mit Fragen an dich kann hier **Create your persona** (deine Persona erstellen) anbieten, und **Next** öffnet ihre Fragen. Siehe [Player Setup](../characters/interactive-onboarding.md).
 5. Lege auf der letzten Seite unter **Automation** fest, wie viel die Charaktere von sich aus tun (siehe die Tabelle unten).
 6. Klicke auf **Start Chatting**.
 

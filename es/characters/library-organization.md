@@ -16,6 +16,10 @@ La biblioteca completa conserva la tarjeta seleccionada, el orden y la posición
 
 Cada fila muestra el avatar, el nombre, una línea de título opcional, el creador y la versión, hasta 3 etiquetas y una estimación aproximada de tokens (fragmentos de texto). Una pequeña insignia de estrella marca un favorito. Pasa el cursor sobre una fila para ver **Duplicate** (Duplicar) y **Delete** (Eliminar). Si tienes muchos personajes, haz clic en **Load more** (Cargar más) en la parte inferior para cargar la siguiente página.
 
+### Hacer flotar el panel Characters (computadora)
+
+Haz clic en **Float Characters** (Hacer flotar Characters) en la cabecera del panel, el botón de imagen en imagen, o tira con firmeza de la cabecera, para abrir el panel en su propia ventana junto a tu trabajo. Si lo ensanchas, la lista muestra sus filas en dos columnas, y en tres en una ventana muy ancha. Mover, acoplar y cerrar funcionan como en Settings: consulta [Hacer flotar un panel junto a tu trabajo](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 <a id="search"></a>
 
 ## Búsqueda

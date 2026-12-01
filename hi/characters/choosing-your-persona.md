@@ -28,7 +28,7 @@
 
 पर्सोना हटाने के लिए उसके बगल वाले X पर क्लिक करें, या पिकर में **None** चुनें।
 
-अगर यह काम नहीं किया: आप सिर्फ़ वही पर्सोना चुन सकते हैं जो पहले से बना चुके हैं। पहले एक बनाएँ, या पिकर से **Create your persona** (अपना पर्सोना बनाएँ) इस्तेमाल करें ([इंटरैक्टिव ऑनबोर्डिंग](interactive-onboarding.md) देखें)।
+अगर यह काम नहीं किया: आप सिर्फ़ वही पर्सोना चुन सकते हैं जो पहले से बना चुके हैं। पहले एक बनाएँ, या पिकर से **Create your persona** (अपना पर्सोना बनाएँ) इस्तेमाल करें ([Player Setup](interactive-onboarding.md) देखें)।
 
 Game Mode में यह सेक्शन आपकी इन-गेम पार्टी के रूप में दिखता है, पर लेबल वहाँ भी **Persona** ही रहता है।
 
@@ -42,7 +42,7 @@ Roleplay चैट के **Persona** सेक्शन में **Color Perso
 
 New Chat सेटअप विज़ार्ड में **Your Persona** फ़ील्ड होती है। इसमें वही सर्च वाला पिकर और **None** विकल्प मिलता है। New Game Setup विज़ार्ड में इस फ़ील्ड का नाम **Player's Persona** है, और चैट वही चुनाव रखती है।
 
-Roleplay चैट में पिकर **Create your persona** का विकल्प भी दे सकता है, जो कैरेक्टर कार्ड के सवाल पूछकर एक पर्सोना बनाता है। देखें [इंटरैक्टिव ऑनबोर्डिंग](interactive-onboarding.md)।
+Roleplay या Conversation चैट में पिकर **Create your persona** का विकल्प भी दे सकता है, जो कैरेक्टर कार्ड के सवाल पूछकर एक पर्सोना बनाता है। देखें [Player Setup](interactive-onboarding.md)।
 
 ## कैरेक्टर के रूप में खेलना
 
@@ -51,5 +51,5 @@ Roleplay चैट में पिकर **Create your persona** का वि�
 ## मिलती-जुलती गाइड
 
 - [पर्सोना](personas.md)
-- [इंटरैक्टिव ऑनबोर्डिंग](interactive-onboarding.md)
+- [Player Setup](interactive-onboarding.md)
 - [चैट सेटिंग्स का ओवरव्यू](../chats/chat-settings.md)

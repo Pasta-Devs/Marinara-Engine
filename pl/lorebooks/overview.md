@@ -104,6 +104,10 @@ Pod przyciskami:
 
 Każdy wiersz ma przyciski **Copy** (kopiowanie, tworzy kopię lorebooka) i **Delete** (usunięcie). Pojawiają się po najechaniu kursorem na wiersz, a na urządzeniach mobilnych widać je zawsze. Wyłączony lorebook ma plakietkę **OFF**. Kliknij obrazek, żeby go wgrać albo podmienić.
 
+### Pływające okno panelu Lorebooks (komputer)
+
+Kliknij **Float Lorebooks** (pływające okno Lorebooks) w nagłówku panelu (przycisk obrazu w obrazie) albo pociągnij mocno za nagłówek, żeby otworzyć panel we własnym oknie obok swojej pracy. Po rozciągnięciu panel pokazuje wiersze listy w dwóch kolumnach, a w bardzo szerokim oknie w trzech. Przesuwanie, dokowanie i zamykanie działają tak samo jak w panelu Settings: zobacz [Pływające okno panelu obok twojej pracy](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ### Kategorie
 
 Kategoria to etykieta porządkująca bibliotekę. Nie zmienia tego, kiedy lorebook się aktywuje. Zakładki to **All**, **Active** (lorebooki związane z otwartym czatem), **World**, **Character**, **NPC**, **Spellbook** i **Other**. Kategorię lorebooka zmienisz na jego zakładce **Overview**, gdzie **Other** nazywa się **Uncategorized**.

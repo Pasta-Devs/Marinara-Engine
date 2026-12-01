@@ -29,6 +29,8 @@ Pour le remplir :
 - Sur un personnage enregistré, clique sur le bouton baguette (**Generate About Me from this card**, générer le About Me à partir de cette fiche).
 - Demande à **Professor Mari** sur l'écran Home, par exemple `Write Luna's About Me as a cryptic one-line bio.` Elle lit le profil enregistré, écrit la bio avec la voix de cette personne et l'enregistre. Tu peux garder ou restaurer sa modification dans le flux de relecture habituel.
 
+Sur une fiche avec [Player Setup](../characters/interactive-onboarding.md#character-questions), **About Me** et **Convo Behavior** peuvent utiliser le `{{name}}` d'une question sur le personnage, si bien que chaque chat lit la propre réponse du joueur.
+
 Si ça n'a pas marché : le bouton baguette manque sur une fiche pas encore enregistrée. Enregistre d'abord la fiche.
 
 ## Définir le Convo Behavior

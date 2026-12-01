@@ -46,6 +46,10 @@ El panel tiene cuatro pestañas: **Prompts**, **Regexes**, **Tools** (Herramient
 
 Cada fila muestra el nombre, el formato de envoltura, el número de secciones y el autor. Una insignia **DEFAULT** marca el predeterminado con estrella. Haz clic en una fila para abrirla.
 
+### Hacer flotar el panel Presets (computadora)
+
+Haz clic en **Float Presets** (Hacer flotar Presets) en la cabecera del panel, el botón de imagen en imagen, o tira con firmeza de la cabecera, para abrir el panel en su propia ventana junto a tu trabajo. Si lo ensanchas, la lista de cada pestaña muestra sus filas en dos columnas, y en tres en una ventana muy ancha. Mover, acoplar y cerrar funcionan como en Settings: consulta [Hacer flotar un panel junto a tu trabajo](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## Las pestañas del Preset Editor
 
 | Pestaña | Qué contiene |

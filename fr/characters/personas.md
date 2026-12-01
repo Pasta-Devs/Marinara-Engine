@@ -40,6 +40,10 @@ Le panneau **Personas** est ta bibliothèque de personas. Clique sur une ligne p
 
 En **Manual order**, fais glisser une ligne, ou appuie sur <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd> sur une ligne qui a le focus. Sur écran tactile, appuie longuement sur une ligne pour la saisir. Passe le pointeur sur une ligne pour voir **Duplicate** (dupliquer) et **Delete** (supprimer). Un bouton **Load more** (charger plus) apparaît quand tes personas ne tiennent pas sur une seule page. Sans aucun persona, le panneau affiche **No personas yet**.
 
+### Faire flotter le panneau Personas (ordinateur)
+
+Clique sur **Float Personas** (faire flotter Personas) dans l'en-tête du panneau (le bouton image dans l'image), ou tire fermement sur l'en-tête, pour ouvrir le panneau dans sa propre fenêtre à côté de ton travail. Étiré en largeur, il affiche les lignes de la liste sur deux colonnes, et sur trois dans une fenêtre très large. Le déplacement, l'ancrage et la fermeture fonctionnent comme pour Settings : voir [Faire flotter un panneau à côté de ton travail](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## Le Persona Editor
 
 Ouvrir un persona remplace la zone de chat par le Persona Editor en pleine page. L'en-tête contient :
@@ -95,7 +99,7 @@ L'onglet **Card** contient les champs qui te décrivent à l'IA. Chacun affiche 
 | **Public Face** (image publique) | La fiche sans ses éléments privés. | Seulement via `{{personaPublicFace}}` ou si la source **Persona** d'un agent est réglée sur **Public Face** |
 | **Example Dialogue** (exemples de dialogue) | Des exemples d'échanges. Sépare-les avec `<START>`. Utilise `{{user}}` pour ton persona et `{{char}}` pour l'autre personnage. | Oui |
 
-L'onglet **Tags d'image** de **Apparence** et **Profil public** fonctionnent comme pour les personnages. Voir [Onglet Fiche](creating-and-editing-characters.md#card-tab). Les zones de texte prennent en charge les macros.
+L'onglet **Tags d'image** de **Apparence**, avec ses **Negative tags**, et **Profil public** fonctionnent comme pour les personnages. Voir [Onglet Fiche](creating-and-editing-characters.md#card-tab). Les zones de texte prennent en charge les macros.
 
 Ces fonctions marchent comme sur les personnages, avec le persona pour sujet :
 

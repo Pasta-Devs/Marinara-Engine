@@ -9,7 +9,7 @@
 1. 채팅 사이드바에서 **CONVO**(대화) 탭을 열고 **New Conversation**(새 대화)을 클릭하세요. 4페이지짜리 설정 마법사가 열립니다.
 2. 첫 페이지 **Name & Connection**에서 채팅 이름을 정하고 응답을 쓸 계정을 고르세요.
 3. 두 번째 페이지 **Prompt Preset**에서 Conversation 프롬프트용 프리셋을 고르거나 기본값을 그대로 두세요.
-4. 세 번째 페이지 **Persona & Characters**에서 페르소나와 캐릭터를 한 명 이상 고르세요.
+4. 세 번째 페이지 **Persona & Characters**에서 페르소나와 캐릭터를 한 명 이상 고르세요. 플레이어에게 묻는 질문이 있는 카드는 여기서 **Create your persona**(내 페르소나 만들기)를 제공할 수 있으며, **Next**(다음)를 클릭하면 그 질문이 열립니다. [Player Setup](../characters/interactive-onboarding.md)을 참고하세요.
 5. 마지막 페이지 **Automation**에서 캐릭터가 스스로 하는 일의 범위를 고르세요(아래 표 참고).
 6. **Start Chatting**을 클릭하세요.
 

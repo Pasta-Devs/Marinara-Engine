@@ -16,6 +16,10 @@
 
 每一行显示头像、名称、可选的标题行、作者和版本、最多 3 个标签，以及大致的 Token(模型切分文本的最小单位) 估算。小星标表示收藏。鼠标悬停在某一行上会出现 **Duplicate**(复制) 和 **Delete**(删除)。角色很多时，点击底部的 **Load more**(加载更多) 加载下一页。
 
+### 让 Characters 面板浮动（电脑）
+
+点击面板标题栏里的 **Float Characters**(让 Characters 浮动)（画中画按钮），或者用力拖动标题栏，就能让面板在你工作旁边的独立窗口里打开。拉宽后，列表会把行分成两列显示，窗口特别宽时分成三列。移动、停靠和关闭的方式和 Settings 一样：见[让面板浮在你的工作旁边](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)。
+
 <a id="search"></a>
 
 ## 搜索

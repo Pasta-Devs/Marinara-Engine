@@ -29,6 +29,8 @@ So füllst du sie aus:
 - Klicke bei einem gespeicherten Charakter auf den Zauberstab (**Generate About Me from this card**).
 - Bitte **Professor Mari** auf dem Home-Bildschirm darum, zum Beispiel `Write Luna's About Me as a cryptic one-line bio.` Sie liest das gespeicherte Profil, schreibt die Biografie in der Stimme dieser Person und speichert sie. Du kannst ihre Änderung im üblichen Prüfablauf behalten oder zurücknehmen.
 
+Bei einer Karte mit [Player Setup](../characters/interactive-onboarding.md#character-questions) können **About Me** und **Convo Behavior** das `{{name}}` einer Charakterfrage verwenden, sodass jeder Chat die eigene Antwort des Spielers liest.
+
 Wenn es nicht funktioniert hat: Fehlt der Zauberstab bei einer Karte, ist sie noch nicht gespeichert. Speichere zuerst die Karte.
 
 ## Convo Behavior festlegen

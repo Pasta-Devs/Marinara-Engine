@@ -61,6 +61,30 @@ Das Panel hat sechs Tabs. Jeder Tab hat eigene Abschnitte.
 - **Storage Optimization**
 - **Danger Zone**
 
+<a id="float-a-panel-beside-your-work-computer"></a>
+
+### Ein Panel neben deiner Arbeit schweben lassen (Computer)
+
+Settings, **Characters**, **Personas**, **Lorebooks** und **Presets** können jeweils in einem eigenen Fenster schweben. Alle funktionieren gleich; hier dient Settings als Beispiel.
+
+Settings öffnet sich in der Seitenleiste. Damit es mehr Platz bekommt, klick in seiner Kopfzeile auf **Float Settings** (Einstellungen schweben lassen), die Bild-in-Bild-Schaltfläche. Die Schaltfläche erscheint, wenn das App-Fenster mindestens 1.024 Pixel breit ist und die App nicht im Handy-Layout läuft. Beim ersten Mal dockt Settings dort an, wo die Seitenleiste war; zieh an seiner Kopfzeile, um es als Fenster herauszulösen.
+
+Du kannst Settings auch direkt aus der Seitenleiste ziehen: Zieh kräftig an der Kopfzeile. Es hält zunächst dagegen und löst sich dann als Fenster unter deinem Zeiger. Lässt du vorher los, springt es zurück. Versehentlich herausgelöst? Bring es dorthin zurück, wo du zu ziehen begonnen hast, und lass los, oder lass es am Rand der Seitenleiste los, dann kehrt es in die Seitenleiste zurück.
+
+Du kannst ein Panel auch aus seiner Schaltfläche in der oberen Leiste ziehen: Drück die Schaltfläche und zieh kräftig von ihr weg. Die Schaltfläche dehnt sich zunächst deinem Zeiger nach, dann wächst das Panel daraus als Fenster unter deinem Zeiger heraus, egal wo es vorher war, und du kannst es an einem Rand loslassen, um es dort anzudocken. Eine schnelle Wischbewegung muss weiter reichen, damit du beim Streifen über die obere Leiste kein Panel herausziehst. Ein Klick auf die Schaltfläche öffnet und schließt das Panel weiterhin. Anders überlegt? Lass das Fenster wieder auf seiner Schaltfläche los, sofort oder später, solange es noch offen ist: Ein geschlossenes Panel schließt sich wieder, und eines aus der Seitenleiste kehrt dorthin zurück. Ein Panel, das schon schwebte, geht in die Seitenleiste.
+
+- Zieh an der Kopfzeile, um das Fenster zu verschieben. Zieh an einer Kante oder Ecke, um die Größe zu ändern. Ein schwebendes Fenster bewegt sich über angedockten Panels, genauso wie über der Seitenleiste.
+- Solange du ein Panel ziehst, leuchtet seine eigene Schaltfläche in der oberen Leiste. Bring den Zeiger in die Nähe dieser Schaltfläche, dann leuchtet sie heller und wackelt (bei aktivierter reduzierter Bewegung leuchtet sie nur heller): Lass dort los, und das Panel kehrt in die Seitenleiste zurück. Ein Panel, das du aus dieser Schaltfläche gezogen hast, kehrt stattdessen wie oben beschrieben zurück. Beginnst du das Ziehen direkt neben dieser Schaltfläche, bewege dich zuerst von ihr weg.
+- Lass es am linken oder rechten Bildschirmrand los, um es dort anzudocken: Die App macht ihm Platz. Zieh an der inneren Kante, um die Breite zu ändern. Lässt du es am oberen Rand los, füllt es den Bildschirm unterhalb der oberen Leiste, bis zur Seitenleiste, solange diese offen ist. Zieh seine Kante über die Seitenleiste, wenn es größer werden soll. Ein Umriss zeigt, wo es landen wird. Die Ränder sind die Ränder des Bildschirms, auch wenn dort Panels angedockt sind. Ist [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer) auf derselben Seite angedockt, behält sie den Rand, und Settings dockt neben ihr an.
+- Ein breites Fenster zeigt die sechs Tabs in einer Reihe und die Abschnitte in zwei Spalten. Die Listen in Characters, Personas, Lorebooks und Presets zeigen ihre Zeilen in zwei Spalten, in einem sehr breiten Fenster in drei.
+- Mehrere Panels können gleichzeitig schweben. Klick auf ein Fenster, um es nach vorn zu holen. Angedockte Panels bleiben unter den schwebenden Fenstern. Prof. Mari ist die Ausnahme: Angedockt bleibt sie über ihnen.
+- Jeder Bildschirmrand hält ein Panel. Lässt du ein Panel an einem Rand los, den ein anderes Panel hält, oder öffnest du eines, das dort angedockt war, rutscht das andere Panel vom Rand in sein eigenes Fenster. Prof. Mari behält ihren Rand: Ein Panel dockt neben ihr an.
+- Angedockte Fenster lassen immer Platz für jede Schaltfläche der oberen Leiste. Ein angedocktes Fenster wird dort nicht breiter, und ein Rand ohne Platz bleibt dunkel, sodass das Fenster dort bleibt, wo du losgelassen hast. Wird der Platz später selbst für die schmalste Breite der angedockten Fenster zu klein (ein kleineres App-Fenster oder die Seitenleiste öffnet sich), rutscht das zuletzt angedockte Panel in sein eigenes Fenster.
+- Das Zahnradsymbol und jeder Link zu Settings öffnen das schwebende Fenster, dort, wo du es gelassen hast. Die Schaltflächen der anderen Panels in der oberen Leiste tun dasselbe. Drück in dem Fenster <kbd>Esc</kbd> oder klick auf **X**, um es zu schließen. In einem Textfeld mit Text bleibt <kbd>Esc</kbd> beim Feld: Klick auf **X** oder verlass zuerst das Feld.
+- Klick auf **Dock Settings back into the sidebar** (Settings wieder in die Seitenleiste andocken) – dieselbe Schaltfläche –, um es in die Seitenleiste zurückzubringen. **Reset Appearance** (Darstellung zurücksetzen; unter **Settings → Appearance**) tut das für jedes Panel.
+- Schweben und Andocken bewahren deinen Platz: Die Suche, die geöffneten Ordner und die Scrollposition bleiben, wie sie waren.
+- In einem Fenster, das schmaler als 1.024 Pixel ist, oder wenn die App ihr Handy-Layout nutzt, öffnen sich die Panels in der Seitenleiste. Sie schweben wieder, sobald das Fenster mindestens 1.024 Pixel breit ist und die App nicht mehr im Handy-Layout läuft.
+
 ## Der Tab General
 
 Jeder Abschnitt des Tabs **General** liegt unter **Settings → General**.

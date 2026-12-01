@@ -35,7 +35,7 @@ Die Optionen für **Resolution** sind 512x512, 512x768, 768x768, 768x1024, 896x1
 
 **Send Avatar References** und **Attach Card Appearance** bieten jeweils **Off**, **Images only**, **Videos only** und **Images and videos**.
 
-Wenn eine Karte oder Persona **Bild-Tags** verwendet (im Editor im Tab **Bild-Tags** unter **Aussehen**, mit angehaktem **Für Bild-Prompts verwenden**), sendet Marinara diese statt der Prosa aus **Aussehen**. Eine im Chat aktive Alternative für Aussehen verwendet ihre eigenen Tags oder ihre Prosa. Nutze das, wenn **Aussehen** für die Geschichte und nicht für Bilder geschrieben ist.
+Wenn eine Karte oder Persona **Bild-Tags** verwendet (im Editor im Tab **Bild-Tags** unter **Aussehen**, mit angehaktem **Für Bild-Prompts verwenden**), sendet Marinara diese statt der Prosa aus **Aussehen**. Eine im Chat aktive Alternative für Aussehen verwendet ihre eigenen Tags oder ihre Prosa. Nutze das, wenn **Aussehen** für die Geschichte und nicht für Bilder geschrieben ist. Ist **Attach Card Appearance** an und zeigt das Selfie nur einen Charakter, kommen dessen **Negative tags** in den negativen Prompt. Ein Gruppen-Selfie lässt sie weg.
 
 Ein Selfie, das ein Charakter in einer Antwort schickt, bringt außerdem die Bilder unter **Reference images** (Referenzbilder) der Lorebook-Einträge mit, die für diese Antwort aktiv sind, sofern der Bilddienst Referenzbilder annimmt. Du musst dafür nichts einschalten. Stability AI, Arli AI, SD Web UI und Draw Things bekommen keine, weil sie das Selfie sonst ausgehend vom Bild des Eintrags zeichnen würden. Die Schaltfläche **Selfie** der Gallery sendet keine.
 

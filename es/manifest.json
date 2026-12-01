@@ -1,6 +1,6 @@
 {
   "language": "es",
-  "sourceCommit": "3b0b4a234218041f6448db13a4707872634278b1",
+  "sourceCommit": "beee9caf28aebdd4f3fbe1deffa380ab473bba7a",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -114,8 +114,8 @@
     },
     {
       "path": "characters/choosing-your-persona.md",
-      "sha256": "a5193d0f405530fb6704906ff9ea287394810526dc7b7e7493c9c7b244e4f307",
-      "bytes": 4523
+      "sha256": "aba05e751a0e692158635f6ac9b4b6fd0aaf38a857d90bdc76ec96ad658fe891",
+      "bytes": 4511
     },
     {
       "path": "characters/colors-and-stats.md",
@@ -124,8 +124,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "59419eaac0fd24768eee3e2fd76e2249f97ed42e9d7d92c58bb49f182bc4a1f5",
-      "bytes": 25959
+      "sha256": "6e426a8bdfc18ca0cde4201e49cf56956180365b45c19764a04a1587a1b7c9d9",
+      "bytes": 27027
     },
     {
       "path": "characters/galleries.md",
@@ -134,23 +134,23 @@
     },
     {
       "path": "characters/import-export.md",
-      "sha256": "e21df6b5c99d568da74191417aaa88b1daeff520f3ea4de2ef03e5c8560c948b",
-      "bytes": 9943
+      "sha256": "d66c241abfa24bf83f6862a3dd463cdc8375398de57280dc15a2217083d1364e",
+      "bytes": 9933
     },
     {
       "path": "characters/interactive-onboarding.md",
-      "sha256": "9e00788894bbbf42f393b1515c03fe8d694f271d8d2adeccff4bd4dd9ddee348",
-      "bytes": 11845
+      "sha256": "09268aa4c3a091bc43e3a97a45b289d68ecdaa8807497951af69386b019f97c5",
+      "bytes": 12347
     },
     {
       "path": "characters/library-organization.md",
-      "sha256": "fcb950c5e39da77ee93201408af71e71dac61aab0772931e950faf7e128a756f",
-      "bytes": 8817
+      "sha256": "114c3e475636ce1f613f65195cdc03e1822d8cb1d394bc2bac555ba549d70941",
+      "bytes": 9358
     },
     {
       "path": "characters/personas.md",
-      "sha256": "34b82fc07bc1ddfb19dbf1ccaac1088e9386d74f800472af72a67966294d38de",
-      "bytes": 13307
+      "sha256": "c519aae1ff4f8e9f955fa205ebe8beccc53ddb0b75d153ba9fa103d3f1f28fa2",
+      "bytes": 13870
     },
     {
       "path": "characters/sprites.md",
@@ -274,13 +274,13 @@
     },
     {
       "path": "conversation/getting-started.md",
-      "sha256": "98a70c903c54349751b4c3f486be470fda0cabfd3f079f179e0d5efd51c2a6a1",
-      "bytes": 7998
+      "sha256": "cbd4c1d4d7ee84a3de2eb2a0ff791cb3ea2e1f6f97f2068bbe2fe629d90c6fbd",
+      "bytes": 8205
     },
     {
       "path": "conversation/profiles.md",
-      "sha256": "1c36b3f6d74398bd9732f3eb1efa1d1a3fa08d10d618b33be5a4137fc97f72f2",
-      "bytes": 6733
+      "sha256": "0a287550ddb824409eb8a4af248b8034188089cbd2e9b3195a1036a91e31f5b1",
+      "bytes": 6979
     },
     {
       "path": "conversation/schedules.md",
@@ -289,8 +289,8 @@
     },
     {
       "path": "conversation/selfies.md",
-      "sha256": "66a09c30907f1fd5d311f96873968f6e2e918105c3550602b288c62e4b9d3721",
-      "bytes": 9705
+      "sha256": "5ff6488c54cb5b179e652a567ee68dc3b0281d43be23c8963c7ae33f82f502b7",
+      "bytes": 9882
     },
     {
       "path": "conversation/table-games.md",
@@ -394,8 +394,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "9aecc12ba247277a393f30fad6281ed46d3d4810a482c07f32c329f27ff3614b",
-      "bytes": 207484
+      "sha256": "9dfbcf4338f72cdfd0942c935f24a4c8b0bbd2d178dec03f2145c2902701c0e4",
+      "bytes": 208822
     },
     {
       "path": "development/overworld-games.md",
@@ -559,8 +559,8 @@
     },
     {
       "path": "home/professor-mari.md",
-      "sha256": "eb133c60f3aeb1d33808c9685c922d5cc6ee71104d01f5713778e318b08dc1ee",
-      "bytes": 31739
+      "sha256": "e8b699994fe2b00721b520b1a9deb33c0bb462e2b302ce181aab4d52c06e404a",
+      "bytes": 32348
     },
     {
       "path": "home/tutorial.md",
@@ -634,8 +634,8 @@
     },
     {
       "path": "lorebooks/overview.md",
-      "sha256": "7acabaf2aa826119a0ca3a2decfbe5033e6a8d083845021e0a58dcfed58771fd",
-      "bytes": 11323
+      "sha256": "ea49a14c82daee61da0b9df4d536fbeca6a3ab23a5b74871c00a92f53942f64e",
+      "bytes": 11861
     },
     {
       "path": "lorebooks/semantic-search.md",
@@ -659,13 +659,13 @@
     },
     {
       "path": "media/illustrator-agent.md",
-      "sha256": "cfb262473a93643682227ba8da5dee1d2fd8dfadc7ea452ba3b1530f00299578",
-      "bytes": 21239
+      "sha256": "37ff67e179893dc9c9e309fec9966c93cf24404c0f5a9e24606fa2fe37182658",
+      "bytes": 22195
     },
     {
       "path": "media/image-providers.md",
-      "sha256": "b78925e3e47fae62c710c56385d2ae1b00ae804a512f113a057e0daf77c87d01",
-      "bytes": 26220
+      "sha256": "69b7c95b9239ba89564c7071e419cefb1bfc8793e23f912788e0c8cff1822453",
+      "bytes": 26369
     },
     {
       "path": "media/music.md",
@@ -684,8 +684,8 @@
     },
     {
       "path": "media/style-profiles.md",
-      "sha256": "1b8a0ca4e80d95e651748c0dc42a3a608ff9cdefbf52d5a24fa57582f406eb0c",
-      "bytes": 12147
+      "sha256": "34a31de471bc427a58fb6d7c5d0fec89587c544fe15de99c015e82c28158a4d2",
+      "bytes": 12182
     },
     {
       "path": "media/tts-setup.md",
@@ -714,8 +714,8 @@
     },
     {
       "path": "prompts/presets.md",
-      "sha256": "005185dc22ce4d510f1cdad395653a8d6c3ae0210bdef6c1caac1dd5ba703848",
-      "bytes": 17936
+      "sha256": "d17f6fe8c5b231a372f110cd7323c04ed9a4f7a119b7c36aa42fbb0dbce2e47a",
+      "bytes": 18485
     },
     {
       "path": "prompts/prompt-overrides.md",
@@ -734,8 +734,8 @@
     },
     {
       "path": "roleplay/getting-started.md",
-      "sha256": "ceec6ed44d4c235b5b7cf94cd8663addcc6becf3ee86fcfd10e79c631f934e45",
-      "bytes": 22326
+      "sha256": "7b08e641f680df10031cd16d9c025b5ead37149423889f3fd252750a3318c202",
+      "bytes": 22316
     },
     {
       "path": "roleplay/hud-and-trackers.md",
@@ -759,8 +759,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "d757dde4b835ee57830496c7537389cf333cccc509b565a67b27de7a4472cc27",
-      "bytes": 19350
+      "sha256": "4318c8d6f3882f90e1a243fd572fb5c2128d165fec6e40adeace0a69e6b4e76c",
+      "bytes": 24638
     }
   ]
 }

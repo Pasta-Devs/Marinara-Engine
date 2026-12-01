@@ -28,7 +28,7 @@ Wechselst du mitten im Chat die Persona, ändert das frühere Nachrichten nicht.
 
 Zum Entfernen der Persona klick auf das X daneben oder wähle im Auswahlfenster **None**.
 
-Wenn es nicht funktioniert hat: Du kannst nur Personas wählen, die du schon erstellt hast. Erstelle zuerst eine oder nutze im Auswahlfenster **Create your persona** (deine Persona erstellen). Siehe [Interaktives Onboarding](interactive-onboarding.md).
+Wenn es nicht funktioniert hat: Du kannst nur Personas wählen, die du schon erstellt hast. Erstelle zuerst eine oder nutze im Auswahlfenster **Create your persona** (deine Persona erstellen). Siehe [Player Setup](interactive-onboarding.md).
 
 Im Game Mode ist dieser Abschnitt als deine Ingame-Party formuliert, trägt aber weiterhin die Beschriftung **Persona**.
 
@@ -42,7 +42,7 @@ In einem Roleplay-Chat findest du im Abschnitt **Persona** die Option **Color Pe
 
 Der Einrichtungsassistent New Chat hat ein Feld **Your Persona** (deine Persona). Es nutzt dasselbe durchsuchbare Auswahlfenster samt Option **None**. Im Assistenten New Game Setup heißt das Feld **Player's Persona**, und der Chat behält diese Auswahl.
 
-In einem Roleplay-Chat kann das Auswahlfenster auch **Create your persona** anbieten. Damit stellt die Charakterkarte ihre Fragen und baut daraus eine Persona. Siehe [Interaktives Onboarding](interactive-onboarding.md).
+In einem Roleplay- oder Conversation-Chat kann das Auswahlfenster auch **Create your persona** anbieten. Damit stellt die Charakterkarte ihre Fragen und baut daraus eine Persona. Siehe [Player Setup](interactive-onboarding.md).
 
 ## Als Charakter spielen
 
@@ -51,5 +51,5 @@ Um eine Charakterkarte als deine Identität zu verwenden, schalte unter **Settin
 ## Verwandte Anleitungen
 
 - [Personas](personas.md)
-- [Interaktives Onboarding](interactive-onboarding.md)
+- [Player Setup](interactive-onboarding.md)
 - [Chat Settings im Überblick](../chats/chat-settings.md)

@@ -40,6 +40,10 @@ El panel **Personas** es tu biblioteca de personas. Haz clic en una fila para ab
 
 En **Manual order**, arrastra una fila, o pulsa <kbd>Alt</kbd>+<kbd>Up</kbd> o <kbd>Alt</kbd>+<kbd>Down</kbd> en una fila con el foco. En una pantalla táctil, mantén pulsada una fila para tomarla. Pasa el cursor sobre una fila para ver **Duplicate** (Duplicar) y **Delete** (Eliminar). Aparece un botón **Load more** (Cargar más) cuando hay más personas de las que muestra una página. Si no tienes ninguna, el panel dice **No personas yet** (Todavía no hay personas).
 
+### Hacer flotar el panel Personas (computadora)
+
+Haz clic en **Float Personas** (Hacer flotar Personas) en la cabecera del panel, el botón de imagen en imagen, o tira con firmeza de la cabecera, para abrir el panel en su propia ventana junto a tu trabajo. Si lo ensanchas, la lista muestra sus filas en dos columnas, y en tres en una ventana muy ancha. Mover, acoplar y cerrar funcionan como en Settings: consulta [Hacer flotar un panel junto a tu trabajo](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## El Persona Editor
 
 Al abrir una persona, el área de chat se reemplaza por el Persona Editor a página completa. El encabezado tiene:
@@ -95,7 +99,7 @@ La pestaña **Card** contiene los campos que te describen ante la IA. Cada uno t
 | **Public Face** (Imagen pública) | La tarjeta sin sus partes privadas. | Solo con `{{personaPublicFace}}` o cuando la fuente **Persona** de un agente está en **Public Face** |
 | **Example Dialogue** (Diálogo de ejemplo) | Intercambios de muestra. Sepáralos con `<START>`. Usa `{{user}}` para tu persona y `{{char}}` para el otro personaje. | Sí |
 
-La pestaña **Etiquetas de imagen** de **Apariencia** y **Faceta pública** funcionan igual que en los personajes. Consulta [Pestaña Card](creating-and-editing-characters.md#card-tab). Los cuadros de texto admiten macros.
+La pestaña **Etiquetas de imagen** de **Apariencia**, con sus **Negative tags**, y **Faceta pública** funcionan igual que en los personajes. Consulta [Pestaña Card](creating-and-editing-characters.md#card-tab). Los cuadros de texto admiten macros.
 
 Estas funciones son iguales que en los personajes, pero con la persona como sujeto:
 

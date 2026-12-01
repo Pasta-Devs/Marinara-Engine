@@ -973,3 +973,7 @@ Precedents from the #9971, #9958 and #9957 mirror (`agents/hierarchical-maps.md`
 - **Roleplay speaker extractor** (Roleplay में बोलने वाले की पहचान), the `ui/hi.json` string, moved its one gloss from the emotion-indicators paragraph to the new first mention in the **Narrator voice** section; the two later mentions run bare.
 
 These are translation choices, not a new native-reader review.
+
+## Floating panels (2026-12-01, #10041)
+
+- Coined on the Prof. Mari pattern (the pack keeps फ़्लोट rather than `ui/hi.json`'s तैरती विंडो): **Float Settings** (Settings को फ़्लोट करें), likewise for Characters, Personas, Lorebooks and Presets; **Dock Settings back into the sidebar** (Settings को वापस साइडबार में डॉक करें). *Reduced motion* is मोशन कम करने की सेटिंग, as in `appearance/appearance-settings.md`.

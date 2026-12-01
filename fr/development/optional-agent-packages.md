@@ -1312,6 +1312,18 @@ dans l'heure. Un appel sans message marqué ignore l'option, tout comme les four
 Les anciens moteurs ignorent l'option : un package peut donc toujours la transmettre. Déclare 1.815 quand le package en
 dépend.
 
+<a id="capability-api-1838-persona-records-carry-the-card"></a>
+
+### Capability API 1.838 : les enregistrements de persona contiennent la fiche
+
+`runtime.resources.listPersonas()` et `createPersona()` renvoient un persona comme `listCharacters()` renvoie un personnage :
+
+- `data` est la fiche rédigée du persona (un objet CharacterData). Le nom, la description, la personnalité, le scénario, l'exemple de dialogue et les tags sont à son niveau supérieur ; le passé, l'apparence, About Me, les couleurs, l'apparence pour les images et les barres d'état (`personaStats`) sont dans `data.extensions`.
+- `comment`, `avatarPath`, `isActive` (le texte enregistré `"true"` / `"false"`), `createdAt` et `updatedAt` sont sur l'enregistrement.
+- `data.avatarPath` reprend l'`avatarPath` de l'enregistrement, si bien qu'un package qui lit encore la ligne à plat conserve le vrai chemin du portrait. C'est une copie de compatibilité, qui ne fait pas partie de la fiche : lis `avatarPath` sur l'enregistrement.
+
+Avant 1.838, `data` était la ligne à plat du persona (`data.appearance`, `data.tags` en texte JSON). Lis les deux formes, en préférant les champs de l'enregistrement et `data.extensions.<key>`, pour qu'une seule version de package fonctionne sur les Engines anciens et récents. Les écritures (`createPersona`, `updatePersona`) prennent les mêmes champs qu'avant.
+
 <a id="capability-api-1835-prepare-voice-clips-ahead"></a>
 
 ### Capability API 1.835 : préparer des clips de voix à l'avance

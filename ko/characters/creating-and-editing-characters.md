@@ -23,7 +23,7 @@
 
 ## Character Editor 한눈에 보기
 
-Character Editor는 채팅 영역을 전체 화면 작업 공간으로 바꿉니다. 화면이 넓으면 탭 버튼이 헤더에 가로로 늘어섭니다. 일부 중간 화면 너비에서는 버튼에 아이콘만 표시됩니다. 버튼에 마우스 포인터를 올리면 이름이 표시됩니다. 화면이 좁으면 이름 아래 메뉴에 모입니다. 탭은 순서대로 **Metadata**(메타데이터), **Card**, **Onboarding**(온보딩), **Convo**(콘보), **Lorebook**(로어북), **Images**(이미지), **Colors**(색상), **Voice**(음성), **Stats**(스탯), **Advanced**(고급)입니다. 각 탭은 하나로 이어진 긴 양식에서 해당 구역으로 이동하므로, 스크롤해서 볼 수도 있습니다.
+Character Editor는 채팅 영역을 전체 화면 작업 공간으로 바꿉니다. 화면이 넓으면 탭 버튼이 헤더에 가로로 늘어섭니다. 일부 중간 화면 너비에서는 버튼에 아이콘만 표시됩니다. 버튼에 마우스 포인터를 올리면 이름이 표시됩니다. 화면이 좁으면 이름 아래 메뉴에 모입니다. 탭은 순서대로 **Metadata**(메타데이터), **Card**, **Player Setup**, **Convo**(콘보), **Lorebook**(로어북), **Images**(이미지), **Colors**(색상), **Voice**(음성), **Stats**(스탯), **Advanced**(고급)입니다. 각 탭은 하나로 이어진 긴 양식에서 해당 구역으로 이동하므로, 스크롤해서 볼 수도 있습니다.
 
 헤더에는 자주 쓰는 요소가 모여 있습니다.
 
@@ -43,7 +43,7 @@ Character Editor는 채팅 영역을 전체 화면 작업 공간으로 바꿉니
 
 | 탭 | 가이드 |
 | --- | --- |
-| **Onboarding** | [대화형 온보딩](interactive-onboarding.md) |
+| **Player Setup** | [Player Setup](interactive-onboarding.md) |
 | **Convo** | [Conversation Mode 프로필](../conversation/profiles.md) |
 | **Lorebook** | [로어북을 캐릭터와 페르소나에 연결하기](../lorebooks/linking-to-characters.md) |
 | **Images** | [캐릭터 스프라이트](sprites.md)와 [캐릭터와 페르소나 갤러리](galleries.md). 아래의 [Images 탭](#images-tab)을 참고하세요. |
@@ -103,6 +103,14 @@ Character Editor는 채팅 영역을 전체 화면 작업 공간으로 바꿉니
 **Public Face**에는 다른 등장인물이 이 캐릭터에 대해 보거나 알 수 있는 내용을 적습니다. 외모, 태도, 역할, 평판, 공개된 관계 등이 해당합니다. 비밀, 속마음, 비공개 과거와 캐릭터를 연기하는 방법에 관한 지침은 빼세요. 이 필드는 캐릭터 카드의 일부로 전송되지 않습니다. 프롬프트는 `{{publicFace}}` 매크로를 넣은 곳에서만 이를 읽으며, 내 페르소나에는 `{{personaPublicFace}}`를 씁니다. [프롬프트 매크로](../prompts/macros.md#identity-character-and-persona-macros)를 참고하세요. Individual Roleplay 그룹 채팅에서 **Others' Public Faces**를 켜면 다른 캐릭터의 턴에 이 필드를 보냅니다. [추가 Individual 설정](../chats/group-chats.md#more-individual-settings)을 참고하세요. **Characters**(캐릭터) 또는 **Persona**(페르소나) 소스가 **Public Face**인 에이전트는 카드 대신 이 필드를 읽습니다. [그 밖의 설정](../agents/custom-agents.md#other-settings)을 참고하세요. **Send Public Faces**를 켜면 Roleplay에서 Impersonate도 카드 대신 이 필드를 읽습니다. [Impersonate 설정](../chats/guided-and-impersonate.md#the-impersonate-settings)을 참고하세요.
 
 **Appearance**에는 **Prose**(서술문)와 **Image tags**(이미지 태그) 탭이 있습니다. **Prose**는 외모를 설명하는 본문입니다. **Image tags**에는 LoRA 트리거 단어(사용자 지정 이미지 스타일을 켜는 키워드)처럼 이미지 프롬프트에 쓸 짧은 태그를 적습니다. 태그를 입력하면 **Use for image prompts**(이미지 프롬프트에 사용)가 체크되고, 탭에 점이 표시되어 사용 중임을 알립니다. 체크된 상태에서 태그가 채워져 있으면 이미지 프롬프트는 태그를 적힌 그대로 쓰고, 서술문은 배경 정보로 남겨 둡니다. 태그를 보관만 하고 쓰지 않으려면 체크를 해제하세요. 그러면 이미지 프롬프트는 **Prose**를 사용합니다. AI 아바타 프롬프트도 태그를 바탕으로 채워집니다. 내레이터는 항상 **Prose**의 내용을 봅니다. **Images** 탭의 **Go to Appearance**(외모로 이동)로 이곳에 올 수 있습니다. 이 탭에는 자체 마법봉이 있습니다. [마법봉으로 이미지 태그 만들기](#image-tags-from-the-wand)를 참고하세요.
+
+태그 아래의 **Negative tags**(네거티브 태그)에는 캐릭터를 절대 그리면 안 되는 요소를 적습니다. 예를 들어 긴 머리 캐릭터에 계속 앞머리가 생긴다면 `bangs`를 넣습니다. 이 칸도 **Use for image prompts**를 함께 쓰므로, 입력하면 그 체크도 켜집니다. 위쪽 태그가 비어 있어도 이미지 프롬프트는 **Prose**에 네거티브 태그를 더해 사용합니다. 어디에 들어가는지는 그림에 따라 다릅니다.
+
+- **캐릭터별 프롬프트를 쓰는 NovelAI**: 이 캐릭터 자신의 부정 프롬프트에 들어가므로, 다른 캐릭터는 앞머리를 그대로 유지합니다.
+- **그림에 이 캐릭터만 나오는 경우**(일러스트, 셀카, 아바타, 트래커 초상화): 그림의 부정 프롬프트에 들어갑니다.
+- **다른 이미지 모델에서 캐릭터가 여러 명 나오는 경우**: 모두에게 영향을 주는 공용 부정 프롬프트에는 넣지 않습니다. 그래도 Illustrator는 그 특징이 그림에 들어가지 않도록 합니다.
+
+Illustrator에서는 이 태그가 **Attach Card Appearance**(카드 외형 첨부)를 따릅니다. [Illustrator 에이전트](../media/illustrator-agent.md)를 참고하세요.
 
 **Dialogue & Greetings** 구역에서는 채팅이 어떻게 시작되고 캐릭터가 어떤 말투를 쓰는지 정합니다.
 
@@ -211,7 +219,7 @@ Text to Speech가 꺼져 있거나 모든 캐릭터가 한 목소리를 함께 �
 - 한 채팅은 필드마다 대체 필드를 하나만 쓸 수 있습니다. 다른 대체 필드에서 그 채팅을 체크하거나 Chat Settings에서 다른 대체 필드를 고르면 그쪽으로 옮겨 갑니다.
 - 체크한 채팅이 없으면 대체 필드는 나중에 쓰도록 비활성 상태로 남습니다.
 - 비어 있는 대체 필드는 해당 채팅에서 그 필드를 비웁니다.
-- **Appearance** 대체 필드에는 자체 **Prose**와 **Image tags** 탭이 있습니다. 해당 채팅에서는 이 태그가 카드의 태그를 대신합니다. 태그가 비어 있거나 체크가 해제되어 있으면 이미지 프롬프트는 대체 필드의 서술문을 사용하며, 카드의 태그는 사용하지 않습니다. 새 대체 필드를 만들면 카드의 태그도 복사됩니다. 대체 필드의 **Image tags** 탭에는 자체 마법봉이 있으며, 대체 필드의 서술문과 태그를 읽습니다.
+- **Appearance** 대체 필드에는 자체 **Prose**와 **Image tags** 탭이 있고, 자체 **Negative tags**도 있습니다. 해당 채팅에서는 이 태그와 네거티브 태그가 카드의 태그와 네거티브 태그를 대신합니다. 태그가 비어 있거나 체크가 해제되어 있으면 이미지 프롬프트는 대체 필드의 서술문을 사용하며, 카드의 태그는 사용하지 않습니다. 새 대체 필드를 만들면 카드의 태그도 복사됩니다. 대체 필드의 **Image tags** 탭에는 자체 마법봉이 있으며, 대체 필드의 서술문과 태그를 읽습니다.
 - 채팅별 시나리오와 이미지 외형 덮어쓰기 설정은 계속 우선 적용됩니다.
 - **Summary** 대체 필드는 메타데이터로 남으며 AI에 전달되지 않습니다.
 - 캐릭터가 채팅에서 빠지면 그 할당은 일시 중지되며, 캐릭터를 다시 추가하면 재개됩니다.

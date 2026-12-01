@@ -929,3 +929,7 @@ These are translation choices, not a new native-reader review.
 - Residual: the extractor gloss keeps Latin Roleplay against the app's 角色扮演说话人提取器, and **Built-in model (TTS)**(内置模型) against 内置模型（TTS）. The Speed sentence and table still use bare Latin Source (随 Source 而定, `| Source | 范围 |`), while the narrator paragraphs say 来源.
 
 These are translation choices, not a new native-reader review.
+
+## Floating panels (2026-12-01, #10041)
+
+- Coined on the Prof. Mari pattern: **Float Settings**(让 Settings 浮动), likewise for Characters, Personas, Lorebooks and Presets; **Dock Settings back into the sidebar**(把 Settings 放回侧边栏). *Reduced motion* is 减少动态效果, as in `appearance/appearance-settings.md`.

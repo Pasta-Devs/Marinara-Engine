@@ -28,7 +28,7 @@ Changer de persona en cours de chat ne réécrit pas les messages précédents. 
 
 Pour retirer le persona, clique sur le X à côté, ou choisis **None** dans le sélecteur.
 
-Si ça n'a pas marché : tu ne peux choisir que des personas que tu as déjà créés. Crées-en un d'abord, ou utilise **Create your persona** (créer ton persona) depuis le sélecteur (voir [Accueil interactif](interactive-onboarding.md)).
+Si ça n'a pas marché : tu ne peux choisir que des personas que tu as déjà créés. Crées-en un d'abord, ou utilise **Create your persona** (créer ton persona) depuis le sélecteur (voir [Player Setup](interactive-onboarding.md)).
 
 En Game Mode, cette section est présentée comme ton équipe en jeu, mais elle garde l'étiquette **Persona**.
 
@@ -42,7 +42,7 @@ Dans un chat Roleplay, la section **Persona** contient **Color Persona Name in T
 
 L'assistant de configuration New Chat propose un champ **Your Persona** (ton persona). Il reprend le même sélecteur avec recherche et une option **None**. Dans l'assistant New Game Setup, le champ s'appelle **Player's Persona** (persona du joueur), et le chat conserve ce choix.
 
-Dans un chat Roleplay, le sélecteur peut aussi proposer **Create your persona**, qui pose les questions de la fiche de personnage et crée un persona. Voir [Accueil interactif](interactive-onboarding.md).
+Dans un chat Roleplay ou Conversation, le sélecteur peut aussi proposer **Create your persona**, qui pose les questions de la fiche de personnage et crée un persona. Voir [Player Setup](interactive-onboarding.md).
 
 ## Incarner un personnage
 
@@ -51,5 +51,5 @@ Pour utiliser une fiche de personnage comme identité, active **Show characters 
 ## Guides associés
 
 - [Personas](personas.md)
-- [Accueil interactif](interactive-onboarding.md)
+- [Player Setup](interactive-onboarding.md)
 - [Vue d'ensemble des Chat Settings](../chats/chat-settings.md)

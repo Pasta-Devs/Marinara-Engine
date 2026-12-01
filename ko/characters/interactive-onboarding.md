@@ -1,26 +1,26 @@
-# 대화형 온보딩
+# Player Setup
 
-이 기능은 다른 사람이 플레이할 카드를 만드는 경우에만 필요합니다. 대화형 온보딩을 쓰면 플레이어가 Roleplay(롤플레이) 채팅을 시작할 때 캐릭터 카드가 질문을 하고, 그 답변으로 페르소나를 만듭니다. 작성자는 Character Editor(캐릭터 편집기)에서 설정합니다. 플레이어는 새 채팅 마법사에서 답합니다.
+이 기능은 다른 사람이 플레이할 카드를 만드는 경우에만 필요합니다. Player Setup(플레이어 설정, 이전 이름은 대화형 온보딩)을 쓰면 플레이어가 Roleplay(롤플레이) 또는 Conversation(대화) 채팅을 시작할 때 캐릭터 카드가 질문을 하고, 그 답변으로 페르소나를 만듭니다. 작성자는 Character Editor(캐릭터 편집기)에서 설정합니다. 플레이어는 새 채팅 마법사에서 답합니다.
 
-## 대화형 온보딩이 하는 일
+## Player Setup이 하는 일
 
-페르소나는 채팅에서 나를 나타내는 캐릭터 카드입니다. [페르소나](personas.md)를 참고하세요. 보통은 플레이하기 전에 페르소나를 직접 작성합니다. 온보딩을 쓰면 카드가 그 대신 페르소나 템플릿을 함께 제공합니다. 템플릿은 플레이어가 채울 빈칸을 남겨 둔 페르소나 필드 다섯 개(**Description**(설명), **Personality**(성격), **Backstory**(배경 이야기), **Appearance**(모양), **Scenario**(시나리오))와 그 빈칸을 채우는 질문으로 이루어집니다.
+페르소나는 채팅에서 나를 나타내는 캐릭터 카드입니다. [페르소나](personas.md)를 참고하세요. 보통은 플레이하기 전에 페르소나를 직접 작성합니다. Player Setup을 쓰면 카드가 그 대신 페르소나 템플릿을 함께 제공합니다. 템플릿은 플레이어가 채울 빈칸을 남겨 둔 페르소나 필드 다섯 개(**Description**(설명), **Personality**(성격), **Backstory**(배경 이야기), **Appearance**(모양), **Scenario**(시나리오))와 그 빈칸을 채우는 질문으로 이루어집니다.
 
-플레이어는 이 카드로 Roleplay 채팅을 시작할 때 **Create your persona**(내 페르소나 만들기)를 골라 질문에 답하고, 새로운 일반 페르소나를 받을 수 있습니다. 답변은 텍스트에 한 번만 기록됩니다. 플레이어는 이 페르소나를 다른 페르소나처럼 편집하거나, 보관하거나, 삭제할 수 있습니다. 카드는 바뀌지 않습니다.
+플레이어는 이 카드로 Roleplay 또는 Conversation 채팅을 시작할 때 **Create your persona**(내 페르소나 만들기)를 골라 질문에 답하고, 새로운 일반 페르소나를 받을 수 있습니다. 답변은 텍스트에 한 번만 기록됩니다. 플레이어는 이 페르소나를 다른 페르소나처럼 편집하거나, 보관하거나, 삭제할 수 있습니다. 카드는 바뀌지 않습니다.
 
-카드는 캐릭터 질문도 할 수 있습니다. 이 질문의 답변은 페르소나가 아니라 해당 채팅 하나에 저장됩니다. [캐릭터 질문](#character-questions)을 참고하세요. 온보딩은 기존 매크로 구문을 사용하며 스크립트는 실행하지 않습니다.
+카드는 캐릭터 질문도 할 수 있습니다. 이 질문의 답변은 페르소나가 아니라 해당 채팅 하나에 저장됩니다. [캐릭터 질문](#character-questions)을 참고하세요. Player Setup은 기존 매크로 구문을 사용하며 스크립트는 실행하지 않습니다.
 
 ## 작성자로서 설정하기
 
 1. Character Editor에서 캐릭터를 여세요. [캐릭터 만들기와 편집](creating-and-editing-characters.md)을 참고하세요.
-2. **Card**(카드) 옆의 **Onboarding**(온보딩) 탭을 여세요.
-3. **Interactive onboarding**(대화형 온보딩)을 켜세요. 스위치 아래에 짧은 **How onboarding works**(온보딩 작동 방식) 안내가 나타납니다.
+2. **Card**(카드) 옆의 **Player Setup** 탭을 여세요.
+3. **Ask players these questions**(플레이어에게 이 질문 묻기)를 켜세요. 스위치 아래에 짧은 **How Player Setup works**(Player Setup 작동 방식) 안내가 나타납니다.
 
-스위치를 끄면 온보딩 필드가 숨겨지지만 작성한 내용은 유지됩니다.
+스위치를 끄면 Player Setup 필드가 숨겨지지만 작성한 내용은 유지됩니다.
 
 ### Professor Mari에게 작성 맡기기
 
-[Professor Mari](../home/professor-mari.md)에게 부탁하세요. 예를 들면 "Queen Ayrene의 재미있는 온보딩을 템플릿 페르소나와 함께 써 줘."처럼 요청합니다. Professor Mari는 질문과 페르소나 필드를 작성하고 온보딩을 켭니다. 앱은 저장하기 전에 Professor Mari의 작업을 검사합니다. 철자가 틀린 이름, 질문이 없는 `{{name}}`, `#`이 빠진 조건은 Professor Mari에게 돌려보내 고치게 합니다. 캐릭터 질문이라면 Professor Mari가 그 `{{name}}`을 카드 자체의 필드 중 하나에도 넣습니다. 변경 내용은 검토하거나 되돌릴 수 있는 변경 카드에 표시됩니다.
+[Professor Mari](../home/professor-mari.md)에게 부탁하세요. 예를 들면 "Queen Ayrene의 재미있는 Player Setup을 템플릿 페르소나와 함께 써 줘."처럼 요청합니다. Professor Mari는 질문과 페르소나 필드를 작성하고 Player Setup을 켭니다. 앱은 저장하기 전에 Professor Mari의 작업을 검사합니다. 철자가 틀린 이름, 질문이 없는 `{{name}}`, `#`이 빠진 조건은 Professor Mari에게 돌려보내 고치게 합니다. 캐릭터 질문이라면 Professor Mari가 그 `{{name}}`을 카드 자체의 필드 중 하나에도 넣습니다. 변경 내용은 검토하거나 되돌릴 수 있는 변경 카드에 표시됩니다.
 
 ### 페르소나 질문 추가하기
 
@@ -64,7 +64,7 @@ Role: {{player}} is a {{class}} sworn to {{faction}}.
 
 ### 캐릭터 질문
 
-같은 탭에는 두 번째 목록인 **Character Questions**(캐릭터 질문)가 있습니다. 페르소나 질문처럼 동작하지만, 답변은 페르소나가 아니라 채팅에 저장됩니다. 이름은 카드 자체의 필드(**Description**, **Personality**, **Backstory**, **Appearance**, **Scenario**) 중 하나에 넣으세요. 모델이 읽는 필드가 바로 이 필드들이기 때문입니다.
+같은 탭에는 두 번째 목록인 **Character Questions**(캐릭터 질문)가 있습니다. 페르소나 질문처럼 동작하지만, 답변은 페르소나가 아니라 채팅에 저장됩니다. 이름은 카드 자체의 필드(**Description**, **Personality**, **Backstory**, **Appearance**, **Scenario**) 중 하나에 넣으세요. 모델이 읽는 필드가 바로 이 필드들이기 때문입니다. Conversation 채팅에서는 모델이 **Convo** 탭에 있는 카드의 **About Me**와 **Convo Behavior**도 읽으므로 거기에도 이름을 쓸 수 있으며, Convo 탭에도 같은 **Available variables**가 있습니다.
 
 ```text
 {{char}} treats {{relationshipToUser}} with open warmth.
@@ -82,7 +82,7 @@ Role: {{player}} is a {{class}} sworn to {{faction}}.
 
 ## 플레이어로서 질문에 답하기
 
-1. 새 Roleplay 채팅을 시작하세요. **Persona & Characters**(페르소나와 캐릭터) 단계의 캐릭터 목록에서 온보딩이 있는 카드에는 더하기 표시가 붙은 작은 사람 아이콘이 나타납니다.
+1. 새 Roleplay 또는 Conversation 채팅을 시작하세요. **Persona & Characters**(페르소나와 캐릭터) 단계의 캐릭터 목록에서 Player Setup이 있는 카드에는 더하기 표시가 붙은 작은 사람 아이콘이 나타납니다.
 2. 캐릭터를 추가하세요. 새 페르소나를 받으려면 **Your Persona** 맨 위의 **Create your persona**를 선택하세요. 이 항목에는 해당 카드의 이름이 적혀 있습니다. **None**을 포함해 다른 항목을 고르면 페르소나를 만들지 않습니다.
 3. **Next**(다음)를 클릭하세요. 채팅에 있는 카드 중 하나라도 캐릭터 질문이 있으면, 페르소나를 만드는지와 상관없이 질문 창이 열립니다.
 4. 질문에 답하세요. 먼저 캐릭터 질문이 카드마다 한 섹션씩 나오고, 페르소나를 만드는 중이면 그다음에 **About you**가 나옵니다. 후속 질문은 답변에 따라 필요해지면 나타납니다.
@@ -91,18 +91,18 @@ Role: {{player}} is a {{class}} sworn to {{faction}}.
 
 작동하지 않는 경우: 페르소나가 만들어졌지만 선택되지 않았다면 **Your Persona**에서 고르세요. 답변을 저장하지 못했다면 채팅은 대신 각 카드 자체의 기본 텍스트를 사용합니다.
 
-온보딩 질문은 Roleplay 새 채팅 마법사에서 묻습니다. Quick Start, Conversation(대화) 설정, 캐릭터 카드에서 바로 채팅을 시작하는 경우에는 아직 묻지 않습니다. 그렇게 시작한 채팅은 각 질문의 첫 번째 선택지로 채워지므로, `{{relationshipToUser}}`는 태그로 보이지 않고 값으로 바뀝니다. 마법사에서 답하면 해당 채팅에서만 이 기본값이 대체됩니다.
+질문은 Roleplay와 Conversation의 새 채팅 마법사에서 묻습니다. Quick Start와 캐릭터 카드에서 바로 채팅을 시작하는 경우에는 아직 묻지 않습니다. 그렇게 시작한 채팅은 선택형 질문의 첫 번째 선택지로 채워지므로, `{{relationshipToUser}}`는 태그로 보이지 않고 값으로 바뀝니다. 자유 입력 질문은 태그 그대로 남습니다. 마법사에서 답하면 해당 채팅에서만 이 기본값이 대체됩니다.
 
 설정을 마친 뒤 **Chat Settings**(채팅 설정)에서 답할 수도 있습니다.
 
-- Roleplay 채팅의 **Persona**(페르소나) 선택 창에는 채팅에 있는 카드 중 페르소나 만들기를 제공하는 모든 카드의 **Create your persona**가 나열됩니다. 마법사를 건너뛰었거나 나중에 새 페르소나를 만들고 싶을 때 사용하세요. [채팅에서 페르소나 선택하기](choosing-your-persona.md)를 참고하세요.
-- **Characters**(캐릭터)에서 캐릭터 옆의 온보딩 표시를 누르면 그 카드의 캐릭터 질문만 따로 다시 열립니다. 채팅에 이미 저장된 답변이 채워진 상태로 열리므로, 하나만 바꿔 저장해도 나머지 답변은 그대로 유지됩니다. 저장하면 **Chat Variables**(채팅 변수)에서 삭제한 답변도 복원됩니다. 다른 카드의 답변은 건드리지 않습니다. 다만 두 카드가 공유하는 이름은 값이 하나이므로, 두 카드 모두 새 답변을 읽습니다.
+- Roleplay 또는 Conversation 채팅의 **Persona**(페르소나) 선택 창에는 채팅에 있는 카드 중 페르소나 만들기를 제공하는 모든 카드의 **Create your persona**가 나열됩니다. 마법사를 건너뛰었거나 나중에 새 페르소나를 만들고 싶을 때 사용하세요. [채팅에서 페르소나 선택하기](choosing-your-persona.md)를 참고하세요.
+- **Characters**(캐릭터)에서 캐릭터 옆의 Player Setup 표시를 누르면 그 카드의 캐릭터 질문만 따로 다시 열립니다. 채팅에 이미 저장된 답변이 채워진 상태로 열리므로, 하나만 바꿔 저장해도 나머지 답변은 그대로 유지됩니다. 저장하면 **Chat Variables**(채팅 변수)에서 삭제한 답변도 복원됩니다. 다른 카드의 답변은 건드리지 않습니다. 다만 두 카드가 공유하는 이름은 값이 하나이므로, 두 카드 모두 새 답변을 읽습니다.
 
-진행 중인 Roleplay 채팅에 캐릭터 질문이 있는 카드를 **Chat Settings**에서 추가하거나 채팅 위로 끌어다 놓으면, 먼저 그 질문을 묻습니다. 그런 다음 내 답변이 채워지고 표시된 인사말을 제안합니다.
+진행 중인 Roleplay 또는 Conversation 채팅에 캐릭터 질문이 있는 카드를 **Chat Settings**에서 추가하거나 채팅 위로 끌어다 놓으면, 먼저 그 질문을 묻습니다. Roleplay 채팅에서는 그런 다음 내 답변이 채워지고 표시된 인사말을 제안합니다. Conversation 채팅에는 인사말이 없으므로 질문만 묻고 끝납니다.
 
-## 온보딩이 있는 카드 공유하기
+## Player Setup이 있는 카드 공유하기
 
-온보딩은 카드와 함께 저장됩니다. **Marinara Native**와 **Compatible PNG Card** 내보내기는 온보딩을 유지하므로, 카드를 가져온 플레이어도 질문을 받습니다. **Compatible JSON**에서는 빠집니다. 질문이 100개를 넘는 카드를 가져오면 처음 100개만 남습니다. [캐릭터 카드 가져오기와 내보내기](import-export.md)를 참고하세요.
+Player Setup은 카드와 함께 저장됩니다. **Marinara Native**와 **Compatible PNG Card** 내보내기는 Player Setup을 유지하므로, 카드를 가져온 플레이어도 질문을 받습니다. **Compatible JSON**에서는 빠집니다. 질문이 100개를 넘는 카드를 가져오면 처음 100개만 남습니다. [캐릭터 카드 가져오기와 내보내기](import-export.md)를 참고하세요.
 
 ## 관련 가이드
 

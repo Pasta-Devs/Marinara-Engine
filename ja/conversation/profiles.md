@@ -29,6 +29,8 @@
 - 保存済みのキャラクターでは、杖のボタン(**Generate About Me from this card**)をクリックします。
 - ホーム画面で**Professor Mari**に頼みます。例: `Write Luna's About Me as a cryptic one-line bio.` 彼女は保存済みのプロフィールを読み、その人物の口調で紹介文を書いて保存します。変更は、通常の確認の流れで、そのまま残すか元に戻すかを選べます。
 
+[Player Setup](../characters/interactive-onboarding.md#character-questions)があるカードでは、**About Me**と**Convo Behavior**でキャラクターの質問の`{{name}}`を使えます。これにより、チャットごとにプレイヤー自身の回答が読まれます。
+
 うまくいかなかった場合: 保存していないカードでは、杖のボタンが表示されません。先にカードを保存してください。
 
 ## Convo Behaviorを設定する

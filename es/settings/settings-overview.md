@@ -61,6 +61,30 @@ El panel tiene seis pestañas. Cada pestaña tiene sus propias secciones.
 - **Storage Optimization**
 - **Danger Zone**
 
+<a id="float-a-panel-beside-your-work-computer"></a>
+
+### Hacer flotar un panel junto a tu trabajo (computadora)
+
+Settings, **Characters**, **Personas**, **Lorebooks** y **Presets** pueden flotar cada uno en su propia ventana. Todos funcionan igual; aquí Settings sirve de ejemplo.
+
+Settings se abre en la barra lateral. Para darle más espacio, haz clic en **Float Settings** (Hacer flotar la configuración) en su cabecera, el botón de imagen en imagen. El botón aparece cuando la ventana de la app mide al menos 1.024 píxeles de ancho y la app no está en su diseño para teléfono. La primera vez, Settings se acopla donde estaba la barra lateral; arrastra su cabecera para sacarlo como ventana.
+
+También puedes sacar Settings directamente de la barra lateral: tira con firmeza de su cabecera. Al principio se resiste, y luego se separa en una ventana bajo el puntero. Si lo sueltas antes de que se separe, vuelve a su sitio. ¿Lo separaste sin querer? Llévalo de vuelta al punto donde empezaste a tirar y suéltalo, o suéltalo en el borde de la barra lateral, y vuelve a la barra lateral.
+
+También puedes sacar un panel de su botón de la barra superior: pulsa el botón y arrastra con firmeza alejándote de él. Al principio el botón se estira tras el puntero, luego el panel crece desde él como una ventana bajo el puntero, estuviera donde estuviera, y puedes soltarlo en un borde para acoplarlo. Un gesto rápido tiene que llegar más lejos, para que pasar el puntero por la barra superior no saque un panel. Un clic en el botón sigue abriendo y cerrando el panel. ¿Cambiaste de opinión? Suelta la ventana de nuevo sobre su botón, enseguida o más tarde mientras siga abierta: un panel cerrado vuelve a cerrarse, y uno que venía de la barra lateral vuelve allí. Un panel que ya flotaba pasa a la barra lateral.
+
+- Arrastra su cabecera para moverlo. Arrastra un borde o una esquina para cambiar su tamaño. Una ventana flotante se mueve por encima de los paneles acoplados, igual que por encima de la barra lateral.
+- Mientras arrastras un panel, su propio botón de la barra superior se ilumina. Acerca el puntero a ese botón y brilla más y se agita (con el movimiento reducido activado, solo brilla más): suelta ahí y el panel vuelve a la barra lateral. Un panel que sacaste de ese botón vuelve, en cambio, como se describe arriba. Si empiezas a arrastrar justo al lado de ese botón, aléjate primero de él.
+- Suéltalo en el borde izquierdo o derecho de la pantalla para acoplarlo ahí: la app le hace sitio. Arrastra su borde interior para cambiar su ancho. Suéltalo en el borde superior para que ocupe la pantalla por debajo de la barra superior, hasta la barra lateral mientras esté abierta. Arrastra su borde por encima de la barra lateral si lo quieres más grande. Un contorno muestra dónde va a quedar. Los bordes son los bordes de la pantalla, también con paneles acoplados ahí. Si [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer) está acoplada en el mismo lado, ella conserva el borde y Settings se acopla junto a ella.
+- Una ventana ancha muestra las seis pestañas en una fila y las secciones en dos columnas. Las listas de Characters, Personas, Lorebooks y Presets muestran sus filas en dos columnas, y en tres en una ventana muy ancha.
+- Varios paneles pueden flotar a la vez. Haz clic en una ventana para traerla al frente. Los paneles acoplados quedan debajo de las ventanas flotantes. Prof. Mari es la excepción: acoplada, sigue estando por encima de ellas.
+- Cada borde de la pantalla admite un panel. Si sueltas un panel en un borde que ya ocupa otro, o abres uno que estaba acoplado ahí, el otro panel se desliza fuera del borde hacia su propia ventana. Prof. Mari conserva su borde: el panel se acopla junto a ella.
+- Las ventanas acopladas siempre dejan sitio para cada botón de la barra superior. Una ventana acoplada deja de ensancharse ahí, y un borde sin espacio se queda oscuro, así que la ventana se queda donde la soltaste. Si más tarde el espacio es demasiado pequeño para las ventanas acopladas incluso en su ancho mínimo (una ventana de la app más pequeña, o se abre la barra lateral), el último panel acoplado se desliza fuera hacia su propia ventana.
+- El icono de engranaje y todos los enlaces a Settings abren la ventana flotante, donde la dejaste. Los botones de la barra superior de los otros paneles hacen lo mismo. Pulsa <kbd>Esc</kbd> dentro de ella, o haz clic en **X**, para cerrarla. En un campo de texto que tiene texto, <kbd>Esc</kbd> actúa sobre el campo: haz clic en **X** o sal primero del campo.
+- Haz clic en **Dock Settings back into the sidebar** (Volver a acoplar Settings a la barra lateral), el mismo botón, para devolverlo a la barra lateral. **Reset Appearance** (Restablecer apariencia; en **Settings → Appearance**) hace esto con todos los paneles.
+- Flotar y acoplar conservan tu lugar: la búsqueda, las carpetas abiertas y la posición de desplazamiento quedan como estaban.
+- En una ventana de menos de 1.024 píxeles de ancho, o cuando la app usa su diseño para teléfono, los paneles se abren en la barra lateral. Vuelven a flotar cuando la ventana vuelve a medir al menos 1.024 píxeles de ancho y la app sale del diseño para teléfono.
+
 ## La pestaña General
 
 Cada sección de la pestaña **General** está en **Settings → General**.

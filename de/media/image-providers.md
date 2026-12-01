@@ -113,7 +113,7 @@ Der Dienst führt gehostete Stable-Diffusion-Modelle aus. Ein Modell ist Pflicht
 
 ### NovelAI
 
-NovelAI hat seinen Schwerpunkt auf Artwork im Anime-Stil. Bei V4-, V4.5- und V5-Modellen sendet Marinara für Storyboards, Illustrator-Szenen und Bilder von Professor Mari mit mehreren Figuren native Figuren-Prompts samt Positionen. Präzise Referenzbilder funktionieren auf V4.5- und V5-Modellen.
+NovelAI hat seinen Schwerpunkt auf Artwork im Anime-Stil. Bei V4-, V4.5- und V5-Modellen sendet Marinara für Storyboards, Illustrator-Szenen und Bilder von Professor Mari native Figuren-Prompts, einen für jeden sichtbaren Charakter, auch für einen einzelnen. Ein Prompt trägt nur dann eine Position, wenn die Szene ein klares Layout hat; sonst platziert NovelAI die Charaktere selbst. Präzise Referenzbilder funktionieren auf V4.5- und V5-Modellen.
 
 ### Venice.ai
 

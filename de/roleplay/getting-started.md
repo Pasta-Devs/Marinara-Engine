@@ -15,7 +15,7 @@ Der Chat öffnet sich mit **Chat Settings** (Chat-Einstellungen) und einem Einri
 
 1. **Name & Connection** (Name und Verbindung). Benenne die Rollenspielrunde (optional) und wähle die Verbindung, die antwortet.
 2. **Pick a Preset** (Preset wählen). Ein Preset legt den Aufbau des Prompts und die Werte für die Generierung fest. Für die meisten Chats passt das Standard-Preset.
-3. **Persona & Characters** (Persona und Charaktere). Wähle deine Persona und die Charaktere in der Szene. In diesem Schritt kann dir eine Schaltfläche namens **Create your persona** (deine Persona erstellen) anhand einiger Fragen eine Persona bauen. Siehe [Interaktives Onboarding](../characters/interactive-onboarding.md).
+3. **Persona & Characters** (Persona und Charaktere). Wähle deine Persona und die Charaktere in der Szene. In diesem Schritt kann dir eine Schaltfläche namens **Create your persona** (deine Persona erstellen) anhand einiger Fragen eine Persona bauen. Siehe [Player Setup](../characters/interactive-onboarding.md).
 4. **Attach Lorebooks** (Lorebooks anhängen). Ein Lorebook ist eine Sammlung von Weltwissen, die die KI liest, sobald die passenden Schlüsselwörter auftauchen. Optional.
 5. **Enable Agents** (Agenten aktivieren). Wähle, welche Agenten in diesem Chat laufen. Ändern kannst du das später unter **Chat Settings → Agents**.
 

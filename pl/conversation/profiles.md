@@ -29,6 +29,8 @@ Aby go wypełnić:
 - Przy zapisanej postaci kliknij przycisk różdżki (**Generate About Me from this card**).
 - Poproś asystentkę **Professor Mari** na ekranie głównym, na przykład `Write Luna's About Me as a cryptic one-line bio.` Professor Mari czyta zapisany profil, pisze biogram głosem tej postaci lub persony i go zapisuje. Jej zmianę możesz zachować albo cofnąć w zwykłym przeglądzie zmian.
 
+W karcie z funkcją [Player Setup](../characters/interactive-onboarding.md#character-questions) pola **About Me** i **Convo Behavior** mogą używać `{{name}}` pytania o postać, dzięki czemu każdy czat czyta własną odpowiedź gracza.
+
 Jeśli to nie zadziałało: na karcie, która nie jest jeszcze zapisana, brakuje przycisku różdżki. Najpierw zapisz kartę.
 
 ## Ustaw Convo Behavior

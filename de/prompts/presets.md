@@ -46,6 +46,10 @@ Das Panel hat vier Tabs: **Prompts**, **Regexes**, **Tools** (Werkzeuge) und **P
 
 Jede Zeile zeigt Name, Wrap-Format, Anzahl der Abschnitte und Autor. Das Abzeichen **DEFAULT** kennzeichnet den mit Stern markierten Standard. Ein Klick auf eine Zeile öffnet das Preset.
 
+### Das Presets-Panel schweben lassen (Computer)
+
+Klick in der Kopfzeile des Panels auf **Float Presets** (Presets schweben lassen), die Bild-in-Bild-Schaltfläche, oder zieh kräftig an der Kopfzeile, um das Panel in einem eigenen Fenster neben deiner Arbeit zu öffnen. Ist das Panel breit gezogen, zeigt die Liste jedes Tabs ihre Zeilen in zwei Spalten, in einem sehr breiten Fenster in drei. Verschieben, Andocken und Schließen funktionieren wie bei Settings: Siehe [Ein Panel neben deiner Arbeit schweben lassen](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## Die Tabs im Preset Editor
 
 | Tab | Was er enthält |

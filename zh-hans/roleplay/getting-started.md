@@ -15,7 +15,7 @@ Roleplay(角色扮演) 是用来讲故事的聊天模式。它会在消息背后
 
 1. **Name & Connection**(名称与连接)。给这段角色扮演起个名字（可选），并选择由哪个连接来回复。
 2. **Pick a Preset**(选择预设)。预设决定提示词的结构和生成参数。默认预设适合大多数聊天。
-3. **Persona & Characters**(用户角色与角色)。选择你的用户角色和场景里的角色。在这一步里，一个名为 **Create your persona**(创建你的用户角色) 的按钮可以通过几个问题替你创建用户角色。见[交互式引导](../characters/interactive-onboarding.md)。
+3. **Persona & Characters**(用户角色与角色)。选择你的用户角色和场景里的角色。在这一步里，一个名为 **Create your persona**(创建你的用户角色) 的按钮可以通过几个问题替你创建用户角色。见 [Player Setup](../characters/interactive-onboarding.md)。
 4. **Attach Lorebooks**(附加世界书)。世界书是一组世界设定，相关关键词出现时 AI 就会读到。可选。
 5. **Enable Agents**(启用智能体)。选择这个聊天里要运行哪些智能体。之后可以在 **Chat Settings → Agents**(聊天设置 → 智能体) 里修改。
 
