@@ -38,6 +38,7 @@ import { cleanTrackerCardColorConfig } from "../lib/tracker-card-colors";
 import { personaCacheKeys, syncCachedPersona } from "../lib/persona-cache";
 import {
   GREETING_IMAGE_BAKE_MAX_PER_REQUEST,
+  PROFESSOR_MARI_ID,
   type CharacterData,
   type CharacterCatalogPage,
   type CharacterCatalogTagCounts,
@@ -270,9 +271,10 @@ function catalogEntryToCharacterRow(entry: CharacterCatalogSummaryEntry) {
  * for a large library, seconds on a tablet), and these surfaces never read it. Never use it to read card text.
  */
 export function useCharacterListRows(options: { enabled?: boolean; includeBuiltIn?: boolean } = {}) {
-  const includeBuiltIn = options.includeBuiltIn === true;
+  // One download for both kinds of caller: the built-in Professor Mari is the only difference, so the list without
+  // her is the full list minus her. Opening a chat fetched the whole catalog twice, once each way (QC Dec 1 #24).
   return useQuery({
-    queryKey: [...characterKeys.list(), "catalog", "rows", includeBuiltIn] as const,
+    queryKey: [...characterKeys.list(), "catalog", "rows", true] as const,
     // Drains every catalog page: one page holds at most LIBRARY_PAGE_SIZE characters.
     queryFn: async ({ signal }) =>
       (
@@ -281,14 +283,19 @@ export function useCharacterListRows(options: { enabled?: boolean; includeBuiltI
             view: "summary",
             limit: String(LIBRARY_PAGE_SIZE),
             offset: String(offset),
+            includeBuiltIn: "true",
           });
-          if (includeBuiltIn) params.set("includeBuiltIn", "true");
           return api.get<CharacterCatalogSummaryPage>(`/characters/catalog?${params.toString()}`, { signal });
         })
       ).map(catalogEntryToCharacterRow),
+    select: options.includeBuiltIn === true ? undefined : withoutBuiltInCharacters,
     enabled: options.enabled ?? true,
     staleTime: 5 * 60_000,
   });
+}
+
+function withoutBuiltInCharacters<T extends { id: string }>(rows: T[]): T[] {
+  return rows.filter((row) => row.id !== PROFESSOR_MARI_ID);
 }
 
 /**
