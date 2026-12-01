@@ -6566,8 +6566,11 @@ input.ov-edhead__title:focus {
 }
 .ov-sched__who {
   margin: 0 0 0.5rem;
+  overflow: hidden;
   font-size: 1.0625rem;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 /* The editor as a page: the week on the left, Schedule AI and Tuning on the right. */
 @container ov-sched (min-width: 44rem) {
@@ -20233,6 +20236,8 @@ button.ov-conn-card__name:hover b {
     margin: 0 -1rem;
     padding: 0 1rem;
     overflow-x: auto;
+    /* Sideways only: overflow-x alone would let the strip scroll up and down by a pixel too. */
+    overflow-y: hidden;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
   }
