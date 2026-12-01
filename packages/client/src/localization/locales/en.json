@@ -12151,6 +12151,7 @@
   "ui.chat.characterscheduleeditormodal.scheduleExported": "Schedule exported.",
   "ui.chat.characterscheduleeditormodal.scheduleFileTooLarge": "Schedule files must be smaller than 1 MB.",
   "ui.chat.characterscheduleeditormodal.scheduleImportedAsDraft": "Schedule imported as an unsaved draft.",
+  "ui.chat.characterscheduleeditormodal.scheduleSaved": "Schedule saved.",
   "ui.chat.characterscheduleeditormodal.scheduleVersionNotSupported": "This schedule file was created by a newer version of Marinara Engine.",
   "ui.chat.characterscheduleeditormodal.selectedModel": "{{provider}} · {{model}}",
   "ui.chat.characterscheduleeditormodal.statusTimeActivity": "Status, time & activity",

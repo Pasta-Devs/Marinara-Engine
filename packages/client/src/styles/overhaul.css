@@ -13363,8 +13363,16 @@ input.ov-edhead__title:not(#ov-x) {
   justify-content: flex-start;
   gap: 0.5rem;
 }
+/* Deletes in a real danger red (the default palette's --destructive is the accent pink); Select more and Cancel are
+   neutral, so Cancel no longer reads as another delete (QC p2-12, p5-04). */
 :root[data-overhaul] [data-component="MessageDeleteActions"] > button[data-tone="destructive"] {
-  color: var(--destructive);
+  color: var(--ov-danger, #e5484d);
+}
+:root[data-overhaul] [data-component="MessageDeleteActions"] > button:not([data-tone="destructive"]) {
+  color: var(--foreground);
+}
+:root[data-overhaul][data-mari-cvd-safe] [data-component="MessageDeleteActions"] > button[data-tone="destructive"] {
+  color: var(--mari-cvd-bad);
 }
 :root[data-overhaul]
   .mari-chat-action-panel.mari-chat-style-surface
@@ -13386,7 +13394,7 @@ input.ov-edhead__title:not(#ov-x) {
   .mari-chat-action-panel.mari-chat-style-surface
   [data-component="MessageDeleteActions"]
   > button.mari-chat-style-control.mari-chrome-control[data-tone="destructive"] {
-  border-color: color-mix(in srgb, var(--destructive) 40%, var(--border));
+  border-color: color-mix(in srgb, var(--ov-danger, #e5484d) 45%, var(--border));
 }
 
 /* Keyboard focus in windows (Delete message?, confirms): one clear accent ring on every button, including
