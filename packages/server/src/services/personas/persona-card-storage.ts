@@ -29,6 +29,7 @@ export type PersonaStorageRow = {
   publicFace: string;
   imageAppearanceEnabled: string;
   imageAppearance: string;
+  imageNegativeTags: string;
   avatarPath: string | null;
   characterSheetImageId: string | null;
   useCharacterSheetAsReference: string;
@@ -68,6 +69,7 @@ const PERSONA_COLUMN_DEFAULTS = {
   publicFace: "",
   imageAppearanceEnabled: "false",
   imageAppearance: "",
+  imageNegativeTags: "",
   characterSheetImageId: null,
   useCharacterSheetAsReference: "false",
   avatarCrop: "",
@@ -207,6 +209,7 @@ export function personaRowFromStored(stored: StoredPersonaRow): PersonaStorageRo
     publicFace: encoded.publicFace ?? PERSONA_COLUMN_DEFAULTS.publicFace,
     imageAppearanceEnabled: encoded.imageAppearanceEnabled ?? PERSONA_COLUMN_DEFAULTS.imageAppearanceEnabled,
     imageAppearance: encoded.imageAppearance ?? PERSONA_COLUMN_DEFAULTS.imageAppearance,
+    imageNegativeTags: encoded.imageNegativeTags ?? PERSONA_COLUMN_DEFAULTS.imageNegativeTags,
     // The update encoder leaves these two out (the gallery route writes them), so they come from the card here.
     characterSheetImageId: persona.characterSheetImageId ?? PERSONA_COLUMN_DEFAULTS.characterSheetImageId,
     useCharacterSheetAsReference: persona.useCharacterSheetAsReference ? "true" : "false",

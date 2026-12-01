@@ -104,6 +104,8 @@ export const characterExtensionsSchema = z
     imageAppearanceEnabled: z.boolean().optional(),
     /** Marinara Engine: appearance text used for image prompts when the override is enabled. */
     imageAppearance: z.string().optional(),
+    /** Marinara Engine: negative image tags used while the image tags checkmark is on. */
+    imageNegativeTags: z.string().optional(),
     /** Marinara Engine: retain card revisions and advance the visible version on edits. */
     versioningEnabled: z.boolean().default(true),
     // Conversation-mode-only fields (optional — absent on non-convo cards).

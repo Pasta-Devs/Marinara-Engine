@@ -87,6 +87,7 @@ export const MARI_EDITOR_KINDS = {
       "backstory",
       "appearance",
       "imageAppearance",
+      "imageNegativeTags",
       "scenario",
       "publicFace",
       "mes_example",
@@ -96,6 +97,7 @@ export const MARI_EDITOR_KINDS = {
       phonetic_name: "phoneticName",
       creator_notes: "creatorNotes",
       image_appearance: "imageAppearance",
+      image_negative_tags: "imageNegativeTags",
       public_face: "publicFace",
     } as Record<string, string>,
     reviewOrder: [

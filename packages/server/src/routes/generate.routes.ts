@@ -539,8 +539,10 @@ import { persistGeneratedImageToEntityGalleries } from "../services/image/genera
 import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
 import {
   buildIllustratorImageAppearanceOverrides,
+  buildIllustratorImageNegativeTags,
   buildUncaptionedCharacterAppearanceBlock,
   IMAGE_APPEARANCE_OVERRIDES_MEMORY_KEY,
+  IMAGE_NEGATIVE_TAGS_MEMORY_KEY,
   personaEntityId,
   readCharacterPrompts,
   readIllustratorImageAppearanceOverride,
@@ -6955,6 +6957,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // leaving it unset when the override is cleared would let a stale
           // value survive on a reused memory object.
           agentContext.memory._personaImageAppearanceOverride = identity?.imageAppearanceOverride ?? "";
+          agentContext.memory._personaImageNegativeTags = identity?.imageNegativeTags ?? "";
         }
         if (userIdentityId) {
           agentContext.memory._userIdentityId = userIdentityId;
@@ -7055,6 +7058,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         if (imageAppearanceOverrides) {
           agentContext.memory[IMAGE_APPEARANCE_OVERRIDES_MEMORY_KEY] = imageAppearanceOverrides;
         }
+        // #10009: only the prompt writer reads these, beside the appearance reference.
+        const imageNegativeTags = buildIllustratorImageNegativeTags(charInfo, {
+          id: userIdentityId,
+          imageNegativeTags: identity?.imageNegativeTags || undefined,
+        });
+        if (imageNegativeTags) agentContext.memory[IMAGE_NEGATIVE_TAGS_MEMORY_KEY] = imageNegativeTags;
 
         const illustratorPromptAgent = resolvedAgents.find((agent) => agent.type === "illustrator");
         if (illustratorPromptAgent) {
@@ -7077,12 +7086,17 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               chatMode: requestChatMode,
               chatMetadata: chatMeta,
             });
+            const attachCardAppearance =
+              typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
+                ? chatMeta.illustratorIncludeCharacterAppearance
+                : illustratorPromptAgent.settings.includeCharacterAppearance === true;
+            if (!characterPromptInstruction && attachCardAppearance && imageNegativeTags) {
+              // #10009: without captions the server appends the appearance, but only the writer can place the
+              // negatives, so it gets them alone.
+              agentContext.memory._illustratorNegativeTagsReference = true;
+            }
             if (characterPromptInstruction) {
               agentContext.memory._illustratorCharacterPromptInstruction = characterPromptInstruction;
-              const attachCardAppearance =
-                typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
-                  ? chatMeta.illustratorIncludeCharacterAppearance
-                  : illustratorPromptAgent.settings.includeCharacterAppearance === true;
               if (attachCardAppearance) agentContext.memory._illustratorCaptionAppearanceReference = true;
             }
           } catch (error) {
@@ -14517,7 +14531,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     typeof agentContext.memory._illustratorCharacterPromptInstruction === "string"
                       ? agentContext.memory._illustratorCharacterPromptInstruction
                       : undefined,
-                    agentContext.memory._illustratorCaptionAppearanceReference === true,
+                    agentContext.memory._illustratorCaptionAppearanceReference === true ||
+                      agentContext.memory._illustratorNegativeTagsReference === true,
                   ),
                 });
                 result = {

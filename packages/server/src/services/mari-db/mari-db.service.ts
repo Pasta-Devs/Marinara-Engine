@@ -1848,6 +1848,7 @@ export function buildPersonaCreateRow(data: Row, id: string, timestamp: string):
         ? "true"
         : "false",
     imageAppearance: firstString(data, ["imageAppearance", "image_appearance"]) ?? "",
+    imageNegativeTags: firstString(data, ["imageNegativeTags", "image_negative_tags"]) ?? "",
     useCharacterSheetAsReference: "false",
     isActive: "false",
     nameColor: "",
@@ -4037,6 +4038,8 @@ export class MariDbService {
             "public_face",
             "imageAppearance",
             "image_appearance",
+            "imageNegativeTags",
+            "image_negative_tags",
             "imageAppearanceEnabled",
             "image_appearance_enabled",
             "comment",
@@ -4092,6 +4095,8 @@ export class MariDbService {
             "public_face",
             "imageAppearance",
             "image_appearance",
+            "imageNegativeTags",
+            "image_negative_tags",
             "imageAppearanceEnabled",
             "image_appearance_enabled",
             "comment",
@@ -4122,6 +4127,7 @@ export class MariDbService {
         assignClearableStringField(patch, data, ["appearance"], "appearance");
         assignClearableStringField(patch, data, ["publicFace", "public_face"], "publicFace");
         assignClearableStringField(patch, data, ["imageAppearance", "image_appearance"], "imageAppearance");
+        assignClearableStringField(patch, data, ["imageNegativeTags", "image_negative_tags"], "imageNegativeTags");
         if (data.imageAppearanceEnabled !== undefined || data.image_appearance_enabled !== undefined) {
           const flag = data.imageAppearanceEnabled ?? data.image_appearance_enabled;
           patch.imageAppearanceEnabled = flag === true || flag === "true" ? "true" : "false";
@@ -4150,7 +4156,7 @@ export class MariDbService {
         assignListField(patch, data, ["nameAliases", "name_aliases"], "nameAliases");
         if (Object.keys(patch).length <= 1) {
           throw new Error(
-            'persona.update needs a patch field such as name, summary, mes_example, description, personality, scenario, backstory, appearance, imageAppearance, imageAppearanceEnabled, tags, nameAliases, comment, creator, or creatorNotes (no known field arrived). Send them top-level or inside "patch" or "data"; unknown keys are dropped.',
+            'persona.update needs a patch field such as name, summary, mes_example, description, personality, scenario, backstory, appearance, imageAppearance, imageNegativeTags, imageAppearanceEnabled, tags, nameAliases, comment, creator, or creatorNotes (no known field arrived). Send them top-level or inside "patch" or "data"; unknown keys are dropped.',
           );
         }
         return this.executePersonaMutation(

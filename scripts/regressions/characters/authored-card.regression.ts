@@ -34,6 +34,7 @@ const persona: Persona = {
   appearance: "appearance ",
   imageAppearanceEnabled: true,
   imageAppearance: "image appearance  ",
+  imageNegativeTags: "bad hands  ",
   avatarPath: metadata.avatarPath,
   characterSheetImageId: "gallery-image-9",
   useCharacterSheetAsReference: true,

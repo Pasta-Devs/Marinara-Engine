@@ -1486,6 +1486,7 @@ export function CharacterEditor() {
             formData.extensions,
             (formData.extensions.appearance as string | undefined) || formData.description || formData.personality,
           )}
+          negativeTags={imageNegativeTagsGeneratorSeed(formData.extensions)}
           defaultAvatarUrl={avatarPreview}
           onClose={() => setAvatarGeneratorOpen(false)}
           onUseAvatar={handleGeneratedAvatar}
@@ -1977,6 +1978,8 @@ function CharacterCardTab({
           onToggle: (enabled) => updateExtension("imageAppearanceEnabled", enabled),
           value: String(formData.extensions.imageAppearance ?? ""),
           onChange: (value) => updateExtension("imageAppearance", value),
+          negative: String(formData.extensions.imageNegativeTags ?? ""),
+          onNegativeChange: (value) => updateExtension("imageNegativeTags", value),
         }}
         alternatives={alternatives}
         onAlternativesChange={(next) => updateExtension("cardFieldAlternatives", next)}
@@ -3050,6 +3053,11 @@ const VERSION_COMPARE_FIELDS: Array<{ key: string; label: string; labelKey?: str
   { key: "extensions.publicFace", label: "Public Face", labelKey: "chat.settings.inlineEditor.fields.publicFace" },
   { key: "extensions.imageAppearance", label: "Image Appearance Override" },
   { key: "extensions.imageAppearanceEnabled", label: "Use Image Appearance Override" },
+  {
+    key: "extensions.imageNegativeTags",
+    label: "Negative Image Tags",
+    labelKey: "ui.cards.appearanceImageTags.negativeTags",
+  },
   { key: "creator_notes", label: "Creator Notes" },
   { key: "system_prompt", label: "System Prompt" },
   { key: "post_history_instructions", label: "Post-History Instructions" },
@@ -3067,6 +3075,12 @@ function imageAppearanceGeneratorSeed(extensions: Record<string, unknown>, fallb
   const override = typeof extensions.imageAppearance === "string" ? extensions.imageAppearance.trim() : "";
   if (enabled && override) return override;
   return fallback ?? "";
+}
+
+/** The draft's negative tags for the avatar generator: only while the image tags checkmark is on. */
+function imageNegativeTagsGeneratorSeed(extensions: Record<string, unknown>): string {
+  if (extensions.imageAppearanceEnabled !== true) return "";
+  return typeof extensions.imageNegativeTags === "string" ? extensions.imageNegativeTags.trim() : "";
 }
 
 function getVersionFieldValue(data: CharacterData, key: string): string {

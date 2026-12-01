@@ -84,7 +84,8 @@ export interface CharacterTrackerTarget {
   /** Saves the drawn portraits. Must not depend on the route's abort signal, which may have fired by then. */
   saveInBackground: (presentCharacters: Array<Record<string, unknown>>) => Promise<unknown>;
   drawPortrait: (
-    character: { name: string; appearance?: unknown; outfit?: unknown; mood?: unknown },
+    /** `characterId`: a card-backed row's card, whose negative image tags the portrait reads (#10009). */
+    character: { name: string; appearance?: unknown; outfit?: unknown; mood?: unknown; characterId?: unknown },
     options: { connectionId: string; includeOutfit: boolean },
   ) => Promise<string>;
 }

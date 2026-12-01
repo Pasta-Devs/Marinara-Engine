@@ -29,3 +29,13 @@ export function readImageAppearanceOverride(
   }
   return normalizeAppearance(fallbackAppearance);
 }
+
+/**
+ * Resolve the negative image tags for a card. They count under the same checkmark as
+ * `imageAppearance`: returns the trimmed value only when it is enabled and non-empty.
+ */
+export function readImageNegativeTags(extensions: Record<string, unknown> | undefined | null): string | null {
+  if (extensions && extensions.imageAppearanceEnabled === true)
+    return normalizeAppearance(extensions.imageNegativeTags);
+  return null;
+}

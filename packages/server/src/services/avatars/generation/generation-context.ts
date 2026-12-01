@@ -21,6 +21,7 @@ import {
   mergeBuiltInAgentSettings,
   normalizeAgentPromptTemplateOptions,
   readImageAppearanceOverride,
+  readImageNegativeTags,
   supportsOpenAIImageCustomSize,
   type AvatarOwnerRef,
   type AvatarPromptTemplateId,
@@ -102,6 +103,8 @@ export function cardTextForPrompt(value: unknown, maxChars: number): string {
 export interface AvatarOwnerInfo {
   name: string;
   appearance: string;
+  /** The card's negative image tags ("" when none or its image appearance is off); they join the image negative. */
+  negativeTags: string;
 }
 
 function parseRecord(value: unknown): Record<string, unknown> {
@@ -119,7 +122,7 @@ function text(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-/** The owner's name and the appearance text image prompts use (its image override when that is on). */
+/** The owner's name, the appearance text and the negative tags image prompts use (the image override when it is on). */
 export async function readAvatarOwnerInfo(db: DB, owner: AvatarOwnerRef): Promise<AvatarOwnerInfo> {
   const storage = createCharactersStorage(db);
   if (owner.ownerType === "persona") {
@@ -132,6 +135,11 @@ export async function readAvatarOwnerInfo(db: DB, owner: AvatarOwnerRef): Promis
     return {
       name: cardTextForPrompt(persona.name, MAX_NAME_CHARS),
       appearance: cardTextForPrompt(appearance, MAX_APPEARANCE_CHARS),
+      negativeTags:
+        readImageNegativeTags({
+          imageAppearanceEnabled: persona.imageAppearanceEnabled === "true",
+          imageNegativeTags: persona.imageNegativeTags,
+        }) ?? "",
     };
   }
   const character = await storage.getById(owner.ownerId);
@@ -145,6 +153,7 @@ export async function readAvatarOwnerInfo(db: DB, owner: AvatarOwnerRef): Promis
   return {
     name: cardTextForPrompt(data.name, MAX_NAME_CHARS),
     appearance: cardTextForPrompt(appearance, MAX_APPEARANCE_CHARS),
+    negativeTags: readImageNegativeTags(extensions) ?? "",
   };
 }
 
