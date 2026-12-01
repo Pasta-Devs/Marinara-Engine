@@ -710,23 +710,46 @@ export async function importRoutes(app: FastifyInstance) {
 
     // Try to link the chat to a character by matching the JSONL header's character_name
     let characterId: string | null = null;
+    // A SillyTavern group chat names each reply's speaker: each name in the library speaks as that character,
+    // instead of every reply merging into one unnamed "Assistant".
+    let speakerMap: Record<string, string> | null = null;
     try {
-      const firstLine = text.split("\n")[0];
+      const lines = text.split("\n");
+      const firstLine = lines[0];
       if (firstLine) {
         const header = JSON.parse(firstLine);
         const headerName = normalizeTextForMatch(header.character_name);
-        if (headerName) {
+        const speakerNames = new Set<string>();
+        for (const line of lines.slice(1)) {
+          if (!line.trim()) continue;
+          try {
+            const message = JSON.parse(line);
+            if (message && message.is_user !== true && typeof message.name === "string" && message.name.trim()) {
+              speakerNames.add(message.name);
+            }
+          } catch {
+            // A broken line is the importer's to report.
+          }
+        }
+        const isGroup = speakerNames.size > 1;
+        if (headerName || isGroup) {
+          const idByName = new Map<string, string>();
           const allChars = await app.db.select().from(charactersTable);
           for (const ch of allChars) {
             try {
-              const charData = JSON.parse(ch.data);
-              if (normalizeTextForMatch(charData?.name) === headerName) {
-                characterId = ch.id;
-                break;
-              }
+              const name = normalizeTextForMatch(JSON.parse(ch.data)?.name);
+              if (name && !idByName.has(name)) idByName.set(name, ch.id);
             } catch {
               // skip
             }
+          }
+          characterId = (headerName && idByName.get(headerName)) || null;
+          if (isGroup) {
+            const matched = [...speakerNames].flatMap((name) => {
+              const id = idByName.get(normalizeTextForMatch(name));
+              return id ? [[name, id] as const] : [];
+            });
+            if (matched.length > 0) speakerMap = Object.fromEntries(matched);
           }
         }
       }
@@ -743,6 +766,7 @@ export async function importRoutes(app: FastifyInstance) {
     return importSTChat(text, app.db, {
       ...(chatName ? { chatName } : {}),
       ...(characterId ? { characterId } : {}),
+      ...(speakerMap ? { speakerMap } : {}),
       // The file's own mode wins; the picked one applies to a plain SillyTavern log.
       ...(mode ? { modeFallback: mode } : {}),
       ...(timestampOverrides ? { timestampOverrides } : {}),

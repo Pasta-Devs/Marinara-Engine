@@ -50,6 +50,21 @@ assert.equal(resolve({ maxTokens: 16000, maxContext: 500000 }).effectiveMaxConte
 assert.equal(resolve({ maxTokens: 16000 }, { maxTokens: 32000, maxContext: 250000 }).maxTokens, 32000);
 assert.equal(resolve({}, { maxContext: 250000 }).effectiveMaxContext, 250000);
 
+// A chat's own sampler beats a model whose defaults leave its Send switch off (switching the chat to such a model
+// used to drop it while the chat still showed the value), unless the chat itself switched it off.
+const strictModel = { temperature: 1, enabledParameters: { temperature: false, topK: false } };
+assert.equal(resolve(strictModel).enabledParameters?.temperature, false, "the model's own switch still applies");
+const chatValue = resolve(strictModel, { temperature: 0.7, topK: 40 });
+assert.equal(chatValue.temperature, 0.7);
+assert.equal(chatValue.enabledParameters?.temperature, true, "the chat's value is sent");
+assert.equal(chatValue.enabledParameters?.topK, true);
+assert.equal(chatValue.parameterSources["send:temperature"], "chat");
+assert.equal(
+  resolve(strictModel, { temperature: 0.7, enabledParameters: { temperature: false } }).enabledParameters?.temperature,
+  false,
+  "the chat's own Send switch still wins",
+);
+
 const dir = mkdtempSync(join(tmpdir(), "marinara-preset-limits-"));
 process.env.FILE_STORAGE_DIR = dir;
 const db = await createFileNativeDB();

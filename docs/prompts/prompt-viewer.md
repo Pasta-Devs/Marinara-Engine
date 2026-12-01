@@ -10,7 +10,7 @@ It began as kolache's AIO Prompt Viewer and Editor extension and is now part of 
 - **Phone or tablet:** tap the tab count in the top bar to open All Tabs, then the Prompt viewer button (🥞) beside **+**.
 - **Anywhere:** open Search and type `prompt viewer`.
 
-It opens in its own tab. Switching to another tab keeps your picks and any unsaved edit; closing the tab asks first if an edit is unsaved.
+It opens in its own tab. Opened while a chat is open, it starts from that chat: its preset, the lorebooks it reads (added in its settings, its characters' and persona's, and global ones), its characters and its persona, with constant lorebook entries ticked. The title bar names the chat. Your picks stay until you open the Prompt viewer from another chat. Switching to another tab keeps your picks and any unsaved edit; closing the tab asks first if an edit is unsaved.
 
 ## The three columns
 
@@ -26,7 +26,7 @@ On a phone, or a tablet held upright, the columns sit behind a **Sources / Promp
 
 The buttons at the top of the page open these inside the page; **Back** returns to the columns.
 
-- **Inspect** shows the prompt as it would be sent to the model. With a chat open, **Include history** asks the engine for the exact prompt (macros resolved, history trimmed to fit); **Omit history** shows the structure with a placeholder for the chat. Copy it as text or as the JSON messages list.
+- **Inspect** shows the prompt as it would be sent to the model. With a chat open, **Include history** asks the engine for the exact prompt (macros resolved, history trimmed to fit); **Omit history** shows the structure with a placeholder for the chat. Copy it as text or as the JSON messages list. Each message is labelled with its role, and a line above them splits the estimated tokens by role. The estimate is the same one the Prompt column and **Peek prompt** use; a reply's "tokens sent" is the provider's own count, so it can differ. For the split by part (character, lorebook entries, history) and the settings that were sent, open a reply's ⋯ menu > **Peek prompt**.
 - **Summaries** exports every chat summary in your library as Markdown or JSON, including disabled entries. No chat needs to be open.
 - **Settings** sets what Inspect does with history, how many turns a chat without a connection shows, which badges the Prompt column shows, and the Inspect colours.
 

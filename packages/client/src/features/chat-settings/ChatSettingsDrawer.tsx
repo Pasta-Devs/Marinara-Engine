@@ -1354,24 +1354,27 @@ export function ChatSettingsDrawer({
   };
 
   const currentPromptPresetHasVariables = (currentPromptPresetFull?.choiceBlocks?.length ?? 0) > 0;
-  const currentPromptPresetHasLorebookMarker = useMemo(() => {
-    const sections = currentPromptPresetFull?.sections ?? [];
-    return sections.some((section) => {
+  // The enabled marker sections' types (Chat History, World Info…), read once per preset.
+  const currentPromptPresetMarkerTypes = useMemo(() => {
+    const types = new Set<string>();
+    for (const section of currentPromptPresetFull?.sections ?? []) {
       const enabled = (section as { enabled?: boolean | string }).enabled;
       const isMarker = (section as { isMarker?: boolean | string }).isMarker;
-      if (enabled === false || enabled === "false") return false;
-      if (isMarker !== true && isMarker !== "true") return false;
+      if (enabled === false || enabled === "false") continue;
+      if (isMarker !== true && isMarker !== "true") continue;
       try {
         const config =
           typeof section.markerConfig === "string" ? JSON.parse(section.markerConfig) : section.markerConfig;
-        return (
-          config?.type === "lorebook" || config?.type === "world_info_before" || config?.type === "world_info_after"
-        );
+        if (typeof config?.type === "string") types.add(config.type);
       } catch {
-        return false;
+        // An unreadable marker counts as none.
       }
-    });
+    }
+    return types;
   }, [currentPromptPresetFull?.sections]);
+  const currentPromptPresetHasLorebookMarker = ["lorebook", "world_info_before", "world_info_after"].some((type) =>
+    currentPromptPresetMarkerTypes.has(type),
+  );
   const hasScopedOrGlobalLorebooks = useMemo(() => {
     return ((lorebooks ?? []) as Lorebook[]).some(
       (lorebook) =>
@@ -1406,6 +1409,14 @@ export function ChatSettingsDrawer({
     !isGame &&
     hasScopedOrGlobalLorebooks &&
     !currentPromptPresetHasLorebookMarker;
+  // A preset without Chat History sends none of the chat's messages (an imported SillyTavern preset can lack it).
+  const showChatHistoryMarkerWarning =
+    !!chat.promptPresetId &&
+    !isConversation &&
+    !isGame &&
+    !!currentPromptPresetFull?.sections &&
+    !currentPromptPresetMarkerTypes.has("chat_history") &&
+    !currentPromptPresetMarkerTypes.has("recent_history");
 
   const setChatSettingsSectionExpanded = useUIStore((state) => state.setChatSettingsSectionExpanded);
   const setPreset = useCallback(
@@ -3330,6 +3341,7 @@ export function ChatSettingsDrawer({
                     ) : null
                   }
                   showLorebookMarkerWarning={showLorebookMarkerWarning}
+                  showChatHistoryMarkerWarning={showChatHistoryMarkerWarning}
                   onPromptPresetChange={setPreset}
                 />
               </div>

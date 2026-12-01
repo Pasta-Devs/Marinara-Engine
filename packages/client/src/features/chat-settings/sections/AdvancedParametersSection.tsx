@@ -64,6 +64,15 @@ const EDITABLE_PARAMETER_KEYS: Array<keyof EditableGenerationParameters> = [
   "enabledParameters",
 ];
 
+const CHAT_VALUE_SEND_KEYS = [
+  "temperature",
+  "maxTokens",
+  "topP",
+  "topK",
+  "frequencyPenalty",
+  "presencePenalty",
+] as const;
+
 type AdvancedConnection = ConnectionProviderLike & Record<string, unknown>;
 
 interface AdvancedParametersSectionProps {
@@ -208,7 +217,19 @@ export function AdvancedParametersSection({
     preview.data?.inheritedParameters ?? generationConn?.defaultParameters,
   );
   const params = (metadata.chatParameters as Record<string, unknown>) ?? {};
-  const effectiveParams = getEditableGenerationParameters(defaults, params);
+  const storedParams = getEditableGenerationParameters(defaults, params);
+  // A number set in this chat is sent unless the chat switched it off, whatever the model's own switch says
+  // (chatValueSendSwitches on the server), so its switch reads on and a model switch cannot drop it.
+  const chatSend = (params.enabledParameters ?? {}) as Record<string, unknown>;
+  const impliedSend = Object.fromEntries(
+    CHAT_VALUE_SEND_KEYS.filter((key) => typeof params[key] === "number" && typeof chatSend[key] !== "boolean").map(
+      (key) => [key, true],
+    ),
+  );
+  const effectiveParams: EditableGenerationParameters = {
+    ...storedParams,
+    enabledParameters: { ...storedParams.enabledParameters, ...impliedSend },
+  };
   const excludeReasoningEnabled = excludePastReasoning !== false;
   const captioningEnabled =
     typeof imageCaptioningEnabled === "boolean"
