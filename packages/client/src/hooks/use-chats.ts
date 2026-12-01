@@ -33,6 +33,8 @@ import {
   removeMessagesFromPages,
   shouldRefetchMessagesOnReconnect,
   type ConfirmedDelete,
+  newestCachedMessage,
+  newestMessageSignature,
 } from "../lib/message-page-cache";
 import { normalizeHydratedMessage } from "../lib/message-hydration";
 import { notifyTTSUserMessageReady } from "../lib/tts-autoplay";
@@ -596,6 +598,7 @@ export function useChatMessages(chatId: string | null, pageSize: number = 0, ena
     // the post-generation refresh, and explicit invalidations.
     refetchOnReconnect: (query) => shouldRefetchMessagesOnReconnect(query.state.data?.pages.length ?? 0),
   });
+  useRemoteTurnSync(chatId, !!chatId && enabled);
   useEffect(() => {
     const previous = previousWindow.current;
     if (!chatId || previous.chatId !== chatId) {
@@ -610,6 +613,74 @@ export function useChatMessages(chatId: string | null, pageSize: number = 0, ena
     void queryClient.resetQueries({ queryKey: chatKeys.messages(chatId), exact: true });
   }, [chatId, enabled, pageSize, queryClient]);
   return query;
+}
+
+/** How often an open, visible chat checks for turns written on another device or window. */
+export const REMOTE_TURN_SYNC_INTERVAL_MS = 15_000;
+
+/**
+ * Turns played on another device or in another window come into an open chat without acting in it (QC panel 3
+ * #10). While the chat is on screen it asks for its newest saved line when the app comes back to the front and
+ * every few seconds, and reloads the transcript only when that line differs from the one shown. It stays quiet
+ * while this window is generating or saving, so it never pulls the rug from under a local stream or edit.
+ */
+function useRemoteTurnSync(chatId: string | null, enabled: boolean) {
+  const queryClient = useQueryClient();
+  const lastReloadedSignature = useRef<string | null>(null);
+  useEffect(() => {
+    lastReloadedSignature.current = null;
+    if (!chatId || !enabled || typeof document === "undefined") return;
+    let cancelled = false;
+    let checking = false;
+    const check = async () => {
+      if (cancelled || checking || document.visibilityState !== "visible") return;
+      if (hasLocalGeneration(useChatStore.getState(), chatId)) return;
+      if (useAgentStore.getState().processingChatIds.includes(chatId)) return;
+      if (queryClient.isMutating() > 0 || queryClient.isFetching({ queryKey: chatKeys.messages(chatId) }) > 0) return;
+      const cached = queryClient.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId));
+      if (!cached) return;
+      checking = true;
+      try {
+        const [latest] = await api.get<Message[]>(`/chats/${chatId}/messages?limit=1`);
+        if (cancelled) return;
+        const serverSignature = newestMessageSignature(latest ? preserveRecentMessageContentEdit(chatId, latest) : null);
+        const shownSignature = newestMessageSignature(
+          newestCachedMessage(queryClient.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId))),
+        );
+        if (serverSignature === shownSignature || serverSignature === lastReloadedSignature.current) return;
+        // A local stream or save may have started while the check was out; the next check picks it up then.
+        if (hasLocalGeneration(useChatStore.getState(), chatId) || queryClient.isMutating() > 0) return;
+        lastReloadedSignature.current = serverSignature;
+        for (const queryKey of [
+          chatKeys.messages(chatId),
+          chatKeys.messageCount(chatId),
+          chatKeys.messagePeek(chatId),
+          chatKeys.detail(chatId),
+          chatKeys.list(),
+        ]) {
+          void queryClient.invalidateQueries({ queryKey });
+        }
+      } catch {
+        // Offline or the server is restarting: the next check tries again.
+      } finally {
+        checking = false;
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void check();
+    };
+    const timer = window.setInterval(() => void check(), REMOTE_TURN_SYNC_INTERVAL_MS);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    window.addEventListener("pageshow", onVisible);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+      window.removeEventListener("pageshow", onVisible);
+    };
+  }, [chatId, enabled, queryClient]);
 }
 
 /**

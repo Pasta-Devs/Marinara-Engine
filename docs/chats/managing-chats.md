@@ -118,7 +118,8 @@ To keep the app fast, the Chats list doesn't reload itself all the time:
 - It updates at once when you make, change or delete a chat on this device.
 - Changes from another device (a chat you started on your phone, say) show up when you come back to the app from another app or browser tab: the list refreshes once at that moment, and so do the open chat (its messages and settings, such as its background) and your settings and theme.
 - Switching to a chat's tab checks that chat's settings again, so a background changed elsewhere shows.
-- The server can't push changes to your device. If two devices are open side by side, switch away from the app and back to see the other one's changes.
+- A chat that is open on screen checks every 15 seconds, and whenever you come back to it, whether another device added a turn, a swipe or an edit to its newest message. If so, the new turns appear on their own, and the Chats list refreshes too. It waits while this device is writing a reply or saving a change.
+- The server can't push other changes to your device. If two devices are open side by side, switch away from the app and back to see the other one's changes to settings, older messages or other chats.
 
 ## Selecting multiple chats
 
