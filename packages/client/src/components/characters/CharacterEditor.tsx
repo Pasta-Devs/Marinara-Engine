@@ -1038,12 +1038,13 @@ export function CharacterEditor() {
       ),
     });
     // The card update refuses to run over unsaved edits, so with edits pending it isn't offered at all.
+    const hasEdits = dirtyRef.current;
     const choice = await showChoiceDialog({
       title: localizeUi("editor.avatar.cardChoice.title"),
-      message: dirty ? `${message} ${localizeUi("editor.avatar.cardChoice.saveFirst")}` : message,
+      message: hasEdits ? `${message} ${localizeUi("editor.avatar.cardChoice.saveFirst")}` : message,
       choices: [
         { key: "image", label: localizeUi("editor.avatar.cardChoice.imageOnly") },
-        ...(dirty ? [] : [{ key: "card", label: localizeUi("editor.avatar.cardChoice.updateCard") }]),
+        ...(hasEdits ? [] : [{ key: "card", label: localizeUi("editor.avatar.cardChoice.updateCard") }]),
       ],
     });
     return choice === "image" || choice === "card" ? choice : null;
@@ -1062,7 +1063,8 @@ export function CharacterEditor() {
       return;
     }
     const choice = await askAboutEmbeddedCard(file);
-    if (choice === null) return;
+    // Another character may be open by now; this file was meant for the one it was picked in.
+    if (choice === null || useUIStore.getState().characterDetailId !== characterId) return;
     if (choice === "card") {
       cardUpdate.updateFromFile(file);
       return;
