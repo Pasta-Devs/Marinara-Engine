@@ -218,6 +218,7 @@ export function PanelFloatHost<L extends string>({
         ui.setPanelFloatPlace(id, origin, null);
         ui.setPanelPresentation(id, "float");
       },
+      onReattach: () => useUIStore.getState().setPanelPresentation(id, "sidebar"),
     },
     zoneTarget: {
       preview: (zone, { tornOff }) =>

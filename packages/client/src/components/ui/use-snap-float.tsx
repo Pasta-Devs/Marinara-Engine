@@ -145,7 +145,13 @@ export interface SnapFloatOptions {
    * A panel the window can be pulled out of while it is not floating (Prof. Mari's editor companion). The pull
    * resists until it tears; `onTear` then makes it float at `origin`, under the pointer.
    */
-  tearOff?: { enabled: boolean; panelRef: RefObject<HTMLElement | null>; onTear: (origin: FloatRect) => void };
+  tearOff?: {
+    enabled: boolean;
+    panelRef: RefObject<HTMLElement | null>;
+    onTear: (origin: FloatRect) => void;
+    /** Torn off and let go near where it tore from, in the same press (#10024): it goes home instead. */
+    onReattach?: () => void;
+  };
   /**
    * A zone that means something else here (the left edge beside an editor is Mari's companion place): `preview`
    * returns the outline to draw instead, or null for the zone's own; `drop` returns true when it handled the drop.
@@ -384,8 +390,9 @@ export function useSnapFloat({
     };
     const end = (up: Event) => {
       if (up instanceof globalThis.PointerEvent && up.pointerId !== pointerId) return;
-      // Moves are coalesced per frame, so the release point can be past the last move: take it into account.
-      const final = up.type === "pointerup" && last ? (onMove(up as globalThis.PointerEvent) ?? last) : null;
+      // Moves are coalesced per frame, so the release point can be past the last move: take it into account, also
+      // when nothing was drawn yet (a quick pull past the tear-off distance tears on the release, #10024).
+      const final = up.type === "pointerup" ? (onMove(up as globalThis.PointerEvent) ?? last) : null;
       stop();
       if (final) onEnd(final);
       else onCancel?.();
@@ -459,27 +466,13 @@ export function useSnapFloat({
     const endPull = () => {
       if (panel) delete panel.dataset.snapFloatPulling;
     };
-    if (tearing) {
-      springs.get(panel)?.cancel();
-      // Let go before it tore, it springs back; once, whichever of the three ends this pointer's press (another
-      // finger or pen lifting off the header does not).
-      const ends = new AbortController();
-      const pointerId = event.pointerId;
-      const settle = (end: Event) => {
-        if (end instanceof globalThis.PointerEvent && end.pointerId !== pointerId) return;
-        ends.abort();
-        if (torn || !panel) {
-          releaseGive();
-          endPull();
-          return;
-        }
-        const spring = springBack(panel, give);
-        if (spring) spring.finished.then(endPull, endPull);
-        else endPull();
-      };
-      for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
-        event.currentTarget.addEventListener(type, settle, { signal: ends.signal });
-    }
+    if (tearing) springs.get(panel)?.cancel();
+    // Where the pointer was last, from the press: the release decides tear, reattach or spring back from it.
+    let pulled = { x: 0, y: 0 };
+    const giveAt = (dx: number, dy: number) => {
+      const k = giveR / (Math.hypot(dx, dy) + giveR);
+      return { x: dx * k, y: dy * k };
+    };
     let target: SnapZone | null = null;
     let moved = false;
     // The top zone arms once the pointer has been below its band (snapZoneAt).
@@ -489,13 +482,13 @@ export function useSnapFloat({
       (move) => {
         const dx = move.clientX - startX;
         const dy = move.clientY - startY;
+        pulled = { x: dx, y: dy };
         if (!torn) {
           // A rubber band first: the panel gives, less the further it goes; past the pull it tears off and floats
           // under the pointer with a little pop.
           const pull = Math.hypot(dx, dy);
           if (pull < tearPx) {
-            const k = giveR / (pull + giveR);
-            give = { x: dx * k, y: dy * k };
+            give = giveAt(dx, dy);
             if (panel) {
               panel.dataset.snapFloatPulling = "";
               panel.style.setProperty("translate", `${give.x}px ${give.y}px`);
@@ -531,12 +524,30 @@ export function useSnapFloat({
                   target,
                   view,
                   floatDockWidth(at.dockWidth, view, remPx, limits, takenAtStart),
-                  outsideDockWidth(useUIStore.getState().floatDocks, dockId, target),
+                  readDockContext(dockId, target).outside,
                 )));
         writeFloatZonePreview(previewRef.current, zoneRect, target !== null);
         return next;
       },
       (last) => {
+        // Torn off by mistake: let go back near where it tore from, in the same press, and it goes home, springing
+        // from where it was let go as if it had never torn.
+        if (tearing && tearOff?.onReattach && Math.hypot(pulled.x, pulled.y) < tearPx) {
+          tearOff.onReattach();
+          const from = giveAt(pulled.x, pulled.y);
+          // Its place shows again on the next frames, after the store change that sent it home.
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              if (!panel?.isConnected) return;
+              const spring = springBack(panel, from);
+              if (spring) {
+                panel.dataset.snapFloatPulling = "";
+                spring.finished.then(endPull, endPull);
+              }
+            }),
+          );
+          return;
+        }
         if (target && zoneTarget?.drop(target, { tornOff: tearing })) return;
         // Dropped in a zone, it keeps the free place it was dragged from for when it leaves it again.
         const free = tearing ? origin : at.zone ? (at.rect ?? origin) : start;
@@ -575,6 +586,27 @@ export function useSnapFloat({
         }
       },
     );
+    if (tearing) {
+      // Let go before it tore, it springs back; once, whichever of the three ends this pointer's press (another
+      // finger or pen lifting off the header does not). Registered after the gesture's own listeners, so the release
+      // is decided first: a quick pull that tears on the release settles torn, not sprung back (#10024).
+      const ends = new AbortController();
+      const pointerId = event.pointerId;
+      const settle = (end: Event) => {
+        if (end instanceof globalThis.PointerEvent && end.pointerId !== pointerId) return;
+        ends.abort();
+        if (torn || !panel) {
+          releaseGive();
+          endPull();
+          return;
+        }
+        const spring = springBack(panel, give);
+        if (spring) spring.finished.then(endPull, endPull);
+        else endPull();
+      };
+      for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+        event.currentTarget.addEventListener(type, settle, { signal: ends.signal });
+    }
   };
 
   const onResizePointerDown = (edge: ResizeEdge) => (event: PointerEvent<HTMLElement>) => {
