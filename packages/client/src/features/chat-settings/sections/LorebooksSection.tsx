@@ -11,6 +11,7 @@ import {
   type ActiveLorebookView,
 } from "../../../lib/chat-lorebooks";
 import { HelpTooltip } from "../../../components/ui/HelpTooltip";
+import { SETTINGS_BUTTON_CLASS } from "../../../components/panels/settings/SettingControls";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import { LibraryArt, LorebookPickerWindow } from "../../../components/ui/LibraryPickers";
 
@@ -244,7 +245,7 @@ export function LorebooksSection({
         aria-haspopup="dialog"
         aria-expanded={pickerOpen}
         onClick={() => setPickerOpen((open) => !open)}
-        className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--border)] px-3 py-2 text-xs text-[var(--muted-foreground)] transition-colors hover:border-[var(--primary)]/40 hover:text-[var(--primary)]"
+        className={`${SETTINGS_BUTTON_CLASS} mt-2`}
       >
         <Plus size="0.75rem" /> {localizeUi("ui.chatSettings.lorebookssection.addLorebook")}
       </button>

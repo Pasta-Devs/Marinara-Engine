@@ -10,6 +10,7 @@ import { chatKeys, useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { useUIStore } from "../../../stores/ui.store";
 import { useChatStore } from "../../../stores/chat.store";
 import { cn } from "../../../lib/utils";
+import { SETTINGS_BUTTON_CLASS } from "../../../components/panels/settings/SettingControls";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { trackChatMetadataSave } from "../../../lib/chat-metadata-save-barrier";
 import {
@@ -245,14 +246,14 @@ export function ChatVariablesSection({ sectionId, order, chatId, variables }: Ch
         <button
           type="button"
           onClick={() => setRows((current) => [...current, newDraftRow()])}
-          className="ov-hit-y flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--border)] px-3 py-2 text-xs text-[var(--muted-foreground)] transition-colors hover:border-[var(--primary)]/40 hover:text-[var(--primary)]"
+          className={cn(SETTINGS_BUTTON_CLASS, "ov-hit-y self-start")}
         >
           <Plus size="0.75rem" /> {localizeUi("ui.chatSettings.chatvariablessection.addVariable")}
         </button>
         <button
           type="button"
           onClick={() => useUIStore.getState().openModal("chat-variables-editor", { chatId })}
-          className="inline-flex min-h-7 items-center gap-1 rounded-md px-2 py-1 text-[0.625rem] font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--ring)]"
+          className={cn(SETTINGS_BUTTON_CLASS, "self-start")}
         >
           <Braces size="0.6875rem" />
           {localizeUi("ui.chatSettings.chatvariablessection.openStateEditor")}

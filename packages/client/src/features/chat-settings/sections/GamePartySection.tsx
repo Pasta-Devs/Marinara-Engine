@@ -9,7 +9,7 @@ import {
 import { useUpdateChat } from "../../../hooks/use-chats";
 import { useTranslation as useUiTranslation, useTranslation } from "react-i18next";
 import { useRef, Fragment } from "react";
-import { Shield, Pencil, X, Plus, Trash2, RefreshCw } from "lucide-react";
+import { Shield, Pencil, X, Plus, RefreshCw } from "lucide-react";
 import { PersonaHistoryReassignDropdown } from "./PersonaHistoryReassignDropdown";
 import { CharacterSelect } from "../../../components/characters/CharacterSelect";
 import { useUIStore } from "../../../stores/ui.store";
@@ -263,7 +263,7 @@ export function GamePartySection({
                       data-chat-settings-remove-resource="character"
                       title={localizeUi("ui.chat.chatsettingsdrawer.removeFromParty")}
                     >
-                      <Trash2 size="0.6875rem" />
+                      <X size="0.75rem" />
                     </button>
                   </div>
                   {renderInlineCardEditor("character", c.id, name)}

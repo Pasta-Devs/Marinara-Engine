@@ -2,7 +2,7 @@ import { type Chat, type ChatMode, type GroupChatMode } from "@marinara-engine/s
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { useId } from "react";
-import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
+import { SETTINGS_BUTTON_CLASS, SettingsSwitch } from "../../../components/panels/settings/SettingControls";
 import { cn } from "../../../lib/utils";
 import { AdvancedMemorySettings } from "../../../components/chat/AdvancedMemorySettings";
 import { Brain } from "lucide-react";
@@ -104,7 +104,7 @@ export function MemoryRecallSection({
               advancedMemoryEnabled ? (current === "advanced" ? null : "advanced") : "standard",
             )
           }
-          className="ov-hit-y mari-chrome-control relative flex min-h-9 w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium disabled:opacity-50"
+          className={cn(SETTINGS_BUTTON_CLASS, "ov-hit-y relative disabled:opacity-50")}
           aria-expanded={advancedMemoryEnabled ? memoryView === "advanced" : undefined}
           aria-describedby={advancedMemoryEnabled && advancedMemoryNeedsReview ? advancedMemoryAttentionId : undefined}
         >

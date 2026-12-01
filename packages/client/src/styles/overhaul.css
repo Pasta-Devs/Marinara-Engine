@@ -7071,6 +7071,16 @@ input.ov-edhead__title:focus {
   padding: 0 0.5rem !important;
   font-size: 0.6875rem !important;
 }
+/* One secondary button look in the drawer, as in Settings: full text colour, the accent kept for a section's one
+   primary action (Agent Organizer with no agents yet). "Access memories for this chat" read as a pink link beside
+   white "Add character" (QC panel 3, p9-07). */
+.ov-cs.ov-cs
+  .mari-drawer__body
+  .mari-chrome-control:not(.mari-chrome-control--primary):not(.mari-chrome-control--selected):not(
+    .mari-chrome-control--danger
+  ):not([role="switch"]):not([aria-pressed="true"]) {
+  color: var(--ov-text);
+}
 .ov-cs.ov-cs .mari-drawer__body .grid:has(> button.mari-editor-action) {
   display: flex !important;
   gap: 0.25rem !important;
@@ -13714,10 +13724,12 @@ input.ov-edhead__title:not(#ov-x) {
 }
 
 /* Settings action buttons ("Open", "Manage"...) read as buttons: full text colour, not the dimmed pink link tint
-   that measured 2.85:1 (panel 2). */
+   that measured 2.85:1 (panel 2). Primary actions too: Settings > Data showed pink "Download backup" and "Check
+   avatar storage" beside white "Import Character" in the same sections, so the colour said nothing (QC panel 3,
+   p9-07). Delete buttons keep their red, which this rule used to paint over. */
 :root[data-overhaul="on"]
   [data-ov-settings-sections]
-  .mari-chrome-control:not(.mari-chrome-control--primary):not(.mari-chrome-control--selected):not([role="switch"]) {
+  .mari-chrome-control:not(.mari-chrome-control--selected):not(.mari-chrome-control--danger):not([role="switch"]) {
   color: var(--ov-text);
 }
 
