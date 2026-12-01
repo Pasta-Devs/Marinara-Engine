@@ -6114,6 +6114,8 @@ function GameSurfaceComponent({
       getScopedAssetMap(),
     );
     if (assetMatches) await assetMatches;
+    // A chat switch or unmount during the waits above makes this result another chat's: never apply it there.
+    if (!gameSurfaceMountedRef.current || activeChatIdRef.current !== activeChatId) return;
     setSceneAnalysisFailed(false);
     // NOTE: Game state transitions are owned exclusively by the GM model via [state: ...] tags.
     // The scene model no longer emits stateChange to avoid conflicting state flips.

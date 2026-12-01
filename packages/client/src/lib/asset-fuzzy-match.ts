@@ -33,6 +33,8 @@ const MAX_KEPT_MATCHES = 500;
 const MEANING_MATCH_TIMEOUT_MS = 8_000;
 let meaningMatchEnabled: boolean | null = null;
 let meaningMatchSetting: Promise<void> | null = null;
+// Advanced on every clear, so an ask still on its way when the setting changes or the library is rescanned is dropped.
+let matchGeneration = 0;
 
 const matchKey = (category: AssetTagCategory, tag: string) => `${category}\0${tag.trim()}`;
 
@@ -45,6 +47,7 @@ export function setAssetMeaningMatchEnabled(enabled: boolean): void {
 
 /** Forget matches by meaning, after the library changed. */
 export function clearAssetMeaningMatches(): void {
+  matchGeneration++;
   meaningMatches.clear();
   askAgainAt.clear();
 }
@@ -64,6 +67,7 @@ function loadMeaningMatchSetting(): Promise<void> {
 async function askServer(batch: readonly AssetMatchRequest[]): Promise<void> {
   if (meaningMatchEnabled === null) await loadMeaningMatchSetting();
   if (!meaningMatchEnabled) return;
+  const generation = matchGeneration;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), MEANING_MATCH_TIMEOUT_MS);
   let matches: unknown[] | null = null;
@@ -80,7 +84,11 @@ async function askServer(batch: readonly AssetMatchRequest[]): Promise<void> {
   } finally {
     clearTimeout(timer);
   }
-  if (meaningMatches.size + askAgainAt.size + batch.length > MAX_KEPT_MATCHES) clearAssetMeaningMatches();
+  if (generation !== matchGeneration) return;
+  if (meaningMatches.size + askAgainAt.size + batch.length > MAX_KEPT_MATCHES) {
+    meaningMatches.clear();
+    askAgainAt.clear();
+  }
   batch.forEach((request, index) => {
     const key = matchKey(request.category, request.tag);
     // Only an answer is kept. A failed or timed-out ask uses keywords and is asked again after a minute, so turns are

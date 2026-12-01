@@ -142,8 +142,9 @@ export function assetTagNeedsMatch(
 }
 
 /**
- * The library tag a request names, or null: the exact tag, else the first of `ranked` (tags matched by meaning, best
- * first) that this manifest holds, else the best keyword overlap. Ties between keyword matches are broken at random.
+ * The library tag a request names, or null: the exact tag in this category, else the first of `ranked` (tags matched
+ * by meaning, best first) that this manifest holds, else the best keyword overlap. Ties between keyword matches are
+ * broken at random.
  */
 export function matchAssetTag(
   tag: string,
@@ -152,17 +153,18 @@ export function matchAssetTag(
   ranked?: readonly string[],
 ): string | null {
   if (!manifest) return null;
-  if (manifest[tag]) return tag;
+  // An exact tag counts only in its own category: a sound cue that names a background is not a sound.
+  if (tag.startsWith(`${category}:`) && manifest[tag]) return tag;
   if (!assetTagNeedsMatch(tag, category, manifest)) return null;
   const byMeaning = ranked?.find((candidate) => candidate.startsWith(`${category}:`) && manifest[candidate]);
   return byMeaning ?? bestKeywordMatch(tag, manifest, category);
 }
 
 /**
- * Resolve a potentially descriptive asset tag to a real manifest tag. An exact tag is returned as is. Otherwise the
- * request is matched against the category (see matchAssetTag). A background with no match falls through to the
- * generated-background slug, which background generation fills; any other category returns the request unchanged
- * (it fails to play, without an error).
+ * Resolve a potentially descriptive asset tag to a real manifest tag. An exact tag is returned as is, and a background
+ * off-switch ("none" or "black") in lower case. Otherwise the request is matched against the category (see
+ * matchAssetTag). A background with no match falls through to the generated-background slug, which background
+ * generation fills; any other category returns the request unchanged (it fails to play, without an error).
  */
 export function resolveAssetTag(
   tag: string,
@@ -170,6 +172,8 @@ export function resolveAssetTag(
   manifest: AssetTagManifest | null,
   ranked?: readonly string[],
 ): string {
+  // The off-switches clear the background; GameSurface compares them exactly, so they are returned in lower case.
+  if (category === "backgrounds" && /^\s*(none|black)\s*$/i.test(tag)) return tag.trim().toLowerCase();
   if (!manifest) return tag;
   if (manifest[tag]) return tag;
   // Generated background tags are already canonical even before the asset exists in the manifest.

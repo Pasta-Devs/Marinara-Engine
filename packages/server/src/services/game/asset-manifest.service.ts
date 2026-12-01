@@ -66,7 +66,11 @@ export function readGameAssetMeta(): Record<string, GameAssetMeta> {
     // empty (a FIFO would block the server), and writeGameAssetMeta refuses a link.
     const path = gameAssetEntry(META_PATH);
     if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return {};
-    return JSON.parse(readFileSync(path, "utf-8"));
+    const parsed: unknown = JSON.parse(readFileSync(path, "utf-8"));
+    // A root that is not an object (null, an array, a number) reads as empty, as malformed JSON does.
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, GameAssetMeta>)
+      : {};
   } catch {
     return {};
   }

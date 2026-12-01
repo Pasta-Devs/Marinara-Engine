@@ -107,7 +107,7 @@ try {
       },
     },
     {
-      name: "a match by meaning wins when this manifest holds it; a background with none is still generated",
+      name: "a match by meaning wins when this manifest holds it; an unmatched background is generated, an off-switch is not",
       run: () => {
         const manifest = buildAssetManifest().assets;
         const ranked = ["sfx:gone", "ambient:interior:hearth", "sfx:ui:click"];
@@ -118,7 +118,13 @@ try {
           resolveAssetTag("A moonlit harbor", "backgrounds", manifest),
           "backgrounds:generated:a-moonlit-harbor",
         );
-        assert.equal(resolveAssetTag("none", "backgrounds", manifest, ["backgrounds:x"]), "backgrounds:generated:none");
+        assert.equal(resolveAssetTag("none", "backgrounds", manifest, ["backgrounds:x"]), "none");
+        assert.equal(resolveAssetTag(" Black", "backgrounds", manifest), "black", "the renderer compares it exactly");
+        assert.equal(
+          matchAssetTag("backgrounds:custom:castle-hall", "sfx", manifest),
+          null,
+          "a background is no sound",
+        );
       },
     },
     {
@@ -201,6 +207,37 @@ try {
       },
     },
     {
+      name: "an answer that comes back after the setting is turned off or the library is rescanned is dropped",
+      run: async () => {
+        const manifest = buildAssetManifest().assets;
+        const originalFetch = globalThis.fetch;
+        let answer = () => {};
+        let answered = Promise.resolve();
+        globalThis.fetch = (async () => {
+          await answered;
+          return new Response(JSON.stringify({ enabled: true, matches: [["sfx:exploration:door-creak"]] }), {
+            headers: { "content-type": "application/json" },
+          });
+        }) as typeof fetch;
+        const asks = [{ tag: "a hinge squeals", category: "sfx" as const }];
+        try {
+          for (const change of [() => client.setAssetMeaningMatchEnabled(false), client.clearAssetMeaningMatches]) {
+            answered = new Promise<void>((resolve) => (answer = () => resolve()));
+            client.setAssetMeaningMatchEnabled(true);
+            const pending = client.prefetchAssetMatches(asks, manifest);
+            change();
+            answer();
+            await pending;
+            assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "a hinge squeals", "keywords");
+            client.setAssetMeaningMatchEnabled(false);
+          }
+        } finally {
+          globalThis.fetch = originalFetch;
+          client.setAssetMeaningMatchEnabled(false);
+        }
+      },
+    },
+    {
       name: "a failed match by meaning is asked again a minute later, not kept as none",
       run: async () => {
         const manifest = buildAssetManifest().assets;
@@ -253,11 +290,28 @@ try {
           "a library clip costs no generation",
         );
         assert.equal(await resolveRoleplaySoundCue(db, "Thunder rolls", { ...options, source: "library" }), null);
+        assert.equal(
+          await resolveRoleplaySoundCue(db, "backgrounds:custom:castle-hall", { ...options, source: "library" }),
+          null,
+          "a cue that names a background plays no image",
+        );
         await assert.rejects(
           resolveRoleplaySoundCue(db, "Thunder rolls", { ...options, source: "library_then_generate" }),
           AudioGenerationConfigurationError,
           "nothing in the library: the cue goes on to generation",
         );
+      },
+    },
+    {
+      name: "a meta.json whose root is not an object reads as empty",
+      run: () => {
+        writeFileSync(join(GAME_ASSETS_DIR, "meta.json"), "null");
+        assert.equal(buildAssetManifest().assets[generatedTag]?.description, undefined);
+        assert.equal(
+          describeGeneratedGameAsset(`sfx/generated/${generatedHash}.mp3`, "Knuckles knocking on wood"),
+          true,
+        );
+        assert.equal(buildAssetManifest().assets[generatedTag]?.description, "Knuckles knocking on wood");
       },
     },
   ]);

@@ -79,7 +79,7 @@ export function useAssetMeaningMatch() {
       setAssetMeaningMatchEnabled(enabled);
       return enabled;
     },
-    staleTime: Infinity,
+    staleTime: 5 * 60_000,
   });
   const save = useMutation({
     mutationFn: (enabled: boolean) => api.put<{ enabled: boolean }>("/game-assets/meaning-match", { enabled }),
