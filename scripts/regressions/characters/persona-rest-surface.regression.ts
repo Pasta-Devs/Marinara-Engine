@@ -590,6 +590,38 @@ try {
       },
     },
 
+    // --- Library edges: persona routes answer only for persona-library cards (#10015 D3b keeps this)
+    {
+      name: "persona routes do not answer for character cards; persona delete keeps its chats",
+      async run() {
+        const character = await requestJson("POST", "/api/characters", { data: { name: "Not a persona" } });
+        assert.match(character.id, ID);
+        const characterId = character.id;
+        await error("GET", `${personas}/${characterId}`, 404, "Persona not found");
+        await error("PATCH", `${personas}/${characterId}`, 404, "Persona not found", { description: "x" });
+        await error("DELETE", `${personas}/${characterId}`, 404, "Persona not found");
+        await error("GET", `${personas}/${characterId}/versions`, 404, "Persona not found");
+        await error("GET", `${personas}/${characterId}/gallery`, 404, "Persona not found");
+        await error("POST", `${personas}/${characterId}/avatar`, 404, "Persona not found", {
+          avatar: png.toString("base64"),
+        });
+        assert.equal(
+          (await requestJson("GET", `${personas}/list`)).some((row: Json) => row.id === characterId),
+          false,
+        );
+        const stillThere = await requestJson("GET", `/api/characters/${characterId}`);
+        assert.equal(JSON.parse(stillThere.data).name, "Not a persona");
+
+        // Deleting a persona leaves the chats that played it untouched (only character delete prunes chats).
+        const owner = await create("Played persona");
+        const chat = await requestJson("POST", "/api/chats", { name: "Played", mode: "roleplay", personaId: owner.id });
+        assert.equal((await request("DELETE", `${personas}/${owner.id}`, 204)).body, "");
+        const after = await requestJson("GET", `/api/chats/${chat.id}`);
+        assert.equal(after.id, chat.id);
+        assert.equal(after.personaId, owner.id);
+      },
+    },
+
     // --- Persona deletion: media cleanup, gallery rows and group memberships
     {
       name: "persona delete removes owned media and memberships",
