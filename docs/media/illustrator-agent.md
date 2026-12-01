@@ -152,7 +152,7 @@ A check that cannot run counts as a pass, so the picture is kept.
 
 ## Multiple characters on NovelAI
 
-When the Illustrator's image model is NovelAI on a V4, V4.5 or V5 model, the prompt writer adds one caption per visible character. Each caption has that character's appearance, expression, pose and rough position in the frame. Marinara checks the captions against the scene's character list, drops any it cannot match, and sends the rest to NovelAI as native character prompts next to the main prompt. This keeps hair, clothes and other traits from mixing between characters. Images from **Illustrate** and from a character's `[illustrate]` command get the same captions.
+When the Illustrator's image model is NovelAI on a V4, V4.5 or V5 model, the prompt writer adds one caption per visible character, even when only one is visible. Each caption has that character's appearance, outfit, expression and pose. A caption gets a rough position in the frame only when the scene has a clear layout; otherwise NovelAI places the characters itself. Marinara checks the captions against the scene's character list, drops any it cannot match, and sends the rest to NovelAI as native character prompts next to the main prompt. This keeps hair, clothes and other traits from mixing between characters. Images from **Illustrate** and from a character's `[illustrate]` command get the same captions.
 
 V5 accepts up to 22 characters. V4 and V4.5 accept up to 6. With more visible characters, the most important are kept and the rest become unnamed background.
 

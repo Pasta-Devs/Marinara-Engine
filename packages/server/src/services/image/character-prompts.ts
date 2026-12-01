@@ -59,22 +59,6 @@ export function supportsNovelAiCharacterPrompts(connection: { model?: unknown; b
   }
 }
 
-/** Spread characters left-to-right, wrapping onto rows of three past the third. */
-export function defaultCharacterPromptPosition(index: number, total: number): { x: number; y: number } {
-  if (total <= 1) return { x: 0.5, y: 0.5 };
-  if (total <= 3) return { x: (index + 1) / (total + 1), y: 0.5 };
-
-  const columns = 3;
-  const rows = Math.ceil(total / columns);
-  const row = Math.floor(index / columns);
-  const rowStart = row * columns;
-  const rowCount = Math.min(columns, total - rowStart);
-  return {
-    x: (index - rowStart + 1) / (rowCount + 1),
-    y: (row + 1) / (rows + 1),
-  };
-}
-
 export function normalizeCharacterPromptCoordinate(value: unknown, fallback: number): number {
   const numeric = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(numeric)) return fallback;
@@ -131,49 +115,63 @@ export function sanitizeCharacterPrompts(
     });
   }
 
-  return candidates.map((entry, index) => ({
-    ...entry,
-    position: entry.position ?? defaultCharacterPromptPosition(index, candidates.length),
-  }));
+  // A caption without a position stays without one: NovelAI places those characters itself (#10018).
+  return candidates.map(({ position, ...entry }) => (position ? { ...entry, position } : entry));
 }
 
-/** Rules shared by every prompt writer that emits NovelAI character captions. */
+/** Caption rules every prompt writer that emits NovelAI character captions follows, whatever its JSON shape. */
 export const NOVELAI_CHARACTER_PROMPT_RULES = [
-  "Start each character prompt with girl, boy, or other without a number, then add the canonical character tag or visual identity traits.",
-  "For interactions, use NovelAI action roles such as source#hug, target#hug, or mutual#hug in the relevant character prompts when applicable.",
-  "Use negativePrompt to block traits belonging only to the other visible characters. Use an empty string when no character-specific negative is needed.",
-  "position is the character's approximate normalized center: x=0 is left, x=1 is right, y=0 is top, y=1 is bottom. Keep positions consistent with camera composition and character order.",
+  'Each character "prompt": start with girl, boy or other (no number), then the canonical character tag if one exists, fixed traits from the card or persona Appearance (copy Danbooru tags verbatim, convert prose to tags), the current outfit (the tracker\'s first, else what the scene describes), expression, pose and gaze.',
+  "Interactions: NovelAI action roles (source#hug, target#hug, mutual#hug) in the relevant character prompts.",
+  '"negativePrompt": traits that belong only to the other visible characters, or "".',
+  '"position": leave it out unless the scene has a clear layout (who is left or right). Normalized center: x 0 left to 1 right, y 0 top to 1 bottom. Without positions NovelAI places the characters itself.',
 ] as const;
 
-/**
- * Caption rules shared by the roleplay Illustrator and Professor Mari. `promptField` names where the base scene
- * prompt goes: "prompt" in the Illustrator's JSON, --prompt on Mari's command line.
- */
-function novelAiCaptionRuleLines(args: { limit: number; promptField: string; verb: "return" | "send" }): string[] {
-  return [
-    `Never ${args.verb} more than ${args.limit} entries. If more characters are visible, keep the most important for this beat and treat the rest as unnamed background.`,
-    `Keep ${args.promptField} as the base scene prompt: subject-count tags such as 1girl, 2girls, or 1boy, the shared interaction, camera, composition, environment, lighting, mood, and props. Put character-specific identity, appearance, hair, eyes, build, clothing, expression, pose, and role in that character's own prompt so traits never leak between characters.`,
-    "Fixed traits come from that character's card or persona Appearance field. If the Appearance field is already written as Danbooru tags, copy those tags verbatim into the caption; if it is prose, convert it into Danbooru tags. Do not restate fixed traits in the base prompt.",
-    "Clothing comes from the tracker's current outfit for that character when one is present, converted into Danbooru tags; otherwise use what the scene describes. Put the clothing tags in the caption, not the base prompt.",
-    ...NOVELAI_CHARACTER_PROMPT_RULES,
-  ];
-}
-
 const CHARACTER_PROMPT_SHAPE =
-  '[ { "name": string, "prompt": string, "negativePrompt": string, "position": { "x": number, "y": number } } ]';
+  '[ { "name": string, "prompt": string, "negativePrompt": string, "position"?: { "x": number, "y": number } } ]';
+
+/**
+ * The caption rules for one writer (#10018): one caption per visible named character, a solo one included, so the
+ * fixed traits always have a caption to go in. `charactersField` / `promptField` name where that writer keeps its
+ * visible names (Mari has no list) and its base scene prompt; `none` says what to send when nobody named is visible.
+ */
+function novelAiCaptionRuleLines(args: {
+  limit: number;
+  charactersField?: string;
+  promptField: string;
+  none: string;
+}): string[] {
+  return [
+    `One entry per visible named character, even when only one is visible${args.charactersField ? `, spelled exactly as in ${args.charactersField}` : ""}. No visible named character: ${args.none}. At most ${args.limit}; past that, keep the most important for this beat and treat the rest as unnamed background.`,
+    `Base ${args.promptField}: subject-count tags (1girl, 2girls, 1boy), the shared interaction, camera, composition, environment, lighting, mood and props. No character's appearance or clothing.`,
+    ...NOVELAI_CHARACTER_PROMPT_RULES,
+  ].map((line) => `- ${line}`);
+}
 
 /** System-prompt block appended for the roleplay Illustrator when its image connection is native NovelAI. */
 export function buildIllustratorCharacterPromptInstruction(limit: number): string {
   if (limit <= 0) return "";
-  const [cap, ...rules] = novelAiCaptionRuleLines({ limit, promptField: '"prompt"', verb: "return" });
   return [
     "<illustrator_character_prompts>",
-    "The image connection is NovelAI with native multi-character prompting enabled for this request.",
-    `Extend the JSON you return with "characterPrompts": ${CHARACTER_PROMPT_SHAPE}.`,
-    'When two or more named characters are visible, include exactly one characterPrompts entry for every name in "characters", using the exact same spelling. For zero or one visible character, return an empty characterPrompts array.',
-    cap!,
-    ...rules,
+    "The image connection is NovelAI with native character prompts.",
+    `Extend the JSON with "characterPrompts": ${CHARACTER_PROMPT_SHAPE}.`,
+    ...novelAiCaptionRuleLines({ limit, charactersField: '"characters"', promptField: '"prompt"', none: "return []" }),
     "</illustrator_character_prompts>",
+  ].join("\n");
+}
+
+/** The same rules for a Game or Roleplay storyboard, whose keyframes each carry their own captions. */
+export function buildStoryboardCharacterPromptInstruction(limit: number): string {
+  if (limit <= 0) return "";
+  return [
+    "The image connection is NovelAI with native character prompts.",
+    `Extend every keyframe with "characterPrompts": ${CHARACTER_PROMPT_SHAPE}.`,
+    ...novelAiCaptionRuleLines({
+      limit,
+      charactersField: "keyframe.characters",
+      promptField: "keyframe.imagePrompt",
+      none: "return []",
+    }),
   ].join("\n");
 }
 
@@ -184,8 +182,12 @@ export function buildIllustratorCharacterPromptInstruction(limit: number): strin
 export function buildMariCharacterPromptRules(limit: number): string[] {
   if (limit <= 0) return [];
   return [
-    `This image connection is NovelAI with native multi-character prompting. When two or more named characters are visible, give each its own prompt: add --character-prompts '${CHARACTER_PROMPT_SHAPE}' with exactly one entry per visible character. For zero or one visible character, leave it out.`,
-    ...novelAiCaptionRuleLines({ limit, promptField: "--prompt", verb: "send" }),
+    `This image connection is NovelAI with native character prompts. Add --character-prompts '${CHARACTER_PROMPT_SHAPE}'.`,
+    ...novelAiCaptionRuleLines({
+      limit,
+      promptField: "--prompt",
+      none: "leave --character-prompts out",
+    }),
   ];
 }
 
@@ -387,7 +389,7 @@ function characterReferenceLines(
 function characterNegativeTagsRule(nativeCaptions: boolean): string {
   const scope = "unless a tag directly conflicts with what the scene describes. Never put them in a positive prompt.";
   return nativeCaptions
-    ? `A "[Name] Negative tags:" line lists what that character must not be drawn with. When they are visible, copy those tags verbatim into that character's caption negativePrompt, or into the top-level "negativePrompt" when they are the only visible character, ${scope}`
+    ? `A "[Name] Negative tags:" line lists what that character must not be drawn with. When they are visible, copy those tags verbatim into that character's caption negativePrompt, ${scope}`
     : `A "[Name] Negative tags:" line lists what that character must not be drawn with. When they are the only visible character, copy those tags verbatim into the top-level "negativePrompt" of your JSON, ${scope} When several characters are visible, leave them out of "negativePrompt", which applies to everyone, and keep those traits out of the prompt instead.`;
 }
 
@@ -448,9 +450,9 @@ function appearanceAlreadyInPrompt(appearance: string, prompt: Set<string>): boo
  *   reply mentions, which is right for references but put strangers' appearance into the picture. `characters: []`
  *   means nobody is visible (a scenery shot): nothing. A writer that didn't say (no `characters` key, mostly custom
  *   agents) keeps the resolver's whole cast, as before.
- * - When the writer already had the appearance reference and wrote no captions (a single visible character on
- *   NovelAI always lands here), it put the traits in its prompt, so a character whose tags are mostly there
- *   already is not appended again.
+ * - When the writer already had the appearance reference and wrote no captions anyway (it was asked for one per
+ *   visible character, a solo one included), it put the traits in its prompt, so a character whose tags are mostly
+ *   there already is not appended again.
  */
 export function buildIllustratorAppearanceAppendix(args: {
   /** Chat cast and persona with image overrides, then the resolver's sources; read only when captions survived. */

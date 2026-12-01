@@ -3365,7 +3365,8 @@ export function buildNovelAiV4CharacterPromptPayload(
       char_caption: entry.negativePrompt,
       centers: [entry.center],
     })),
-    useCoords: prepared.length > 1 || prepared.some((entry) => entry.hasPosition),
+    // Without a writer position NovelAI places the characters itself; V4/4.5 snap to a 5x5 grid anyway (#10018).
+    useCoords: prepared.some((entry) => entry.hasPosition),
   };
 }
 

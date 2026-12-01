@@ -7,6 +7,8 @@
 import assert from "node:assert/strict";
 import {
   buildIllustratorCharacterPromptInstruction,
+  buildMariCharacterPromptRules,
+  buildStoryboardCharacterPromptInstruction,
   buildUncaptionedCharacterAppearanceBlock,
   resolveNovelAiCharacterPromptLimit,
   sanitizeCharacterPrompts,
@@ -85,12 +87,9 @@ const noPositions = sanitizeCharacterPrompts(
   22,
 );
 assert.deepEqual(
-  noPositions.map((entry) => entry.position),
-  [
-    { x: 1 / 3, y: 0.5 },
-    { x: 2 / 3, y: 0.5 },
-  ],
-  "missing positions spread characters across the frame",
+  noPositions.map((entry) => "position" in entry),
+  [false, false],
+  "a caption without a position stays without one, so NovelAI places it (#10018)",
 );
 
 const crowd = Array.from({ length: 10 }, (_, index) => `Colonist ${index + 1}`);
@@ -104,7 +103,24 @@ const instruction = buildIllustratorCharacterPromptInstruction(22);
 assert.match(instruction, /characterPrompts/);
 assert.match(instruction, /\b22\b/);
 assert.match(instruction, /source#/, "action-role syntax is taught");
-assert.match(instruction, /x=0 is left/, "position semantics are taught");
+assert.match(instruction, /x 0 left to 1 right/, "position semantics are taught");
+// #10018: one caption per visible named character, a solo one included, so fixed traits always have a caption.
+assert.match(instruction, /even when only one is visible, spelled exactly as in "characters"/u);
+assert.match(instruction, /No visible named character: return \[\]/u);
+assert.match(instruction, /"position": leave it out unless the scene has a clear layout/u);
+assert.match(instruction, /"position"\?: \{/u, "the shape marks position optional");
+assert.doesNotMatch(instruction, /zero or one|two or more/iu, "no rule leaves a lone character without a caption");
+// Game storyboards and Professor Mari follow the same rules in their own fields.
+const storyboardInstruction = buildStoryboardCharacterPromptInstruction(6);
+assert.match(storyboardInstruction, /Extend every keyframe with "characterPrompts"/u);
+assert.match(storyboardInstruction, /even when only one is visible, spelled exactly as in keyframe\.characters/u);
+assert.match(storyboardInstruction, /Base keyframe\.imagePrompt:/u);
+assert.match(storyboardInstruction, /At most 6;/u);
+const mariRules = buildMariCharacterPromptRules(22).join("\n");
+assert.match(mariRules, /--character-prompts/u);
+assert.match(mariRules, /even when only one is visible\. No visible named character: leave --character-prompts out\./u);
+assert.match(mariRules, /Base --prompt:/u);
+assert.doesNotMatch(mariRules, /zero or one|two or more/iu);
 
 // The resolver only produces an instruction for a native NovelAI image connection.
 type FakeConnection = {
@@ -269,7 +285,11 @@ console.log("illustrator character prompts regression (manual + executor) passed
   assert.match(native, /\[Kakeru\] Negative tags: bangs, blunt bangs/, "negatives get their own line");
   assert.doesNotMatch(native, /\[Raven\] Negative tags/, "a card without negatives gets no negative line");
   assert.match(native, /verbatim into that character's caption negativePrompt/);
-  assert.match(native, /only visible character/, "a lone character's negatives go in the top-level negativePrompt");
+  assert.doesNotMatch(
+    native,
+    /only visible character/,
+    "a lone character has a caption too, so its negatives go there",
+  );
   assert.match(native, /directly conflicts with what the scene describes/, "the scene may overrule a tag");
   assert.match(native, /Never put them in a positive prompt/);
 

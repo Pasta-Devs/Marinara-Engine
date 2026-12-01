@@ -574,9 +574,9 @@ import {
   resolveStoryboardAnimationRefinement,
 } from "../services/video/storyboard-animation-refinement.js";
 import {
-  NOVELAI_CHARACTER_PROMPT_RULES,
+  buildStoryboardCharacterPromptInstruction,
+  NOVELAI_V4_MAX_CHARACTER_PROMPTS,
   NOVELAI_V5_MAX_CHARACTER_PROMPTS,
-  defaultCharacterPromptPosition,
   resolveNovelAiCharacterPromptLimit,
   sanitizeCharacterPrompts,
 } from "../services/image/character-prompts.js";
@@ -5803,11 +5803,11 @@ function resolveStoryboardCharacterPromptsForImage(args: {
   includeCharacterAppearance: boolean;
   limit: number;
 }): SceneIllustrationCharacterPrompt[] {
-  if (args.characters.length < 2 || args.limit <= 0) return [];
+  if (args.characters.length === 0 || args.limit <= 0) return [];
   const promptByName = new Map(args.prompts.map((entry) => [normalizeAvatarLookupName(entry.name), entry] as const));
   const selectedCharacters = args.characters.slice(0, args.limit);
 
-  return selectedCharacters.map((name, index) => {
+  return selectedCharacters.map((name) => {
     const existing = promptByName.get(normalizeAvatarLookupName(name));
     const identity = storyboardCharacterPromptIdentity(name);
     const appearance = args.includeCharacterAppearance
@@ -5818,7 +5818,8 @@ function resolveStoryboardCharacterPromptsForImage(args: {
       name,
       prompt: [basePrompt, appearance ? `appearance: ${appearance}` : ""].filter(Boolean).join(", "),
       negativePrompt: existing?.negativePrompt,
-      position: existing?.position ?? defaultCharacterPromptPosition(index, selectedCharacters.length),
+      // No position from the planner: NovelAI places the characters itself (#10018).
+      ...(existing?.position ? { position: existing.position } : {}),
     };
   });
 }
@@ -6133,6 +6134,8 @@ export async function buildStoryboardIllustratorMessages(args: {
   allowedCharacterNames?: string[];
   maxVisibleCharacters?: number;
   structuredCharacterPrompts?: boolean;
+  /** NovelAI caption limit for the image model (V5 22, V4/4.5 6); used with `structuredCharacterPrompts`. */
+  characterPromptLimit?: number;
   characterAppearanceContextBlock?: string | null;
 }): Promise<{ systemPrompt: string; messages: ChatMessage[] }> {
   const gameContextBlock = buildStoryboardGameContextBlock({
@@ -6159,15 +6162,9 @@ export async function buildStoryboardIllustratorMessages(args: {
     generateVideos: args.generateVideos,
     ctx: promptCtx,
   });
+  // The Illustrator's caption rules, solo captions included (#10018).
   const structuredCharacterPromptInstructions = args.structuredCharacterPrompts
-    ? [
-        "NovelAI native multi-character prompting is enabled for this request.",
-        'Extend every keyframe with "characterPrompts": [ { "name": string, "prompt": string, "negativePrompt": string, "position": { "x": number, "y": number } } ].',
-        "For scenes with two or more named visible characters, include exactly one characterPrompts entry for every name in keyframe.characters, using the exact same spelling.",
-        "Keep keyframe.imagePrompt as the base scene prompt: subject-count tags, shared interaction, camera, composition, environment, lighting, mood, and props. Put character-specific identity, appearance, clothing, expression, pose, and role in that character's prompt.",
-        ...NOVELAI_CHARACTER_PROMPT_RULES,
-        "For zero or one named visible character, return an empty characterPrompts array.",
-      ].join("\n")
+    ? buildStoryboardCharacterPromptInstruction(args.characterPromptLimit ?? NOVELAI_V4_MAX_CHARACTER_PROMPTS)
     : "";
   const appearanceContextBlock = args.characterAppearanceContextBlock?.trim() ?? "";
   const systemPrompt = [
@@ -6201,7 +6198,7 @@ export async function buildStoryboardIllustratorMessages(args: {
               : "",
             "Keep each keyframe.characters exactly in sync with named visible characters in imagePrompt.",
             args.structuredCharacterPrompts
-              ? "Also keep each keyframe.characterPrompts exactly in sync with keyframe.characters for multi-character scenes."
+              ? "Also keep each keyframe.characterPrompts exactly in sync with keyframe.characters, solo scenes included."
               : "",
           ].join("\n"),
         ].join("\n\n"),
@@ -14458,6 +14455,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
               allowedCharacterNames: storyboardCharacterContext.allowedCharacterNames,
               maxVisibleCharacters: storyboardMaxVisibleCharacters,
               structuredCharacterPrompts,
+              characterPromptLimit: storyboardCharacterPromptLimit,
               characterAppearanceContextBlock: storyboardAppearanceContextBlock,
             })
           : buildRoleplayStoryboardMessages({
