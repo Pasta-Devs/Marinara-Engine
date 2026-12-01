@@ -1,4 +1,4 @@
-import type { Chat } from "@marinara-engine/shared";
+import { PLACEHOLDER_BRANCH_NAME, planBranchNumbers, readBranchNumber, type Chat } from "@marinara-engine/shared";
 import { translate } from "../localization/i18n";
 import { queryClient } from "./query-client";
 
@@ -6,8 +6,6 @@ export type ChatDisplaySource = {
   name: string;
   metadata?: Chat["metadata"] | string | Record<string, unknown> | null;
 };
-
-const PLACEHOLDER_BRANCH_NAME = "New Branch";
 
 export function parseChatMetadata(raw: unknown): Record<string, any> {
   if (!raw) return {};
@@ -24,22 +22,27 @@ export function parseChatMetadata(raw: unknown): Record<string, any> {
 
 /**
  * A branch nobody named is stored as "New Branch" (upstream), so every branch read the same (QC panel 2, D10). It
- * shows as "<chat name> · branch N" instead: N is its place among the chat's branches by creation, the original
- * being 1. The position comes from the loaded chat list; without it the number is left out.
+ * shows as "<chat name> · branch N": N is the number the branch was given when it was made, which a deleted branch
+ * never changes (p5-25). A branch from before stable numbers that has none stored yet shows its place among the
+ * chat's branches by creation, the original being 1 (the server stores that the first time the group changes);
+ * without the loaded chat list the number is left out.
  */
 function placeholderBranchLabel(chat: ChatDisplaySource): string {
   const source = chat as ChatDisplaySource & { id?: string; groupId?: string | null };
-  let n: number | null = null;
-  if (source.id && source.groupId) {
-    const chats = queryClient.getQueryData<Array<{ id: string; groupId?: string | null; createdAt?: string }>>([
-      "chats",
-      "list",
-    ]);
-    const group = (chats ?? [])
-      .filter((candidate) => candidate.groupId === source.groupId)
-      .sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""));
-    const index = group.findIndex((candidate) => candidate.id === source.id);
-    if (index >= 0) n = index + 1;
+  let n = readBranchNumber(parseChatMetadata(chat.metadata).branchNumber);
+  if (n === null && source.id && source.groupId) {
+    const chats = queryClient.getQueryData<
+      Array<{ id: string; groupId?: string | null; createdAt?: string; metadata?: unknown }>
+    >(["chats", "list"]);
+    const group = (chats ?? []).filter((candidate) => candidate.groupId === source.groupId);
+    n =
+      planBranchNumbers(
+        group.map((candidate) => ({
+          id: candidate.id,
+          createdAt: candidate.createdAt,
+          metadata: parseChatMetadata(candidate.metadata),
+        })),
+      ).numbers.get(source.id) ?? null;
   }
   return n === null
     ? translate("chat.branch.autoNameNoNumber", { name: chat.name })

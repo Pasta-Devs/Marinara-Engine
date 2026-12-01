@@ -174,13 +174,31 @@ try {
   assert.equal(openerFailed.status, 0, "A missing browser opener must not stop the server");
   assert.match(openerFailed.stderr, /Could not open the browser.*Open http/u);
 
+  // A machine or container without IPv6 cannot listen on ::1 (EAFNOSUPPORT / EADDRNOTAVAIL). There the live check
+  // is not possible, so only the bracketed address the launcher opens is checked, without reaching it.
+  const ipv6Loopback = await new Promise((done) => {
+    const probe = createServer();
+    probe.once("error", () => done(false));
+    probe.listen(0, "::1", () => probe.close(() => done(true)));
+  });
   for (const browserHost of ["::1", "[::1]"]) {
+    if (!ipv6Loopback) {
+      const captured = await run({
+        browserHost,
+        env: { BROWSER_FIXTURE_DELAY: "0", BROWSER_FIXTURE_CAPTURE_ONLY: "true" },
+      });
+      assert.equal(captured.status, 0, captured.stderr);
+      assert.match(captured.records[0].args[0], /^http:\/\/\[::1\]:\d+\/android-login\?source=launcher&ready=true$/u);
+      continue;
+    }
     const ipv6 = await run({ browserHost, env: { BROWSER_FIXTURE_HOST: "::1", BROWSER_FIXTURE_DELAY: "0" } });
     assert.equal(ipv6.status, 0, ipv6.stderr);
     assert.equal(ipv6.records.length, 1);
     assert.equal(ipv6.records[0].status, 200, JSON.stringify(ipv6.records));
     assert.match(ipv6.records[0].args[0], /^http:\/\/\[::1\]:\d+\/android-login\?source=launcher&ready=true$/u);
   }
+  if (!ipv6Loopback)
+    console.log("IPv6 loopback unavailable here: checked the [::1] browser address without reaching it");
   for (const [raw, expected] of [
     ["http://2001:db8::1:7860/android-login?one=1&two=2", "http://[2001:db8::1]:7860/android-login?one=1&two=2"],
     ["https://::ffff:127.0.0.1:7861/path?one=1", "https://[::ffff:7f00:1]:7861/path?one=1"],

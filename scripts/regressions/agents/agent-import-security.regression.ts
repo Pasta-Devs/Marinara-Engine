@@ -236,8 +236,16 @@ const panelPath = fileURLToPath(
   new URL("../../../packages/client/src/components/panels/AgentsPanel.tsx", import.meta.url),
 );
 const panelSource = await readFile(panelPath, "utf8");
-assert.doesNotMatch(panelSource, /importCustomToolEntries|useCreateCustomTool/);
-assert.match(panelSource, /settings\.agentImports\.review\.functionsSkipped/);
+// The import review moved into the shared flow the Agents panel and the overhaul pages use.
+const flowSource = await readFile(
+  fileURLToPath(new URL("../../../packages/client/src/components/agents/useAgentImportFlow.tsx", import.meta.url)),
+  "utf8",
+);
+assert.match(panelSource, /useAgentImportFlow/);
+for (const source of [panelSource, flowSource]) {
+  assert.doesNotMatch(source, /importCustomToolEntries|useCreateCustomTool/);
+}
+assert.match(flowSource, /settings\.agentImports\.review\.functionsSkipped/);
 
 const routePath = fileURLToPath(new URL("../../../packages/server/src/routes/agents.routes.ts", import.meta.url));
 const routeSource = await readFile(routePath, "utf8");

@@ -423,7 +423,8 @@ try {
   assert.equal(nativeLegacyRow.avatarCrop, JSON.stringify(serializedLegacyAvatarCrop));
   assert.equal(nativeLegacyRow.trackerCardColors, JSON.stringify({ mode: "custom", nameColorOpacity: 42 }));
   assert.equal(nativeLegacyRow.personaStats, JSON.stringify(validPersonaStats));
-  assert.equal(nativeLegacyRow.tags, JSON.stringify(["legacy", "decoded"]));
+  // The import adds its "Imported" and source tags after the Persona's own (both checkboxes default on).
+  assert.equal(nativeLegacyRow.tags, JSON.stringify(["legacy", "decoded", "Imported", "Marinara"]));
   assert.equal(nativeLegacyRow.savedStatusOptions, JSON.stringify(["Available"]));
   assert.equal(
     nativeLegacyRow.convoBehavior,
@@ -432,7 +433,7 @@ try {
   const nativeLegacyProjected = await requestJson("GET", `/api/characters/personas/${nativeLegacyImport.id}`, 200);
   assert.equal(nativeLegacyProjected.phoneticName, "Nat-iv Foh-net-ik");
   assert.deepEqual(nativeLegacyProjected.trackerCardColors, { mode: "custom", nameColorOpacity: 42 });
-  assert.deepEqual(nativeLegacyProjected.tags, ["legacy", "decoded"]);
+  assert.deepEqual(nativeLegacyProjected.tags, ["legacy", "decoded", "Imported", "Marinara"]);
 
   const nonObjectNativeImport = await requestJson("POST", "/api/import/marinara", 200, {
     type: "marinara_persona",

@@ -86,6 +86,7 @@ export const CHAT_PRESET_EXCLUDED_METADATA_KEYS: readonly string[] = [
   "setupPending",
   "setupUnfinished",
   "branchName",
+  "branchNumber",
   "branchParentChatId",
   "branchParentMessageId",
   "branchMessageId",

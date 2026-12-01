@@ -478,6 +478,11 @@ export interface ScanOptions {
   /** Shared per-generation probability rolls, including recursive scan passes. */
   probabilityDecisions?: Map<string, boolean>;
   /**
+   * Filled with the entries that matched (keywords, constant or a vector match) but lost their probability roll, by
+   * entry id, with what matched. The generation's lorebook log shows them as "skipped by its chance roll" (p2-19).
+   */
+  chanceSkipped?: Map<string, string[]>;
+  /**
    * Decision activation (#6570): the Decision model's answer for each entry's
    * statement, by entry id. An entry with no answer here does not activate on its
    * statement, and is added to `pendingDecisions` so the caller can ask and scan again.
@@ -614,7 +619,10 @@ export function scanForActivatedEntries(
     // Constant entries still activate without keywords, but they obey timing,
     // context filters, activation conditions, schedule, and probability gates.
     if (entry.constant) {
-      if (!passesEntryProbability(entry)) continue;
+      if (!passesEntryProbability(entry)) {
+        options.chanceSkipped?.set(entry.id, ["[constant]"]);
+        continue;
+      }
       if (requiresDecision(entry) && !decisionIsYes(entry)) continue;
       activated.push({
         entry,
@@ -664,7 +672,10 @@ export function scanForActivatedEntries(
       }
     }
 
-    if (!passesEntryProbability(entry)) continue;
+    if (!passesEntryProbability(entry)) {
+      options.chanceSkipped?.set(entry.id, matchedKeys);
+      continue;
+    }
     if (requiresDecision(entry) && !decisionIsYes(entry)) continue;
 
     activated.push({
@@ -742,7 +753,10 @@ export function scanForActivatedEntries(
         ) {
           continue;
         }
-        if (!passesEntryProbability(entry)) continue;
+        if (!passesEntryProbability(entry)) {
+          options.chanceSkipped?.set(entry.id, [`[semantic:${similarity.toFixed(3)}]`]);
+          continue;
+        }
         semanticCandidates.push({ entry, similarity });
       }
     }

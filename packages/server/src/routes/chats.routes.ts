@@ -9,6 +9,8 @@ import {
   mergeBuiltInAgentSettings,
   parseLorebookWriterOrder,
   partialInput,
+  PLACEHOLDER_BRANCH_NAME,
+  planBranchNumbers,
   readHeldCardUpdates,
   type CharacterCardFieldUpdate,
   type HeldCardUpdate,
@@ -2852,9 +2854,26 @@ export async function chatsRoutes(app: FastifyInstance) {
   });
 
   /** Removes a chat and everything hanging off it: scene pointers, running generations, partner link, Mari queue. */
+  /**
+   * Store the numbers of a group's unnamed branches that don't have one yet (from before stable numbers), so the
+   * next delete or branch can't shift them. Returns the number a new branch of this group gets.
+   */
+  const keepBranchNumbers = async (groupId: string, excludeChatId?: string) => {
+    const rows = (await storage.listByGroup(groupId)).filter((row) => row.id !== excludeChatId);
+    const plan = planBranchNumbers(
+      rows.map((row) => ({ id: row.id, createdAt: row.createdAt, metadata: parseExtra(row.metadata) })),
+    );
+    for (const { id, branchNumber } of plan.unsaved) {
+      await storage.patchMetadata(id, { branchNumber }, { touchUpdatedAt: false });
+    }
+    return plan.next;
+  };
+
   const removeChatCompletely = async (chatId: string) => {
     // If this is a scene chat, clean up the origin chat's scene pointer
     const chat = await storage.getById(chatId);
+    // A deleted branch must not renumber the others (p5-25): their numbers are stored before it goes.
+    if (chat?.groupId) await keepBranchNumbers(chat.groupId);
     let scenePackageOrigin: ReturnType<typeof parseScenePackageOrigin> = null;
     let scenePackageData: ReturnType<typeof parseStoredScenePackageData> = null;
     if (chat) {
@@ -6212,9 +6231,12 @@ export async function chatsRoutes(app: FastifyInstance) {
     // be stale by the time the engine rows are copied further down, so the copy loop raises the
     // floor a second time against what it actually copied.
     await storage.raiseWriteOrdinalFloor(newChat.id, sourceChat.writeOrdinalCounter);
+    // Its own number, one past every number in the group, kept for good (the source's was copied above).
+    const branchNumber = await keepBranchNumbers(groupId, newChat.id);
     await storage.updateMetadata(newChat.id, {
       ...settingsToKeep,
-      branchName: "New Branch",
+      branchName: PLACEHOLDER_BRANCH_NAME,
+      branchNumber,
       branchParentChatId: sourceChat.id,
       branchParentMessageId: forkSourceMessage?.id ?? null,
       branchMessageId: forkSourceMessage ? (sourceToBranchedMessageId.get(forkSourceMessage.id) ?? null) : null,

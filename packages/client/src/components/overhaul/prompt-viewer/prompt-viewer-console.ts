@@ -7674,8 +7674,36 @@ async function dryRunPrompt(chatId) {
       provider: p.provider,
       model: p.model,
       maxContext: p.maxContext,
+      sentSettings: describeSentSettings(p),
     },
   };
+}
+
+// The dry run's parameters, as the request would carry them: a setting whose Send switch is off is already left out
+// by the server, so this line reads like Peek prompt's parameter line for a real reply.
+function describeSentSettings(p) {
+  const bits = [];
+  const add = (label, value) => {
+    if (value !== undefined && value !== null && value !== "") bits.push(label + " " + value);
+  };
+  add("Temperature", p.temperature);
+  if (p.topP !== 1) add("Top P", p.topP);
+  if (p.topK !== 0) add("Top K", p.topK);
+  add("Min P", p.minP);
+  if (typeof p.maxTokens === "number") add("Max Output Tokens", p.maxTokens.toLocaleString());
+  add("Freq Penalty", p.frequencyPenalty);
+  add("Pres Penalty", p.presencePenalty);
+  if (p.enableThinking) add("Thinking", "On");
+  add("Reasoning", p.reasoningEffort);
+  add("Verbosity", p.verbosity);
+  add("Service tier", p.serviceTier);
+  if (p.assistantPrefill) add("Assistant Prefill", "On");
+  if (p.customParameters && typeof p.customParameters === "object") {
+    const keys = Object.keys(p.customParameters);
+    if (keys.length) add("Custom", keys.join(", "));
+  }
+  if (p.suppressModelParameters) return "Settings sent: none — this model takes no sampling settings.";
+  return bits.length ? "Settings sent: " + bits.join(" · ") : "";
 }
 
 // Include / Omit history dialog (only shown when a chat is open).
@@ -7883,8 +7911,9 @@ function showPromptInspectorModal(messages, meta) {
       " · User ~" +
       byRole.user.toLocaleString() +
       ". A reply's “tokens sent” is the provider's own count, so it can differ. " +
-      "For the part-by-part split and the settings sent, open a reply's ⋯ menu › Peek prompt.";
+      "For the part-by-part split, open a reply's ⋯ menu › Peek prompt.";
   }
+  const sentSettings = meta.mode === "live" ? meta.sentSettings || "" : "";
 
   const body = bg.querySelector(".kaio-pi-body");
   const breaksBtn = bg.querySelector('[data-pi="breaks"]');
@@ -7910,6 +7939,13 @@ function showPromptInspectorModal(messages, meta) {
       split.dataset.piTokens = "true";
       split.textContent = tokenSplit;
       body.appendChild(split);
+    }
+    if (sentSettings) {
+      const settingsLine = document.createElement("div");
+      settingsLine.className = "kaio-pi-note";
+      settingsLine.dataset.piSettings = "true";
+      settingsLine.textContent = sentSettings;
+      body.appendChild(settingsLine);
     }
     if (!messages.length) {
       const empty = document.createElement("div");

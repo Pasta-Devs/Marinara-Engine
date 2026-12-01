@@ -172,7 +172,7 @@ With **XML**, a group becomes one parent tag. With **MARKDOWN**, it becomes one 
 Each section has a **Position** in its editor.
 
 - **Ordered (in sequence)** places the section where it sits in the list. This is the normal choice.
-- **Depth (from end of chat)** places it a set number of messages up from the end of the chat, using the **Depth** number. A depth of 0 goes after the last message. Use it for reminders the model should see near the newest messages.
+- **Depth (from end of chat)** places it a set number of messages up from the end of the chat, using the **Depth** number. A depth of 0 goes after the last message. Use it for reminders the model should see near the newest messages. With **Post-processing messages** on **Apply** (the default), a System section placed this way, or after **Chat History**, is sent inside the message it lands after, whether that is yours or the AI's.
 
 ## Wrap formats
 

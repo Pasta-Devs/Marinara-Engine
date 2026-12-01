@@ -4424,6 +4424,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             lorebookScanSnapshot = {
               activatedEntries: assembled.lorebookActivatedEntries ?? [],
               budgetSkippedEntries: assembled.lorebookBudgetSkippedEntries ?? [],
+              ...(assembled.lorebookScanResult?.chanceSkippedEntries?.length
+                ? { chanceSkippedEntries: assembled.lorebookScanResult.chanceSkippedEntries }
+                : {}),
               totalTokensEstimate:
                 assembled.lorebookScanResult?.totalTokensEstimate ??
                 estimateTextTokens((assembled.lorebookActivatedEntries ?? []).map((entry) => entry.content).join("")),

@@ -126,8 +126,8 @@ import {
   uploadConversationCallCharacterVideoClip,
 } from "../services/conversation/call-character-videos.service.js";
 import { removeSavedVideoFromDisk } from "../services/video/video-generation.js";
-import { copyFile, cp, writeFile, mkdir, readFile, readdir, stat, unlink } from "fs/promises";
-import { basename, join, resolve, sep } from "path";
+import { copyFile, cp, lstat, writeFile, mkdir, readFile, readdir, stat, unlink } from "fs/promises";
+import { join, resolve, sep } from "path";
 import { DATA_DIR } from "../utils/data-dir.js";
 import {
   createJsonSlot,
@@ -3102,14 +3102,20 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>("/:id/duplicate", async (req, reply) => {
     const result = await storage.duplicateCharacter(req.params.id);
     if (!result) return notFound(reply, "Character not found");
-    // The copy gets its own copy of the sprites and their folders (Nov 30 panel p3-09).
-    const sourceSprites = join(DATA_DIR, "sprites", basename(req.params.id));
-    if (existsSync(sourceSprites)) {
-      try {
-        await cp(sourceSprites, join(DATA_DIR, "sprites", basename(result.id)), { recursive: true, errorOnExist: false });
-      } catch (err) {
-        logger.warn(err, "Duplicated character %s without its sprites", req.params.id);
+    // The copy gets its own copy of the sprites and their folders (Nov 30 panel p3-09). Both folders go through
+    // spriteDirectory (a linked sprite folder is refused), and links inside the folder are not copied, so a duplicate
+    // can't carry a link to a file outside the sprites.
+    try {
+      const sourceSprites = spriteDirectory(req.params.id);
+      if (existsSync(sourceSprites)) {
+        await cp(sourceSprites, spriteDirectory(result.id), {
+          recursive: true,
+          errorOnExist: false,
+          filter: async (source) => !(await lstat(source)).isSymbolicLink(),
+        });
       }
+    } catch (err) {
+      logger.warn(err, "Duplicated character %s without its sprites", req.params.id);
     }
     return result;
   });

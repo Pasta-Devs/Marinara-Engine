@@ -68,7 +68,7 @@ export type STPresetLeftOut =
   | "newChatPrompts"
   | "namesBehavior"
   | "formatTemplates"
-  // Post-History sent inside the last user message while Post-Processing Messages is Apply (the default).
+  // Post-History sent inside the chat's last message while Post-Processing Messages is Apply (the default).
   | "postHistoryRole";
 
 // SillyTavern's own defaults for its utility prompts: a preset that still has them changed nothing worth naming.

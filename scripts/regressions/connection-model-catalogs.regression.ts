@@ -279,7 +279,16 @@ try {
   assert.equal(body.models[1]!.cost, "free");
   assert.equal(body.models[2]!.cost, undefined, "unknown cost is left out");
   assert.equal((await rowOf(a.id)).savedModels, null);
-  assert.equal((await accountOf(accountId)).modelCatalogs!.split('"vendor/paid"').length - 1, 1, "kept once");
+  // Kept once: one saved model entry on the Connection (its "what changed" note may name the id again).
+  const savedCatalogs = JSON.parse((await accountOf(accountId)).modelCatalogs!) as Record<
+    string,
+    { models: Array<{ id: string }> }
+  >;
+  assert.equal(
+    Object.values(savedCatalogs).flatMap((list) => list.models.filter((model) => model.id === "vendor/paid")).length,
+    1,
+    "kept once",
+  );
   const cached = await app.inject({ method: "GET", url: `/connections/${b.id}/models` });
   assert.equal(modelCalls, 1, "the peer answers from the Connection's cache");
   assert.deepEqual(cached.json(), body);

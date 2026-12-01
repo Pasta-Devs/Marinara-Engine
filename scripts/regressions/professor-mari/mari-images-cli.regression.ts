@@ -355,14 +355,20 @@ try {
     previewBackground: "checkerboard",
   });
   assert.match(JSON.stringify(mixedLook.output), /checkerboard.*transparen/i, "explain the preview background");
-  const pixels = await sharp(Buffer.from(mixedLook.images[0]!.split(",")[1]!, "base64"))
+  // The 64x32 picture is small, so it is sent enlarged (b6e7dbb4f); read it in the sent picture's own pixels.
+  assert.equal(mixedLook.output.looked[0]!.sent, "384x192");
+  const { data: pixels, info: sentInfo } = await sharp(Buffer.from(mixedLook.images[0]!.split(",")[1]!, "base64"))
     .removeAlpha()
     .raw()
-    .toBuffer();
-  const pixel = (x: number, y: number) => [...pixels.subarray((y * 64 + x) * 3, (y * 64 + x) * 3 + 3)];
+    .toBuffer({ resolveWithObject: true });
+  const pixel = (x: number, y: number) => {
+    const at = (y * sentInfo.width + x) * 3;
+    return [...pixels.subarray(at, at + 3)];
+  };
+  // Source columns 0-31 are clear, 32-47 half see-through, 48-63 opaque red; enlarged 6x with 16 px checks.
   assert.ok(Math.abs(pixel(8, 8)[0]! - pixel(24, 8)[0]!) > 30, "transparent area shows alternating checks");
-  assert.ok(pixel(56, 8)[0]! > 240 && pixel(56, 8)[1]! < 20, "opaque red survives compositing");
-  assert.ok(pixel(40, 8)[0]! > pixel(40, 8)[1]! + 60, "partial red blends over the checks");
+  assert.ok(pixel(336, 8)[0]! > 240 && pixel(336, 8)[1]! < 20, "opaque red survives compositing");
+  assert.ok(pixel(240, 8)[0]! > pixel(240, 8)[1]! + 60, "partial red blends over the checks");
   const byTarget = await look("look", "--target", "asset", "--asset", generated.asset.id);
   assert.equal(byTarget.images.length, 1, "--target asset --asset names one picture, not two");
   assert.match(await refused("look"), /Usage: mari images look/);

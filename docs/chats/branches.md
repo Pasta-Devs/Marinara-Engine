@@ -9,7 +9,7 @@ All branches of one chat are grouped. In the chat list the chat keeps one row an
 1. Tap the message (on a computer, point at it) to show the message action bar.
 2. Click **Branch from here**, the small branching icon.
 
-Marinara copies the chat up to and including that message into a new branch named **New Branch**. You can rename it later.
+Marinara copies the chat up to and including that message into a new branch. Until you rename it, it shows as the chat's name with a branch number, such as **Wren · branch 3**. The number stays with that branch: deleting another branch doesn't renumber the ones left, and a new branch never reuses a deleted branch's number.
 
 The branch:
 

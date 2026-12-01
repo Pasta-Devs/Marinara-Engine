@@ -185,6 +185,7 @@ type CachedLorebookScanEntry = {
 type CachedLorebookScan = {
   activatedEntries: CachedLorebookScanEntry[];
   budgetSkippedEntries: Array<Record<string, unknown>>;
+  chanceSkippedEntries: Array<Record<string, unknown>>;
   totalTokensEstimate: number;
   totalEntries: number;
 };
@@ -246,6 +247,13 @@ function normalizeCachedLorebookScan(raw: unknown): CachedLorebookScan | null {
       })
     : [];
 
+  const chanceSkippedEntries = Array.isArray(value.chanceSkippedEntries)
+    ? value.chanceSkippedEntries.flatMap((entry): Array<Record<string, unknown>> => {
+        const candidate = parseRecord(entry);
+        return typeof candidate.id === "string" ? [candidate] : [];
+      })
+    : [];
+
   const totalTokensEstimate =
     typeof value.totalTokensEstimate === "number" && Number.isFinite(value.totalTokensEstimate)
       ? value.totalTokensEstimate
@@ -258,6 +266,7 @@ function normalizeCachedLorebookScan(raw: unknown): CachedLorebookScan | null {
   return {
     activatedEntries,
     budgetSkippedEntries,
+    chanceSkippedEntries,
     totalTokensEstimate,
     totalEntries,
   };
@@ -1194,6 +1203,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
           totalTokens: cachedScan.totalTokensEstimate,
           totalEntries: cachedScan.totalEntries,
           budgetSkippedEntries: cachedScan.budgetSkippedEntries,
+          chanceSkippedEntries: cachedScan.chanceSkippedEntries,
         };
       }
     }

@@ -64,6 +64,8 @@ export interface LorebookScanResult {
     referenceContent?: string;
   }>;
   budgetSkippedEntries: LorebookBudgetSkippedEntry[];
+  /** Entries that matched but lost their probability roll this turn ("skipped by its chance roll"). */
+  chanceSkippedEntries?: LorebookChanceSkippedEntry[];
   /** Updated per-chat entry state overrides (ephemeral countdown). Caller should persist to chat metadata. */
   updatedEntryStateOverrides?: Record<string, { ephemeral?: number | null; enabled?: boolean }>;
   /** Updated per-chat timing states for sticky/cooldown/delay. Caller should persist to chat metadata. */
@@ -197,6 +199,16 @@ export function hasDecisionActivation(entry: Pick<LorebookEntry, "decisionMode" 
     (entry.decisionMode === "require" || entry.decisionMode === "trigger") &&
     (entry.decisionStatement ?? "").trim().length > 0
   );
+}
+
+export interface LorebookChanceSkippedEntry {
+  id: string;
+  name: string;
+  lorebookId: string;
+  lorebookName: string;
+  /** The entry's chance, 0-100. */
+  probability: number;
+  matchedKeys: string[];
 }
 
 export interface LorebookBudgetSkippedEntry {
@@ -1494,6 +1506,8 @@ export async function processLorebooks(
   // scanDepth unset doesn't re-scan the full chat history every turn. An
   // explicit per-entry/per-lorebook scanDepth 0 ("scan all") is still honored
   // in keyword-scanner.ts.
+  // Entries that matched but lost their chance roll, from every pass of this scan (the rolls are shared).
+  const chanceSkipped = new Map<string, string[]>();
   const scanOpts: ScanOptions = {
     scanDepth: LIMITS.LOREBOOK_DEFAULT_SCAN_DEPTH,
     gameState: gameState ?? null,
@@ -1516,6 +1530,7 @@ export async function processLorebooks(
     timingStates,
     currentMessageIndex,
     ...(options?.random ? { random: options.random } : {}),
+    chanceSkipped,
     // Opt-in: same chat and same group candidates give the same group winner every turn (prompt-cache stable).
     ...(options?.chatId && isFeatureEnabled("stableLorebookGroupPicks") ? { groupSeed: options.chatId } : {}),
   };
@@ -1761,6 +1776,22 @@ export async function processLorebooks(
       : undefined;
 
   const result = processActivatedEntries(finalActivated, 0);
+  const finalIds = new Set(finalActivated.map((a) => a.entry.id));
+  const entriesById = new Map(allEntries.map((entry) => [entry.id, entry]));
+  const chanceSkippedEntries: LorebookChanceSkippedEntry[] = [...chanceSkipped].flatMap(([id, matchedKeys]) => {
+    const entry = entriesById.get(id);
+    if (!entry || finalIds.has(id)) return [];
+    return [
+      {
+        id,
+        name: entry.name,
+        lorebookId: entry.lorebookId,
+        lorebookName: relevantLorebooksById.get(entry.lorebookId)?.name ?? "",
+        probability: Number(entry.probability ?? 100),
+        matchedKeys,
+      },
+    ];
+  });
 
   return {
     ...result,
@@ -1795,6 +1826,7 @@ export async function processLorebooks(
       chatUsedTokens: entry.chatUsedTokens,
       blockedBy: entry.blockedBy,
     })),
+    ...(chanceSkippedEntries.length > 0 ? { chanceSkippedEntries } : {}),
     ...(updatedOverrides ? { updatedEntryStateOverrides: updatedOverrides } : {}),
     ...(updatedEntryTimingStates ? { updatedEntryTimingStates } : {}),
   };
