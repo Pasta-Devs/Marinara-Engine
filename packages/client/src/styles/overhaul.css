@@ -41,6 +41,21 @@
   --ov-mode-roleplay: #b02f4a;
   --ov-mode-game: #845a0b;
 }
+/* SillyTavern and Stage: the mode badges (the tab strip's RP, the header's mode) keep their hue at about half the
+   colour, so a coral RP is no longer the only warm thing on a blue SillyTavern screen (QC panel 3, p9-11). Same
+   lightness, so they read as well as before. */
+@supports (color: oklch(from red l c h)) {
+  :root:where([data-visual-theme="sillytavern"], [data-visual-theme="stage"]) {
+    --ov-mode-conversation: oklch(from #4fb8c9 l calc(c * 0.55) h);
+    --ov-mode-roleplay: oklch(from #e0566f l calc(c * 0.55) h);
+    --ov-mode-game: oklch(from #d9a441 l calc(c * 0.55) h);
+  }
+  :root[data-theme="light"]:where([data-visual-theme="sillytavern"], [data-visual-theme="stage"]) {
+    --ov-mode-conversation: oklch(from #136f7e l calc(c * 0.6) h);
+    --ov-mode-roleplay: oklch(from #b02f4a l calc(c * 0.6) h);
+    --ov-mode-game: oklch(from #845a0b l calc(c * 0.6) h);
+  }
+}
 /* QC Nov 21 A11Y12: the faint text colour let the page show through it, which took small grey text under 4.5:1
    on light looks (3.97 on Light, about 3.5-3.8 on SillyTavern and Stage light) and on SillyTavern dark (4.38).
    There it is the solid muted colour; size and weight keep the hierarchy. Dark looks that pass keep the softer one. */
