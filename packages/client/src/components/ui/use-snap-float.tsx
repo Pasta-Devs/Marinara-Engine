@@ -400,7 +400,7 @@ export function useSnapFloat({
     const remPx = floatRemPx();
     const at = readPlace();
     // Other windows do not dock or leave while this one moves; only its own dock changes, and it is not counted.
-    const { room, maxRoom, taken: takenAtStart } = readDockContext(dockId, null);
+    const { room, taken: takenAtStart } = readDockContext(dockId, null);
     const startX = event.clientX;
     const startY = event.clientY;
     const panel = tearOff?.panelRef.current ?? null;
@@ -497,7 +497,8 @@ export function useSnapFloat({
           ? next
           : (zoneTarget?.preview(target, { tornOff: tearing }) ??
             (target === "max"
-              ? areaMaxRect(view, maxRoom)
+              ? // Read now: a tear-off closes the sidebar mid-drag, and the outline must match where it lands.
+                areaMaxRect(view, readDockContext(dockId, null).maxRoom)
               : snapZoneRect(
                   target,
                   view,

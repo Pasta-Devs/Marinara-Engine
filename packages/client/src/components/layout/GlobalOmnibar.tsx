@@ -2201,7 +2201,11 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
           {mariSurface ? t("commandCenter.workTitle", "Professor Mari") : t("omnibar.title", "Search Marinara")}
         </h2>
         <header
-          className="relative z-50 shrink-0 overflow-visible pt-[env(safe-area-inset-top)]"
+          // A pull from her centred window (#10021) must not turn into a page pan on a touch screen at desktop width.
+          className={cn(
+            "relative z-50 shrink-0 overflow-visible pt-[env(safe-area-inset-top)]",
+            float.pullable && "touch-none",
+          )}
           onPointerDown={
             float.active || float.pullable || companionShape === "panel" ? float.onHeaderPointerDown : undefined
           }
