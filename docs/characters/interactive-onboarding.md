@@ -89,7 +89,7 @@ Three things to know:
 
 If it did not work: if the persona was created but not picked, choose it under **Your Persona**. If answers could not be saved, the chat uses each card's own default text instead.
 
-The questions are asked in the Roleplay and Conversation new chat wizards. Quick Start and starting a chat straight from a character card do not ask them yet. A chat started that way fills in each question's first option, so `{{relationshipToUser}}` resolves instead of showing the tag. Answering in the wizard replaces that default for that chat only.
+The questions are asked in the Roleplay and Conversation new chat wizards. Quick Start and starting a chat straight from a character card do not ask them yet. A chat started that way fills in each choice question's first option, so `{{relationshipToUser}}` resolves instead of showing the tag; a free-text question stays a literal tag. Answering in the wizard replaces that default for that chat only.
 
 You can also answer after setup, from **Chat Settings**:
 
