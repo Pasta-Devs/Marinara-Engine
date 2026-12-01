@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Braces, CheckCircle2, Wand2 } from "lucide-react";
+import { AlertTriangle, Braces, CheckCircle2, RotateCcw, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, type JsonRepairRequest } from "../../lib/api-client";
 import { cn } from "../../lib/utils";
@@ -13,6 +13,11 @@ type GameJsonRepairModalProps = {
   request: JsonRepairRequest | null;
   onClose: () => void;
   onApplied: (result: unknown, request: JsonRepairRequest) => void;
+  /**
+   * Asks the model again. Offered first, with the hand-fix editor folded away behind "Fix the reply by
+   * hand": a model that answers in prose needs another try, not a JSON editor (phone panel p8-04).
+   */
+  onRetry?: () => void;
 };
 
 function extractJsonCandidate(raw: string): string {
@@ -34,17 +39,20 @@ function validateJson(raw: string): { valid: true; parsed: unknown } | { valid: 
   }
 }
 
-export function GameJsonRepairModal({ request, onClose, onApplied }: GameJsonRepairModalProps) {
+export function GameJsonRepairModal({ request, onClose, onApplied, onRetry }: GameJsonRepairModalProps) {
   const { t: localizeUi } = useUiTranslation();
   const [draft, setDraft] = useState("");
   const [isApplying, setIsApplying] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const lineNumbersRef = useRef<HTMLPreElement>(null);
+  const [editorOpen, setEditorOpen] = useState(!onRetry);
+  const showEditor = editorOpen || !onRetry;
 
   useEffect(() => {
     setDraft(request?.rawJson ?? "");
     setServerError(null);
     setIsApplying(false);
+    setEditorOpen(false);
   }, [request]);
 
   const validation = useMemo(() => validateJson(draft), [draft]);
@@ -87,24 +95,34 @@ export function GameJsonRepairModal({ request, onClose, onApplied }: GameJsonRep
     <Modal
       footer={
         <>
-          <button
-            type="button"
-            onClick={handleApply}
-            disabled={!validation.valid || isApplying}
-            className={SHEET_BUTTON_PRIMARY}
-          >
-            {isApplying ? <Spinner size="md" /> : <CheckCircle2 size="0.95rem" />}
-            {localizeUi("ui.game.gamejsonrepairmodal.applyRepairedJson")}
-          </button>
-          <button
-            type="button"
-            onClick={handleFormat}
-            disabled={!validation.valid || isApplying}
-            className={SHEET_BUTTON_SECONDARY}
-          >
-            <Wand2 size="0.95rem" />
-            {localizeUi("ui.game.gamejsonrepairmodal.format")}
-          </button>
+          {onRetry ? (
+            <button type="button" onClick={onRetry} disabled={isApplying} className={SHEET_BUTTON_PRIMARY}>
+              <RotateCcw size="0.95rem" />
+              {localizeUi("ui.game.gamejsonrepairmodal.tryAgain")}
+            </button>
+          ) : null}
+          {showEditor ? (
+            <>
+              <button
+                type="button"
+                onClick={handleApply}
+                disabled={!validation.valid || isApplying}
+                className={onRetry ? SHEET_BUTTON_SECONDARY : SHEET_BUTTON_PRIMARY}
+              >
+                {isApplying ? <Spinner size="md" /> : <CheckCircle2 size="0.95rem" />}
+                {localizeUi("ui.game.gamejsonrepairmodal.applyRepairedJson")}
+              </button>
+              <button
+                type="button"
+                onClick={handleFormat}
+                disabled={!validation.valid || isApplying}
+                className={SHEET_BUTTON_SECONDARY}
+              >
+                <Wand2 size="0.95rem" />
+                {localizeUi("ui.game.gamejsonrepairmodal.format")}
+              </button>
+            </>
+          ) : null}
           <button type="button" onClick={onClose} disabled={isApplying} className={SHEET_BUTTON_QUIET}>
             {localizeUi("chat.delete.dialog.cancel")}
           </button>
@@ -125,51 +143,69 @@ export function GameJsonRepairModal({ request, onClose, onApplied }: GameJsonRep
             <Braces size="1rem" />
           </div>
           <div className="min-w-0 text-sm text-[var(--muted-foreground)]">
-            {localizeUi("ui.game.gamejsonrepairmodal.theModelReturnedJsonThatMarinaraCouldNotApply")}
+            {onRetry
+              ? localizeUi("ui.game.gamejsonrepairmodal.theReplyWasNotGameData")
+              : localizeUi("ui.game.gamejsonrepairmodal.theModelReturnedJsonThatMarinaraCouldNotApply")}
           </div>
         </div>
 
-        <div
-          className={cn(
-            "flex items-center gap-2 rounded-lg border px-3 py-2 text-xs",
-            validation.valid
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-              : "border-[var(--destructive)]/30 bg-[var(--destructive)]/10 text-[var(--destructive)]",
-          )}
-        >
-          {validation.valid ? <CheckCircle2 size="0.95rem" /> : <AlertTriangle size="0.95rem" />}
-          <span>{validation.valid ? localizeUi("ui.game.gamejsonrepairmodal.jsonIsValid") : validation.error}</span>
-        </div>
-
-        {serverError && (
-          <div className="rounded-lg border border-[var(--destructive)]/30 bg-[var(--destructive)]/10 px-3 py-2 text-xs text-[var(--destructive)]">
-            {serverError}
-          </div>
-        )}
-
-        <div className="grid min-h-[45vh] grid-cols-[3.25rem_minmax(0,1fr)] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--background)] focus-within:border-[var(--primary)] max-md:min-h-[52vh]">
-          <pre
-            ref={lineNumbersRef}
-            aria-hidden="true"
-            className="select-none overflow-hidden border-r border-[var(--border)] bg-[var(--secondary)]/50 px-2 py-2 text-right font-mono text-xs max-sm:text-base leading-relaxed text-[var(--muted-foreground)]/70"
+        {!showEditor ? (
+          <button
+            type="button"
+            onClick={() => setEditorOpen(true)}
+            aria-expanded={false}
+            className={cn(SHEET_BUTTON_QUIET, "self-start")}
           >
-            {lineNumbers}
-          </pre>
-          <textarea
-            value={draft}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              setServerError(null);
-            }}
-            onScroll={(event) => {
-              if (lineNumbersRef.current) {
-                lineNumbersRef.current.scrollTop = event.currentTarget.scrollTop;
-              }
-            }}
-            spellCheck={false}
-            className="min-h-[45vh] w-full resize-y border-0 bg-transparent px-3 py-2 font-mono text-xs max-sm:text-base leading-relaxed text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)] max-md:min-h-[52vh]"
-          />
-        </div>
+            <Braces size="0.95rem" />
+            {localizeUi("ui.game.gamejsonrepairmodal.fixTheReplyByHand")}
+          </button>
+        ) : null}
+
+        {showEditor ? (
+          <>
+            <div
+              className={cn(
+                "flex items-center gap-2 rounded-lg border px-3 py-2 text-xs",
+                validation.valid
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                  : "border-[var(--destructive)]/30 bg-[var(--destructive)]/10 text-[var(--destructive)]",
+              )}
+            >
+              {validation.valid ? <CheckCircle2 size="0.95rem" /> : <AlertTriangle size="0.95rem" />}
+              <span>{validation.valid ? localizeUi("ui.game.gamejsonrepairmodal.jsonIsValid") : validation.error}</span>
+            </div>
+
+            {serverError && (
+              <div className="rounded-lg border border-[var(--destructive)]/30 bg-[var(--destructive)]/10 px-3 py-2 text-xs text-[var(--destructive)]">
+                {serverError}
+              </div>
+            )}
+
+            <div className="grid min-h-[45vh] grid-cols-[3.25rem_minmax(0,1fr)] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--background)] focus-within:border-[var(--primary)] max-md:min-h-[52vh]">
+              <pre
+                ref={lineNumbersRef}
+                aria-hidden="true"
+                className="select-none overflow-hidden border-r border-[var(--border)] bg-[var(--secondary)]/50 px-2 py-2 text-right font-mono text-xs max-sm:text-base leading-relaxed text-[var(--muted-foreground)]/70"
+              >
+                {lineNumbers}
+              </pre>
+              <textarea
+                value={draft}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  setServerError(null);
+                }}
+                onScroll={(event) => {
+                  if (lineNumbersRef.current) {
+                    lineNumbersRef.current.scrollTop = event.currentTarget.scrollTop;
+                  }
+                }}
+                spellCheck={false}
+                className="min-h-[45vh] w-full resize-y border-0 bg-transparent px-3 py-2 font-mono text-xs max-sm:text-base leading-relaxed text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)] max-md:min-h-[52vh]"
+              />
+            </div>
+          </>
+        ) : null}
       </div>
     </Modal>
   );
