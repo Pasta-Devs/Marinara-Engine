@@ -126,6 +126,22 @@ try {
   assert.equal(peek.statusCode, 200, peek.body);
   assert.ok(JSON.stringify(peek.json()).includes("Level=no. NOT_THINKING"), peek.body);
 
+  // Inspect's "Settings sent" line reads the dry run's parameters: a setting whose Send switch is off in the chat is
+  // left out, as the provider leaves it out, so the preview agrees with Peek prompt's record of a real reply.
+  const switched = await makeChat("roleplay");
+  await chats.patchMetadata(switched.id, {
+    chatParameters: { temperature: 0.4, topP: 0.8, enabledParameters: { temperature: false, reasoningEffort: false } },
+  });
+  const sent = await app.inject({
+    method: "POST",
+    url: "/api/generate/dryRun",
+    payload: { chatId: switched.id, returnPrompt: true },
+  });
+  assert.equal(sent.statusCode, 200, sent.body);
+  assert.equal(sent.json().parameters.temperature, undefined, "a switched-off temperature is not reported as sent");
+  assert.equal(sent.json().parameters.reasoningEffort, undefined, "nor a switched-off reasoning level");
+  assert.equal(sent.json().parameters.topP, 0.8, "a chat value that is sent is reported");
+
   console.info("reasoning macro route regressions passed.");
 } finally {
   await app.close();

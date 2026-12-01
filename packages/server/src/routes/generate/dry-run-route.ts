@@ -26,6 +26,7 @@ import {
   DEFAULT_CONVERSATION_PROMPT,
   DEFAULT_GAME_SYSTEM_PROMPT,
   normalizeGameStoryboardKeyframeCount,
+  type GenerationParameterSendKey,
   type GenerationParameterSendMap,
   type LorebookEntryTimingState,
   BUILT_IN_AGENTS,
@@ -2632,6 +2633,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
 
     // Prompt preview mode: return the exact prompt shape that would be sent.
     if (returnPrompt) {
+      const sentParameter = <T>(key: GenerationParameterSendKey, value: T): T | undefined =>
+        suppressModelParameters || enabledParameters?.[key] === false ? undefined : value;
       if (decisionDebug && advancedMemoryService && advancedMemorySettings.decisionEnabled) {
         // These are historical observations, not proof that a saved prompt can be reused today.
         let recall: AdvancedMemoryDecisionDiagnostics | undefined;
@@ -2696,19 +2699,22 @@ export async function registerDryRunRoute(app: FastifyInstance) {
               }
             : {}),
         },
+        // What the request would carry: a setting whose Send switch is off is left out, as the provider leaves it
+        // out, so this preview agrees with Peek prompt's record of a real reply.
         parameters: {
           provider: conn.provider,
           model: conn.model,
-          temperature: suppressModelParameters ? undefined : temperature,
-          maxTokens: maxTokensForSend,
+          temperature: sentParameter("temperature", temperature),
+          maxTokens: enabledParameters?.maxTokens === false ? undefined : maxTokensForSend,
           maxContext: suppressModelParameters ? undefined : (effectiveMaxContext ?? connectionMaxContext),
-          topP: suppressModelParameters ? undefined : topP,
-          topK: suppressModelParameters ? undefined : providerTopK,
-          frequencyPenalty: suppressModelParameters ? undefined : frequencyPenalty || undefined,
-          presencePenalty: suppressModelParameters ? undefined : presencePenalty || undefined,
+          topP: sentParameter("topP", topP),
+          topK: sentParameter("topK", providerTopK),
+          minP: suppressModelParameters ? undefined : minP || undefined,
+          frequencyPenalty: sentParameter("frequencyPenalty", frequencyPenalty || undefined),
+          presencePenalty: sentParameter("presencePenalty", presencePenalty || undefined),
           enableThinking: suppressModelParameters ? undefined : enableThinking || undefined,
-          reasoningEffort: suppressModelParameters ? undefined : providerReasoningEffort,
-          verbosity: suppressModelParameters ? undefined : verbosity || undefined,
+          reasoningEffort: sentParameter("reasoningEffort", providerReasoningEffort),
+          verbosity: sentParameter("verbosity", verbosity || undefined),
           serviceTier: serviceTier || undefined,
           showThoughts: showThoughts || undefined,
           assistantPrefill: assistantPrefill || undefined,
