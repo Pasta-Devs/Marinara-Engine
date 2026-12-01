@@ -1152,7 +1152,7 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
             className={cn("ov-text-btn ov-text-btn--library", libraryOpen && "is-on")}
             aria-pressed={libraryOpen}
             onClick={pressLibraryButton}
-            title={localize(libraryOpen ? "Hide sidebar" : "Show sidebar")}
+            title={localize(libraryOpen ? "Hide sidebar" : "Library")}
             data-tour="panel-buttons"
           >
             <Layers size={15} aria-hidden="true" />
