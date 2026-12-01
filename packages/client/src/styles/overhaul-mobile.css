@@ -5925,7 +5925,9 @@
 }
 /* Phones: the list/grid switch sits at the end of the sort line, as in a narrow split side, instead of alone on a
    line of its own under the buttons; the toolbar takes one line less before the first card (QC p9-30). */
-:root[data-overhaul="mobile"] .ov-gallery__head:has(+ .ov-gallery__tools > .ovm-lp-view--tools) > .ovm-lp-view:not(#ovm-x) {
+:root[data-overhaul="mobile"]
+  .ov-gallery__head:has(+ .ov-gallery__tools > .ovm-lp-view--tools)
+  > .ovm-lp-view:not(#ovm-x) {
   display: none;
 }
 :root[data-overhaul="mobile"] .ov-gallery__head + .ov-libbar > .ovm-lp-view--tools:not(#ovm-x):not(#ovm-y) {
@@ -5940,6 +5942,9 @@
 :root[data-overhaul="mobile"] .ov-libbar > .ovm-lp-filter--tools:not(#ovm-x):not(#ovm-y) {
   flex: 0 1 auto;
   min-width: 4.25rem;
+  /* As wide as its label: the toolbar sort's 8.25rem cap cut "All sources (16)" to "All sources (1" on a tablet
+     (QC fix round 3). The line wraps before the filter grows past it. */
+  max-width: 100%;
   height: 2.75rem;
   font-size: 0.875rem;
 }
