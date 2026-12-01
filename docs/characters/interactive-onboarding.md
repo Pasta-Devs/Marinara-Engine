@@ -14,7 +14,7 @@ A card can also ask character questions, whose answers are saved on that one cha
 
 1. Open the character in the Character Editor. See [Creating and Editing Characters](creating-and-editing-characters.md).
 2. Open the **Player Setup** tab, next to **Card**.
-3. Turn on **Player Setup**. A short **How Player Setup works** guide appears under the switch.
+3. Turn on **Ask players these questions**. A short **How Player Setup works** guide appears under the switch.
 
 Turning the switch off hides the Player Setup fields but keeps what you wrote.
 
