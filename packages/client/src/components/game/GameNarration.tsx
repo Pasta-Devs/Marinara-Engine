@@ -4267,11 +4267,11 @@ export function GameNarration({
   const NARRATION_ACTION_BTN =
     "mari-chat-style-control mari-game-action flex items-center gap-1.5 rounded-lg bg-[var(--muted)]/30 px-3 py-1.5 text-xs text-[var(--foreground)]/70 transition-colors hover:bg-[var(--muted)]/50 hover:text-[var(--foreground)] dark:bg-white/10 dark:text-white/70 dark:hover:bg-white/20 dark:hover:text-white";
   const NARRATION_META_BTN =
-    "mari-chat-style-control mari-game-meta flex h-8 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--muted)]/20 px-2.5 py-1 text-xs text-[var(--foreground)]/75 transition-colors hover:bg-[var(--muted)]/40 dark:border-white/10 dark:bg-white/5 dark:text-white/75 dark:hover:bg-white/10";
+    "mari-chat-style-control mari-game-meta ov-hit-y flex h-8 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--muted)]/20 px-2.5 py-1 text-xs text-[var(--foreground)]/75 transition-colors hover:bg-[var(--muted)]/40 dark:border-white/10 dark:bg-white/5 dark:text-white/75 dark:hover:bg-white/10";
   const NARRATION_COUNT_BADGE =
     "absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--foreground)] px-0.5 text-[0.55rem] font-bold text-[var(--background)] ring-1 ring-[var(--background)]/20 [-webkit-text-fill-color:currentColor] dark:bg-white/90 dark:text-black dark:ring-black/20";
   const ACTIVE_SEGMENT_ACTION_BTN =
-    "mari-chat-style-control mari-game-active-action relative inline-flex items-center justify-center rounded p-1 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2 [@media(pointer:coarse)]:after:content-[''] text-[var(--muted-foreground)]/40 transition-colors hover:bg-[var(--muted)]/30 hover:text-[var(--muted-foreground)] dark:text-white/20 dark:hover:bg-white/10 dark:hover:text-white/60 [@media(pointer:coarse)]:text-[var(--muted-foreground)] dark:[@media(pointer:coarse)]:text-white/60";
+    "mari-chat-style-control mari-game-active-action relative inline-flex items-center justify-center rounded p-1 [@media(pointer:coarse)]:p-2 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:-inset-y-1.5 [@media(pointer:coarse)]:after:content-[''] text-[var(--muted-foreground)]/40 transition-colors hover:bg-[var(--muted)]/30 hover:text-[var(--muted-foreground)] dark:text-white/20 dark:hover:bg-white/10 dark:hover:text-white/60 [@media(pointer:coarse)]:text-[var(--muted-foreground)] dark:[@media(pointer:coarse)]:text-white/60";
   const LOG_SEGMENT_ACTION_BTN =
     "mari-chat-style-control mari-game-log-action rounded p-1 text-[var(--foreground)]/45 opacity-100 transition-all hover:bg-[var(--muted)]/35 hover:text-[var(--foreground)]/70 md:opacity-0 md:group-hover/logseg:opacity-100 dark:text-white/45 dark:hover:bg-white/10 dark:hover:text-white/70";
   const LOG_DELETE_ACTION_BTN =
@@ -4289,6 +4289,7 @@ export function GameNarration({
         combatStarting && "cursor-wait opacity-80",
       )}
       title={localizeUi("ui.game.gamenarration.startCombat")}
+      aria-label={localizeUi("ui.game.gamenarration.startCombat")}
     >
       {combatStarting ? <Spinner size="sm" /> : <Sword size={12} />}
       <span className="hidden sm:inline">{localizeUi("ui.game.gamenarration.combat")}</span>
@@ -4735,7 +4736,8 @@ export function GameNarration({
       <div
         onPointerDown={(event) => event.stopPropagation()}
         onPointerUp={(event) => event.stopPropagation()}
-        className="absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5"
+        // Touch: 32 px buttons with a 44 px tall hit area, far enough apart that no two hit areas meet (p8-06).
+        className="absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5 [@media(pointer:coarse)]:gap-1.5"
       >
         {activeSaveButton ?? (
           <>
