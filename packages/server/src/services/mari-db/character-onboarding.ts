@@ -9,6 +9,7 @@ import {
   characterOnboardingSchema,
   characterOnboardingVariableSchema,
   ONBOARDING_MAX_QUESTIONS,
+  readConvoBehaviorInstruction,
   resolveOnboardingPersona,
   validateOnboarding,
   withUniqueOnboardingIds,
@@ -62,6 +63,8 @@ export function onboardingCardFields(data: Row): OnboardingCardFields {
     backstory: text(extensions.backstory),
     appearance: text(extensions.appearance),
     scenario: text(data.scenario),
+    aboutMe: text(extensions.aboutMe),
+    convoBehavior: readConvoBehaviorInstruction(extensions.convoBehavior),
   };
 }
 
