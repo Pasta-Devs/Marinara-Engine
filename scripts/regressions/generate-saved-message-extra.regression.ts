@@ -46,6 +46,7 @@ assert.deepEqual(buildGenerationInfoExtra(absent), {
   generationInfo: {
     model: "m-1",
     provider: "openai",
+    accountName: null,
     temperature: null,
     maxTokens: null,
     maxContext: null,
@@ -144,6 +145,7 @@ assert.deepEqual(present.gameToolPlanning, {
 assert.deepEqual(present.generationInfo, {
   model: "m-1",
   provider: "openai",
+  accountName: null,
   temperature: 0.7,
   maxTokens: 512,
   maxContext: 8000,

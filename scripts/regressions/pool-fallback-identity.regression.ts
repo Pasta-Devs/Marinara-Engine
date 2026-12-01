@@ -174,7 +174,10 @@ const routeSource = readFileSync(
   "utf8",
 );
 assert.match(routeSource, /mainFallbackNotice = notice;\s*return onFallback\(notice\);/u);
-assert.match(routeSource, /\{ model: origin\.model, provider: origin\.provider, fallback: mainFallbackNotice \}/u);
+assert.match(
+  routeSource,
+  /\{\s*model: origin\.model,\s*provider: origin\.provider,\s*accountName: mainFallbackAccountName,\s*fallback: mainFallbackNotice,?\s*\}/u,
+);
 assert.match(
   routeSource,
   /continuedFallback: input\.continueMessageId\s*\? \(parseExtra\(savedMsg\.extra\)\.generationInfo as GenerationInfo \| undefined\)\?\.fallback\s*: undefined/u,
