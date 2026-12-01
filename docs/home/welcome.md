@@ -86,7 +86,7 @@ It starts with the **Core** trail, the first things a new user needs: connect an
 - Click a task to open the spot in the app. A search task opens search, and a Start task starts that chat's setup. If a task has no spot, its guide opens; on a phone or tablet, swiping and editing open the touch gestures.
 - Click the check to mark it done, or the cross to skip it. A skipped task never shows again.
 - Most tasks tick themselves when Marinara sees you've done them, such as a chat in that mode, a swipe or an edit, or a sticker label. Tick the others yourself.
-- **See all** lists every task by trail, with **Show me**. Until the Core trail is done, its button counts only Core, for example **See all (3/8 to start)**. A trail's tasks show once the tasks they build on are done. Trails under **Only in this layout** cover features of the new layout.
+- **See all** lists every task by trail, with **Show me**. Until the Core trail is done, its button counts only Core, for example **See all (3/10 to start)**. A trail's tasks show once the tasks they build on are done. Trails under **Only in this layout** cover features of the new layout.
 - Finishing a trail unlocks its **Explorer** achievement. Optional tasks aren't needed for it.
 
 The widget follows **Feature tips** in **Settings > General > Confirmations & Help**. With tips off, it shows the guide links. Progress is saved in this browser.
