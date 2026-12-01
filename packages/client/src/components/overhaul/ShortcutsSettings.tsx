@@ -9,7 +9,12 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { BookOpen, Hand, Keyboard } from "lucide-react";
 import { isApplePlatform } from "../../lib/command-center";
-import { shortcutGroupsFor, shortcutKeyLabel, shortcutKeysFor } from "../../lib/keyboard-shortcuts";
+import {
+  shortcutGroupsFor,
+  shortcutKeyLabel,
+  shortcutKeysFor,
+  shortcutSkipsTyping,
+} from "../../lib/keyboard-shortcuts";
 import { TOUCH_GESTURES } from "../../lib/touch-gestures";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
@@ -75,7 +80,7 @@ export function KeyboardShortcutsSection({ anchorId }: { anchorId: string }) {
                   <tr key={shortcut.id ?? shortcut.labelKey} className={cn(off && "is-off")}>
                     <td className="ov-shortcuts__what">
                       {t(shortcut.overhaulLabelKey ?? shortcut.labelKey)}
-                      {shortcut.notWhileTypingOffApple && !apple ? (
+                      {shortcutSkipsTyping(shortcut, apple) ? (
                         <span className="ov-shortcuts__note"> {t("shortcuts.notWhileTyping")}</span>
                       ) : null}
                       {off ? <span className="ov-shortcuts__note"> {t("shortcuts.offInSettings")}</span> : null}

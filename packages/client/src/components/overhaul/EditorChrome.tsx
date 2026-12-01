@@ -280,14 +280,22 @@ export function OvEditorHead({
       ) : null}
     </div>
   ) : null;
+  // The name is a text box here, so the page's heading is a hidden one that names it (QC panel 3 p7-13).
   const titleNode = onTitleChange ? (
-    <input
-      className="ov-edhead__title"
-      value={title}
-      placeholder={titlePlaceholder}
-      onChange={(event) => onTitleChange(event.target.value)}
-      aria-label={titlePlaceholder || localizeUi("connections.accounts.editor.name")}
-    />
+    <>
+      <h1 className="sr-only">
+        {localizeUi("ui.overhaul.oveditorhead.editingHeading", {
+          name: title || titlePlaceholder || localizeUi("connections.accounts.editor.name"),
+        })}
+      </h1>
+      <input
+        className="ov-edhead__title"
+        value={title}
+        placeholder={titlePlaceholder}
+        onChange={(event) => onTitleChange(event.target.value)}
+        aria-label={titlePlaceholder || localizeUi("connections.accounts.editor.name")}
+      />
+    </>
   ) : (
     <h1 className="ov-edhead__title">{title || titlePlaceholder}</h1>
   );

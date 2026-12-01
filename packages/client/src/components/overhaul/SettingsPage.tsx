@@ -5,10 +5,11 @@
 // sections themselves are the app's own components, so nothing loses
 // behaviour. Chips under the tabs jump to a section; search covers all tabs.
 // ──────────────────────────────────────────────
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { isMarinaraAndroidShell } from "../../lib/android-bridge";
 import { onRovingTabsKeyDown } from "../../hooks/roving-tabs";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { APP_VERSION, SETTINGS_SECTIONS, type SettingsSectionId } from "@marinara-engine/shared";
 import { useThemes } from "../../hooks/use-themes";
@@ -18,7 +19,7 @@ import { useMatchMedia } from "../../hooks/use-match-media";
 import { useOverhaulMobile, useOverhaulStore, type OverhaulSettingsTab } from "../../stores/overhaul.store";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
-import { highlightJumpTarget } from "../../lib/jump-highlight";
+import { focusJumpTarget, highlightJumpTarget } from "../../lib/jump-highlight";
 import { preloadedLazy } from "../../lib/preloaded-lazy";
 import { DelayedFallback } from "../ui/DelayedFallback";
 import { openLibrarySection } from "./library-navigation";
@@ -60,7 +61,7 @@ function scrollingAncestor(target: HTMLElement): HTMLElement | null {
   return target.closest<HTMLElement>(".ov-settings__scroll");
 }
 
-function scrollToSection(id: SettingsSectionId, attempt = 0, controlId?: string | null) {
+function scrollToSection(id: SettingsSectionId, attempt = 0, controlId?: string | null, focus = false) {
   window.requestAnimationFrame(() => {
     const target =
       (controlId ? document.getElementById(`settings-control-${controlId}`) : null) ??
@@ -72,7 +73,7 @@ function scrollToSection(id: SettingsSectionId, attempt = 0, controlId?: string 
     const scroller = target ? scrollingAncestor(target) : null;
     if (!target || !scroller || target.offsetParent === null) {
       // The tab's sections load lazily; try again for a moment after a tab switch.
-      if (attempt < 20) window.setTimeout(() => scrollToSection(id, attempt + 1, controlId), 100);
+      if (attempt < 20) window.setTimeout(() => scrollToSection(id, attempt + 1, controlId, focus), 100);
       return;
     }
     // Held to what the list can scroll: WebKit drops a smooth scroll asked to go past the end (TB-7 on an iPad).
@@ -81,10 +82,39 @@ function scrollToSection(id: SettingsSectionId, attempt = 0, controlId?: string 
         scroller.scrollHeight - scroller.clientHeight,
         Math.max(0, target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 8),
       );
-    scroller.scrollTo({ top: targetTop(), behavior: "smooth" });
+    scroller.scrollTo({ top: targetTop(), behavior: scrollBehavior() });
     highlightJumpTarget(target, scroller);
+    // A setting picked by name (this page's search, Search, Professor Mari): the keyboard goes to it too.
+    if (focus && controlId) focusJumpTarget(target);
     followTargetWhileLoading(scroller, target, targetTop);
   });
+}
+
+/**
+ * QC panel 3 p6-08: Settings search answers ↓ and Enter like Search does. ↓ from the box goes to the first result,
+ * ↑ and ↓ move between results (↑ from the first one goes back to the box), Enter in the box picks the first result,
+ * Esc goes back to the box.
+ */
+function onSettingsSearchKeyDown(event: KeyboardEvent<HTMLElement>) {
+  const root = event.currentTarget;
+  const input = root.querySelector<HTMLInputElement>("input");
+  const results = Array.from(root.querySelectorAll<HTMLButtonElement>(".ov-settings__results > button"));
+  const at = results.indexOf(event.target as HTMLButtonElement);
+  if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return;
+  if (event.key === "ArrowDown" && results.length) {
+    event.preventDefault();
+    results[Math.min(at + 1, results.length - 1)]?.focus();
+  } else if (event.key === "ArrowUp" && at >= 0) {
+    event.preventDefault();
+    if (at === 0) input?.focus();
+    else results[at - 1]?.focus();
+  } else if (event.key === "Enter" && event.target === input && results.length) {
+    event.preventDefault();
+    results[0]!.click();
+  } else if (event.key === "Escape" && at >= 0) {
+    event.preventDefault();
+    input?.focus();
+  }
 }
 
 /**
@@ -456,7 +486,7 @@ function OverhaulSettingsPhone() {
     setSectionId(target);
     go(small ? "tab" : "section");
     if (small) scrollToSectionIn(target, rootRef.current);
-    else if (controlId) scrollToSection(target, 0, controlId);
+    else if (controlId) scrollToSection(target, 0, controlId, true);
   });
   useLayoutEffect(() => {
     if (restore.current === null) return;
@@ -524,7 +554,7 @@ function OverhaulSettingsPhone() {
                           setSectionId(result.id);
                           go(small ? "tab" : "section");
                           if (small) scrollToSectionIn(result.id, rootRef.current);
-                          else if (result.control) scrollToSection(result.id, 0, result.control.id);
+                          else if (result.control) scrollToSection(result.id, 0, result.control.id, true);
                         },
                       ),
                     ),
@@ -639,7 +669,7 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
   useEffect(() => {
     scrollEl?.scrollTo({ top: 0 });
   }, [scrollEl, tab.id]);
-  useSettingsJumpTarget((sectionId, controlId) => scrollToSection(sectionId, 0, controlId), tabs);
+  useSettingsJumpTarget((sectionId, controlId) => scrollToSection(sectionId, 0, controlId, true), tabs);
 
   const results = useSettingsSearch(query, tabs).filter((result) => !tablet || !HIDDEN_ON_DEVICE.has(result.id));
 
@@ -652,7 +682,7 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
       <header className="ov-settings__head">
         {/* No subtitle: it listed the same sections as the tabs and chips below (audit C8). */}
         <h1 data-mari-part="page-title">{localize("Settings")}</h1>
-        <div className="ov-settings__search">
+        <div className="ov-settings__search" onKeyDown={onSettingsSearchKeyDown}>
           <label className="ov-search">
             <Search size={14} aria-hidden="true" />
             <input
@@ -681,7 +711,7 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
                       return;
                     }
                     setTab(result.tab.id);
-                    scrollToSection(result.id, 0, result.control?.id);
+                    scrollToSection(result.id, 0, result.control?.id, true);
                   }}
                 >
                   <span>{localize(result.control?.label ?? sectionLabel(result.id))}</span>

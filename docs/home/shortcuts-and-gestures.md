@@ -22,7 +22,9 @@ A few things to know:
 
 ### Moving around
 
-These work on a computer, or on a tablet held sideways with a keyboard attached.
+These work on a computer, and on a tablet with a keyboard attached, held either way. The tab keys also work while you type in the message box or another box, except on a Mac, where <kbd>⌥</kbd> types symbols in a box. On a phone or a tablet held upright, <kbd>Alt</kbd>+<kbd>←</kbd> closes what is on top, the same as swiping in from the left edge.
+
+When a chat or Professor Mari opens from the keyboard (Search, the tab keys, Back), the message box is ready to type in. Any other page that opens puts the keyboard on its title, so <kbd>Tab</kbd> goes on from the top of that page.
 
 | Shortcut                                                                            | What it does                          |
 | ----------------------------------------------------------------------------------- | ------------------------------------- |
@@ -43,7 +45,7 @@ The tab keys use <kbd>Alt</kbd>+<kbd>Shift</kbd> because browsers keep <kbd>Ctrl
 | ------------------------------------------ | ------------------------------------------------------------------------------ |
 | <kbd>Ctrl</kbd>+<kbd>K</kbd>               | Open or close Search                                                           |
 | <kbd>Ctrl</kbd>+<kbd>J</kbd>               | Open the Professor Mari chat (on Windows and Linux, not while typing in a box) |
-| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd> | Move through and open Search results                                           |
+| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd> | Move through and open Search results (a switch is never picked for you)        |
 | <kbd>Tab</kbd>                             | Accept Search's suggested completion                                           |
 | <kbd>Alt</kbd>+<kbd>M</kbd>                | Open the model chooser in the message box                                      |
 | <kbd>?</kbd>                               | Open **Settings › Shortcuts** (while not typing)                               |
@@ -64,6 +66,9 @@ The tab keys use <kbd>Alt</kbd>+<kbd>Shift</kbd> because browsers keep <kbd>Ctrl
 
 | Shortcut                         | What it does                                                                                  |
 | -------------------------------- | --------------------------------------------------------------------------------------------- |
+| <kbd>↑</kbd> <kbd>↓</kbd>        | Move to the previous or next message, while a message or one of its buttons has focus         |
+| <kbd>Home</kbd> <kbd>End</kbd>   | Go to the first or the latest message, while a message has focus                              |
+| <kbd>Alt</kbd>+<kbd>R</kbd>      | Regenerate the last reply (not in Game Mode; on a Mac, not while typing in a box)             |
 | <kbd>←</kbd> <kbd>→</kbd>        | Previous or next reply of the newest message (needs **Left/Right Arrow move between swipes**) |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Save a message edit                                                                           |
 | <kbd>Esc</kbd>                   | Cancel a message edit                                                                         |

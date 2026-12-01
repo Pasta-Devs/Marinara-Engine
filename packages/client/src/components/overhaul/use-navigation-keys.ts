@@ -8,10 +8,17 @@
 // on screen. Alt+Shift+digit instead of Alt+digit: Chrome and Firefox on Linux
 // keep Alt+1…9 for their own tabs and never hand them to the page.
 //
-// None of them fire while a dialog, Search or another window is open, and the
-// letter and digit keys never fire while typing.
+// None of them fire while a dialog, Search or another window is open. The tab keys
+// also work from the message box and other text boxes (QC panel 3 p6-02): on Windows
+// and Linux, Alt+Shift and Alt+Page Up / Page Down type nothing there, and Alt+W
+// types nothing either. On a Mac Option types symbols and Option+Shift+arrows
+// select by word, so there they wait until you leave the box.
+//
+// The phone layout (also an iPad held upright, QC panel 3 p6-11) has no place
+// history: its tab keys work the same, and Alt+← closes what is on top, like
+// the left-edge swipe (back-navigation.ts).
 // ──────────────────────────────────────────────
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { isApplePlatform } from "../../lib/command-center";
 import { isTypingTarget } from "../../lib/keyboard-shortcuts";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
@@ -22,6 +29,8 @@ import { useUIStore } from "../../stores/ui.store";
 import { activateTab, closeTabAndMove, currentTabNow } from "./OverhaulTopBar";
 import { goBackPlace, goForwardPlace, placeHistoryActive, usePlaceHistory } from "./place-history";
 import { browserBackStepsPlaces } from "../../lib/back-layers";
+import { getBackLayerStack } from "../../lib/back-navigation";
+import { SPLIT_PANE } from "../../lib/split-view-env";
 
 /** Something else has the keyboard: a dialog, a window over the page, or Search. */
 function somethingOver(): boolean {
@@ -38,38 +47,53 @@ function eventTypes(event: Event): boolean {
 const MOUSE_BACK = 3;
 const MOUSE_FORWARD = 4;
 
-export function useNavigationKeys() {
+/** `beforeTabChange`: the phone layout closes its Chats and Library pages first, as its title swipe does. */
+export function useNavigationKeys(beforeTabChange?: () => void) {
+  const beforeTabChangeRef = useRef(beforeTabChange);
+  beforeTabChangeRef.current = beforeTabChange;
   useEffect(() => {
     const apple = isApplePlatform();
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.repeat) return;
-      if (!placeHistoryActive() || somethingOver()) return;
+      if (!useOverhaulStore.getState().enabled || SPLIT_PANE || somethingOver()) return;
+      const places = placeHistoryActive();
       const typing = eventTypes(event);
 
       const step = placeKeyStep(event, apple);
       if (step) {
         // In a text box on a Mac, Option+← moves by a word. Elsewhere Alt+← is the browser's Back even there.
         if (typing && apple) return;
+        if (!places) {
+          // The phone layout: Back closes what is on top, the same as the edge swipe and the browser's Back.
+          if (step === -1 && getBackLayerStack().length > 0) {
+            event.preventDefault();
+            window.history.back();
+          }
+          return;
+        }
         const moved = step === -1 ? goBackPlace() : goForwardPlace();
         if (moved) event.preventDefault();
         return;
       }
 
       const action = tabKeyAction(event);
-      if (!action || typing) return;
+      if (!action || (typing && apple)) return;
       const overhaul = useOverhaulStore.getState();
       const current = currentTabNow();
       const currentKey = current ? overhaulTabKey(current) : null;
       if (action.kind === "close") {
         if (!current || !overhaul.tabs.some((tab) => overhaulTabKey(tab) === currentKey)) return;
         event.preventDefault();
+        beforeTabChangeRef.current?.();
         closeTabAndMove(current, overhaul.tabs, currentKey);
         return;
       }
       const target = tabKeyTarget(overhaul.tabs, currentKey, action);
       if (!target) return;
       event.preventDefault();
-      if (overhaulTabKey(target) !== currentKey) activateTab(target);
+      if (overhaulTabKey(target) === currentKey) return;
+      beforeTabChangeRef.current?.();
+      activateTab(target);
     };
 
     // The browser goes back on the button's release; taking both halves keeps it from doing so as well.

@@ -54,3 +54,21 @@ export function scrollingAncestorOf(target: HTMLElement): HTMLElement {
   }
   return (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
 }
+
+const FOCUSABLE =
+  'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [role="switch"], [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Puts the keyboard on what a jump landed on: its own control, else the first control inside it, else the block
+ * itself (QC panel 3 p6-08: Settings search left focus on the page title). Not when the user already moved on to
+ * something else inside the page.
+ */
+export function focusJumpTarget(target: HTMLElement) {
+  const control = target.matches(FOCUSABLE) ? target : target.querySelector<HTMLElement>(FOCUSABLE);
+  if (control) {
+    control.focus({ preventScroll: true });
+    return;
+  }
+  if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+  target.focus({ preventScroll: true });
+}

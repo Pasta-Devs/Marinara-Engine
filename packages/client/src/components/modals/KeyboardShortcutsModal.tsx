@@ -6,7 +6,12 @@ import { useTranslation } from "react-i18next";
 import { Modal } from "../ui/Modal";
 import { cn } from "../../lib/utils";
 import { isApplePlatform } from "../../lib/command-center";
-import { shortcutGroupsFor, shortcutKeyLabel, shortcutKeysFor } from "../../lib/keyboard-shortcuts";
+import {
+  shortcutGroupsFor,
+  shortcutKeyLabel,
+  shortcutKeysFor,
+  shortcutSkipsTyping,
+} from "../../lib/keyboard-shortcuts";
 import { useOverhaulStore } from "../../stores/overhaul.store";
 import { useUIStore } from "../../stores/ui.store";
 
@@ -37,7 +42,7 @@ export function KeyboardShortcutsModal({ open, onClose }: { open: boolean; onClo
                     >
                       <dt className="min-w-0 text-xs text-[var(--foreground)]">
                         {t((overhaul && shortcut.overhaulLabelKey) || shortcut.labelKey)}
-                        {shortcut.notWhileTypingOffApple && !apple
+                        {shortcutSkipsTyping(shortcut, apple)
                           ? " " + t("shortcuts.notWhileTyping", "(not while typing in a box)")
                           : null}
                         {off ? " " : null}

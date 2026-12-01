@@ -6,6 +6,7 @@
 // message composer. Tabs are not shown in the bar; they live in a
 // Safari-style All Tabs viewer, opened from the Stack menu.
 // ──────────────────────────────────────────────
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { toggleChatSettings as toggleChatSettingsWindow } from "../../lib/chat-settings-close";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -37,6 +38,7 @@ import {
   DocumentTitle,
   GamePaneToggle,
 } from "./OverhaulTopBar";
+import { useNavigationKeys } from "./use-navigation-keys";
 import { useTabScrollMemory } from "./use-tab-scroll-memory";
 import { MobileSidePage } from "./SidePane";
 import { useHorizontalSwipe, type SwipeDirection } from "./use-horizontal-swipe";
@@ -280,6 +282,8 @@ function AllTabsViewer({ chats, current }: { chats: Chat[]; current: OverhaulTab
 }
 
 export function OverhaulMobileTopBar() {
+  // An iPad held upright with a keyboard gets the same tab and Back keys as one held sideways (QC panel 3 p6-11).
+  useNavigationKeys(closeMobilePanels);
   const barRef = useRef<HTMLElement | null>(null);
   usePublishTopBarHeight(barRef);
   const localize = useLocalizedUiText();
@@ -542,7 +546,7 @@ function JumpToTop({ viewKey }: { viewKey: string | null }) {
       aria-label={localize("Jump to top")}
       title={localize("Jump to top")}
       onClick={() => {
-        target.scrollTo({ top: 0, behavior: "smooth" });
+        target.scrollTo({ top: 0, behavior: scrollBehavior() });
         setTarget(null);
       }}
     >
