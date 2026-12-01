@@ -26,6 +26,28 @@ assert.match(
   "the narration catches up with the clock",
 );
 
+// A tick moves only the shown text (lib/typewriter-position), not the narration's state: the whole narration used to
+// re-render about 30 times a second while a turn typed out. It renders again once, when the segment is typed.
+assert.match(
+  narration,
+  /if \(tw\.pos >= dispLen\) \{\s*clearInterval\(interval\);\s*setVisibleChars\(dispLen\);\s*\} else typewriterPosition\.set\(tw\.pos\);/u,
+  "a typewriter tick doesn't re-render the narration",
+);
+assert.equal(narration.match(/dangerouslySetInnerHTML=\{\{ __html: html \}\}/gu)?.length, 1);
+assert.equal(narration.match(/<TypewriterHtml\b/gu)?.length, 3, "every place the active segment shows subscribes");
+assert.doesNotMatch(narration, /activeVisibleContent/u);
+const { createTypewriterPosition } = await import("../../packages/client/src/lib/typewriter-position.js");
+const position = createTypewriterPosition();
+let heard = 0;
+const stop = position.subscribe(() => (heard += 1));
+position.set(3);
+position.set(3);
+position.set(7);
+stop();
+position.set(9);
+assert.equal(heard, 2, "a tick is heard once per new position, and not after unsubscribing");
+assert.equal(position.get(), 9);
+
 console.log(
   "Typewriters: the opening overview and the narration read the clock, so a hidden tab never holds the game.",
 );
