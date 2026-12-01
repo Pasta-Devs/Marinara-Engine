@@ -394,6 +394,8 @@ type PersonaContext = {
   wardrobeOutfitTags?: { name: string; tags: string } | null;
   /** The sprite folder the worn Form or Outfit links (#10076); the Expression Engine picks from it first. */
   wardrobeSpriteFolderId?: string | null;
+  /** Other names (`nameAliases`) of the user identity. */
+  nameAliases?: string[];
   personaAvatarPath?: string | null;
   personaStats: any;
   rpgStats: any;
@@ -875,6 +877,7 @@ async function retryIllustratorClipCast(
           characterSheetImageId:
             typeof personaRow?.characterSheetImageId === "string" ? personaRow.characterSheetImageId : null,
           useCharacterSheetAsReference: personaRow?.useCharacterSheetAsReference === true,
+          nameAliases: agentContext.persona.nameAliases ?? [],
         }
       : null;
   return { chatCharacters, persona };
@@ -960,6 +963,7 @@ async function resolvePersonaContext(
     imageNegativeTags,
     wardrobeOutfitTags: persona.wardrobeOutfitTags,
     wardrobeSpriteFolderId: persona.wardrobeSpriteFolderId,
+    nameAliases: persona.nameAliases ?? [],
   };
 }
 
@@ -1469,6 +1473,7 @@ async function buildRetryAgentContext(args: {
         personaStats: personaContext.personaStats,
         rpgStats: personaContext.rpgStats,
         wardrobeOutfitTags: personaContext.wardrobeOutfitTags ?? null,
+        nameAliases: personaContext.nameAliases ?? [],
       },
       resolvePersonaPromptText,
     ),
