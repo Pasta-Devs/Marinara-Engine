@@ -783,3 +783,25 @@ assert.match(
   /public void saveFile\(String token, String base64Data, String mimeType, String filename\)/u,
   "Android file saves must require the authenticated top-frame bridge token",
 );
+// #10015 (D3a): a server that cannot open newer data answers 503 with the reason. The APK shows it
+// instead of "Waiting for Marinara Engine…", and keeps retrying so an updated server is picked up.
+assert.match(
+  androidMainActivitySource,
+  /status == HttpURLConnection\.HTTP_UNAVAILABLE\)[\s\S]{0,200}readStorageBlockedMessage\(connection\)/u,
+  "the APK must read the storage-blocked reason from a 503 challenge response",
+);
+assert.match(
+  androidMainActivitySource,
+  /getErrorStream\(\)[\s\S]*error\.startsWith\("storage-"\)[\s\S]*Install the newest APK, exit the Marinara session in Termux, then tap Install \/ Start Marinara/u,
+  "the APK must accept only storage-* reasons and say to end the blocked session before Install / Start",
+);
+assert.match(
+  androidMainActivitySource,
+  /attempt\.storageBlockedMessage != null\)[\s\S]{0,200}showBootstrap\(attempt\.storageBlockedMessage, false\);\s*scheduleConnectionRetry\(\);/u,
+  "the APK must show the storage reason without a spinner and keep retrying",
+);
+assert.match(
+  androidMainActivitySource,
+  /if \(storageBlockedMessage != null\) \{\s*showBootstrap\(storageBlockedMessage, false\);/u,
+  "retries keep the storage reason on screen instead of flashing the Connecting spinner",
+);

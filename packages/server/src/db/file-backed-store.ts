@@ -53,6 +53,7 @@ import { migrateLegacyNoodleAccountRow } from "./noodle-platform-migration.js";
 import { migrateLegacyNoodlePostAccessRow } from "./noodle-access-migration.js";
 import { migrateRetiredChatModeRow, RETIRED_CHAT_MODE_TABLES } from "./retired-chat-mode-migration.js";
 import { migrateLegacyPersonaRow, personaRowNeedsCardMigration } from "./persona-card-migration.js";
+import { assertFreeSpaceForMigration } from "./migration-free-space.js";
 import {
   getFileTableConfig,
   FileUniqueConstraintError,
@@ -1285,6 +1286,22 @@ async function unlinkIgnoringMissing(path: string) {
  * Never clobbers: an identical copy (a crash before the first flush) is skipped, a different
  * one gets a timestamped name. Returns the copies made.
  */
+/** What one shard file costs on disk at least: one allocation block. */
+const MIGRATION_SHARD_FILE_MIN_BYTES = 4096;
+
+/** The size of the larger of the given files that exist (0 when none does). */
+function existingFileBytes(...paths: string[]): number {
+  let bytes = 0;
+  for (const path of paths) {
+    try {
+      bytes = Math.max(bytes, statSync(path).size);
+    } catch {
+      // Missing or unreadable: the loader reports it; it adds nothing to write.
+    }
+  }
+  return bytes;
+}
+
 async function preservePreV11Copies(path: string): Promise<string[]> {
   const preserved: string[] = [];
   for (const source of [path, `${path}.bak`]) {
@@ -1475,6 +1492,9 @@ function tableFilePath(rootDir: string, table: string) {
 
 /** Thrown when on-disk data was written by a newer storage format (#4708). */
 export class StorageFormatTooNewError extends Error {
+  readonly onDiskVersion: number;
+  readonly supportedVersion: number;
+
   constructor(onDiskVersion: number, supportedVersion: number) {
     super(
       `This data directory was written by storage format ${onDiskVersion}, but this build supports up to ` +
@@ -1482,6 +1502,8 @@ export class StorageFormatTooNewError extends Error {
         `running an older build against newer data.`,
     );
     this.name = "StorageFormatTooNewError";
+    this.onDiskVersion = onDiskVersion;
+    this.supportedVersion = supportedVersion;
   }
 }
 
@@ -3310,6 +3332,16 @@ class FileTableStore {
       // The full loader reports manifest corruption later. Recovery here is
       // intentionally limited to a trustworthy positive row count.
     }
+    // One check for every monolith still on disk, before the first table moves: refusing a later
+    // table after an earlier one migrated would leave a half-sharded directory under the old
+    // manifest version, which an older build's downgrade guard still accepts.
+    const pendingMonolithBytes = SHARDED_TABLES.reduce((sum, table) => {
+      const path = tableFilePath(this.rootDir, table);
+      return sum + existingFileBytes(path, `${path}.bak`);
+    }, 0);
+    if (pendingMonolithBytes > 0) {
+      assertFreeSpaceForMigration(this.rootDir, pendingMonolithBytes, "the table layout");
+    }
     for (const table of SHARDED_TABLES) {
       const monolithPath = tableFilePath(this.rootDir, table);
       const monolithBak = `${monolithPath}.bak`;
@@ -3479,6 +3511,12 @@ class FileTableStore {
     migrationIndex: Map<string, string>,
   ) {
     const meta = getMeta(table);
+    // The shards hold the monolith's rows again; they are new files, so atomicWriteFile writes no
+    // .bak beside them, and the monolith itself is only renamed. Checked before the sentinel: a
+    // refusal leaves the directory exactly as it was. The exact check, per shard file, follows
+    // once the rows are grouped.
+    const monolithBytes = existingFileBytes(monolithPath, monolithBak);
+    assertFreeSpaceForMigration(this.rootDir, monolithBytes, `the ${table} table`);
     mkdirSync(dir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
     await writeFile(sentinelPath, new Date().toISOString(), { encoding: "utf8", mode: PRIVATE_FILE_MODE });
 
@@ -3539,6 +3577,25 @@ class FileTableStore {
       const bucket = rowsByShard.get(key);
       if (bucket) bucket.push(row);
       else rowsByShard.set(key, [row]);
+    }
+    // Every shard file takes at least one disk block, so many small rows can need far more than
+    // the monolith's own size. Refuse before any shard write, and take back the
+    // sentinel and the empty directory this call made, so the next start begins from scratch.
+    try {
+      assertFreeSpaceForMigration(
+        this.rootDir,
+        monolithBytes + rowsByShard.size * MIGRATION_SHARD_FILE_MIN_BYTES,
+        `the ${table} table`,
+      );
+    } catch (error) {
+      rmSync(sentinelPath, { force: true });
+      try {
+        // Only the empty directory this call made; never anything that landed in it.
+        if (readdirSync(dir).length === 0) rmSync(dir, { recursive: true });
+      } catch {
+        // Not empty or already gone: the sentinel-less directory is harmless to the next start.
+      }
+      throw error;
     }
     // Persona rows were converted to the format-11 card above. As on the sharded path, raise the
     // manifest first so a crash before the flush can't leave them under a manifest an older build
@@ -5840,6 +5897,8 @@ class FileTableStore {
         }
         const needsRowMigration = source.some((row) => fileBackedRowNeedsMigration(table, row));
         if (needsRowMigration && table === "personas") {
+          // The copies, then the rewritten shard beside its .bak.
+          assertFreeSpaceForMigration(this.rootDir, 3 * existingFileBytes(path, `${path}.bak`), "a persona");
           // The rewrite is semantic, so keep the pre-format-11 bytes for manual recovery.
           const copies = await preservePreV11Copies(path);
           if (!this.convertedTables.includes(table)) {
