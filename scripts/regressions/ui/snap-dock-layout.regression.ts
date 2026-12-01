@@ -6,6 +6,7 @@ import {
   clampFloatRectIn,
   dockDropFits,
   docksAfterDrop,
+  docksSqueezedBy,
   docksOnSide,
   dockToLeave,
   earlierDocksWidth,
@@ -15,6 +16,7 @@ import {
   middleDockCap,
   middleResizeCap,
   middleSpare,
+  nearBeacon,
   otherDocksRoom,
   outsideDockWidth,
   resizeFloatDock,
@@ -187,6 +189,29 @@ const limits = { minWidth: 400, minHeight: 300 };
   assert.equal(middleDockCap({ mari: docks.mari! }, "mari", 360, 300), 300, "Mari never leaves, so she gets narrower");
   assert.equal(middleResizeCap({ mari: docks.mari! }, "mari", 360, 300), 300, "and stays narrower while resized");
   assert.equal(middleResizeCap(docks, "characters", 320, 500), 320, "a panel's resize keeps its minimum");
+}
+
+// 9. #10047: Prof. Mari at an edge squeezes in outside the panel docked there; a panel replaces it instead.
+{
+  const docks: FloatDocks = {
+    characters: { side: "right", width: 400, min: 320 },
+    lorebooks: { side: "left", width: 380 },
+  };
+  assert.deepEqual(docksSqueezedBy(docks, "mari", "right"), ["characters"]);
+  assert.deepEqual(docksSqueezedBy(docks, "mari", "left"), ["lorebooks"]);
+  assert.deepEqual(docksSqueezedBy(docks, "presets", "right"), [], "a panel squeezes no one: it swaps");
+  assert.deepEqual(docksSqueezedBy({ mari: { side: "right", width: 450 } }, "mari", "right"), [], "not herself");
+}
+
+// 10. #10047: the home beacon reaches around its button from its edges; a button not laid out is never near.
+{
+  const button = { left: 1000, top: 8, width: 32, height: 32 };
+  assert.equal(nearBeacon(1016, 24, button, 85), true, "on the button");
+  assert.equal(nearBeacon(1032 + 85, 24, button, 85), true, "at the reach, beside it");
+  assert.equal(nearBeacon(1032 + 86, 24, button, 85), false, "just past it");
+  assert.equal(nearBeacon(1016, 40 + 85, button, 85), true, "below it");
+  assert.equal(nearBeacon(1032 + 61, 40 + 61, button, 85), false, "the corner reach is round");
+  assert.equal(nearBeacon(10, 10, { left: 0, top: 0, width: 0, height: 0 }, 85), false, "a hidden button");
 }
 
 console.log("snap-dock-layout regression passed");

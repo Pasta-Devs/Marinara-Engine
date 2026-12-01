@@ -27,6 +27,7 @@ import {
   PANEL_FLOAT_MEDIA,
   selectFloatZIndex,
   selectPanelFloat,
+  type PanelFloat,
   selectPanelFloatOpen,
   useUIStore,
   type FloatPanelId,
@@ -48,6 +49,28 @@ const sidebarPulls = new Map<FloatPanelId, HeaderPress>();
 /** The press handler that pulls this panel out of the sidebar's header, if it can float. Read at press time. */
 export function sidebarPullFor(panel: string): HeaderPress | undefined {
   return isFloatPanel(panel) ? sidebarPulls.get(panel) : undefined;
+}
+
+/** Each floating panel's pull out of its top-bar button (#10047), registered by its host like the sidebar pull. */
+const iconPulls = new Map<FloatPanelId, HeaderPress>();
+
+/** The press handler that pulls this panel out of its top-bar button, if it can float. Read at press time. */
+export function iconPullFor(panel: string): HeaderPress | undefined {
+  return isFloatPanel(panel) ? iconPulls.get(panel) : undefined;
+}
+
+/**
+ * Pulled out of its top-bar button, the button resists more than the sidebar does (Ylli: a stronger tug, so a click
+ * never pulls it out by accident): a longer pull and a stiffer give.
+ */
+const ICON_TEAR_REM = 6;
+const ICON_GIVE_REM = 2.5;
+
+/** Where a panel was before a pull out of its top-bar button: let go back home, it goes back there. */
+interface PullBefore {
+  float: PanelFloat;
+  open: boolean;
+  inSidebar: boolean;
 }
 
 export interface PanelFloatHostProps<L extends string> {
@@ -192,6 +215,26 @@ export function PanelFloatHost<L extends string>({
   // before the press ends, it goes back into the sidebar (a pull made by mistake).
   const sidebarRef = useRef<HTMLElement | null>(null);
   const sidebarPlaceRef = useRef<FloatRect | null>(null);
+  // Set by a pull out of its top-bar button (#10047). It lasts while the window it opened stays open, so moving that
+  // window again by its header and then sending it home still puts it back (Ylli: "going back to previous state").
+  // Cleared by a pull out of the sidebar, by going home, and when the window closes.
+  const pullBeforeRef = useRef<PullBefore | null>(null);
+  // What the press on its button saw; it becomes the memory only once the window tears off, so a click (or a tug that
+  // springs back) leaves the memory as it was.
+  const pullCandidateRef = useRef<PullBefore | null>(null);
+  // Let go back home (on its top-bar button, or where the pull started). Pulled out of its button, it goes back where
+  // it was: closed stays closed, the sidebar stays the sidebar. A window that was already floating goes to the sidebar.
+  const goHome = () => {
+    const before = pullBeforeRef.current;
+    pullBeforeRef.current = null;
+    const ui = useUIStore.getState();
+    const wasFloating = before !== null && before.float.presentation === "float" && before.open;
+    if (before && !wasFloating && !before.inSidebar) ui.restorePanelFloat(id, before.float, before.open);
+    else ui.setPanelPresentation(id, "sidebar");
+  };
+  useEffect(() => {
+    if (!active) pullBeforeRef.current = null;
+  }, [active]);
   const readPlace = useCallback((): SnapFloatPlace => {
     const place = selectPanelFloat(useUIStore.getState(), id);
     return { rect: place.rect, zone: place.zone, dockWidth: place.dockWidth };
@@ -210,6 +253,8 @@ export function PanelFloatHost<L extends string>({
       enabled: desktop && !floats && inSidebar,
       panelRef: sidebarRef,
       onTear: (origin) => {
+        if (pullCandidateRef.current) pullBeforeRef.current = pullCandidateRef.current;
+        pullCandidateRef.current = null;
         const place = sidebarRef.current?.getBoundingClientRect();
         sidebarPlaceRef.current = place
           ? { left: place.left, top: place.top, width: place.width, height: place.height }
@@ -218,30 +263,75 @@ export function PanelFloatHost<L extends string>({
         ui.setPanelFloatPlace(id, origin, null);
         ui.setPanelPresentation(id, "float");
       },
-      onReattach: () => useUIStore.getState().setPanelPresentation(id, "sidebar"),
+      onReattach: () => goHome(),
     },
     zoneTarget: {
       preview: (zone, { tornOff }) =>
         tornOff && zone === useUIStore.getState().sidebarSide ? sidebarPlaceRef.current : null,
+      // Only a panel torn out of the sidebar goes back there from its edge, as its outline shows; pulled out of its
+      // top-bar button while closed, that edge docks it (#10047).
       drop: (zone, { tornOff }) => {
-        if (!tornOff || zone !== useUIStore.getState().sidebarSide) return false;
+        if (!tornOff || zone !== useUIStore.getState().sidebarSide || !sidebarPlaceRef.current) return false;
         useUIStore.getState().setPanelPresentation(id, "sidebar");
         return true;
       },
     },
+    // Held, its own top-bar button is its way home: dropped near it, it goes back to the sidebar (#10047).
+    homeBeacon: {
+      selector: `[data-component="TopBar"] [data-tour="panel-${id}"]`,
+      onDrop: () => goHome(),
+    },
   });
-  const pullRef = useRef<HeaderPress>(float.onHeaderPointerDown);
+  const pullRef = useRef(float.onHeaderPointerDown);
+  const desktopRef = useRef(desktop);
   useLayoutEffect(() => {
     pullRef.current = float.onHeaderPointerDown;
+    desktopRef.current = desktop;
   });
   useEffect(() => {
+    // Only a press the gesture takes changes what home means: a second finger mid-pull is turned away first.
     const pull: HeaderPress = (event) => {
-      sidebarRef.current = document.querySelector<HTMLElement>('[data-component="SidebarSlotPanel"]');
-      pullRef.current(event);
+      const sidebar = document.querySelector<HTMLElement>('[data-component="SidebarSlotPanel"]');
+      const previous = sidebarRef.current;
+      sidebarRef.current = sidebar;
+      if (pullRef.current(event)) {
+        pullBeforeRef.current = null;
+        pullCandidateRef.current = null;
+      } else sidebarRef.current = previous;
+    };
+    // Out of its top-bar button (#10047): it remembers where it was, so a change of mind puts it back there.
+    const pullIcon: HeaderPress = (event) => {
+      if (!desktopRef.current) return;
+      const ui = useUIStore.getState();
+      const inSidebarNow = ui.rightPanelOpen && ui.rightPanel === id;
+      const before: PullBefore = {
+        float: selectPanelFloat(ui, id),
+        open: selectPanelFloatOpen(ui, id),
+        inSidebar: inSidebarNow,
+      };
+      const previous = sidebarRef.current;
+      sidebarRef.current = inSidebarNow
+        ? document.querySelector<HTMLElement>('[data-component="SidebarSlotPanel"]')
+        : null;
+      const from = {
+        element: event.currentTarget,
+        tearRem: ICON_TEAR_REM,
+        giveRem: ICON_GIVE_REM,
+        source: sidebarRef.current,
+      };
+      if (!pullRef.current(event, from)) {
+        sidebarRef.current = previous;
+        return;
+      }
+      pullCandidateRef.current = before;
+      // The press is on its button, not in its window, so nothing else raised it: grabbed, it comes to the front.
+      ui.setFloatInUse(id, true);
     };
     sidebarPulls.set(id, pull);
+    iconPulls.set(id, pullIcon);
     return () => {
       if (sidebarPulls.get(id) === pull) sidebarPulls.delete(id);
+      if (iconPulls.get(id) === pullIcon) iconPulls.delete(id);
     };
   }, [id]);
 
@@ -263,7 +353,10 @@ export function PanelFloatHost<L extends string>({
       data-snap-float={zone ?? "free"}
       data-snap-float-dragging={float.dragging ? "true" : undefined}
       className="mari-snap-float"
-      style={{ zIndex }}
+      // Held, it is in front: a press raises it to the top of the free stack (setFloatInUse), and held it takes that
+      // top step, the base, also while docked, so a panel dragged out of a dock does not pass under the free windows
+      // until it is dropped. FloatingWindow's own windows (Chat Settings) start one step above, so they stay on top.
+      style={{ zIndex: float.dragging ? FLOATING_WINDOW_Z_BASE : zIndex }}
     >
       <FloatZonePreview ref={float.previewRef} className="mari-snap-float__zone-preview" />
       <section
@@ -276,7 +369,7 @@ export function PanelFloatHost<L extends string>({
       >
         <header
           className="mari-snap-float__header mari-right-panel-header relative flex h-12 flex-shrink-0 items-center justify-between px-4"
-          onPointerDown={float.onHeaderPointerDown}
+          onPointerDown={(event) => float.onHeaderPointerDown(event)}
         >
           <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--border)]/30" />
           <PanelHeaderIdentity panel={id} config={config} />

@@ -164,6 +164,23 @@ export function snapZoneAt(x: number, y: number, view: FloatView, allowTop = tru
 }
 
 /**
+ * Whether the pointer is within `reach` of a home beacon's button (#10047), counted from its edges so the target is
+ * generous, not a needle's eye. A button that is not laid out (hidden, or folded into a menu: a 0×0 box at the screen
+ * corner) is never near.
+ */
+export function nearBeacon(
+  x: number,
+  y: number,
+  button: { left: number; top: number; width: number; height: number },
+  reach: number,
+): boolean {
+  if (!(button.width > 0 && button.height > 0)) return false;
+  const dx = Math.max(button.left - x, 0, x - (button.left + button.width));
+  const dy = Math.max(button.top - y, 0, y - (button.top + button.height));
+  return Math.hypot(dx, dy) <= reach;
+}
+
+/**
  * Dragging a snapped window out of its zone gives it back its free size, under the pointer at the same share of
  * its width it was grabbed at, like a snapped window in Windows.
  */
@@ -376,6 +393,18 @@ export function docksAfterDrop(docks: FloatDocks, id: string, side: DockSide): F
   return Object.fromEntries(
     Object.entries(docks).filter(([other, dock]) => other !== id && (listed(other) || dock.side !== side)),
   );
+}
+
+/**
+ * The docks at `side` that window `id` would squeeze in outside of instead of replacing (#10047): Prof. Mari keeps
+ * the screen edge, so the panels there move in for her. A panel replaces the panel there (docksAfterDrop) and squeezes
+ * no one.
+ */
+export function docksSqueezedBy(docks: FloatDocks, id: string, side: DockSide): string[] {
+  if (!listed(id)) return [];
+  return docksOnSide(docks, side)
+    .map((dock) => dock.id)
+    .filter((other) => other !== id && !listed(other));
 }
 
 /** Whether window `id` fits as a side dock at `side` with every other dock at its minimum: else that edge stays dark. */

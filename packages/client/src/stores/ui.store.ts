@@ -1510,6 +1510,8 @@ export interface UIState {
   setPanelFloatOpen: (id: FloatPanelId, open: boolean) => void;
   setPanelFloatPlace: (id: FloatPanelId, rect: FloatRect | null, zone: SnapZone | null) => void;
   setPanelFloatDockWidth: (id: FloatPanelId, width: number | null) => void;
+  /** Puts a panel's float entry and open state back as they were before a pull out of its top-bar button (#10047). */
+  restorePanelFloat: (id: FloatPanelId, float: PanelFloat, open: boolean) => void;
   /** Settings' setPanelPresentation. */
   setSettingsPresentation: (presentation: PanelPresentation, rect?: FloatRect | null) => void;
   /** Settings' setPanelFloatOpen. */
@@ -2307,9 +2309,17 @@ export function selectSettingsShown(state: Pick<UIState, "rightPanelOpen" | "rig
  */
 /**
  * A floating panel's z-index (#10024): the one in front at `base`, each one behind it a step lower. The panels stay
- * under the app's other floating windows (they start one above `base`) and under Prof. Mari's window.
+ * under the app's other floating windows (they start one above `base`) and under Prof. Mari's window. A panel docked
+ * at a side sits below every free one, so a free window can float over it like over the sidebar (#10047); with one
+ * panel per side, docked ones never overlap each other.
  */
-export function selectFloatZIndex(state: Pick<UIState, "floatStack">, id: FloatPanelId, base: number): number {
+export function selectFloatZIndex(
+  state: Pick<UIState, "floatStack" | "panelFloats">,
+  id: FloatPanelId,
+  base: number,
+): number {
+  const zone = selectPanelFloat(state, id).zone;
+  if (zone === "left" || zone === "right") return base - FLOAT_PANEL_IDS.length - 1;
   const index = state.floatStack.indexOf(id);
   return index < 0 ? base - FLOAT_PANEL_IDS.length : base - (state.floatStack.length - 1 - index);
 }
@@ -3298,6 +3308,11 @@ export const useUIStore = create<UIState>()(
               dockWidth: typeof width === "number" && Number.isFinite(width) ? Math.round(width) : null,
             }),
           ),
+        restorePanelFloat: (id, float, open) =>
+          set((s) => ({
+            panelFloats: { ...s.panelFloats, [id]: float },
+            panelFloatOpen: { ...s.panelFloatOpen, [id]: open },
+          })),
         setSettingsPresentation: (presentation, rect) => get().setPanelPresentation("settings", presentation, rect),
         setSettingsFloatOpen: (open) => get().setPanelFloatOpen("settings", open),
         setFloatInUse: (id, inUse) =>

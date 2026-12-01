@@ -2,22 +2,24 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type R
 import type { ResizeEdge } from "../../lib/floating-window-layout";
 import {
   areaMaxRect,
-  areaZoneAt,
-  clampFloatRectIn,
+  clampFloatRect,
   dockDropFits,
   docksAfterDrop,
+  docksSqueezedBy,
   docksOnSide,
   dockToLeave,
   earlierDocksWidth,
   floatDockWidth,
   middleDockCap,
+  nearBeacon,
   middleResizeCap,
   middleSpare,
   otherDocksRoom,
   outsideDockWidth,
   resizeFloatDock,
-  resizeFloatRectIn,
+  resizeFloatRect,
   SNAP_EDGE_PX,
+  snapZoneAt,
   snapZoneRect,
   unsnapFloatRect,
   withSidebarRoom,
@@ -55,17 +57,32 @@ const TEAR_OFF_GIVE_REM = 1.5;
 const SPRING_BACK_MS = 450;
 /** Torn off, the new window pops in this long. */
 const TEAR_POP_MS = 220;
+/** Torn out of a button, the new window grows out of it to under the pointer this long (#10047). */
+const TEAR_GROW_MS = 260;
+/** Leaving a place of another shape (a dock, full screen, the sidebar), the window morphs out of it this long. */
+const LEAVE_MORPH_MS = 260;
+/** Dropped on its home button, the window collapses into it this long before it goes home. */
+const HOME_COLLAPSE_MS = 170;
+/**
+ * Out of a button, a fast pull has to go further before it tears, so a quick swipe across the top bar never pulls a
+ * panel out: from the slow speed up to the fast one (px/ms), the tear distance grows by up to this share.
+ */
+const FLICK_SLOW_PX_MS = 0.5;
+const FLICK_FAST_PX_MS = 2;
+const FLICK_EXTRA = 0.5;
+/** How quickly a flick's speed fades once the pointer slows, in ms: a pause lets it go, a release right after keeps it. */
+const FLICK_MEMORY_MS = 100;
 
 const prefersReducedMotion = () =>
   typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Each pulled panel's running spring, so a new press stops it instead of fighting it. */
+const springs = new WeakMap<HTMLElement, Animation>();
 
 /**
  * A pulled panel let go before it tore springs back to its place: a damped wobble that overshoots about a fifth of
  * the pull, so a long pull wobbles more than a short one. Reduced motion: a plain snap.
  */
-/** Each pulled panel's running spring, so a new press stops it instead of fighting it. */
-const springs = new WeakMap<HTMLElement, Animation>();
-
 function springBack(panel: HTMLElement, from: { x: number; y: number }): Animation | null {
   panel.style.removeProperty("translate");
   if (prefersReducedMotion() || Math.hypot(from.x, from.y) < 1) return null;
@@ -81,25 +98,165 @@ function springBack(panel: HTMLElement, from: { x: number; y: number }): Animati
   return spring;
 }
 
+/** The click that follows a release on `element` is not a click: it ended a pull (#10047). */
+function swallowClick(element: HTMLElement) {
+  const swallow = (click: Event) => {
+    click.preventDefault();
+    click.stopPropagation();
+  };
+  element.addEventListener("click", swallow, { capture: true, once: true });
+  // The click comes in the same task as the release, if at all.
+  window.setTimeout(() => element.removeEventListener("click", swallow, { capture: true }), 0);
+}
+
 /**
- * The window that just tore off pops in under the pointer. The last keyframe is left out, so it settles at whatever
- * scale its CSS gives it (the held lift while moved, or none).
+ * A window's entrance under the pointer, waiting for it to render: `from` is the place it showed in before (a dock,
+ * full screen, the sidebar, its own window), which it morphs out of; `out` is a button it grows out of when it showed
+ * nowhere (a closed panel pulled out of its top-bar button); neither, it pops in.
  */
-function popIn(hostRef: RefObject<HTMLElement | null>) {
+interface PendingPop {
+  from?: FloatRect;
+  out?: { x: number; y: number };
+}
+
+const rectOf = (rect: DOMRect): FloatRect => ({
+  left: rect.left,
+  top: rect.top,
+  width: rect.width,
+  height: rect.height,
+});
+
+/** A window's own panel: what the entrance and the collapse animate. */
+const windowPanel = (hostRef: RefObject<HTMLElement | null>) =>
+  hostRef.current?.querySelector<HTMLElement>(":scope > .mari-snap-float__panel, :scope > .mari-float-panel") ?? null;
+
+/**
+ * Where the panel's layout box is (its CSS place, before any scale) and the point it scales around. The vars it is
+ * placed by give the box; a panel placed otherwise falls back to its drawn rect.
+ */
+function layoutBox(panel: HTMLElement) {
+  const style = getComputedStyle(panel);
+  const px = (value: string) => (value.endsWith("px") ? parseFloat(value) : NaN);
+  let box: FloatRect = {
+    left: px(style.left),
+    top: px(style.top),
+    width: px(style.width),
+    height: px(style.height),
+  };
+  if (![box.left, box.top, box.width, box.height].every(Number.isFinite)) box = rectOf(panel.getBoundingClientRect());
+  const [ox = box.width / 2, oy = 0] = style.transformOrigin.split(" ").map(parseFloat);
+  return { box, ox, oy };
+}
+
+/**
+ * The window that just tore off pops in under the pointer; torn out of a button, it grows out of that button instead
+ * (`out`, the stretched button's centre), so it visibly comes from there. It starts when its window renders: in the
+ * layout effect that draws it, before its first paint, so it never shows at full size first; or two frames on, for a
+ * window that was already showing. The last keyframe is left out, so it settles at whatever scale its CSS gives it
+ * (the held lift while moved, or none). Reduced motion: it is just there.
+ */
+function popIn(hostRef: RefObject<HTMLElement | null>, pendingRef: { current: PendingPop | null }, pop: PendingPop) {
   if (prefersReducedMotion()) return;
-  // Its window renders on the next frames, after the store change that opened it.
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      const panel = hostRef.current?.querySelector<HTMLElement>(
-        ":scope > .mari-snap-float__panel, :scope > .mari-float-panel",
-      );
-      panel?.animate([{ scale: "0.9" }, { scale: "1.02", offset: 0.6 }], {
-        duration: TEAR_POP_MS,
-        easing: "ease-out",
-      });
-    }),
+  pendingRef.current = pop;
+  // A window already showing is drawn at its new place by the handler that called this: right after it, still
+  // before the next paint. One that opens now is started by the layout effect that draws it; the frames are the
+  // fallback.
+  queueMicrotask(() => runPop(hostRef, pendingRef));
+  requestAnimationFrame(() => requestAnimationFrame(() => runPop(hostRef, pendingRef)));
+}
+
+function runPop(hostRef: RefObject<HTMLElement | null>, pendingRef: { current: PendingPop | null }) {
+  const pop = pendingRef.current;
+  const panel = windowPanel(hostRef);
+  if (!pop || !panel) return;
+  pendingRef.current = null;
+  if (pop.from) {
+    // A shape morph (#10047): it starts as exactly the place it left, scaled to that shape around its own origin, and
+    // grows into its window under the pointer (one keyframe at offset 0, so it ends at its own CSS). On `transform`, not `scale`: the held lift starts a CSS transition on
+    // `scale` in the same frame, and a transition beats an animation of the same property. The lift composes with it.
+    const { box, ox, oy } = layoutBox(panel);
+    if (!(box.width > 0 && box.height > 0)) return;
+    const sx = pop.from.width / box.width;
+    const sy = pop.from.height / box.height;
+    const dx = pop.from.left - (box.left + ox - sx * ox);
+    const dy = pop.from.top - (box.top + oy - sy * oy);
+    panel.animate(
+      [
+        {
+          transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`,
+          offset: 0,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        },
+      ],
+      {
+        duration: LEAVE_MORPH_MS,
+      },
+    );
+    return;
+  }
+  if (!pop.out) {
+    panel.animate([{ scale: "0.9" }, { scale: "1.02", offset: 0.6 }], {
+      duration: TEAR_POP_MS,
+      easing: "ease-out",
+    });
+    return;
+  }
+  // It scales from its top centre (CSS), so that point starts on the button. The easing is per leg, not on the whole
+  // run: eased as a whole, the grow leg was over in ~45ms of the 180 (#10047, Ylli's recording). Now the grow takes
+  // about 190ms, and it settles to the held scale in the rest.
+  const { box, ox, oy } = layoutBox(panel);
+  const dx = pop.out.x - (box.left + ox);
+  const dy = pop.out.y - (box.top + oy);
+  panel.animate(
+    [
+      { translate: `${dx}px ${dy}px`, scale: "0.28", opacity: 0.35, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      { translate: "0px 0px", scale: "0.995", opacity: 1, offset: 0.72, easing: "ease-in-out" },
+    ],
+    { duration: TEAR_GROW_MS },
   );
 }
+/**
+ * Dropped on its home button (#10047), the window collapses into it where it was let go, then goes home. The release
+ * does not settle it (`leaving`), and it keeps its homing look (faded, smaller) meanwhile, so no CSS transition on
+ * its place, scale or opacity fights the collapse. Reduced motion: it goes home at once.
+ */
+function collapseHome(hostRef: RefObject<HTMLElement | null>, home: DOMRect, go: () => void) {
+  const host = hostRef.current;
+  const panel = windowPanel(hostRef);
+  if (!host || !panel || prefersReducedMotion()) {
+    go();
+    return;
+  }
+  host.dataset.snapFloatHoming = "";
+  const { box, ox, oy } = layoutBox(panel);
+  const style = getComputedStyle(panel);
+  // The homing scale is already on it, around the same origin: the transform's move is in its scaled space.
+  const lift = style.scale === "none" ? 1 : parseFloat(style.scale) || 1;
+  const dx = (home.left + home.width / 2 - (box.left + ox)) / lift;
+  const dy = (home.top + home.height / 2 - (box.top + oy)) / lift;
+  const collapse = panel.animate(
+    [
+      { transform: "none", opacity: style.opacity },
+      { transform: `translate(${dx}px, ${dy}px) scale(${0.12 / lift})`, opacity: 0 },
+    ],
+    { duration: HOME_COLLAPSE_MS, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
+  );
+  let gone = false;
+  const done = () => {
+    if (gone) return;
+    gone = true;
+    go();
+    // It unmounts once home; if it stays (a store that keeps it showing), it must not stay invisible or faded.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        collapse.cancel();
+        delete host.dataset.snapFloatHoming;
+      }),
+    );
+  };
+  collapse.finished.then(done, done);
+}
+
 /** How long a dropped window glides into its place (matches the CSS transition). */
 const SETTLE_MS = 200;
 
@@ -166,6 +323,28 @@ export interface SnapFloatOptions {
     preview: (zone: SnapZone, gesture: ZoneGesture) => FloatRect | null;
     drop: (zone: SnapZone, gesture: ZoneGesture) => boolean;
   };
+  /**
+   * Its way home while it is held (#10047): the button found by `selector` lights up, and a drop near it calls
+   * `onDrop` instead of landing in a zone.
+   */
+  homeBeacon?: {
+    selector: string;
+    onDrop: () => void;
+  };
+}
+
+/**
+ * A press that pulls the window out of something other than its own header (#10047: its top-bar button). That element
+ * gives under the pull like the sidebar does, then the window tears off under the pointer, floating or not before.
+ */
+export interface SnapFloatPull {
+  element: HTMLElement;
+  /** How far it is pulled before it tears, in rem. */
+  tearRem: number;
+  /** The rubber band's R in rem (TEAR_OFF_GIVE_REM): smaller is stiffer. */
+  giveRem: number;
+  /** Where the panel shows now while its window does not (the sidebar it is open in): it morphs out of there. */
+  source?: HTMLElement | null;
 }
 
 /** The press a zone target sees: `tornOff` while the window has just been pulled out of its panel by this press. */
@@ -234,6 +413,14 @@ const readDockContext = (dockId: string, zone: SnapZone | null, min: number) => 
   return dockContext(state.floatDocks, dockId, zone, sidebar, spare, min);
 };
 
+/** How far from its button a held panel counts as home (#10047): generous, so it is no needle's eye. */
+const HOME_BEACON_REACH_REM = 5;
+
+/** How far a docked panel moves in while Prof. Mari hovers its edge: she will squeeze in outside it (#10047). */
+const SQUEEZE_NUDGE_REM = 1.5;
+
+const dockHost = (id: string) => document.querySelector<HTMLElement>(`[data-float-dock-id="${CSS.escape(id)}"]`);
+
 /** The hosts of the windows docked further in on a side than this one: they sit against its width. */
 const followerHosts = (dockId: string, side: "left" | "right"): HTMLElement[] => {
   const onSide = docksOnSide(useUIStore.getState().floatDocks, side);
@@ -262,6 +449,7 @@ export function useSnapFloat({
   startRect,
   tearOff,
   zoneTarget,
+  homeBeacon,
 }: SnapFloatOptions) {
   const [view, setView] = useState(readFloatView);
   // The outline of the zone a drag would drop it into, drawn under it. Moved by hand, never by React state.
@@ -301,9 +489,9 @@ export function useSnapFloat({
         floatDockWidth(at.dockWidth, atView, remPx, limits, docks.taken, docks.cap),
         docks.outside,
       );
-    // Free, it stays out of the other docks: never behind a docked Prof. Mari. Clamped when drawn, not saved, so it
-    // gets its place back when she leaves.
-    return clampFloatRectIn(at.rect ?? startRect(atView, remPx), atView, docks.room, limits);
+    // Free, it floats over the docks, like over the sidebar (#10047): only the screen bounds it. Clamped when drawn,
+    // not saved, so a window left off screen by a smaller screen gets its place back.
+    return clampFloatRect(at.rect ?? startRect(atView, remPx), atView, limits);
   };
   const room = { left: roomLeft, right: roomRight };
   const drawn = drawnRect(place, view, {
@@ -319,8 +507,13 @@ export function useSnapFloat({
   const { left, top, width, height } = drawn;
   // One gesture at a time: a second press (another finger, a pen) while one runs is ignored.
   const gestureRef = useRef(false);
+  // A window collapsing into its home button takes no new press until it is home: that would hand the new gesture a
+  // window about to go to the sidebar, and its arrival would cut the gesture off.
+  const homingRef = useRef(false);
   // What the running gesture last drew, and whether it lifts the window (held while moved).
-  const liveRef = useRef<{ rect: FloatRect | null; moving: boolean }>({ rect: null, moving: false });
+  const liveRef = useRef<{ rect: FloatRect | null; moving: boolean; leaving?: boolean }>({ rect: null, moving: false });
+  // A tear-off's entrance, started when its window renders (popIn).
+  const pendingPopRef = useRef<PendingPop | null>(null);
   // A zone change that is not this window's own gesture (another panel took its zone, #10024) glides it to its new
   // place instead of jumping. Runs before the rect is written, in the same commit.
   const zoneRef = useRef(zone);
@@ -341,6 +534,8 @@ export function useSnapFloat({
       const live = liveRef.current;
       if (live.rect) writeRect(hostRef.current, live.rect);
       if (live.moving && hostRef.current) hostRef.current.dataset.snapFloatMoving = "";
+      // After the handler that tore it has drawn it where the pointer is, still before its first paint.
+      queueMicrotask(() => runPop(hostRef, pendingPopRef));
       return;
     }
     writeRect(hostRef.current, { left, top, width, height });
@@ -445,6 +640,8 @@ export function useSnapFloat({
       stop();
       if (final) onEnd(final);
       else onCancel?.();
+      // Collapsing into its home button (collapseHome): it goes home from where it was let go, not via its place.
+      if (liveRef.current.leaving) return;
       // Draw what the store now says. A drop into the zone it was already in changes nothing the layout effect
       // watches, so without this it would stay where the drag left it. It glides there.
       const now = readPlace();
@@ -470,45 +667,51 @@ export function useSnapFloat({
     };
   };
 
-  const onHeaderPointerDown = (event: PointerEvent<HTMLElement>) => {
+  /** Starts a move or pull with this press; false when it does not take it (another one runs, a control, ...). */
+  const onHeaderPointerDown = (event: PointerEvent<HTMLElement>, from?: SnapFloatPull): boolean => {
     if (
-      !(active || tearOff?.enabled) ||
+      !(active || tearOff?.enabled || from) ||
       gestureRef.current ||
+      homingRef.current ||
       event.button !== 0 ||
-      (event.target as Element).closest(HEADER_CONTROLS)
+      (!from && (event.target as Element).closest(HEADER_CONTROLS))
     )
-      return;
+      return false;
     // No text selection or focus change while it is moved.
     event.preventDefault();
     const view = readFloatView();
     const remPx = floatRemPx();
     const at = readPlace();
     // Other windows do not dock or leave while this one moves; only its own dock changes, and it is not counted.
-    const { room, taken: takenAtStart } = readDockContext(dockId, null, limits.minWidth);
+    const { taken: takenAtStart } = readDockContext(dockId, null, limits.minWidth);
     const startX = event.clientX;
     const startY = event.clientY;
-    const panel = tearOff?.panelRef.current ?? null;
-    // A torn-off panel is drawn where it is; it has to tear off before it moves.
-    const tearing = !active && panel !== null;
+    const panel = from?.element ?? tearOff?.panelRef.current ?? null;
+    // A torn-off panel is drawn where it is; it has to tear off before it moves. Pulled out of something else, the
+    // window tears off too, floating or not: it jumps under the pointer.
+    const tearing = panel !== null && (from !== undefined || !active);
     let torn = !tearing;
     const panelRect = tearing ? panel.getBoundingClientRect() : null;
+    // Where it shows now, if anywhere but the panel it tears out of: its own window, or (pulled out of a button) the
+    // sidebar it is open in. It morphs out of there.
+    const shownAt: FloatRect | null = active
+      ? { ...drawnRef.current }
+      : from?.source
+        ? rectOf(from.source.getBoundingClientRect())
+        : null;
     const start: FloatRect = panelRect
       ? { left: panelRect.left, top: panelRect.top, width: panelRect.width, height: panelRect.height }
       : drawnRef.current;
     // A snapped (or torn-off) window leaves its place at its free size, still under the pointer.
-    const origin =
-      at.zone || tearing
-        ? clampFloatRectIn(
-            unsnapFloatRect(at.rect ?? startRect(view, remPx), start, { x: startX, y: startY }),
-            view,
-            room,
-            limits,
-          )
-        : start;
+    // Pulled out of a button at the screen's edge, it is not clamped here: each move is, so once the pointer leaves the
+    // edge the window sits under it at the same share as on the button.
+    const unsnapped =
+      at.zone || tearing ? unsnapFloatRect(at.rect ?? startRect(view, remPx), start, { x: startX, y: startY }) : start;
+    const origin = at.zone || (tearing && !from) ? clampFloatRect(unsnapped, view, limits) : unsnapped;
     // Leaving a side dock gives the app its room back at once, not on release.
     const fromDock = active && (at.zone === "left" || at.zone === "right");
-    const tearPx = TEAR_OFF_REM * remPx;
-    const giveR = TEAR_OFF_GIVE_REM * remPx;
+    const tearPx = (from?.tearRem ?? TEAR_OFF_REM) * remPx;
+    const giveR = (from?.giveRem ?? TEAR_OFF_GIVE_REM) * remPx;
     let give = { x: 0, y: 0 };
     const releaseGive = () => panel?.style.removeProperty("translate");
     // While pulled, the panel is marked, so its place can lift it like a card (CSS); unmarked once it is back.
@@ -518,12 +721,59 @@ export function useSnapFloat({
     if (tearing) springs.get(panel)?.cancel();
     // Where the pointer was last, from the press: the release decides tear, reattach or spring back from it.
     let pulled = { x: 0, y: 0 };
+    // How fast the pointer has moved lately (px/ms): it jumps to a faster move at once and fades by time, so a flick
+    // of a few frames counts in full, the release right after it (no move of its own) keeps it, and only a pause lets
+    // it go. Out of a button, a flick needs a longer pull.
+    let speed = 0;
+    let movedAt = event.timeStamp;
+    // Whether the pointer ever went past the drag threshold: a tug brought back to the press point is still no click.
+    let tugged = false;
     const giveAt = (dx: number, dy: number) => {
       const k = giveR / (Math.hypot(dx, dy) + giveR);
       return { x: dx * k, y: dy * k };
     };
     let target: SnapZone | null = null;
     let moved = false;
+    // The docked panels nudged in while this window hovers their edge to squeeze in outside them (docksSqueezedBy).
+    let squeezed: { hosts: HTMLElement[]; key: string } = { hosts: [], key: "" };
+    const squeeze = (ids: string[], side: DockSide | null) => {
+      const key = side ? `${side}:${ids.join(",")}` : "";
+      if (key === squeezed.key) return;
+      const glide = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      for (const host of squeezed.hosts) host.style.removeProperty("translate");
+      const hosts = side ? ids.map(dockHost).filter((host): host is HTMLElement => host !== null) : [];
+      const by = SQUEEZE_NUDGE_REM * remPx * (side === "left" ? 1 : -1);
+      for (const host of hosts) {
+        if (glide) host.style.transition = `translate ${SETTLE_MS}ms ease-out`;
+        host.style.setProperty("translate", `${by}px 0`);
+      }
+      const left = squeezed.hosts.filter((host) => !hosts.includes(host));
+      window.setTimeout(() => {
+        for (const host of left) if (!host.style.translate) host.style.removeProperty("transition");
+      }, SETTLE_MS);
+      squeezed = { hosts, key };
+    };
+    // The home beacon (#10047): its own top-bar button lights up once it moves, and brightens with the pointer near
+    // it. A press that starts within its reach (a pull out of the button itself, or a sidebar header beside it) arms it
+    // only once the pointer has left that reach, so a short pull never sends it straight back.
+    const beaconReach = HOME_BEACON_REACH_REM * remPx;
+    let beacon: HTMLElement | null = null;
+    let homeArmed = false;
+    let home = false;
+    const goHome = (next: boolean) => {
+      home = next;
+      if (beacon) beacon.dataset.homeBeacon = next ? "near" : "armed";
+      // Held over home, the window fades, so the lit button shows through it.
+      if (!hostRef.current) return;
+      if (next) hostRef.current.dataset.snapFloatHoming = "";
+      else delete hostRef.current.dataset.snapFloatHoming;
+    };
+    const unlight = () => {
+      if (beacon) delete beacon.dataset.homeBeacon;
+      if (hostRef.current) delete hostRef.current.dataset.snapFloatHoming;
+      beacon = null;
+      home = false;
+    };
     // The top zone arms once the pointer has been below its band (snapZoneAt).
     let topArmed = startY > SNAP_EDGE_PX;
     track(
@@ -531,12 +781,22 @@ export function useSnapFloat({
       (move) => {
         const dx = move.clientX - startX;
         const dy = move.clientY - startY;
+        const dt = move.timeStamp - movedAt;
+        if (dt > 0) {
+          const kept = Math.exp(-dt / FLICK_MEMORY_MS);
+          speed = Math.max(Math.hypot(dx - pulled.x, dy - pulled.y) / dt, speed * kept);
+          movedAt = move.timeStamp;
+        }
         pulled = { x: dx, y: dy };
+        if (Math.hypot(dx, dy) >= DRAG_THRESHOLD_PX) tugged = true;
         if (!torn) {
           // A rubber band first: the panel gives, less the further it goes; past the pull it tears off and floats
           // under the pointer with a little pop.
           const pull = Math.hypot(dx, dy);
-          if (pull < tearPx) {
+          const flick = from
+            ? Math.min(1, Math.max(0, (speed - FLICK_SLOW_PX_MS) / (FLICK_FAST_PX_MS - FLICK_SLOW_PX_MS)))
+            : 0;
+          if (pull < tearPx * (1 + FLICK_EXTRA * flick)) {
             give = giveAt(dx, dy);
             if (panel) {
               panel.dataset.snapFloatPulling = "";
@@ -545,22 +805,52 @@ export function useSnapFloat({
             return null;
           }
           torn = true;
-          releaseGive();
+          // It comes out of where it showed: the panel it was pulled out of, as far as it gave, or its own window
+          // or the sidebar. Showing nowhere, out of a button, it grows out of where the button was stretched to.
+          const pulledAt = panel ? panel.getBoundingClientRect() : null;
+          if (from && panel) springBack(panel, give);
+          else releaseGive();
           endPull();
           tearOff?.onTear(origin);
-          popIn(hostRef);
+          const leaves = shownAt ?? (!from && pulledAt ? rectOf(pulledAt) : null);
+          popIn(
+            hostRef,
+            pendingPopRef,
+            leaves
+              ? { from: leaves }
+              : pulledAt
+                ? { out: { x: pulledAt.left + pulledAt.width / 2, y: pulledAt.top + pulledAt.height / 2 } }
+                : {},
+          );
         }
         if (!moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return null;
         if (!moved) {
           if (fromDock) useUIStore.getState().setFloatDock(dockId, null);
+          // Out of a dock or full screen by its header, it morphs from there into its free size under the pointer.
+          if (at.zone && !tearing) popIn(hostRef, pendingPopRef, { from: { ...start } });
           // Held, it lifts a little (CSS), so the zone outline under it shows at its edges.
           liveRef.current.moving = true;
           if (hostRef.current) hostRef.current.dataset.snapFloatMoving = "";
+          beacon = homeBeacon ? document.querySelector<HTMLElement>(homeBeacon.selector) : null;
+          if (beacon) {
+            beacon.dataset.homeBeacon = "armed";
+            // Pressed out of its reach, the pointer has left it already, however fast it then comes back.
+            homeArmed = !nearBeacon(startX, startY, beacon.getBoundingClientRect(), beaconReach);
+          }
         }
         moved = true;
         if (move.clientY > SNAP_EDGE_PX) topArmed = true;
-        // The other docks' inner edges are its snap edges, and it never slides behind them.
-        target = areaZoneAt(move.clientX, move.clientY, view, room, topArmed);
+        // The side zones are at the screen edge, docks or not: a window floats over the docks (#10047).
+        target = snapZoneAt(move.clientX, move.clientY, view, topArmed);
+        // Measured per move: the top bar reflows when a dock is left or the sidebar closes under the drag.
+        const near =
+          beacon !== null && nearBeacon(move.clientX, move.clientY, beacon.getBoundingClientRect(), beaconReach);
+        if (!near) homeArmed = true;
+        if (near && homeArmed) {
+          if (!home) goHome(true);
+        } else if (home) goHome(false);
+        // Home wins over the zones: the full-screen zone shares the top band with it.
+        if (home) target = null;
         const claimed = target ? (zoneTarget?.preview(target, { tornOff: tearing }) ?? null) : null;
         // Read now: a tear-off closes the sidebar mid-drag, and the outline must match where it lands.
         const here = readDockContext(dockId, target, limits.minWidth);
@@ -569,7 +859,12 @@ export function useSnapFloat({
         const side = target === "left" || target === "right" ? target : null;
         const docksThen = side ? docksAfterDrop(readDocks(), dockId, side) : {};
         if (side && !claimed && !dockDropFits(docksThen, dockId, side, limits.minWidth, here.spare)) target = null;
-        const next = clampFloatRectIn({ ...origin, left: origin.left + dx, top: origin.top + dy }, view, room, limits);
+        // Prof. Mari keeps the edge: the panels docked there slide in a little, so the drop reads "beside", not "over".
+        squeeze(
+          target === "left" || target === "right" ? docksSqueezedBy(readDocks(), dockId, target) : [],
+          !claimed && (target === "left" || target === "right") ? target : null,
+        );
+        const next = clampFloatRect({ ...origin, left: origin.left + dx, top: origin.top + dy }, view, limits);
         // Outside a zone the hidden outline rides along with it, so the next zone grows out of its window.
         const zoneRect = !target
           ? next
@@ -593,6 +888,10 @@ export function useSnapFloat({
         return next;
       },
       (last) => {
+        squeeze([], null);
+        const homeward = home;
+        const homeAt = home && beacon ? beacon.getBoundingClientRect() : null;
+        unlight();
         // Torn off by mistake: let go back near where it tore from, in the same press, and it goes home, springing
         // from where it was let go as if it had never torn.
         if (tearing && tearOff?.onReattach && Math.hypot(pulled.x, pulled.y) < tearPx) {
@@ -609,6 +908,18 @@ export function useSnapFloat({
               }
             }),
           );
+          return;
+        }
+        // Dropped at home it goes back to the sidebar, its free place left as it was.
+        if (homeward && homeBeacon) {
+          if (homeAt) {
+            liveRef.current.leaving = true;
+            homingRef.current = true;
+            collapseHome(hostRef, homeAt, () => {
+              homingRef.current = false;
+              homeBeacon.onDrop();
+            });
+          } else homeBeacon.onDrop();
           return;
         }
         if (target && zoneTarget?.drop(target, { tornOff: tearing })) return;
@@ -636,6 +947,8 @@ export function useSnapFloat({
         }
       },
       () => {
+        squeeze([], null);
+        unlight();
         // A cancelled drag out of a dock leaves it docked: the app gets its room back.
         const now = readPlace();
         if (moved && fromDock && activeRef.current && (now.zone === "left" || now.zone === "right")) {
@@ -658,6 +971,8 @@ export function useSnapFloat({
       const settle = (end: Event) => {
         if (end instanceof globalThis.PointerEvent && end.pointerId !== pointerId) return;
         ends.abort();
+        // Pulled out of a button: the release is not its click.
+        if (from && (torn || tugged)) swallowClick(from.element);
         if (torn || !panel) {
           releaseGive();
           endPull();
@@ -670,6 +985,7 @@ export function useSnapFloat({
       for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
         event.currentTarget.addEventListener(type, settle, { signal: ends.signal });
     }
+    return true;
   };
 
   const onResizePointerDown = (edge: ResizeEdge) => (event: PointerEvent<HTMLElement>) => {
@@ -739,11 +1055,10 @@ export function useSnapFloat({
       );
       return;
     }
-    // Resizing a snapped window unsnaps it at the zone's rectangle.
-    const { room } = readDockContext(dockId, null, limits.minWidth);
+    // Resizing a snapped window unsnaps it at the zone's rectangle. Free, it can reach over the docks (#10047).
     track(
       event,
-      (move) => resizeFloatRectIn(start, edge, move.clientX - startX, move.clientY - startY, view, room, limits),
+      (move) => resizeFloatRect(start, edge, move.clientX - startX, move.clientY - startY, view, limits),
       (last) => setPlace(last, null),
     );
   };

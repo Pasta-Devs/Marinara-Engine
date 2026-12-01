@@ -29,6 +29,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { preloadRightPanel } from "./right-panel-panels";
+import { iconPullFor } from "./PanelFloatHost";
 import { useTranslation } from "react-i18next";
 import { selectSettingsShown, selectSidebarShown, useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
@@ -116,7 +117,7 @@ const PHONE_OVERFLOW_HIDDEN_CLASS = "max-sm:hidden";
 // UX-16: a touch screen gets 44 px top-bar buttons, the minimum touch target.
 const TOPBAR_COARSE_TARGET_CLASS = "[@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11";
 const TOPBAR_BUTTON_CLASS = `mari-topbar-action relative flex h-8 w-8 items-center justify-center rounded-lg p-0 transition-all hover:bg-[var(--accent)] active:scale-95 ${TOPBAR_COARSE_TARGET_CLASS}`;
-const TOPBAR_PANEL_BUTTON_CLASS = `mari-topbar-action relative flex h-8 w-8 items-center justify-center rounded-lg p-0 transition-all duration-200 ${TOPBAR_COARSE_TARGET_CLASS}`;
+const TOPBAR_PANEL_BUTTON_CLASS = `mari-topbar-action relative flex h-8 w-8 items-center justify-center rounded-lg p-0 transition-[background-color,color,box-shadow,opacity] duration-200 ${TOPBAR_COARSE_TARGET_CLASS}`;
 const TOPBAR_ACTIVE_BUTTON_CLASS = "bg-[var(--accent)] shadow-sm";
 const TOPBAR_FORCE_HOVER_CLASS = "bg-[var(--accent)]";
 /** Room kept between Home and the panel buttons when the docks squeeze the top bar (#10024): its gap-2. */
@@ -559,6 +560,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
         {chatsButton}
         <button
           onClick={() => handleRightPanelClick("characters")}
+          onPointerDown={(event) => iconPullFor("characters")?.(event)}
           aria-pressed={isCharactersPanelActive}
           data-tour="panel-characters"
           data-topbar-hover-key="characters"
@@ -591,6 +593,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
             <button
               key={panel}
               onClick={() => handleRightPanelClick(panel)}
+              onPointerDown={(event) => iconPullFor(panel)?.(event)}
               aria-pressed={isActive}
               data-tour={`panel-${panel}`}
               data-topbar-hover-key={panel}
@@ -620,6 +623,8 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
         {/* Settings */}
         <button
           onClick={() => handleRightPanelClick("settings")}
+          // Dragged, a floating panel's button hands you its window (#10047); a click still toggles it.
+          onPointerDown={(event) => iconPullFor("settings")?.(event)}
           data-tour="panel-settings"
           data-topbar-hover-key="settings"
           aria-pressed={settingsShown}

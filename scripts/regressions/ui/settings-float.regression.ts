@@ -169,6 +169,10 @@ assert.equal(lorebooks().zone, "right", "a closed panel keeps its saved zone unt
 ui().vacatePanelFloatZone("characters", "max");
 assert.equal(characters().zone, "right", "another zone leaves the others alone");
 
+assert.equal(selectFloatZIndex(ui(), "characters", 70), 64, "docked, it sits below every free window (#10047)");
+useUIStore.setState((s) => ({
+  panelFloats: { ...s.panelFloats, characters: { ...s.panelFloats.characters!, zone: null } },
+}));
 ui().setFloatInUse("presets", true);
 ui().setFloatInUse("characters", true);
 assert.equal(selectFloatZIndex(ui(), "characters", 70), 70, "the last one used is in front");
@@ -233,5 +237,22 @@ stored.set(
 );
 await useUIStore.persist.rehydrate();
 assert.deepEqual(settings(), { presentation: "float", rect: null, zone: null, dockWidth: 300 });
+
+// #10047: a pull out of its top-bar button that ends back home puts the panel back exactly as it was, closed too.
+{
+  const before = {
+    presentation: "sidebar" as const,
+    rect: { left: 40, top: 60, width: 500, height: 400 },
+    zone: null,
+    dockWidth: 330,
+  };
+  useUIStore.getState().restorePanelFloat("presets", before, false);
+  useUIStore.getState().setPanelFloatPlace("presets", { left: 900, top: 20, width: 600, height: 500 }, null);
+  useUIStore.getState().setPanelPresentation("presets", "float");
+  assert.equal(useUIStore.getState().panelFloatOpen.presets, true);
+  useUIStore.getState().restorePanelFloat("presets", before, false);
+  assert.deepEqual(useUIStore.getState().panelFloats.presets, before);
+  assert.equal(useUIStore.getState().panelFloatOpen.presets, false, "closed stays closed");
+}
 
 console.log("settings-float regression passed");

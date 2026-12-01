@@ -1114,10 +1114,53 @@
      as the zone. */
   .mari-snap-float > .mari-snap-float__panel {
     transform-origin: top center;
-    transition: scale 150ms ease-out;
+    transition:
+      scale 150ms ease-out,
+      opacity 150ms ease-out;
   }
   .mari-snap-float[data-snap-float-moving] > .mari-snap-float__panel {
     scale: 0.96;
+  }
+  /* Held over its home beacon (#10047), it fades and shrinks a little, so the lit button shows through it. */
+  .mari-snap-float[data-snap-float-homing] > .mari-snap-float__panel {
+    opacity: 0.35;
+    scale: 0.9;
+  }
+  /* The home beacon: while a floating panel is held, its own top-bar button glows and its icon grows; with the pointer
+     near, it glows brighter and wiggles once (use-snap-float sets data-home-beacon). */
+  [data-home-beacon] {
+    z-index: 1;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent),
+      0 0 0.75rem color-mix(in srgb, var(--primary) 35%, transparent);
+  }
+  [data-home-beacon] > svg {
+    scale: 1.15;
+    transition: scale 150ms ease-out;
+  }
+  [data-home-beacon="near"] {
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
+    box-shadow:
+      0 0 0 2px var(--primary),
+      0 0 1.25rem color-mix(in srgb, var(--primary) 70%, transparent);
+    animation: mari-home-beacon-wiggle 420ms ease-in-out;
+  }
+  [data-home-beacon="near"] > svg {
+    scale: 1.35;
+  }
+  @keyframes mari-home-beacon-wiggle {
+    20% {
+      rotate: -12deg;
+    }
+    45% {
+      rotate: 10deg;
+    }
+    70% {
+      rotate: -6deg;
+    }
+    85% {
+      rotate: 3deg;
+    }
   }
   /* Docked at a side it is a sidebar: flush with the screen edge, square, one divider toward the app, and only its
      inner edge resizes it, along its whole height. */
@@ -1132,7 +1175,9 @@
     border-left: 1px solid var(--border);
   }
   .mari-snap-float[data-snap-float="left"] > .mari-snap-float__frame > .mari-window__resize-handle:not([data-edge="e"]),
-  .mari-snap-float[data-snap-float="right"] > .mari-snap-float__frame > .mari-window__resize-handle:not([data-edge="w"]) {
+  .mari-snap-float[data-snap-float="right"]
+    > .mari-snap-float__frame
+    > .mari-window__resize-handle:not([data-edge="w"]) {
     display: none;
   }
   .mari-snap-float:is([data-snap-float="left"], [data-snap-float="right"])
@@ -1175,6 +1220,17 @@
     .mari-snap-float[data-float-settling] > :is(.mari-snap-float__panel, .mari-snap-float__frame) {
       transition: none;
     }
+    /* The beacon only glows: no growing, shrinking or wiggle. */
+    .mari-snap-float[data-snap-float-homing] > .mari-snap-float__panel {
+      scale: 0.96;
+    }
+    [data-home-beacon] {
+      animation: none !important;
+    }
+    [data-home-beacon] > svg {
+      scale: none;
+      transition: none;
+    }
   }
 
   /* #10004: Settings at medium width (only the floating window gets there): a page's section cards sit in two
@@ -1192,7 +1248,10 @@
     grid-auto-rows: 1px;
     row-gap: 0 !important;
   }
-  [data-settings-layout="medium"] [role="tabpanel"] > div:has(> [data-settings-section]) > :not([data-settings-section]) {
+  [data-settings-layout="medium"]
+    [role="tabpanel"]
+    > div:has(> [data-settings-section])
+    > :not([data-settings-section]) {
     grid-column: 1 / -1;
   }
 
