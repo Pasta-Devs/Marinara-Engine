@@ -214,7 +214,8 @@ try {
     assert.equal(parameters.assistantPrefill.value, "");
     assert.deepEqual(parameters.customParameters.value, { connection_flag: true });
     assert.equal(parameters.singleUserMessage.source, "defaults");
-    assert.equal(parameters.singleUserMessage.value, null);
+    // Unset reads as its effective default (off), as the request builder applies it.
+    assert.equal(parameters.singleUserMessage.value, false);
     assert.ok(Object.values(parameters).every((parameter) => (parameter as { source: string }).source !== "preset"));
   }
 } finally {
