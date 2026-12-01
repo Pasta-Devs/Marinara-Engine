@@ -107,7 +107,7 @@ Creator's Notesは**Characters**(キャラクター)の各カードの下にあ�
 
 **Compatible**の2つの形式では、空でない**Backstory**(背景設定)と**Appearance**(外見)の欄が標準の**Description**(説明)に追記されるため、ほかのアプリでもその情報が残ります。保存済みのカードは変わりません。
 
-カードの[対話式オンボーディング](interactive-onboarding.md)は、**Marinara Native**と**Compatible PNG Card**では保持されるため、だれかがMarinaraにインポートしたときもカードは質問をします。**Compatible JSON**では含まれません。
+カードの[Player Setup](interactive-onboarding.md)は、**Marinara Native**と**Compatible PNG Card**では保持されるため、だれかがMarinaraにインポートしたときもカードは質問をします。**Compatible JSON**では含まれません。
 
 ## 複数のキャラクターをまとめてエクスポートする
 

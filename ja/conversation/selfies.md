@@ -35,7 +35,7 @@
 
 **Send Avatar References**と**Attach Card Appearance**には、それぞれ**Off**、**Images only**、**Videos only**、**Images and videos**の選択肢があります。
 
-カードやペルソナで**Image tags**(画像タグ)を使用中の場合(エディターの**Appearance**の**Image tags**タブで**Use for image prompts**(画像プロンプトに使用)にチェックが入っている場合)、Marinaraは**Appearance**の説明文の代わりにそのタグを送ります。チャットで有効なAppearanceの代替がある場合は、その代替のタグか説明文を使います。**Appearance**が画像向けではなく物語向けに書かれている場合に使ってください。
+カードやペルソナで**Image tags**(画像タグ)を使用中の場合(エディターの**Appearance**の**Image tags**タブで**Use for image prompts**(画像プロンプトに使用)にチェックが入っている場合)、Marinaraは**Appearance**の説明文の代わりにそのタグを送ります。チャットで有効なAppearanceの代替がある場合は、その代替のタグか説明文を使います。**Appearance**が画像向けではなく物語向けに書かれている場合に使ってください。**Attach Card Appearance**がオンで、セルフィーに写るキャラクターが1人の場合、そのキャラクターの**Negative tags**がネガティブプロンプトに加わります。グループのセルフィーでは含まれません。
 
 キャラクターが返信の中で送る自撮り写真には、画像サービスが参照画像を受け付ける場合、その返信で発動したロアブックのエントリーの**Reference images**(参照画像)にある画像も添えられます。これをオンにする設定はありません。Stability AI、Arli AI、SD Web UI、Draw Thingsには送られません。エントリーの画像から自撮り写真を描き始めてしまうためです。ギャラリーの**Selfie**(自撮り)ボタンでは送られません。
 
