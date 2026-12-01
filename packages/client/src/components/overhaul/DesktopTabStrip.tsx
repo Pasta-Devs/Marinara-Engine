@@ -754,6 +754,17 @@ export function DesktopTabStrip({
           <Home size={14} aria-hidden="true" className="ov-tab__icon" />
           <span className="ov-tab__label">{localize("Home")}</span>
         </button>
+        {/* A Library page, Settings or Extensions gets no tab of its own (pin one by dragging its row here), so it is
+            named here while it is on screen: the strip read "Home", or lit nothing, on those pages (QC panel Dec 1,
+            p1-15). */}
+        {current?.kind === "library" && !tabs.some((tab) => overhaulTabKey(tab) === currentKey) ? (
+          <span className="ov-tab is-on" aria-current="page" data-current-page-tab="">
+            <span className="ov-tab__main pr-2.5">
+              <TabIcon tab={current} chats={chats} />
+              <TabLabel tab={current} chats={chats} />
+            </span>
+          </span>
+        ) : null}
         {items.map((item) => {
           const hidden = clipped.has(item.itemKey);
           if (item.type === "tab") {

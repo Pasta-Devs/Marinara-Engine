@@ -282,7 +282,7 @@ const PERSONA_RPG_ATTRIBUTES_HELP =
 const OVERHAUL_SECTION_LABELS: Record<TabId, string> = {
   metadata: "Details",
   card: "Card",
-  convo: "Convo profile",
+  convo: "Conversation profile",
   lorebook: "Lorebook",
   images: "Images",
   colors: "Colors",

@@ -337,9 +337,7 @@
   border-color: var(--ov-line);
   background: var(--ov-active-bg);
 }
-.ov-text-btn--library {
-  color: var(--ov-accent-text);
-}
+/* Idle, it is grey like Docs and Search: accent text when closed read as switched on (QC panel Dec 1, p9-18). */
 .ov-text-btn--library.is-on {
   color: var(--ov-accent-text);
   border-color: color-mix(in srgb, var(--ov-accent) 35%, var(--ov-line));

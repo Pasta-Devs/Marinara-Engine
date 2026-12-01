@@ -44,7 +44,7 @@ The top of the page holds the parts you use most:
 
 On the left are the avatar (**Add a picture** and **Upload**), a title or comment field for a short label such as `Modern AU version`, a line with the creator and version, tags, **Ask Professor Mari** and **Help me fill this**.
 
-Below them, **On this card** lists the parts of the card: **Card** (with **Description** and **Dialogue & greetings**), **Lorebook** and **Details**. Click one to jump to it. The parts many cards leave empty have a **+**: **Onboarding**, **Images**, **Colors**, **Voice**, **Convo profile**, **Roleplay stats**, **Game Mode** and **Advanced**. Click one to add it to the page.
+Below them, **On this card** lists the parts of the card: **Card** (with **Description** and **Dialogue & greetings**), **Lorebook** and **Details**. Click one to jump to it. The parts many cards leave empty have a **+**: **Onboarding**, **Images**, **Colors**, **Voice**, **Conversation profile**, **Roleplay stats**, **Game Mode** and **Advanced**. Click one to add it to the page.
 
 Nothing saves on its own. If you leave the editor with unsaved changes, Marinara asks first: **Save**, **Don't save** or **Keep editing**. If the page reloads before you save, the editor offers your unsaved changes back with **Restore** or **Discard**.
 
@@ -53,7 +53,7 @@ Parts that have their own guide:
 | Part | Guide |
 | --- | --- |
 | **Onboarding** | [Interactive Onboarding](interactive-onboarding.md) |
-| **Convo profile** | [Conversation Mode Profiles](../conversation/profiles.md) |
+| **Conversation profile** | [Conversation Mode Profiles](../conversation/profiles.md) |
 | **Lorebook** | [Linking Lorebooks to Characters](../lorebooks/linking-to-characters.md) |
 | **Images** | [Character Sprites](sprites.md) and [Character and Persona Galleries](galleries.md). See [Images](#images) below. |
 | **Colors** and **Roleplay stats** | [Character Colors and Roleplay Stats](colors-and-stats.md) |

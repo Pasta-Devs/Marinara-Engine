@@ -304,7 +304,7 @@ const OVERHAUL_SECTION_LABELS: Record<TabId, string> = {
   metadata: "Details",
   card: "Card",
   onboarding: "Onboarding",
-  convo: "Convo profile",
+  convo: "Conversation profile",
   lorebook: "Lorebook",
   images: "Images",
   colors: "Colors",
