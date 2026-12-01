@@ -24,6 +24,7 @@ import {
   RIGHT_PANEL_WIDTH_MIN,
   selectSidebarShown,
   sidebarScaleForFontSize,
+  sidebarWindowShare,
   SIDEBAR_WIDTH_MAX,
   SIDEBAR_WIDTH_MIN,
   TRACKER_PANEL_DEFAULT_BACKGROUND_COLOR,
@@ -768,10 +769,9 @@ export function AppShell({
   // and a Library table keeps its main columns (QC panel 3, p9-13: 370px of 1024 left Presets one column).
   const uiFontSize = useUIStore((s) => s.fontSize);
   const sidebarScale = sidebarScaleForFontSize(uiFontSize);
-  const sidebarWindowShare = viewportWidth < 1200 ? 0.3 : 0.38;
   const sidebarDisplayMax = Math.max(
     SHARED_SIDEBAR_WIDTH_MIN,
-    Math.min(SHARED_SIDEBAR_WIDTH_MAX * sidebarScale, viewportWidth * sidebarWindowShare),
+    Math.min(SHARED_SIDEBAR_WIDTH_MAX * sidebarScale, viewportWidth * sidebarWindowShare(viewportWidth)),
   );
   const scaledSidebarWidth = clampWidth(sharedSidebarWidth * sidebarScale, SHARED_SIDEBAR_WIDTH_MIN, sidebarDisplayMax);
   const storedSidebarWidth = (displayWidth: number) =>

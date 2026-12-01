@@ -326,10 +326,7 @@ export type TestResult = { success: boolean; message?: string; errorCode?: Conne
 
 export const inputClass = "mari-chrome-field h-11 w-full px-3 text-xs md:h-9";
 export const labelClass = "text-xs font-medium text-[var(--muted-foreground)]";
-// Paired footer buttons share one size (mari-chrome-control--dialog): the primary was 2px shorter with a smaller
-// label than "Skip for now" beside it, and Connect grew when it turned into "Continue anyway" (QC panel 3, p9-08).
-export const PRIMARY_CLASS = "mari-chrome-control mari-chrome-control--primary mari-chrome-control--dialog";
-export const SECONDARY_CLASS = "mari-chrome-control mari-chrome-control--dialog";
+export { PRIMARY_CLASS, SECONDARY_CLASS } from "./dialog-buttons";
 export const BADGE_CLASS = "mari-connection-pill";
 export const MUTED_BADGE_CLASS = "mari-chrome-muted-badge px-1.5 py-0.5 text-[0.5625rem]";
 export const HIGHLIGHT_BADGE_CLASS = "mari-connection-pill mari-connection-pill--blue";

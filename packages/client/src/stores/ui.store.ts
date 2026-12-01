@@ -359,6 +359,14 @@ export function sidebarScaleForFontSize(fontSize: number) {
   return Math.max(0.7, fontSize / 17);
 }
 
+/**
+ * The most of the window the side panel may take: 38%, or 30% below 1200px, so a 1024px window keeps about 700px
+ * for the page and a Library table keeps its main columns (QC panel 3, p9-13).
+ */
+export function sidebarWindowShare(viewportWidth: number) {
+  return viewportWidth < 1200 ? 0.3 : 0.38;
+}
+
 /** Sets the one sidebar's width from a width on screen (docked Chat settings is that sidebar too). */
 export function setSharedSidebarDisplayWidth(displayWidth: number) {
   const ui = useUIStore.getState();
