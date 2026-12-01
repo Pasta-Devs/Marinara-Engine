@@ -156,6 +156,18 @@ try {
     assert.equal(records.length, 1);
     assertPersonaCardRecord(records[0], "listPersonas([id])");
   });
+
+  // ── (c) A duplicate keeps card extensions the persona editor does not own ──
+  // Before the switch a save rebuilt the card from the flat row, so a tool's extension was lost.
+  await intent("(c) duplicatePersona keeps foreign card extensions", async () => {
+    await charactersStorage.updatePersona(personaId, { data: { extensions: { otherTool: { keep: 1 } } } });
+    const copy = (await charactersStorage.duplicatePersona(personaId)) as Record<string, any> | null;
+    assert.ok(copy, "the duplicate is created");
+    assert.notEqual(copy.id, personaId);
+    assert.deepEqual(copy.data.extensions.otherTool, { keep: 1 }, "the foreign extension survives");
+    assert.equal(copy.data.extensions.backstory, "Intent backstory");
+    assert.equal(copy.data.name, "Intent Persona (Copy)");
+  });
 } finally {
   await app?.close();
   for (const [key, previous] of [
