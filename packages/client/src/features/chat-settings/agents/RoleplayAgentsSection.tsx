@@ -429,6 +429,7 @@ export function RoleplayAgentsSection({
                 )}
               >
                 {renderAgentLorebookAttachment("lorebook-keeper")}
+                {renderAgentPromptTemplateSelect("lorebook-keeper")}
                 <LorebookKeeperSettings
                   chat={chat}
                   lorebookKeeperTargetLorebookId={lorebookKeeperTargetLorebookId}

@@ -222,7 +222,10 @@ test("Echo Chamber's card picks its prompt for this chat and opens its setup", a
   }
 });
 
-test("Lorebook Keeper's card saves its target and read-behind, and starts a backfill", async ({ page, request }) => {
+test("Lorebook Keeper's card picks its prompt, saves its target and read-behind, and starts a backfill", async ({
+  page,
+  request,
+}) => {
   const bookResponse = await request.post("/api/lorebooks", { data: { name: `Keeper target ${Date.now()}` } });
   expect(bookResponse.ok()).toBeTruthy();
   const book = (await bookResponse.json()) as { id: string; name: string };
@@ -234,8 +237,17 @@ test("Lorebook Keeper's card saves its target and read-behind, and starts a back
     await route.fulfill({ status: 200, contentType: "text/event-stream", body: "" });
   });
   try {
-    await openApp(page, chatId);
+    await openApp(page, chatId, {
+      agentConfigs: [agentConfig("lorebook-keeper", [{ id: "names-only", name: "Names only" }])],
+    });
     const { card } = await openAgentCard(page, chatId, "lorebook-keeper");
+
+    const prompt = card.getByRole("combobox", { name: "Prompt", exact: true });
+    await expect(prompt).toHaveAttribute("data-value", "default");
+    await chooseOption(page, prompt, "Names only");
+    await expect
+      .poll(async () => (await readMetadata(request, chatId)).agentPromptTemplateIds)
+      .toEqual({ "lorebook-keeper": "names-only" });
 
     await chooseOption(page, card.getByRole("combobox", { name: "Target Lorebook", exact: true }), book.name);
     await expect.poll(async () => (await readMetadata(request, chatId)).lorebookKeeperTargetLorebookId).toBe(book.id);
