@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
 import { generateRoutes } from "../../packages/server/src/routes/generate.routes.js";
 import type { ActiveAgentRun } from "../../packages/server/src/routes/generate/retry-agents-route.js";
+import { localAbortAddress } from "../../packages/server/src/services/llm/local-context-limit.js";
 
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const db = await getDB();
@@ -51,7 +52,8 @@ try {
       activeGenerations.set("backend-abort", {
         abortController: new AbortController(),
         agentAbortController: new AbortController(),
-        backendUrl: `http://127.0.0.1:${port}/v1`,
+        // The route stores the server's abort address (localAbortAddress), not its base URL.
+        backendUrl: localAbortAddress({ provider: "custom", baseUrl: `http://127.0.0.1:${port}/v1` }),
         messageId: null,
         swipeIndex: null,
       });

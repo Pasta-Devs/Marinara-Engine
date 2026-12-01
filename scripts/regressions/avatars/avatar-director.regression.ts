@@ -1659,13 +1659,14 @@ for (const format of ["tags", "brackets"]) {
 
 // A swipe in an Individual group gets no group_turn from the server; use-generate names the swiped member as the
 // streaming character, so the director's group test above ("only the streaming character's mouth moves") applies.
+// (The regenerate tip's bookkeeping sits between the two, so a short gap is allowed.)
 const generateSource = readFileSync(
   new URL("../../../packages/client/src/hooks/use-generate.ts", import.meta.url),
   "utf8",
 );
 assert.match(
   generateSource,
-  /setRegenerateMessageId\(params\.regenerateMessageId \?\? null\);\s+const swipeSpeaker = getIndividualGroupSwipeSpeaker\(qc, params\.chatId, params\.regenerateMessageId\);\s+if \(swipeSpeaker\) setStreamingCharacterId\(swipeSpeaker\);/u,
+  /setRegenerateMessageId\(params\.regenerateMessageId \?\? null\);[\s\S]{0,400}?\s+const swipeSpeaker = getIndividualGroupSwipeSpeaker\(qc, params\.chatId, params\.regenerateMessageId\);\s+if \(swipeSpeaker\) setStreamingCharacterId\(swipeSpeaker\);/u,
   "a swipe names its member as the streaming character",
 );
 assert.match(

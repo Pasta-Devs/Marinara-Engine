@@ -258,8 +258,13 @@ assert.equal(DEFAULT_GENERATION_PARAMS.reasoningEffort, "maximum");
     // Turned off, the custom min_p sends nothing, and the field edits the built-in Min P.
     assert.deepEqual(fields(props).send("Min P", false), withCustom(false, 0.35));
     const off = withCustom(false, 0.35);
-    assert.deepEqual(minPControls(props, off), { values: ["0.05"], sendSwitch: false });
+    // The built-in Min P has its own Send switch too, like the other samplers (panel p4-07).
+    assert.deepEqual(minPControls(props, off), { values: ["0.05"], sendSwitch: true });
     assert.deepEqual(fields(props, off).edit("Min P", 0.1), { ...off, minP: 0.1 });
+    assert.deepEqual(fields(props, off).send("Min P", false), {
+      ...off,
+      enabledParameters: { ...off.enabledParameters, minP: false },
+    });
   }
   // Where it is hidden, or no Model is picked, the custom parameter is the control and keeps its Send switch.
   for (const [provider, model] of [
@@ -270,9 +275,9 @@ assert.equal(DEFAULT_GENERATION_PARAMS.reasoningEffort, "maximum");
     assert.deepEqual(minPControls({ provider, model }), { values: ["0.35"], sendSwitch: true }, String(provider));
   }
   // A preset's custom values are never sent, so its editor shows the preset's own Min P.
-  assert.deepEqual(minPControls({}), { values: ["0.05"], sendSwitch: false }, "preset editor");
+  assert.deepEqual(minPControls({}), { values: ["0.05"], sendSwitch: true }, "preset editor");
   // Without a custom min_p nothing changes: the built-in field shows wherever it did.
-  assert.deepEqual(minPControls({ provider: null }, sending, []), { values: ["0.05"], sendSwitch: false });
+  assert.deepEqual(minPControls({ provider: null }, sending, []), { values: ["0.05"], sendSwitch: true });
   // Only the exact key replaces the built-in min_p in the request; MIN_P is sent beside it, so both controls stay.
   const upperCase = { ...minP, requestKey: "MIN_P" };
   assert.deepEqual(minPControls({ provider: "custom", model: "llama-3.3-70b" }, sending, [upperCase]), {

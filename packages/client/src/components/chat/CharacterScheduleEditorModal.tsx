@@ -498,7 +498,7 @@ export function CharacterScheduleEditorModal({
     });
   };
 
-  const addBlock = (day: string) => {
+  const addBlock = (day: string, time = "09:00-10:00") => {
     markSummaryStale();
     // The new activity is scrolled to and marked, wherever the day's list ends.
     setFocusBlock(`${day}-${draft.days[day]?.length ?? 0}`);
@@ -506,7 +506,7 @@ export function CharacterScheduleEditorModal({
       ...current,
       days: {
         ...current.days,
-        [day]: [...(current.days[day] ?? []), { time: "09:00-10:00", activity: "Free time", status: "online" }],
+        [day]: [...(current.days[day] ?? []), { time, activity: "Free time", status: "online" }],
       },
     }));
     setExpandedDay(day);
@@ -1290,6 +1290,11 @@ export function CharacterScheduleEditorModal({
             setExpandedDay(day);
             setFocusBlock(`${day}-${index}`);
           }}
+          onAddAt={(day, hour) => {
+            setOpenStatusMenu(null);
+            const clock = (value: number) => `${String(value).padStart(2, "0")}:00`;
+            addBlock(day, `${clock(hour)}-${clock(hour + 1)}`);
+          }}
         />
       )}
       <fieldset
@@ -1700,18 +1705,21 @@ function dayParts(blocks: ScheduleBlock[]) {
 /**
  * UI overhaul, phones: one day at a time. The seven days are buttons along the top, each with a thin bar showing the
  * shape of that day; the picked day fills the width so every block reads in full. Swipe sideways for the next or
- * previous day; tap a block to edit it in the day's editor below.
+ * previous day; tap a block to edit it in the day's editor below, or an empty hour to add an activity there.
  */
 function OvDayCalendar({
   days,
   expandedDay,
   onShowDay,
   onPickBlock,
+  onAddAt,
 }: {
   days: Record<string, ScheduleBlock[]>;
   expandedDay: string | null;
   onShowDay: (day: string) => void;
   onPickBlock: (day: string, index: number) => void;
+  /** A tap on an empty hour: add a one-hour activity starting then. */
+  onAddAt: (day: string, hour: number) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const now = new Date();
@@ -1812,7 +1820,17 @@ function OvDayCalendar({
             </span>
           ))}
         </div>
-        <div className="ov-day__grid">
+        <div
+          className="ov-day__grid"
+          onClick={(event) => {
+            // A block is its own button; the empty hours around them add an activity at the tapped hour.
+            if ((event.target as Element).closest(".ov-day__blk")) return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            if (rect.height <= 0) return;
+            const hour = Math.floor(((event.clientY - rect.top) / rect.height) * 24);
+            onAddAt(shownDay, Math.min(23, Math.max(0, hour)));
+          }}
+        >
           {dayParts(days[shownDay] ?? []).map(({ block, index, status, start, end, part }) => {
             const label = block.activity || STATUS_LABELS[status];
             return (

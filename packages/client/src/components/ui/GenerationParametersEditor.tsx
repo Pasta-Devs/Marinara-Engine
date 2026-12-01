@@ -12,7 +12,6 @@ import {
   relevantGenerationParameters,
   modelIgnoredGenerationParameters,
   verbosityChoices,
-  type GenerationParameterChoice,
   type GenerationParameterKey,
   type GenerationParameterSendKey,
   type GenerationParameterSendMap,
@@ -29,7 +28,7 @@ import { cn } from "../../lib/utils";
 import { OvSeg } from "../overhaul/LoreEntryParts";
 import { parseGenerationParameterDraft } from "../../lib/generation-parameter-draft";
 import { parseCustomParametersDraft } from "../../lib/generation-custom-parameters";
-import { generationLevelLabel } from "../../lib/generation-level-label";
+import { generationLevelLabel, generationLevelOptions } from "../../lib/generation-level-label";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useCustomGenerationParameters } from "../../hooks/use-custom-generation-parameters";
 
@@ -77,6 +76,8 @@ export const STRICT_CONNECTION_PARAMETER_SEND_DEFAULTS: GenerationParameterSendM
   maxTokens: true,
   topP: false,
   topK: false,
+  // Min P sends nothing at 0, and before it had a switch a value above 0 was always sent: on keeps that.
+  minP: true,
   frequencyPenalty: false,
   presencePenalty: false,
   reasoningEffort: true,
@@ -356,10 +357,6 @@ export function GenerationParametersFields({
     const entry = effectiveParameters?.[key];
     return effectiveHint(key, entry?.enabled && typeof entry.value === "string" ? levelLabel(entry.value) : undefined);
   };
-  const choiceTitle = (choice: GenerationParameterChoice<unknown>) =>
-    choice.providerDefault
-      ? localizeUi("generationParameters.providerDefaultLevel", { level: levelLabel(choice.providerDefault) })
-      : choice.description;
   const effectiveLine = (key: string, displayValue?: string) =>
     effectiveParameters?.[key] ? (
       <p className="mt-1 break-words text-[0.625rem] text-[var(--muted-foreground)]" data-effective-parameter={key}>
@@ -469,7 +466,9 @@ export function GenerationParametersFields({
   };
 
   return (
-    <div className="space-y-3">
+    // A container: the sampler grids go to one column when the panel is narrow (a phone), so labels such as
+    // "Max Output Tokens" and their "In use" lines read in full (QC panel p4-08).
+    <div className="@container space-y-3">
       {(unused.length > 0 || modelNote) && (
         // Which model these are for, and a way to show the settings it ignores.
         <div className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]" data-unused-parameters="">
@@ -487,7 +486,7 @@ export function GenerationParametersFields({
         </div>
       )}
       {showSamplingGrid && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 @[20rem]:grid-cols-2">
           {show("temperature") && (
             <ParamInput
               label={localizeUi("ui.ui.generationparametersfields.temperature")}
@@ -547,7 +546,7 @@ export function GenerationParametersFields({
               step={1}
             />
           )}
-          {/* 0 sends nothing. */}
+          {/* 0 sends nothing, even with its switch on. */}
           {showMinP && (
             <ParamInput
               label={localizeUi("ui.ui.generationparametersfields.minP")}
@@ -561,9 +560,11 @@ export function GenerationParametersFields({
                 sentCustomMinP ? setManagedParameter(sentCustomMinP, { value: nextValue }) : set("minP", nextValue)
               }
               effective={unusedNote("minP") ?? effectiveHint("minP")}
-              // The custom parameter's own switch; turned off, the field edits the built-in Min P.
-              sendEnabled={sentCustomMinP ? true : undefined}
-              onSendChange={sentCustomMinP ? (enabled) => setManagedParameter(sentCustomMinP, { enabled }) : undefined}
+              // The custom parameter's own switch; turned off, the field edits the built-in Min P, with its own switch.
+              sendEnabled={sentCustomMinP ? true : isSendEnabled("minP")}
+              onSendChange={(enabled) =>
+                sentCustomMinP ? setManagedParameter(sentCustomMinP, { enabled }) : setSend("minP", enabled)
+              }
               min={sentCustomMinP?.min ?? 0}
               max={sentCustomMinP?.max ?? 1}
               step={0.01}
@@ -572,7 +573,7 @@ export function GenerationParametersFields({
         </div>
       )}
       {showPenaltyGrid && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 @[20rem]:grid-cols-2">
           {show("frequencyPenalty") && (
             <ParamInput
               label={localizeUi("ui.ui.generationparametersfields.frequency")}
@@ -619,8 +620,9 @@ export function GenerationParametersFields({
             </p>
           )}
           {/* Room for the switches' taller touch target, which otherwise reaches over the help button above. One
-              column on a narrow phone, where two cut the names to "Repetition p…" twice (QC panel 2, p4-08). */}
-          <div className="mt-3 grid grid-cols-1 gap-2 min-[25rem]:grid-cols-2">
+              column in a narrow panel (a phone, or Chat settings beside the chat), where two cut the names to
+              "Repetition p…" twice (QC panel 2, p4-08). */}
+          <div className="mt-3 grid grid-cols-1 gap-2 @[26rem]:grid-cols-2">
             {selfHostedControls.map(managedControl)}
           </div>
         </div>
@@ -777,16 +779,17 @@ export function GenerationParametersFields({
               onChange={(next) =>
                 set("reasoningEffort", next === UNSET_CHOICE ? null : (next as GenerationParameters["reasoningEffort"]))
               }
-              options={effortChoices.map((choice) => ({
-                value: choice.value ?? UNSET_CHOICE,
-                label:
-                  choice.label !== null
-                    ? levelLabel(choice.label)
-                    : choice.kind === "default"
-                      ? localizeUi("ui.noodle.noodlehome.default")
-                      : localizeUi("ui.ui.generationparametersfields.reasoningOff"),
-                description: choiceTitle(choice) || undefined,
-              }))}
+              options={generationLevelOptions(
+                effortChoices,
+                localizeUi,
+                (choice) =>
+                  localizeUi(
+                    choice.kind === "default"
+                      ? "ui.noodle.noodlehome.default"
+                      : "ui.ui.generationparametersfields.reasoningOff",
+                  ),
+                UNSET_CHOICE,
+              )}
             />
           </div>
         )}
@@ -810,12 +813,12 @@ export function GenerationParametersFields({
               onChange={(next) =>
                 set("verbosity", next === UNSET_CHOICE ? null : (next as GenerationParameters["verbosity"]))
               }
-              options={verbosityOptions.map((choice) => ({
-                value: choice.value ?? UNSET_CHOICE,
-                label:
-                  choice.label !== null ? levelLabel(choice.label) : localizeUi("ui.game.gamesurfacecomponent.none"),
-                description: choiceTitle(choice) || undefined,
-              }))}
+              options={generationLevelOptions(
+                verbosityOptions,
+                localizeUi,
+                () => localizeUi("ui.game.gamesurfacecomponent.none"),
+                UNSET_CHOICE,
+              )}
             />
           </div>
         )}
@@ -1180,7 +1183,7 @@ function ParamInput({
   label: string;
   value: number;
   onChange: (next: number) => void;
-  /** Left out for a setting with no send switch (Min P: 0 sends nothing). */
+  /** Left out for a setting with no send switch. */
   sendEnabled?: boolean;
   onSendChange?: (enabled: boolean) => void;
   min: number;

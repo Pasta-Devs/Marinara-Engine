@@ -55,11 +55,16 @@ assert.match(
   homeBrowserHub,
   /openConnection: \(connectionId: string\) => \{\s*if \(typeof connectionId !== "string" \|\| !connectionId\) return;[\s\S]*?\.openConnectionDetail\(connectionId\);/u,
 );
-assert.match(homeBrowserHub, /const activeTab = useUIStore\(\(state\) => state\.homeTab\);/u);
+// The overhaul shows each app as a top-bar tab kept in its own store; the old Home strip keeps the UI store's tab.
+// Both live outside Home, so either survives Home unmounting under an editor.
+assert.match(homeBrowserHub, /const localActiveTab = useUIStore\(\(state\) => state\.homeTab\);/u);
+assert.match(homeBrowserHub, /const overhaulApp = useOverhaulStore\(\(state\) => state\.activeApp\);/u);
+assert.match(homeBrowserHub, /const activeTab = overhaulActive \? \(overhaulApp \?\? "home"\) : localActiveTab;/u);
 // Back (browser or hardware) closes through closeTopMainSurface, which leaves every editor on the surface it came from.
 assert.match(
   read("packages/client/src/lib/back-layers.ts"),
-  /function requestCloseDetails\(\) \{\s*return requestSurfaceClose\(\(\) => useUIStore\.getState\(\)\.closeTopMainSurface\(\)\);/u,
+  // On a phone, closing the last thing opened from the Library list also slides that list back (closeThenLibraryList).
+  /function requestCloseDetails\(\) \{\s*return requestSurfaceClose\(\(\) =>\s*(?:closeThenLibraryList\(\(\) =>\s*)?useUIStore\.getState\(\)\.closeTopMainSurface\(\)\)?\);/u,
 );
 const storage = new Map<string, string>();
 Object.defineProperty(globalThis, "localStorage", {

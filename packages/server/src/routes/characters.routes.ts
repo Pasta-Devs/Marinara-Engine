@@ -1588,7 +1588,8 @@ export async function charactersRoutes(app: FastifyInstance) {
       excludeTags: list(req.query.excludeTag),
       tagMatch: req.query.tagMatch === "all" ? "all" : "any",
       untagged: req.query.untagged === "true",
-      searchIn: req.query.searchIn === "names" ? "names" : "all",
+      searchIn:
+        req.query.searchIn === "names" || req.query.searchIn === "descriptions" ? req.query.searchIn : "all",
       folder: typeof req.query.folder === "string" ? req.query.folder : undefined,
     });
   });

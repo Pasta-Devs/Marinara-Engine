@@ -82,7 +82,7 @@ export const characterKeys = {
       folder?: string;
       tagMatch?: "all";
       untagged?: boolean;
-      searchIn?: "names";
+      searchIn?: "names" | "descriptions";
     } = {},
   ) => [...characterKeys.list(), "page", includeBuiltIn, search, sort, favoriteFilter, filters] as const,
   summariesRoot: () => [...characterKeys.all, "summaries"] as const,
@@ -154,8 +154,11 @@ export function useCharacterPages(options: {
   tagMatch?: "all";
   /** Only cards without tags. */
   untagged?: boolean;
-  /** "names": the search looks at names, other names and tags only (not the card text). */
-  searchIn?: "names";
+  /**
+   * "names": the search looks at names, other names and tags only (not the card text); "descriptions" also looks at
+   * the description, summary and Creator's Notes.
+   */
+  searchIn?: "names" | "descriptions";
 }) {
   const enabled = options.enabled ?? true;
   const includeBuiltIn = options.includeBuiltIn === true;
@@ -284,6 +287,25 @@ export function useCharacterListRows(options: { enabled?: boolean; includeBuiltI
         })
       ).map(catalogEntryToCharacterRow),
     enabled: options.enabled ?? true,
+    staleTime: 5 * 60_000,
+  });
+}
+
+/**
+ * Ids of the characters whose description, summary or Creator's Notes hold the search (names and tags too), read from
+ * the server's catalog so the pickers search what the card says without loading every card's text.
+ */
+export function useCharacterDescriptionMatches(search: string, enabled = true) {
+  const query = search.trim();
+  return useQuery({
+    queryKey: [...characterKeys.list(), "catalog", "description-matches", query] as const,
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({ view: "summary", search: query, searchIn: "descriptions" });
+      const page = await api.get<CharacterCatalogSummaryPage>(`/characters/catalog?${params.toString()}`, { signal });
+      return new Set(page.items.map((item) => item.id));
+    },
+    // Until it answers, the list shows what its own rows match (an older search's matches could be wrong).
+    enabled: enabled && query.length > 0,
     staleTime: 5 * 60_000,
   });
 }

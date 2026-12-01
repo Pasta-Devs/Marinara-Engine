@@ -158,7 +158,7 @@ export async function registerParameterPreviewRoute(app: FastifyInstance) {
                 !suppressed &&
                 (values[key] !== undefined || key === "reasoningEffort") &&
                 !(key === "reasoningEffort" && reasoningLevelUnsent) &&
-                // Min P has no Send switch: 0 sends nothing.
+                // Min P at 0 sends nothing, whatever its Send switch says.
                 !(key === "minP" && !(typeof values[key] === "number" && values[key] > 0)),
             },
           ];

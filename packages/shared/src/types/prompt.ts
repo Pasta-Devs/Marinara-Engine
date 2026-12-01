@@ -233,6 +233,7 @@ export const GENERATION_PARAMETER_SEND_KEYS = [
   "maxTokens",
   "topP",
   "topK",
+  "minP",
   "frequencyPenalty",
   "presencePenalty",
   "reasoningEffort",

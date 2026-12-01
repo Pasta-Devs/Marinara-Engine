@@ -1194,9 +1194,17 @@ try {
   });
   const { CHAT_PARAMETER_DEFAULTS, GenerationParametersFields, getEditableGenerationParameters } =
     await import("../../packages/client/src/components/ui/GenerationParametersEditor.js");
-  const { generationLevelLabel } = await import("../../packages/client/src/lib/generation-level-label.js");
-  const panelRows = (props: Record<string, unknown>) => {
-    const html: string = renderToStaticMarkup(
+  const { generationLevelLabel, generationLevelOptions } =
+    await import("../../packages/client/src/lib/generation-level-label.js");
+  // The levels are a dropdown (the shared Select): its closed field shows the picked level's name, and each row's
+  // second line comes from generationLevelOptions, which the panel builds both dropdowns with.
+  const editorSource = readFileSync(
+    new URL("../../packages/client/src/components/ui/GenerationParametersEditor.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.equal(editorSource.match(/options=\{generationLevelOptions\(/gu)?.length, 2, "both level dropdowns share it");
+  const render = (props: Record<string, unknown>, picked: Record<string, unknown> = {}): string =>
+    renderToStaticMarkup(
       React.createElement(
         I18nextProvider,
         { i18n },
@@ -1204,25 +1212,42 @@ try {
           QueryClientProvider,
           { client: new QueryClient() },
           React.createElement(GenerationParametersFields, {
-            value: getEditableGenerationParameters(CHAT_PARAMETER_DEFAULTS),
+            value: { ...getEditableGenerationParameters(CHAT_PARAMETER_DEFAULTS), ...picked },
             onChange: () => {},
             ...props,
           }),
         ),
       ),
     );
-    const row = (label: string) => {
+  const panelRows = (props: Record<string, unknown>) => {
+    const html = render(props);
+    const context = {
+      provider: props.provider as string,
+      model: props.model as string,
+      capabilities: (props.modelCapabilities as Record<string, unknown>) ?? null,
+    };
+    const row = (label: string, key: "reasoningEffort" | "verbosity") => {
+      const options = generationLevelOptions(
+        key === "reasoningEffort" ? reasoningEffortChoices(context) : verbosityChoices(context),
+        (k: string, o?: Record<string, unknown>) => i18n.t(k, o),
+        () => "",
+        "__unset__",
+      );
+      // The field's text with each level picked, read from the panel itself.
+      const field = (picked: string | null) =>
+        new RegExp(`role="combobox" aria-label="${label}"[^>]*><span[^>]*>([^<]*)</span>`, "u").exec(
+          render(props, { [key]: picked }),
+        )?.[1];
       const rest = html.slice(html.indexOf(`>${label}<`));
-      const buttons = /<div class="mt-1 flex flex-wrap gap-1.5">(.*?)<\/div>/su.exec(rest)?.[1] ?? "";
       return {
         effective: /data-effective-parameter="[^"]*">([^<]*)</u.exec(rest)?.[1],
-        choices: [...buttons.matchAll(/<button([^>]*)>([^<]*)<\/button>/gu)].map(([, attrs, text]) => [
-          text,
-          /title="([^"]*)"/u.exec(attrs!)?.[1] ?? "",
+        choices: options.map((option) => [
+          field(option.value === "__unset__" ? null : option.value),
+          option.description ?? "",
         ]),
       };
     };
-    return { effort: row("Reasoning Effort"), verbosity: row("Verbosity") };
+    return { effort: row("Reasoning Effort", "reasoningEffort"), verbosity: row("Verbosity", "verbosity") };
   };
   assert.deepEqual(
     panelRows({

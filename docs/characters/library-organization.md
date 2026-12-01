@@ -70,7 +70,7 @@ Each row shows the avatar, name, an optional title line, the creator and version
 
 ## Search
 
-Type in the search box at the top. The placeholder reads **Search characters or tag:name** (**Search characters/tags** in the classic layout). Plain text matches a character's name, title, description and tags, ignoring case. Typing `knight` shows every character with "knight" in any of those.
+Type in the search box at the top. The placeholder reads **Search characters or tag:name** (**Search characters/tags** in the classic layout). Plain text matches a character's name, other names, title, description, summary, Creator's Notes and tags, ignoring case. Typing `knight` shows every character with "knight" in any of those. `tag:` followed by part of a tag searches tags only. The character pickers (adding a character to a chat, for example) search the same way.
 
 | Search | What it finds |
 | --- | --- |

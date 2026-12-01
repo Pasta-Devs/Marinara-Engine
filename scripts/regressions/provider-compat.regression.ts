@@ -496,6 +496,18 @@ try {
   assert.ok(customParametersRequestBody);
   assert.equal(customParametersRequestBody.top_k, 44);
   assert.equal(customParametersRequestBody.min_p, 0.12);
+  {
+    // Min P's Send switch turned off leaves min_p out, like the other samplers (panel p4-07).
+    const sent = customParametersRequestBody;
+    await provider.chatComplete([{ role: "user", content: "test" }], {
+      model: "custom-model",
+      stream: false,
+      minP: 0.12,
+      enabledParameters: { minP: false },
+    });
+    assert.equal("min_p" in (customParametersRequestBody ?? {}), false, "Min P switched off is not sent");
+    customParametersRequestBody = sent;
+  }
   assert.equal(
     "reasoning_effort" in customParametersRequestBody,
     false,

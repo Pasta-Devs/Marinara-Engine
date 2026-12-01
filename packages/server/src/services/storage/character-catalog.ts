@@ -19,6 +19,8 @@ import { characterGroups, characters } from "../../db/schema/index.js";
 
 type CachedCharacterCatalogEntry = CharacterCatalogEntry & {
   searchText: string;
+  /** Title, description, summary and Creator's Notes, normalized once for the Characters page and pickers. */
+  descriptionText: string;
   cardSpec: string;
   cardSpecVersion: string;
 };
@@ -34,8 +36,11 @@ type CatalogOptions = {
   tagMatch?: "any" | "all";
   /** Only cards without tags. */
   untagged?: boolean;
-  /** "names": search only the name, other names and tags (the overhaul's Characters page), not the card text. */
-  searchIn?: "all" | "names";
+  /**
+   * "names": search only the name, other names and tags, not the card text. "descriptions" also searches the
+   * description, summary and Creator's Notes (the overhaul's Characters page and the character pickers).
+   */
+  searchIn?: "all" | "names" | "descriptions";
   excludeTags?: string[];
   /** A folder id, "none" for cards in no folder, or "any" for cards in some folder. */
   folder?: string;
@@ -77,6 +82,11 @@ function strings(data: CharacterData, comment: string) {
   return {
     tags,
     nameAliases,
+    descriptionText: normalizeTextForMatch(
+      [comment, data.description, data.summary, data.creator_notes]
+        .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+        .join("\n"),
+    ),
     searchText: [
       data.name,
       ...nameAliases,
@@ -102,7 +112,7 @@ function strings(data: CharacterData, comment: string) {
 
 function entry(row: typeof characters.$inferSelect): CachedCharacterCatalogEntry {
   const data = readData(row.data);
-  const { tags, nameAliases, searchText } = strings(data, row.comment ?? "");
+  const { tags, nameAliases, searchText, descriptionText } = strings(data, row.comment ?? "");
   const extensions =
     data.extensions && typeof data.extensions === "object" ? (data.extensions as Record<string, unknown>) : {};
   const importMetadata =
@@ -149,6 +159,7 @@ function entry(row: typeof characters.$inferSelect): CachedCharacterCatalogEntry
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     searchText,
+    descriptionText,
     cardSpec: typeof cardMetadata.spec === "string" ? cardMetadata.spec : "",
     cardSpecVersion: typeof cardMetadata.specVersion === "string" ? cardMetadata.specVersion : "",
   };
@@ -158,6 +169,7 @@ function entry(row: typeof characters.$inferSelect): CachedCharacterCatalogEntry
 export function toCharacterCatalogSummary(item: CachedCharacterCatalogEntry): CharacterCatalogSummaryEntry {
   const {
     searchText: _searchText,
+    descriptionText: _descriptionText,
     explicitSummary: _explicitSummary,
     description: _description,
     personality: _personality,
@@ -171,9 +183,10 @@ export function toCharacterCatalogSummary(item: CachedCharacterCatalogEntry): Ch
 
 /**
  * The overhaul Characters page search: name, other names or a tag contains the text, and "tag:" searches tags only.
+ * With `descriptions`, the description, summary or Creator's Notes may hold it too (owner decision, Dec 1).
  * Case and width are ignored (normalizeTextForMatch), the same as the page's own filter on loaded cards.
  */
-function matchesCatalogNameSearch(item: CachedCharacterCatalogEntry, query: string) {
+function matchesCatalogNameSearch(item: CachedCharacterCatalogEntry, query: string, descriptions = false) {
   const tags = item.tags.map(normalizeTextForMatch);
   if (query.startsWith("tag:")) {
     const tagQuery = query.slice(4).trim();
@@ -181,7 +194,8 @@ function matchesCatalogNameSearch(item: CachedCharacterCatalogEntry, query: stri
   }
   return (
     [item.name, ...item.nameAliases].some((name) => normalizeTextForMatch(name).includes(query)) ||
-    tags.some((tag) => tag.includes(query))
+    tags.some((tag) => tag.includes(query)) ||
+    (descriptions && item.descriptionText.includes(query))
   );
 }
 
@@ -233,8 +247,9 @@ export function createCharacterCatalog(db: DB) {
       let entries = catalog.entries;
       if (!options.includeBuiltIn) entries = entries.filter((item) => item.id !== PROFESSOR_MARI_ID);
       const query = normalizeTextForMatch(options.search);
-      if (query && options.searchIn === "names") {
-        entries = entries.filter((item) => matchesCatalogNameSearch(item, query));
+      if (query && (options.searchIn === "names" || options.searchIn === "descriptions")) {
+        const descriptions = options.searchIn === "descriptions";
+        entries = entries.filter((item) => matchesCatalogNameSearch(item, query, descriptions));
       } else if (query) {
         const tagTerms = parseCardTagSearchTerms(query);
         entries = entries.filter(
@@ -290,7 +305,13 @@ export function createCharacterCatalog(db: DB) {
           : page
               .slice(0, limit)
               .map(
-                ({ searchText: _searchText, cardSpec: _cardSpec, cardSpecVersion: _cardSpecVersion, ...full }) => full,
+                ({
+                  searchText: _searchText,
+                  descriptionText: _descriptionText,
+                  cardSpec: _cardSpec,
+                  cardSpecVersion: _cardSpecVersion,
+                  ...full
+                }) => full,
               );
       return {
         items,

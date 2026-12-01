@@ -160,6 +160,7 @@ export const generationParametersSchema = z.object({
       maxTokens: z.boolean().optional(),
       topP: z.boolean().optional(),
       topK: z.boolean().optional(),
+      minP: z.boolean().optional(),
       frequencyPenalty: z.boolean().optional(),
       presencePenalty: z.boolean().optional(),
       reasoningEffort: z.boolean().optional(),

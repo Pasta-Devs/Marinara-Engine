@@ -3167,11 +3167,22 @@ function drawn(...rows: string[]): TacticalGrid {
   // The chat read lags behind Start Game, so the close used to try a delete the server refuses.
   const surface = readSource("packages/client/src/components/game/GameSurface.tsx");
   assert.match(surface, /const setupMadeGame = createGame\.data\?\.sessionChat\.id === activeChatId;/u);
-  assert.match(surface, /needsCreation && !setupMadeGame && !isMessagesLoading && messages\.length === 0/u);
+  // The quiet "empty chat is dropped" path is gone (panel 2, N1): only the leave question or an untouched draft
+  // discards, and a game the Start made is re-read on close so it shows as unfinished at once.
+  assert.doesNotMatch(surface, /canAutoDeleteEmptySetupChat/u);
+  assert.match(
+    surface,
+    /if \(setupMadeGame\) void queryClient\.invalidateQueries\(\{ queryKey: chatKeys\.detail\(activeChatId\) \}\);/u,
+  );
   // Closed, it stays closed across a reload, and the page says setup didn't finish rather than spin.
   assert.match(surface, /writeSetupDismissed\(activeChatId, true\)/u);
   assert.match(surface, /readSetupDismissed\(activeChatId\) \? activeChatId : null/u);
-  assert.match(surface, /setupWizardDismissed && sessionStatus === "setup" && !gameSetup\.isPending && !isStreaming/u);
+  // "Unmade" covers a game still in setup and one never created ("Don't lose work, round 2").
+  assert.match(surface, /const unmade = needsCreation \|\| sessionStatus === "setup";/u);
+  assert.match(
+    surface,
+    /setupWizardDismissed && unmade && !gameSetup\.isPending && !createGame\.isPending && !isStreaming/u,
+  );
   assert.ok(messages["ui.game.gamesurfacecomponent.setupNotFinished"]);
 }
 

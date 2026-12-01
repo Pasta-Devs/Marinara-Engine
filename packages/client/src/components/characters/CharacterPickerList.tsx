@@ -4,12 +4,18 @@
 // lists characters. With `multiple`, rows toggle and the picked ones show as pills on top.
 // The shell (popover, sheet, inline tab) belongs to the caller.
 // ──────────────────────────────────────────────
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { avatarInitial } from "../../lib/avatar-initial";
 import { Ban, Link2, Plus, UserPlus, Users, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { includesTextForMatch, type CharacterGroup, type Persona } from "@marinara-engine/shared";
-import { useCharacterGroups, useCharacterListRows, usePersonaGroups, usePersonas } from "../../hooks/use-characters";
+import {
+  useCharacterDescriptionMatches,
+  useCharacterGroups,
+  useCharacterListRows,
+  usePersonaGroups,
+  usePersonas,
+} from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
 import { PanelVirtualList } from "../panels/PanelVirtualList";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
@@ -172,6 +178,9 @@ export function CharacterPickerList({
   const personasQuery = usePersonas(isPersona);
   const { data: rawPersonaGroups } = usePersonaGroups();
   const charactersQuery = useCharacterListRows();
+  // The list rows carry a short summary only; the server also finds the search in a card's description and notes.
+  const deferredQuery = useDeferredValue(query);
+  const { data: descriptionMatches } = useCharacterDescriptionMatches(deferredQuery, offersCharacters);
   const { data: rawCharacterGroups } = useCharacterGroups();
   const loading = (isPersona && personasQuery.isLoading) || (offersCharacters && charactersQuery.isLoading);
 
@@ -222,6 +231,8 @@ export function CharacterPickerList({
   );
   const characterGroups = useMemo(() => {
     const visible = allCharacters.filter((c) => {
+      if (!query) return true;
+      if (descriptionMatches?.has(c.id)) return true;
       const data = parseCharacterDisplayData(c);
       return characterMatchesSearch(data, query) || includesTextForMatch(data.comment, query);
     });
@@ -230,7 +241,7 @@ export function CharacterPickerList({
       (rawCharacterGroups ?? []) as CharacterGroup[],
       t("ui.chat.personapicker.ungrouped"),
     );
-  }, [allCharacters, rawCharacterGroups, query, t]);
+  }, [allCharacters, rawCharacterGroups, query, descriptionMatches, t]);
   const characterCount = characterGroups.reduce((sum, g) => sum + g.members.length, 0);
 
   // Open the folder that holds a picked character, so its check is in sight on open.

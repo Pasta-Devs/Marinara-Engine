@@ -65,7 +65,12 @@ assert.match(
 );
 const presetEditor = source("components/presets/PresetEditor.tsx");
 assert.equal((presetEditor.match(/tokenCountFooter=\{positionControls\}/gu) ?? []).length, 2);
-assert.match(presetEditor, /!hasContentTextarea && positionControls/u, "generated markers must keep position controls");
+// History markers (Chat History, Recent History) carry their own fields instead (Recent History marker feature).
+assert.match(
+  presetEditor,
+  /!hasContentTextarea && (?:!isHistoryMarker && )?positionControls/u,
+  "generated markers must keep position controls",
+);
 for (const path of [
   "components/characters/CharacterEditor.tsx",
   "components/chat/ChatRoleplayPanels.tsx",
