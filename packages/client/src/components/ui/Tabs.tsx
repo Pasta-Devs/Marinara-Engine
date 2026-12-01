@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../../lib/reduced-motion";
 import {
   useCallback,
   useLayoutEffect,
@@ -160,7 +161,7 @@ export function Tabs<T extends string>({
 
   const scrollBy = (direction: 1 | -1) => {
     const list = listRef.current;
-    list?.scrollBy({ left: direction * list.clientWidth * 0.7, behavior: "smooth" });
+    list?.scrollBy({ left: direction * list.clientWidth * 0.7, behavior: scrollBehavior() });
   };
 
   const slide = "transition-[transform,width,height,border-radius] duration-200 ease-out motion-reduce:transition-none";

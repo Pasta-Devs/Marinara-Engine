@@ -4289,8 +4289,10 @@ export function GameNarration({
         combatStarting && "cursor-wait opacity-80",
       )}
       title={localizeUi("ui.game.gamenarration.startCombat")}
+      // The word shows only from small tablets up; a title alone is not a name for VoiceOver (QC panel 3 p8-06).
+      aria-label={localizeUi("ui.game.gamenarration.startCombat")}
     >
-      {combatStarting ? <Spinner size="sm" /> : <Sword size={12} />}
+      {combatStarting ? <Spinner size="sm" /> : <Sword size={12} aria-hidden="true" />}
       <span className="hidden sm:inline">{localizeUi("ui.game.gamenarration.combat")}</span>
     </button>
   ) : null;

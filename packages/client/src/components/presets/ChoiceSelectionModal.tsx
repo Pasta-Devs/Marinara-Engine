@@ -4,6 +4,7 @@
 // to a chat — user picks option(s) per variable.
 // Supports single-select and multi-select modes.
 // ──────────────────────────────────────────────
+import { scrollBehavior } from "../../lib/reduced-motion";
 import type { ChoiceDisplayMode, ChoiceOptionSort, ChoiceOption } from "@marinara-engine/shared";
 import { matchChoiceValue } from "@marinara-engine/shared";
 import { forwardRef, useState, useMemo, useCallback, useRef, useEffect, useImperativeHandle } from "react";
@@ -337,7 +338,7 @@ function ChatChoiceSelectionModal({
   const showFirstUnanswered = useCallback(() => {
     const first = unanswered[0];
     const el = first ? groupRefs.current.get(first.id) : null;
-    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+    el?.scrollIntoView({ block: "center", behavior: scrollBehavior() });
     el?.querySelector<HTMLElement>("button, input, select")?.focus({ preventScroll: true });
   }, [unanswered]);
 
@@ -569,7 +570,7 @@ export const InlineStoryChoices = forwardRef<
       showFirstUnanswered: () => {
         const first = unanswered[0];
         const el = first ? rowRefs.current.get(first.id) : null;
-        el?.scrollIntoView({ block: "center", behavior: "smooth" });
+        el?.scrollIntoView({ block: "center", behavior: scrollBehavior() });
         el?.querySelector<HTMLElement>("button, input, select")?.focus({ preventScroll: true });
       },
     }),

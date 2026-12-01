@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../../../lib/reduced-motion";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { useUpdateChatMetadata, chatKeys, conversationStatusKeys } from "../../../hooks/use-chats";
@@ -44,7 +45,7 @@ export function AutonomousMessagingSection({
   useEffect(() => {
     if (!open || initialSection !== "autonomous" || !isConversation) return;
     const frame = window.requestAnimationFrame(() => {
-      scheduleControlsRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+      scheduleControlsRef.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [initialSection, isConversation, open]);

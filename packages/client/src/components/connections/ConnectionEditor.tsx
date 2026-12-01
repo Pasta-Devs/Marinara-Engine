@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { revealConnectionField, takeConnectionFieldFocus } from "../../lib/connection-field-focus";
 import {
   DEFAULT_GENERATION_PARAMS,
@@ -506,7 +507,8 @@ export function ConnectionEditor({
   // The window's own body is what scrolls, so the keyboard check reaches it, not just the content inside it.
   // The unsaved and save-error banners sit at the top of the scrolling body; bring them into view when they appear.
   useEffect(() => {
-    if (showUnsavedWarning || saveError) contentRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (showUnsavedWarning || saveError)
+      contentRef.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
   }, [showUnsavedWarning, saveError]);
 
   const editorBusy =

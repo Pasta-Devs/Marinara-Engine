@@ -160,4 +160,50 @@ assert.equal(pullRefreshDistance(10_000), 96);
   assert.deepEqual(fitTabStrip(sizes, 2, 50, 3), { shown: 0, promoted: false });
 }
 
+// ── QC panel 3: keys while typing, the upright tablet, messages, focus on a new page ──
+{
+  const src = (path: string) => readFileSync(new URL(`../../../packages/client/src/${path}`, import.meta.url), "utf8");
+  const hook = src("components/overhaul/use-navigation-keys.ts");
+  // p6-02: the tab keys work from the message box (off a Mac, where Option types symbols).
+  assert.ok(hook.includes("if (!action || (typing && apple)) return;"), "tab keys fire while typing off Apple");
+  // p6-11: the phone layout (an upright iPad) mounts the same keys, and its Back closes what is on top.
+  assert.ok(src("components/overhaul/MobileTopBar.tsx").includes("useNavigationKeys(closeMobilePanels)"));
+  assert.ok(hook.includes("getBackLayerStack().length > 0"), "phone layout Back pops a layer");
+  const { tabKeyAction: action } = await import("../../../packages/client/src/lib/navigation-keys.js");
+  assert.deepEqual(action({ key: "@", code: "Digit2", altKey: true, shiftKey: true, ctrlKey: false, metaKey: false }), {
+    kind: "jump",
+    position: 2,
+  });
+  // p6-06: moving between messages and regenerating.
+  const { messageKeyStep, isRegenerateKey, messageStepTarget } =
+    await import("../../../packages/client/src/lib/message-keys.js");
+  const key = (k: string, extra: Partial<KeyboardEvent> = {}) =>
+    ({ key: k, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, ...extra }) as KeyboardEvent;
+  assert.equal(messageKeyStep(key("ArrowUp")), -1);
+  assert.equal(messageKeyStep(key("ArrowDown")), 1);
+  assert.equal(messageKeyStep(key("End")), "last");
+  assert.equal(messageKeyStep(key("ArrowUp", { shiftKey: true })), null, "Shift+↑ keeps selecting text");
+  assert.equal(messageStepTarget(5, 0, -1), null, "↑ on the first message lets the page scroll");
+  assert.equal(messageStepTarget(5, 2, 1), 3);
+  assert.equal(messageStepTarget(5, 2, "first"), 0);
+  assert.ok(isRegenerateKey({ ...key("®", { altKey: true }), code: "KeyR" } as KeyboardEvent), "⌥R by position");
+  assert.ok(!isRegenerateKey({ ...key("r", { altKey: true, ctrlKey: true }), code: "KeyR" } as KeyboardEvent));
+  const shortcuts = KEYBOARD_SHORTCUT_GROUPS.flatMap((group) => group.shortcuts.map((shortcut) => shortcut.labelKey));
+  for (const label of ["shortcuts.messages.move", "shortcuts.messages.firstLast", "shortcuts.messages.regenerate"])
+    assert.ok(shortcuts.includes(label), `Shortcuts page lists ${label}`);
+  const chatArea = src("components/chat/ChatArea.tsx");
+  assert.ok(
+    chatArea.includes("moveMessageFocus(event.target, step)") &&
+      chatArea.includes("requestChatRegenerate(activeChatId)"),
+  );
+  // p6-05 / p7-08 / p6-12: a page that opens takes the focus; from the keyboard a chat's message box does.
+  const focus = src("components/overhaul/page-focus.ts");
+  assert.ok(focus.includes('place?.kind === "chat" || place?.kind === "mari"'));
+  assert.ok(src("components/layout/AppShell.tsx").includes("watchPageFocus()"));
+  assert.ok(src("components/overhaul/EditorChrome.tsx").includes("ui.overhaul.oveditorhead.editingHeading"));
+  // p6-08: Settings search answers ↓ and Enter, and the picked setting takes the focus.
+  const settings = src("components/overhaul/SettingsPage.tsx");
+  assert.ok(settings.includes("onKeyDown={onSettingsSearchKeyDown}") && settings.includes("focusJumpTarget(target)"));
+}
+
 console.log("navigation keys: ok");

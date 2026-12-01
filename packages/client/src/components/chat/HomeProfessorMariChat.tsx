@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import { MariStorySprite } from "./MariStorySprite";
@@ -2022,7 +2023,7 @@ export function HomeProfessorMariChat({
     const node = scrollRef.current;
     if (!node) return;
     transcriptFollowOutputRef.current = true;
-    node.scrollTo({ top: node.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" });
+    node.scrollTo({ top: node.scrollHeight, behavior: reduceMotion ? "auto" : scrollBehavior() });
     setShowJumpToLatest(false);
   }, [reduceMotion]);
 

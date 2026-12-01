@@ -676,7 +676,7 @@ export function ColorPicker({
               )}
             </div>
           </div>
-          {helpText && <p className="text-[0.625rem] text-[var(--muted-foreground)]/70">{helpText}</p>}
+          {helpText && <p className="text-[0.625rem] text-[var(--muted-foreground)]">{helpText}</p>}
         </>
       )}
       {/* Preview + trigger */}

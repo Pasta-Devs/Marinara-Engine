@@ -20,6 +20,11 @@ export interface KeyboardShortcut {
    * and the browser (Downloads). The list says so there (QC Nov 21 A11Y18).
    */
   notWhileTypingOffApple?: boolean;
+  /**
+   * Taken from inside a text box on Windows and Linux, but not on a Mac, where ⌥ types symbols there and ⌥⇧ arrows
+   * select by word (QC panel 3 p6-02). The list says so on a Mac.
+   */
+  notWhileTypingOnApple?: boolean;
   /** The keys are pressed one after the other ("Esc, then Tab"), not as alternatives. */
   sequence?: boolean;
   /** Only works while this Settings switch is on; the list dims it and says where to turn it on. */
@@ -38,7 +43,8 @@ export interface KeyboardShortcutGroup {
 
 export const KEYBOARD_SHORTCUT_GROUPS: readonly KeyboardShortcutGroup[] = [
   {
-    // New layout, computer shell (components/overhaul/use-navigation-keys.ts, place-history.ts).
+    // New layout (components/overhaul/use-navigation-keys.ts, place-history.ts). The tab keys also work from text
+    // boxes off Apple; the phone layout's Back closes what is on top.
     id: "navigation",
     titleKey: "shortcuts.groups.navigation",
     shortcuts: [
@@ -61,6 +67,7 @@ export const KEYBOARD_SHORTCUT_GROUPS: readonly KeyboardShortcutGroup[] = [
         ],
         labelKey: "shortcuts.navigation.previousTab",
         overhaulOnly: true,
+        notWhileTypingOnApple: true,
       },
       {
         keys: [
@@ -69,10 +76,26 @@ export const KEYBOARD_SHORTCUT_GROUPS: readonly KeyboardShortcutGroup[] = [
         ],
         labelKey: "shortcuts.navigation.nextTab",
         overhaulOnly: true,
+        notWhileTypingOnApple: true,
       },
-      { keys: [["Alt", "Shift", "1–8"]], labelKey: "shortcuts.navigation.jumpTab", overhaulOnly: true },
-      { keys: [["Alt", "Shift", "9"]], labelKey: "shortcuts.navigation.lastTab", overhaulOnly: true },
-      { keys: [["Alt", "W"]], labelKey: "shortcuts.navigation.closeTab", overhaulOnly: true },
+      {
+        keys: [["Alt", "Shift", "1–8"]],
+        labelKey: "shortcuts.navigation.jumpTab",
+        overhaulOnly: true,
+        notWhileTypingOnApple: true,
+      },
+      {
+        keys: [["Alt", "Shift", "9"]],
+        labelKey: "shortcuts.navigation.lastTab",
+        overhaulOnly: true,
+        notWhileTypingOnApple: true,
+      },
+      {
+        keys: [["Alt", "W"]],
+        labelKey: "shortcuts.navigation.closeTab",
+        overhaulOnly: true,
+        notWhileTypingOnApple: true,
+      },
       // DesktopTabStrip (the browser keeps it in a normal tab; an installed app and Firefox pass it on)
       { keys: [["Mod", "Shift", "T"]], labelKey: "shortcuts.navigation.reopenTab", overhaulOnly: true },
     ],
@@ -125,6 +148,11 @@ export const KEYBOARD_SHORTCUT_GROUPS: readonly KeyboardShortcutGroup[] = [
     id: "messages",
     titleKey: "shortcuts.groups.messages",
     shortcuts: [
+      // ChatArea + lib/message-keys.ts, while a message or one of its buttons has focus (QC panel 3 p6-06)
+      { keys: [["↑"], ["↓"]], labelKey: "shortcuts.messages.move" },
+      { keys: [["Home"], ["End"]], labelKey: "shortcuts.messages.firstLast" },
+      // ChatArea + lib/message-keys.ts: from the page or the message box (on a Mac, not from a box)
+      { keys: [["Alt", "R"]], labelKey: "shortcuts.messages.regenerate", notWhileTypingOnApple: true },
       // ChatArea intuitive swipe navigation
       { keys: [["←"], ["→"]], labelKey: "shortcuts.messages.swipe", requiresSetting: "intuitiveSwipeNavigation" },
       // ChatMessage edit textarea
@@ -168,6 +196,11 @@ interface HelpKeyEvent {
   ctrlKey: boolean;
   metaKey: boolean;
   altKey: boolean;
+}
+
+/** True when the list adds "(not while typing in a box)" to a shortcut on this platform. */
+export function shortcutSkipsTyping(shortcut: KeyboardShortcut, apple = isApplePlatform()): boolean {
+  return apple ? !!shortcut.notWhileTypingOnApple : !!shortcut.notWhileTypingOffApple;
 }
 
 /** "?" alone. Shift is not checked: layouts put "?" on different shifted or unshifted keys. */

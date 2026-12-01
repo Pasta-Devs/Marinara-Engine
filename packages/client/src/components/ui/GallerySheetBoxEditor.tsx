@@ -3,6 +3,7 @@
 // whole (background-free) sheet: drag the box, pull its corners, or draw a
 // new box around the sticker. Everything inside the box becomes the picture.
 // ──────────────────────────────────────────────
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Check, Crop, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -55,7 +56,7 @@ export function GallerySheetBoxEditor({
   const dragRef = useRef<Drag | null>(null);
 
   useEffect(() => {
-    rootRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    rootRef.current?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
   }, []);
 
   /** A pointer position in sheet pixels. */

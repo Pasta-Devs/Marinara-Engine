@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { useMobileChatSettingsNav } from "../../features/chat-settings/mobile-nav";
 import { requestCloseChatSettings } from "../../lib/chat-settings-close";
 import { notifyRoleplayTTSParagraph, withRoleplayTTSParagraphs } from "../../lib/roleplay-vn-tts";
@@ -166,7 +167,11 @@ import {
   CHAT_SEARCH_OPEN_REQUEST_EVENT,
   CHAT_SETTINGS_SECTION_OPEN_REQUEST_EVENT,
   CHAT_SUMMARY_OPEN_REQUEST_EVENT,
+  requestChatRegenerate,
 } from "../../lib/chat-floating-ui-events";
+import { isRegenerateKey, messageKeyStep, moveMessageFocus } from "../../lib/message-keys";
+import { isApplePlatform } from "../../lib/command-center";
+import { shortcutKeyTypesText } from "../../lib/keyboard-shortcuts";
 import {
   CHAT_TOOLBAR_ACTION_EVENT,
   readAnnouncedChatToolbarPanelAction,
@@ -3364,7 +3369,7 @@ const LocalChatArea = memo(function LocalChatArea({
       requestAnimationFrame(() =>
         document
           .querySelector(`[data-reply-checkup="${replyCheckup.messageId}"]`)
-          ?.scrollIntoView({ block: "nearest", behavior: "smooth" }),
+          ?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() }),
       );
     };
     window.addEventListener(CHAT_REPLY_CHECKUP_REQUEST_EVENT, handleReplyCheckupRequest);
@@ -3575,6 +3580,8 @@ const LocalChatArea = memo(function LocalChatArea({
       if (isTextStreaming || (agentProcessing && !isBackgroundIllustration)) return;
 
       const target = event.target;
+      // On a message, ↑ moves to the message above (lib/message-keys.ts).
+      if (target instanceof Element && target.closest("[data-message-id]")) return;
       if (target instanceof Element) {
         // Allow recall when the chat input textarea is focused but empty
         // (shell-style). Otherwise leave typing/editing alone.
@@ -3611,6 +3618,31 @@ const LocalChatArea = memo(function LocalChatArea({
     isTextStreaming,
     latestMessagesForEdit,
   ]);
+
+  // QC panel 3 p6-06: ↑ ↓ Home End move between messages while one has focus, and Alt+R regenerates the last reply
+  // (lib/message-keys.ts; listed in Settings › Shortcuts). Game Mode retries a turn its own way.
+  useEffect(() => {
+    if (!activeChatId) return;
+    const apple = isApplePlatform();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+      if (isModalOverlayOpen() && document.querySelector('.mari-modal[aria-modal="true"]')) return;
+      if (isRegenerateKey(event)) {
+        if (event.repeat || chatMode === "game" || useUIStore.getState().omnibarOpen) return;
+        // From the message box too, but not from another box, and on a Mac (where ⌥R types "®") from no box at all.
+        const target = event.target instanceof Element ? event.target : null;
+        if (shortcutKeyTypesText(event) && (apple || !target?.closest('[data-mari-part="composer"]'))) return;
+        event.preventDefault();
+        requestChatRegenerate(activeChatId);
+        return;
+      }
+      const step = messageKeyStep(event);
+      if (step && moveMessageFocus(event.target, step)) event.preventDefault();
+    };
+    // Capture: ahead of the ↑ edit-last-message key, which would otherwise take ↑ on a message.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [activeChatId, chatMode]);
 
   useEffect(() => {
     if (!touchSwipesOn || intuitiveSwipeBlocked) return;
@@ -3809,10 +3841,10 @@ const LocalChatArea = memo(function LocalChatArea({
     if (hasActiveTextSelection()) return;
     const el = scrollRef.current;
     if (el) {
-      el.scrollTo({ top: el.scrollHeight, behavior });
+      el.scrollTo({ top: el.scrollHeight, behavior: scrollBehavior(behavior) });
       return;
     }
-    messagesEndRef.current?.scrollIntoView({ behavior });
+    messagesEndRef.current?.scrollIntoView({ behavior: scrollBehavior(behavior) });
   }, []);
   const scheduleStreamScrollToBottom = useCallback(() => {
     if (streamScrollFrameRef.current) return;
@@ -4349,7 +4381,7 @@ const LocalChatArea = memo(function LocalChatArea({
         const el = document.querySelector(`[data-message-id="${CSS.escape(targetId)}"]`);
         if (el instanceof HTMLElement) {
           openedAtBottomChatIdRef.current = activeChatId;
-          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
           userScrolledAwayRef.current = true; // suppress auto-scroll-to-bottom hijacking the jump
           useChatStore.getState().clearGotoRequest();
           return;

@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../../../lib/reduced-motion";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useQuery, useQueryClient, useQueries } from "@tanstack/react-query";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -1380,7 +1381,7 @@ export function useChatAgents({
   const focusAgentMenu = useCallback((targetId: string) => {
     const target = document.getElementById(targetId);
     if (!target) return false;
-    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    target.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     if (target instanceof HTMLElement) target.focus({ preventScroll: true });
     return true;
   }, []);

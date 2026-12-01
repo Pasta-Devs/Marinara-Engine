@@ -1,3 +1,4 @@
+import { scrollBehavior } from "./reduced-motion";
 import { highlightJumpTarget, scrollingAncestorOf } from "./jump-highlight";
 
 /** Connection editor fields a button elsewhere can open the editor at. */
@@ -29,7 +30,7 @@ export function revealConnectionField(field: ConnectionFocusField, root: HTMLEle
     const scroller = scrollingAncestorOf(target);
     const top = target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
     // A third of the way down, so the field sits in view with its section heading above it.
-    scroller.scrollTo({ top: Math.max(0, top - scroller.clientHeight / 3), behavior: "smooth" });
+    scroller.scrollTo({ top: Math.max(0, top - scroller.clientHeight / 3), behavior: scrollBehavior() });
     highlightJumpTarget(target, scroller);
   });
 }

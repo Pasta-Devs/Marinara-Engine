@@ -9,6 +9,7 @@
 // Quick is Edit's arrangement: pins live in the chat mode's layout (`quick`), fill the phone's Quick page and the
 // Quick view on computers, and follow Edit's order.
 // ──────────────────────────────────────────────
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, CornerDownLeft, Info, Pin, Search, SlidersHorizontal } from "lucide-react";
@@ -360,8 +361,7 @@ function showNote(after: HTMLElement, text: string, action?: { label: string; ru
  * in it (a select beside a plain label), else its window. Focus only moves while the user has not moved on.
  */
 function markFound(element: HTMLElement, focusTarget: HTMLElement | null, mayFocus: boolean) {
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  element.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+  element.scrollIntoView({ block: "center", behavior: scrollBehavior() });
   if (mayFocus) {
     const target =
       focusTarget ??

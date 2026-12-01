@@ -5,6 +5,7 @@
 // slices it into individual sprites, and lets the user label/save them.
 // A page of the Sprites tab (and of a 2D avatar's face maker): it replaces the sprite library while open, and its
 // prompt review and model picker open inside it, not in windows over it (owner rule: no modals for editors).
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { useState, useRef, useMemo, useCallback, useEffect, useId } from "react";
 import {
   X,
@@ -2293,7 +2294,7 @@ export function SpriteGenerationModal({
   // The page opens where its button was, often far down the Images tab: bring its top into view.
   const pageRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (open) pageRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (open) pageRef.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
   }, [open]);
 
   // ── Render ──

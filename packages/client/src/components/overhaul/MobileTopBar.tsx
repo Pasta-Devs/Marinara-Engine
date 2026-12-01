@@ -6,6 +6,7 @@
 // message composer. Tabs are not shown in the bar; they live in a
 // Safari-style All Tabs viewer, opened from the Stack menu.
 // ──────────────────────────────────────────────
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { toggleChatSettings as toggleChatSettingsWindow } from "../../lib/chat-settings-close";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -38,6 +39,7 @@ import {
   DocumentTitle,
   GamePaneToggle,
 } from "./OverhaulTopBar";
+import { useNavigationKeys } from "./use-navigation-keys";
 import { useTabScrollMemory } from "./use-tab-scroll-memory";
 import { MobileSidePage } from "./SidePane";
 import { useHorizontalSwipe, type SwipeDirection } from "./use-horizontal-swipe";
@@ -281,11 +283,16 @@ function AllTabsViewer({ chats, current }: { chats: Chat[]; current: OverhaulTab
 }
 
 export function OverhaulMobileTopBar() {
+  // An iPad held upright with a keyboard gets the same tab and Back keys as one held sideways (QC panel 3 p6-11).
+  useNavigationKeys(closeMobilePanels);
   const barRef = useRef<HTMLElement | null>(null);
   usePublishTopBarHeight(barRef);
   const localize = useLocalizedUiText();
   const { data: chats = [] } = useChats();
   const current = useCurrentTab();
+  // A phone's title shows the chat mode's symbol without its CO / RP / GM code, so the chat's name keeps the room
+  // (QC panel 3 p7-04, p8-07); screen readers still hear the mode. A tablet has room for the code.
+  const roomForModeCode = useWideEnoughForLabel();
   const currentKey = current ? overhaulTabKey(current) : null;
   useTabScrollMemory(current && current.kind !== "chat" ? currentKey : null);
   useTabBookkeeping(current, chats);
@@ -341,6 +348,9 @@ export function OverhaulMobileTopBar() {
       data-mari-part="top-bar"
       data-overhaul-topbar="mobile"
       className="ovm-topbar"
+      // The bar sits inside <main> here, where a <header> is no landmark: it is the page's navigation (QC panel 3 p7-15).
+      role="navigation"
+      aria-label={localize("Top bar")}
       // The whole bar takes the tab swipe, its icons included (a tap still taps them): it used to stop at
       // the Chat settings button (keyboard QC round 2, AC5).
       {...titleSwipe}
@@ -366,9 +376,14 @@ export function OverhaulMobileTopBar() {
         type="button"
         className="ovm-title"
         onClick={() => useUIStore.getState().setOmnibarOpen(true)}
-        aria-label={localize("Search or open anything")}
+        // Named by what it shows (the chat, its mode and model), so VoiceOver says which chat this is and Voice
+        // Control finds it by its visible name; what it does is its description (QC panel 3 p7-03).
+        aria-describedby="ovm-title-purpose"
         data-tour="omnibar-button"
       >
+        <span id="ovm-title-purpose" className="sr-only">
+          {localize("Search or open anything")}
+        </span>
         <span className="ovm-title__inner">
           {sidebarOpen ? (
             <span className="ovm-title__text">
@@ -380,9 +395,11 @@ export function OverhaulMobileTopBar() {
             </span>
           ) : current?.kind === "chat" && activeChat ? (
             <>
-              <TabIcon tab={current} chats={chats} />
+              <TabIcon tab={current} chats={chats} code={roomForModeCode ? true : "spoken"} />
+              <span className="sr-only">, </span>
               <span className="ovm-title__text">
                 <TabLabel tab={current} chats={chats} />
+                <span className="sr-only">, </span>
                 <ChatSettingsSummary chat={activeChat} fallback={modeLabel} modelOnly />
               </span>
             </>
@@ -543,7 +560,7 @@ function JumpToTop({ viewKey }: { viewKey: string | null }) {
       aria-label={localize("Jump to top")}
       title={localize("Jump to top")}
       onClick={() => {
-        target.scrollTo({ top: 0, behavior: "smooth" });
+        target.scrollTo({ top: 0, behavior: scrollBehavior() });
         setTarget(null);
       }}
     >

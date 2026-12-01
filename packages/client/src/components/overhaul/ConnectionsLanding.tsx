@@ -1124,7 +1124,9 @@ export function ConnectionsLanding() {
         <h1 data-mari-part="page-title">
           {localize("Connections")}
           {loadFailed ? null : (
+            // A screen reader runs the count into the title without a break ("Connections1 account", QC panel 3 p7-15).
             <span className="ov-conn__count">
+              <span className="sr-only">, </span>
               {(accounts ?? []).length} {localize((accounts ?? []).length === 1 ? "account" : "accounts")} ·{" "}
               {modelCount} {localize(modelCount === 1 ? "model" : "models")}
             </span>

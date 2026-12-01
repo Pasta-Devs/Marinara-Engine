@@ -3891,6 +3891,42 @@
   color: var(--ov-muted);
   font-size: 0.75rem;
 }
+/* The row's width in rem: at large text sizes (Extra large on a phone) the mode's word would squeeze the chat's name
+   to a letter, so the badge shows the mode's symbol, the word stays for screen readers and the name may take two
+   lines (QC panel 3 p7-04). */
+.ov-recent li {
+  container-type: inline-size;
+}
+.ov-recent__mode-icon {
+  display: none;
+}
+@container (max-width: 15rem) {
+  .ov-recent__mode {
+    display: grid;
+    place-items: center;
+    padding: 0.25rem;
+    color: var(--recent-chat-accent, var(--ov-muted));
+  }
+  .ov-recent__mode-icon {
+    display: block;
+  }
+  .ov-recent__mode-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ov-recent__text strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
 .ov-recent button.ov-recent__all {
   display: flex;
   justify-content: center;
@@ -5649,6 +5685,11 @@ input.ov-edhead__title:focus {
 }
 .ov-rpf__btn.is-accent {
   color: var(--ov-accent-text);
+}
+/* The message's tool row and footer clip what is drawn outside them (the footer folds to no height), which cut
+   a button's focus ring to two brackets (QC panel 3 p6-07, p7-01): the ring is drawn inside the button. */
+.ov-rpf :is(button, [role="button"]):focus-visible {
+  outline-offset: -2px;
 }
 .ov-rpf__btn.is-on {
   background: color-mix(in srgb, currentColor 14%, transparent);

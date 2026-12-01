@@ -1,5 +1,6 @@
 // R2: the quiet line under a reply that went wrong ("Cut off · Check"), modeled on N1's
 // "Failed · Retry", and the findings it opens. Facts come from diagnoseReply, no model call.
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { useEffect, useId, useRef } from "react";
 import { CircleAlert, Eye, Info } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -40,8 +41,7 @@ export function ReplyCheckup({
   // F6: nothing scrolled the opened panel into view, so its rows could land under the composer.
   useEffect(() => {
     if (!open) return;
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    panelRef.current?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "nearest" });
+    panelRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" });
   }, [open]);
   if (!lead) return null;
   return (

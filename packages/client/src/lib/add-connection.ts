@@ -1,4 +1,5 @@
 // Deep links into the Add connection window (decisions 32/33), for Defaults tiles, cards and the quick switch.
+import { scrollBehavior } from "./reduced-motion";
 import type { APIProvider, ChatModelChoice } from "@marinara-engine/shared";
 import type { DeviceItem } from "../hooks/use-device-setup";
 import { useUIStore } from "../stores/ui.store";
@@ -79,6 +80,5 @@ export function flashConnectionCard(accountId: string, tries = 20) {
     if (tries > 0) window.setTimeout(() => flashConnectionCard(accountId, tries - 1), 100);
     return;
   }
-  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  card.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  card.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
 }

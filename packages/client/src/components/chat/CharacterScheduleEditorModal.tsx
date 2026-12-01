@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Download, Plus, RefreshCw, Sparkles, Trash2, Upload } from "lucide-react";
 import {
@@ -374,7 +375,7 @@ export function CharacterScheduleEditorModal({
     const row = document.querySelector<HTMLElement>(`[data-sched-block="${CSS.escape(focusBlock)}"]`);
     if (!row) return;
     // Stays marked until another block is tapped, so it is easy to find again after a look at the calendar.
-    row.scrollIntoView({ block: "center", behavior: "smooth" });
+    row.scrollIntoView({ block: "center", behavior: scrollBehavior() });
   }, [focusBlock]);
   const [generationGuidance, setGenerationGuidance] = useState("");
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);

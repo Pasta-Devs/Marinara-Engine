@@ -98,6 +98,7 @@ import {
   buildOmnibarNewChatCommands,
   buildOmnibarRemovalSuggestions,
   buildOmnibarSearchResults,
+  typedChatToolResults,
   buildOmnibarSlashResults,
 } from "../../lib/omnibar-results";
 import {
@@ -166,7 +167,7 @@ import {
   OmnibarFooter,
 } from "./omnibar/OmnibarChrome";
 import { buildOmnibarPreviewActions } from "./omnibar/omnibar-preview-actions";
-import { createOmnibarKeyHandlers } from "./omnibar/omnibar-keyboard";
+import { changesSomething, createOmnibarKeyHandlers, pickDefaultOmnibarRow } from "./omnibar/omnibar-keyboard";
 import { MariCompanionResizeHandle, MariSheetHandle, useMariCompanion } from "./omnibar/use-mari-companion";
 import { useOmnibarEntityRows } from "./omnibar/use-omnibar-entity-rows";
 import { useOmnibarMessageSearch } from "./omnibar/use-omnibar-message-search";
@@ -831,16 +832,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
               // UX-13: the Chat Settings rows for Max output tokens and Memory Recall, when the typed text names them.
               // Their other names count too ("temperature", "peek"), so a typed sampler name lands on the
               // chat's own parameters before a lookalike setting elsewhere (user panel 2).
-              ...contextResults.filter((result) => {
-                if (result.action?.kind !== "open-chat-tool") return false;
-                const tool = result.action.tool;
-                if (tool !== "advanced-parameters" && tool !== "memory-recall" && tool !== "peek-prompt") return false;
-                const typed = deferredQuery.trim().toLowerCase();
-                return [result.title, ...(result.aliases ?? [])].some(
-                  (name) =>
-                    name.toLowerCase().includes(typed) || (typed.length >= 4 && typed.includes(name.toLowerCase())),
-                );
-              }),
+              ...typedChatToolResults(contextResults, deferredQuery),
               // An explicit "Add X to this chat" row replaces the plain entity row
               // for the same thing: showing both lists every character twice, and
               // the plain one reads like "open" while doing the same attach.
@@ -1134,6 +1126,16 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       { duration: 200, easing: "ease-out" },
     );
   }, [companion, reduceMotion]);
+  // QC panel 3 p6-13: as a dialog (not the companion beside or below an editor) the page behind is out of reach:
+  // aria-modal alone left the chat in VoiceOver's list and in the Tab order on a phone. Declared before the focus
+  // hand-back below, so the page is reachable again by the time focus returns to it.
+  useEffect(() => {
+    if (companion) return;
+    const shell = document.querySelector<HTMLElement>('[data-component="AppShell"]');
+    if (!shell || shell.hasAttribute("inert") || (panelRef.current && shell.contains(panelRef.current))) return;
+    shell.setAttribute("inert", "");
+    return () => shell.removeAttribute("inert");
+  }, [companion]);
   // K6: fire once per open, the first time the results pane actually paints
   // (opening straight into Mari's pane has no results list to time).
   useLayoutEffect(() => {
@@ -1310,21 +1312,22 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     // the query - otherwise Enter still lands on the no-longer-first Mari row.
     // QC Nov 21 IA16: Enter never sends the search to Professor Mari on its own while a real match is listed:
     // her row is only the first pick when nothing else matched by name. She is still one arrow press away.
-    const firstRow =
-      results[0]?.id === "ask-professor-mari"
-        ? (results.find((result) => result.id !== "ask-professor-mari" && (result.score ?? 0) >= 200) ?? results[0])
-        : results[0];
-    const topCandidateId = firstCurrentWorkId ?? firstRow?.id ?? null;
-    const next = reconcileActiveResultId(
-      queryChanged
-        ? null
-        : // Also while nothing is selected yet: the effect can run again before the
-          // first pass's selection lands, and would fall back to the first row.
-          (resultOrderChanged || !activeResultId) && autoSelectionRef.current && topCandidateId
-          ? topCandidateId
-          : activeResultId,
-      results.map((result) => result.id),
-    );
+    // QC panel 3 p6-03: and never a row whose Enter writes a setting (see pickDefaultOmnibarRow).
+    const firstRow = pickDefaultOmnibarRow(results);
+    const firstCurrentWork = firstCurrentWorkId
+      ? results.find((result) => result.id === firstCurrentWorkId)
+      : undefined;
+    const topCandidateId =
+      (firstCurrentWork && !changesSomething(firstCurrentWork) ? firstCurrentWork.id : null) ?? firstRow?.id ?? null;
+    const next =
+      // Also while nothing is selected yet: the effect can run again before the
+      // first pass's selection lands, and would fall back to the first row.
+      queryChanged || ((resultOrderChanged || !activeResultId) && autoSelectionRef.current)
+        ? topCandidateId
+        : reconcileActiveResultId(
+            activeResultId,
+            results.map((result) => result.id),
+          );
     setSession((current) => (current.activeResultId === next ? current : { ...current, activeResultId: next }));
   }, [activeChatId, activeResultId, deferredQuery, presentation.groups, resultIdsKey, results]);
 

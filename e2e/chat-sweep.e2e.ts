@@ -432,7 +432,7 @@ test("Roleplay line volume stays on screen and touch reveal preserves action col
     );
     await page.goto("/");
     const row = page.locator(`[data-message-id="${message.id}"]`);
-    const copy = row.getByRole("button", { name: "Copy", exact: true });
+    const copy = row.getByRole("button", { name: /^Copy(?:, |$)/u });
     const volume = row.getByRole("button", { name: /^Voice controls/u });
     const actions = row.locator(".mari-message-actions");
     const actionAppearance = () =>
@@ -1363,14 +1363,14 @@ test("Conversation reactions stay beside their message when actions reveal", asy
         expect(before.gap).toBeLessThanOrEqual(12);
         if (info.project.name === "desktop-chromium") await text.hover();
         else await text.tap();
-        await expect(row.getByRole("button", { name: "Copy", exact: true })).toBeVisible();
+        await expect(row.getByRole("button", { name: /^Copy(?:, |$)/u })).toBeVisible();
         await expect.poll(async () => Math.abs((await measure()).gap - before.gap)).toBeLessThanOrEqual(1);
         expect(Math.abs((await measure()).x - before.x)).toBeLessThanOrEqual(1);
         await page.screenshot({ path: info.outputPath(`reactions-${style}-${message.role}-shown.png`) });
         if (info.project.name !== "desktop-chromium") {
           await text.tap();
           await page.locator("textarea[data-chat-composer]").tap();
-          await expect(row.getByRole("button", { name: "Copy", exact: true })).toBeHidden();
+          await expect(row.getByRole("button", { name: /^Copy(?:, |$)/u })).toBeHidden();
         }
       }
     }

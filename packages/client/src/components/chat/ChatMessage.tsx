@@ -4651,7 +4651,7 @@ export const ChatMessage = memo(function ChatMessage({
             role="article"
             aria-label={localizeUi("chat.message.focusLabel", { name: localizeUi("ui.chat.chatmessage.narrator") })}
           >
-            <span role="heading" aria-level={3} className="sr-only">
+            <span role="heading" aria-level={2} className="sr-only">
               {localizeUi("ui.chat.chatmessage.narrator")}
             </span>
             <div className="flex gap-3">
@@ -4789,7 +4789,7 @@ export const ChatMessage = memo(function ChatMessage({
         <span
           // QC Nov 22 AX4: the speaker's name is a heading, so screen readers jump message to message (H).
           role="heading"
-          aria-level={3}
+          aria-level={2}
           className={cn(
             "mari-message-name text-[0.75rem] font-bold tracking-tight",
             !msgNameColor && !isMergedGroup && (isUser ? "text-neutral-300" : "rpg-char-name"),
@@ -4935,7 +4935,7 @@ export const ChatMessage = memo(function ChatMessage({
     const rpToolsId = `mari-rp-tools-${message.id}`;
     // A follow-up from the same speaker shows no name; screen readers still get one heading per message.
     const rpGroupedHeading = isGrouped ? (
-      <span role="heading" aria-level={3} className="sr-only">
+      <span role="heading" aria-level={2} className="sr-only">
         {displayName}
       </span>
     ) : null;
@@ -4962,6 +4962,7 @@ export const ChatMessage = memo(function ChatMessage({
           generateExtra={rpGenerateExtra}
           chatId={message.chatId}
           messageId={message.id}
+          who={`${displayName}, ${formatMessageTime(message.createdAt, { withDate: showTimestampDates })}`}
           pinned={Boolean(isLastAssistantMessage && !isUser)}
           swipeIndex={message.activeSwipeIndex ?? 0}
           swipeCount={swipeCount}

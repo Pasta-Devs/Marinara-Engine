@@ -20,6 +20,14 @@ function liveRegion(): HTMLElement | null {
   return region;
 }
 
+/**
+ * Puts the empty region on the page at start. NVDA and JAWS can miss the first message of a region that was only
+ * just created (QC panel 3 p7-15), so it is there before anything is said.
+ */
+export function prepareLiveRegion() {
+  liveRegion();
+}
+
 /** Says `text` once. The same text twice in a row is said twice: the node is cleared first. */
 export function announce(text: string) {
   const node = liveRegion();

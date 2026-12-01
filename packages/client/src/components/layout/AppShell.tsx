@@ -89,6 +89,7 @@ import { isOverhaulMobile, useOverhaulStore } from "../../stores/overhaul.store"
 import { loadOverhaulStyles, overhaulStylesReady, type OverhaulShell } from "../../lib/overhaul-styles";
 import { preloadChatSurface } from "../chat/chat-surface-preload";
 import { OverhaulTopBar } from "../overhaul/OverhaulTopBar";
+import { watchPageFocus } from "../overhaul/page-focus";
 import { watchPlaceHistory } from "../overhaul/place-history";
 import { openShortcutsPage } from "../overhaul/shortcuts-page";
 import { installEdgeSwipeBack } from "../../lib/edge-swipe-back";
@@ -387,6 +388,7 @@ export function AppShell({
   useKeepFocusOnPage();
   // Back and Forward between visited places (the top bar's arrows, Alt+← / Alt+→, the mouse's side buttons).
   useEffect(() => (SPLIT_PANE ? undefined : watchPlaceHistory()), []);
+  useEffect(() => (SPLIT_PANE ? undefined : watchPageFocus()), []);
   // The installed iPhone / iPad app has no back swipe of its own: the left edge steps back like Safari's.
   useEffect(() => (SPLIT_PANE ? undefined : installEdgeSwipeBack()), []);
   useEffect(() => {

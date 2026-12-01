@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../lib/reduced-motion";
 import { useCallback, useEffect, useRef } from "react";
 
 /** The box that actually scrolls the form: the content itself on desktop, the whole page (rail + fields) on phones,
@@ -30,11 +31,10 @@ export function useEditorSections<T extends string>(
     const root = contentRef.current;
     if (!root?.contains(target)) return;
     navigationTargetRef.current = target;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const scroller = scrollerFor(root);
     scroller.scrollTo({
       top: topWithin(scroller, target),
-      behavior: smooth && !reducedMotion ? "smooth" : "auto",
+      behavior: smooth ? scrollBehavior() : "auto",
     });
   }, []);
 

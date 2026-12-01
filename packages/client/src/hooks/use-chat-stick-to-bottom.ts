@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../lib/reduced-motion";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { hasActiveTextSelection } from "../lib/text-selection";
 import { readTabPlace, tabPlaceKey } from "../lib/tab-place";
@@ -116,8 +117,7 @@ export function useChatStickToBottom(
     if (!element) return;
     pinnedRef.current = true;
     jumpingRef.current = true;
-    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    element.scrollTo({ top: element.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" });
+    element.scrollTo({ top: element.scrollHeight, behavior: scrollBehavior() });
   }, [scrollRef]);
 
   return { away: enabled && away, jumpToLatest };

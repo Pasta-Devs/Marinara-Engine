@@ -2417,7 +2417,7 @@ for (const layout of ["Roleplay", "Classic Conversation", "Bubble Conversation"]
         if (layout === "Roleplay") await messageRow.hover();
         else await messageRow.dispatchEvent("click");
         const peekPrompt = messageRow.getByRole("button", { name: "Peek prompt", exact: true });
-        const copy = messageRow.getByRole("button", { name: "Copy", exact: true });
+        const copy = messageRow.getByRole("button", { name: /^Copy(?:, |$)/u });
         await expect(peekPrompt).toBeVisible();
         await expect(copy).toBeVisible();
         await expect(peekPrompt).toHaveCSS("-webkit-tap-highlight-color", "rgba(0, 0, 0, 0)");

@@ -1349,7 +1349,7 @@ export const ConversationMessage = memo(function ConversationMessage({
       >
         {/* QC Nov 22 AX4: one heading per message (screen readers jump message to message with H). Visually
             hidden, so grouped follow-ups and your own bubbles (no name on screen) get one too. */}
-        <span role="heading" aria-level={3} className="sr-only">
+        <span role="heading" aria-level={2} className="sr-only">
           {displayName}
         </span>
         <div

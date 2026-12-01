@@ -333,7 +333,12 @@ export function RecentChats() {
                     <small data-recent-preview="">{[when, preview].filter(Boolean).join(" · ")}</small>
                   ) : null}
                 </span>
-                <span className="ov-recent__mode">{t(mode.labelKey)}</span>
+                {/* At large text sizes the row is too narrow for the word: the badge keeps the mode's symbol and
+                    the name gets the room (overhaul.css, QC panel 3 p7-04). */}
+                <span className="ov-recent__mode">
+                  <ChatModeIcon mode={chat.mode} size="0.875rem" aria-hidden="true" className="ov-recent__mode-icon" />
+                  <span className="ov-recent__mode-word">{t(mode.labelKey)}</span>
+                </span>
               </button>
             </li>
           );

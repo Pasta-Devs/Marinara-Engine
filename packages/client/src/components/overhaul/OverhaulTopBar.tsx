@@ -726,9 +726,10 @@ export function useTabPicture(tab: OverhaulTab | null, chats: Chat[]): string | 
 /**
  * A chat tab's mode: the mode's own symbol (the one the Chats list uses) in the mode's colour, then CO / RP / GM.
  * Screen readers hear the mode's name instead of the code. `code={false}` leaves the symbol alone (phone tab cards,
- * whose card already names the mode).
+ * whose card already names the mode); `code="spoken"` shows the symbol only and still names the mode to screen readers
+ * (the phone title, where the code would take the chat's name's room).
  */
-function ChatTabMode({ mode, code }: { mode: string | undefined; code: boolean }) {
+function ChatTabMode({ mode, code }: { mode: string | undefined; code: boolean | "spoken" }) {
   const { t } = useTranslation();
   const known = mode === "conversation" || mode === "game" ? mode : "roleplay";
   return (
@@ -736,9 +737,11 @@ function ChatTabMode({ mode, code }: { mode: string | undefined; code: boolean }
       <ChatModeIcon mode={known} aria-hidden="true" size={code ? 14 : 24} className="ov-tab__mode-icon" />
       {code ? (
         <>
-          <span className="ov-tab__mode-code" aria-hidden="true">
-            {t(CHAT_MODE_CODE_KEYS[known]!)}
-          </span>
+          {code === true ? (
+            <span className="ov-tab__mode-code" aria-hidden="true">
+              {t(CHAT_MODE_CODE_KEYS[known]!)}
+            </span>
+          ) : null}
           <span className="sr-only">{t(CHAT_MODE_KIND_KEYS[known]!)}</span>
         </>
       ) : null}
@@ -751,7 +754,7 @@ const CHAT_MODE_CODE_KEYS: Partial<Record<string, string>> = {
   game: "ui.overhaul.tab.codeGame",
 };
 
-export function TabIcon({ tab, chats, code = true }: { tab: OverhaulTab; chats: Chat[]; code?: boolean }) {
+export function TabIcon({ tab, chats, code = true }: { tab: OverhaulTab; chats: Chat[]; code?: boolean | "spoken" }) {
   if (tab.kind === "chat") return <ChatTabMode mode={chats.find((chat) => chat.id === tab.id)?.mode} code={code} />;
   if (tab.kind === "library") {
     const Icon = LIBRARY_SECTIONS.find((entry) => entry.id === tab.id)?.icon ?? Layers;

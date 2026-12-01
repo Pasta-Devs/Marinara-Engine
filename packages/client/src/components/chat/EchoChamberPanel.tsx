@@ -4,6 +4,7 @@
 // Positions itself within the chat area, respecting sidebar, right panel,
 // HUD widget position (top/left/right), and the top bar.
 // ──────────────────────────────────────────────
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { useRef, useEffect, useMemo, useState, useCallback, type CSSProperties } from "react";
 import { MessageCircle, Trash2, RefreshCw } from "lucide-react";
 import { useAgentStore } from "../../stores/agent.store";
@@ -332,7 +333,7 @@ export function EchoChamberPanel({ hiddenOnMobile: hiddenByChat = false }: EchoC
     if (scrollRef.current) {
       scrollRef.current.scrollTo({
         top: scrollRef.current.scrollHeight,
-        behavior: streamingChatId === activeChatId ? "auto" : "smooth",
+        behavior: streamingChatId === activeChatId ? "auto" : scrollBehavior(),
       });
     }
   }, [activeChatId, streamingChatId, visibleCount]);

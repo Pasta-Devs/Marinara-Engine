@@ -50,11 +50,15 @@ export function CommandCenterToggle({
       ) : null}
       <span className={cn("min-w-0 break-words", compact ? "sr-only" : "flex-1")}>{label}</span>
       {compact && stateLabel ? (
-        <span className="hidden shrink-0 truncate text-right text-[var(--muted-foreground)] sm:inline">
+        // The switch says on or off itself; read into its name this gave "Reduce motionEnabled" (QC panel 3 p7-15).
+        <span
+          aria-hidden="true"
+          className="hidden shrink-0 truncate text-right text-[var(--muted-foreground)] sm:inline"
+        >
           {stateLabel}
         </span>
       ) : null}
-      <Switch checked={checked} disabled={unavailable} onCheckedChange={onCheckedChange} />
+      <Switch checked={checked} disabled={unavailable} onCheckedChange={onCheckedChange} aria-label={label} />
     </label>
   );
 }

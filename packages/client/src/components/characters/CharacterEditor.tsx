@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { Images as VersionImagesIcon } from "lucide-react";
 import { CardProseSectionHeader as SectionHeader, CardProseTextarea as TextareaTab } from "../cards/CardProse";
 import { CardImagesTab, SelfieInstructionsField } from "../cards/CardImagesTab";
@@ -1677,7 +1678,7 @@ export function CharacterEditor() {
     }
     window.setTimeout(() => {
       const anchor = document.getElementById(overhaulCardAnchor(id));
-      anchor?.scrollIntoView({ behavior: "smooth", block: "center" });
+      anchor?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
       const areas = anchor?.querySelectorAll<HTMLTextAreaElement>("textarea");
       areas?.[areas.length - 1]?.focus({ preventScroll: true });
     }, 60);
@@ -1733,7 +1734,9 @@ export function CharacterEditor() {
               type="button"
               className="ov-chip-btn"
               onClick={() =>
-                document.getElementById("ov-avatar-crop")?.scrollIntoView({ behavior: "smooth", block: "center" })
+                document
+                  .getElementById("ov-avatar-crop")
+                  ?.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
               }
             >
               {localizeUi("ui.overhaul.crop", { defaultValue: "Crop" })}
@@ -6262,7 +6265,7 @@ function SpritesTab({
   const detailSprite = allSprites.find((sprite) => sprite.expression === detailsExpression) ?? null;
   const detailPanelRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (detailsExpression) detailPanelRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (detailsExpression) detailPanelRef.current?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
   }, [detailsExpression]);
   const spriteBusy =
     uploading || !!folderProgress || cleaningSprites || !!deletingSprites || savingFrame || savingWandCleanup;

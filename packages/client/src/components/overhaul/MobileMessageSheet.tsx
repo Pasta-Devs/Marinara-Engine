@@ -405,6 +405,11 @@ function MessageSheet({
         <div className="ovm-sheet__group ovm-sheet__more ov-rpf-menu" onClickCapture={closeAfterAction(onClose)}>
           {more}
         </div>
+        {/* The handle and the scrim are hidden from screen readers, so VoiceOver needs a way out of the sheet
+            (QC panel 3 p7-07). Out of sight until the keyboard lands on it. */}
+        <button type="button" className="sr-only focus-visible:not-sr-only ovm-sheet__close" onClick={onClose}>
+          {localize("Close")}
+        </button>
       </div>
     </>,
     document.body,

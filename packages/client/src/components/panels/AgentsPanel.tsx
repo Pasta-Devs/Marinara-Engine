@@ -1423,7 +1423,7 @@ export function AgentsPanel() {
                   <div className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)] line-clamp-2">
                     {definition.coverage.summary}
                   </div>
-                  <div className="mt-1 text-[0.5625rem] uppercase text-[var(--muted-foreground)]/80">
+                  <div className="mt-1 text-[0.5625rem] uppercase text-[var(--muted-foreground)]">
                     {source
                       ? localizeUi("game.ruleset.panel.importedVersions", {
                           source: repository ?? localizeUi("game.ruleset.panel.importedFile"),
