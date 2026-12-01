@@ -137,13 +137,30 @@ Czat w trybie Game Mode może korzystać tylko z części folderów zasobów, na
 
 Pasek pokazuje "All folders included" albo liczbę wykluczonych folderów. **Reset to all** znów włącza wszystkie. Wybór zapisuje się tylko dla tego czatu. Zmienia foldery, z których Game Mode może wybierać, ale nie usuwa ani nie ukrywa żadnego pliku.
 
+<a id="match-assets-by-meaning"></a>
+
+## Dopasowywanie zasobów po znaczeniu
+
+Game Mode i **Sound Cues** (sygnały dźwiękowe) w trybie Roleplay wybierają zasób według słów w nazwach jego folderów i pliku, więc zapytanie o "crackling fire" nie trafi w plik o nazwie `hearth.ogg`. Ustawienie **Match assets by meaning** (dopasowywanie zasobów po znaczeniu) porównuje też znaczenie. Korzysta z embeddingów, czyli liczb, które model tworzy z tekstu tak, żeby teksty o tej samej rzeczy dostawały zbliżone liczby. Działa dla muzyki, dźwięków otoczenia, efektów dźwiękowych i teł.
+
+**Zanim zaczniesz:** wybierz model w zadaniu **Embeddings** (embeddingi) w panelu **Connections** (Połączenia) albo zostaw **Marinara's own search** (własne wyszukiwanie aplikacji Marinara). Zobacz [Embeddingi](../connections/providers-reference.md#embeddings).
+
+1. Otwórz **Settings** i przejdź do zakładki **Imports**.
+2. W sekcji **Game Assets** włącz **Match assets by meaning**.
+
+Ustawienie jest początkowo wyłączone. Po jego włączeniu Marinara wektoryzuje każdy plik muzyki, dźwięku otoczenia, efektu dźwiękowego i tła, czyli raz tworzy liczby dla każdego pliku. Przy dużej bibliotece to trochę trwa, a do tego czasu scena może korzystać z dopasowania po słowach. Potem wektoryzowane są tylko nowe lub zmienione pliki, na przykład po wgraniu albo po użyciu **Rescan**. Jeśli zmienisz model w zadaniu **Embeddings**, Marinara ponownie wektoryzuje bibliotekę.
+
+Marinara porównuje zapytanie z kategorią każdego zasobu, nazwami folderów, nazwą pliku, notatkami folderów, a przy wygenerowanym dźwięku także z jego opisem. Plik zostaje wybrany tylko wtedy, gdy jest wystarczająco bliski znaczeniem. Jeśli żaden nie jest, decyduje dopasowanie po słowach, tak jak przy wyłączonym ustawieniu.
+
+Jeśli to nie zadziałało: przetestuj model embeddingów przyciskiem **Test embedding** (test embeddingu) w jego koncie. **Marinara's own search** nie działa w wersjach Lite ani w systemie Android, więc tam wybierz model embeddingów, bo inaczej dopasowanie korzysta tylko ze słów.
+
 <a id="generated-sound-effects-and-music"></a>
 
 ## Generowane efekty dźwiękowe i muzyka
 
 Game Mode potrafi generować efekty dźwiękowe i muzykę przez konto **Music & Sound Effects** (muzyka i efekty dźwiękowe). Wybierz ElevenLabs, SunoAPI albo własny zgodny serwer. Każdy nowy dźwięk lub utwór korzysta z konta w tej usłudze. Wbudowane pliki audio są dostępne bez generowania.
 
-**Zanim zaczniesz:** potrzebujesz konta **Music & Sound Effects**. Okno **Add account** (dodanie konta) nie ma dla niego kafelka. Takie konta powstają przy aktualizacji albo przez import: **Import a backup** (import kopii zapasowej) w panelu **Connections** (Połączenia). Zobacz [konfigurację dostawców i limity](../connections/providers-reference.md#music--sound-effects).
+**Zanim zaczniesz:** potrzebujesz konta **Music & Sound Effects**. Okno **Add account** (dodanie konta) nie ma dla niego kafelka. Takie konta powstają przy aktualizacji albo przez import: **Import a backup** (import kopii zapasowej) w panelu **Connections**. Zobacz [konfigurację dostawców i limity](../connections/providers-reference.md#music--sound-effects).
 
 1. W panelu **Connections** otwórz model konta przyciskiem **Edit model** (edycja modelu).
 2. Wybierz usługę, wpisz jej klucz i wybierz modele muzyki oraz efektów dźwiękowych. Muzyka SunoAPI wymaga też publicznego adresu zwrotnego HTTPS. Własny serwer potrzebuje ścieżek endpointów.
@@ -163,7 +180,7 @@ W trakcie gry:
 - **Sound effects.** Po turach GM Marinara prosi usługę o krótkie dźwięki pasujące do sceny.
 - **Music.** Marinara komponuje jeden instrumentalny utwór, trwający około dwóch minut, dla każdego miejsca odwiedzanego przez drużynę i dla każdego rodzaju walki, na przykład walki z bossem. Każdy utwór powstaje raz i jest używany ponownie. Utwór nowego miejsca zaczyna grać przy późniejszej zmianie sceny, więc muzyka nie wcina się w środek sceny. Utwór walki płynnie się pojawia, gdy tylko jest gotowy.
 
-Wygenerowane dźwięki i utwory zapisują się razem z zasobami gry, więc ten sam dźwięk nie powstaje dwa razy. Jeśli muzykę w grze odtwarza agent **Music DJ**, Game Mode nie generuje muzyki.
+Wygenerowane dźwięki i utwory zapisują się razem z zasobami gry, więc ten sam dźwięk nie powstaje dwa razy. Wygenerowany dźwięk zachowuje też opis, z którego powstał. Dzięki temu Game Mode i **Sound Cues** w trybie Roleplay mogą go wybrać przy późniejszym zapytaniu sformułowanym inaczej. Jeśli muzykę w grze odtwarza agent **Music DJ**, Game Mode nie generuje muzyki.
 
 ## Własny folder muzyki dla agenta Music DJ
 

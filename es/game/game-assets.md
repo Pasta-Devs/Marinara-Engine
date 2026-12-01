@@ -137,6 +137,23 @@ Un chat de Game Mode puede usar solo algunas de tus carpetas de recursos, por ej
 
 Una barra muestra "All folders included" (Todas las carpetas incluidas) o cuántas están excluidas. **Reset to all** (Restablecer todo) vuelve a incluir todo. La elección se guarda solo para ese chat. Cambia de qué carpetas puede elegir Game Mode, y no elimina ni oculta ningún archivo.
 
+<a id="match-assets-by-meaning"></a>
+
+## Emparejar recursos por su significado
+
+Game Mode y el comando **Sound Cues** (Señales de sonido) de Roleplay eligen un recurso por las palabras de los nombres de su carpeta y de su archivo, así que una solicitud de "crackling fire" (fuego crepitante) no encuentra un archivo llamado `hearth.ogg`. **Match assets by meaning** (Emparejar recursos por su significado) también compara los significados. Usa embeddings: números que un modelo genera a partir de un texto, de modo que los textos sobre lo mismo obtienen números cercanos. Funciona con la música, el sonido ambiental, los efectos de sonido y los fondos.
+
+**Antes de empezar:** elige un modelo en la tarea **Embeddings** de **Connections** (Conexiones), o conserva **Marinara's own search** (La búsqueda propia de Marinara). Consulta [Embeddings](../connections/providers-reference.md#embeddings).
+
+1. Abre **Settings** y ve a la pestaña **Imports**.
+2. En **Game Assets**, activa **Match assets by meaning**.
+
+El ajuste empieza desactivado. Cuando lo activas, Marinara vectoriza cada archivo de música, sonido ambiental, efecto de sonido y fondo: genera los números de cada archivo una sola vez. Una biblioteca grande tarda un rato, y hasta que termina, una escena puede usar la coincidencia por palabras. Después, solo se vectorizan los archivos nuevos o modificados, por ejemplo después de una subida o de **Rescan**. Si cambias el modelo de **Embeddings**, Marinara vuelve a vectorizar la biblioteca.
+
+Marinara compara una solicitud con la categoría de cada recurso, los nombres de sus carpetas, el nombre del archivo, las notas de las carpetas y, en un sonido generado, su descripción. Un archivo tiene que estar lo bastante cerca en significado para que se elija. Si ninguno lo está, decide la coincidencia por palabras, igual que con el ajuste desactivado.
+
+Si no funcionó: prueba tu modelo de embeddings con **Test embedding** (Probar embedding) en su cuenta. **Marinara's own search** no se ejecuta en las compilaciones Lite ni en Android, así que allí elige un modelo de embeddings, o la coincidencia usa solo las palabras.
+
 <a id="generated-sound-effects-and-music"></a>
 
 ## Efectos de sonido y música generados
@@ -163,7 +180,7 @@ Durante el juego:
 - **Sound effects.** Después de los turnos del GM, Marinara pide al servicio sonidos cortos que encajen con la escena.
 - **Music.** Marinara compone una pista instrumental, de unos dos minutos, para cada lugar que visita el grupo y para cada tipo de combate, como un combate contra un jefe. Cada pista se crea una sola vez y luego se reutiliza. La pista de un lugar nuevo empieza en un cambio de escena posterior, para que la música no entre a mitad de una escena. La pista de un combate entra con un fundido en cuanto está lista.
 
-Los sonidos y las pistas generados se guardan con tus recursos del juego, así que el mismo sonido no se crea dos veces. Si **Music DJ** reproduce música para el juego, Game Mode no genera música.
+Los sonidos y las pistas generados se guardan con tus recursos del juego, así que el mismo sonido no se crea dos veces. Un sonido generado también conserva la descripción a partir de la que se creó. Así, Game Mode y el comando **Sound Cues** de Roleplay pueden elegirlo para una solicitud posterior redactada de otra forma. Si **Music DJ** reproduce música para el juego, Game Mode no genera música.
 
 ## Carpeta de música personalizada para Music DJ
 

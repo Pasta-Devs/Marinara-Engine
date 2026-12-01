@@ -103,7 +103,7 @@ Estes recursos são opcionais. Os comandos são ações que um personagem pode r
 - **Combat** (combate): adicione o agente Combat a este chat.
 - **Soundtrack** (trilha sonora): adicione o agente Music DJ e ative os agentes.
 - **Personal Notes** (notas pessoais), **Reminders** (lembretes), **Whisper**: use um chat solo ou um chat em grupo com geração **Individual**.
-- **Sound Cues** (sinais sonoros): escolha uma conexão de Music & Sound Effects com os efeitos sonoros ativados.
+- **Sound Cues** (sinais sonoros): nada a mais para tocar sons dos recursos do jogo. Para gerar sons novos, escolha uma conexão de Music & Sound Effects com os efeitos sonoros ativados.
 - **Documents** (documentos), **HTML Artifacts**, **Rolls** (rolagens), **Direct Messages**, **Interruptions**: não precisam de mais nada.
 
 **Rolls**, **Combat**, **Documents** e **Whisper** também perguntam quem pode usá-los: **All** (todos) os personagens ou só o **Narrator** (narrador). O narrador é o personagem que você escolhe em **Narrator character** (personagem narrador). Ele pode usar os comandos exclusivos do narrador e ler as notas, os lembretes e os sussurros de todos.
@@ -119,6 +119,19 @@ Agora um personagem pode pedir uma imagem com `[illustrate: subject="..." charac
 Ative **Render in-line** (exibir no meio do texto) para mostrar cada imagem dentro da mensagem, no ponto em que o personagem escreveu o comando. Selecione uma imagem para ver o prompt dela, ou use o **X** para removê-la. A configuração vale só para imagens novas. As imagens que o agente Illustrator cria por conta própria e o layout Visual Novel não mudam.
 
 Você também pode criar uma ilustração por conta própria com `/illustrate`. No Roleplay, isso precisa do agente Illustrator.
+
+### Sinais sonoros
+
+Ative **Sound Cues** para deixar um personagem tocar um som curto com `[sound: description="..."]`. Marinara procura primeiro um efeito sonoro correspondente nos [recursos do jogo](../game/game-assets.md): os sons iniciais, os seus envios e os sons gerados antes. Ele o encontra do mesmo jeito que o Game Mode: pelas palavras nos nomes das pastas e dos arquivos e, quando [Match assets by meaning](../game/game-assets.md#match-assets-by-meaning) (encontrar recursos pelo significado) está ativado, também pelo significado.
+
+**Sound source** (fonte do som) define o que acontece quando nada corresponde:
+
+| Opção | Quando nenhum efeito sonoro corresponde |
+| --- | --- |
+| **Library, then generate** (biblioteca, depois gerar), o padrão | Marinara gera um som novo com a **Sound effects connection** (conexão de efeitos sonoros) e o salva nos recursos do jogo, onde os próximos sinais podem encontrá-lo. |
+| **Library only** (só a biblioteca) | Nenhum som toca. Marinara não gera nada, então você não precisa de conexão. |
+
+Se não funcionou: com **Library only**, envie um som cujo nome de arquivo diga o que ele é, ou ative **Match assets by meaning**.
 
 <a id="artifacts-on-demand"></a>
 

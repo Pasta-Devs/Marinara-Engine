@@ -137,13 +137,30 @@ Um chat de Game Mode pode usar só algumas das suas pastas de recursos, por exem
 
 Uma barra mostra "All folders included" ou quantas pastas estão excluídas. **Reset to all** (redefinir para todas) inclui tudo de novo. A escolha fica salva só para aquele chat. Ela muda as pastas das quais o Game Mode pode escolher, e não exclui nem esconde nenhum arquivo.
 
+<a id="match-assets-by-meaning"></a>
+
+## Encontrar recursos pelo significado
+
+O Game Mode e os **Sound Cues** (sinais sonoros) do Roleplay escolhem um recurso pelas palavras nos nomes das pastas e do arquivo. Por isso, um pedido de "crackling fire" (fogo crepitando) não encontra um arquivo chamado `hearth.ogg` (lareira). **Match assets by meaning** (encontrar recursos pelo significado) também compara os significados. A opção usa embeddings: números que um modelo gera a partir de um texto, de modo que textos sobre a mesma coisa recebem números próximos. Ela funciona com música, som ambiente, efeitos sonoros e planos de fundo.
+
+**Antes de começar:** escolha um modelo na tarefa **Embeddings**, em **Connections** (Conexões), ou mantenha **Marinara's own search** (a busca do próprio Marinara). Veja [Embeddings](../connections/providers-reference.md#embeddings).
+
+1. Abra **Settings** e vá para a aba **Imports**.
+2. Em **Game Assets**, ative **Match assets by meaning**.
+
+A opção começa desativada. Quando você a ativa, Marinara vetoriza todos os arquivos de música, ambiente, efeito sonoro e plano de fundo: gera os números de cada arquivo uma única vez. Uma biblioteca grande leva um tempo e, até isso terminar, uma cena pode usar a correspondência por palavras. Depois disso, só os arquivos novos ou alterados são vetorizados, por exemplo depois de um envio ou de um **Rescan**. Se você trocar o modelo de **Embeddings**, Marinara vetoriza a biblioteca de novo.
+
+Marinara compara um pedido com a categoria, os nomes das pastas, o nome do arquivo e as notas das pastas de cada recurso e, no caso de um som gerado, com a descrição dele. Um arquivo precisa ter um significado próximo o bastante para ser escolhido. Se nenhum tiver, a correspondência por palavras decide, como acontece com a opção desativada.
+
+Se não funcionou: teste o seu modelo de embedding com **Test embedding** (testar embedding), na conta dele. **Marinara's own search** não roda nas versões Lite nem no Android; nesses casos, escolha um modelo de embedding, ou a correspondência usa só as palavras.
+
 <a id="generated-sound-effects-and-music"></a>
 
 ## Efeitos sonoros e música gerados
 
 O Game Mode pode gerar efeitos sonoros e música por uma conta **Music & Sound Effects** (música e efeitos sonoros). Escolha ElevenLabs, SunoAPI ou um servidor compatível personalizado. Cada som ou trilha nova usa essa conta do serviço. O áudio incluído continua disponível sem geração.
 
-**Antes de começar:** você precisa de uma conta **Music & Sound Effects**. A janela **Add account** (adicionar conta) não tem um bloco para ela. Essas contas vêm de uma atualização ou de uma importação: **Import a backup** (importar um backup), em **Connections** (Conexões). Veja [configuração de provedores e limites](../connections/providers-reference.md#music--sound-effects).
+**Antes de começar:** você precisa de uma conta **Music & Sound Effects**. A janela **Add account** (adicionar conta) não tem um bloco para ela. Essas contas vêm de uma atualização ou de uma importação: **Import a backup** (importar um backup), em **Connections**. Veja [configuração de provedores e limites](../connections/providers-reference.md#music--sound-effects).
 
 1. Em **Connections**, abra o modelo da conta com **Edit model** (editar modelo).
 2. Escolha o serviço, informe a chave dele e selecione os modelos de música e de efeitos sonoros. A música da SunoAPI também precisa de uma URL pública de callback HTTPS. Um servidor personalizado precisa dos caminhos dos endpoints dele.
@@ -163,7 +180,7 @@ Durante o jogo:
 - **Sound effects.** Depois dos turnos do GM (o mestre do jogo), Marinara pede ao serviço sons curtos que combinem com a cena.
 - **Music.** Marinara compõe uma trilha instrumental, de cerca de dois minutos, para cada lugar que a equipe visita e para cada tipo de luta, como uma luta contra chefe. Cada trilha é criada uma vez e reaproveitada. A trilha de um lugar novo começa em uma troca de cena posterior, para a música não entrar no meio da cena. A trilha de uma luta entra gradualmente assim que fica pronta.
 
-Os sons e as trilhas gerados ficam salvos com os seus recursos do jogo, então o mesmo som não é criado duas vezes. Se o **Music DJ** tocar música no jogo, o Game Mode não gera música.
+Os sons e as trilhas gerados ficam salvos com os seus recursos do jogo, então o mesmo som não é criado duas vezes. Um som gerado também guarda a descrição a partir da qual foi criado. Assim, o Game Mode e os **Sound Cues** do Roleplay podem escolhê-lo para um pedido posterior escrito de outra forma. Se o **Music DJ** tocar música no jogo, o Game Mode não gera música.
 
 ## Pasta de música personalizada do Music DJ
 

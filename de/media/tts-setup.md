@@ -147,6 +147,16 @@ Die automatische Wiedergabe greift genau einmal, bei der neuesten Antwort, sobal
 
 In Roleplay beginnt die Vorbereitung der Sprachausgabe, sobald die Hauptantwort gespeichert ist. Schreibt ein aktivierter Agent wie Prose Guardian die Antwort um, wartet Marinara auf den endgültigen Text.
 
+### Sound-Cues in Roleplay
+
+Liest Auto-play oder **Speak** eine Roleplay-Antwort vor, wird jeder Sound aus **Sound Cues** (Sound-Cues) dort abgespielt, wo der Charakter ihn geschrieben hat, zwischen zwei gesprochenen Zeilen. Steht ein Sound mitten in einer Zeile, wird die Zeile in zwei Teilen vorgelesen, mit dem Sound dazwischen. Die nächste Zeile wartet nicht, bis der Sound zu Ende ist.
+
+- Wird ein Sound noch erzeugt, wartet das Vorlesen bis zu 20 Sekunden auf ihn. Schlägt er fehl, geht das Vorlesen ohne ihn weiter.
+- Ist **Only read dialogues** eingeschaltet, wird ein Sound in Erzähltext, der nicht vorgelesen wird, vor der nächsten gesprochenen Zeile abgespielt.
+- Ältere Antworten haben keine Stelle für ihre Sounds gespeichert, deshalb liest **Speak** sie ohne Sounds vor.
+
+Liest nichts die Antwort vor, wird jeder Sound abgespielt, sobald er fertig ist.
+
 ### Textfilter und Emotionsanweisungen
 
 Diese Filter gelten für die manuelle und die automatische Wiedergabe, einschließlich Game-Erzählung und Sprechererkennung in Roleplay. Codeblöcke werden standardmäßig übersprungen. Die anderen beiden Filter sind anfangs aus.

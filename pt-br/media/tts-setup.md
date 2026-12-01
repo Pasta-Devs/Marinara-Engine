@@ -147,6 +147,16 @@ A leitura automática acontece uma vez só, na resposta mais recente, quando ela
 
 Em Roleplay, a preparação da voz começa assim que a resposta principal é salva. Se um agente ativo reescrever a resposta, como o Prose Guardian, Marinara espera pelo texto final.
 
+### Sinais sonoros no Roleplay
+
+Quando o Auto-play ou o **Speak** lê uma resposta de Roleplay, cada som dos **Sound Cues** (sinais sonoros) toca no ponto em que o personagem o escreveu, entre duas falas. Uma linha com um som no meio é lida em duas partes, com o som entre elas. A linha seguinte não espera o som terminar.
+
+- Se um som ainda estiver sendo criado, a leitura espera por ele por até 20 segundos. Se a criação falhar, a leitura continua sem ele.
+- Com **Only read dialogues** ativado, um som em um trecho de narração que não é lido toca antes da próxima fala.
+- As respostas mais antigas não salvaram a posição dos sons, então o **Speak** as lê sem sons.
+
+Quando nada lê a resposta, cada som toca assim que fica pronto.
+
 ### Filtros de texto e orientações de emoção
 
 Esses filtros se aplicam à reprodução manual e à leitura automática, incluindo a narração do Game e a identificação de falantes em Roleplay. Os blocos de código são ignorados por padrão. Os outros dois começam desligados.

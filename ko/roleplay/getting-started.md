@@ -105,7 +105,7 @@ Roleplay(롤플레이)는 이야기를 위한 채팅 모드입니다. 메시지 
 - **Combat**(전투): 이 채팅에 Combat 에이전트를 추가하세요.
 - **Soundtrack**(사운드트랙): Music DJ 에이전트를 추가하고 에이전트를 켜세요.
 - **Personal Notes**(개인 메모), **Reminders**(미리 알림), **Whisper**(귓속말): 일대일 채팅이나 **Individual**(개별) 생성을 쓰는 그룹 채팅을 사용하세요.
-- **Sound Cues**(사운드 큐): 효과음이 켜진 Music & Sound Effects(음악 및 효과음) 연결을 고르세요.
+- **Sound Cues**(사운드 큐): Game Assets의 소리를 재생하는 데는 따로 필요한 것이 없습니다. 새 소리를 생성하려면 효과음이 켜진 Music & Sound Effects(음악 및 효과음) 연결을 고르세요.
 - **Documents**(문서), **HTML Artifacts**(HTML 아티팩트), **Rolls**(주사위 굴리기), **Direct Messages**(DM), **Interruptions**(끼어들기): 따로 필요한 것이 없습니다.
 
 **Rolls**, **Combat**, **Documents**, **Whisper**는 누가 쓸 수 있는지도 묻습니다. **All**(모두) 캐릭터 또는 **Narrator**(내레이터)만 고를 수 있습니다. 내레이터는 **Narrator character**(내레이터 캐릭터)에서 고른 캐릭터입니다. 내레이터는 내레이터 전용 명령을 쓸 수 있고, 모두의 메모와 미리 알림, 귓속말을 읽을 수 있습니다.
@@ -121,6 +121,19 @@ Roleplay(롤플레이)는 이야기를 위한 채팅 모드입니다. 메시지 
 **Render in-line**(본문 안에 표시)을 켜면 각 이미지가 메시지 안, 캐릭터가 명령을 적은 위치에 표시됩니다. 이미지를 선택하면 프롬프트를 볼 수 있고, **X**로 제거할 수 있습니다. 이 설정은 새 이미지에만 적용됩니다. Illustrator 에이전트가 스스로 만드는 이미지와 비주얼 노벨 레이아웃은 바뀌지 않습니다.
 
 `/illustrate`로 직접 일러스트를 만들 수도 있습니다. Roleplay에서는 Illustrator 에이전트가 필요합니다.
+
+### 사운드 큐
+
+**Sound Cues**를 켜면 캐릭터가 `[sound: description="..."]`로 짧은 소리를 재생할 수 있습니다. Marinara는 먼저 [게임 에셋](../game/game-assets.md)에서 맞는 효과음을 찾습니다. 시작용 소리, 내가 업로드한 소리, 이전에 생성된 소리가 대상입니다. Game Mode와 같은 방식으로 폴더 이름과 파일 이름에 든 단어로 찾고, [Match assets by meaning](../game/game-assets.md#match-assets-by-meaning)이 켜져 있으면 의미로도 찾습니다.
+
+**Sound source**는 맞는 효과음이 없을 때 어떻게 할지 정합니다.
+
+| 옵션 | 맞는 효과음이 없을 때 |
+| --- | --- |
+| **Library, then generate**(기본값) | Marinara가 **Sound effects connection**(효과음 연결)으로 새 소리를 생성해 Game Assets에 저장합니다. 이후의 큐는 거기서 그 소리를 찾을 수 있습니다. |
+| **Library only** | 소리가 재생되지 않습니다. Marinara가 아무것도 생성하지 않으므로 연결이 필요 없습니다. |
+
+작동하지 않는 경우: **Library only**를 쓴다면 무슨 소리인지 파일 이름에 드러나는 소리를 업로드하거나 **Match assets by meaning**을 켜세요.
 
 <a id="artifacts-on-demand"></a>
 

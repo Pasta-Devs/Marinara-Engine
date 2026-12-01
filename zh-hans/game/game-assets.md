@@ -137,13 +137,30 @@ Game Mode 聊天可以只使用你的一部分素材文件夹，比如不让欢�
 
 会有一条状态栏显示“All folders included”或排除了多少个文件夹。**Reset to all**(重置为全部) 会重新纳入全部文件夹。这项选择只保存在那一个聊天里。它改变的是 Game Mode 可以从哪些文件夹里挑选，不会删除或隐藏任何文件。
 
+<a id="match-assets-by-meaning"></a>
+
+## 按含义匹配素材
+
+Game Mode 和 Roleplay(角色扮演) 的 **Sound Cues**(音效提示) 靠文件夹名和文件名里的词来挑选素材，所以请求“crackling fire”时，会漏掉名为 `hearth.ogg` 的文件。**Match assets by meaning**(按含义匹配素材) 还会比较含义。它用的是嵌入：模型根据文本算出的一组数字，讲同一件事的文本会得到相近的数字。它适用于音乐、环境音、音效和背景。
+
+**开始之前：** 在 **Connections**(连接) 的 **Embeddings**(嵌入) 工作里选一个模型，或者保留 **Marinara's own search**(Marinara 自带的搜索)。见[嵌入](../connections/providers-reference.md#embeddings)。
+
+1. 打开 **Settings**，切到 **Imports** 选项卡。
+2. 在 **Game Assets** 里开启 **Match assets by meaning**。
+
+这项设置默认关闭。开启后，Marinara 会把每个音乐、环境音、音效和背景文件向量化：为每个文件算一次这组数字。素材库很大时需要一段时间，完成之前，场景可能会用按词匹配的结果。之后只有新增或改动过的文件才会向量化，比如上传之后或点击 **Rescan** 之后。如果你更换了 **Embeddings** 模型，Marinara 会重新向量化整个素材库。
+
+Marinara 会拿请求去和每个素材的分类、文件夹名、文件名和文件夹说明比对；如果是生成的音效，还会比对它的描述。文件的含义要足够接近才会被选中。如果没有一个足够接近，就由按词匹配来决定，和关闭这项设置时一样。
+
+如果没有成功：在嵌入模型所在的账号里，用 **Test embedding**(测试嵌入) 测试它。**Marinara's own search** 不能在 Lite 版本或 Android 上运行，所以在这些环境里要选一个嵌入模型，否则只能按词匹配。
+
 <a id="generated-sound-effects-and-music"></a>
 
 ## 生成音效与音乐
 
 Game Mode 可以通过 **Music & Sound Effects**(音乐与音效) 账号生成音效和音乐。可以选择 ElevenLabs、SunoAPI 或自定义兼容服务器。每段新音效或新曲目都会用到那个服务的账号。自带音频无需生成，始终可用。
 
-**开始之前：** 你需要一个 **Music & Sound Effects** 账号。**Add account**(添加账号) 窗口里没有它的按钮。这类账号来自升级或导入（**Connections**(连接) 里的 **Import a backup**(导入备份)）。见[服务商设置和限制](../connections/providers-reference.md#music--sound-effects)。
+**开始之前：** 你需要一个 **Music & Sound Effects** 账号。**Add account**(添加账号) 窗口里没有它的按钮。这类账号来自升级或导入（**Connections** 里的 **Import a backup**(导入备份)）。见[服务商设置和限制](../connections/providers-reference.md#music--sound-effects)。
 
 1. 在 **Connections** 里，用 **Edit model**(编辑模型) 打开这个账号的模型。
 2. 选择服务，填写密钥，再选择音乐和音效模型。SunoAPI 音乐还需要一个公开的 HTTPS 回调 URL。自定义服务器需要填写端点路径。
@@ -163,7 +180,7 @@ Game Mode 可以通过 **Music & Sound Effects**(音乐与音效) 账号生成�
 - **Sound effects**：GM 回合结束后，Marinara 会向服务请求贴合场景的简短音效。
 - **Music**：队伍每到一个地方、每遇到一种战斗（比如首领战），Marinara 都会创作一首约两分钟长的纯器乐曲目。每首曲目只生成一次，之后重复使用。新地点的曲目要等到之后的场景切换时才开始播放，所以音乐不会在场景中途突然切入。战斗曲目一准备好就会淡入。
 
-生成的音效和曲目会和你的游戏素材保存在一起，所以同一段音效不会生成两次。如果 **Music DJ** 正在为这个游戏播放音乐，Game Mode 就不会生成音乐。
+生成的音效和曲目会和你的游戏素材保存在一起，所以同一段音效不会生成两次。生成的音效还会保留生成它时用的描述。这样，之后的请求即使措辞不同，Game Mode 和 Roleplay 的 **Sound Cues** 也能挑中它。如果 **Music DJ** 正在为这个游戏播放音乐，Game Mode 就不会生成音乐。
 
 ## Music DJ 的自定义音乐文件夹
 

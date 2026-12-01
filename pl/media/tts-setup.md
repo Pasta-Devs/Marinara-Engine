@@ -147,6 +147,16 @@ Automatyczne odtwarzanie uruchamia się raz, przy najnowszej odpowiedzi, w chwil
 
 W trybie Roleplay przygotowanie głosu zaczyna się zaraz po zapisaniu głównej odpowiedzi. Jeśli włączony agent przepisuje odpowiedź, na przykład Prose Guardian, Marinara czeka na ostateczny tekst.
 
+### Sygnały dźwiękowe w trybie Roleplay
+
+Gdy automatyczne odtwarzanie albo **Speak** czyta odpowiedź w trybie Roleplay, każdy dźwięk z **Sound Cues** (sygnały dźwiękowe) odtwarza się w miejscu, w którym zapisała go postać, między dwiema wypowiadanymi kwestiami. Kwestia z dźwiękiem w środku jest czytana w dwóch częściach, a dźwięk rozbrzmiewa między nimi. Następna kwestia nie czeka, aż dźwięk się skończy.
+
+- Jeśli dźwięk jeszcze powstaje, czytanie czeka na niego najwyżej 20 sekund. Jeśli się nie uda, czytanie toczy się dalej bez niego.
+- Przy włączonym **Only read dialogues** dźwięk w narracji, której się nie czyta, odtwarza się przed następną wypowiadaną kwestią.
+- Starsze odpowiedzi nie zapisały miejsca swoich dźwięków, więc **Speak** czyta je bez dźwięków.
+
+Gdy nic nie czyta odpowiedzi, każdy dźwięk odtwarza się, gdy tylko jest gotowy.
+
 ### Filtry tekstu i wskazówki dotyczące emocji
 
 Te filtry działają przy ręcznym i automatycznym odtwarzaniu, także dla narracji Game i rozpoznawania mówców w trybie Roleplay. Bloki kodu są domyślnie pomijane. Pozostałe dwa filtry są początkowo wyłączone.

@@ -103,7 +103,7 @@ Estas son funciones opcionales. Los comandos son acciones que un personaje puede
 - **Combat** (Combate): añade el agente Combat a este chat.
 - **Soundtrack** (Banda sonora): añade el agente Music DJ y activa los agentes.
 - **Personal Notes** (Notas personales), **Reminders** (Recordatorios), **Whisper** (Susurro): usa un chat con un solo personaje, o un chat grupal con generación **Individual**.
-- **Sound Cues** (Señales de sonido): elige una conexión de Music & Sound Effects con los efectos de sonido activados.
+- **Sound Cues** (Señales de sonido): no necesita nada más para reproducir sonidos de Game Assets. Para generar sonidos nuevos, elige una conexión de Music & Sound Effects con los efectos de sonido activados.
 - **Documents** (Documentos), **HTML Artifacts** (Artefactos HTML), **Rolls** (Tiradas), **Direct Messages** (Mensajes directos), **Interruptions** (Interrupciones): no necesitan nada más.
 
 **Rolls**, **Combat**, **Documents** y **Whisper** también preguntan quién puede usarlos: **All** (Todos) los personajes, o solo el **Narrator** (Narrador). El narrador es el personaje que eliges en **Narrator character** (Personaje narrador). Puede usar los comandos solo para el narrador y leer las notas, los recordatorios y los susurros de todos.
@@ -119,6 +119,21 @@ Ahora un personaje puede pedir una imagen con `[illustrate: subject="..." charac
 Activa **Render in-line** (Mostrar en línea) para mostrar cada imagen dentro del mensaje, donde el personaje escribió el comando. Selecciona una imagen para ver su prompt, o usa la **X** para quitarla. El ajuste se aplica solo a las imágenes nuevas. Las imágenes que el agente Illustrator crea por su cuenta y el diseño de novela visual no cambian.
 
 También puedes crear una ilustración tú con `/illustrate`. En Roleplay necesita el agente Illustrator.
+
+<a id="sound-cues"></a>
+
+### Señales de sonido
+
+Activa **Sound Cues** para que un personaje pueda reproducir un sonido corto con `[sound: description="..."]`. Marinara busca primero un efecto de sonido que coincida en [Game Assets](../game/game-assets.md): los sonidos iniciales, lo que subiste y los sonidos generados antes. Lo encuentra igual que Game Mode, por las palabras de los nombres de carpetas y archivos, y por su significado cuando [Match assets by meaning](../game/game-assets.md#match-assets-by-meaning) está activado.
+
+**Sound source** (Origen del sonido) fija qué pasa cuando no coincide nada:
+
+| Opción | Cuando no coincide ningún efecto de sonido |
+| --- | --- |
+| **Library, then generate** (Biblioteca y después generar; predeterminado) | Marinara genera un sonido nuevo con la **Sound effects connection** (Conexión de efectos de sonido) y lo guarda en Game Assets, donde las señales posteriores pueden encontrarlo. |
+| **Library only** (Solo biblioteca) | No se reproduce ningún sonido. Marinara no genera nada, así que no necesitas ninguna conexión. |
+
+Si no funcionó: con **Library only**, sube un sonido cuyo nombre de archivo diga lo que es, o activa **Match assets by meaning**.
 
 <a id="artifacts-on-demand"></a>
 

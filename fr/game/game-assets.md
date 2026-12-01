@@ -137,13 +137,30 @@ Un chat en Game Mode peut se limiter à une partie de tes dossiers de ressources
 
 Une barre indique "All folders included" ou le nombre de dossiers exclus. **Reset to all** (tout réinclure) inclut de nouveau tous les dossiers. Le choix n'est enregistré que pour ce chat. Il modifie les dossiers dans lesquels Game Mode peut puiser, et ne supprime ni ne masque aucun fichier.
 
+<a id="match-assets-by-meaning"></a>
+
+## Faire correspondre les ressources par le sens
+
+Game Mode et les **Sound Cues** (signaux sonores) de Roleplay choisissent une ressource d'après les mots des noms de ses dossiers et de son fichier : une demande de "crackling fire" (un feu qui crépite) manque donc un fichier nommé `hearth.ogg`. **Match assets by meaning** (faire correspondre les ressources par le sens) compare aussi le sens. Ce réglage s'appuie sur les embeddings : des nombres qu'un modèle calcule à partir d'un texte, pour que des textes qui parlent de la même chose obtiennent des nombres proches. Il fonctionne pour la musique, les sons d'ambiance, les effets sonores et les arrière-plans.
+
+**Avant de commencer :** choisis un modèle dans la tâche **Embeddings** de **Connections** (connexions), ou garde **Marinara's own search** (recherche propre à Marinara). Voir [Embeddings](../connections/providers-reference.md#embeddings).
+
+1. Ouvre **Settings** et va dans l'onglet **Imports**.
+2. Dans **Game Assets**, active **Match assets by meaning**.
+
+Le réglage est désactivé au départ. Quand tu l'actives, Marinara vectorise chaque fichier de musique, d'ambiance, d'effet sonore et d'arrière-plan : il calcule une seule fois les nombres de chaque fichier. Une grande bibliothèque prend un moment, et tant que ce n'est pas terminé, une scène peut s'en tenir à la correspondance par les mots. Ensuite, seuls les fichiers nouveaux ou modifiés sont vectorisés, par exemple après un téléversement ou un **Rescan**. Si tu changes le modèle de la tâche **Embeddings**, Marinara vectorise de nouveau la bibliothèque.
+
+Marinara compare une demande avec la catégorie de chaque ressource, les noms de ses dossiers, son nom de fichier, les notes de ses dossiers et, pour un son généré, sa description. Un fichier doit être assez proche par le sens pour être choisi. Si aucun ne l'est, c'est la correspondance par les mots qui décide, comme quand le réglage est désactivé.
+
+Si ça n'a pas marché : teste ton modèle d'embedding avec **Test embedding** (tester l'embedding) dans son compte. **Marinara's own search** ne fonctionne pas sur les builds Lite ni sur Android : choisis-y donc un modèle d'embedding, sinon la correspondance n'utilise que les mots.
+
 <a id="generated-sound-effects-and-music"></a>
 
 ## Effets sonores et musique générés
 
 Game Mode peut générer des effets sonores et de la musique avec un compte **Music & Sound Effects** (musique et effets sonores). Choisis ElevenLabs, SunoAPI ou un serveur compatible personnalisé. Chaque nouveau son ou nouvelle piste utilise ce compte de service. L'audio fourni reste disponible sans génération.
 
-**Avant de commencer :** tu as besoin d'un compte **Music & Sound Effects**. La fenêtre **Add account** (ajouter un compte) n'a pas de tuile pour lui. Ces comptes proviennent d'une mise à jour ou d'un import (**Import a backup** (importer une sauvegarde) dans **Connections** (connexions)). Consulte la [configuration des fournisseurs et ses limites](../connections/providers-reference.md#music--sound-effects).
+**Avant de commencer :** tu as besoin d'un compte **Music & Sound Effects**. La fenêtre **Add account** (ajouter un compte) n'a pas de tuile pour lui. Ces comptes proviennent d'une mise à jour ou d'un import (**Import a backup** (importer une sauvegarde) dans **Connections**). Consulte la [configuration des fournisseurs et ses limites](../connections/providers-reference.md#music--sound-effects).
 
 1. Dans **Connections**, ouvre le modèle du compte avec **Edit model** (modifier le modèle).
 2. Choisis le service, saisis sa clé et sélectionne les modèles de musique et d'effets sonores. La musique SunoAPI nécessite aussi une URL de rappel HTTPS publique. Un serveur personnalisé a besoin des chemins de ses points d'accès.
@@ -163,7 +180,7 @@ Pendant la partie :
 - **Sound effects.** Après les tours du GM (le maître du jeu), Marinara demande au service de courts sons adaptés à la scène.
 - **Music.** Marinara compose une piste instrumentale d'environ deux minutes pour chaque lieu que visite l'équipe et pour chaque type de combat, comme un combat de boss. Chaque piste n'est créée qu'une fois, puis réutilisée. La piste d'un nouveau lieu démarre à un changement de scène ultérieur, pour que la musique ne coupe pas en pleine scène. La piste d'un combat arrive en fondu dès qu'elle est prête.
 
-Les sons et pistes générés sont enregistrés avec tes ressources de jeu : le même son n'est donc pas créé deux fois. Si **Music DJ** joue de la musique pour la partie, Game Mode ne génère pas de musique.
+Les sons et pistes générés sont enregistrés avec tes ressources de jeu : le même son n'est donc pas créé deux fois. Un son généré garde aussi la description à partir de laquelle il a été créé. Game Mode et les **Sound Cues** de Roleplay peuvent ensuite le choisir pour une demande ultérieure formulée autrement. Si **Music DJ** joue de la musique pour la partie, Game Mode ne génère pas de musique.
 
 ## Dossier de musique personnalisé pour Music DJ
 

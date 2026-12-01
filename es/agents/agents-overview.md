@@ -65,6 +65,20 @@ Cada agente se ejecuta en un punto alrededor de tu respuesta, llamado su **pipel
 - **Prose Guardian** y **Continuity Checker** cambian el texto de la respuesta. Una respuesta limpiada o corregida significa que se ejecutaron.
 - Para un rastro completo, activa **Debug mode** (Modo de depuración) en **Settings → Advanced → Message Tools** (Configuración → Avanzado → Herramientas de mensaje). Registra el prompt y la respuesta de cada agente en la consola del servidor, y las entradas de depuración de los agentes también aparecen en la consola del navegador. Las inyecciones de prompt guardadas en caché se muestran en la pestaña **Injections** (Inyecciones) de **Agent activity**.
 
+<a id="see-which-model-each-agent-uses"></a>
+
+## Ver qué modelo usa cada agente
+
+Cada agente del panel **Agents** muestra el modelo que usan sus ejecuciones, así que puedes comprobar todos los agentes sin abrir su editor. Con un chat abierto, el grupo **In this chat** (En este chat) muestra los agentes de ese chat.
+
+- La etiqueta delante del modelo indica de dónde viene el modelo. **Override** (Alternativo) es el **Model override** (Modelo alternativo) propio del agente. **Inherited** (Heredado) es el modelo de la tarea **Agents** en **Connections** (Conexiones), o el modelo del chat. **Chat override** (Alternativo del chat) es un modelo elegido para este agente en los ajustes de este chat.
+- **If it fails** (Si falla) nombra el modelo configurado para tomar el relevo cuando falla el modelo del agente, o **none** (ninguno). Muestra lo que configuraste, que puede ser distinto del modelo que respondió la última vez.
+- **Max output** (Salida máxima) es el máximo de tokens (fragmentos de texto) que el agente puede escribir en una respuesta. Cuando el modelo permite menos, la fila muestra ese número menor junto al que fijaste. **Context** (Contexto) es cuántos mensajes recientes del chat lee el agente.
+- **Model: N/A** (Modelo: no aplica) marca un agente cuyo propio flujo de trabajo o paquete elige el modelo, como **Gacha Forge**, o uno que no hace llamadas al modelo, como **3D Avatars**.
+- Una advertencia **Skipped** (Omitido) significa que el agente no se ejecuta hasta que corrijas su modelo.
+
+Cuando el modelo de un agente falla y su modelo **If it fails** toma el relevo, un aviso nombra los agentes, el modelo que falló con su código de error y el modelo que tomó el relevo. **Fix** (Corregir) abre **Connections**. **Agent settings** (Ajustes del agente) abre el agente. Cuando varios agentes compartían la solicitud, **Agents panel** (Panel de agentes) abre la lista en su lugar.
+
 ## Vigilar el costo
 
 Cada agente añade sus propias instrucciones y a menudo su propia llamada al modelo. Marinara agrupa en una sola llamada los agentes que comparten una conexión cuando puede.
