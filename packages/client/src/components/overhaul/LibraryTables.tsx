@@ -932,14 +932,20 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
   const { data } = useLorebooks();
   // Chats that added a book in Chat settings › Lorebooks, for "Active in". The chat list is usually cached already.
   const { data: chatList } = useChats();
-  const chatCounts = useMemo(() => {
-    const counts = new Map<string, number>();
+  // Book id -> the chats it is active in, so a chat's own book (book.chatId) that the chat also lists counts once.
+  const chatsByBook = useMemo(() => {
+    const chats = new Map<string, Set<string>>();
     for (const chat of chatList ?? []) {
       const ids = parseChatMetadata(chat.metadata).activeLorebookIds;
       if (!Array.isArray(ids)) continue;
-      for (const id of new Set(ids)) if (typeof id === "string") counts.set(id, (counts.get(id) ?? 0) + 1);
+      for (const id of ids) {
+        if (typeof id !== "string") continue;
+        const set = chats.get(id) ?? new Set<string>();
+        set.add(chat.id);
+        chats.set(id, set);
+      }
     }
-    return counts;
+    return chats;
   }, [chatList]);
   const updateLorebook = useUpdateLorebook();
   const createLorebook = useCreateLorebook();
@@ -1069,7 +1075,8 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
     const personas = book.personaIds?.length ?? (book.personaId ? 1 : 0);
     if (characters) parts.push(`${characters} ${localize(characters === 1 ? "character" : "characters")}`);
     if (personas) parts.push(`${personas} ${localize(personas === 1 ? "persona" : "personas")}`);
-    const chats = (chatCounts.get(book.id) ?? 0) + (book.chatId ? 1 : 0);
+    const listedIn = chatsByBook.get(book.id);
+    const chats = (listedIn?.size ?? 0) + (book.chatId && !listedIn?.has(book.chatId) ? 1 : 0);
     if (chats) parts.push(`${chats} ${localize(chats === 1 ? "chat" : "chats")}`);
     return parts.join(" · ") || "—";
   };
