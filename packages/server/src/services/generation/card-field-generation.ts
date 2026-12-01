@@ -184,7 +184,7 @@ export async function generateCardField(args: {
     // The client shows its own text for this code.
     throw Object.assign(
       new Error(
-        "Card field generation reached the model output limit, which reasoning may have used up. Switch on and raise Max Output Tokens on the connection and try again. Your original field was kept.",
+        "Card field generation reached the model output limit, which reasoning may have used up. Switch on and raise Max Output Tokens in the connection's Parameters, then try again. Your original field was kept.",
       ),
       { code: CARD_FIELD_OUTPUT_LIMIT },
     );
