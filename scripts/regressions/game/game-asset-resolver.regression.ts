@@ -207,17 +207,19 @@ try {
       },
     },
     {
-      name: "an answer that comes back after the setting is turned off or the library is rescanned is dropped",
+      name: "an answer that comes back after the setting changes or the library is rescanned is dropped",
       run: async () => {
         const manifest = buildAssetManifest().assets;
         const originalFetch = globalThis.fetch;
         let answer = () => {};
         let answered = Promise.resolve();
+        let reply: { enabled: boolean; matches: string[][] } = {
+          enabled: true,
+          matches: [["sfx:exploration:door-creak"]],
+        };
         globalThis.fetch = (async () => {
           await answered;
-          return new Response(JSON.stringify({ enabled: true, matches: [["sfx:exploration:door-creak"]] }), {
-            headers: { "content-type": "application/json" },
-          });
+          return new Response(JSON.stringify(reply), { headers: { "content-type": "application/json" } });
         }) as typeof fetch;
         const asks = [{ tag: "a hinge squeals", category: "sfx" as const }];
         try {
@@ -231,6 +233,18 @@ try {
             assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "a hinge squeals", "keywords");
             client.setAssetMeaningMatchEnabled(false);
           }
+          // Turned off and on again while an answer saying it is off was on its way: that answer leaves it on.
+          reply = { enabled: false, matches: [] };
+          answered = new Promise<void>((resolve) => (answer = () => resolve()));
+          client.setAssetMeaningMatchEnabled(true);
+          const stale = client.prefetchAssetMatches(asks, manifest);
+          client.setAssetMeaningMatchEnabled(false);
+          client.setAssetMeaningMatchEnabled(true);
+          answer();
+          await stale;
+          const next = client.prefetchAssetMatches(asks, manifest);
+          assert.ok(next, "still on: the next turn asks");
+          await next;
         } finally {
           globalThis.fetch = originalFetch;
           client.setAssetMeaningMatchEnabled(false);

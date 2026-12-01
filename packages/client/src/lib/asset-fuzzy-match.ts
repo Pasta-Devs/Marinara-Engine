@@ -82,6 +82,8 @@ async function askServer(batch: readonly AssetMatchRequest[]): Promise<void> {
       { requests: batch.map((request) => ({ tag: request.tag.trim(), category: request.category })) },
       { signal: controller.signal },
     );
+    // An answer to an ask from before the setting changed must not change it back.
+    if (generation !== matchGeneration) return;
     // Turned off elsewhere: forget the answers kept while it was on, and drop this batch.
     if (response.enabled === false) setAssetMeaningMatchEnabled(false);
     else matches = Array.isArray(response.matches) ? response.matches : [];
