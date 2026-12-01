@@ -6199,3 +6199,13 @@
   -webkit-line-clamp: 8;
   line-clamp: 8;
 }
+
+/* Message actions sheet: its Close button shows once the keyboard reaches it (QC panel 3 p7-07). */
+.ovm-sheet__close:focus-visible {
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.625rem;
+  border-radius: 0.75rem;
+  text-align: center;
+}

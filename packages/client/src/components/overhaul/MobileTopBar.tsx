@@ -344,6 +344,9 @@ export function OverhaulMobileTopBar() {
       data-mari-part="top-bar"
       data-overhaul-topbar="mobile"
       className="ovm-topbar"
+      // The bar sits inside <main> here, where a <header> is no landmark: it is the page's navigation (QC panel 3 p7-15).
+      role="navigation"
+      aria-label={localize("Top bar")}
       // The whole bar takes the tab swipe, its icons included (a tap still taps them): it used to stop at
       // the Chat settings button (keyboard QC round 2, AC5).
       {...titleSwipe}
@@ -369,9 +372,14 @@ export function OverhaulMobileTopBar() {
         type="button"
         className="ovm-title"
         onClick={() => useUIStore.getState().setOmnibarOpen(true)}
-        aria-label={localize("Search or open anything")}
+        // Named by what it shows (the chat, its mode and model), so VoiceOver says which chat this is and Voice
+        // Control finds it by its visible name; what it does is its description (QC panel 3 p7-03).
+        aria-describedby="ovm-title-purpose"
         data-tour="omnibar-button"
       >
+        <span id="ovm-title-purpose" className="sr-only">
+          {localize("Search or open anything")}
+        </span>
         <span className="ovm-title__inner">
           {sidebarOpen ? (
             <span className="ovm-title__text">
@@ -384,8 +392,10 @@ export function OverhaulMobileTopBar() {
           ) : current?.kind === "chat" && activeChat ? (
             <>
               <TabIcon tab={current} chats={chats} />
+              <span className="sr-only">, </span>
               <span className="ovm-title__text">
                 <TabLabel tab={current} chats={chats} />
+                <span className="sr-only">, </span>
                 <ChatSettingsSummary chat={activeChat} fallback={modeLabel} modelOnly />
               </span>
             </>

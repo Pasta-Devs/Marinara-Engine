@@ -235,9 +235,15 @@ export function OvRpMessageFooter({
   toolsExtra,
   generateExtra,
   id,
+  who,
 }: {
   /** The bar's element id (a message points aria-owns at its header tools, so they read after the text). */
   id?: string;
+  /**
+   * Whose message this is and when ("Wren, 08:39 PM"): screen readers list every button of a chat by name, so Edit,
+   * Copy, Branch and More name their message too (QC panel 3 p7-15).
+   */
+  who?: string;
   chatId: string;
   messageId: string;
   /** Always visible (the newest reply); otherwise only on hover. */
@@ -273,6 +279,8 @@ export function OvRpMessageFooter({
   generateExtra?: ReactNode;
 }) {
   const { t: localizeUi } = useUiTranslation();
+  const named = (action: string) =>
+    who ? localizeUi("ui.overhaul.ovrpmessagefooter.actionFor", { action, who }) : action;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState<null | { kind: "more" | "swipes" | "marks"; anchor: Anchor }>(null);
   // Bookmark on the bar: the same marks form as in More, under the bar's right end.
@@ -415,7 +423,7 @@ export function OvRpMessageFooter({
               type="button"
               className="ov-rpf__btn"
               title={localizeUi("chat.settingsProfile.builder.edit")}
-              aria-label={localizeUi("chat.settingsProfile.builder.edit")}
+              aria-label={named(localizeUi("chat.settingsProfile.builder.edit"))}
               onClick={onEdit}
             >
               <Pencil size={14} />
@@ -426,7 +434,7 @@ export function OvRpMessageFooter({
               type="button"
               className="ov-rpf__btn"
               title={localizeUi("lorebook.editor.batch.copy")}
-              aria-label={localizeUi("lorebook.editor.batch.copy")}
+              aria-label={named(localizeUi("lorebook.editor.batch.copy"))}
               onClick={onCopy}
             >
               {copied ? <Check size={14} /> : <Copy size={14} />}
@@ -437,7 +445,7 @@ export function OvRpMessageFooter({
               type="button"
               className="ov-rpf__btn"
               title={localizeUi("ui.chat.chatmessage.branchFromHere")}
-              aria-label={localizeUi("ui.chat.chatmessage.branchFromHere")}
+              aria-label={named(localizeUi("ui.chat.chatmessage.branchFromHere"))}
               onClick={onBranch}
             >
               <GitBranch size={14} />
@@ -453,7 +461,7 @@ export function OvRpMessageFooter({
               type="button"
               className={cn("ov-rpf__btn", (open?.kind === "more" || open?.kind === "marks") && "is-on")}
               title={localizeUi("connections.accounts.header.more")}
-              aria-label={localizeUi("connections.accounts.header.more")}
+              aria-label={named(localizeUi("connections.accounts.header.more"))}
               aria-expanded={open?.kind === "more" || open?.kind === "marks"}
               aria-haspopup="menu"
               data-message-more=""

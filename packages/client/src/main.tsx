@@ -28,6 +28,7 @@ import { installKeyboardDetection } from "./lib/hardware-keyboard";
 import "@fontsource/gloock/400.css";
 import "@fontsource-variable/figtree";
 import "./styles/globals.css";
+import { prepareLiveRegion } from "./lib/live-announcer";
 
 // Installed capability clients can outlive the Engine build that produced
 // them. Older Conversation-game bundles contain classic JSX output that reads
@@ -149,6 +150,9 @@ async function renderApplication() {
       /* the frame still shows the app */
     }
   }
+
+  // The screen reader announcements' live region exists before the first one (lib/live-announcer.ts).
+  prepareLiveRegion();
 
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>

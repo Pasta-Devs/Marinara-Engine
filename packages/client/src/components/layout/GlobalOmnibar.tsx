@@ -1125,6 +1125,16 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       { duration: 200, easing: "ease-out" },
     );
   }, [companion, reduceMotion]);
+  // QC panel 3 p6-13: as a dialog (not the companion beside or below an editor) the page behind is out of reach:
+  // aria-modal alone left the chat in VoiceOver's list and in the Tab order on a phone. Declared before the focus
+  // hand-back below, so the page is reachable again by the time focus returns to it.
+  useEffect(() => {
+    if (companion) return;
+    const shell = document.querySelector<HTMLElement>('[data-component="AppShell"]');
+    if (!shell || shell.hasAttribute("inert") || (panelRef.current && shell.contains(panelRef.current))) return;
+    shell.setAttribute("inert", "");
+    return () => shell.removeAttribute("inert");
+  }, [companion]);
   // K6: fire once per open, the first time the results pane actually paints
   // (opening straight into Mari's pane has no results list to time).
   useLayoutEffect(() => {

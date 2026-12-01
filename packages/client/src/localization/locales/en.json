@@ -18981,6 +18981,7 @@
   "ui.overhaul.oveditorhead.library": "Library",
   "ui.overhaul.ovgamepane.gamePane": "Game pane",
   "ui.overhaul.ovgamepane.hideGamePane": "Hide game pane",
+  "ui.overhaul.ovrpmessagefooter.actionFor": "{{action}}, {{who}}",
   "ui.overhaul.ovrpmessagefooter.generateAnotherSwipe": "Generate another swipe",
   "ui.overhaul.ovrpmessagefooter.messageActions": "Message actions",
   "ui.overhaul.ovrpmessagefooter.showAllSwipes": "Show all swipes",

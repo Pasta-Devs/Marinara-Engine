@@ -778,8 +778,11 @@ export function GameInput({
               ? localizeUi("ui.game.gameinput.rollDiceRecommendedForAnInterruptAttempt")
               : localizeUi("ui.game.gameinput.rollDice")
           }
+          // A title alone is not a name for VoiceOver (QC panel 3 p8-06).
+          aria-label={localizeUi("ui.game.gameinput.rollDice")}
+          aria-pressed={showDice}
         >
-          <Dices size={18} />
+          <Dices size={18} aria-hidden="true" />
         </button>
 
         <div className="relative hidden sm:block">

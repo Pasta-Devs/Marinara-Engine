@@ -840,7 +840,15 @@ export function SettingsSwitch({
       onCheckedChange={onChange}
       disabled={disabled}
       title={localizedTitle}
-      aria-label={!label && ariaLabel ? localize(ariaLabel) : undefined}
+      // The visible label names it through <label for> too, but WebKit left these switches nameless for VoiceOver
+      // (QC panel 3 p4-17, p8-12): a plain-text label is also its aria-label.
+      aria-label={
+        typeof localizedLabel === "string" && localizedLabel
+          ? localizedLabel
+          : !label && ariaLabel
+            ? localize(ariaLabel)
+            : undefined
+      }
       className={switchClassName}
     />
   );
