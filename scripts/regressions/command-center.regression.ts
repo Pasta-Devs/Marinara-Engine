@@ -2852,6 +2852,25 @@ assert.ok(!("mariDetailId" in mariSession));
     OMNIBAR_SETTINGS_TOGGLE_BINDINGS[boundId].set = originalSet;
   }
 
+  // A setting with a hand-built toggle row shows once. Reduce motion is one switch listed under Effects and
+  // Accessibility: one row that flips, with the Accessibility crumb and both entries' search words.
+  const reduceMotionRows = controlResults.filter((row) => row.title === "Reduce motion");
+  assert.deepEqual(
+    reduceMotionRows.map((row) => row.id),
+    ["control:reduceAmbientEffects"],
+    "Reduce motion is one omnibar row",
+  );
+  assert.equal(reduceMotionRows[0]?.control?.type, "toggle");
+  assert.match(String(reduceMotionRows[0]?.description), /Accessibility/u);
+  assert.ok(reduceMotionRows[0]?.aliases?.includes("particles"), "the Effects entry's words find it");
+  assert.ok(reduceMotionRows[0]?.aliases?.includes("vestibular"), "the Accessibility entry's words find it");
+  for (const controlId of ["music-player", "speech-to-text", "show-token-usage"]) {
+    assert.ok(
+      !controlResults.some((row) => row.id.endsWith(`:${controlId}`)),
+      `${controlId} shows as its toggle row only`,
+    );
+  }
+
   const sectionRow = controlResults.find((row) => row.id === "settings-section-detail:application");
   assert.equal(sectionRow?.control, undefined, "a row with no bound controlId still just navigates");
 

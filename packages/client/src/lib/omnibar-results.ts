@@ -340,6 +340,9 @@ export type OmnibarContinueResultInput = {
   mariFinished?: boolean;
 };
 
+/** Registry controls that are the same switch as another one with a toggle row (shown once, as that row). */
+const SAME_SWITCH_CONTROL_IDS: Readonly<Record<string, string>> = { "reduce-ambient-effects": "a11y-reduce-motion" };
+
 export function buildOmnibarControlResults({
   localize,
   musicPlayerEnabled,
@@ -356,8 +359,8 @@ export function buildOmnibarControlResults({
   userStatus,
 }: OmnibarControlResultsInput): OmnibarResult[] {
   // Each row's settings-registry control id, so it can show "Tab › Section" the
-  // same way a settingsDestinations row does (G5) — null where the toggle (ambient
-  // effects) has no registry entry to point at yet.
+  // same way a settingsDestinations row does (G5). Reduce motion points at its
+  // Accessibility entry, where people look for it (QC panel Dec 1, p7-06).
   const toggleRows = [
     [
       "reduceAmbientEffects",
@@ -365,7 +368,7 @@ export function buildOmnibarControlResults({
       "Reduce motion",
       reduceAmbientEffects,
       setters.setReduceAmbientEffects,
-      null,
+      "a11y-reduce-motion",
     ],
     [
       "musicPlayerEnabled",
@@ -417,55 +420,73 @@ export function buildOmnibarControlResults({
     ],
   ] as const satisfies readonly (readonly [string, string, string, boolean, (value: boolean) => void, string | null])[];
   const overhaulLayout = useOverhaulStore.getState().enabled;
-  const settingsDestinations = getOmnibarSettingsDestinations().map((setting) => {
-    const binding = setting.controlId ? OMNIBAR_SETTINGS_TOGGLE_BINDINGS[setting.controlId] : undefined;
+  // A setting with a hand-built toggle row shows once: as that row, which flips in place. Its registry entries
+  // (Reduce motion has two, under Effects and Accessibility, for the same switch) give the row their search words.
+  const toggleRowControlIds = new Set<string>(toggleRows.flatMap(([, , , , , controlId]) => controlId ?? []));
+  const toggleRowOf = (controlId: string | undefined) =>
+    controlId ? (toggleRowControlIds.has(controlId) ? controlId : SAME_SWITCH_CONTROL_IDS[controlId]) : undefined;
+  const allDestinations = getOmnibarSettingsDestinations();
+  const toggleRowWords = new Map<string, { aliases: string[]; keywords: string[] }>();
+  for (const setting of allDestinations) {
+    const rowControlId = toggleRowOf(setting.controlId);
+    if (!rowControlId) continue;
+    const words = toggleRowWords.get(rowControlId) ?? { aliases: [], keywords: [] };
     const title = localizeOmnibarSettingTitle(setting, localize, t);
-    return {
-      id: setting.id,
-      title,
-      category: "settings" as const,
-      // A named control outranks the section and tab rows that contain it.
-      score: setting.controlId ? 165 : setting.sectionId ? 160 : 155,
-      // A translated control title also stays searchable by its English name.
-      aliases: [...setting.aliases.map(localize), ...(setting.title === title ? [] : [setting.title])],
-      keywords: setting.keywords?.map(localize),
-      target: {
+    words.aliases.push(...setting.aliases.map(localize), ...(setting.title === title ? [] : [setting.title]));
+    words.keywords.push(...(setting.keywords?.map(localize) ?? []));
+    toggleRowWords.set(rowControlId, words);
+  }
+  const settingsDestinations = allDestinations
+    .filter((setting) => !toggleRowOf(setting.controlId))
+    .map((setting) => {
+      const binding = setting.controlId ? OMNIBAR_SETTINGS_TOGGLE_BINDINGS[setting.controlId] : undefined;
+      const title = localizeOmnibarSettingTitle(setting, localize, t);
+      return {
+        id: setting.id,
+        title,
+        category: "settings" as const,
+        // A named control outranks the section and tab rows that contain it.
+        score: setting.controlId ? 165 : setting.sectionId ? 160 : 155,
+        // A translated control title also stays searchable by its English name.
+        aliases: [...setting.aliases.map(localize), ...(setting.title === title ? [] : [setting.title])],
+        keywords: setting.keywords?.map(localize),
+        target: {
+          kind: "settings" as const,
+          tab: setting.tab,
+          controlId: setting.controlId,
+          sectionId: setting.sectionId,
+        },
+        // A control's row shows the full Tab › Section path, since neither is its own
+        // title. A section row's title already names the section, so it keeps the
+        // one-level "sectionLabel" the registry gives it (the parent tab) instead of
+        // repeating itself; same for a bare tab row.
+        // A description that only repeats the title ("Theme" under Theme) is left out.
+        description: (() => {
+          // The new layout moved sections between tabs (Message buttons lives in Chatting there), so its crumb names
+          // the tab the section is really on (QC panel 2, D11).
+          const overhaulTab = overhaulLayout ? overhaulSettingsTabLabelFor(setting.sectionId) : null;
+          const path =
+            (setting.controlId && setting.sectionId
+              ? settingsLocationPath(setting.sectionId, localize, overhaulTab)
+              : null) ??
+            (overhaulTab && setting.sectionId ? localize(overhaulTab) : null) ??
+            localize(setting.sectionLabel);
+          const explanation = localizeOmnibarSettingDescription(setting, localize, t);
+          return explanation === title ? path : `${path} · ${explanation}`;
+        })(),
         kind: "settings" as const,
-        tab: setting.tab,
-        controlId: setting.controlId,
-        sectionId: setting.sectionId,
-      },
-      // A control's row shows the full Tab › Section path, since neither is its own
-      // title. A section row's title already names the section, so it keeps the
-      // one-level "sectionLabel" the registry gives it (the parent tab) instead of
-      // repeating itself; same for a bare tab row.
-      // A description that only repeats the title ("Theme" under Theme) is left out.
-      description: (() => {
-        // The new layout moved sections between tabs (Message buttons lives in Chatting there), so its crumb names
-        // the tab the section is really on (QC panel 2, D11).
-        const overhaulTab = overhaulLayout ? overhaulSettingsTabLabelFor(setting.sectionId) : null;
-        const path =
-          (setting.controlId && setting.sectionId
-            ? settingsLocationPath(setting.sectionId, localize, overhaulTab)
-            : null) ??
-          (overhaulTab && setting.sectionId ? localize(overhaulTab) : null) ??
-          localize(setting.sectionLabel);
-        const explanation = localizeOmnibarSettingDescription(setting, localize, t);
-        return explanation === title ? path : `${path} · ${explanation}`;
-      })(),
-      kind: "settings" as const,
-      icon: "settings" as const,
-      // Bound toggles flip in place instead of only navigating to the tab (K5).
-      control: binding
-        ? {
-            type: "toggle" as const,
-            label: title,
-            value: settingsToggleValues[setting.controlId as string] ?? false,
-            onChange: (next: string | boolean) => binding.set(next === true),
-          }
-        : undefined,
-    };
-  });
+        icon: "settings" as const,
+        // Bound toggles flip in place instead of only navigating to the tab (K5).
+        control: binding
+          ? {
+              type: "toggle" as const,
+              label: title,
+              value: settingsToggleValues[setting.controlId as string] ?? false,
+              onChange: (next: string | boolean) => binding.set(next === true),
+            }
+          : undefined,
+      };
+    });
   return [
     ...settingsDestinations,
     {
@@ -512,12 +533,16 @@ export function buildOmnibarControlResults({
       const sectionId = controlId
         ? SETTINGS_SEARCHABLE_CONTROLS.find((control) => control.id === controlId)?.sectionId
         : undefined;
+      const words = controlId ? toggleRowWords.get(controlId) : undefined;
+      // As a settings row: the crumb names the tab the section is really on in the new layout.
+      const overhaulTab = overhaulLayout && sectionId ? overhaulSettingsTabLabelFor(sectionId) : null;
       return {
         id: `control:${id}`,
         title: t(key, fallback),
         category: "settings" as const,
         score: 170,
-        description: (sectionId ? settingsLocationPath(sectionId, localize) : null) ?? undefined,
+        ...(words && { aliases: [...new Set(words.aliases)], keywords: [...new Set(words.keywords)] }),
+        description: (sectionId ? settingsLocationPath(sectionId, localize, overhaulTab) : null) ?? undefined,
         control: {
           type: "toggle" as const,
           label: t(key, fallback),
