@@ -2185,7 +2185,7 @@ test("mobile Roleplay context and edit controls keep their chrome and space", as
       )
       .toBe("#14b8a6");
 
-    const quickSwitcher = page.getByTitle("Quick Switcher", { exact: true });
+    const quickSwitcher = page.getByTitle("Model and persona", { exact: true });
     await quickSwitcher.click();
     const budget = page.locator('[data-component="ContextBudget"]');
     const [chromeMuted, chromeText, appAccent] = await Promise.all([
@@ -2205,7 +2205,7 @@ test("mobile Roleplay context and edit controls keep their chrome and space", as
     });
     // Since #8456 the phone Quick Switcher is a Modal that covers its composer toggle, so it closes from its own
     // Close button.
-    await page.getByRole("button", { name: "Close Quick Switcher", exact: true }).click();
+    await page.getByRole("button", { name: "Close Model and persona", exact: true }).click();
     await expect(budget).toHaveCount(0);
 
     const roleplaySurface = page.locator('[data-component="ChatArea.Roleplay"]');

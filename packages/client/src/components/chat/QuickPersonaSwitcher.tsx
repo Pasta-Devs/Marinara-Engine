@@ -2,6 +2,8 @@
 // Quick Persona Switcher — the chat input's avatar button; it opens CharacterSelect
 // ──────────────────────────────────────────────
 import { useState, useRef, useMemo } from "react";
+import { UserRound } from "lucide-react";
+import { useUIStore } from "../../stores/ui.store";
 import { avatarInitial } from "../../lib/avatar-initial";
 import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
 import { useUpdateChat, useChat } from "../../hooks/use-chats";
@@ -98,7 +100,12 @@ export function QuickPersonaSwitcher({ className }: { className?: string }) {
             aria-hidden="true"
             data-role={activePersona ? "user" : "assistant"}
           >
-            {avatarInitial(activePersona?.name ?? activeCharacterName)}
+            {/* No persona: a person, not "?", which read as Help (QC panel Dec 1, p1-01). */}
+            {activePersona || activeCharacter ? (
+              avatarInitial(activePersona?.name ?? activeCharacterName)
+            ) : (
+              <UserRound size="1rem" />
+            )}
           </div>
         )}
       </button>
@@ -115,6 +122,7 @@ export function QuickPersonaSwitcher({ className }: { className?: string }) {
           chat?.mode === "roleplay" ? "bg-[var(--card)] [--mari-chat-existing-bg:var(--card)]" : undefined
         }
         value={value}
+        onCreate={() => useUIStore.getState().openModal("create-persona")}
         onChange={(next) =>
           updateChat.mutate({
             id: activeChatId,

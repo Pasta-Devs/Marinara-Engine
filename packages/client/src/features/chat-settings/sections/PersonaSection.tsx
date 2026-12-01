@@ -12,6 +12,7 @@ import { useRef } from "react";
 import { VenetianMask, Pencil, X, Plus, UserPlus } from "lucide-react";
 import { getAvatarCropStyle, cn } from "../../../lib/utils";
 import { CharacterSelect } from "../../../components/characters/CharacterSelect";
+import { useUIStore } from "../../../stores/ui.store";
 import { PersonaHistoryReassignDropdown } from "./PersonaHistoryReassignDropdown";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
 import { ChatSettingsSection } from "../ChatSettingsSection";
@@ -213,6 +214,7 @@ export function PersonaSection({
             })
           }
           exclude={PICKER_EXCLUDED_IDS}
+          onCreate={() => useUIStore.getState().openModal("create-persona")}
           header={
             <>
               {/* Onboarding templates, above None like the setup wizard's

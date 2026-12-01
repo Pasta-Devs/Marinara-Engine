@@ -529,6 +529,20 @@ export function CharacterPickerList({
               </div>
             ))}
             <Capped listKey={`${listId}:ungrouped`} items={ungroupedPersonas} render={(p) => personaRow(p, false)} />
+            {/* Making one is part of picking one: the picker was a dead end for someone without the persona they
+                wanted (QC panel Dec 1, p1-01). */}
+            {onCreate && !multiple && query === "" && (
+              <PickRow
+                picked={false}
+                onClick={onCreate}
+                art={
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-foreground/35 text-foreground/40">
+                    <Plus size="0.8rem" />
+                  </span>
+                }
+                title={t("ui.characterselect.newPersona")}
+              />
+            )}
             {offersCharacters && characterCount > 0 && (
               <>
                 <FolderToggle
