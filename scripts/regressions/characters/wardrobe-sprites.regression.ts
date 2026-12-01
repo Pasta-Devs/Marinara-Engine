@@ -64,6 +64,12 @@ try {
     ["angry", "full_idle", "full_wave", "happy_coat", "sad_pajamas", "surprised_front"],
     "no full-body folder for the outfit: plain bodies win over another outfit's; with no plain sad, any folder's fills in",
   );
+  // A sprite without a folderId field at all (not null) is unfiled too, also when the family has no folder.
+  const loose = { ...sprite("full_jump", "full_jump", null), folderId: undefined } as unknown as CatalogSprite;
+  assert.equal(
+    narrowSpritesToFolder({ ...catalog, sprites: [...catalog.sprites, loose] }, "coat").includes(loose),
+    true,
+  );
   assert.equal(narrowSpritesToFolder(catalog, "gone"), catalog.sprites, "a folder that is gone means no folder");
   assert.equal(narrowSpritesToFolder(catalog, null), catalog.sprites, "nothing worn: every sprite");
 } finally {

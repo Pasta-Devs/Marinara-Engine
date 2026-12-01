@@ -135,7 +135,7 @@ export function narrowSpritesToFolder(catalog: CharacterSpriteCatalog, folderId:
     const rest = new Map<string, CatalogSprite[]>();
     for (const sprite of family) {
       const key = spriteGroupKey(sprite);
-      if (sprite.folderId === folder?.id || covered.has(key)) continue;
+      if ((folder && sprite.folderId === folder.id) || covered.has(key)) continue;
       rest.set(key, [...(rest.get(key) ?? []), sprite]);
     }
     const fallback = [...rest.values()].flatMap((group) => {
