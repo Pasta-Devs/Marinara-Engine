@@ -24,7 +24,7 @@ import { isTypingTarget } from "../../lib/keyboard-shortcuts";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { useDialogStore } from "../../stores/dialog.store";
 import { overhaulTabKey, useOverhaulStore } from "../../stores/overhaul.store";
-import { placeKeyStep, tabKeyAction, tabKeyTarget } from "../../lib/navigation-keys";
+import { navigationKeyPlan, tabKeyTarget } from "../../lib/navigation-keys";
 import { useUIStore } from "../../stores/ui.store";
 import { activateTab, closeTabAndMove, currentTabNow } from "./OverhaulTopBar";
 import { goBackPlace, goForwardPlace, placeHistoryActive, usePlaceHistory } from "./place-history";
@@ -56,28 +56,25 @@ export function useNavigationKeys(beforeTabChange?: () => void) {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.repeat) return;
       if (!useOverhaulStore.getState().enabled || SPLIT_PANE || somethingOver()) return;
-      const places = placeHistoryActive();
-      const typing = eventTypes(event);
-
-      const step = placeKeyStep(event, apple);
-      if (step) {
-        // In a text box on a Mac, Option+← moves by a word. Elsewhere Alt+← is the browser's Back even there.
-        if (typing && apple) return;
-        if (!places) {
-          // The phone layout: Back closes what is on top, the same as the edge swipe and the browser's Back.
-          if (step === -1 && getBackLayerStack().length > 0) {
-            event.preventDefault();
-            window.history.back();
-          }
-          return;
-        }
-        const moved = step === -1 ? goBackPlace() : goForwardPlace();
+      const plan = navigationKeyPlan(event, {
+        apple,
+        typing: eventTypes(event),
+        placeHistory: placeHistoryActive(),
+        backLayers: getBackLayerStack().length,
+      });
+      if (!plan) return;
+      if (plan.kind === "close-layer") {
+        // The phone layout: Back closes what is on top, the same as the edge swipe and the browser's Back.
+        event.preventDefault();
+        window.history.back();
+        return;
+      }
+      if (plan.kind === "place") {
+        const moved = plan.step === -1 ? goBackPlace() : goForwardPlace();
         if (moved) event.preventDefault();
         return;
       }
-
-      const action = tabKeyAction(event);
-      if (!action || (typing && apple)) return;
+      const { action } = plan;
       const overhaul = useOverhaulStore.getState();
       const current = currentTabNow();
       const currentKey = current ? overhaulTabKey(current) : null;

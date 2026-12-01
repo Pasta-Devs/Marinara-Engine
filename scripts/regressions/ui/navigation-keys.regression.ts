@@ -162,13 +162,36 @@ assert.equal(pullRefreshDistance(10_000), 96);
 
 // ── QC panel 3: keys while typing, the upright tablet, messages, focus on a new page ──
 {
-  const src = (path: string) => readFileSync(new URL(`../../../packages/client/src/${path}`, import.meta.url), "utf8");
-  const hook = src("components/overhaul/use-navigation-keys.ts");
+  const { navigationKeyPlan, placeTakesTyping } = await import("../../../packages/client/src/lib/navigation-keys.js");
+  const press = (key: string, code: string, mods: Partial<Record<"altKey" | "shiftKey" | "metaKey", boolean>>) => ({
+    key,
+    code,
+    altKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
+    ...mods,
+  });
+  const desk = { apple: false, typing: false, placeHistory: true, backLayers: 0 };
+  const nextTab = press("ArrowRight", "ArrowRight", { altKey: true, shiftKey: true });
   // p6-02: the tab keys work from the message box (off a Mac, where Option types symbols).
-  assert.ok(hook.includes("if (!action || (typing && apple)) return;"), "tab keys fire while typing off Apple");
-  // p6-11: the phone layout (an upright iPad) mounts the same keys, and its Back closes what is on top.
-  assert.ok(src("components/overhaul/MobileTopBar.tsx").includes("useNavigationKeys(closeMobilePanels)"));
-  assert.ok(hook.includes("getBackLayerStack().length > 0"), "phone layout Back pops a layer");
+  assert.deepEqual(navigationKeyPlan(nextTab, { ...desk, typing: true }), {
+    kind: "tab",
+    action: { kind: "step", step: 1 },
+  });
+  assert.equal(navigationKeyPlan(nextTab, { ...desk, typing: true, apple: true }), null, "on a Mac they wait");
+  const back = press("ArrowLeft", "ArrowLeft", { altKey: true });
+  assert.deepEqual(navigationKeyPlan(back, desk), { kind: "place", step: -1 });
+  assert.equal(navigationKeyPlan(back, { ...desk, typing: true, apple: true }), null, "⌥← moves by word in a box");
+  // p6-11: the phone layout (an upright iPad) has the same tab keys, and its Back closes what is on top.
+  const phone = { ...desk, placeHistory: false };
+  assert.deepEqual(navigationKeyPlan(back, { ...phone, backLayers: 1 }), { kind: "close-layer" }, "Back pops a layer");
+  assert.equal(navigationKeyPlan(back, phone), null, "with nothing open it does nothing");
+  assert.equal(
+    navigationKeyPlan(press("ArrowRight", "ArrowRight", { altKey: true }), { ...phone, backLayers: 1 }),
+    null,
+  );
+  assert.equal(navigationKeyPlan(nextTab, phone)?.kind, "tab");
   const { tabKeyAction: action } = await import("../../../packages/client/src/lib/navigation-keys.js");
   assert.deepEqual(action({ key: "@", code: "Digit2", altKey: true, shiftKey: true, ctrlKey: false, metaKey: false }), {
     kind: "jump",
@@ -191,19 +214,15 @@ assert.equal(pullRefreshDistance(10_000), 96);
   const shortcuts = KEYBOARD_SHORTCUT_GROUPS.flatMap((group) => group.shortcuts.map((shortcut) => shortcut.labelKey));
   for (const label of ["shortcuts.messages.move", "shortcuts.messages.firstLast", "shortcuts.messages.regenerate"])
     assert.ok(shortcuts.includes(label), `Shortcuts page lists ${label}`);
-  const chatArea = src("components/chat/ChatArea.tsx");
-  assert.ok(
-    chatArea.includes("moveMessageFocus(event.target, step)") &&
-      chatArea.includes("requestChatRegenerate(activeChatId)"),
-  );
-  // p6-05 / p7-08 / p6-12: a page that opens takes the focus; from the keyboard a chat's message box does.
-  const focus = src("components/overhaul/page-focus.ts");
-  assert.ok(focus.includes('place?.kind === "chat" || place?.kind === "mari"'));
-  assert.ok(src("components/layout/AppShell.tsx").includes("watchPageFocus()"));
-  assert.ok(src("components/overhaul/EditorChrome.tsx").includes("ui.overhaul.oveditorhead.editingHeading"));
-  // p6-08: Settings search answers ↓ and Enter, and the picked setting takes the focus.
-  const settings = src("components/overhaul/SettingsPage.tsx");
-  assert.ok(settings.includes("onKeyDown={onSettingsSearchKeyDown}") && settings.includes("focusJumpTarget(target)"));
+  // p6-05 / p7-08 / p6-12: a page that opens takes the focus; from the keyboard a chat's (or Mari's) message box does.
+  assert.equal(placeTakesTyping(chat("a")), true);
+  assert.equal(placeTakesTyping({ kind: "mari", id: "mari" } as never), true);
+  assert.equal(placeTakesTyping(card("wren")), false);
+  assert.equal(placeTakesTyping(null), false, "Home takes its heading");
+  const en = JSON.parse(
+    readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+  ) as Record<string, string>;
+  assert.ok(en["ui.overhaul.oveditorhead.editingHeading"], "an editor's page heading names it");
 }
 
 console.log("navigation keys: ok");

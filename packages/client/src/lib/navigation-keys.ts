@@ -64,6 +64,38 @@ export function tabKeyAction(event: KeyLike): TabKeyAction {
   return null;
 }
 
+/**
+ * What a key press does in the new layout (use-navigation-keys.ts), from where it was typed:
+ * - Back / Forward between places, or on the phone layout (no place history, also an upright iPad, QC panel 3 p6-11)
+ *   Back closes what is on top when something is;
+ * - a tab key, also from the message box and other text boxes (QC panel 3 p6-02): off a Mac Alt+Shift, Alt+Page Up /
+ *   Down and Alt+W type nothing there. On a Mac Option types symbols and Option+arrows move by word, so there both
+ *   wait until you leave the box.
+ */
+export function navigationKeyPlan(
+  event: KeyLike,
+  where: { apple: boolean; typing: boolean; placeHistory: boolean; backLayers: number },
+):
+  | { kind: "place"; step: -1 | 1 }
+  | { kind: "close-layer" }
+  | { kind: "tab"; action: NonNullable<TabKeyAction> }
+  | null {
+  const waitForBox = where.typing && where.apple;
+  const step = placeKeyStep(event, where.apple);
+  if (step) {
+    if (waitForBox) return null;
+    if (where.placeHistory) return { kind: "place", step };
+    return step === -1 && where.backLayers > 0 ? { kind: "close-layer" } : null;
+  }
+  const action = tabKeyAction(event);
+  return action && !waitForBox ? { kind: "tab", action } : null;
+}
+
+/** Pages whose first job is typing: the keyboard lands in their message box (page-focus.ts). */
+export function placeTakesTyping(place: Place): boolean {
+  return place?.kind === "chat" || place?.kind === "mari";
+}
+
 /** The tab a step or jump lands on, from the strip's order. From Home or a Library page, a step starts at an end. */
 export function tabKeyTarget(
   tabs: readonly OverhaulTab[],

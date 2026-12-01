@@ -9,7 +9,7 @@
 // - any other page: its heading, so a screen reader announces the page and Tab goes on from its top.
 // Focus a page put somewhere itself (a setup page's first field) is left alone.
 // ──────────────────────────────────────────────
-import { placeKey, type Place } from "../../lib/navigation-keys";
+import { placeKey, placeTakesTyping, type Place } from "../../lib/navigation-keys";
 import { useChatStore } from "../../stores/chat.store";
 import { useOverhaulStore } from "../../stores/overhaul.store";
 import { useUIStore } from "../../stores/ui.store";
@@ -17,11 +17,6 @@ import { currentTabNow } from "./OverhaulTopBar";
 
 /** The last thing the user did: a key press, or a tap or click. */
 let lastInput: "keyboard" | "pointer" = "pointer";
-
-/** Pages whose first job is typing: the keyboard lands in their message box. */
-export function placeTakesTyping(place: Place): boolean {
-  return place?.kind === "chat" || place?.kind === "mari";
-}
 
 /** The page's own bars (the phone and tablet top bar sits inside <main>) are not the page. */
 const PAGE_CHROME = '[data-mari-part="top-bar"], .ov-tabrow2-slot';
