@@ -1,6 +1,8 @@
 import type { AvatarCrop } from "../types/avatar-crop.js";
 import type { CharacterData } from "../types/character.js";
 import type { PersonaStatsConfig } from "../types/persona.js";
+import type { WardrobeItem } from "../schemas/wardrobe.schema.js";
+import { normalizeWardrobeItems } from "./wardrobe.js";
 import { personaFromCard } from "./authored-card.js";
 import { normalizeAvatarCrop } from "./avatar-crop.js";
 import { readImageAppearanceOverride, readImageNegativeTags } from "./image-appearance.js";
@@ -59,6 +61,7 @@ export type CardFields = {
   imageAppearanceEnabled: boolean;
   imageAppearance: string;
   imageNegativeTags: string;
+  wardrobe: { items: WardrobeItem[] };
   /** The enabled image-appearance override, trimmed; "" when off or empty. Fall back to `appearance` yourself. */
   imageAppearanceOverride: string;
   /** Negative tags that apply: only while the override checkmark is on (trimmed; "" otherwise). */
@@ -103,6 +106,7 @@ export function readCardFields(card: unknown): CardFields {
     imageAppearanceEnabled: ext.imageAppearanceEnabled === true,
     imageAppearance: text(ext.imageAppearance),
     imageNegativeTags: text(ext.imageNegativeTags),
+    wardrobe: { items: normalizeWardrobeItems(ext.wardrobe) },
     imageAppearanceOverride: readImageAppearanceOverride(ext, null) ?? "",
     activeImageNegativeTags: readImageNegativeTags(ext) ?? "",
     characterSheetImageId: text(ext.characterSheetImageId) || null,

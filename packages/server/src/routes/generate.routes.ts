@@ -2854,6 +2854,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         backstory?: string;
         appearance?: string;
         publicFace?: string;
+        outfit?: string;
       } = {};
       let persona: Awaited<ReturnType<typeof resolveChatUserIdentity>> = null;
       // ── Game mode: apply segment edit overlays to message content ──
@@ -2910,6 +2911,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           backstory: cardPromptText(identity.backstory),
           appearance: cardPromptText(identity.appearance),
           publicFace: cardPromptText(identity.publicFace),
+          outfit: identity.outfit,
         };
       }
       const userIdentityId = identity?.id ?? null;
@@ -3120,6 +3122,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     personality: personaFields.personality,
                     backstory: personaFields.backstory,
                     appearance: personaFields.appearance,
+                    outfit: personaFields.outfit,
+                    wardrobeOutfitTags: persona?.wardrobeOutfitTags ?? null,
                     scenario: personaFields.scenario,
                     publicFace: personaFields.publicFace,
                   }
@@ -5330,6 +5334,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           character.systemPrompt = resolveCharacterPromptText(character.systemPrompt);
           character.backstory = resolveCharacterPromptText(character.backstory);
           character.appearance = resolveCharacterPromptText(character.appearance);
+          // Resolved like Appearance, which ends with it, so the writer can still split the outfit off.
+          if (character.outfit) character.outfit = resolveCharacterPromptText(character.outfit);
           character.mesExample = resolveCharacterPromptText(character.mesExample);
           character.firstMes = resolveCharacterPromptText(character.firstMes);
         }
@@ -6754,6 +6760,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   personality: resolvePersonaPromptText(personaFields.personality) || undefined,
                   backstory: resolvePersonaPromptText(personaFields.backstory) || undefined,
                   appearance: resolvePersonaPromptText(personaFields.appearance) || undefined,
+                  outfit: resolvePersonaPromptText(personaFields.outfit) || undefined,
+                  wardrobeOutfitTags: persona?.wardrobeOutfitTags ?? null,
                   scenario: resolvePersonaPromptText(personaFields.scenario) || undefined,
                   publicFace: resolvePersonaPromptText(personaFields.publicFace) || undefined,
                   ...(persona?.personaStats

@@ -102,6 +102,7 @@ The **Image tags** tab of **Appearance**, with its **Negative tags**, and **Publ
 These features work the same as on characters, with the persona as the subject:
 
 - The wand button above each field writes it for you. See [Write a card field with the wand](creating-and-editing-characters.md#write-a-card-field-with-the-wand).
+- The **Wardrobe** under **Appearance** holds outfits and transformations a chat can pick in **Chat Settings → Wardrobe**. See [Dress a character with the wardrobe](creating-and-editing-characters.md#dress-a-character-with-the-wardrobe).
 - **Add Alternative Field** under each field gives selected chats a different version. The **Active in** list shows only chats that use this persona, and assignments pause when a chat selects another persona. You can name each alternative, and switch between them from **Chat Settings → Card Field Alternatives**. See [Use an alternative field in selected chats](creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
 - **Version history** is on the **Metadata** tab. Before your first edit it reads `Previous persona states will appear here after the next edit.` **Reset** deletes every snapshot and sets the version to 1.0. See [Version history](creating-and-editing-characters.md#version-history).
 

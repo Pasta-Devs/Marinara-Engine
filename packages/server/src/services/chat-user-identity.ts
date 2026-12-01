@@ -1,4 +1,6 @@
 import {
+  activeWardrobeOutfitTags,
+  activeWardrobeOutfitText,
   characterDataSchema,
   normalizeAvatarCrop,
   personaStatsFromCard,
@@ -24,6 +26,7 @@ export type ChatUserIdentity = {
   scenario: string;
   backstory: string;
   appearance: string;
+  outfit: string;
   /** Public Face text for macros only; never part of the user's own card. */
   publicFace: string;
   /**
@@ -32,6 +35,8 @@ export type ChatUserIdentity = {
    * Callers must not use this for narrator/roleplay prompt text.
    */
   imageAppearanceOverride: string;
+  /** The worn outfit's segment inside the image tags, labelled for the prompt writer only (#10061). */
+  wardrobeOutfitTags: { name: string; tags: string } | null;
   /** Negative image tags (#10009) under the same checkmark; empty when off or unset. IMAGE path only. */
   imageNegativeTags: string;
   avatarPath: string | null;
@@ -89,8 +94,10 @@ export async function resolveChatUserIdentity(
       scenario: data.scenario,
       backstory: stringValue(extensions.backstory),
       appearance: stringValue(extensions.appearance),
+      outfit: activeWardrobeOutfitText(data),
       publicFace: stringValue(extensions.publicFace),
       imageAppearanceOverride: readImageAppearanceOverride(extensions, null) ?? "",
+      wardrobeOutfitTags: activeWardrobeOutfitTags(data),
       imageNegativeTags: readImageNegativeTags(extensions) ?? "",
       avatarPath: row.avatarPath ?? null,
       avatarCrop: normalizeAvatarCrop(extensions.avatarCrop),
@@ -124,8 +131,10 @@ export async function resolveChatUserIdentity(
     scenario: fields.scenario,
     backstory: fields.backstory,
     appearance: fields.appearance,
+    outfit: activeWardrobeOutfitText(persona.data),
     publicFace: fields.publicFace,
     imageAppearanceOverride: fields.imageAppearanceOverride,
+    wardrobeOutfitTags: activeWardrobeOutfitTags(persona.data),
     imageNegativeTags: fields.activeImageNegativeTags,
     avatarPath: persona.avatarPath ?? null,
     avatarCrop: fields.avatarCrop,

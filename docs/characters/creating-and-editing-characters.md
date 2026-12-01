@@ -215,6 +215,33 @@ Rules:
 
 To remove an alternative, click its trash button, confirm **Delete**, then **Save**. Its chats go back to the original field. The original field is never deleted with an alternative.
 
+## Dress a character with the wardrobe
+
+The **Wardrobe** sits right under **Appearance** on the **Card** tab. It holds looks a chat can put on without copying the whole Appearance:
+
+- An **outfit** adds to Appearance. In chats that wear it, the AI reads Appearance followed by `Outfit (name): …`.
+- A **transformation** replaces Appearance, such as a werewolf form or a power-up. An outfit can still be worn on top.
+
+Nothing changes until a chat picks one, so normal play stays the same.
+
+1. Click **Add outfit** or **Add transformation**.
+2. Optional: click its title, such as **Outfit 1**, and type a name such as `Pyjamas`. Names are up to 60 characters.
+3. Write what it looks like on the **Prose** tab. Switch between **Outfit** and **Transformation** at any time.
+4. Optional: open **Image tags** and add tags and **Negative tags** for image prompts, as on Appearance.
+5. Click **Save**.
+
+To choose what a character wears in a chat, open **Chat Settings** and expand **Wardrobe**. Each character and the persona with wardrobe items gets an **Outfit** menu, and a **Form** menu when the card has a transformation. Pick **None** to take the outfit off, or **Original** to drop the transformation. Each menu clears only its own pick, so the card is back as written once both are cleared. The choice is saved to the chat, not the card, and applies from the next reply.
+
+How image prompts use it:
+
+- When the card uses **Image tags**, an outfit's ticked tags go after them. Without ticked tags, its prose is added instead. Its **Negative tags** are added to the card's.
+- A transformation's ticked tags and negative tags replace the card's. Without them, image prompts use the transformation's prose, never the card's tags.
+- What the scene describes, including the Character Tracker's outfit line, still wins over the wardrobe.
+
+Presets can place the outfit on its own with `{{outfit}}` and `{{personaOutfit}}`. They are empty when nothing is worn. Appearance already includes the outfit, so most presets need neither.
+
+To remove an item, click its trash button, confirm **Delete**, then **Save**. Chats that picked it stop wearing it; their other pick stays.
+
 ## Version history
 
 While **Automatic versioning** is on, each save can add a snapshot to **Version history** on the **Metadata** tab. Until then it reads `Previous card states will appear here after the next edit.` A counter shows how many snapshots are saved. Updating the character from a newer card always saves a snapshot first, even with the switch off. See [Update a character you already have](import-export.md#update-a-character-you-already-have).

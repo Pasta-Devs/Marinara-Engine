@@ -33,6 +33,8 @@ import {
   type WrapFormat,
   type ManagedGenerationParameterDefinition,
   CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY,
+  activeWardrobeOutfitTags,
+  activeWardrobeOutfitText,
   buildChatImageGenerationRecord,
   parseManagedGenerationParameterDefinitions,
   removeCopiedPromptGuidance,
@@ -381,11 +383,14 @@ type PersonaContext = {
     backstory?: string;
     appearance?: string;
     publicFace?: string;
+    outfit?: string;
   };
   /** Image-prompt appearance override (#7053); empty when the user has none. */
   imageAppearanceOverride: string;
   /** Negative image tags (#10009); empty when the user has none. */
   imageNegativeTags: string;
+  /** The worn outfit's segment inside the image tags, labelled for the prompt writer only (#10061). */
+  wardrobeOutfitTags?: { name: string; tags: string } | null;
   personaAvatarPath?: string | null;
   personaStats: any;
   rpgStats: any;
@@ -925,6 +930,7 @@ async function resolvePersonaContext(
     backstory: cardPromptText(persona.backstory),
     appearance: cardPromptText(persona.appearance),
     publicFace: cardPromptText(persona.publicFace),
+    outfit: persona.outfit,
   };
 
   if (persona.personaStats) {
@@ -949,6 +955,7 @@ async function resolvePersonaContext(
     rpgStats,
     imageAppearanceOverride,
     imageNegativeTags,
+    wardrobeOutfitTags: persona.wardrobeOutfitTags,
   };
 }
 
@@ -1149,6 +1156,8 @@ async function buildRetryAgentContext(args: {
       systemPrompt: cardPromptText(charData.system_prompt) || undefined,
       backstory: cardPromptText(extensions.backstory ?? charData.backstory) || undefined,
       appearance: cardPromptText(extensions.appearance ?? charData.appearance) || undefined,
+      outfit: activeWardrobeOutfitText(charData) || undefined,
+      wardrobeOutfitTags: activeWardrobeOutfitTags(charData),
       publicFace: cardPromptText(extensions.publicFace) || undefined,
       mesExample: cardPromptText(charData.mes_example) || undefined,
       firstMes: cardPromptText(charData.first_mes) || undefined,
@@ -1223,6 +1232,8 @@ async function buildRetryAgentContext(args: {
     character.systemPrompt = resolveCharacterPromptText(character.systemPrompt);
     character.backstory = resolveCharacterPromptText(character.backstory);
     character.appearance = resolveCharacterPromptText(character.appearance);
+    // Resolved like Appearance, which ends with it, so the writer can still split the outfit off.
+    character.outfit = resolveCharacterPromptText(character.outfit);
     character.mesExample = resolveCharacterPromptText(character.mesExample);
     character.firstMes = resolveCharacterPromptText(character.firstMes);
     character.postHistoryInstructions = resolveCharacterPromptText(character.postHistoryInstructions);
@@ -1452,6 +1463,7 @@ async function buildRetryAgentContext(args: {
         ...personaContext.personaFields,
         personaStats: personaContext.personaStats,
         rpgStats: personaContext.rpgStats,
+        wardrobeOutfitTags: personaContext.wardrobeOutfitTags ?? null,
       },
       resolvePersonaPromptText,
     ),

@@ -176,6 +176,8 @@ import {
   normalizeSpriteExpressionLabel,
   normalizeRpgStatPools,
   normalizeCardFieldAlternatives,
+  normalizeWardrobeItems,
+  type WardrobeItem,
   type CardFieldAlternative,
   type CharacterData,
   type ConvoBehaviorConfig,
@@ -220,6 +222,7 @@ const PERSONA_CARD_SECTIONS = [
   { id: "persona-card-personality", field: "personality" },
   { id: "persona-card-backstory", field: "backstory" },
   { id: "persona-card-appearance", field: "appearance" },
+  { id: "persona-card-wardrobe", labelKey: "ui.cards.wardrobe.title" },
   { id: "persona-card-scenario", field: "scenario" },
   { id: "persona-card-public-face", field: "publicFace" },
   { id: "persona-card-dialogue", field: "mes_example" },
@@ -266,6 +269,7 @@ interface PersonaFormData {
   versioningEnabled: boolean;
   creatorNotes: string;
   cardFieldAlternatives: CardFieldAlternative[];
+  wardrobe: { items: WardrobeItem[] };
   summary: string;
   mes_example: string;
   description: string;
@@ -396,6 +400,7 @@ function personaFormFromPersona(persona: Persona): PersonaFormData {
     versioningEnabled: persona.versioningEnabled !== false,
     creatorNotes: persona.creatorNotes ?? "",
     cardFieldAlternatives: normalizeCardFieldAlternatives(persona.cardFieldAlternatives),
+    wardrobe: { items: normalizeWardrobeItems(persona.wardrobe) },
     summary: persona.summary ?? "",
     mes_example: persona.mes_example ?? "",
     description: persona.description,
@@ -3897,6 +3902,7 @@ const PERSONA_VERSION_COMPARE_FIELDS: Array<{ key: keyof PersonaCardSnapshot; la
   { key: "imageAppearance", label: "Image Appearance Override" },
   { key: "imageAppearanceEnabled", label: "Use Image Appearance Override" },
   { key: "imageNegativeTags", label: "Negative Image Tags", labelKey: "ui.cards.appearanceImageTags.negativeTags" },
+  { key: "wardrobe", label: "Wardrobe", labelKey: "ui.cards.wardrobe.title" },
   { key: "characterSheetImageId", label: "Character Sheet" },
   { key: "useCharacterSheetAsReference", label: "Use Character Sheet as Reference" },
   { key: "avatarCrop", label: "Avatar Crop" },
@@ -3919,6 +3925,7 @@ function buildCurrentPersonaSnapshot(formData: PersonaFormData): PersonaCardSnap
     versioningEnabled: String(formData.versioningEnabled),
     creatorNotes: formData.creatorNotes,
     cardFieldAlternatives: JSON.stringify(formData.cardFieldAlternatives),
+    wardrobe: JSON.stringify(formData.wardrobe),
     summary: formData.summary,
     mes_example: formData.mes_example,
     description: formData.description,
@@ -4466,9 +4473,16 @@ function PersonaCardTab({
           mariField: "imageAppearance",
         }}
         alternatives={formData.cardFieldAlternatives}
+        wardrobe={formData.wardrobe.items}
+        onWardrobeChange={(items) => updateField("wardrobe", { items })}
         onAlternativesChange={(next) => updateField("cardFieldAlternatives", next)}
         renderJumps={(labels) => (
-          <EditorSectionJumps items={PERSONA_CARD_SECTIONS.map(({ id, field }) => ({ id, label: labels[field] }))} />
+          <EditorSectionJumps
+            items={PERSONA_CARD_SECTIONS.map((section) => ({
+              id: section.id,
+              label: "field" in section ? labels[section.field] : localizeUi(section.labelKey),
+            }))}
+          />
         )}
       />
     </div>

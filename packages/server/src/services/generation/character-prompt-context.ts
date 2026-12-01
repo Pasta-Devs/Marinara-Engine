@@ -1,4 +1,6 @@
 import {
+  activeWardrobeOutfitTags,
+  activeWardrobeOutfitText,
   formatRpgStatsForPrompt,
   nameToXmlTag,
   normalizeNameAliases,
@@ -27,6 +29,7 @@ export type CharacterPromptInfo = {
   systemPrompt: string;
   backstory: string;
   appearance: string;
+  outfit?: string;
   /** For the {{publicFace}} macro only; never part of the character's own card. */
   publicFace: string;
   /**
@@ -36,6 +39,8 @@ export type CharacterPromptInfo = {
    * macros and the card-evolution-auditor keep reading the normal appearance.
    */
   imageAppearanceOverride?: string;
+  /** The worn outfit's tag segment inside the override, so the prompt writer can label it (#10061). */
+  wardrobeOutfitTags?: { name: string; tags: string } | null;
   /** Negative image tags (#10009), under the same checkmark as the override. Image path only. */
   imageNegativeTags?: string;
   mesExample: string;
@@ -167,8 +172,10 @@ export async function loadCharacterPromptInfo({
       systemPrompt: cardPromptText(charData.system_prompt),
       backstory: cardPromptText(charData.extensions?.backstory),
       appearance: cardPromptText(charData.extensions?.appearance),
+      outfit: activeWardrobeOutfitText(charData),
       publicFace: cardPromptText(charData.extensions?.publicFace),
       imageAppearanceOverride: readImageAppearanceOverride(charData.extensions, null) ?? undefined,
+      wardrobeOutfitTags: activeWardrobeOutfitTags(charData),
       imageNegativeTags: readImageNegativeTags(charData.extensions) ?? undefined,
       mesExample: cardPromptText(charData.mes_example),
       firstMes: cardPromptText(charData.first_mes),
@@ -196,6 +203,7 @@ export function buildCharacterMacroProfilesById(charInfo: CharacterPromptInfo[])
         personality: character.personality,
         backstory: character.backstory,
         appearance: character.appearance,
+        outfit: character.outfit,
         publicFace: character.publicFace,
         scenario: character.scenario,
         example: character.mesExample,
@@ -321,6 +329,7 @@ export function injectIdentityFallbackMessages(args: {
         scenario: character.scenario,
         backstory: character.backstory,
         appearance: character.appearance,
+        outfit: character.outfit,
         publicFace: character.publicFace,
         example: character.mesExample,
         systemPrompt: character.systemPrompt,

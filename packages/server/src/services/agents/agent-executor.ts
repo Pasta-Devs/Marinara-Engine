@@ -7,8 +7,7 @@ import {
   buildCharacterAppearanceReferenceBlock,
   buildCharacterNegativeTagsReferenceBlock,
   personaEntityId,
-  readIllustratorImageAppearanceOverride,
-  readIllustratorImageNegativeTags,
+  buildWriterAppearanceSource,
 } from "../image/character-prompts.js";
 import { basename, extname, join, relative, resolve } from "node:path";
 import {
@@ -334,6 +333,7 @@ export function buildAgentPromptMacroContext(
       personality: value(character.personality),
       backstory: value(character.backstory),
       appearance: value(character.appearance),
+      outfit: value(character.outfit),
       publicFace: value(character.publicFace),
       scenario: value(character.scenario),
       example: value(character.mesExample),
@@ -346,6 +346,7 @@ export function buildAgentPromptMacroContext(
           personality: value(firstCharacter.personality),
           backstory: value(firstCharacter.backstory),
           appearance: value(firstCharacter.appearance),
+          outfit: value(firstCharacter.outfit),
           publicFace: value(firstCharacter.publicFace),
           scenario: value(firstCharacter.scenario),
           example: value(firstCharacter.mesExample),
@@ -359,6 +360,7 @@ export function buildAgentPromptMacroContext(
           personality: value(context.persona.personality),
           backstory: value(context.persona.backstory),
           appearance: value(context.persona.appearance),
+          outfit: value(context.persona.outfit),
           scenario: value(context.persona.scenario),
           publicFace: value(context.persona.publicFace),
         }
@@ -3318,25 +3320,28 @@ function buildAgentExtras(
     // `context.characters[].appearance` is shared with buildLoreBlock and the
     // `{{appearance}}` macros, which must keep the normal appearance.
     const appearanceSources = [
-      ...context.characters.map((char) => ({
-        name: char.name,
-        appearance: readIllustratorImageAppearanceOverride(context.memory, char.id) ?? char.appearance ?? "",
-        negativeTags: readIllustratorImageNegativeTags(context.memory, char.id),
-      })),
+      ...context.characters.map((char) =>
+        // #7053 override else card appearance; #10061 the worn outfit on its own line.
+        buildWriterAppearanceSource({
+          name: char.name,
+          memory: context.memory,
+          entityId: char.id,
+          appearance: char.appearance,
+          outfitTags: char.wardrobeOutfitTags,
+          outfitLine: char.outfit,
+        }),
+      ),
       ...(context.persona
         ? [
-            {
+            // Personas are keyed by their own id, like characters (#7053); it lives on memory.
+            buildWriterAppearanceSource({
               name: context.persona.name,
-              // Personas are keyed by their own id, exactly like characters
-              // (#7053) — omitting this made the persona half asymmetric.
-              // The id lives on memory because AgentContext["persona"] has
-              // no id field.
-              appearance:
-                readIllustratorImageAppearanceOverride(context.memory, personaEntityId(context.memory)) ??
-                context.persona.appearance ??
-                "",
-              negativeTags: readIllustratorImageNegativeTags(context.memory, personaEntityId(context.memory)),
-            },
+              memory: context.memory,
+              entityId: personaEntityId(context.memory),
+              appearance: context.persona.appearance,
+              outfitTags: context.persona.wardrobeOutfitTags,
+              outfitLine: context.persona.outfit,
+            }),
           ]
         : []),
     ];

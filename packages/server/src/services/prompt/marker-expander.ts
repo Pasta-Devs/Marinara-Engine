@@ -5,6 +5,7 @@
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import {
+  activeWardrobeOutfitText,
   formatRpgStatsForPrompt,
   isExternallyImportedAgent,
   publicAgentOutput,
@@ -329,6 +330,7 @@ function macroContextForCharacterProfile(base: MacroContext, profile: CharacterM
       personality: profile.personality,
       backstory: profile.backstory,
       appearance: profile.appearance,
+      outfit: profile.outfit,
       publicFace: profile.publicFace,
       scenario: profile.scenario,
       example: profile.example,
@@ -338,13 +340,15 @@ function macroContextForCharacterProfile(base: MacroContext, profile: CharacterM
   };
 }
 
-function characterMacroProfileFromData(data: CharacterData): CharacterMacroProfile {
+/** Exported for the wardrobe regression; `data` is the card as read for the chat (already dressed). */
+export function characterMacroProfileFromData(data: CharacterData): CharacterMacroProfile {
   return {
     name: data.name ?? "Character",
     description: data.description ?? "",
     personality: data.personality ?? "",
     backstory: data.extensions?.backstory ?? "",
     appearance: data.extensions?.appearance ?? "",
+    outfit: activeWardrobeOutfitText(data),
     publicFace: data.extensions?.publicFace ?? "",
     scenario: data.scenario ?? "",
     example: data.mes_example ?? "",

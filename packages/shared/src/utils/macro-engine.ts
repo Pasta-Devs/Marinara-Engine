@@ -22,6 +22,7 @@ export interface MacroContext {
     personality?: string;
     backstory?: string;
     appearance?: string;
+    outfit?: string;
     publicFace?: string;
     scenario?: string;
     example?: string;
@@ -91,6 +92,7 @@ export interface MacroContext {
     personality?: string;
     backstory?: string;
     appearance?: string;
+    outfit?: string;
     publicFace?: string;
     scenario?: string;
     example?: string;
@@ -105,6 +107,7 @@ export interface MacroContext {
     personality?: string;
     backstory?: string;
     appearance?: string;
+    outfit?: string;
     publicFace?: string;
     scenario?: string;
   };
@@ -221,6 +224,7 @@ export function parseReferenceSelector(selector: string | undefined): ReferenceS
 
 const CHARACTER_MACRO_NAMES = new Set([
   "appearance",
+  "outfit",
   "backstory",
   "char",
   "char_about",
@@ -276,6 +280,7 @@ const DEFERRED_CHARACTER_MACRO_TOKENS = {
   personality: `${DEFERRED_CHARACTER_MACRO_TOKEN_PREFIX}PERSONALITY\x1f`,
   backstory: `${DEFERRED_CHARACTER_MACRO_TOKEN_PREFIX}BACKSTORY\x1f`,
   appearance: `${DEFERRED_CHARACTER_MACRO_TOKEN_PREFIX}APPEARANCE\x1f`,
+  outfit: `${DEFERRED_CHARACTER_MACRO_TOKEN_PREFIX}OUTFIT\x1f`,
   publicFace: `${DEFERRED_CHARACTER_MACRO_TOKEN_PREFIX}PUBLIC_FACE\x1f`,
   scenario: `${DEFERRED_CHARACTER_MACRO_TOKEN_PREFIX}SCENARIO\x1f`,
   example: `${DEFERRED_CHARACTER_MACRO_TOKEN_PREFIX}EXAMPLE\x1f`,
@@ -517,6 +522,11 @@ export const SUPPORTED_MACROS: readonly SupportedMacroDefinition[] = [
   { category: "Identity", syntax: "{{personaAppearance}}", description: "Active persona appearance" },
   {
     category: "Identity",
+    syntax: "{{personaOutfit}}",
+    description: "Active persona's outfit from the chat's wardrobe",
+  },
+  {
+    category: "Identity",
     syntax: "{{personaPublicFace}}",
     description: "Active persona Public Face: what others may know about them. Not part of {{persona}}",
   },
@@ -591,6 +601,11 @@ export const SUPPORTED_MACROS: readonly SupportedMacroDefinition[] = [
   { category: "Character", syntax: "{{personality}}", description: "Current character personality" },
   { category: "Character", syntax: "{{backstory}}", description: "Current character backstory" },
   { category: "Character", syntax: "{{appearance}}", description: "Current character appearance" },
+  {
+    category: "Character",
+    syntax: "{{outfit}}",
+    description: "Current character's outfit from the chat's wardrobe",
+  },
   {
     category: "Character",
     syntax: "{{publicFace}}",
@@ -870,6 +885,7 @@ function macroContextForCharacterProfile(profile: CharacterMacroProfile, base?: 
       personality: profile.personality ?? "",
       backstory: profile.backstory ?? "",
       appearance: profile.appearance ?? "",
+      outfit: profile.outfit ?? "",
       publicFace: profile.publicFace ?? "",
       scenario: profile.scenario ?? "",
       example: profile.example ?? "",
@@ -900,6 +916,7 @@ export function resolveCharacterScopedMacros(
     )
     .replace(/\{\{\s*backstory\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "backstory", depth, baseContext))
     .replace(/\{\{\s*appearance\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "appearance", depth, baseContext))
+    .replace(/\{\{\s*outfit\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "outfit", depth, baseContext))
     .replace(/\{\{\s*publicFace\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "publicFace", depth, baseContext))
     .replace(/\{\{\s*scenario\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "scenario", depth, baseContext))
     .replace(/\{\{\s*example\s*\}\}/gi, () => resolveCharacterFieldValue(profile, "example", depth, baseContext))
@@ -927,6 +944,7 @@ export function resolveDeferredCharacterMacros(
     "personality",
     "backstory",
     "appearance",
+    "outfit",
     "publicFace",
     "scenario",
     "example",
@@ -1576,6 +1594,8 @@ function resolveConditionalOperand(raw: string, ctx: MacroContext, options: Reso
       return ctx.personaFields?.backstory ?? "";
     case "personaappearance":
       return ctx.personaFields?.appearance ?? "";
+    case "personaoutfit":
+      return ctx.personaFields?.outfit ?? "";
     case "personapublicface":
       return ctx.personaFields?.publicFace ?? "";
     case "personascenario":
@@ -1604,6 +1624,8 @@ function resolveConditionalOperand(raw: string, ctx: MacroContext, options: Reso
       return ctx.characterFields?.backstory ?? "";
     case "appearance":
       return ctx.characterFields?.appearance ?? "";
+    case "outfit":
+      return ctx.characterFields?.outfit ?? "";
     case "publicface":
       return ctx.characterFields?.publicFace ?? "";
     case "scenario":
@@ -2399,6 +2421,7 @@ const PLAN_FIXED_OPERAND_NAMES = new Set([
   "personapersonality",
   "personabackstory",
   "personaappearance",
+  "personaoutfit",
   "personapublicface",
   "personascenario",
   "characters",
@@ -2411,6 +2434,7 @@ const PLAN_FIXED_OPERAND_NAMES = new Set([
   "personality",
   "backstory",
   "appearance",
+  "outfit",
   "publicface",
   "scenario",
   "example",
@@ -2425,6 +2449,7 @@ const PLAN_PER_CHARACTER_OPERAND_NAMES = new Set([
   "personality",
   "backstory",
   "appearance",
+  "outfit",
   "publicface",
   "scenario",
   "example",
@@ -3549,6 +3574,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
   result = result.replace(/\{\{personaAppearance\}\}/gi, () =>
     resolveNestedFieldMacros(ctx.personaFields?.appearance ?? ""),
   );
+  result = result.replace(/\{\{personaOutfit\}\}/gi, () => resolveNestedFieldMacros(ctx.personaFields?.outfit ?? ""));
   result = result.replace(/\{\{personaPublicFace\}\}/gi, () =>
     resolveNestedFieldMacros(ctx.personaFields?.publicFace ?? ""),
   );
@@ -3563,6 +3589,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
   result = result.replace(/\{\{personality\}\}/gi, () => characterReplacement("personality"));
   result = result.replace(/\{\{backstory\}\}/gi, () => characterReplacement("backstory"));
   result = result.replace(/\{\{appearance\}\}/gi, () => characterReplacement("appearance"));
+  result = result.replace(/\{\{outfit\}\}/gi, () => characterReplacement("outfit"));
   result = result.replace(/\{\{publicFace\}\}/gi, () => characterReplacement("publicFace"));
   result = result.replace(/\{\{scenario\}\}/gi, () => characterReplacement("scenario"));
   result = result.replace(/\{\{example\}\}/gi, () => characterReplacement("example"));

@@ -172,6 +172,19 @@ assert.equal(
   "User",
   'Retry agent context must retain valid identities whose display name is "User"',
 );
+// The chat's persona outfit reaches retried agents for {{personaOutfit}} (#10062); none worn stays absent.
+assert.equal(
+  buildRetryAgentPersona(
+    { identityId: "persona-1", name: "Ada", description: "", outfit: "Outfit (Coat): A long grey coat." },
+    (value) => value,
+  )?.outfit,
+  "Outfit (Coat): A long grey coat.",
+);
+assert.equal(
+  buildRetryAgentPersona({ identityId: "persona-1", name: "Ada", description: "", outfit: "" }, (value) => value)
+    ?.outfit,
+  undefined,
+);
 const retryToolScopes = resolveIdentityCharacterScopes(["assistant-character"], {
   id: "identity-character",
   source: "character",

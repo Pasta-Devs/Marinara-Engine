@@ -20,6 +20,7 @@ export type PersonaStorageRow = {
   creatorNotes: string;
   phoneticName: string;
   cardFieldAlternatives: string;
+  wardrobe: string;
   summary: string;
   mes_example: string;
   description: string;
@@ -86,6 +87,7 @@ const PERSONA_COLUMN_DEFAULTS = {
   aboutMe: "",
   convoBehavior: "",
   cardFieldAlternatives: "[]",
+  wardrobe: '{"items":[]}',
 } satisfies Omit<
   PersonaStorageRow,
   "id" | "comment" | "avatarPath" | "isActive" | "embedding" | "createdAt" | "updatedAt"
@@ -200,6 +202,7 @@ export function personaRowFromStored(stored: StoredPersonaRow): PersonaStorageRo
     creatorNotes: encoded.creatorNotes ?? PERSONA_COLUMN_DEFAULTS.creatorNotes,
     phoneticName: encoded.phoneticName ?? PERSONA_COLUMN_DEFAULTS.phoneticName,
     cardFieldAlternatives: encoded.cardFieldAlternatives ?? PERSONA_COLUMN_DEFAULTS.cardFieldAlternatives,
+    wardrobe: encoded.wardrobe ?? PERSONA_COLUMN_DEFAULTS.wardrobe,
     summary: encoded.summary ?? PERSONA_COLUMN_DEFAULTS.summary,
     mes_example: encoded.mes_example ?? PERSONA_COLUMN_DEFAULTS.mes_example,
     description: encoded.description ?? PERSONA_COLUMN_DEFAULTS.description,
