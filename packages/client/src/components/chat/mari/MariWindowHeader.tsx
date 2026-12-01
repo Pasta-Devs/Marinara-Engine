@@ -222,6 +222,7 @@ export function MariWindowHeader({
                 <ProfessorMariContextControl
                   key={id}
                   iconOnly
+                  iconLabel={label}
                   triggerClassName="mari-window-header__tool"
                   open={contextOpen}
                   onOpenChange={setContextOpen}
@@ -247,6 +248,10 @@ export function MariWindowHeader({
                   aria-expanded={pressed}
                 >
                   <Icon size="0.875rem" aria-hidden="true" />
+                  {/* Named in a header wide enough for it, as on the phone (QC panel 3 #5, p6-19). */}
+                  <span className="mari-window-header__label" aria-hidden="true">
+                    {label}
+                  </span>
                   {count > 0 ? (
                     <b className="mari-window-header__count" aria-hidden="true">
                       {count}

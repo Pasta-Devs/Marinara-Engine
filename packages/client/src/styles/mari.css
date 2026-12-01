@@ -2599,6 +2599,33 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   border-radius: 999px;
 }
 
+/* Their names show beside the icons once the header is wide enough for all six, as the phone's header names them
+   (QC panel 3 #5, p6-19). A narrower header keeps the round icons, named by their tooltips. */
+.mari-window-header__label {
+  display: none;
+}
+
+@container mari-header (min-width: 46rem) {
+  .mari-window-header__tool:not(#mari-hdr) {
+    width: auto;
+    gap: 0.3125rem;
+    padding-left: 0.5rem;
+    padding-right: 0.625rem;
+  }
+
+  [dir="rtl"] .mari-window-header__tool:not(#mari-hdr) {
+    padding-left: 0.625rem;
+    padding-right: 0.5rem;
+  }
+
+  .mari-window-header__label {
+    display: inline;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
 .mari-window-header__tool:not(#mari-hdr)[aria-expanded="true"] {
   border-color: var(--marinara-chat-chrome-button-border-active);
   background: var(--marinara-chat-chrome-button-bg-active);
