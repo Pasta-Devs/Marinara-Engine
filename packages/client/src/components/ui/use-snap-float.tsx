@@ -23,7 +23,13 @@ import {
   type FloatView,
   type SnapZone,
 } from "../../lib/snap-dock-layout";
-import { selectOneSidebarOpen, selectSharedSidebarWidth, useUIStore, type UIState } from "../../stores/ui.store";
+import {
+  isFloatPanel,
+  selectOneSidebarOpen,
+  selectSharedSidebarWidth,
+  useUIStore,
+  type UIState,
+} from "../../stores/ui.store";
 import { floatDockSpace, writeFloatZonePreview } from "./FloatZonePreview";
 import { WindowResizeGrip, isWindowResizeCorner } from "./WindowResizeGrip";
 
@@ -173,6 +179,15 @@ const readSidebar = (state: UIState): { side: DockSide; width: number } => ({
   width: selectOneSidebarOpen(state) ? selectSharedSidebarWidth(state) : 0,
 });
 
+/**
+ * The docks a window's own side dock sits beside. A floating panel takes its side from another panel (one panel per
+ * zone, #10024), so only the docks that are not panels count (Prof. Mari's, outermost); she sits beside them all.
+ */
+const dockNeighbours = (docks: FloatDocks, dockId: string): FloatDocks =>
+  isFloatPanel(dockId)
+    ? Object.fromEntries(Object.entries(docks).filter(([id]) => id === dockId || !isFloatPanel(id)))
+    : docks;
+
 const dockContext = (
   docks: FloatDocks,
   dockId: string,
@@ -180,9 +195,10 @@ const dockContext = (
   sidebar: { side: DockSide; width: number },
 ): DockContext => {
   const room = otherDocksRoom(docks, dockId);
+  const neighbours = dockNeighbours(docks, dockId);
   return {
-    outside: zone === "left" || zone === "right" ? outsideDockWidth(docks, dockId, zone) : 0,
-    taken: earlierDocksWidth(docks, dockId),
+    outside: zone === "left" || zone === "right" ? outsideDockWidth(neighbours, dockId, zone) : 0,
+    taken: earlierDocksWidth(neighbours, dockId),
     room,
     maxRoom: withSidebarRoom(room, sidebar),
   };
@@ -229,9 +245,9 @@ export function useSnapFloat({
   const { zone } = place;
   // The other windows' docks (DockContext). Subscribed as numbers, so it follows them and nothing else.
   const outside = useUIStore((s) =>
-    zone === "left" || zone === "right" ? outsideDockWidth(s.floatDocks, dockId, zone) : 0,
+    zone === "left" || zone === "right" ? outsideDockWidth(dockNeighbours(s.floatDocks, dockId), dockId, zone) : 0,
   );
-  const taken = useUIStore((s) => earlierDocksWidth(s.floatDocks, dockId));
+  const taken = useUIStore((s) => earlierDocksWidth(dockNeighbours(s.floatDocks, dockId), dockId));
   const roomLeft = useUIStore((s) => otherDocksRoom(s.floatDocks, dockId).left);
   const roomRight = useUIStore((s) => otherDocksRoom(s.floatDocks, dockId).right);
   // The open sidebar, which the full-screen zone stops at (#10021). Numbers, like the docks.
@@ -275,6 +291,18 @@ export function useSnapFloat({
   const gestureRef = useRef(false);
   // What the running gesture last drew, and whether it lifts the window (held while moved).
   const liveRef = useRef<{ rect: FloatRect | null; moving: boolean }>({ rect: null, moving: false });
+  // A zone change that is not this window's own gesture (another panel took its zone, #10024) glides it to its new
+  // place instead of jumping. Runs before the rect is written, in the same commit.
+  const zoneRef = useRef(zone);
+  useLayoutEffect(() => {
+    const before = zoneRef.current;
+    zoneRef.current = zone;
+    const host = hostRef.current;
+    if (!active || before === zone || gestureRef.current || !host) return;
+    host.dataset.floatSettling = "true";
+    const timer = window.setTimeout(() => delete host.dataset.floatSettling, SETTLE_MS + 50);
+    return () => window.clearTimeout(timer);
+  }, [active, zone, hostRef]);
   useLayoutEffect(() => {
     if (!active) return clearRect(hostRef.current);
     // A tear-off opens the window mid-drag (#10021): until the release it is drawn where the drag has it, not at its

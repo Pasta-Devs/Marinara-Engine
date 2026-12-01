@@ -25,6 +25,7 @@ import {
   isPanelFloatAvailable,
   MOBILE_SHELL_MEDIA_QUERY,
   PANEL_FLOAT_MEDIA,
+  selectFloatZIndex,
   selectPanelFloat,
   selectPanelFloatOpen,
   useUIStore,
@@ -110,6 +111,14 @@ export function PanelFloatHost<L extends string>({
   const inSidebar = useUIStore((s) => s.rightPanelOpen && s.rightPanel === id);
   const floats = desktop && presentation === "float";
   const active = floats && open;
+  // #10024: pressed or opened, it comes to the front of the other floating panels.
+  const zIndex = useUIStore((s) => selectFloatZIndex(s, id, FLOATING_WINDOW_Z_BASE));
+
+  // One panel per snap zone (#10024): showing in one, by a drop or by opening where it was left, it takes the zone
+  // and a panel already there glides out to its free place.
+  useEffect(() => {
+    if (active && zone) useUIStore.getState().vacatePanelFloatZone(id, zone);
+  }, [active, id, zone]);
   const hostRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
 
@@ -253,7 +262,7 @@ export function PanelFloatHost<L extends string>({
       data-snap-float={zone ?? "free"}
       data-snap-float-dragging={float.dragging ? "true" : undefined}
       className="mari-snap-float"
-      style={{ zIndex: FLOATING_WINDOW_Z_BASE }}
+      style={{ zIndex }}
     >
       <FloatZonePreview ref={float.previewRef} className="mari-snap-float__zone-preview" />
       <section
