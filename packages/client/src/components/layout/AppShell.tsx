@@ -47,6 +47,7 @@ import { isIosWebKitBrowser } from "../../lib/generation-stream-policy";
 import { isTypingTarget } from "../../lib/keyboard-shortcuts";
 import { cn } from "../../lib/utils";
 import { floatDockInsets, floatDockOrder, type FloatDocks } from "../../lib/snap-dock-layout";
+import { MARI_DOCK_ID } from "../../lib/mari-float-layout";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { openGlobalSearch } from "../../lib/chat-insights";
 import { requestChatSummaryOpen } from "../../lib/chat-floating-ui-events";
@@ -138,7 +139,8 @@ function useDockSpaces(floatDocks: FloatDocks): { id: string; width: number; ord
   // at width 0 and have nothing to slide from.
   if (seen !== floatDocks) {
     const next: Record<string, FloatDocks[string]> = { ...closing };
-    for (const [id, dock] of Object.entries(seen)) if (!(id in floatDocks)) next[id] = dock;
+    // Not Prof. Mari's: her window leaves at once, so her room does too (no empty strip beside nothing).
+    for (const [id, dock] of Object.entries(seen)) if (!(id in floatDocks) && id !== MARI_DOCK_ID) next[id] = dock;
     for (const id of Object.keys(floatDocks)) delete next[id];
     setSeen(floatDocks);
     setClosing(next);
@@ -1890,6 +1892,7 @@ export function AppShell({
           aria-hidden="true"
           data-component="FloatDockSpace"
           data-dock-id={id}
+          data-dock-instant={id === MARI_DOCK_ID ? "true" : undefined}
           className="mari-dock-space shrink-0"
           style={{ "--mari-dock-space-width": `${width}px`, order } as CSSProperties}
         />

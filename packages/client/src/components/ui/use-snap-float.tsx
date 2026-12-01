@@ -15,7 +15,6 @@ import {
   middleResizeCap,
   middleSpare,
   otherDocksRoom,
-  outsideDockCount,
   outsideDockWidth,
   resizeFloatDock,
   resizeFloatRect,
@@ -490,10 +489,6 @@ export function useSnapFloat({
     zone === "left" || zone === "right" ? outsideDockWidth(dockNeighbours(s.floatDocks, dockId), dockId, zone) : 0,
   );
   const taken = useUIStore((s) => earlierDocksWidth(dockNeighbours(s.floatDocks, dockId), dockId));
-  // How many docks sit between it and its screen edge: one opening or closing there moves it over (#10080).
-  const outsideCount = useUIStore((s) =>
-    zone === "left" || zone === "right" ? outsideDockCount(dockNeighbours(s.floatDocks, dockId), dockId, zone) : 0,
-  );
   const roomLeft = useUIStore((s) => otherDocksRoom(s.floatDocks, dockId).left);
   const roomRight = useUIStore((s) => otherDocksRoom(s.floatDocks, dockId).right);
   // The open sidebar, which the full-screen zone stops at (#10021). Numbers, like the docks.
@@ -548,23 +543,22 @@ export function useSnapFloat({
   // A tear-off's entrance, started when its window renders (popIn).
   const pendingPopRef = useRef<PendingPop | null>(null);
   // A zone change that is not this window's own gesture (another panel took its zone, #10024) glides it to its new
-  // place instead of jumping. So does a dock opening or closing outside it, while that dock's room slides (#10080);
-  // one resized outside it is followed at once, as its room is. Runs before the rect is written, in the same commit.
+  // place instead of jumping. Runs before the rect is written, in the same commit.
   const zoneRef = useRef(zone);
-  const outsideCountRef = useRef(outsideCount);
   useLayoutEffect(() => {
     const before = zoneRef.current;
-    const beforeCount = outsideCountRef.current;
     zoneRef.current = zone;
-    outsideCountRef.current = outsideCount;
     const host = hostRef.current;
-    if (!active || (before === zone && beforeCount === outsideCount) || gestureRef.current || !host) return;
-    // Moved over by a dock outside it, it keeps pace with that dock's room ("dock" in globals.css).
-    const byDock = before === zone;
-    host.dataset.floatSettling = byDock ? "dock" : "true";
-    const timer = window.setTimeout(() => delete host.dataset.floatSettling, (byDock ? DOCK_SLIDE_MS : SETTLE_MS) + 50);
-    return () => window.clearTimeout(timer);
-  }, [active, zone, outsideCount, hostRef]);
+    if (!active || before === zone || gestureRef.current || !host) return;
+    host.dataset.floatSettling = "true";
+    const timer = window.setTimeout(() => delete host.dataset.floatSettling, SETTLE_MS + 50);
+    // Cut short (closed, or moved again), it stops gliding too: a window kept drawn would otherwise glide every
+    // later resize behind the pointer (#10081 review).
+    return () => {
+      window.clearTimeout(timer);
+      delete host.dataset.floatSettling;
+    };
+  }, [active, zone, hostRef]);
   const exiting = presence?.exiting ?? false;
   useLayoutEffect(() => {
     // Leaving, it keeps its place until it is gone (presence).
