@@ -41,6 +41,21 @@
   --ov-mode-roleplay: #b02f4a;
   --ov-mode-game: #845a0b;
 }
+/* SillyTavern and Stage: the mode badges (the tab strip's RP, the header's mode) keep their hue at about half the
+   colour, so a coral RP is no longer the only warm thing on a blue SillyTavern screen (QC panel 3, p9-11). Same
+   lightness, so they read as well as before. */
+@supports (color: oklch(from red l c h)) {
+  :root:where([data-visual-theme="sillytavern"], [data-visual-theme="stage"]) {
+    --ov-mode-conversation: oklch(from #4fb8c9 l calc(c * 0.55) h);
+    --ov-mode-roleplay: oklch(from #e0566f l calc(c * 0.55) h);
+    --ov-mode-game: oklch(from #d9a441 l calc(c * 0.55) h);
+  }
+  :root[data-theme="light"]:where([data-visual-theme="sillytavern"], [data-visual-theme="stage"]) {
+    --ov-mode-conversation: oklch(from #136f7e l calc(c * 0.6) h);
+    --ov-mode-roleplay: oklch(from #b02f4a l calc(c * 0.6) h);
+    --ov-mode-game: oklch(from #845a0b l calc(c * 0.6) h);
+  }
+}
 /* QC Nov 21 A11Y12: the faint text colour let the page show through it, which took small grey text under 4.5:1
    on light looks (3.97 on Light, about 3.5-3.8 on SillyTavern and Stage light) and on SillyTavern dark (4.38).
    There it is the solid muted colour; size and weight keep the hierarchy. Dark looks that pass keep the softer one. */
@@ -1760,6 +1775,12 @@
       min-width: 0;
       max-width: 22cqi;
     }
+    /* Low-value columns (a lorebook's Active in and Updated, a preset's Author and Updated) go first, so the rest
+       fit without a sideways scroll: a tablet held sideways scrolled Lorebooks and cut off the row's ⋯
+       (QC panel 3, p9-04). */
+    .ov-table:not(.ov-conn__table) :is(th, td).ov-table__opt {
+      display: none;
+    }
   }
 }
 .ov-gallery__tools {
@@ -1968,6 +1989,30 @@
 .ovm .ov-kit-bulk,
 .ov-kit-bulk:has(.ov-btn:nth-of-type(6)) {
   border-radius: 1rem;
+}
+/* Tablets (the touch layout wider than a phone): the same two rows as a phone, with captions beside the icons. A
+   free wrap left Done (×) alone on a second line (QC panel 3, p6-21). */
+@media (min-width: 640.02px) {
+  :root[data-overhaul="mobile"] .ov-kit-bulk__count {
+    order: 1;
+  }
+  :root[data-overhaul="mobile"] .ov-kit-bulk__count + .ov-btn {
+    order: 2;
+  }
+  :root[data-overhaul="mobile"] .ov-kit-bulk > .ov-btn--icon {
+    order: 3;
+    margin-left: auto;
+  }
+  :root[data-overhaul="mobile"] .ov-kit-bulk__spacer {
+    order: 4;
+    flex-basis: 100%;
+    height: 0;
+    margin-top: -0.25rem;
+    margin-bottom: -0.25rem;
+  }
+  :root[data-overhaul="mobile"] .ov-kit-bulk__spacer ~ .ov-btn:not(.ov-btn--icon) {
+    order: 5;
+  }
 }
 @media (max-width: 640px) {
   /* Phones: each action keeps a short caption under its icon (QC p6-15: icon-only, nameless buttons). */
@@ -2267,8 +2312,10 @@
 [data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col {
   gap: 0;
 }
+/* Rows start on the section title's left edge: their 2px side inset gave each Settings card a second left edge for
+   its labels (QC panel 3, p9-06). */
 [data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > :not(.mari-chrome-control) {
-  padding: 0.4375rem 0.125rem;
+  padding: 0.4375rem 0;
   border-bottom: 1px solid color-mix(in srgb, var(--ov-line) 55%, transparent);
   border-radius: 0;
 }
@@ -2308,6 +2355,13 @@
 }
 [data-ov-settings-sections] section[id^="settings-section-"] .text-xs:not(.mari-chrome-control) {
   font-size: 0.8125rem;
+}
+/* Muted helper lines keep the helper size, whether written as text-xs or as a smaller step: "Y2K / retro
+   aesthetic…" and the Timeouts & retries intro read at 14px beside 11px help everywhere else (QC panel 3, p9-06). */
+[data-ov-settings-sections]
+  section[id^="settings-section-"]
+  .text-xs:is([class*="muted-foreground"], [class*="panel-muted"]):not(.mari-chrome-control) {
+  font-size: 0.6875rem;
 }
 /* Action buttons in a Settings section sit on one line with a little room between them. */
 [data-ov-settings-sections]
@@ -7086,6 +7140,16 @@ input.ov-edhead__title:focus {
   padding: 0 0.5rem !important;
   font-size: 0.6875rem !important;
 }
+/* One secondary button look in the drawer, as in Settings: full text colour, the accent kept for a section's one
+   primary action (Agent Organizer with no agents yet). "Access memories for this chat" read as a pink link beside
+   white "Add character" (QC panel 3, p9-07). */
+.ov-cs.ov-cs
+  .mari-drawer__body
+  .mari-chrome-control:not(.mari-chrome-control--primary):not(.mari-chrome-control--selected):not(
+    .mari-chrome-control--danger
+  ):not([role="switch"]):not([aria-pressed="true"]) {
+  color: var(--ov-text);
+}
 .ov-cs.ov-cs .mari-drawer__body .grid:has(> button.mari-editor-action) {
   display: flex !important;
   gap: 0.25rem !important;
@@ -8429,6 +8493,15 @@ input.ov-edhead__title:focus {
   border-radius: 0.4375rem;
   font-size: 0.75rem;
   font-weight: 600;
+}
+/* An icon-only button keeps its square shape under that rule: the 0.75rem side padding left a 30px button about
+   4px for its icon, so the theme card's Credits, Clone + edit, Export and Remove icons shrank to 2px slivers
+   (QC panel 3, p5-05). */
+:root[data-overhaul="on"]
+  [data-ov-settings-sections]
+  .mari-chrome-control.mari-chrome-control--icon:not([role="switch"]) {
+  width: 1.875rem;
+  padding: 0;
 }
 :root[data-overhaul="on"] .mari-chrome-control--card {
   padding: 0.4375rem 0.625rem;
@@ -13720,10 +13793,12 @@ input.ov-edhead__title:not(#ov-x) {
 }
 
 /* Settings action buttons ("Open", "Manage"...) read as buttons: full text colour, not the dimmed pink link tint
-   that measured 2.85:1 (panel 2). */
+   that measured 2.85:1 (panel 2). Primary actions too: Settings > Data showed pink "Download backup" and "Check
+   avatar storage" beside white "Import Character" in the same sections, so the colour said nothing (QC panel 3,
+   p9-07). Delete buttons keep their red, which this rule used to paint over. */
 :root[data-overhaul="on"]
   [data-ov-settings-sections]
-  .mari-chrome-control:not(.mari-chrome-control--primary):not(.mari-chrome-control--selected):not([role="switch"]) {
+  .mari-chrome-control:not(.mari-chrome-control--selected):not(.mari-chrome-control--danger):not([role="switch"]) {
   color: var(--ov-text);
 }
 
@@ -14851,8 +14926,9 @@ input.ov-edhead__title:not(#ov-x) {
     display: flex;
     min-width: 0;
   }
-  /* The name is the only column left, so it gets the whole row before it is cut. */
-  .ov-table td.ov-table__name > .ov-table__clip {
+  /* The name is the only column left, so it gets the whole row before it is cut. The id raises it over the
+     no-description share above (34cqi of a 343px table cut phone lorebook names at 115px, QC panel 3, p9-01). */
+  .ov-table:not(#ov-x) td.ov-table__name > .ov-table__clip {
     max-width: none;
   }
   .ov-table td.ov-table__name .ov-table__title > span:last-child {
@@ -14947,6 +15023,20 @@ input.ov-edhead__title:not(#ov-x) {
   height: 0.875rem;
 }
 
+/* Every Library page's scrolling body keeps room for its scrollbar whether it scrolls or not, so a long page
+   (Assets) and a short one (Lorebooks) end their header and toolbar at the same right edge (QC panel 3, p9-05). */
+:root:not([data-overhaul="mobile"]) :is(.ov-gallery, .ov-list) {
+  scrollbar-gutter: stable;
+}
+/* Desktop Library toolbars: the search gives way before anything wraps. It starts from 9rem and grows to its
+   usual 20rem with the room that is left, so Assets' sort no longer dropped to a line of its own beside spare
+   room (QC panel 3, p9-05). */
+@container mari-main (min-width: 44.01rem) {
+  :root:not([data-overhaul="mobile"]) .ov-libbar > .ov-search {
+    flex: 1 1 9rem;
+    max-width: 20rem;
+  }
+}
 /* Desktop Characters/Personas toolbar: one row. Search gives way before the card-size switch wraps
    onto a row of its own (audit D1). */
 @container mari-main (min-width: 44.01rem) {
@@ -14989,6 +15079,16 @@ input.ov-edhead__title:not(#ov-x) {
 /* A viewer's landing page: the empty state sits where the editor would. */
 .ov-vw__pick > .ov-kit-empty {
   margin: 0;
+}
+/* With nothing in the section, the empty state spans the page on the same edges as its title (2rem, 1rem on a
+   narrow page), as Agents' does; it sat 4px outside them on a computer and 13px inside on a phone (p9-12). */
+.ov-vw.is-empty .ov-vw__pick {
+  padding: 1rem 2rem 2rem;
+}
+@container mari-main (max-width: 44rem) {
+  .ov-vw.is-empty .ov-vw__pick {
+    padding: 0.5rem 1rem 2rem;
+  }
 }
 .ov-vw__actions {
   margin-left: auto;
@@ -15133,16 +15233,36 @@ input.ov-edhead__title:not(#ov-x) {
   white-space: nowrap;
 }
 /* A dropdown that is a direct child of a Settings row list (Notification position) took the rows'
-   flat padding and square corners; it keeps its own field shape (DD9). */
-[data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > select {
+   flat padding and square corners; it keeps its own field shape (DD9). The shared dropdown is a button with
+   role="combobox", which the old `> select` never matched, and `:is()` gives this rule the weight of the rows' rule
+   above, so the text no longer sits against the left border (QC panel 3, p8-17). */
+[data-ov-settings-sections]
+  section[id^="settings-section-"]
+  > div:last-child
+  > .flex-col
+  > :is(select, [role="combobox"]) {
   padding: 0.4375rem 1.75rem 0.4375rem 0.75rem;
   border-bottom: 0;
   border-radius: var(--radius-lg, 0.5rem);
+}
+/* The shared dropdown draws its own chevron, so it needs no room on the right for a native one. */
+[data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > [role="combobox"] {
+  padding-right: 0.75rem;
 }
 /* Library toolbars: search is a pill with no fill, like the buttons and dropdowns in its row (DM7). */
 .ov-gallery__tools > .ov-search {
   border-radius: 999px;
   background: transparent;
+}
+/* Every search field is that pill: Settings, the Settings profiles / Regex / Custom tools lists and Chat settings
+   used a 6px rectangle beside the Library pages' pill (QC panel 3, p9-03). The list column's field also takes the
+   toolbar's height and side padding, so its placeholder isn't cut to "Search pr…" a few letters in. */
+:root[data-overhaul] :is(.ov-search, .ov-vw__search, .mari-search-field) {
+  border-radius: 999px;
+}
+:root[data-overhaul] .ov-vw__search {
+  height: 2rem;
+  padding: 0 0.75rem;
 }
 
 /* ─── Theme nitpick audit, batch 4: sheets, menus and editors ─── */
@@ -19840,10 +19960,11 @@ button.ov-conn-card__name:hover b {
 /* A filter beside a viewer's search box (Settings profiles' "All") is as tall as the search box, so every viewer's
    list starts at the same height. Touch screens raise both to 2.75rem. */
 .ov-vw__find .ov-select {
-  height: 1.75rem;
-  max-width: 7.5rem;
+  height: 2rem;
+  width: 6.5rem;
+  min-width: 4.5rem;
   flex: 0 1 auto;
-  border-radius: 0.375rem;
+  border-radius: 999px;
 }
 
 /* ── Settings › Shortcuts: keyboard shortcuts and touch gestures (ShortcutsSettings.tsx) ── */
@@ -20181,6 +20302,16 @@ button.ov-conn-card__name:hover b {
   .ov-cs-found-note__action {
     min-height: 2.75rem;
   }
+}
+}
+/* Chat settings section headers: the help icon sits in a fixed slot just before the fold arrow, after the count,
+   pin and pop-out, which come and go by section. It zig-zagged 21px between sections with a pin and those without
+   (QC panel 3, p9-14). */
+.ov-cs .mari-drawer__header > .mari-drawer__help {
+  order: 1;
+}
+.ov-cs .mari-drawer__header > .mari-drawer__arrow {
+  order: 2;
 }
 /* Pin in a section's header: shown for pinned sections, else on hover or keyboard focus. Muted, never pink. */
 .ov-cs-pin {

@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // Bubble message layout (Messenger-style)
 // ──────────────────────────────────────────────
-import { User } from "lucide-react";
+import { avatarInitial } from "../../lib/avatar-initial";
 import { normalizeTextForMatch, splitGroupedSegmentDisplayLines } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { PendingTypingDots } from "./PendingTypingDots";
@@ -150,7 +150,7 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
                       data-mari-part="avatar-placeholder"
                       data-role={isUser ? "user" : "assistant"}
                     >
-                      {isUser ? <User size="1.125rem" /> : displayName[0]?.toUpperCase()}
+                      {avatarInitial(displayName)}
                     </div>
                   )}
                 </button>
@@ -170,7 +170,7 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
                       data-mari-part="avatar-placeholder"
                       data-role={isUser ? "user" : "assistant"}
                     >
-                      {isUser ? <User size="1.125rem" /> : displayName[0]?.toUpperCase()}
+                      {avatarInitial(displayName)}
                     </div>
                   )}
                 </div>

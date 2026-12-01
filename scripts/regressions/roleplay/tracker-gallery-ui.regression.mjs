@@ -222,8 +222,9 @@ const memoryRecallAccessButton =
   "";
 assert.match(
   memoryRecallAccessButton,
-  // ov-hit-y (the overhaul's taller touch target) may come first.
-  /className="(?:ov-hit-y )?mari-chrome-control\b/u,
+  // ov-hit-y (the overhaul's taller touch target) may come first; SETTINGS_BUTTON_CLASS is the shared secondary
+  // chrome control (QC panel 3, p9-07: one secondary look in Chat settings).
+  /className=(?:"(?:ov-hit-y )?mari-chrome-control\b|\{cn\(SETTINGS_BUTTON_CLASS\b)/u,
   "Memory Recall access must retain the shared Chat settings control styling",
 );
 assert.match(memoryRecallAccessButton, /onClick=\{[\s\S]*?setMemoryView/u, "Memory Recall access must open its view");

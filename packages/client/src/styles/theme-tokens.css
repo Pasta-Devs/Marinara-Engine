@@ -81,6 +81,22 @@
   --mari-stage-empty-bg: color-mix(in srgb, var(--foreground) 12%, var(--background));
 }
 
+/* The SillyTavern and Stage styles: the chat-mode and Home tints keep their hues (they say which mode a thing is)
+   at about half the colour, so teal, orange and pink no longer outshine a blue or brass style (QC panel 3, p9-11).
+   :where() keeps these at a plain :root's weight, so a custom theme's own values still win. */
+:root:where([data-visual-theme="sillytavern"], [data-visual-theme="stage"]) {
+  --mari-mode-conversation: oklch(0.79 0.08 205);
+  --mari-mode-roleplay: oklch(0.76 0.095 52);
+  --mari-home-pink: oklch(0.73 0.1 345);
+  --mari-home-violet: oklch(0.72 0.085 303);
+}
+[data-theme="light"]:where([data-visual-theme="sillytavern"], [data-visual-theme="stage"]) {
+  --mari-mode-conversation: oklch(0.5 0.06 215);
+  --mari-mode-roleplay: oklch(0.53 0.08 48);
+  --mari-home-pink: oklch(0.52 0.1 350);
+  --mari-home-violet: oklch(0.5 0.085 300);
+}
+
 .mari-messages-scroll {
   font-family: var(--mari-font-chat);
 }

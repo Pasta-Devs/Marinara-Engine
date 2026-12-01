@@ -4129,7 +4129,7 @@ function AppearanceSettings({
             {...getSettingsSectionAnchorProps("app-style")}
           >
             <div className="flex flex-col gap-3">
-              <div className="ovm-risky ovm-risky--last flex justify-start">
+              <div className="ovm-risky--last flex justify-start">
                 <button
                   type="button"
                   onClick={() => {

@@ -78,6 +78,15 @@
 .kaio-subtitle {
   font-size: 0.6875rem;
   color: var(--muted-foreground);
+  /* The subtitle gives way, not the title: "Prompt vie…" sat beside a long "For 'Wren - smuggling run': …" line
+     (QC panel 3, p3-21 / p6-14). The title is short and fixed, so it never needs to shrink. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kaio-titlebar > .kaio-title {
+  flex-shrink: 0;
 }
 .kaio-spacer {
   flex: 1;

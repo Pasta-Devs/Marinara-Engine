@@ -11,8 +11,9 @@ import { showAlertDialog } from "../../../lib/app-dialogs";
 import { useState, useRef } from "react";
 import { useTouchFolderDrag } from "../../../hooks/use-touch-folder-drag";
 import { insertLibraryItems } from "../../../lib/library-order";
-import { Users, Pin, EyeOff, Eye, UserPlus, Pencil, Trash2, Plus } from "lucide-react";
+import { Users, Pin, EyeOff, Eye, UserPlus, Pencil, Plus, X } from "lucide-react";
 import { cn, getAvatarCropStyle } from "../../../lib/utils";
+import { SETTINGS_BUTTON_CLASS } from "../../../components/panels/settings/SettingControls";
 import { useUIStore } from "../../../stores/ui.store";
 import { CharacterSelect } from "../../../components/characters/CharacterSelect";
 import { ChatSettingsSection } from "../ChatSettingsSection";
@@ -283,7 +284,7 @@ export function CharactersSection({
                     data-chat-settings-remove-resource="character"
                     title={localizeUi("ui.chat.chatsettingsdrawer.removeFromChat")}
                   >
-                    <Trash2 size="0.6875rem" />
+                    <X size="0.75rem" />
                   </button>
                 </div>
                 {renderInlineCardEditor("character", c.id, name)}
@@ -297,7 +298,7 @@ export function CharactersSection({
       <button
         ref={addCharBtnRef}
         onClick={() => setShowCharPicker((open) => !open)}
-        className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--border)] px-3 py-2 text-xs text-[var(--muted-foreground)] transition-colors hover:border-[var(--primary)]/40 hover:text-[var(--primary)]"
+        className={cn(SETTINGS_BUTTON_CLASS, "mt-2")}
       >
         <Plus size="0.75rem" /> {localizeUi("ui.chat.chatsettingsdrawer.addCharacter")}
       </button>

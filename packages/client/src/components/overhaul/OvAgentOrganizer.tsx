@@ -575,11 +575,45 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
     );
   }
 
+  // Installed / Available / Updates: beside the title on a computer, as Lorebooks' Books / Sets and Assets' tabs are
+  // (QC panel 3, p9-03: these sat on a line of their own under it). Phones and tablets keep them on their own line.
+  const orgTabs = (
+    <div className="ov-seg ov-org__tabs" role="tablist" onKeyDown={(event) => onRovingTabsKeyDown(event)}>
+      {(
+        [
+          ["installed", "Installed", installedCount],
+          ["available", "Available", all.length],
+          ["updates", "Updates", updates.length],
+        ] as const
+      ).map(([id, label, count]) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={tab === id}
+          tabIndex={tab === id ? 0 : -1}
+          className={cn(tab === id && "is-on")}
+          onClick={() => setTab(id)}
+        >
+          {localize(label)}
+          <span className={cn("ov-org__tabcount", id === "updates" && count > 0 && "is-warn")}>{count}</span>
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <section className="ov-list ov-org" data-component="OverhaulAgentOrganizer">
       <header className="ov-gallery__head">
         {/* The Installed / Available tabs carry the counts, so the title doesn't repeat them (audit C7). */}
-        <h1 data-mari-part="page-title">{localize("Agents")}</h1>
+        {ovMobile ? (
+          <h1 data-mari-part="page-title">{localize("Agents")}</h1>
+        ) : (
+          <div className="ov-assets__title">
+            <h1 data-mari-part="page-title">{localize("Agents")}</h1>
+            {orgTabs}
+          </div>
+        )}
         {own.count > 0 ? <KitSelectButton selection={own.tools.selection} /> : null}
         <KitsMenu kits={props.kits} onInstallKit={props.onInstallKit} />
         <button
@@ -618,30 +652,7 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
         {ovMobile && tab !== "updates" ? <ViewSwitch gallery={gallery} onChange={setGallery} /> : null}
       </header>
       {props.bulkNote}
-      <div className="ov-gallery__tools ov-org__tabbar">
-        <div className="ov-seg ov-org__tabs" role="tablist" onKeyDown={(event) => onRovingTabsKeyDown(event)}>
-          {(
-            [
-              ["installed", "Installed", installedCount],
-              ["available", "Available", all.length],
-              ["updates", "Updates", updates.length],
-            ] as const
-          ).map(([id, label, count]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              tabIndex={tab === id ? 0 : -1}
-              className={cn(tab === id && "is-on")}
-              onClick={() => setTab(id)}
-            >
-              {localize(label)}
-              <span className={cn("ov-org__tabcount", id === "updates" && count > 0 && "is-warn")}>{count}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+      {ovMobile ? <div className="ov-gallery__tools ov-org__tabbar">{orgTabs}</div> : null}
       {tab !== "updates" ? (
         <LibraryToolbar
           search={<LibrarySearch value={query} onChange={setQuery} placeholder={localize("Search agents")} />}

@@ -655,23 +655,21 @@ export function CardGallery({
     </button>
   ) : null;
 
-  // Desktop: List is the first stop on the card-size switch (one control, so the toolbar keeps one line), and it
-  // sits before the sort as on Lorebooks and Presets. Phones and tablets have the List / Gallery switch in the
-  // header, and this one after the sort.
+  // List is the first stop on the card-size switch (one control, so the toolbar keeps one line). A computer has it
+  // before the sort as on Lorebooks and Presets; a tablet after the sort, in place of the List / Gallery switch
+  // (QC panel 3, p6-21: both groups side by side). Phones hide this switch (two cards a row) and keep List / Gallery.
   const sizeSwitch = (
-    <div className="ov-seg ov-gallery__size" role="group" aria-label={localize("View")} hidden={mobile && listView}>
-      {mobile ? null : (
-        <button
-          type="button"
-          className={cn(listView && "is-on")}
-          aria-pressed={listView}
-          title={localize("List")}
-          aria-label={localize("List")}
-          onClick={() => setListView(true)}
-        >
-          <List size={14} aria-hidden="true" />
-        </button>
-      )}
+    <div className="ov-seg ov-gallery__size" role="group" aria-label={localize("View")}>
+      <button
+        type="button"
+        className={cn(listView && "is-on")}
+        aria-pressed={listView}
+        title={localize("List")}
+        aria-label={localize("List")}
+        onClick={() => setListView(true)}
+      >
+        <List size={14} aria-hidden="true" />
+      </button>
       {GALLERY_SIZES.map((option) => (
         <button
           key={option.id}

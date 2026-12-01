@@ -98,8 +98,8 @@ export function usePinRoleplayRuleset(chatId: string) {
   return { pin, busy };
 }
 
-const builderButton =
-  "flex items-center gap-1.5 rounded-lg bg-[var(--secondary)] px-2.5 py-1.5 text-[0.6875rem] font-medium ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] disabled:opacity-50";
+// The Chat settings drawer's one secondary button (SETTINGS_BUTTON_CLASS), like Add character beside it (p9-07).
+const builderButton = "mari-chrome-control mari-chrome-control--small text-[0.6875rem]";
 const smallButton =
   "flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.6875rem] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] disabled:opacity-50";
 

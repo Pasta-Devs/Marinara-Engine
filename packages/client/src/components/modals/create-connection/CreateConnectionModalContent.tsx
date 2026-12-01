@@ -1040,12 +1040,7 @@ export function CreateConnectionModalContent({
     footerRight = (
       <div className="flex items-center gap-3">
         {canContinueAnyway && (
-          <button
-            type="button"
-            onClick={() => void saveAndTest(true)}
-            disabled={busy}
-            className="mari-chrome-control mari-chrome-control--small text-xs"
-          >
+          <button type="button" onClick={() => void saveAndTest(true)} disabled={busy} className={SECONDARY_CLASS}>
             {t("connections.add.continueAnyway")}
           </button>
         )}
@@ -1181,7 +1176,9 @@ export function CreateConnectionModalContent({
                 onChange={(event) => setName(event.target.value)}
                 placeholder={twinName ?? heading}
                 aria-label={t("connections.add.name")}
-                className="h-9 min-w-0 flex-1 rounded-lg border border-dashed border-[var(--border)] bg-transparent px-2 text-sm font-semibold outline-none focus:border-solid focus:border-[var(--primary)]"
+                // The suggested name reads as the window's title, not as greyed-out text (QC panel 3, p9-09); the dashed
+                // frame says it can be changed.
+                className="h-9 min-w-0 flex-1 rounded-lg border border-dashed border-[var(--border)] bg-transparent px-2 text-sm font-semibold outline-none placeholder:text-[var(--foreground)] focus:border-solid focus:border-[var(--primary)] focus:placeholder:text-[var(--muted-foreground)]"
               />
             )}
           </div>

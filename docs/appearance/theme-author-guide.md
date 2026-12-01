@@ -134,7 +134,7 @@ Scope light and dark separately with `[data-theme="light"]` and `[data-theme="da
 
 ### Theme tokens (v1)
 
-Each one defaults to the app's own look. Light mode has its own readable values.
+Each one defaults to the app's own look. Light mode has its own readable values. The SillyTavern and Stage visual styles use softer chat-mode and Home colours (the same hues with about half the colour), so they sit with those styles; a theme's own values still win.
 
 | Token                                                                                                    | Used for                                                                                                                    |
 | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |

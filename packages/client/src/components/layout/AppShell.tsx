@@ -764,12 +764,14 @@ export function AppShell({
   }, []);
   // The side panes grow with Display Size, so their text keeps fitting (theming panel H4). The stored
   // width is the one at the default size; what's on screen is that times the text scale, up to 38%
-  // of the window each.
+  // of the window each. Below 1200px the share drops to 30%, so a 1024px window keeps about 700px for the page
+  // and a Library table keeps its main columns (QC panel 3, p9-13: 370px of 1024 left Presets one column).
   const uiFontSize = useUIStore((s) => s.fontSize);
   const sidebarScale = sidebarScaleForFontSize(uiFontSize);
+  const sidebarWindowShare = viewportWidth < 1200 ? 0.3 : 0.38;
   const sidebarDisplayMax = Math.max(
     SHARED_SIDEBAR_WIDTH_MIN,
-    Math.min(SHARED_SIDEBAR_WIDTH_MAX * sidebarScale, viewportWidth * 0.38),
+    Math.min(SHARED_SIDEBAR_WIDTH_MAX * sidebarScale, viewportWidth * sidebarWindowShare),
   );
   const scaledSidebarWidth = clampWidth(sharedSidebarWidth * sidebarScale, SHARED_SIDEBAR_WIDTH_MIN, sidebarDisplayMax);
   const storedSidebarWidth = (displayWidth: number) =>

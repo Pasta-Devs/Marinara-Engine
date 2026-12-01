@@ -4807,7 +4807,7 @@
 :root[data-overhaul="mobile"] .ovm-hide-phone {
   display: none !important;
 }
-.ovm-settings[data-ovm-edit] .ovm-risky--last {
+.ovm-settings .ovm-risky--last {
   order: 99;
 }
 /* Computer-only settings, and settings waiting on another one: hidden, not greyed out. */
@@ -5388,6 +5388,17 @@
     display: inline;
   }
 }
+/* Tablets: the card-size switch starts with List, so it stands in for the List / Gallery switch, as on a computer
+   (QC panel 3, p6-21: the two groups sat side by side). Phones hide the card sizes and keep List / Gallery. */
+@media (min-width: 34.01rem) {
+  @container mari-main (min-width: 22.01rem) {
+    :root[data-overhaul="mobile"]
+      .ov-libbar:has(> .ov-gallery__size)
+      > .ovm-lp-view--tools:not(#ovm-x):not(#ovm-y):not(#ovm-z) {
+      display: none;
+    }
+  }
+}
 /* Tablets: the card-size switch keeps its own width in the search line (the shared .ov-seg rule fills the
    line, which squeezed search down to a square). */
 :root[data-overhaul="mobile"] .ov-gallery__tools > .ov-gallery__size:not(#ovm-x):not(#ovm-y) {
@@ -5905,6 +5916,9 @@
   :root[data-ov-split-pane][data-overhaul="mobile"] .ov-libbar > .ovm-lp-view--tools > button:not(#ovm-x) {
     width: 1.625rem;
   }
+  :root[data-ov-split-pane][data-overhaul="mobile"] .ov-libbar > .ov-gallery__size:not(#ovm-x):not(#ovm-y) {
+    display: none;
+  }
 }
 .ov-gallery__tools > .ovm-lp-view--tools {
   display: none;
@@ -5933,6 +5947,14 @@
   flex-shrink: 0;
   margin-left: auto;
 }
+/* Tablets too: a toolbar with a kind filter gives the search its own line, as on a phone, rather than squeezing it
+   to "Searc…" and the filter to "All sources (1" on one line (QC panel 3, p9-05). */
+:root[data-overhaul="mobile"] .ov-libbar:has(> .ovm-lp-filter--tools):not(#ovm-x):not(#ovm-y) {
+  flex-wrap: wrap;
+}
+:root[data-overhaul="mobile"] .ov-libbar:has(> .ovm-lp-filter--tools) > .ov-search:not(#ovm-x):not(#ovm-y) {
+  flex: 1 1 100%;
+}
 @container mari-main (max-width: 34rem) {
   :root[data-overhaul="mobile"] .ov-libbar:has(> .ovm-lp-filter--tools):not(#ovm-x):not(#ovm-y),
   :root[data-ov-split-pane][data-overhaul="mobile"] .ov-libbar:not(#ovm-x):not(#ovm-y) {
@@ -5959,6 +5981,33 @@
     flex: 3 1 0;
     min-width: 5rem;
   }
+}
+
+/* Agents on a phone: its sort ("By section") and two filters share one line by their own label widths, so none is
+   cut to "By secti" under the chevron while another has room to spare (QC panel 3, p9-16). */
+@container mari-main (max-width: 34rem) {
+  :root[data-overhaul="mobile"] .ov-org .ov-libbar > .ov-select:not(#ovm-x):not(#ovm-y):not(#ovm-z) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+/* Connections on a phone: the Main model button names the model only. With the account beside it both were cut
+   ("My AI (OpenAI-… Custom · 127…"); the account is the group the model sits in just below (QC panel 3, p9-16). */
+@container mari-main (max-width: 34rem) {
+  :root[data-overhaul="mobile"] .ov-conn-main__pick > span.ov-conn__dim {
+    display: none;
+  }
+}
+
+/* Home on a phone: the version label ends on the same 16px gutter the greeting starts on; it sat 8px from the edge
+   (QC panel 3, p9-22). */
+:root[data-overhaul="mobile"] .mari-home-hero > div:nth-child(2) > div:first-child {
+  margin-right: 0.5rem;
+}
+:root[data-overhaul="mobile"][dir="rtl"] .mari-home-hero > div:nth-child(2) > div:first-child {
+  margin-right: 0;
+  margin-left: 0.5rem;
 }
 
 /* Typing on a phone held sideways folds the top bar away: that rule lives in index.html's protected layer. */

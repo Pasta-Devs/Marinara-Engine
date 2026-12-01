@@ -1002,6 +1002,8 @@ function renderChatSubtitle() {
   el.textContent = fromChat
     ? "For “" + state.prefilledChatName + "”: its preset, lorebooks, characters and persona, in the order they're sent"
     : "Preset, lorebooks, character and persona, in the order they're sent";
+  // A cut subtitle keeps its whole text on hover.
+  (el as HTMLElement).title = el.textContent ?? "";
 }
 
 // LEFT — source pickers

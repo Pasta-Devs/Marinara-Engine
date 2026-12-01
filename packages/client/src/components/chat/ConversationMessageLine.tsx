@@ -1,8 +1,8 @@
 // ──────────────────────────────────────────────
 // Linear message layout (chat-style rows)
 // ──────────────────────────────────────────────
+import { avatarInitial } from "../../lib/avatar-initial";
 import { MiniAvatar } from "./MiniAvatar";
-import { User } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { PendingTypingDots } from "./PendingTypingDots";
 import {
@@ -154,7 +154,7 @@ export function ConversationMessageLine({ ctx }: { ctx: MessageRenderContext }) 
                     data-mari-part="avatar-placeholder"
                     data-role={isUser ? "user" : "assistant"}
                   >
-                    {isUser ? <User size="1.125rem" /> : displayName[0]?.toUpperCase()}
+                    {avatarInitial(displayName)}
                   </div>
                 )}
               </button>
@@ -174,7 +174,7 @@ export function ConversationMessageLine({ ctx }: { ctx: MessageRenderContext }) 
                     data-mari-part="avatar-placeholder"
                     data-role={isUser ? "user" : "assistant"}
                   >
-                    {isUser ? <User size="1.125rem" /> : displayName[0]?.toUpperCase()}
+                    {avatarInitial(displayName)}
                   </div>
                 )}
               </div>

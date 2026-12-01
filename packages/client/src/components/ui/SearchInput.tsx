@@ -71,7 +71,7 @@ export function SearchInput({
   return (
     <div
       className={cn(
-        "mari-chrome-field group flex min-w-0 items-center text-foreground/55 focus-within:border-[var(--marinara-chat-chrome-input-border-focus)] focus-within:shadow-[0_0_0_0.125rem_var(--marinara-chat-chrome-focus-ring)]",
+        "mari-chrome-field mari-search-field group flex min-w-0 items-center text-foreground/55 focus-within:border-[var(--marinara-chat-chrome-input-border-focus)] focus-within:shadow-[0_0_0_0.125rem_var(--marinara-chat-chrome-focus-ring)]",
         compact ? "min-h-9 md:min-h-8" : "min-h-11 md:min-h-9 [@media(pointer:coarse)]:min-h-11",
         className,
       )}

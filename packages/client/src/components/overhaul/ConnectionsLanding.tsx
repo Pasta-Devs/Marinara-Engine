@@ -152,7 +152,9 @@ function MainLine({ connectionsList, onJobs }: { connectionsList: ConnectionRowD
           type="button"
           className={cn("ov-conn-main__pick", unset && "is-unset", warn && "is-warn")}
           onClick={() => click(main)}
-          title={[t("connections.defaults.purpose.main"), warn?.text].filter(Boolean).join("\n")}
+          title={[t("connections.defaults.purpose.main"), unset ? null : main.hint, warn?.text]
+            .filter(Boolean)
+            .join("\n")}
         >
           {main.source ? (
             <ProviderIcon
@@ -1132,10 +1134,7 @@ export function ConnectionsLanding() {
             </span>
           )}
         </h1>
-        <button type="button" className="ov-btn" onClick={() => openModal("import-connection")}>
-          <Download size={14} aria-hidden="true" />
-          {localize("Import")}
-        </button>
+        {/* Icon buttons first, then Import, then New, as on the other Library pages (QC panel 3, p9-03). */}
         <button
           type="button"
           className="ov-btn ov-btn--icon"
@@ -1145,6 +1144,10 @@ export function ConnectionsLanding() {
           onClick={() => void exportConnections(allRows)}
         >
           <Upload size={15} aria-hidden="true" />
+        </button>
+        <button type="button" className="ov-btn" onClick={() => openModal("import-connection")}>
+          <Download size={14} aria-hidden="true" />
+          {localize("Import")}
         </button>
         <button
           type="button"

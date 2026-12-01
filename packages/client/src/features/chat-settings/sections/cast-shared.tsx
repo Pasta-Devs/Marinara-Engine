@@ -1,6 +1,6 @@
 // Pieces the Characters, Persona and Game party sections all use.
 import { PROFESSOR_MARI_ID, type AvatarCrop } from "@marinara-engine/shared";
-import { User } from "lucide-react";
+import { avatarInitial } from "../../../lib/avatar-initial";
 import { cn, getAvatarCropStyle } from "../../../lib/utils";
 
 export const PICKER_EXCLUDED_IDS = [PROFESSOR_MARI_ID];
@@ -34,11 +34,14 @@ export function DrawerPersonaAvatar({ persona, size = "sm" }: { persona: DrawerP
     return (
       <div
         className={cn(
-          "mari-avatar-placeholder mari-avatar-placeholder--persona flex shrink-0 items-center justify-center rounded-full",
+          "mari-avatar-placeholder mari-avatar-placeholder--persona flex shrink-0 items-center justify-center rounded-full font-bold",
+          size === "md" ? "text-[0.625rem]" : "text-[0.5625rem]",
           sizeClass,
         )}
       >
-        <User size={size === "md" ? "0.75rem" : "0.625rem"} />
+        {/* The name's initial, as messages, the Chats list and Home draw a persona with no picture; a person glyph
+            here was a third look for the same persona (QC panel 3, p1-15 / p9-10). */}
+        {avatarInitial(persona.name)}
       </div>
     );
   }
