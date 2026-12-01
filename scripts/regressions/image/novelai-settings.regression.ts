@@ -570,12 +570,30 @@ try {
     },
   });
   assert.equal(plainSeedOverrideRes.seed, 222);
-  assert.equal(plainSeedOverrideRes.width, 512);
-  assert.equal(plainSeedOverrideRes.height, 768);
+  // The mock returns the same 768x512 image even when the wire request asks for 512x768.
+  assert.equal(plainSeedOverrideRes.width, 768);
+  assert.equal(plainSeedOverrideRes.height, 512);
   const plainOverrideParams = capturedPayloads.at(-1)!.parameters as Record<string, unknown>;
   assert.equal(plainOverrideParams.seed, 222);
   assert.equal(plainOverrideParams.width, 512);
   assert.equal(plainOverrideParams.height, 768);
+
+  const oversizedNative = await generateImage("novelai", "https://image.novelai.net", "synthetic", "novelai", {
+    prompt: "A wide valley",
+    model: "nai-diffusion-5-full",
+    width: 3840,
+    height: 2160,
+    keepRequestedSize: true,
+  });
+  const boundedCanvas = clampNovelAiCanvasSize(3840, 2160);
+  assert.deepEqual(oversizedNative.requestSize, boundedCanvas);
+  const oversizedParams = capturedPayloads.at(-1)!.parameters as Record<string, unknown>;
+  assert.deepEqual([oversizedParams.width, oversizedParams.height], [boundedCanvas.width, boundedCanvas.height]);
+  assert.ok(boundedCanvas.width * boundedCanvas.height <= 1024 * 1024);
+  assert.ok(
+    Math.abs(boundedCanvas.height - (boundedCanvas.width * 9) / 16) <= 64,
+    "the clamped canvas stays near 16:9",
+  );
 
   // Without seedOverride, connection customParameters.parameters.seed still applies cleanly.
   const customSeedOnlyRes = await generateImage("novelai", "https://image.novelai.net", "synthetic", "novelai", {

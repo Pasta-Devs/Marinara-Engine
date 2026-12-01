@@ -168,6 +168,10 @@ import { createReplyFallbackNotifier } from "./fallback-notification.js";
 import { mediaProviderLanesEnabled } from "../../services/image/image-generation-queue.js";
 import { generateIllustratorImageVariants } from "../../services/image/illustrator-image-variants.js";
 import {
+  createPendingGalleryImages,
+  generatedGalleryPictureDataUrl,
+} from "../../services/image/gallery-image-generation.js";
+import {
   WRITER_REFERENCE_MEMORY_KEY,
   collectWriterReferencePictures,
   imageConnectionTakesEntryPictures,
@@ -180,7 +184,6 @@ import {
   generateCheckedPicture,
   normalizePictureCheckMode,
   parsePictureCheckLines,
-  pictureDataUrl,
   resolvePictureDecisionBackend,
   type PictureCheckLine,
 } from "../../services/decision/picture-decisions.js";
@@ -3745,6 +3748,7 @@ async function applyRetryResultEffects(args: {
       const usesChatIllustratorSettings =
         resultAgent?.resolved.type === "illustrator" || (!resultAgent && result.agentType === "illustrator");
       const illustratorFailureName = imagePromptAgent?.cfg.name ?? "Illustrator";
+      const galleryImages = createPendingGalleryImages(chatId);
       try {
         const illData = result.data as Record<string, unknown>;
         // Snapshot button (#4682): force generation for custom image agents only —
@@ -3876,7 +3880,6 @@ async function applyRetryResultEffects(args: {
               });
             }
           } else if (imgConnFull) {
-            const { generateImage, saveImageToDisk } = await import("../../services/image/image-generation.js");
             assertRetryActive();
             const { createGalleryStorage } = await import("../../services/storage/gallery.storage.js");
             assertRetryActive();
@@ -4266,9 +4269,10 @@ async function applyRetryResultEffects(args: {
                     backend: pictureCheckBackend,
                     lines: pictureCheckLines,
                     label: "Illustrator",
-                    toDataUrl: (result) => pictureDataUrl(result.base64, result.ext),
+                    toDataUrl: generatedGalleryPictureDataUrl,
+                    discard: galleryImages.discard,
                     generate: () =>
-                      generateImage(imgModel, imgBaseUrl, imgApiKey, imgServiceHint, {
+                      galleryImages.generate(imgModel, imgBaseUrl, imgApiKey, imgServiceHint, {
                         prompt: promptSubmission.prompt,
                         negativePrompt: promptSubmission.negativePrompt || undefined,
                         model: imgModel,
@@ -4303,7 +4307,7 @@ async function applyRetryResultEffects(args: {
               assertRetryActive();
               const renderedPrompt = imageResult.effectivePrompt ?? promptSubmission.prompt;
               assertRetryActive();
-              const filePath = saveImageToDisk(chatId, imageResult.base64, imageResult.ext, { shared: true });
+              const { filePath } = imageResult;
               // A fallback connection may have rendered this variant; record
               // the connection that actually produced it.
               const effectiveImageProvider =
@@ -4315,8 +4319,8 @@ async function applyRetryResultEffects(args: {
                 prompt: renderedPrompt,
                 provider: effectiveImageProvider,
                 model: effectiveImageModel,
-                width: imgWidth,
-                height: imgHeight,
+                width: imageResult.width,
+                height: imageResult.height,
                 generation: buildChatImageGenerationRecord({
                   prompt: promptSubmission.prompt,
                   connectionId: imageResult.effectiveConnection?.connectionId ?? imgConnFull.id,
@@ -4327,8 +4331,11 @@ async function applyRetryResultEffects(args: {
                   locationImageId: spatialLocationReferenceImage ? retryOwnerSpatialProjection?.referenceImageId : null,
                   lorebookImagePaths: lorebookReferences?.paths,
                   seed: imageResult.seed,
+                  requestSize: { width: imgWidth, height: imgHeight },
                 }),
               });
+              if (!galleryEntry) throw new Error("Illustration gallery entry could not be saved");
+              galleryImages.keep(imageResult);
               assertRetryActive();
               await persistGeneratedImageToEntityGalleries({
                 enabled: imageSettings.autoSaveToGalleries,
@@ -4342,13 +4349,13 @@ async function applyRetryResultEffects(args: {
                 prompt: renderedPrompt,
                 provider: effectiveImageProvider,
                 model: effectiveImageModel,
-                width: imgWidth,
-                height: imgHeight,
+                width: imageResult.width,
+                height: imageResult.height,
                 signal,
               });
               assertRetryActive();
 
-              firstGalleryImageId ??= (galleryEntry as { id?: string } | null)?.id ?? null;
+              firstGalleryImageId ??= galleryEntry.id;
               const filename = filePath.split("/").pop()!;
               const imageUrl = `/api/gallery/file/${chatId}/${encodeURIComponent(filename)}`;
               const showPicture = async () => {
@@ -4519,6 +4526,8 @@ async function applyRetryResultEffects(args: {
             error: illErr instanceof Error ? illErr.message : "Image generation failed",
           },
         });
+      } finally {
+        galleryImages.cleanup();
       }
     } else if (needsForcedSnapshotFallback(forceImageGeneration === true, result)) {
       // Snapshot button (#4682): the forced agent SUCCEEDED without a usable

@@ -140,13 +140,15 @@ Values are in milliseconds unless the name says otherwise. Invalid, zero, negati
 | `GAME_DYNAMIC_IMAGE_PROMPT_TIMEOUT_MS` | `45000` (45 s) | Total time cap for the model call that turns a Game scene into an image prompt. Range `10000`-`3600000`. |
 | `EMBEDDING_TIMEOUT_MS` | `300000` (5 min) | Time for one embedding request. |
 | `IMAGE_GEN_TIMEOUT_MS` | `1800000` (30 min) | Time for one image generation request. |
-| `IMAGE_GEN_MAX_RESPONSE_BYTES` | `31457280` (30 MiB) | Largest image response accepted. Raise it when local ComfyUI embeds large metadata. |
+| `IMAGE_GEN_MAX_RESPONSE_BYTES` | `31457280` (30 MiB) | Maximum size of an image service response that Marinara reads into memory. Local ComfyUI output with embedded metadata may need a higher limit. |
 | `VIDEO_GEN_TIMEOUT_MS` | `1800000` (30 min) | Time for one scene video request, including ComfyUI video workflows. |
 | `VIDEO_GEN_MAX_RESPONSE_BYTES` | `167772160` (160 MiB) | Largest scene video download accepted. |
 | `COMFYUI_GEN_TIMEOUT` | `2400` (40 min, in seconds) | Time for one ComfyUI image workflow after it is queued. |
 | `SPRITE_GENERATION_TIMEOUT_MS` | `IMAGE_GEN_TIMEOUT_MS` | Time for one AI sprite job. |
 | `CUSTOM_TOOL_TIMEOUT_MS` | `60000` (1 min) | Time for one custom tool call. |
 | `MAX_TOOL_ROUNDS` | `100` | Most tool-call rounds before the model must answer. A Game turn gets at most 4, an agent 16 and a lorebook backfill 64, or this when lower. |
+
+When you save a 4K image from the native Gemini API to the gallery, Marinara writes the image to disk as it receives it. This uses fixed limits of 128 MiB per response, 80 MiB per image file, and 20 megapixels per image.
 
 ## Privileged APIs (ADMIN_SECRET)
 

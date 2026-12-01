@@ -60,49 +60,67 @@ function readJpegDimensions(buffer: Buffer): ImageDimensions | null {
   return null;
 }
 
-function readWebpDimensions(buffer: Buffer): ImageDimensions | null {
+function readWebpDimensions(buffer: Buffer, fileSize: number): ImageDimensions | null {
   if (buffer.length < 30) return null;
   if (buffer.subarray(0, 4).toString("ascii") !== "RIFF" || buffer.subarray(8, 12).toString("ascii") !== "WEBP") {
     return null;
   }
 
+  const end = buffer.readUInt32LE(4) + 8;
+  if (end > fileSize) return null;
+  let dimensions: ImageDimensions | null = null;
   let offset = 12;
-  while (offset + 8 <= buffer.length) {
-    const type = buffer.subarray(offset, offset + 4).toString("ascii");
+  while (offset < end && offset + 8 <= buffer.length) {
     const size = buffer.readUInt32LE(offset + 4);
     const dataOffset = offset + 8;
-    if (dataOffset + size > buffer.length) return null;
-
-    if (type === "VP8X" && size >= 10) {
+    offset = dataOffset + size + (size % 2);
+    if (offset > end) return null;
+    if (dimensions) continue;
+    const type = buffer.toString("ascii", dataOffset - 8, dataOffset - 4);
+    if (type === "VP8X" && size >= 10 && dataOffset + 10 <= buffer.length) {
       const width = readUInt24LE(buffer, dataOffset + 4) + 1;
       const height = readUInt24LE(buffer, dataOffset + 7) + 1;
-      return width > 0 && height > 0 ? { width, height } : null;
-    }
-    if (type === "VP8 " && size >= 10) {
+      dimensions = { width, height };
+    } else if (type === "VP8 " && size >= 10 && dataOffset + 10 <= buffer.length) {
       const width = buffer.readUInt16LE(dataOffset + 6) & 0x3fff;
       const height = buffer.readUInt16LE(dataOffset + 8) & 0x3fff;
-      return width > 0 && height > 0 ? { width, height } : null;
-    }
-    if (type === "VP8L" && size >= 5 && buffer[dataOffset] === 0x2f) {
+      if (width && height) dimensions = { width, height };
+    } else if (type === "VP8L" && size >= 5 && dataOffset + 5 <= buffer.length && buffer[dataOffset] === 0x2f) {
       const b0 = buffer[dataOffset + 1]!;
       const b1 = buffer[dataOffset + 2]!;
       const b2 = buffer[dataOffset + 3]!;
       const b3 = buffer[dataOffset + 4]!;
       const width = 1 + (((b1 & 0x3f) << 8) | b0);
       const height = 1 + (((b3 & 0x0f) << 10) | (b2 << 2) | ((b1 & 0xc0) >> 6));
-      return width > 0 && height > 0 ? { width, height } : null;
+      dimensions = { width, height };
     }
-
-    offset = dataOffset + size + (size % 2);
   }
 
-  return null;
+  if (offset < end && offset + 8 > end) return null;
+  return dimensions;
 }
 
-export function readImageDimensionsFromBuffer(buffer: Buffer): ImageDimensions | null {
+export function readImageDimensionsFromBuffer(buffer: Buffer, fileSize = buffer.length): ImageDimensions | null {
   return (
-    readPngDimensions(buffer) ?? readGifDimensions(buffer) ?? readJpegDimensions(buffer) ?? readWebpDimensions(buffer)
+    readPngDimensions(buffer) ??
+    readGifDimensions(buffer) ??
+    readJpegDimensions(buffer) ??
+    readWebpDimensions(buffer, fileSize)
   );
+}
+
+export async function readImageDimensions(buffer: Buffer): Promise<ImageDimensions | null> {
+  const dimensions = readImageDimensionsFromBuffer(buffer);
+  if (dimensions) return dimensions;
+  const sharp = await getSharp();
+  if (!sharp) return null;
+  try {
+    const { width, height } = await sharp(buffer).metadata();
+    return width && height ? { width, height } : null;
+  } catch (error) {
+    logger.debug(error, "[image-metadata] sharp could not read generated image dimensions");
+    return null;
+  }
 }
 
 export async function readImageDimensionsFromFile(filePath: string): Promise<ImageDimensions> {

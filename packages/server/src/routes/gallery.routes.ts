@@ -37,10 +37,9 @@ import { removeSavedVideoFromDisk, type VideoReferenceImage } from "../services/
 import { resolveGameVideoRuntime } from "../services/video/game-video-runtime.js";
 import {
   NovelAiEditInputError,
-  generateImage,
+  generateAndSaveGalleryImage,
   readNovelAiPngSeed,
   removeSavedImageFromDisk,
-  saveImageToDisk,
 } from "../services/image/image-generation.js";
 import { resolveGalleryImagePath } from "../services/image/gallery-image-path.js";
 import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
@@ -2192,40 +2191,53 @@ export async function galleryRoutes(app: FastifyInstance) {
       }
     }
 
+    const unsavedSelfiePaths = new Set<string>();
     try {
       const imageResults = await generateIllustratorImageVariants({
         count: meta.illustratorImagesPerGeneration,
-        generate: () =>
-          generateImage(imageSource, imageBaseUrl, imageConn.apiKey || "", imageServiceHint, {
-            prompt: providerPrompt,
-            negativePrompt: providerNegativePrompt || undefined,
-            model: imageModel,
-            width,
-            height,
-            imageEndpointId: imageConn.imageEndpointId || undefined,
-            comfyWorkflow: imageConn.comfyuiWorkflow || undefined,
-            imageDefaults,
-            quality: resolveConnectionImageQuality(imageConn),
-            referenceImages,
-            signal: selfieAbortSignal,
-            fallback: imageFallback,
-          }),
+        generate: async () => {
+          const result = await generateAndSaveGalleryImage(
+            chatId,
+            imageSource,
+            imageBaseUrl,
+            imageConn.apiKey || "",
+            imageServiceHint,
+            {
+              prompt: providerPrompt,
+              negativePrompt: providerNegativePrompt || undefined,
+              model: imageModel,
+              width,
+              height,
+              imageEndpointId: imageConn.imageEndpointId || undefined,
+              comfyWorkflow: imageConn.comfyuiWorkflow || undefined,
+              imageDefaults,
+              quality: resolveConnectionImageQuality(imageConn),
+              referenceImages,
+              signal: selfieAbortSignal,
+              fallback: imageFallback,
+            },
+            { shared: true },
+          );
+          unsavedSelfiePaths.add(result.filePath);
+          return result;
+        },
         onVariantError: (error, index) =>
           logger.warn(error, "[gallery/selfie] Variant %d failed for chat %s", index + 1, chatId),
       });
       const savedImages = [];
       for (const imageResult of imageResults) {
-        const filePath = saveImageToDisk(chatId, imageResult.base64, imageResult.ext, { shared: true });
+        const { filePath } = imageResult;
         const image = await storage.create({
           chatId,
           filePath,
           prompt: providerPrompt,
           provider: imageConn.provider ?? "image_generation",
           model: imageModel || "unknown",
-          width,
-          height,
+          width: imageResult.width,
+          height: imageResult.height,
           generation: buildChatImageGenerationRecord({
             prompt: providerPrompt,
+            requestSize: { width, height },
             connectionId: imageResult.effectiveConnection?.connectionId ?? imageConn.id,
             negativePrompt: providerNegativePrompt,
             referenceCharacterIds: referenceImages ? [character.id] : [],
@@ -2233,6 +2245,7 @@ export async function galleryRoutes(app: FastifyInstance) {
           }),
         });
         if (!image) throw new Error("Generated selfie metadata could not be saved");
+        unsavedSelfiePaths.delete(filePath);
         await persistGeneratedImageToEntityGalleries({
           enabled: imageSettings.autoSaveToGalleries,
           sourceFilePath: filePath,
@@ -2244,8 +2257,8 @@ export async function galleryRoutes(app: FastifyInstance) {
           prompt: providerPrompt,
           provider: imageConn.provider ?? "image_generation",
           model: imageModel || "unknown",
-          width,
-          height,
+          width: imageResult.width,
+          height: imageResult.height,
         });
         savedImages.push(image);
       }
@@ -2265,6 +2278,14 @@ export async function galleryRoutes(app: FastifyInstance) {
       logger.warn(err, "[gallery/selfie] Selfie generation failed for chat %s", chatId);
       const message = err instanceof Error ? err.message : "Selfie generation failed";
       return reply.status(502).send({ error: message });
+    } finally {
+      for (const filePath of unsavedSelfiePaths) {
+        try {
+          removeSavedImageFromDisk(filePath);
+        } catch (error) {
+          logger.warn(error, "[gallery/selfie] Could not remove an unrecorded selfie");
+        }
+      }
     }
   });
 
@@ -2353,7 +2374,8 @@ export async function galleryRoutes(app: FastifyInstance) {
     let savedFilePath: string | null = null;
     let metadataSaved = false;
     try {
-      const generated = await generateImage(
+      const generated = await generateAndSaveGalleryImage(
+        chatId,
         context.imageSource,
         context.imageBaseUrl,
         context.imageConnection.apiKey || "",
@@ -2373,7 +2395,7 @@ export async function galleryRoutes(app: FastifyInstance) {
           fallback: context.imageFallback,
         },
       );
-      const filePath = saveImageToDisk(chatId, generated.base64, generated.ext);
+      const { filePath } = generated;
       savedFilePath = filePath;
       const image = await storage.create({
         chatId,
@@ -2381,10 +2403,11 @@ export async function galleryRoutes(app: FastifyInstance) {
         prompt: compiledPrompt.prompt,
         provider: context.imageConnection.provider ?? "image_generation",
         model: context.imageModel || "unknown",
-        width: compiledPrompt.width,
-        height: compiledPrompt.height,
+        width: generated.width,
+        height: generated.height,
         generation: buildChatImageGenerationRecord({
           prompt: compiledPrompt.prompt,
+          requestSize: { width: compiledPrompt.width, height: compiledPrompt.height },
           connectionId: context.imageConnection.id,
           negativePrompt: compiledPrompt.negativePrompt,
           seed: generated.seed,
@@ -2619,8 +2642,8 @@ export async function galleryRoutes(app: FastifyInstance) {
         seedOverride = recoveredSeed;
       }
 
-      const width = original.width ?? imageSettings.illustration.width;
-      const height = original.height ?? imageSettings.illustration.height;
+      const width = record?.requestSize?.width ?? original.width ?? imageSettings.illustration.width;
+      const height = record?.requestSize?.height ?? original.height ?? imageSettings.illustration.height;
       const negativePrompt = (input.negativePrompt ?? record?.negativePrompt ?? "").trim();
       const characterPrompts = input.characterPrompts ?? record?.characterPrompts ?? [];
       const captionLimitError = galleryCaptionLimitError(
@@ -2691,7 +2714,8 @@ export async function galleryRoutes(app: FastifyInstance) {
       let savedFilePath: string | null = null;
       let savedImageId: string | null = null;
       try {
-        const generated = await generateImage(
+        const generated = await generateAndSaveGalleryImage(
+          chatId,
           imageSource,
           imageBaseUrl,
           imageConnection.apiKey || "",
@@ -2724,10 +2748,9 @@ export async function galleryRoutes(app: FastifyInstance) {
             debugMode: input.debugMode,
             fallback: imageFallback,
           },
+          { shared: true },
         );
-        const savedWidth = generated.width ?? width;
-        const savedHeight = generated.height ?? height;
-        const filePath = saveImageToDisk(chatId, generated.base64, generated.ext, { shared: true });
+        const { filePath } = generated;
         savedFilePath = filePath;
         const prompt = generated.effectivePrompt ?? input.prompt;
         const provider = generated.effectiveConnection?.provider ?? imageConnection.provider ?? "image_generation";
@@ -2738,10 +2761,11 @@ export async function galleryRoutes(app: FastifyInstance) {
           prompt,
           provider,
           model,
-          width: savedWidth,
-          height: savedHeight,
+          width: generated.width,
+          height: generated.height,
           generation: buildChatImageGenerationRecord({
             prompt: input.prompt,
+            requestSize: generated.requestSize ?? { width, height },
             connectionId: generated.effectiveConnection?.connectionId ?? imageConnection.id,
             negativePrompt,
             characterPrompts,

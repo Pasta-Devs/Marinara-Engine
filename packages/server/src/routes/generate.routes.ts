@@ -481,11 +481,14 @@ import {
   newestPictureAlreadyShows,
   normalizePictureCheckMode,
   parsePictureCheckLines,
-  pictureDataUrl,
   resolvePictureDecisionBackend,
   type PictureCheckLine,
 } from "../services/decision/picture-decisions.js";
 import { resolveGalleryImagePath } from "../services/image/gallery-image-path.js";
+import {
+  createPendingGalleryImages,
+  generatedGalleryPictureDataUrl,
+} from "../services/image/gallery-image-generation.js";
 import { reuseLibraryBackgroundByLooking } from "../services/generation/background-reuse-by-looking.js";
 import { isSentSelfieAttachment } from "../services/generation/prompt-attachments.js";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
@@ -15529,9 +15532,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   pendingIllustration = (async () => {
                     // Clips only holds back saved pictures for the clip; a later failure still shows them.
                     const pictureShows: Array<() => Promise<void>> = [];
+                    const galleryImages = createPendingGalleryImages(input.chatId);
                     try {
                       const imgConnFull = resolvedImageConnection;
-                      const { generateImage, saveImageToDisk } = await import("../services/image/image-generation.js");
                       const galleryStore = createGalleryStorage(app.db);
 
                       const imgModel = imgConnFull.model || "";
@@ -15825,9 +15828,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                               backend: pictureCheckBackend,
                               lines: pictureCheckLines,
                               label: "Illustrator",
-                              toDataUrl: (result) => pictureDataUrl(result.base64, result.ext),
+                              toDataUrl: generatedGalleryPictureDataUrl,
+                              discard: galleryImages.discard,
                               generate: () =>
-                                generateImage(imgModel, imgBaseUrl, imgApiKey, imgServiceHint, {
+                                galleryImages.generate(imgModel, imgBaseUrl, imgApiKey, imgServiceHint, {
                                   prompt: compiledPrompt.prompt,
                                   negativePrompt: finalNegativePrompt || undefined,
                                   model: imgModel,
@@ -15858,10 +15862,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                       let firstGalleryImageId: string | null = null;
                       for (const [variantIndex, imageResult] of imageResults.entries()) {
                         const renderedPrompt = imageResult.effectivePrompt ?? fullPrompt;
-                        // Save to disk
-                        const filePath = saveImageToDisk(input.chatId, imageResult.base64, imageResult.ext, {
-                          shared: true,
-                        });
+                        const { filePath } = imageResult;
 
                         // A fallback connection may have rendered this variant;
                         // record the connection that actually produced it.
@@ -15880,8 +15881,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                           prompt: renderedPrompt,
                           provider: effectiveImageProvider,
                           model: effectiveImageModel,
-                          width: imgWidth,
-                          height: imgHeight,
+                          width: imageResult.width,
+                          height: imageResult.height,
                           generation: buildChatImageGenerationRecord({
                             prompt: renderedByFallback ? providerAwareImageFallback.prompt : compiledPrompt.prompt,
                             connectionId: imageResult.effectiveConnection?.connectionId ?? imgConnFull.id,
@@ -15896,9 +15897,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                               : null,
                             lorebookImagePaths: lorebookReferences?.paths,
                             seed: imageResult.seed,
+                            requestSize: { width: imgWidth, height: imgHeight },
                           }),
                         });
-                        firstGalleryImageId ??= (galleryEntry as { id?: string } | null)?.id ?? null;
+                        if (!galleryEntry) throw new Error("Illustration gallery entry could not be saved");
+                        galleryImages.keep(imageResult);
+                        firstGalleryImageId ??= galleryEntry.id;
                         await persistGeneratedImageToEntityGalleries({
                           enabled: imageSettings.autoSaveToGalleries,
                           sourceFilePath: filePath,
@@ -15911,8 +15915,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                           prompt: renderedPrompt,
                           provider: effectiveImageProvider,
                           model: effectiveImageModel,
-                          width: imgWidth,
-                          height: imgHeight,
+                          width: imageResult.width,
+                          height: imageResult.height,
                         });
 
                         // Attach to the assistant message + its specific swipe row
@@ -16088,6 +16092,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                           error: `Image generation failed: ${illErr instanceof Error ? illErr.message : String(illErr)}`,
                         },
                       });
+                    } finally {
+                      galleryImages.cleanup();
                     }
                   })();
                   if (agentContext.sequentialExecution) await pendingIllustration;

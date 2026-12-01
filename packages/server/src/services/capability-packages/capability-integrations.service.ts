@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { buildChatImageGenerationRecord } from "@marinara-engine/shared";
 import type {
   CapabilityChatGalleryImageInput,
   CapabilityEntityGalleryImageInput,
@@ -33,7 +34,7 @@ import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createCharacterGalleryStorage } from "../storage/character-gallery.storage.js";
 import { createPersonaGalleryStorage } from "../storage/persona-gallery.storage.js";
 import { persistGeneratedImageToEntityGalleries } from "../image/generated-image-entity-gallery.js";
-import { resolveStoredGalleryFile } from "../image/gallery-file-lifecycle.js";
+import { readStoredGalleryImageDimensions, resolveStoredGalleryFile } from "../image/gallery-file-lifecycle.js";
 import {
   generateImage,
   saveImageToDisk,
@@ -119,28 +120,38 @@ export function createCapabilityIntegrationHost(
         // Only a file images.save wrote inside the gallery folder becomes a gallery row.
         const file = resolveStoredGalleryFile(input.filePath);
         if (!file || !existsSync(file.absolutePath)) throw new Error("Gallery images must be saved with images.save.");
+        const dimensions = await readStoredGalleryImageDimensions(file);
         const row = await createGalleryStorage(requireDb()).create({
           chatId: input.chatId,
           filePath: input.filePath,
           prompt: input.prompt,
           provider: input.provider,
           model: input.model,
-          width: input.width,
-          height: input.height,
+          ...dimensions,
+          generation: buildChatImageGenerationRecord({
+            prompt: input.prompt,
+            requestSize: { width: input.width, height: input.height },
+          }),
         });
         if (!row) throw new Error("The chat gallery image was not saved.");
         return { id: row.id };
       }),
       persistToEntityGalleries: guarded("storage", async (input: CapabilityEntityGalleryImageInput) => {
         const database = requireDb();
+        const sourceImage = input.sourceChatImageId
+          ? await createGalleryStorage(database).getById(input.sourceChatImageId)
+          : null;
         // Named fields only: the host function's test-only gallery folder override stays out of package reach.
         return persistGeneratedImageToEntityGalleries({
           enabled: input.enabled,
           sourceFilePath: input.sourceFilePath,
           sourceChatImageId: input.sourceChatImageId,
-          generation: input.sourceChatImageId
-            ? (await createGalleryStorage(database).getById(input.sourceChatImageId))?.generation
-            : undefined,
+          generation:
+            sourceImage?.generation ??
+            buildChatImageGenerationRecord({
+              prompt: input.prompt,
+              requestSize: { width: input.width, height: input.height },
+            }),
           characterIds: input.characterIds,
           personaIds: input.personaIds,
           characterGallery: createCharacterGalleryStorage(database),
@@ -148,8 +159,6 @@ export function createCapabilityIntegrationHost(
           prompt: input.prompt,
           provider: input.provider,
           model: input.model,
-          width: input.width,
-          height: input.height,
           signal: input.signal,
         });
       }),

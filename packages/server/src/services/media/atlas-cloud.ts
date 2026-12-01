@@ -1,6 +1,7 @@
 import { safeFetch } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
 import { isRecord } from "../../utils/large-json.js";
+import { requestedImageTier } from "../image/image-sizing.js";
 
 export type AtlasCloudGenerationKind = "image" | "video";
 
@@ -81,6 +82,9 @@ export function buildAtlasCloudImageRequest(input: {
   const height = Number.isFinite(input.height) && Number(input.height) > 0 ? Number(input.height) : 1024;
   if (/(?:google\/(?:nano-banana|gemini-[^/]*image).*\/text-to-image|black-forest-labs\/flux-1\.1-pro)/i.test(model)) {
     body.aspect_ratio = closestImageAspectRatio(width, height);
+    if (/^google\/nano-banana-(?:2(?:\.1)?|pro)\/text-to-image(?:-developer)?$/i.test(model)) {
+      body.resolution = requestedImageTier(width, height).toLowerCase();
+    }
   } else if (/^black-forest-labs\/flux-(?:dev|krea|kontext)/i.test(model)) {
     body.size = `${Math.round(width)}*${Math.round(height)}`;
   }

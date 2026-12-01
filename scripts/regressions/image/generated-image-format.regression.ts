@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
+import { mock } from "node:test";
 
 const directory = mkdtempSync(join(tmpdir(), "marinara-image-format-"));
 process.env.DATA_DIR = directory;
@@ -17,14 +18,29 @@ const { createAppSettingsStorage } =
   await import("../../../packages/server/src/services/storage/app-settings.storage.js");
 const { appSettingsRoutes } = await import("../../../packages/server/src/routes/app-settings.routes.js");
 const { backgroundsRoutes } = await import("../../../packages/server/src/routes/backgrounds.routes.js");
+const { charactersRoutes } = await import("../../../packages/server/src/routes/characters.routes.js");
+const { galleryRoutes } = await import("../../../packages/server/src/routes/gallery.routes.js");
+const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { createCharacterGalleryStorage } =
+  await import("../../../packages/server/src/services/storage/character-gallery.storage.js");
+const { createPersonaGalleryStorage } =
+  await import("../../../packages/server/src/services/storage/persona-gallery.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createGalleryStorage } = await import("../../../packages/server/src/services/storage/gallery.storage.js");
+const { createCapabilityIntegrationHost } =
+  await import("../../../packages/server/src/services/capability-packages/capability-integrations.service.js");
 const { getSharp } = await import("../../../packages/server/src/services/image/sharp-runtime.js");
-const { generateImage, saveImageToDisk, stageImageToDisk } =
+const { generateAndSaveGalleryImage, generateImage, saveImageToDisk, stageImageToDisk } =
   await import("../../../packages/server/src/services/image/image-generation.js");
 const { applyGeneratedImageFormatUiSettingsValue, formatGeneratedImageForStorage } =
   await import("../../../packages/server/src/services/image/generated-image-format.js");
 const { generateBackground, generateChatBackground, generateSceneIllustration } =
   await import("../../../packages/server/src/services/game/game-asset-generation.js");
 const { buildAssetManifest } = await import("../../../packages/server/src/services/game/asset-manifest.service.js");
+const { logger } = await import("../../../packages/server/src/lib/logger.js");
+const { buildChatImageGenerationRecord, characterDataSchema } = await import("../../../packages/shared/dist/index.js");
 
 const sharp = await getSharp();
 const pixels = Buffer.alloc(64 * 64 * 4);
@@ -39,13 +55,39 @@ const png = await sharp(pixels, { raw: { width: 64, height: 64, channels: 4 } })
   .toBuffer();
 let providerImage = png.toString("base64");
 let generations = 0;
+let lastRequestSize: unknown;
+const geminiRequests: Array<{ path?: string; body: Record<string, unknown> }> = [];
 const provider = createServer(async (request, response) => {
-  for await (const _chunk of request) {
-    /* consume the request before answering */
-  }
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(Buffer.from(chunk));
+  const body = JSON.parse(Buffer.concat(chunks).toString());
+  lastRequestSize = body.size;
   generations++;
   response.setHeader("content-type", "application/json");
-  response.end(JSON.stringify({ data: [{ b64_json: providerImage }] }));
+  if (request.url?.endsWith(":generateContent")) {
+    geminiRequests.push({ path: request.url, body });
+    response.end(
+      JSON.stringify({
+        candidates: [
+          {
+            content: {
+              parts: [
+                { thought: true, inlineData: { data: "AAAA", mimeType: "image/png" } },
+                { inlineData: { data: providerImage, mimeType: "image/png" } },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+  } else if (request.url?.endsWith("/chat/completions")) {
+    geminiRequests.push({ path: request.url, body });
+    response.end(
+      JSON.stringify({ choices: [{ message: { content: `![image](data:image/png;base64,${providerImage})` } }] }),
+    );
+  } else {
+    response.end(JSON.stringify({ data: [{ b64_json: providerImage }] }));
+  }
 });
 await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
 const address = provider.address();
@@ -66,9 +108,216 @@ const generate = (preserveProviderOutput = false) =>
 try {
   await app.register(appSettingsRoutes, { prefix: "/app-settings" });
   await app.register(backgroundsRoutes, { prefix: "/backgrounds" });
+  await app.register(charactersRoutes, { prefix: "/characters" });
+  await app.register(galleryRoutes, { prefix: "/gallery" });
   const original = await generate();
   assert.equal(original.base64, png.toString("base64"), "the default keeps PNG bytes unchanged");
   assert.equal(original.ext, "png");
+  assert.deepEqual([original.width, original.height], [64, 64]);
+  assert.equal(lastRequestSize, "1024x1024", "reported dimensions do not modify the provider request");
+
+  const geminiInput = { model: "gemini-3.1-flash-lite-image", prompt: "a teapot", width: 1280, height: 720 };
+  const geminiBase = `http://127.0.0.1:${address.port}`;
+  const nativeEndpoint = `${geminiBase}/v1beta/models/${geminiInput.model}:generateContent`;
+  const native = await generateImage("gemini_image", nativeEndpoint, "fixture-key", "gemini_image", geminiInput);
+  assert.equal(geminiRequests[0]?.path, "/v1beta/models/gemini-3.1-flash-lite-image:generateContent");
+  assert.deepEqual(geminiRequests[0]?.body.generationConfig, {
+    responseModalities: ["IMAGE", "TEXT"],
+    imageConfig: { aspectRatio: "16:9" },
+  });
+  assert.deepEqual([native.width, native.height], [64, 64]);
+  assert.equal(native.base64, providerImage);
+
+  const warn = mock.method(logger, "warn");
+  try {
+    const compatible = await generateImage("gemini_image", `${geminiBase}/v1`, "fixture-key", "gemini_image", {
+      ...geminiInput,
+      debugMode: true,
+    });
+    assert.equal(geminiRequests[1]?.path, "/v1/chat/completions");
+    assert.match(JSON.stringify(geminiRequests[1]?.body.messages), /16:9/);
+    const payloadLog = warn.mock.calls.find(({ arguments: [message] }) => String(message).includes("chat-completions"));
+    assert.match(String(payloadLog?.arguments[1]), /a teapot[\s\S]*Compose the image in a 16:9 aspect ratio/);
+    assert.deepEqual([compatible.width, compatible.height], [64, 64]);
+    assert.equal(compatible.base64, providerImage);
+  } finally {
+    warn.mock.restore();
+  }
+  const custom = await generateImage("gemini_image", nativeEndpoint, "fixture-key", "gemini_image", {
+    ...geminiInput,
+    model: "gemini-3-pro-image",
+    width: 2048,
+    height: 1152,
+    imageDefaults: {
+      version: 1,
+      service: "api",
+      seed: -1,
+      customParameters: {
+        generationConfig: { temperature: 0.4, imageConfig: { aspectRatio: "1:1" } },
+      },
+    },
+  });
+  assert.deepEqual(geminiRequests[2]?.body.generationConfig, {
+    responseModalities: ["IMAGE", "TEXT"],
+    temperature: 0.4,
+    imageConfig: { aspectRatio: "1:1", imageSize: "2K" },
+  });
+  assert.deepEqual([custom.width, custom.height], [64, 64], "explicit provider sizing keeps the provider's canvas");
+
+  for (const model of ["models/gemini-3.1-flash-image", " models/gemini-3.1-flash-image "]) {
+    await generateImage("gemini_image", nativeEndpoint, "fixture-key", "gemini_image", {
+      ...geminiInput,
+      model,
+      width: 512,
+      height: 2048,
+    });
+    assert.equal(geminiRequests.at(-1)?.path, "/v1beta/models/gemini-3.1-flash-image:generateContent");
+    assert.deepEqual(geminiRequests.at(-1)?.body.generationConfig, {
+      responseModalities: ["IMAGE", "TEXT"],
+      imageConfig: { aspectRatio: "1:4", imageSize: "2K" },
+    });
+  }
+
+  const imageConnection = await createConnectionsStorage(db).create({
+    name: "Image dimensions fixture",
+    provider: "image_generation",
+    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    model: "image-dimensions-fixture",
+    imageService: "openai",
+    apiKey: "fixture-key",
+    defaultForAgents: true,
+  });
+  const avatar = await app.inject({
+    method: "POST",
+    url: "/characters/avatar-generation",
+    payload: { connectionId: imageConnection.id, appearance: "A person", width: 1536, height: 864 },
+  });
+  assert.equal(avatar.statusCode, 200, avatar.body);
+  assert.equal(lastRequestSize, "1536x864");
+  assert.deepEqual([avatar.json().width, avatar.json().height], [64, 64]);
+
+  const chat = await createChatsStorage(db).create({
+    name: "Image dimensions fixture",
+    mode: "roleplay",
+    characterIds: [],
+    connectionId: null,
+    promptPresetId: null,
+    personaId: null,
+  });
+  assert.ok(chat);
+  const artwork = await app.inject({
+    method: "POST",
+    url: `/gallery/${chat.id}/generate-image`,
+    payload: { prompt: "A landscape" },
+  });
+  assert.equal(artwork.statusCode, 200, artwork.body);
+  assert.equal(lastRequestSize, "1280x720");
+  const savedArtwork = await createGalleryStorage(db).getById(artwork.json().id, chat.id);
+  assert.deepEqual([savedArtwork?.width, savedArtwork?.height], [64, 64]);
+  assert.deepEqual(readFileSync(join(directory, "gallery", artwork.json().filePath)), png);
+
+  const regenerated = await app.inject({
+    method: "POST",
+    url: `/gallery/${chat.id}/images/${artwork.json().id}/regenerate`,
+    payload: { prompt: "A landscape at dusk" },
+  });
+  assert.equal(regenerated.statusCode, 200, regenerated.body);
+  assert.equal(lastRequestSize, "1280x720", "regeneration uses the original request canvas");
+  const regeneratedImage = regenerated.json().image;
+  assert.deepEqual([regeneratedImage.width, regeneratedImage.height], [64, 64]);
+
+  const packageHost = createCapabilityIntegrationHost(["storage"], db);
+  const packageImage = await packageHost.images.addToChatGallery!({
+    chatId: chat.id,
+    filePath: artwork.json().filePath,
+    prompt: "A landscape",
+    provider: "image_generation",
+    model: "image-dimensions-fixture",
+    width: 1280,
+    height: 720,
+  });
+  const savedPackageImage = await createGalleryStorage(db).getById(packageImage.id, chat.id);
+  assert.deepEqual([savedPackageImage?.width, savedPackageImage?.height], [64, 64]);
+
+  const geminiConnection = await createConnectionsStorage(db).create({
+    name: "Gemini native dimensions fixture",
+    provider: "image_generation",
+    baseUrl: nativeEndpoint,
+    model: geminiInput.model,
+    imageService: "gemini_image",
+    apiKey: "fixture-key",
+  });
+  await createChatsStorage(db).updateMetadata(chat.id, { illustratorImageConnectionId: geminiConnection.id });
+  // Match the dimensions returned by Gemini in the live LinkAPI check.
+  const widePng = await sharp({ create: { width: 1376, height: 768, channels: 3, background: "#62a4cc" } })
+    .png()
+    .toBuffer();
+  providerImage = widePng.toString("base64");
+  const geminiArtwork = await app.inject({
+    method: "POST",
+    url: `/gallery/${chat.id}/generate-image`,
+    payload: { prompt: "A teapot" },
+  });
+  assert.equal(geminiArtwork.statusCode, 200, geminiArtwork.body);
+  assert.deepEqual(geminiRequests.at(-1)?.body.generationConfig, {
+    responseModalities: ["IMAGE", "TEXT"],
+    imageConfig: { aspectRatio: "16:9" },
+  });
+  const geminiImage = geminiArtwork.json();
+  const savedGemini = await createGalleryStorage(db).getById(geminiImage.id, chat.id);
+  assert.ok(typeof savedGemini?.generation === "string");
+  assert.deepEqual(JSON.parse(savedGemini.generation).requestSize, { width: 1280, height: 720 });
+  const geminiFile = readFileSync(join(directory, "gallery", geminiImage.filePath));
+  const { width: nativeWidth, height: nativeHeight } = await sharp(geminiFile).metadata();
+  assert.deepEqual([geminiImage.width, geminiImage.height], [nativeWidth, nativeHeight]);
+  assert.deepEqual([savedGemini.width, savedGemini.height], [1376, 768]);
+  assert.deepEqual(geminiFile, widePng);
+  providerImage = png.toString("base64");
+
+  const native4KConnection = await createConnectionsStorage(db).create({
+    name: "Gemini native 4K avatar fixture",
+    provider: "image_generation",
+    baseUrl: nativeEndpoint,
+    model: "gemini-3.1-flash-image",
+    imageService: "gemini_image",
+    apiKey: "fixture-key",
+  });
+  const beforeAvatar4K = generations;
+  const oversizedAvatar = await app.inject({
+    method: "POST",
+    url: "/characters/avatar-generation",
+    payload: { connectionId: native4KConnection.id, appearance: "A person", width: 3840, height: 2160 },
+  });
+  assert.equal(oversizedAvatar.statusCode, 400, oversizedAvatar.body);
+  assert.equal(oversizedAvatar.json().code, "IMAGE_FILE_OUTPUT_REQUIRED");
+  assert.equal(generations, beforeAvatar4K, "the inline avatar route must refuse 4K before making a request");
+
+  const characters = createCharactersStorage(db);
+  const character = await characters.create(characterDataSchema.parse({ name: "4K character" }));
+  const persona = await characters.createPersona({ persona: { name: "4K persona", description: "" } });
+  assert.ok(character && persona);
+  const entityImage = {
+    filePath: geminiImage.filePath,
+    prompt: "A saved 4K image",
+    generation: buildChatImageGenerationRecord({
+      prompt: "A saved 4K image",
+      connectionId: native4KConnection.id,
+      requestSize: { width: 3840, height: 2160 },
+    }),
+  };
+  const characterImage = await createCharacterGalleryStorage(db).create({ characterId: character.id, ...entityImage });
+  const personaImage = await createPersonaGalleryStorage(db).create({ personaId: persona.id, ...entityImage });
+  assert.ok(characterImage && personaImage);
+  for (const url of [
+    `/characters/${character.id}/gallery/${characterImage.id}/regenerate`,
+    `/characters/personas/${persona.id}/gallery/${personaImage.id}/regenerate`,
+  ]) {
+    const response = await app.inject({ method: "POST", url, payload: { prompt: "Regenerate 4K" } });
+    assert.equal(response.statusCode, 400, response.body);
+    assert.equal(response.json().code, "IMAGE_FILE_OUTPUT_REQUIRED");
+    assert.match(response.json().error, /original chat gallery.*new 2K image/);
+  }
+  assert.equal(generations, beforeAvatar4K, "entity gallery rejection must happen before submission");
 
   const updated = await app.inject({
     method: "PUT",
@@ -78,9 +327,32 @@ try {
     },
   });
   assert.equal(updated.statusCode, 200, updated.body);
+  const controller = new AbortController();
+  const reason = new Error("cancelled during inline formatting");
+  const toBuffer = sharp.prototype.toBuffer;
+  const encoder = mock.method(sharp.prototype, "toBuffer", function (this: ReturnType<typeof sharp>) {
+    controller.abort(reason);
+    return Reflect.apply(toBuffer, this, []);
+  });
+  try {
+    await assert.rejects(
+      generateAndSaveGalleryImage("cancelled-inline", "openai", `${geminiBase}/v1`, "fixture-key", "openai", {
+        model: "gpt-image-1",
+        prompt: "an image cancelled during conversion",
+        allowLocalUrls: true,
+        signal: controller.signal,
+      }),
+      reason,
+    );
+    assert.equal(encoder.mock.callCount(), 1);
+    assert.equal(existsSync(join(directory, "gallery", "cancelled-inline")), false);
+  } finally {
+    encoder.mock.restore();
+  }
   const converted = await generate();
   assert.equal(converted.mimeType, "image/webp");
   assert.equal(converted.ext, "webp");
+  assert.deepEqual([converted.width, converted.height], [64, 64]);
   assert.equal(
     (await generate(true)).base64,
     png.toString("base64"),
@@ -143,6 +415,8 @@ try {
   ] as const) {
     assert.match(path, /\.webp$/, `${label} is saved as WebP`);
     assert.deepEqual(readFileSync(path), encodedOnce, `${label} gets one lossy encode, after resizing`);
+    const { width, height } = await sharp(path).metadata();
+    assert.deepEqual([width, height], [32, 32], `${label} stores its resized pixels`);
   }
 
   // Forced regeneration after the setting changes leaves one file per slug, and every slug or tag lookup finds it.
@@ -262,6 +536,7 @@ try {
   const undecodable = await generate();
   assert.equal(undecodable.base64, providerImage);
   assert.equal(undecodable.ext, "png");
+  assert.deepEqual([undecodable.width, undecodable.height], [undefined, undefined]);
   assert.equal(generations, before + 1);
   providerImage = png.toString("base64");
   for (const raw of ["{not json", "[]", JSON.stringify({ saveGeneratedImagesAsWebp: "true" })]) {

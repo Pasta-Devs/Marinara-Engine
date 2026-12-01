@@ -53,12 +53,20 @@ let failIllustrator = false;
 let writerCharacters: string[] | undefined;
 const fallbackRequests: Array<{ prompt: string; negative_prompt: string }> = [];
 const images: Array<{ url: string; prompt: string; size: string }> = [];
+const nativeCanvases: unknown[] = [];
+let nativeImageWire = "";
 // Edit requests (they carry references): the prompt and the pictures, as raw base64.
 const edits: Array<{ prompt: string; pictures: string[] }> = [];
 const provider = createServer(async (request, response) => {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(Buffer.from(chunk));
   const body = JSON.parse(Buffer.concat(chunks).toString() || "{}");
+  if (request.url?.endsWith(":generateContent")) {
+    nativeCanvases.push(body.generationConfig?.imageConfig);
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(nativeImageWire);
+    return;
+  }
   if (request.url?.includes("/fallback/")) {
     fallbackRequests.push(body);
     response.writeHead(200, { "content-type": "application/json" });
@@ -425,6 +433,72 @@ try {
   const withOutlet = await entryPictures(preset.id);
   assert.deepEqual(withOutlet.pictures, [png, cloakPng], "the preset used the Cloak's Outlet");
   assert.match(withOutlet.prompt, /reference images for Lantern[;,] Cloak\./u);
+
+  const model = "gemini-3.1-flash-image";
+  const nativeConnection = await connections.create({
+    name: "Gemini 4K illustrations",
+    provider: "image_generation",
+    baseUrl: `${origin}/v1beta/models/${model}:generateContent`,
+    model,
+    imageService: "gemini_image",
+    apiKey: "fixture",
+  });
+  const sharp = requireServer("sharp");
+  const nativePng = await sharp({ create: { width: 5504, height: 3072, channels: 3, background: "#176879" } })
+    .png()
+    .toBuffer();
+  nativeImageWire = JSON.stringify({
+    candidates: [
+      {
+        content: {
+          parts: [
+            {
+              inlineData: { mimeType: "image/png", data: nativePng.toString("base64") },
+              thoughtSignature: "s".repeat(31 * 1024 * 1024),
+            },
+          ],
+        },
+      },
+    ],
+  });
+  const { createAppSettingsStorage } =
+    await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+  await createAppSettingsStorage(db).set(
+    "ui",
+    JSON.stringify({ imageIllustrationWidth: 3840, imageIllustrationHeight: 2160 }),
+  );
+  const nativeChat = await chats.create({
+    name: "4K reply and retry",
+    mode: "roleplay",
+    characterIds: [brin.id],
+    connectionId: text.id,
+  });
+  assert.ok(nativeChat);
+  await chats.patchMetadata(nativeChat.id, {
+    enableAgents: true,
+    activeAgentIds: ["illustrator"],
+    automaticSummaryEnabled: false,
+    illustratorImageConnectionId: nativeConnection.id,
+  });
+  await run("/api/generate/", { chatId: nativeChat.id, userMessage: "Brin watches the rain.", streaming: false });
+  const nativeReply = (await chats.listMessages(nativeChat.id)).find((row) => row.role === "assistant");
+  assert.ok(nativeReply);
+  await run("/api/generate/retry-agents", {
+    chatId: nativeChat.id,
+    agentTypes: ["illustrator"],
+    forMessageId: nativeReply.id,
+    streaming: false,
+  });
+  assert.deepEqual(nativeCanvases, [
+    { aspectRatio: "16:9", imageSize: "4K" },
+    { aspectRatio: "16:9", imageSize: "4K" },
+  ]);
+  const nativeRows = await gallery.listByChatId(nativeChat.id);
+  assert.equal(nativeRows.length, 2, "reply and retry each store the image beyond the buffered response cap");
+  for (const row of nativeRows) {
+    assert.deepEqual([row.width, row.height], [5504, 3072]);
+    assert.deepEqual((await sharp(join(dir, "gallery", row.filePath)).metadata()).width, row.width);
+  }
   console.info(
     "Reply pictures follow their own agent, the latest user message, the mode's canvas size and the active entries.",
   );

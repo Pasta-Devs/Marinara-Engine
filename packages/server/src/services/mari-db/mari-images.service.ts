@@ -6,6 +6,7 @@ import { existsSync, lstatSync } from "node:fs";
 import { mkdir, readFile, readdir, unlink } from "node:fs/promises";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import {
+  buildChatImageGenerationRecord,
   inferImageSource,
   imageEditValidationError,
   isNativeNovelAiUrl,
@@ -52,7 +53,7 @@ import {
 import { getSharp } from "../image/sharp-runtime.js";
 import { prepareMariLookPreview } from "../image/mari-look-preview.js";
 import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "../image/image-generation-defaults.js";
-import { loadImageGenerationUserSettings } from "../image/image-generation-settings.js";
+import { loadImageGenerationUserSettings, type ImageGenerationSize } from "../image/image-generation-settings.js";
 import { compileImagePrompt } from "../image/image-prompt-compiler.js";
 import { resolveImageConnectionFallback } from "../generation/media-connection-fallback.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
@@ -136,6 +137,7 @@ export type MariImageAsset = {
   styleProfileName?: string | null;
   width: number | null;
   height: number | null;
+  requestSize?: ImageGenerationSize;
   connectionId: string;
   connectionName: string;
   provider: string;
@@ -946,8 +948,7 @@ async function savePreviewAsset(args: {
     requestedNegativePrompt: string;
     profile?: { id: string; name: string };
   };
-  width?: number;
-  height?: number;
+  requestSize: ImageGenerationSize;
   connection: ImageConnection;
   capability: ImageCapability;
   sourceImage?: string | null;
@@ -980,8 +981,9 @@ async function savePreviewAsset(args: {
     styleMode: args.style.mode,
     styleProfileId: args.style.profile?.id ?? null,
     styleProfileName: args.style.profile?.name ?? null,
-    width: args.result.width ?? args.width ?? null,
-    height: args.result.height ?? args.height ?? null,
+    width: args.result.width ?? null,
+    height: args.result.height ?? null,
+    requestSize: args.result.requestSize ?? args.requestSize,
     connectionId: args.result.effectiveConnection?.connectionId ?? args.connection.id,
     connectionName: args.result.effectiveConnection?.connectionName ?? args.connection.name,
     provider: args.result.effectiveConnection?.provider ?? args.connection.provider,
@@ -1447,8 +1449,7 @@ export class MariImagesService {
       prompt: styled.prompt,
       negativePrompt: styled.negativePrompt,
       style: styled.style,
-      width: size.width,
-      height: size.height,
+      requestSize: { width: size.width, height: size.height },
       connection,
       capability,
       sourceImage: sourceImage?.label ?? null,
@@ -1512,6 +1513,7 @@ export class MariImagesService {
     if (input.maskImage && input.editMode !== "infill") {
       throw new MariImageValidationError("A mask image is only valid for inpainting edits.");
     }
+    const requestSize = previous.requestSize ?? previous;
     const isLegacyReferenceEdit = previous.operation === "edit" && !previous.nativeEditMode;
     const requestedCharacterPrompts = input.characterPrompts ?? previous.characterPrompts ?? [];
 
@@ -1525,8 +1527,8 @@ export class MariImagesService {
         // The lightbox shows and edits the prompt the model got, so a style profile it used is already in it.
         ["no-style", true],
       ]);
-      if (previous.width) flags.set("width", String(previous.width));
-      if (previous.height) flags.set("height", String(previous.height));
+      if (requestSize.width) flags.set("width", String(requestSize.width));
+      if (requestSize.height) flags.set("height", String(requestSize.height));
       if (requestedCharacterPrompts.length > 0)
         flags.set("character-prompts", JSON.stringify(requestedCharacterPrompts));
       if (isLegacyReferenceEdit) {
@@ -1601,8 +1603,8 @@ export class MariImagesService {
 
     const imageSettings = await loadImageGenerationUserSettings(this.db);
     const sizeFlags = new Map<string, string | boolean>();
-    if (previous.width) sizeFlags.set("width", String(previous.width));
-    if (previous.height) sizeFlags.set("height", String(previous.height));
+    if (requestSize.width) sizeFlags.set("width", String(requestSize.width));
+    if (requestSize.height) sizeFlags.set("height", String(requestSize.height));
     const size = this.resolveSize(sizeFlags, previous.kind, imageSettings);
     const imageDefaults = withoutPromptPrefixes(resolveConnectionImageDefaults(connection));
     const resolvedFallback = await resolveImageConnectionFallback(createConnectionsStorage(this.db), connection.id);
@@ -1659,8 +1661,7 @@ export class MariImagesService {
         requestedPrompt: prompt,
         requestedNegativePrompt: negativePrompt,
       },
-      width: size.width,
-      height: size.height,
+      requestSize: { width: size.width, height: size.height },
       connection,
       capability,
       sourceImage: input.editMode
@@ -2051,6 +2052,9 @@ export class MariImagesService {
       model: source.asset?.model ?? "",
       width: source.asset?.width ?? undefined,
       height: source.asset?.height ?? undefined,
+      generation: source.asset?.requestSize
+        ? buildChatImageGenerationRecord({ prompt: source.asset.prompt, requestSize: source.asset.requestSize })
+        : undefined,
     });
     return { image, url: `/api/gallery/file/${encodeURIComponent(chatId)}/${encodeURIComponent(filename)}` };
   }
@@ -2070,6 +2074,9 @@ export class MariImagesService {
       model: source.asset?.model ?? "",
       width: source.asset?.width ?? undefined,
       height: source.asset?.height ?? undefined,
+      generation: source.asset?.requestSize
+        ? buildChatImageGenerationRecord({ prompt: source.asset.prompt, requestSize: source.asset.requestSize })
+        : undefined,
     });
     return {
       image,

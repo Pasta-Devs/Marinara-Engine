@@ -1,3 +1,4 @@
+import { open } from "node:fs/promises";
 import type { ImageGenResult } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { getSharp } from "./sharp-runtime.js";
@@ -46,5 +47,46 @@ export async function formatGeneratedImageForStorage(result: ImageGenResult): Pr
     // A local encoding problem must never discard a paid result or trigger another provider generation.
     logger.warn(error, "[image-gen] WebP conversion unavailable; keeping the original generated image");
     return result;
+  }
+}
+
+async function isStillPng(path: string): Promise<boolean> {
+  const file = await open(path, "r");
+  try {
+    const header = Buffer.alloc(8);
+    for (let index = 0, offset = 8; index < 8192; index++) {
+      const { bytesRead } = await file.read(header, 0, header.length, offset);
+      if (bytesRead !== header.length) break;
+      const type = header.toString("ascii", 4);
+      if (type === "IDAT") return true;
+      if (type === "acTL") break;
+      offset += 12 + header.readUInt32BE(0);
+    }
+    return false;
+  } finally {
+    await file.close();
+  }
+}
+
+/** Apply the same preference without pulling the source or encoded WebP into a JS buffer. */
+export async function formatGeneratedImageFileForStorage(
+  source: string,
+  stagePath: () => string,
+  mimeType: string,
+  limitInputPixels: number,
+): Promise<string | null> {
+  if (!saveAsWebp || (mimeType !== "image/png" && mimeType !== "image/jpeg")) return null;
+  try {
+    if (mimeType === "image/png" && !(await isStillPng(source))) return null;
+    const sharp = await getSharp();
+    const output = stagePath();
+    await sharp(source, { limitInputPixels })
+      .keepMetadata()
+      .webp({ quality: webpQuality, alphaQuality: 100 })
+      .toFile(output);
+    return output;
+  } catch (error) {
+    logger.warn(error, "[image-gen] WebP conversion unavailable; keeping the original generated image");
+    return null;
   }
 }
