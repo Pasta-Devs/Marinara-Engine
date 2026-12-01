@@ -29,6 +29,7 @@ import { answerAiBasicsOffer } from "../../lib/guide-quests-progress";
 import { AI_BASICS_QUESTS } from "../../lib/guide-quests";
 import { startGuideQuest } from "../../stores/guide-card.store";
 import { useDeviceWalkthroughDue } from "../../hooks/use-device-walkthrough-due";
+import { claimFirstRunSlot, releaseFirstRunSlot, useChatCovered, useDeviceTourPutOff } from "../../lib/first-run-queue";
 import { openLibrarySection } from "../overhaul/library-navigation";
 
 // ─── Step definitions ─────────────────────────
@@ -724,10 +725,10 @@ function TourCardContent({
     currentStep.tabletBodyKey && device === "tablet"
       ? currentStep.tabletBodyKey
       : currentStep.touchBodyKey && device !== "desktop"
-      ? currentStep.touchBodyKey
-      : currentStep.phoneBodyKey && mobileShell
-        ? currentStep.phoneBodyKey
-        : currentStep.bodyKey;
+        ? currentStep.touchBodyKey
+        : currentStep.phoneBodyKey && mobileShell
+          ? currentStep.phoneBodyKey
+          : currentStep.bodyKey;
   const localizedBody = bodyKey
     ? localizeUi(bodyKey, { mod: formatShortcutKey("Mod") })
     : localize(currentStep.body ?? "");
@@ -820,10 +821,72 @@ export function OnboardingTutorial() {
   const hasCompleted = useUIStore((s) => s.hasCompletedOnboarding);
   const deviceTourDue = useDeviceWalkthroughDue();
   const device = useWalkthroughDevice();
+  const deviceTourShowing = useDeviceTourSlot(hasCompleted && deviceTourDue);
   if (!hasCompleted) return <OnboardingTutorialInner kind="full" device={device} />;
-  if (deviceTourDue) return <OnboardingTutorialInner key={device} kind="device" device={device} />;
+  if (deviceTourShowing) return <OnboardingTutorialInner key={device} kind="device" device={device} />;
   return null;
 }
+
+/**
+ * A device's walkthrough becomes due the first time Marinara opens on that kind of device, often while something is
+ * open: on a first tablet visit it came up over an open Chat settings sheet. It waits until nothing covers the chat
+ * (no sheet, page, window, menu or other tip), then takes the one first-run slot, so no tip opens over it either.
+ * Once it shows it stays until finished or skipped, even while its own steps open panels.
+ */
+function useDeviceTourSlot(due: boolean): boolean {
+  const covered = useChatCovered();
+  const [showing, setShowing] = useState(false);
+  const steppedAside = useDeviceTourPutOff((state) => state.putOff);
+  // A new walkthrough (first visit or Replay) starts not yet engaged.
+  useEffect(() => {
+    deviceTourEngaged = false;
+  }, []);
+  useEffect(() => {
+    if (!due) {
+      // Seen, or not this device's turn: a later Replay starts fresh.
+      setShowing(false);
+      deviceTourEngaged = false;
+      return;
+    }
+    if (showing || covered || steppedAside) return;
+    const tryStart = () => {
+      if (!claimFirstRunSlot("device-tour")) return false;
+      setShowing(true);
+      return true;
+    };
+    if (tryStart()) return;
+    // A menu or another tip is open: look again shortly.
+    const timer = window.setInterval(() => {
+      if (tryStart()) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [covered, due, showing, steppedAside]);
+  useEffect(() => {
+    if (!showing) return;
+    return () => releaseFirstRunSlot("device-tour");
+  }, [showing]);
+  // Not started yet and something else opens over the chat: it steps aside and comes back when that closes.
+  useEffect(() => {
+    if (showing && covered && !deviceTourEngaged) setShowing(false);
+  }, [covered, showing]);
+  // Not started yet and you tap past it (to open a chat, say): it waits for the next time Marinara opens on this
+  // device (or Settings > Replay) instead of floating over whatever you went to.
+  useEffect(() => {
+    if (!showing) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (deviceTourEngaged) return;
+      if (event.target instanceof Element && event.target.closest('[data-component="OnboardingTutorial.Card"]')) return;
+      useDeviceTourPutOff.setState({ putOff: true });
+      setShowing(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [showing]);
+  return due && showing;
+}
+
+/** Next was pressed on the device walkthrough. */
+let deviceTourEngaged = false;
 
 function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: WalkthroughDevice }) {
   const setCompleted = useUIStore((s) => s.setHasCompletedOnboarding);
@@ -999,7 +1062,11 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       // New layout: the section's page opens in the main area too, as the step says (Characters, Connections,
       // Agents, Settings on Data); the classic panel alone left Home on screen (NB-6, AU-11).
       if (useOverhaulStore.getState().enabled) openLibrarySection(currentStep.openPanel);
-      if (currentStep.phoneSettingsSection && useOverhaulStore.getState().enabled && !useOverhaulStore.getState().desktop)
+      if (
+        currentStep.phoneSettingsSection &&
+        useOverhaulStore.getState().enabled &&
+        !useOverhaulStore.getState().desktop
+      )
         useUIStore.getState().setSettingsTargetSectionId(currentStep.phoneSettingsSection);
       if (currentStep.settingsTab) {
         setSettingsTab(currentStep.settingsTab);
@@ -1096,13 +1163,15 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
 
   // "Get Started" on the final step commits the docs-language pick; Skip never does.
   const next = useCallback(() => {
+    // From the first Next on, the walkthrough is yours: its steps open panels, and it no longer steps aside.
+    if (kind === "device") deviceTourEngaged = true;
     if (isLast) {
       commitDocsLanguage();
       finish(false);
     } else {
       setStep((s) => s + 1);
     }
-  }, [isLast, commitDocsLanguage, finish]);
+  }, [isLast, kind, commitDocsLanguage, finish]);
   const teachBasics = useCallback(() => {
     commitDocsLanguage();
     finish(false, true);

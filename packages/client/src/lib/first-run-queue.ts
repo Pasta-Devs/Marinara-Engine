@@ -17,9 +17,16 @@ import { useChatStore } from "../stores/chat.store";
 import { isAnyLayerOpen } from "./layer-stack";
 
 /** Surfaces that open by themselves. */
-export type FirstRunSurface = "chat-settings-tip" | "chat-help" | "hold-tip" | "rp-enter-tip" | "ai-basics-offer";
+export type FirstRunSurface =
+  "chat-settings-tip" | "chat-help" | "hold-tip" | "rp-enter-tip" | "ai-basics-offer" | "device-tour";
 
 export const useFirstRunQueue = create<{ showing: FirstRunSurface | null }>(() => ({ showing: null }));
+
+/**
+ * The device walkthrough was tapped past before it started: it waits for the next visit, or for Settings > Replay,
+ * which clears this.
+ */
+export const useDeviceTourPutOff = create<{ putOff: boolean }>(() => ({ putOff: false }));
 
 /**
  * Tips that open by themselves after a reply. One of them per chat per session: on a phone the "settings live here"

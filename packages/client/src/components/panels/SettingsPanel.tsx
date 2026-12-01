@@ -2,6 +2,7 @@
 // Panel: Settings (polished)
 // ──────────────────────────────────────────────
 import { resetFeatureTips } from "../../lib/feature-tips";
+import { useDeviceTourPutOff } from "../../lib/first-run-queue";
 import {
   TRACKER_DATA_PANEL_SECTIONS,
   TRACKER_PANEL_DEFAULT_BACKGROUND_COLOR,
@@ -1930,6 +1931,7 @@ function WalkthroughSettings() {
             data-walkthrough-replay="device"
             onClick={() => {
               leaveSettingsForTour();
+              useDeviceTourPutOff.setState({ putOff: false });
               useUIStore.getState().resetWalkthroughDevice(device);
             }}
           >
@@ -9446,10 +9448,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                 className="mt-2 grid scroll-mt-3 gap-2 border-t border-[var(--border)]/60 pt-2 sm:grid-cols-[minmax(0,1fr)_5.5rem] sm:items-center"
               >
                 <div className="min-w-0">
-                  <label
-                    htmlFor="automatic-backup-retention-count"
-                    className="text-xs text-[var(--foreground)]"
-                  >
+                  <label htmlFor="automatic-backup-retention-count" className="text-xs text-[var(--foreground)]">
                     {localizeUi("ui.panels.advancedsettings.automaticBackupsKept")}
                   </label>
                   <p className="mt-0.5 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
