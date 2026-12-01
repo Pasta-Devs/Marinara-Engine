@@ -861,6 +861,38 @@
   color: var(--ov-text);
   outline: none;
 }
+/* Existing tags matching the one being typed: their own full-width row under the tags. */
+.ov-tag-suggest {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 0.3125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ov-tag-suggest__item {
+  cursor: pointer;
+  border-style: dashed;
+  color: var(--ov-text);
+}
+.ov-tag-suggest__item::before {
+  content: "+";
+  color: var(--ov-accent-text);
+}
+.ov-tag-suggest__item.is-active {
+  border-style: solid;
+  border-color: var(--ov-accent);
+  background: var(--ov-active-bg);
+}
+@media (hover: hover) {
+  .ov-tag-suggest__item:hover {
+    background: var(--ov-hover);
+  }
+}
+:root[data-overhaul][data-marinara-touch-device="true"] .ov-tag-suggest__item {
+  height: 2rem;
+}
 .ov-rail__actions {
   display: flex;
   flex-wrap: wrap;
@@ -10084,6 +10116,7 @@ input.ov-edhead__title:focus {
   display: grid;
   gap: 0.625rem;
   font-size: 0.8125rem;
+  container-type: inline-size;
 }
 .ov-cupd__intro {
   margin: 0;
@@ -10165,6 +10198,18 @@ input.ov-edhead__title:focus {
 }
 .ov-cupd__notes.is-off {
   opacity: 0.55;
+}
+/* In the Import window (about 26rem wide) each choice gets the full width under its label, so "Add as a new
+   character" and "Merge: keep mine, add the author's changes" read whole instead of ending in "…" (p3-15). */
+@container (max-width: 34rem) {
+  .ov-cupd__row,
+  .ov-cupd__notes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+  .ov-cupd__card {
+    padding-top: 0;
+  }
 }
 .ov-cupd__picture.is-off {
   opacity: 0.55;
@@ -14903,33 +14948,6 @@ input.ov-edhead__title:not(#ov-x) {
    stacks above the fields like on a phone, instead of leaving the fields a column one word wide
    (SV1). */
 @container mari-main (max-width: 32rem) {
-  :root[data-overhaul="on"] .ov-ed:has(> .ov-rail) {
-    flex-direction: column;
-    justify-content: flex-start !important;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  :root[data-overhaul="on"] .ov-ed > .ov-rail {
-    width: 100% !important;
-    max-width: none !important;
-    flex: none;
-    overflow: visible;
-    padding: 1rem 1rem 0.5rem;
-    border-right: 0 !important;
-  }
-  :root[data-overhaul="on"] .ov-ed > .ov-rail .ov-rail__portrait {
-    width: min(100%, 15rem);
-    margin: 0 auto;
-  }
-  :root[data-overhaul="on"] .ov-ed > .ov-rail + .mari-editor-body {
-    flex: none;
-    overflow: visible;
-  }
-  :root[data-overhaul="on"] .ov-ed > .ov-rail + .mari-editor-body .mari-editor-content {
-    height: auto;
-    overflow: visible;
-    padding: 0.5rem 1rem 3rem;
-  }
   /* The name gets its own line; the editor's buttons (Chat), Save and ⋯ share the next one. */
   :root[data-overhaul="on"] .ov-edhead__row.is-split .ov-edhead__title {
     flex: 1 0 100%;
@@ -19915,4 +19933,144 @@ button.ov-conn-card__name:hover b {
 .ov-cs [data-chat-settings-found] {
   border-radius: 0.375rem;
   outline-offset: 3px;
+}
+
+/* ─── Character and persona editors in a narrow main area (Nov 30 panel p3-17, p3-24) ───
+   Phones, a portrait tablet, a landscape tablet with the side pane open, a small window or split view's main
+   side: the rail stacks above the fields as a compact header instead of a 250px picture and a long jump list
+   (the first field sat a screen down in portrait, and a side-by-side rail left the fields ~390px in
+   landscape). A small picture with Crop / Replace under it sits beside the comment, byline and tags; the
+   section jump list and the "+ section" choices become two rows that scroll sideways. */
+@container mari-main (max-width: 50rem) {
+  :root[data-overhaul] .ov-ed:has(> .ov-rail):not(#ov-x) {
+    flex-direction: column;
+    justify-content: flex-start !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail:not(#ov-x) {
+    display: grid;
+    width: 100% !important;
+    max-width: none !important;
+    flex: none;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    align-content: start;
+    gap: 0.375rem 1rem;
+    overflow: visible;
+    padding: 1rem 1rem 0.5rem;
+    border-right: 0 !important;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail > *:not(#ov-x) {
+    grid-column: 2;
+    min-width: 0;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail > .ov-rail__portrait:not(#ov-x):not(#ov-y) {
+    display: flex;
+    width: 6.5rem;
+    grid-row: 1 / span 5;
+    grid-column: 1;
+    flex-direction: column;
+    gap: 0.375rem;
+    align-self: start;
+    margin: 0;
+    overflow: visible;
+    aspect-ratio: auto;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail > .ov-rail__portrait > :is(img, .ov-rail__portrait-empty) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border: 1px solid var(--ov-line);
+    border-radius: 0.75rem;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail > .ov-rail__portrait > .ov-rail__portrait-empty {
+    gap: 0.25rem;
+    padding: 0.25rem;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--ov-accent) 18%, var(--secondary)), var(--secondary));
+    font-size: 0.75rem;
+    text-align: center;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail .ov-rail__portrait-actions:not(#ov-x) {
+    position: static;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail .ov-rail__portrait-actions > .ov-chip-btn:not(#ov-x) {
+    height: 2rem;
+    border: 1px solid var(--ov-line);
+    background: var(--secondary);
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail > :is(.ov-rail__rule, .ov-rail__sections, .ov-rail__addlist):not(#ov-x) {
+    grid-column: 1 / -1;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail > .ov-rail__eyebrow:not(#ov-x) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail > :is(.ov-rail__sections, .ov-rail__addlist):not(#ov-x) {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.375rem;
+    margin: 0 -1rem;
+    padding: 0 1rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail > :is(.ov-rail__sections, .ov-rail__addlist)::-webkit-scrollbar {
+    display: none;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail > :is(.ov-rail__sections, .ov-rail__addlist) > li {
+    flex: none;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail .ov-rail__children:not(#ov-x) {
+    display: none;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail .ov-rail__section:not(#ov-x) {
+    width: auto;
+    height: 2.25rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--ov-line);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail .ov-rail__add-item:not(#ov-x) {
+    height: 2.25rem;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail + .mari-editor-body:not(#ov-x) {
+    flex: none;
+    overflow: visible;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail + .mari-editor-body .mari-editor-content:not(#ov-x) {
+    height: auto;
+    overflow: visible;
+    padding: 0.5rem 1rem 3rem;
+  }
+}
+
+/* Library empty state with filters on: the message, then which filters narrowed it and Clear filters. */
+.ov-list__empty:has(> .ov-list__empty-filters) {
+  flex-direction: column;
+  gap: 0.5rem;
+  text-align: center;
+}
+.ov-list__empty > p {
+  margin: 0;
+}
+.ov-list__empty-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: var(--ov-muted);
 }

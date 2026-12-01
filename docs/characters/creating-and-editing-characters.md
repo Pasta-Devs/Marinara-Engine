@@ -39,12 +39,16 @@ The top of the page holds the parts you use most:
   - **Export character**. See [Importing and Exporting Character Cards](import-export.md).
   - **Update from card file…**. See [Update a character you already have](import-export.md#update-a-character-you-already-have).
   - **Import character as persona**, which copies this card into a new persona. See [Personas](personas.md).
-  - **Duplicate character**.
+  - **Duplicate character**, which makes a copy with the character's sprites and opens it.
   - **Delete character**.
 
 On the left are the avatar (**Add a picture** and **Upload**), a title or comment field for a short label such as `Modern AU version`, a line with the creator and version, tags, **Ask Professor Mari** and **Help me fill this**.
 
 Below them, **On this card** lists the parts of the card: **Card** (with **Description** and **Dialogue & greetings**), **Lorebook** and **Details**. Click one to jump to it. The parts many cards leave empty have a **+**: **Onboarding**, **Images**, **Colors**, **Voice**, **Convo profile**, **Roleplay stats**, **Game Mode** and **Advanced**. Click one to add it to the page.
+
+While you type a tag in **+ tag**, tags your library already uses and that match show under it: click one (or press <kbd>↓</kbd> and <kbd>Enter</kbd>) to add it as it is spelled. A tag typed in other letter case than an existing one takes the existing spelling.
+
+On a phone, a tablet, or a narrow window, the picture is small and sits beside the comment, creator line and tags, with **Crop** and **Replace** under it. The parts of the card are one row of buttons you can scroll sideways, and the **+** parts another, so the first field is near the top of the screen.
 
 Nothing saves on its own. If you leave the editor with unsaved changes, Marinara asks first: **Save**, **Don't save** or **Keep editing**. If the page reloads before you save, the editor offers your unsaved changes back with **Restore** or **Discard**.
 
@@ -80,12 +84,12 @@ A persona's **Images** has the same parts except **Selfie instructions**.
 - **Name**. The display name. It is `{{char}}` in prompts, a placeholder that Marinara replaces with the character's name.
 - **Other names**. Nicknames, full names or titles the character also goes by, such as `Clark Kent, Kal-El, Mr. Kent`. Type several separated by commas and press <kbd>Enter</kbd> or click **Add**. Roleplay chats can paint them in the name color, and the Character Tracker links a character it tracks under one of these names to the card. See [Character Colors](colors-and-stats.md#the-three-colors).
 - **Creator**. Who made the card, for credit when you share it.
-- **Version**. A version number you set, such as `1.0`. The **Automatic versioning** switch next to it keeps earlier versions and raises this number when the card changes. Version history only saves snapshots while this switch is on.
+- **Version**. The card's version number, such as `1.0`, which goes out with exported cards (Chub shows it). A new card starts at `1.0`. You can type a number yourself at any time. With the **Automatic versioning** switch on, the number goes up one step (1.0 → 1.1) each time you click **Save** in the editor and the card changed. Nothing else changes it: not creating the card or setting its first picture, not edits saved from a chat's card editor, not agents, Professor Mari, imports or exports. Version history keeps earlier versions only while this switch is on.
 - **Talkativeness**. A slider from 0 to 100 percent. It sets how often this character speaks in group chats. The default is 50 percent.
 - **Tags**. Type tags in the add-tag field and press <kbd>Enter</kbd> or click **Add**. Separate several tags with commas. The field suggests tags your library already uses, most used first. Remove one tag with its X, or all of them with **Remove All**.
 - **Creator Notes**. Private notes that are never sent to the AI.
 
-**Split description into fields** is a button under **Version**. It moves labelled text (personality, appearance, backstory, scenario, rules, example dialogue) out of **Description** into their own fields. You see a short summary first, and applying it saves the card as a new version. The button is off while **Description** is empty.
+**Split description into fields** is a button under **Version**. It moves labelled text (personality, appearance, backstory, scenario, rules, example dialogue) out of **Description** into their own fields. You see a short summary first, and applying it saves the card, with the unsplit card kept in version history. The button is off while **Description** is empty.
 
 The **Version history** panel is also here. See [Version history](#version-history).
 
@@ -242,7 +246,7 @@ Other controls in the panel:
 
 In a Roleplay chat, an optional agent can suggest small edits to card fields based on the scene. A **Review Character Card Updates** window opens so you decide what to keep. For each proposed edit:
 
-- **Approve** applies it, raises the version number and adds a version-history entry.
+- **Approve** applies it and adds a version-history entry. The version number stays as it is.
 - **Regenerate** asks the agent to try again.
 - **Reject** dismisses it.
 

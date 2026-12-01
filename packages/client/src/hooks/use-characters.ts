@@ -21,6 +21,7 @@ import { applyGroupEdits, type CachedGroup, type GroupEdit } from "../lib/charac
 import {
   spriteCatalogSchema,
   normalizeSpriteExpressionLabel,
+  stripSpriteNamePrefix,
   type CharacterSpriteCatalog,
 } from "@marinara-engine/shared";
 import type { ChatGalleryIndex } from "../lib/card-asset-links";
@@ -394,6 +395,8 @@ export function useUpdateCharacter() {
       versionSource?: string;
       versionReason?: string;
       skipVersionSnapshot?: boolean;
+      /** A deliberate Save: the only edit that raises the card's version number. */
+      bumpVersion?: boolean;
       trackerCardPaint?: TrackerCardPaintConfig;
     }) =>
       trackerCardPaint !== undefined
@@ -740,6 +743,12 @@ export function useMutateSpriteCatalog(characterId: string) {
   });
 }
 
+/** The expression a sprite file imports as: its name without the extension or the character's name in front. */
+export function spriteLabelForFile(fileName: string, nameHints: readonly string[], fullBody = false) {
+  const handle = fileName.replace(/\.[^.]+$/u, "");
+  return normalizeSpriteExpressionLabel(stripSpriteNamePrefix(handle, nameHints), { fullBody });
+}
+
 export function useImportSpriteFolder() {
   const qc = useQueryClient();
   return useMutation({
@@ -750,6 +759,7 @@ export function useImportSpriteFolder() {
       preserveFolders,
       fullBody,
       onProgress,
+      nameHints = [],
     }: {
       characterId: string;
       files: File[];
@@ -757,6 +767,8 @@ export function useImportSpriteFolder() {
       preserveFolders: boolean;
       fullBody: boolean;
       onProgress: (progress: { done: number; total: number }) => void;
+      /** The character's names: "wren-happy.png" on Wren becomes the expression "happy" (Nov 30 panel p3-06). */
+      nameHints?: readonly string[];
     }) => {
       const manifestFile = files.find((file) => file.name === "catalog.json");
       const manifest = manifestFile
@@ -811,7 +823,7 @@ export function useImportSpriteFolder() {
             reader.readAsDataURL(file);
           });
           await api.post(`/sprites/${characterId}`, {
-            expression: metadata?.label ?? normalizeSpriteExpressionLabel(handle, { fullBody }),
+            expression: metadata?.label ?? spriteLabelForFile(file.name, nameHints, fullBody),
             image,
             folderId: destination,
           });
@@ -1451,7 +1463,7 @@ type PersonaTrackerPortrait = {
   portraitZoom: number;
 };
 
-type PersonaUpdateMutationInput = { id: string } & PersonaUpdateInput & PersonaSheetUpdateFields;
+type PersonaUpdateMutationInput = { id: string; bumpVersion?: boolean } & PersonaUpdateInput & PersonaSheetUpdateFields;
 
 type PersonaTrackerCardMutationInput = {
   id: string;

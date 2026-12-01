@@ -39,6 +39,7 @@ import {
   Palette,
   Pencil,
   Pipette,
+  Plus,
   Square,
   Tag,
   Trash2,
@@ -333,6 +334,9 @@ export function KitBulkBar({ selection, actions }: { selection: KitSelection; ac
           type="button"
           className={cn("ov-btn", action.danger && "ov-btn--danger")}
           disabled={selection.count === 0 || action.disabled}
+          // Phones hide the words; the button keeps its name.
+          aria-label={localize(action.label)}
+          title={localize(action.label)}
           onClick={(event) =>
             action.submenu
               ? menu.openFromEvent(event, localize(action.label), action.submenu, "button")
@@ -1152,21 +1156,35 @@ function hasTag(tags: string[], tag: string) {
 
 /**
  * Bulk "Tags ›": every tag the page already uses, each a toggle for the selection. When every selected item has
- * the tag, picking it takes it off them; otherwise it goes on the ones without it. New tags are made in the editor.
- * Empty when the page has no tags yet.
+ * the tag, picking it takes it off them; otherwise it goes on the ones without it. "New tag…" (first) asks for a
+ * name and puts it on the selection; a name that matches an existing tag in another case uses that tag.
  */
 export function bulkTagsAction(
   tags: string[],
   selectedTags: string[][],
   onToggle: (tag: string, add: boolean) => void,
 ): KitAction[] {
-  if (!tags.length) return [];
+  const newTag: KitAction = {
+    key: "tag:new",
+    label: "New tag…",
+    icon: <Plus size={14} aria-hidden="true" />,
+    onSelect: () =>
+      void showPromptDialog({
+        title: translate("ui.overhaul.text.newTag"),
+        message: "",
+        confirmLabel: translate("ui.overhaul.text.addTag"),
+      }).then((name) => {
+        const typed = name?.trim().replace(/^#/, "").trim();
+        if (!typed) return;
+        onToggle(tags.find((tag) => tag.toLowerCase() === typed.toLowerCase()) ?? typed, true);
+      }),
+  };
   return [
     {
       key: "tags",
       label: "Tags",
       icon: <Tag size={14} aria-hidden="true" />,
-      submenu: tags.map((tag): KitAction => {
+      submenu: [newTag, ...tags.map((tag): KitAction => {
         const have = selectedTags.filter((own) => hasTag(own, tag)).length;
         const all = selectedTags.length > 0 && have === selectedTags.length;
         return {
@@ -1181,7 +1199,7 @@ export function bulkTagsAction(
           ),
           onSelect: () => onToggle(tag, !all),
         };
-      }),
+      })],
     },
   ];
 }

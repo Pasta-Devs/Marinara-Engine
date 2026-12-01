@@ -1478,6 +1478,11 @@ export function PersonaEditor() {
 
   // Find the persona from the decoded list returned by usePersonas.
   const rawPersona = allPersonas?.find((p) => p.id === personaId);
+  // Tags already used on personas, suggested while typing a new one (Nov 30 panel p3-18).
+  const personaLibraryTags = useMemo(
+    () => [...new Set((allPersonas ?? []).flatMap((persona) => persona.tags ?? []))].sort((a, b) => a.localeCompare(b)),
+    [allPersonas],
+  );
 
   /**
    * Reconcile an authoritative Persona into the editor: untouched fields adopt
@@ -1656,6 +1661,8 @@ export function PersonaEditor() {
         () =>
           updatePersona.mutateAsync({
             id: savedPersonaId,
+            // The Save button is the deliberate save that raises the version number.
+            bumpVersion: true,
             ...pickPersonaUpdateFields(draft, submittedFields),
           }),
         (authoritativePersona) => {
@@ -2296,6 +2303,7 @@ export function PersonaEditor() {
         </>
       }
       tags={formData.tags}
+      tagSuggestions={personaLibraryTags}
       onAddTag={(value) => updateField("tags", appendNewTags(formData.tags, value))}
       onRemoveTag={(tag) =>
         updateField(
@@ -2788,6 +2796,7 @@ function PersonaSpritesTab({
         preserveFolders: true,
         fullBody: category === "full-body",
         onProgress: setFolderProgress,
+        nameHints: personaName ? [personaName] : [],
       });
       const notify =
         result.imported === 0
