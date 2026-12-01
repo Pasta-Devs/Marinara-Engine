@@ -28,10 +28,17 @@ function text(value: unknown): string {
 
 /** Joins tag lists or prose pieces with a comma, skipping empty ones. */
 function joinTags(...parts: string[]): string {
-  return parts
-    .map((part) => part.trim().replace(/^[,\s]+|[,\s]+$/g, ""))
-    .filter(Boolean)
-    .join(", ");
+  return parts.map(trimTagSeparators).filter(Boolean).join(", ");
+}
+
+/** Strips commas and whitespace from both ends in linear time (a `[,\s]+$` regex is quadratic on long runs). */
+function trimTagSeparators(part: string): string {
+  const separator = (char: string) => char === "," || /\s/.test(char);
+  let start = 0;
+  let end = part.length;
+  while (start < end && separator(part[start]!)) start++;
+  while (end > start && separator(part[end - 1]!)) end--;
+  return part.slice(start, end);
 }
 
 /**
