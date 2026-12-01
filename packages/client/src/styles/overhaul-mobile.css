@@ -5974,6 +5974,16 @@
   }
 }
 
+/* Home on a phone: the version label ends on the same 16px gutter the greeting starts on; it sat 8px from the edge
+   (QC panel 3, p9-22). */
+:root[data-overhaul="mobile"] .mari-home-hero > div:nth-child(2) > div:first-child {
+  margin-right: 0.5rem;
+}
+:root[data-overhaul="mobile"][dir="rtl"] .mari-home-hero > div:nth-child(2) > div:first-child {
+  margin-right: 0;
+  margin-left: 0.5rem;
+}
+
 /* Typing on a phone held sideways folds the top bar away: that rule lives in index.html's protected layer. */
 /* The "Online" pill floats over the first visible message; with the keyboard up on a phone there is no room
    to spare for it (AC17). */
