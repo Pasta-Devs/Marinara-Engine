@@ -213,6 +213,10 @@ const state = {
   // The chat whose sources were last filled in (prefillFromActiveChat), and its name for the title bar.
   prefilledChatId: null,
   prefilledChatName: "",
+  // The chat's mode and the settings the sources came from: when they change (a preset picked in Chat settings),
+  // the next visit or Reload fills the sources in again.
+  prefilledChatMode: null,
+  prefilledChatSignature: "",
 
   inspecting: null, // {kind, id} – current right-panel target
   draft: null, // local edits before save
@@ -431,7 +435,10 @@ function buildConsole() {
   });
 
   overlayEl.querySelector('[data-action="refresh"]').addEventListener("click", async () => {
-    await reloadEverything();
+    // A chat whose preset, cards, persona or lorebooks changed since is filled in again first.
+    await loadAllSources();
+    await prefillFromActiveChat();
+    await reloadEverything({ sourcesLoaded: true });
     showToast("Reloaded", "success");
   });
   overlayEl.querySelector('[data-action="inspect"]').addEventListener("click", () => openPromptInspector());
@@ -790,6 +797,22 @@ function persistSelection() {
     /* ignore */
   }
 }
+// What the prefill reads from a chat. The connection's preset is read on each prefill, so it is not part of it.
+function chatSourcesSignature(chat) {
+  let meta = chat.metadata;
+  if (typeof meta === "string") meta = tryParseJSON(meta, {});
+  meta = meta && typeof meta === "object" ? meta : {};
+  return JSON.stringify([
+    chat.mode,
+    chat.promptPresetId,
+    chat.connectionId,
+    chat.characterIds,
+    chat.personaId,
+    meta.activeLorebookIds,
+    meta.excludedLorebookIds,
+  ]);
+}
+
 /**
  * Opened with a chat open: start from that chat's preset, characters, persona and lorebooks, so the simulated prompt
  * and the editor match what Inspect sends (it opened empty, "Select a preset on the left"). Once per chat: picks
@@ -797,11 +820,15 @@ function persistSelection() {
  */
 async function prefillFromActiveChat() {
   const chatId = getActiveChatId();
-  if (!chatId || chatId === state.prefilledChatId || state.isDirty) return;
+  if (!chatId || state.isDirty) return;
   const chat = await api("GET", "/chats/" + chatId).catch(() => null);
   if (!chat || typeof chat !== "object") return;
-  state.prefilledChatId = chatId;
   state.prefilledChatName = typeof chat.name === "string" ? chat.name : "";
+  const signature = chatSourcesSignature(chat);
+  if (chatId === state.prefilledChatId && signature === state.prefilledChatSignature) return;
+  state.prefilledChatId = chatId;
+  state.prefilledChatSignature = signature;
+  state.prefilledChatMode = chat.mode || "roleplay";
   const parseList = (value) => {
     if (Array.isArray(value)) return value;
     try {
@@ -822,6 +849,8 @@ async function prefillFromActiveChat() {
   meta = meta && typeof meta === "object" ? meta : {};
 
   // Roleplay answers with the connection's own preset first, as generation does (prompt-preset-selection.ts).
+  // Conversation and Game chats never send a preset's sections (only its conversation or game prompt text), so none
+  // is simulated for them; the middle column says so and points to Inspect.
   let presetId = null;
   if (chat.mode === "roleplay") {
     const conns = await api("GET", "/connections/").catch(() => null);
@@ -833,7 +862,12 @@ async function prefillFromActiveChat() {
       presetId = conn.promptPresetId;
     }
   }
-  if (!presetId && chat.promptPresetId && state.presets.some((p) => p.id === chat.promptPresetId)) {
+  if (
+    !presetId &&
+    chat.mode === "roleplay" &&
+    chat.promptPresetId &&
+    state.presets.some((p) => p.id === chat.promptPresetId)
+  ) {
     presetId = chat.promptPresetId;
   }
   state.selectedPresetId = presetId;
@@ -2511,6 +2545,17 @@ function renderMiddle() {
   const hasBlocks = !!(state.selectedPresetId && state.presetFull);
   if (searchRow) searchRow.hidden = !hasBlocks || !settingOn("showMiddleSearch");
 
+  const chatMode =
+    state.prefilledChatId && state.prefilledChatId === getActiveChatId() ? state.prefilledChatMode : null;
+  if (!state.selectedPresetId && (chatMode === "conversation" || chatMode === "game")) {
+    middleBodyEl.innerHTML = `
+      <div class="kaio-middle-empty">
+        <span class="emoji">${ico("viewer")}</span>
+        <div>${chatMode === "game" ? "Game" : "Conversation"} chats don't send a prompt preset's sections: they send the built-in ${chatMode === "game" ? "game master" : "conversation"} instructions (or the chat's own prompt), then the cards, lorebooks and history.<br>
+        Use <strong>Inspect</strong> to see what this chat sends, or pick a preset on the left to edit it.</div>
+      </div>`;
+    return;
+  }
   if (!state.selectedPresetId) {
     middleBodyEl.innerHTML = `
       <div class="kaio-middle-empty">
@@ -7973,10 +8018,14 @@ function showPromptInspectorModal(messages, meta) {
         empty.appendChild(msg);
         empty.appendChild(hint);
       } else {
+        const liveMode =
+          state.prefilledChatId && state.prefilledChatId === getActiveChatId() ? state.prefilledChatMode : null;
         empty.textContent =
-          meta.mode === "structural"
-            ? "Nothing to preview yet — open Sources and pick a preset (plus optional character, persona, and lorebook entries) to see its assembled structure."
-            : "The engine returned an empty prompt.";
+          meta.mode === "structural" && (liveMode === "conversation" || liveMode === "game")
+            ? "This chat doesn't send a preset's sections. Inspect it with Include history to see what it sends."
+            : meta.mode === "structural"
+              ? "Nothing to preview yet — open Sources and pick a preset (plus optional character, persona, and lorebook entries) to see its assembled structure."
+              : "The engine returned an empty prompt.";
       }
       body.appendChild(empty);
       return;

@@ -84,7 +84,13 @@ try {
     const preview = await app.inject({
       method: "POST",
       url: "/api/generate/dryRun",
-      payload: { chatId: chat.id, returnPrompt: true, injectChatSummary: true, injectLorebook: true, injectTrackers: true },
+      payload: {
+        chatId: chat.id,
+        returnPrompt: true,
+        injectChatSummary: true,
+        injectLorebook: true,
+        injectTrackers: true,
+      },
     });
     assert.equal(preview.statusCode, 200, preview.body);
     const inspected = (JSON.parse(preview.body).prompt.messages as Msg[]) ?? [];
