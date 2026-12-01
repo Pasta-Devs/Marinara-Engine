@@ -869,6 +869,11 @@ export interface UIState {
   settingsFloatDockWidth: number | null;
   /** Transient: the floating Settings window is open. */
   settingsFloatOpen: boolean;
+  /**
+   * Transient: the floating Settings window was the last part of the app pressed or focused, so Prof. Mari takes it
+   * for where you are (selectSettingsInView). Set by SettingsFloatHost.
+   */
+  settingsFloatInUse: boolean;
   /** Desktop: Prof. Mari docks as a companion panel beside an open editor (header toggle). */
   mariCompanionDocked: boolean;
   /** Companion panel width in rem. */
@@ -1498,6 +1503,7 @@ export interface UIState {
   /** "float" lifts Settings out of the sidebar into its window (at `rect`, the sidebar's own, the first time). */
   setSettingsPresentation: (presentation: SettingsPresentation, rect?: FloatRect | null) => void;
   setSettingsFloatOpen: (open: boolean) => void;
+  setSettingsFloatInUse: (inUse: boolean) => void;
   setSettingsFloatPlace: (rect: FloatRect | null, zone: SnapZone | null) => void;
   setSettingsFloatDockWidth: (width: number | null) => void;
   setMariCompanionDocked: (docked: boolean) => void;
@@ -2233,6 +2239,18 @@ export function selectSettingsShown(
   return (state.rightPanelOpen && state.rightPanel === "settings") || state.settingsFloatOpen;
 }
 
+/**
+ * Settings is where you are, for Prof. Mari's sense of the screen (#10004). The sidebar's Settings counts while it
+ * shows, like every sidebar panel. The floating window stays open beside your work, so it counts only while it was
+ * the last thing you pressed or focused: click into the chat and she follows you there.
+ */
+export function selectSettingsInView(
+  state: Pick<UIState, "rightPanelOpen" | "rightPanel" | "settingsFloatOpen" | "settingsFloatInUse">,
+): boolean {
+  if (state.rightPanelOpen && state.rightPanel === "settings") return true;
+  return state.settingsFloatOpen && state.settingsFloatInUse;
+}
+
 export function selectSidebarShown(state: Pick<UIState, "sidebarOpen" | "sidebarHiddenForFight" | "rightPanelOpen">) {
   return state.sidebarOpen && !state.sidebarHiddenForFight && !state.rightPanelOpen;
 }
@@ -2637,6 +2655,7 @@ export const useUIStore = create<UIState>()(
         settingsFloatZone: null,
         settingsFloatDockWidth: null,
         settingsFloatOpen: false,
+        settingsFloatInUse: false,
         mariCompanionDocked: true,
         mariCompanionWidthRem: MARI_COMPANION_WIDTH_DEFAULT_REM,
         mariCompanionRoot: null,
@@ -3134,6 +3153,8 @@ export const useUIStore = create<UIState>()(
             };
           }),
         setSettingsFloatOpen: (open) => set({ settingsFloatOpen: open }),
+        setSettingsFloatInUse: (inUse) =>
+          set((s) => (s.settingsFloatInUse === inUse ? s : { settingsFloatInUse: inUse })),
         setSettingsFloatPlace: (rect, zone) => set({ settingsFloatRect: rect, settingsFloatZone: zone }),
         setSettingsFloatDockWidth: (width) =>
           set({

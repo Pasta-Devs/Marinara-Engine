@@ -88,6 +88,33 @@ export function SettingsFloatHost() {
   const floats = desktop && presentation === "float";
   const active = floats && open;
   const hostRef = useRef<HTMLDivElement>(null);
+
+  // Prof. Mari follows where you work (selectSettingsInView): opened, Settings is in use; a press or focus anywhere
+  // else in the app hands that back. Her own window and anything outside the app shell (menus and pickers on
+  // <body>, opened from Settings) change nothing.
+  useEffect(() => {
+    if (!active) return;
+    const ui = useUIStore.getState();
+    ui.setSettingsFloatInUse(true);
+    const onPress = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const inSettings = hostRef.current?.contains(target) ?? false;
+      if (
+        !inSettings &&
+        (!target.closest('[data-component="AppShell"]') || target.closest('[data-component="GlobalOmnibar"]'))
+      )
+        return;
+      useUIStore.getState().setSettingsFloatInUse(inSettings);
+    };
+    document.addEventListener("pointerdown", onPress, true);
+    document.addEventListener("focusin", onPress, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPress, true);
+      document.removeEventListener("focusin", onPress, true);
+      useUIStore.getState().setSettingsFloatInUse(false);
+    };
+  }, [active]);
   const sectionRef = useRef<HTMLElement>(null);
   // How much room Settings has: measured on the window's body, so it follows a drag or a resize as it happens.
   const [layout, setLayout] = useState<SettingsLayout>("narrow");

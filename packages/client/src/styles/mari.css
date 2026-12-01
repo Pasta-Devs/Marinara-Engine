@@ -5587,13 +5587,22 @@ html[data-marinara-effects-paused="true"] .mari-workspace-portrait img {
   touch-action: none;
 }
 
+/* Held while she moves, she lifts a little (use-snap-float sets data-snap-float-moving), so the zone outline under
+   her shows at her edges even when she is as big as the zone. Floating Settings does the same (globals.css). */
+[data-mari-float][data-snap-float-moving] > .mari-float-panel {
+  scale: 0.96;
+  transform-origin: top center;
+  transition: scale 150ms ease-out;
+}
+
 /* A dropped window glides into its zone or spot (use-mari-float sets data-float-settling for one glide). */
 [data-mari-float][data-float-settling] > :is(.mari-float-panel, .mari-float-frame) {
   transition:
     left 200ms ease-out,
     top 200ms ease-out,
     width 200ms ease-out,
-    height 200ms ease-out;
+    height 200ms ease-out,
+    scale 150ms ease-out;
 }
 
 /* Her resize handles: the chat windows' ones (.mari-window__resize-handle, globals.css), in a frame over her
@@ -5627,6 +5636,7 @@ html[data-marinara-effects-paused="true"] .mari-workspace-portrait img {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-mari-float][data-snap-float-moving] > .mari-float-panel,
   [data-mari-float][data-float-settling] > :is(.mari-float-panel, .mari-float-frame) {
     transition: none;
   }

@@ -12,8 +12,14 @@ Object.defineProperty(globalThis, "localStorage", {
   },
 });
 
-const { useUIStore, pickPersistedUIState, pickSyncedSettings, selectSettingsShown, SETTINGS_FLOAT_MEDIA } =
-  await import("../../../packages/client/src/stores/ui.store.js");
+const {
+  useUIStore,
+  pickPersistedUIState,
+  pickSyncedSettings,
+  selectSettingsInView,
+  selectSettingsShown,
+  SETTINGS_FLOAT_MEDIA,
+} = await import("../../../packages/client/src/stores/ui.store.js");
 
 // A computer-sized screen until `wide` says otherwise; only the float's media query answers to it.
 let wide = true;
@@ -51,6 +57,14 @@ assert.equal(ui().settingsFloatDockWidth, 320);
 assert.equal(ui().settingsFloatRect, null);
 assert.equal(ui().rightPanelOpen, false, "Settings shows in one place: the sidebar closes");
 assert.equal(selectSettingsShown(ui()), true, "the float counts as shown");
+
+// Prof. Mari takes the floating window for where you are only while you use it: it stays open beside your work.
+ui().setSettingsFloatInUse(true);
+assert.equal(selectSettingsInView(ui()), true, "in use, Settings is where you are");
+ui().setSettingsFloatInUse(false);
+assert.equal(selectSettingsShown(ui()), true);
+assert.equal(selectSettingsInView(ui()), false, "clicked elsewhere, she follows you there");
+assert.ok(!("settingsFloatInUse" in pickPersistedUIState(ui())), "in use is not saved");
 
 // The Settings icon toggles the float; the sidebar is free for another panel meanwhile.
 ui().toggleRightPanel("settings");
