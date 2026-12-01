@@ -295,6 +295,14 @@ export function resizeFloatRectIn(
   return shift(resizeFloatRect(shift(start, -room.left), edge, dx, dy, areaView(view, room), limits), room.left);
 }
 
+/**
+ * The room the full-screen zone leaves (#10021): the other windows' docks plus the one sidebar while it shows, on
+ * its side. A window can still be stretched over the sidebar by hand; only the snap stops at it.
+ */
+export function withSidebarRoom(room: DockRoom, sidebar: { side: DockSide; width: number }): DockRoom {
+  return sidebar.width > 0 ? { ...room, [sidebar.side]: room[sidebar.side] + sidebar.width } : room;
+}
+
 /** The top zone fills the space between the other windows' docks, below the top bar. */
 export function areaMaxRect(view: FloatView, room: DockRoom): FloatRect {
   return shift(snapZoneRect("max", areaView(view, room), 0), room.left);

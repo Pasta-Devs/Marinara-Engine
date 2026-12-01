@@ -14,14 +14,16 @@ import {
   SNAP_EDGE_PX,
   snapZoneRect,
   unsnapFloatRect,
+  withSidebarRoom,
   type DockRoom,
+  type DockSide,
   type FloatDocks,
   type FloatLimits,
   type FloatRect,
   type FloatView,
   type SnapZone,
 } from "../../lib/snap-dock-layout";
-import { useUIStore } from "../../stores/ui.store";
+import { selectOneSidebarOpen, selectSharedSidebarWidth, useUIStore, type UIState } from "../../stores/ui.store";
 import { floatDockSpace, writeFloatZonePreview } from "./FloatZonePreview";
 import { WindowResizeGrip, isWindowResizeCorner } from "./WindowResizeGrip";
 
@@ -101,16 +103,35 @@ interface DockContext {
   taken: number;
   /** The other docks on each side: free, it stays between them, and their inner edges are its snap edges. */
   room: DockRoom;
+  /** What the full-screen zone leaves: the other docks and the open sidebar (withSidebarRoom, #10021). */
+  maxRoom: DockRoom;
 }
 
-const dockContext = (docks: FloatDocks, dockId: string, zone: SnapZone | null): DockContext => ({
-  outside: zone === "left" || zone === "right" ? outsideDockWidth(docks, dockId, zone) : 0,
-  taken: earlierDocksWidth(docks, dockId),
-  room: otherDocksRoom(docks, dockId),
+/** The one sidebar on its side, as AppShell reserves it: its shared width while it shows, else nothing. */
+const readSidebar = (state: UIState): { side: DockSide; width: number } => ({
+  side: state.sidebarSide,
+  width: selectOneSidebarOpen(state) ? selectSharedSidebarWidth(state) : 0,
 });
 
-const readDockContext = (dockId: string, zone: SnapZone | null) =>
-  dockContext(useUIStore.getState().floatDocks, dockId, zone);
+const dockContext = (
+  docks: FloatDocks,
+  dockId: string,
+  zone: SnapZone | null,
+  sidebar: { side: DockSide; width: number },
+): DockContext => {
+  const room = otherDocksRoom(docks, dockId);
+  return {
+    outside: zone === "left" || zone === "right" ? outsideDockWidth(docks, dockId, zone) : 0,
+    taken: earlierDocksWidth(docks, dockId),
+    room,
+    maxRoom: withSidebarRoom(room, sidebar),
+  };
+};
+
+const readDockContext = (dockId: string, zone: SnapZone | null) => {
+  const state = useUIStore.getState();
+  return dockContext(state.floatDocks, dockId, zone, readSidebar(state));
+};
 
 /** The hosts of the windows docked further in on a side than this one: they sit against its width. */
 const followerHosts = (dockId: string, side: "left" | "right"): HTMLElement[] => {
@@ -153,6 +174,9 @@ export function useSnapFloat({
   const taken = useUIStore((s) => earlierDocksWidth(s.floatDocks, dockId));
   const roomLeft = useUIStore((s) => otherDocksRoom(s.floatDocks, dockId).left);
   const roomRight = useUIStore((s) => otherDocksRoom(s.floatDocks, dockId).right);
+  // The open sidebar, which the full-screen zone stops at (#10021). Numbers, like the docks.
+  const sidebarSide = useUIStore((s) => s.sidebarSide);
+  const sidebarWidth = useUIStore((s) => readSidebar(s).width);
 
   // A layout effect: a window resized while it was elsewhere must not paint one frame at the old size.
   useLayoutEffect(() => {
@@ -165,7 +189,7 @@ export function useSnapFloat({
 
   const drawnRect = (at: SnapFloatPlace, atView: FloatView, docks: DockContext): FloatRect => {
     const remPx = floatRemPx();
-    if (at.zone === "max") return areaMaxRect(atView, docks.room);
+    if (at.zone === "max") return areaMaxRect(atView, docks.maxRoom);
     if (at.zone)
       return snapZoneRect(
         at.zone,
@@ -177,7 +201,13 @@ export function useSnapFloat({
     // gets its place back when she leaves.
     return clampFloatRectIn(at.rect ?? startRect(atView, remPx), atView, docks.room, limits);
   };
-  const drawn = drawnRect(place, view, { outside, taken, room: { left: roomLeft, right: roomRight } });
+  const room = { left: roomLeft, right: roomRight };
+  const drawn = drawnRect(place, view, {
+    outside,
+    taken,
+    room,
+    maxRoom: withSidebarRoom(room, { side: sidebarSide, width: sidebarWidth }),
+  });
   const drawnRef = useRef(drawn);
   drawnRef.current = drawn;
   const { left, top, width, height } = drawn;
@@ -298,7 +328,7 @@ export function useSnapFloat({
     const remPx = floatRemPx();
     const at = readPlace();
     // Other windows do not dock or leave while this one moves; only its own dock changes, and it is not counted.
-    const { room, taken: takenAtStart } = readDockContext(dockId, null);
+    const { room, maxRoom, taken: takenAtStart } = readDockContext(dockId, null);
     const startX = event.clientX;
     const startY = event.clientY;
     const panel = tearOff?.panelRef.current ?? null;
@@ -361,7 +391,7 @@ export function useSnapFloat({
           ? next
           : (zoneTarget?.preview(target) ??
             (target === "max"
-              ? areaMaxRect(view, room)
+              ? areaMaxRect(view, maxRoom)
               : snapZoneRect(
                   target,
                   view,
