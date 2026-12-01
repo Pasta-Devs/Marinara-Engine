@@ -391,5 +391,6 @@ export function dockToLeave(docks: FloatDocks, spare: number): string | null {
   const order = dockKeepOrder(docks);
   const needed = order.reduce((total, id) => total + (docks[id]!.min ?? 0), 0);
   if (needed <= spare) return null;
-  return order.findLast((id) => !listed(id)) ?? null;
+  for (let index = order.length - 1; index >= 0; index--) if (!listed(order[index]!)) return order[index]!;
+  return null;
 }
