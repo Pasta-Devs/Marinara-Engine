@@ -8,8 +8,10 @@
 //
 // The level is shared by every weather layer and kept on this device for a day. A tab that died
 // while the weather was animating (its "running" mark is still there when it reloads) starts one
-// level lower.
+// level lower. A phone or tablet with no level kept starts one step down (owner decision, Dec 1):
+// touch devices are where the full effect hurt, and the meter below still steps it further.
 // ──────────────────────────────────────────────
+import { isTouchDevice } from "./touch-device";
 import type { WeatherRenderConfig } from "./weather-renderer";
 
 /** 0 = full, 1 = half the particles, 2 = a quarter at half resolution and 20 fps, 3 = a still frame. */
@@ -49,18 +51,31 @@ function storeLevel(level: WeatherDegradeLevel) {
   try {
     const store = storage();
     if (!store) return;
-    if (level === 0) store.removeItem(LEVEL_KEY);
+    // A touch device starts one step down when nothing is kept, so its way back to full is kept too.
+    if (level === 0 && !touchDevice()) store.removeItem(LEVEL_KEY);
     else store.setItem(LEVEL_KEY, JSON.stringify({ level, at: Date.now() }));
   } catch {
     /* private mode or full storage: the level lasts this page only */
   }
 }
 
+/** Phones and tablets: the flag main.tsx sets, or a coarse pointer when it isn't set (yet). */
+function touchDevice(): boolean {
+  try {
+    return isTouchDevice() || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
+  } catch {
+    return false;
+  }
+}
+
+/** The level a touch device starts at when this device has no level kept. */
+export const WEATHER_TOUCH_START_LEVEL: WeatherDegradeLevel = 1;
+
 function readStartLevel(): WeatherDegradeLevel {
-  let level: WeatherDegradeLevel = 0;
+  let level: WeatherDegradeLevel = touchDevice() ? WEATHER_TOUCH_START_LEVEL : 0;
   try {
     const store = storage();
-    if (!store) return 0;
+    if (!store) return level;
     const saved = JSON.parse(store.getItem(LEVEL_KEY) ?? "null") as { level?: unknown; at?: unknown } | null;
     if (saved && typeof saved.at === "number" && Date.now() - saved.at < LEVEL_HOLD_MS) level = clampLevel(saved.level);
     // The page went away while the weather was animating and never said goodbye: likely a crash.
@@ -76,11 +91,17 @@ function readStartLevel(): WeatherDegradeLevel {
   return level;
 }
 
-let currentLevel: WeatherDegradeLevel = readStartLevel();
+// Read on first use, not at import: main.tsx marks a touch device after the modules load.
+let startLevel: WeatherDegradeLevel | null = null;
 const listeners = new Set<() => void>();
 
+function level(): WeatherDegradeLevel {
+  if (startLevel === null) startLevel = readStartLevel();
+  return startLevel;
+}
+
 export function getWeatherDegradeLevel(): WeatherDegradeLevel {
-  return currentLevel;
+  return level();
 }
 
 export function subscribeWeatherDegrade(listener: () => void): () => void {
@@ -90,18 +111,24 @@ export function subscribeWeatherDegrade(listener: () => void): () => void {
 
 /** One step down (frames ran long). Returns the new level. */
 export function raiseWeatherDegrade(): WeatherDegradeLevel {
-  if (currentLevel >= WEATHER_DEGRADE_MAX) return currentLevel;
-  currentLevel = clampLevel(currentLevel + 1);
-  storeLevel(currentLevel);
+  const current = level();
+  if (current >= WEATHER_DEGRADE_MAX) return current;
+  startLevel = clampLevel(current + 1);
+  storeLevel(startLevel);
   listeners.forEach((listener) => listener());
-  return currentLevel;
+  return startLevel;
 }
 
 /** Test hook and the way back to full effects. */
 export function resetWeatherDegrade() {
-  currentLevel = 0;
+  startLevel = 0;
   storeLevel(0);
   listeners.forEach((listener) => listener());
+}
+
+/** Test hook: forget the level read at start, so the next use reads it again (device, storage). */
+export function rereadWeatherDegradeForTest() {
+  startLevel = null;
 }
 
 let runningLayers = 0;

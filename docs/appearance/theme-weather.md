@@ -285,6 +285,7 @@ Your theme changes how the weather looks, never whether people see it:
 - **Reduced paint effects** drops the tint and glows and draws fewer particles.
 - **Theme art strength** fades your weather like your backdrop, and **High contrast** keeps it faint.
 - The weather pauses while a panel, an editor or Mari covers the chat, to save battery.
+- On a slow device the weather steps itself down (fewer particles, then a still frame) instead of slowing the page. Phones and tablets start one step down. Your colours and pictures still apply at every step.
 
 ## If it did not work
 

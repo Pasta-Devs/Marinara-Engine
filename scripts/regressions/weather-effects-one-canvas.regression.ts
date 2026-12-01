@@ -13,6 +13,7 @@ import {
   degradeWeatherConfig,
   getWeatherDegradeLevel,
   raiseWeatherDegrade,
+  rereadWeatherDegradeForTest,
   resetWeatherDegrade,
   WEATHER_HANG_MS,
   WEATHER_JANK_GRACE_MS,
@@ -43,6 +44,34 @@ assert.equal(raiseWeatherDegrade(), 2);
 assert.equal(raiseWeatherDegrade(), 3);
 assert.equal(raiseWeatherDegrade(), 3, "stops at a still frame");
 resetWeatherDegrade();
+
+// ── Touch devices start one step down (owner decision, Dec 1) ──
+{
+  const kept = new Map<string, string>();
+  const stub = {
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => void kept.set(key, value),
+    removeItem: (key: string) => void kept.delete(key),
+  };
+  Object.assign(globalThis, {
+    localStorage: stub,
+    matchMedia: (query: string) => ({ matches: query === "(pointer: coarse)" }),
+  });
+  rereadWeatherDegradeForTest();
+  assert.equal(getWeatherDegradeLevel(), 1, "a phone or tablet with no level kept starts at half the particles");
+  assert.equal(raiseWeatherDegrade(), 2, "the automatic step-down still works from there");
+  resetWeatherDegrade();
+  rereadWeatherDegradeForTest();
+  assert.equal(getWeatherDegradeLevel(), 0, "a level put back to full is kept on a touch device too");
+  kept.clear();
+  Object.assign(globalThis, { matchMedia: () => ({ matches: false }) });
+  rereadWeatherDegradeForTest();
+  assert.equal(getWeatherDegradeLevel(), 0, "a desktop starts at full weather");
+  Reflect.deleteProperty(globalThis, "localStorage");
+  Reflect.deleteProperty(globalThis, "matchMedia");
+  rereadWeatherDegradeForTest();
+  resetWeatherDegrade();
+}
 
 // ── Long-frame meter ──
 {
