@@ -23,7 +23,7 @@ Escolha o personagem quando começar um chat. Veja [Roleplay Mode: primeiros pas
 
 ## O Character Editor de relance
 
-O Character Editor substitui a área do chat por um espaço de trabalho que ocupa a página inteira. Em uma tela larga, as abas ficam em uma fileira de botões no cabeçalho. Em algumas larguras intermediárias, os botões exibem só os ícones. Passe o ponteiro sobre um botão para ver o nome dele. Em uma tela estreita, elas ficam em um menu abaixo do nome. As abas, na ordem, são **Metadata**, **Card**, **Onboarding**, **Convo**, **Lorebook**, **Images** (imagens), **Colors**, **Voice**, **Stats** e **Advanced**. Cada aba leva à sua seção de um único formulário longo, então você também pode rolar a página.
+O Character Editor substitui a área do chat por um espaço de trabalho que ocupa a página inteira. Em uma tela larga, as abas ficam em uma fileira de botões no cabeçalho. Em algumas larguras intermediárias, os botões exibem só os ícones. Passe o ponteiro sobre um botão para ver o nome dele. Em uma tela estreita, elas ficam em um menu abaixo do nome. As abas, na ordem, são **Metadata**, **Card**, **Player Setup**, **Convo**, **Lorebook**, **Images** (imagens), **Colors**, **Voice**, **Stats** e **Advanced**. Cada aba leva à sua seção de um único formulário longo, então você também pode rolar a página.
 
 O cabeçalho reúne as partes que você mais usa:
 
@@ -43,7 +43,7 @@ Abas que têm guia próprio:
 
 | Aba | Guia |
 | --- | --- |
-| **Onboarding** | [Onboarding interativo](interactive-onboarding.md) |
+| **Player Setup** | [Player Setup](interactive-onboarding.md) |
 | **Convo** | [Perfis do Conversation Mode](../conversation/profiles.md) |
 | **Lorebook** | [Vincular lorebooks a personagens](../lorebooks/linking-to-characters.md) |
 | **Images** | [Sprites de personagem](sprites.md) e [Galerias de personagem e de persona](galleries.md). Veja [A aba Images](#images-tab) abaixo. |
@@ -103,6 +103,14 @@ A aba **Card** é o espaço principal de escrita. Os links no topo levam a qualq
 **Public Face** é o que os outros personagens podem ver ou saber sobre o personagem: aparência, jeito, papel, reputação e relacionamentos que não são segredo. Deixe de fora segredos, pensamentos íntimos, histórico privado e instruções de interpretação. Esse campo nunca é enviado como parte do card. Um prompt só o lê onde você coloca a macro `{{publicFace}}`, ou `{{personaPublicFace}}` para a sua persona. Veja [Macros de prompt](../prompts/macros.md#identity-character-and-persona-macros). Em um chat de grupo de Roleplay no modo Individual, **Others' Public Faces** envia o conteúdo aos turnos dos outros personagens. Veja [Mais configurações de Individual](../chats/group-chats.md#more-individual-settings). Um agente cuja fonte **Characters** ou **Persona** está definida como **Public Face** lê o campo no lugar do card. Veja [Outras configurações](../agents/custom-agents.md#other-settings). Com **Send Public Faces** ativado, o Impersonate em Roleplay lê esse campo no lugar do card. Veja [Configurações do Impersonate](../chats/guided-and-impersonate.md#the-impersonate-settings).
 
 **Aparência** tem duas abas, **Prosa** e **Tags de imagem**. **Prosa** é o texto da aparência em si. **Tags de imagem** guarda tags curtas para prompts de imagem, como uma palavra de ativação de LoRA (uma palavra-chave que ativa um estilo de imagem personalizado). Digitar tags marca **Usar nos prompts de imagem**, e um ponto na aba indica que elas estão em uso. Enquanto a opção está marcada e as tags estão preenchidas, os prompts de imagem usam essas tags exatamente como foram escritas, mantendo a prosa como contexto. Desmarque a opção para manter as tags sem usá-las: os prompts de imagem passam a usar **Prosa**. O prompt de avatar por IA também parte das tags. O narrador sempre vê o texto de **Prosa**. A aba **Imagens** leva até aqui com **Ir para Aparência**. A aba tem sua própria varinha. Veja [Tags de imagem pela varinha](#image-tags-from-the-wand).
+
+Abaixo das tags, **Negative tags** lista aquilo com que o personagem nunca deve ser desenhado, como `bangs` para um personagem cujo cabelo comprido sempre ganha franja nas imagens. Elas compartilham **Usar nos prompts de imagem**: digitá-las também marca a opção. Com as tags acima vazias, os prompts de imagem ainda usam a **Prosa**, mais as tags negativas. O destino delas depende da imagem:
+
+- **NovelAI com os prompts por personagem**: vão para o negativo próprio deste personagem, então os outros personagens mantêm a franja.
+- **Só este personagem na imagem** (uma ilustração, uma selfie, um avatar, um retrato do tracker): vão para o prompt negativo da imagem.
+- **Vários personagens em outro modelo de imagem**: ficam de fora do prompt negativo compartilhado, que atingiria todos. O Illustrator continua mantendo esses traços fora da imagem.
+
+Para o Illustrator, elas seguem **Attach Card Appearance**. Veja [Agente Illustrator](../media/illustrator-agent.md).
 
 A seção **Dialogue & Greetings** define como um chat começa e como o personagem soa:
 
@@ -211,7 +219,7 @@ Regras:
 - Um chat só pode usar uma alternativa por campo. Marcar um chat em outra alternativa, ou escolher outra em Chat Settings, move o chat para lá.
 - Sem chats marcados, a alternativa fica inativa para depois.
 - Uma alternativa vazia limpa esse campo nos chats dela.
-- Uma alternativa de **Aparência** tem suas próprias abas **Prosa** e **Tags de imagem**. Nos chats dela, suas tags substituem as do card. Com as tags vazias ou desmarcadas, os prompts de imagem usam a prosa da alternativa, nunca as tags do card. Uma nova alternativa também copia as tags do card. Sua aba **Tags de imagem** tem uma varinha própria, que lê a prosa e as tags da alternativa.
+- Uma alternativa de **Aparência** tem suas próprias abas **Prosa** e **Tags de imagem**, com as próprias **Negative tags**. Nos chats dela, suas tags e tags negativas substituem as do card. Com as tags vazias ou desmarcadas, os prompts de imagem usam a prosa da alternativa, nunca as tags do card. Uma nova alternativa também copia as tags do card. Sua aba **Tags de imagem** tem uma varinha própria, que lê a prosa e as tags da alternativa.
 - As substituições de cenário e de aparência para imagens específicas do chat continuam tendo prioridade.
 - Alternativas de **Summary** continuam sendo metadados e não são enviadas para a IA.
 - Se o personagem sair de um chat, a atribuição naquele chat fica suspensa e volta a valer quando você adicionar o personagem de novo.

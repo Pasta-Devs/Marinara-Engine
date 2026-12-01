@@ -35,7 +35,7 @@ Opções de **Resolution**: 512x512, 512x768, 768x768, 768x1024, 896x1152 e 1024
 
 **Send Avatar References** e **Attach Card Appearance** oferecem cada uma **Off**, **Images only**, **Videos only** e **Images and videos**.
 
-Se o card ou a persona tem **Tags de imagem** em uso (a aba **Tags de imagem** de **Appearance** no editor, com **Usar nos prompts de imagem** marcado), Marinara envia essas tags no lugar da prosa de **Appearance**. Uma alternativa de Appearance ativa no chat usa as próprias tags ou prosa. Use quando **Appearance** é escrito para a história, não para imagens.
+Se o card ou a persona tem **Tags de imagem** em uso (a aba **Tags de imagem** de **Appearance** no editor, com **Usar nos prompts de imagem** marcado), Marinara envia essas tags no lugar da prosa de **Appearance**. Uma alternativa de Appearance ativa no chat usa as próprias tags ou prosa. Use quando **Appearance** é escrito para a história, não para imagens. Com **Attach Card Appearance** ativado e um só personagem na selfie, as **Negative tags** desse personagem entram no prompt negativo. Uma selfie em grupo as deixa de fora.
 
 Uma selfie que um personagem envia em uma resposta também leva as imagens em **Reference images** (imagens de referência) das entradas de lorebook ativas naquela resposta, quando o serviço de imagens aceita imagens de referência. Nenhuma configuração precisa ser ativada para isso. Stability AI, Arli AI, SD Web UI e Draw Things não recebem nenhuma, porque começariam a selfie a partir da imagem da entrada. O botão **Selfie** da Gallery não envia nenhuma.
 
