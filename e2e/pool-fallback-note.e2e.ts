@@ -6,7 +6,8 @@ import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-const note = "Pool A (pool-model) failed (key rejected); answered with Backup (backup-model).";
+// #10034 adds the error code to the reason when the failure had one.
+const note = "Pool A (pool-model) failed (key rejected, error 401); answered with Backup (backup-model).";
 
 async function addMessage(request: APIRequestContext, chatId: string, role: string, content: string) {
   const response = await request.post(`/api/chats/${chatId}/messages`, { data: { role, content } });
