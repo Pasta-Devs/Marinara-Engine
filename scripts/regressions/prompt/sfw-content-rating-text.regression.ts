@@ -8,10 +8,10 @@ import {
   matchChoiceValue,
   parseChoiceOptions,
   resolveChoiceVariableValue,
-} from "../../packages/shared/src/utils/preset-choices.js";
+} from "../../../packages/shared/src/utils/preset-choices.js";
 
 const preset = JSON.parse(
-  readFileSync(new URL("../../packages/server/src/db/default-preset.json", import.meta.url), "utf-8"),
+  readFileSync(new URL("../../../packages/server/src/db/default-preset.json", import.meta.url), "utf-8"),
 ) as { data: { choiceBlocks: Array<{ variableName: string; options: string }> } };
 
 const block = preset.data.choiceBlocks.find((choice) => choice.variableName === "guidelines");

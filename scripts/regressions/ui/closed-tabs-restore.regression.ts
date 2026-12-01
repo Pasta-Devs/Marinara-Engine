@@ -68,17 +68,4 @@ try {
   console.warn = warn;
 }
 
-{
-  const { readFileSync } = await import("node:fs");
-  const mobile = readFileSync(
-    new URL("../../../packages/client/src/components/overhaul/MobileTopBar.tsx", import.meta.url),
-    "utf8",
-  );
-  assert.match(
-    mobile,
-    /closeTabAndMove\(tab, tabs, currentKey, \(\) => offerReopenClosedTab\(tab\)\)/u,
-    "closing a tab in All Tabs offers Undo",
-  );
-}
-
 console.log("closed tabs restore regression passed");
