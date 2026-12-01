@@ -803,9 +803,11 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
 
 /* The 58b type icon in a card slot: the slot's tile (not the omnibar's pink-ringed media), a circle with a
    hairline outline for portraits. */
+/* The slot's own size, not 100%: the grid's auto row let a portrait picture's height through, so @-mention avatars
+   came out 26x38 ovals running into the next group's label (QC p6-07). */
 .mari-row__slot > .result-type-icon {
-  width: 100%;
-  height: 100%;
+  width: var(--mari-card-slot);
+  height: var(--mari-card-slot);
 }
 
 .mari-row__slot:has(> .result-type-icon) {
