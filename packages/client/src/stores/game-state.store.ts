@@ -97,3 +97,26 @@ export const useGameStateStore = create<GameStateStore>((set) => ({
     });
   },
 }));
+
+// Chats that answered "no game state yet" a moment ago. A chat without one left `current` empty, so every view that
+// loads it on mount (the HUD, the Tracker panel) asked the server again, and opening Chat settings or another page
+// over the chat fetched it once more (QC Dec 1 #24). For a short while the empty answer counts as loaded too; a
+// generation's own refresh still brings in a state made later.
+const EMPTY_GAME_STATE_TTL_MS = 30_000;
+const emptyGameStateAt = new Map<string, number>();
+
+/** Notes what a mount-time load of `chatId`'s game state returned. */
+export function noteGameStateLoaded(chatId: string, state: GameState | null) {
+  if (state) emptyGameStateAt.delete(chatId);
+  else emptyGameStateAt.set(chatId, Date.now());
+}
+
+/** Whether `chatId`'s game state is already loaded (held in the store, or known to be empty a moment ago). */
+export function isGameStateLoaded(chatId: string): boolean {
+  const current = useGameStateStore.getState().current;
+  if (current?.chatId === chatId) return true;
+  // Another chat's state still in the store must be replaced, so that counts as not loaded.
+  if (current) return false;
+  const at = emptyGameStateAt.get(chatId);
+  return at !== undefined && Date.now() - at < EMPTY_GAME_STATE_TTL_MS;
+}
