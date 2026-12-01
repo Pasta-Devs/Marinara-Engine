@@ -611,11 +611,42 @@ export function useSnapFloat({
     gestureRef.current = true;
     liveRef.current = { rect: null, moving: false };
     let last: FloatRect | null = null;
+    // What holds the press: the handle, or the body once the handle has left the page mid-gesture (#10065).
+    let holder: HTMLElement = handle;
+    const listen = (element: HTMLElement) => {
+      element.addEventListener("pointermove", move);
+      element.addEventListener("pointerup", end);
+      element.addEventListener("pointercancel", end);
+      // Capture can be lost without a pointerup (the window loses focus mid-drag): end the gesture there too.
+      element.addEventListener("lostpointercapture", end);
+    };
+    const unlisten = (element: HTMLElement) => {
+      element.removeEventListener("pointermove", move);
+      element.removeEventListener("pointerup", end);
+      element.removeEventListener("pointercancel", end);
+      element.removeEventListener("lostpointercapture", end);
+    };
+    // The handle can leave the page while it is held: Chats' own header goes when the list moves into the window it
+    // was torn into. The browser then drops the capture and tells only the document, so the release would never
+    // arrive and the window would stay locked mid-drag. The body takes the press over instead.
+    const orphaned = (lost: Event) => {
+      if (!(lost instanceof globalThis.PointerEvent) || lost.pointerId !== pointerId || lost.target !== document)
+        return;
+      if (holder !== handle || handle.isConnected) return;
+      unlisten(handle);
+      try {
+        document.body.setPointerCapture(pointerId);
+      } catch {
+        end(lost);
+        return;
+      }
+      holder = document.body;
+      listen(holder);
+    };
     const stop = () => {
-      handle.removeEventListener("pointermove", move);
-      handle.removeEventListener("pointerup", end);
-      handle.removeEventListener("pointercancel", end);
-      handle.removeEventListener("lostpointercapture", end);
+      unlisten(holder);
+      if (holder !== handle) unlisten(handle);
+      document.removeEventListener("lostpointercapture", orphaned);
       gestureRef.current = false;
       abortRef.current = null;
       if (hostRef.current) delete hostRef.current.dataset.snapFloatMoving;
@@ -655,11 +686,8 @@ export function useSnapFloat({
       // The outline melts into where it landed.
       writeFloatZonePreview(previewRef.current, settled, false);
     };
-    handle.addEventListener("pointermove", move);
-    handle.addEventListener("pointerup", end);
-    handle.addEventListener("pointercancel", end);
-    // Capture can be lost without a pointerup (the window loses focus mid-drag): end the gesture there too.
-    handle.addEventListener("lostpointercapture", end);
+    listen(handle);
+    document.addEventListener("lostpointercapture", orphaned);
     // The window went away mid-gesture: it ends as cancelled, so nothing it changed for the gesture stays behind.
     abortRef.current = () => {
       stop();

@@ -1512,7 +1512,8 @@ export function ChatSidebar() {
       data-component="ChatSidebar"
       aria-label={localize("Chat navigation")}
       tabIndex={-1}
-      onKeyDown={sidebarKeyboard.onKeyDown}
+      // In its window, Escape is the window's: it closes the window (PanelFloatHost), not the sidebar's list.
+      onKeyDown={inWindow ? undefined : sidebarKeyboard.onKeyDown}
       className="mari-chat-sidebar mari-chrome-token-scope flex h-full flex-col outline-none"
     >
       {/* Header. In the sidebar it pulls Chats out like the panels' headers do (#10021); in its window, the window's
