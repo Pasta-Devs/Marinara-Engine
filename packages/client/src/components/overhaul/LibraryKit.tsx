@@ -352,9 +352,6 @@ export function KitBulkBar({ selection, actions }: { selection: KitSelection; ac
           aria-label={localize(action.label)}
           title={localize(action.label)}
           disabled={selection.count === 0 || action.disabled}
-          // Phones hide the words; the button keeps its name.
-          aria-label={localize(action.label)}
-          title={localize(action.label)}
           onClick={(event) =>
             action.submenu
               ? menu.openFromEvent(event, localize(action.label), action.submenu, "button")
