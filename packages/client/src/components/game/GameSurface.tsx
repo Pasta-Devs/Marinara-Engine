@@ -13487,7 +13487,9 @@ function GameSurfaceComponent({
               )}
             </div>
           )}
-          <div className="flex max-h-full max-w-lg flex-col items-center gap-6 text-center">
+          {/* w-full: sized by the screen, not by the model select's one-line label, which pushed it past both
+              phone edges (phone panel p8-01). */}
+          <div className="flex max-h-full w-full min-w-0 max-w-lg flex-col items-center gap-6 text-center">
             {/* Genre / Setting tag */}
             {setupConfig && (
               <div className="flex flex-shrink-0 flex-wrap items-center justify-center gap-2 text-xs text-[var(--muted-foreground)] dark:text-white/40">
