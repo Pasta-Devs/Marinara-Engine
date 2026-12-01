@@ -295,6 +295,20 @@ export function detectLayoutProblems(options = {}) {
       top = Math.min(top, r.top);
       bottom = Math.max(bottom, r.bottom);
     }
+    // A drawn preview (a choice card's mock-up built from coloured boxes, like Settings > Roleplay's avatar styles)
+    // is content too, the same as a picture: count painted boxes. A box nearly the button's full height is a
+    // backdrop, not content, so it never hides a really stretched button.
+    for (const child of el.querySelectorAll("div, span")) {
+      if (!visibleSet.has(child)) continue;
+      const style = styleOf(child);
+      const painted =
+        style.backgroundImage !== "none" || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(style.backgroundColor);
+      if (!painted) continue;
+      const r = child.getBoundingClientRect();
+      if (!r.height || r.height > rect.height * 0.9) continue;
+      top = Math.min(top, r.top);
+      bottom = Math.max(bottom, r.bottom);
+    }
     if (!Number.isFinite(top)) continue;
     const used = bottom - top;
     if (used * 3 < rect.height) {
@@ -356,6 +370,10 @@ export function detectLayoutProblems(options = {}) {
         continue;
       // Something drawn over the button on purpose (a label wrapping it, its own tooltip).
       if (hit.closest("label")?.contains(el)) continue;
+      // An open window (a non-modal dialog such as a chat's Model window) lies over the page on purpose and closes
+      // on a press outside it: what peeks out from under its edge is behind it, the same as under a modal.
+      const openDialog = hit.closest("[role=dialog]");
+      if (openDialog && !openDialog.contains(el)) continue;
       // Scrolled under its own scroller's sticky header (a chat's message under the chat's name pill): the header
       // is that list's top edge, the same as a row scrolled past it. Only where the header itself is drawn: text
       // spilling out of it over the list (a long name running out of the pill, Nov 19) still counts.

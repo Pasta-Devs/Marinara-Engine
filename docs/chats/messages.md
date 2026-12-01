@@ -135,6 +135,10 @@ To hide a range, use `/hide` and `/unhide`. See [Slash Commands](slash-commands.
 
 When Advanced Memory's **Decide who sees new messages** is on, new messages in a one-by-one group chat are hidden from absent characters automatically. Your own choice always wins. See [Deciding who sees new messages](../agents/memory.md#deciding-who-sees-new-messages).
 
+## Open a character's card from a message
+
+Click or tap a character's picture beside their message to see it full size. The viewer's **Open {name}'s character card** button (the person icon) closes it and opens that character's card, so you can edit them without leaving through Chat settings. In a group reply with turning pictures, it opens the character shown when you tapped.
+
 ## Message display toggles
 
 These are in **Settings → Chatting → Message Info**.

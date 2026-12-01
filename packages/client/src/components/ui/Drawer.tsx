@@ -197,6 +197,7 @@ export function Drawer({
   const overhaulMobile = useOverhaulMobile();
   const navView = useMobileChatSettingsNav((state) => state.view);
   const navPage = useMobileChatSettingsNav((state) => state.page);
+  const navActionsSlot = useMobileChatSettingsNav((state) => state.actionsSlot);
   // Connection stays its one-line selector everywhere.
   const pagedNav =
     overhaulMobile && !!id && id !== "connection" && host?.id === CHAT_SETTINGS_WINDOW_ID && navView !== "off";
@@ -244,7 +245,8 @@ export function Drawer({
           className={cn("mari-drawer ovm-cs-page", className)}
           style={style}
         >
-          {actions ? <div className="ovm-cs-page__actions">{actions}</div> : null}
+          {/* Its pin goes up into the sheet's header, beside the help (not a row of its own above the first setting). */}
+          {actions && navActionsSlot ? createPortal(actions, navActionsSlot) : null}
           <div id={bodyId} className={cn("mari-drawer__body ovm-cs-page__body", bodyClassName ?? "pt-3")}>
             {children}
           </div>

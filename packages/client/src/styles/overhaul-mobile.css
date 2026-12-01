@@ -1691,11 +1691,6 @@
   display: inline-flex;
   flex-shrink: 0;
 }
-.ovm-cs-page__actions {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 0.5rem;
-}
 .ovm-cs-page__body {
   padding-bottom: 1rem;
   /* The sections keep their desktop density; scale the page up for touch as a whole. */
@@ -6163,23 +6158,27 @@
   width: 2.75rem;
   height: 2.75rem;
 }
-/* A section's page: its pin sits at the top right of the page (the header keeps back, name, help and close only, so
-   a long name stays whole in every theme). A 44px target. */
-.ovm-cs-page__actions > .ov-cs-pin {
+/* A section's page: its pin sits in the sheet's header between the help and close (QC panel 9, p9-35: it had a 40px
+   row of its own above the first setting). A long page name takes two lines beside it. A 44px target. */
+.ovm-cs-head__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+.ovm-cs-head__actions:empty {
+  display: none;
+}
+.ovm-cs-head__actions > .ov-cs-pin {
   width: 2.75rem;
   height: 2.75rem;
 }
-.ovm-cs-page__actions > .ov-cs-pin svg {
+.ovm-cs-head__actions > .ov-cs-pin svg {
+  opacity: 1;
   width: 1.125rem;
   height: 1.125rem;
 }
-.ovm-cs-page__actions > .ov-cs-pin[data-pinned] {
+.ovm-cs-head__actions > .ov-cs-pin[data-pinned] {
   color: var(--ov-text);
-}
-/* A pin on its own keeps the page's first row close under the header. */
-.ovm-cs-page__actions:has(> .ov-cs-pin:only-child) {
-  margin-bottom: -0.75rem;
-  padding-top: 0.25rem;
 }
 
 /* Picker sheets on phones (a Select opened as a bottom sheet): the options sit in from the screen edge like the

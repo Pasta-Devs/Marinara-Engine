@@ -131,22 +131,26 @@ export function ImageSettingsPage() {
             ))}
           </div>
           {section === "styles" || section === "prompts" ? (
-            <div className="grid grid-cols-[clamp(10rem,28%,15rem)_minmax(0,1fr)] gap-4">
-              <aside className="flex min-w-0 flex-col">
-                <p className="ov-preset__eyebrow !mt-0">
-                  {t(section === "styles" ? "imageSettings.styles.profiles" : "imageSettings.prompts.templates")}
-                </p>
-                {section === "styles" ? (
-                  <StyleProfileList value={styleProfiles} selectedId={styleId} onSelect={setStyleId} />
-                ) : (
-                  <PromptTemplateList
-                    excludeKeys={VIDEO_PROMPT_TEMPLATE_KEYS}
-                    selectedKey={templateKey}
-                    onSelect={setTemplateKey}
-                  />
-                )}
-              </aside>
-              <div className="flex min-w-0 flex-col gap-4">{content(section)}</div>
+            // List beside the editor only when the page has room: in a narrow pane (a tablet's landscape page beside
+            // the sidebar) the list sits above the editor in a short scrolling box, so the editor keeps the width.
+            <div className="@container/imgset">
+              <div className="grid gap-4 @xl/imgset:grid-cols-[clamp(10rem,28%,15rem)_minmax(0,1fr)]">
+                <aside className="flex max-h-56 min-w-0 flex-col overflow-y-auto @xl/imgset:max-h-none @xl/imgset:overflow-visible">
+                  <p className="ov-preset__eyebrow !mt-0">
+                    {t(section === "styles" ? "imageSettings.styles.profiles" : "imageSettings.prompts.templates")}
+                  </p>
+                  {section === "styles" ? (
+                    <StyleProfileList value={styleProfiles} selectedId={styleId} onSelect={setStyleId} />
+                  ) : (
+                    <PromptTemplateList
+                      excludeKeys={VIDEO_PROMPT_TEMPLATE_KEYS}
+                      selectedKey={templateKey}
+                      onSelect={setTemplateKey}
+                    />
+                  )}
+                </aside>
+                <div className="flex min-w-0 flex-col gap-4">{content(section)}</div>
+              </div>
             </div>
           ) : (
             content(section)

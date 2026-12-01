@@ -5314,7 +5314,9 @@ function AppearanceSettings({
                   </div>
                   {/* Scheme tabs */}
                   {overhaulLook ? (
-                    <span className="inline-flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
+                    // A grid, not a flex row: touch layouts give .ov-seg width 100%, which in a flex row resolved to
+                    // the row's own width and pushed Light past the page edge beside "Editing" (tablet portrait).
+                    <span className="inline-grid grid-cols-[auto_auto] items-center gap-2 text-xs text-[var(--muted-foreground)]">
                       {localizeUi("ui.panels.imagestyleprofileseditor.editing")}
                       <OvSeg
                         value={activeGradientScheme}

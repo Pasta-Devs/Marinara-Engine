@@ -144,6 +144,22 @@ export function MobileChatSettingsPageHelp() {
   );
 }
 
+/**
+ * The spot in the sheet's header for a section page's own buttons (its pin), before close. The page puts them here
+ * instead of on a row of their own above its first setting (QC panel 9, p9-35: a lone pin on a 40px row).
+ */
+export function MobileChatSettingsPageActions() {
+  const view = useMobileChatSettingsNav((state) => state.view);
+  const setActionsSlot = useMobileChatSettingsNav((state) => state.setActionsSlot);
+  // An editor page over the section has no pin of its own.
+  const subpageOpen = useChatSettingsSubpage((state) => !!state.subpage);
+  useEffect(() => () => setActionsSlot(null), [setActionsSlot]);
+  if (view !== "page" || subpageOpen) return null;
+  return (
+    <span ref={setActionsSlot} className="ovm-cs-head__actions" onPointerDown={(event) => event.stopPropagation()} />
+  );
+}
+
 /** A group header in the All settings list. The rows sit beside it in the same list, placed by their `order`, so a
  * header with no rows of its own before the next header (a game chat has no Writing rows) hides itself. */
 export function MobileChatSettingsGroup({ order, label }: { order: number; label: string }) {

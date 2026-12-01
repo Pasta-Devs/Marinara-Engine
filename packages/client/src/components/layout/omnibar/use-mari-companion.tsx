@@ -160,7 +160,12 @@ export function useMariCompanion(mariSurface: boolean, panelRef: RefObject<HTMLE
   useLayoutEffect(() => {
     if (!root || !mariSurface || !desktop) return;
     const shell = root.closest<HTMLElement>(".mari-editor-shell") ?? root;
-    const header = shell.querySelector<HTMLElement>(".mari-editor-header");
+    // The new layout hides the classic header and shows its own (.ov-edhead); a hidden one has no box, and its 0 bottom
+    // put her panel over the app's top bar and tab strip (QC p3-14). The first one on screen counts.
+    const header =
+      Array.from(shell.querySelectorAll<HTMLElement>(".ov-edhead, .mari-editor-header")).find(
+        (candidate) => candidate.getClientRects().length > 0,
+      ) ?? null;
     const column = root.querySelector<HTMLElement>(":scope > .mari-editor-content-inner");
     // Static per editor; read once before any inline override.
     const columnMax = column ? parseFloat(getComputedStyle(column).maxWidth) || Infinity : Infinity;

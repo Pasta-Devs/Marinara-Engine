@@ -29,6 +29,9 @@ interface MobileChatSettingsNavState {
   pageTitle: ReactNode;
   pageHelp: string | null;
   setPageMeta: (title: ReactNode, help: string | null) => void;
+  /** Where the open page's own buttons (its pin) go: a spot in the sheet's header, beside the help. */
+  actionsSlot: HTMLElement | null;
+  setActionsSlot: (slot: HTMLElement | null) => void;
   showQuick: () => void;
   showAll: () => void;
   showPage: (id: string) => void;
@@ -57,6 +60,10 @@ export const useMobileChatSettingsNav = create<MobileChatSettingsNavState>()((se
   setPageMeta: (pageTitle, pageHelp) => {
     const current = get();
     if (current.pageTitle !== pageTitle || current.pageHelp !== pageHelp) set({ pageTitle, pageHelp });
+  },
+  actionsSlot: null,
+  setActionsSlot: (actionsSlot) => {
+    if (get().actionsSlot !== actionsSlot) set({ actionsSlot });
   },
   showQuick: () => set({ view: "quick", page: null }),
   showAll: () => set({ view: "all", page: null }),
