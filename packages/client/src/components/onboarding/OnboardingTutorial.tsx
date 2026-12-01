@@ -409,7 +409,10 @@ const TOPBAR_FALLBACK_HEIGHT = 48;
 const TUTORIAL_TOP_GAP = 12;
 const TUTORIAL_DESKTOP_WIDTH = 340;
 const TUTORIAL_CARD_CLASS =
-  "mari-chrome-token-scope pointer-events-auto overflow-x-hidden overflow-y-auto rounded-2xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]";
+  "mari-chrome-token-scope pointer-events-auto rounded-2xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]";
+// The card scrolls only when its step doesn't fit. A card that was a scroller all the time lost its frame, padding
+// and shadow on the tablet walkthrough's last step in Safari/WebKit (QC panel Dec 1, p8-25, p7-21).
+const TUTORIAL_CARD_SCROLL_CLASS = "overflow-x-hidden overflow-y-auto";
 const TUTORIAL_SECONDARY_BUTTON_CLASS =
   "ov-hit-y rounded-lg px-3 py-1.5 text-xs text-[var(--marinara-chat-chrome-panel-muted)] transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-panel-text)]";
 const TUTORIAL_PRIMARY_BUTTON_CLASS =
@@ -1148,10 +1151,13 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
 
   // Mari turns toward the highlighted control, wherever the card ended up beside (or, on a phone, below) it.
   const [cardBox, setCardBox] = useState<Rect | null>(null);
+  const [cardOverflows, setCardOverflows] = useState(false);
   useEffect(() => {
     const measure = () => {
-      const box = cardRef.current?.getBoundingClientRect();
+      const card = cardRef.current;
+      const box = card?.getBoundingClientRect();
       setCardBox(box ? { top: box.top, left: box.left, width: box.width, height: box.height } : null);
+      if (card) setCardOverflows(card.scrollHeight > card.clientHeight + 1);
     };
     const frame = requestAnimationFrame(measure);
     // A step can resize the card (more or fewer lines), so measure again once it has settled.
@@ -1256,7 +1262,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
             initial={false}
             animate={{ y: 0, scale: 1 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className={TUTORIAL_CARD_CLASS}
+            className={cardOverflows ? `${TUTORIAL_CARD_CLASS} ${TUTORIAL_CARD_SCROLL_CLASS}` : TUTORIAL_CARD_CLASS}
             ref={cardRef}
             role="dialog"
             aria-modal="true"
@@ -1289,7 +1295,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
           initial={false}
           animate={{ y: 0, scale: 1 }}
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className={TUTORIAL_CARD_CLASS}
+          className={cardOverflows ? `${TUTORIAL_CARD_CLASS} ${TUTORIAL_CARD_SCROLL_CLASS}` : TUTORIAL_CARD_CLASS}
           ref={cardRef}
           role="dialog"
           aria-modal="true"
