@@ -1213,7 +1213,7 @@ assert.match(
 );
 assert.match(
   weatherEffectsSource,
-  /if \(document\.hidden \|\| pausedRef\.current\) \{[\s\S]{0,180}frameRef\.current = 0;/u,
+  /if \(!drawOnce && \(document\.hidden \|\| pausedRef\.current\)\) \{[\s\S]{0,180}frameRef\.current = 0;/u,
   "fallback weather rendering should stop scheduling frames while suspended",
 );
 assert.match(
