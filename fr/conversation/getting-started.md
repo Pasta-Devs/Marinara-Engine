@@ -9,7 +9,7 @@ Le mode Conversation est le chat de style messagerie : un ou plusieurs personnag
 1. Dans la barre latérale des chats, ouvre l'onglet **CONVO** et clique sur **New Conversation** (nouvelle conversation). Un assistant de configuration en quatre pages s'ouvre.
 2. Sur la première page, **Name & Connection** (nom et connexion), nomme le chat et choisis le compte qui écrit les réponses.
 3. Sur la deuxième page, **Prompt Preset** (preset de prompt), choisis le preset pour le prompt Conversation, ou garde celui par défaut.
-4. Sur la troisième page, **Persona & Characters** (persona et personnages), choisis ta persona et un ou plusieurs personnages. Une fiche qui a des questions pour toi peut proposer ici **Create your persona** (créer ton persona), et **Next** (suivant) ouvre ses questions. Voir [Player Setup](../characters/interactive-onboarding.md).
+4. Sur la troisième page, **Persona & Characters** (persona et personnages), choisis ton persona et un ou plusieurs personnages. Une fiche qui a des questions pour toi peut proposer ici **Create your persona** (créer ton persona), et **Next** (suivant) ouvre ses questions. Voir [Player Setup](../characters/interactive-onboarding.md).
 5. Sur la dernière page, **Automation** (automatisation), choisis ce que les personnages font seuls (voir le tableau ci-dessous).
 6. Clique sur **Start Chatting** (commencer à discuter).
 
