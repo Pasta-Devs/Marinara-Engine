@@ -1610,7 +1610,7 @@ export function PresetsPanel() {
         </div>
 
         {activeChat && !selectionMode && (
-          <p className="px-1 text-[0.625rem] text-[var(--muted-foreground)]/60">
+          <p className="px-1 text-[0.625rem] text-[var(--muted-foreground)]">
             {canAssignToActiveChat
               ? localizeUi("ui.panels.presetspanel.clickAPresetToEditHoverUseToAssign")
               : localizeUi("ui.panels.presetspanel.clickAPresetToEdit")}

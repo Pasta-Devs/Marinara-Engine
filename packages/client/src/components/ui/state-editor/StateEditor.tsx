@@ -261,7 +261,7 @@ export function StateEditor({
           />
         ) : null}
         {count !== null && !compact ? (
-          <span className="shrink-0 tabular-nums text-[0.625rem] text-[var(--muted-foreground)]/80">{count}</span>
+          <span className="shrink-0 tabular-nums text-[0.625rem] text-[var(--muted-foreground)]">{count}</span>
         ) : null}
       </button>
     );

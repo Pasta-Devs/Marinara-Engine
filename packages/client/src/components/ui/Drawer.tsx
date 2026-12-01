@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
@@ -161,6 +162,26 @@ export function useDrawerPoppedOut(hostId: FloatingWindowId | null, windowId: Fl
   return detached && !(overhaulMobile && hostId === CHAT_SETTINGS_WINDOW_ID);
 }
 
+/** A tap on an inline row's icon or name works the row's control (its picker opens, its switch flips). */
+function tapInlineRowControl(event: ReactMouseEvent<HTMLDivElement>) {
+  const target = event.target as Element;
+  if (target.closest(".ovm-cs-row__control")) return;
+  const control = event.currentTarget.querySelector<HTMLElement>(
+    ".ovm-cs-row__control :is(button, select, input, [role='combobox'], [role='switch']):not(:disabled)",
+  );
+  if (!control) return;
+  control.focus({ preventScroll: true });
+  if (control instanceof HTMLSelectElement) {
+    try {
+      control.showPicker();
+    } catch {
+      // Older browsers: focus is as far as a select goes.
+    }
+    return;
+  }
+  control.click();
+}
+
 export function Drawer({
   id,
   title,
@@ -263,7 +284,9 @@ export function Drawer({
           className={cn("mari-drawer ovm-cs-row ovm-cs-row--inline", className)}
           style={style}
         >
-          <div className="ovm-cs-row__btn">
+          {/* The whole row answers a tap, as the rows that open a page do: a tap on its icon or name works its control
+              (QC panel 3 p7-14). The control itself stays the one keyboard and screen-reader stop. */}
+          <div className="ovm-cs-row__btn" onClick={tapInlineRowControl}>
             {icon && <span className="ovm-cs-row__icon">{icon}</span>}
             <span className="ovm-cs-row__title">{title}</span>
             <div className="ovm-cs-row__control">{children}</div>

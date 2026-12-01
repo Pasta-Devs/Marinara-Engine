@@ -955,7 +955,7 @@ function ThinkingTagsInput({
       {error ? (
         <p className="mt-1 text-[0.5625rem] text-amber-500">{error}</p>
       ) : (
-        <p className="mt-1 text-[0.5625rem] text-[var(--muted-foreground)]/70">
+        <p className="mt-1 text-[0.5625rem] text-[var(--muted-foreground)]">
           {localizeUi("ui.ui.thinkingtagsinput.oneWrapperPerLine")} {THINKING_TAG_CONTENT_PLACEHOLDER}{" "}
           {localizeUi("ui.ui.thinkingtagsinput.willBeReplacedByAnyContentBetweenTheSpecified")}
         </p>
@@ -1095,7 +1095,7 @@ export function CustomParametersInput({
       {error ? (
         <p className="mt-1 text-[0.5625rem] text-amber-500">{error}</p>
       ) : (
-        <p className="mt-1 text-[0.5625rem] text-[var(--muted-foreground)]/70">
+        <p className="mt-1 text-[0.5625rem] text-[var(--muted-foreground)]">
           {help ??
             localizeUi(
               headers

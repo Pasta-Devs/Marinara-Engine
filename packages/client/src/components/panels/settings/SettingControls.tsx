@@ -455,7 +455,7 @@ function CustomNotificationSoundSetting() {
           <p className="mt-1 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
             {t("settings.notifications.customSound.description")}
           </p>
-          <p className="mt-0.5 text-[0.5625rem] text-[var(--muted-foreground)]/80">
+          <p className="mt-0.5 text-[0.5625rem] text-[var(--muted-foreground)]">
             {t("settings.notifications.customSound.formats")}
           </p>
         </div>
