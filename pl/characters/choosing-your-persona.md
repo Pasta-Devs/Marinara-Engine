@@ -28,7 +28,7 @@ Przełączenie persony w trakcie czatu nie zmienia wcześniejszych wiadomości. 
 
 Żeby wyczyścić wybór persony, kliknij X obok niej albo wybierz **None** w oknie wyboru.
 
-Jeśli to nie zadziałało: możesz wybrać tylko te persony, które już utworzono. Najpierw utwórz personę albo użyj opcji **Create your persona** (utworzenie własnej persony) w oknie wyboru (zobacz [Interaktywny onboarding](interactive-onboarding.md)).
+Jeśli to nie zadziałało: możesz wybrać tylko te persony, które już utworzono. Najpierw utwórz personę albo użyj opcji **Create your persona** (utworzenie własnej persony) w oknie wyboru (zobacz [Player Setup](interactive-onboarding.md)).
 
 W trybie Game Mode ta sekcja jest przedstawiona jako twoja drużyna w grze, ale nadal ma etykietę **Persona**.
 
@@ -42,7 +42,7 @@ W czacie Roleplay sekcja **Persona** ma opcję **Color Persona Name in Text** (k
 
 Kreator konfiguracji New Chat ma pole **Your Persona** (twoja persona). Korzysta z tego samego okna wyboru z polem wyszukiwania i z opcji **None**. W kreatorze New Game Setup to pole nazywa się **Player's Persona** (persona gracza), a czat zachowuje ten wybór.
 
-W czacie w trybie Roleplay okno wyboru może też oferować opcję **Create your persona**, która zadaje pytania z karty postaci i tworzy personę. Zobacz [Interaktywny onboarding](interactive-onboarding.md).
+W czacie w trybie Roleplay lub Conversation okno wyboru może też oferować opcję **Create your persona**, która zadaje pytania z karty postaci i tworzy personę. Zobacz [Player Setup](interactive-onboarding.md).
 
 ## Granie jako postać
 
@@ -51,5 +51,5 @@ W czacie w trybie Roleplay okno wyboru może też oferować opcję **Create your
 ## Powiązane przewodniki
 
 - [Persony](personas.md)
-- [Interaktywny onboarding](interactive-onboarding.md)
+- [Player Setup](interactive-onboarding.md)
 - [Panel **Chat Settings** – przegląd](../chats/chat-settings.md)

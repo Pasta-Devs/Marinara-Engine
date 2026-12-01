@@ -59,6 +59,8 @@ W zarządzaniu profilami pomagają dwa przyciski:
 - Przycisk **Reset** działa wyłącznie na profilach wbudowanych. Przywraca danemu profilowi wbudowanemu pierwotne wartości.
 - Przycisk **Delete** działa wyłącznie na profilach utworzonych przez ciebie i tylko wtedy, gdy istnieje więcej niż jeden profil.
 
+<a id="prompt-grammar-modes"></a>
+
 ## Tryby zapisu promptu
 
 **Prompt grammar** mówi aplikacji Marinara Engine, w jakiej formie model obrazów najlepiej czyta prompt. Wybierz tryb pasujący do twojego modelu.

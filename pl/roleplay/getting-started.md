@@ -15,7 +15,7 @@ Czat otwiera się z panelem **Chat Settings** (ustawienia czatu) i pięciokrokow
 
 1. **Name & Connection** (nazwa i połączenie). Nadaj roleplayowi nazwę (opcjonalnie) i wybierz, które połączenie ma odpowiadać.
 2. **Pick a Preset** (wybór presetu). Preset ustala strukturę promptu i wartości generowania. Domyślny sprawdza się w większości czatów.
-3. **Persona & Characters** (persona i postacie). Wybierz swoją personę i postacie w scenie. W tym kroku przycisk **Create your persona** (utworzenie własnej persony) może zbudować dla ciebie personę na podstawie kilku pytań. Zobacz [Interaktywny onboarding](../characters/interactive-onboarding.md).
+3. **Persona & Characters** (persona i postacie). Wybierz swoją personę i postacie w scenie. W tym kroku przycisk **Create your persona** (utworzenie własnej persony) może zbudować dla ciebie personę na podstawie kilku pytań. Zobacz [Player Setup](../characters/interactive-onboarding.md).
 4. **Attach Lorebooks** (dołączenie lorebooków). Lorebook to zbiór faktów o świecie, które AI czyta, gdy pojawiają się ich słowa kluczowe. Ten krok jest opcjonalny.
 5. **Enable Agents** (włączenie agentów). Wybierz agentów, którzy działają w tym czacie. Później zmienisz to w **Chat Settings → Agents** (ustawienia czatu, agenci).
 

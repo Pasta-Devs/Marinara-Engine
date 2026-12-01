@@ -1,26 +1,26 @@
-# Interaktywny onboarding
+# Player Setup
 
-Ten przewodnik przyda się tylko wtedy, gdy tworzysz karty, w które grają inne osoby. Interaktywny onboarding pozwala karcie postaci zadać graczowi pytania na początku czatu Roleplay, a potem tworzy z odpowiedzi personę. Autorzy konfigurują go w edytorze **Character Editor** (edytor postaci). Gracze odpowiadają w kreatorze nowego czatu.
+Ten przewodnik przyda się tylko wtedy, gdy tworzysz karty, w które grają inne osoby. Player Setup (konfiguracja gracza; wcześniej nazywany interaktywnym onboardingiem) pozwala karcie postaci zadać graczowi pytania na początku czatu Roleplay lub Conversation, a potem tworzy z odpowiedzi personę. Autorzy konfigurują go w edytorze **Character Editor** (edytor postaci). Gracze odpowiadają w kreatorze nowego czatu.
 
 ## Do czego służy
 
-Persona to karta postaci, która reprezentuje cię w czacie. Zobacz [Persony](personas.md). Zwykle piszesz ją samodzielnie przed rozpoczęciem gry. Przy onboardingu karta dostarcza zamiast tego szablon persony: pięć pól persony – **Description** (opis), **Personality** (osobowość), **Backstory** (historia postaci), **Appearance** (wygląd) i **Scenario** (scenariusz) – z lukami dla gracza oraz pytania, które te luki wypełniają.
+Persona to karta postaci, która reprezentuje cię w czacie. Zobacz [Persony](personas.md). Zwykle piszesz ją samodzielnie przed rozpoczęciem gry. Z funkcją Player Setup karta dostarcza zamiast tego szablon persony: pięć pól persony – **Description** (opis), **Personality** (osobowość), **Backstory** (historia postaci), **Appearance** (wygląd) i **Scenario** (scenariusz) – z lukami dla gracza oraz pytania, które te luki wypełniają.
 
-Kiedy gracz zaczyna czat Roleplay z tą kartą, może wybrać **Create your persona** (utworzenie własnej persony), odpowiedzieć na pytania i dostać nową, zwykłą personę. Odpowiedzi zostają wpisane do tekstu jeden raz. Gracz może edytować, zachować albo usunąć tę personę jak każdą inną. Karta się nie zmienia.
+Kiedy gracz zaczyna czat Roleplay lub Conversation z tą kartą, może wybrać **Create your persona** (utworzenie własnej persony), odpowiedzieć na pytania i dostać nową, zwykłą personę. Odpowiedzi zostają wpisane do tekstu jeden raz. Gracz może edytować, zachować albo usunąć tę personę jak każdą inną. Karta się nie zmienia.
 
-Karta może też zadawać pytania o postać. Odpowiedzi na nie zapisują się w tym jednym czacie, a nie w personie. Zobacz [Pytania o postać](#character-questions). Onboarding korzysta z istniejącej składni makr i nie uruchamia żadnych skryptów.
+Karta może też zadawać pytania o postać. Odpowiedzi na nie zapisują się w tym jednym czacie, a nie w personie. Zobacz [Pytania o postać](#character-questions). Player Setup korzysta z istniejącej składni makr i nie uruchamia żadnych skryptów.
 
 ## Konfiguracja po stronie autora
 
 1. Otwórz postać w edytorze **Character Editor**. Zobacz [Tworzenie i edycja postaci](creating-and-editing-characters.md).
-2. Otwórz zakładkę **Onboarding** obok zakładki **Card**.
-3. Włącz przełącznik **Interactive onboarding** (interaktywny onboarding). Pod przełącznikiem pojawia się krótki poradnik **How onboarding works** (jak działa onboarding).
+2. Otwórz zakładkę **Player Setup** obok zakładki **Card**.
+3. Włącz przełącznik **Ask players these questions** (zadawaj graczom te pytania). Pod przełącznikiem pojawia się krótki poradnik **How Player Setup works** (jak działa Player Setup).
 
-Wyłączenie przełącznika ukrywa pola onboardingu, ale zachowuje ich treść.
+Wyłączenie przełącznika ukrywa pola funkcji Player Setup, ale zachowuje ich treść.
 
 ### Niech napisze go Professor Mari
 
-Poproś asystentkę [Professor Mari](../home/professor-mari.md), na przykład: "Napisz zabawny onboarding dla królowej Ayrene, z szablonem persony." Asystentka pisze pytania i pola persony, a potem włącza onboarding. Przed zapisaniem aplikacja sprawdza jej pracę. Literówka w nazwie, `{{name}}` bez pytania albo warunek bez znaku `#` wracają do niej do poprawki. Przy pytaniu o postać dodaje też jego `{{name}}` do jednego z własnych pól karty. Jej zmiany pojawiają się na karcie zmiany, którą możesz przejrzeć albo cofnąć.
+Poproś asystentkę [Professor Mari](../home/professor-mari.md), na przykład: "Napisz zabawny Player Setup dla królowej Ayrene, z szablonem persony." Asystentka pisze pytania i pola persony, a potem włącza Player Setup. Przed zapisaniem aplikacja sprawdza jej pracę. Literówka w nazwie, `{{name}}` bez pytania albo warunek bez znaku `#` wracają do niej do poprawki. Przy pytaniu o postać dodaje też jego `{{name}}` do jednego z własnych pól karty. Jej zmiany pojawiają się na karcie zmiany, którą możesz przejrzeć albo cofnąć.
 
 ### Dodawanie pytań o personę
 
@@ -64,7 +64,7 @@ Pytanie, które występuje tylko wewnątrz `{{#if}}`, pada tylko wtedy, gdy waru
 
 ### Pytania o postać
 
-Ta sama zakładka ma drugą listę, **Character Questions** (pytania o postać). Działają one jak pytania o personę, ale odpowiedzi zapisują się w czacie, a nie w personie. Wstaw nazwę do jednego z własnych pól karty (**Description**, **Personality**, **Backstory**, **Appearance** lub **Scenario**), bo to właśnie te pola czyta model.
+Ta sama zakładka ma drugą listę, **Character Questions** (pytania o postać). Działają one jak pytania o personę, ale odpowiedzi zapisują się w czacie, a nie w personie. Wstaw nazwę do jednego z własnych pól karty (**Description**, **Personality**, **Backstory**, **Appearance** lub **Scenario**), bo to właśnie te pola czyta model. W czatach Conversation model czyta też pola **About Me** i **Convo Behavior** karty na zakładce **Convo**, więc nazwa działa także tam, a zakładka Convo oferuje te same **Available variables**.
 
 ```text
 {{char}} treats {{relationshipToUser}} with open warmth.
@@ -82,7 +82,7 @@ Warto wiedzieć o trzech rzeczach:
 
 ## Odpowiadanie na pytania jako gracz
 
-1. Zacznij nowy czat Roleplay. W kroku **Persona & Characters** (persona i postacie) karty z onboardingiem mają na liście postaci małą ikonę osoby z plusem.
+1. Zacznij nowy czat Roleplay lub Conversation. W kroku **Persona & Characters** (persona i postacie) karty z funkcją Player Setup mają na liście postaci małą ikonę osoby z plusem.
 2. Dodaj postać. Aby otrzymać nową personę, wybierz **Create your persona** na górze pola **Your Persona** (twoja persona). Ta pozycja podaje nazwę karty, do której należy. Każdy inny wybór, w tym **None** (brak), pomija tworzenie persony.
 3. Kliknij **Next** (dalej). Okno z pytaniami otwiera się zawsze, gdy którakolwiek karta w czacie ma pytania o postać, niezależnie od tego, czy tworzysz personę.
 4. Odpowiedz na pytania. Najpierw idą pytania o postać, po jednej sekcji na kartę, a potem **About you**, gdy powstaje persona. Pytania uzupełniające pojawiają się, gdy twoje odpowiedzi sprawią, że nabiorą znaczenia.
@@ -91,18 +91,18 @@ Warto wiedzieć o trzech rzeczach:
 
 Jeśli coś nie zadziałało: gdy persona powstała, ale nie została wybrana, wybierz ją w polu **Your Persona**. Gdy odpowiedzi nie udało się zapisać, czat używa zamiast nich domyślnego tekstu każdej karty.
 
-Pytania onboardingu są zadawane w kreatorze nowego czatu Roleplay. Quick Start, konfiguracja czatu Conversation i rozpoczęcie czatu prosto z karty postaci jeszcze ich nie zadają. Czat rozpoczęty w ten sposób wypełnia pierwszą opcję każdego pytania, dzięki czemu `{{relationshipToUser}}` zamienia się na wartość zamiast pokazywać tag. Odpowiedź w kreatorze zastępuje tę wartość domyślną tylko w tym czacie.
+Pytania są zadawane w kreatorach nowego czatu Roleplay i Conversation. Quick Start i rozpoczęcie czatu prosto z karty postaci jeszcze ich nie zadają. Czat rozpoczęty w ten sposób wypełnia pierwszą opcję każdego pytania z wyborem, dzięki czemu `{{relationshipToUser}}` zamienia się na wartość zamiast pokazywać tag; pytanie otwarte zostaje dosłownym tagiem. Odpowiedź w kreatorze zastępuje tę wartość domyślną tylko w tym czacie.
 
 Na pytania można też odpowiedzieć po zakończeniu konfiguracji, z panelu **Chat Settings** (ustawienia czatu):
 
-- Okno wyboru w sekcji **Persona** w czacie Roleplay pokazuje **Create your persona** dla każdej karty w czacie, która to oferuje. Skorzystaj z niego, gdy kreator został pominięty albo gdy później potrzebujesz nowej persony. Zobacz [Wybór persony w czacie](choosing-your-persona.md).
-- Znacznik onboardingu obok postaci w sekcji **Characters** (postacie) ponownie otwiera same pytania o postać z tej karty. Okno zaczyna od odpowiedzi, które czat już ma, więc zapisanie jednej zmiany zostawia pozostałe bez zmian. Zapis przywraca też odpowiedź usuniętą z sekcji **Chat Variables** (zmienne czatu). Odpowiedzi innych kart pozostają nietknięte, z wyjątkiem nazwy wspólnej dla dwóch kart, która ma jedną wartość, więc obie karty czytają nową odpowiedź.
+- Okno wyboru w sekcji **Persona** w czacie Roleplay lub Conversation pokazuje **Create your persona** dla każdej karty w czacie, która to oferuje. Skorzystaj z niego, gdy kreator został pominięty albo gdy później potrzebujesz nowej persony. Zobacz [Wybór persony w czacie](choosing-your-persona.md).
+- Znacznik funkcji Player Setup obok postaci w sekcji **Characters** (postacie) ponownie otwiera same pytania o postać z tej karty. Okno zaczyna od odpowiedzi, które czat już ma, więc zapisanie jednej zmiany zostawia pozostałe bez zmian. Zapis przywraca też odpowiedź usuniętą z sekcji **Chat Variables** (zmienne czatu). Odpowiedzi innych kart pozostają nietknięte, z wyjątkiem nazwy wspólnej dla dwóch kart, która ma jedną wartość, więc obie karty czytają nową odpowiedź.
 
-Dodanie karty z pytaniami o postać do trwającego czatu Roleplay, z **Chat Settings** albo przez upuszczenie jej na czat, najpierw zadaje jej pytania. Potem karta proponuje swoje powitanie z wypełnionymi i oznaczonymi twoimi odpowiedziami.
+Dodanie karty z pytaniami o postać do trwającego czatu Roleplay lub Conversation, z **Chat Settings** albo przez upuszczenie jej na czat, najpierw zadaje jej pytania. W czacie Roleplay karta proponuje potem swoje powitanie z wypełnionymi i oznaczonymi twoimi odpowiedziami. Czat Conversation nie ma powitania, więc kończy się na pytaniach.
 
-## Udostępnianie kart z onboardingiem
+## Udostępnianie kart z funkcją Player Setup
 
-Onboarding jest zapisany razem z kartą. Eksporty w formatach **Marinara Native** i **Compatible PNG Card** go zachowują, więc gracz, który zaimportuje kartę, też dostaje pytania. Format **Compatible JSON** go pomija. Karta zaimportowana z ponad 100 pytaniami zachowuje pierwsze 100. Zobacz [Importowanie i eksportowanie kart postaci](import-export.md).
+Player Setup jest zapisany razem z kartą. Eksporty w formatach **Marinara Native** i **Compatible PNG Card** go zachowują, więc gracz, który zaimportuje kartę, też dostaje pytania. Format **Compatible JSON** go pomija. Karta zaimportowana z ponad 100 pytaniami zachowuje pierwsze 100. Zobacz [Importowanie i eksportowanie kart postaci](import-export.md).
 
 ## Powiązane przewodniki
 

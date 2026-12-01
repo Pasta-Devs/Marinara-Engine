@@ -113,7 +113,7 @@ Udostępnia hostowane modele Stable Diffusion. Model jest wymagany, więc wpisz 
 
 ### NovelAI
 
-Usługa NovelAI skupia się na grafice w stylu anime. Przy modelach V4, V4.5 i V5 Marinara wysyła natywne prompty poszczególnych postaci wraz z ich pozycjami dla storyboardów, scen agenta Illustrator i obrazów asystentki Professor Mari z wieloma postaciami. Precyzyjne obrazy referencyjne działają na modelach V4.5 i V5.
+Usługa NovelAI skupia się na grafice w stylu anime. Przy modelach V4, V4.5 i V5 Marinara wysyła natywne prompty poszczególnych postaci dla storyboardów, scen agenta Illustrator i obrazów asystentki Professor Mari, po jednym dla każdej widocznej postaci, nawet pojedynczej. Prompt ma położenie tylko wtedy, gdy scena ma wyraźny układ; w przeciwnym razie NovelAI sam rozmieszcza postacie. Precyzyjne obrazy referencyjne działają na modelach V4.5 i V5.
 
 ### Venice.ai
 

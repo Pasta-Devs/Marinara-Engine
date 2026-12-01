@@ -9,7 +9,7 @@ Zanim zaczniesz: dodaj konto w panelu **Connections** (połączenia; zobacz [Ł�
 1. Na pasku bocznym czatów otwórz zakładkę **CONVO** i kliknij **New Conversation** (nowa rozmowa). Otwiera się kreator konfiguracji z czterema stronami.
 2. Na pierwszej stronie, **Name & Connection** (nazwa i połączenie), nazwij czat i wybierz konto, które pisze odpowiedzi.
 3. Na drugiej stronie, **Prompt Preset** (preset promptu), wybierz preset promptu trybu Conversation albo zostaw domyślny.
-4. Na trzeciej stronie, **Persona & Characters** (persona i postacie), wybierz swoją personę i jedną postać lub więcej.
+4. Na trzeciej stronie, **Persona & Characters** (persona i postacie), wybierz swoją personę i jedną postać lub więcej. Karta z pytaniami do ciebie może tu zaoferować **Create your persona** (utworzenie własnej persony), a **Next** (dalej) otwiera jej pytania. Zobacz [Player Setup](../characters/interactive-onboarding.md).
 5. Na ostatniej stronie, **Automation** (automatyzacja), wybierz, ile postacie robią same (zobacz tabelę niżej).
 6. Kliknij **Start Chatting** (zacznij czatować).
 
