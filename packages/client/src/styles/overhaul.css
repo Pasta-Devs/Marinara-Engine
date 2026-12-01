@@ -2297,8 +2297,10 @@
 [data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col {
   gap: 0;
 }
+/* Rows start on the section title's left edge: their 2px side inset gave each Settings card a second left edge for
+   its labels (QC panel 3, p9-06). */
 [data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > :not(.mari-chrome-control) {
-  padding: 0.4375rem 0.125rem;
+  padding: 0.4375rem 0;
   border-bottom: 1px solid color-mix(in srgb, var(--ov-line) 55%, transparent);
   border-radius: 0;
 }
@@ -2338,6 +2340,13 @@
 }
 [data-ov-settings-sections] section[id^="settings-section-"] .text-xs:not(.mari-chrome-control) {
   font-size: 0.8125rem;
+}
+/* Muted helper lines keep the helper size, whether written as text-xs or as a smaller step: "Y2K / retro
+   aesthetic…" and the Timeouts & retries intro read at 14px beside 11px help everywhere else (QC panel 3, p9-06). */
+[data-ov-settings-sections]
+  section[id^="settings-section-"]
+  .text-xs:is([class*="muted-foreground"], [class*="panel-muted"]):not(.mari-chrome-control) {
+  font-size: 0.6875rem;
 }
 /* Action buttons in a Settings section sit on one line with a little room between them. */
 [data-ov-settings-sections]
