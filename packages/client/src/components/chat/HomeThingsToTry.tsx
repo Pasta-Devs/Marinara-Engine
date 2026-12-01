@@ -276,7 +276,8 @@ export function ThingsToTrySeeAll({ onOpen }: { onOpen: () => void }) {
       onClick={onOpen}
       className="ov-hit-y relative z-[2] shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-[var(--home-module-accent-text,var(--home-module-accent))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-module-accent)]"
     >
-      {things.ready
+      {/* No "0/127" before the first one is done: a long to-do count put newcomers off (QC panel Dec 1, p1-03). */}
+      {things.ready && things.doneCount > 0
         ? t("thingsToTry.seeAllCount", "See all ({{done}}/{{total}})", { done: things.doneCount, total: things.total })
         : t("thingsToTry.seeAll", "See all")}
     </button>

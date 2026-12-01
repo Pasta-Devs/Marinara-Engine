@@ -337,9 +337,7 @@
   border-color: var(--ov-line);
   background: var(--ov-active-bg);
 }
-.ov-text-btn--library {
-  color: var(--ov-accent-text);
-}
+/* Idle, it is grey like Docs and Search: accent text when closed read as switched on (QC panel Dec 1, p9-18). */
 .ov-text-btn--library.is-on {
   color: var(--ov-accent-text);
   border-color: color-mix(in srgb, var(--ov-accent) 35%, var(--ov-line));
@@ -2066,6 +2064,13 @@
 }
 .ov-settings__results small {
   color: var(--ov-dim);
+}
+.ov-settings__no-match {
+  margin: 0;
+  padding: 0.375rem 0.5rem;
+  color: var(--ov-dim);
+  font-size: 0.8125rem;
+  line-height: 1.45;
 }
 .ov-settings__chips {
   display: flex;
@@ -13953,7 +13958,8 @@ input.ov-edhead__title:not(#ov-x) {
 /* Chat mode tabs (Conversation / Roleplay / Game): each pill takes the room its own label needs and
    shares out the rest, so "Conversation" isn't squeezed into a third. When the sidebar is too narrow
    (or a theme's font too wide), useSegmentedFit steps down until everything fits inside its pill:
-   data-fit 1 shortens "Conversation" to "Convo", 2 drops the counts, 3 drops the icons. */
+   data-fit 1 drops the icons, 2 drops the counts, and only 3 shortens "Conversation" to "Convo": the mode keeps the
+   name it has everywhere else for as long as it fits (QC panel Dec 1, p9-32: "Convo" on phones only). */
 :root[data-overhaul] [data-tour="chat-modes"] {
   grid-template-columns: repeat(3, minmax(0, auto));
 }
@@ -13962,15 +13968,15 @@ input.ov-edhead__title:not(#ov-x) {
 }
 :root[data-overhaul] [data-tour="chat-modes"] [data-fit-part="short-label"],
 :root[data-overhaul]
-  [data-tour="chat-modes"]:is([data-fit="1"], [data-fit="2"], [data-fit="3"])
+  [data-tour="chat-modes"][data-fit="3"]
   [data-fit-part="label"]:has(+ [data-fit-part="short-label"]),
 :root[data-overhaul] [data-tour="chat-modes"]:is([data-fit="2"], [data-fit="3"]) [data-fit-part="count"],
-:root[data-overhaul] [data-tour="chat-modes"][data-fit="3"] [data-fit-part="icon"] {
-  display: none;
-}
 :root[data-overhaul]
   [data-tour="chat-modes"]:is([data-fit="1"], [data-fit="2"], [data-fit="3"])
-  [data-fit-part="short-label"] {
+  [data-fit-part="icon"] {
+  display: none;
+}
+:root[data-overhaul] [data-tour="chat-modes"][data-fit="3"] [data-fit-part="short-label"] {
   display: inline-flex;
 }
 /* The selected mode reads in the normal text colour with an accent icon: accent text on the grey

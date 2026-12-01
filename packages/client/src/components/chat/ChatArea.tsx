@@ -221,7 +221,7 @@ import {
 } from "../ui/ImagePromptReviewModal";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ChatResourceDropOverlay } from "./ChatResourceDropOverlay";
-import { ChatHelpOverlay, useChatHelpDue } from "./ChatHelpOverlay";
+import { ChatHelpOverlay } from "./ChatHelpOverlay";
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { useChatCovered, useFirstRunSlotTaken } from "../../lib/first-run-queue";
 import { HoldMessageTip } from "../overhaul/HoldMessageTip";
@@ -733,7 +733,6 @@ const LocalChatArea = memo(function LocalChatArea({
   const overhaulLayoutActive = overhaulLayoutDesktop || overhaulLayoutMobile;
   // One first-run surface at a time, and never over a sheet, page or window (MOB12, ONB-2).
   const chatCovered = useChatCovered();
-  const helpSlotTaken = useFirstRunSlotTaken("chat-help");
   const introSlotTaken = useFirstRunSlotTaken("chat-settings-tip");
   const gameSetupActive = useGameModeStore((state) => state.isSetupActive);
   const weatherEffects = useUIStore((s) => s.weatherEffects);
@@ -1003,28 +1002,9 @@ const LocalChatArea = memo(function LocalChatArea({
     () => flattenLoadedMessagePages(msgData?.pages, messagePageSize),
     [messagePageSize, msgData?.pages],
   );
-  // First-run order in a chat (QC panel 2, D1; NB-11): the mode's help goes first in a fresh chat, and the "This
-  // chat's settings live here" tip waits for the first reply; when the tip showed first, the help waits instead.
-  const chatIsFirstOfMode = (allChats ?? []).filter((candidate) => candidate.mode === chatMode).length === 1;
-  const chatHasUserMessages = useMemo(
-    () => (messages ?? []).some((message) => message.role === "user" && !isMessageHiddenFromUser(message)),
-    [messages],
-  );
-  const chatHelpDue = useChatHelpDue(readChatHelpMode(chatMode), chatIsFirstOfMode, chatHasUserMessages);
-  const [firstRunVisit, setFirstRunVisit] = useState<{ chatId: string | null; intro: boolean }>({
-    chatId: null,
-    intro: false,
-  });
-  const visitOf = (current: typeof firstRunVisit) =>
-    current.chatId === activeChatId ? current : { chatId: activeChatId, intro: false };
-  const chatIntroOpen = firstRunVisit.chatId === activeChatId && firstRunVisit.intro;
   const handleChatWindowIntroOpenChange = useCallback(
-    (open: boolean) => {
-      if (open) setFirstRunVisit((current) => ({ ...visitOf(current), intro: true }));
-      onChatWindowIntroOpenChange?.(open);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeChatId, onChatWindowIntroOpenChange],
+    (open: boolean) => onChatWindowIntroOpenChange?.(open),
+    [onChatWindowIntroOpenChange],
   );
   const newestMessagePageLength = getNewestLoadedMessagePageLength(msgData?.pages);
   useEffect(() => {
@@ -4454,7 +4434,6 @@ const LocalChatArea = memo(function LocalChatArea({
         // never opens over the greeting or while the first message is being typed (NB-11, PH-7, AU-20).
         replyLandedChatId === activeChatId &&
         !isTextStreaming &&
-        !chatHelpDue &&
         !chatCovered &&
         !introSlotTaken &&
         chat?.id === activeChatId &&
@@ -4476,35 +4455,7 @@ const LocalChatArea = memo(function LocalChatArea({
     />
   );
   const chatHelpMode = readChatHelpMode(chatMode);
-  const chatHelpOverlay =
-    chat && chatHelpMode ? (
-      <ChatHelpOverlay
-        mode={chatHelpMode}
-        activeChatId={chat.id}
-        isFirstChat={chatIsFirstOfMode}
-        hasUserMessages={chatHasUserMessages}
-        autoOpenBlocked={
-          // One onboarding thing per visit: the help goes first in a fresh chat; when the "Got it" tip already
-          // showed on this visit, the help waits for a later one rather than swallowing the first tap (AC18).
-          chatIntroOpen ||
-          // The app's own first-run windows (What's new, the AI basics offer...) go first.
-          !chatWindowIntroAllowed ||
-          chatCovered ||
-          helpSlotTaken ||
-          wizardOpen ||
-          // Never over a setup draft: that would spend the mode's help before its first real chat (S2).
-          chatIsDraft ||
-          // Not until the chat has loaded: a long chat's messages can arrive after the help's wait (H1).
-          isLoading ||
-          !msgData ||
-          allChats === undefined ||
-          settingsOpen ||
-          !!pendingNewChatMode ||
-          !!peekPromptData ||
-          !!deleteDialogMessageId
-        }
-      />
-    ) : null;
+  const chatHelpOverlay = chat && chatHelpMode ? <ChatHelpOverlay mode={chatHelpMode} activeChatId={chat.id} /> : null;
   const holdTip =
     chat && overhaulTouch && chatMode !== "game" ? (
       <HoldMessageTip armed={replyLandedChatId === chat.id} mode={chatMode} />

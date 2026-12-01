@@ -28,11 +28,25 @@ await runNamedCases([
     name: "every catalog key is in the English catalog",
     run: () => {
       const missing = CHAT_SETTINGS_CATALOG.flatMap((entry) =>
-        [entry.label, entry.description, entry.cardTitle, entry.shownBy].filter(
+        [entry.label, entry.description, entry.cardTitle, entry.shownBy, entry.keywords].filter(
           (key): key is string => !!key && !(key in en),
         ),
       );
       assert.deepEqual(missing, []);
+    },
+  },
+  {
+    name: "the generation fields are found by their names and the words people type for them",
+    run: () => {
+      const advanced: ChatSettingsFindSection[] = [
+        { id: "advanced-parameters", title: en["ui.chatSettings.advancedparameterssection.advancedParameters"]! },
+      ];
+      const first = (query: string) => searchChatSettings(query, advanced, localize, roleplay)[0]?.label;
+      assert.equal(first("temperature"), "Temperature");
+      assert.equal(first("max tokens"), "Max Output Tokens");
+      assert.equal(first("stop"), "Stop sequences");
+      assert.equal(first("context size"), "Limit context messages");
+      assert.ok(searchChatSettings("samplers", advanced, localize, roleplay).length > 1);
     },
   },
   {

@@ -225,31 +225,33 @@ function useSettingsSearch(
   tabs: readonly (typeof OVERHAUL_SETTINGS_TABS)[number][] = OVERHAUL_SETTINGS_TABS,
 ): SettingsSearchHit[] {
   return useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return [];
+    // Every word, in any order: "reduce motion" found nothing because the words were matched as one phrase
+    // (QC panel Dec 1, p7-06).
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return [];
+    const matches = (text: string) => {
+      const haystack = text.toLowerCase();
+      return words.every((word) => haystack.includes(word));
+    };
     const sectionMatches = (id: SettingsSectionId) => {
       const meta = SETTINGS_SECTIONS.find((section) => section.id === id);
-      return [sectionLabel(id), meta?.label, meta?.description, ...(meta?.aliases ?? [])]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase()
-        .includes(needle);
+      return matches(
+        [sectionLabel(id), meta?.label, meta?.description, ...(meta?.aliases ?? [])].filter(Boolean).join(" "),
+      );
     };
-    const matchingControl = (id: SettingsSectionId) =>
-      SETTINGS_SEARCHABLE_CONTROLS.find(
+    const matchingControls = (id: SettingsSectionId) =>
+      SETTINGS_SEARCHABLE_CONTROLS.filter(
         (control) =>
           control.sectionId === id &&
-          [control.label, control.description, ...control.aliases, ...(control.keywords ?? [])]
-            .join(" ")
-            .toLowerCase()
-            .includes(needle),
+          matches([control.label, control.description, ...control.aliases, ...(control.keywords ?? [])].join(" ")),
       );
     return overhaulSettingsSearchTabs(tabs)
       .flatMap((item) =>
         item.sections.flatMap((id): SettingsSearchHit[] => {
           // A setting's own name wins over its section's words, so the result names the setting asked for.
-          const control = matchingControl(id);
-          if (control && control.label.toLowerCase().includes(needle)) {
+          const controls = matchingControls(id);
+          const control = controls.find((candidate) => matches(candidate.label)) ?? controls[0];
+          if (control && matches(control.label)) {
             return [{ tab: item, id, control: { id: control.id, label: control.label } }];
           }
           if (sectionMatches(id)) return [{ tab: item, id }];
@@ -265,6 +267,40 @@ function useSettingsSearch(
       )
       .slice(0, 12);
   }, [query, tabs]);
+}
+
+/** Words for generation settings, which are set per chat and per connection, not in Settings. */
+const GENERATION_WORDS =
+  /\b(temp|temperature|sampl\w*|tokens?|max_tokens|stop|top ?[pk]|min ?p|penalt\w*|rep pen|context( size| length)?|response length)\b/i;
+
+/** What a search says under its results: "No settings match." when there are none, and where generation settings
+ *  live when the words were about those, with or without results ("temperature" alone finds the tracker's
+ *  Temperature unit) (QC panel Dec 1, #9). */
+function SettingsNoMatch({
+  query,
+  className,
+  hasResults = false,
+}: {
+  query: string;
+  className?: string;
+  hasResults?: boolean;
+}) {
+  const localize = useLocalizedUiText();
+  const generation = GENERATION_WORDS.test(query);
+  if (hasResults && !generation) return null;
+  return (
+    <p className={className} role="status">
+      {hasResults ? null : localize("No settings match.")}
+      {generation ? (
+        <>
+          {hasResults ? null : " "}
+          {localize(
+            "Temperature, max tokens, stop sequences and other samplers are set per chat in Chat settings › Advanced Parameters, and per connection in Connections.",
+          )}
+        </>
+      ) : null}
+    </p>
+  );
 }
 
 /** Phones and tablets: a shorter line under each tab, and how the tab opens. */
@@ -470,32 +506,31 @@ function OverhaulSettingsPhone() {
           <div className="ovm-settings__rows">
             {query.trim()
               ? results.length
-                ? results.map((result) =>
-                    row(
-                      `${result.tab.id}:${result.id}`,
-                      localize(result.control?.label ?? sectionLabel(result.id)),
-                      localize(result.control ? sectionLabel(result.id) : result.tab.label),
-                      () => {
-                        setQuery("");
-                        if (result.page) {
-                          openLibrarySection(result.page);
-                          return;
-                        }
-                        scrolls.current.tab = 0;
-                        setTab(result.tab.id);
-                        const small = MOBILE_TABS[result.tab.id]?.onePage;
-                        setSectionId(result.id);
-                        go(small ? "tab" : "section");
-                        if (small) scrollToSectionIn(result.id, rootRef.current);
-                        else if (result.control) scrollToSection(result.id, 0, result.control.id);
-                      },
+                ? [
+                    ...results.map((result) =>
+                      row(
+                        `${result.tab.id}:${result.id}`,
+                        localize(result.control?.label ?? sectionLabel(result.id)),
+                        localize(result.control ? sectionLabel(result.id) : result.tab.label),
+                        () => {
+                          setQuery("");
+                          if (result.page) {
+                            openLibrarySection(result.page);
+                            return;
+                          }
+                          scrolls.current.tab = 0;
+                          setTab(result.tab.id);
+                          const small = MOBILE_TABS[result.tab.id]?.onePage;
+                          setSectionId(result.id);
+                          go(small ? "tab" : "section");
+                          if (small) scrollToSectionIn(result.id, rootRef.current);
+                          else if (result.control) scrollToSection(result.id, 0, result.control.id);
+                        },
+                      ),
                     ),
-                  )
-                : [
-                    <p key="none" className="ovm-drill-help">
-                      {localize("No settings match.")}
-                    </p>,
+                    <SettingsNoMatch key="hint" query={query} className="ovm-drill-help" hasResults />,
                   ]
+                : [<SettingsNoMatch key="none" query={query} className="ovm-drill-help" />]
               : OVERHAUL_SETTINGS_TABS.map((item) =>
                   row(item.id, localize(item.label), localize(MOBILE_TABS[item.id]?.blurb ?? item.blurb), () => {
                     scrolls.current.tab = 0;
@@ -627,8 +662,14 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
               aria-label={localize("Search all settings")}
             />
           </label>
+          {/* Plain buttons, so no listbox role: it promised arrow keys the list never had (QC panel Dec 1, p7-06). */}
+          {query.trim() && !results.length ? (
+            <div className="ov-settings__results">
+              <SettingsNoMatch query={query} className="ov-settings__no-match" />
+            </div>
+          ) : null}
           {results.length ? (
-            <div className="ov-settings__results" role="listbox">
+            <div className="ov-settings__results">
               {results.map((result) => (
                 <button
                   key={`${result.tab.id}:${result.id}`}
@@ -647,6 +688,7 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
                   <small>{localize(result.control ? sectionLabel(result.id) : result.tab.label)}</small>
                 </button>
               ))}
+              <SettingsNoMatch query={query} className="ov-settings__no-match" hasResults />
             </div>
           ) : null}
         </div>

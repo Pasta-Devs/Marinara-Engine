@@ -362,7 +362,7 @@ export function buildOmnibarControlResults({
     [
       "reduceAmbientEffects",
       "commandCenter.controls.reducedEffects",
-      "Reduced effects",
+      "Reduce motion",
       reduceAmbientEffects,
       setters.setReduceAmbientEffects,
       null,
@@ -1582,7 +1582,22 @@ export function buildOmnibarContextResults({
           "advanced-parameters",
           t("commandCenter.chatTools.generationParameters", "Generation parameters"),
           "command",
-          ["max output tokens", "max tokens", "temperature", "top p", "top k", "sampler", "generation parameters"],
+          [
+            "max output tokens",
+            "max tokens",
+            "response length",
+            "temperature",
+            "top p",
+            "top k",
+            "min p",
+            "sampler",
+            "samplers",
+            "repetition penalty",
+            "stop sequences",
+            "stop strings",
+            "context size",
+            "generation parameters",
+          ],
         ),
       );
       push(chatTool("memory-recall", t("commandCenter.chatTools.memoryRecall", "Memory Recall"), "command"));

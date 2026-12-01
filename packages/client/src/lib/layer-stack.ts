@@ -111,6 +111,11 @@ export function isModalOverlayOpen(): boolean {
   return openLayers.some((entry) => entry.kind === "modal");
 }
 
+/** True while any dialog, menu or popover is open in the main window. */
+export function isAnyLayerOpen(): boolean {
+  return openLayers.some((entry) => sameDoc(entry.doc, null) && isLive(entry));
+}
+
 /** Test seam: drop all state so a regression can drive the module repeatedly. */
 export function __resetModalOverlayRegistryForTests() {
   openLayers = [];

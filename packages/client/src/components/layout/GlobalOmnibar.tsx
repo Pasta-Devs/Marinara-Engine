@@ -257,6 +257,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   // writing that pane and then opening; resetting it on read would kill that.
   const [session, setSession] = useState<CommandCenterSessionState>(() => readCommandCenterSessionState());
   const initialQueryRef = useRef(session.query);
+  /** The kept query, until the field is first pressed or edited. */
+  const carriedQueryRef = useRef<string | null>(session.query || null);
   /** The query an Enter typed before the field existed was meant for (A11Y10). */
   const pendingEnterRef = useRef<string | null>(null);
   /** The held Enter was Ctrl/Cmd+Enter (ask Mari about the selection). */
@@ -2475,8 +2477,24 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
                     <input
                       ref={inputRef}
                       value={query}
+                      onClick={(event) => {
+                        // The search kept from last time is selected on the first tap or click, so typing replaces
+                        // it: on a phone the tap put the caret mid-text and a new question was spliced into the old
+                        // one (QC panel Dec 1, p8-11).
+                        const carried = carriedQueryRef.current;
+                        carriedQueryRef.current = null;
+                        if (carried && event.currentTarget.value === carried) {
+                          const input = event.currentTarget;
+                          input.select();
+                          // Again once the tap is over: Safari places the caret after the pointer events.
+                          requestAnimationFrame(() => {
+                            if (input.value === carried) input.select();
+                          });
+                        }
+                      }}
                       onChange={(event) => {
                         handedOffQueryRef.current = false;
+                        carriedQueryRef.current = null;
                         setQuery(event.target.value);
                         setFilter("all");
                         setPane("results");

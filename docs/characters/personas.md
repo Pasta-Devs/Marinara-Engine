@@ -57,7 +57,7 @@ On the left are the avatar (**Add a picture** and **Upload**; with an image-gene
 
 Nothing saves on its own. If you leave the editor with unsaved changes, Marinara asks first: **Save**, **Don't save** or **Keep editing**.
 
-**On this persona** lists the parts of the persona: **Card** (with **Description**), **Lorebook** and **Details**. Click one to jump to it. The other parts have a **+**: **Images**, **Colors**, **Convo profile**, **Roleplay stats** and **Game Mode**. Click one to add it to the page.
+**On this persona** lists the parts of the persona: **Card** (with **Description**), **Lorebook** and **Details**. Click one to jump to it. The other parts have a **+**: **Images**, **Colors**, **Conversation profile**, **Roleplay stats** and **Game Mode**. Click one to add it to the page.
 
 The persona editor works like the [Character Editor](creating-and-editing-characters.md). The notes below cover what is different.
 
@@ -65,7 +65,7 @@ The persona editor works like the [Character Editor](creating-and-editing-charac
 | --- | --- |
 | **Details** | Identity and library details. See the list below this table. |
 | **Card** | See [Card](#card) below. |
-| **Convo profile** | Fields used in Conversation mode only. See [Conversation Mode Profiles](../conversation/profiles.md). |
+| **Conversation profile** | Fields used in Conversation mode only. See [Conversation Mode Profiles](../conversation/profiles.md). |
 | **Lorebook** | Attach lorebook entries that activate when this persona is in the chat. See [Lorebooks Overview](../lorebooks/overview.md). |
 | **Images** | **Character Sheet**, **Sprites** (standing art for Game and Roleplay, with **Facial Expressions**, **Full-body**, **Clips** and **Upload Folder**) and **Gallery** (reference images and videos, with **Upload Persona Images** and **Upload Persona Videos**). See [Character Sprites](sprites.md) and [Character and Persona Galleries](galleries.md). |
 | **Colors** | Name, dialogue and message box colors. See [Character Colors and Roleplay Stats](colors-and-stats.md). |

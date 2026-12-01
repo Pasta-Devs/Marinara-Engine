@@ -1,16 +1,18 @@
 import { openAddConnection } from "../../lib/add-connection";
 // ──────────────────────────────────────────────
-// Quick Switcher Mobile — single chevron opens
-// a tabbed menu with Connections + Personas
+// Quick Switcher Mobile ("Model and persona") — the
+// persona's initial opens a tabbed menu with Connections + Personas
 // (with persona group support). The Connections
 // tab is the shared chooser: Now pinned at the
 // top, a Connection's Browse opens its catalog in
 // place; a pick applies to this chat only.
 // ──────────────────────────────────────────────
 import { useState, useRef, useCallback, useMemo } from "react";
-import { ChevronUp, Link, CircleUser } from "lucide-react";
+import { Link, CircleUser, UserRound } from "lucide-react";
 import { Modal } from "../ui/Modal";
-import { useCharacterListRows } from "../../hooks/use-characters";
+import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
+import { useUIStore } from "../../stores/ui.store";
+import { avatarInitial } from "../../lib/avatar-initial";
 import { useUpdateChat, useChat } from "../../hooks/use-chats";
 import { useChatStore } from "../../stores/chat.store";
 import { cn } from "../../lib/utils";
@@ -41,6 +43,14 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
   const activePersonaId = chat?.personaId ?? null;
   const activeCharacterId = chat?.personaCharacterId ?? null;
   const characters = useMemo(() => (rawCharacters ?? []) as CharacterIdentityChoice[], [rawCharacters]);
+  const { data: personas } = usePersonas();
+  const activeCharacter = activeCharacterId ? characters.find((character) => character.id === activeCharacterId) : null;
+  const activeName = activeCharacter
+    ? parseCharacterDisplayData(activeCharacter).name
+    : activePersonaId
+      ? ((personas ?? []) as Array<{ id: string; name: string }>).find((persona) => persona.id === activePersonaId)
+          ?.name
+      : undefined;
   const chatMode = (chat as unknown as { mode?: string } | null | undefined)?.mode;
   const offersLocalModel = useChatOffersLocalModel(chatMode === "game");
   const isRandom = activeConnectionId === "random";
@@ -83,9 +93,16 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="dialog"
         aria-expanded={open}
+        // Says what it opens, with who you are in this chat: a bare chevron named "Quick Switcher" hid the persona
+        // picker on phones, and "quick switcher" means search elsewhere (QC panel Dec 1, p1-02, p6-17).
+        aria-label={
+          activeName
+            ? localizeUi("ui.chat.quickswitchermobile.labelWithPersona", { name: activeName })
+            : localizeUi("ui.chat.quickswitchermobile.quickSwitcher")
+        }
         title={
-          activeCharacterId && characters.find((character) => character.id === activeCharacterId)
-            ? parseCharacterDisplayData(characters.find((character) => character.id === activeCharacterId)!).name
+          activeName
+            ? localizeUi("ui.chat.quickswitchermobile.labelWithPersona", { name: activeName })
             : localizeUi("ui.chat.quickswitchermobile.quickSwitcher")
         }
         className={cn(
@@ -98,7 +115,13 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
       >
         <span className="relative flex h-[1.875rem] w-[1.875rem] items-center justify-center">
           {contextBudget && <ContextBudgetGauge percentage={contextBudget.percentage} />}
-          <ChevronUp size="1rem" className={cn("transition-transform", open && "rotate-180")} />
+          {activeName ? (
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-foreground/10 text-[0.6875rem] font-semibold text-foreground/60">
+              {avatarInitial(activeName)}
+            </span>
+          ) : (
+            <UserRound size="1rem" />
+          )}
         </span>
       </button>
 
@@ -174,6 +197,10 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
                 onPickNone={() => handleSwitchPersona(null)}
                 onPickPersona={handleSwitchPersona}
                 onPickCharacter={handleSwitchCharacter}
+                onCreate={() => {
+                  setOpen(false);
+                  useUIStore.getState().openModal("create-persona");
+                }}
               />
             )}
           </div>
