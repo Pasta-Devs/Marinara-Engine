@@ -16,6 +16,7 @@ import {
   isNull,
   isNotNull,
   jsonFlagsNotTrue,
+  like,
   stringIsNonBlank,
 } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
@@ -73,7 +74,7 @@ import {
   type TimestampOverrides,
 } from "../import/import-timestamps.js";
 import { type CharacterSchedules, type WeekSchedule } from "../conversation/schedule.service.js";
-import type { ConversationStatusOverride } from "@marinara-engine/shared";
+import type { ConversationStatusOverride, SourceMessageRef } from "@marinara-engine/shared";
 import { MESSAGE_MARK_EXTRA_KEYS, redoChatVariableChanges, undoChatVariableChanges } from "@marinara-engine/shared";
 import { resolveConversationTimeZone } from "../conversation/timezone.js";
 import { parseConversationStatusOverrides } from "../generation/conversation-context-utils.js";
@@ -823,31 +824,74 @@ async function countSwipesByMessageId(db: DB, ids: string[]): Promise<Map<string
 type AgentLoreProvenance = Pick<
   typeof lorebookEntries.$inferSelect,
   "sourceMessageRefs" | "previousContent" | "previousSourceMessageRefs" | "previousSourceAgentId"
->;
+> &
+  Partial<Pick<typeof lorebookEntries.$inferSelect, "previousKeys" | "previousTag" | "previousDescription">>;
 
 /**
- * What deleting `deletedIds` does to one agent-authored lorebook entry (the rules are on
- * cascadeAgentLorebookEntriesForMessages): null when it is untouched, "delete", or the columns
- * written. Message-trash restore runs the same rule to tell whether an entry is still as the
- * delete left it.
+ * What deleting the sources `isDeleted` names does to one agent-authored lorebook entry (the
+ * rules are on cascadeAgentLorebookEntriesForMessages): null when it is untouched, "delete", or
+ * the columns written. Message-trash restore runs the same rule to tell whether an entry is
+ * still as the delete left it.
  */
-export function agentLoreCascadeChange(entry: AgentLoreProvenance, deletedIds: ReadonlySet<string>) {
-  const currentHit = parseSourceMessageRefs(entry.sourceMessageRefs).some((ref) => deletedIds.has(ref.id));
-  const snapshotPoisoned = parseSourceMessageRefs(entry.previousSourceMessageRefs).some((ref) =>
-    deletedIds.has(ref.id),
-  );
+export function agentLoreCascadeChange(entry: AgentLoreProvenance, isDeleted: (ref: SourceMessageRef) => boolean) {
+  const currentHit = parseSourceMessageRefs(entry.sourceMessageRefs).some(isDeleted);
+  const snapshotPoisoned = parseSourceMessageRefs(entry.previousSourceMessageRefs).some(isDeleted);
   if (!currentHit && !snapshotPoisoned) return null;
-  const clearedSnapshot = { previousContent: null, previousSourceMessageRefs: null, previousSourceAgentId: null };
+  const clearedSnapshot = {
+    previousContent: null,
+    previousSourceMessageRefs: null,
+    previousSourceAgentId: null,
+    previousKeys: null,
+    previousTag: null,
+    previousDescription: null,
+  };
   if (!currentHit) return clearedSnapshot;
   if (snapshotPoisoned || typeof entry.previousContent !== "string") return "delete" as const;
   return {
     content: entry.previousContent,
+    // #9999: the snapshot's keys, tag and description go back with its content (older snapshots have none and keep
+    // the entry's).
+    ...(typeof entry.previousKeys === "string" ? { keys: entry.previousKeys } : {}),
+    ...(typeof entry.previousTag === "string" ? { tag: entry.previousTag } : {}),
+    ...(typeof entry.previousDescription === "string" ? { description: entry.previousDescription } : {}),
     embedding: null,
     embeddingSpaceId: null,
     sourceMessageRefs: entry.previousSourceAgentId ? (entry.previousSourceMessageRefs ?? "[]") : "[]",
     sourceAgentId: entry.previousSourceAgentId ?? null,
     ...clearedSnapshot,
   };
+}
+
+/**
+ * #9999: what deleting swipe `index` of `messageId` does to one agent-authored entry. Lore that swipe wrote goes as a
+ * deleted message's does (agentLoreCascadeChange), and refs to the later swipes follow them down by one, since the
+ * remaining swipes are renumbered.
+ */
+export function agentLoreSwipeRemovalChange(entry: AgentLoreProvenance, messageId: string, index: number) {
+  const change = agentLoreCascadeChange(entry, (ref) => ref.id === messageId && ref.swipeIndex === index);
+  if (change === "delete") return change;
+  const shift = <T extends string | null>(value: T): T | string => {
+    const refs = parseSourceMessageRefs(value);
+    if (!refs.some((ref) => ref.id === messageId && ref.swipeIndex !== null && ref.swipeIndex > index)) return value;
+    return JSON.stringify(
+      refs.map((ref) =>
+        ref.id === messageId && ref.swipeIndex !== null && ref.swipeIndex > index
+          ? { ...ref, swipeIndex: ref.swipeIndex - 1 }
+          : ref,
+      ),
+    );
+  };
+  const next = { ...entry, ...change };
+  const sourceMessageRefs = shift(next.sourceMessageRefs);
+  const previousSourceMessageRefs = shift(next.previousSourceMessageRefs);
+  if (
+    !change &&
+    sourceMessageRefs === entry.sourceMessageRefs &&
+    previousSourceMessageRefs === entry.previousSourceMessageRefs
+  ) {
+    return null;
+  }
+  return { ...change, sourceMessageRefs, previousSourceMessageRefs };
 }
 
 export function createChatsStorage(db: DB) {
@@ -1325,6 +1369,15 @@ export function createChatsStorage(db: DB) {
   async function cascadeAgentLorebookEntriesForMessages(messageIds: string[]): Promise<string[]> {
     const deletedIds = new Set(messageIds.filter(Boolean));
     if (deletedIds.size === 0) return [];
+    return applyAgentLoreChanges((entry) => agentLoreCascadeChange(entry, (ref) => deletedIds.has(ref.id)));
+  }
+
+  /** Writes `changeFor` of each agent-authored entry (see agentLoreCascadeChange); returns the removed ids. */
+  async function applyAgentLoreChanges(
+    changeFor: (
+      entry: AgentLoreProvenance,
+    ) => ReturnType<typeof agentLoreCascadeChange> | ReturnType<typeof agentLoreSwipeRemovalChange>,
+  ): Promise<string[]> {
     const candidates = await db
       .select({
         id: lorebookEntries.id,
@@ -1333,13 +1386,16 @@ export function createChatsStorage(db: DB) {
         previousContent: lorebookEntries.previousContent,
         previousSourceMessageRefs: lorebookEntries.previousSourceMessageRefs,
         previousSourceAgentId: lorebookEntries.previousSourceAgentId,
+        previousKeys: lorebookEntries.previousKeys,
+        previousTag: lorebookEntries.previousTag,
+        previousDescription: lorebookEntries.previousDescription,
       })
       .from(lorebookEntries)
       .where(isNotNull(lorebookEntries.sourceAgentId));
 
     const removed: string[] = [];
     for (const entry of candidates) {
-      const change = agentLoreCascadeChange(entry, deletedIds);
+      const change = changeFor(entry);
       if (!change) continue;
       if (change === "delete") {
         await db.delete(lorebookEntries).where(eq(lorebookEntries.id, entry.id));
@@ -3891,6 +3947,41 @@ export function createChatsStorage(db: DB) {
             .set({ swipeIndex: poolRow.swipeIndex - 1 })
             .where(and(eq(gameDicePools.chatId, msg.chatId), eq(gameDicePools.id, poolRow.id)));
         }
+        // #9999: agent lore follows the renumbering too. What the deleted swipe wrote reverts or goes, as for a deleted
+        // message, and refs to the later swipes move down with them. Lore this chat's trash keeps from earlier message
+        // deletes takes the same change (only a row that names this message can hold its lore), so a restore brings
+        // back nothing from this swipe and nothing under a stale index.
+        // ponytail: another chat's trash can hold this message's lore too (agent books can be shared); it is left as
+        // it is, since reading it means loading every chat's trash. Restoring it puts back only lore the book still
+        // has as that delete left it, so at worst its older version is lost. A trash index by message would cover it.
+        const removedLore = await applyAgentLoreChanges((entry) =>
+          agentLoreSwipeRemovalChange(entry, messageId, index),
+        );
+        const trashRows = await db
+          .select()
+          .from(messageTrash)
+          .where(and(eq(messageTrash.chatId, msg.chatId), like(messageTrash.snapshot, `%${messageId}%`)));
+        for (const row of trashRows) {
+          let snapshot: { lore?: Array<{ entry?: AgentLoreProvenance }> } | null;
+          try {
+            snapshot = JSON.parse(row.snapshot);
+          } catch {
+            continue;
+          }
+          if (!Array.isArray(snapshot?.lore)) continue;
+          let changed = false;
+          const lore = snapshot.lore.flatMap((item): unknown[] => {
+            const change = item?.entry ? agentLoreSwipeRemovalChange(item.entry, messageId, index) : null;
+            if (!change) return [item];
+            changed = true;
+            return change === "delete" ? [] : [{ ...item, entry: { ...item.entry, ...change } }];
+          });
+          if (!changed) continue;
+          await db
+            .update(messageTrash)
+            .set({ snapshot: JSON.stringify({ ...snapshot, lore: lore.length > 0 ? lore : undefined }) })
+            .where(eq(messageTrash.id, row.id));
+        }
 
         await db
           .update(messages)
@@ -3909,8 +4000,22 @@ export function createChatsStorage(db: DB) {
         const variables = activeSwipeRemoved
           ? { chatId: msg.chatId, undo: currentExtra.macroVariableChanges, redo: nextExtra.macroVariableChanges }
           : null;
-        return { message: await this.getMessage(messageId), variables };
+        return { message: await this.getMessage(messageId), variables, removedLore };
       });
+      // The swipe is gone once the transaction commits: a failed metadata prune leaves only per-chat entry states for
+      // entries that no longer exist (read past as missing), so it must not stop the variable replay or fail the delete.
+      if (removed?.removedLore.length) {
+        try {
+          await this.pruneLorebookChatMetadata(async (_tx) => removed.removedLore);
+        } catch (error) {
+          logger.warn(
+            error,
+            "[chats] Could not prune chat metadata for lore removed with swipe %d of %s",
+            index,
+            messageId,
+          );
+        }
+      }
       const variables = removed?.variables;
       if (variables) await this.replayVariableChanges(variables.chatId, [variables.undo], [variables.redo]);
       return removed?.message ?? null;

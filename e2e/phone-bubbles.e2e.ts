@@ -561,6 +561,11 @@ test.describe("phone bubbles", () => {
       });
       // A deliberate next tap must open immediately, even if the browser omitted the drag-release click.
       if (cdp) {
+        // Chromium on Linux sends no click for a tap made just after a touch drag (CI run 46492034392 tapped 150 ms
+        // after the release), so withhold any click here too and every platform covers that path.
+        await movedTool.evaluate((element) =>
+          element.addEventListener("click", (event) => event.stopImmediatePropagation(), { capture: true, once: true }),
+        );
         const target = await box(movedTool.locator("svg").first());
         const point = { x: target.x + target.width / 2, y: target.y + target.height / 2 };
         await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });

@@ -461,6 +461,8 @@ const runtime = await resolveAgentGenerationTools({
       return [{ name: "Archive", content: "Historical archive", tag: "history", keys: ["archive"] }];
     },
     getById: async () => ({ id: "book-write", name: "Writable" }),
+    withActiveSwipes: async <T>(entries: T[]) => entries,
+    readAgentLoreSwipeStates: async () => new Map(),
     listEntries: async () => [],
     createEntry: async () => {
       writes += 1;
@@ -541,6 +543,8 @@ await resolveAgentGenerationTools({
   lorebooksStore: {
     listActiveEntries: async () => [],
     getById: async () => ({ id: "book-write", name: "Writable" }),
+    withActiveSwipes: async <T>(entries: T[]) => entries,
+    readAgentLoreSwipeStates: async () => new Map(),
     listEntries: async () => (storedWriterEntry ? [storedWriterEntry] : []),
     createEntry: async (entry) => {
       writerPersistenceCount += 1;
@@ -631,6 +635,8 @@ await resolveAgentGenerationTools({
   lorebooksStore: {
     listActiveEntries: async () => [],
     getById: async () => null,
+    withActiveSwipes: async <T>(entries: T[]) => entries,
+    readAgentLoreSwipeStates: async () => new Map(),
     listEntries: async () => [],
     createEntry: async () => null,
     updateEntry: async () => null,
@@ -670,6 +676,8 @@ await resolveAgentGenerationTools({
   lorebooksStore: {
     listActiveEntries: async () => [],
     getById: async () => null,
+    withActiveSwipes: async <T>(entries: T[]) => entries,
+    readAgentLoreSwipeStates: async () => new Map(),
     listEntries: async () => [],
     createEntry: async () => null,
     updateEntry: async () => null,
@@ -721,6 +729,8 @@ const youtubeToolFreeRuntime = await resolveAgentGenerationTools({
   lorebooksStore: {
     listActiveEntries: async () => [],
     getById: async () => null,
+    withActiveSwipes: async <T>(entries: T[]) => entries,
+    readAgentLoreSwipeStates: async () => new Map(),
     listEntries: async () => [],
     createEntry: async () => null,
     updateEntry: async () => null,
@@ -780,6 +790,8 @@ await resolveAgentGenerationTools({
   lorebooksStore: {
     listActiveEntries: async () => [],
     getById: async () => null,
+    withActiveSwipes: async <T>(entries: T[]) => entries,
+    readAgentLoreSwipeStates: async () => new Map(),
     listEntries: async () => [],
     createEntry: async () => null,
     updateEntry: async () => null,
@@ -861,6 +873,8 @@ try {
     lorebooksStore: {
       listActiveEntries: async () => [],
       getById: async () => null,
+      withActiveSwipes: async <T>(entries: T[]) => entries,
+      readAgentLoreSwipeStates: async () => new Map(),
       listEntries: async () => [],
       createEntry: async () => null,
       updateEntry: async () => null,

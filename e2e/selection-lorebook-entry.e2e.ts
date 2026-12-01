@@ -25,7 +25,14 @@ test("selected chat text becomes a lorebook entry on desktop and mobile (#6899)"
   ).json();
   try {
     await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-    await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      rightPanelOpen: false,
+      // The chat can be the only Roleplay chat. The first-chat help would then open over the button and take focus,
+      // and WebKit clears the selection when focus moves (#9993 lets it open on this reload).
+      chatHelpSeenModes: ["roleplay"],
+    });
     await page.addInitScript(
       ({ version, chatId }) => {
         localStorage.setItem("marinara:whats-new:seen-version", version);

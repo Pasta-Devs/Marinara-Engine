@@ -9,6 +9,11 @@ import {
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { createLorebooksStorage } from "../../services/storage/lorebooks.storage.js";
+import {
+  agentLoreWriteBase,
+  swipeOverrideFromRefs,
+  type SwipeOverride,
+} from "../../services/storage/lorebook-provenance.js";
 
 export interface LorebookKeeperSettings {
   targetLorebookId: string | null;
@@ -223,10 +228,17 @@ export async function resolveLorebookKeeperTarget(args: {
 export async function loadLorebookKeeperExistingEntries(
   lorebooksStore: LorebooksStore,
   targetLorebookId: string | null,
+  /** A regenerate's override: the reply being replaced reads as gone (see SwipeOverride). */
+  swipeOverride?: SwipeOverride,
 ): Promise<ExistingLorebookEntrySummary[]> {
   if (!targetLorebookId) return [];
 
-  const entries = (await lorebooksStore.listEntries(targetLorebookId)) as Array<{
+  // #9999: Keeper sees the book as the active swipes read it. Shown lore a swipe the chat has left wrote, it would
+  // write it back under the new swipe, and the abandoned reply's facts would stay for good.
+  const entries = (await lorebooksStore.withActiveSwipes(
+    (await lorebooksStore.listEntries(targetLorebookId)) as unknown as Array<{ id: string }>,
+    swipeOverride,
+  )) as Array<{
     id?: string | null;
     name?: string | null;
     content?: string | null;
@@ -648,13 +660,27 @@ export async function persistLorebookKeeperUpdates(args: {
     content?: string | null;
     keys?: string[] | null;
     tag?: string | null;
+    description?: string | null;
     locked?: unknown;
   }>;
+  signal?.throwIfAborted();
+  // #9999: an entry a swipe the chat has left wrote is updated from what the active swipes read: its earlier version
+  // (content, keys, tag and description), or nothing when that swipe created it, so the left swipe's facts, and keys
+  // naming them, are never merged into the new entry. The swipes are the ones these updates came from, not the one
+  // shown now: the user may have swiped back while Keeper ran, or before approving its proposal.
+  const swipeStates = await lorebooksStore.readAgentLoreSwipeStates(
+    existingEntries as Array<{ id: string; sourceMessageRefs?: SourceMessageRef[] | null }>,
+    swipeOverrideFromRefs(sourceMessageRefs),
+  );
   signal?.throwIfAborted();
   const entryByName = new Map<string, (typeof existingEntries)[number]>();
   for (const entry of existingEntries) {
     const name = typeof entry.name === "string" ? entry.name.trim().toLowerCase() : "";
-    if (name) entryByName.set(name, entry);
+    if (!name) continue;
+    const state = swipeStates.get(entry.id);
+    // A name the active swipes still read wins over one only a left swipe wrote.
+    if (state?.view === "hidden" && entryByName.has(name)) continue;
+    entryByName.set(name, agentLoreWriteBase(entry, state));
   }
 
   for (const update of updates) {
@@ -685,6 +711,8 @@ export async function persistLorebookKeeperUpdates(args: {
         content: mergedContent,
         keys: mergedKeys,
         tag: mergedTag,
+        // Keeper writes no description of its own; this keeps the one its view reads (#9999).
+        ...(typeof existing.description === "string" ? { description: existing.description } : {}),
         ...(order !== undefined ? { order } : {}),
         ...(provenance ?? {}),
         ...(provenance ? { preserveProvenanceSnapshot: writtenEntryIds.has(existing.id) } : {}),

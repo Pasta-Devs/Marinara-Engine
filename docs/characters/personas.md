@@ -98,7 +98,7 @@ The persona editor works like the [Character Editor](creating-and-editing-charac
 | **Public Face** | The card minus its private parts. | Only through `{{personaPublicFace}}`, or an agent's **Persona** source set to **Public Face** |
 | **Example dialogue** | Sample exchanges. Separate them with `<START>`. Use `{{user}}` for your persona and `{{char}}` for the other character. | Yes |
 
-The **Image tags** tab of **Appearance** and **Public Face** work as they do for characters. See [Card](creating-and-editing-characters.md#card). The text boxes support macros.
+The **Image tags** tab of **Appearance**, with its **Negative tags**, and **Public Face** work as they do for characters. See [Card](creating-and-editing-characters.md#card). The text boxes support macros.
 
 These features work the same as on characters, with the persona as the subject:
 

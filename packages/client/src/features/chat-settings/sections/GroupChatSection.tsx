@@ -39,7 +39,10 @@ function GroupChoiceRow<T extends string>({
 interface GroupChatSectionProps {
   sectionId: string;
   order: number;
-  /** Rendered either way so the scenario draft lives as long as the drawer does; hidden when false. */
+  /**
+   * Rendered either way so the scenario draft lives as long as the drawer shows this chat; hidden when false. The
+   * drawer keys the section by chat, so the draft belongs to the chat it was typed in (#9967).
+   */
   visible: boolean;
   chat: Chat;
   metadata: Record<string, unknown>;

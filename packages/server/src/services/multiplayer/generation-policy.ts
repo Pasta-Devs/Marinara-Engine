@@ -260,6 +260,7 @@ export function roomHostIdentity(): ChatUserIdentity | null {
     appearance: "",
     publicFace: "",
     imageAppearanceOverride: "",
+    imageNegativeTags: "",
     avatarPath: null,
     avatarCrop: null,
     nameColor: null,

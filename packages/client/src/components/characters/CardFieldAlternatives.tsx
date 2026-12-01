@@ -17,6 +17,7 @@ import { cn, generateClientId } from "../../lib/utils";
 import {
   AppearanceTabHint,
   AppearanceTabs,
+  NegativeImageTagsField,
   shouldAutoTick,
   type AppearanceImageTagsState,
   type AppearanceTab,
@@ -37,7 +38,7 @@ type Props = {
   alternatives: CardFieldAlternative[];
   onChange: (alternatives: CardFieldAlternative[]) => void;
   /** Appearance only: the card's image tags, copied into a new alternative with its prose (#9605). */
-  imageAppearance?: Pick<AppearanceImageTagsState, "enabled" | "value">;
+  imageAppearance?: Pick<AppearanceImageTagsState, "enabled" | "value" | "negative">;
 };
 
 /** An alternative's author-given name, or "{field} alternative {n}" counted among that field's alternatives. */
@@ -93,10 +94,13 @@ export function CardFieldAlternatives(props: Props) {
               field: props.field,
               value: props.card[props.field],
               chatIds: [],
-              ...(props.imageAppearance && props.imageAppearance.value.trim()
+              ...(props.imageAppearance && (props.imageAppearance.value.trim() || props.imageAppearance.negative.trim())
                 ? {
                     imageAppearance: props.imageAppearance.value,
                     imageAppearanceEnabled: props.imageAppearance.enabled,
+                    ...(props.imageAppearance.negative.trim()
+                      ? { imageNegativeTags: props.imageAppearance.negative }
+                      : {}),
                   }
                 : {}),
             },
@@ -193,12 +197,19 @@ function AlternativeField({
           value: alternative.imageAppearance ?? "",
           onToggle: (enabled) => update({ imageAppearanceEnabled: enabled }),
           onChange: (value) => update({ imageAppearance: value }),
+          negative: alternative.imageNegativeTags ?? "",
+          onNegativeChange: (value) => update({ imageNegativeTags: value }),
         }
       : null;
   // One write: two `update`s in a row map the same list, so the second would drop the first.
   const changeTags = (value: string) =>
     update({
       imageAppearance: value,
+      ...(imageTags && shouldAutoTick(imageTags, value) ? { imageAppearanceEnabled: true } : {}),
+    });
+  const changeNegative = (value: string) =>
+    update({
+      imageNegativeTags: value,
       ...(imageTags && shouldAutoTick(imageTags, value) ? { imageAppearanceEnabled: true } : {}),
     });
   const showImageTags = imageTags !== null && tab === "imageTags";
@@ -277,6 +288,14 @@ function AlternativeField({
         )}
       />
       {imageTags && <AppearanceTabHint tab={tab} state={imageTags} />}
+      {showImageTags && (
+        <NegativeImageTagsField
+          enabled={imageTags.enabled}
+          value={imageTags.negative}
+          onChange={changeNegative}
+          label={t("ui.cards.appearanceImageTags.alternativeNegativeTextareaLabel", { name: title })}
+        />
+      )}
       <details
         className="group/chats rounded-lg border border-[var(--border)] text-xs"
         onToggle={(event) => {

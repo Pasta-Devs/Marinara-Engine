@@ -4,6 +4,7 @@ import {
   normalizeNameAliases,
   normalizeRpgStatPools,
   readImageAppearanceOverride,
+  readImageNegativeTags,
   resolveMacros,
   templateReferencesAnyMacro,
   type CharacterMacroProfile,
@@ -35,6 +36,8 @@ export type CharacterPromptInfo = {
    * macros and the card-evolution-auditor keep reading the normal appearance.
    */
   imageAppearanceOverride?: string;
+  /** Negative image tags (#10009), under the same checkmark as the override. Image path only. */
+  imageNegativeTags?: string;
   mesExample: string;
   firstMes: string;
   postHistoryInstructions: string;
@@ -166,6 +169,7 @@ export async function loadCharacterPromptInfo({
       appearance: cardPromptText(charData.extensions?.appearance),
       publicFace: cardPromptText(charData.extensions?.publicFace),
       imageAppearanceOverride: readImageAppearanceOverride(charData.extensions, null) ?? undefined,
+      imageNegativeTags: readImageNegativeTags(charData.extensions) ?? undefined,
       mesExample: cardPromptText(charData.mes_example),
       firstMes: cardPromptText(charData.first_mes),
       postHistoryInstructions: cardPromptText(charData.post_history_instructions),

@@ -24,6 +24,8 @@ import {
   AppearanceTabHint,
   AppearanceTabs,
   changeImageTags,
+  changeNegativeImageTags,
+  NegativeImageTagsField,
   type AppearanceImageTagsState,
   type AppearanceTab,
 } from "./AppearanceImageTags";
@@ -200,6 +202,11 @@ export function CardFieldsTab({
           footer={
             <>
               <AppearanceTabHint tab="imageTags" state={imageAppearance} />
+              <NegativeImageTagsField
+                enabled={imageAppearance.enabled}
+                value={imageAppearance.negative}
+                onChange={(next) => changeNegativeImageTags(imageAppearance, next)}
+              />
               {/* No variable chips: they insert into the Appearance prose, which this tab hides. */}
               {alternativesFooter}
             </>

@@ -104,8 +104,15 @@ for (const [mode, theme] of [
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       const video = dialog.locator("[data-chat-window-intro-video]");
       await expect(video).toBeVisible();
+      // WebKit on Linux knows the video's size before its metadata, and its duration is NaN until then.
       await expect
-        .poll(() => video.evaluate((element: HTMLVideoElement) => `${element.videoWidth}x${element.videoHeight}`))
+        .poll(() =>
+          video.evaluate((element: HTMLVideoElement) =>
+            element.readyState >= HTMLMediaElement.HAVE_METADATA
+              ? `${element.videoWidth}x${element.videoHeight}`
+              : "loading",
+          ),
+        )
         .toBe("854x536");
       const media = await video.evaluate((element: HTMLVideoElement) => ({
         src: new URL(element.currentSrc).pathname,

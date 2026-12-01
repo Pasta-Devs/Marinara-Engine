@@ -48,11 +48,17 @@ const loreRefIds = (entry: LoreRow) =>
 
 const PROVENANCE_COLUMNS = [
   "content",
+  "keys",
+  "tag",
+  "description",
   "sourceAgentId",
   "sourceMessageRefs",
   "previousContent",
   "previousSourceMessageRefs",
   "previousSourceAgentId",
+  "previousKeys",
+  "previousTag",
+  "previousDescription",
 ] as const;
 
 const RETENTION_MS = MESSAGE_TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000;
@@ -137,7 +143,7 @@ export function createMessageTrashStorage(db: DB) {
     const retained = await db.select().from(messageTrash).where(eq(messageTrash.chatId, chatId));
     const handedOn = new Map<string, TrashSnapshot>();
     for (const { entry, deletedIds } of pending) {
-      const change = agentLoreCascadeChange(entry, new Set(deletedIds));
+      const change = agentLoreCascadeChange(entry, (ref) => deletedIds.includes(ref.id));
       const [current] = await db.select().from(lorebookEntries).where(eq(lorebookEntries.id, entry.id));
       const expected: Record<string, unknown> | null = change === "delete" ? null : { ...entry, ...change };
       const untouched =
@@ -159,11 +165,17 @@ export function createMessageTrashStorage(db: DB) {
       const keepUndo = parseSourceMessageRefs(entry.previousSourceMessageRefs).every((ref) => present.has(ref.id));
       const provenance = {
         content: entry.content,
+        keys: entry.keys,
+        tag: entry.tag,
+        description: entry.description,
         sourceAgentId: entry.sourceAgentId,
         sourceMessageRefs: entry.sourceMessageRefs,
         previousContent: keepUndo ? entry.previousContent : null,
         previousSourceMessageRefs: keepUndo ? entry.previousSourceMessageRefs : null,
         previousSourceAgentId: keepUndo ? entry.previousSourceAgentId : null,
+        previousKeys: keepUndo ? (entry.previousKeys ?? null) : null,
+        previousTag: keepUndo ? (entry.previousTag ?? null) : null,
+        previousDescription: keepUndo ? (entry.previousDescription ?? null) : null,
         embedding: null,
         embeddingSpaceId: null,
         updatedAt: now(),
@@ -257,7 +269,7 @@ export function createMessageTrashStorage(db: DB) {
         // decides, so the ids go with each entry); keep it so restore can put it back.
         const batchIds = new Set(rows.map((row) => row.id));
         const touchedLore = (await db.select().from(lorebookEntries).where(isNotNull(lorebookEntries.sourceAgentId)))
-          .filter((entry) => agentLoreCascadeChange(entry, batchIds))
+          .filter((entry) => agentLoreCascadeChange(entry, (ref) => batchIds.has(ref.id)))
           .map((entry) => ({
             // Embeddings are rebuilt after a restore; they would only bloat the snapshot.
             entry: { ...entry, embedding: null, embeddingSpaceId: null },

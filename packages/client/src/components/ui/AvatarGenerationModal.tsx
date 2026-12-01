@@ -100,6 +100,8 @@ type AvatarGenerationModalProps = {
   galleryCreate?: GalleryCreateOptions;
   entityName: string;
   defaultAppearance?: string;
+  /** The draft's negative image tags (only when its image appearance is on); sent for an avatar, no field shown. */
+  negativeTags?: string;
   defaultAvatarUrl?: string | null;
   neutralFullBodyReferenceUrl?: string | null;
   /** Whose gallery the References chooser offers first. */
@@ -194,6 +196,7 @@ export function AvatarGenerationModal({
   galleryCreate,
   entityName,
   defaultAppearance,
+  negativeTags,
   defaultAvatarUrl,
   neutralFullBodyReferenceUrl,
   referenceGallery,
@@ -517,6 +520,7 @@ export function AvatarGenerationModal({
     // The server wants a description; a card with none (or a hand-written full prompt) still gets one. The
     // preview is built from the fields alone, so rebuilding never wraps the open full prompt inside itself.
     appearance: appearance.trim() || (options.forPreview ? "" : fullPrompt?.prompt.trim()) || payloadName,
+    negativeTags: negativeTags?.trim() || undefined,
     referenceImages,
     // What each sent picture is for; sent with the preview too, so a full prompt opened for editing names them.
     referenceRoles: sentImageReferences(references, referenceLimit).map((reference) => reference.role),

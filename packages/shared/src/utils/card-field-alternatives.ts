@@ -100,12 +100,13 @@ export function cardFieldAlternativeValues(
 /**
  * The image tags that go with a chat's Appearance alternative. An alternative without its own
  * ticked tags turns the override off, so image prompts fall back to the alternative's prose,
- * never to the main card's tags (which describe a different look).
+ * never to the main card's tags (which describe a different look). Its negative tags replace the
+ * card's the same way.
  */
 function appearanceAlternativeImageTags(
   value: unknown,
   chatId: string | undefined,
-): { imageAppearance: string; imageAppearanceEnabled: boolean } | null {
+): { imageAppearance: string; imageNegativeTags: string; imageAppearanceEnabled: boolean } | null {
   if (!chatId) return null;
   const alternative = normalizeCardFieldAlternatives(value).find(
     (entry) => entry.field === "appearance" && entry.chatIds.includes(chatId),
@@ -113,6 +114,7 @@ function appearanceAlternativeImageTags(
   if (!alternative) return null;
   return {
     imageAppearance: alternative.imageAppearance ?? "",
+    imageNegativeTags: alternative.imageNegativeTags ?? "",
     imageAppearanceEnabled: alternative.imageAppearanceEnabled === true,
   };
 }
@@ -155,6 +157,7 @@ export function applyPersonaCardFieldAlternatives<
     ...persona,
     ...values,
     imageAppearance: imageTags.imageAppearance,
+    imageNegativeTags: imageTags.imageNegativeTags,
     imageAppearanceEnabled: enabled,
   };
 }

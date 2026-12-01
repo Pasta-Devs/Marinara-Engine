@@ -11,6 +11,7 @@ import {
   setCharacterVoiceAssignment,
   TTS_API_KEY_MASK,
   ttsConfigSchema,
+  type TTSConfig,
 } from "../../../packages/shared/src/types/tts.js";
 import {
   buildTTSVoiceRequests,
@@ -20,6 +21,7 @@ import {
   findTTSCharacterIdBySpeakerName,
   isTTSSpeakerAmbiguous,
   getCharacterNameVoice,
+  withTTSVoiceRequestCacheKeys,
   getCharacterVoiceAssignment,
   getTTSPersonaVoice,
   resolveTTSMessagePersona,
@@ -716,6 +718,53 @@ assert.deepEqual(
     { speaker: "Narrator", voice: "narrator-voice", text: "he says. A pause follows." },
     { speaker: "Mari", voice: "mari-voice", text: '[chuckle] "Skill issue,"' },
     { speaker: "Narrator", voice: "narrator-voice", text: "Mari chuckles." },
+  ],
+);
+// #9970: with a narrator source of its own, narration is marked for it and its clips are keyed by it.
+const narratorIdentity = { source: "openai" as const, baseUrl: "http://narrator/v1", model: "kokoro", voice: "" };
+const narratorSourceKeys = (
+  narratorSource: string,
+  narratorSourceIdentity: typeof narratorIdentity | null = narratorIdentity,
+  main: Partial<TTSConfig> = {},
+) => {
+  const config = { ...extractedVoiceConfig, ...main, narratorSource, narratorSourceIdentity };
+  const requests = buildExtractedRoleplayTTSVoiceRequests(
+    extractedSegments,
+    config,
+    "Dottore",
+    "dottore-id",
+    (speaker) => extractedCharacterIds[speaker ?? ""],
+  );
+  return withTTSVoiceRequestCacheKeys(requests, config, "message-id").map(({ narrator, cacheKey, speaker }) => ({
+    narrator,
+    cacheKey,
+    speaker,
+  }));
+};
+const [narratorOnA, narratorOnB] = [narratorSourceKeys("connection-a"), narratorSourceKeys("connection-b")];
+assert.deepEqual(
+  narratorOnA.map(({ narrator }) => narrator),
+  [true, undefined, true, undefined, true],
+);
+assert.notEqual(narratorOnA[0]!.cacheKey, narratorOnB[0]!.cacheKey, "narration from two sources never shares a clip");
+assert.equal(narratorOnA[1]!.cacheKey, narratorOnB[1]!.cacheKey, "dialogue keeps its clip");
+// A new model or address on the narrator's source makes new narration clips; dialogue keeps its clips.
+const narratorOnNewModel = narratorSourceKeys("connection-a", { ...narratorIdentity, model: "eleven_v4" });
+assert.notEqual(narratorOnA[0]!.cacheKey, narratorOnNewModel[0]!.cacheKey, "a new model never replays the old clip");
+assert.equal(narratorOnA[1]!.cacheKey, narratorOnNewModel[1]!.cacheKey);
+assert.ok(
+  narratorSourceKeys("").every(({ narrator }) => narrator === undefined),
+  "without a narrator source no line is marked",
+);
+// A source the server no longer reports (gone, or ElevenLabs with no voice) leaves narration to the main source, so
+// ElevenLabs with no narrator voice skips the narration and still reads the dialogue.
+assert.deepEqual(
+  narratorSourceKeys("connection-a", null, { source: "elevenlabs", voice: "", narratorVoice: "" }).map(
+    ({ narrator, speaker }) => ({ narrator, speaker }),
+  ),
+  [
+    { narrator: undefined, speaker: "Dottore" },
+    { narrator: undefined, speaker: "Mari" },
   ],
 );
 const extractedGlobalNarrationRequests = buildExtractedRoleplayTTSVoiceRequests(

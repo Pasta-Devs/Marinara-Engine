@@ -5,7 +5,7 @@ description: Read before creating or editing a character or persona card (its fi
 
 # Characters and personas
 
-Purpose: create or change a character card or a persona — a field, the About Me, an avatar, a folder — and have it land where the app reads it. Character storage is asymmetric, and neither `app_data` nor a `verified` read-back warns you when a value went somewhere nothing displays.
+Purpose: create or change a character card or a persona — a field, the About Me, an avatar, a folder — and have it land where the app reads it. A character and a persona are the same card, read and written the same way; neither `app_data` nor a `verified` read-back warns you when a value went somewhere nothing displays.
 
 ## Actions
 
@@ -29,16 +29,16 @@ Reads: `character.list|get|search|folder.list|onboarding.get`, `persona.list|get
 
 ## The fields
 
-A character card is JSON in `characters.data`, snake_case. Keep the meanings apart: `description` identity and role, `personality` traits, temperament, voice and mannerisms, `backstory` history, `appearance` physical features and clothing. Nothing validates the split, so history in `description` saves and never reaches the Backstory box.
+A character and a persona are the same card: JSON in `data`, snake_case, with Marinara's own values under `data.extensions`. `character.get` and `persona.get` both return `{id, data, comment, avatarPath, createdAt, updatedAt}`, and the same patch works on either. Keep the meanings apart: `description` identity and role, `personality` traits, temperament, voice and mannerisms, `backstory` history, `appearance` physical features and clothing. Nothing validates the split, so history in `description` saves and never reaches the Backstory box.
 
 - `data.extensions.backstory`, `data.extensions.appearance`, `data.extensions.aboutMe` (aliases `about_me`, `about-me`), `data.extensions.publicFace` (alias `public_face`): every create and update moves those four there.
-- `data.first_mes` from `firstMes`, `firstMessage`, `first_mes` or `greeting` — input aliases, deleted after mapping; the response shows `first_mes`.
+- `data.first_mes` from `firstMes`, `firstMessage`, `first_mes` or `greeting` — input aliases, deleted after mapping; the response shows `first_mes`. Likewise `creatorNotes` → `creator_notes`.
 - Every other card scalar (`description`, `personality`, `scenario`, `creator`, `tags`, `summary`, …) at `data.<snake_case>`; clears `""` and `[]`; `tags` must be an array.
-- `comment` is the row column `characters.comment`, accepted at top level and stripped from `data`. It cannot be cleared through `app_data` (`""` is dropped); `mari characters update <id> --comment "" --apply` clears it.
+- Any other extension is `patch.extensions.<key>` (`data.extensions.<key>` on a create): `nameColor`, `convoBehavior`, `imageAppearance`, `imageNegativeTags`, `imageAppearanceEnabled` (a boolean), `phoneticName`, `convoDisplayName`, `nameAliases`, and the persona's status bars `personaStats`. Each extension you send replaces its value and the others stay, but an object value merges key by key into the stored one, so send every key you want kept or cleared. A `nameColor` inside `patch` lands at `data.nameColor`, which the client never reads; at the envelope's top level it is ignored outright. `onboarding` is the exception: write it with `character.onboarding.update`, because a raw `patch.extensions.onboarding` bypasses `buildOnboardingUpdate` and its validation.
+- A persona still takes its older flat keys (`imageNegativeTags`, `image_appearance`, `phoneticName`, `personaVersion`, …) at the top of `patch` and moves them into the card; prefer the card path. A plain-string `convoBehavior` becomes `{instruction, insertionStrategy: "constant_after"}`, and `""` removes it.
+- A persona ignores the greetings (`first_mes`, `alternate_greetings`), `system_prompt` and `post_history_instructions`: they save, but no prompt reads them. Its version is `character_version` like a character's.
+- `comment` is the row column, accepted at top level and stripped from `data`. A persona's clears with `""`; a character's cannot through `app_data` (`""` is dropped), so use `mari characters update <id> --comment "" --apply`.
 - `avatarPath`, `spriteFolderPath`, `folderId`, ids, timestamps are row columns — a patch value sits in `data` unread.
-- Extensions such as `nameColor` and `convoBehavior` are reachable only as `patch.extensions.<key>`. A `nameColor` inside `patch` lands at `data.nameColor`, which the client never reads; at the envelope's top level it is ignored outright. `onboarding` is the exception: write it with `character.onboarding.update`, because a raw `patch.extensions.onboarding` bypasses `buildOnboardingUpdate` and its validation.
-
-**Personas are columns, not extensions:** `description`, `personality`, `scenario`, `backstory`, `appearance`, `imageAppearance`, `imageAppearanceEnabled` (a boolean), `aboutMe`, `publicFace`, `summary`, `mes_example`, `phoneticName`, `convoDisplayName`, `creator`, `creatorNotes`, `convoBehavior`, `tags`, `comment` (aliases like `creator_notes`, `phonetic_name`). A plain-string `convoBehavior` becomes `{instruction, insertionStrategy: "constant_after"}`; `avatarPath` is not settable here.
 
 ## About Me
 
@@ -46,9 +46,8 @@ A character card is JSON in `characters.data`, snake_case. Keep the meanings apa
 
 Read the entity first, then write it in its own first-person voice into `aboutMe` — a line or two is the usual shape, but the documented range includes a single emoji, a joke, or nothing at all, and empty is valid. Match what the card already does; do not overwrite an intentional bio with a generic one. `aboutMe` is its only home — no separate bio field or About Me connection exists.
 
-- Character: `character.update`, `apply:true`, `patch.aboutMe` → `data.extensions.aboutMe`; read it with `character.get`.
-- Persona: `persona.update` → the `aboutMe` column; read with `persona.get`.
-- **Clearing:** characters and personas both clear a string with `""` (e.g. `{"aboutMe": ""}`); `null` is dropped.
+- Write it with `character.update` or `persona.update`, `apply:true`, `patch.aboutMe` → `data.extensions.aboutMe`; read it with `character.get` / `persona.get`.
+- **Clearing:** `""` clears (e.g. `{"aboutMe": ""}`); `null` is dropped.
 
 `builtin-onboarding` fills the five template fields and sets no About Me — write it on the finished persona.
 
@@ -58,9 +57,8 @@ Read the entity first, then write it in its own first-person voice into `aboutMe
 
 Write it when the user asks. Read the entity first, then write it in third person from what the card states: keep every detail others could know, and leave out secrets, inner thoughts and feelings kept hidden, private history, and instructions on how to write or play them, even when the card holds them. Invent nothing and do not pad: its length follows the card. Anything the user calls private stays out.
 
-- Character: `character.update`, `apply:true`, `patch.publicFace` → `data.extensions.publicFace`; read it with `character.get`.
-- Persona: `persona.update` → the `publicFace` field; read with `persona.get`.
-- Clear with `""` on characters and personas alike, alone or beside other fields; `null` is dropped.
+- Write it with `character.update` or `persona.update`, `apply:true`, `patch.publicFace` → `data.extensions.publicFace`; read it with `character.get` / `persona.get`.
+- Clear with `""`, alone or beside other fields; `null` is dropped.
 
 ## Avatars and folders
 
@@ -72,16 +70,15 @@ Write it when the user asks. Read the entity first, then write it in third perso
 
 | Message                                                                                                                                                                    | Cause                                                                                                                                  |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `character.update needs a patch field such as name, summary, description, personality, scenario, firstMes, creatorNotes, backstory, appearance, aboutMe, publicFace, tags, or comment` | the patch came out empty: no fields, only dropped ones (`aboutMe: null` on a character; `aboutMe: ""` on a persona), or `comment: ""`. |
+| `character.update needs a patch field such as name, summary, description, personality, scenario, firstMes, creatorNotes, backstory, appearance, aboutMe, publicFace, tags, or comment` | the patch came out empty: no fields, only dropped ones (`aboutMe: null`), or `comment: ""` on a character. `persona.update` says the same with its own field list. |
 | `No character has the id "<id>". …`                                                                                                                                        | a name or slug sent as the id, or the card is gone; take the `id` from `character.search` (or `character.list`).                       |
 | `Unknown character action "<name>".`                                                                                                                                       | no such sub-action; `character.delete` is CLI-only.                                                                                    |
 
 These save or skip with no error:
 
-1. A `null` on a text field other than `aboutMe` is stored as JSON `null` and verifies — never rendered, never clear. `""` is the clear.
-2. A persona string field sent as `""` beside another field — dropped, `verified`, old value stays.
-3. `summary` over 500 characters — stored at 500, `verified`.
-4. A misspelled or misplaced key (`backstoy`, `nameColor` inside the patch) — stored as sent and never read, `verified`.
+1. On a character, a `null` on a text field other than `aboutMe` is stored as JSON `null` and verifies — never rendered, never clear. A persona trims its text fields and drops a non-string value instead. `""` is the clear on both.
+2. `summary` over 500 characters — stored at 500, `verified`.
+3. A misspelled or misplaced key (`backstoy`, `nameColor` inside the patch) — stored as sent and never read, `verified`.
 
 ## Worked example
 

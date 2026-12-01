@@ -21,6 +21,7 @@ import {
 } from "../services/chat-summary/summary-paced-agents.js";
 import { chatResourceRequestOptions } from "./chat-request-validation.js";
 import { logger } from "../lib/logger.js";
+import { sleep } from "../utils/sleep.js";
 import { prepareJsonResponse } from "../middleware/compress-json.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { getMariDbService } from "../services/mari-db/mari-db.service.js";
@@ -294,6 +295,8 @@ const PROFESSOR_MARI_INTERNAL_CHAT_MARKER = "professor-mari";
 const CHAT_ROW_PREVIEW_MAX_LENGTH = 140;
 /** The row-preview sweep lets loaded chats go after this many, back down to the resident cap. */
 const ROW_PREVIEW_TRIM_EVERY_CHATS = 16;
+/** How long a swipe delete waits for the agent runs it cancelled to unwind (as generate waits for a stopped run). */
+const CANCELLED_AGENT_RUN_WAIT_MS = 10_000;
 
 function createChatSummaryAbortTracker(reply: FastifyReply) {
   const controller = new AbortController();
@@ -5045,6 +5048,57 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
   };
 
+  /**
+   * #9999: deleting swipe `from` of a message renumbers the swipes after it, so agents still working for that swipe or
+   * a later one would write their lore under a number that is gone or now names another swipe. They are cancelled,
+   * and the delete waits (a bounded while) for them to unwind, so a write already on its way lands before the refs are
+   * renumbered and moves with them. A request still in activeGenerations is not one of them: a reply not saved yet has
+   * no swipe, and Conversation and Game requests run their agents there until they end. The delete is refused then
+   * (false), as generate refuses a second request, after the same wait for one already stopped. It is refused too
+   * while an agent retry has read the chat but not yet named its swipe (its numbers would be the ones before the
+   * delete), and when a cancelled run is still registered after the wait (its write could still land after the
+   * renumbering).
+   */
+  const cancelAgentRunsFromSwipe = async (chatId: string, messageId: string, from: number) => {
+    const { activeGenerations, activeAgentRuns } = app as unknown as {
+      activeGenerations?: Map<string, { abortController: AbortController }>;
+      activeAgentRuns?: Map<
+        string,
+        Set<{
+          abortController: AbortController;
+          messageId: string | null;
+          swipeIndex: number | null;
+          targetPending?: boolean;
+        }>
+      >;
+    };
+    const stopped = activeGenerations?.get(chatId);
+    let deadline = performance.now() + CANCELLED_AGENT_RUN_WAIT_MS;
+    while (
+      stopped?.abortController.signal.aborted &&
+      activeGenerations?.get(chatId) === stopped &&
+      performance.now() < deadline
+    ) {
+      await sleep(100);
+    }
+    if (activeGenerations?.has(chatId)) return false;
+    if ([...(activeAgentRuns?.get(chatId) ?? [])].some((run) => run.targetPending)) return false;
+    const cancelled = [...(activeAgentRuns?.get(chatId) ?? [])].filter(
+      (run) => run.messageId === messageId && (run.swipeIndex ?? 0) >= from,
+    );
+    for (const run of cancelled) {
+      logger.info("[agents] Cancelling work for %s:%d before deleting swipe %d", messageId, run.swipeIndex ?? 0, from);
+      run.abortController.abort();
+    }
+    deadline = performance.now() + CANCELLED_AGENT_RUN_WAIT_MS;
+    while (cancelled.some((run) => activeAgentRuns?.get(chatId)?.has(run)) && performance.now() < deadline) {
+      await sleep(100);
+    }
+    return !cancelled.some((run) => activeAgentRuns?.get(chatId)?.has(run));
+  };
+  const generationRunning = (reply: FastifyReply) =>
+    reply.status(409).send({ error: "Wait for the current generation or agents to finish before deleting a swipe." });
+
   // Delete a swipe without deleting the parent message
   app.delete<{ Params: { chatId: string; messageId: string; index: string } }>(
     "/:chatId/messages/:messageId/swipes/:index",
@@ -5056,6 +5110,11 @@ export async function chatsRoutes(app: FastifyInstance) {
 
       // One at a time with swipe switches, since both move which telling a game's inventory follows.
       return withChatSwipeSelectionQueue(req.params.chatId, async () => {
+        // The chat's queue, generation check and agent runs only cover the message when it is this chat's.
+        const previous = await storage.getMessage(req.params.messageId);
+        if (!previous || previous.chatId !== req.params.chatId) {
+          return notFound(reply, "Message not found");
+        }
         const swipes = await storage.getSwipes(req.params.messageId);
         if (swipes.length <= 1) {
           return reply.status(400).send({ error: "Cannot delete the last remaining swipe" });
@@ -5066,7 +5125,9 @@ export async function chatsRoutes(app: FastifyInstance) {
           return notFound(reply, "Swipe not found");
         }
 
-        const previous = await storage.getMessage(req.params.messageId);
+        if (!(await cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, index))) {
+          return generationRunning(reply);
+        }
         const updated = await storage.removeSwipe(req.params.messageId, index);
         if (!updated) {
           return notFound(reply, "Message not found");
@@ -5105,6 +5166,9 @@ export async function chatsRoutes(app: FastifyInstance) {
 
         // Descending indexes keep the selected swipe stable until lower rows are
         // removed, after which the existing removal path shifts it safely to 0.
+        if (!(await cancelAgentRunsFromSwipe(req.params.chatId, req.params.messageId, keepIndex === 0 ? 1 : 0))) {
+          return generationRunning(reply);
+        }
         let shown = message.activeSwipeIndex ?? 0;
         for (const swipe of [...swipes].sort((a: any, b: any) => b.index - a.index)) {
           if (swipe.index === keepIndex) continue;

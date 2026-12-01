@@ -51,6 +51,8 @@ export interface CharacterExtensions {
   imageAppearanceEnabled?: boolean;
   /** Marinara Engine: appearance text used for image prompts when the override is enabled. */
   imageAppearance?: string;
+  /** Marinara Engine: negative image tags used while the image tags checkmark is on. */
+  imageNegativeTags?: string;
   /** Marinara Engine: Name display color/gradient (CSS value, e.g. "linear-gradient(90deg, #ff6b6b, #ffd93d)" or "#ff6b6b") */
   nameColor?: string;
   /** Marinara Engine: Dialogue highlight color — text in quotation marks is bold + colored with this */
@@ -300,6 +302,8 @@ export interface PersonaCardSnapshot {
   imageAppearanceEnabled?: string;
   /** Marinara Engine: appearance text used for image prompts while the override is on. */
   imageAppearance?: string;
+  /** Marinara Engine: negative image tags used while the image tags checkmark is on. */
+  imageNegativeTags?: string;
   characterSheetImageId: string;
   useCharacterSheetAsReference: string;
   avatarCrop: string;

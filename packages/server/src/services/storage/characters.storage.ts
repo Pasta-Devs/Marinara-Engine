@@ -199,6 +199,7 @@ export type PersonaStorageWriteFields = Pick<
   | "publicFace"
   | "imageAppearanceEnabled"
   | "imageAppearance"
+  | "imageNegativeTags"
   | "characterSheetImageId"
   | "useCharacterSheetAsReference"
   | "avatarCrop"
@@ -391,6 +392,7 @@ function buildPersonaSnapshot(persona: PersonaStorageRow): PersonaCardSnapshot {
     publicFace: persona.publicFace ?? "",
     imageAppearanceEnabled: persona.imageAppearanceEnabled ?? "false",
     imageAppearance: persona.imageAppearance ?? "",
+    imageNegativeTags: persona.imageNegativeTags ?? "",
     characterSheetImageId: persona.characterSheetImageId ?? "",
     useCharacterSheetAsReference: persona.useCharacterSheetAsReference ?? "false",
     avatarCrop: persona.avatarCrop ?? "",
@@ -439,6 +441,7 @@ function normalizePersonaSnapshot(data: PersonaCardSnapshot): PersonaCardSnapsho
     publicFace: data.publicFace ?? "",
     imageAppearanceEnabled: data.imageAppearanceEnabled ?? "false",
     imageAppearance: data.imageAppearance ?? "",
+    imageNegativeTags: data.imageNegativeTags ?? "",
     characterSheetImageId: data.characterSheetImageId ?? "",
     useCharacterSheetAsReference: data.useCharacterSheetAsReference ?? "false",
     avatarCrop: data.avatarCrop ?? "",
@@ -1224,6 +1227,7 @@ export function createCharactersStorage(db: DB) {
         publicFace: extra?.publicFace ?? "",
         imageAppearanceEnabled: extra?.imageAppearanceEnabled ?? "false",
         imageAppearance: extra?.imageAppearance ?? "",
+        imageNegativeTags: extra?.imageNegativeTags ?? "",
         avatarPath: avatarPath ?? null,
         characterSheetImageId: extra?.characterSheetImageId ?? null,
         useCharacterSheetAsReference: extra?.useCharacterSheetAsReference ?? "false",
@@ -1294,6 +1298,7 @@ export function createCharactersStorage(db: DB) {
           publicFace: source.publicFace ?? "",
           imageAppearanceEnabled: source.imageAppearanceEnabled ?? "false",
           imageAppearance: source.imageAppearance ?? "",
+          imageNegativeTags: source.imageNegativeTags ?? "",
           avatarPath: source.avatarPath,
           characterSheetImageId: null,
           useCharacterSheetAsReference: "false",
@@ -1354,6 +1359,7 @@ export function createCharactersStorage(db: DB) {
       if (updates.publicFace !== undefined) sets.publicFace = updates.publicFace;
       if (updates.imageAppearanceEnabled !== undefined) sets.imageAppearanceEnabled = updates.imageAppearanceEnabled;
       if (updates.imageAppearance !== undefined) sets.imageAppearance = updates.imageAppearance;
+      if (updates.imageNegativeTags !== undefined) sets.imageNegativeTags = updates.imageNegativeTags;
       if (updates.avatarPath !== undefined) sets.avatarPath = updates.avatarPath;
       if (updates.characterSheetImageId !== undefined) sets.characterSheetImageId = updates.characterSheetImageId;
       if (updates.useCharacterSheetAsReference !== undefined) {
@@ -1395,6 +1401,7 @@ export function createCharactersStorage(db: DB) {
             imageAppearanceEnabled: updates.imageAppearanceEnabled,
           }),
           ...(updates.imageAppearance !== undefined && { imageAppearance: updates.imageAppearance }),
+          ...(updates.imageNegativeTags !== undefined && { imageNegativeTags: updates.imageNegativeTags }),
           ...(updates.characterSheetImageId !== undefined && {
             characterSheetImageId: updates.characterSheetImageId ?? "",
           }),
@@ -1493,6 +1500,7 @@ export function createCharactersStorage(db: DB) {
           publicFace: data.publicFace ?? "",
           imageAppearanceEnabled: data.imageAppearanceEnabled ?? "false",
           imageAppearance: data.imageAppearance ?? "",
+          imageNegativeTags: data.imageNegativeTags ?? "",
           avatarPath: version.avatarPath ?? null,
           characterSheetImageId: data.characterSheetImageId || null,
           useCharacterSheetAsReference: data.useCharacterSheetAsReference,

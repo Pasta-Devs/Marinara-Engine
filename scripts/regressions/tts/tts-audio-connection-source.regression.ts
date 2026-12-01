@@ -20,6 +20,7 @@ process.env.MARINARA_ENV_FILE = join(dataDir, ".env");
 process.env.TTS_LOCAL_URLS_ENABLED = "true";
 
 type TTSConfig = import("../../../packages/shared/src/types/tts.js").TTSConfig;
+type TTSConfigResponse = import("../../../packages/shared/src/types/tts.js").TTSConfigResponse;
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { TTS_API_KEY_MASK, TTS_SETTINGS_KEY } = await import("../../../packages/shared/src/types/tts.js");
@@ -27,8 +28,10 @@ const { createConnectionSchema } = await import("../../../packages/shared/src/sc
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { apiConnections } = await import("../../../packages/server/src/db/schema/index.js");
 const { eq } = await import("../../../packages/server/src/db/file-query.js");
-const { createAppSettingsStorage } = await import("../../../packages/server/src/services/storage/app-settings.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createAppSettingsStorage } =
+  await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { decryptApiKey } = await import("../../../packages/server/src/utils/crypto.js");
 const { errorHandler } = await import("../../../packages/server/src/middleware/error-handler.js");
 const { ttsRoutes } = await import("../../../packages/server/src/routes/tts.routes.js");
@@ -251,6 +254,77 @@ try {
   assert.equal(gameViaA.sent[0]!.path, "/a/v1/audio/speech");
   assert.equal(gameViaA.sent[0]!.body?.voice, "alpha-1");
   assert.equal(gameViaA.sent[0]!.body?.speed, 1.5);
+
+  // ── #9970: narration goes to the narrator's own source with its own voice; dialogue keeps B. ──
+  const speakLine = async (payload: Record<string, unknown>) => {
+    const before = providerRequests.length;
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/tts/speak",
+      payload: { text: "Rain.", ...payload },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return providerRequests.slice(before)[0]!;
+  };
+  const setNarrator = async (narrator: Partial<TTSConfig>) => {
+    await putConfig({ ...(await readConfig()), ...narrator });
+    return (await app.inject({ method: "GET", url: "/api/tts/config" })).json<TTSConfigResponse>()
+      .narratorSourceIdentity;
+  };
+  // Readers learn the narrator source's adapter, address, model and own voice, so its clips are keyed by them.
+  assert.deepEqual(
+    await setNarrator({ narratorVoiceEnabled: true, narratorSource: connectionA.id, narratorSourceVoice: "alpha-2" }),
+    { source: "openai", baseUrl: `${origin}/a/v1`, model: "model-a", voice: "alpha-1" },
+  );
+  const narration = await speakLine({ narrator: true, voice: "beta-1" });
+  assert.equal(narration.path, "/a/v1/audio/speech");
+  assert.equal(narration.authorization, "Bearer key-a-rotated");
+  assert.equal(narration.body?.voice, "alpha-2", "the narrator's own voice on its own source");
+  assert.equal((await speakLine({ voice: "beta-1" })).path, "/b/v1/audio/speech", "dialogue keeps the main source");
+  // A voice service on this device: the card's own OpenAI-compatible settings, with their own key and voice.
+  assert.deepEqual(await setNarrator({ narratorSource: "tts-source:openai", narratorSourceVoice: "" }), {
+    source: "openai",
+    baseUrl: `${origin}/legacy/v1`,
+    model: "legacy-model",
+    voice: "legacy-voice",
+  });
+  assertNoKeys(JSON.stringify(await readConfig()), "GET /api/tts/config with a narrator source on this device");
+  const onDevice = await speakLine({ narrator: true, voice: "beta-1" });
+  assert.equal(onDevice.path, "/legacy/v1/audio/speech");
+  assert.equal(onDevice.authorization, "Bearer legacy-secret", "the source's own stored key");
+  assert.equal(onDevice.body?.voice, "legacy-voice", "an empty narrator voice uses the source's own voice");
+  // ElevenLabs with no voice anywhere cannot read narration, so it reads with the main source as a gone source does.
+  const eleven = await createAudioConnection({
+    name: "Eleven",
+    audioSource: "elevenlabs",
+    baseUrl: `${origin}/eleven`,
+    apiKey: "eleven-row-key",
+  });
+  const mainProfile = (await readConfig()).connectionProfiles[connectionB.id]!;
+  await setNarrator({ connectionProfiles: { [eleven.id]: { ...mainProfile, voice: "" } } });
+  // A source that is gone, the built-in model with nothing downloaded, a service with no key or address, ElevenLabs
+  // with no voice, or the narrator voice switched off: narration reads with the main source and the voice it was
+  // sent with, and readers are told there is no narrator source.
+  for (const narrator of [
+    { narratorSource: "deleted-connection" },
+    { narratorSource: "tts-source:builtin" },
+    { narratorSource: "tts-source:xai" },
+    { narratorSource: eleven.id },
+    { narratorSource: connectionA.id, narratorVoiceEnabled: false },
+  ]) {
+    assert.equal(await setNarrator(narrator), null, JSON.stringify(narrator));
+    const fallback = await speakLine({ narrator: true, voice: "beta-1" });
+    assert.equal(fallback.path, "/b/v1/audio/speech", JSON.stringify(narrator));
+    assert.equal(fallback.body?.voice, "beta-1");
+  }
+  assert.equal(
+    (await setNarrator({ narratorVoiceEnabled: true, narratorSource: eleven.id, narratorSourceVoice: "rachel" }))
+      ?.source,
+    "elevenlabs",
+    "with a narrator voice ElevenLabs can read",
+  );
+  await connections.remove(eleven.id);
+  await setNarrator({ narratorVoiceEnabled: false, narratorSource: "", narratorSourceVoice: "" });
 
   // ── B is deleted. The choice stays, and nothing speaks with another connection's key instead. ──
   await connections.remove(connectionB.id);

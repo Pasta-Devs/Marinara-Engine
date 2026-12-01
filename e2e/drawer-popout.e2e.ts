@@ -422,6 +422,16 @@ test.describe("Pop-out drawers on desktop", () => {
       await expect(popped).toHaveCount(0);
       await expect(settings.locator('[data-drawer="chat-name"]')).toBeVisible();
       await expect(settings).not.toHaveAttribute("data-drop-target", "true");
+
+      // A slow drag that leaves the title before it counts as a drag, and never comes back over it, still pops it out.
+      const docked = await box(header);
+      const edge = { x: docked.x + 2, y: centre(docked).y };
+      await page.mouse.move(edge.x, edge.y);
+      await page.mouse.down();
+      await page.mouse.move(edge.x - 4, edge.y);
+      await page.mouse.move(drop.x, edge.y, { steps: 12 });
+      await page.mouse.up();
+      await expect(popped).toBeVisible();
     } finally {
       await request.delete(`/api/chats/${chat.id}?force=true`);
     }

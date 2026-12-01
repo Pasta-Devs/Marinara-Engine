@@ -3,6 +3,7 @@ import {
   isShortFormOfCharacterName,
   setCharacterVoiceAssignment,
   type TTSConfig,
+  type TTSConfigResponse,
   type TTSVoiceAssignment,
 } from "@marinara-engine/shared";
 import { DIALOGUE_QUOTE_CAPTURE_GROUP_PATTERN_SOURCE, stripSurroundingDialogueQuotes } from "./dialogue-quotes";
@@ -22,6 +23,8 @@ export interface TTSVoiceRequest {
   characterId?: string;
   tone?: string;
   voice?: string;
+  /** Read by the narrator voice on the narrator's own source (getTTSNarratorSource). */
+  narrator?: boolean;
   pauseAfterMs?: number;
 }
 
@@ -175,7 +178,7 @@ function stableTTSIndex(seed: string, length: number): number {
   return Math.abs(hash) % length;
 }
 
-function hashTTSCacheKey(value: string): string {
+export function hashTTSCacheKey(value: string): string {
   let h1 = 0xdeadbeef ^ value.length;
   let h2 = 0x41c6ce57 ^ value.length;
   for (let index = 0; index < value.length; index += 1) {
@@ -226,6 +229,8 @@ export function withTTSVoiceRequestCacheKeys(
       request.speaker ?? "",
       request.tone ?? "",
       request.text,
+      // Narration on the narrator's own source is keyed by that source; every other line keeps its key.
+      ...(request.narrator ? getTTSNarratorSourceCacheKeyParts(config) : []),
     ].join("\n");
     const textHash = hashTTSCacheKey(requestSignature);
     const messageHash = hashTTSCacheKey(`${messageId}\n${index}\n${requestSignature}`);
@@ -382,6 +387,37 @@ export function resolveTTSNarratorVoice(
 ): string {
   const fallbackVoice = config.voice ?? "";
   return config.narratorVoiceEnabled ? config.narratorVoice || fallbackVoice : fallbackVoice;
+}
+
+type TTSNarratorSourceConfig = Partial<
+  Pick<TTSConfigResponse, "narratorVoiceEnabled" | "narratorSource" | "narratorSourceVoice" | "narratorSourceIdentity">
+>;
+
+/**
+ * The narrator's own source (#9970) while narration can be read there: an Audio connection's ID or a `tts-source:`
+ * value, or "" while narration speaks with the main source. GET /tts/config sends narratorSourceIdentity only while
+ * that source can read, so a source that is gone, or ElevenLabs with no voice, leaves narration to the main source
+ * and its own checks.
+ */
+export function getTTSNarratorSource(config: TTSNarratorSourceConfig): string {
+  return config.narratorVoiceEnabled && config.narratorSourceIdentity ? (config.narratorSource ?? "").trim() : "";
+}
+
+/** What a clip read on the narrator's own source is keyed by: the source, its adapter, address and model, and voices. */
+export function getTTSNarratorSourceCacheKeyParts(config: TTSNarratorSourceConfig): string[] {
+  const source = getTTSNarratorSource(config);
+  const identity = config.narratorSourceIdentity;
+  if (!source || !identity) return [];
+  return [source, config.narratorSourceVoice ?? "", identity.source, identity.baseUrl, identity.model, identity.voice];
+}
+
+/** Whether the narrator voice reads a speaker's line on the narrator's own source; a persona's own voice wins. */
+export function isTTSNarratorSourceLine(
+  config: TTSNarratorSourceConfig,
+  speaker: string | null | undefined,
+  personaVoice = "",
+): boolean {
+  return !personaVoice && Boolean(getTTSNarratorSource(config)) && isTTSNarratorSpeaker(speaker);
 }
 
 const VN_TTS_LINE_PREFIX_RE =
@@ -601,7 +637,9 @@ export function buildTTSVoiceRequests(
         undefined,
         !resolvedCharacterId && Boolean(isAmbiguousSpeaker?.(speaker)),
       );
-    if (config.source === "elevenlabs" && !voice) return [];
+    // The narrator's own source has voices of its own, so the main source's missing voice does not silence it.
+    const narrator = isTTSNarratorSourceLine(config, speaker, personaVoice);
+    if (config.source === "elevenlabs" && !voice && !narrator) return [];
 
     const chunks = splitTTSChunks(utterance.text, config);
     return chunks.map((chunk, chunkIndex) => ({
@@ -610,6 +648,7 @@ export function buildTTSVoiceRequests(
       ...(resolvedCharacterId ? { characterId: resolvedCharacterId } : {}),
       tone: utterance.tone,
       voice,
+      ...(narrator ? { narrator } : {}),
       ...(config.dialogueOnly &&
       utteranceIndex < utterances.length - 1 &&
       chunkIndex === chunks.length - 1 &&

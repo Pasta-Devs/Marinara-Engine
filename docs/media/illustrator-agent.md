@@ -72,6 +72,8 @@ Two settings on the card help characters look the same across pictures. Both sta
 
 When it is on, a card or persona with **Image tags** in use sends those tags instead of its **Appearance** prose. Use them when the prose is written for the narrator but reads badly to an image model. Keep the full description on the **Prose** tab of **Appearance** and put a shorter, tag-style version on its **Image tags** tab, with **Use for image prompts** ticked. With the tags unticked or empty, image prompts use the prose. The narrator always sees the prose. An Appearance alternative active in the chat uses its own tags or prose.
 
+A card's or persona's **Negative tags** reach the prompt writer the same way. It copies them into that character's own negative on NovelAI, or into the picture's negative prompt when the character is alone in it, unless a tag directly conflicts with the scene. With several characters on another image model they stay out of the negative prompt, which would hit everyone. Marinara adds nothing on top, so they are never sent twice, even with **Prompt grammar** set to **Off** (see [Style profiles](style-profiles.md#prompt-grammar-modes)).
+
 **Send Avatar References** sends character and persona avatars, or their sprites, to the image service as reference images, so the model can copy a face or outfit. Not every service accepts them. In a Roleplay chat it is a list like **Attach Card Appearance**. With videos included, a clip whose **First frame** is **Prompt only** starts from the character's avatar or sprite, and the choice reads **Prompt only (avatar from Send Avatar References)**.
 
 With **Send Avatar References** on for images, **Reference pictures go to** picks who gets them:

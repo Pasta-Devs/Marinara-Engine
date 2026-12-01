@@ -674,14 +674,20 @@ test("chat image version stacks keep two navigation axes and persist the selecte
     const savedExtra = messageRows.find((row: { id: string }) => row.id === savedMessage.id).extra;
     const attachments = (typeof savedExtra === "string" ? JSON.parse(savedExtra) : savedExtra).attachments;
     expect(attachments[0].galleryId).toBe(second.id);
-    await dialog.getByRole("button", { name: "Delete image?", exact: true }).click();
     const chooser = page.getByRole("dialog", { name: "Delete image?", exact: true });
+    // On a phone the chooser is a sheet that starts sliding up a frame after it opens; a row clicked before the
+    // sheet is in place can be missed.
+    const openDeleteChooser = async () => {
+      await dialog.getByRole("button", { name: "Delete image?", exact: true }).click();
+      await expect(chooser.getByRole("button", { name: "Cancel", exact: true })).toBeInViewport({ ratio: 1 });
+    };
+    await openDeleteChooser();
     await page.keyboard.press("ArrowUp");
     await expect(page.locator("body")).toHaveAttribute("data-image-viewer-message-edits", "0");
     await screenshot(page, info, "stack-delete-chooser");
     await chooser.getByRole("button", { name: "Cancel", exact: true }).click();
     expect(await rows()).toHaveLength(4);
-    await dialog.getByRole("button", { name: "Delete image?", exact: true }).click();
+    await openDeleteChooser();
     const fourth = await generate("Fourth stack version");
     await chooser.getByRole("button", { name: /Delete other version/ }).click();
     await expect(
@@ -689,11 +695,11 @@ test("chat image version stacks keep two navigation axes and persist the selecte
     ).toBeVisible();
     await expect(chooser).toHaveCount(0);
     expect(await rows()).toHaveLength(5);
-    await dialog.getByRole("button", { name: "Delete image?", exact: true }).click();
+    await openDeleteChooser();
     await chooser.getByRole("button", { name: /Delete this version/ }).click();
     await expect(dialog.getByText("Version 3 of 3", { exact: true })).toBeVisible();
     await expect.poll(async () => (await rows()).find((row) => row.variantSelected === 1)?.id).toBe(fourth.id);
-    await dialog.getByRole("button", { name: "Delete image?", exact: true }).click();
+    await openDeleteChooser();
     await chooser.getByRole("button", { name: /Delete other version/ }).click();
     await expect(dialog.getByRole("button", { name: "Previous image version", exact: true })).toHaveCount(0);
     await expect.poll(async () => (await rows()).length).toBe(2);
@@ -1205,7 +1211,18 @@ test("novelai edit mode supports img2img, painted mask infill, seed reuse, and s
     await expect(maskCanvas).toHaveClass(/\bcursor-crosshair\b/);
     await expect.poll(() => maskCanvas.evaluate((canvas: HTMLCanvasElement) => canvas.width)).toBe(640);
     await maskCanvas.scrollIntoViewIfNeeded();
-    // Hover waits for layout and any success toast to settle before measuring the paint target.
+    // On a phone the success toast slides over the top of the canvas. Close it first: Sonner pauses a toast's
+    // timer while the pointer is over it, so a hover that lands on it as it slides in keeps it there for good.
+    // On a slow run the toast may already have timed out (6 s), so close it only while it is there.
+    const resultToast = page.locator("[data-sonner-toast]").filter({ hasText: "Image regenerated." });
+    const closeToast = resultToast.getByRole("button", { name: "Close toast", exact: true });
+    const toastShown = await closeToast
+      .waitFor({ timeout: 2_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (toastShown) await closeToast.click({ timeout: 2_000 }).catch(() => undefined);
+    await expect(resultToast).toHaveCount(0);
+    // Hover waits for layout to settle before measuring the paint target.
     await maskCanvas.hover({ position: { x: 20, y: 20 } });
     const box = await maskCanvas.boundingBox();
     expect(box).toBeTruthy();

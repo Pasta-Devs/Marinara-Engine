@@ -87,16 +87,25 @@ export const MARI_EDITOR_KINDS = {
       "backstory",
       "appearance",
       "imageAppearance",
+      "imageNegativeTags",
       "scenario",
       "publicFace",
       "mes_example",
     ]),
-    // `persona.update` columns are camelCase; a snake_case key names the same column.
+    // The persona editor's field ids are the flat names. `persona.update` takes the character card shape
+    // too (`patch.extensions.backstory`), so both name the same field. Keys are looked up snake_cased.
     aliases: {
       phonetic_name: "phoneticName",
       creator_notes: "creatorNotes",
       image_appearance: "imageAppearance",
+      image_negative_tags: "imageNegativeTags",
       public_face: "publicFace",
+      "extensions.backstory": "backstory",
+      "extensions.appearance": "appearance",
+      "extensions.public_face": "publicFace",
+      "extensions.phonetic_name": "phoneticName",
+      "extensions.image_appearance": "imageAppearance",
+      "extensions.image_negative_tags": "imageNegativeTags",
     } as Record<string, string>,
     reviewOrder: [
       "name",

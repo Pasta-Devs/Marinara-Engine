@@ -10785,12 +10785,15 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const input = gameRouteWorldCanonReadSchema.parse(req.body);
     const wanted = input.entryIds ? new Set(input.entryIds) : null;
     const lorebooks = createLorebooksStorage(app.db);
-    const rows = (await lorebooks.listEntriesByLorebooks(input.lorebookIds)) as unknown as Array<{
+    // Only what play would read: an off lorebook, folder or entry states nothing, and agent lore reads as the active
+    // swipes read it (#9999).
+    const rows = (await lorebooks.withActiveSwipes(
+      await lorebooks.listEntriesByLorebooks(input.lorebookIds),
+    )) as unknown as Array<{
       id: string;
       name?: string | null;
       content?: string | null;
     }>;
-    // Only what play would read: an off lorebook, folder or entry states nothing.
     const eligible = new Set(
       (
         await lorebooks.listEligibleEntriesByIds(

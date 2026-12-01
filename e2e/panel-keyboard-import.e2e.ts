@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
+import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -50,8 +51,8 @@ test("folder rename owns Escape while nested folder actions close the panel", as
     await page.locator('[data-tour="panel-characters"]').click();
   }
   const panel = page.locator('[data-component="RightPanel"]');
-  // A panel opened from the top bar takes focus a frame after it mounts, which can pull focus off the folder header
-  // while F2 is being pressed. Wait for that first.
+  // A panel opened from the top bar moves focus into itself a frame after it mounts. This only checks that it did: once
+  // focus is inside the panel it stays put, so the panel can't pull it off the folder header below.
   await expect.poll(() => panel.evaluate((element) => document.activeElement === element)).toBe(true);
   const folder = panel.locator('[data-character-folder-id="escape-folder"]');
   const header = folder.getByRole("button", { name: /Keep this folder/u }).first();
@@ -159,4 +160,60 @@ test("chat sidebar keeps loading while initial requests retry", async ({ page })
   } finally {
     finishRetry();
   }
+});
+
+test("recent statuses can be removed individually and stay removed after a reload", async ({ page }, testInfo) => {
+  await isolateSyncedUISettings(page);
+  await seedUIState(
+    page,
+    {
+      hasCompletedOnboarding: true,
+      sidebarOpen: true,
+      rightPanelOpen: false,
+      userActivity: "Writing",
+      recentUserActivities: ["Coffee", "Reading", "Walking", "Cooking"],
+    },
+    "if-missing",
+  );
+  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+  await page.goto("/");
+
+  const sidebar = page.locator('[data-component="ChatSidebar"]');
+  const activity = sidebar.getByRole("textbox", { name: "Custom activity", exact: true });
+  const coffee = sidebar.getByRole("button", { name: "Coffee", exact: true });
+  const removeCoffee = sidebar.getByRole("button", { name: "Remove recent status: Coffee", exact: true });
+  const reading = sidebar.getByRole("button", { name: "Reading", exact: true });
+  const cooking = sidebar.getByRole("button", { name: "Cooking", exact: true });
+  const action = testInfo.project.name.includes("mobile") ? "tap" : "click";
+  await activity[action]();
+  await expect(coffee).toBeVisible();
+  await expect(cooking).toHaveCount(0);
+
+  if (action === "tap") {
+    await removeCoffee.tap();
+  } else {
+    await page.keyboard.press("Tab");
+    await expect(coffee).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(removeCoffee).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(activity).toBeFocused();
+  }
+  await expect(coffee).toHaveCount(0);
+  await expect(activity).toHaveValue("Writing");
+  await expect(cooking).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (key) => JSON.parse(localStorage.getItem(key) ?? "{}").state?.recentUserActivities,
+        UI_PERSISTENCE.name,
+      ),
+    )
+    .toEqual(["Reading", "Walking", "Cooking"]);
+
+  await page.reload();
+  await activity[action]();
+  await expect(coffee).toHaveCount(0);
+  await reading[action]();
+  await expect(activity).toHaveValue("Reading");
 });

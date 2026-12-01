@@ -162,6 +162,17 @@ export function useTTSVoices(source: TTSSource, baseUrl: string, enabled: boolea
   });
 }
 
+/** The voices of one Audio connection or the built-in model by its ID, such as the narrator's own source (#9970). */
+export function useTTSSourceVoices(connectionId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["tts", "voices", "by-connection", connectionId] as const,
+    queryFn: () => api.get<TTSVoicesResponse>(`/tts/voices?connectionId=${encodeURIComponent(connectionId)}`),
+    enabled: enabled && Boolean(connectionId),
+    staleTime: 5 * 60_000,
+    retry: 1,
+  });
+}
+
 export function useTTSModels(source: TTSSource, baseUrl: string, enabled: boolean, connectionId = "") {
   return useQuery({
     queryKey: KEYS.models(source, baseUrl, connectionId),

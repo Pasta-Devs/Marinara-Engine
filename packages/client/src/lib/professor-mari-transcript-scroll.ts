@@ -20,8 +20,11 @@ export function scrollProfessorMariTranscriptToBottom(container: ProfessorMariTr
  * their real height a frame or more later, pushing the newest line down again, and her window animates its
  * height for a few hundred milliseconds as it opens - so both the content height and the viewport height
  * move after the first pin, and only a geometry that holds still ends the loop. It stops as soon as the
- * transcript moves without it (the reader scrolling), so it never pulls a reader back. A hidden transcript
- * (no height yet) waits for one. Returns the cancel.
+ * transcript moves without it (the reader scrolling), so it never pulls a reader back. #9991: it also stops
+ * when the reader opens a disclosure in her reply (her steps, her reasoning, "Why", "Show all"): that grows
+ * the transcript without moving it, so only the click shows it was the reader, and the opened panel stays
+ * where they opened it, as followTranscriptGrowth keeps it after the landing. A hidden transcript (no height
+ * yet) waits for one. Returns the cancel.
  */
 export function landProfessorMariTranscript(
   node: HTMLElement,
@@ -39,9 +42,14 @@ export function landProfessorMariTranscript(
   let pinnedTop = node.scrollTop;
   let moved = false;
   let used = 0;
+  const noteReaderClick = (event: Event) => {
+    if (node.contains((event.target as Element).closest("summary, [aria-expanded]"))) moved = true;
+  };
+  node.addEventListener("click", noteReaderClick, true);
+  const end = () => node.removeEventListener("click", noteReaderClick, true);
   const land = () => {
     handle = null;
-    if (moved || used++ > frames) return;
+    if (moved || used++ > frames) return end();
     if (node.clientHeight > 0) {
       // A transcript the reader has scrolled up from leaves its newest line below the fold. Growth below
       // that line leaves the position alone (the pin moves it back itself), and a viewport that grows lets
@@ -50,9 +58,9 @@ export function landProfessorMariTranscript(
       // Where the last pin left the transcript, or the bottom it clamped to when the viewport grew - any
       // other position is the reader.
       if (pinned) moved = node.scrollTop !== pinnedTop && node.scrollTop !== node.scrollHeight - node.clientHeight;
-      if (moved) return;
+      if (moved) return end();
       const next = `${node.scrollHeight}:${node.clientHeight}`;
-      if (next === geometry && ++stable >= stableFrames) return;
+      if (next === geometry && ++stable >= stableFrames) return end();
       if (next !== geometry) stable = 0;
       geometry = next;
       scrollProfessorMariTranscriptToBottom(node);
@@ -67,6 +75,7 @@ export function landProfessorMariTranscript(
     if (handle !== null) cancel(handle);
     handle = null;
     moved = true;
+    end();
   };
 }
 

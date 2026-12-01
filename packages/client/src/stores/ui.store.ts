@@ -1977,6 +1977,7 @@ export interface UIState {
   setUserStatusManual: (status: UserStatus) => void;
   setUserActivity: (activity: string) => void;
   rememberUserActivity: (activity: string) => void;
+  forgetUserActivity: (activity: string) => void;
 }
 
 function getMobileDetailReturnState(state: UIState) {
@@ -4253,6 +4254,12 @@ export const useUIStore = create<UIState>()(
               ].slice(0, RECENT_USER_ACTIVITY_LIMIT),
             };
           }),
+        forgetUserActivity: (activity) =>
+          set((state) => ({
+            recentUserActivities: state.recentUserActivities.filter(
+              (item) => item.toLowerCase() !== activity.toLowerCase(),
+            ),
+          })),
       };
     },
     {

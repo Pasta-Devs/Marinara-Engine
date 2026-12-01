@@ -2,6 +2,7 @@ import {
   characterDataSchema,
   normalizeAvatarCrop,
   readImageAppearanceOverride,
+  readImageNegativeTags,
   resolveChatPersonaCandidate,
   withoutUnreadableOnboarding,
 } from "@marinara-engine/shared";
@@ -29,6 +30,8 @@ export type ChatUserIdentity = {
    * Callers must not use this for narrator/roleplay prompt text.
    */
   imageAppearanceOverride: string;
+  /** Negative image tags (#10009) under the same checkmark; empty when off or unset. IMAGE path only. */
+  imageNegativeTags: string;
   avatarPath: string | null;
   avatarCrop: unknown;
   nameColor: string | null;
@@ -86,6 +89,7 @@ export async function resolveChatUserIdentity(
       appearance: stringValue(extensions.appearance),
       publicFace: stringValue(extensions.publicFace),
       imageAppearanceOverride: readImageAppearanceOverride(extensions, null) ?? "",
+      imageNegativeTags: readImageNegativeTags(extensions) ?? "",
       avatarPath: row.avatarPath ?? null,
       avatarCrop: normalizeAvatarCrop(extensions.avatarCrop),
       nameColor: stringValue(extensions.nameColor) || null,
@@ -133,6 +137,11 @@ export async function resolveChatUserIdentity(
         },
         null,
       ) ?? "",
+    imageNegativeTags:
+      readImageNegativeTags({
+        imageAppearanceEnabled: persona.imageAppearanceEnabled === "true",
+        imageNegativeTags: persona.imageNegativeTags,
+      }) ?? "",
     avatarPath: persona.avatarPath ?? null,
     avatarCrop: normalizeAvatarCrop(persona.avatarCrop),
     nameColor: persona.nameColor ?? null,

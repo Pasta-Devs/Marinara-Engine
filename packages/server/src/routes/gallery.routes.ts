@@ -12,7 +12,9 @@ import {
   imageEditValidationError,
   parseChatImageGenerationRecord,
   LOCAL_SIDECAR_CONNECTION_ID,
+  mergeNegativePrompt,
   readImageAppearanceOverride,
+  readImageNegativeTags,
   resolveImageBackend,
   resolveGameSetupArtStylePrompt,
   VIDEO_GENERATION_SETTINGS_KEY,
@@ -2144,7 +2146,14 @@ export async function galleryRoutes(app: FastifyInstance) {
     const compiledPrompt = compileImagePrompt({
       kind: "selfie",
       prompt: finalPrompt,
-      negativePrompt: selfieNegativePrompt || undefined,
+      // One character: its negative tags join the negative, like the character-sent selfie's lone subject.
+      negativePrompt:
+        (selfieIncludeCharacterAppearance
+          ? mergeNegativePrompt(
+              selfieNegativePrompt,
+              readImageNegativeTags(parseJsonRecord(characterData.extensions)) ?? "",
+            )
+          : selfieNegativePrompt) || undefined,
       styleProfiles: imageSettings.styleProfiles,
       styleProfileId,
       imageDefaults,

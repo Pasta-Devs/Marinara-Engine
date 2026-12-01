@@ -6,6 +6,7 @@ import {
   cardEntityBelongsToChat,
   cardFieldAlternativesSchema,
   readImageAppearanceOverride,
+  readImageNegativeTags,
 } from "../../../packages/shared/src/index.js";
 
 const alternative = { id: "alt-1", field: "description" as const, value: "A CHAT DESCRIPTION", chatIds: ["chat-a"] };
@@ -64,6 +65,7 @@ const taggedAlternatives = [
     field: "appearance" as const,
     value: "ALTER PROSE",
     imageAppearance: " alter, tags ",
+    imageNegativeTags: " alter, negatives ",
     imageAppearanceEnabled: true,
     chatIds: ["chat-a"],
   },
@@ -83,6 +85,7 @@ const taggedCard = {
   extensions: {
     appearance: "MAIN PROSE",
     imageAppearance: "main, tags",
+    imageNegativeTags: "main, negatives",
     imageAppearanceEnabled: true,
     cardFieldAlternatives: taggedAlternatives,
   },
@@ -96,21 +99,34 @@ assert.equal(imageAppearanceIn("chat-a"), "alter, tags");
 assert.equal(imageAppearanceIn("chat-b"), "PLAIN PROSE");
 assert.equal(imageAppearanceIn("chat-d"), "UNTICKED PROSE");
 assert.equal(imageAppearanceIn("chat-c"), "main, tags");
+const negativeTagsIn = (chatId: string) =>
+  readImageNegativeTags(applyCharacterCardFieldAlternatives(taggedCard, chatId).extensions);
+assert.equal(negativeTagsIn("chat-a"), "alter, negatives");
+assert.equal(negativeTagsIn("chat-b"), null, "an alternative without negatives never inherits the card's");
+assert.equal(negativeTagsIn("chat-d"), null);
+assert.equal(negativeTagsIn("chat-c"), "main, negatives");
+assert.equal(readImageNegativeTags({ imageAppearanceEnabled: false, imageNegativeTags: "x" }), null);
+assert.equal(readImageNegativeTags({ imageAppearanceEnabled: true, imageNegativeTags: "   " }), null);
+assert.equal(readImageNegativeTags({ imageAppearanceEnabled: true }), null);
+assert.equal(readImageNegativeTags(null), null);
 assert.equal(JSON.stringify(taggedCard), taggedBefore);
 // Stored persona rows keep the flag as a string and the alternatives serialized.
 const personaRow = {
   appearance: "MAIN PROSE",
   imageAppearance: "main, tags",
+  imageNegativeTags: "main, negatives",
   imageAppearanceEnabled: "true",
   cardFieldAlternatives: JSON.stringify(taggedAlternatives),
 };
 const alterRow = applyPersonaCardFieldAlternatives(personaRow, "chat-a");
 assert.equal(alterRow.imageAppearance, " alter, tags ");
 assert.equal(alterRow.imageAppearanceEnabled, "true");
+assert.equal(alterRow.imageNegativeTags, " alter, negatives ");
 const plainRow = applyPersonaCardFieldAlternatives(personaRow, "chat-b");
 assert.equal(plainRow.appearance, "PLAIN PROSE");
 assert.equal(plainRow.imageAppearanceEnabled, "false");
 assert.equal(plainRow.imageAppearance, "");
+assert.equal(plainRow.imageNegativeTags, "");
 assert.equal(applyPersonaCardFieldAlternatives(personaRow, "chat-c"), personaRow);
 // A projected persona object keeps a boolean flag.
 assert.equal(
