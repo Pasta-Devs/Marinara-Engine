@@ -224,6 +224,12 @@ try {
   const participant = await fixture();
   const populated = await storage.update(participant.id, { characterIds: ["auto-selected-participant"] });
   assert(populated);
+  // A participant the player added (not in the baseline) keeps the chat.
+  assert.equal(
+    await storage.removeEmptySetupChat(participant.id, participant),
+    false,
+    "participants the baseline doesn't hold keep the chat",
+  );
   const populatedBaseline = advanceChatSetupDraft(
     participant,
     {
@@ -234,10 +240,12 @@ try {
     },
     ["characterIds"],
   );
+  // Saved setup defaults (cast included) are automatic writes the baseline adopts, so an untouched draft that only
+  // holds them is still disposable (QC panel 3, S1: "saved defaults ... no longer count as edits").
   assert.equal(
     await storage.removeEmptySetupChat(participant.id, populatedBaseline),
-    false,
-    "even an advanced automatic baseline cannot discard populated participants",
+    true,
+    "a cast that came from saved defaults alone leaves the draft disposable",
   );
   console.log(
     "Empty setup: all modes, configured/associated chats, memory/messages, defaults, campaign protection, queued writes and automatic-baseline/user-write races passed.",
