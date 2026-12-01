@@ -1,8 +1,8 @@
 import { type LucideIcon } from "lucide-react";
 
-import { cn } from "@/lib/utils";
-import { Spinner } from "@/components/ui/Spinner";
-import { Switch } from "@/components/ui/Switch";
+import { cn } from "../../lib/utils";
+import { Spinner } from "../ui/Spinner";
+import { Switch } from "../ui/Switch";
 
 export interface CommandCenterToggleProps {
   checked: boolean;

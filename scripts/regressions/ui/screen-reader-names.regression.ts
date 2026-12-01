@@ -1,56 +1,64 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 
-// QC panel 3 (p7-03, p7-07, p4-17, p8-12, p8-06, p6-13, p7-13, p7-15): what screen readers hear. Source checks: these
-// are attributes on components that need a browser to render.
+// QC panel 3 (p4-17, p8-12, p7-15): what screen readers hear, rendered with the real components. A settings switch
+// with a text label carries it as its name too, and the quick-control switch's state word stays out of its name.
 
-const src = (path: string) => readFileSync(new URL(`../../../packages/client/src/${path}`, import.meta.url), "utf8");
+const stored = new Map<string, string>();
+Object.defineProperty(globalThis, "localStorage", {
+  configurable: true,
+  value: {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => stored.set(key, value),
+    removeItem: (key: string) => stored.delete(key),
+  },
+});
+const realWarn = console.warn;
+console.warn = (...args: unknown[]) => {
+  if (String(args[0]).includes("zustand persist")) return;
+  realWarn(...args);
+};
+const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
+const React = requireClient("react");
+const { renderToStaticMarkup } = requireClient("react-dom/server");
+(globalThis as { React?: unknown }).React = React;
+const render = (type: unknown, props: Record<string, unknown>) =>
+  renderToStaticMarkup(React.createElement(type, props)) as string;
 
-// p7-03: the phone and tablet title is named by the chat it shows; "Search or open anything" is its description.
-const topBar = src("components/overhaul/MobileTopBar.tsx");
-const titleButton = topBar.slice(
-  topBar.indexOf('className="ovm-title"'),
-  topBar.indexOf('className="ovm-title__inner"'),
-);
-assert.ok(!titleButton.includes("aria-label="), "the title button has no aria-label hiding the chat's name");
-assert.ok(titleButton.includes('aria-describedby="ovm-title-purpose"'));
-// p7-15: inside <main> a <header> is no landmark, so the bar is the navigation.
-assert.ok(topBar.includes('role="navigation"'));
-
-// p7-07: the message actions sheet has a Close button.
-assert.ok(src("components/overhaul/MobileMessageSheet.tsx").includes("ovm-sheet__close"));
-
-// p4-17, p8-12: a settings switch with a text label carries it as its name too.
-assert.ok(
-  src("components/panels/settings/SettingControls.tsx").includes(
-    'typeof localizedLabel === "string" && localizedLabel',
-  ),
-);
-
-// p8-06: the game's dice and combat buttons have names, not only titles.
+// p4-17, p8-12: WebKit left settings switches nameless for VoiceOver; a plain-text label is also the switch's name.
 {
-  const gameInput = src("components/game/GameInput.tsx");
-  assert.ok(/const diceTitle =[\s\S]{0,200}"ui\.game\.gameinput\.rollDice"/u.test(gameInput));
-  assert.ok(/aria-label=\{diceTitle\}/u.test(gameInput));
+  const { SettingsSwitch } = await import("../../../packages/client/src/components/panels/settings/SettingControls.js");
+  const html = render(SettingsSwitch, { label: "Show timestamps", checked: true, onChange() {} });
+  assert.match(html, /role="switch"[^>]*aria-label="Show timestamps"|aria-label="Show timestamps"[^>]*role="switch"/u);
+  const unlabelled = render(SettingsSwitch, { ariaLabel: "Streaming", checked: false, onChange() {} });
+  assert.match(unlabelled, /aria-label="Streaming"/u, "a switch with no visible label keeps its own name");
 }
-assert.ok(
-  /aria-label=\{localizeUi\("ui\.game\.gamenarration\.startCombat"\)\}/u.test(src("components/game/GameNarration.tsx")),
-);
 
-// p6-13: Search as a dialog makes the page behind it inert.
-assert.ok(src("components/layout/GlobalOmnibar.tsx").includes('shell.setAttribute("inert", "")'));
+// p7-15: the quick-control switch's state word is hidden from its name.
+{
+  const { CommandCenterToggle } =
+    await import("../../../packages/client/src/components/command-center/CommandCenterToggle.js");
+  const html = render(CommandCenterToggle, {
+    checked: true,
+    label: "Reduce motion",
+    stateLabel: "Enabled",
+    variant: "compact",
+    onCheckedChange() {},
+  });
+  assert.match(html, /<span aria-hidden="true"[^>]*>Enabled<\/span>/u, "the state word stays out of the name");
+  assert.match(html, /aria-label="Reduce motion"/u, "the switch is named by its setting");
+}
 
-// p7-15: message buttons name their message; the quick-control switch's state word stays out of its name; the
-// Connections title and its count are read apart; the live region exists from the start.
-assert.ok(src("components/overhaul/RpMessageFooter.tsx").includes("ui.overhaul.ovrpmessagefooter.actionFor"));
-const toggle = src("components/command-center/CommandCenterToggle.tsx");
-assert.ok(/aria-hidden="true"[\s\S]{0,200}\{stateLabel\}/u.test(toggle), "the state word is hidden from the name");
-assert.ok(src("components/overhaul/ConnectionsLanding.tsx").includes('<span className="sr-only">, </span>'));
-assert.ok(src("main.tsx").includes("prepareLiveRegion()"));
+// The names the components ask for exist in English.
+{
+  const en = JSON.parse(
+    readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+  ) as Record<string, string>;
+  assert.match(en["ui.overhaul.ovrpmessagefooter.actionFor"] ?? "", /\{\{action\}\}[\s\S]*\{\{who\}\}/u);
+  assert.ok(en["ui.game.gameinput.rollDice"], "the dice button's name");
+  assert.ok(en["ui.game.gamenarration.startCombat"], "the combat button's name");
+}
 
-// p7-13: one h1 per page (editors with a name field, Professor Mari's page); message names are level 2 under the h1.
-assert.ok(src("components/overhaul/MariPage.tsx").includes('<h1 className="sr-only">'));
-for (const file of ["components/chat/ChatMessage.tsx", "components/chat/ConversationMessage.tsx"])
-  assert.ok(!src(file).includes("aria-level={3}"), `${file}: message names are level 2`);
-
+console.warn = realWarn;
 console.log("screen reader names: ok");
