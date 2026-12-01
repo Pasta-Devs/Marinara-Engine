@@ -21,10 +21,11 @@ Everything else is optional and off by default. You can add it later:
 ## Start a game
 
 1. Click **Game** on the Home screen. Or open your chats (**Library** at the top right, then **Chats** at the top of the sidebar), pick the **Game** tab and click **New**. The **New Game** page opens in its own tab. See [Managing Chats](../chats/managing-chats.md).
-2. Under **Game**, check the **Game Master model**, the model that runs the GM. Choose an account you added before. If the list is empty, add one first. For world generation, pick a strong paid model (see [Choosing a model](#choosing-a-model)).
-3. Every other field has a default, so you can leave it as it is. Click the title at the top to name your adventure.
-4. Click **Create world** at the bottom. The button shows **Generating World…** while Marinara builds your world. This is one large request to your model, so wait until it finishes.
-5. When the world is ready, the game screen shows **Start Game**. Click it. The GM then writes the first message.
+2. Under **Who's playing**, check **Your persona** (it starts on the persona you used last, as in a new Conversation or Roleplay), pick **Party members**, and type **Your goals**.
+3. Check the **Game Master model**, the model that runs the GM, at the end of the same part. Choose an account you added before. If the list is empty, add one first. For world generation, pick a strong paid model (see [Choosing a model](#choosing-a-model)).
+4. Everything else is under **More options** and has a default, so you can leave it as it is. Click the title at the top to name your adventure.
+5. Click **Create world** at the bottom. The button shows **Generating World…** while Marinara builds your world. This is one large request to your model, so wait until it finishes.
+6. When the world is ready, the game screen shows **Start Game**. Click it. The GM then writes the first message.
 
 If custom HUD widgets are on (the default), a **Review Starting Widgets** button sits under **Start Game**. You can skip it, or use it to change the starting widgets first. See [Game Mode: HUD Widgets](hud-widgets.md).
 
@@ -36,15 +37,15 @@ If it did not work, see [World generation fails with a JSON or 422 error](#world
 
 ### The setup page
 
-The page is one form in four parts, plus **More options** for the rest.
+The page starts with one short part, **Who's playing**. Everything else sits folded under **More options** on the same page. More options opens by itself when a field in it must be fixed before you can start.
 
 | Part | What you set |
 | --- | --- |
-| **Game** | The **Game Master model**, an optional **Scene effects model**, **Custom parameters** and the **Game Mode** (**VN** only for now). **Experiences** plays the game through a downloaded experience. |
-| **World** | **Genre**, **Setting**, **Tone**, **Difficulty**, **Combat** (**Turn-Based** or **Tactical**), the boss and companion options, **Content rating**, **Story style**, **Violence**, **Content boundaries** and **Language**. Every new game plays on **MRPG** (Marinara RPG) classes (see [MRPG classes](mrpg-classes.md)). When a ruleset is installed, a **Rules** choice appears (see [Choose rules](#choose-rules)). |
-| **Party** | **Your persona** (the character you play), **Game Master** (**Standalone GM** or a character card), **Party members** and **GM intro message** (see [The GM intro message](#the-gm-intro-message)). Each member's starting MRPG tree comes from the **Game Mode** section of their card (see [Choose a character's trees](mrpg-classes.md#choose-a-characters-trees)). |
-| **Goals** | **Your goals** for the adventure, and optional **Preferences**. |
-| **More options** | **Lorebooks** the GM treats as canon (a lorebook is a set of background world facts, see [Lorebooks](../lorebooks/overview.md)). **Features**: **Quick Time Events**, **Enable agents** with a card for each downloaded agent (**Illustrator**, **Music DJ**, **Lorebook Keeper**), **Game Audio**, **Custom HUD Widgets**, **Start Muted** and **Adjust Game Assets for this Game**. **GM instructions**: **Game presentation** and the **GM Prompt**. |
+| **Who's playing** | **Your persona** (the character you play), **Party members**, **Your goals** for the adventure and the **Game Master model**. Each member's starting MRPG tree comes from the **Game Mode** section of their card (see [Choose a character's trees](mrpg-classes.md#choose-a-characters-trees)). |
+| **More options: Game** | An optional **Scene effects model**, **Custom parameters** and the **Game Mode** (**VN** only for now). **Experiences** plays the game through a downloaded experience. |
+| **More options: World** | **Genre**, **Setting**, **Tone**, **Difficulty**, **Combat** (**Turn-Based** or **Tactical**), the boss and companion options, **Content rating**, **Story style**, **Violence**, **Content boundaries** and **Language**. Every new game plays on **MRPG** (Marinara RPG) classes (see [MRPG classes](mrpg-classes.md)). When a ruleset is installed, a **Rules** choice appears (see [Choose rules](#choose-rules)). |
+| **More options: Game Master** | **Game Master** (**Standalone GM** or a character card), **GM intro message** (see [The GM intro message](#the-gm-intro-message)) and optional **Preferences**. |
+| **More options: the rest** | **Lorebooks** the GM treats as canon (a lorebook is a set of background world facts, see [Lorebooks](../lorebooks/overview.md)). **Features**: **Quick Time Events**, **Enable agents** with a card for each downloaded agent (**Illustrator**, **Music DJ**, **Lorebook Keeper**), **Game Audio**, **Custom HUD Widgets**, **Start Muted** and **Adjust Game Assets for this Game**. **GM instructions**: **Game presentation** and the **GM Prompt**. |
 
 With no agents downloaded, **Features** shows **No agents downloaded yet.** in place of **Enable agents**, with a button that opens the **Agent Organizer**, where you download them.
 

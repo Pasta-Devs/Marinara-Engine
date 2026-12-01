@@ -96,10 +96,13 @@ async function mountWizard(
   return wizard;
 }
 
-/** Walks on with Next to the step whose heading is `title`. On the page, Lorebooks sit under More options. */
+/**
+ * Walks on with Next to the step whose heading is `title`. On the page, Lorebooks and Preferences (with the goals'
+ * step) sit under More options.
+ */
 async function stepTo(wizard: Locator, title: string, layout: Layout) {
   if (layout === "page") {
-    if (title !== "Lorebooks") return;
+    if (title !== "Lorebooks" && title !== "Goals") return;
     const more = wizard.getByRole("button", { name: /More options/ });
     if (await more.count()) await more.click();
     return;
