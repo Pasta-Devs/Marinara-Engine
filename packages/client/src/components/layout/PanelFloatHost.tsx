@@ -300,7 +300,12 @@ export function PanelFloatHost<L extends string>({
       sidebarRef.current = inSidebarNow
         ? document.querySelector<HTMLElement>('[data-component="SidebarSlotPanel"]')
         : null;
-      const from = { element: event.currentTarget, tearRem: ICON_TEAR_REM, giveRem: ICON_GIVE_REM };
+      const from = {
+        element: event.currentTarget,
+        tearRem: ICON_TEAR_REM,
+        giveRem: ICON_GIVE_REM,
+        source: sidebarRef.current,
+      };
       if (!pullRef.current(event, from)) {
         sidebarRef.current = previous;
         return;
