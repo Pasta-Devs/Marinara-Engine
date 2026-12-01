@@ -2043,6 +2043,10 @@
     order: 3;
     margin-left: auto;
   }
+  [dir="rtl"] .ov-kit-bulk > .ov-btn--icon {
+    margin-left: 0;
+    margin-right: auto;
+  }
   .ov-kit-bulk__spacer {
     order: 4;
     flex-basis: 100%;
@@ -13968,7 +13972,8 @@ input.ov-edhead__title:not(#ov-x) {
   /* Never taller than the screen inside its safe area: a long list (Tags with many tags) scrolls inside the sheet,
      under its title, instead of starting above the screen with its title cut off (QC p6-15: top -63px). */
   max-height: calc(
-    var(--mari-visual-viewport-height, 100dvh) - env(safe-area-inset-top) - var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)) - 1rem
+    var(--mari-visual-viewport-height, 100dvh) - env(safe-area-inset-top) -
+      var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)) - 1rem
   );
   animation: ov-action-sheet-up 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -16847,7 +16852,10 @@ input.ov-edhead__title:not(#ov-x) {
 }
 :root[data-overhaul="mobile"]
   .ov-setup
-  :is(.ov-setup__field > :is(select, button[aria-haspopup]:not(.ov-ideas)), .ov-setup__choices .ov-setup__field select:not([multiple])) {
+  :is(
+    .ov-setup__field > :is(select, button[aria-haspopup]:not(.ov-ideas)),
+    .ov-setup__choices .ov-setup__field select:not([multiple])
+  ) {
   min-height: 2.75rem;
 }
 /* In a narrow column (the docked Chat settings pane) each question sits above its answer. */
@@ -17177,7 +17185,8 @@ input.ov-edhead__title:not(#ov-x) {
    a 44 px hit area without changing their look. The `(hover: none)` pass above misses an iPad with a keyboard or
    trackpad, which reports a fine pointer (QC p7-06: 34x34 in landscape). */
 :root[data-overhaul][data-marinara-touch-device="true"]
-  .mari-chat-input-box button:has(> svg):not([class*="absolute"]):not(#ov-hit) {
+  .mari-chat-input-box
+  button:has(> svg):not([class*="absolute"]):not(#ov-hit) {
   position: relative;
 }
 :root[data-overhaul][data-marinara-touch-device="true"]
@@ -18962,16 +18971,22 @@ input.ov-edhead__title:not(#ov-x) {
   letter-spacing: normal;
   text-transform: none;
 }
-:root[data-overhaul="on"] .omnibar-settings-inline :is(.omnibar-settings-section__description, .omnibar-settings-sheet__note) {
+:root[data-overhaul="on"]
+  .omnibar-settings-inline
+  :is(.omnibar-settings-section__description, .omnibar-settings-sheet__note) {
   margin-left: 0.125rem;
   margin-right: 0.125rem;
 }
 /* Phone and tablet keep the taller touch rows but line up with the other Settings rows' left edge too. */
-:root[data-overhaul="mobile"] .omnibar-settings-inline :is(.omnibar-settings-menu__row, .omnibar-settings-menu__heading) {
+:root[data-overhaul="mobile"]
+  .omnibar-settings-inline
+  :is(.omnibar-settings-menu__row, .omnibar-settings-menu__heading) {
   padding-left: 0.125rem;
   padding-right: 0.125rem;
 }
-:root[data-overhaul="mobile"] .omnibar-settings-inline :is(.omnibar-settings-section__description, .omnibar-settings-sheet__note) {
+:root[data-overhaul="mobile"]
+  .omnibar-settings-inline
+  :is(.omnibar-settings-section__description, .omnibar-settings-sheet__note) {
   margin-left: 0.125rem;
   margin-right: 0.125rem;
 }
@@ -20590,7 +20605,11 @@ button.ov-conn-card__name:hover b {
     border-radius: 0;
     background: none;
   }
-  :root[data-overhaul] .ov-ed > .ov-rail > .ov-rail__portrait > :is(.ov-rail__portrait-frame, .ov-rail__portrait-empty) {
+  :root[data-overhaul]
+    .ov-ed
+    > .ov-rail
+    > .ov-rail__portrait
+    > :is(.ov-rail__portrait-frame, .ov-rail__portrait-empty) {
     position: relative;
     width: 100%;
     height: auto;

@@ -382,7 +382,7 @@ export function OverhaulMobileTopBar() {
         aria-describedby="ovm-title-purpose"
         data-tour="omnibar-button"
       >
-        <span id="ovm-title-purpose" className="sr-only">
+        <span id="ovm-title-purpose" hidden>
           {localize("Search or open anything")}
         </span>
         <span className="ovm-title__inner">

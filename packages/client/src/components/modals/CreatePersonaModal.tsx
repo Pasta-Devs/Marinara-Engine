@@ -97,18 +97,19 @@ export function CreatePersonaModal({ open, onClose, defaultName = "", forChatId 
         openPersonaDetail(personaId);
         return;
       }
-      updateChat.mutate(
-        { id: forChatId, personaId, personaCharacterId: null },
-        {
-          onSuccess: () =>
-            toast.success(localizeUi("ui.modals.createpersonamodal.selectedForChat", { name: personaName }), {
-              action: {
-                label: localizeUi("ui.modals.createpersonamodal.editDetails"),
-                onClick: () => openPersonaDetail(personaId),
-              },
-            }),
-        },
-      );
+      // The modal is closed (unmounted) by now, and per-call mutate() callbacks are dropped on unmount, so wait on
+      // the promise instead.
+      void updateChat
+        .mutateAsync({ id: forChatId, personaId, personaCharacterId: null })
+        .then(() =>
+          toast.success(localizeUi("ui.modals.createpersonamodal.selectedForChat", { name: personaName }), {
+            action: {
+              label: localizeUi("ui.modals.createpersonamodal.editDetails"),
+              onClick: () => openPersonaDetail(personaId),
+            },
+          }),
+        )
+        .catch(() => {});
     } catch {
       // stay in modal on failure
     }

@@ -612,8 +612,9 @@
 /* Light looks: a placeholder is the muted text colour, not the text colour thinned to half, which fell to about
    3.3:1 on Marinara, SillyTavern and Stage light; the message box's holds the send-key hint (QC panel 3 p7-12).
    :where() keeps it below any field's own placeholder colour (editor fields, a chat's custom colours) but above
-   the Tailwind placeholder utilities, which sit in a cascade layer. */
-:where([data-theme="light"]) :is(input, textarea)::placeholder {
+   the Tailwind placeholder utilities, which sit in a cascade layer. A field whose placeholder is a suggested title
+   (data-placeholder-strong) keeps its own colour. */
+:where([data-theme="light"]) :is(input, textarea):not([data-placeholder-strong])::placeholder {
   color: var(--muted-foreground);
   opacity: 1;
 }

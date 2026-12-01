@@ -2401,7 +2401,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         impersonatePublicFaces,
         cardTexts: promptCardTexts,
       });
-      if (chatMode === "roleplay" && !effectivePreset && !advancedMemoryEnabled && resolvedInjectChatSummary) {
+      // Same condition as the real send, which appends the summary here whether or not the request asks to inject it.
+      if (chatMode === "roleplay" && !effectivePreset && !advancedMemoryEnabled) {
         finalMessages = appendFallbackChatSummaryToSystemPrompt(
           finalMessages as GenerationPromptMessage[],
           activeChatSummary ?? null,

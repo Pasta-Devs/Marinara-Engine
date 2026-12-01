@@ -227,6 +227,7 @@ function AlternativeField({
             maxLength={CARD_FIELD_ALTERNATIVE_LABEL_MAX}
             aria-label={t("ui.cardFields.alternativeName", { name: defaultTitle })}
             title={t("ui.cardFields.alternativeNameHelp")}
+            data-placeholder-strong=""
             className="min-h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 py-1 font-semibold outline-none placeholder:text-[var(--foreground)] hover:border-[var(--border)] focus:border-[var(--primary)]/40 focus:bg-[var(--secondary)]"
           />
           <HelpTooltip

@@ -52,6 +52,7 @@ import {
 // ──────────────────────────────────────────────
 // Game: Main Surface (rendered by ChatArea when mode === "game")
 // ──────────────────────────────────────────────
+import { CHAT_MODE_OPTIONS } from "../chat/ChatModeSelectorModal";
 import { readBlobAsDataUrl } from "../../lib/chat-attachment-images";
 import { useExperienceMapPack } from "../../hooks/use-map-pack";
 import { ExperiencePeopleSpritesContext } from "../../hooks/use-overworld-view";
@@ -1770,10 +1771,20 @@ import { ConnectionSelect } from "../connections/ConnectionSelect";
 const INTRO_TYPEWRITER_MAX_MS = 20_000;
 
 /** A chat name the player chose, or null for the launcher's placeholder ("New Game"). */
-function namedGame(name: string | null | undefined, localize: (key: string) => string): string | null {
+function namedGame(
+  name: string | null | undefined,
+  localize: (key: string, options?: Record<string, unknown>) => string,
+): string | null {
   const trimmed = name?.trim();
   if (!trimmed) return null;
-  return trimmed === localize("navigation.chatSidebar.new.game") || trimmed === "New Game" ? null : trimmed;
+  // Home names a new game "New {{mode}}" and the Chats list "New Game"; in some languages the two differ.
+  const gameLabel = localize(CHAT_MODE_OPTIONS.find((option) => option.mode === "game")?.labelKey ?? "game");
+  const placeholders = [
+    localize("navigation.chatSidebar.new.game"),
+    localize("home.newChat.defaultName", { mode: gameLabel }),
+    "New Game",
+  ];
+  return placeholders.includes(trimmed) ? null : trimmed;
 }
 
 /**
