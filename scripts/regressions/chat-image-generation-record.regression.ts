@@ -773,7 +773,7 @@ try {
   // The row keeps the provider's display prompt; the record keeps the editable one, so the
   // character prompt is never folded in twice on the next regeneration.
   assert.equal(result.image.prompt, "2girls, throne room\n\nArceana: tall elf queen");
-  assert.deepEqual([result.image.width, result.image.height], [1, 1], "the row reports the mock's output pixels");
+  assert.deepEqual([result.image.width, result.image.height], [896, 1280], "the row reports the fitted canvas");
   const newRecord = parseChatImageGenerationRecord(result.image.generation);
   assert.deepEqual(newRecord?.requestSize, { width: 896, height: 1280 }, "legacy dimensions remain the request canvas");
   assert.equal(newRecord?.prompt, "2girls, throne room");

@@ -1,5 +1,6 @@
 import type { ImageGenResult } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
+import { readImageDimensions, type ImageDimensions } from "../../utils/image-metadata.js";
 import { getSharp } from "./sharp-runtime.js";
 
 let saveAsWebp = false;
@@ -24,11 +25,19 @@ export async function loadGeneratedImageFormatUiSettings(storage: { get(key: str
   applyGeneratedImageFormatUiSettingsValue(await storage.get("ui"));
 }
 
-/** Convert once before callers save the image, so file contents, MIME type and extension agree. */
-export async function formatGeneratedImageForStorage(result: ImageGenResult): Promise<ImageGenResult> {
-  if (!saveAsWebp || (result.mimeType !== "image/png" && result.mimeType !== "image/jpeg")) return result;
+/** Fit and encode in one pass before callers save the image. */
+export async function formatGeneratedImageForStorage(
+  result: ImageGenResult,
+  target?: ImageDimensions,
+): Promise<ImageGenResult> {
+  if (!["image/png", "image/jpeg", "image/webp", "image/avif"].includes(result.mimeType)) return result;
+  const convertToWebp = saveAsWebp && (result.mimeType === "image/png" || result.mimeType === "image/jpeg");
+  if (!target && !convertToWebp) return result;
   try {
     const input = Buffer.from(result.base64, "base64");
+    const original = target && (await readImageDimensions(input));
+    const resize = target && original && (target.width !== original.width || target.height !== original.height);
+    if (!resize && !convertToWebp) return result;
     // Some sharp builds decode only the first APNG frame. Leave animated PNGs intact.
     if (result.mimeType === "image/png") {
       for (let offset = 8; offset + 12 <= input.length;) {
@@ -39,12 +48,25 @@ export async function formatGeneratedImageForStorage(result: ImageGenResult): Pr
       }
     }
     const sharp = await getSharp();
-    const image = sharp(input);
-    const buffer = await image.keepMetadata().webp({ quality: webpQuality, alphaQuality: 100 }).toBuffer();
-    return { ...result, base64: buffer.toString("base64"), mimeType: "image/webp", ext: "webp" };
+    const image = sharp(input).keepMetadata();
+    if (resize) {
+      const metadata = await image.metadata();
+      if (metadata.pages > 1) return result;
+      image.autoOrient().resize(target.width, target.height, { fit: "cover" });
+      if (metadata.format === "jpeg" && !convertToWebp) image.jpeg({ quality: 95 });
+      if (metadata.format === "webp") image.webp({ quality: 95, alphaQuality: 100 });
+      if (metadata.format === "heif" && result.mimeType === "image/avif") image.avif({ quality: 90 });
+    }
+    if (convertToWebp) image.webp({ quality: webpQuality, alphaQuality: 100 });
+    const buffer = await image.toBuffer();
+    return {
+      ...result,
+      base64: buffer.toString("base64"),
+      ...(convertToWebp ? { mimeType: "image/webp", ext: "webp" } : {}),
+    };
   } catch (error) {
     // A local encoding problem must never discard a paid result or trigger another provider generation.
-    logger.warn(error, "[image-gen] WebP conversion unavailable; keeping the original generated image");
+    logger.warn(error, "[image-gen] Image fitting or conversion failed; keeping the original generated image");
     return result;
   }
 }

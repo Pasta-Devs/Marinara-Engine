@@ -13,7 +13,9 @@ const server = createServer(async (request, response) => {
   for await (const chunk of request) chunks.push(Buffer.from(chunk));
   requests.push({ path: request.url ?? "", body: JSON.parse(Buffer.concat(chunks).toString()) });
   response.setHeader("content-type", "application/json");
-  if (request.url?.endsWith("/images") && !imagesFail) {
+  if (requests.at(-1)?.body.model === "google/gemini-3.1-flash-image") {
+    response.end(JSON.stringify({ choices: [{ message: { images: [{ url: `data:image/png;base64,${png}` }] } }] }));
+  } else if (request.url?.endsWith("/images") && !imagesFail) {
     response.end(JSON.stringify({ data: [{ b64_json: png }] }));
   } else {
     response.statusCode = failureStatus;
@@ -24,6 +26,28 @@ await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 try {
   const address = server.address();
   assert.ok(address && typeof address === "object");
+  await generateImage("openrouter", `http://127.0.0.1:${address.port}/api/v1`, "fixture-key", "openrouter", {
+    model: "google/gemini-3.1-flash-image",
+    prompt: "a tall banner",
+    width: 512,
+    height: 2048,
+    preserveProviderOutput: true,
+    allowLocalUrls: true,
+  });
+  assert.equal(requests[0]?.path, "/api/v1/chat/completions");
+  assert.deepEqual(requests[0]?.body.image_config, { aspect_ratio: "1:4", image_size: "2K" });
+
+  requests.length = 0;
+  await generateImage("openrouter", `http://127.0.0.1:${address.port}/api/v1`, "fixture-key", "openrouter", {
+    model: "google/gemini-3.1-flash-image",
+    prompt: "a landscape",
+    width: 1280,
+    height: 720,
+    allowLocalUrls: true,
+    imageDefaults: { service: "api", version: 1, seed: -1, customParameters: { image_config: { image_size: "4K" } } },
+  });
+  assert.deepEqual(requests[0]?.body.image_config, { aspect_ratio: "16:9", image_size: "4K" });
+
   const generate = (model: string) =>
     generateImage("openrouter", `http://127.0.0.1:${address.port}/api/v1`, "fixture-key", "openrouter", {
       model,
@@ -33,6 +57,7 @@ try {
       height: 1536,
       referenceImages: [png],
       allowLocalUrls: true,
+      preserveProviderOutput: true,
     });
   for (const model of ["qwen/qwen-image-3", "meta/muse-image"]) {
     requests.length = 0;

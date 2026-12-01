@@ -99,6 +99,7 @@ import {
 } from "../media/atlas-cloud.js";
 import { generateToAPIsImage, isToAPIsMediaUrl, ToAPIsSubmittedTaskError } from "../media/toapis-media.js";
 import { formatGeneratedImageForStorage } from "./generated-image-format.js";
+import { requestedImageTier } from "./image-sizing.js";
 import {
   OPENAI_CHATGPT_CODEX_BASE_URL,
   buildOpenAIChatGPTHeaders,
@@ -426,7 +427,7 @@ export async function generateImage(
           case "automatic1111":
             return generateAutomatic1111(normalizedBaseUrl, scopedRequest, serviceHint, apiKey);
           case "gemini_image":
-            return generateViaChatCompletions(normalizedBaseUrl, apiKey, scopedRequest);
+            return generateGeminiImage(normalizedBaseUrl, apiKey, scopedRequest);
           case "openai":
           default:
             return generateOpenAI(normalizedBaseUrl, apiKey, scopedRequest, () => {
@@ -465,9 +466,25 @@ export async function generateImage(
       throw new Error(IMAGE_ANIMATION_STILL_MESSAGE);
     }
     outcome = "completed";
+    // Canvas edits, workflow backends and explicit provider sizing keep their own output geometry.
+    const outputSize =
+      !request.preserveProviderOutput &&
+      !request.animation &&
+      !request.editMode &&
+      !request.referenceIsCanvas &&
+      !primaryResult.requestSize &&
+      !hasCustomImageSize(request) &&
+      resolvedSource !== "comfyui" &&
+      resolvedSource !== "runpod_comfyui" &&
+      resolvedSource !== "automatic1111" &&
+      resolvedSource !== "swarmui" &&
+      isOutputDimension(request.width) &&
+      isOutputDimension(request.height)
+        ? { width: request.width, height: request.height }
+        : undefined;
     const storedResult = request.preserveProviderOutput
       ? primaryResult
-      : await formatGeneratedImageForStorage(primaryResult);
+      : await formatGeneratedImageForStorage(primaryResult, outputSize);
     const dimensions =
       typeof storedResult.base64 === "string"
         ? await readImageDimensions(Buffer.from(storedResult.base64, "base64"))
@@ -1419,6 +1436,29 @@ function withImageCustomParameters(request: ImageGenRequest, body: Record<string
   return merged;
 }
 
+function isOutputDimension(value: number | undefined): value is number {
+  return value !== undefined && Number.isInteger(value) && value > 0 && value <= 4096;
+}
+
+function hasCustomImageSize(request: ImageGenRequest): boolean {
+  const custom = request.imageDefaults?.customParameters;
+  if (!custom) return false;
+  const configs = [custom, custom.image_config, custom.imageConfig, custom.response_format];
+  for (const key of ["generation_config", "generationConfig"]) {
+    const config = custom[key];
+    if (isRecord(config)) configs.push(config.image_config, config.imageConfig);
+  }
+  return configs.some(
+    (config) =>
+      isRecord(config) &&
+      Object.keys(config).some((key) =>
+        /^(?:width|height|size|imageSize|image_size|aspectRatio|aspect_ratio|resolution|output_size|output_width|output_height)$/i.test(
+          key,
+        ),
+      ),
+  );
+}
+
 function applyImageCustomFormParameters(request: ImageGenRequest, body: FormData): void {
   const custom = request.imageDefaults?.customParameters;
   if (!custom || !Object.keys(custom).length) return;
@@ -1720,6 +1760,11 @@ async function generateXAI(baseUrl: string, apiKey: string, request: ImageGenReq
     n: 1,
     aspect_ratio: xAIImageAspectRatio(request.width, request.height),
   };
+  if (
+    /^grok-imagine-image(?:$|[-.])/i.test(request.model ?? "") &&
+    requestedImageTier(request.width, request.height) !== "1K"
+  )
+    body.resolution = "2k";
   if (request.model) body.model = request.model;
   if (references.length === 0) {
     body.response_format = "b64_json";
@@ -2210,7 +2255,6 @@ async function generateNanoGPT(baseUrl: string, apiKey: string, request: ImageGe
   const width = request.width ?? 1024;
   const height = request.height ?? 1024;
   const model = request.model?.trim().toLowerCase() ?? "";
-  const isNanoBanana = model.includes("nano-banana");
   // Anima takes `1k`/`1.5k` and Chroma takes no pictures (#9560): each model gets what the list says it takes.
   const listed = model
     ? (await untilAborted(nanoGPTImageModels(url, apiKey, request), request.signal))?.get(model)
@@ -2222,17 +2266,15 @@ async function generateNanoGPT(baseUrl: string, apiKey: string, request: ImageGe
     ? openAIImageSize(request)
     : tiers.length
       ? nanoGPTSizeTier(tiers, width, height)
-      : isNanoBanana && height > width
-        ? "768x1344"
-        : `${width}x${height}`;
+      : `${width}x${height}`;
   const body: Record<string, unknown> = {
     prompt: request.prompt,
     n: 1,
     size,
     response_format: "url",
   };
-  // A named size alone comes back square, so the shape goes in aspect_ratio.
-  const aspectRatio = tiers.length ? closestShape(accepts?.aspectRatios ?? [], width, height) : null;
+  // Send the shape separately when NanoGPT advertises that field, including its fixed-tier models.
+  const aspectRatio = isGptImage ? null : closestShape(accepts?.aspectRatios ?? [], width, height);
   if (aspectRatio) body.aspect_ratio = aspectRatio;
   if (request.model) body.model = request.model;
   const withoutNegativeKey = `${url}\n${model}`;
@@ -4103,24 +4145,13 @@ function extractImageUrlFromMessage(message: unknown): string | null {
   return findMarkdownImageUrl(content) ?? findInlineImageDataUrl(content) ?? findBareImageUrl(content);
 }
 
-function openRouterAspectRatio(width?: number, height?: number): string | null {
-  if (!width || !height) return null;
-  const ratio = width / Math.max(1, height);
-  const candidates = [
-    ["21:9", 21 / 9],
-    ["16:9", 16 / 9],
-    ["3:2", 3 / 2],
-    ["5:4", 5 / 4],
-    ["4:3", 4 / 3],
-    ["1:1", 1],
-    ["3:4", 3 / 4],
-    ["4:5", 4 / 5],
-    ["2:3", 2 / 3],
-    ["9:16", 9 / 16],
-  ] as const;
-  return candidates.reduce((best, candidate) =>
-    Math.abs(candidate[1] - ratio) < Math.abs(best[1] - ratio) ? candidate : best,
-  )[0];
+const IMAGE_ASPECT_RATIOS = ["21:9", "16:9", "3:2", "5:4", "4:3", "1:1", "3:4", "4:5", "2:3", "9:16"];
+const EXTENDED_GEMINI_IMAGE_ASPECT_RATIOS = [...IMAGE_ASPECT_RATIOS, "1:4", "4:1", "1:8", "8:1"];
+
+function imageAspectRatio(model: string, width?: number, height?: number): string | null {
+  if (!width || !height || !Number.isFinite(width) || !Number.isFinite(height) || width < 0 || height < 0) return null;
+  const extended = /(?:^|\/)(?:gemini-3\.1-flash-image|(?:gemini-)?nano-banana-2(?:\.1)?)(?:-preview)?$/i.test(model);
+  return closestShape(extended ? EXTENDED_GEMINI_IMAGE_ASPECT_RATIOS : IMAGE_ASPECT_RATIOS, width, height);
 }
 
 function isOpenRouterNanoBananaModel(model: string): boolean {
@@ -4134,14 +4165,22 @@ function isOpenRouterGptImageModel(model: string): boolean {
 
 function openRouterImageAspectRatio(model: string | undefined, width?: number, height?: number): string | null {
   const normalizedModel = model?.trim() ?? "";
-  if (isOpenRouterNanoBananaModel(normalizedModel) && (width ?? 1024) < (height ?? 1024)) return "9:16";
   if (isOpenRouterGptImageModel(normalizedModel)) {
     const resolvedWidth = width ?? 1024;
     const resolvedHeight = height ?? 1024;
     const ratio = resolvedWidth / Math.max(1, resolvedHeight);
     return ratio >= 1.2 ? "3:2" : ratio <= 0.8 ? "2:3" : "1:1";
   }
-  return openRouterAspectRatio(width, height);
+  return imageAspectRatio(normalizedModel, width, height);
+}
+
+function geminiImageSupportsTiers(model: string): boolean {
+  return (
+    !/-lite(?:$|-)/i.test(model) &&
+    /(?:^|\/)(?:gemini-3(?:\.1)?-(?:flash-image|pro-image)|gemini-nano-banana-2\.1|nano-banana-(?:2|pro))(?:$|[-.])/i.test(
+      model,
+    )
+  );
 }
 
 /**
@@ -4203,7 +4242,14 @@ export function buildOpenRouterImagesRequest(request: ImageGenRequest): Record<s
   const body: Record<string, unknown> = {
     model,
     prompt,
-    ...(isGptImage ? {} : { resolution: "1K" }),
+    ...(isGptImage
+      ? {}
+      : {
+          resolution:
+            /^(?:bytedance-seed\/seedream-4\.5(?:-|$))/i.test(model) || geminiImageSupportsTiers(model)
+              ? requestedImageTier(request.width, request.height)
+              : "1K",
+        }),
   };
   if (isGptImage) {
     if (request.quality) body.quality = resolveOpenAIImageQuality(request.quality, model);
@@ -4285,7 +4331,18 @@ async function generateOpenRouter(baseUrl: string, apiKey: string, request: Imag
     stream: false,
   };
   const aspectRatio = openRouterImageAspectRatio(model, request.width, request.height);
-  if (aspectRatio) body.image_config = { aspect_ratio: aspectRatio };
+  if (aspectRatio) {
+    body.image_config = {
+      aspect_ratio: aspectRatio,
+      ...(isOpenRouterNanoBananaModel(model) && geminiImageSupportsTiers(model)
+        ? { image_size: requestedImageTier(request.width, request.height) }
+        : {}),
+    };
+  }
+  const finalBody = withImageCustomParameters(request, body);
+  if (isRecord(body.image_config) && isRecord(finalBody.image_config)) {
+    finalBody.image_config = { ...body.image_config, ...finalBody.image_config };
+  }
 
   const resp = await imageFetch(
     chatCompletionsUrl(baseUrl),
@@ -4295,7 +4352,7 @@ async function generateOpenRouter(baseUrl: string, apiKey: string, request: Imag
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
       },
-      body: JSON.stringify(withImageCustomParameters(request, body)),
+      body: JSON.stringify(finalBody),
       signal: imageRequestSignal(request),
     },
     { allowLocal: request.allowLocalUrls },
@@ -4381,11 +4438,112 @@ async function generateOpenRouter(baseUrl: string, apiKey: string, request: Imag
   return downloadImageUrl(imageUrl, request.privateImageResultOrigin, request.signal);
 }
 
-/**
- * Generate an image via an OpenAI-compatible chat completions endpoint.
- * Some proxies (LinkAPI, etc.) expose image models through /chat/completions
- * and return the result as a markdown image link: ![image](url)
- */
+function geminiNativeImageEndpoint(baseUrl: string, request: ImageGenRequest) {
+  const url = new URL(baseUrl);
+  const model = request.model?.trim().replace(/^models\//, "");
+  if (!model || !/^(?:gemini|nano-banana)-[\w.-]+$/i.test(model)) return null;
+  const path = url.pathname.replace(/\/+$/, "");
+  const explicit = /\/v1(?:beta)?\/models\/[^/]+:generateContent$/i.test(path);
+  const linkApi = /^(?:(?:www|api|hk)\.)?linkapi\.ai$/i.test(url.hostname);
+  const google = url.hostname === "generativelanguage.googleapis.com";
+  const nativeBase = (google || linkApi) && path === "/v1beta";
+  const defaultBase = path === "" || path === "/v1" || (google && path === "/v1beta/openai");
+  // Existing custom parameters on a compatibility connection are written for Chat Completions.
+  if (
+    !explicit &&
+    !nativeBase &&
+    (!defaultBase || Object.keys(request.imageDefaults?.customParameters ?? {}).length || (!google && !linkApi))
+  )
+    return null;
+  if (!explicit && url.protocol !== "https:") return null;
+  const root = explicit ? path.replace(/\/models\/[^/]+:generateContent$/i, "") : "/v1beta";
+  url.pathname = `${root}/models/${encodeURIComponent(model)}:generateContent`;
+  url.search = "";
+  url.hash = "";
+  return { url, compatibilityFallback: linkApi && !explicit && !nativeBase };
+}
+
+async function generateGeminiImage(baseUrl: string, apiKey: string, request: ImageGenRequest): Promise<ImageGenResult> {
+  const endpoint = geminiNativeImageEndpoint(baseUrl, request);
+  const aspectRatio = imageAspectRatio(request.model ?? "", request.width, request.height);
+  const generateCompatible = () => {
+    const prompt =
+      aspectRatio && !hasCustomImageSize(request)
+        ? `${request.prompt}\n\nCompose the image in a ${aspectRatio} aspect ratio.`
+        : request.prompt;
+    return generateViaChatCompletions(baseUrl, apiKey, { ...request, prompt });
+  };
+  if (!endpoint) return generateCompatible();
+
+  const prompt = request.negativePrompt
+    ? `${request.prompt}\n\nAvoid in the image: ${request.negativePrompt}`
+    : request.prompt;
+  const parts = [
+    ...openAIReferenceImages(request).map((reference) => {
+      const { mimeType, base64 } = decodeReferenceImage(reference);
+      return { inlineData: { mimeType, data: base64 } };
+    }),
+    { text: prompt },
+  ];
+  const {
+    generationConfig: camelConfig,
+    generation_config: snakeConfig,
+    ...customBody
+  } = request.imageDefaults?.customParameters ?? {};
+  const custom = camelConfig ?? snakeConfig;
+  const { imageConfig: camelImage, image_config: snakeImage, ...customConfig } = isRecord(custom) ? custom : {};
+  const customImage = isRecord(camelImage) ? camelImage : isRecord(snakeImage) ? snakeImage : {};
+  const generationConfig = {
+    ...(customConfig.response_modalities === undefined ? { responseModalities: ["IMAGE", "TEXT"] } : {}),
+    ...customConfig,
+    imageConfig: {
+      ...(aspectRatio && customImage.aspect_ratio === undefined ? { aspectRatio } : {}),
+      ...(aspectRatio && customImage.image_size === undefined && geminiImageSupportsTiers(request.model ?? "")
+        ? { imageSize: requestedImageTier(request.width, request.height) }
+        : {}),
+      ...customImage,
+    },
+  };
+  const body = { contents: [{ role: "user", parts }], ...customBody, generationConfig };
+  logDebugOverride(
+    request.debugMode === true,
+    "[debug/image/gemini] final request payload:\n%s",
+    imagePayloadForLog(body),
+  );
+  const resp = await imageFetch(
+    endpoint.url,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify(body),
+      signal: imageRequestSignal(request),
+    },
+    { allowLocal: request.allowLocalUrls, allowedOrigins: [endpoint.url.origin] },
+  );
+  if (!resp.ok) {
+    if (endpoint.compatibilityFallback && (resp.status === 404 || resp.status === 405)) {
+      await resp.body?.cancel().catch(() => undefined);
+      return generateCompatible();
+    }
+    const error = await resp.text().catch(() => "Unknown error");
+    throw new Error(`Gemini image generation failed (${resp.status}): ${sanitizeErrorText(error)}`);
+  }
+  type InlineImage = { data?: string; mimeType?: string; mime_type?: string };
+  const result = (await resp.json()) as {
+    candidates?: Array<{
+      content?: { parts?: Array<{ thought?: boolean; inlineData?: InlineImage; inline_data?: InlineImage }> };
+    }>;
+  };
+  const image = result.candidates
+    ?.flatMap((candidate) => candidate.content?.parts ?? [])
+    .filter((part) => !part.thought)
+    .map((part) => part.inlineData ?? part.inline_data)
+    .find((part) => part?.data && (part.mimeType ?? part.mime_type)?.startsWith("image/"));
+  if (!image?.data) throw new Error("No image data in Gemini response");
+  return imageResultFromBase64Field(image.data);
+}
+
+/** Compatibility endpoints may return the generated image as a markdown link. */
 async function generateViaChatCompletions(
   baseUrl: string,
   apiKey: string,

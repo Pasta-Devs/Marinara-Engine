@@ -53,7 +53,8 @@ try {
   for (const backend of ["nanogpt", "openai"]) {
     requests.length = 0;
     axis = "height";
-    assert.equal((await generate(backend)).base64, png);
+    const portrait = await generate(backend);
+    assert.deepEqual([portrait.width, portrait.height], [1024, 1536]);
     assert.deepEqual(
       requests.map((body) => body.size),
       ["1024x1536", "960x1440"],
@@ -62,7 +63,8 @@ try {
     if (backend === "nanogpt") assert.ok(requests[1]?.imageDataUrl, "NanoGPT avatar references survive the retry");
     requests.length = 0;
     axis = "width";
-    assert.equal((await generate(backend, 1536, 1024)).base64, png);
+    const landscape = await generate(backend, 1536, 1024);
+    assert.deepEqual([landscape.width, landscape.height], [1536, 1024]);
     assert.deepEqual(
       requests.map((body) => body.size),
       ["1536x1024", "1440x960"],
@@ -88,7 +90,8 @@ try {
   keepFailing = false;
   limit = 2048;
   requests.length = 0;
-  assert.equal((await generate("nanogpt")).base64, png);
+  const nativeSize = await generate("nanogpt");
+  assert.deepEqual([nativeSize.width, nativeSize.height], [1024, 1536]);
   assert.deepEqual(
     requests.map((body) => body.size),
     ["1024x1536"],
@@ -101,7 +104,8 @@ try {
     [2048, 2048],
   ]) {
     requests.length = 0;
-    assert.equal((await generate("openai", width, height)).base64, png);
+    const image = await generate("openai", width, height);
+    assert.deepEqual([image.width, image.height], [width, height]);
     assert.deepEqual(
       requests.map((body) => body.size),
       [`${width}x${height}`],

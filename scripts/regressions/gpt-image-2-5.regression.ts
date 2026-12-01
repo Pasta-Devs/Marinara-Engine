@@ -113,6 +113,7 @@ try {
       quality: "max",
       transparentBackground: true,
       allowLocalUrls: true,
+      preserveProviderOutput: true,
       ...request,
     });
     assert.equal(result.base64, png);

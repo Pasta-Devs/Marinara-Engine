@@ -451,7 +451,10 @@ try {
     { row: { imageGenerationSource: "openai", baseUrl: local("rows"), model: models[0] }, makesGifs: true },
     { row: { imageService: "openai", baseUrl: local("rows"), model: models[1] }, makesGifs: true },
     { row: { baseUrl: local("rows"), model: models[0] }, makesGifs: true },
-    { row: { imageGenerationSource: "openai", baseUrl: local("rows"), model: "gpt-image-2.5-flare" }, makesGifs: false },
+    {
+      row: { imageGenerationSource: "openai", baseUrl: local("rows"), model: "gpt-image-2.5-flare" },
+      makesGifs: false,
+    },
     { row: { imageGenerationSource: "codex_chatgpt", baseUrl: "", model: models[0] }, makesGifs: false },
     { row: { imageGenerationSource: "openai", baseUrl: "https://toapis.com/v1", model: models[0] }, makesGifs: false },
     { row: { baseUrl: "https://toapis.cn", model: models[1] }, makesGifs: false },
@@ -619,7 +622,8 @@ try {
   assert.equal("quality" in avatarBody, false, "a connection without an Image quality sends none");
   response = await avatar({ connectionId: gif26 });
   assert.equal(response.statusCode, 200, response.body);
-  assert.equal(response.json().image, `data:image/png;base64,${png}`, "without animation the avatar stays a still");
+  assert.match(response.json().image, /^data:image\/png;base64,/, "without animation the avatar stays a still");
+  assert.deepEqual([response.json().width, response.json().height], [1024, 1024]);
   assert.equal(json(takeOne()).output_format, "png");
   answers.set("avatar", "png");
   response = await avatar({ connectionId: gif26, animation: {} });

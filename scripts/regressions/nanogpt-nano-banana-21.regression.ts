@@ -224,6 +224,7 @@ try {
         prompt: "a moonlit laboratory",
         negativePrompt: "letters",
         allowLocalUrls: true,
+        preserveProviderOutput: true,
         ...overrides,
       },
     );
@@ -287,14 +288,14 @@ try {
 
   for (const [model, expected] of [
     // Models whose list entry has pixel sizes or only `auto`, or that the list doesn't name, keep their sizes.
-    ["nano-banana", "768x1344"],
-    ["nano-banana-2.10", "768x1344"],
+    ["nano-banana", "1024x1536"],
+    ["nano-banana-2.10", "1024x1536"],
     ["flux-2-pro", "1024x1536"],
     ["gpt-image-1", "1024x1536"],
   ]) {
     const body = await generate({ model, width: 1024, height: 1536 });
     assert.equal(body.size, expected, `${model}: existing NanoGPT dimensions are preserved`);
-    assert.equal(body.aspect_ratio, undefined, `${model}: no Nano Banana 2.1-specific field`);
+    assert.equal(body.aspect_ratio, model === "nano-banana" ? "2:3" : undefined, `${model}: uses the listed fields`);
   }
   // Nano Banana 2 lists `1k`/`2k`/`4k` and aspect ratios, as 2.1 does.
   const nanoBanana2 = await generate({ model: "nano-banana-2", width: 1024, height: 1536 });
@@ -334,6 +335,7 @@ try {
       prompt: "a moonlit laboratory",
       negativePrompt: "letters",
       allowLocalUrls: true,
+      preserveProviderOutput: true,
       ...overrides,
     });
     assert.equal(result.base64, png);
@@ -409,6 +411,7 @@ try {
       width: 1344,
       height: 768,
       allowLocalUrls: true,
+      preserveProviderOutput: true,
       signal,
     });
   requests.length = 0;

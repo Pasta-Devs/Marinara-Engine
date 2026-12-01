@@ -69,6 +69,7 @@ try {
       height: 1024,
       model,
       allowLocalUrls: true,
+      preserveProviderOutput: true,
       signal,
     });
   assert.equal(IMAGE_GENERATION_SOURCES.find((source) => source.id === "fal")?.defaultBaseUrl, "https://fal.run");
