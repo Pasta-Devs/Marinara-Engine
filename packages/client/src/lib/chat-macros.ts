@@ -163,6 +163,9 @@ export function findCharacterByName(
   return undefined;
 }
 
+/** What `{{user}}` becomes with no persona name: the name the prompt sends too (the server's macro context). */
+export const MACRO_USER_FALLBACK_NAME = "User";
+
 export function buildMessageMacroContext({
   persona,
   primaryCharacter,
@@ -187,7 +190,7 @@ export function buildMessageMacroContext({
   const inactiveIds = new Set(Array.isArray(inactiveCharacterIds) ? inactiveCharacterIds : []);
 
   return {
-    user: userName ?? persona?.name ?? "User",
+    user: userName ?? persona?.name ?? MACRO_USER_FALLBACK_NAME,
     char: fallbackCharacter?.name ?? "Character",
     characters: characters.map((character) => character.name).filter((name) => name.trim().length > 0),
     groupCharacters: characters
@@ -294,7 +297,7 @@ export function resolveSpokenMessageMacros(
       extra && typeof extra === "object" ? (extra as { personaSnapshot?: unknown }).personaSnapshot : null;
     if (snapshot && typeof snapshot === "object" && !Array.isArray(snapshot)) persona = snapshot as MacroPersonaData;
   }
-  const userName = persona?.name ?? (conversation ? "User" : "You");
+  const userName = persona?.name || MACRO_USER_FALLBACK_NAME;
   const characters = scoped.size
     ? Array.from(scoped, ([id, character]) => ({ ...character, id }))
     : primaryCharacter

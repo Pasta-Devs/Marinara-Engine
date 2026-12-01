@@ -83,7 +83,7 @@ import { parseMessageExtraRecord } from "../../lib/chat-message-extra";
 import { isVisibleGameMessage } from "../../lib/chat-message-visibility";
 import { readDiceRollResults } from "../../lib/dice-roll-result";
 import { estimateGameSessionHistoryTokens } from "../../lib/game-session-history";
-import { createMessageMacroResolver, findCharacterByName } from "../../lib/chat-macros";
+import { createMessageMacroResolver, findCharacterByName, MACRO_USER_FALLBACK_NAME } from "../../lib/chat-macros";
 import { animateTextHtml } from "./AnimatedText";
 import { ttsService } from "../../lib/tts-service";
 import { TTS_AUTOPLAY_VOICE_EVENT, type TTSAutoplayVoiceDetail } from "../../lib/tts-autoplay";
@@ -1866,7 +1866,7 @@ export function GameNarration({
       characterId: string | null | undefined,
     ) => {
       const macroContext = {
-        userName: personaInfo?.name || "You",
+        userName: personaInfo?.name || MACRO_USER_FALLBACK_NAME,
         persona: personaInfo,
         primaryCharacter: resolveMacroCharacter(speaker),
         characters: macroCharacters,

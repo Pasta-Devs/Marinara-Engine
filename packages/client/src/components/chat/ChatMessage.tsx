@@ -115,7 +115,7 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { chatKeys, rememberRecentMessageContentEdit } from "../../hooks/use-chats";
 import { useShallow } from "zustand/react/shallow";
-import { createMessageMacroResolver, resolveMessageMacros } from "../../lib/chat-macros";
+import { createMessageMacroResolver, MACRO_USER_FALLBACK_NAME, resolveMessageMacros } from "../../lib/chat-macros";
 import { readChatVariables } from "../../lib/state-editor/chat-variables-editor-source";
 import { HIGHLIGHT_CLASS, highlightAnswerValues } from "../../lib/onboarding-preview-highlight";
 import { useApplyRegex } from "../../hooks/use-apply-regex";
@@ -2828,6 +2828,8 @@ export const ChatMessage = memo(function ChatMessage({
   // Fall back to the current personaInfo prop for older messages without snapshots.
   const msgPersona = isUser && extra.personaSnapshot ? extra.personaSnapshot : null;
   const userName = msgPersona ? (msgPersona.name ?? "You") : (personaInfo?.name ?? "You");
+  // {{user}} with no persona name shows what the prompt sends ("User"); the message header still says "You".
+  const macroUserName = (msgPersona ? msgPersona.name : personaInfo?.name) || MACRO_USER_FALLBACK_NAME;
   const charName = primaryCharInfo?.name ?? "Assistant";
   const personaDescription = msgPersona ? msgPersona.description : personaInfo?.description;
   const personaPersonality = msgPersona ? msgPersona.personality : personaInfo?.personality;
@@ -2846,9 +2848,9 @@ export const ChatMessage = memo(function ChatMessage({
     () => ({
       variables: presetVariables,
       chatVariables,
-      userName,
+      userName: macroUserName,
       persona: {
-        name: userName,
+        name: macroUserName,
         description: personaDescription,
         personality: personaPersonality,
         backstory: personaBackstory,
@@ -2872,7 +2874,7 @@ export const ChatMessage = memo(function ChatMessage({
       personaScenario,
       presetVariables,
       primaryCharInfo,
-      userName,
+      macroUserName,
     ],
   );
 

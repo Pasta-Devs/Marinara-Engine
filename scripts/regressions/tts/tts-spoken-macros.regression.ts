@@ -1,5 +1,5 @@
-// Text to speech reads a message's macros as the chat shows them: "Hello {{user}}" is spoken "Hello You",
-// never "Hello user" (the braces stripped from the raw macro).
+// Text to speech reads a message's macros as the chat shows them: "Hello {{user}}" is spoken "Hello User" with no persona (the
+// name the prompt sends, QC panel 3 p2-10), never "Hello user" (the braces stripped from the raw macro).
 import assert from "node:assert/strict";
 import { ttsConfigSchema } from "../../../packages/shared/src/types/tts.js";
 import { resolveSpokenMessageMacros } from "../../../packages/client/src/lib/chat-macros.js";
@@ -25,9 +25,9 @@ const spoken = (content: string, options: Partial<Parameters<typeof resolveSpoke
     ...options,
   });
 
-// The reported case: no persona, roleplay shows "You".
-assert.equal(spoken("Hello {{user}}, how can I help you today?"), "Hello You, how can I help you today?");
-// Conversations fall back to "User", as their display does.
+// The reported case: no persona. Every mode shows and sends "User".
+assert.equal(spoken("Hello {{user}}, how can I help you today?"), "Hello User, how can I help you today?");
+assert.equal(spoken("Hello {{user}}", { mode: "game" }), "Hello User");
 assert.equal(spoken("Hi {{user}}", { mode: "conversation" }), "Hi User");
 // The persona's name, {{char}} as the message's own character, chat variables.
 assert.equal(
@@ -62,11 +62,11 @@ assert.equal(spoken(plain), plain);
 const config = ttsConfigSchema.parse({ enabled: true });
 const resolved = spoken('*waves* "Hello {{user}}, how can I help you today?"');
 const whole = buildTTSVoiceRequests(resolved, config, "pancakecat", "cat").map((request) => request.text);
-assert.ok(whole.join(" ").includes("Hello You"), whole.join(" | "));
-assert.ok(!/\buser\b/i.test(whole.join(" ")), whole.join(" | "));
+assert.ok(whole.join(" ").includes("Hello User"), whole.join(" | "));
+assert.ok(!/\buser\b/.test(whole.join(" ")), whole.join(" | "));
 const quotesOnly = buildTTSVoiceRequests(resolved, { ...config, dialogueOnly: true }, "pancakecat", "cat").map(
   (request) => request.text,
 );
-assert.deepEqual(quotesOnly, ["Hello You, how can I help you today?"]);
+assert.deepEqual(quotesOnly, ["Hello User, how can I help you today?"]);
 
 console.log("tts spoken macros: ok");
