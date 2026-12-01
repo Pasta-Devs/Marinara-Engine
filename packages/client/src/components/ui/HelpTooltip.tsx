@@ -224,11 +224,11 @@ export function HelpTooltip({
           "mari-chrome-accent-text-muted mari-accent-animated inline-flex cursor-help items-center gap-1 rounded-full opacity-70 transition-opacity hover:text-[var(--marinara-chat-chrome-button-text-hover)] hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
           buttonClassName,
         )}
-        // A real mouse only: after a tap that opens a new page, WebKit replays the touch as a mouse entering whatever
-        // now sits under the finger, and the tip opened by itself over the controls (QC panel Dec 1, p5-27). Touch
-        // opens it with a tap (onClick below).
-        onPointerEnter={(event) => {
-          if (event.pointerType === "mouse") openSelf();
+        // A mouse that moves onto the icon, not one that is merely there: after a tap or click that opens a new page,
+        // the browser reports the pointer entering whatever now sits under it, and the tip opened by itself over the
+        // controls (QC panel Dec 1, p5-27). Touch opens it with a tap (onClick below).
+        onPointerMove={(event) => {
+          if (event.pointerType === "mouse" && !show) openSelf();
         }}
         onFocus={(event) => {
           // Focus that follows a press is the press's business (the click pins it); keyboard focus shows it.
