@@ -14815,8 +14815,9 @@ input.ov-edhead__title:not(#ov-x) {
     display: flex;
     min-width: 0;
   }
-  /* The name is the only column left, so it gets the whole row before it is cut. */
-  .ov-table td.ov-table__name > .ov-table__clip {
+  /* The name is the only column left, so it gets the whole row before it is cut. The id raises it over the
+     no-description share above (34cqi of a 343px table cut phone lorebook names at 115px, QC panel 3, p9-01). */
+  .ov-table:not(#ov-x) td.ov-table__name > .ov-table__clip {
     max-width: none;
   }
   .ov-table td.ov-table__name .ov-table__title > span:last-child {
