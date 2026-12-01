@@ -14,7 +14,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
@@ -45,6 +44,7 @@ import { useDrawerHost, type DrawerHost } from "./drawer-host";
 import { CHAT_SETTINGS_WINDOW_ID } from "../../stores/floating-window.store";
 import { useOverhaulMobile, useOverhaulStore } from "../../stores/overhaul.store";
 import { useMobileChatSettingsNav } from "../../features/chat-settings/mobile-nav";
+import { tapInlineRowControl } from "./drawer-row-tap";
 
 export interface DrawerProps {
   /** Stable id, exposed as `data-drawer` for themes and tests. Inside a drawer host it also enables pop-out. */
@@ -160,26 +160,6 @@ export function useDrawerPoppedOut(hostId: FloatingWindowId | null, windowId: Fl
   const overhaulMobile = useOverhaulMobile();
   const detached = useFloatingWindowStore((state) => (windowId ? state.detached[windowId] === true : false));
   return detached && !(overhaulMobile && hostId === CHAT_SETTINGS_WINDOW_ID);
-}
-
-/** A tap on an inline row's icon or name works the row's control (its picker opens, its switch flips). */
-function tapInlineRowControl(event: ReactMouseEvent<HTMLDivElement>) {
-  const target = event.target as Element;
-  if (target.closest(".ovm-cs-row__control")) return;
-  const control = event.currentTarget.querySelector<HTMLElement>(
-    ".ovm-cs-row__control :is(button, select, input, [role='combobox'], [role='switch']):not(:disabled)",
-  );
-  if (!control) return;
-  control.focus({ preventScroll: true });
-  if (control instanceof HTMLSelectElement) {
-    try {
-      control.showPicker();
-    } catch {
-      // Older browsers: focus is as far as a select goes.
-    }
-    return;
-  }
-  control.click();
 }
 
 export function Drawer({

@@ -2,8 +2,7 @@
 // Before: it picked the newest thread *about* "general", so when the latest thread began in an editor or a chat, Home
 // opened an older one and kept opening it.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { chooseMariThread, readMariThread } from "../../../packages/client/src/lib/mari-arrival.js";
+import { chooseMariThread, mariRequestWantsOwnThread, readMariThread } from "../../../packages/client/src/lib/mari-arrival.js";
 
 const chat = (id: string, lastMessageAt: string | null, metadata: Record<string, unknown>) => ({
   id,
@@ -72,13 +71,10 @@ assert.deepEqual(chooseMariThread({ threads, contextKey: "character:elara", ownT
   chatId: "from-editor",
 });
 assert.deepEqual(chooseMariThread({ threads, contextKey: "character:pell" }).kind, "ask", "a plain arrival still asks");
-const omnibar = readFileSync(
-  new URL("../../../packages/client/src/components/layout/GlobalOmnibar.tsx", import.meta.url),
-  "utf8",
-);
-assert.match(
-  omnibar,
-  /`\$\{resource\.kind\}:\$\{resource\.id\}` === mariThreadContext\.key[\s\S]{0,200}setMariOwnThreadRequest\(next\)/u,
-  "a card's own handoff asks for that card's thread",
-);
+// The omnibar asks for the card's own thread only for a request about the card the screen edits.
+const fill = { context: { resource: { kind: "character", id: "pell" } } };
+assert.equal(mariRequestWantsOwnThread(fill, "character:pell"), true, "a card's own handoff asks for that card's thread");
+assert.equal(mariRequestWantsOwnThread(fill, "character:oskar"), false, "a request about another card does not");
+assert.equal(mariRequestWantsOwnThread({ ...fill, submitDraft: true }, "character:pell"), false, "a sent draft stays put");
+assert.equal(mariRequestWantsOwnThread({ context: {} }, "general"), false);
 console.log("mari-arrival-thread: ok");

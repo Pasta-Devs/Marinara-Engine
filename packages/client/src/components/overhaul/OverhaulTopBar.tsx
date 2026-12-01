@@ -98,6 +98,7 @@ import { isApplePlatform } from "../../lib/command-center";
 import { useNavigationKeys } from "./use-navigation-keys";
 import { requestPromptViewerTabClose } from "./prompt-viewer/close-guard";
 import { PancakeIcon } from "../../lib/pancake-icon";
+import { deletedChatTabs } from "./deleted-chat-tabs";
 // Its own chunk, so the app shell stays under the bundle budget.
 const DesktopTabStrip = lazy(() => import("./DesktopTabStrip").then((module) => ({ default: module.DesktopTabStrip })));
 
@@ -800,10 +801,7 @@ export function useTabBookkeeping(current: OverhaulTab | null, chats: Chat[]) {
   // refreshed list has it, and this sweep closed its new tab, so the strip kept the previous chat's tab while the
   // new chat showed (QC panel 3, p2-12). Deleting the open chat moves off it first, and the sweep then drops it.
   useEffect(() => {
-    if (!chats.length) return;
-    for (const tab of tabs) {
-      if (tab.kind === "chat" && tab.id !== activeChatId && !chats.some((chat) => chat.id === tab.id)) closeTab(tab);
-    }
+    for (const tab of deletedChatTabs(tabs, chats, activeChatId)) closeTab(tab);
   }, [activeChatId, chats, closeTab, tabs]);
 }
 

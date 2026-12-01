@@ -20,4 +20,24 @@ export default tseslint.config(
       "no-empty-pattern": "off",
     },
   },
+  {
+    // Reduce motion (QC panel 3 p7-02): a scroll asked for in code glides only while motion is not reduced, so every
+    // smooth scroll asks scrollBehavior() in lib/reduced-motion.ts, which reads the app's Reduce motion as well as the
+    // system's.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/reduced-motion.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...[
+          "Property[key.name='behavior'][value.type='Literal'][value.value='smooth']",
+          "ConditionalExpression[consequent.value='smooth'][alternate.value='auto']",
+          "ConditionalExpression[consequent.value='auto'][alternate.value='smooth']",
+        ].map((selector) => ({
+          selector,
+          message: 'Ask scrollBehavior() from lib/reduced-motion.ts instead of "smooth", so Reduce motion applies.',
+        })),
+      ],
+    },
+  },
 );

@@ -585,3 +585,16 @@ export function buildMariArrival(context: OmnibarContext, data: MariArrivalData)
 
   return null;
 }
+
+/**
+ * Whether a request to Professor Mari asks for the screen's own card thread: a request about the card this screen
+ * edits ("Help me fill this" on a character or persona) goes to that card's thread, a new one the first time, so one
+ * card's draft never continues under another's (QC panel 3, p3-08). A draft sent at once stays where it is.
+ */
+export function mariRequestWantsOwnThread(
+  request: { submitDraft?: boolean; context?: { resource?: { kind: string; id: string } | null } | null },
+  screenContextKey: string,
+): boolean {
+  const resource = request.context?.resource;
+  return !request.submitDraft && !!resource && `${resource.kind}:${resource.id}` === screenContextKey;
+}

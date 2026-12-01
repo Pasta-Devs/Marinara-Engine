@@ -41,7 +41,12 @@ import { HOME_FAQ_ITEMS, getFaqSearchText } from "../chat/HomeFaq";
 import { useDocsCommandSearchProvider } from "../../hooks/use-docs-command-search";
 import { useLorebooks } from "../../hooks/use-lorebooks";
 import { useQueryClient } from "@tanstack/react-query";
-import { mariFallbackFocus, mariFixRowId, type MariArrivalAction } from "../../lib/mari-arrival";
+import {
+  mariFallbackFocus,
+  mariFixRowId,
+  mariRequestWantsOwnThread,
+  type MariArrivalAction,
+} from "../../lib/mari-arrival";
 import { isOmnibarSettingsTarget } from "../../lib/settings-registry";
 import { usePresets, useSetDefaultPreset } from "../../hooks/use-presets";
 import { useProfessorMariWorkspaceStatus } from "../../hooks/use-professor-mari-workspace-status";
@@ -1505,8 +1510,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     enterMariPane(request.context, request.submitDraft ?? false, parseOmnibarScope(rawDraft).query);
     // A request about the card this screen edits ("Help me fill this" on a character or persona) goes to that card's
     // own thread, a new one the first time, so one card's draft never continues under another's (QC panel 3, p3-08).
-    const resource = request.context?.resource;
-    if (!request.submitDraft && resource && `${resource.kind}:${resource.id}` === mariThreadContext.key) {
+    if (mariRequestWantsOwnThread(request, mariThreadContext.key)) {
       const next = mariArrivalAppendRequest + 1;
       setMariArrivalAppendRequest(next);
       setMariOwnThreadRequest(next);
