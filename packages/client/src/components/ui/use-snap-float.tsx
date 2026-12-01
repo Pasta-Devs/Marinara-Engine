@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
 import type { ResizeEdge } from "../../lib/floating-window-layout";
 import {
   areaMaxRect,
@@ -7,6 +7,7 @@ import {
   dockDropFits,
   docksAfterDrop,
   docksOnSide,
+  dockToLeave,
   earlierDocksWidth,
   floatDockWidth,
   middleDockCap,
@@ -353,6 +354,22 @@ export function useSnapFloat({
     useUIStore.getState().setFloatDock(dockId, { side: dockSide, width, min: limits.minWidth });
     return () => useUIStore.getState().setFloatDock(dockId, null);
   }, [dockId, dockSide, width, limits.minWidth]);
+
+  // The room for the docks shrank (a narrower screen, the sidebar opened or widened) and they no longer fit at their
+  // minimum: the last one docked glides out to its free place, so the top bar keeps its row (#10024). Prof. Mari
+  // never leaves (dockToLeave).
+  const leaving = useUIStore((s) => dockSide !== null && dockToLeave(s.floatDocks, spare) === dockId);
+  useEffect(() => {
+    if (!leaving || gestureRef.current) return;
+    // Decided from the store after the commit, not from this render: in a swap the panel leaving the side is still
+    // registered when the one taking it first renders.
+    const state = useUIStore.getState();
+    const now = middleSpare(window.innerWidth, readSidebar(state).width, state.topbarNeed);
+    if (dockToLeave(state.floatDocks, now) !== dockId) return;
+    const at = readPlace();
+    if (at.zone !== "left" && at.zone !== "right") return;
+    setPlace(at.rect ?? startRect(readFloatView(), floatRemPx()), null);
+  }, [leaving, dockId, readPlace, setPlace, startRect]);
 
   // Marks its host, so a dock further out can carry it along while it is resized (followerHosts).
   useLayoutEffect(() => {
