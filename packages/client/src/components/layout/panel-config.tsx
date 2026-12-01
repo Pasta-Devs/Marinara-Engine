@@ -89,7 +89,8 @@ export const PANEL_CONFIG: Record<string, PanelConfig> = {
   chats: {
     title: "Chats",
     icon: <MessageSquareText size="0.875rem" strokeWidth={2.35} />,
-    gradientClass: "bg-[linear-gradient(135deg,#4de5dd_0%,#eb8951_52%,#e15c8c_100%)] text-white",
+    gradientClass:
+      "bg-[linear-gradient(135deg,var(--mari-logo-cyan)_0%,var(--mari-logo-orange)_52%,var(--mari-logo-pink)_100%)] text-white",
     helpKey: "navigation.sidebarHelp.chats",
   },
 };
