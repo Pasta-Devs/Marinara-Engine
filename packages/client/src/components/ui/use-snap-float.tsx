@@ -507,6 +507,9 @@ export function useSnapFloat({
   const { left, top, width, height } = drawn;
   // One gesture at a time: a second press (another finger, a pen) while one runs is ignored.
   const gestureRef = useRef(false);
+  // A window collapsing into its home button takes no new press until it is home: that would hand the new gesture a
+  // window about to go to the sidebar, and its arrival would cut the gesture off.
+  const homingRef = useRef(false);
   // What the running gesture last drew, and whether it lifts the window (held while moved).
   const liveRef = useRef<{ rect: FloatRect | null; moving: boolean; leaving?: boolean }>({ rect: null, moving: false });
   // A tear-off's entrance, started when its window renders (popIn).
@@ -669,6 +672,7 @@ export function useSnapFloat({
     if (
       !(active || tearOff?.enabled || from) ||
       gestureRef.current ||
+      homingRef.current ||
       event.button !== 0 ||
       (!from && (event.target as Element).closest(HEADER_CONTROLS))
     )
@@ -910,7 +914,11 @@ export function useSnapFloat({
         if (homeward && homeBeacon) {
           if (homeAt) {
             liveRef.current.leaving = true;
-            collapseHome(hostRef, homeAt, homeBeacon.onDrop);
+            homingRef.current = true;
+            collapseHome(hostRef, homeAt, () => {
+              homingRef.current = false;
+              homeBeacon.onDrop();
+            });
           } else homeBeacon.onDrop();
           return;
         }

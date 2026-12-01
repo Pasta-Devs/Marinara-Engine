@@ -219,6 +219,9 @@ export function PanelFloatHost<L extends string>({
   // window again by its header and then sending it home still puts it back (Ylli: "going back to previous state").
   // Cleared by a pull out of the sidebar, by going home, and when the window closes.
   const pullBeforeRef = useRef<PullBefore | null>(null);
+  // What the press on its button saw; it becomes the memory only once the window tears off, so a click (or a tug that
+  // springs back) leaves the memory as it was.
+  const pullCandidateRef = useRef<PullBefore | null>(null);
   // Let go back home (on its top-bar button, or where the pull started). Pulled out of its button, it goes back where
   // it was: closed stays closed, the sidebar stays the sidebar. A window that was already floating goes to the sidebar.
   const goHome = () => {
@@ -250,6 +253,8 @@ export function PanelFloatHost<L extends string>({
       enabled: desktop && !floats && inSidebar,
       panelRef: sidebarRef,
       onTear: (origin) => {
+        if (pullCandidateRef.current) pullBeforeRef.current = pullCandidateRef.current;
+        pullCandidateRef.current = null;
         const place = sidebarRef.current?.getBoundingClientRect();
         sidebarPlaceRef.current = place
           ? { left: place.left, top: place.top, width: place.width, height: place.height }
@@ -289,8 +294,10 @@ export function PanelFloatHost<L extends string>({
       const sidebar = document.querySelector<HTMLElement>('[data-component="SidebarSlotPanel"]');
       const previous = sidebarRef.current;
       sidebarRef.current = sidebar;
-      if (pullRef.current(event)) pullBeforeRef.current = null;
-      else sidebarRef.current = previous;
+      if (pullRef.current(event)) {
+        pullBeforeRef.current = null;
+        pullCandidateRef.current = null;
+      } else sidebarRef.current = previous;
     };
     // Out of its top-bar button (#10047): it remembers where it was, so a change of mind puts it back there.
     const pullIcon: HeaderPress = (event) => {
@@ -316,7 +323,7 @@ export function PanelFloatHost<L extends string>({
         sidebarRef.current = previous;
         return;
       }
-      pullBeforeRef.current = before;
+      pullCandidateRef.current = before;
       // The press is on its button, not in its window, so nothing else raised it: grabbed, it comes to the front.
       ui.setFloatInUse(id, true);
     };

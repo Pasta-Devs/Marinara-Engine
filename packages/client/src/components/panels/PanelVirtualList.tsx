@@ -131,10 +131,16 @@ export function PanelVirtualList({
       const current = findScrollParent(listEl) ?? container;
       setScroller(current);
       setWidth(listEl.clientWidth);
-      setScrollMargin(listEl.getBoundingClientRect().top - current.getBoundingClientRect().top + current.scrollTop);
+      // In layout pixels: a floating window that morphs or grows in is scaled meanwhile (#10047), and its drawn
+      // offsets with it; a transform never fires the observer, so a scaled value would stay.
+      const drawnHeight = current.getBoundingClientRect().height;
+      const scale = drawnHeight > 0 && current.offsetHeight > 0 ? drawnHeight / current.offsetHeight : 1;
+      setScrollMargin(
+        (listEl.getBoundingClientRect().top - current.getBoundingClientRect().top) / scale + current.scrollTop,
+      );
       // A header outside the scroller (a pane that scrolls on its own) covers nothing.
       const header = stickyHeaderRef?.current;
-      setScrollPaddingStart(header && current.contains(header) ? header.getBoundingClientRect().height : 0);
+      setScrollPaddingStart(header && current.contains(header) ? header.getBoundingClientRect().height / scale : 0);
     };
     const resize = new ResizeObserver(measure);
     // Anything above the list that changes size moves it: watch every ancestor up to the container and all of their
