@@ -1317,6 +1317,12 @@
   -webkit-touch-callout: none;
   -webkit-user-drag: none;
 }
+/* One cell the size of the card: in WebKit an auto row let a full-height picture start 14px down, a dark band above
+   the cover on iPad and iPhone (QC panel 9, p9-31). */
+.ov-card__art:not(.ov-folder-tile__box) {
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
 .ov-card__art img {
   pointer-events: none;
   -webkit-user-drag: none;
@@ -1435,6 +1441,8 @@
 /* Empty Library lists: the same dashed panel as the gallery's "+ New" tile, so empty pages match. */
 .ov-list__empty {
   display: flex;
+  /* Grows with its content in a flex gallery: on a phone the wrapped actions spilled out of the box (QC p9-28). */
+  flex-shrink: 0;
   min-height: 9rem;
   align-items: center;
   justify-content: center;
@@ -1508,6 +1516,11 @@
   text-align: center;
   text-transform: uppercase;
   white-space: nowrap;
+}
+/* One heading colour: the name column's cell class made its heading white beside pink ones (QC panel 9, p9-11). */
+.ov-table th.ov-table__name {
+  color: var(--ov-accent-text) !important;
+  font-weight: 700;
 }
 .ov-table td {
   height: 2.75rem;
@@ -1895,8 +1908,13 @@
   border-radius: 1rem;
 }
 @media (max-width: 640px) {
+  /* Phones: each action keeps a short caption under its icon (QC p6-15: icon-only, nameless buttons). */
   .ov-kit-bulk__label {
-    display: none;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.6875rem;
+    line-height: 1.1;
+    text-overflow: ellipsis;
   }
   .ov-kit-bulk .ov-btn:not(.ov-btn--icon) {
     padding: 0 0.625rem;
@@ -1923,7 +1941,14 @@
   .ov-kit-bulk__spacer ~ .ov-btn:not(.ov-btn--icon) {
     order: 5;
     flex: 1 1 0;
+    flex-direction: column;
     justify-content: center;
+    gap: 0.125rem;
+    min-width: 0;
+    height: auto;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.375rem;
+    border-radius: 0.75rem;
   }
 }
 
@@ -13632,9 +13657,30 @@ input.ov-edhead__title:not(#ov-x) {
   right: 0.5rem;
   bottom: calc(0.5rem + env(safe-area-inset-bottom));
   left: 0.5rem;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 0.5rem;
+  /* Never taller than the screen inside its safe area: a long list (Tags with many tags) scrolls inside the sheet,
+     under its title, instead of starting above the screen with its title cut off (QC p6-15: top -63px). */
+  max-height: calc(
+    var(--mari-visual-viewport-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem
+  );
   animation: ov-action-sheet-up 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ovm-action-sheet > .ovm-action-sheet__group {
+  flex: none;
+}
+.ovm-action-sheet > .ovm-action-sheet__group:first-child:not(:last-child) {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ovm-action-sheet > .ovm-action-sheet__group:first-child:not(:last-child) > .ovm-action-sheet__head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--ov-as-surface);
 }
 @media (min-width: 600px) {
   .ovm-action-sheet {
