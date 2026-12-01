@@ -28,7 +28,11 @@ assert.ok(
 );
 
 // p8-06: the game's dice and combat buttons have names, not only titles.
-assert.ok(/aria-label=\{localizeUi\("ui\.game\.gameinput\.rollDice"\)\}/u.test(src("components/game/GameInput.tsx")));
+{
+  const gameInput = src("components/game/GameInput.tsx");
+  assert.ok(/const diceTitle =[\s\S]{0,200}"ui\.game\.gameinput\.rollDice"/u.test(gameInput));
+  assert.ok(/aria-label=\{diceTitle\}/u.test(gameInput));
+}
 assert.ok(
   /aria-label=\{localizeUi\("ui\.game\.gamenarration\.startCombat"\)\}/u.test(src("components/game/GameNarration.tsx")),
 );

@@ -2,12 +2,12 @@
 // with {{original}} standing for the Main text. Marinara sent Main, then the card prompt again inside the card
 // with a literal {{original}} (QC panel 3 p2-04).
 import assert from "node:assert/strict";
-import { closeDB, getDB } from "../../packages/server/src/db/connection.js";
-import { assemblePrompt, type AssemblerInput } from "../../packages/server/src/services/prompt/index.js";
-import { createCharactersStorage } from "../../packages/server/src/services/storage/characters.storage.js";
-import { createChatsStorage } from "../../packages/server/src/services/storage/chats.storage.js";
-import { promptSection } from "./fixtures/prompt-helpers.js";
-import "./fixtures/regression-agent-definitions.js";
+import { closeDB, getDB } from "../../../packages/server/src/db/connection.js";
+import { assemblePrompt, type AssemblerInput } from "../../../packages/server/src/services/prompt/index.js";
+import { createCharactersStorage } from "../../../packages/server/src/services/storage/characters.storage.js";
+import { createChatsStorage } from "../../../packages/server/src/services/storage/chats.storage.js";
+import { promptSection } from "../fixtures/prompt-helpers.js";
+import "../fixtures/regression-agent-definitions.js";
 
 const db = await getDB();
 const characters = createCharactersStorage(db);

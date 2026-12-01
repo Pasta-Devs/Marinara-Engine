@@ -1492,7 +1492,7 @@ for (let frame = 0; frame < 20; frame += 1) {
 assert.equal(simulatedIosCharacters, 90, "batched iOS paints must preserve the selected reveal speed");
 assert.match(
   echoChamberPanelSource,
-  /behavior: streamingChatId === activeChatId \? "auto" : "smooth"/u,
+  /behavior: streamingChatId === activeChatId \? "auto" : (?:"smooth"|scrollBehavior\(\))/u,
   "Echo Chamber should avoid competing smooth-scroll animation while the same Roleplay chat is streaming",
 );
 
