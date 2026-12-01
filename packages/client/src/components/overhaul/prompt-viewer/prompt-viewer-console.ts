@@ -15,6 +15,8 @@
 //   - the open chat comes from the app's chat store.
 // ──────────────────────────────────────────────
 
+import { estimateTextTokens } from "@marinara-engine/shared";
+
 /** What the page hands the console: the app's dialogs, the open chat, cache refresh. */
 const host = {
   activeChatId: () => null,
@@ -207,6 +209,10 @@ const state = {
   },
   // Individual-mode preview: focus a single responder (null = stack all cards).
   groupFocusCharId: null,
+
+  // The chat whose sources were last filled in (prefillFromActiveChat), and its name for the title bar.
+  prefilledChatId: null,
+  prefilledChatName: "",
 
   inspecting: null, // {kind, id} – current right-panel target
   draft: null, // local edits before save
@@ -509,14 +515,20 @@ export function mountPromptViewer(hostEl) {
     kaioLoading = (async () => {
       await loadAllSources();
       await restoreSelection();
+      await prefillFromActiveChat();
       await loadActiveConnectionContext();
       renderAll();
     })().finally(() => {
       kaioLoading = null;
     });
   } else if (!state.isDirty && !kaioLoading) {
-    // Back on the tab: pick up what changed elsewhere (a card edited in its own editor).
-    void reloadEverything();
+    // Back on the tab: pick up what changed elsewhere (a card edited in its own editor), and the sources of a chat
+    // opened since.
+    void (async () => {
+      await loadAllSources();
+      await prefillFromActiveChat();
+      await reloadEverything();
+    })();
   } else {
     renderAll();
   }
@@ -776,6 +788,96 @@ function persistSelection() {
     /* ignore */
   }
 }
+/**
+ * Opened with a chat open: start from that chat's preset, characters, persona and lorebooks, so the simulated prompt
+ * and the editor match what Inspect sends (it opened empty, "Select a preset on the left"). Once per chat: picks
+ * made here afterwards stay until another chat is opened. Constant lorebook entries start ticked, as they always fire.
+ */
+async function prefillFromActiveChat() {
+  const chatId = getActiveChatId();
+  if (!chatId || chatId === state.prefilledChatId || state.isDirty) return;
+  const chat = await api("GET", "/chats/" + chatId).catch(() => null);
+  if (!chat || typeof chat !== "object") return;
+  state.prefilledChatId = chatId;
+  state.prefilledChatName = typeof chat.name === "string" ? chat.name : "";
+  const parseList = (value) => {
+    if (Array.isArray(value)) return value;
+    try {
+      const parsed = JSON.parse(value || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+  let meta = chat.metadata;
+  if (typeof meta === "string") {
+    try {
+      meta = JSON.parse(meta);
+    } catch {
+      meta = {};
+    }
+  }
+  meta = meta && typeof meta === "object" ? meta : {};
+
+  // Roleplay answers with the connection's own preset first, as generation does (prompt-preset-selection.ts).
+  let presetId = null;
+  if (chat.mode === "roleplay") {
+    const conns = await api("GET", "/connections/").catch(() => null);
+    const conn = Array.isArray(conns)
+      ? conns.find((c) => c.id === chat.connectionId) ||
+        (!chat.connectionId ? conns.find((c) => c.isDefault === "true" || c.isDefault === true) : null)
+      : null;
+    if (conn && conn.promptPresetId && state.presets.some((p) => p.id === conn.promptPresetId)) {
+      presetId = conn.promptPresetId;
+    }
+  }
+  if (!presetId && chat.promptPresetId && state.presets.some((p) => p.id === chat.promptPresetId)) {
+    presetId = chat.promptPresetId;
+  }
+  state.selectedPresetId = presetId;
+  if (presetId) await loadPresetFull(presetId);
+  else state.presetFull = null;
+
+  const charIds = parseList(chat.characterIds).filter((id) => state.characters.some((c) => c.id === id));
+  state.selectedCharacterIds = charIds;
+  for (const cid of charIds) await loadCharacter(cid);
+  state.groupFocusCharId = null;
+
+  const personaId = chat.personaId && state.personas.some((p) => p.id === chat.personaId) ? chat.personaId : null;
+  state.selectedPersonaId = personaId;
+  if (personaId) await loadPersona(personaId);
+  else state.personaFull = null;
+
+  // The lorebooks this chat reads: added in its settings, its characters' and persona's, the global ones and its own.
+  const added = parseList(meta.activeLorebookIds);
+  const excluded = new Set(parseList(meta.excludedLorebookIds));
+  const truthy = (value) => value === true || value === "true";
+  const lbIds = state.lorebooks
+    .filter((lb) => {
+      if (excluded.has(lb.id) || lb.enabled === false || lb.enabled === "false") return false;
+      if (added.includes(lb.id) || truthy(lb.isGlobal) || lb.chatId === chatId) return true;
+      const lbChars = [...parseList(lb.characterIds), ...(lb.characterId ? [lb.characterId] : [])];
+      const lbPersonas = [...parseList(lb.personaIds), ...(lb.personaId ? [lb.personaId] : [])];
+      return lbChars.some((id) => charIds.includes(id)) || (!!personaId && lbPersonas.includes(personaId));
+    })
+    .map((lb) => lb.id);
+  state.selectedLorebookIds = lbIds;
+  state.activeLorebookId = lbIds[lbIds.length - 1] || null;
+  state.selectedEntryIdsByLorebook = {};
+  state.selectedFolderIdsByLorebook = {};
+  for (const lbId of lbIds) {
+    await loadLorebookEntries(lbId);
+    await loadLorebookFolders(lbId);
+    const entries = state.lorebookEntries[lbId] || [];
+    state.selectedEntryIdsByLorebook[lbId] = new Set(
+      entries.filter((e) => truthy(e.constant) && e.enabled !== false && e.enabled !== "false").map((e) => e.id),
+    );
+    state.selectedFolderIdsByLorebook[lbId] = new Set();
+  }
+  state.inspecting = null;
+  state.draft = null;
+}
+
 // Restore the saved selection, but only IDs that still exist in the freshly
 // loaded sources (so deleted presets/lorebooks/etc. are quietly dropped).
 async function restoreSelection() {
@@ -849,10 +951,21 @@ async function restoreSelection() {
 
 // ── Rendering ─────────────────────────────────────────────────
 function renderAll() {
+  renderChatSubtitle();
   renderLeft();
   renderMiddle();
   renderRight();
   persistSelection();
+}
+
+// Title bar: which chat the sources were filled in from, while that chat is still the open one.
+function renderChatSubtitle() {
+  const el = overlayEl && overlayEl.querySelector(".kaio-subtitle");
+  if (!el) return;
+  const fromChat = state.prefilledChatId && state.prefilledChatId === getActiveChatId() && state.prefilledChatName;
+  el.textContent = fromChat
+    ? "For “" + state.prefilledChatName + "”: its preset, lorebooks, characters and persona, in the order they're sent"
+    : "Preset, lorebooks, character and persona, in the order they're sent";
 }
 
 // LEFT — source pickers
@@ -1145,8 +1258,8 @@ function renderCharacterSources() {
     const note = document.createElement("div");
     note.className = "kaio-group-note";
     note.innerHTML =
-      "A chat is active — group composition &amp; settings come from the live chat. " +
-      "Use <strong>Inspect</strong> for the resolved prompt.";
+      "A chat is open — these sources started from it, and its group settings come from the live chat. " +
+      "Use <strong>Inspect</strong> for the exact prompt it sends, history included.";
     wrap.appendChild(note);
     return wrap;
   }
@@ -2975,12 +3088,11 @@ function blockPreviewRaw(block) {
   return "";
 }
 
-// ── Token estimation (rough heuristic: ~4 characters per token) ──
-// Not a real tokenizer — providers differ — but close enough to gauge how
-// much of the context window the static prompt fills.
+// ── Token estimation ──
+// The app's one estimate (shared estimateTextTokens), so this page, Inspect and a reply's Peek prompt give the same
+// count for the same text. Not a real tokenizer (providers differ): a reply's "tokens sent" is the provider's own count.
 function estimateTokens(text) {
-  const s = String(text || "");
-  return s ? Math.ceil(s.length / 4) : 0;
+  return estimateTextTokens(String(text || ""));
 }
 // A single block's own resolved text (no descent into a chat-history block's
 // depth sub-blocks). Markers and the chat-history shell carry no static text.
@@ -7240,7 +7352,8 @@ const KAIO_DEFAULT_SETTINGS = {
   showTokenEstimates: true,
   showGroupBadges: true,
   showFolderBadges: true,
-  piShowRoleLabels: false,
+  // Roles are named in words too, not only by colour.
+  piShowRoleLabels: true,
   piColorSystem: "#22d3ee", // cyan
   piColorAssistant: "#e879f9", // magenta
   piColorUser: "#facc15", // yellow
@@ -7752,9 +7865,25 @@ function showPromptInspectorModal(messages, meta) {
         : "Structural preview · console selection";
     badge.dataset.mode = "structural";
   }
+  // One total and its split by role, from the same estimate Peek prompt uses.
+  let tokenSplit = "";
   if (settingOn("showTokenEstimates") && messages.length && meta.mode !== "error") {
-    const piTokens = messages.reduce((n, m) => n + estimateTokens(m.content || ""), 0);
-    badge.textContent += " · ~" + piTokens.toLocaleString() + " tok";
+    const byRole = { system: 0, assistant: 0, user: 0 };
+    for (const m of messages) {
+      const role = m.role === "user" || m.role === "assistant" ? m.role : "system";
+      byRole[role] += estimateTokens(m.content || "");
+    }
+    const piTokens = byRole.system + byRole.assistant + byRole.user;
+    badge.textContent += " · ~" + piTokens.toLocaleString() + " tok (estimate)";
+    tokenSplit =
+      "Estimated: System ~" +
+      byRole.system.toLocaleString() +
+      " · Assistant ~" +
+      byRole.assistant.toLocaleString() +
+      " · User ~" +
+      byRole.user.toLocaleString() +
+      ". A reply's “tokens sent” is the provider's own count, so it can differ. " +
+      "For the part-by-part split and the settings sent, open a reply's ⋯ menu › Peek prompt.";
   }
 
   const body = bg.querySelector(".kaio-pi-body");
@@ -7774,6 +7903,13 @@ function showPromptInspectorModal(messages, meta) {
       note.className = "kaio-pi-note";
       note.textContent = noteText;
       body.appendChild(note);
+    }
+    if (tokenSplit) {
+      const split = document.createElement("div");
+      split.className = "kaio-pi-note";
+      split.dataset.piTokens = "true";
+      split.textContent = tokenSplit;
+      body.appendChild(split);
     }
     if (!messages.length) {
       const empty = document.createElement("div");
