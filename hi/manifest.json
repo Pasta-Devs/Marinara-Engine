@@ -124,8 +124,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "ab8479690be5622ffc5cd76531d78e3d3d3fa79497baf00455dffaf5809b514f",
-      "bytes": 51880
+      "sha256": "9d8dd4b264946c4aae3cbde358254dc665fbfb330e3c47fedf0f5faab62e4542",
+      "bytes": 51886
     },
     {
       "path": "characters/galleries.md",
@@ -134,12 +134,12 @@
     },
     {
       "path": "characters/import-export.md",
-      "sha256": "d103229e16f57be22275467c2baf483e5458f6fb48a37f9c91d2180f7e81a28f",
+      "sha256": "1d5289b2ac2df483e6d165f39aaee4a1131760aa63e9b8b467da12b0294dad41",
       "bytes": 19129
     },
     {
       "path": "characters/interactive-onboarding.md",
-      "sha256": "a33d870850e349f71a85c7ac1de4720933ebbdb7eab67c4b261df69f8b0d7858",
+      "sha256": "e8ccc73e4d0756844e9f06e749bfbeda54a81f4f48c75d4a138113c953772985",
       "bytes": 25197
     },
     {
@@ -289,8 +289,8 @@
     },
     {
       "path": "conversation/selfies.md",
-      "sha256": "690a165f7939c67f1944057350b604089dbaffbe52b136dd880256d1d35c319d",
-      "bytes": 18752
+      "sha256": "d9c812ee88aa75008c0eeeba1f564efe30813638c7817bcbf3b620138115f78c",
+      "bytes": 18786
     },
     {
       "path": "conversation/table-games.md",
@@ -394,8 +394,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "639f3e1d50caf92e080840cd56d32be973e96871af248b5280816d44bc2b98c6",
-      "bytes": 377922
+      "sha256": "e613ce5212c0c4d91421132030febe3d0c152de35717820142c4c82d871a0de1",
+      "bytes": 377987
     },
     {
       "path": "development/overworld-games.md",
@@ -659,8 +659,8 @@
     },
     {
       "path": "media/illustrator-agent.md",
-      "sha256": "a0e1b61fd19aaf438a3a799494697cad732c0ebd99f05d4589b89fa48a76448b",
-      "bytes": 44031
+      "sha256": "6ae7c2a06ae557fc416e06dfaed2a970f99e9975a4b78e5b1ff0c629fbaa1a19",
+      "bytes": 43928
     },
     {
       "path": "media/image-providers.md",

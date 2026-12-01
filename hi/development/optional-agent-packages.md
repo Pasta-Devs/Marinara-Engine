@@ -1112,6 +1112,8 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 पुराने Engine इस विकल्प को अनदेखा करते हैं, इसलिए पैकेज इसे हमेशा दे सकता है। जब पैकेज इस पर निर्भर हो, तब 1.815 घोषित करें।
 
+<a id="capability-api-1838-persona-records-carry-the-card"></a>
+
 ### Capability API 1.838: पर्सोना रिकॉर्ड में कार्ड भी रहता है
 
 `runtime.resources.listPersonas()` और `createPersona()` पर्सोना को उसी तरह लौटाते हैं जैसे `listCharacters()` कैरेक्टर को:
