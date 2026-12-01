@@ -18,7 +18,7 @@ It appears only on the last AI message. Older messages do not show it.
 From the input box, which also works before any AI reply:
 
 1. Type this exact text in the message box: `{{prompt}}`
-2. Press <kbd>Enter</kbd> or click **Send**.
+2. Click **Send**, or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac). In Roleplay <kbd>Enter</kbd> alone starts a new line unless **Send on Enter** is on.
 
 Marinara clears the box and opens the window instead of sending a message. `{{prompt_preview}}` and `{{preview_prompt}}` do the same.
 

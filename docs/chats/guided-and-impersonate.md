@@ -7,7 +7,7 @@ Two ways to steer a chat. Guided generation points the next reply in a direction
 Your direction is out of character. It shapes the reply but does not appear as a chat message.
 
 1. Type `/guided` and your direction in the message box.
-2. Press <kbd>Enter</kbd> or click **Send**.
+2. Click **Send**, or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac). In Roleplay <kbd>Enter</kbd> alone starts a new line unless **Send on Enter** is on; see [Send on Enter](sending-and-streaming.md#send-on-enter).
 
 The model writes its next reply aimed at your direction. For example:
 
@@ -49,7 +49,7 @@ Impersonate has the model write your next message in your persona's voice. A per
 Before you start: Impersonate works only in Roleplay chats. In Conversation you see "Impersonate is not available in Conversation mode." It is not available in Game either.
 
 1. Type `/impersonate` in the message box. Add a direction after it if you want one.
-2. Press <kbd>Enter</kbd> or click **Send**.
+2. Click **Send**, or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac). In Roleplay <kbd>Enter</kbd> alone starts a new line unless **Send on Enter** is on; see [Send on Enter](sending-and-streaming.md#send-on-enter).
 
 The model posts a user message as your persona. For example, this writes a message that asks about the weather:
 
@@ -67,7 +67,7 @@ A draft goes into your message box instead of the chat. It is not saved and noth
 
 1. Open **Chat settings** in a Roleplay chat and find the **Impersonate** section.
 2. Set **Result goes to** to **Message draft**. The default is **Post it**.
-3. Type `/impersonate` and a direction if you want one, then press <kbd>Enter</kbd>.
+3. Type `/impersonate` and a direction if you want one, then click **Send** or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.
 
 The draft streams into your message box. A line above the box says **Writing your next message…** while it writes; click **Stop** there, or the Stop button in the box, to keep what is written so far. When it is done, edit the text and click **Send**. Until you send it, the line above the box offers:
 
@@ -106,7 +106,7 @@ These settings apply to every `/impersonate` in all your chats, on every window 
 ### Set a prompt for one chat
 
 1. Type `/impersonate_prompt` and your prompt in quotes.
-2. Press <kbd>Enter</kbd>.
+2. Click **Send** or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.
 
 ```text
 /impersonate_prompt "You will now play as my OC:"
