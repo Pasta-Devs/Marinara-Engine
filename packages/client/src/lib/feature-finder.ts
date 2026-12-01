@@ -545,7 +545,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
       "It is the character's Depth Prompt here: text put a chosen number of messages back in the chat. In the character editor's Advanced settings.",
     sillyTavern: ["character note", "characters note"],
     plain: ["depth prompt"],
-    guide: "characters/creating-and-editing-characters.md#advanced-tab",
+    guide: "characters/creating-and-editing-characters.md#advanced",
   }),
   feature({
     id: "autoMode",
