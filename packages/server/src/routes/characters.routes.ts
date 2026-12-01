@@ -80,7 +80,11 @@ import {
   CHARACTERS_STICKER_SHEET,
   loadPrompt,
 } from "../services/prompt-overrides/index.js";
-import { generateImage, ImageAnimationUnsupportedError } from "../services/image/image-generation.js";
+import {
+  generateImage,
+  ImageAnimationUnsupportedError,
+  ImageFileOutputRequiredError,
+} from "../services/image/image-generation.js";
 import {
   resolveConnectionImageDefaults,
   resolveConnectionImageQuality,
@@ -2053,7 +2057,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         model: result.effectiveConnection?.model || imgModel,
       };
     } catch (err) {
-      if (err instanceof ImageAnimationUnsupportedError) {
+      if (err instanceof ImageAnimationUnsupportedError || err instanceof ImageFileOutputRequiredError) {
         return reply.status(400).send({ error: err.message, code: err.code });
       }
       logger.error(err, "%s generation failed", purposeInfo.label);

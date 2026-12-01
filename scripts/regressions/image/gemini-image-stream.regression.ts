@@ -26,8 +26,11 @@ const { createConnectionsStorage } =
 const { createGalleryStorage } = await import("../../../packages/server/src/services/storage/gallery.storage.js");
 const { createAppSettingsStorage } =
   await import("../../../packages/server/src/services/storage/app-settings.storage.js");
-const { generateAndSaveGalleryImage, generateImage } =
+const { generateAndSaveGalleryImage, generateImage, ImageFileOutputRequiredError } =
   await import("../../../packages/server/src/services/image/image-generation.js");
+const { createPendingGalleryImages, generatedGalleryPictureDataUrl } =
+  await import("../../../packages/server/src/services/image/gallery-image-generation.js");
+const { generateCheckedPicture } = await import("../../../packages/server/src/services/decision/picture-decisions.js");
 const { applyGeneratedImageFormatUiSettingsValue } =
   await import("../../../packages/server/src/services/image/generated-image-format.js");
 const { applyMediaQueueUiSettingsValue } =
@@ -190,10 +193,22 @@ try {
   });
   assert.deepEqual(await readdir(staging), []);
 
+  const decisionPreview = await generatedGalleryPictureDataUrl(first);
+  assert.ok(decisionPreview?.startsWith("data:image/jpeg;base64,"));
+  const preview = await sharp(Buffer.from(decisionPreview!.split(",")[1]!, "base64")).metadata();
+  assert.equal(Math.max(preview.width, preview.height), 512);
+  assert.deepEqual(
+    await readFile(join(galleryDir, first.filePath)),
+    largePng,
+    "checking a picture preserves its bytes",
+  );
+
+  const beforeInline = requestedConfigs.length;
   await assert.rejects(
     generateImage("gemini_image", endpoint, "fixture", "gemini_image", input),
-    /Outbound response exceeded 31457280 bytes.*IMAGE_GEN_MAX_RESPONSE_BYTES/,
+    ImageFileOutputRequiredError,
   );
+  assert.equal(requestedConfigs.length, beforeInline, "inline flows reject native 4K before sending a request");
   await assert.rejects(
     generateAndSaveGalleryImage(chat.id, "gemini_image", endpoint, "fixture", "gemini_image", {
       ...input,
@@ -240,6 +255,39 @@ try {
       connectionName: "fixture",
     },
   };
+  const beforeCustom = requestedConfigs.length;
+  await assert.rejects(
+    generateImage("gemini_image", endpoint, "fixture", "gemini_image", { ...customInput, fallback: undefined }),
+    ImageFileOutputRequiredError,
+  );
+  assert.equal(requestedConfigs.length, beforeCustom, "explicit 4K also fails before a paid request");
+
+  const batch = createPendingGalleryImages(chat.id);
+  const generatedPaths: string[] = [];
+  let calls = 0;
+  const { result: selected } = await generateCheckedPicture({
+    mode: "best_of_two",
+    backend: {
+      mediaTokens: { picture: 1 },
+      calibration: { defaultThreshold: 0.5 },
+      ask: async () => new Map([["c0", ++calls === 1 ? 0.1 : 0.9]]),
+    } as never,
+    lines: [{ statement: "The picture matches the prompt." }],
+    label: "4K fixture",
+    toDataUrl: generatedGalleryPictureDataUrl,
+    discard: batch.discard,
+    generate: async () => {
+      const image = await batch.generate("gemini_image", endpoint, "fixture", "gemini_image", input);
+      generatedPaths.push(image.filePath);
+      return image;
+    },
+  });
+  assert.equal(calls, 2);
+  assert.equal(selected.filePath, generatedPaths[1]);
+  await assert.rejects(readFile(join(galleryDir, generatedPaths[0]!)), /ENOENT/);
+  batch.cleanup();
+  await assert.rejects(readFile(join(galleryDir, selected.filePath)), /ENOENT/, "an unrecorded winner is cleaned up");
+
   for (const [mode, expected] of [
     ["truncated", /JSON/],
     ["invalid", /Invalid base64/],

@@ -578,6 +578,19 @@ try {
   assert.equal(plainOverrideParams.width, 512);
   assert.equal(plainOverrideParams.height, 768);
 
+  const oversizedNative = await generateImage("novelai", "https://image.novelai.net", "synthetic", "novelai", {
+    prompt: "A wide valley",
+    model: "nai-diffusion-5-full",
+    width: 3840,
+    height: 2160,
+    keepRequestedSize: true,
+  });
+  const boundedCanvas = clampNovelAiCanvasSize(3840, 2160);
+  assert.deepEqual(oversizedNative.requestSize, boundedCanvas);
+  const oversizedParams = capturedPayloads.at(-1)!.parameters as Record<string, unknown>;
+  assert.deepEqual([oversizedParams.width, oversizedParams.height], [boundedCanvas.width, boundedCanvas.height]);
+  assert.ok(boundedCanvas.width * boundedCanvas.height <= 1024 * 1024);
+
   // Without seedOverride, connection customParameters.parameters.seed still applies cleanly.
   const customSeedOnlyRes = await generateImage("novelai", "https://image.novelai.net", "synthetic", "novelai", {
     prompt: "1girl, sunset",

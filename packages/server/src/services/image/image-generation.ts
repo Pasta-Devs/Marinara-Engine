@@ -324,6 +324,17 @@ export async function generateImage(
   throw new Error("A file-backed result requires a gallery save destination");
 }
 
+export class ImageFileOutputRequiredError extends Error {
+  readonly code = "IMAGE_FILE_OUTPUT_REQUIRED";
+
+  constructor() {
+    super(
+      "This action requires an inline image and cannot request native Gemini 4K. Choose 2K or generate from the gallery.",
+    );
+    this.name = "ImageFileOutputRequiredError";
+  }
+}
+
 /** Save generated images without forcing file-backed provider output through base64. */
 export async function generateAndSaveGalleryImage(
   chatId: string,
@@ -427,6 +438,7 @@ async function generateImageResult(
   try {
     const nativeGemini =
       resolvedSource === "gemini_image" ? prepareGeminiNativeRequest(normalizedBaseUrl, request) : null;
+    if (nativeGemini?.requests4K && !target) throw new ImageFileOutputRequiredError();
     const streamTarget = nativeGemini?.requests4K ? target : undefined;
     const saveProviderFile: SaveProviderImageFile | undefined = streamTarget
       ? async (writeImage, signal) => {

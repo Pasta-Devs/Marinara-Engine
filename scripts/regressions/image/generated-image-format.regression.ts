@@ -248,6 +248,24 @@ try {
   assert.deepEqual(geminiFile, widePng);
   providerImage = png.toString("base64");
 
+  const native4KConnection = await createConnectionsStorage(db).create({
+    name: "Gemini native 4K avatar fixture",
+    provider: "image_generation",
+    baseUrl: nativeEndpoint,
+    model: "gemini-3.1-flash-image",
+    imageService: "gemini_image",
+    apiKey: "fixture-key",
+  });
+  const beforeAvatar4K = generations;
+  const oversizedAvatar = await app.inject({
+    method: "POST",
+    url: "/characters/avatar-generation",
+    payload: { connectionId: native4KConnection.id, appearance: "A person", width: 3840, height: 2160 },
+  });
+  assert.equal(oversizedAvatar.statusCode, 400, oversizedAvatar.body);
+  assert.equal(oversizedAvatar.json().code, "IMAGE_FILE_OUTPUT_REQUIRED");
+  assert.equal(generations, beforeAvatar4K, "the inline avatar route must refuse 4K before making a request");
+
   const updated = await app.inject({
     method: "PUT",
     url: "/app-settings/ui",
