@@ -23,8 +23,8 @@ const readPlace = (): SnapFloatPlace => {
  * Prof. Mari's floating window (#9818): on a computer, "Float" turns her centred, blurred window into one with no
  * backdrop that stays open while the app beside her is used. The moving, resizing, snapping and docking are the
  * shared snap float (use-snap-float, #10004). The editor companion (use-mari-companion) wins while it is docked:
- * that is its own place for her. Her header pulls her out of it, and the left edge beside an editor docks her back
- * into it.
+ * that is its own place for her. Her header pulls her out of it, and out of her centred pane too (#10021), and the
+ * left edge beside an editor docks her back into it.
  */
 export function useMariFloat(
   mariSurface: boolean,
@@ -39,6 +39,8 @@ export function useMariFloat(
   const dockWidth = useUIStore((s) => s.mariFloatDockWidth);
   const available = mariSurface && desktop && !companion;
   const active = available && floating;
+  // Her centred pane tears off into the window as well, like the companion (#10021).
+  const pullable = available && !floating;
 
   /**
    * Her rectangle goes on the omnibar overlay, not on her panel: the panel and the frame of resize handles beside it
@@ -63,15 +65,15 @@ export function useMariFloat(
     setPlace: (next, nextZone) => useUIStore.getState().setMariFloatPlace(next, nextZone),
     setDockWidth: (width) => useUIStore.getState().setMariFloatDockWidth(width),
     startRect: startMariFloatRect,
-    // Beside an editor (desktop), her header pulls her out of the companion panel into a floating window.
+    // On a computer her header pulls her out of the companion panel, or her centred pane, into a floating window.
     tearOff: {
-      enabled: companion && desktop,
+      enabled: (companion && desktop) || pullable,
       panelRef,
       onTear: (origin) => {
         const store = useUIStore.getState();
         store.setMariFloatPlace(origin, null);
         store.setMariFloating(true);
-        store.setMariCompanionDocked(false);
+        if (companion) store.setMariCompanionDocked(false);
       },
     },
     // Beside an editor the left edge is the companion's place: preview the companion panel, below the editor's
@@ -94,6 +96,8 @@ export function useMariFloat(
   return {
     available,
     active,
+    /** Her centred pane's header pulls her out into the window. */
+    pullable,
     /** Where she floats (or would), in viewport pixels. */
     drawn: float.drawn,
     zone,

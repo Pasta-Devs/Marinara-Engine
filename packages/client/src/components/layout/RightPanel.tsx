@@ -4,7 +4,7 @@
 import { Activity, Suspense, useRef, useState } from "react";
 import { X, PictureInPicture2 } from "lucide-react";
 import { isFloatPanel, useUIStore } from "../../stores/ui.store";
-import { readSidebarPanelRect, usePanelFloatAvailable } from "./PanelFloatHost";
+import { readSidebarPanelRect, sidebarPullFor, usePanelFloatAvailable } from "./PanelFloatHost";
 import {
   FALLBACK_PANEL_CONFIG,
   PANEL_CONFIG,
@@ -71,7 +71,14 @@ export function RightPanel() {
       className="mari-right-panel-content mari-chrome-token-scope flex h-full min-h-0 flex-col outline-none"
     >
       {/* Header - OS window style */}
-      <div className="mari-right-panel-header relative flex h-12 flex-shrink-0 items-center justify-between px-4">
+      {/* A panel that can float is pulled out by its header (#10021); the Float button does the same. */}
+      <div
+        className={cn(
+          "mari-right-panel-header relative flex h-12 flex-shrink-0 items-center justify-between px-4",
+          isFloatPanel(panel) && floatAvailable && "cursor-grab select-none",
+        )}
+        onPointerDown={isFloatPanel(panel) && floatAvailable ? (event) => sidebarPullFor(panel)?.(event) : undefined}
+      >
         <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--border)]/30" />
         <PanelHeaderIdentity panel={panel} config={config} />
         <div className="flex min-w-0 shrink-0 items-center gap-1">

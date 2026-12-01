@@ -32,10 +32,57 @@ const HEADER_CONTROLS = "button, a, input, textarea, select, label, [role='tab']
 /** A press has to travel this far before it moves the window, so a click on the header stays a click. */
 const DRAG_THRESHOLD_PX = 4;
 const EDGES: ResizeEdge[] = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
-/** How far a panel has to be pulled before it tears off into a floating window: a deliberate pull. */
-const TEAR_OFF_PX = 72;
-/** How much of that pull the panel shows before it tears, as resistance. */
-const TEAR_OFF_GIVE = 0.3;
+/** How far a panel has to be pulled before it tears off into a floating window, in rem: a deliberate pull. */
+const TEAR_OFF_REM = 4.5;
+/**
+ * The rubber band before it tears (#10021): a pull of d shows R·d/(d+R), so it gives easily at first and resists
+ * more the further it goes. R in rem.
+ */
+const TEAR_OFF_GIVE_REM = 2.5;
+/** Released before it tore, it springs back with a wobble this long. */
+const SPRING_BACK_MS = 450;
+/** Torn off, the new window pops in this long. */
+const TEAR_POP_MS = 220;
+
+const prefersReducedMotion = () =>
+  typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * A pulled panel let go before it tore springs back to its place: a damped wobble that overshoots about a fifth of
+ * the pull, so a long pull wobbles more than a short one. Reduced motion: a plain snap.
+ */
+function springBack(panel: HTMLElement, from: { x: number; y: number }) {
+  panel.style.removeProperty("translate");
+  if (prefersReducedMotion() || Math.hypot(from.x, from.y) < 1) return;
+  const steps = 18;
+  const frames: Keyframe[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const k = i === steps ? 0 : Math.exp(-5 * t) * Math.cos(3 * Math.PI * t);
+    frames.push({ translate: `${from.x * k}px ${from.y * k}px` });
+  }
+  panel.animate(frames, { duration: SPRING_BACK_MS, easing: "linear" });
+}
+
+/**
+ * The window that just tore off pops in under the pointer. The last keyframe is left out, so it settles at whatever
+ * scale its CSS gives it (the held lift while moved, or none).
+ */
+function popIn(hostRef: RefObject<HTMLElement | null>) {
+  if (prefersReducedMotion()) return;
+  // Its window renders on the next frames, after the store change that opened it.
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const panel = hostRef.current?.querySelector<HTMLElement>(
+        ":scope > .mari-snap-float__panel, :scope > .mari-float-panel",
+      );
+      panel?.animate([{ scale: "0.9" }, { scale: "1.02", offset: 0.6 }], {
+        duration: TEAR_POP_MS,
+        easing: "ease-out",
+      });
+    }),
+  );
+}
 /** How long a dropped window glides into its place (matches the CSS transition). */
 const SETTLE_MS = 200;
 
@@ -211,8 +258,12 @@ export function useSnapFloat({
   const drawnRef = useRef(drawn);
   drawnRef.current = drawn;
   const { left, top, width, height } = drawn;
+  // One gesture at a time: a second press (another finger, a pen) while one runs is ignored.
+  const gestureRef = useRef(false);
   useLayoutEffect(() => {
     if (!active) return clearRect(hostRef.current);
+    // A tear-off opens the window mid-drag (#10021): the drag draws it until the release, not its tear-off place.
+    if (gestureRef.current) return;
     writeRect(hostRef.current, { left, top, width, height });
   }, [active, left, top, width, height, hostRef]);
 
@@ -236,8 +287,6 @@ export function useSnapFloat({
     };
   }, [active, dockId, hostRef]);
 
-  // One gesture at a time: a second press (another finger, a pen) while one runs is ignored.
-  const gestureRef = useRef(false);
   // A gesture can outlive floating (Ctrl+K to Search mid-drag): its end must not reserve the dock again.
   const activeRef = useRef(active);
   activeRef.current = active;
@@ -265,10 +314,10 @@ export function useSnapFloat({
     gestureRef.current = true;
     let last: FloatRect | null = null;
     const stop = () => {
-      handle.removeEventListener("pointermove", move);
-      handle.removeEventListener("pointerup", end);
-      handle.removeEventListener("pointercancel", end);
-      handle.removeEventListener("lostpointercapture", end);
+      window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("pointerup", end, true);
+      window.removeEventListener("pointercancel", end, true);
+      handle.removeEventListener("lostpointercapture", lost);
       gestureRef.current = false;
       abortRef.current = null;
       if (hostRef.current) delete hostRef.current.dataset.snapFloatMoving;
@@ -302,11 +351,17 @@ export function useSnapFloat({
       // The outline melts into where it landed.
       writeFloatZonePreview(previewRef.current, settled, false);
     };
-    handle.addEventListener("pointermove", move);
-    handle.addEventListener("pointerup", end);
-    handle.addEventListener("pointercancel", end);
-    // Capture can be lost without a pointerup (the window loses focus mid-drag): end the gesture there too.
-    handle.addEventListener("lostpointercapture", end);
+    // Followed on the window, not the handle: a panel torn off a sidebar leaves its handle behind in a sidebar that
+    // goes inert (#10021), which drops the capture while the press goes on.
+    window.addEventListener("pointermove", move, true);
+    window.addEventListener("pointerup", end, true);
+    window.addEventListener("pointercancel", end, true);
+    // Capture can be lost without a pointerup (the window loses focus mid-drag): end the gesture there too, unless
+    // the handle just cannot hold it any more.
+    const lost = (event: Event) => {
+      if (handle.isConnected && !handle.closest("[inert]")) end(event);
+    };
+    handle.addEventListener("lostpointercapture", lost);
     // The window went away mid-gesture: it ends as cancelled, so nothing it changed for the gesture stays behind.
     abortRef.current = () => {
       stop();
@@ -351,10 +406,21 @@ export function useSnapFloat({
         : start;
     // Leaving a side dock gives the app its room back at once, not on release.
     const fromDock = active && (at.zone === "left" || at.zone === "right");
+    const tearPx = TEAR_OFF_REM * remPx;
+    const giveR = TEAR_OFF_GIVE_REM * remPx;
+    let give = { x: 0, y: 0 };
     const releaseGive = () => panel?.style.removeProperty("translate");
     if (tearing) {
-      for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
-        event.currentTarget.addEventListener(type, releaseGive, { once: true });
+      // Let go before it tore, it springs back; once, whichever of the three ends the press.
+      const ends = new AbortController();
+      const settle = () => {
+        ends.abort();
+        if (torn || !panel) releaseGive();
+        else springBack(panel, give);
+      };
+      for (const type of ["pointerup", "pointercancel"])
+        window.addEventListener(type, settle, { capture: true, signal: ends.signal });
+      event.currentTarget.addEventListener("lostpointercapture", settle, { signal: ends.signal });
     }
     let target: SnapZone | null = null;
     let moved = false;
@@ -366,14 +432,19 @@ export function useSnapFloat({
         const dx = move.clientX - startX;
         const dy = move.clientY - startY;
         if (!torn) {
-          // Resistance first: the panel gives a little; past the pull it tears off and floats under the pointer.
-          if (Math.hypot(dx, dy) < TEAR_OFF_PX) {
-            panel?.style.setProperty("translate", `${dx * TEAR_OFF_GIVE}px ${dy * TEAR_OFF_GIVE}px`);
+          // A rubber band first: the panel gives, less the further it goes; past the pull it tears off and floats
+          // under the pointer with a little pop.
+          const pull = Math.hypot(dx, dy);
+          if (pull < tearPx) {
+            const k = giveR / (pull + giveR);
+            give = { x: dx * k, y: dy * k };
+            panel?.style.setProperty("translate", `${give.x}px ${give.y}px`);
             return null;
           }
           torn = true;
           releaseGive();
           tearOff?.onTear(origin);
+          popIn(hostRef);
         }
         if (!moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return null;
         if (!moved) {

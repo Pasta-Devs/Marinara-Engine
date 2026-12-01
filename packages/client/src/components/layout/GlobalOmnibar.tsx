@@ -1065,7 +1065,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     if (!nonModal && dialog && !dialog.contains(document.activeElement)) {
       dialog.querySelector<HTMLElement>("textarea, input, button")?.focus();
     }
-    if (reduceMotion || !dialog) return;
+    // Torn off mid-drag (#10021), she is already under the pointer and pops in there (use-snap-float).
+    if (reduceMotion || !dialog || float.dragging) return;
     // Search, her centred window and her floating window are one dialog in different places: it moves and grows
     // from one to the other (Float, Dock back, Back to Search, ⌘J), like the centred search grows into her window.
     const from = wasFloat ? float.drawn : float.active ? searchRectRef.current : null;
@@ -1092,7 +1093,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       ],
       { duration: 200, easing: "ease-out" },
     );
-  }, [nonModal, float.active, float.drawn, reduceMotion]);
+  }, [nonModal, float.active, float.drawn, float.dragging, reduceMotion]);
   // K6: fire once per open, the first time the results pane actually paints
   // (opening straight into Mari's pane has no results list to time).
   useLayoutEffect(() => {
@@ -2201,7 +2202,9 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
         </h2>
         <header
           className="relative z-50 shrink-0 overflow-visible pt-[env(safe-area-inset-top)]"
-          onPointerDown={float.active || companionShape === "panel" ? float.onHeaderPointerDown : undefined}
+          onPointerDown={
+            float.active || float.pullable || companionShape === "panel" ? float.onHeaderPointerDown : undefined
+          }
         >
           <div
             className={cn(

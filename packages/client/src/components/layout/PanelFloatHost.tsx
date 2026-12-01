@@ -3,14 +3,24 @@
 //
 // On a computer, a sidebar panel can leave the one sidebar and float like Prof. Mari's window: dragged by its
 // header, resized from its edges, snapped to full screen, or docked at a side where the app makes room for it (the
-// shared snap float, use-snap-float). The Float button in the sidebar's header lifts it out; Dock back returns it.
+// shared snap float, use-snap-float). The Float button in the sidebar's header lifts it out, and so does pulling the
+// header (#10021: a rubber band, then it tears off under the pointer); Dock back returns it.
 // A panel renders in one place at a time, so the sidebar leaves it out while it floats (RightPanel). Each floating
 // panel mounts its own host with its body and layout (SettingsFloatHost for Settings).
 // ──────────────────────────────────────────────
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 import { PictureInPicture2, X } from "lucide-react";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import {
+  isFloatPanel,
   isPanelFloatAvailable,
   MOBILE_SHELL_MEDIA_QUERY,
   PANEL_FLOAT_MEDIA,
@@ -28,6 +38,15 @@ import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
 import type { FloatLimits, FloatRect, FloatView } from "../../lib/snap-dock-layout";
 
 type PanelKeyHandler = ReturnType<typeof usePanelKeyboardFocus>["onKeyDown"];
+type HeaderPress = (event: ReactPointerEvent<HTMLElement>) => void;
+
+/** Each floating panel's pull from the sidebar header (#10021), registered by its host, which owns the gesture. */
+const sidebarPulls = new Map<FloatPanelId, HeaderPress>();
+
+/** The press handler that pulls this panel out of the sidebar's header, if it can float. Read at press time. */
+export function sidebarPullFor(panel: string): HeaderPress | undefined {
+  return isFloatPanel(panel) ? sidebarPulls.get(panel) : undefined;
+}
 
 export interface PanelFloatHostProps<L extends string> {
   /** The panel, also its id in the dock registry (not in FLOAT_DOCK_ORDER: Prof. Mari keeps the screen edge). */
@@ -159,6 +178,9 @@ export function PanelFloatHost<L extends string>({
     onClose: close,
   });
 
+  // In the sidebar its header pulls it out (#10021). The sidebar slot is what gives and springs back: the panel inside
+  // it is clipped by the slot. Torn off, it floats free under the pointer.
+  const sidebarRef = useRef<HTMLElement | null>(null);
   const readPlace = useCallback((): SnapFloatPlace => {
     const place = selectPanelFloat(useUIStore.getState(), id);
     return { rect: place.rect, zone: place.zone, dockWidth: place.dockWidth };
@@ -173,7 +195,30 @@ export function PanelFloatHost<L extends string>({
     setPlace: (next, nextZone) => useUIStore.getState().setPanelFloatPlace(id, next, nextZone),
     setDockWidth: (width) => useUIStore.getState().setPanelFloatDockWidth(id, width),
     startRect,
+    tearOff: {
+      enabled: desktop && !floats && inSidebar,
+      panelRef: sidebarRef,
+      onTear: (origin) => {
+        const ui = useUIStore.getState();
+        ui.setPanelFloatPlace(id, origin, null);
+        ui.setPanelPresentation(id, "float");
+      },
+    },
   });
+  const pullRef = useRef<HeaderPress>(float.onHeaderPointerDown);
+  useLayoutEffect(() => {
+    pullRef.current = float.onHeaderPointerDown;
+  });
+  useEffect(() => {
+    const pull: HeaderPress = (event) => {
+      sidebarRef.current = document.querySelector<HTMLElement>('[data-component="SidebarSlot"]');
+      pullRef.current(event);
+    };
+    sidebarPulls.set(id, pull);
+    return () => {
+      if (sidebarPulls.get(id) === pull) sidebarPulls.delete(id);
+    };
+  }, [id]);
 
   if (!active) return null;
   const config = PANEL_CONFIG[id] ?? FALLBACK_PANEL_CONFIG;
