@@ -3,6 +3,7 @@
 // "Update from card file…" picks a card file (PNG, JSON, CharX) and updates this character in place, and
 // "Check for update" opens the card's Card Browser page when it was downloaded there. Both keep the character's
 // chats, memories, gallery, sprites and folder; the old card is saved to Version history first.
+// `updateFromFile` starts the same update from an avatar upload whose image carries a card.
 // ──────────────────────────────────────────────
 import { useRef, useState } from "react";
 import { FileUp, RefreshCw } from "lucide-react";
@@ -211,5 +212,11 @@ export function useCharacterCardUpdate({
     </>
   );
 
-  return { menuItems, element };
+  /** Opens the update for a card file picked elsewhere (an avatar upload that carries a card). */
+  const updateFromFile = (file: File) => {
+    if (!characterId || working || blockedByEdits()) return;
+    void pickFile(file);
+  };
+
+  return { menuItems, element, updateFromFile };
 }
