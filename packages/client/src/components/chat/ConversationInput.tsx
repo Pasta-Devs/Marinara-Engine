@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Sparkles,
   WandSparkles,
+  ChevronRight,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
@@ -345,6 +346,14 @@ export function ConversationInput({
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
   const [hasInput, setHasInput] = useState(false);
+  // Phones: while you type, Attach and the Quick Switcher fold into one button so the message box gets their room
+  // (it was about 150px wide on a 375px phone, QC panel 3 #32). A tap on it brings them back until the box empties.
+  const [phoneToolsShown, setPhoneToolsShown] = useState(false);
+  useEffect(() => {
+    if (!hasInput) setPhoneToolsShown(false);
+  }, [hasInput]);
+  const phoneToolsFolded = hasInput && !phoneToolsShown;
+  const phoneToolsTypingRef = useRef(false);
   const [completions, setCompletions] = useState<ConversationSlashCompletion[]>([]);
   const [selectedCompletion, setSelectedCompletion] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -2329,7 +2338,27 @@ export function ConversationInput({
         {/* Paperclip + quick switchers share one tight group. The paperclip glyph is
             narrow, so on desktop its button is narrower and tucked in: the empty
             space after it then matches link-to-persona and emoji-to-send. */}
-        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+        {phoneToolsFolded ? (
+          <button
+            type="button"
+            // Keep the keyboard up, like Send: the box keeps (or gets back) the focus it had.
+            onPointerDown={(event) => {
+              if (event.pointerType !== "mouse") event.preventDefault();
+              phoneToolsTypingRef.current = document.activeElement === textareaRef.current;
+            }}
+            onClick={() => {
+              setPhoneToolsShown(true);
+              if (phoneToolsTypingRef.current && document.activeElement !== textareaRef.current)
+                textareaRef.current?.focus({ preventScroll: true });
+            }}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-foreground/40 transition-all hover:bg-foreground/10 hover:text-foreground/70 active:scale-90 sm:hidden"
+            title={t("chat.input.showComposerTools")}
+            aria-label={t("chat.input.showComposerTools")}
+          >
+            <ChevronRight size="1.125rem" aria-hidden="true" />
+          </button>
+        ) : null}
+        <div className={cn("shrink-0 items-center gap-0.5 sm:flex sm:gap-1", phoneToolsFolded ? "hidden" : "flex")}>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
