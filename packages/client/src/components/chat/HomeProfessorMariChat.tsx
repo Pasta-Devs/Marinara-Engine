@@ -280,6 +280,11 @@ type HomeProfessorMariChatProps = {
    * the newest thread for that context, starts one, or asks when another thread was just in use.
    */
   arrivalThread?: MariThreadContext | null;
+  /**
+   * The arrival request that asks about this screen's own card ("Help me fill this"): it lands in that card's
+   * thread, or a new one, never in the thread another card's request is in (QC panel 3 #5, p3-08).
+   */
+  arrivalOwnThreadRequest?: number;
   /** Runs the arrival cards only the omnibar can (back to its settings search, K5's Undo). */
   onArrivalAction?: (action: MariArrivalAction) => void;
   /** N6 (R22): the handoff an arrival Fix card sends with; the only arrival path that carries the error text. */
@@ -341,6 +346,7 @@ export function HomeProfessorMariChat({
   arrival = null,
   arrivalAppendRequest = 0,
   arrivalThread = null,
+  arrivalOwnThreadRequest = 0,
   onArrivalAction,
   arrivalFixContext = null,
   editorResource = null,
@@ -363,7 +369,11 @@ export function HomeProfessorMariChat({
   const [cachedThread] = useState(() =>
     cachedMariThread(
       omnibarMode && arrivalThread && arrivalAppendRequest > 0
-        ? { context: arrivalThread, continuedThereId: continuedThereByContext.get(arrivalThread.key) }
+        ? {
+            context: arrivalThread,
+            continuedThereId: continuedThereByContext.get(arrivalThread.key),
+            ownThread: arrivalOwnThreadRequest === arrivalAppendRequest,
+          }
         : null,
     ),
   );
@@ -1257,6 +1267,8 @@ export function HomeProfessorMariChat({
   arrivalThreadRef.current = arrivalThread;
   const arrivalAppendRequestRef = useRef(arrivalAppendRequest);
   arrivalAppendRequestRef.current = arrivalAppendRequest;
+  const arrivalOwnThreadRequestRef = useRef(arrivalOwnThreadRequest);
+  arrivalOwnThreadRequestRef.current = arrivalOwnThreadRequest;
   const handledArrivalRouteRef = useRef(0);
   const [routedArrivalRequest, setRoutedArrivalRequest] = useState(0);
   /** The thread an arrival offered "Continue here / New about ..." in, while that choice is open. */
@@ -1274,6 +1286,7 @@ export function HomeProfessorMariChat({
           threads: threads.map(readMariThread),
           contextKey: context.key,
           continuedThereId: continuedThereByContext.get(context.key),
+          ownThread: request === arrivalOwnThreadRequestRef.current,
         });
         if (choice.kind === "new") return (await startMariThread(context)).id;
         const targetId = choice.kind === "continue" ? choice.chatId : choice.recentChatId;

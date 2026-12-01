@@ -176,6 +176,8 @@ A long chat with her opens on its latest messages. Scroll up and click **Show ol
 
 Click **New chat** or type `/new` to start fresh. It saves your current chat first and shows **Professor Mari's previous chat was saved.**
 
+**Help me fill this** and **Ask Professor Mari** in a character or persona editor open that card's own chat with her. The first time, it is a new chat; the next time you ask about the same card, the same chat comes back. A request about another card never continues under this one.
+
 ## Quick answers in Search
 
 Quick answers are off until you turn on **Quick answers in Search** under **Search and Professor Mari settings**. When you type a question in Search and no result matches, she writes a short, read-only answer in a **Quick answer · Read-only** card.
