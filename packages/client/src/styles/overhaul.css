@@ -6886,6 +6886,8 @@ input.ov-edhead__title:focus {
 }
 .ov-day__grid {
   position: relative;
+  /* An empty hour adds an activity there. */
+  cursor: pointer;
   height: calc(var(--ov-week-hour) * 24);
   border-radius: 0.5rem;
   background:
