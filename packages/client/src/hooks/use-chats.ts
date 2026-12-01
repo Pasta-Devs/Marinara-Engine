@@ -825,7 +825,15 @@ type DeleteChatInput =
        * Hold the delete behind a short "Deleted · Undo" toast (QC panel 2, p5-13: a chat delete was the one delete
        * with no way back). The chat leaves the list at once; Undo puts it back and nothing reaches the server.
        */
-      undo?: { name: string; reopen?: boolean };
+      undo?: {
+        name: string;
+        reopen?: boolean;
+        /**
+         * A shared Undo for a delete of several chats at once (QC panel 3, p5-02): one "Deleted N chats · Undo" toast
+         * from offerChatsDeleteUndo instead of one toast per chat.
+         */
+        wait?: Promise<boolean>;
+      };
     };
 
 /** Chats deleted with Undo whose delete has not been sent yet. */
@@ -857,6 +865,30 @@ function waitForChatDeleteUndo(name: string): Promise<boolean> {
     const leave = () => finish(false);
     window.addEventListener("pagehide", leave);
     toast(translate("chat.delete.deletedChat", { name }), {
+      duration: CHAT_DELETE_UNDO_MS,
+      action: { label: translate("ui.chat.messagetrash.undo"), onClick: () => finish(true) },
+      onAutoClose: () => finish(false),
+      onDismiss: () => finish(false),
+    });
+  });
+}
+
+/**
+ * One Undo toast for several chats deleted together. Pass the returned promise as `undo.wait` to each chat's delete:
+ * Undo puts them all back, and once the toast closes every delete is sent.
+ */
+export function offerChatsDeleteUndo(count: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (undone: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener("pagehide", leave);
+      resolve(undone);
+    };
+    const leave = () => finish(false);
+    window.addEventListener("pagehide", leave);
+    toast(translate("chat.delete.deletedChats", { count }), {
       duration: CHAT_DELETE_UNDO_MS,
       action: { label: translate("ui.chat.messagetrash.undo"), onClick: () => finish(true) },
       onAutoClose: () => finish(false),
@@ -1081,7 +1113,7 @@ export function useDeleteChat() {
       const id = getDeleteChatId(input);
       if (undo) chatsAwaitingDelete.add(id);
       try {
-        if (undo && (await waitForChatDeleteUndo(undo.name))) throw new ChatDeleteUndone();
+        if (undo && (await (undo.wait ?? waitForChatDeleteUndo(undo.name)))) throw new ChatDeleteUndone();
         // keepalive: a delete sent as the page is left still reaches the server.
         return await api.delete(`/chats/${id}${force}`, undefined, undo ? { keepalive: true } : undefined);
       } finally {
@@ -1128,10 +1160,36 @@ export function useDeleteChat() {
         qc.setQueryData<Chat[]>(chatKeys.group(affectedGroupId), (old) => old?.filter((c) => c.id !== id));
       }
 
-      return { previous, previousDetail: cachedDetail, previousHomeFeed, previousGroups, affectedGroupIds };
+      return {
+        previous,
+        previousDetail: cachedDetail,
+        previousHomeFeed,
+        previousGroups,
+        affectedGroupIds,
+        // The full row an Undo of several chats puts back (the home feed's summary is not one).
+        restorableChat:
+          cachedList?.find((chat) => chat.id === id) ??
+          cachedProvidedGroup?.find((chat) => chat.id === id) ??
+          cachedDetail ??
+          null,
+      };
     },
     onError: (_err, input, context) => {
       const id = getDeleteChatId(input);
+      // Several chats undone together: each snapshot predates only some of the others' removals, so put back just this
+      // chat and let the refetch in onSettled restore the order.
+      if (_err instanceof ChatDeleteUndone && getDeleteChatUndo(input)?.wait) {
+        const chat = context?.restorableChat;
+        if (chat) {
+          qc.setQueryData<Chat[]>(chatKeys.list(), (rows) => upsertCachedChat(rows, chat));
+          for (const affectedGroupId of context?.affectedGroupIds ?? []) {
+            qc.setQueryData<Chat[]>(chatKeys.group(affectedGroupId), (rows) => upsertCachedChat(rows, chat));
+          }
+          if (context?.previousDetail !== undefined) qc.setQueryData(chatKeys.detail(id), context.previousDetail);
+        }
+        if (getDeleteChatUndo(input)?.reopen) useChatStore.getState().setActiveChatId(id);
+        return;
+      }
       if (context?.previous) {
         qc.setQueryData(chatKeys.list(), context.previous);
       } else {

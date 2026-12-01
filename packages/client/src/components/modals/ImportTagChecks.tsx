@@ -39,6 +39,7 @@ export function ImportTagChecks({
   onChange,
   sources,
   look = "auto",
+  exception,
 }: {
   value: ImportTagChoice;
   onChange: (next: ImportTagChoice) => void;
@@ -46,6 +47,8 @@ export function ImportTagChecks({
   sources: string[];
   /** "card": always the bordered card, to sit among other card-style options (the bot browser's import dialog). */
   look?: "auto" | "card";
+  /** Files that never get the tags, said after the hint so a skipped tag is not a surprise (QC panel 3, p3-14). */
+  exception?: string;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const overhaulActive = useOverhaulLook();
@@ -60,6 +63,7 @@ export function ImportTagChecks({
         : value.source
           ? localizeUi("ui.modals.importtags.hintSource", { sources: sourceList })
           : localizeUi("ui.modals.importtags.hintNone");
+  const fullHint = exception && (value.imported || value.source) ? `${hint} ${exception}` : hint;
 
   const boxes = (
     <>
@@ -90,7 +94,7 @@ export function ImportTagChecks({
         <span className="ov-imp__label">{localizeUi("ui.modals.importtags.tags")}</span>
         <span className="ov-imp__choice">
           <span className="ov-imp__checks">{boxes}</span>
-          <p className="ov-imp__desc">{hint}</p>
+          <p className="ov-imp__desc">{fullHint}</p>
         </span>
       </div>
     );
@@ -102,7 +106,7 @@ export function ImportTagChecks({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 [&_.ov-imp__checkrow]:inline-flex [&_.ov-imp__checkrow]:cursor-pointer [&_.ov-imp__checkrow]:items-center [&_.ov-imp__checkrow]:gap-2">
         {boxes}
       </div>
-      <p className="mt-2 text-[var(--muted-foreground)]">{hint}</p>
+      <p className="mt-2 text-[var(--muted-foreground)]">{fullHint}</p>
     </div>
   );
 }

@@ -5,6 +5,7 @@
 // Supports single-select and multi-select modes.
 // ──────────────────────────────────────────────
 import type { ChoiceDisplayMode, ChoiceOptionSort, ChoiceOption } from "@marinara-engine/shared";
+import { matchChoiceValue } from "@marinara-engine/shared";
 import { forwardRef, useState, useMemo, useCallback, useRef, useEffect, useImperativeHandle } from "react";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
@@ -57,11 +58,17 @@ function sanitizeChoiceSelection(
   const validValues = new Set(variable.options.map((opt) => opt.value));
   const candidates = Array.isArray(selection) ? selection : typeof selection === "string" ? [selection] : [];
 
+  // A stored pick made before a bundled option was reworded still selects that option.
+  const matched = candidates.flatMap((value) => {
+    const match = matchChoiceValue(value, validValues);
+    return match === undefined ? [] : [match];
+  });
+
   if (variable.multiSelect) {
-    return candidates.filter((value, index) => validValues.has(value) && candidates.indexOf(value) === index);
+    return matched.filter((value, index) => matched.indexOf(value) === index);
   }
 
-  return candidates.find((value) => validValues.has(value));
+  return matched[0];
 }
 
 /** A content-rating question (an NSFW option next to a SFW one). A new chat asks it rather than preselecting either. */

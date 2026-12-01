@@ -54,7 +54,7 @@ See [Chat settings](chat-settings.md) for how to open the panel.
 1. Right-click the chat row and choose **Delete**. On a touch screen, swipe the row to the left, or press and hold it, and tap **Delete**.
 2. In the **Delete Chat** dialog, click **Delete**.
 
-The chat leaves the list at once, and a **Deleted** message with **Undo** shows for a few seconds. **Undo** puts the chat back as it was (and opens it again if it was open). Once the message closes, the delete is permanent. It also stops any reply still being written for that chat. To delete many at once, see [Selecting multiple chats](#selecting-multiple-chats); a delete of several chats has no Undo.
+The chat leaves the list at once, and a **Deleted** message with **Undo** shows for a few seconds. **Undo** puts the chat back as it was (and opens it again if it was open). Once the message closes, the delete is permanent. It also stops any reply still being written for that chat. To delete many at once, see [Selecting multiple chats](#selecting-multiple-chats); a delete of several chats has one **Undo** for all of them.
 
 If the chat has several branches, the dialog says how many and gives two choices:
 
@@ -126,7 +126,7 @@ To keep the app fast, the Chats list doesn't reload itself all the time:
 2. Click each chat you want. Rows show a checkbox instead of opening.
 3. Use the bar at the bottom, which shows how many chats are selected.
 
-**Export** downloads the selected chats as one `.zip` file of `.jsonl` files. **Delete** asks you to confirm in a **Delete Chats** dialog, then removes them. Click the checkmark button again to leave selection mode. Switching tabs also clears the selection.
+**Export** downloads the selected chats as one `.zip` file of `.jsonl` files. **Delete** asks you to confirm in a **Delete Chats** dialog, then removes them, and a **Deleted N chats** message with **Undo** shows for a few seconds. **Undo** puts every one of them back; once the message closes, the delete is permanent. Click the checkmark button again to leave selection mode. Switching tabs also clears the selection.
 
 ## Recent chats on the Home screen
 

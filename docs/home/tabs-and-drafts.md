@@ -31,7 +31,7 @@ Right-click a tab on a computer, or press and hold it on a touch screen, to open
 - **Close tab** closes it, and **Close other tabs** closes the rest.
 - **Reopen closed tab** brings back the tab you closed last, in the place it had in the strip and in its group.
 
-On a phone, close a tab with the **X** on its card in **All tabs**.
+On a phone or an upright tablet, close a tab with the **X** on its card in **All tabs**. A **Tab closed** message with **Undo** shows for a few seconds: **Undo** puts the tab back where it was.
 
 ## Split view: two pages at once
 

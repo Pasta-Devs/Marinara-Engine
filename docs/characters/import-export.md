@@ -43,7 +43,7 @@ If it did not work: read the red message next to the file. The other files in th
 | **Import tags** | **Tag imported** (on by default): adds the tag **Imported**. |
 | | **Tag source** (on by default): adds where the file came from: **ST** for a SillyTavern card, **CharX** for a `.charx`, **Marinara** for a Marinara export. |
 
-A card that Marinara itself exported (any **Compatible** or **Marinara Native** file) gets neither tag when you import it back, since it is your own card coming home. Cards from the [Bot Browser](bot-browser.md) are still tagged with their site.
+A card that Marinara itself exported (any **Compatible** or **Marinara Native** file) gets neither tag when you import it back, since it is your own card coming home. The hint under the boxes says so. Cards from the [Bot Browser](bot-browser.md) are still tagged with their site.
 
 Imported items keep their own name and description. To find everything you imported, pick **Imported** in the **Tags** filter next to search. Every Library import window (Characters, Personas, Lorebooks, Presets) and the chat import has the same two **Import tags** boxes. The [Bot Browser](bot-browser.md) uses the site's name as the source, for example **Chub**.
 
@@ -58,6 +58,8 @@ A lorebook is a set of background facts the AI looks up during a chat. If a card
 - **Import lorebook** also creates a standalone Marinara lorebook linked to the character.
 - **Import hidden** creates it too, but keeps it out of your Lorebooks list. It still works for its character. Pick this when the lorebook only matters to this one character and you don't want it among your own lorebooks.
 - **Skip lorebook** keeps the lorebook only inside the card.
+
+While the import waits for an answer here or on **Already in your library**, files you drop or browse to are not lost: the window says how many are waiting, and they import right after you answer. The summary then counts every file, with cards you skipped (or cancelled) listed as **skipped** apart from the ones imported.
 
 ### Import a whole SillyTavern folder
 

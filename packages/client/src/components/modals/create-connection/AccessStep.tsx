@@ -63,6 +63,10 @@ export function AccessStep(props: AccessStepProps) {
     props.tested && !props.tested.success && props.provider
       ? failureReason(props.provider, props.tested.message ?? "", props.tested.errorCode)
       : null;
+  // A failed Connect explains itself in the result box below the fields; the live check's line under a field would
+  // say the same thing again (QC panel 3, p1-11), so it steps aside while that box shows. The field keeps its icon.
+  const lineFor = (check: FieldCheck): FieldCheck =>
+    failure && (check.state === "bad" || check.state === "warn") ? { ...check, state: "idle" } : check;
   const hosted = hostedServiceOf(props.service);
   const keyUrl = props.selectedMedia
     ? MEDIA_KEY_URLS[props.selectedMedia.source]
@@ -98,7 +102,7 @@ export function AccessStep(props: AccessStepProps) {
         />
         <CheckIcon state={props.check.address.state} />
       </span>
-      <CheckLine id="add-connection-endpoint-check" check={props.check.address} onRecheck={props.onRecheck} />
+      <CheckLine id="add-connection-endpoint-check" check={lineFor(props.check.address)} onRecheck={props.onRecheck} />
     </div>
   );
   const moreRef = useRef<HTMLDetailsElement>(null);
@@ -146,7 +150,7 @@ export function AccessStep(props: AccessStepProps) {
           {props.showKey ? <EyeOff size="0.875rem" aria-hidden /> : <Eye size="0.875rem" aria-hidden />}
         </button>
       </div>
-      <CheckLine id="add-connection-key-check" check={props.check.key} onRecheck={props.onRecheck} />
+      <CheckLine id="add-connection-key-check" check={lineFor(props.check.key)} onRecheck={props.onRecheck} />
       {anonymousKey && !optional && (
         <p id="add-connection-key-help" className="text-[0.6875rem] text-[var(--muted-foreground)]">
           {t("connections.add.anonymousKey")}
@@ -215,7 +219,11 @@ export function AccessStep(props: AccessStepProps) {
                 />
                 <CheckIcon state={props.check.address.state} />
               </div>
-              <CheckLine id="add-connection-url-check" check={props.check.address} onRecheck={props.onRecheck} />
+              <CheckLine
+                id="add-connection-url-check"
+                check={lineFor(props.check.address)}
+                onRecheck={props.onRecheck}
+              />
             </div>
           )}
           {props.requiresAccessKey && keyField(false)}

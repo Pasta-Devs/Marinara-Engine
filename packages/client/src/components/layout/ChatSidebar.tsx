@@ -69,6 +69,7 @@ import {
   useUpdateChat,
   useUpdateChatMetadata,
   usePrefetchChatMessages,
+  offerChatsDeleteUndo,
 } from "../../hooks/use-chats";
 import { useChatPresets, useApplyChatPreset } from "../../hooks/use-chat-presets";
 import { useConnections } from "../../hooks/use-connections";
@@ -1219,18 +1220,17 @@ export const ChatSidebar = memo(function ChatSidebar() {
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.layout.chatsidebar.deleteChats"),
-        message: localizeUi("ui.layout.chatsidebar.deleteValue1ChatValue2", {
-          value1: selectedChatIds.size,
-          value2: selectedChatIds.size > 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
-        }),
+        message: localizeUi("chat.delete.confirmManyWithUndo", { count: selectedChatIds.size }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-        tone: "accent",
+        tone: "destructive",
       }))
     ) {
       return;
     }
+    // One shared Undo for the whole selection, like a single delete (QC panel 3, p5-02).
+    const wait = offerChatsDeleteUndo(selectedChatIds.size);
     for (const id of selectedChatIds) {
-      deleteChat.mutate({ id, force: true });
+      deleteChat.mutate({ id, force: true, undo: { name: "", reopen: activeChatId === id, wait } });
     }
     if (activeChatId && selectedChatIds.has(activeChatId)) setActiveChatId(null);
     exitMultiSelect();

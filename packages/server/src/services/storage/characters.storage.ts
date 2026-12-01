@@ -24,6 +24,7 @@ import {
 import { newId, now } from "../../utils/id-generator.js";
 import {
   PROFESSOR_MARI_ID,
+  withoutBlankGreetings,
   parseCardTagSearchTerms,
   matchesAllCardSearchTags,
   compareTokenEstimates,
@@ -116,6 +117,8 @@ function characterVersioningEnabled(data: CharacterData): boolean {
 }
 
 function normalizeCharacterData(data: CharacterData): CharacterData {
+  // An alternate greeting left empty is dropped on save: other apps would show it as a blank swipe (QC panel 3, p3-13).
+  data = withoutBlankGreetings(data);
   if (Array.isArray(data.extensions?.bakedGreetingImages)) {
     data = {
       ...data,

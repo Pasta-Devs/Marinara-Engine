@@ -42,6 +42,28 @@ try {
     assert.deepEqual(strip(), before, `reopening every tab closed around "${keep}" restores the strip as it was`);
     assert.equal(store().tabGroups.g1?.name, "Work", "a group that closed with its tabs comes back under its name");
   }
+  // Phones and tablets: the All Tabs Undo takes back exactly the tab it closed, even after other closes (QC panel 3, p6-10).
+  useOverhaulStore.setState({ tabs: [], tabGroups: {}, closedTabs: [] });
+  for (const id of ["x", "y", "z"]) store().touchTab({ kind: "chat", id } as Tab);
+  const [x, y] = store().tabs;
+  store().rememberClosedTab(x!);
+  store().closeTab(x!);
+  store().rememberClosedTab(y!);
+  store().closeTab(y!);
+  const undone = store().takeClosedTab("chat:x");
+  assert.equal(undone?.id, "x", "the Undo takes the tab it was offered for, not the newest closed one");
+  store().restoreClosedTab(undone!);
+  assert.deepEqual(
+    store().tabs.map((tab: Tab) => tab.id),
+    ["x", "z"],
+    "it goes back where it was",
+  );
+  assert.deepEqual(
+    store().closedTabs.map((tab: Tab) => tab.id),
+    ["y"],
+    "the other closed tab can still be reopened",
+  );
+  assert.equal(store().takeClosedTab("chat:x"), null, "a second Undo does nothing");
 } finally {
   console.warn = warn;
 }

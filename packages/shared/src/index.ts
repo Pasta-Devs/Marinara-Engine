@@ -282,6 +282,7 @@ export * from "./utils/character-description-split.js";
 export * from "./utils/character-duplicates.js";
 export * from "./utils/character-tag-edits.js";
 export * from "./utils/greeting-image-bake.js";
+export * from "./utils/card-greetings.js";
 export * from "./utils/text-matching.js";
 export * from "./utils/chat-search-query.js";
 export * from "./utils/chat-stats.js";
@@ -310,7 +311,13 @@ export * from "./utils/dice-notation.js";
 export * from "./utils/dice-placeholder.js";
 export * from "./utils/dice-pool.js";
 
-export { parseChoiceOptions, resolveChoiceVariableValue, type ChoiceOptionValue } from "./utils/preset-choices.js";
+export {
+  LEGACY_CHOICE_VALUE_ALIASES,
+  matchChoiceValue,
+  parseChoiceOptions,
+  resolveChoiceVariableValue,
+  type ChoiceOptionValue,
+} from "./utils/preset-choices.js";
 
 export * from "./features/combat-ai.js";
 export * from "./features/marinara-classes.js";

@@ -1,9 +1,10 @@
 // ──────────────────────────────────────────────
 // Modal: Import Character (JSON / PNG)
 // ──────────────────────────────────────────────
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { createDecisionImportTracker } from "../../lib/decision-import-notice";
 import { Modal } from "../ui/Modal";
+import { ImportRounds } from "../../lib/import-rounds";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
 import { Download, FileJson, Image, CheckCircle, XCircle, BookOpen, Scissors, RefreshCw } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -66,6 +67,8 @@ type ImportResultRow = {
   descriptionSplit?: DescriptionSplitResult;
   /** What the import brought along beyond the card (regex, Character's Note, World Info lorebook). */
   details?: string[];
+  /** Not imported by choice ("Skip", or the question was cancelled): counted apart from successes. */
+  skipped?: boolean;
 };
 
 type TagImportMode = "all" | "none" | "existing";
@@ -175,6 +178,12 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
   // The row whose split summary is shown; kept after closing so the dialog does not empty while it fades.
   const [splitSummary, setSplitSummary] = useState<ImportResultRow | null>(null);
   const [splitSummaryOpen, setSplitSummaryOpen] = useState(false);
+  // Files added while a question is open or files are importing wait here, then import right after (QC panel 3,
+  // p2-01: a second file used to replace the card waiting on its lorebook question, which then never imported).
+  // The results of every round add up, so the summary counts all of them.
+  const roundsRef = useRef(new ImportRounds<File, ImportResultRow>());
+  const [queuedCount, setQueuedCount] = useState(0);
+  const [drainQueue, setDrainQueue] = useState(0);
   const qc = useQueryClient();
   // The compact layout is used by the new layout at every size; phones stack it (overhaul-mobile.css).
   const overhaulActive = useOverhaulLook();
@@ -197,11 +206,12 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
     knownInspections?: CharacterFileInspection[],
   ) => {
     if (files.length === 0) return;
+    roundsRef.current.begin();
     // A choice made in the window ("All", "Hidden", "None") skips the per-import question.
     const embeddedLorebookChoice =
       lorebookChoice ?? (embeddedLorebookMode === "ask" ? undefined : embeddedLorebookMode);
     setStatus("loading");
-    setResults([]);
+    setResults([...roundsRef.current.results]);
     setPendingLorebookChoice(null);
     setPendingUpdateChoice(null);
 
@@ -308,6 +318,7 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
       const nextResults: ImportResultRow[] = skippedFiles.map((file) => ({
         filename: file.name,
         success: true,
+        skipped: true,
         message: localizeUi("ui.cardUpdate.skipped"),
       }));
       let importedLorebook = false;
@@ -447,9 +458,8 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
         }
       }
 
-      setResults(nextResults);
+      finishRound(nextResults);
       decisionImports.notify(nextResults, localizeUi);
-      setStatus("done");
       // A single split card gets the same summary dialog as the editor's split button; a batch keeps
       // the per-row summary buttons instead of a queue of dialogs.
       const splitRows = nextResults.filter((result) => result.descriptionSplit);
@@ -463,7 +473,7 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
         qc.invalidateQueries({ queryKey: lorebookKeys.all });
       }
     } catch (err) {
-      setResults([
+      finishRound([
         {
           filename:
             files.length === 1
@@ -473,14 +483,52 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
           message: err instanceof Error ? err.message : localizeUi("ui.modals.importcharactermodal.parseFailed"),
         },
       ]);
-      setStatus("done");
     }
+  };
+
+  /** Shows this round's results after the earlier rounds', then starts on any files that waited. */
+  const finishRound = (rows: ImportResultRow[]) => {
+    setResults(roundsRef.current.finish(rows));
+    setStatus("done");
+    if (roundsRef.current.queuedCount > 0) setDrainQueue((count) => count + 1);
+  };
+
+  // Runs from a fresh render, so the queued files use the window's current options.
+  useEffect(() => {
+    if (drainQueue === 0) return;
+    const files = roundsRef.current.takeQueued();
+    setQueuedCount(roundsRef.current.queuedCount);
+    if (files.length > 0) void handleFiles(files);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a finished round starts the queue
+  }, [drainQueue]);
+
+  /** Files from the drop zone or Browse: imported now, or queued behind an open question or a running import. */
+  const addFiles = (files: File[]) => {
+    if (files.length === 0) return;
+    if (roundsRef.current.offer(files) === "queued") {
+      setQueuedCount(roundsRef.current.queuedCount);
+      return;
+    }
+    void handleFiles(files);
+  };
+
+  /** Cancel on the "already in your library" question: those files are not imported, and the summary says so. */
+  const cancelPendingUpdate = (files: File[]) => {
+    setPendingUpdateChoice(null);
+    finishRound(
+      files.map((file) => ({
+        filename: file.name,
+        success: true,
+        skipped: true,
+        message: localizeUi("ui.cardUpdate.skipped"),
+      })),
+    );
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragOver(false);
-    handleFiles(Array.from(e.dataTransfer.files));
+    addFiles(Array.from(e.dataTransfer.files));
   };
 
   const describeSplit = (split: DescriptionSplitResult) => {
@@ -522,6 +570,8 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
     setSplitSummaryOpen(false);
     setPendingLorebookChoice(null);
     setPendingUpdateChoice(null);
+    roundsRef.current.reset();
+    setQueuedCount(0);
     setUpdateDecisions({});
     setUseCardPicture(true);
     setCreatorNotes("merge");
@@ -577,7 +627,11 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
                   onCreatorNotesChange={setCreatorNotes}
                 />
                 <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                  <button type="button" onClick={() => setPendingUpdateChoice(null)} className={SHEET_BUTTON_SECONDARY}>
+                  <button
+                    type="button"
+                    onClick={() => cancelPendingUpdate(pendingUpdateChoice.files)}
+                    className={SHEET_BUTTON_SECONDARY}
+                  >
                     {localizeUi("ui.cardUpdate.cancel")}
                   </button>
                   <button
@@ -710,6 +764,12 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
           </div>
         )}
 
+        {queuedCount > 0 && (
+          <p className="text-xs text-[var(--muted-foreground)]" data-import-queued role="status">
+            {localizeUi("ui.modals.importcharactermodal.queuedFiles", { count: queuedCount })}
+          </p>
+        )}
+
         {overhaulActive ? (
           <>
             <div
@@ -810,6 +870,7 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
               value={importTags.choice}
               onChange={importTags.setChoice}
               sources={["ST", "CharX", "Marinara"]}
+              exception={localizeUi("ui.modals.importtags.ownCardExportException")}
             />
           </>
         ) : (
@@ -947,6 +1008,7 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
               value={importTags.choice}
               onChange={importTags.setChoice}
               sources={["ST", "CharX", "Marinara"]}
+              exception={localizeUi("ui.modals.importtags.ownCardExportException")}
             />
 
             {/* Drop zone */}
@@ -1001,7 +1063,7 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
           multiple
           className="hidden"
           onChange={(e) => {
-            handleFiles(Array.from(e.target.files ?? []));
+            addFiles(Array.from(e.target.files ?? []));
             e.target.value = "";
           }}
         />
@@ -1023,9 +1085,17 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
               }`}
             >
               {results.some((result) => result.success) ? <CheckCircle size="0.875rem" /> : <XCircle size="0.875rem" />}
-              {results.filter((result) => result.success).length}{" "}
+              {results.filter((result) => result.success && !result.skipped).length}{" "}
               {localizeUi("ui.modals.importcharactermodal.succeeded")}{" "}
               {results.filter((result) => !result.success).length} {localizeUi("ui.modals.importcharactermodal.failed")}
+              {results.some((result) => result.skipped) && (
+                <span>
+                  {" · "}
+                  {localizeUi("ui.modals.importcharactermodal.skippedCount", {
+                    count: results.filter((result) => result.skipped).length,
+                  })}
+                </span>
+              )}
               {results.some((result) => result.descriptionSplit) && (
                 <span className="text-[var(--muted-foreground)]">
                   ·{" "}
@@ -1040,9 +1110,9 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
             </div>
 
             <div className="max-h-52 overflow-y-auto rounded-lg border border-[var(--border)]">
-              {results.map((result) => (
+              {results.map((result, index) => (
                 <div
-                  key={`${result.filename}-${result.message}`}
+                  key={`${index}-${result.filename}-${result.message}`}
                   className="flex items-start gap-2 border-b border-[var(--border)] px-3 py-2 text-xs last:border-b-0"
                 >
                   {result.success ? (

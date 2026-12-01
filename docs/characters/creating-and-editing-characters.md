@@ -122,7 +122,8 @@ For the Illustrator they follow **Attach Card Appearance**. See [Illustrator](..
 The **Dialogue & greetings** section sets how a chat opens and how the character sounds:
 
 - **First message**. The opening message of a new Roleplay chat. Conversation and Game chats do not start with a greeting.
-- **Alternate greetings**. Extra opening messages. In a new Roleplay chat they become other versions (swipes) of the first message, so you can swipe to the one you want. Use the up and down controls to reorder them and the X to remove one.
+- **Alternate greetings**. Extra opening messages. In a new Roleplay chat they become other versions (swipes) of the first message, so you can swipe to the one you want. Use the up and down controls to reorder them and the X to remove one. The first message is greeting #1, so the first alternate is greeting #2. An alternate greeting left empty is dropped when you save.
+- **Group-only greetings**. Shown only when a card has them (V3 cards can). The card's author wrote them for group chats. You can edit or remove them, and they stay on the card and in its exports, but new chats in Marinara open with the first message or an alternate greeting.
 - **Example dialogue**. Sample exchanges that teach the character's voice. Use `<START>` to separate exchanges and `{{user}}` and `{{char}}` as placeholders.
 
 ```text
