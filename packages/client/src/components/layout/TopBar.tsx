@@ -31,7 +31,7 @@ import { createPortal } from "react-dom";
 import { preloadRightPanel } from "./right-panel-panels";
 import { iconPullFor } from "./PanelFloatHost";
 import { useTranslation } from "react-i18next";
-import { selectSettingsShown, selectSidebarShown, useUIStore } from "../../stores/ui.store";
+import { selectPanelInSidebar, selectSidebarShown, useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
 import { cn } from "../../lib/utils";
 import { SpotifyMiniPlayer } from "../spotify/SpotifyMiniPlayer";
@@ -139,7 +139,9 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
   const closeRightPanel = useUIStore((s) => s.closeRightPanel);
   const rightPanel = useUIStore((s) => s.rightPanel);
   const rightPanelOpen = useUIStore((s) => s.rightPanelOpen);
-  const settingsShown = useUIStore(selectSettingsShown);
+  // Lit while Settings is in the sidebar, like the other panel buttons: its floating window leaves it unlit, so the
+  // button reads as that window's home beacon while it is dragged (#10065).
+  const settingsInSidebar = useUIStore((s) => selectPanelInSidebar(s, "settings"));
   // Desktop only: with the sidebar docked on the left, the bar mirrors (panel buttons left, Home right).
   const sidebarOnLeft = useUIStore((s) => s.sidebarSide === "left") && !mobileTopbarNavigation;
   const activeChatId = useChatStore((s) => s.activeChatId);
@@ -353,7 +355,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       icon: <Settings size={16} />,
       iconClassName: "mari-panel-gradient--settings text-[var(--mari-panel-gradient-start)]",
       label: localize("Settings"),
-      active: settingsShown,
+      active: settingsInSidebar,
       onSelect: () => handleRightPanelClick("settings"),
     },
   ];
@@ -441,6 +443,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
   const chatsButton = (
     <button
       onClick={handleSidebarClick}
+      onPointerDown={(event) => iconPullFor("chats")?.(event)}
       aria-pressed={chatsActive}
       data-tour="sidebar-toggle"
       data-topbar-hover-key="chats"
@@ -627,11 +630,11 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
           onPointerDown={(event) => iconPullFor("settings")?.(event)}
           data-tour="panel-settings"
           data-topbar-hover-key="settings"
-          aria-pressed={settingsShown}
+          aria-pressed={settingsInSidebar}
           className={cn(
             TOPBAR_PANEL_BUTTON_CLASS,
             PHONE_OVERFLOW_HIDDEN_CLASS,
-            settingsShown
+            settingsInSidebar
               ? cn(TOPBAR_ACTIVE_BUTTON_CLASS, "text-gray-300")
               : cn(
                   "text-[var(--muted-foreground)] hover:text-gray-300",
@@ -641,7 +644,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
           title={localize("Settings")}
         >
           <Settings size={15} className={TOPBAR_ACCENT_ICON_CLASS} />
-          {settingsShown && (
+          {settingsInSidebar && (
             <span className="absolute -bottom-0.5 left-1/2 h-0.5 w-3 -translate-x-1/2 rounded-full bg-gradient-to-r from-gray-400 to-gray-500" />
           )}
         </button>

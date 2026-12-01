@@ -4,11 +4,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { preloadedLazy } from "../../lib/preloaded-lazy";
 import { DelayedFallback } from "../ui/DelayedFallback";
-import { ChatSidebar } from "./ChatSidebar";
 import { TopBar } from "./TopBar";
 import { GlobalOmnibar } from "./GlobalOmnibarHost";
 import { PanelFloatHosts } from "./PanelFloatHosts";
-import { PanelHomes } from "./PanelHome";
+import { usePanelFloatAvailable } from "./PanelFloatHost";
+import { PanelHomes, PanelSlot } from "./PanelHome";
 import { SpotifyMobileWidget } from "../spotify/SpotifyMiniPlayer";
 import { YouTubeMobileWidget } from "../chat/YouTubePlayer";
 import { LocalMusicMobileWidget } from "../chat/LocalMusicPlayer";
@@ -17,6 +17,8 @@ import {
   getTrackerPanelWidthForProfile,
   isMobileShellViewport,
   MOBILE_SHELL_MEDIA_QUERY,
+  isFloatPanel,
+  selectPanelFloat,
   selectSharedSidebarWidth,
   selectSidebarShown,
   SHARED_SIDEBAR_WIDTH_MAX,
@@ -28,6 +30,7 @@ import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import { useChatStore } from "../../stores/chat.store";
 import { useDialogStore } from "../../stores/dialog.store";
 import { useBackgroundAutonomousPolling } from "../../hooks/use-background-autonomous";
+import { useChatUnreadHydration } from "../../hooks/use-chat-unread-hydration";
 import { useChat, useClearAutonomousUnread, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { useIdleDetection } from "../../hooks/use-idle-detection";
@@ -293,6 +296,14 @@ export function AppShell({
 
   // Background autonomous polling for inactive conversation chats
   useBackgroundAutonomousPolling();
+  useChatUnreadHydration();
+  // Chats set to float shows in its window, not in the sidebar (#10065), like the panels in RightPanel.
+  const panelFloatAvailable = usePanelFloatAvailable();
+  const chatsFloating = useUIStore((s) => panelFloatAvailable && selectPanelFloat(s, "chats").presentation === "float");
+  const rightPanelFloating = useUIStore(
+    (s) =>
+      panelFloatAvailable && isFloatPanel(s.rightPanel) && selectPanelFloat(s, s.rightPanel).presentation === "float",
+  );
 
   // Auto idle detection (10 min inactivity → idle, activity → active)
   useIdleDetection();
@@ -1680,7 +1691,7 @@ export function AppShell({
               }
             >
               {mobileNavigationPanel === "chats" ? (
-                <ChatSidebar />
+                <PanelSlot id="chats" layout="narrow" />
               ) : (
                 <Suspense fallback={<SidePanelFallback />}>
                   <RightPanel />
@@ -1703,6 +1714,13 @@ export function AppShell({
           )}
           aria-hidden={!desktopSidebarOpen}
           inert={!desktopSidebarOpen}
+          // Closed because its panel left for a window (a tear-off or Float): it waits for the window to grow out of
+          // it before it closes (CSS), so the two don't reflow the app in the same frames.
+          data-left-for-window={
+            !desktopSidebarOpen && (desktopSidebarPanel === "chats" ? chatsFloating : rightPanelFloating)
+              ? "true"
+              : undefined
+          }
           className={cn(
             "mari-shell-panel-slot relative flex-shrink-0 overflow-hidden",
             sidebarDragWidth != null && "!transition-none",
@@ -1732,7 +1750,7 @@ export function AppShell({
             )}
             style={{ width: liveSidebarWidth }}
           >
-            {/* Chats stays mounted, as it always was on desktop: its unread counts and bubbles load from it. */}
+            {/* Chats' one instance (PanelHome, #10065) sits here and keeps running behind a panel, as it always did. */}
             <div
               data-component="ChatSidebarPanel"
               aria-hidden={desktopSidebarPanel !== "chats"}
@@ -1742,7 +1760,7 @@ export function AppShell({
                 desktopSidebarPanel !== "chats" && "pointer-events-none invisible",
               )}
             >
-              <ChatSidebar />
+              {!chatsFloating && <PanelSlot id="chats" layout="narrow" />}
             </div>
             {(rightPanelOpen || rightPanelEverOpened) && (
               <div

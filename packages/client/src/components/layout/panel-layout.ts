@@ -10,6 +10,12 @@ export type PanelLayout = "narrow" | "medium";
 
 export const PanelLayoutContext = createContext<PanelLayout>("narrow");
 
+/**
+ * Whether the panel shows in its floating window rather than the sidebar (#10065). The window draws its own header
+ * (title, Dock back, Close), so a panel that draws a header of its own (Chats) leaves it out there.
+ */
+export const PanelInWindowContext = createContext(false);
+
 /** Where "medium" starts, in rem: two cards or rows of about the sidebar's minimum width each, plus the gaps. */
 export const PANEL_MEDIUM_MIN_REM = 45;
 /** A window dragged across the line must not flip back and forth on every pixel. */

@@ -10,7 +10,8 @@ import {
 import { createPortal } from "react-dom";
 import { findScrollParent } from "../../lib/panel-virtual-list";
 import { FLOAT_PANEL_IDS, selectPanelShown, useUIStore, type FloatPanelId } from "../../stores/ui.store";
-import { PanelLayoutContext, type PanelLayout } from "./panel-layout";
+import { ChatSidebar } from "./ChatSidebar";
+import { PanelInWindowContext, PanelLayoutContext, type PanelLayout } from "./panel-layout";
 import { PanelFallback } from "./panel-fallback";
 import { RIGHT_PANELS } from "./right-panel-panels";
 
@@ -25,8 +26,16 @@ import { RIGHT_PANELS } from "./right-panel-panels";
  * the wrapper inside the portal calls the current one.
  */
 
+/**
+ * Chats keeps one instance the same way (#10065): its list moves between the sidebar, the phone's sheet and its
+ * floating window. Unlike the other panels it mounts at once and runs whenever it has a slot, so on a computer it stays
+ * ready behind a panel that holds the sidebar, as it always did; with no slot (the phone's sheet closed, its window
+ * closed) it pauses.
+ */
+type HomePanelId = FloatPanelId;
+
 type KeyHandler = (event: ReactKeyboardEvent<HTMLElement>) => void;
-type HomeSlot = { element: HTMLElement; layout: PanelLayout; onKeyDown?: KeyHandler };
+type HomeSlot = { element: HTMLElement; layout: PanelLayout; inWindow: boolean; onKeyDown?: KeyHandler };
 
 /** One panel's home: its node, the slots on screen (newest last; it sits in the newest) and its kept place. */
 interface Home {
@@ -52,9 +61,9 @@ interface Home {
   read: () => HomeSlot | null;
 }
 
-const homes = new Map<FloatPanelId, Home>();
+const homes = new Map<HomePanelId, Home>();
 
-function homeOf(id: FloatPanelId): Home {
+function homeOf(id: HomePanelId): Home {
   let home = homes.get(id);
   if (!home) {
     const created: Home = {
@@ -80,7 +89,7 @@ function homeOf(id: FloatPanelId): Home {
   return home;
 }
 
-function contentOf(id: FloatPanelId): HTMLDivElement {
+function contentOf(id: HomePanelId): HTMLDivElement {
   const home = homeOf(id);
   if (!home.content) {
     home.content = document.createElement("div");
@@ -95,7 +104,7 @@ function contentOf(id: FloatPanelId): HTMLDivElement {
  * Keeps the scroll offsets and the focus of a node about to move. Activity hides its child, not this node, so a hidden
  * panel is told by its child; hidden, every offset reads 0 and the snapshot taken while it showed stays.
  */
-function savePlace(id: FloatPanelId, node: HTMLElement) {
+function savePlace(id: HomePanelId, node: HTMLElement) {
   const home = homeOf(id);
   if (home.restorePending || !node.firstElementChild?.getClientRects().length) return;
   home.savedScroll = [];
@@ -112,7 +121,7 @@ function savePlace(id: FloatPanelId, node: HTMLElement) {
   home.restorePending = true;
 }
 
-function restorePlace(id: FloatPanelId, node: HTMLElement) {
+function restorePlace(id: HomePanelId, node: HTMLElement) {
   const home = homeOf(id);
   if (!home.restorePending) return;
   home.restorePending = false;
@@ -125,7 +134,7 @@ function restorePlace(id: FloatPanelId, node: HTMLElement) {
   home.savedFocus = null;
 }
 
-function settle(id: FloatPanelId) {
+function settle(id: HomePanelId) {
   const home = homeOf(id);
   const node = contentOf(id);
   const next = home.slots.at(-1) ?? null;
@@ -141,14 +150,17 @@ function settle(id: FloatPanelId) {
   for (const listener of home.listeners) listener();
 }
 
-/** Where a floating-capable panel shows: the sidebar's panel or its floating window's body. */
+/** Where a panel with one instance shows: the sidebar's panel (or the phone's sheet) or its floating window's body. */
 export function PanelSlot({
   id,
   layout,
+  inWindow = false,
   onKeyDown,
 }: {
-  id: FloatPanelId;
+  id: HomePanelId;
   layout: PanelLayout;
+  /** A floating window's body, not the sidebar or the phone's sheet. */
+  inWindow?: boolean;
   onKeyDown?: KeyHandler;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -163,7 +175,7 @@ export function PanelSlot({
     const element = ref.current;
     if (!element) return;
     const home = homeOf(id);
-    const slot: HomeSlot = { element, layout, onKeyDown: (event) => keyHandlerRef.current?.(event) };
+    const slot: HomeSlot = { element, layout, inWindow, onKeyDown: (event) => keyHandlerRef.current?.(event) };
     slotRef.current = slot;
     home.slots = [...home.slots, slot];
     settle(id);
@@ -191,27 +203,30 @@ export function PanelSlot({
 }
 
 /** One panel's single instance, mounted once it first shows, then kept. */
-function PanelHome({ id }: { id: FloatPanelId }) {
+function PanelHome({ id }: { id: HomePanelId }) {
   const home = homeOf(id);
   const shown = useUIStore((s) => selectPanelShown(s, id));
   const slot = useSyncExternalStore(home.subscribe, home.read, () => null);
-  const [mounted, setMounted] = useState(false);
+  const eager = id === "chats";
+  const [mounted, setMounted] = useState(eager);
   if (shown && !mounted) setMounted(true);
-  const visible = shown && slot !== null;
+  const visible = slot !== null && (eager || shown);
   // Runs after Activity has shown it, in the same commit: no frame at the top of the page.
   useLayoutEffect(() => {
     if (visible) restorePlace(id, contentOf(id));
   }, [id, visible, slot]);
   if (!mounted) return null;
-  const Panel = RIGHT_PANELS[id];
+  const Panel = id === "chats" ? ChatSidebar : RIGHT_PANELS[id];
   return createPortal(
     // Hidden, it pauses its effects like the sidebar's other panels do.
     <Activity mode={visible ? "visible" : "hidden"}>
       <div className="h-full min-h-0" onKeyDown={(event) => slot?.onKeyDown?.(event)}>
         <PanelLayoutContext.Provider value={slot?.layout ?? "narrow"}>
-          <Suspense fallback={visible ? <PanelFallback /> : null}>
-            <Panel />
-          </Suspense>
+          <PanelInWindowContext.Provider value={slot?.inWindow ?? false}>
+            <Suspense fallback={visible ? <PanelFallback /> : null}>
+              <Panel />
+            </Suspense>
+          </PanelInWindowContext.Provider>
         </PanelLayoutContext.Provider>
       </div>
     </Activity>,
@@ -219,7 +234,7 @@ function PanelHome({ id }: { id: FloatPanelId }) {
   );
 }
 
-/** Every floating-capable panel's single instance, mounted at AppShell level. */
+/** Every single-instance panel (the floating-capable ones, Chats among them), mounted at AppShell level. */
 export function PanelHomes() {
   return (
     <>

@@ -83,6 +83,7 @@ import {
 } from "@marinara-engine/shared";
 import { confirmNonEmptyFolderDelete, showChoiceDialog, showConfirmDialog } from "../../lib/app-dialogs";
 import { cn } from "../../lib/utils";
+import { usePanelListColumns } from "../layout/panel-layout";
 import { notifyDecisionImport } from "../../lib/decision-import-notice";
 import { rulesetRepositoryLabel } from "../../lib/ruleset-source";
 import { sortBasicPanelItems, sortPanelFolders } from "../../lib/panel-sort";
@@ -283,6 +284,8 @@ function getAgentLibraryDisplayName(agent: AgentConfigRow) {
 }
 
 export function AgentsPanel() {
+  // A wide floating window lays the agent cards out in columns, like the other panels' lists (#10065).
+  const listColumns = usePanelListColumns();
   const manualOrder = useLibraryOrder("agent");
   const folderDrag = useLibraryFolderDrag("agent");
   const { t: localizeUi } = useUiTranslation();
@@ -1748,68 +1751,71 @@ export function AgentsPanel() {
               {section.hint && (
                 <p className="mari-chrome-text-muted truncate px-1 pb-1 text-[0.625rem]">{section.hint}</p>
               )}
-              {visibleAgents.map((agent) => {
-                const sourceAgent = createBuiltInAgentConfigRow(agent, configByType.get(agent.id));
-                return renderAgentCard({
-                  needs: agentModelNeed(agent.id, sourceAgent.settings),
-                  modelSummary: modelSummaryById.get(agent.id),
-                  localizeUi,
-                  id: agent.id,
-                  type: agent.id,
-                  name: agent.name,
-                  description: catalogTaglineByAgentId.get(agent.id) ?? agent.description,
-                  inChat: activeChat ? isInActiveChat({ id: agent.id, type: agent.id }) : undefined,
-                  onRemoveFromChat: () => void removeFromActiveChat({ id: agent.id, type: agent.id, name: agent.name }),
-                  imagePath: sourceAgent.imagePath || catalogArtworkByAgentId.get(agent.id) || null,
-                  storeLogo: !sourceAgent.imagePath,
-                  custom: false,
-                  openAgentDetail,
-                  onImagePick: () => handlePickAgentImage(agent.id),
-                  selectionMode,
-                  selected: selectedAgentIds.has(agent.id),
-                  onToggleSelected: () => toggleAgentSelection(agent.id),
-                  isDragging: draggedAgentId === agent.id,
-                  onDragStart: (event) => {
-                    const ids = getDraggedAgentIds(agent.id);
-                    const agentTypes = getDraggedAgentTypes(agent.id);
-                    setDraggedAgentId(agent.id);
-                    event.dataTransfer.effectAllowed = "copyMove";
-                    event.dataTransfer.setData("application/x-marinara-agent-ids", JSON.stringify(ids));
-                    event.dataTransfer.setData("text/plain", agent.id);
-                    writeChatResourceDragPayload(event.dataTransfer, {
-                      version: 1,
-                      kind: "agent",
-                      ids: agentTypes,
-                      label:
-                        ids.length === 1
-                          ? agent.name
-                          : localizeUi("ui.chat.chatresourcedropoverlay.agentCount", { count: ids.length }),
-                    });
-                  },
-                  onDragEnd: () => {
-                    setDraggedAgentId(null);
-                    clearActiveChatResourceDrag();
-                  },
-                  onTouchStart: (event) =>
-                    startAgentTouchDrag(event, agent.id, {
-                      sourceElement: event.currentTarget.closest<HTMLElement>('[data-touch-drag-card="agent"]'),
-                      chatResourcePayload: {
+              <div className={listColumns ? AGENT_CARD_GRID_CLASS : "contents"}>
+                {visibleAgents.map((agent) => {
+                  const sourceAgent = createBuiltInAgentConfigRow(agent, configByType.get(agent.id));
+                  return renderAgentCard({
+                    needs: agentModelNeed(agent.id, sourceAgent.settings),
+                    modelSummary: modelSummaryById.get(agent.id),
+                    localizeUi,
+                    id: agent.id,
+                    type: agent.id,
+                    name: agent.name,
+                    description: catalogTaglineByAgentId.get(agent.id) ?? agent.description,
+                    inChat: activeChat ? isInActiveChat({ id: agent.id, type: agent.id }) : undefined,
+                    onRemoveFromChat: () =>
+                      void removeFromActiveChat({ id: agent.id, type: agent.id, name: agent.name }),
+                    imagePath: sourceAgent.imagePath || catalogArtworkByAgentId.get(agent.id) || null,
+                    storeLogo: !sourceAgent.imagePath,
+                    custom: false,
+                    openAgentDetail,
+                    onImagePick: () => handlePickAgentImage(agent.id),
+                    selectionMode,
+                    selected: selectedAgentIds.has(agent.id),
+                    onToggleSelected: () => toggleAgentSelection(agent.id),
+                    isDragging: draggedAgentId === agent.id,
+                    onDragStart: (event) => {
+                      const ids = getDraggedAgentIds(agent.id);
+                      const agentTypes = getDraggedAgentTypes(agent.id);
+                      setDraggedAgentId(agent.id);
+                      event.dataTransfer.effectAllowed = "copyMove";
+                      event.dataTransfer.setData("application/x-marinara-agent-ids", JSON.stringify(ids));
+                      event.dataTransfer.setData("text/plain", agent.id);
+                      writeChatResourceDragPayload(event.dataTransfer, {
                         version: 1,
                         kind: "agent",
-                        ids: getDraggedAgentTypes(agent.id),
+                        ids: agentTypes,
                         label:
-                          getDraggedAgentIds(agent.id).length === 1
+                          ids.length === 1
                             ? agent.name
-                            : localizeUi("ui.chat.chatresourcedropoverlay.agentCount", {
-                                count: getDraggedAgentIds(agent.id).length,
-                              }),
-                      },
-                    }),
-                  nativeDragEnabled: nativeAgentDragEnabled,
-                  touchSafeDragMode: touchSafeAgentDragMode,
-                  suppressClickRef: suppressAgentClickRef,
-                });
-              })}
+                            : localizeUi("ui.chat.chatresourcedropoverlay.agentCount", { count: ids.length }),
+                      });
+                    },
+                    onDragEnd: () => {
+                      setDraggedAgentId(null);
+                      clearActiveChatResourceDrag();
+                    },
+                    onTouchStart: (event) =>
+                      startAgentTouchDrag(event, agent.id, {
+                        sourceElement: event.currentTarget.closest<HTMLElement>('[data-touch-drag-card="agent"]'),
+                        chatResourcePayload: {
+                          version: 1,
+                          kind: "agent",
+                          ids: getDraggedAgentTypes(agent.id),
+                          label:
+                            getDraggedAgentIds(agent.id).length === 1
+                              ? agent.name
+                              : localizeUi("ui.chat.chatresourcedropoverlay.agentCount", {
+                                  count: getDraggedAgentIds(agent.id).length,
+                                }),
+                        },
+                      }),
+                    nativeDragEnabled: nativeAgentDragEnabled,
+                    touchSafeDragMode: touchSafeAgentDragMode,
+                    suppressClickRef: suppressAgentClickRef,
+                  });
+                })}
+              </div>
             </PanelSection>
           );
         })}
@@ -1824,6 +1830,7 @@ export function AgentsPanel() {
             <PanelVirtualList
               listKey="agents:custom"
               count={visibleCustomAgents.length}
+              columns={listColumns}
               getItemKey={(index) => visibleCustomAgents[index]!.id}
               estimateSize={96}
               gap={4}
@@ -2402,6 +2409,12 @@ function renderAgentCard({
 }
 
 // ── Collapsible section ──
+/**
+ * The built-in agents' cards in a wide floating window: as many columns as fit cards of about the sidebar's width,
+ * matching the virtual lists' two and three columns (usePanelListColumns).
+ */
+const AGENT_CARD_GRID_CLASS = "grid gap-1 grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))]";
+
 function PanelSection({
   title,
   icon,

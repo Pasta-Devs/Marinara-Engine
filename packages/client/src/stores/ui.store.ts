@@ -1511,7 +1511,11 @@ export interface UIState {
   setPanelFloatPlace: (id: FloatPanelId, rect: FloatRect | null, zone: SnapZone | null) => void;
   setPanelFloatDockWidth: (id: FloatPanelId, width: number | null) => void;
   /** Puts a panel's float entry and open state back as they were before a pull out of its top-bar button (#10047). */
-  restorePanelFloat: (id: FloatPanelId, float: PanelFloat, open: boolean) => void;
+  /**
+   * Puts a panel away on its top-bar button (#10065): back to the sidebar presentation with its window closed, and not
+   * shown in the sidebar either; the sidebar keeps what it shows. Click the button to open it again.
+   */
+  putPanelAway: (id: FloatPanelId) => void;
   /** Settings' setPanelPresentation. */
   setSettingsPresentation: (presentation: PanelPresentation, rect?: FloatRect | null) => void;
   /** Settings' setPanelFloatOpen. */
@@ -2225,14 +2229,21 @@ export function pickSyncedSettings(state: UIState) {
 /** Where a panel opens on a computer: in the one sidebar, or as a floating window (#10004, #10021). */
 export type PanelPresentation = "sidebar" | "float";
 
-/** The panels that can float (#10021, #10024). Connections and Agents follow later. */
+/**
+ * The panels that can float (#10021, #10024, #10065). New ones go at the end: the order is each panel's step in the
+ * first-float cascade, so a panel's first window keeps its place. Chats is not a `Panel` (it has the sidebar's own
+ * state, `sidebarOpen`), so "in the sidebar" is asked through selectPanelInSidebar.
+ */
 export const FLOAT_PANEL_IDS = [
   "settings",
   "presets",
   "characters",
   "personas",
   "lorebooks",
-] as const satisfies readonly Panel[];
+  "connections",
+  "agents",
+  "chats",
+] as const satisfies readonly (Panel | "chats")[];
 export type FloatPanelId = (typeof FLOAT_PANEL_IDS)[number];
 
 export function isFloatPanel(panel: unknown): panel is FloatPanelId {
@@ -2289,16 +2300,20 @@ function panelFloats(state: Pick<UIState, "panelFloats">, id: FloatPanelId): boo
   return selectPanelFloat(state, id).presentation === "float" && isPanelFloatAvailable();
 }
 
+type SidebarPick = Pick<UIState, "rightPanelOpen" | "rightPanel" | "sidebarOpen" | "sidebarHiddenForFight">;
+
+/** The panel shows in the one sidebar: Chats while the chat list is drawn there, any other panel as its panel. */
+export function selectPanelInSidebar(state: SidebarPick, id: FloatPanelId): boolean {
+  return id === "chats" ? selectSidebarShown(state) : state.rightPanelOpen && state.rightPanel === id;
+}
+
 /** The panel is showing, in the sidebar or in its floating window. */
-export function selectPanelShown(
-  state: Pick<UIState, "rightPanelOpen" | "rightPanel" | "panelFloatOpen">,
-  id: FloatPanelId,
-): boolean {
-  return (state.rightPanelOpen && state.rightPanel === id) || selectPanelFloatOpen(state, id);
+export function selectPanelShown(state: SidebarPick & Pick<UIState, "panelFloatOpen">, id: FloatPanelId): boolean {
+  return selectPanelInSidebar(state, id) || selectPanelFloatOpen(state, id);
 }
 
 /** Settings is showing, in the sidebar or in its floating window (#10004). */
-export function selectSettingsShown(state: Pick<UIState, "rightPanelOpen" | "rightPanel" | "panelFloatOpen">): boolean {
+export function selectSettingsShown(state: SidebarPick & Pick<UIState, "panelFloatOpen">): boolean {
   return selectPanelShown(state, "settings");
 }
 
@@ -2333,16 +2348,14 @@ export function selectFloatInFront(state: Pick<UIState, "floatInUse" | "panelFlo
  * or its floating window is the one you are using (selectFloatInFront).
  */
 export function selectPanelInView(
-  state: Pick<UIState, "rightPanelOpen" | "rightPanel" | "panelFloatOpen" | "floatInUse">,
+  state: SidebarPick & Pick<UIState, "panelFloatOpen" | "floatInUse">,
   id: FloatPanelId,
 ): boolean {
-  return (state.rightPanelOpen && state.rightPanel === id) || selectFloatInFront(state) === id;
+  return selectPanelInSidebar(state, id) || selectFloatInFront(state) === id;
 }
 
 /** Settings is where you are (selectPanelInView). */
-export function selectSettingsInView(
-  state: Pick<UIState, "rightPanelOpen" | "rightPanel" | "panelFloatOpen" | "floatInUse">,
-): boolean {
+export function selectSettingsInView(state: SidebarPick & Pick<UIState, "panelFloatOpen" | "floatInUse">): boolean {
   return selectPanelInView(state, "settings");
 }
 
@@ -3070,6 +3083,9 @@ export const useUIStore = create<UIState>()(
         // Chats and the panels share one sidebar: opening Chats takes the place of an open panel.
         toggleSidebar: () =>
           set((s) => {
+            // Chats set to float opens and closes its window instead, like a floating panel's button (#10065).
+            if (panelFloats(s, "chats"))
+              return { panelFloatOpen: { ...s.panelFloatOpen, chats: !selectPanelFloatOpen(s, "chats") } };
             const sidebarOpen = !selectSidebarShown(s);
             dismissChatFloatingUiForMobilePanel(sidebarOpen);
             return {
@@ -3079,6 +3095,12 @@ export const useUIStore = create<UIState>()(
             };
           }),
         setSidebarOpen: (open) => {
+          // Opening Chats while it floats opens its window (#10065); closing only closes the sidebar's list, as
+          // closeRightPanel leaves a floating panel's window alone.
+          if (open && panelFloats(get(), "chats")) {
+            get().setPanelFloatOpen("chats", true);
+            return;
+          }
           dismissChatFloatingUiForMobilePanel(open);
           set({ sidebarOpen: open, sidebarHiddenForFight: false, ...(open ? { rightPanelOpen: false } : {}) });
         },
@@ -3273,7 +3295,7 @@ export const useUIStore = create<UIState>()(
           set((s) => {
             const place = selectPanelFloat(s, id);
             if (presentation === "float") {
-              const fromSidebar = s.rightPanelOpen && s.rightPanel === id;
+              const fromSidebar = selectPanelInSidebar(s, id);
               return {
                 // The first float docks where the sidebar was, at its width, so nothing jumps; dragged out, it
                 // becomes a window of its own size (no free place saved yet). Later ones open where it was left.
@@ -3284,16 +3306,18 @@ export const useUIStore = create<UIState>()(
                     !place.zone && { zone: sidebarDockSide(rect), dockWidth: Math.round(rect.width) }),
                 }),
                 panelFloatOpen: { ...s.panelFloatOpen, [id]: true },
-                ...(fromSidebar && { rightPanelOpen: false, sidebarOpen: false }),
+                ...(fromSidebar &&
+                  (id === "chats" ? { sidebarOpen: false } : { rightPanelOpen: false, sidebarOpen: false })),
               };
             }
             dismissChatFloatingUiForMobilePanel(true);
             return {
               ...patchPanelFloat(s, id, { presentation: "sidebar" }),
               panelFloatOpen: { ...s.panelFloatOpen, [id]: false },
-              rightPanelOpen: true,
-              rightPanel: id as Panel,
-              sidebarOpen: false,
+              // Chats goes back to the sidebar as the chat list, which an open panel would cover.
+              ...(id === "chats"
+                ? { rightPanelOpen: false, sidebarOpen: true }
+                : { rightPanelOpen: true, rightPanel: id as Panel, sidebarOpen: false }),
               sidebarHiddenForFight: false,
             };
           }),
@@ -3308,10 +3332,10 @@ export const useUIStore = create<UIState>()(
               dockWidth: typeof width === "number" && Number.isFinite(width) ? Math.round(width) : null,
             }),
           ),
-        restorePanelFloat: (id, float, open) =>
+        putPanelAway: (id) =>
           set((s) => ({
-            panelFloats: { ...s.panelFloats, [id]: float },
-            panelFloatOpen: { ...s.panelFloatOpen, [id]: open },
+            ...patchPanelFloat(s, id, { presentation: "sidebar" }),
+            panelFloatOpen: { ...s.panelFloatOpen, [id]: false },
           })),
         setSettingsPresentation: (presentation, rect) => get().setPanelPresentation("settings", presentation, rect),
         setSettingsFloatOpen: (open) => get().setPanelFloatOpen("settings", open),

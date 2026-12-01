@@ -4,6 +4,8 @@ The **Chats** panel holds every chat you have. Use it to start, find, sort, orga
 
 On a computer, **Chats** opens in the sidebar, the same place as **Characters** and the other panels. Only one shows at a time: opening a panel replaces **Chats**, and clicking **Chats** brings it back. The sidebar is on the right unless you set **Desktop sidebar side** to **Left** (see [Appearance Settings](../appearance/appearance-settings.md#other-app-style-controls)). On a phone or tablet, it opens as a full-screen sheet.
 
+On a computer, **Chats** can also float in its own window beside the chat, so it stays open while a panel uses the sidebar: click **Float Chats** in its header, or drag the header out. A chat you pick in the window opens behind it, and the window stays open. See [Float a panel beside your work](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## The chat list and mode tabs
 
 At the top of the panel are three mode tabs. Each tab lists only the chats of that mode.
