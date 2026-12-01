@@ -132,9 +132,11 @@ export function PanelVirtualList({
       setScroller(current);
       setWidth(listEl.clientWidth);
       // In layout pixels: a floating window that morphs or grows in is scaled meanwhile (#10047), and its drawn
-      // offsets with it; a transform never fires the observer, so a scaled value would stay.
+      // offsets with it; a transform never fires the observer, so a scaled value would stay. offsetHeight is whole
+      // pixels, so a difference under a pixel is rounding, not a transform (as in measureElement above).
       const drawnHeight = current.getBoundingClientRect().height;
-      const scale = drawnHeight > 0 && current.offsetHeight > 0 ? drawnHeight / current.offsetHeight : 1;
+      const laidOut = current.offsetHeight;
+      const scale = drawnHeight > 0 && laidOut > 0 && Math.abs(drawnHeight - laidOut) > 1 ? drawnHeight / laidOut : 1;
       setScrollMargin(
         (listEl.getBoundingClientRect().top - current.getBoundingClientRect().top) / scale + current.scrollTop,
       );
