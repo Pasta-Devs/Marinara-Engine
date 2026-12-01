@@ -173,7 +173,7 @@ try {
   writeFileSync(join(galleryDir, "animated.gif"), animated);
   for (const [path, bytes, type, cacheControl] of [
     [cutoutUrl, cutout, "image/png", "private, max-age=31536000, immutable"],
-    [`${cutoutUrl}?w=640`, cutout, "image/png", "private, no-cache"],
+    [`${cutoutUrl}?w=500`, cutout, "image/png", "private, no-cache"],
     [`${cutoutUrl}?w=nope`, cutout, "image/png", "private, no-cache"],
     ["/api/global-gallery/file/animated.gif?w=320", animated, "image/gif", "private, no-cache"],
   ] as const) {
