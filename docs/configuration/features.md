@@ -1,6 +1,6 @@
 # Feature Switches
 
-Some server behaviours are optional. Every switch starts off, so a server where nobody turns them on behaves exactly as before. They sit in different places in **Settings**:
+Some server behaviours are optional. Every switch starts off except **Recover deleted chat messages**, which starts on so a deleted message can be brought back with **Undo**. They sit in different places in **Settings**:
 
 - **Stable lorebook picks**, **Lorebook activation stats** and **Vectors on for new lorebooks**: **Settings → Advanced → Lorebooks**.
 - **Retry failed provider calls**: **Settings → Advanced → Timeouts & Retries**.
@@ -17,14 +17,14 @@ A change applies straight away. You do not need to restart the server or reload 
 | **Stable lorebook picks**         | `stableLorebookGroupPicks` | Off     | `LOREBOOK_STABLE_GROUP_WINNERS`   |
 | **Retry failed provider calls**   | `providerRetry`            | Off     | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
 | **Lorebook activation stats**     | `usageAndActivationStats`  | Off     | none                              |
-| **Recover deleted chat messages** | `messageTrash`             | Off     | none                              |
+| **Recover deleted chat messages** | `messageTrash`             | On      | none                              |
 | **Vectors on for new lorebooks**  | `newLorebookVectors`       | Off     | `LOREBOOK_NEW_BOOK_VECTORS`       |
 
 Searching settings for a switch's name takes you to it.
 
 ## Where the settings are stored
 
-All switches are saved together in the `features` app setting, a JSON object of booleans. Only values that differ from the default are stored. A missing key, an empty object or an unreadable value all mean the default: every switch off.
+All switches are saved together in the `features` app setting, a JSON object of booleans. Only values that differ from the default are stored. A missing key, an empty object or an unreadable value all mean the default: every switch off except **Recover deleted chat messages**.
 
 The server keeps a copy in memory, so checking a switch costs nothing on busy paths such as provider calls and lorebook scans. Saving from Settings, or any other write to the `features` row, refreshes that copy at once.
 
@@ -60,7 +60,7 @@ Off: nothing is recorded, and the lorebook editor hides its activation stats.
 
 Setting key: `messageTrash`. No environment variable.
 
-On: deleted chat messages go to the **Trash** tab in chat search. Use **Restore** there within 30 days; after that they are removed for good. Game messages and rollback deletes are still permanent.
+On (the default): deleted chat messages go to the **Trash** tab in chat search, and the **Moved to trash** notice offers **Undo**. Use **Restore** in the Trash tab within 30 days; after that they are removed for good. Game messages and rollback deletes are still permanent.
 
 Off: deleted messages are removed right away.
 
@@ -78,7 +78,7 @@ It decides only the starting value for lorebooks created without one: **Create l
 
 1. **Environment variable.** When the switch's variable is set, it wins over the saved switch, both on and off, and Settings shows the switch locked with the variable's name. A blank variable counts as unset.
 2. **Saved switch.** The value saved in Settings > Advanced > Lorebooks.
-3. **Default.** Off.
+3. **Default.** Off, except **Recover deleted chat messages**, which is on.
 
 | Variable                          | Controls                     | Values                                                               |
 | --------------------------------- | ---------------------------- | -------------------------------------------------------------------- |

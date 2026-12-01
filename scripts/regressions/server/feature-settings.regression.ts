@@ -31,7 +31,7 @@ try {
   const features = await import("../../../packages/server/src/services/features/feature-settings.js");
   const { isFeatureEnabled, resetFeatureSettingsForTests, onFeatureSettingsChange } = features;
 
-  // ── the registry: exactly these switches, every one off by default ──
+  // ── the registry: exactly these switches, every one off by default except message trash ──
   assert.deepEqual([...FEATURE_SWITCH_NAMES].sort(), [
     "messageTrash",
     "newLorebookVectors",
@@ -39,7 +39,10 @@ try {
     "stableLorebookGroupPicks",
     "usageAndActivationStats",
   ]);
-  for (const name of FEATURE_SWITCH_NAMES) assert.equal(FEATURE_SWITCH_DEFAULTS[name], false, `${name} defaults off`);
+  for (const name of FEATURE_SWITCH_NAMES) {
+    // Message trash is on by default so a deleted message always has an Undo (QC panel 3, p5-03).
+    assert.equal(FEATURE_SWITCH_DEFAULTS[name], name === "messageTrash", `${name} default`);
+  }
 
   // ── shared normalization: bad values fall back to the default ──
   assert.deepEqual(normalizeFeatureSettings(null), {});
@@ -50,9 +53,11 @@ try {
     "only well-formed known keys survive",
   );
 
-  // ── absent = OFF ──
+  // ── absent = the default ──
   resetFeatureSettingsForTests();
-  for (const name of FEATURE_SWITCH_NAMES) assert.equal(isFeatureEnabled(name), false, `${name} is off by default`);
+  for (const name of FEATURE_SWITCH_NAMES) {
+    assert.equal(isFeatureEnabled(name), name === "messageTrash", `${name} follows its default when absent`);
+  }
   assert.equal(isFeatureEnabled("usageAndActivationStats"), false, "lorebook activation collection is opt-in");
 
   // ── env precedence: set wins both ways, unset or blank falls through ──
@@ -136,16 +141,16 @@ try {
   const savedWithTrash = await app.inject({
     method: "PUT",
     url: "/api/app-settings/features",
-    payload: { providerRetry: true, messageTrash: true },
+    payload: { providerRetry: true, messageTrash: false },
   });
   assert.equal(savedWithTrash.statusCode, 200);
-  assert.deepEqual(savedWithTrash.json().settings, { providerRetry: true, messageTrash: true });
-  assert.equal(isFeatureEnabled("messageTrash"), true, "a saved trash switch takes effect at once");
-  assert.equal(JSON.parse((await storage.get(FEATURE_SETTINGS_KEY))!).messageTrash, true, "messageTrash persists");
+  assert.deepEqual(savedWithTrash.json().settings, { providerRetry: true, messageTrash: false });
+  assert.equal(isFeatureEnabled("messageTrash"), false, "a saved trash switch takes effect at once");
+  assert.equal(JSON.parse((await storage.get(FEATURE_SETTINGS_KEY))!).messageTrash, false, "messageTrash persists");
 
   // A switch pinned by an env var reports the value in effect, so the locked toggle shows it.
   await app.inject({ method: "PUT", url: "/api/app-settings/features", payload: { providerRetry: true } });
-  assert.equal(isFeatureEnabled("messageTrash"), false, "an omitted trash switch returns to the default (off)");
+  assert.equal(isFeatureEnabled("messageTrash"), true, "an omitted trash switch returns to the default (on)");
   process.env.PROVIDER_RETRY_TRANSIENT_ERRORS = "false";
   const pinned = (await app.inject({ method: "GET", url: "/api/app-settings/features" })).json();
   assert.equal(pinned.settings.providerRetry, true, "the saved value is kept");
@@ -161,7 +166,9 @@ try {
   await storage.remove(FEATURE_SETTINGS_KEY);
   assert.equal(isFeatureEnabled("providerRetry"), false);
   await storage.set(FEATURE_SETTINGS_KEY, "{}");
-  for (const name of FEATURE_SWITCH_NAMES) assert.equal(isFeatureEnabled(name), false, `${name}: empty object is off`);
+  for (const name of FEATURE_SWITCH_NAMES) {
+    assert.equal(isFeatureEnabled(name), FEATURE_SWITCH_DEFAULTS[name], `${name}: empty object is the default`);
+  }
 
   // A raw row write that bypasses app-settings storage (Professor Mari's generic DB commands) is
   // picked up by reloadFeatureSettingsIfTouched; unrelated rows leave the cache alone.

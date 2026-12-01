@@ -144,17 +144,24 @@ try {
     extra: { bookmark: { label: "Keep", createdAt: timestamp }, privateNote: "PRIVATE_NOTE_EXPORT_SENTINEL_6698" },
   } as never);
   assert.ok(message);
+  // Trash is on by default (QC panel 3, p5-03); a switched-off install deletes for good.
+  const disabled = await app.inject({
+    method: "PUT",
+    url: "/api/app-settings/features",
+    payload: { messageTrash: false },
+  });
+  assert.equal(disabled.statusCode, 200, disabled.body);
   const defaultOffDelete = await app.inject({
     method: "DELETE",
     url: `/api/chats/chat-message-trash/messages/${message.id}`,
   });
   assert.equal(defaultOffDelete.statusCode, 200, defaultOffDelete.body);
   assert.deepEqual(defaultOffDelete.json(), { trashed: false, trashedCount: 0 });
-  assert.equal(await storage.getMessage(message.id), null, "trash is opt-in; default delete remains permanent");
+  assert.equal(await storage.getMessage(message.id), null, "with trash switched off a delete is permanent");
   assert.equal(
     (await db.select().from(messageTrash).where(eq(messageTrash.chatId, "chat-message-trash"))).length,
     0,
-    "default-off deletion does not create a trash entry",
+    "switched-off deletion does not create a trash entry",
   );
 
   const enabled = await app.inject({
