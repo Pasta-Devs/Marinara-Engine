@@ -1129,6 +1129,10 @@
   .mari-snap-float[data-snap-float-moving] > .mari-snap-float__panel {
     scale: 0.96;
   }
+  /* Closed, it is drawn only for its exit (#10080, use-snap-float presence): nothing in it takes the pointer. */
+  .mari-snap-float[data-snap-float-exiting] > :is(.mari-snap-float__panel, .mari-snap-float__frame) {
+    pointer-events: none;
+  }
   /* Held over its home beacon (#10047), it fades and shrinks a little, so the lit button shows through it. */
   .mari-snap-float[data-snap-float-homing] > .mari-snap-float__panel {
     opacity: 0.35;
