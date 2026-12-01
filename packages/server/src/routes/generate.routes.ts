@@ -25,6 +25,8 @@ import {
   LOCATION_BACKGROUND_PIN_SHOWN_KEY,
   type LocationBackgroundPin,
   backgroundTimeOfDay,
+  AUDIO_MIME_MAP,
+  getRoleplaySoundSource,
 } from "@marinara-engine/shared";
 import {
   GAME_STARTING_GEAR_TAKEN_KEY,
@@ -14346,18 +14348,24 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               pendingRoleplayMedia.push(
                 (async () => {
                   try {
-                    const { generateRoleplaySoundEffect } = await import("./tts.routes.js");
-                    const audio = await generateRoleplaySoundEffect(
-                      app.db,
-                      command.description,
-                      typeof chatMeta.roleplaySoundConnectionId === "string"
-                        ? chatMeta.roleplaySoundConnectionId
-                        : null,
-                      requestDebug || isDebugAgentsEnabled(),
-                      agentSignal,
-                    );
+                    const { resolveRoleplaySoundCue } = await import("./tts.routes.js");
+                    const audio = await resolveRoleplaySoundCue(app.db, command.description, {
+                      source: getRoleplaySoundSource(chatMeta),
+                      connectionId:
+                        typeof chatMeta.roleplaySoundConnectionId === "string"
+                          ? chatMeta.roleplaySoundConnectionId
+                          : null,
+                      debugMode: requestDebug || isDebugAgentsEnabled(),
+                      signal: agentSignal,
+                    });
+                    if (!audio) {
+                      logger.info(
+                        "[roleplay/commands] No Game Assets sound effect fits a sound cue; generation is off",
+                      );
+                      return;
+                    }
                     const attachment = {
-                      type: "audio/mpeg",
+                      type: AUDIO_MIME_MAP[extname(audio.path).toLowerCase()] ?? "audio/mpeg",
                       roleplaySound: true,
                       name: command.description,
                       url: `/api/game-assets/file/${audio.path.split("/").map(encodeURIComponent).join("/")}`,

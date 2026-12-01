@@ -6,6 +6,7 @@ import { api } from "../lib/api-client";
 import { encodeAssetPath } from "../components/game-assets/encode-asset-path";
 import { HOST_DEVICE_FILE_MANAGER_MESSAGE, HostDeviceFileManagerError, isHostDeviceBrowser } from "../lib/host-device";
 import { toast } from "sonner";
+import { clearAssetMeaningMatches, setAssetMeaningMatchEnabled } from "../lib/asset-fuzzy-match";
 
 /**
  * Single node in the game-assets folder tree.
@@ -38,6 +39,8 @@ export interface GameAssetEntry {
   name: string;
   path: string;
   ext: string;
+  /** A generated clip's prompt, or another note kept for the file. */
+  description?: string;
 }
 
 export interface GameAssetManifest {
@@ -54,6 +57,7 @@ export const gameAssetKeys = {
   tree: () => [...gameAssetKeys.all, "tree"] as const,
   content: (path: string) => [...gameAssetKeys.all, "content", path] as const,
   info: (path: string) => [...gameAssetKeys.all, "info", path] as const,
+  meaningMatch: () => [...gameAssetKeys.all, "meaning-match"] as const,
 };
 
 /** Fetch the server-owned tag manifest used by Game playback surfaces. */
@@ -63,6 +67,28 @@ export function useGameAssetManifest() {
     queryFn: () => api.get<GameAssetManifest>("/game-assets/manifest"),
     staleTime: 30_000,
   });
+}
+
+/** "Match assets by meaning" (#10013): off by default, since the first match vectorizes the whole library. */
+export function useAssetMeaningMatch() {
+  const qc = useQueryClient();
+  const query = useQuery({
+    queryKey: gameAssetKeys.meaningMatch(),
+    queryFn: async () => {
+      const enabled = (await api.get<{ enabled: boolean }>("/game-assets/meaning-match")).enabled === true;
+      setAssetMeaningMatchEnabled(enabled);
+      return enabled;
+    },
+    staleTime: 5 * 60_000,
+  });
+  const save = useMutation({
+    mutationFn: (enabled: boolean) => api.put<{ enabled: boolean }>("/game-assets/meaning-match", { enabled }),
+    onSuccess: (response) => {
+      setAssetMeaningMatchEnabled(response.enabled === true);
+      qc.setQueryData(gameAssetKeys.meaningMatch(), response.enabled === true);
+    },
+  });
+  return { enabled: query.data === true, loaded: query.isSuccess, save };
 }
 
 /**
@@ -176,7 +202,10 @@ export function useRescanGameAssets() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api.post("/game-assets/rescan"),
-    onSuccess: () => qc.invalidateQueries({ queryKey: gameAssetKeys.all }),
+    onSuccess: () => {
+      clearAssetMeaningMatches();
+      return qc.invalidateQueries({ queryKey: gameAssetKeys.all });
+    },
   });
 }
 
