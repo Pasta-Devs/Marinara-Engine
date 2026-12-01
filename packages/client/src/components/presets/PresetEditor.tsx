@@ -510,6 +510,7 @@ export function PresetEditor() {
     return saved;
   }, [handleSave, presetDetailId]);
   const saveState = useEditorSaveState({
+    itemId: presetDetailId,
     dirty,
     saving: updatePreset.isPending,
     save: saveForState,

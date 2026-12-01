@@ -2044,6 +2044,7 @@ export function PersonaEditor() {
     commitFormData(structuredClone(base));
   }, [commitFormData]);
   const saveState = useEditorSaveState({
+    itemId: personaId,
     dirty,
     saving: mutationBusy || saving,
     save: saveForState,

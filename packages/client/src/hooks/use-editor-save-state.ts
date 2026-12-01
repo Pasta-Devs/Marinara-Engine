@@ -2,9 +2,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useTranslation } from "react-i18next";
 import { showConfirmDialog } from "../lib/app-dialogs";
 
-export type EditorSaveStatus = "clean" | "dirty" | "saving" | "failed";
+export type EditorSaveStatus = "clean" | "dirty" | "saving" | "saved" | "failed";
 
 interface EditorSaveStateOptions {
+  /** The open item. "Saved" belongs to the item that was saved, so it goes when another one opens. */
+  itemId: string | null;
   /** The editor's own dirty flag. */
   dirty: boolean;
   /** True while the editor's save (or any operation that blocks saving) runs. */
@@ -22,12 +24,14 @@ interface EditorSaveStateOptions {
  * visible until it is retried or dismissed, and a confirmed Revert. The editor keeps its own save and its own error
  * toasts; leaving an editor is still handled by `useEditorLeaveSave`.
  */
-export function useEditorSaveState({ dirty, saving, save, revert, enabled = true }: EditorSaveStateOptions) {
+export function useEditorSaveState({ itemId, dirty, saving, save, revert, enabled = true }: EditorSaveStateOptions) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
-  const latest = useRef({ dirty, saving, save, revert, enabled, t });
+  const [savedItem, setSavedItem] = useState<string | null>(null);
+  const [seen, setSeen] = useState({ itemId, dirty });
+  const latest = useRef({ itemId, dirty, saving, save, revert, enabled, t });
   useLayoutEffect(() => {
-    latest.current = { dirty, saving, save, revert, enabled, t };
+    latest.current = { itemId, dirty, saving, save, revert, enabled, t };
   });
   const mounted = useRef(false);
   useEffect(() => {
@@ -42,13 +46,22 @@ export function useEditorSaveState({ dirty, saving, save, revert, enabled = true
   // refetch that took the server's copy), it is gone.
   if (failed && !dirty) setFailed(false);
 
+  // "Saved" lasts until the next edit or the next item. Only the change to dirty counts: the form can still be dirty
+  // for a moment when its save resolves.
+  if (seen.itemId !== itemId || seen.dirty !== dirty) {
+    setSeen({ itemId, dirty });
+    if (seen.itemId !== itemId || dirty) setSavedItem(null);
+  }
+
   const requestSave = useCallback(async () => {
     const current = latest.current;
     if (!current.dirty || current.saving || inFlight.current) return;
     inFlight.current = true;
     try {
       const saved = await current.save();
-      if (mounted.current) setFailed(saved === false);
+      if (!mounted.current) return;
+      setFailed(saved === false);
+      if (saved === true) setSavedItem(current.itemId);
     } catch {
       // The editor reports its own error; the hook only keeps the failure visible.
       if (mounted.current) setFailed(true);
@@ -71,6 +84,7 @@ export function useEditorSaveState({ dirty, saving, save, revert, enabled = true
     if (!confirmed || !mounted.current || !after.revert || !after.dirty || after.saving) return;
     after.revert();
     setFailed(false);
+    setSavedItem(null);
   }, []);
 
   const dismissFailure = useCallback(() => setFailed(false), []);
@@ -97,7 +111,10 @@ export function useEditorSaveState({ dirty, saving, save, revert, enabled = true
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [requestSave]);
 
-  const status: EditorSaveStatus = saving ? "saving" : failed && dirty ? "failed" : dirty ? "dirty" : "clean";
+  let status: EditorSaveStatus = "clean";
+  if (saving) status = "saving";
+  else if (dirty) status = failed ? "failed" : "dirty";
+  else if (savedItem !== null && savedItem === itemId) status = "saved";
   return {
     status,
     canSave: dirty && !saving,

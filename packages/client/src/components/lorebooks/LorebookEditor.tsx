@@ -1896,6 +1896,7 @@ export function LorebookEditor() {
     return saved;
   };
   const saveState = useEditorSaveState({
+    itemId: lorebookId,
     dirty: lorebookDirty,
     saving,
     save: saveForState,

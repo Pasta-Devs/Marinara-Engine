@@ -28,7 +28,9 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
     const save = header.locator(".mari-editor-action--save");
     const revert = header.getByRole("button", { name: "Revert", exact: true });
     await expect(title).toHaveValue(name);
+    // Nothing was saved yet, so the header must not claim it was.
     await expect(status).toHaveAttribute("data-state", "clean");
+    await expect(status).toBeEmpty();
     await expect(save).toBeDisabled();
     // With nothing to revert, the phone header drops the button.
     if (testInfo.project.name.includes("mobile")) await expect(revert).toBeHidden();
@@ -48,6 +50,7 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
     await confirm.getByRole("button", { name: "Discard changes", exact: true }).click();
     await expect(title).toHaveValue(name);
     await expect(status).toHaveAttribute("data-state", "clean");
+    await expect(status).toBeEmpty();
     await expect(save).toBeDisabled();
     expect(patches).toBe(0);
 
@@ -67,10 +70,18 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
 
     fail = false;
     await banner.getByRole("button", { name: "Try again", exact: true }).click();
-    await expect(status).toHaveAttribute("data-state", "clean");
+    await expect(status).toHaveAttribute("data-state", "saved");
     await expect(banner).toHaveCount(0);
     await expect(save).toBeDisabled();
     expect((await (await request.get(path)).json()).name).toBe(finalName);
+
+    // "Saved" goes with the next edit and does not come back on Revert.
+    await title.fill(name);
+    await expect(status).toHaveAttribute("data-state", "dirty");
+    await revert.click();
+    await confirm.getByRole("button", { name: "Discard changes", exact: true }).click();
+    await expect(title).toHaveValue(finalName);
+    await expect(status).toBeEmpty();
   } finally {
     await request.delete(path);
   }

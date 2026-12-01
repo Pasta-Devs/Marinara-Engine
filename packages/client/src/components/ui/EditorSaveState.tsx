@@ -7,22 +7,28 @@ import { useTranslation } from "react-i18next";
 import type { EditorSaveState, EditorSaveStatus } from "../../hooks/use-editor-save-state";
 
 const STATUS_ICON = {
-  clean: Check,
   dirty: CircleDot,
   saving: Loader2,
+  saved: Check,
   failed: AlertCircle,
 } as const;
 
 const STATUS_LABEL_KEY = {
-  clean: "editor.saveState.status.clean",
   dirty: "editor.saveState.status.dirty",
   saving: "editor.saveState.status.saving",
+  saved: "editor.saveState.status.saved",
   failed: "editor.saveState.status.failed",
 } as const;
 
-/** The header indicator. Icon and text carry the state; on narrow containers only the icon shows. */
+/**
+ * The header indicator. Icon and text carry the state; on narrow containers only the icon shows. An untouched item
+ * shows nothing, but the live region stays so the first change is announced and the header keeps its height.
+ */
 export function EditorSaveStatus({ status }: { status: EditorSaveStatus }) {
   const { t } = useTranslation();
+  if (status === "clean") {
+    return <span className="mari-editor-status" data-state={status} role="status" aria-live="polite" />;
+  }
   const Icon = STATUS_ICON[status];
   const label = t(STATUS_LABEL_KEY[status]);
   return (

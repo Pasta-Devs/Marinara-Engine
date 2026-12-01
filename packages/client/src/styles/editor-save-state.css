@@ -7,7 +7,7 @@
   white-space: nowrap;
 }
 
-.mari-editor-status[data-state="clean"] {
+.mari-editor-status[data-state="saved"] {
   color: var(--marinara-editor-success);
 }
 
