@@ -18862,6 +18862,7 @@
   "ui.overhaul.chatSummary.noModel": "No model",
   "ui.overhaul.connectionslanding.value1Value2": "{{value1}}: {{value2}}?",
   "ui.overhaul.crop": "Crop",
+  "ui.overhaul.desktoptabstrip.previewTab": "Shown while it's open. Double-click to keep it as a tab.",
   "ui.overhaul.editorrail.moreTags": "+{{count}} more",
   "ui.overhaul.extensions.askMari": "Ask Mari",
   "ui.overhaul.extensions.askProfessorMariToChangeItHerEdits": "Ask Professor Mari to change it. Her edits come back as a draft that is off.",

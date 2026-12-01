@@ -200,6 +200,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The page on screen that has no tab of its own (a Library page, Settings): a preview tab, in italics, like a code
+   editor's. A double-click keeps it as a tab (QC p6-16). */
+.ov-tab--preview .ov-tab__label {
+  font-style: italic;
+}
 /* What tells a tab apart (an unnamed branch's "· branch N", a clash's "· roleplay 2") stays whole; the name in front
    of it gives way, down to a letter. Such a tab keeps room for that ("S… · conversation 2"), so a full strip moves
    tabs into its overflow menu instead of cutting the tail (QC panel 3, F3). */

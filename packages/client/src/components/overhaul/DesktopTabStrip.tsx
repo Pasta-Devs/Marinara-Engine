@@ -758,7 +758,14 @@ export function DesktopTabStrip({
             named here while it is on screen: the strip read "Home", or lit nothing, on those pages (QC panel Dec 1,
             p1-15). */}
         {current?.kind === "library" && !tabs.some((tab) => overhaulTabKey(tab) === currentKey) ? (
-          <span className="ov-tab is-on" aria-current="page" data-current-page-tab="">
+          // A preview tab, as in a code editor: italic, gone when you move on, kept by a double-click (QC p6-16, p1-10).
+          <span
+            className="ov-tab ov-tab--preview is-on"
+            aria-current="page"
+            data-current-page-tab=""
+            title={localize("Shown while it's open. Double-click to keep it as a tab.")}
+            onDoubleClick={() => store().touchTab(current)}
+          >
             <span className="ov-tab__main pr-2.5">
               <TabIcon tab={current} chats={chats} />
               <TabLabel tab={current} chats={chats} />
