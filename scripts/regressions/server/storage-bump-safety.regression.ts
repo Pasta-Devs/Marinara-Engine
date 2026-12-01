@@ -113,6 +113,11 @@ try {
       const html = await page.text();
       assert.match(html, /Your data is newer than this version of Marinara Engine/u, "a readable title");
       assert.match(html, /install the newest APK/u, "says what to do on Android");
+      assert.match(
+        html,
+        /stop this server[\s\S]*start Marinara Engine again/u,
+        "and that the old server must stop first",
+      );
       assert.match(html, new RegExp(`storage format ${STORAGE_VERSION + 1}`, "u"), "and the exact reason");
       assert.doesNotMatch(html, /<script/iu, "no scripts on the page");
 
@@ -139,11 +144,29 @@ try {
     const error = await caught(() => createFileNativeDB());
     setMigrationFreeSpaceProbeForTests(null);
     assert.ok(error instanceof StorageMigrationSpaceError, "a full disk refuses the migration");
-    assert.match(error.message, /Nothing was changed/u, "and says nothing changed");
+    assert.match(error.message, /Your data is safe/u, "and says the data is safe");
     assert.equal(existsSync(join(root, "tables", "app_settings")), false, "no shard directory or sentinel");
     assert.equal(readFileSync(join(root, "tables", "app_settings.json"), "utf8"), monolith, "monolith untouched");
     assert.equal(existsSync(join(root, ".writer-lease")), false, "the writer lease is released");
     assert.equal(storageBlockedReason(error)?.error, "storage-migration-no-space", "served as a blocked reason");
+
+    // Many tiny rows: one file per row costs a disk block each, far more than the monolith. The
+    // exact check refuses before any shard write and takes back its sentinel.
+    {
+      const many = tempRoot();
+      mkdirSync(join(many, "tables"), { recursive: true });
+      const rows = Array.from({ length: 2000 }, (_, i) => ({ key: `k${i}`, value: "v", updatedAt: "2026-12-01" }));
+      const bytes = JSON.stringify(rows);
+      writeFileSync(join(many, "tables", "app_settings.json"), bytes);
+      // Enough for twice the monolith plus headroom, not for 2000 shard files.
+      setMigrationFreeSpaceProbeForTests(() => MIGRATION_FREE_SPACE_HEADROOM_BYTES + 4 * Buffer.byteLength(bytes));
+      const manyError = await caught(() => createFileNativeDB());
+      setMigrationFreeSpaceProbeForTests(null);
+      assert.ok(manyError instanceof StorageMigrationSpaceError, "per-file block costs are counted");
+      assert.equal(existsSync(join(many, "tables", "app_settings")), false, "sentinel and empty dir taken back");
+      assert.equal(readFileSync(join(many, "tables", "app_settings.json"), "utf8"), bytes, "monolith untouched");
+      process.env.FILE_STORAGE_DIR = root;
+    }
 
     // With room, the same directory migrates as before.
     const db = await createFileNativeDB();

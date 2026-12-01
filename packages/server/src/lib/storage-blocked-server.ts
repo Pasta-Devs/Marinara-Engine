@@ -9,7 +9,9 @@
 // ──────────────────────────────────────────────
 import { createServer as createHttpServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
+import { getHost, getPort } from "../config/runtime-config.js";
 import { StorageFormatTooNewError } from "../db/file-backed-store.js";
+import { logger } from "./logger.js";
 import { StorageMigrationSpaceError } from "../db/migration-free-space.js";
 
 export type StorageBlockedReason =
@@ -60,11 +62,13 @@ const NEXT_STEPS: Record<StorageBlockedReason["error"], string[]> = {
   "storage-format-too-new": [
     "Update Marinara Engine to the newest version. On Android, install the newest APK.",
     "Or restore the backup you made before updating, if you meant to go back to this version.",
+    "Then stop this server (close its window, or Ctrl+C in its terminal; on Android, exit the Marinara session in Termux) and start Marinara Engine again.",
     "Your data was not changed.",
   ],
   "storage-migration-no-space": [
-    "Free up space on this device, then start Marinara Engine again.",
-    "Your data was not changed.",
+    "Free up space on this device.",
+    "Then stop this server (close its window, or Ctrl+C in its terminal; on Android, exit the Marinara session in Termux) and start Marinara Engine again.",
+    "Your data is safe. The update picks up where it stopped.",
   ],
 };
 
@@ -120,4 +124,44 @@ export function createStorageBlockedServer(
 ): Server {
   const handler = respond(reason);
   return tls ? createHttpsServer(tls, handler) : createHttpServer(handler);
+}
+
+/**
+ * This build can't open the data directory (newer storage format, or no room to migrate). Answer
+ * every request with the reason instead of exiting, so the browser, the Android app and
+ * `docker logs` all show it. Storage stays closed; a shutdown signal ends the process.
+ */
+export async function serveStorageBlocked(
+  reason: StorageBlockedReason,
+  tls: { cert: Buffer; key: Buffer } | null | undefined,
+): Promise<void> {
+  logger.error(
+    { event: "startup.storage_blocked", reason: reason.error },
+    "[startup] %s Serving this explanation instead of the app until Marinara Engine is updated or restarted.",
+    reason.message,
+  );
+  const server = createStorageBlockedServer(reason, tls);
+  const port = getPort();
+  const host = getHost();
+  try {
+    await new Promise<void>((resolveListen, rejectListen) => {
+      server.once("error", rejectListen);
+      server.listen(port, host, () => {
+        server.off("error", rejectListen);
+        resolveListen();
+      });
+    });
+  } catch (err) {
+    logger.error(err, "[startup] Could not serve the storage explanation on port %d", port);
+    process.exit(1);
+  }
+  logger.warn("[startup] Explaining the storage problem at %s://%s:%d", tls ? "https" : "http", host, port);
+  const stop = () => {
+    server.close();
+    process.exit(1);
+  };
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+  // The launcher opens its browser on ready; here that shows the explanation.
+  if (process.connected) process.send?.({ type: "marinara:ready" });
 }

@@ -1286,6 +1286,9 @@ async function unlinkIgnoringMissing(path: string) {
  * Never clobbers: an identical copy (a crash before the first flush) is skipped, a different
  * one gets a timestamped name. Returns the copies made.
  */
+/** What one shard file costs on disk at least: one allocation block. */
+const MIGRATION_SHARD_FILE_MIN_BYTES = 4096;
+
 /** The size of the larger of the given files that exist (0 when none does). */
 function existingFileBytes(...paths: string[]): number {
   let bytes = 0;
@@ -3499,8 +3502,10 @@ class FileTableStore {
   ) {
     const meta = getMeta(table);
     // Each shard is written beside its own .bak, so the migration needs about twice the monolith.
-    // Checked before the sentinel: a refusal leaves the directory exactly as it was.
-    assertFreeSpaceForMigration(this.rootDir, 2 * existingFileBytes(monolithPath, monolithBak), `the ${table} table`);
+    // Checked before the sentinel: a refusal leaves the directory exactly as it was. The exact
+    // check, per shard file, follows once the rows are grouped.
+    const monolithBytes = existingFileBytes(monolithPath, monolithBak);
+    assertFreeSpaceForMigration(this.rootDir, 2 * monolithBytes, `the ${table} table`);
     mkdirSync(dir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
     await writeFile(sentinelPath, new Date().toISOString(), { encoding: "utf8", mode: PRIVATE_FILE_MODE });
 
@@ -3561,6 +3566,25 @@ class FileTableStore {
       const bucket = rowsByShard.get(key);
       if (bucket) bucket.push(row);
       else rowsByShard.set(key, [row]);
+    }
+    // Every shard file takes at least one disk block, twice with its .bak, so many small rows can
+    // need far more than the monolith's own size. Refuse before any shard write, and take back the
+    // sentinel and the empty directory this call made, so the next start begins from scratch.
+    try {
+      assertFreeSpaceForMigration(
+        this.rootDir,
+        2 * (monolithBytes + rowsByShard.size * MIGRATION_SHARD_FILE_MIN_BYTES),
+        `the ${table} table`,
+      );
+    } catch (error) {
+      rmSync(sentinelPath, { force: true });
+      try {
+        // Only the empty directory this call made; never anything that landed in it.
+        if (readdirSync(dir).length === 0) rmSync(dir, { recursive: true });
+      } catch {
+        // Not empty or already gone: the sentinel-less directory is harmless to the next start.
+      }
+      throw error;
     }
     // Persona rows were converted to the format-11 card above. As on the sharded path, raise the
     // manifest first so a crash before the flush can't leave them under a manifest an older build

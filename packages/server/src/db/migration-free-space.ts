@@ -21,8 +21,9 @@ export class StorageMigrationSpaceError extends Error {
   constructor(freeBytes: number, requiredBytes: number, what: string) {
     super(
       `Not enough free space to update your data (${what}): ${formatBytes(freeBytes)} free, about ` +
-        `${formatBytes(requiredBytes)} needed. Nothing was changed. Free up space on this device, then ` +
-        `start Marinara Engine again.`,
+        `${formatBytes(requiredBytes)} needed. Your data is safe: the update stopped before this step, and ` +
+        `it picks up where it stopped once there is room. Free up space on this device, then restart ` +
+        `Marinara Engine.`,
     );
     this.name = "StorageMigrationSpaceError";
     this.freeBytes = freeBytes;

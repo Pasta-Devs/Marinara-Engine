@@ -792,8 +792,8 @@ assert.match(
 );
 assert.match(
   androidMainActivitySource,
-  /getErrorStream\(\)[\s\S]*error\.startsWith\("storage-"\)[\s\S]*Install the newest APK/u,
-  "the APK must accept only storage-* reasons and tell the user to install the newest APK",
+  /getErrorStream\(\)[\s\S]*error\.startsWith\("storage-"\)[\s\S]*Install the newest APK, exit the Marinara session in Termux, then tap Install \/ Start Marinara/u,
+  "the APK must accept only storage-* reasons and say to end the blocked session before Install / Start",
 );
 assert.match(
   androidMainActivitySource,

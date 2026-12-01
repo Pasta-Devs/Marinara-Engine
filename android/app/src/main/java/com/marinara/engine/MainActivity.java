@@ -745,9 +745,11 @@ public class MainActivity extends Activity {
             String error = body.optString("error", "");
             String message = body.optString("message", "");
             if (!error.startsWith("storage-") || message.isEmpty()) return null;
+            // The blocked server keeps the port until it is stopped, and Install / Start doesn't
+            // replace a running server, so the user has to end the old session first.
             String advice = "storage-format-too-new".equals(error)
-                    ? "Your data is newer than this version of Marinara Engine. Install the newest APK, then tap Retry connection. Your data was not changed."
-                    : "Marinara Engine could not update your data. Your data was not changed.";
+                    ? "Your data is newer than this version of Marinara Engine. Install the newest APK, exit the Marinara session in Termux, then tap Install / Start Marinara. Your data was not changed."
+                    : "Marinara Engine needs more free space to update your data. Free up space, exit the Marinara session in Termux, then tap Install / Start Marinara. Your data is safe.";
             return advice + "\n\n" + message;
         } catch (Exception error) {
             return null;
