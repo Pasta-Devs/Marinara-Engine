@@ -1107,6 +1107,8 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 
 古いEngineはこのオプションを無視するため、パッケージはいつでも渡せます。このオプションに依存するパッケージは、1.815を宣言してください。
 
+<a id="capability-api-1838-persona-records-carry-the-card"></a>
+
 ### Capability API 1.838: ペルソナのレコードがカードを持つ
 
 `runtime.resources.listPersonas()`と`createPersona()`は、`listCharacters()`がキャラクターを返すのと同じ形でペルソナを返します。
