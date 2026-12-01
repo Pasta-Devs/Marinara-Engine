@@ -558,6 +558,8 @@ export function useSnapFloat({
     if (tearing) springs.get(panel)?.cancel();
     // Where the pointer was last, from the press: the release decides tear, reattach or spring back from it.
     let pulled = { x: 0, y: 0 };
+    // Whether the pointer ever went past the drag threshold: a tug brought back to the press point is still no click.
+    let tugged = false;
     const giveAt = (dx: number, dy: number) => {
       const k = giveR / (Math.hypot(dx, dy) + giveR);
       return { x: dx * k, y: dy * k };
@@ -612,6 +614,7 @@ export function useSnapFloat({
         const dx = move.clientX - startX;
         const dy = move.clientY - startY;
         pulled = { x: dx, y: dy };
+        if (Math.hypot(dx, dy) >= DRAG_THRESHOLD_PX) tugged = true;
         if (!torn) {
           // A rubber band first: the panel gives, less the further it goes; past the pull it tears off and floats
           // under the pointer with a little pop.
@@ -769,7 +772,7 @@ export function useSnapFloat({
         if (end instanceof globalThis.PointerEvent && end.pointerId !== pointerId) return;
         ends.abort();
         // Pulled out of a button: the release is not its click.
-        if (from && (torn || Math.hypot(pulled.x, pulled.y) >= DRAG_THRESHOLD_PX)) swallowClick(from.element);
+        if (from && (torn || tugged)) swallowClick(from.element);
         if (torn || !panel) {
           releaseGive();
           endPull();

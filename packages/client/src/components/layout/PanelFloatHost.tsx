@@ -330,8 +330,10 @@ export function PanelFloatHost<L extends string>({
       data-snap-float={zone ?? "free"}
       data-snap-float-dragging={float.dragging ? "true" : undefined}
       className="mari-snap-float"
-      // Held, it is in front: a docked panel dragged out must not pass under the free windows until it is dropped.
-      style={{ zIndex: float.dragging ? FLOATING_WINDOW_Z_BASE : zIndex }}
+      // Held, it is in front: one step above the top free window (the base), so neither a docked panel dragged out nor
+      // a free one pulled from its button passes under another panel until it is dropped. FloatingWindow's own
+      // windows start at the same step, so it stays below them, as free panels do.
+      style={{ zIndex: float.dragging ? FLOATING_WINDOW_Z_BASE + 1 : zIndex }}
     >
       <FloatZonePreview ref={float.previewRef} className="mari-snap-float__zone-preview" />
       <section
