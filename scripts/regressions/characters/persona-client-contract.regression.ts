@@ -207,7 +207,8 @@ const botBrowser = source("components/bot-browser/BotBrowserView.tsx");
 const trackerSettings = source("components/panels/settings/TrackerCardColorSettings.tsx");
 const portraitSave = source("features/tracker-panel/hooks/use-persona-portrait-save.ts");
 const hooks = source("hooks/use-characters.ts");
-const saveScope = balanced(editor, "const handleSave = useCallback(", "Persona save", "=> {");
+// Save runs savePersonaDraft (handleSave is savePersonaDraft(true), bumping the version).
+const saveScope = balanced(editor, "const savePersonaDraft = useCallback(", "Persona save", "=> {");
 const conversion = between(
   characterEditor,
   "const authored = independentCardFields(personaFromCard(formData))",
@@ -418,7 +419,8 @@ assert.doesNotMatch(deleteFailureScope, /closeDetail\(\)/u);
 const closeScope = balanced(editor, "const handleClose = useCallback(", "local Back", "=> {");
 assert.match(closeScope, /if \(mutationTokenRef\.current\) return;/u);
 assert.match(closeScope, /closeDetail\(\);/u);
-assert.match(editor, /useEditorLeaveSave\(`personaDetailId:\$\{personaId\}`, dirty, handleSave, mutationBusy\);/u);
+// The fifth argument keeps unsaved edits across a reload, as in the Character editor (user panel 3, PN2).
+assert.match(editor, /useEditorLeaveSave\(`personaDetailId:\$\{personaId\}`, dirty, handleSave, mutationBusy(?:\);|, \{)/u);
 assert.doesNotMatch(
   balanced(saveScope, "(error) => {", "save failure"),
   /adoptAuthoritativePersona|commitBaseline|reconcileVersionedPersonaEditorSave/u,
