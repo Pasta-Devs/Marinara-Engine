@@ -8,6 +8,7 @@
 // It looks like the Tactical style's board on purpose, out of the same palettes, textures and token
 // shapes (`lib/tactical-board-look.ts`), because it IS the same battlefield: the same generator,
 // the same terrain and the same deployment. What it does with it is the ruleset's.
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { Flag, Skull, Sword, Zap } from "lucide-react";
 import {
@@ -197,7 +198,7 @@ export function RulesetCombatBoard({
     box.scrollTo({
       left: box.scrollLeft + at.left - frame.left - (box.clientWidth - at.width) / 2,
       top: box.scrollTop + at.top - frame.top - (box.clientHeight - at.height) / 2,
-      behavior: "smooth",
+      behavior: scrollBehavior(),
     });
   }, [scrolls, actor?.x, actor?.y]);
   // Setting the party down, the room opens on the squares they may stand on (laptop playtest
@@ -340,7 +341,7 @@ export function RulesetCombatBoard({
     box.scrollTo({
       left: box.scrollLeft + at.left - frame.left - (box.clientWidth - at.width) / 2,
       top: box.scrollTop + at.top - frame.top - (box.clientHeight - at.height) / 2,
-      behavior: "smooth",
+      behavior: scrollBehavior(),
     });
   };
   // A step that ends, or a turn that moves on, leaves nothing half-described under the board.

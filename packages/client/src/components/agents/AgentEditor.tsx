@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { ActivationQuestionFields } from "./ActivationQuestionFields";
 import { useDecisionCalibration, useDecisionReadsPictures, useHasDecisionModel } from "../../hooks/use-decision-model";
 // ──────────────────────────────────────────────
@@ -2391,7 +2392,7 @@ export function AgentEditor() {
   const growingOrderDescriptionId = useId();
   const agentRecordId = dbConfig?.id ?? null;
   const scrollToMariField = useCallback(
-    (field: HTMLElement) => field.scrollIntoView({ block: "center", behavior: "smooth" }),
+    (field: HTMLElement) => field.scrollIntoView({ block: "center", behavior: scrollBehavior() }),
     [],
   );
   useMariEditorFields(mariContentRef, agentRecordId, !!dbConfig, scrollToMariField);

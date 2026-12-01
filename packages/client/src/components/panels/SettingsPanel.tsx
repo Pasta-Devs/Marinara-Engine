@@ -1,6 +1,7 @@
 // ──────────────────────────────────────────────
 // Panel: Settings (polished)
 // ──────────────────────────────────────────────
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { resetFeatureTips } from "../../lib/feature-tips";
 import { useDeviceTourPutOff } from "../../lib/first-run-queue";
 import {
@@ -1365,7 +1366,7 @@ export function SettingsPanel() {
         const panel = activePanelRef.current;
         const target = document.getElementById(getSettingsSectionAnchorId(section.id));
         if (!panel || !target) return;
-        panel.scrollTo({ top: Math.max(0, target.offsetTop - 12), behavior: "smooth" });
+        panel.scrollTo({ top: Math.max(0, target.offsetTop - 12), behavior: scrollBehavior() });
       });
     },
     [setSettingsTab, mountedSettingsTabs],
@@ -1393,7 +1394,7 @@ export function SettingsPanel() {
           const target =
             document.getElementById(targetId) ?? document.getElementById(getSettingsSectionAnchorId(section.id));
           if (!panel || !target) return;
-          panel.scrollTo({ top: Math.max(0, target.offsetTop - 12), behavior: "smooth" });
+          panel.scrollTo({ top: Math.max(0, target.offsetTop - 12), behavior: scrollBehavior() });
           const focusTarget =
             result.type === "control"
               ? target.querySelector<HTMLElement>(
@@ -7465,7 +7466,7 @@ function ProfileImportControl({
     [],
   );
   useEffect(() => {
-    if (profileReview) profileReviewRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (profileReview) profileReviewRef.current?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
   }, [Boolean(profileReview)]); // eslint-disable-line react-hooks/exhaustive-deps
   const profileImportBusy =
     profileImportProgress?.status === "reading" ||

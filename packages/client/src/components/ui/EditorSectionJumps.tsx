@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../../lib/reduced-motion";
 import type { ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
@@ -28,8 +29,7 @@ export function EditorSectionJumps({
     const target = document.getElementById(id);
     if (!target) return;
 
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
+    target.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   };
 
   return (

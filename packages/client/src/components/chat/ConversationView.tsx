@@ -1,6 +1,7 @@
 // ──────────────────────────────────────────────
 // Chat: Conversation View — Discord-style composite
 // ──────────────────────────────────────────────
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { isDefaultChatBackground } from "../../lib/chat-background";
 import { useReportChatArt } from "../../hooks/use-chat-theme";
 import { useStagedTranscriptCap } from "../../hooks/use-staged-transcript";
@@ -619,10 +620,10 @@ export function ConversationView({
     if (hasActiveTextSelection()) return;
     const el = scrollRef.current;
     if (el) {
-      el.scrollTo({ top: el.scrollHeight, behavior });
+      el.scrollTo({ top: el.scrollHeight, behavior: scrollBehavior(behavior) });
       return;
     }
-    messagesEndRef.current?.scrollIntoView({ behavior });
+    messagesEndRef.current?.scrollIntoView({ behavior: scrollBehavior(behavior) });
   }, []);
   const scheduleStreamScrollToBottom = useCallback(() => {
     if (streamScrollFrameRef.current) return;

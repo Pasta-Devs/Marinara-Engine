@@ -9,6 +9,7 @@
 // Like the find-in-guide marks, this augments the committed DOM, which is safe because both viewers key
 // the content container on the document revision, so React remounts it instead of reconciling.
 // ──────────────────────────────────────────────
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -324,7 +325,7 @@ export function GuideCardMount({
     // A passage at the top of a guide (no heading): show the guide's title too.
     const scrollTo = quest.heading ? target : (container.querySelector<HTMLElement>("h1") ?? target);
     const frame = window.requestAnimationFrame(() => {
-      scrollTo.scrollIntoView({ block: "start", behavior: "smooth" });
+      scrollTo.scrollIntoView({ block: "start", behavior: scrollBehavior() });
     });
     return () => {
       window.cancelAnimationFrame(frame);

@@ -9,6 +9,7 @@
 // anything that used to open the Docs modal. Phones show the list, then the
 // open guide with a back button.
 // ──────────────────────────────────────────────
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -488,7 +489,9 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
                         type="button"
                         className={cn(item.level === 3 && "is-sub", activeHeading === item.id && "is-on")}
                         onClick={() =>
-                          document.getElementById(item.id)?.scrollIntoView({ block: "start", behavior: "smooth" })
+                          document
+                            .getElementById(item.id)
+                            ?.scrollIntoView({ block: "start", behavior: scrollBehavior() })
                         }
                       >
                         {item.text}
@@ -552,7 +555,9 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
                           type="button"
                           className={cn(item.level === 3 && "is-sub", activeHeading === item.id && "is-on")}
                           onClick={() =>
-                            document.getElementById(item.id)?.scrollIntoView({ block: "start", behavior: "smooth" })
+                            document
+                              .getElementById(item.id)
+                              ?.scrollIntoView({ block: "start", behavior: scrollBehavior() })
                           }
                         >
                           {item.text}

@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../../../lib/reduced-motion";
 import { Fragment, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Shield, ShieldAlert, ShieldCheck } from "lucide-react";
@@ -16,7 +17,7 @@ const LINK_BUTTON_CLASS =
 
 function focusLoginForm() {
   const input = document.getElementById(LOGIN_USER_INPUT_ID);
-  input?.scrollIntoView({ block: "center", behavior: "smooth" });
+  input?.scrollIntoView({ block: "center", behavior: scrollBehavior() });
   input?.focus({ preventScroll: true });
 }
 

@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../../../lib/reduced-motion";
 import { ProfessorMariAskContext } from "@marinara-engine/shared";
 import { Brain, BookOpen, Eye, MessageCircle, Plus, EllipsisVertical, History } from "lucide-react";
 import { type Dispatch, type KeyboardEvent, type RefObject, type SetStateAction, useRef, useState } from "react";
@@ -283,7 +284,7 @@ export function MariOmnibarHeaderChrome({
     if (revealWaitingField()) return;
     document.querySelector<HTMLElement>('[data-needs-you="true"]')?.scrollIntoView({
       block: "center",
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      behavior: scrollBehavior(),
     });
   };
   const omnibarStatusChrome =

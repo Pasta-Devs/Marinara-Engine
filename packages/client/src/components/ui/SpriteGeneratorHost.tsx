@@ -6,6 +6,7 @@
 // a session kept by the host at the app root, rendered through a portal into its own container node. The page shows
 // it by moving that node into a slot; when the page unmounts the node moves to a hidden parking spot and the run goes
 // on. Coming back moves it into the new slot with its progress, review or result, its React state untouched.
+import { scrollBehavior } from "../../lib/reduced-motion";
 import {
   Component,
   Suspense,
@@ -151,7 +152,7 @@ export function SpriteGeneratorSlot({ sessionKey, ...props }: SpriteGeneratorPro
     const slot = slotRef.current;
     if (!slot || !node) return;
     slot.appendChild(node);
-    node.scrollIntoView?.({ block: "start", behavior: "smooth" });
+    node.scrollIntoView?.({ block: "start", behavior: scrollBehavior() });
     return () => {
       // Still open: park it, so the run and its state survive this page.
       if (useSpriteGeneratorStore.getState().sessions[sessionKey]?.node === node) parkingNode().appendChild(node);

@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { insertLibraryItems } from "../../lib/library-order";
 import { preloadChatSurface } from "../chat/chat-surface-preload";
 import { beginSplitDrag, dropSplitAt, endSplitDrag } from "../overhaul/split-view";
@@ -958,7 +959,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
         s.scrollPending = false;
         // Look in the list: the chat's composer carries the same data-chat-id and comes first in the page.
         const el = chatListRef.current?.querySelector(`[data-chat-id="${activeChatId}"]`);
-        el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        el?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
       }, 200);
       return () => clearTimeout(timer);
     }

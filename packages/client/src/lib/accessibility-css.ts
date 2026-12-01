@@ -30,6 +30,9 @@ const CVD = {
 
 /** The smallest message text when any accessibility option is on. */
 const MIN_MESSAGE_TEXT_PX = 12;
+/** A message's name and time line and its buttons keep their own (smaller) sizes. */
+const MESSAGE_META_EXCLUDED =
+  ':not([data-mari-part="header"] *, [data-mari-part="time"], [data-mari-part="time"] *, [data-mari-part="actions"] *)';
 
 export function accessibilityCss(choices: AccessibilityChoices) {
   const rules: string[] = [];
@@ -85,9 +88,11 @@ export function accessibilityCss(choices: AccessibilityChoices) {
     rules.push(`body, body *:not(svg, svg *) { letter-spacing: ${choices.letterSpacing}em !important; }`);
   }
 
-  // Message text never shrinks below a readable size, whatever a theme sets.
+  // Message text never shrinks below a readable size, whatever a theme sets. Not the name and time above it or the
+  // buttons under it: `1em` there is the message's own size, which flattened a small name and time to body size
+  // (QC panel 3 p7-10).
   rules.push(
-    `[data-mari-part="message"] :is(p, li, span, em, strong, q, blockquote, a, code, small) { font-size: max(${MIN_MESSAGE_TEXT_PX}px, 1em) !important; }`,
+    `[data-mari-part="message"] :is(p, li, span, em, strong, q, blockquote, a, code, small)${MESSAGE_META_EXCLUDED} { font-size: max(${MIN_MESSAGE_TEXT_PX}px, 1em) !important; }`,
   );
 
   const ring = choices.scheme === "light" ? { line: "#000000", halo: "#ffffff" } : { line: "#ffffff", halo: "#000000" };

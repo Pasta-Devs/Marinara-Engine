@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../../lib/reduced-motion";
 import { Images as VersionImagesIcon } from "lucide-react";
 import { CardProseSectionHeader, type CardProseSectionHeaderProps } from "../cards/CardProse";
 import { CardImagesTab } from "../cards/CardImagesTab";
@@ -2235,7 +2236,7 @@ export function PersonaEditor() {
       const anchor = document.getElementById(
         PERSONA_CARD_SECTIONS.find((section) => section.field === id)?.id ?? `persona-card-${id}`,
       );
-      anchor?.scrollIntoView({ behavior: "smooth", block: "center" });
+      anchor?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
       anchor?.querySelector<HTMLTextAreaElement>("textarea")?.focus({ preventScroll: true });
     }, 60);
   };
@@ -2276,7 +2277,7 @@ export function PersonaEditor() {
               type="button"
               className="ov-chip-btn"
               onClick={() =>
-                document.getElementById("ov-avatar-crop")?.scrollIntoView({ behavior: "smooth", block: "center" })
+                document.getElementById("ov-avatar-crop")?.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
               }
             >
               {localizeUi("ui.overhaul.crop", { defaultValue: "Crop" })}
