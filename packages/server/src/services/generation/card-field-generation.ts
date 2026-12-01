@@ -125,6 +125,9 @@ export function buildCardFieldMessages(
   ];
 }
 
+/** The error code of a reply that ended on the output limit (#10027). */
+export const CARD_FIELD_OUTPUT_LIMIT = "outputLimit";
+
 const wordSegmenter = new Intl.Segmenter(undefined, { granularity: "word" });
 export function countCardFieldWords(text: string): number {
   let count = 0;
@@ -151,17 +154,28 @@ export async function generateCardField(args: {
     args.field,
     debugJson(messages),
   );
+  // Public Face has no word cap and can run as long as the card's shareable parts.
+  const fieldMaxTokens = args.field === "publicFace" ? 4096 : 2048;
   const result = await args.connection.provider.chatComplete(messages, {
     model: args.connection.model,
     signal: args.signal,
-    // Public Face has no word cap and can run as long as the card's shareable parts.
-    maxTokens: args.field === "publicFace" ? 4096 : 2048,
+    // A larger switched-on Max Tokens on the connection wins, as on package calls: a thinking model spends the
+    // allowance on reasoning first (#10027).
+    maxTokens: Math.max(fieldMaxTokens, args.connection.maxTokens ?? 0),
     temperature: 0.65,
     enabledParameters: resolveChatSummaryTemperatureOptions(args.connection).enabledParameters,
+    // The reasoning level, or Off, chosen on the connection, as memory and agent calls send it.
+    ...args.connection.reasoning,
   });
   args.signal?.throwIfAborted();
   if (result.finishReason === "length") {
-    throw new Error("Card field generation reached the model output limit. Your original field was kept.");
+    // The client shows its own text for this code.
+    throw Object.assign(
+      new Error(
+        "Card field generation reached the model output limit, which reasoning may have used up. Raise Max Output Tokens on the connection and try again. Your original field was kept.",
+      ),
+      { code: CARD_FIELD_OUTPUT_LIMIT },
+    );
   }
   const text = (result.content ?? "").trim();
   if (!text) throw new Error("Card field generation returned no text. Your original field was kept.");

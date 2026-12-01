@@ -145,7 +145,11 @@ import {
   resolveChatSummaryTemperatureOptions,
 } from "../services/chat-summary/connection-resolution.js";
 import { resolveBaseUrl } from "../services/generation/connection-base-url.js";
-import { cardFieldGenerationSchema, generateCardField } from "../services/generation/card-field-generation.js";
+import {
+  CARD_FIELD_OUTPUT_LIMIT,
+  cardFieldGenerationSchema,
+  generateCardField,
+} from "../services/generation/card-field-generation.js";
 import { importSTLorebook } from "../services/import/st-lorebook.importer.js";
 import { embeddedSpriteSizesAreWithinLimits, MAX_EMBEDDED_SPRITE_COUNT } from "../services/import/marinara.importer.js";
 import { readOptionalSpriteCatalog, spriteDirectory } from "../services/sprites/sprite-catalog.js";
@@ -1607,8 +1611,10 @@ export async function charactersRoutes(app: FastifyInstance) {
       } catch (error) {
         if (controller.signal.aborted || reply.raw.destroyed) return;
         logger.error(error, "Card field generation failed");
+        const code = (error as { code?: unknown } | null)?.code;
         return reply.status(502).send({
           error: error instanceof Error ? error.message : "Card field generation failed",
+          ...(code === CARD_FIELD_OUTPUT_LIMIT ? { code } : {}),
         });
       } finally {
         reply.raw.off("close", onClose);
