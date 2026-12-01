@@ -77,7 +77,10 @@
         }
         [data-component="AppShell"] {
           position: fixed !important;
-          inset: 0 !important;
+          /* The sides stop at a sideways phone's camera edge (globals.css sets the shell insets; 0 elsewhere).
+             Clamped, so a theme setting those variables can't push the app off screen. */
+          inset: 0 clamp(0px, var(--mari-shell-inset-right, 0px), 4rem) 0
+            clamp(0px, var(--mari-shell-inset-left, 0px), 4rem) !important;
           display: flex !important;
           visibility: visible !important;
           opacity: 1 !important;

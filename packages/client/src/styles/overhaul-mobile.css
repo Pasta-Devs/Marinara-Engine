@@ -5087,14 +5087,13 @@
   color: var(--ov-on-accent, var(--primary-foreground, #fff));
   font-weight: 600;
 }
-/* Landscape phones: keep the top bar and composer clear of the notch. */
-:root[data-overhaul="mobile"] .ovm-topbar:not(#ovm-x) {
-  padding-left: max(0.375rem, var(--mari-safe-area-inset-left));
+/* Landscape phones: the shell already stops at the camera edge (AppShell). The top bar's far end still
+   clears the rounded screen corner on the other side. */
+:root[data-overhaul="mobile"][data-mari-camera-side="left"] .ovm-topbar:not(#ovm-x) {
   padding-right: max(0.375rem, var(--mari-safe-area-inset-right));
 }
-:root[data-overhaul="mobile"] .mari-chat-input-box {
-  margin-left: var(--mari-safe-area-inset-left);
-  margin-right: var(--mari-safe-area-inset-right);
+:root[data-overhaul="mobile"][data-mari-camera-side="right"] .ovm-topbar:not(#ovm-x) {
+  padding-left: max(0.375rem, var(--mari-safe-area-inset-left));
 }
 
 /* An account page on phones brings the shared editor header; the drill head stays out. */

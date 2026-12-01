@@ -2120,7 +2120,10 @@ export function AppShell({
       data-component="AppShell"
       data-chat-surface-active={chatSurfaceActive ? "true" : undefined}
       className={cn(
-        "mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden",
+        // Side insets: the camera edge of a phone turned sideways (0 everywhere else); index.html's
+        // protected AppShell rule applies the same insets.
+        "mari-app mari-app-background-paint fixed inset-y-0 flex overflow-hidden",
+        MOBILE_SHELL_PANEL_X_CLASS,
         overhaulActive && "mari-overhaul flex-col",
         showAmbientDecor && "retro-scanlines noise-bg",
         // The grid is a background on this box, which the new layout's pages always cover. Changing
