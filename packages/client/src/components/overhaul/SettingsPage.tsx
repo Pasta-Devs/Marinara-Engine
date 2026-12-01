@@ -225,31 +225,31 @@ function useSettingsSearch(
   tabs: readonly (typeof OVERHAUL_SETTINGS_TABS)[number][] = OVERHAUL_SETTINGS_TABS,
 ): SettingsSearchHit[] {
   return useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return [];
+    // Every word, in any order: "reduce motion" found nothing because the words were matched as one phrase
+    // (QC panel Dec 1, p7-06).
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return [];
+    const matches = (text: string) => {
+      const haystack = text.toLowerCase();
+      return words.every((word) => haystack.includes(word));
+    };
     const sectionMatches = (id: SettingsSectionId) => {
       const meta = SETTINGS_SECTIONS.find((section) => section.id === id);
-      return [sectionLabel(id), meta?.label, meta?.description, ...(meta?.aliases ?? [])]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase()
-        .includes(needle);
+      return matches([sectionLabel(id), meta?.label, meta?.description, ...(meta?.aliases ?? [])].filter(Boolean).join(" "));
     };
-    const matchingControl = (id: SettingsSectionId) =>
-      SETTINGS_SEARCHABLE_CONTROLS.find(
+    const matchingControls = (id: SettingsSectionId) =>
+      SETTINGS_SEARCHABLE_CONTROLS.filter(
         (control) =>
           control.sectionId === id &&
-          [control.label, control.description, ...control.aliases, ...(control.keywords ?? [])]
-            .join(" ")
-            .toLowerCase()
-            .includes(needle),
+          matches([control.label, control.description, ...control.aliases, ...(control.keywords ?? [])].join(" ")),
       );
     return overhaulSettingsSearchTabs(tabs)
       .flatMap((item) =>
         item.sections.flatMap((id): SettingsSearchHit[] => {
           // A setting's own name wins over its section's words, so the result names the setting asked for.
-          const control = matchingControl(id);
-          if (control && control.label.toLowerCase().includes(needle)) {
+          const controls = matchingControls(id);
+          const control = controls.find((candidate) => matches(candidate.label)) ?? controls[0];
+          if (control && matches(control.label)) {
             return [{ tab: item, id, control: { id: control.id, label: control.label } }];
           }
           if (sectionMatches(id)) return [{ tab: item, id }];
@@ -265,6 +265,28 @@ function useSettingsSearch(
       )
       .slice(0, 12);
   }, [query, tabs]);
+}
+
+/** Words for generation settings, which are set per chat and per connection, not in Settings. */
+const GENERATION_WORDS =
+  /\b(temp|temperature|sampl\w*|tokens?|max_tokens|stop|top ?[pk]|min ?p|penalt\w*|rep pen|context( size| length)?|response length)\b/i;
+
+/** What an empty search says, with where generation settings live when the words were about those (QC panel Dec 1, #9). */
+function SettingsNoMatch({ query, className }: { query: string; className?: string }) {
+  const localize = useLocalizedUiText();
+  return (
+    <p className={className} role="status">
+      {localize("No settings match.")}
+      {GENERATION_WORDS.test(query) ? (
+        <>
+          {" "}
+          {localize(
+            "Temperature, max tokens, stop sequences and other samplers are set per chat in Chat settings › Advanced Parameters, and per connection in Connections.",
+          )}
+        </>
+      ) : null}
+    </p>
+  );
 }
 
 /** Phones and tablets: a shorter line under each tab, and how the tab opens. */
@@ -491,11 +513,7 @@ function OverhaulSettingsPhone() {
                       },
                     ),
                   )
-                : [
-                    <p key="none" className="ovm-drill-help">
-                      {localize("No settings match.")}
-                    </p>,
-                  ]
+                : [<SettingsNoMatch key="none" query={query} className="ovm-drill-help" />]
               : OVERHAUL_SETTINGS_TABS.map((item) =>
                   row(item.id, localize(item.label), localize(MOBILE_TABS[item.id]?.blurb ?? item.blurb), () => {
                     scrolls.current.tab = 0;
@@ -627,8 +645,14 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
               aria-label={localize("Search all settings")}
             />
           </label>
+          {/* Plain buttons, so no listbox role: it promised arrow keys the list never had (QC panel Dec 1, p7-06). */}
+          {query.trim() && !results.length ? (
+            <div className="ov-settings__results">
+              <SettingsNoMatch query={query} className="ov-settings__no-match" />
+            </div>
+          ) : null}
           {results.length ? (
-            <div className="ov-settings__results" role="listbox">
+            <div className="ov-settings__results">
               {results.map((result) => (
                 <button
                   key={`${result.tab.id}:${result.id}`}

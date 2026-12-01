@@ -994,7 +994,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "reduce-ambient-effects",
     sectionId: "motion-backgrounds",
     labelKey: "settings.controls.reduceAmbientEffects.label",
-    label: "Reduce ambient animations & effects",
+    label: "Reduce motion",
     description: "Stop decorative animation, particles, and text reveal.",
     descriptionKey: "settings.search.reduceAmbientEffects.description",
     aliases: ["reduced motion", "animation", "particles", "effects"],
@@ -1243,6 +1243,19 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
       "A thick, high-contrast outline on whatever the keyboard is on. Tab also offers Skip to content links.",
     descriptionKey: "theming.a11y.focusHelp",
     aliases: ["keyboard", "focus outline", "tab", "skip link"],
+    kind: "Toggle",
+  },
+  {
+    // The same switch as Effects' Reduce motion; listed here too so a search for it lands on Accessibility, where
+    // people look for it (QC panel Dec 1, p7-06).
+    id: "a11y-reduce-motion",
+    sectionId: "accessibility",
+    labelKey: "theming.a11y.reduceMotion",
+    label: "Reduce motion",
+    description:
+      "Stops animations, transitions, Accent Pulse and theme effects. Turns on by itself when your system asks for less motion.",
+    descriptionKey: "theming.a11y.reduceMotionHelp",
+    aliases: ["reduced motion", "animation", "animations", "less motion", "vestibular", "effects"],
     kind: "Toggle",
   },
   {

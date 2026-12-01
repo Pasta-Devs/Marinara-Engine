@@ -2048,6 +2048,13 @@
 .ov-settings__results small {
   color: var(--ov-dim);
 }
+.ov-settings__no-match {
+  margin: 0;
+  padding: 0.375rem 0.5rem;
+  color: var(--ov-dim);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
 .ov-settings__chips {
   display: flex;
   flex-wrap: wrap;
