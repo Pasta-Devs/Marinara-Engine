@@ -49,7 +49,7 @@ Professor Mari 是主页上的内置助手。她能讲解这个应用、帮你�
 
 - 讲解某个设置、某种模式或某个概念。
 - 创建或编辑角色、用户角色或世界书。角色卡为 AI 设定名字、性格和说话方式。用户角色是代表你的那张角色卡。世界书是一组世界设定，相关关键词出现时 AI 会读到它们。
-- 为角色编写[交互式引导](../characters/interactive-onboarding.md)，并为已安装的 Game Mode(游戏模式) 规则集填写[规则集人物卡](../characters/colors-and-stats.md#ruleset-sheets)。数值不符合规则集时，她的改动会被拒绝，并附上原因。
+- 为角色编写 [Player Setup](../characters/interactive-onboarding.md)，并为已安装的 Game Mode(游戏模式) 规则集填写[规则集人物卡](../characters/colors-and-stats.md#ruleset-sheets)。数值不符合规则集时，她的改动会被拒绝，并附上原因。
 - 创建或编辑主题、智能体、提示词预设或 Personal Extension(个人扩展) 草稿。在你读过草稿的代码并在 **Settings → Addons**(设置 → 插件) 里批准之前，它一直处于关闭状态。
 - 就地编辑预设的某一部分，而不必替换整份预设。
 - 对比各个可下载的智能体，告诉你哪些适合你的目标。在 Workspace(工作区) 模式下，她可以阅读智能体的概览，并在有主题指南时调取它们。可以问她某个具体任务，比如怎么设置虚拟形象。她会让你去 **Agents → Agent Organizer**(智能体 → 智能体管理器) 安装智能体。见[可下载智能体参考](../agents/built-in-agents.md)。

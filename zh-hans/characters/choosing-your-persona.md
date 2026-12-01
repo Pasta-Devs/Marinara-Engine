@@ -28,7 +28,7 @@
 
 想清掉用户角色，点它旁边的 X，或者在选择器里选 **None**。
 
-如果没有成功：只能选已经创建好的用户角色。先创建一个，或者使用选择器里的 **Create your persona**(创建你的用户角色)（见[交互式引导](interactive-onboarding.md)）。
+如果没有成功：只能选已经创建好的用户角色。先创建一个，或者使用选择器里的 **Create your persona**(创建你的用户角色)（见 [Player Setup](interactive-onboarding.md)）。
 
 在 Game Mode 里，这一区域会用游戏里队伍的说法来表述，但标签仍然是 **Persona**。
 
@@ -42,7 +42,7 @@
 
 New Chat 设置向导里有一个 **Your Persona**(你的用户角色) 字段，用的是同一个可搜索的选择器，也带 **None** 选项。在 New Game Setup 向导里，这个字段叫 **Player's Persona**(玩家的用户角色)，聊天会保留这个选择。
 
-在 Roleplay 聊天里，选择器还可能提供 **Create your persona**，它会提出角色卡的问题，并据此建立一个用户角色。见[交互式引导](interactive-onboarding.md)。
+在 Roleplay 或 Conversation 聊天里，选择器还可能提供 **Create your persona**，它会提出角色卡的问题，并据此建立一个用户角色。见 [Player Setup](interactive-onboarding.md)。
 
 ## 扮演一个角色
 
@@ -51,5 +51,5 @@ New Chat 设置向导里有一个 **Your Persona**(你的用户角色) 字段，
 ## 相关指南
 
 - [用户角色](personas.md)
-- [交互式引导](interactive-onboarding.md)
+- [Player Setup](interactive-onboarding.md)
 - [聊天设置总览](../chats/chat-settings.md)

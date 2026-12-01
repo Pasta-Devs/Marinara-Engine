@@ -9,7 +9,7 @@ Conversation(对话模式) 是即时通讯风格的聊天模式：一个或多�
 1. 在聊天侧边栏中打开 **CONVO** 选项卡，然后点击 **New Conversation**(新建 Conversation 聊天)。随即打开一个四页的设置向导。
 2. 在第一页 **Name & Connection**(名称与连接) 中，为聊天命名，并选择负责生成回复的账号。
 3. 在第二页 **Prompt Preset**(提示词预设) 中，选择 Conversation 提示词所用的预设，也可以保持默认。
-4. 在第三页 **Persona & Characters**(用户角色与角色) 中，选择你的用户角色，以及一个或多个角色。
+4. 在第三页 **Persona & Characters**(用户角色与角色) 中，选择你的用户角色，以及一个或多个角色。带有向玩家提问的角色卡可以在这里提供 **Create your persona**(创建你的用户角色)，点击 **Next**(下一步) 会打开它的问题。见 [Player Setup](../characters/interactive-onboarding.md)。
 5. 在最后一页 **Automation**(自动化) 中，选择角色可以自主行动的程度（见下表）。
 6. 点击 **Start Chatting**(开始聊天)。
 
