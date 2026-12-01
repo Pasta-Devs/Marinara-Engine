@@ -320,6 +320,7 @@ export function GuideCardMount({
     }
     const { slot, target, undo } = placeCard(container, quest);
     setHost(slot);
+    useGuideCardStore.setState({ cardShowing: true });
     // After the card renders: the passage near the top (under its heading), the card right under it.
     // A passage at the top of a guide (no heading): show the guide's title too.
     const scrollTo = quest.heading ? target : (container.querySelector<HTMLElement>("h1") ?? target);
@@ -329,6 +330,7 @@ export function GuideCardMount({
     return () => {
       window.cancelAnimationFrame(frame);
       undo();
+      useGuideCardStore.setState({ cardShowing: false });
     };
   }, [active, container, quest, startedAt]);
 

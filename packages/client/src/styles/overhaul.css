@@ -19965,6 +19965,33 @@ button.ov-conn-card__name:hover b {
 [data-sonner-toast].mari-toast-stacked [data-button] {
   margin-top: 0.25rem;
 }
+/* A toast's action ("Open connection", "Undo") looks like the app's other secondary buttons, not a white block that
+   appears nowhere else (QC panel Dec 1, p9-19). */
+[data-sonner-toast][data-styled="true"] [data-button]:not([data-cancel]):not(#mari-toast) {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--secondary);
+  color: var(--foreground);
+}
+/* A toast's ×: inside its top-right corner instead of hanging half outside the top-left one (QC panel Dec 1, p8-10,
+   p9-19). The text keeps clear of it. */
+[data-sonner-toast][data-styled="true"]:has(> [data-close-button]) {
+  padding-right: 2.25rem;
+}
+[data-sonner-toast][data-styled="true"] [data-close-button]:not(#mari-toast) {
+  top: 0.375rem;
+  right: 0.375rem;
+  left: auto;
+  transform: none;
+}
+[dir="rtl"] [data-sonner-toast][data-styled="true"]:has(> [data-close-button]) {
+  padding-right: 1rem;
+  padding-left: 2.25rem;
+}
+[dir="rtl"] [data-sonner-toast][data-styled="true"] [data-close-button]:not(#mari-toast) {
+  right: auto;
+  left: 0.375rem;
+}
 
 /* ── Chat settings: Find a setting, Quick | All and pins ── */
 .ov-cs-find {
