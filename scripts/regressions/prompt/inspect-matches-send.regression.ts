@@ -17,6 +17,7 @@ const { createConnectionAccountsStorage } =
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 
 type Msg = { role: string; content: string };
 const sent: Msg[][] = [];
@@ -117,6 +118,66 @@ try {
     const info = JSON.parse(String(reply?.extra ?? "{}")).generationInfo;
     assert.equal(info?.accountName, accountName, `${mode}: Peek's header names the account`);
   }
+
+  // A preset chat with no picks of its own (an imported SillyTavern preset) sends the preset's default choices;
+  // Inspect read only the chat's picks and showed the first options instead.
+  const presets = createPromptsStorage(db);
+  const preset = await presets.create({ name: "Choices fixture", parameters: { maxTokens: 256, maxContext: 32768 } });
+  assert(preset);
+  await presets.createSection({
+    presetId: preset.id,
+    identifier: "rules",
+    name: "Rules",
+    content: "Narrate in POV_{{pov}}.",
+  });
+  await presets.createSection({
+    presetId: preset.id,
+    identifier: "history",
+    name: "History",
+    isMarker: true,
+    markerConfig: { type: "chat_history" },
+  });
+  await presets.createChoiceBlock({
+    presetId: preset.id,
+    variableName: "pov",
+    question: "Point of view?",
+    options: [
+      { id: "first", label: "First", value: "FIRST_OPTION" },
+      { id: "second", label: "Second", value: "DEFAULT_OPTION" },
+    ],
+    multiSelect: false,
+    separator: ", ",
+    randomPick: false,
+    displayMode: "auto",
+    optionSort: "manual",
+  });
+  await presets.update(preset.id, { defaultChoices: { pov: "DEFAULT_OPTION" } });
+  const presetChat = await chats.create({
+    name: "Inspect preset",
+    mode: "roleplay",
+    characterIds: [wren.id],
+    connectionId: connection.id,
+    promptPresetId: preset.id,
+  });
+  await chats.patchMetadata(presetChat.id, { enableAgents: false, enableTools: false, enableMemoryRecall: false });
+  await chats.createMessage({ chatId: presetChat.id, role: "user", content: "Go on." });
+  const presetPreview = await app.inject({
+    method: "POST",
+    url: "/api/generate/dryRun",
+    payload: { chatId: presetChat.id, returnPrompt: true, injectLorebook: true, injectTrackers: true },
+  });
+  assert.equal(presetPreview.statusCode, 200, presetPreview.body);
+  const presetInspected = (JSON.parse(presetPreview.body).prompt.messages as Msg[]) ?? [];
+  assert.match(JSON.stringify(presetInspected), /POV_DEFAULT_OPTION/, "Inspect uses the preset's default choice");
+  const presetBefore = sent.length;
+  const presetSend = await app.inject({ method: "POST", url: "/api/generate/", payload: { chatId: presetChat.id } });
+  assert.equal(presetSend.statusCode, 200, presetSend.body);
+  assert(sent.length > presetBefore, "preset chat: generation reaches the provider");
+  assert.deepEqual(
+    normalize(presetInspected),
+    normalize(sent[presetBefore]!),
+    "preset chat: Inspect shows the request a send makes",
+  );
 } finally {
   await app.close();
   provider.close();

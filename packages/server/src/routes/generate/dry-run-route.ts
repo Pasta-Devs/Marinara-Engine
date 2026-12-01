@@ -221,7 +221,11 @@ import {
   shouldEnableAgentsForGeneration,
   type PromptAttachment,
 } from "../generate/generate-route-utils.js";
-import { buildGenerationPromptPresetCandidates, type PromptPresetCandidateSource } from "./prompt-preset-selection.js";
+import {
+  buildGenerationPromptPresetCandidates,
+  resolveGenerationPromptPresetChoices,
+  type PromptPresetCandidateSource,
+} from "./prompt-preset-selection.js";
 import {
   appendSentMediaNotes,
   isSentVideoAttachment,
@@ -1232,11 +1236,19 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       !!effectivePresetId &&
       effectivePresetSource !== "chat" &&
       effectivePresetId !== ((chat.promptPresetId as string | null) ?? null);
-    const presetDefaultChoices =
-      isDifferentPresetOverride && effectivePreset ? parsePresetChoices(effectivePreset.defaultChoices) : null;
+    const presetDefaultChoices = effectivePreset ? (parsePresetChoices(effectivePreset.defaultChoices) ?? {}) : {};
 
+    // The same merge as a real send: the preset's default choices, overlaid by the chat's own picks. Reading only
+    // the chat's picks made a chat with none (an imported SillyTavern preset) preview the first options while the
+    // send used the defaults.
     const chatChoices: Record<string, string | string[]> =
-      requestChoices ?? (isDifferentPresetOverride ? (presetDefaultChoices ?? {}) : chatChoicesFromMeta);
+      requestChoices ??
+      resolveGenerationPromptPresetChoices({
+        presetSource: effectivePresetSource,
+        selectedPresetDiffersFromChat: isDifferentPresetOverride,
+        presetDefaultChoices,
+        chatPresetChoices: chatChoicesFromMeta,
+      });
 
     // This preset's sections, groups and choice blocks are wanted in three
     // places: decision texts, the deferred-variable claim, and assembly. Read
