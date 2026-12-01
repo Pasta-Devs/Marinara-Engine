@@ -175,6 +175,8 @@ import {
   type VideoGenerationDefaultsProfile,
   type VideoReferenceUploadExpiry,
   type VideoResolution,
+  GENERATION_PARAMETER_SEND_KEYS,
+  type GenerationParameterSendMap,
 } from "@marinara-engine/shared";
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
@@ -4316,6 +4318,16 @@ export function ConnectionEditor({
                 checked={localDefaultParametersEnabled}
                 onChange={(checked) => {
                   setLocalDefaultParametersEnabled(checked);
+                  // A model with no saved defaults starts with every Send switch off ("each is off until you turn
+                  // it on"), so turning this on changes nothing that is sent until a setting is switched on.
+                  if (checked && !parseEditableGenerationParameters(conn?.defaultParameters)) {
+                    setLocalDefaultParameters((current) => ({
+                      ...current,
+                      enabledParameters: Object.fromEntries(
+                        GENERATION_PARAMETER_SEND_KEYS.map((key) => [key, false]),
+                      ) as GenerationParameterSendMap,
+                    }));
+                  }
                   markDirty();
                 }}
               />
