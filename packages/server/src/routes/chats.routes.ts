@@ -823,9 +823,9 @@ async function buildNewChatCardVariableDefaults(
  * card declares (#7434).
  *
  * Card fields can hold `{{relationshipToUser}}`, which only resolves when that
- * name exists as a chat variable. The Roleplay setup wizard asks the questions
- * and writes the real answers, but a chat can also be created without it (Quick
- * Start, the conversation wizard, start-from-card). Seeding the defaults here
+ * name exists as a chat variable. The Roleplay and Conversation setup wizards ask
+ * the questions and write the real answers, but a chat can also be created
+ * without them (Quick Start, start-from-card). Seeding the defaults here
  * means such a chat shows something sensible instead of the literal tag.
  *
  * Seeding is skipped for any name the chat already has, and a free-text

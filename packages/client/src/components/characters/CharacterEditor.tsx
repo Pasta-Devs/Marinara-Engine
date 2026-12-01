@@ -175,6 +175,7 @@ import {
   DESCRIPTION_SPLIT_VERSION,
   findGreetingImageUrls,
   getCardVariableChipNames,
+  readConvoBehaviorInstruction,
   getGreetingVariableChipNames,
   normalizeAvatarCrop,
   readBakedGreetingImages,
@@ -2089,6 +2090,8 @@ function OnboardingTab({
       backstory: (formData.extensions.backstory as string) ?? "",
       appearance: (formData.extensions.appearance as string) ?? "",
       scenario: formData.scenario,
+      aboutMe: (formData.extensions.aboutMe as string) ?? "",
+      convoBehavior: readConvoBehaviorInstruction(formData.extensions.convoBehavior),
     }),
     [
       formData.description,
@@ -2096,6 +2099,8 @@ function OnboardingTab({
       formData.scenario,
       formData.extensions.backstory,
       formData.extensions.appearance,
+      formData.extensions.aboutMe,
+      formData.extensions.convoBehavior,
     ],
   );
   const issues = useMemo(() => validateOnboarding(onboarding, cardFields), [onboarding, cardFields]);
@@ -2538,6 +2543,13 @@ function ConvoTab({
 }) {
   const ext = formData.extensions;
   const { t: localizeUi } = useUiTranslation();
+  // The Conversation prompt resolves About me and Behavior like the Card tab's
+  // fields, so the card's character questions are offered here too (#10001).
+  const chipNames = useMemo(() => {
+    if (kind !== "character") return [];
+    const parsed = characterOnboardingSchema.safeParse(ext.onboarding ?? {});
+    return getCardVariableChipNames(parsed.success ? parsed.data : null);
+  }, [ext.onboarding, kind]);
   const generateCharacterConvoProfile = useGenerateCharacterConvoProfile();
   const currentCharacterIdRef = useRef(characterId);
   currentCharacterIdRef.current = characterId;
@@ -2582,6 +2594,22 @@ function ConvoTab({
         onAboutMeChange={(v) => updateExtension("aboutMe", v)}
         behavior={ext.convoBehavior as ConvoBehaviorConfig | undefined}
         onBehaviorChange={(b) => updateExtension("convoBehavior", b)}
+        renderVariableChips={
+          chipNames.length > 0
+            ? (insert) => (
+                <div className="flex flex-col gap-1">
+                  <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+                    {localizeUi("ui.panels.promptoverrideseditorbody.availableVariables")}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {chipNames.map((name) => (
+                      <VariableChip key={name} name={name} onInsert={insert} />
+                    ))}
+                  </div>
+                </div>
+              )
+            : undefined
+        }
         generateConvoProfile={
           characterId
             ? (target) =>

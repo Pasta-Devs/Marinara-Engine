@@ -9,6 +9,7 @@ import {
   characterOnboardingSchema,
   characterOnboardingVariableSchema,
   ONBOARDING_MAX_QUESTIONS,
+  readConvoBehaviorInstruction,
   resolveOnboardingPersona,
   validateOnboarding,
   withUniqueOnboardingIds,
@@ -62,6 +63,8 @@ export function onboardingCardFields(data: Row): OnboardingCardFields {
     backstory: text(extensions.backstory),
     appearance: text(extensions.appearance),
     scenario: text(data.scenario),
+    aboutMe: text(extensions.aboutMe),
+    convoBehavior: readConvoBehaviorInstruction(extensions.convoBehavior),
   };
 }
 
@@ -118,7 +121,7 @@ function describeIssue(issue: OnboardingIssue, onboarding: CharacterOnboarding):
         (variable) => variable.id === issue.variableId && variable.variableName === issue.name,
       );
       return isCard
-        ? `Character question "${issue.name}" isn't used in the card's description, personality, backstory, appearance or scenario, so it is skipped. Add {{${issue.name}}} there with character.update.`
+        ? `Character question "${issue.name}" isn't used in the card's description, personality, backstory, appearance, scenario, About me or behavior, so it is skipped. Add {{${issue.name}}} there with character.update.`
         : `Question "${issue.name}" isn't used in any of the five template fields, so players won't be asked it.`;
     }
   }

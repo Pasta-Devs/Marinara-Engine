@@ -744,26 +744,26 @@ export function ChatSettingsDrawer({
   }, [characters]);
 
   // Every character in this chat whose card can build a persona from interactive
-  // onboarding. Roleplay only: the Roleplay wizard is what asks onboarding, and
-  // Game Mode's party uses a separate picker. The wizard offers exactly the same
-  // rows (`canBuildPersona`), so a card is offered here under the same rule.
+  // onboarding. Roleplay and Conversation, like their setup wizards; Game Mode's
+  // party uses a separate picker. The wizards offer exactly the same rows
+  // (`canBuildPersona`), so a card is offered here under the same rule.
   const onboardingPersonaTemplates = useMemo(() => {
-    if (isGame || isConversation) return [];
+    if (isGame) return [];
     return chatCharIds.flatMap((characterId) => {
       const character = characters.find((entry) => entry.id === characterId);
       const cardOnboarding = onboardingByCharacterId.get(characterId);
       if (!character || !cardOnboarding || !canBuildPersona(cardOnboarding.onboarding)) return [];
       return [{ character, cardOnboarding }];
     });
-  }, [characters, chatCharIds, isConversation, isGame, onboardingByCharacterId]);
+  }, [characters, chatCharIds, isGame, onboardingByCharacterId]);
 
   // The characters whose cards declare questions the CURRENT no-answer context
   // makes relevant: exactly the rule the wizard uses to decide whether to ask a
   // card at all. The marker on a Characters row opens this card's questions alone,
   // so an answer can be changed or restored after the setup wizard is gone.
-  // Roleplay only, like the persona rows above.
+  // Not in Game Mode, like the persona rows above.
   const onboardingCardQuestionTargets = useMemo(() => {
-    if (isGame || isConversation) return [];
+    if (isGame) return [];
     return chatCharIds.flatMap((characterId) => {
       const character = characters.find((entry) => entry.id === characterId);
       const cardOnboarding = onboardingByCharacterId.get(characterId);
@@ -772,7 +772,7 @@ export function ChatSettingsDrawer({
       if (questions.length === 0) return [];
       return [{ character, cardOnboarding }];
     });
-  }, [characters, chatCharIds, isConversation, isGame, onboardingByCharacterId]);
+  }, [characters, chatCharIds, isGame, onboardingByCharacterId]);
   // Lookup for the row render; the list is rebuilt only when the roster changes.
   const onboardingCardQuestionsById = useMemo(
     () => new Map(onboardingCardQuestionTargets.map((entry) => [entry.character.id, entry])),
@@ -1006,11 +1006,12 @@ export function ChatSettingsDrawer({
         {
           onSuccess: () => {
             syncGamePartyMetadata(current);
-            // Skip auto-greeting for conversation mode
-            if (isConversation) return;
             const char = characters.find((c) => c.id === charId);
             if (!char) return;
-            const { greetings, dialogueColor } = readCharacterGreetings(char.data);
+            // A DM has no greeting, but the card's questions are still asked.
+            const { greetings, dialogueColor } = isConversation
+              ? { greetings: [], dialogueColor: undefined }
+              : readCharacterGreetings(char.data);
             // The card's questions (if any) open first; the effect below then shows the greeting.
             setPendingAddedCard({
               charId,
@@ -1655,7 +1656,6 @@ export function ChatSettingsDrawer({
   const charactersSectionProps = {
     chat,
     chatMode,
-    isConversation,
     characters,
     chatCharIds,
     chatCharacterCount,
