@@ -93,6 +93,8 @@ export type GalleryCard = {
   name: string;
   /** Other names (nameAliases); search finds a card by them too. */
   aliases?: string[];
+  /** Characters: description, summary and Creator's Notes, already normalized (normalizeTextForMatch); searched too. */
+  descriptionText?: string;
   avatarPath: string | null;
   avatarStyle?: CSSProperties;
   /** The avatar has a (square) crop: show it covering the picture box instead of stretched to the box's shape. */
@@ -115,10 +117,14 @@ export type GalleryFilters = { search: string; tags: string[]; favoritesOnly: bo
 export const EMPTY_GALLERY_FILTERS: GalleryFilters = { search: "", tags: [], favoritesOnly: false };
 
 /**
- * The search box's match: a name, other name or tag contains the text ("tag:" searches tags only). Case and
- * character width are ignored, the same as the server's names search, so loaded and unloaded cards agree.
+ * The search box's match: a name, other name, tag or (characters) the description text contains it ("tag:" searches
+ * tags only). Case and character width are ignored, the same as the server's search, so loaded and unloaded cards
+ * agree.
  */
-export function matchesGallerySearch(card: Pick<GalleryCard, "name" | "aliases" | "tags">, search: string) {
+export function matchesGallerySearch(
+  card: Pick<GalleryCard, "name" | "aliases" | "tags" | "descriptionText">,
+  search: string,
+) {
   const needle = normalizeTextForMatch(search);
   if (!needle) return true;
   const tags = card.tags.map(normalizeTextForMatch);
@@ -128,7 +134,8 @@ export function matchesGallerySearch(card: Pick<GalleryCard, "name" | "aliases" 
   }
   return (
     [card.name, ...(card.aliases ?? [])].some((name) => normalizeTextForMatch(name).includes(needle)) ||
-    tags.some((tag) => tag.includes(needle))
+    tags.some((tag) => tag.includes(needle)) ||
+    !!card.descriptionText?.includes(needle)
   );
 }
 

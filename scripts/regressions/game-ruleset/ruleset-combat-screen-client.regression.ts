@@ -3170,7 +3170,10 @@ function drawn(...rows: string[]): TacticalGrid {
   // The quiet "empty chat is dropped" path is gone (panel 2, N1): only the leave question or an untouched draft
   // discards, and a game the Start made is re-read on close so it shows as unfinished at once.
   assert.doesNotMatch(surface, /canAutoDeleteEmptySetupChat/u);
-  assert.match(surface, /if \(setupMadeGame\) void queryClient\.invalidateQueries\(\{ queryKey: chatKeys\.detail\(activeChatId\) \}\);/u);
+  assert.match(
+    surface,
+    /if \(setupMadeGame\) void queryClient\.invalidateQueries\(\{ queryKey: chatKeys\.detail\(activeChatId\) \}\);/u,
+  );
   // Closed, it stays closed across a reload, and the page says setup didn't finish rather than spin.
   assert.match(surface, /writeSetupDismissed\(activeChatId, true\)/u);
   assert.match(surface, /readSetupDismissed\(activeChatId\) \? activeChatId : null/u);

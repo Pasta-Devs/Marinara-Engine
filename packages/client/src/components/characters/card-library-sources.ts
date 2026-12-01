@@ -8,6 +8,7 @@ import {
   estimatePersonaTokens,
   normalizeAvatarCrop,
   normalizeNameAliases,
+  normalizeTextForMatch,
   type AvatarCrop,
   type CharacterCatalogEntry,
   type CharacterData,
@@ -48,6 +49,8 @@ export type LibraryCard = {
   /** Lorebooks: globally enabled. */
   active?: boolean;
   creatorNotes: string;
+  /** Characters: title, description, summary and Creator's Notes, normalized for the search box. */
+  descriptionText?: string;
   /** Characters: the card carries an embedded lorebook. */
   hasEmbeddedLorebook?: boolean;
   hasExplicitSummary: boolean;
@@ -75,8 +78,11 @@ interface SourceOptions {
 
 /** The overhaul Characters page's filters, applied by the server so they reach cards that are not loaded yet. */
 export interface CharacterServerFilters {
-  /** Search names, other names and tags only (the page's own matching), not the card text. */
-  namesOnly?: boolean;
+  /**
+   * The page's own matching: "names" searches names, other names and tags; "descriptions" also the description,
+   * summary and Creator's Notes. Left out, the search looks at the whole card.
+   */
+  searchIn?: "names" | "descriptions";
   /** Cards need every one of these tags. */
   tags?: string[];
   untagged?: boolean;
@@ -173,6 +179,13 @@ function toCharacterLibraryCard(char: ParsedCharacterRow): LibraryCard {
     tokenEstimate: char.tokenEstimate ?? estimateCharacterCardTokens(char.parsed),
     favorite: !!char.parsed.extensions?.fav,
     creatorNotes: getText(char.parsed.creator_notes),
+    // The same text the server's "descriptions" search looks at, so loaded and unloaded cards agree.
+    descriptionText: normalizeTextForMatch(
+      [char.comment, char.parsed.description, char.parsed.summary, char.parsed.creator_notes]
+        .map(getText)
+        .filter(Boolean)
+        .join("\n"),
+    ),
     hasEmbeddedLorebook: char.hasEmbeddedLorebook === true,
     hasExplicitSummary: Boolean(getText(char.parsed.summary)),
     sections: getCharacterSections(char),
@@ -191,7 +204,7 @@ export function useCharacterLibrarySource({
     enabled,
     search,
     sort,
-    searchIn: filters?.namesOnly ? "names" : undefined,
+    searchIn: filters?.searchIn,
     tags: filters?.tags?.length ? filters.tags : undefined,
     tagMatch: filters?.tags?.length ? "all" : undefined,
     untagged: filters?.untagged || undefined,

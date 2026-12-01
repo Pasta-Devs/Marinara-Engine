@@ -349,7 +349,8 @@ export function CharacterLibraryView() {
     () =>
       overhaulActive
         ? {
-            namesOnly: true,
+            // Names, other names, tags, and what the card says about itself (owner decision, Dec 1).
+            searchIn: "descriptions",
             untagged: galleryPickedTags.includes(UNTAGGED),
             tags: galleryPickedTags.includes(UNTAGGED) ? [] : galleryPickedTags,
             favoritesOnly: deferredGalleryFilters.favoritesOnly,
@@ -617,6 +618,7 @@ export function CharacterLibraryView() {
           id: card.id,
           name: card.name,
           aliases: card.aliases,
+          descriptionText: card.descriptionText,
           avatarPath: card.avatarPath,
           avatarStyle: getAvatarCropStyle(card.avatarCrop),
           avatarSquareCrop: !!card.avatarCrop && !isLegacyAvatarCrop(card.avatarCrop),
