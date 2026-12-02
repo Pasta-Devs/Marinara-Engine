@@ -5,6 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   AGENT_RESULT_TYPE_VALUES,
+  characterDataSchema,
+  characterTrackerLockKey,
+  readChatWardrobePick,
   BACKGROUND_CHOICE_NOTE_KEY,
   LOCATION_BACKGROUND_PIN_SHOWN_KEY,
   type AgentResult,
@@ -38,6 +41,7 @@ const { createGameStateStorage } = await import("../../../packages/server/src/se
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
 // The server reads the built-in agent list from the built shared package, so the keeper is registered there.
 const { replaceBuiltInAgentDefinitions } = await import("../../../packages/shared/dist/index.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 
 const db = await createFileNativeDB();
 const chatsStore = createChatsStorage(db);
@@ -88,6 +92,7 @@ function fakeDeps(
     lorebook?: Partial<LorebookEffectTarget>;
     cards?: Array<Record<string, unknown>>;
     history?: Array<Record<string, unknown>>;
+    agentSettings?: Record<string, unknown> | null;
   } = {},
 ) {
   const writes: Write[] = [];
@@ -101,6 +106,7 @@ function fakeDeps(
   const portraitCalls: string[] = [];
   const mapUpdates: unknown[] = [];
   const metadataWrites = { count: 0 };
+  const wardrobeEvents: Array<Array<{ characterId: string; characterName: string; outfitName: string }>> = [];
   let backgroundSaved: (characters: Array<Record<string, unknown>>) => void = () => {};
   const backgroundSave = new Promise<Array<Record<string, unknown>>>((resolve) => (backgroundSaved = resolve));
   const chatId = options.chatId ?? "chat-1";
@@ -136,6 +142,8 @@ function fakeDeps(
         history: options.history ?? [],
         gameNpcs: [],
         settings: options.portraitSettings ?? null,
+        agentSettings: () => options.agentSettings ?? null,
+        emitWardrobeChanged: (changes) => wardrobeEvents.push(changes),
         loadBaseline: async () =>
           (await gameStates.getByChatAndMessage(chatId, "msg-1", 0)) as unknown as TrackerSnapshotRow | null,
         save: (presentCharacters) => gameStates.updateByMessage("msg-1", 0, chatId, { presentCharacters } as never),
@@ -217,6 +225,7 @@ function fakeDeps(
     backgroundSave,
     mapUpdates,
     metadataWrites,
+    wardrobeEvents,
   };
 }
 
@@ -336,6 +345,44 @@ const characterResult = result({
   },
 });
 const portraitsOn = { autoGenerateAvatars: true, imageConnectionId: "conn-image" };
+
+// #10134: a card with two outfits, a Form, and two outfits sharing a name, for the tracker's outfit changes.
+const raven = await createCharactersStorage(db).create(
+  characterDataSchema.parse({
+    name: "Raven",
+    extensions: {
+      nameAliases: ["Rae"],
+      wardrobe: {
+        items: [
+          { id: "casual", name: "Casual", mode: "outfit", prose: "Jeans and a hoodie." },
+          { id: "swim", name: "Swimsuit", mode: "outfit", prose: "A black one-piece." },
+          { id: "wolf", name: "Wolf", mode: "transformation", prose: "A grey wolf." },
+          { id: "coat-1", name: "Coat", mode: "outfit", prose: "A long coat." },
+          { id: "coat-2", name: "coat", mode: "outfit", prose: "A short coat." },
+          { id: "tie-literal", name: "Tie &amp; Tails", mode: "outfit", prose: "A name with a literal entity." },
+          { id: "tie", name: "Tie & Tails", mode: "outfit", prose: "A tailcoat." },
+          { id: "cape", name: "Rae's Cape", mode: "outfit", prose: "A red cape." },
+          { id: "hat-literal", name: "Hat &amp; Gloves", mode: "outfit", prose: "A literal entity again." },
+          { id: "hat-1", name: "Hat & Gloves", mode: "outfit", prose: "A wide hat." },
+          { id: "hat-2", name: "hat & gloves", mode: "outfit", prose: "A small hat." },
+        ],
+      },
+    },
+  }) as never,
+);
+const ravenCards = [{ id: raven.id, name: "Raven", nameAliases: ["Rae"] }];
+const outfitsOn = { changeOutfitsFromStory: true };
+const wardrobeResult = (wardrobe: unknown, presentCharacters?: unknown) =>
+  result({
+    agentId: "agent-characters",
+    agentType: "character-tracker",
+    type: "character_tracker_update",
+    data: { ...(presentCharacters === undefined ? {} : { presentCharacters }), wardrobe },
+  });
+const ravenPick = async (chatId: string) => {
+  const chat = await chatsStore.getById(chatId);
+  return readChatWardrobePick(chat?.metadata, "character", raven.id);
+};
 const presentCharactersOf = async (tracker: Awaited<ReturnType<typeof trackerChat>>) => {
   const raw = (await tracker.snapshot()).presentCharacters;
   return (typeof raw === "string" ? JSON.parse(raw) : raw) as Array<Record<string, unknown>>;
@@ -1182,6 +1229,87 @@ try {
 
         const failing = fakeDeps({}, { fail: true });
         assert.equal(await applyAgentResultEffect(sprite, failing.deps), true);
+      },
+    },
+    {
+      name: "the tracker sets a named outfit; Forms, NPCs, unknown and shared names change nothing (#10134)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const { deps, wardrobeEvents } = fakeDeps(
+          {},
+          { chatId: tracker.chatId, cards: ravenCards, agentSettings: outfitsOn },
+        );
+        const rows = [{ characterId: raven.id, name: "Raven", outfit: "black swimsuit" }];
+        await applyAgentResultEffect(
+          wardrobeResult(
+            [
+              { character: "Raven", outfit: "wolf" },
+              { character: "Ghost", outfit: "Swimsuit" },
+              { character: "Raven", outfit: "Ballgown" },
+              { character: "Raven", outfit: "COAT" },
+            ],
+            rows,
+          ),
+          deps,
+        );
+        assert.equal(await ravenPick(tracker.chatId), null, "a Form, an NPC, no match and two matches set nothing");
+        assert.deepEqual(wardrobeEvents, []);
+
+        await applyAgentResultEffect(wardrobeResult([{ character: "rae", outfit: " swimsuit " }], rows), deps);
+        assert.deepEqual(await ravenPick(tracker.chatId), { outfitId: "swim" }, "an Other name and loose case match");
+        assert.deepEqual(wardrobeEvents, [[{ characterId: raven.id, characterName: "Raven", outfitName: "Swimsuit" }]]);
+
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Swimsuit" }], rows), deps);
+        assert.equal(wardrobeEvents.length, 1, "the outfit already worn sends no second toast");
+
+        // A reply that only changes clothes may come without character rows.
+        await applyAgentResultEffect(wardrobeResult([{ character: raven.id, outfit: "Casual" }]), deps);
+        assert.deepEqual(await ravenPick(tracker.chatId), { outfitId: "casual" }, "a wardrobe-only result, by card id");
+      },
+    },
+    {
+      name: "the setting off, or a locked Outfit field, keeps the chat's outfit (#10134)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const off = fakeDeps({}, { chatId: tracker.chatId, cards: ravenCards, agentSettings: null });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Swimsuit" }]), off.deps);
+        assert.equal(await ravenPick(tracker.chatId), null, "off by default");
+
+        const row = { characterId: raven.id, name: "Raven" };
+        await gameStates.updateByMessage("msg-1", 0, tracker.chatId, {
+          presentCharacters: [row],
+          fieldLocks: { [characterTrackerLockKey(row, 0, "outfit")]: true },
+        } as never);
+        const on = fakeDeps({}, { chatId: tracker.chatId, cards: ravenCards, agentSettings: outfitsOn });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Swimsuit" }]), on.deps);
+        assert.equal(await ravenPick(tracker.chatId), null, "a locked Outfit field blocks the change");
+        assert.deepEqual(on.wardrobeEvents, []);
+
+        // A locked NPC row the card took over keeps its lock for a wardrobe-only result too (#9556 handover).
+        const npc = { characterId: "npc-raven", name: "Raven" };
+        await gameStates.updateByMessage("msg-1", 0, tracker.chatId, {
+          presentCharacters: [npc],
+          fieldLocks: { [characterTrackerLockKey(npc, 0, "outfit")]: true },
+        } as never);
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Swimsuit" }]), on.deps);
+        assert.equal(await ravenPick(tracker.chatId), null, "the NPC row's Outfit lock moves to the card");
+      },
+    },
+    {
+      name: "an escaped outfit name sets the outfit, unless the name as written is another outfit (#10134)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const { deps } = fakeDeps({}, { chatId: tracker.chatId, cards: ravenCards, agentSettings: outfitsOn });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Tie &amp; Tails" }]), deps);
+        assert.equal(await ravenPick(tracker.chatId), null, "raw and unescaped names find different outfits");
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Hat &amp; Gloves" }]), deps);
+        assert.equal(
+          await ravenPick(tracker.chatId),
+          null,
+          "an ambiguous unescaped name does not fall back to the raw one",
+        );
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Rae&apos;s Cape" }]), deps);
+        assert.deepEqual(await ravenPick(tracker.chatId), { outfitId: "cape" }, "an echoed entity still matches");
       },
     },
     {

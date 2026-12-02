@@ -136,6 +136,15 @@ function showError(msg: string, options?: Pick<ExternalToast, "action" | "id" | 
  * through `showError`/`showAgentFailuresError` too, but aren't "Generate
  * reply" failures and shouldn't overwrite that row with the wrong message.
  */
+/** The Character Tracker changed a Wardrobe outfit (#10134); the chat reloads after the reply anyway. */
+function showWardrobeChanges(data: unknown) {
+  const changes = (data as { changes?: Array<{ characterName?: unknown; outfitName?: unknown }> } | null)?.changes;
+  for (const change of Array.isArray(changes) ? changes : []) {
+    if (typeof change.characterName !== "string" || typeof change.outfitName !== "string") continue;
+    toast.info(translate("generation.wardrobe.changed", { name: change.characterName, outfit: change.outfitName }));
+  }
+}
+
 function setGenerateReplyError(formattedMessage: string, chatId: string, qc: QueryClient) {
   const connectionId = qc.getQueryData<Chat>(chatKeys.detail(chatId))?.connectionId ?? null;
   useUIStore.getState().setLastAppError({
@@ -2654,6 +2663,13 @@ export function useGenerate() {
               break;
             }
 
+            case "wardrobe_changed": {
+              // The chat's Wardrobe pick moved: reload it (also when another chat is open) so the sprites follow.
+              void qc.invalidateQueries({ queryKey: chatKeys.detail(params.chatId) });
+              if (isActiveChat()) showWardrobeChanges(event.data);
+              break;
+            }
+
             case "chat_summary": {
               // Refresh the chat detail so the summary popover picks up the new value
               qc.invalidateQueries({ queryKey: chatKeys.detail(params.chatId) });
@@ -4030,6 +4046,7 @@ export function useGenerate() {
 
         let agentResultCount = 0;
         let trackerPatchCount = 0;
+        let wardrobeChangeReceived = false;
         let spriteChangeReceived = false;
         let retryAgentEventGenerationId: string | null = null;
         const failedRetryFailures: Array<ReturnType<typeof toAgentFailure>> = [];
@@ -4304,6 +4321,13 @@ export function useGenerate() {
               applyGameStatePatchToStore(chatId, patch);
               break;
             }
+            case "wardrobe_changed": {
+              // The chat's Wardrobe pick moved: reload the chat so the sprites follow the new outfit's folder.
+              void qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
+              wardrobeChangeReceived = true;
+              if (isActiveChat()) showWardrobeChanges(event.data);
+              break;
+            }
             case "turn_game_state_patch": {
               const turnGameType = (event.data as { gameType?: string } | null)?.gameType;
               if (turnGameType) {
@@ -4461,7 +4485,7 @@ export function useGenerate() {
             toast.success(translate("ui.chat.customAgentBackfill.completed"));
           } else if (agentResultCount === 0) {
             toast.warning("No agents ran. Add tracker agents to this chat or check their connection settings.");
-          } else if (isTrackerRetry && trackerPatchCount === 0) {
+          } else if (isTrackerRetry && trackerPatchCount === 0 && !wardrobeChangeReceived) {
             toast.warning("Agent run finished, but no tracker changes were returned.");
           } else {
             toast.success("Agent retry completed");

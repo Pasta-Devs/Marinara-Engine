@@ -155,6 +155,13 @@ export interface CharacterTrackerTarget {
   gameNpcs: GameNpc[];
   /** The Character Tracker agent's settings (auto-generate avatars, image connection, outfit). */
   settings: Record<string, unknown> | null;
+  /**
+   * The settings of the agent that returned this result: the built-in tracker or a custom agent with the tracker
+   * ability. "Change outfits from the story" is read from here (#10134).
+   */
+  agentSettings: (result: AgentResult) => Record<string, unknown> | null;
+  /** Tells the client which Wardrobe outfits the tracker changed (a toast, and the chat reloads). */
+  emitWardrobeChanged: (changes: Array<{ characterId: string; characterName: string; outfitName: string }>) => void;
   /** The snapshot the new character list merges onto. Reads only; `save` creates the row when needed. */
   loadBaseline: () => Promise<TrackerSnapshotRow | null>;
   /** `movedKeys` only when an NPC row was handed over to its card: the lock and hidden maps under the card id. */

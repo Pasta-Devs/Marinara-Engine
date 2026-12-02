@@ -94,6 +94,10 @@ for (const theme of ["dark", "light"] as const) {
       await request.get(`/api/chats/internal/professor-mari?connectionId=${connection.id}`);
       await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
       await page.goto("/");
+      // Home is painted again under her on every resize, keyboard change and screenshot below. Its module glows are
+      // gradients: as blur filters each of those paints took seconds in software WebKit, and the page stopped
+      // answering (#10105).
+      await expect(page.locator(".mari-home-module-glow").first()).toHaveCSS("filter", "none");
       await page.getByRole("button", { name: "Ask Professor Mari", exact: true }).click();
       const pane = page.locator('[data-component="GlobalOmnibar.Mari"]:not([aria-hidden="true"])');
       const composer = pane.locator("textarea:visible");

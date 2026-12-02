@@ -824,10 +824,7 @@ function FeedModule({
           className="absolute inset-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-app-accent-solid)]"
         />
       )}
-      <span
-        className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-[color-mix(in_srgb,var(--home-module-accent)_11%,transparent)] blur-3xl"
-        aria-hidden="true"
-      />
+      <span className="mari-home-module-glow" aria-hidden="true" />
       {art ? (
         <img
           src={art}

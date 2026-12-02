@@ -578,7 +578,10 @@ export interface CapabilityPersistenceHost extends CapabilityPersistenceSession 
   /**
    * Capability API 1.341. The Engine's queued metadata patch: one queue per chat, the multiplayer room guard and
    * write ordinals. Keys in the patch replace those keys; every other key stays. Inside `withChatLock` for the same
-   * chat it runs within that lock. Requires `chat-write`.
+   * chat it runs within that lock: patches made there take turns, each reading the one before. A patch that a running
+   * patch's function awaits lands before that function's own write, so the outer function should return only the keys
+   * it changes. One it starts without awaiting has no set order against that write. The lock ends once every patch
+   * made in it has finished. Requires `chat-write`.
    */
   patchChatMetadata?(
     chatId: string,
@@ -692,6 +695,8 @@ export interface CapabilitySpriteRequest {
   /** An expression (faces) or pose (full body), such as "happy" or "wave". Left out: the resting picture. */
   expression?: string | null;
   outfit?: string | null;
+  /** Capability API 1.839. A wardrobe item id; its live sprite folder takes precedence over `outfit`. */
+  wardrobeItem?: string | null;
 }
 
 /** `exact`: the expression in the requested outfit (or in any, when none was asked); `outfit`: the outfit's resting
@@ -725,6 +730,36 @@ export interface CapabilitySpriteHost {
   ): Promise<CapabilitySpriteResolution>;
   /** One saved sprite's picture as base64, and whether it is already see-through; null when it is gone. */
   read(ownerId: string, handle: string): Promise<{ base64: string; mimeType: string; transparent: boolean } | null>;
+}
+
+/** Capability API 1.839. One authored wardrobe item, without storage paths. */
+export interface CapabilityWardrobeItem {
+  id: string;
+  name: string;
+  kind: "outfit" | "form";
+  description: string;
+  spriteFolder: string | null;
+  /** The item's reference pictures; read one with `readPicture(ownerId, id, index)`. */
+  pictures: { index: number; label?: string }[];
+}
+
+/** Capability API 1.839. Character and persona wardrobes; chat picks need chat permissions. */
+export interface CapabilityWardrobeHost {
+  list(ownerId: string): Promise<CapabilityWardrobeItem[]>;
+  readPicture(ownerId: string, itemId: string, index: number): Promise<{ base64: string; mimeType: string } | null>;
+  /** Requires `chat-read`. Missing chats and stale picks resolve to null slots. */
+  active(
+    ownerId: string,
+    options: { chatId: string },
+  ): Promise<{
+    outfit: CapabilityWardrobeItem | null;
+    form: CapabilityWardrobeItem | null;
+  }>;
+  /** Requires `chat-write`. Undefined leaves a slot alone; null clears it. */
+  setActive(
+    ownerId: string,
+    options: { chatId: string; outfitId?: string | null; formId?: string | null },
+  ): Promise<void>;
 }
 
 export interface CapabilityRuntimeHost {
@@ -766,6 +801,8 @@ export interface CapabilityRuntimeHost {
   resources: CapabilityResourceHost;
   /** Capability API 1.834. Saved sprites and the artwork rule; see CapabilitySpriteHost. */
   sprites?: CapabilitySpriteHost;
+  /** Capability API 1.839. Authored wardrobes and each chat's active outfit and form. */
+  wardrobe?: CapabilityWardrobeHost;
   /** Capability API 1.341. */
   services?: CapabilityServiceLookupHost;
   /** Capability API 1.341. */

@@ -212,6 +212,40 @@ function openFromWindow(id: string) {
   assert.equal(ui().panelAside, null);
 }
 
+// Connections steps aside the same way for a model's editor (#10124): a model opened from its window, another one
+// picked in the sidebar list, the editor closed: a closed window on its button, Agents back in the sidebar.
+{
+  useUIStore.setState({
+    panelAside: null,
+    mainSurfaceHistory: [],
+    panelFloats: {
+      connections: { ...selectPanelFloat(ui(), "connections"), presentation: "float", rect: RECT, zone: null },
+    },
+    panelFloatOpen: { connections: true },
+    rightPanelOpen: true,
+    rightPanel: "agents",
+    sidebarOpen: false,
+  });
+  ui().openConnectionDetail("m1");
+  ui().stepPanelAside("connections");
+  settle();
+  assert.equal(selectPanelFloat(ui(), "connections").presentation, "sidebar", "Connections steps into the sidebar");
+  assert.equal(ui().panelFloatOpen.connections, false, "its window closes");
+  assert.equal(ui().rightPanel, "connections", "the sidebar shows its list");
+  ui().openConnectionDetail("m2");
+  ui().stepPanelAside("connections");
+  settle();
+  assert.equal(ui().connectionDetailId, "m2");
+  assert.equal(ui().rightPanel, "connections", "another model picked there keeps it aside");
+  ui().closeConnectionDetail();
+  settle();
+  assert.equal(ui().panelAside, null);
+  assert.equal(selectPanelFloat(ui(), "connections").presentation, "float", "a window again");
+  assert.equal(ui().panelFloatOpen.connections, false, "put away on its button, closed");
+  assert.deepEqual(selectPanelFloat(ui(), "connections").rect, RECT, "where it was");
+  assert.equal(ui().rightPanel, "agents", "Agents is back in the sidebar");
+}
+
 // Resetting the appearance settings while a library is aside ends the aside: nothing puts the window back afterwards.
 {
   setUp(null, "agents");

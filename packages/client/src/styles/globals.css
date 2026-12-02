@@ -1255,7 +1255,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
-  /* Packed (settings-card-packing.ts): 1px rows, each card spans its own height plus the gap, so a short card sits
+  /* Packed (components/ui/card-packing.ts): 1px rows, each card spans its own height plus the gap, so a short card sits
      right under the one above it in its column. */
   [data-settings-layout="medium"] [role="tabpanel"] > div[data-settings-packed] {
     grid-auto-rows: 1px;
@@ -1265,6 +1265,21 @@
     [role="tabpanel"]
     > div:has(> [data-settings-section])
     > :not([data-settings-section]) {
+    grid-column: 1 / -1;
+  }
+  /* #10124: the connection editor's floating window when wide: its sections in two columns, in reading order (down
+     the first, then the second; card-packing.ts, flow). Its body root is `flex flex-col gap-6`, hence the !important
+     on display, as for Settings; the gap stays 1.5rem between the columns and, packed, between the cards. */
+  [data-connection-editor-columns] > .mari-connection-scope {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  [data-connection-editor-columns] > .mari-connection-scope[data-cards-packed] {
+    grid-auto-rows: 1px;
+    row-gap: 0 !important;
+  }
+  [data-connection-editor-columns] > .mari-connection-scope > [data-editor-banner] {
     grid-column: 1 / -1;
   }
 
@@ -4635,6 +4650,30 @@ body {
   border-radius: 1rem;
   box-shadow: var(--mari-home-widget-hover-glow);
   opacity: 0;
+}
+
+/* A module card's corner glow: a 10rem disc of 11% accent under a 64px blur, centred 2rem in from the card's right
+   edge and 1rem below its top. Drawn with a blur filter, the cards' glows made every paint of Home take seconds in
+   software WebKit at 3x, and the page stopped answering (#10105). These stops are that blurred disc's own falloff
+   every 2rem at the default Font Size, so the card looks the same for the cost of a fill. */
+.mari-home-module-glow {
+  pointer-events: none;
+  position: absolute;
+  top: -13rem;
+  right: -12rem;
+  width: 28rem;
+  height: 28rem;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--home-module-accent) 6.45%, transparent),
+    color-mix(in srgb, var(--home-module-accent) 5.9%, transparent),
+    color-mix(in srgb, var(--home-module-accent) 4.51%, transparent),
+    color-mix(in srgb, var(--home-module-accent) 2.84%, transparent),
+    color-mix(in srgb, var(--home-module-accent) 1.45%, transparent),
+    color-mix(in srgb, var(--home-module-accent) 0.6%, transparent),
+    color-mix(in srgb, var(--home-module-accent) 0.19%, transparent),
+    transparent
+  );
 }
 
 .mari-home-widget[data-home-widget-kind="package"] {

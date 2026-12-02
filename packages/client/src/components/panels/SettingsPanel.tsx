@@ -83,7 +83,7 @@ import {
 } from "@/lib/profile-import-warnings";
 import React, { Activity, useContext, useRef, useState, useCallback, useEffect, useMemo } from "react";
 import { SettingsLayoutContext } from "./settings/settings-layout";
-import { useSettingsCardPacking } from "./settings/settings-card-packing";
+import { useCardPacking } from "../ui/card-packing";
 import type { TFunction } from "i18next";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -1471,7 +1471,7 @@ export function SettingsPanel() {
   // #10004: the floating window says how much room there is; the sidebar is always narrow.
   const settingsLayout = useContext(SettingsLayoutContext);
   const settingsRootRef = useRef<HTMLDivElement>(null);
-  useSettingsCardPacking(settingsRootRef, settingsLayout === "medium");
+  useCardPacking(settingsRootRef, settingsLayout === "medium");
   const [mountedSettingsTabs] = useState(() => new Set<string>());
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
