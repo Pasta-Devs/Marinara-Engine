@@ -576,7 +576,7 @@ export function useTabLabelText(tab: OverhaulTab, chats: Chat[]): string {
   else if (tab.kind === "regex") label = localize("Regex script");
   else if (tab.kind === "mari") label = localize("Professor Mari");
   else if (tab.kind === "schedules") label = localize("Character schedules");
-  else if (tab.kind === "prompt-viewer") label = localize("Prompt viewer");
+  else if (tab.kind === "prompt-viewer") label = localize("AIO");
   else if (tab.kind === "app") label = homeApps.apps.find((app) => app.id === tab.id)?.label ?? tab.id;
   else if (tab.kind === "docs") {
     const title = docsTitle(docsPath);
@@ -1089,8 +1089,8 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
           aria-pressed={current?.kind === "prompt-viewer"}
           onClick={() => openPromptViewerTab()}
           data-tour="prompt-viewer-button"
-          title={localize("Prompt viewer")}
-          aria-label={localize("Prompt viewer")}
+          title={localize("AIO")}
+          aria-label={localize("AIO")}
         >
           <PancakeIcon size={15} />
         </button>

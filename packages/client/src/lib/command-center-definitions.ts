@@ -116,7 +116,7 @@ export const DEFAULT_COMMAND_CENTER_LABELS: CommandCenterLabels = {
   diagnostics: "Support diagnostics",
   backups: "Backups and export",
   schedules: "Schedules",
-  promptViewer: "Prompt viewer",
+  promptViewer: "AIO",
   presetsPage: "Presets",
   profilesPage: "Settings profiles",
   regexPage: "Regex scripts",

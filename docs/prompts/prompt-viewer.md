@@ -1,16 +1,16 @@
-# Prompt Viewer
+# AIO
 
-The Prompt viewer puts a preset, lorebooks, characters and a persona side by side and shows the prompt they build, in the order Marinara sends it. Click any piece to edit it in place. Your edits save to the real preset, lorebook, card or persona, so the other editors show them straight away.
+AIO puts a preset, lorebooks, characters and a persona side by side and shows the prompt they build, in the order Marinara sends it. Click any piece to edit it in place. Your edits save to the real preset, lorebook, card or persona, so the other editors show them straight away.
 
-It began as kolache's AIO Prompt Viewer and Editor extension and is now part of the new layout.
+It began as kolache's AIO Prompt Viewer and Editor extension and is now part of the new layout. It used to be called the Prompt viewer.
 
 ## Opening it
 
-- **Computer:** the Prompt viewer button (🥞) in the top bar, right after Search.
-- **Phone or tablet:** tap the tab count in the top bar to open All Tabs, then the Prompt viewer button (🥞) beside **+**.
-- **Anywhere:** open Search and type `prompt viewer`.
+- **Computer:** the AIO button (🥞) in the top bar, right after Search.
+- **Phone or tablet:** tap the tab count in the top bar to open All Tabs, then the AIO button (🥞) beside **+**.
+- **Anywhere:** open Search and type `aio` (`prompt viewer` and `inspect` find it too).
 
-It opens in its own tab. Opened while a chat is open, it starts from that chat: its preset, the lorebooks it reads (added in its settings, its characters' and persona's, and global ones), its characters and its persona, with constant lorebook entries ticked. The title bar names the chat. Your picks stay until you open the Prompt viewer from another chat. Switching to another tab keeps your picks and any unsaved edit; closing the tab asks first if an edit is unsaved.
+It opens in its own tab. Opened while a chat is open, it starts from that chat: its preset, the lorebooks it reads (added in its settings, its characters' and persona's, and global ones), its characters and its persona, with constant lorebook entries ticked. The title bar names the chat. Your picks stay until you open AIO from another chat. Switching to another tab keeps your picks and any unsaved edit; closing the tab asks first if an edit is unsaved.
 
 ## The three columns
 

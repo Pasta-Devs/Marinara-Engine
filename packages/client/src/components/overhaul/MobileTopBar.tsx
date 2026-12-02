@@ -117,7 +117,7 @@ function TabCard({
                     : tab.kind === "schedules"
                       ? "Schedules"
                       : tab.kind === "prompt-viewer"
-                        ? "Prompt viewer"
+                        ? "AIO"
                         : tab.kind === "app"
                           ? "App"
                           : "Library",
@@ -249,8 +249,8 @@ function AllTabsViewer({ chats, current }: { chats: Chat[]; current: OverhaulTab
         <button
           type="button"
           className={cn("ovm-round", currentKey === "prompt-viewer:main" && "is-on")}
-          aria-label={localize("Prompt viewer")}
-          title={localize("Prompt viewer")}
+          aria-label={localize("AIO")}
+          title={localize("AIO")}
           onClick={() => {
             setOpen(false);
             closeMobilePanels();

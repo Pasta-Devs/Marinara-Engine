@@ -358,18 +358,18 @@ function buildConsole() {
   overlayEl = document.createElement("div");
   overlayEl.className = "kaio-overlay";
   overlayEl.innerHTML = `
-    <div class="kaio-shell" role="region" aria-label="Prompt viewer">
+    <div class="kaio-shell" role="region" aria-label="AIO">
       <div class="kaio-titlebar">
         <span class="kaio-title-icon" aria-hidden="true">🥞</span>
-        <span class="kaio-title">Prompt viewer</span>
+        <span class="kaio-title">AIO</span>
         <span class="kaio-subtitle">Preset, lorebooks, character and persona, in the order they're sent</span>
         <span class="kaio-spacer"></span>
         <button type="button" class="kaio-iconbtn" data-action="inspect" title="Inspect the full prompt as it would be sent to the model">${ico("search")}<span class="kaio-btn-text">Inspect</span></button>
         <button type="button" class="kaio-iconbtn" data-action="summaries" title="Export every chat summary in your library; works with no chat open">${ico("summaries")}<span class="kaio-btn-text">Summaries</span></button>
         <button type="button" class="kaio-iconbtn" data-action="refresh" title="Reload sources">${ico("reload")}<span class="kaio-btn-text">Reload</span></button>
-        <button type="button" class="kaio-iconbtn" data-action="settings" title="Prompt viewer settings" aria-label="Prompt viewer settings">${ico("settings")}</button>
+        <button type="button" class="kaio-iconbtn" data-action="settings" title="AIO settings" aria-label="AIO settings">${ico("settings")}</button>
       </div>
-      <nav class="kaio-mobile-tabs ov-sideswitch" aria-label="Prompt viewer columns">
+      <nav class="kaio-mobile-tabs ov-sideswitch" aria-label="AIO columns">
         <button type="button" class="kaio-mobile-tab ov-sideswitch__btn is-on" data-tab="left" data-active="true" aria-pressed="true">Sources</button>
         <button type="button" class="kaio-mobile-tab ov-sideswitch__btn" data-tab="middle" aria-pressed="false">Prompt</button>
         <button type="button" class="kaio-mobile-tab ov-sideswitch__btn" data-tab="right" aria-pressed="false">Editor</button>
@@ -7177,7 +7177,7 @@ async function openSummaryExporter() {
 }
 
 function buildSummaryExportMarkdown(rows) {
-  const out = ["# Chat summaries", "", "Exported from Marinara's Prompt viewer.", ""];
+  const out = ["# Chat summaries", "", "Exported from Marinara's AIO.", ""];
   for (const r of rows) {
     out.push("## " + r.name, "", "- Chat ID: `" + r.id + "`", "- Mode: " + r.mode);
     if (r.updatedAt) out.push("- Updated: " + r.updatedAt);
@@ -7443,9 +7443,9 @@ function showSettings() {
   const bg = document.createElement("div");
   bg.className = "kaio-settings-bg";
   bg.innerHTML = `
-    <div class="kaio-settings" role="region" aria-label="Prompt viewer settings">
+    <div class="kaio-settings" role="region" aria-label="AIO settings">
       <div class="kaio-settings-head">
-        <span class="kaio-settings-title">Prompt viewer settings</span>
+        <span class="kaio-settings-title">AIO settings</span>
         <span class="kaio-spacer"></span>
         <button type="button" class="kaio-iconbtn kaio-back" data-set="close" title="Back (Esc)">${ico("back")}<span class="kaio-btn-text">Back</span></button>
       </div>
