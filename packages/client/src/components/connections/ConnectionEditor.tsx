@@ -1,7 +1,8 @@
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { revealConnectionField, takeConnectionFieldFocus } from "../../lib/connection-field-focus";
 import {
-  DEFAULT_GENERATION_PARAMS,
+  DEFAULT_CONNECTION_MAX_CONTEXT,
+  isAssumedConnectionMaxContext,
   isLocalServerAddress,
   DECISION_CONNECTION_TIMEOUT_BOUNDS_MS,
   DECISION_TIMEOUT_MS,
@@ -339,7 +340,7 @@ function providerSupportsDirectEmbeddingConfig(provider: APIProvider): boolean {
 function normalizeConnectionMaxContext(provider: APIProvider, value: unknown): number {
   const numericValue = typeof value === "number" && Number.isFinite(value) ? Math.floor(value) : 0;
   if (provider === "grok_subscription") return numericValue > 0 ? numericValue : GROK_CLI_DEFAULT_CONTEXT_TOKENS;
-  return numericValue || 128000;
+  return numericValue || DEFAULT_CONNECTION_MAX_CONTEXT;
 }
 
 function normalizeCachingAtDepth(value: unknown): number {
@@ -549,7 +550,7 @@ export function ConnectionEditor({
   const [localShowUsageFiveHour, setLocalShowUsageFiveHour] = useState(true);
   const [localShowUsageWeekly, setLocalShowUsageWeekly] = useState(true);
   const [localModel, setLocalModel] = useState("");
-  const [localMaxContext, setLocalMaxContext] = useState(128000);
+  const [localMaxContext, setLocalMaxContext] = useState(DEFAULT_CONNECTION_MAX_CONTEXT);
   const [localMaxParallelJobs, setLocalMaxParallelJobs] = useState(DEFAULT_MAX_PARALLEL_JOBS);
   const [localMaxRequestsPerMinute, setLocalMaxRequestsPerMinute] = useState<number | null>(null);
   const [localEnableCaching, setLocalEnableCaching] = useState(false);
@@ -3165,7 +3166,7 @@ export function ConnectionEditor({
                       setLocalMaxContext(
                         key === "grok_subscription"
                           ? GROK_CLI_DEFAULT_CONTEXT_TOKENS
-                          : Number(defaultModel?.context) || 128000,
+                          : Number(defaultModel?.context) || DEFAULT_CONNECTION_MAX_CONTEXT,
                       );
                       setLocalMaxTokensOverride(null);
                       setLocalDefaultParametersEnabled(false);
@@ -4255,12 +4256,13 @@ export function ConnectionEditor({
                   {formatContext(localMaxContext)} {localizeUi("ui.connections.connectioneditor.tokens")}
                 </span>
               </div>
-              {/* A server of your own that reported no context size keeps the 128K default, which it may not have. */}
-              {localMaxContext === DEFAULT_GENERATION_PARAMS.maxContext &&
+              {/* A server of your own that reported no context size keeps the 32K default (128K before), which it
+                  may not have. */}
+              {isAssumedConnectionMaxContext(localMaxContext) &&
                 (localProvider === "custom" || localProvider === "openai") &&
                 (localTreatAsLocalEndpoint || isLocalServerAddress(localBaseUrl)) && (
                   <p className="mt-1 text-[0.6875rem] text-[var(--muted-foreground)]" data-local-context-hint="">
-                    {t("connections.editor.localContextHint")}
+                    {t("connections.editor.localContextHint", { value: formatContext(localMaxContext) })}
                   </p>
                 )}
             </FieldGroup>

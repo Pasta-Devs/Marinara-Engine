@@ -46,7 +46,11 @@ import { clearConnectionRateLimit, setConnectionRateLimit } from "../llm/connect
 import { logger } from "../../lib/logger.js";
 import { sidecarModelService } from "../sidecar/sidecar-model.service.js";
 import { createLocalSidecarGenerationConnection } from "../generation/local-sidecar-generation-connection.js";
-import { LOCAL_SIDECAR_CONNECTION_ID, resolveModelAddress } from "@marinara-engine/shared";
+import {
+  DEFAULT_CONNECTION_MAX_CONTEXT,
+  LOCAL_SIDECAR_CONNECTION_ID,
+  resolveModelAddress,
+} from "@marinara-engine/shared";
 
 type ConnectionDefaultCategory =
   "image_generation" | "video_generation" | "audio_generation" | "audio" | "decision" | "language";
@@ -905,7 +909,7 @@ export function createConnectionsStorage(db: DB) {
         savedModels: null as string | null,
         imagePath: input.imagePath ?? null,
         icon: input.icon ?? null,
-        maxContext: input.maxContext ?? 128000,
+        maxContext: input.maxContext ?? DEFAULT_CONNECTION_MAX_CONTEXT,
         isDefault: String(takesMainDefaults(input.provider) && (input.isDefault ?? false)),
         fallbackForMain: String(providerCategory === "language" && (input.fallbackForMain ?? false)),
         useForRandom: String(takesMainDefaults(input.provider) && (input.useForRandom ?? false)),

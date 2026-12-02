@@ -2,6 +2,7 @@
 // Resolve a chat's Model: its per-chat catalog pick, and the fallback when its Model cannot answer
 // ──────────────────────────────────────────────
 import {
+  DEFAULT_CONNECTION_MAX_CONTEXT,
   readChatDeletedModel,
   readChatFollowsMain,
   readChatModelOverride,
@@ -42,7 +43,7 @@ export function applyChatModelOverride<T extends { id: string }>(conn: T, overri
     ...NEUTRAL_TUNING,
     name: override.name ?? override.model,
     model: override.model,
-    maxContext: override.maxContext ?? 128000,
+    maxContext: override.maxContext ?? DEFAULT_CONNECTION_MAX_CONTEXT,
     maxTokensOverride: override.maxTokensOverride ?? null,
   };
 }

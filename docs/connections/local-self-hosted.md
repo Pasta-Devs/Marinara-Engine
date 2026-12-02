@@ -154,7 +154,7 @@ Marinara sizes the prompt to the model's **Max context window** and drops the ol
 | Ollama | `/api/ps` for a running model, otherwise a `num_ctx` set in the model's Modelfile |
 | LM Studio | `/api/v0/models`, for a loaded model |
 
-When the server reports nothing, the model keeps the 128K default, and the model editor says so under **Max context window**. Set it to what the server really runs with. A server with a smaller context cuts the prompt itself, often from the front, so the character card and instructions can be lost without any error.
+When the server reports nothing, the model gets an assumed 32K (32,768 tokens). The Connections page shows it as "32K context (assumed)", and the model editor says so under **Max context window**. Models saved before this change keep the 128K they had (shown as assumed too, since Marinara can't tell it from one you typed), and a value you set yourself is never changed. Set it to what the server really runs with. A server with a smaller context cuts the prompt itself, often from the front, so the character card and instructions can be lost without any error.
 
 Professor Mari sends about 15,000 tokens (her instructions and tools) before your question, so she needs a model with at least 16K context, and 32K leaves room for her answers.
 

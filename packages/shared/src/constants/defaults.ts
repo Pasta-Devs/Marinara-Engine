@@ -63,6 +63,24 @@ export function resolveTranslationSystemPrompt(prompt: string, targetLanguage: s
   return prompt.replaceAll("{{targetLanguage}}", targetLanguage.trim());
 }
 
+/**
+ * The context size a connection gets when neither its model catalog nor its server reports one. Deliberately
+ * small: a self-hosted server often runs with far less than a cloud model, and a too-large guess lets the server
+ * cut the prompt itself (often the character card) without any error. The UI shows it as assumed.
+ */
+export const DEFAULT_CONNECTION_MAX_CONTEXT = 32768;
+
+/**
+ * The fallback before it became 32K. Saved connections keep it (a deliberate 128000 cannot be told apart from it),
+ * so the UI still marks it as possibly assumed on a server of your own.
+ */
+export const LEGACY_DEFAULT_CONNECTION_MAX_CONTEXT = 128000;
+
+/** Whether a connection's context size may be the fallback rather than a value its server or the user gave. */
+export function isAssumedConnectionMaxContext(maxContext: number | null | undefined): boolean {
+  return maxContext === DEFAULT_CONNECTION_MAX_CONTEXT || maxContext === LEGACY_DEFAULT_CONNECTION_MAX_CONTEXT;
+}
+
 /** Default generation parameters for new presets. */
 export const DEFAULT_GENERATION_PARAMS: GenerationParameters = {
   temperature: 1,

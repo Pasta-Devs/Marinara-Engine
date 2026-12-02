@@ -27,6 +27,7 @@ import {
   type MariWorkspaceTraceItem,
   sanitizeMariTodos,
   supportsNativeToolCalls,
+  DEFAULT_CONNECTION_MAX_CONTEXT,
 } from "@marinara-engine/shared";
 import { parseTextualToolCalls, stripTextualToolCalls } from "../llm/textual-tool-call-parser.js";
 import { recoverSuggestionSuffix } from "./suggestion-suffix.js";
@@ -1293,7 +1294,7 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
         reasoning: false,
         input: ["text"],
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-        contextWindow: input.connection.maxContext || 128_000,
+        contextWindow: input.connection.maxContext || DEFAULT_CONNECTION_MAX_CONTEXT,
         maxTokens: 16_384,
       },
     ],

@@ -26,7 +26,7 @@ import {
 import { toast } from "sonner";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import {
-  DEFAULT_GENERATION_PARAMS,
+  isAssumedConnectionMaxContext,
   isChatProvider,
   isLocalServerAddress,
   parsePinnedModels,
@@ -674,14 +674,14 @@ export function ConnectionsLanding() {
     // The Default model has no model id, so no star: it is saved like any Model and removed from its ⋯ menu.
     const loadedModel = isLoadedModelRow(row);
     const jobs = jobsByModel.get(row.id) ?? [];
-    // A server of your own that reported no context size keeps the 128K default, which it may not have: say it is
-    // unknown rather than "128K context" (the model page explains how to set it).
+    // A server of your own that reported no context size keeps the 32K default (128K before), which it may not
+    // have: say the size is assumed rather than "32K context" (the model page explains how to set it).
     const treatAsLocal = (row as { treatAsLocalEndpoint?: boolean | string }).treatAsLocalEndpoint;
-    const contextUnknown =
-      row.maxContext === DEFAULT_GENERATION_PARAMS.maxContext &&
+    const contextAssumed =
+      isAssumedConnectionMaxContext(row.maxContext) &&
       (row.provider === "custom" || row.provider === "openai") &&
       (treatAsLocal === true || treatAsLocal === "true" || isLocalServerAddress(row.baseUrl));
-    const context = contextUnknown ? null : fmtContext(row.maxContext);
+    const context = fmtContext(row.maxContext);
     // Settings of its own (sampling, context…): the Model is "tuned". Its name is the label the user gave it, so
     // two Models of one model id read as variants ("Opus creative", "Opus precise").
     const tuned = isChatProvider(row.provider) && !!(row as { ownSettings?: boolean }).ownSettings;
@@ -764,17 +764,17 @@ export function ConnectionsLanding() {
               {shortJob(job)}
             </span>
           ))}
-          {context ? (
-            <span className="ov-conn__dim ov-conn-row__ctx">
-              {context} {localize("context")}
-            </span>
-          ) : contextUnknown ? (
+          {context && contextAssumed ? (
             <span
               className="ov-conn__dim ov-conn-row__ctx"
-              title={t("connections.editor.localContextHint")}
-              data-conn-context-unknown
+              title={t("connections.editor.localContextHint", { value: context })}
+              data-conn-context-assumed
             >
-              {t("connections.home.contextUnknown")}
+              {t("connections.home.contextAssumed", { value: context })}
+            </span>
+          ) : context ? (
+            <span className="ov-conn__dim ov-conn-row__ctx">
+              {context} {localize("context")}
             </span>
           ) : null}
           <button

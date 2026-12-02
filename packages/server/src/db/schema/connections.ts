@@ -1,6 +1,7 @@
 // ──────────────────────────────────────────────
 // Schema: API Connections
 // ──────────────────────────────────────────────
+import { DEFAULT_CONNECTION_MAX_CONTEXT } from "@marinara-engine/shared";
 import { fileTable, text, integer } from "../file-schema.js";
 
 export const apiConnections = fileTable("api_connections", {
@@ -59,7 +60,7 @@ export const apiConnections = fileTable("api_connections", {
   imagePath: text("image_path"),
   /** Picture: null = service logo (or `imagePath` when uploaded), "brand:<key>", "letters:<XY>". */
   icon: text("icon"),
-  maxContext: integer("max_context").notNull().default(128000),
+  maxContext: integer("max_context").notNull().default(DEFAULT_CONNECTION_MAX_CONTEXT),
   isDefault: text("is_default").notNull().default("false"),
   /** Whether this language connection is the fallback for main generations (only one allowed). */
   fallbackForMain: text("fallback_for_main").notNull().default("false"),

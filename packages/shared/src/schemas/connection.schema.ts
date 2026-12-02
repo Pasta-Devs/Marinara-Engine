@@ -12,7 +12,7 @@ import {
 } from "../types/connection.js";
 import { DECISION_CONNECTION_TIMEOUT_BOUNDS_MS } from "../types/decision.js";
 import { TTS_REQUEST_TIMEOUT_MS } from "../types/tts.js";
-import { MAX_IMAGE_PROMPT_INSTRUCTIONS_LENGTH } from "../constants/defaults.js";
+import { DEFAULT_CONNECTION_MAX_CONTEXT, MAX_IMAGE_PROMPT_INSTRUCTIONS_LENGTH } from "../constants/defaults.js";
 
 export const apiProviderSchema = z.enum([
   "openai",
@@ -144,7 +144,7 @@ export const createConnectionSchema = z.object({
   imagePath: z.string().nullable().default(null),
   /** Picture choice; any change clears `imagePath` unless the same request sets it. */
   icon: connectionIconSchema.default(null),
-  maxContext: z.number().int().min(1).default(128000),
+  maxContext: z.number().int().min(1).default(DEFAULT_CONNECTION_MAX_CONTEXT),
   isDefault: z.boolean().default(false),
   fallbackForMain: z.boolean().default(false),
   useForRandom: z.boolean().default(false),
