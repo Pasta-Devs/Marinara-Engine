@@ -1393,6 +1393,8 @@ export async function collectCharacterAdvancedPromptEntries(
  * `<current_wardrobe>` after the chat history (#10097): what this chat has each character and the user wear, so the
  * narrator doesn't keep describing the clothing an older Appearance line or reply mentions. Nothing when nothing is
  * worn. Cards come wardrobe-projected (`getById` with the chat), the user's lines from `personaFields`.
+ * Not recorded as card text on purpose: what someone wears is visible to everyone in the scene, so a character's
+ * Individual turn keeps the whole note rather than having it scoped away like another card's instructions.
  */
 export async function collectCurrentWardrobeEntries(
   db: DB,

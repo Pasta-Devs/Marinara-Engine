@@ -101,6 +101,24 @@ function combineCatalogs(
   return results.map((result) => ({ data: result.data, failed: result.isError }));
 }
 
+/** Narrowed lists by their source list and the handles they keep: narrowing builds a new array each time, and the
+ *  sprite setup and each slot's config key on the array, so the same narrowing must hand back the same array. */
+const narrowedListCache = new WeakMap<SpriteInfo[], Map<string, SpriteInfo[]>>();
+function stableNarrowedList(
+  all: SpriteInfo[] | null | undefined,
+  narrowed: SpriteInfo[] | undefined,
+): SpriteInfo[] | null {
+  if (!narrowed) return null;
+  if (!all || narrowed === all) return narrowed;
+  const key = narrowed.map((sprite) => sprite.expression).join("\n");
+  let lists = narrowedListCache.get(all);
+  if (!lists) narrowedListCache.set(all, (lists = new Map()));
+  const cached = lists.get(key);
+  if (cached) return cached;
+  lists.set(key, narrowed);
+  return narrowed;
+}
+
 /** The PNGTuber setup a sprite list makes, built once per list so avatars do not remount on every render. */
 const spriteSetupCache = new WeakMap<SpriteInfo[], PngtuberAvatarData | null>();
 function spriteSetupFor(sprites: SpriteInfo[] | null | undefined): PngtuberAvatarData | null {
@@ -173,7 +191,7 @@ export function AvatarStage({
             },
           );
           // A waiting owner (card or catalog loading) has no list yet, like a sprite list still loading.
-          return [ownerKey(participant.owner), narrowed ?? null];
+          return [ownerKey(participant.owner), stableNarrowedList(all, narrowed)];
         }),
       ),
     [catalogs, participants, spriteLists, wardrobeLoadingIds, wardrobeSpriteLinks],

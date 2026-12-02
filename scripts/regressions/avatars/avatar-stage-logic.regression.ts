@@ -224,7 +224,19 @@ const outfitSprites = [
   { expression: "happy_white", url: "/happy_white.png" },
   { expression: "happy_white_talk", url: "/happy_white_talk.png" },
   { expression: "sad_2", url: "/sad_2.png" },
+  { expression: "full_wave_white", url: "/full_wave_white.png" },
+  { expression: "full_idle_white", url: "/full_idle_white.png" },
 ];
+assert.equal(
+  resolveAvatarImage(owner, { updatedAt: "x" }, outfitSprites, { source: "sprite", label: "full_idle" }),
+  "/full_idle_white.png",
+  "a full-body pose stands in only for the same pose",
+);
+assert.equal(
+  resolveAvatarImage(owner, { updatedAt: "x" }, outfitSprites, { source: "sprite", label: "full_sit" }),
+  null,
+  "no other pose stands in",
+);
 assert.equal(
   resolveAvatarImage(owner, { updatedAt: "x" }, outfitSprites, { source: "sprite", label: "happy" }),
   "/happy_white.png",

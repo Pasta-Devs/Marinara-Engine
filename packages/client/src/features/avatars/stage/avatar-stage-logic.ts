@@ -176,7 +176,9 @@ export interface AvatarSpriteRef {
   url: string;
 }
 
-/** The face a sprite key shows and which of its frames it is: `happy_white_talk` is `happy`, talking. */
+/** The face a normalized sprite key shows and which of its frames it is: `happy_white_talk` is `happy`, talking.
+ *  Normalizing already drops `full_`, so a pose is matched by its name, as exact labels are; portraits still win
+ *  below. */
 function spriteFaceFrame(key: string): string {
   const { base, mouthOpen, eyesClosed } = splitSpriteVariant(key);
   return `${spriteExpressionFacetKey(base).split("_")[0] ?? ""}|${mouthOpen}|${eyesClosed}`;
