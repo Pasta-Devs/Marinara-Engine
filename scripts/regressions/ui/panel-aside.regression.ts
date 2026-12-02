@@ -61,7 +61,7 @@ function openFromWindow(id: string) {
   settle();
 }
 
-// Free window, sidebar on Agents: it steps in, and comes back as a closed window with Agents back.
+// Free window, sidebar on Agents: it steps in, and comes back open where it was (#10141) with Agents back.
 {
   setUp(null, "agents");
   openFromWindow("c1");
@@ -77,12 +77,10 @@ function openFromWindow(id: string) {
   settle();
   assert.equal(ui().panelAside, null);
   assert.equal(selectPanelFloat(ui(), "characters").presentation, "float", "back to being a window");
-  assert.equal(ui().panelFloatOpen.characters, false, "put away on its button, closed");
+  assert.equal(ui().panelFloatOpen.characters, true, "back open, not put away (#10141)");
   assert.deepEqual(selectPanelFloat(ui(), "characters").rect, RECT, "where it was");
   assert.equal(ui().rightPanelOpen, true);
   assert.equal(ui().rightPanel, "agents", "Agents is back in the sidebar");
-  ui().toggleRightPanel("characters");
-  assert.equal(ui().panelFloatOpen.characters, true, "its button opens the window again");
 }
 
 // Sidebar closed before: it closes again. Chats before: the chat list comes back.
@@ -154,7 +152,7 @@ function openFromWindow(id: string) {
   assert.equal(ui().rightPanel, "agents", "another panel opened meanwhile stays");
   assert.equal(ui().rightPanelOpen, true);
   assert.equal(selectPanelFloat(ui(), "characters").presentation, "float");
-  assert.equal(ui().panelFloatOpen.characters, false);
+  assert.equal(ui().panelFloatOpen.characters, false, "put away by the change: it stays closed");
 
   setUp(null, "agents");
   openFromWindow("c1");
@@ -194,8 +192,8 @@ function openFromWindow(id: string) {
   ui().closeCharacterDetail();
 }
 
-// Switched away and back while editing: still on the list when the editor closes, so it goes home like any other
-// time and the sidebar is cleaned up (Ylli, #10122): closed again here, as it was. A window, closed, place kept.
+// Switched away and back while editing: still on the list when the editor closes, so it comes back like any other
+// time and the sidebar is cleaned up (Ylli, #10122): closed again here, as it was. A window, open, place kept.
 {
   setUp(null, "closed");
   openFromWindow("c1");
@@ -207,13 +205,13 @@ function openFromWindow(id: string) {
   assert.equal(ui().rightPanelOpen, false, "the sidebar closes again, as it was before");
   assert.equal(ui().sidebarOpen, false);
   assert.equal(selectPanelFloat(ui(), "characters").presentation, "float", "a window again");
-  assert.equal(ui().panelFloatOpen.characters, false, "put away on its button");
+  assert.equal(ui().panelFloatOpen.characters, true, "back open");
   assert.deepEqual(selectPanelFloat(ui(), "characters").rect, RECT, "its window's place is kept");
   assert.equal(ui().panelAside, null);
 }
 
 // Connections steps aside the same way for a model's editor (#10124): a model opened from its window, another one
-// picked in the sidebar list, the editor closed: a closed window on its button, Agents back in the sidebar.
+// picked in the sidebar list, the editor closed: its window open again where it was, Agents back in the sidebar.
 {
   useUIStore.setState({
     panelAside: null,
@@ -241,9 +239,36 @@ function openFromWindow(id: string) {
   settle();
   assert.equal(ui().panelAside, null);
   assert.equal(selectPanelFloat(ui(), "connections").presentation, "float", "a window again");
-  assert.equal(ui().panelFloatOpen.connections, false, "put away on its button, closed");
+  assert.equal(ui().panelFloatOpen.connections, true, "back open (#10141)");
   assert.deepEqual(selectPanelFloat(ui(), "connections").rect, RECT, "where it was");
   assert.equal(ui().rightPanel, "agents", "Agents is back in the sidebar");
+}
+
+// Agents steps aside the same way (#10141), for an agent's editor and for the agent catalog opened from its window.
+for (const open of [() => ui().openAgentDetail("illustrator"), () => ui().openAgentCatalog()]) {
+  useUIStore.setState({
+    panelAside: null,
+    mainSurfaceHistory: [],
+    agentDetailId: null,
+    agentCatalogOpen: false,
+    panelFloats: { agents: { ...selectPanelFloat(ui(), "agents"), presentation: "float", rect: RECT, zone: null } },
+    panelFloatOpen: { agents: true },
+    rightPanelOpen: false,
+    rightPanel: "characters",
+    sidebarOpen: false,
+  });
+  open();
+  ui().stepPanelAside("agents");
+  settle();
+  assert.equal(selectPanelFloat(ui(), "agents").presentation, "sidebar", "Agents steps into the sidebar");
+  assert.equal(ui().rightPanel, "agents", "the sidebar shows its list");
+  if (ui().agentDetailId) ui().closeAgentDetail();
+  else ui().closeAgentCatalog();
+  settle();
+  assert.equal(ui().panelAside, null);
+  assert.equal(ui().panelFloatOpen.agents, true, "its window is back open");
+  assert.deepEqual(selectPanelFloat(ui(), "agents").rect, RECT, "where it was");
+  assert.equal(ui().rightPanelOpen, false, "the sidebar closes again");
 }
 
 // Resetting the appearance settings while a library is aside ends the aside: nothing puts the window back afterwards.
