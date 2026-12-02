@@ -61,15 +61,16 @@ export function WardrobeItemTags({
   }, [activeIndex, listShown]);
 
   // The same rules as the stored card: trimmed, cut, no case-insensitive repeats, at most WARDROBE_TAGS_MAX.
-  const add = (value = draft) => {
-    const next = normalizeWardrobeTags([...tags, ...value.split(",")]);
+  const add = (value = draft, picked: string[] = []) => {
+    const next = normalizeWardrobeTags([...tags, ...value.split(","), ...picked]);
     if (next.length !== tags.length) onChange(next);
     setDraft("");
     setActive(-1);
   };
   const pick = (tag: string) => {
     // Replace only the part being typed, so earlier comma-separated tags in the draft are kept.
-    add([...draft.split(",").slice(0, -1), tag].join(","));
+    // The picked tag stays whole: a stored tag may itself contain a comma.
+    add(draft.split(",").slice(0, -1).join(","), [tag]);
     setOpen(false);
   };
 

@@ -1884,7 +1884,7 @@ Wardrobe items can carry tags, like `date`, `formal` or `sportswear`. Users add 
 - `wardrobe.list(ownerId)` items have `tags`: an array of strings, empty when the item has none. Older Engines leave the field out.
 - `wardrobe.setTags(ownerId, itemId, tags)` replaces one item's tags and leaves the rest of the card alone. It resolves the tags as stored: trimmed, at most 40 characters each and 20 per item, with duplicates dropped ignoring case (the first spelling stays). `[]` clears them. It takes its turn with the editor's saves of that card and takes no card version. It needs `character-write`, and throws for an unknown owner or item. Older Engines leave it out, so check for it.
 
-Use `setTags` rather than `resources.updateCharacterExtensions` for tags: that call replaces the whole `wardrobe` value, so any item the package didn't send back is lost.
+Like every package write to a card, a tag change can be overwritten when the user saves an editor draft of that card opened before it; the editor sends its whole wardrobe. Use `setTags` rather than `resources.updateCharacterExtensions` for tags: that call replaces the whole `wardrobe` value, so any item the package didn't send back is lost.
 
 For example, an app agent dresses two villagers for a date with one of their `date` outfits, and a manager package tags an untagged wardrobe once:
 

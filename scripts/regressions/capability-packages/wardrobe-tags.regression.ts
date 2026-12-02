@@ -86,6 +86,22 @@ try {
   stored = await raw();
   assert.equal(Object.hasOwn(stored[2]!, "tags"), false, "clearing removes the key");
 
+  // A wardrobe a package stored raw (updateCharacterExtensions doesn't normalise) keeps its other items as stored.
+  await characters.updateExtensions(character.id, {
+    wardrobe: {
+      items: [
+        { id: "suit", name: "Suit", mode: "outfit", prose: "" },
+        { id: "raw", name: "  Raw  ", mode: "outfit", prose: "", packageNote: { kept: true } },
+        { name: "unreadable, no id" },
+      ],
+    },
+  });
+  await writer.setTags!(character.id, "suit", ["Gala"]);
+  stored = await raw();
+  assert.equal(stored[1]!.name, "  Raw  ", "another item's stored name is not rewritten");
+  assert.deepEqual(stored[1]!.packageNote, { kept: true }, "another item's extra field stays");
+  assert.equal(stored.length, 3, "an unreadable entry stays as stored");
+
   // Personas take the same write through their own queue and keep the rest of the card.
   assert.deepEqual(await writer.setTags!(persona.id, "suit", ["Gala"]), ["Gala"]);
   const personaItems = await reader.list(persona.id);

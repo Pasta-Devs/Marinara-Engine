@@ -2,6 +2,7 @@ import {
   CHAT_WARDROBE_METADATA_KEY,
   normalizeWardrobeItems,
   normalizeWardrobeTags,
+  wardrobeItemSchema,
   parseCardData,
   readChatWardrobePick,
   resolveActiveWardrobe,
@@ -120,14 +121,22 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
         const row = await characters.getById(ownerId);
         if (!row) throw new Error(`[capability] wardrobe.setTags: owner ${ownerId} was not found`);
         const extensions = { ...(parseCardData(row.data).extensions ?? {}) } as Record<string, unknown>;
-        // The card schema normalises the wardrobe on every save, so the readable items are the stored ones.
-        const items = normalizeWardrobeItems(extensions.wardrobe);
-        const index = items.findIndex((item) => item.id === itemId);
+        // Patch the stored item in place: a package write (updateCharacterExtensions) stores the wardrobe without
+        // normalising it, so the other items and fields stay exactly as stored.
+        const stored = extensions.wardrobe;
+        const wardrobe = (stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {}) as Record<
+          string,
+          unknown
+        >;
+        const items: unknown[] = Array.isArray(wardrobe.items) ? [...wardrobe.items] : [];
+        // The first readable item with that id, the one normalizeWardrobeItems (and so list) shows.
+        const index = items.findIndex((raw) => wardrobeItemSchema.safeParse(raw).data?.id === itemId);
         if (index < 0) throw new Error(`[capability] wardrobe.setTags: item ${itemId} was not found`);
-        const { tags: storedTags, ...rest } = items[index]!;
-        if (JSON.stringify(storedTags ?? []) === JSON.stringify(next)) return next;
+        const { tags: storedTags, ...rest } = items[index] as Record<string, unknown>;
+        if (storedTags === undefined ? next.length === 0 : JSON.stringify(storedTags) === JSON.stringify(next))
+          return next;
         items[index] = next.length ? { ...rest, tags: next } : rest;
-        const nextWardrobe = { items };
+        const nextWardrobe = { ...wardrobe, items };
         const options = { skipVersionSnapshot: true, versionSource: "capability-package" };
         if (persona) {
           await characters.updatePersona(ownerId, { data: { extensions: { wardrobe: nextWardrobe } } }, options);
