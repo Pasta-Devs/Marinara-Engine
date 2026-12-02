@@ -9,7 +9,7 @@ import { scrollBehavior } from "../../lib/reduced-motion";
 import { isMarinaraAndroidShell } from "../../lib/android-bridge";
 import { onRovingTabsKeyDown } from "../../hooks/roving-tabs";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { APP_VERSION, SETTINGS_SECTIONS, type SettingsSectionId } from "@marinara-engine/shared";
 import { useThemes } from "../../hooks/use-themes";
@@ -31,8 +31,16 @@ import {
 } from "./settings-tabs";
 import { useHasKeyboard } from "../../lib/hardware-keyboard";
 import { SETTINGS_SEARCHABLE_CONTROLS } from "../../lib/settings-registry";
+import { useMainAreaLevel } from "./ultrawide/main-area-level";
+import { UwShowPanel, useUwPanelHidden } from "./ultrawide/UwPanel";
+import { SETTINGS_PREVIEW_PAGE_KEY, SETTINGS_PREVIEW_TABS } from "./ultrawide/settings-home-layout";
 
 export { OVERHAUL_SETTINGS_TABS };
+
+// Ultrawide only: loaded the first time a wide main area shows it, so phones and tablets never fetch it.
+const SettingsLivePreview = lazy(() =>
+  import("./ultrawide/SettingsLivePreview").then((m) => ({ default: m.SettingsLivePreview })),
+);
 
 const OverhaulSettingsSections = preloadedLazy(() =>
   import("../panels/SettingsPanel").then((m) => m.OverhaulSettingsSections),
@@ -673,12 +681,18 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
   useSettingsJumpTarget((sectionId, controlId) => scrollToSection(sectionId, 0, controlId, true), tabs);
 
   const results = useSettingsSearch(query, tabs).filter((result) => !tablet || !HIDDEN_ON_DEVICE.has(result.id));
+  // Ultrawide (main area 120rem and up): the tabs that change how chats look get a Live preview beside the
+  // columns. Below that nothing here renders and the page is as it always was.
+  const uwLevel = useMainAreaLevel(!tablet);
+  const [previewHidden] = useUwPanelHidden(SETTINGS_PREVIEW_PAGE_KEY);
+  const previewTab = uwLevel !== "base" && SETTINGS_PREVIEW_TABS.has(tab.id);
 
   return (
     <section
       className={cn("ov-settings", tablet && "ovm-settings-tablet")}
       data-component="OverhaulSettingsPage"
       data-ovm-android={tablet && IS_ANDROID ? "" : undefined}
+      data-uw-preview={previewTab && !previewHidden ? "" : undefined}
     >
       <header className="ov-settings__head">
         {/* No subtitle: it listed the same sections as the tabs and chips below (audit C8). */}
@@ -723,6 +737,7 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
             </div>
           ) : null}
         </div>
+        {previewTab ? <UwShowPanel pageKey={SETTINGS_PREVIEW_PAGE_KEY} /> : null}
       </header>
       <div className="ov-settings__tabs">
         {/* A11Y11: one Tab stop; arrows move focus and Enter or Space opens the tab (manual: a tab takes a moment). */}
@@ -769,6 +784,11 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
           <OverhaulSettingsSections key={tab.id} sectionIds={sectionIds} />
         </Suspense>
       </div>
+      {previewTab ? (
+        <Suspense fallback={null}>
+          <SettingsLivePreview tab={tab.id} />
+        </Suspense>
+      ) : null}
     </section>
   );
 }

@@ -17,7 +17,12 @@ const pending: Partial<Record<Sheet, Promise<void>>> = {};
 const inserted = new Set<Sheet>();
 
 const importers: Record<Sheet, () => Promise<{ default: string }>> = {
-  base: () => import("../styles/overhaul.css?inline"),
+  // Ultrawide Settings and Home (container queries on the main area; nothing applies below 120rem) follow
+  // overhaul.css in the same sheet, so they win over it at equal specificity.
+  base: () =>
+    Promise.all([import("../styles/overhaul.css?inline"), import("../styles/ultrawide-settings-home.css?inline")]).then(
+      ([overhaul, ultrawide]) => ({ default: `${overhaul.default}\n${ultrawide.default}` }),
+    ),
   mobile: () => import("../styles/overhaul-mobile.css?inline"),
 };
 

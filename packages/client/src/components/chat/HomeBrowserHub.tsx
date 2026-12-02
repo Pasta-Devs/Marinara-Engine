@@ -3,6 +3,8 @@ import { isTouchDevice } from "../../lib/touch-device";
 import {
   Children,
   isValidElement,
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useInsertionEffect,
@@ -118,8 +120,15 @@ import { HomeCharacterLibrary } from "./HomeCharacterLibrary";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { ThingsToTryList, ThingsToTrySeeAll, ThingsToTryWidget } from "./HomeThingsToTry";
 import { fitHomeModesRow } from "./home-modes-fit";
+import { useMainAreaLevel } from "../overhaul/ultrawide/main-area-level";
+import { UwShowPanel, useUwPanelHidden } from "../overhaul/ultrawide/UwPanel";
+import { HOME_CONTINUE_PAGE_KEY } from "../overhaul/ultrawide/settings-home-layout";
 
 const HOME_BROWSER_PANEL_ID = "marinara-home-browser-panel";
+// Ultrawide only: loaded the first time a wide main area shows it, so phones and tablets never fetch it.
+const HomeContinuePanel = lazy(() =>
+  import("../overhaul/ultrawide/HomeContinuePanel").then((m) => ({ default: m.HomeContinuePanel })),
+);
 // Outside homeBrowserTabId's `marinara-home-tab-` namespace, so no package id can produce them.
 const HOME_BROWSER_TAB_MENU_ID = "marinara-home-browser-tab-menu";
 const HOME_BROWSER_TAB_MENU_ACTIVITY_ID = "marinara-home-browser-tab-menu-activity";
@@ -1137,6 +1146,14 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   const overhaulApp = useOverhaulStore((state) => state.activeApp);
   const activeTab = overhaulActive ? (overhaulApp ?? "home") : localActiveTab;
   const [fullscreenPackageId, setFullscreenPackageId] = useState<string | null>(null);
+  // Ultrawide (main area 120rem and up, new layout on a computer): the Continue panel beside the widgets, only
+  // while Home is the page on screen (the desktop shell keeps Home mounted under the Library pages).
+  const libraryPageOpen = useOverhaulStore((state) => state.libraryPage !== null);
+  const uwLevel = useMainAreaLevel(
+    overhaulActive && !mobileShell && activeTab === "home" && pageActive && !libraryPageOpen,
+  );
+  const [continueHidden] = useUwPanelHidden(HOME_CONTINUE_PAGE_KEY);
+  const continueShown = uwLevel !== "base" && !continueHidden;
   const activeBrowserPackageId = pageActive && browserPackages.some((item) => item.id === activeTab) ? activeTab : null;
   const activeBrowserPackageIdRef = useRef(activeBrowserPackageId);
   const browserFullscreen = activeBrowserPackageId !== null && fullscreenPackageId === activeBrowserPackageId;
@@ -1456,7 +1473,11 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     const hero = heroRef.current;
     if (!feedShell || !content || !hero) return;
     const measure = () => {
-      const columns = gridColumnsForWidth(feedShell.getBoundingClientRect().width);
+      // Beside the Continue panel the widgets keep three columns (ultrawide B).
+      const columns = Math.min(
+        gridColumnsForWidth(feedShell.getBoundingClientRect().width),
+        continueShown ? 3 : 4,
+      ) as HomeGridColumns;
       const grid = feedShell.firstElementChild;
       const pagePadding = feedShell.parentElement ? getComputedStyle(feedShell.parentElement) : null;
       const rowGap = grid instanceof HTMLElement ? Number.parseFloat(getComputedStyle(grid).rowGap) || 0 : 0;
@@ -1487,7 +1508,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       observer?.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [activeTab, rowHeightReferenceWidgets, largeAgentWidgetIds]);
+  }, [activeTab, rowHeightReferenceWidgets, largeAgentWidgetIds, continueShown]);
 
   useEffect(
     () => () => {
@@ -1970,6 +1991,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
           "mari-home-page flex h-full min-h-0 w-full flex-col overflow-hidden bg-[var(--marinara-home-page-wash)]",
           !browserFullscreen && "border border-[var(--border)]/75 shadow-2xl shadow-black/25 sm:rounded-xl",
         )}
+        data-uw-continue={continueShown ? "" : undefined}
         data-browser-fullscreen={browserFullscreen ? "" : undefined}
       >
         {/* UI overhaul: the browser chrome (brand, address bar, Home tab strip, bookmarks) is replaced by the top tab bar. */}
@@ -2671,11 +2693,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                           </button>
                         )}
                         {/* Where characters come from, for someone with none yet (new-user panel CA-1). */}
-                        <button
-                          type="button"
-                          className="ov-btn"
-                          onClick={() => useUIStore.getState().openBotBrowser()}
-                        >
+                        <button type="button" className="ov-btn" onClick={() => useUIStore.getState().openBotBrowser()}>
                           <Globe size={14} aria-hidden="true" />
                           {t("home.findCharacters")}
                         </button>
@@ -2703,6 +2721,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                           <SlidersHorizontal size={14} aria-hidden="true" />
                           {t("home.browser.widgets")}
                         </button>
+                        <UwShowPanel pageKey={HOME_CONTINUE_PAGE_KEY} />
                       </div>
                     ) : null}
                   </div>
@@ -3244,6 +3263,11 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
             </div>
           )}
         </div>
+        {continueShown ? (
+          <Suspense fallback={null}>
+            <HomeContinuePanel />
+          </Suspense>
+        ) : null}
       </div>
       {achievementsEnabled ? (
         <HomeAchievements open={achievementsOpen} onOpenChange={setAchievementsOpen} showLauncher={false} />

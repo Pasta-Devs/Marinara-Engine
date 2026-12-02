@@ -1,0 +1,68 @@
+/* ─── Ultrawide docked panel (stand-in; the Library team's version replaces this file) ───
+   A panel is part of the page: the right sidebar's surface and line, a header with the title, actions and
+   "Hide panel", and a body that scrolls on its own. It only exists at wide and up (UwPanel renders nothing below). */
+.uw-panel {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ov-line);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--background) 88%, var(--foreground) 3%);
+  color: var(--ov-text);
+  font-size: 0.875rem;
+}
+.uw-panel__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.5rem 0.75rem 0.5rem 1rem;
+  border-bottom: 1px solid var(--ov-line);
+}
+.uw-panel__title {
+  min-width: 0;
+  overflow: hidden;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.uw-panel__actions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.375rem;
+}
+.uw-panel__hide {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3125rem;
+  margin-left: auto;
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  color: var(--ov-muted);
+  font-size: 0.75rem;
+}
+[dir="rtl"] .uw-panel__hide {
+  margin-left: 0;
+  margin-right: auto;
+}
+@media (hover: hover) {
+  .uw-panel__hide:hover {
+    background: var(--ov-hover);
+    color: var(--ov-text);
+  }
+}
+.uw-panel__body {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  align-content: start;
+  gap: 1rem;
+  overflow-y: auto;
+  padding: 1rem 1.25rem 1.5rem;
+}

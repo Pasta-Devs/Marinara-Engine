@@ -38,6 +38,8 @@ On a phone or tablet, **Home** is at the top left and **Library** (the stack but
 
 Home shows when no chat is open. At the top are a greeting, the version number and **Conversation**, **Roleplay** and **Game**, which each start a new chat in that mode. With no model set up yet, **Connect a model to start chatting** opens the Connections page. **Professor** opens Professor Mari in her own tab, an installed app (such as Story Writer) adds a button here too, and **Widgets** chooses which cards show below.
 
+**Continue panel (very wide screens).** On a screen of about 2560 pixels and up (measured on the page itself, so each side of a split view counts on its own), the widgets take the left in three columns and a **Continue** panel sits on the right: the latest turns of your last Conversation or Roleplay chat, a reply box that sends into that chat (click **Send** or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>), **Open chat**, **Open beside** (opens the chat on the other side of a [split view](tabs-and-drafts.md#split-view-two-pages-at-once)) and **Also waiting for you**, your other recent chats. **Hide panel** puts it away; **Show panel**, next to **Widgets**, brings it back. Below that width Home is unchanged.
+
 In the classic layout (switched off under **Settings → Appearance → Theme → New layout**), Home looks like a web browser instead, with tabs, a search bar and bookmarks for **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **FAQ**, **Achievements** and **Widgets**.
 
 ## Choose a chat mode
