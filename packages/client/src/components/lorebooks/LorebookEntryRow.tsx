@@ -1428,7 +1428,8 @@ function FilterCharacterAvatar({ src, crop }: { src?: string | null; crop?: unkn
 }
 
 /** One context filter: its name, the Off / Only / Except select, a line saying what the mode does, and
- *  the picker, shown only while the filter is on (saved picks are kept while it's Off). */
+ *  the picker. While the filter is Off the picker stays usable but dimmed (its picks are ignored then), and
+ *  comes back to full strength under the pointer or keyboard focus. */
 function ContextFilter({
   title,
   mode,
@@ -1450,7 +1451,11 @@ function ContextFilter({
         <FilterModeSelect label={title} value={mode} onChange={onModeChange} />
       </div>
       <p className="text-[0.625rem] text-[var(--muted-foreground)]">{hints[mode]}</p>
-      {mode !== "any" && children}
+      <div
+        className={cn("transition-opacity", mode === "any" && "opacity-50 hover:opacity-100 focus-within:opacity-100")}
+      >
+        {children}
+      </div>
     </div>
   );
 }
@@ -1939,11 +1944,14 @@ function ExpandedDrawer({
       <details className="mari-editor-panel mari-editor-panel--soft px-3 py-2">
         <summary className="cursor-pointer text-xs font-medium text-[var(--foreground)]">
           {localizeUi("ui.lorebooks.expandeddrawer.contextFiltersMatchingSources")}
+          {/* A click on the help must not fold the section: cancel the summary's toggle, not the tip. */}
+          <span className="ml-1 inline-flex align-middle" onClick={(event) => event.preventDefault()}>
+            <HelpTooltip text={localizeUi("ui.lorebooks.contextfilters.modesHelp")} />
+          </span>
         </summary>
         <div className="mt-3 space-y-3">
-          <p className="flex items-start gap-1 text-[0.625rem] text-[var(--muted-foreground)]">
-            <span>{localizeUi("ui.lorebooks.contextfilters.intro")}</span>
-            <HelpTooltip text={localizeUi("ui.lorebooks.contextfilters.modesHelp")} />
+          <p className="text-[0.625rem] text-[var(--muted-foreground)]">
+            {localizeUi("ui.lorebooks.contextfilters.intro")}
           </p>
           <div className={cn("grid gap-3", !compact && "lg:grid-cols-3")}>
             <ContextFilter
