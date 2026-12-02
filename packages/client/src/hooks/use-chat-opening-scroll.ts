@@ -17,12 +17,6 @@ export function useChatOpeningScroll(
     let following = true;
     let lastTop = 0;
     let lastHeight = 0;
-    // The aligned position and height are the baseline the next scroll event compares against.
-    const align = () => {
-      if (following && element.clientHeight > 0) scrollToBottom("auto");
-      lastTop = element.scrollTop;
-      lastHeight = element.scrollHeight;
-    };
     // A move up and away from the bottom with no touch, wheel or key (find in page, a screen
     // reader) is the reader too, and the phone composer folds when they move up; following that
     // resize pulled them back down. Late layout moves scrollTop as well: a shrink clamps it, and
@@ -31,12 +25,30 @@ export function useChatOpeningScroll(
     // ponytail: a reader's move is missed when a height change has not yet been seen by a scroll
     // event or a resize pass (the same frame, or a row mounted after opening); their next move stops
     // the follow. Check after the next ResizeObserver pass if that ever matters.
-    const onScroll = () => {
+    const readerMovedUp = () => {
       const top = element.scrollTop;
       const height = element.scrollHeight;
-      if (top < lastTop && height === lastHeight && height - top - element.clientHeight > 150) stop();
-      lastTop = top;
-      lastHeight = height;
+      return top < lastTop && height === lastHeight && height - top - element.clientHeight > 150;
+    };
+    // Each alignment and scroll event leaves the baseline the next check compares against. A
+    // selectionchange can run before the reader's scroll event, so the alignment checks first
+    // instead of scrolling them back down.
+    const align = () => {
+      if (readerMovedUp()) {
+        stop();
+        return;
+      }
+      if (following && element.clientHeight > 0) scrollToBottom("auto");
+      lastTop = element.scrollTop;
+      lastHeight = element.scrollHeight;
+    };
+    const onScroll = () => {
+      if (readerMovedUp()) {
+        stop();
+        return;
+      }
+      lastTop = element.scrollTop;
+      lastHeight = element.scrollHeight;
     };
     const observer = new ResizeObserver(align);
     const inputEvents = ["wheel", "touchmove", "pointerdown", "keydown"] as const;

@@ -126,6 +126,17 @@ for (const mode of ["conversation", "roleplay"] as const) {
       expect(clamp).toBeGreaterThan(0);
       await expect.poll(distanceFromBottom).toBeLessThan(30);
 
+      // A move up with no input (find in page selects its match) can reach the follow through a
+      // selectionchange before its own scroll event. The follow stops there instead of scrolling back.
+      await scroller.evaluate((element) => {
+        element.scrollTop = Math.max(0, element.scrollTop - 400);
+        document.dispatchEvent(new Event("selectionchange"));
+      });
+      await page.evaluate(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+      );
+      expect(await distanceFromBottom()).toBeGreaterThan(300);
+
       // A reader can move into history without being pulled back down.
       await scroller.dispatchEvent("wheel", { deltaY: -600 });
       await scroller.evaluate((element) => {
