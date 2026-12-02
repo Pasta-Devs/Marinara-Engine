@@ -24,7 +24,7 @@ try {
     { buildApp },
     { getDB },
     { createCharactersStorage },
-    { reconcileCardLibraryFolders, withCardLock },
+    { reconcileCardLibraryFolders, withCardLock, cardLockWaiting },
     { characters },
     { eq },
   ] = await Promise.all([
@@ -48,6 +48,32 @@ try {
   };
   const move = (id: string, library: unknown) =>
     app!.inject({ method: "POST", url: `/api/characters/${id}/move`, payload: { library } });
+  const setLibrary = (id: string, library: string) =>
+    db.update(characters).set({ library }).where(eq(characters.id, id));
+  /**
+   * Hold the card lock as a Move does between its folder rename and its library write, start `read`, and
+   * write the library only once the read has either queued behind the lock (it missed and retries) or
+   * answered (it doesn't retry). Returns the read's answer.
+   */
+  async function readDuringMove<T>(id: string, rename: () => void, library: string, read: () => Promise<T>) {
+    let answer!: Promise<T>;
+    await withCardLock(id, async () => {
+      rename();
+      answer = read();
+      let settled = false;
+      void answer.then(
+        () => (settled = true),
+        () => (settled = true),
+      );
+      const deadline = Date.now() + 10_000;
+      while (!settled && cardLockWaiting(id) === 0 && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+      assert.ok(settled || cardLockWaiting(id) > 0, "the read reached the card lock or answered");
+      await setLibrary(id, library);
+    });
+    return answer;
+  }
   const listIds = async (library: string) =>
     (
       (await (await app!.inject({ method: "GET", url: `/api/characters?limit=50&library=${library}` })).json())
@@ -231,18 +257,89 @@ try {
       payload: { enabled: true },
     });
     assert.equal(put.statusCode, 200, put.body);
-    let read: Promise<{ statusCode: number; body: string }> | null = null;
-    await withCardLock(readerId, async () => {
-      mkdirSync(join(dataDir, "avatar-models", "persona"), { recursive: true });
-      renameSync(avatarDir("character", readerId), avatarDir("persona", readerId));
-      read = app!.inject({ method: "GET", url: `/api/avatar-models/character/${readerId}` });
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      await db.update(characters).set({ library: "persona" }).where(eq(characters.id, readerId));
-    });
-    const response = await read!;
+    const response = await readDuringMove(
+      readerId,
+      () => {
+        mkdirSync(join(dataDir, "avatar-models", "persona"), { recursive: true });
+        renameSync(avatarDir("character", readerId), avatarDir("persona", readerId));
+      },
+      "persona",
+      () => app!.inject({ method: "GET", url: `/api/avatar-models/character/${readerId}` }),
+    );
     assert.equal(response.statusCode, 404, `the moved card is not answered as avatar-less: ${response.body}`);
     const moved = await app!.inject({ method: "GET", url: `/api/avatar-models/persona/${readerId}` });
     assert.equal(moved.json()?.enabled, true, "its avatar is read from the new library");
+  }
+
+  // 12. The same for uploaded videos, through both route families: a clip list or a video file read in the
+  //     Move gap waits for the move and reads the new folder instead of coming back empty or 404.
+  {
+    const filmed = await storage.create(characterDataSchema.parse({ name: "Filmed" }));
+    const filmedId = filmed!.id;
+    const timestamp = new Date().toISOString();
+    const plantVideo = (library: string) => {
+      const dir = videoDir(library, filmedId);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(
+        join(dir, "clip-1.mp4"),
+        Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypmp42"), Buffer.alloc(32)]),
+      );
+      writeFileSync(
+        join(dir, "manifest.json"),
+        JSON.stringify({
+          version: 1,
+          videos: [
+            {
+              id: "clip-1",
+              filename: "clip-1.mp4",
+              label: "Clip",
+              prompt: "",
+              provider: "upload",
+              model: "",
+              aspectRatio: "video",
+              durationSeconds: null,
+              createdAt: timestamp,
+              updatedAt: timestamp,
+            },
+          ],
+        }),
+      );
+    };
+    const moveVideoDir = (from: string, to: string) => () => {
+      mkdirSync(join(dataDir, "gallery", `${to}-videos`), { recursive: true });
+      renameSync(videoDir(from, filmedId), videoDir(to, filmedId));
+    };
+    const uploadedIds = (body: string) =>
+      (JSON.parse(body).clips as Array<{ id: string }>)
+        .filter((clip) => clip.id.startsWith("uploaded:"))
+        .map((clip) => clip.id);
+    plantVideo("character");
+
+    // Character routes, a move to the persona library.
+    const characterList = await readDuringMove(filmedId, moveVideoDir("character", "persona"), "persona", () =>
+      app!.inject({ method: "GET", url: `/api/characters/${filmedId}/gallery/clips` }),
+    );
+    assert.equal(characterList.statusCode, 200, characterList.body);
+    assert.deepEqual(uploadedIds(characterList.body), ["uploaded:clip-1"], "the clip list still has the upload");
+    const characterFile = await readDuringMove(filmedId, moveVideoDir("persona", "character"), "character", () =>
+      app!.inject({ method: "GET", url: `/api/characters/${filmedId}/gallery/videos/file/clip-1.mp4` }),
+    );
+    assert.equal(characterFile.statusCode, 200, `the video still plays: ${characterFile.body}`);
+
+    // Persona routes, a move to the character library (the card is a persona while the request starts).
+    await setLibrary(filmedId, "persona");
+    renameSync(videoDir("character", filmedId), videoDir("persona", filmedId));
+    const personaList = await readDuringMove(filmedId, moveVideoDir("persona", "character"), "character", () =>
+      app!.inject({ method: "GET", url: `/api/characters/personas/${filmedId}/gallery/clips` }),
+    );
+    assert.equal(personaList.statusCode, 200, personaList.body);
+    assert.deepEqual(uploadedIds(personaList.body), ["uploaded:clip-1"]);
+    await setLibrary(filmedId, "persona");
+    renameSync(videoDir("character", filmedId), videoDir("persona", filmedId));
+    const personaFile = await readDuringMove(filmedId, moveVideoDir("persona", "character"), "character", () =>
+      app!.inject({ method: "GET", url: `/api/characters/personas/${filmedId}/gallery/videos/file/clip-1.mp4` }),
+    );
+    assert.equal(personaFile.statusCode, 200, personaFile.body);
   }
 
   console.info("Card library move regression passed.");

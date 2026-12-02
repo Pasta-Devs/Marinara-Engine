@@ -39,6 +39,12 @@ export async function cardIsFiledIn(db: DB, id: string, library: CardLibrary) {
 }
 
 const cardLocks = new Map<string, Promise<unknown>>();
+const cardLockWaiters = new Map<string, number>();
+
+/** How many tasks wait for this card's lock right now (diagnostics; regressions use it to see a queued read). */
+export function cardLockWaiting(id: string) {
+  return cardLockWaiters.get(id) ?? 0;
+}
 
 /**
  * Run `task` while nothing else changes this card's library or writes its per-library folders. Keyed by
@@ -48,7 +54,20 @@ const cardLocks = new Map<string, Promise<unknown>>();
  */
 export function withCardLock<T>(id: string, task: () => Promise<T>): Promise<T> {
   const previous = cardLocks.get(id);
-  const next = previous ? previous.catch(() => undefined).then(task) : task();
+  let next: Promise<T>;
+  if (previous) {
+    cardLockWaiters.set(id, (cardLockWaiters.get(id) ?? 0) + 1);
+    next = previous
+      .catch(() => undefined)
+      .then(() => {
+        const left = (cardLockWaiters.get(id) ?? 1) - 1;
+        if (left > 0) cardLockWaiters.set(id, left);
+        else cardLockWaiters.delete(id);
+        return task();
+      });
+  } else {
+    next = task();
+  }
   cardLocks.set(id, next);
   void next
     .finally(() => {
