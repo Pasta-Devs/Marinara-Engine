@@ -273,7 +273,8 @@ export function buildManualIllustratorPromptMessages(args: {
   // Its window is the messages before the reply, like an automatic run, which reads history before the reply exists.
   const { history, reply, replyText } = splitNewestAssistantReply(args.context);
   appendAgentHistoryMessages(messages, history, {
-    contextSize: normalizeAgentContextSize(args.contextSize),
+    // Chat History off sends no earlier turns, as for the automatic Illustrator; the reply still goes below.
+    contextSize: contextSources.chatHistory ? normalizeAgentContextSize(args.contextSize) : 0,
     includeTrackerData: contextSources.trackerData,
     trackerSections,
   });

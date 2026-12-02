@@ -300,7 +300,10 @@ const cases: RegressionCase[] = [
       ];
       const replyMessages = buildManualIllustratorPromptMessages({ context: replyLast, contextSize: 5 });
       const finalTurn = String(replyMessages.at(-1)!.content);
-      assert.match(finalTurn, /<\/assistant_response>\n<committed_tracker_state>/u);
+      assert.match(finalTurn, /<\/assistant_response>\n<committed_tracker_state>[\s\S]*CHARACTER_VALUE/u);
+      // Earlier history snapshots merge into this user turn too; after the reply comes its own state, once.
+      const afterReply = finalTurn.split("</assistant_response>")[1]!;
+      assert.equal(afterReply.split("<committed_tracker_state>").length - 1, 1, "the reply's state appears once");
       const replyText = replyMessages.map((message) => String(message.content)).join("\n");
       assert.equal(replyText.split("Mira draws her blade.").length - 1, 1, "the reply appears once");
       assertNoCanary(replyText, "manual Illustrator reply state");

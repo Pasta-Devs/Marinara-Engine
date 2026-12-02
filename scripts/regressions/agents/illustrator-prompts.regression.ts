@@ -858,6 +858,15 @@ const cases: RegressionCase[] = [
         mergedReplyTurn,
         /<assistant_response>\n<speaker="Alice">"I hold the red umbrella\."<\/speaker> <speaker="Bob">"I carry the blue bag\."<\/speaker>\n<\/assistant_response>/u,
       );
+      // Chat History off sends no earlier turns, like the automatic Illustrator, but keeps the reply.
+      const noHistoryMessages = buildManualIllustratorPromptMessages({
+        context: sharedWriterContext,
+        contextSize: 4,
+        contextSources: { characters: true, persona: true } as any,
+      });
+      assert.equal(noHistoryMessages.length, 2, "system + the request turn only");
+      assert.doesNotMatch(noHistoryMessages[1]!.content, /Raven waves at Jess/u);
+      assert.match(noHistoryMessages[1]!.content, /<assistant_response>\nLONG_TURN/u);
       // A chat that ends on the user has no <assistant_response>; the request joins that last turn.
       const userLastMessages = buildManualIllustratorPromptMessages({
         context: {
