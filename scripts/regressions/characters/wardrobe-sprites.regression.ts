@@ -118,6 +118,16 @@ assert.equal(
   "another folder's stored handle maps into the worn one",
 );
 assert.equal(shown(null, "neutral"), "neutral", "nothing worn: the plain base");
+// A talk frame renamed to a face's handle still reads as a frame by its label.
+assert.equal(
+  resolveSpriteDisplayExpression(
+    [sprite("neutral_white", "neutral_white_talk", "white"), sprite("smile", "neutral_white", "white")],
+    "neutral",
+    ["expressions"],
+  )?.expression,
+  "smile",
+  "a frame is skipped by its label as well as its handle",
+);
 // #10097: a folder listing its talk frame first still shows the face itself, not the open mouth.
 const whiteFolder = ["amused_white", "neutral_white_talk", "neutral_white_blink", "neutral_white", "sad_white"].map(
   (name) => sprite(name, name, "white"),

@@ -1407,7 +1407,6 @@ export async function collectCurrentWardrobeEntries(
   if (!macroCtx.chatId) return [];
   const chars = createCharactersStorage(db);
   const lines = new Set<string>();
-  const castNames = new Set<string>();
   for (const id of characterIds) {
     const row = await chars.getById(id, macroCtx.chatId);
     const data = parseCharacterData(row?.data);
@@ -1431,15 +1430,31 @@ export async function collectCurrentWardrobeEntries(
         postHistoryInstructions: data.post_history_instructions ?? "",
       },
     };
-    if (data.name) castNames.add(data.name);
     for (const line of currentWardrobeLines(data.name ?? "", data)) lines.add(resolveMacros(line, cardCtx).trim());
   }
-  // A character played as the persona can also be in the cast: its card's lines above already cover it.
-  if (!castNames.has(macroCtx.user)) {
-    const personaCtx: MacroContext = { ...macroCtx, char: macroCtx.user, charPhonetic: macroCtx.userPhonetic };
-    for (const line of (macroCtx.personaFields?.currentWardrobe ?? "").split("\n")) {
-      if (line.trim()) lines.add(resolveMacros(line, personaCtx).trim());
-    }
+  // The persona's lines resolve as the persona, with its own fields. A character played as the persona that is also
+  // in the cast resolves to the same text as its card's lines, so the Set keeps it once; a namesake keeps its own.
+  const persona = macroCtx.personaFields;
+  const personaCtx: MacroContext = {
+    ...macroCtx,
+    char: macroCtx.user,
+    charPhonetic: macroCtx.userPhonetic,
+    characterFields: {
+      phoneticName: persona?.phoneticName ?? "",
+      description: persona?.description ?? "",
+      personality: persona?.personality ?? "",
+      backstory: persona?.backstory ?? "",
+      appearance: persona?.appearance ?? "",
+      outfit: persona?.outfit ?? "",
+      publicFace: persona?.publicFace ?? "",
+      scenario: persona?.scenario ?? "",
+      example: persona?.example ?? "",
+      systemPrompt: "",
+      postHistoryInstructions: "",
+    },
+  };
+  for (const line of (persona?.currentWardrobe ?? "").split("\n")) {
+    if (line.trim()) lines.add(resolveMacros(line, personaCtx).trim());
   }
   const content = wrapContent(sanitizePromptLeaf([...lines].join("\n"), wrapFormat), "current wardrobe", wrapFormat);
   return content ? [{ content, role: "system", depth: 0 }] : [];

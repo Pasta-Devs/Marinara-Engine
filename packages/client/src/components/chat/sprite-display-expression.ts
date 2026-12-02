@@ -57,16 +57,24 @@ export function resolveSpriteDisplayExpression<T extends SpriteExpressionLike>(
   const facet = resolveSpriteFacet([...bodies, ...portraits], expression);
   if (facet) return facet;
   const key = normalizeSpriteExpressionKey(expression);
-  const partial = find((value) => {
+  // A PNGTuber talk or blink frame (`neutral_white_talk`, by handle or label) never wins the name match over its face
+  // (#10097); the semantic fallback below may still use one when no face fits at all, rather than an unrelated emotion.
+  const isFrame = (value: string) =>
+    isSpriteTalkOrBlinkFrame(withoutFullBodyPrefix(normalizeSpriteExpressionKey(value)));
+  const contains = (value: string) => {
     const spriteKey = normalizeSpriteExpressionKey(value);
-    // A PNGTuber talk or blink frame (`neutral_white_talk`) never wins the name match over its face (#10097); the
-    // semantic fallback below may still use one when no face fits at all, rather than an unrelated emotion.
-    if (isSpriteTalkOrBlinkFrame(withoutFullBodyPrefix(spriteKey))) return false;
     return (
       hasUsefulContainmentMatch(key, spriteKey) || hasUsefulContainmentMatch(key, withoutFullBodyPrefix(spriteKey))
     );
-  });
-  if (partial) return partial;
+  };
+  for (const pool of pools) {
+    const partial = pool.find((sprite) => {
+      const label = sprite.label ?? sprite.expression;
+      if (isFrame(sprite.expression) || isFrame(label)) return false;
+      return contains(sprite.expression.toLowerCase()) || contains(label.toLowerCase());
+    });
+    if (partial) return partial;
+  }
   for (const pool of pools) {
     const semantic = resolveSpriteExpression(pool, expression);
     if (semantic) return semantic;

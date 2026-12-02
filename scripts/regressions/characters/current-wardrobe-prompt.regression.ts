@@ -66,9 +66,15 @@ try {
       },
     }),
   });
-  const persona = await request("POST", "/api/characters/personas", { name: "Fel", appearance: "Tall." });
+  const persona = await request("POST", "/api/characters/personas", {
+    name: "Fel",
+    appearance: "Tall.",
+    personality: "Cheerful",
+  });
   await request("PATCH", `/api/characters/personas/${persona.id}`, {
-    wardrobe: { items: [{ id: "suit", name: "Suit", mode: "outfit", prose: "A grey suit." }] },
+    wardrobe: {
+      items: [{ id: "suit", name: "Suit", mode: "outfit", prose: "{{char}}'s grey suit, {{personality}}." }],
+    },
   });
   const makeChat = (name: string) =>
     request("POST", "/api/chats", {
@@ -131,7 +137,11 @@ try {
       personaId: identity?.id ?? null,
       personaName: identity?.name ?? "User",
       personaDescription: identity?.description ?? "",
-      personaFields: { appearance: identity?.appearance, currentWardrobe: identity?.currentWardrobe.join("\n") },
+      personaFields: {
+        appearance: identity?.appearance,
+        personality: identity?.personality,
+        currentWardrobe: identity?.currentWardrobe.join("\n"),
+      },
       chatMessages: [{ role: "user", content: "Hello." }],
       disableLorebooks: true,
     });
@@ -150,7 +160,11 @@ try {
     last.content,
     /Raven now wears White Raven: A white hooded cloak and leotard\. This replaces the clothing in Raven's appearance\./,
   );
-  assert.match(last.content, /Fel now wears Suit: A grey suit\./, "the persona's outfit too");
+  assert.match(
+    last.content,
+    /Fel now wears Suit: Fel's grey suit, Cheerful\./,
+    "the persona's outfit too, resolved with its own fields",
+  );
   assert.match(
     last.content,
     /Crow now wears Coat: Crow's long black coat, Brooding\./,
