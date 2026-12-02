@@ -24,12 +24,12 @@ Everything else is optional and off by default. You can add it later:
 2. Under **Who's playing**, check **Your persona** (it starts on the persona you used last, as in a new Conversation or Roleplay), pick **Party members**, and type **Your goals**.
 3. Check the **Game Master model**, the model that runs the GM, at the end of the same part. Choose an account you added before. If the list is empty, add one first. For world generation, pick a strong paid model (see [Choosing a model](#choosing-a-model)).
 4. Everything else is under **More options** and has a default, so you can leave it as it is. Click the title at the top to name your adventure.
-5. Click **Create world** at the bottom. The button shows **Generating World…** while Marinara builds your world. This is one large request to your model, so wait until it finishes.
+5. Click **Start** at the bottom (**Create world** in the classic layout). The button shows **Generating World…** while Marinara builds your world. This is one large request to your model, so wait until it finishes.
 6. When the world is ready, the game screen shows **Start Game**. Click it. The GM then writes the first message.
 
 If custom HUD widgets are on (the default), a **Review Starting Widgets** button sits under **Start Game**. You can skip it, or use it to change the starting widgets first. See [Game Mode: HUD Widgets](hud-widgets.md).
 
-If you close the page before you click **Create world**, the game stays in your chats as **Setup not finished**. Open it to finish the setup.
+If you close the page before you click **Start**, the game stays in your chats as **Setup not finished**. Open it to finish the setup.
 
 > **Tip:** If you are new to Game Mode, leave **Game Master** on **Standalone GM**. Marinara builds a snarky narrator for you.
 
@@ -49,7 +49,7 @@ The page starts with one short part, **Who's playing**. Everything else sits fol
 
 With no agents downloaded, **Features** shows **No agents downloaded yet.** in place of **Enable agents**, with a button that opens the **Agent Organizer**, where you download them.
 
-**Import setup** at the bottom loads a saved setup file. **Download setup** (the download icon beside **Create world**) saves this setup as a file.
+**Import setup** at the bottom loads a saved setup file. **Download setup** (the download icon beside **Start**) saves this setup as a file.
 
 The **Ideas** buttons beside **Setting** and **Your goals** offer suggestions that change each time the page opens. In a Tactical game, the GM writes a short brief for each fight and Marinara builds a board from it. See [Combat](combat.md#tactical-battles-and-terrain).
 
@@ -185,7 +185,7 @@ For the full parameter reference, see [Generation Parameters](../prompts/generat
 
 Game Mode makes three kinds of AI request:
 
-1. **World generation.** Once, when you click **Create world**. One large request that returns the world overview, starting map, NPCs, party sheets and widgets.
+1. **World generation.** Once, when you click **Start**. One large request that returns the world overview, starting map, NPCs, party sheets and widgets.
 2. **Gameplay turns.** Each message builds a fresh prompt with the current state. The GM narrates and updates the world. The engine, not the model, calculates combat round math, so results stay fair.
 3. **Session summaries.** When you end a session, the GM writes a recap and continuity notes. When you start the next one, it writes a short bridging message. Older sessions are compressed into summaries so long campaigns fit the model.
 

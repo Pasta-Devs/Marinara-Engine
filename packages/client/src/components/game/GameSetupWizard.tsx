@@ -5265,10 +5265,15 @@ export function GameSetupWizard({
                 className={cn("ov-setup__btn is-primary", !canStart && "is-waiting")}
               >
                 {isLoading ? <Spinner size="sm" /> : <Wand2 size={14} aria-hidden="true" />}
-                <span className="ov-setup__wide">
-                  {localizeUi(multiplayerPlayers ? "multiplayer.game.review" : "ui.game.gamesetupwizard.createWorld")}
-                </span>
-                <span className="ov-setup__narrow">{localizeUi("chat.setupPage.start")}</span>
+                {/* Just "Start" on every width (owner call); a shared game is reviewed before it starts. */}
+                {multiplayerPlayers ? (
+                  <>
+                    <span className="ov-setup__wide">{localizeUi("multiplayer.game.review")}</span>
+                    <span className="ov-setup__narrow">{localizeUi("chat.setupPage.start")}</span>
+                  </>
+                ) : (
+                  localizeUi("chat.setupPage.start")
+                )}
               </button>
             </>
           }
