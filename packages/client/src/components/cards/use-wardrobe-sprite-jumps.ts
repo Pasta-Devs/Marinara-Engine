@@ -29,6 +29,8 @@ export function useWardrobeSpriteJumps(
     (element: HTMLElement) => {
       setFocusItem(null);
       scrollToElement(element);
+      // Keyboard users land where they jumped: the item's name field (the scroll anchor stays in charge).
+      element.querySelector<HTMLElement>("input")?.focus({ preventScroll: true });
     },
     [scrollToElement],
   );
@@ -44,6 +46,8 @@ export function useWardrobeSpriteJumps(
     (element: HTMLElement) => {
       setFocusFolder(null);
       scrollToElement(element);
+      // The folder's toggle, so the next Tab moves through its sprites.
+      element.querySelector<HTMLElement>('[role="button"][aria-expanded]')?.focus({ preventScroll: true });
     },
     [scrollToElement],
   );

@@ -2420,9 +2420,12 @@ function PersonaSpritesTab({
   const focusCategory = wardrobe?.focus
     ? library.query.data?.folders.find((folder) => folder.id === wardrobe.focus?.folderId)?.category
     : undefined;
+  // Once per request: picking another tab while the folder is still loading is the user's call.
+  const focusNonce = wardrobe?.focus?.nonce;
   useEffect(() => {
     if (focusCategory && focusCategory !== category) setCategory(focusCategory);
-  }, [focusCategory, category]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request and once its folder is known
+  }, [focusNonce, focusCategory]);
   const visibleSprites = library.visible;
   const movingSprite = categorySprites.find((sprite) => sprite.expression === movingExpression);
   const portraitExpressionSprites = allSprites.filter((sprite) => !sprite.expression.toLowerCase().startsWith("full_"));

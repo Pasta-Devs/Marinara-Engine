@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { CheckSquare, ChevronRight, FolderPlus, Trash2, X } from "lucide-react";
+import { ArrowUpRight, CheckSquare, ChevronRight, FolderPlus, Trash2, X } from "lucide-react";
 import { SearchInput } from "../ui/SearchInput";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -788,8 +788,10 @@ function SpriteFolderWardrobeBadges({
   const nameOf = (item: WardrobeItem) =>
     item.name ||
     t(item.mode === "transformation" ? "ui.cards.wardrobe.modeTransformation" : "ui.cards.wardrobe.modeOutfit");
+  // The editor tokens directly: the shell remaps the generic muted/border classes with a stronger selector, which
+  // would beat the hover below (globals.css .mari-editor-shell bridge).
   const chip =
-    "max-w-[14rem] truncate rounded-full border border-[var(--border)] px-2 py-0.5 text-[0.6875rem] font-medium text-[var(--muted-foreground)]";
+    "max-w-[14rem] truncate rounded-full border border-[var(--marinara-editor-border,var(--border))] px-2 py-0.5 text-[0.6875rem] font-medium text-[var(--marinara-editor-muted,var(--muted-foreground))]";
   return (
     <div className="flex min-w-0 shrink items-center gap-1" {...keepOffRow}>
       {shown.map((item) => {
@@ -813,8 +815,15 @@ function SpriteFolderWardrobeBadges({
             })}
             className="group/badge inline-flex min-h-11 min-w-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] md:min-h-7"
           >
-            <span className={cn(chip, "transition-colors group-hover/badge:text-[var(--foreground)]")}>
-              {t("sprites.library.wardrobeBadge", { mode, name })}
+            {/* The arrow says it jumps elsewhere, like "See in Organizer" (AgentUpdateDialog). */}
+            <span
+              className={cn(
+                chip,
+                "inline-flex items-center gap-1 transition-colors group-hover/badge:border-[var(--marinara-editor-accent)] group-hover/badge:text-[var(--foreground)] group-focus-visible/badge:text-[var(--foreground)]",
+              )}
+            >
+              <span className="min-w-0 truncate">{t("sprites.library.wardrobeBadge", { mode, name })}</span>
+              <ArrowUpRight size="0.625rem" className="shrink-0" aria-hidden="true" />
             </span>
           </button>
         );

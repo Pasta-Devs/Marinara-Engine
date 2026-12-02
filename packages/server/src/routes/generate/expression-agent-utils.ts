@@ -278,6 +278,10 @@ function heldBackLabels(
   return new Set([...labels].filter((label) => !free.has(label.toLowerCase())));
 }
 
+function sameLabel(left: string, right: string): boolean {
+  return left.toLowerCase() === right.toLowerCase();
+}
+
 function resolveExpression(
   expression: string,
   availableExpressions: string[],
@@ -300,7 +304,8 @@ function resolveExpression(
       heldBackLabels(availableExpressions, aliases, heldBack),
     );
     const choices = preferNotHeldBack(
-      label ? availableExpressions.filter((entry) => (aliases[entry] ?? entry) === label) : [],
+      // Without case, like `uniqueStrings`: a free `Calm` must stay a choice when the label kept is a held `calm`.
+      label ? availableExpressions.filter((entry) => sameLabel(aliases[entry] ?? entry, label)) : [],
       heldBack,
     );
     if (choices.length) return choices.length === 1 ? choices[0]! : pickRandomExpression(choices);
@@ -336,8 +341,10 @@ function resolveExpression(
   const prefixMatches = pool.filter(
     (entry) => getExpressionPrefixVariant(entry, trimmed) && !isSpriteTalkOrBlinkFrame(spriteExpressionFacetKey(entry)),
   );
-  if (prefixMatches.length > 1) {
-    // An unworn outfit's variant (neutral_white) never stands in for a plain group key (#10095).
+  // An unworn outfit's variant (neutral_white) never stands in for a plain group key, and an unworn outfit's own
+  // plain `neutral` gives way to a free `neutral_casual` even when that is the only variant (#10095).
+  const heldExact = Boolean(exact && heldBack?.has(exact));
+  if (prefixMatches.length > 1 || (heldExact && prefixMatches.length > 0)) {
     const groupPool = preferNotHeldBack(exact ? [exact, ...prefixMatches] : prefixMatches, heldBack);
     const randomGroupMatch = pickRandomExpression(groupPool);
     if (randomGroupMatch) return randomGroupMatch;
@@ -376,7 +383,7 @@ function pickFallbackExpression(
       heldBackLabels(expressions, aliases, heldBack),
     );
     const matches = preferNotHeldBack(
-      label ? expressions.filter((expression) => (aliases[expression] ?? expression) === label) : [],
+      label ? expressions.filter((expression) => sameLabel(aliases[expression] ?? expression, label)) : [],
       heldBack,
     );
     return matches.length === 1 ? matches[0]! : pickRandomExpression(matches);

@@ -60,6 +60,10 @@ try {
   const calmPlain = await upload("Calm");
   const calmSmile = await upload("calm_smile");
   const calmSoft = await upload("calm_soft");
+  // A held exact name with a single free variant, and a held label whose only free twin differs in case.
+  const gloomyWhite = await upload("gloomy", white);
+  const gloomySoft = await upload("gloomy_soft");
+
   const happyBlush = await upload("happy_blush", extras);
   await upload("happy_shy", extras);
   assert.notEqual(plainLabelWhite, neutral, "equal labels in different folders get their own handles");
@@ -136,6 +140,30 @@ try {
   for (const pick of pickAll(unworn, "calm"))
     assert.notEqual(pick, calmWhite, `a case-only label difference keeps the free sprite in the roll (${pick})`);
   assert.ok(pickAll(unworn, "calm").some((pick) => [calmPlain, calmSmile, calmSoft].includes(pick!)));
+  assert.deepEqual(
+    [...new Set(pickAll(unworn, "gloomy"))],
+    [gloomySoft],
+    "a held plain name gives way to its only free variant",
+  );
+  assert.deepEqual([...new Set(pickAll(unworn, "gloomy_soft"))], [gloomySoft]);
+  // Labels keep their case when renamed (uploads lowercase them), so build that list by hand: the held `wary`
+  // comes first and is the spelling `uniqueStrings` keeps; the free `Wary` must still win.
+  const cased = {
+    characterId: "cased",
+    characterName: "Cased",
+    expressions: ["wary_sprite_aaaaaaaaaaaa", "wary_sprite_bbbbbbbbbbbb"],
+    expressionAliases: { wary_sprite_aaaaaaaaaaaa: "wary", wary_sprite_bbbbbbbbbbbb: "Wary" },
+    heldBack: ["wary_sprite_aaaaaaaaaaaa"],
+  };
+  for (const roll of rolls) {
+    Math.random = () => roll;
+    assert.equal(
+      validateSpriteExpressionEntries([{ characterId: "cased", expression: "wary" }], [cased]).expressions[0]
+        ?.expression,
+      "wary_sprite_bbbbbbbbbbbb",
+      "a free label that differs only in case wins over the held one",
+    );
+  }
   assert.ok(pickAll(unworn, "happy").includes(happyBlush), "an unlinked folder's variant still rolls (#8653)");
   assert.ok(pickAll(unworn, "happy").includes(happy));
   assert.deepEqual([...new Set(pickAll(unworn, "idle"))], [idle], "the outfit's same-named body folder is held back");

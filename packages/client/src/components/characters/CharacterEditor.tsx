@@ -5728,9 +5728,12 @@ function SpritesTab({
   const focusCategory = wardrobe?.focus
     ? library.query.data?.folders.find((folder) => folder.id === wardrobe.focus?.folderId)?.category
     : undefined;
+  // Once per request: picking another tab while the folder is still loading is the user's call.
+  const focusNonce = wardrobe?.focus?.nonce;
   useEffect(() => {
     if (focusCategory && focusCategory !== category) setCategory(focusCategory);
-  }, [focusCategory, category]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request and once its folder is known
+  }, [focusNonce, focusCategory]);
   const visibleSprites = library.visible;
   const selectedSprites = visibleSprites.filter((sprite) => library.selected.includes(sprite.expression));
   const detailSprite = allSprites.find((sprite) => sprite.expression === detailsExpression) ?? null;
