@@ -665,6 +665,7 @@ export type CharacterCallVideoGenerationInput = {
 
 export const spriteKeys = {
   list: (characterId: string) => ["sprites", characterId] as const,
+  catalog: (characterId: string) => ["sprites", characterId, "catalog"] as const,
   capabilities: () => ["sprites", "capabilities"] as const,
 };
 
@@ -686,7 +687,7 @@ export function useCharacterSprites(characterId: string | null) {
 
 export function useSpriteCatalog(characterId: string | null) {
   return useQuery({
-    queryKey: [...spriteKeys.list(characterId ?? ""), "catalog"],
+    queryKey: spriteKeys.catalog(characterId ?? ""),
     queryFn: () => api.get<CharacterSpriteCatalog>(`/sprites/${characterId}/catalog`),
     enabled: !!characterId,
   });
