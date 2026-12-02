@@ -1081,7 +1081,14 @@ try {
       defaultParameters: unknown,
       request: Parameters<Awaited<ReturnType<typeof host.resolve>>["chatComplete"]>[1],
     ) => {
-      const created = await connections.create({ apiKey: "fixture", baseUrl: `${base}/v1`, ...connection } as any);
+      // A 128K context, so output limits here are the model's and the connection's, not the 32K a connection that
+      // names no context assumes.
+      const created = await connections.create({
+        apiKey: "fixture",
+        baseUrl: `${base}/v1`,
+        maxContext: 128_000,
+        ...connection,
+      } as any);
       await connections.updateDefaultParameters(created.id, defaultParameters);
       await (await host.resolve(created.id)).chatComplete([{ role: "user", content: "package" }], request);
       return requests.at(-1)!.body;
