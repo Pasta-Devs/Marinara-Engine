@@ -239,6 +239,37 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
   return projected as T;
 }
 
+/** One outfit a tracker may switch a character into (#10134). */
+export interface WardrobeOutfitChoice {
+  id: string;
+  name: string;
+  /** The outfit's prose, else its ticked image tags; cut to `maxLength`. */
+  description: string;
+}
+
+/**
+ * The card's Outfits (not Forms) and the id of the one this chat has on, for the Character Tracker's
+ * `<wardrobe_options>`. Reads a projected card (`getById` with the chat), whose `wardrobeActive` names the worn one.
+ */
+export function wardrobeOutfitChoices(
+  data: unknown,
+  maxLength: number,
+): { outfits: WardrobeOutfitChoice[]; wornOutfitId: string | null } {
+  const extensions = record(record(data).extensions);
+  const outfits = normalizeWardrobeItems(extensions.wardrobe)
+    .filter((item) => item.mode === "outfit" && text(item.name))
+    .map((item) => {
+      const description = text(item.prose) || (itemTagsOn(item) ? text(item.imageTags) : "");
+      return {
+        id: item.id,
+        name: text(item.name),
+        description: description.length > maxLength ? `${description.slice(0, maxLength).trimEnd()}…` : description,
+      };
+    });
+  const worn = text(record(record(extensions.wardrobeActive).outfit).id);
+  return { outfits, wornOutfitId: worn && outfits.some((outfit) => outfit.id === worn) ? worn : null };
+}
+
 /** The `{{outfit}}` text for a projected card: the worn outfit's line, or "". */
 export function activeWardrobeOutfitText(data: unknown): string {
   const active = record(record(record(data).extensions).wardrobeActive);

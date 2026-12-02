@@ -37,6 +37,8 @@ import {
   activeWardrobeOutfitTags,
   activeWardrobeSpriteLink,
   wardrobeLinkedSpriteFolderIds,
+  wardrobeOutfitChoices,
+  TRACKER_WARDROBE_DESCRIPTION_MAX,
   type WardrobeSpriteLink,
   activeWardrobeOutfitText,
   buildChatImageGenerationRecord,
@@ -1149,6 +1151,7 @@ async function buildRetryAgentContext(args: {
       charData.extensions && typeof charData.extensions === "object" && !Array.isArray(charData.extensions)
         ? (charData.extensions as Record<string, unknown>)
         : {};
+    const outfitChoices = wardrobeOutfitChoices(charData, TRACKER_WARDROBE_DESCRIPTION_MAX);
     charInfo.push({
       id: cid,
       name: (charData.name as string | undefined) ?? "Unknown",
@@ -1164,6 +1167,8 @@ async function buildRetryAgentContext(args: {
       wardrobeOutfitTags: activeWardrobeOutfitTags(charData),
       wardrobeSpriteLink: activeWardrobeSpriteLink(charData),
       wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(charData),
+      wardrobeOutfits: outfitChoices.outfits,
+      wardrobeOutfitId: outfitChoices.wornOutfitId,
       publicFace: cardPromptText(extensions.publicFace) || undefined,
       mesExample: cardPromptText(charData.mes_example) || undefined,
       firstMes: cardPromptText(charData.first_mes) || undefined,
@@ -3499,6 +3504,11 @@ async function applyRetryResultEffects(args: {
       history: (agentContext.characterTrackerHistory ?? []) as unknown as Array<Record<string, unknown>>,
       gameNpcs: Array.isArray(chatMeta.gameNpcs) ? (chatMeta.gameNpcs as GameNpc[]) : [],
       settings: characterTrackerSettings,
+      agentSettings: (trackerResult) =>
+        resolvedAgents.find(
+          (entry) => entry.resolved.id === trackerResult.agentId || entry.resolved.type === trackerResult.agentType,
+        )?.resolved.settings ?? null,
+      emitWardrobeChanged: (changes) => sendSseEvent(reply, { type: "wardrobe_changed", data: { changes } }),
       loadBaseline: loadRetryTargetGameStateSnapshot,
       save: (presentCharacters, movedKeys) => updateRetryTargetGameStateSnapshot({ presentCharacters, ...movedKeys }),
       // The portraits finish after this route has answered and its signal has fired, so these skip the abort checks.

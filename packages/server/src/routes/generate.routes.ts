@@ -14708,6 +14708,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 history: characterTrackerHistory,
                 gameNpcs: Array.isArray(chatMeta.gameNpcs) ? (chatMeta.gameNpcs as GameNpc[]) : [],
                 settings: characterTrackerSettings,
+                agentSettings: (trackerResult) => findResultAgent(trackerResult, resolvedAgents)?.settings ?? null,
+                emitWardrobeChanged: (changes) => sendSseEvent(reply, { type: "wardrobe_changed", data: { changes } }),
                 loadBaseline: async () =>
                   (await readTargetRow()) ??
                   trackerBaseGameStateSnapshot ??

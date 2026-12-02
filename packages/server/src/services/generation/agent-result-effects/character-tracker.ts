@@ -38,6 +38,7 @@ import {
 } from "../../game/npc-avatar-utils.js";
 import { createCharactersStorage } from "../../storage/characters.storage.js";
 import { updateJournal } from "../game-journal-runtime.js";
+import { applyTrackerWardrobeChanges } from "./tracker-wardrobe.js";
 import type { AgentResultEffectDeps, AgentResultEffectOrigin } from "./types.js";
 
 type TrackedCharacter = Record<string, unknown>;
@@ -48,13 +49,15 @@ type TrackedCharacter = Record<string, unknown>;
  * - `fillAvatars`: take avatars from the chat's cards, the character library and stored NPC portraits.
  * - `drawPortraits`: with the tracker's *Auto-generate avatars* on, draw missing NPC portraits (spends image credits).
  * - `journal`: write newly met NPCs to the game journal.
+ * - `wardrobe`: with *Change outfits from the story* on, set the chat's Wardrobe outfit the tracker named (#10134).
+ *   The pick is chat-wide, so a re-run that names another outfit changes it again; a swipe never undoes it.
  */
 export const CHARACTER_TRACKER_STEPS: Record<
   AgentResultEffectOrigin,
-  { fillAvatars: boolean; drawPortraits: boolean; journal: boolean }
+  { fillAvatars: boolean; drawPortraits: boolean; journal: boolean; wardrobe: boolean }
 > = {
-  generate: { fillAvatars: true, drawPortraits: true, journal: true },
-  retry: { fillAvatars: true, drawPortraits: true, journal: true },
+  generate: { fillAvatars: true, drawPortraits: true, journal: true, wardrobe: true },
+  retry: { fillAvatars: true, drawPortraits: true, journal: true, wardrobe: true },
 };
 
 /** NPC portraits being drawn right now, per chat. A second re-run while one is still drawing skips that NPC. */
@@ -98,9 +101,30 @@ export function stripServerOwnedCharacterFields(presentCharacters: unknown): unk
   return presentCharacters;
 }
 
-/** Character Tracker agent: merges the present characters into this message's snapshot. */
+/** Character Tracker agent: merges the present characters into this message's snapshot, then any outfit change. */
 export async function applyCharacterTrackerResult(result: AgentResult, deps: AgentResultEffectDeps): Promise<void> {
   if (!deps.trackers.canEditTrackers(result)) return;
+  const saved = await applyPresentCharacters(result, deps);
+  if (!CHARACTER_TRACKER_STEPS[deps.origin].wardrobe) return;
+  // A reply that only changes clothes may come with no character rows: read the stored list for the locks then.
+  let tracked = saved;
+  if (!tracked) {
+    const row = await deps.trackers.characters.loadBaseline();
+    const characters = readStoredCharacters(row?.presentCharacters).characters;
+    tracked = {
+      characters,
+      fieldLocks: row ? (parseGameStateRow({ ...row, presentCharacters: characters })?.fieldLocks ?? null) : null,
+    };
+  }
+  const changed = await applyTrackerWardrobeChanges(result, deps, tracked);
+  if (changed.length > 0) deps.trackers.characters.emitWardrobeChanged(changed);
+}
+
+/** The saved character list and its locks, or null when the result had no rows or the save failed. */
+async function applyPresentCharacters(
+  result: AgentResult,
+  deps: AgentResultEffectDeps,
+): Promise<{ characters: TrackedCharacter[]; fieldLocks: Record<string, boolean> | null } | null> {
   const target = deps.trackers.characters;
   const steps = CHARACTER_TRACKER_STEPS[deps.origin];
   try {
@@ -109,14 +133,15 @@ export async function applyCharacterTrackerResult(result: AgentResult, deps: Age
       !isTrackerRowsUpdate(data.presentCharacters) &&
       (!Array.isArray(data.presentCharacters) || data.presentCharacters.length === 0)
     ) {
-      const resultKeys = Object.keys(data);
+      // `wardrobe` is an outfit change for applyTrackerWardrobeChanges, not character rows (#10134).
+      const resultKeys = Object.keys(data).filter((key) => key !== "wardrobe");
       // `{}` and an empty list are the prompt's no-change replies; any other shape is lost output (#7208).
       logger[resultKeys.length === 0 || Array.isArray(data.presentCharacters) ? "debug" : "warn"](
         "[agent-effects] character-tracker emitted no presentCharacters origin=%s (result keys: %s); keeping existing snapshot",
         deps.origin,
         resultKeys.join(", ") || "none",
       );
-      return;
+      return null;
     }
 
     deps.signal?.throwIfAborted();
@@ -246,6 +271,7 @@ export async function applyCharacterTrackerResult(result: AgentResult, deps: Age
     if (steps.drawPortraits) drawMissingPortraits(characters, deps);
 
     if (steps.journal) await journalNewNpcs(characters, previousCharacters, deps);
+    return { characters, fieldLocks: movedKeys?.fieldLocks ?? currentState?.fieldLocks ?? null };
   } catch (err) {
     deps.signal?.throwIfAborted();
     logger.error(
@@ -256,6 +282,7 @@ export async function applyCharacterTrackerResult(result: AgentResult, deps: Age
       deps.messageId,
       deps.swipeIndex,
     );
+    return null;
   }
 }
 
