@@ -37,7 +37,7 @@ function startRect(view: FloatView, remPx: number): FloatRect {
 }
 
 const readPlace = (): SnapFloatPlace => useUIStore.getState().connectionEditorFloat;
-/** No dialog or menu is open above it. */
+/** No dialog is open above it (a Modal; menus and popovers are not counted). */
 const notUnderModal = () => !isModalOverlayOpen();
 
 /**
@@ -131,7 +131,7 @@ export function ConnectionEditorFloat({
   });
 
   // Focus moves into the window when it opens (the window itself: its Close is disabled while it loads or saves) and
-  // back to what opened it when it closes, unless a dialog opened above it has focus then (the Escape guard's check).
+  // back to what opened it when it closes, unless a dialog (a Modal) is open above it then.
   // With no backdrop it traps nothing.
   useDialogFocusScope(true, sectionRef, sectionRef, undefined, undefined, notUnderModal, false);
 
