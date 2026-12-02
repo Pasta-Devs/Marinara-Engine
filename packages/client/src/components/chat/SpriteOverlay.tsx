@@ -438,9 +438,12 @@ function CharacterSprite({
   const { data: catalog } = useSpriteCatalog(wardrobeSpriteLink ? characterId : null);
   const sprites = useMemo(
     () =>
-      wardrobeSpriteLink && catalog && allSprites
-        ? narrowSpritesToFolder({ folders: catalog.folders, sprites: allSprites }, wardrobeSpriteLink)
-        : allSprites,
+      // While something with a folder is worn, wait for the folders instead of flashing the plain sprite.
+      !wardrobeSpriteLink
+        ? allSprites
+        : catalog && allSprites
+          ? narrowSpritesToFolder({ folders: catalog.folders, sprites: allSprites }, wardrobeSpriteLink)
+          : undefined,
     [allSprites, catalog, wardrobeSpriteLink],
   );
   const prevExpressionRef = useRef(expression);

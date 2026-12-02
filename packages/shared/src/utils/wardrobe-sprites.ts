@@ -47,7 +47,9 @@ export function narrowSpritesToFolder<T extends SpriteLike>(
     for (const sprite of family) {
       const key = spriteGroupKey(sprite);
       if ((folder && sprite.folderId === folder.id) || covered.has(key)) continue;
-      rest.set(key, [...(rest.get(key) ?? []), sprite]);
+      const group = rest.get(key);
+      if (group) group.push(sprite);
+      else rest.set(key, [sprite]);
     }
     const fallback = [...rest.values()].flatMap((group) => {
       const unfiled = group.filter((sprite) => !sprite.folderId);
