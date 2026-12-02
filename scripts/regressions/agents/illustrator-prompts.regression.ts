@@ -814,6 +814,16 @@ const cases: RegressionCase[] = [
       );
       assert.equal(withCommandSourceReply(commandBase, { ...sourceReply, content: "  " }), commandBase);
       assert.equal(withCommandSourceReply(commandBase, null), commandBase);
+      const staleContext = {
+        ...commandBase,
+        recentMessages: [
+          ...commandBase.recentMessages,
+          { id: "a1", role: "assistant", content: "Old swipe text.", gameState: null },
+        ],
+      };
+      const refreshed = withCommandSourceReply(staleContext, sourceReply).recentMessages;
+      assert.equal(refreshed.length, 2, "the same message is replaced, not repeated");
+      assert.deepEqual(refreshed.at(-1), { ...sourceReply, gameState: null }, "saved text wins, tracker state kept");
       const commandMessages = buildManualIllustratorPromptMessages({
         context: commandContext,
         contextSize: 4,
