@@ -321,11 +321,13 @@ import {
   parseIllustratorBackgroundPlan,
   previewIllustratorSceneBackground,
   resolveIllustratorImageConnectionId,
+  illustratorAttachesCardAppearance,
+  illustratorCaptionMemory,
   resolveIllustratorCharacterPromptInstruction,
   resolveIllustratorPromptStyle,
 } from "../../services/generation/illustrator-background-generation.js";
 import {
-  buildManualIllustratorCharacterPromptInstruction,
+  runManualIllustratorRequest,
   writeManualIllustratorPromptPlan,
 } from "../../services/generation/illustrator-manual-prompt-generation.js";
 import {
@@ -707,23 +709,9 @@ async function executeManualIllustratorPromptRequest(args: {
     );
     let imageConnection = imageConnectionId ? await args.conns.getById(imageConnectionId).catch(() => null) : null;
     imageConnection ??= await args.conns.getDefaultForImageGeneration().catch(() => null);
-    const { instruction: characterPromptInstruction } = await resolveIllustratorCharacterPromptInstruction({
-      connections: args.conns,
-      illustratorAgent: args.illustratorEntry.resolved,
-      chatMode: args.chat.mode,
-      chatMetadata: args.chatMeta,
-    });
-    const manualAttachCardAppearance =
-      typeof args.chatMeta.illustratorIncludeCharacterAppearance === "boolean"
-        ? args.chatMeta.illustratorIncludeCharacterAppearance
-        : args.illustratorEntry.resolved.settings.includeCharacterAppearance === true;
-    const manualCharacterPromptInstruction = buildManualIllustratorCharacterPromptInstruction(
-      args.agentContext,
-      characterPromptInstruction,
-      manualAttachCardAppearance,
-    );
     const writerReferences = await args.writerReferences(args.illustratorEntry, imageConnection);
-    const generated = await writeManualIllustratorPromptPlan({
+    // Caption rules and appearance reference come from the retry setup's memory, as in the generate route.
+    return await runManualIllustratorRequest({
       illustratorAgent: args.illustratorEntry.resolved,
       context: writerReferences
         ? {
@@ -732,7 +720,6 @@ async function executeManualIllustratorPromptRequest(args: {
           }
         : args.agentContext,
       styleInstruction,
-      characterPromptInstruction: manualCharacterPromptInstruction,
       imagePromptInstructions: normalizeImagePromptInstructions(imageConnection?.imagePromptInstructions) ?? undefined,
       request: args.request,
       // Pictures and clips / Clips only: the planner may ask for a clip, as the Illustrator agent can.
@@ -744,22 +731,9 @@ async function executeManualIllustratorPromptRequest(args: {
           : null,
       signal: args.agentContext.signal,
       debugLog: (message, ...values) => logDebugOverride(args.debugMode || isDebugAgentsEnabled(), message, ...values),
+      // The writer already followed the style profile, so the image step doesn't append its text again.
+      data: { _styleProfileInstructionApplied: true },
     });
-    return {
-      agentId: args.illustratorEntry.resolved.id,
-      agentType: "illustrator",
-      type: "image_prompt",
-      data: {
-        ...generated.plan,
-        // The host owns this decision because the user already pressed Illustration.
-        shouldGenerate: true,
-        _styleProfileInstructionApplied: true,
-      },
-      tokensUsed: generated.tokensUsed,
-      durationMs: Date.now() - startedAt,
-      success: true,
-      error: null,
-    };
   } catch (error) {
     return {
       agentId: args.illustratorEntry.resolved.id,
@@ -5646,23 +5620,17 @@ export async function registerRetryAgentsRoute(
               chatMetadata: chatMeta,
             }),
           );
-          const attachCardAppearance =
-            typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
-              ? chatMeta.illustratorIncludeCharacterAppearance
-              : retryIllustratorPromptAgent.resolved.settings.includeCharacterAppearance === true;
-          if (!characterPromptInstruction && attachCardAppearance && imageNegativeTags) {
-            // #10009: as in the generate route, the writer gets the negatives alone without captions.
-            agentContext.memory._illustratorNegativeTagsReference = true;
-            if (preGenerationAgentContext) preGenerationAgentContext.memory._illustratorNegativeTagsReference = true;
-          }
-          if (characterPromptInstruction) {
-            agentContext.memory._illustratorCharacterPromptInstruction = characterPromptInstruction;
-            if (attachCardAppearance) agentContext.memory._illustratorCaptionAppearanceReference = true;
-            if (preGenerationAgentContext) {
-              preGenerationAgentContext.memory._illustratorCharacterPromptInstruction = characterPromptInstruction;
-              if (attachCardAppearance) preGenerationAgentContext.memory._illustratorCaptionAppearanceReference = true;
-            }
-          }
+          // The same entries as the generate route; the Illustration button's manual writer reads them too.
+          const captionMemory = illustratorCaptionMemory({
+            characterPromptInstruction,
+            attachCardAppearance: illustratorAttachesCardAppearance(
+              chatMeta,
+              retryIllustratorPromptAgent.resolved.settings,
+            ),
+            hasNegativeTags: !!imageNegativeTags,
+          });
+          Object.assign(agentContext.memory, captionMemory);
+          if (preGenerationAgentContext) Object.assign(preGenerationAgentContext.memory, captionMemory);
         } catch (error) {
           if (abortController.signal.aborted) throw error;
           logger.warn(error, "[retry-agents] Failed to resolve character prompt instruction for the prompt writer");

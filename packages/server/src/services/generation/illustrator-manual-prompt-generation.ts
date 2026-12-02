@@ -3,6 +3,7 @@ import {
   getAgentCardContextMode,
   getAgentContextSources,
   type AgentContext,
+  type AgentResult,
   type CustomAgentContextSources,
 } from "@marinara-engine/shared";
 import {
@@ -419,4 +420,40 @@ export async function writeManualIllustratorPromptPlan(args: {
   if (!plan) throw new Error("Illustrator returned an invalid manual illustration prompt.");
   args.debugLog?.("[debug/illustrator/manual-illustration-prompt] plan:\n%s", debugJson(plan));
   return { plan, tokensUsed };
+}
+
+/**
+ * One manual Illustrator request, for every caller (the `[illustrate]` / `[video]` commands and
+ * the Illustration button): the caption rules and appearance reference the route's setup put on
+ * memory (`illustratorCaptionMemory`), the manual writer, and its `image_prompt` result. The user
+ * already asked, so `shouldGenerate` is the host's; `data` adds the caller's own fields.
+ */
+export async function runManualIllustratorRequest(
+  args: Omit<Parameters<typeof writeManualIllustratorPromptPlan>[0], "characterPromptInstruction"> & {
+    data?: Record<string, unknown>;
+  },
+): Promise<AgentResult> {
+  const startedAt = Date.now();
+  const { data, ...writerArgs } = args;
+  const memory = args.context.memory;
+  const generated = await writeManualIllustratorPromptPlan({
+    ...writerArgs,
+    characterPromptInstruction: buildManualIllustratorCharacterPromptInstruction(
+      args.context,
+      typeof memory._illustratorCharacterPromptInstruction === "string"
+        ? memory._illustratorCharacterPromptInstruction
+        : undefined,
+      memory._illustratorCaptionAppearanceReference === true || memory._illustratorNegativeTagsReference === true,
+    ),
+  });
+  return {
+    agentId: args.illustratorAgent.id,
+    agentType: "illustrator",
+    type: "image_prompt",
+    data: { ...generated.plan, shouldGenerate: true, ...data },
+    tokensUsed: generated.tokensUsed,
+    durationMs: Date.now() - startedAt,
+    success: true,
+    error: null,
+  };
 }
