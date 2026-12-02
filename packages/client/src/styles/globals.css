@@ -4139,6 +4139,12 @@ html[data-mari-ios-webkit] :is([data-component="RightPanelMobile"], [data-compon
   }
 }
 
+/* Its ten pills are as wide as the widest label, so "Player Setup" (#10060) widened all ten and cut the name short
+   beside a panel. Its labels reach full size a little later than the other editors' do. */
+.mari-editor-header--dense .mari-editor-tab {
+  font-size: clamp(0.6875rem, 0.875cqi, 0.75rem);
+}
+
 @container (min-width: 56rem) and (max-width: 64rem) {
   .mari-editor-header--dense .mari-editor-tab > svg {
     display: block;
