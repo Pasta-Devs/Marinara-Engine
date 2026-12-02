@@ -202,10 +202,12 @@ export function PickerWindow({
 
   // Steps through the popover's own controls (search box, list, rows, buttons) and wraps round, instead of leaving Tab
   // to the browser: Safari set to skip buttons would go from the list past the rows and out of the picker. A control
-  // that used Tab itself keeps it, and so does a layer above the picker.
+  // that used Tab itself keeps it, and so does a layer above the picker. So does an input method that picks a
+  // candidate with Tab while the search box is composing; WebKit sends that Tab with keyCode 229.
   const stepFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const panel = panelRef.current;
     const target = event.target as HTMLElement;
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (!panel?.contains(target) || event.defaultPrevented || !layerRef.current?.isTopmost()) return;
     const controls = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
       (control) => control.tabIndex >= 0 && isShown(control),
