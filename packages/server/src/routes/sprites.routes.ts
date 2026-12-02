@@ -1518,6 +1518,7 @@ export async function spritesRoutes(app: FastifyInstance) {
     kind: z.enum(["expression", "full-body"]),
     expression: z.string().trim().max(160).optional(),
     outfit: z.string().trim().max(100).optional(),
+    wardrobeItem: z.string().trim().max(200).nullable().optional(),
     selected: z.string().trim().max(200).optional(),
     maxReferences: z.coerce.number().int().min(1).max(4).optional(),
   });
@@ -1526,7 +1527,7 @@ export async function spritesRoutes(app: FastifyInstance) {
     if (!ownerParams.safeParse(req.params).success || !query.success) {
       return reply.code(400).send({ error: "Invalid sprite match request" });
     }
-    return resolveCharacterSprite(req.params.characterId, query.data);
+    return resolveCharacterSprite(req.params.characterId, query.data, app.db);
   });
   app.post<{ Params: { characterId: string } }>("/:characterId/folders", async (req, reply) => {
     const body = folderInput.safeParse(req.body);
