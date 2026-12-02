@@ -857,7 +857,7 @@ export function PresetEditor() {
           </MariFieldReviewProvider>
         </section>
         <section data-editor-section="parameters">
-          <div className="mari-editor-card">
+          <div className="mari-editor-card mari-editor-card--columns">
             <GenerationParametersFields
               value={getEditableGenerationParameters(
                 pickEditableGenerationParameters(DEFAULT_GENERATION_PARAMS),

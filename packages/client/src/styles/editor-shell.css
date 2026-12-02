@@ -205,8 +205,20 @@
   padding: 1.25rem 1.5rem 1.75rem;
 }
 
+/* Wide enough that a 2560px desktop has no empty band beside the cards. */
 .mari-editor-main .mari-editor-content-inner {
-  max-width: 74rem;
+  max-width: 120rem;
+}
+
+/* A card that holds one long run of fields flows it into columns when there is room. */
+.mari-editor-card--columns > * {
+  columns: 30rem;
+  column-gap: 1.5rem;
+}
+
+.mari-editor-card--columns > * > .grid,
+.mari-editor-card--columns > * > * > * {
+  break-inside: avoid;
 }
 
 .mari-editor-main [data-editor-section] + [data-editor-section] {
