@@ -220,7 +220,9 @@ To remove an alternative, click its trash button, confirm **Delete**, then **Sav
 The **Wardrobe** sits right under **Appearance** on the **Card** tab. It holds looks a chat can put on without copying the whole Appearance:
 
 - An **outfit** adds to Appearance. In chats that wear it, the AI reads Appearance followed by `Outfit (name): …`.
-- A **transformation** replaces Appearance, such as a werewolf form or a power-up. An outfit can still be worn on top.
+- A **transformation** replaces Appearance, such as a werewolf form, a power-up or a disguise. The AI reads `Form (name): …` instead of Appearance. An outfit can still be worn on top.
+
+An item without prose still counts: the AI keeps the card's Appearance and reads `Current form: name` or `Current outfit: name` after it, so a look that is only a name and a sprite folder isn't lost.
 
 Nothing changes until a chat picks one, so normal play stays the same.
 
@@ -236,10 +238,12 @@ To choose what a character wears in a chat, open **Chat Settings** and expand **
 How image prompts use it:
 
 - When the card uses **Image tags**, an outfit's ticked tags go after them. Without ticked tags, its prose is added instead. Its **Negative tags** are added to the card's.
-- A transformation's ticked tags and negative tags replace the card's. Without them, image prompts use the transformation's prose, never the card's tags.
+- A transformation's ticked tags and negative tags replace the card's. Without them, image prompts use the transformation's prose, never the card's tags. A transformation with neither prose nor ticked tags keeps the card's tags.
 - What the scene describes, including the Character Tracker's outfit line, still wins over the wardrobe.
 
-How sprites use it: while a chat wears an item with a sprite folder, the chat shows that folder's sprites, and the full-body folder with the same name, as soon as the item is worn. The **Expression Engine** picks from them too. For an outfit, an expression the folder lacks comes from your unfiled sprites, or else from another folder. A transformation shows only its own folder's sprites; only when it has no faces, or no full-body sprites, do those come from the rest. With a transformation and an outfit both worn, the transformation's folder wins. A folder that was deleted counts as none.
+How sprites use it: while a chat wears an item with a sprite folder, the chat shows that folder's sprites, and the full-body folder with the same name, as soon as the item is worn. The **Expression Engine** picks from them too. For an outfit, an expression the folder lacks comes from your unfiled sprites, or else from another folder. A transformation shows only its own folder's sprites; only when it has no faces, or no full-body sprites, do those come from the rest. With a transformation and an outfit both worn, the transformation's folder wins. A folder that was deleted counts as none. A 2D avatar built from sprites follows the same folder, and a saved PNGTuber setup shows the folder's version of each face when it has one.
+
+How the narrator uses it: in a chat where something is worn, the prompt ends with a short `<current_wardrobe>` note after the chat history. It names each worn transformation and gives each worn outfit with its prose, for the characters and the persona, and says the outfit replaces the clothing in the card's Appearance. Chats that wear nothing don't get it.
 
 Presets can place the outfit on its own with `{{outfit}}` and `{{personaOutfit}}`. They are empty when nothing is worn. Appearance already includes the outfit, so most presets need neither.
 
