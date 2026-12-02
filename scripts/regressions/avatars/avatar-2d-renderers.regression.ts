@@ -20,7 +20,8 @@ import { fileURLToPath } from "node:url";
 
 const layers = await import("../../../packages/client/src/features/avatars/renderers/pngtuber/pngtuber-layers.ts");
 const face = await import("../../../packages/client/src/features/avatars/renderers/mesh-avatar/mesh-avatar-face.ts");
-const { resolveAvatarImage } = await import("../../../packages/client/src/features/avatars/stage/avatar-stage-logic.ts");
+const { resolveAvatarImage } =
+  await import("../../../packages/client/src/features/avatars/stage/avatar-stage-logic.ts");
 
 // ── Sprites → PNGTuber setup ──
 const sprite = (expression: string) => ({ expression, url: `/api/sprites/c/file/${expression}.png` });
@@ -264,6 +265,23 @@ const happy = data.layers.happy!;
 assert.equal(layers.pickPngtuberPicture(happy, true, true), happy.eyesClosedMouthOpen);
 assert.equal(layers.pickPngtuberPicture(data.layers.sad!, true, true), data.layers.sad!.mouthOpen, "talking wins");
 assert.equal(layers.pickPngtuberPicture(data.layers.sad!, false, true), data.layers.sad!.base, "no blink picture");
+// #10097: a talk frame the worn folder lacks falls back to the face; one it has still wins.
+{
+  const set = { base: { kind: "url" as const, url: "happy" }, mouthOpen: { kind: "url" as const, url: "happy_talk" } };
+  const all = (ref: { url?: string }) => ref.url ?? null;
+  const noTalk = (ref: { url?: string }) => (ref.url === "happy_talk" ? null : (ref.url ?? null));
+  assert.equal(
+    layers.pngtuberPictureUrl(set as never, true, false, all as never),
+    "happy_talk",
+    "a resolved frame wins",
+  );
+  assert.equal(
+    layers.pngtuberPictureUrl(set as never, true, false, noTalk as never),
+    "happy",
+    "a missing frame shows the face",
+  );
+  assert.equal(layers.pngtuberPictureUrl(set as never, true, false, (() => null) as never), null, "nothing resolves");
+}
 
 // ── Mouth, blink, hop ──
 assert.equal(layers.nextPngtuberMouthOpen(false, 0.35), false, "a consonant-sized level does not open the mouth");
