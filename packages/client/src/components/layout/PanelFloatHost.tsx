@@ -40,6 +40,7 @@ import { floatRemPx, SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace }
 import { FALLBACK_PANEL_CONFIG, PANEL_CONFIG, PANEL_CONTRIBUTION_SURFACES, PanelHeaderIdentity } from "./panel-config";
 import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
 import type { FloatLimits, FloatRect, FloatView } from "../../lib/snap-dock-layout";
+import { panelButtonSelector } from "../../lib/panel-button-selector";
 
 type PanelKeyHandler = ReturnType<typeof usePanelKeyboardFocus>["onKeyDown"];
 type HeaderPress = (event: ReactPointerEvent<HTMLElement>) => void;
@@ -87,13 +88,6 @@ export interface PanelFloatHostProps<L extends string> {
   layoutFor: (width: number, remPx: number, current: L) => L;
   initialLayout: L;
   children: (body: { layout: L; onKeyDown: PanelKeyHandler }) => ReactNode;
-}
-
-/** A panel's top-bar button: its way home while held. Chats' is the sidebar toggle, the first of them (#10065). */
-export function panelButtonSelector(id: FloatPanelId): string {
-  return id === "chats"
-    ? '[data-component="TopBar"] [data-tour="sidebar-toggle"]'
-    : `[data-component="TopBar"] [data-tour="panel-${id}"]`;
 }
 
 /** Takes the panel out of the one sidebar: Chats' list closes there, any other panel leaves it. */

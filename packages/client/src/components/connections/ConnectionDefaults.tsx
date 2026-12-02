@@ -194,7 +194,8 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
       short: t("connections.defaults.warning.needsKeyShort"),
       fix: {
         label: t("connections.defaults.fix.addKey"),
-        run: () => openModal("connection-account", { accountId: account.id }),
+        // The Jobs page shows in the Connections panel: a model opened from the account steps its window aside.
+        run: () => openModal("connection-account", { accountId: account.id, stepAside: true }),
       },
     };
   };

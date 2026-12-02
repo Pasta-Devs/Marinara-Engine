@@ -20,6 +20,7 @@ import { useTestConnection } from "../../hooks/use-connections";
 import { decisionConnectionTestMessage } from "../../lib/decision-test-message";
 import { openAddConnection } from "../../lib/add-connection";
 import { useUIStore } from "../../stores/ui.store";
+import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { ConnectionSelect } from "./ConnectionSelect";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
@@ -64,6 +65,11 @@ export function DecisionDefaultControl({
   onOpenChange?: (open: boolean) => void;
   settings?: boolean;
 }) {
+  // Relink opens the model from the Connections window's Jobs page: the window steps aside for it (#10124).
+  const openConnectionDetail = useAsideOpener(
+    "connections",
+    useUIStore((s) => s.openConnectionDetail),
+  );
   const { t } = useTranslation();
   const options = useDecisionOptions();
   const select = useSelectDecisionModel();
@@ -258,7 +264,7 @@ export function DecisionDefaultControl({
         <button
           type="button"
           className="text-xs text-[var(--primary)] underline"
-          onClick={() => useUIStore.getState().openConnectionDetail(selected.id)}
+          onClick={() => openConnectionDetail(selected.id)}
         >
           {t("connections.decision.relink")}
         </button>

@@ -1255,7 +1255,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
-  /* Packed (settings-card-packing.ts): 1px rows, each card spans its own height plus the gap, so a short card sits
+  /* Packed (components/ui/card-packing.ts): 1px rows, each card spans its own height plus the gap, so a short card sits
      right under the one above it in its column. */
   [data-settings-layout="medium"] [role="tabpanel"] > div[data-settings-packed] {
     grid-auto-rows: 1px;
@@ -1265,6 +1265,21 @@
     [role="tabpanel"]
     > div:has(> [data-settings-section])
     > :not([data-settings-section]) {
+    grid-column: 1 / -1;
+  }
+  /* #10124: the connection editor's floating window when wide: its sections in two columns, in reading order (down
+     the first, then the second; card-packing.ts, flow). Its body root is `flex flex-col gap-6`, hence the !important
+     on display, as for Settings; the gap stays 1.5rem between the columns and, packed, between the cards. */
+  [data-connection-editor-columns] > .mari-connection-scope {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  [data-connection-editor-columns] > .mari-connection-scope[data-cards-packed] {
+    grid-auto-rows: 1px;
+    row-gap: 0 !important;
+  }
+  [data-connection-editor-columns] > .mari-connection-scope > [data-editor-banner] {
     grid-column: 1 / -1;
   }
 

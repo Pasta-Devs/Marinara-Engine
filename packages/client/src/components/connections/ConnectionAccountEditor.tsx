@@ -45,6 +45,7 @@ import { ProviderIcon } from "./ProviderIcon";
 import { ConnectionUsageSection, SECTION_HEADING_CLASS } from "./ConnectionBalance";
 import { starAnchorOf } from "../../hooks/use-model-star";
 import { useVoiceRowId } from "../../hooks/use-tts";
+import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { Spinner } from "../ui/Spinner";
 
 type Draft = {
@@ -143,11 +144,14 @@ function SecretField({
 export function ConnectionAccountEditor({
   accountId,
   replaceKey = false,
+  stepAside = false,
   onClose,
 }: {
   accountId: string;
   /** Opened from "Replace key": the key field starts empty and focused. */
   replaceKey?: boolean;
+  /** Opened from the Connections panel: its floating window steps aside for a model opened here (#10124). */
+  stepAside?: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -158,7 +162,9 @@ export function ConnectionAccountEditor({
   const remove = useDeleteConnectionAccount();
   const test = useTestConnection(accountId);
   const testFailure = useUIStore((state) => state.connectionTestFailures[accountId]);
-  const openConnectionDetail = useUIStore((state) => state.openConnectionDetail);
+  const openConnectionDetailInStore = useUIStore((state) => state.openConnectionDetail);
+  const openConnectionDetailAside = useAsideOpener("connections", openConnectionDetailInStore);
+  const openConnectionDetail = stepAside ? openConnectionDetailAside : openConnectionDetailInStore;
   const account = accounts?.find((entry) => entry.id === accountId) ?? null;
   const models = sortByModelId(
     groupModelsByAccount((rawRows ?? []) as ConnectionRowData[], accounts ?? []).groups.find(
