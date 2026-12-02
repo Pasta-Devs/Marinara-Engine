@@ -171,6 +171,19 @@ async function keepLocalIds(db: DB, table: typeof characters | typeof chats, ids
   return ids.filter((id) => local.has(id));
 }
 
+/** The given IDs that name a card of this install filed in `library`, in their original order. */
+async function keepLocalCardIds(db: DB, library: "character" | "persona", ids: string[]) {
+  if (ids.length === 0) return [];
+  const rows = await db
+    .select({ id: characters.id, library: characters.library })
+    .from(characters)
+    .where(inArray(characters.id, ids));
+  const local = new Set(
+    rows.filter((row) => (row.library === "persona" ? "persona" : "character") === library).map((row) => row.id),
+  );
+  return ids.filter((id) => local.has(id));
+}
+
 function readLorebookScope(value: unknown): { mode: "all" | "disabled" | "specific"; chatIds: string[] } {
   if (!value || typeof value !== "object") return { mode: "all", chatIds: [] };
   const raw = value as Record<string, unknown>;
@@ -825,9 +838,9 @@ async function importLorebookPayload(data: unknown, db: DB) {
   const scope = readLorebookScope(lb.scope);
   const legacyChatId = typeof lb.chatId === "string" ? lb.chatId : null;
   const [characterIds, personaIds, localChatIds] = await Promise.all([
-    keepLocalIds(db, characters, readLinkIds(lb.characterIds, lb.characterId)),
-    // Personas are cards in `characters` since storage format 12 (#10015).
-    keepLocalIds(db, characters, readLinkIds(lb.personaIds, lb.personaId)),
+    // Personas are cards in `characters` since storage format 12 (#10015): each link keeps its own library.
+    keepLocalCardIds(db, "character", readLinkIds(lb.characterIds, lb.characterId)),
+    keepLocalCardIds(db, "persona", readLinkIds(lb.personaIds, lb.personaId)),
     keepLocalIds(db, chats, legacyChatId ? [...scope.chatIds, legacyChatId] : scope.chatIds),
   ]);
   const scopeChatIds = scope.chatIds.filter((chatId) => localChatIds.includes(chatId));

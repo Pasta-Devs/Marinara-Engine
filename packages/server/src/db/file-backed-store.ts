@@ -60,7 +60,7 @@ import {
 } from "./legacy-persona-tables.js";
 import {
   findPersonaLibraryCollision,
-  LEGACY_PERSONA_DESTINATION,
+  isSameMovedRow,
   mapLegacyPersonaRow,
   PERSONA_LIBRARY_MERGE_MARKER,
 } from "./persona-library-migration.js";
@@ -3303,6 +3303,15 @@ class FileTableStore {
       this.installAutosave();
       logger.info(`[file-storage] Using file-native storage at ${this.rootDir}`);
     } catch (err) {
+      // A failed start (a merge flush, say) must not leave a pending save that would write after the lease is gone.
+      if (this.debounceTimer) {
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = null;
+      }
+      if (this.residencyTrimTimer) {
+        clearTimeout(this.residencyTrimTimer);
+        this.residencyTrimTimer = null;
+      }
       try {
         await this.releaseWriterLease();
       } catch (releaseError) {
@@ -5678,10 +5687,13 @@ class FileTableStore {
     let markerUnreadable = false;
     if (existsSync(markerPath)) {
       try {
-        const marker = JSON.parse(readFileSync(markerPath, "utf8")) as { keys?: unknown };
-        if (Array.isArray(marker.keys)) {
-          for (const key of marker.keys) if (typeof key === "string") merged.add(key);
+        const marker = JSON.parse(readFileSync(markerPath, "utf8")) as unknown;
+        const keys = marker && typeof marker === "object" ? (marker as { keys?: unknown }).keys : undefined;
+        // Only a marker this merge wrote counts: an object whose keys are all strings.
+        if (!Array.isArray(keys) || !keys.every((key) => typeof key === "string")) {
+          throw new Error("The persona merge marker has no valid key list");
         }
+        for (const key of keys) merged.add(key);
       } catch (err) {
         // Which rows were merged is unknown, so a legacy row whose id is already in the character tables
         // is taken as merged: an edit made after the merge must never be overwritten by the old row.
@@ -5698,10 +5710,7 @@ class FileTableStore {
           typeof row.id === "string" &&
           row.id !== "" &&
           !merged.has(`${table}:${row.id}`) &&
-          !(
-            markerUnreadable &&
-            (this.tables.get(LEGACY_PERSONA_DESTINATION[table]) ?? []).some((existing) => existing.id === row.id)
-          ),
+          !(markerUnreadable && this.alreadyMovedPersonaRow(table, row)),
       );
       pending[table] = rows;
       pendingCount += rows.length;
@@ -5753,6 +5762,16 @@ class FileTableStore {
 
     this.clearRetiredTables();
     for (const table of LEGACY_PERSONA_TABLE_NAMES) await this.retireLegacyTableDirectory(table);
+  }
+
+  /**
+   * With an unreadable marker: whether this legacy row is already in the character tables as the row the
+   * merge writes. A character with the same id is not, so it still blocks the start as a collision.
+   */
+  private alreadyMovedPersonaRow(table: LegacyPersonaTableName, row: Row) {
+    const mapped = mapLegacyPersonaRow(table, row);
+    const existing = (this.tables.get(mapped.table) ?? []).find((candidate) => candidate.id === row.id);
+    return !!existing && isSameMovedRow(mapped.table, existing, mapped.row);
   }
 
   /** Empty the retired tables in memory and drop every pending write for them. */

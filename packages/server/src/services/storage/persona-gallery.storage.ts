@@ -56,7 +56,13 @@ export interface LegacyPersonaImageCandidateInput {
 
 export function createPersonaGalleryStorage(db: DB) {
   return {
+    /** A persona's gallery; empty for a character card's id, so persona routes never serve a character's images. */
     async listByPersonaId(personaId: string) {
+      const [owner] = await db
+        .select({ library: characters.library })
+        .from(characters)
+        .where(eq(characters.id, personaId));
+      if (owner?.library !== "persona") return [];
       const rows = await db
         .select()
         .from(characterImages)

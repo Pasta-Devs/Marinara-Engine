@@ -4071,7 +4071,10 @@ export class MariDbService {
         return this.withCharacterFolderMutationLock(async () => {
           const characterId = requiredString(args, ["characterId", "id"], "character id");
           const character = await this.getRawById(getMeta("characters"), characterId);
-          if (!character) throw missingRecord("character", characterId, "character.search (or character.list)");
+          // A persona card shares the table, but never joins a character folder.
+          if (!character || character.library === "persona") {
+            throw missingRecord("character", characterId, "character.search (or character.list)");
+          }
 
           const requestedFolderId = firstString(args, ["folderId"]);
           const requestedFolderName = firstString(args, ["folderName", "folder"]);

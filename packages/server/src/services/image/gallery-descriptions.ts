@@ -9,6 +9,7 @@ import { normalizeGalleryDescription, type GalleryDescriptionScope } from "@mari
 
 import type { DB } from "../../db/connection.js";
 import { eq } from "../../db/file-query.js";
+import { characters } from "../../db/schema/characters.js";
 import { characterImages, chatImages, globalImages } from "../../db/schema/gallery.js";
 import { customEmojis } from "../../db/schema/custom-emojis.js";
 import { customStickers } from "../../db/schema/custom-stickers.js";
@@ -92,6 +93,11 @@ export async function loadDescribablePictures(
     if (!row) continue;
     const owner = ownerOf(scope, row);
     if (owner !== null && owner !== ownerId) continue;
+    // Both card galleries share character_images: the owner card must be filed in this scope's library.
+    if ((scope === "character" || scope === "persona") && owner !== null) {
+      const [card] = await db.select({ library: characters.library }).from(characters).where(eq(characters.id, owner));
+      if ((card?.library === "persona" ? "persona" : "character") !== scope) continue;
+    }
     found.set(id, {
       id,
       absolutePath: picturePath(scope, row.filePath),

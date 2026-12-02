@@ -1363,11 +1363,24 @@ async function crossesCardLibrary(
     return !!existing && libraryOf(existing.library) !== library;
   }
   if (tableName === "character_images" || tableName === "character_card_versions") {
-    const [owner] = await tx
+    const ownerLibrary = async (characterId: unknown) => {
+      const [owner] = await tx
+        .select()
+        .from(schema.characters)
+        .where(eq(schema.characters.id, String(characterId)));
+      return owner ? libraryOf(owner.library) : null;
+    };
+    const incomingOwner = await ownerLibrary(row.characterId);
+    if (incomingOwner && incomingOwner !== library) return true;
+    // An image or version with this id may already belong to a card in the other library; never update it.
+    const table = tableName === "character_images" ? schema.characterImages : schema.characterCardVersions;
+    const [existing] = await tx
       .select()
-      .from(schema.characters)
-      .where(eq(schema.characters.id, String(row.characterId)));
-    return !!owner && libraryOf(owner.library) !== library;
+      .from(table)
+      .where(eq(table.id, String(row.id)));
+    if (!existing) return false;
+    const existingOwner = await ownerLibrary(existing.characterId);
+    return !!existingOwner && existingOwner !== library;
   }
   return false;
 }

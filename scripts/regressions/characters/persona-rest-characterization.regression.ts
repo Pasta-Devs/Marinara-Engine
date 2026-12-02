@@ -584,10 +584,12 @@ try {
     );
     assert.equal(typeof row.data, "string");
     const stored = JSON.parse(row.data) as Json;
-    assert.equal(stored.name, "Versioned Persona");
-    assert.equal(stored.description, "Description v1");
     assert.equal(typeof stored.extensions, "object", "the stored version is a character card");
     assert.equal("personaStats" in stored, false, "the flat persona fields live in the card extensions");
+    // The whole stored card, read back as the flat snapshot, is exactly the version the persona had.
+    const { personaVersionFromStored } =
+      await import("../../../packages/server/src/services/storage/characters.storage.js");
+    assert.deepEqual(personaVersionFromStored(row).data, snapshotV1, "the stored card holds every snapshot field");
   }
 
   // An explicit personaVersion is used as given, and the version labels come from the request.

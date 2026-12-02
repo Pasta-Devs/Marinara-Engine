@@ -248,6 +248,24 @@ try {
     assert.ok(!JSON.stringify(versions).includes("clash-version"), "the persona's version does not join its history");
   }
 
+  // 6b2. An imported character image whose id a persona's image already uses never overwrites it.
+  {
+    const [personaImage] = tables.persona_images;
+    const clash = JSON.parse(JSON.stringify(exported));
+    clash.data.fileStorage.tables = {
+      character_images: [
+        { ...personaImage, personaId: undefined, characterId: FORMAT_11_IDS.character, prompt: "overwritten" },
+      ],
+    };
+    clash.data.fileStorage.files = [];
+    const response = await app!.inject({ method: "POST", url: "/api/backup/import-profile", payload: clash });
+    assert.equal(response.statusCode, 200, response.body);
+    const gallery = (await requestJson("GET", `/api/characters/personas/${FORMAT_11_IDS.rich}/gallery`)) as Json[];
+    const kept = gallery.find((image) => image.id === personaImage!.id);
+    assert.ok(kept, "the persona keeps its image");
+    assert.notEqual(kept!.prompt, "overwritten", "with its own data");
+  }
+
   // 6c. Persona gallery routes never reach a character's image.
   {
     const { createPersonaGalleryStorage } =
@@ -270,6 +288,23 @@ try {
     });
     assert.notEqual(deleted.statusCode, 200, deleted.body);
     assert.ok(await createCharacterGalleryStorage(app!.db).getById(characterImage.id), "the image is still there");
+    assert.deepEqual(
+      await createPersonaGalleryStorage(app!.db).listByPersonaId(FORMAT_11_IDS.character),
+      [],
+      "the persona gallery list never holds a character's images",
+    );
+    const { loadDescribablePictures } =
+      await import("../../../packages/server/src/services/image/gallery-descriptions.js");
+    assert.equal(
+      (await loadDescribablePictures(app!.db, "persona", FORMAT_11_IDS.character, [characterImage.id])).size,
+      0,
+      "a persona-scope description request can't reach a character's image",
+    );
+    assert.equal(
+      (await loadDescribablePictures(app!.db, "character", FORMAT_11_IDS.character, [characterImage.id])).size,
+      1,
+      "the character scope still can",
+    );
   }
 
   // 6d. Renaming a persona version changes only its label; the stored card keeps every other field.

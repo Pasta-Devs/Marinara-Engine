@@ -216,6 +216,51 @@ try {
       "edited after the merge",
       "an unreadable marker never lets the old row overwrite the edit",
     );
+
+    // 4c. A marker that parses but isn't one the merge wrote counts as unreadable too.
+    for (const marker of ["{}", "[]", '{"keys":"x"}', '{"keys":[1]}']) {
+      writeFileSync(markerPath(root), marker);
+      mkdirSync(shardDir(root), { recursive: true });
+      writeFileSync(shardPath(root, row.id), original);
+      db = await createFileNativeDB();
+      const kept = await createCharactersStorage(db).getPersona(row.id);
+      await db._fileStore.close();
+      assert.equal(kept?.data.description, "edited after the merge", `marker ${marker} keeps the edit`);
+    }
+  }
+
+  // 4d. With an unreadable marker, a persona whose id is a character's still blocks the start.
+  {
+    const row = legacyRow("persona-bad-marker-clash", "Clash");
+    const root = await writeFormat10Profile([row]);
+    writeFileSync(markerPath(root), "{not json");
+    const characterDir = join(root, "tables", "characters");
+    mkdirSync(characterDir, { recursive: true });
+    writeFileSync(
+      join(characterDir, `${encodeShardKey(row.id)}.json`),
+      JSON.stringify([
+        {
+          id: row.id,
+          data: JSON.stringify({ name: "A character" }),
+          comment: "",
+          avatarPath: null,
+          spriteFolderPath: null,
+          library: "character",
+          embedding: null,
+          createdAt: row.createdAt,
+          updatedAt: row.updatedAt,
+        },
+      ]),
+    );
+    let blocked = false;
+    try {
+      const db = await createFileNativeDB();
+      await db._fileStore.close();
+    } catch (error) {
+      blocked = (error as Error).name === "StorageMigrationCollisionError" || /share|same id/i.test(String(error));
+    }
+    assert.equal(blocked, true, "the collision blocks the start");
+    assert.ok(existsSync(shardPath(root, row.id)), "the persona stays in its table");
   }
 
   // 5. Rows keyed by db column names (hand-edited or very old) convert too.
