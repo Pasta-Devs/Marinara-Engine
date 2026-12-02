@@ -16,6 +16,11 @@ import {
 } from "../../../packages/server/src/services/image/character-prompts.js";
 import { resolveIllustratorCharacterPromptInstruction } from "../../../packages/server/src/services/generation/illustrator-background-generation.js";
 import { buildManualIllustratorCharacterPromptInstruction } from "../../../packages/server/src/services/generation/illustrator-manual-prompt-generation.js";
+import {
+  illustratorCastNameMatches,
+  selectIllustratorNamedCast,
+} from "../../../packages/server/src/services/image/illustrator-references.js";
+import { WRITER_REFERENCE_NAMES_MEMORY_KEY } from "../../../packages/server/src/services/image/writer-reference-pictures.js";
 import { readFileSync } from "node:fs";
 
 // Caption cap follows the model generation.
@@ -680,4 +685,151 @@ assert.equal(
   assert.match(commandWriter, /_illustratorCaptionAppearanceReference === true/u);
   // Naming characters in a command no longer forces avatar references past the chat's switch.
   assert.doesNotMatch(generateRouteSource, /commandTarget\.command\.characters\?\.length/u);
+  // The named cast is the whole cast: both the context line and the writer's request say "only".
+  assert.doesNotMatch(generateRouteSource, /Depict these participants\./u);
+  assert.match(
+    commandWriter,
+    /Involved characters: \$\{command\.characters\.join\(", "\)\}\. Depict only these participants\./u,
+  );
+}
+
+// [illustrate: characters="…"] narrows the writer's appearance reference to the named cards:
+// the persona stays out unless named, matched with the caption name normalizer. No names
+// (automatic Illustrator, the Illustration button) keeps the whole cast and the persona.
+{
+  const instruction = buildIllustratorCharacterPromptInstruction(22);
+  const castContext = (names?: string[]) =>
+    ({
+      characters: [
+        { id: "char-raven", name: "Raven", appearance: "1girl, silver hair, red eyes" },
+        { id: "char-jayden", name: "Jayden", appearance: "1girl, black hair, black eyes" },
+      ],
+      persona: { name: "Fel Lockheart", appearance: "1boy, green eyes, scar" },
+      memory: names ? { [WRITER_REFERENCE_NAMES_MEMORY_KEY]: names } : {},
+    }) as unknown as Parameters<typeof buildManualIllustratorCharacterPromptInstruction>[0];
+
+  const ravenOnly = buildManualIllustratorCharacterPromptInstruction(castContext(["raven"]), instruction, true) ?? "";
+  assert.match(ravenOnly, /\[Raven\] 1girl, silver hair, red eyes/u, "a named card is matched case-insensitively");
+  assert.doesNotMatch(ravenOnly, /Jayden/u, "an unnamed card stays out");
+  assert.doesNotMatch(ravenOnly, /Fel Lockheart|green eyes, scar/u, "an unnamed persona stays out");
+
+  // First names and nicknames match like the reference pictures: "Raven" names "Raven Blackwood".
+  const fullNames = {
+    characters: [
+      { id: "char-raven", name: "Raven Blackwood", appearance: "1girl, silver hair" },
+      { id: "char-jayden", name: "Jayden", appearance: "1girl, black hair" },
+    ],
+    persona: { name: "Felix Lockheart", appearance: "1boy, green eyes, scar" },
+    memory: { [WRITER_REFERENCE_NAMES_MEMORY_KEY]: ["Raven", "Felix"] },
+  } as unknown as Parameters<typeof buildManualIllustratorCharacterPromptInstruction>[0];
+  const firstNames = buildManualIllustratorCharacterPromptInstruction(fullNames, instruction, true) ?? "";
+  assert.match(firstNames, /\[Raven Blackwood\] 1girl, silver hair/u, "a first name names the full card");
+  assert.match(firstNames, /\[Felix Lockheart\] /u, "a first name names the persona");
+  assert.doesNotMatch(firstNames, /Jayden/u);
+  // Same alias rules as the reference pictures: a persona token under four letters is no alias on its own.
+  assert.equal(illustratorCastNameMatches("Fel", "Fel Lockheart", "persona"), false);
+  assert.equal(illustratorCastNameMatches("Raven", "Raven Blackwood", "character"), true);
+  // An exact card name wins over aliases, as in the reference resolver: "Raven" picks the card "Raven" alone.
+  const exactFirst = selectIllustratorNamedCast(["raven"], [{ name: "Raven Blackwood" }, { name: "Raven" }], {
+    name: "Felix",
+  });
+  assert.deepEqual(exactFirst, { characters: [{ name: "Raven" }], persona: false });
+  // An alias that names two cards names neither, as the reference pictures reject it.
+  assert.deepEqual(
+    selectIllustratorNamedCast(["Raven"], [{ name: "Raven Blackwood" }, { name: "Raven Night" }], null),
+    { characters: [], persona: false },
+  );
+  assert.deepEqual(
+    selectIllustratorNamedCast(["Raven Night"], [{ name: "Raven Blackwood" }, { name: "Raven Night" }], null),
+    { characters: [{ name: "Raven Night" }], persona: false },
+  );
+  // A card's Other names (nameAliases) count, e.g. a nickname copied from the character tracker,
+  // when one card alone has it; a card's own exact name still wins over another card's Other name.
+  const nicknamed = [
+    { name: "Raven Blackwood", nameAliases: ["Birdie", "Rae"] },
+    { name: "Jayden", nameAliases: ["Jay", "Rae"] },
+    { name: "Bird" },
+  ];
+  assert.deepEqual(selectIllustratorNamedCast(["birdie"], nicknamed, null).characters, [nicknamed[0]]);
+  assert.deepEqual(selectIllustratorNamedCast(["Jay"], nicknamed, null).characters, [nicknamed[1]]);
+  assert.deepEqual(
+    selectIllustratorNamedCast(["Rae"], nicknamed, null).characters,
+    [],
+    "a shared Other name names neither",
+  );
+  assert.deepEqual(
+    selectIllustratorNamedCast(
+      ["Bird"],
+      [
+        { name: "Raven Blackwood", nameAliases: ["Bird"] },
+        { name: "Jayden", nameAliases: ["Bird"] },
+        { name: "Bird Watcher" },
+      ],
+      null,
+    ).characters,
+    [],
+    "an ambiguous Other name does not fall through to another card's name alias",
+  );
+  assert.deepEqual(
+    selectIllustratorNamedCast(["Bird"], [...nicknamed, { name: "Wren", nameAliases: ["Bird"] }], null).characters,
+    [nicknamed[2]],
+    "an exact card name wins over another card's Other name",
+  );
+  const nicknameContext = {
+    characters: [
+      { id: "char-raven", name: "Raven Blackwood", nameAliases: ["Birdie"], appearance: "1girl, silver hair" },
+      { id: "char-jayden", name: "Jayden", appearance: "1girl, black hair" },
+    ],
+    persona: { name: "Felix Lockheart", appearance: "1boy, green eyes, scar" },
+    memory: { [WRITER_REFERENCE_NAMES_MEMORY_KEY]: ["Birdie"] },
+  } as unknown as Parameters<typeof buildManualIllustratorCharacterPromptInstruction>[0];
+  const byNickname = buildManualIllustratorCharacterPromptInstruction(nicknameContext, instruction, true) ?? "";
+  assert.match(byNickname, /\[Raven Blackwood\] 1girl, silver hair/u, "an Other name picks the card for the writer");
+  assert.doesNotMatch(byNickname, /Jayden|Felix/u);
+  // The persona's Other names pick it too.
+  const personaNickname = {
+    ...nicknameContext,
+    persona: { name: "Felix Lockheart", nameAliases: ["Fox"], appearance: "1boy, green eyes, scar" },
+    memory: { [WRITER_REFERENCE_NAMES_MEMORY_KEY]: ["fox"] },
+  } as unknown as Parameters<typeof buildManualIllustratorCharacterPromptInstruction>[0];
+  const byPersonaNickname = buildManualIllustratorCharacterPromptInstruction(personaNickname, instruction, true) ?? "";
+  assert.match(byPersonaNickname, /\[Felix Lockheart\] 1boy, green eyes, scar/u, "a persona Other name picks it");
+  assert.doesNotMatch(byPersonaNickname, /Raven|Jayden/u);
+
+  // A cast of names with no card (an NPC) leaves no appearance reference at all.
+  const npcOnly = buildManualIllustratorCharacterPromptInstruction(castContext(["Old Tom"]), instruction, true) ?? "";
+  assert.doesNotMatch(npcOnly, /<character_appearance_reference>|Raven|Jayden|Fel/u);
+  assert.equal(buildManualIllustratorCharacterPromptInstruction(castContext(["Old Tom"]), undefined, true), undefined);
+
+  const withPersona =
+    buildManualIllustratorCharacterPromptInstruction(castContext(["Raven", "fel lockheart"]), instruction, true) ?? "";
+  assert.match(withPersona, /\[Raven\] 1girl, silver hair, red eyes/u);
+  assert.match(withPersona, /\[Fel Lockheart\] 1boy, green eyes, scar/u, "naming the persona brings it back");
+  assert.doesNotMatch(withPersona, /Jayden/u);
+
+  for (const unnamed of [castContext(), castContext([])]) {
+    const everyone = buildManualIllustratorCharacterPromptInstruction(unnamed, instruction, true) ?? "";
+    assert.match(everyone, /\[Raven\] /u, "no names keeps the whole cast");
+    assert.match(everyone, /\[Jayden\] /u);
+    assert.match(everyone, /\[Fel Lockheart\] /u, "no names keeps the persona");
+  }
+
+  // The negatives-only variant (no captions) narrows the same way.
+  const negativeContext = (names?: string[]) =>
+    ({
+      characters: [{ id: "char-raven", name: "Raven", appearance: "1girl" }],
+      persona: { name: "Fel Lockheart", appearance: "1boy" },
+      memory: {
+        _illustratorImageNegativeTags: { "char-raven": "wings", "persona-fel": "glasses" },
+        _personaId: "persona-fel",
+        ...(names ? { [WRITER_REFERENCE_NAMES_MEMORY_KEY]: names } : {}),
+      },
+    }) as unknown as Parameters<typeof buildManualIllustratorCharacterPromptInstruction>[0];
+  const negativesAll = buildManualIllustratorCharacterPromptInstruction(negativeContext(), undefined, true) ?? "";
+  const negativesRaven =
+    buildManualIllustratorCharacterPromptInstruction(negativeContext(["Raven"]), undefined, true) ?? "";
+  assert.match(negativesAll, /wings/u);
+  assert.match(negativesAll, /glasses/u, "precondition: the persona's negatives are listed without a cast");
+  assert.match(negativesRaven, /wings/u);
+  assert.doesNotMatch(negativesRaven, /glasses/u, "an unnamed persona's negatives stay out");
 }

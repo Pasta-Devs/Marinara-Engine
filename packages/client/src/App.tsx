@@ -1016,10 +1016,13 @@ export function App() {
           performance.now() < shellPanelQuietUntil ||
           document.getAnimations?.()?.some(
             (animation) =>
-              // Only the slot's own width slide; a theme animation on the slot must not freeze the accent.
+              // Only the width slide of the slot or of a docked window's room (#10080); a theme animation on them
+              // must not freeze the accent.
               animation instanceof CSSTransition &&
               animation.transitionProperty === "width" &&
-              (animation.effect as KeyframeEffect | null)?.target?.classList.contains("mari-shell-panel-slot"),
+              ["mari-shell-panel-slot", "mari-dock-space"].some((name) =>
+                (animation.effect as KeyframeEffect | null)?.target?.classList.contains(name),
+              ),
           );
         if (!sidebarSliding) applyLiveAccent();
         queueAccentAnimationTick();
