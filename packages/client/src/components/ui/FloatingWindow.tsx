@@ -25,6 +25,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { inertOutside } from "../../lib/inert-outside";
+import { holdRootFlag } from "../../lib/root-flags";
 import { Lock, PictureInPicture2, Pin, Unlock, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -142,6 +143,11 @@ export interface FloatingWindowProps {
   bodyClassName?: string;
   bodyRef?: Ref<HTMLDivElement>;
   rootAttributes?: Record<`data-${string}`, string | boolean | undefined>;
+  /**
+   * An attribute set on <html> while this window is on the page (not popped out), for a page-wide style that
+   * follows it (lib/root-flags.ts), e.g. "data-ov-cs-docked" for the docked Chat settings pane.
+   */
+  rootFlag?: string;
   /** Presses on these targets do not count as "outside" (portalled menus, related dialogs…). */
   ignoreOutsidePointer?: (target: Element) => boolean;
   /**
@@ -488,6 +494,7 @@ export function FloatingWindow({
   bodyClassName,
   bodyRef,
   rootAttributes,
+  rootFlag,
   ignoreOutsidePointer,
   onRequestClose,
   onDragMove,
@@ -753,6 +760,13 @@ export function FloatingWindow({
     if (!modalSheet || !root) return;
     return inertOutside(root);
   }, [modalSheet]);
+
+  // Page-wide styles that follow this window read flags on <html> (lib/root-flags.ts), not :has() rules on the
+  // page. A sheet that shows hides the composer behind it (overhaul-mobile.css).
+  const sheetShowing = presentation === "sheet" && !poppedOut && !hidden && !minimized;
+  useLayoutEffect(() => (sheetShowing ? holdRootFlag("data-mari-sheet-open") : undefined), [sheetShowing]);
+  const heldRootFlag = poppedOut ? undefined : rootFlag;
+  useLayoutEffect(() => (heldRootFlag ? holdRootFlag(heldRootFlag) : undefined), [heldRootFlag]);
 
   // Focus moves into the window when it opens and back to its opener when it closes. A remount (a
   // chat switch, or the loading placeholder giving way) only takes focus if nothing else has it.

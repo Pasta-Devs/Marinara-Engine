@@ -132,9 +132,41 @@ const bodiesShownStore = createStore<Record<string, true>>(() => ({}));
 
 /** False until the section's body has shown, on a computer; always true elsewhere (no deferring there). */
 export function useChatSettingsBodyShown(id: string): boolean {
-  const deferBodies = useContext(ChatSettingsDeferBodiesContext);
+  return useChatSettingsBodyShownWhen(id, useContext(ChatSettingsDeferBodiesContext));
+}
+
+/** useChatSettingsBodyShown for the drawer itself, which renders the context: `deferring` says whether bodies wait. */
+export function useChatSettingsBodyShownWhen(id: string, deferring: boolean): boolean {
   const shown = useStore(bodiesShownStore, (state) => state[id] === true);
-  return !deferBodies || shown;
+  return !deferring || shown;
+}
+
+let settleRuns = 0;
+
+/**
+ * While `deferring` (computers): false from the moment Chat settings opens until the open has settled (the background
+ * queue, lib/background-preload.ts), so requests the first screen does not need wait for it. True otherwise.
+ */
+export function useChatSettingsOpenSettled(open: boolean, deferring: boolean): boolean {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!open || !deferring) {
+      setSettled(false);
+      return;
+    }
+    let live = true;
+    scheduleBackgroundPreload(
+      `chat-settings-settled:${++settleRuns}`,
+      () => {
+        if (live) startTransition(() => setSettled(true));
+      },
+      0,
+    );
+    return () => {
+      live = false;
+    };
+  }, [deferring, open]);
+  return !deferring || settled;
 }
 
 function DeferredSectionBody({

@@ -29,6 +29,7 @@ import "@fontsource/gloock/400.css";
 import "@fontsource-variable/figtree";
 import "./styles/globals.css";
 import { prepareLiveRegion } from "./lib/live-announcer";
+import { installChatModalFlag } from "./lib/root-flags";
 
 // Installed capability clients can outlive the Engine build that produced
 // them. Older Conversation-game bundles contain classic JSX output that reads
@@ -153,6 +154,9 @@ async function renderApplication() {
 
   // The screen reader announcements' live region exists before the first one (lib/live-announcer.ts).
   prepareLiveRegion();
+
+  // A modal dialog inside a chat hides the chat's other windows (globals.css, lib/root-flags.ts).
+  installChatModalFlag();
 
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>

@@ -9,6 +9,7 @@
 // page can style or hide it. The opener's stylesheets and <html> attributes (theme) are mirrored live.
 // ──────────────────────────────────────────────
 import { useEffect, useLayoutEffect } from "react";
+import { MAIN_DOCUMENT_ROOT_FLAGS } from "../../lib/root-flags";
 
 const DETACHED_STYLE_ATTRIBUTE = "data-mari-detached-style";
 
@@ -39,6 +40,8 @@ function copyAttributes(source: HTMLElement, target: HTMLElement) {
     target.removeAttribute(attribute.name);
   }
   for (const attribute of Array.from(source.attributes)) {
+    // Flags about the opener's own page (a chat modal, a sheet, the docked pane) stay there.
+    if (MAIN_DOCUMENT_ROOT_FLAGS.has(attribute.name)) continue;
     target.setAttribute(attribute.name, attribute.value);
   }
 }

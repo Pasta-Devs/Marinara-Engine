@@ -35,8 +35,8 @@ export function useDecisionOptions(enabled = true) {
 }
 
 /** True once any decision model is chosen, which is what enables the editor fields. */
-export function useHasDecisionModel(): boolean {
-  return !!useDecisionOptions().data?.selected;
+export function useHasDecisionModel(enabled = true): boolean {
+  return !!useDecisionOptions(enabled).data?.selected;
 }
 
 /**

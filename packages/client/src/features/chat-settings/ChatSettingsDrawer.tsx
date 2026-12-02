@@ -84,6 +84,8 @@ import {
   ChatSettingsDeferBodiesContext,
   ChatSettingsSection as Section,
   ChatSettingsSlots,
+  useChatSettingsBodyShownWhen,
+  useChatSettingsOpenSettled,
 } from "./ChatSettingsSection";
 import { registerChatSettingsCloser } from "../../lib/chat-settings-close";
 import { useMobileChatSettingsNav } from "./mobile-nav";
@@ -1473,7 +1475,13 @@ export function ChatSettingsDrawer({
   const [memoryView, setMemoryViewState] = useState<"advanced" | "standard" | null>(null);
   // Game chats keep their memory with the GM as its only reader.
   const advancedMemoryAvailable = isRoleplayMode || isGame;
-  const advancedMemoryStatus = useAdvancedMemoryStatus(chat.id, open && advancedMemoryAvailable);
+  // Computers: requests the first screen does not need wait until the open has settled, or until the section that
+  // needs them shows its body (the same rule as ChatSettingsDeferBodiesContext below). The memory notes and the
+  // Agents section's stop button and sprite list fill in a moment later.
+  const deferRootQueries = overhaulDesktop && !overhaulMobile && !initialSection;
+  const openSettled = useChatSettingsOpenSettled(open, deferRootQueries);
+  const agentsBodyShown = useChatSettingsBodyShownWhen(`${chatMode}-agents`, deferRootQueries);
+  const advancedMemoryStatus = useAdvancedMemoryStatus(chat.id, open && advancedMemoryAvailable && openSettled);
   const advancedMemoryEnabled =
     advancedMemoryAvailable &&
     (advancedMemoryStatus.data?.settings ?? normalizeAdvancedMemorySettings(metadata.advancedMemory)).enabled;
@@ -1577,6 +1585,7 @@ export function ChatSettingsDrawer({
   // which saves Prose Guardian's drafts) read them, so the hook is called before both.
   const chatAgents = useChatAgents({
     chat,
+    bodyQueriesReady: openSettled || agentsBodyShown,
     onResetSpritePlacements,
     onResetSpriteCharacterVisualSettings,
     onSpriteSideChange,
@@ -3076,6 +3085,7 @@ export function ChatSettingsDrawer({
           ovDocked && "ov-cs--docked",
           ovEditing && "is-editing",
         )}
+        rootFlag={ovDocked ? "data-ov-cs-docked" : undefined}
         bodyRef={panelRef}
         onRequestClose={(reason) =>
           // Escape on an editor page goes back one page (asking about unsaved edits); a second Escape closes

@@ -9656,8 +9656,8 @@ input.ov-edhead__title:focus {
     border-top: 0 !important;
   }
   /* The docked Chat settings pane keeps its place beside the row, from the top bar down: the row ends where it
-     starts. */
-  :root:has(.mari-window.ov-cs--docked) main:not([data-ov-cs-clear]) .ov-topbar.ov-tabrow2[data-tab-row] {
+     starts. data-ov-cs-docked: its window is on the page (FloatingWindow rootFlag). */
+  :root[data-ov-cs-docked] main:not([data-ov-cs-clear]) .ov-topbar.ov-tabrow2[data-tab-row] {
     margin-right: min(var(--ov-cs-width), calc(100vw - 22rem)) !important;
   }
   :root .ov-topbar.ov-tabrow2[data-tab-row][data-solid] {
@@ -9792,22 +9792,14 @@ input.ov-edhead__title:focus {
     transform 180ms ease 350ms,
     visibility 0s linear 530ms;
 }
-:root[data-ov-topbar-autohide]:is(
-    :has(.ov-topbar-hotzone:hover),
-    :has(.ov-topbar.is-autohide:hover),
-    :has(.ov-topbar.is-autohide :focus-visible),
-    :has(.ov-topbar.is-autohide [aria-expanded="true"]:not([data-window-opener])),
-    :has(.ov-tabrow2:hover),
-    :has(.ov-tabrow2 :focus-visible),
-    [data-ov-topbar-pinned]
-  )
+:root[data-ov-topbar-autohide]:is([data-ov-topbar-reveal], [data-ov-topbar-pinned])
   .ov-topbar.ov-tabrow2[data-tab-row] {
   transform: none;
   visibility: visible;
   transition-delay: 0ms;
 }
 /* …and the bar stays out while the pointer or focus is on the row. */
-:root[data-ov-topbar-autohide]:has(.ov-tabrow2:hover, .ov-tabrow2 :focus-visible) .ov-topbar.is-autohide {
+:root[data-ov-topbar-autohide][data-ov-topbar-row-held] .ov-topbar.is-autohide {
   transform: none;
   transition-delay: 0ms;
 }

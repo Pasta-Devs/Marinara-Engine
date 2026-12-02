@@ -549,6 +549,7 @@ function ChatSettingsLoadingFallback({
         ovDocked && "ov-cs--docked",
         overhaulMobile && "ov-cs--placeholder",
       )}
+      rootFlag={ovDocked ? "data-ov-cs-docked" : undefined}
       onRequestClose={() => onClose({ force: true })}
     >
       <div className="mari-chrome-text-muted flex min-h-32 items-center justify-center px-4 py-8 text-xs">
@@ -654,14 +655,10 @@ export function ChatCommonOverlays({
       return;
     }
     if (drawerReady || !drawerCodeReady) return;
-    let second = 0;
-    const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => setDrawerReady(true));
-    });
-    return () => {
-      cancelAnimationFrame(first);
-      cancelAnimationFrame(second);
-    };
+    // Set in the frame that paints the loading pane (and the chat making room, use-chat-settings-reflow.ts): the
+    // render it starts runs after that paint. A second frame of waiting held the drawer back for nothing.
+    const frame = requestAnimationFrame(() => setDrawerReady(true));
+    return () => cancelAnimationFrame(frame);
   }, [settingsMounted, drawerReady, drawerCodeReady]);
   // The drawer's window mounts in the commit that sets drawerReady; carry the entrance on before it paints.
   useLayoutEffect(() => {
