@@ -40,6 +40,7 @@ import {
   type SceneForkMode,
   type SpritePlacement,
   type SpriteSide,
+  type WardrobeSpriteLink,
 } from "@marinara-engine/shared";
 import { BookOpen, FileText, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, User, Puzzle } from "lucide-react";
 import { cn } from "../../lib/utils";
@@ -873,6 +874,10 @@ type RoleplaySurfaceProps = {
   encounterActive: boolean;
   spritePosition: SpriteSide;
   spriteCharacterIds: string[];
+  /** The worn wardrobe item's sprite folder per sprite owner (#10076). */
+  spriteWardrobeLinks: Record<string, WardrobeSpriteLink>;
+  /** Sprite owners whose card (and so wardrobe) is still loading. */
+  spriteWardrobeLoadingIds: string[];
   spriteDisplayModes: SpriteDisplayMode[];
   spriteExpressions: Record<string, string>;
   visibleExpressionSpriteIds?: readonly string[];
@@ -1002,6 +1007,8 @@ export function ChatRoleplaySurface({
   encounterActive,
   spritePosition,
   spriteCharacterIds,
+  spriteWardrobeLinks,
+  spriteWardrobeLoadingIds,
   spriteDisplayModes,
   spriteExpressions,
   visibleExpressionSpriteIds,
@@ -2140,6 +2147,8 @@ export function ChatRoleplaySurface({
           <Suspense fallback={null}>
             <SpriteOverlay
               characterIds={spriteCharacterIds}
+              wardrobeSpriteLinks={spriteWardrobeLinks}
+              wardrobeLoadingIds={spriteWardrobeLoadingIds}
               visibleCharacterIds={visibleExpressionSpriteIds}
               messages={msgPayload}
               side={visualNovel ? "center" : spritePosition}

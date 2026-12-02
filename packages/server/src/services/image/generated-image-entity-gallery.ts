@@ -5,7 +5,11 @@ import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import type { CreateCharacterImageInput } from "../storage/character-gallery.storage.js";
 import type { CreatePersonaImageInput } from "../storage/persona-gallery.storage.js";
-import { resolveStoredGalleryFile, withGalleryFileLifecycleLock } from "./gallery-file-lifecycle.js";
+import {
+  readStoredGalleryImageDimensions,
+  resolveStoredGalleryFile,
+  withGalleryFileLifecycleLock,
+} from "./gallery-file-lifecycle.js";
 
 type CharacterGalleryStore = {
   create(input: CreateCharacterImageInput): Promise<unknown>;
@@ -27,8 +31,8 @@ export type GeneratedImageEntityGalleryInput = {
   generation?: unknown;
   provider: string;
   model: string;
-  width: number;
-  height: number;
+  width?: number;
+  height?: number;
   signal?: AbortSignal;
   /** Test-only filesystem override. */
   galleryRoot?: string;
@@ -63,6 +67,10 @@ export async function persistGeneratedImageToEntityGalleries(
         return { characterCount: 0, personaCount: 0 };
       }
 
+      const dimensions =
+        input.width !== undefined && input.height !== undefined
+          ? { width: input.width, height: input.height }
+          : await readStoredGalleryImageDimensions(sourceFile, galleryRoot);
       const metadata = {
         sourceChatImageId: input.sourceChatImageId ?? null,
         filePath: input.sourceFilePath,
@@ -70,8 +78,7 @@ export async function persistGeneratedImageToEntityGalleries(
         generation: parseChatImageGenerationRecord(input.generation),
         provider: input.provider,
         model: input.model,
-        width: input.width,
-        height: input.height,
+        ...dimensions,
       };
 
       const persistOne = async (

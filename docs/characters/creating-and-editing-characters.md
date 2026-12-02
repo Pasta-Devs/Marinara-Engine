@@ -67,7 +67,7 @@ Parts that have their own guide:
 
 | Part                              | Guide                                                                                                             |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **Onboarding**                    | [Interactive Onboarding](interactive-onboarding.md)                                                               |
+| **Player Setup**                  | [Player Setup](interactive-onboarding.md)                                                                         |
 | **Conversation profile**          | [Conversation Mode Profiles](../conversation/profiles.md)                                                         |
 | **Lorebook**                      | [Linking Lorebooks to Characters](../lorebooks/linking-to-characters.md)                                          |
 | **Images**                        | [Character Sprites](sprites.md) and [Character and Persona Galleries](galleries.md). See [Images](#images) below. |
@@ -238,6 +238,38 @@ Rules:
 - Card export, import, duplication and conversion between characters and personas keep the alternative text but clear the chat ticks. Whole-profile backups keep the ticks.
 
 To remove an alternative, click its trash button, confirm **Delete**, then **Save**. Its chats go back to the original field. The original field is never deleted with an alternative.
+
+## Dress a character with the wardrobe
+
+The **Wardrobe** sits right under **Appearance** on the **Card** tab. It holds looks a chat can put on without copying the whole Appearance:
+
+- An **outfit** adds to Appearance. In chats that wear it, the AI reads Appearance followed by `Outfit (name): …`.
+- A **transformation** replaces Appearance, such as a werewolf form or a power-up. An outfit can still be worn on top.
+
+Nothing changes until a chat picks one, so normal play stays the same.
+
+1. Click **Add outfit** or **Add transformation**.
+2. Optional: click its title, such as **Outfit 1**, and type a name such as `Pyjamas`. Names are up to 60 characters.
+3. Write what it looks like on the **Prose** tab. Switch between **Outfit** and **Transformation** at any time.
+4. Optional: open **Image tags** and add tags and **Negative tags** for image prompts, as on Appearance.
+5. Optional: if the card has sprite folders, pick one under **Sprites**, such as a `Pyjamas` folder.
+6. Click **Save**.
+
+To choose what a character wears in a chat, open **Chat settings** and expand **Wardrobe**. Each character and the persona with wardrobe items gets an **Outfit** menu, and a **Form** menu when the card has a transformation. Pick **None** to take the outfit off, or **Original** to drop the transformation. Each menu clears only its own pick, so the card is back as written once both are cleared. The choice is saved to the chat, not the card, and applies from the next reply.
+
+How image prompts use it:
+
+- When the card uses **Image tags**, an outfit's ticked tags go after them. Without ticked tags, its prose is added instead. Its **Negative tags** are added to the card's.
+- A transformation's ticked tags and negative tags replace the card's. Without them, image prompts use the transformation's prose, never the card's tags.
+- What the scene describes, including the Character Tracker's outfit line, still wins over the wardrobe.
+
+How sprites use it: while a chat wears an item with a sprite folder, the chat shows that folder's sprites, and the full-body folder with the same name, as soon as the item is worn. The **Expression Engine** picks from them too. For an outfit, an expression the folder lacks comes from your unfiled sprites, or else from another folder. A transformation shows only its own folder's sprites; only when it has no faces, or no full-body sprites, do those come from the rest. With a transformation and an outfit both worn, the transformation's folder wins. A folder that was deleted counts as none.
+
+While an item isn't worn, its folder stays out of the Expression Engine's plain picks: a plain `neutral` shows your unfiled `neutral`, not the outfit's `neutral_white`. The engine still sees those sprites and can pick one by its full name, and an expression only that folder has is still used. Folders no item links work as before. In **Images › Sprites**, a linked folder shows a badge such as **Outfit · White Raven**; click it to open that item in the Wardrobe. Back in the item, **Show White Raven in Sprites** under the folder picker opens the folder.
+
+Presets can place the outfit on its own with `{{outfit}}` and `{{personaOutfit}}`. They are empty when nothing is worn. Appearance already includes the outfit, so most presets need neither.
+
+To remove an item, click its trash button, confirm **Delete**, then **Save**. Chats that picked it stop wearing it; their other pick stays.
 
 ## Version history
 

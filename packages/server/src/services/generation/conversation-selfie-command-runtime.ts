@@ -3,7 +3,6 @@ import {
   generateCheckedPicture,
   normalizePictureCheckMode,
   parsePictureCheckLines,
-  pictureDataUrl,
   resolvePictureDecisionBackend,
   sniffedPictureDataUrl,
   type PictureCheckLine,
@@ -31,7 +30,7 @@ import {
 } from "../image/image-prompt-compiler.js";
 import { persistGeneratedImageToEntityGalleries } from "../image/generated-image-entity-gallery.js";
 import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "../image/image-generation-defaults.js";
-import { generateImage, saveImageToDisk } from "../image/image-generation.js";
+import { createPendingGalleryImages, generatedGalleryPictureDataUrl } from "../image/gallery-image-generation.js";
 import { runImageGenerationRequest } from "../image/image-generation-queue.js";
 import { resolveImagePromptReviewSize, resolveReviewedImagePromptSubmission } from "../image/image-prompt-review.js";
 import { loadImageGenerationUserSettings } from "../image/image-generation-settings.js";
@@ -443,138 +442,147 @@ async function generateSelfie(
     return reportSelfiePreview(args, imgConnFull, imageDefaults, selfieSubmission, selfieWidth, selfieHeight);
   }
   logDebugOverride(debugOverrideEnabled, "[debug/commands/selfie] final image prompt:\n%s", selfieSubmission.prompt);
-  const drawSelfie = () =>
-    generateImage(imgModel, imgBaseUrl, imgApiKey, serviceHint || imgSource, {
-      prompt: selfieSubmission.prompt,
-      negativePrompt: selfieSubmission.negativePrompt || undefined,
-      model: imgModel,
-      width: selfieWidth,
-      height: selfieHeight,
-      imageEndpointId: imgConnFull.imageEndpointId || undefined,
-      comfyWorkflow: imgConnFull.comfyuiWorkflow || undefined,
-      imageDefaults,
-      quality: resolveConnectionImageQuality(imgConnFull),
-      referenceImages: selfieRequestReferenceImages,
-      signal: args.signal,
-      fallback: imageFallback,
-      onFallback: reportFallback,
-    });
-  // Optional: a decision model that reads pictures checks the selfie against its prompt and, with an avatar
-  // reference, that it shows the same character; another is made when it does not match.
-  const pictureCheckMode = normalizePictureCheckMode(args.chatMeta.pictureCheck);
-  const pictureCheckBackend =
-    pictureCheckMode === "off" ? null : await resolvePictureDecisionBackend(args.db, args.signal);
-  const selfieReference = sniffedPictureDataUrl(selfieReferenceImages?.[0]);
-  const selfieCheckLines: PictureCheckLine[] = [
-    ...(selfieReference ? [{ statement: `The second picture shows the same character as the first picture.` }] : []),
-    {
-      statement: `${selfieReference ? "The second picture" : "The picture"} is a selfie of ${args.charName}: ${finalSelfiePrompt.trim().slice(0, 240)}`,
-    },
-    ...parsePictureCheckLines(args.chatMeta.pictureCheckLines),
-  ];
-  const drawCheckedSelfie = async () =>
-    (
-      await generateCheckedPicture({
-        mode: pictureCheckMode,
-        backend: pictureCheckBackend,
-        lines: selfieCheckLines,
-        reference: selfieReference,
-        ...(selfieReference
-          ? { context: `The first picture is ${args.charName}'s reference; the second is a new selfie.` }
-          : {}),
-        label: "Selfie",
-        toDataUrl: (result) => pictureDataUrl(result.base64, result.ext),
-        generate: drawSelfie,
-      })
-    ).result;
-  const imageResults = await generateIllustratorImageVariants({
-    count: args.chatMeta.illustratorImagesPerGeneration,
-    generate: () =>
-      args.queue === undefined
-        ? drawCheckedSelfie()
-        : runImageGenerationRequest({
-            connectionKey: imgConnFull.id?.trim() || `${serviceHint || imgSource}:${imgBaseUrl}:${imgModel}`,
-            queue: args.queue,
-            signal: args.signal,
-            // generateImage waits for a shared GPU turn before its own permit; a permit taken here would be held
-            // through that wait.
-            taskTakesPermit: true,
-            task: drawCheckedSelfie,
-          }),
-    onVariantError: (error, index) =>
-      logger.warn(error, "[commands] Selfie variant %d failed for %s", index + 1, args.charName),
-  });
-
-  for (const [variantIndex, imageResult] of imageResults.entries()) {
-    const filePath = saveImageToDisk(args.chatId, imageResult.base64, imageResult.ext, { shared: true });
-    const effectiveImageProvider =
-      imageResult.effectiveConnection?.provider ?? imgConnFull.provider ?? "image_generation";
-    const effectiveImageModel = imageResult.effectiveConnection?.model || imgModel || "unknown";
-    const galleryEntry = await galleryStore.create({
-      chatId: args.chatId,
-      filePath,
-      prompt: selfieSubmission.prompt,
-      provider: effectiveImageProvider,
-      model: effectiveImageModel,
-      width: selfieWidth,
-      height: selfieHeight,
-      generation: buildChatImageGenerationRecord({
+  const galleryImages = createPendingGalleryImages(args.chatId);
+  try {
+    const drawSelfie = () =>
+      galleryImages.generate(imgModel, imgBaseUrl, imgApiKey, serviceHint || imgSource, {
         prompt: selfieSubmission.prompt,
-        connectionId: imageResult.effectiveConnection?.connectionId ?? imgConnFull.id,
-        negativePrompt: selfieSubmission.negativePrompt,
-        referenceCharacterIds: selfieReferenceCharacterIds,
-        lorebookImagePaths: lorebookReferences?.paths,
-        seed: imageResult.seed,
-      }),
-    });
-    await persistGeneratedImageToEntityGalleries({
-      enabled: imageSettings.autoSaveToGalleries,
-      sourceFilePath: filePath,
-      sourceChatImageId: galleryEntry?.id,
-      generation: galleryEntry?.generation,
-      characterIds: selfieResolvedCharacterIds,
-      characterGallery: createCharacterGalleryStorage(args.db),
-      personaGallery: createPersonaGalleryStorage(args.db),
-      prompt: selfieSubmission.prompt,
-      provider: effectiveImageProvider,
-      model: effectiveImageModel,
-      width: selfieWidth,
-      height: selfieHeight,
-    });
-
-    const filename = filePath.split("/").pop()!;
-    const imageUrl = `/api/gallery/file/${args.chatId}/${encodeURIComponent(filename)}`;
-    if (args.messageId) {
-      const generationSwipeIndex = Number.isInteger(args.swipeIndex) ? args.swipeIndex! : 0;
-      const attachment = {
-        type: "image",
-        url: imageUrl,
-        filename: `selfie_${args.charName.toLowerCase().replace(/\s+/g, "_")}_${variantIndex + 1}.${imageResult.ext}`,
-        prompt: selfieSubmission.prompt,
-        galleryId: galleryEntry?.id,
-        // Names the sender in later prompt history; a merged group reply can hold several speakers.
-        characterName: args.charName,
-      };
-      await args.chats.appendSwipeAttachment(args.messageId, generationSwipeIndex, attachment);
-
-      const currentMsgRow = await args.chats.getMessage(args.messageId);
-      if (currentMsgRow && (currentMsgRow.activeSwipeIndex ?? 0) === generationSwipeIndex) {
-        await args.chats.appendMessageAttachment(args.messageId, attachment);
-      }
-    }
-
-    args.sendEvent({
-      type: "selfie",
-      data: {
-        characterId: args.characterId,
-        characterName: args.charName,
-        messageId: args.messageId,
-        imageUrl,
-        prompt: selfieSubmission.prompt,
-        galleryId: galleryEntry?.id,
+        negativePrompt: selfieSubmission.negativePrompt || undefined,
+        model: imgModel,
+        width: selfieWidth,
+        height: selfieHeight,
+        imageEndpointId: imgConnFull.imageEndpointId || undefined,
+        comfyWorkflow: imgConnFull.comfyuiWorkflow || undefined,
+        imageDefaults,
+        quality: resolveConnectionImageQuality(imgConnFull),
+        referenceImages: selfieRequestReferenceImages,
+        signal: args.signal,
+        fallback: imageFallback,
+        onFallback: reportFallback,
+      });
+    // Optional: a decision model that reads pictures checks the selfie against its prompt and, with an avatar
+    // reference, that it shows the same character; another is made when it does not match.
+    const pictureCheckMode = normalizePictureCheckMode(args.chatMeta.pictureCheck);
+    const pictureCheckBackend =
+      pictureCheckMode === "off" ? null : await resolvePictureDecisionBackend(args.db, args.signal);
+    const selfieReference = sniffedPictureDataUrl(selfieReferenceImages?.[0]);
+    const selfieCheckLines: PictureCheckLine[] = [
+      ...(selfieReference ? [{ statement: `The second picture shows the same character as the first picture.` }] : []),
+      {
+        statement: `${selfieReference ? "The second picture" : "The picture"} is a selfie of ${args.charName}: ${finalSelfiePrompt.trim().slice(0, 240)}`,
       },
+      ...parsePictureCheckLines(args.chatMeta.pictureCheckLines),
+    ];
+    const drawCheckedSelfie = async () =>
+      (
+        await generateCheckedPicture({
+          mode: pictureCheckMode,
+          backend: pictureCheckBackend,
+          lines: selfieCheckLines,
+          reference: selfieReference,
+          ...(selfieReference
+            ? { context: `The first picture is ${args.charName}'s reference; the second is a new selfie.` }
+            : {}),
+          label: "Selfie",
+          toDataUrl: generatedGalleryPictureDataUrl,
+          discard: galleryImages.discard,
+          generate: drawSelfie,
+        })
+      ).result;
+    const imageResults = await generateIllustratorImageVariants({
+      count: args.chatMeta.illustratorImagesPerGeneration,
+      generate: () =>
+        args.queue === undefined
+          ? drawCheckedSelfie()
+          : runImageGenerationRequest({
+              connectionKey: imgConnFull.id?.trim() || `${serviceHint || imgSource}:${imgBaseUrl}:${imgModel}`,
+              queue: args.queue,
+              signal: args.signal,
+              // Generation waits for a shared GPU turn before its own permit; a permit taken here would be held
+              // through that wait.
+              taskTakesPermit: true,
+              task: drawCheckedSelfie,
+            }),
+      onVariantError: (error, index) =>
+        logger.warn(error, "[commands] Selfie variant %d failed for %s", index + 1, args.charName),
     });
-    logger.debug("[commands] Selfie generated for %s", args.charName);
+
+    for (const [variantIndex, imageResult] of imageResults.entries()) {
+      const { filePath } = imageResult;
+      const effectiveImageProvider =
+        imageResult.effectiveConnection?.provider ?? imgConnFull.provider ?? "image_generation";
+      const effectiveImageModel = imageResult.effectiveConnection?.model || imgModel || "unknown";
+      const galleryEntry = await galleryStore.create({
+        chatId: args.chatId,
+        filePath,
+        prompt: selfieSubmission.prompt,
+        provider: effectiveImageProvider,
+        model: effectiveImageModel,
+        width: imageResult.width,
+        height: imageResult.height,
+        generation: buildChatImageGenerationRecord({
+          prompt: selfieSubmission.prompt,
+          connectionId: imageResult.effectiveConnection?.connectionId ?? imgConnFull.id,
+          negativePrompt: selfieSubmission.negativePrompt,
+          referenceCharacterIds: selfieReferenceCharacterIds,
+          lorebookImagePaths: lorebookReferences?.paths,
+          seed: imageResult.seed,
+          requestSize: { width: selfieWidth, height: selfieHeight },
+        }),
+      });
+      if (!galleryEntry) throw new Error("Selfie gallery entry could not be saved");
+      galleryImages.keep(imageResult);
+      await persistGeneratedImageToEntityGalleries({
+        enabled: imageSettings.autoSaveToGalleries,
+        sourceFilePath: filePath,
+        sourceChatImageId: galleryEntry?.id,
+        generation: galleryEntry?.generation,
+        characterIds: selfieResolvedCharacterIds,
+        characterGallery: createCharacterGalleryStorage(args.db),
+        personaGallery: createPersonaGalleryStorage(args.db),
+        prompt: selfieSubmission.prompt,
+        provider: effectiveImageProvider,
+        model: effectiveImageModel,
+        width: imageResult.width,
+        height: imageResult.height,
+      });
+
+      const filename = filePath.split("/").pop()!;
+      const imageUrl = `/api/gallery/file/${args.chatId}/${encodeURIComponent(filename)}`;
+      if (args.messageId) {
+        const generationSwipeIndex = Number.isInteger(args.swipeIndex) ? args.swipeIndex! : 0;
+        const attachment = {
+          type: "image",
+          url: imageUrl,
+          filename: `selfie_${args.charName.toLowerCase().replace(/\s+/g, "_")}_${variantIndex + 1}.${imageResult.ext}`,
+          prompt: selfieSubmission.prompt,
+          galleryId: galleryEntry?.id,
+          // Names the sender in later prompt history; a merged group reply can hold several speakers.
+          characterName: args.charName,
+        };
+        await args.chats.appendSwipeAttachment(args.messageId, generationSwipeIndex, attachment);
+
+        const currentMsgRow = await args.chats.getMessage(args.messageId);
+        if (currentMsgRow && (currentMsgRow.activeSwipeIndex ?? 0) === generationSwipeIndex) {
+          await args.chats.appendMessageAttachment(args.messageId, attachment);
+        }
+      }
+
+      args.sendEvent({
+        type: "selfie",
+        data: {
+          characterId: args.characterId,
+          characterName: args.charName,
+          messageId: args.messageId,
+          imageUrl,
+          prompt: selfieSubmission.prompt,
+          galleryId: galleryEntry?.id,
+        },
+      });
+      logger.debug("[commands] Selfie generated for %s", args.charName);
+    }
+  } finally {
+    galleryImages.cleanup();
   }
 }
 

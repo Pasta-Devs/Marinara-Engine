@@ -6,6 +6,7 @@ import { useCardEditorDraft } from "../../hooks/use-card-editor-draft";
 import { useCardEditorSave } from "../../hooks/use-card-editor-save";
 import { CardEditor } from "../cards/CardEditor";
 import { CardFieldsTab, type CardFieldsTabField } from "../cards/CardFieldsTab";
+import { useWardrobeSpriteJumps, type CardWardrobeJumps } from "../cards/use-wardrobe-sprite-jumps";
 import { CardRpgFields, DEFAULT_RPG_STATS } from "../cards/CardRpgFields";
 import { CardColors } from "../cards/CardColors";
 import { useCardGallerySelection } from "../cards/use-card-gallery-selection";
@@ -17,6 +18,7 @@ import {
   SpriteLibraryShell,
   SpriteSelection,
   SpriteFolderGrid,
+  type SpriteLibraryWardrobe,
   SpriteFolderSelect,
 } from "./SpriteLibrary";
 // ──────────────────────────────────────────────
@@ -97,14 +99,14 @@ import { useConnections } from "../../hooks/use-connections";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { RulesetSheetsSection } from "../rulesets/RulesetSheetsSection";
 import { CharacterCombatIconSection } from "./GameModeIconSection";
-import { showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
+import { showChoiceDialog, showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
 import { formatCardVersionTimestamp, getCardVersionTitle } from "../../lib/card-version-history";
 import { dataImageUrlToFile } from "../../lib/data-image-file";
 import { galleryCreateSeeds, saveGalleryCreation } from "../../lib/gallery-create-save";
 import { rebaseForm } from "../../lib/form-rebase";
 import { formFieldValue, withFormFieldValue } from "../../lib/mari-editor-fields";
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "./MariFieldReview";
-import { mergeEmbeddedCharacterCardFields } from "../../lib/character-import";
+import { listEmbeddedCardChanges, readCharacterCardData } from "../../lib/character-import";
 import { parsePngCharacterCard } from "../../lib/png-parser";
 import {
   openSpriteGenerator,
@@ -187,6 +189,7 @@ import {
   DESCRIPTION_SPLIT_VERSION,
   findGreetingImageUrls,
   getCardVariableChipNames,
+  readConvoBehaviorInstruction,
   getGreetingVariableChipNames,
   normalizeAvatarCrop,
   readBakedGreetingImages,
@@ -244,6 +247,7 @@ import {
   validateOnboarding,
   type CharacterCardVersion,
   normalizeCardFieldAlternatives,
+  normalizeWardrobeItems,
   type CardFieldKey,
   type CardFieldDraft,
   independentCardFields,
@@ -289,7 +293,7 @@ import { characterFavoriteUpdate, lorebookExportPath, unembeddedExportLorebooks 
 const TABS = [
   { id: "metadata", label: "Metadata", icon: User },
   { id: "card", label: "Card", icon: IdCard },
-  { id: "onboarding", label: "Onboarding", icon: UserPlus },
+  { id: "onboarding", label: "Player Setup", icon: UserPlus },
   { id: "convo", label: "Convo", icon: MessageCircle },
   { id: "lorebook", label: "Lorebook", icon: Library },
   { id: "images", label: "Images", icon: Image },
@@ -309,7 +313,7 @@ type TabId = (typeof TABS)[number]["id"];
 const OVERHAUL_SECTION_LABELS: Record<TabId, string> = {
   metadata: "Details",
   card: "Card",
-  onboarding: "Onboarding",
+  onboarding: "Player Setup",
   convo: "Conversation profile",
   lorebook: "Lorebook",
   images: "Images",
@@ -344,6 +348,7 @@ const OVERHAUL_OPTIONAL_CARD_FIELDS = [
   { id: "personality", label: "Personality" },
   { id: "backstory", label: "Backstory" },
   { id: "appearance", label: "Appearance" },
+  { id: "wardrobe", label: "Wardrobe" },
   { id: "scenario", label: "Scenario" },
   { id: "publicFace", label: "Public summary" },
 ] as const;
@@ -364,6 +369,7 @@ const CHARACTER_CARD_SECTIONS = [
   { id: "character-card-personality", label: "Personality" },
   { id: "character-card-backstory", label: "Backstory" },
   { id: "character-card-appearance", label: "Appearance" },
+  { id: "character-card-wardrobe", label: "Wardrobe", labelKey: "ui.cards.wardrobe.title" },
   { id: "character-card-scenario", label: "Scenario" },
   {
     id: "character-card-public-face",
@@ -557,7 +563,7 @@ function initialOverhaulSections(): string[] {
 const EXAMPLE_START_TAG = "<START>";
 
 export function CharacterEditor() {
-  const { t: localizeUi } = useUiTranslation();
+  const { t: localizeUi, i18n } = useUiTranslation();
   const characterId = useUIStore((s) => s.characterDetailId);
   const closeDetail = useUIStore((s) => s.closeCharacterDetail);
   const { data: rawCharacter, isLoading, refetch: refetchCharacter } = useCharacter(characterId);
@@ -592,6 +598,7 @@ export function CharacterEditor() {
     (useUIStore.getState().characterDetailInitialTab as TabId | null) ?? (isOverhaulLook() ? "card" : "metadata"),
     setActiveTab,
   );
+  const wardrobeJumps = useWardrobeSpriteJumps(scrollToSection, scrollToElement);
   // Report the focused field to the omnibar so "make this warmer" knows the target; show Prof. Mari's fields.
   // The content (and its scroll root) only renders when this holds; see the loading return below.
   const editorReady = !isLoading && !!formData;
@@ -1165,16 +1172,74 @@ export function CharacterEditor() {
     },
   );
 
+  const cardUpdate = useCharacterCardUpdate({
+    characterId,
+    name: formData?.name ?? "",
+    botBrowserSource: formData?.extensions.botBrowserSource,
+    dirty,
+  });
+
+  /**
+   * A PNG avatar can carry a character card. Using it only as a picture is the default; updating the card from it
+   * is an explicit choice that opens the same update as ⋯ → Update from card file… (#10056). Resolves "image",
+   * "card", or null when the question is dismissed (nothing is uploaded then).
+   */
+  const askAboutEmbeddedCard = async (file: File): Promise<"image" | "card" | null> => {
+    if (!formData || !(file.type === "image/png" || file.name.toLowerCase().endsWith(".png"))) return "image";
+    let card: Awaited<ReturnType<typeof parsePngCharacterCard>>;
+    try {
+      card = await parsePngCharacterCard(file);
+    } catch {
+      return "image"; // Ordinary PNG avatars carry no card.
+    }
+    const changes = listEmbeddedCardChanges(formData, card.json);
+    if (changes.length === 0) return "image";
+    const cardData = readCharacterCardData(card.json);
+    // Same precedence as the merge: `name` when the card has it, else a legacy card's `char_name`.
+    const embeddedName = Object.hasOwn(cardData, "name") ? cardData.name : cardData.char_name;
+    const message = localizeUi("editor.avatar.cardChoice.message", {
+      name:
+        typeof embeddedName === "string" && embeddedName.trim()
+          ? embeddedName
+          : localizeUi("editor.avatar.cardChoice.unnamed"),
+      fields: new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language, { type: "conjunction" }).format(
+        changes.map((field) => localizeUi(`editor.avatar.cardChoice.field.${field}`)),
+      ),
+    });
+    // The card update refuses to run over unsaved edits, so with edits pending it isn't offered at all.
+    const hasEdits = dirtyRef.current;
+    const choice = await showChoiceDialog({
+      title: localizeUi("editor.avatar.cardChoice.title"),
+      message: hasEdits ? `${message} ${localizeUi("editor.avatar.cardChoice.saveFirst")}` : message,
+      choices: [
+        // Tinted chrome like the delete confirm's button, not the bright filled primary.
+        { key: "image", label: localizeUi("editor.avatar.cardChoice.imageOnly"), tone: "accent" as const },
+        ...(hasEdits ? [] : [{ key: "card", label: localizeUi("editor.avatar.cardChoice.updateCard") }]),
+      ],
+    });
+    return choice === "image" || choice === "card" ? choice : null;
+  };
+
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file || !characterId) return;
     if (saving) {
-      e.target.value = "";
       toast.error(localizeUi("ui.characters.charactereditor.waitForTheCurrentSaveToFinishBeforeUploading"));
       return;
     }
+    if (avatarUploading) {
+      toast.error(localizeUi("ui.characters.charactereditor.waitForTheCurrentAvatarUploadToFinish"));
+      return;
+    }
+    const choice = await askAboutEmbeddedCard(file);
+    // Another character may be open by now; this file was meant for the one it was picked in.
+    if (choice === null || useUIStore.getState().characterDetailId !== characterId) return;
+    if (choice === "card") {
+      cardUpdate.updateFromFile(file, dirtyRef.current);
+      return;
+    }
     if (!beginAvatarUpload()) {
-      e.target.value = "";
       toast.error(localizeUi("ui.characters.charactereditor.waitForTheCurrentAvatarUploadToFinish"));
       return;
     }
@@ -1187,7 +1252,6 @@ export function CharacterEditor() {
     const shouldClearAvatarCrop = fallbackAvatarCrop !== undefined;
     const fallbackDirty = dirtyRef.current;
     const editRevisionAtUploadStart = editRevisionRef.current;
-    const formDataAtUploadStart = formData;
 
     const reader = new FileReader();
     reader.onload = async () => {
@@ -1204,30 +1268,8 @@ export function CharacterEditor() {
         setDirtyState(true);
       }
       try {
-        let replacementData: CharacterData | undefined;
-        if ((file.type === "image/png" || file.name.toLowerCase().endsWith(".png")) && formDataAtUploadStart) {
-          try {
-            const card = await parsePngCharacterCard(file);
-            const baseData = shouldClearAvatarCrop
-              ? {
-                  ...formDataAtUploadStart,
-                  extensions: { ...formDataAtUploadStart.extensions, avatarCrop: null },
-                }
-              : formDataAtUploadStart;
-            replacementData = mergeEmbeddedCharacterCardFields(baseData, card.json) ?? undefined;
-          } catch {
-            // Ordinary PNG avatars carry no card metadata and keep the current character fields.
-          }
-        }
-        await uploadAvatar.mutateAsync({ id: uploadCharacterId, avatar: dataUrl, data: replacementData });
-        if (
-          replacementData &&
-          isCurrentAvatarUpload(uploadToken, uploadCharacterId) &&
-          editRevisionRef.current === editRevisionAtUploadStart
-        ) {
-          setFormData(replacementData);
-          setDirtyState(false);
-        }
+        // Image only: an embedded card is applied through the card update instead (askAboutEmbeddedCard).
+        await uploadAvatar.mutateAsync({ id: uploadCharacterId, avatar: dataUrl });
       } catch {
         if (!isCurrentAvatarUpload(uploadToken, uploadCharacterId)) return;
         setAvatarPreview(fallbackAvatarPreview);
@@ -1246,7 +1288,6 @@ export function CharacterEditor() {
       toast.error(localizeUi("ui.characters.charactereditor.failedToReadAvatarImage"));
       finishAvatarUpload(uploadToken, uploadCharacterId);
     };
-    e.target.value = "";
     try {
       reader.readAsDataURL(file);
     } catch {
@@ -1488,13 +1529,6 @@ export function CharacterEditor() {
     updateField("tags", []);
   };
 
-  const cardUpdate = useCharacterCardUpdate({
-    characterId,
-    name: formData?.name ?? "",
-    botBrowserSource: formData?.extensions.botBrowserSource,
-    dirty,
-  });
-
   if (isLoading || !formData) {
     return (
       <div className="flex flex-1 items-center justify-center">
@@ -1662,6 +1696,7 @@ export function CharacterEditor() {
     backstory: overhaulHasText(overhaulExt.backstory),
     // Image tags live on the Appearance field's second tab, so they keep it shown too.
     appearance: overhaulHasText(overhaulExt.appearance) || overhaulHasText(overhaulExt.imageAppearance),
+    wardrobe: normalizeWardrobeItems(formData.extensions.wardrobe).length > 0,
     scenario: overhaulHasText(formData.scenario),
     publicFace: overhaulHasText(overhaulExt.publicFace),
     mes_example: overhaulHasText(formData.mes_example),
@@ -2054,6 +2089,7 @@ export function CharacterEditor() {
               updateExtensionVerbatim={updateExtensionVerbatim}
               updateFormData={updateFormData}
               overhaul={overhaulActive ? { visible: overhaulVisibleFields, onAdd: addOverhaulField } : undefined}
+              wardrobeJumps={wardrobeJumps.wardrobe}
             />
           </section>
           {showSection("onboarding") && (
@@ -2132,6 +2168,7 @@ export function CharacterEditor() {
                           ? formData.extensions.characterSheetImageId
                           : null
                       }
+                      wardrobe={wardrobeJumps.sprites(normalizeWardrobeItems(formData.extensions.wardrobe))}
                     />
                   }
                   gallery={
@@ -2267,6 +2304,7 @@ function CharacterCardTab({
   updateExtensionVerbatim,
   updateFormData,
   overhaul,
+  wardrobeJumps,
 }: {
   formData: CharacterData;
   updateField: <K extends keyof CharacterData>(key: K, value: CharacterData[K]) => void;
@@ -2276,6 +2314,7 @@ function CharacterCardTab({
   updateFormData: (update: (data: CharacterData) => CharacterData) => void;
   /** UI overhaul: optional fields show only when used or added. */
   overhaul?: { visible: ReadonlySet<string>; onAdd: (id: string) => void };
+  wardrobeJumps: CardWardrobeJumps;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const characterId = useUIStore((state) => state.characterDetailId);
@@ -2298,6 +2337,7 @@ function CharacterCardTab({
     () => normalizeCardFieldAlternatives(formData.extensions.cardFieldAlternatives),
     [formData.extensions.cardFieldAlternatives],
   );
+  const wardrobe = useMemo(() => normalizeWardrobeItems(formData.extensions.wardrobe), [formData.extensions.wardrobe]);
   // Read from this tab's own draft: the onboarding block is edited on a sibling
   // tab, and `safeParse` (not `parse`) is what keeps a malformed or null block
   // from throwing during render — the Onboarding tab reads it the same way, so
@@ -2478,6 +2518,10 @@ function CharacterCardTab({
         }}
         alternatives={alternatives}
         onAlternativesChange={(next) => updateExtension("cardFieldAlternatives", next)}
+        wardrobe={wardrobe}
+        onWardrobeChange={(items) => updateExtension("wardrobe", { items })}
+        wardrobeJumps={wardrobeJumps}
+        showWardrobe={overhaul ? overhaul.visible.has("wardrobe") : true}
         renderJumps={() =>
           overhaul ? null : (
             <EditorSectionJumps
@@ -2594,6 +2638,8 @@ function OnboardingTab({
       backstory: (formData.extensions.backstory as string) ?? "",
       appearance: (formData.extensions.appearance as string) ?? "",
       scenario: formData.scenario,
+      aboutMe: (formData.extensions.aboutMe as string) ?? "",
+      convoBehavior: readConvoBehaviorInstruction(formData.extensions.convoBehavior),
     }),
     [
       formData.description,
@@ -2601,6 +2647,8 @@ function OnboardingTab({
       formData.scenario,
       formData.extensions.backstory,
       formData.extensions.appearance,
+      formData.extensions.aboutMe,
+      formData.extensions.convoBehavior,
     ],
   );
   const issues = useMemo(() => validateOnboarding(onboarding, cardFields), [onboarding, cardFields]);
@@ -3043,6 +3091,13 @@ function ConvoTab({
 }) {
   const ext = formData.extensions;
   const { t: localizeUi } = useUiTranslation();
+  // The Conversation prompt resolves About me and Behavior like the Card tab's
+  // fields, so the card's character questions are offered here too (#10001).
+  const chipNames = useMemo(() => {
+    if (kind !== "character") return [];
+    const parsed = characterOnboardingSchema.safeParse(ext.onboarding ?? {});
+    return getCardVariableChipNames(parsed.success ? parsed.data : null);
+  }, [ext.onboarding, kind]);
   const generateCharacterConvoProfile = useGenerateCharacterConvoProfile();
   const currentCharacterIdRef = useRef(characterId);
   currentCharacterIdRef.current = characterId;
@@ -3087,6 +3142,22 @@ function ConvoTab({
         onAboutMeChange={(v) => updateExtension("aboutMe", v)}
         behavior={ext.convoBehavior as ConvoBehaviorConfig | undefined}
         onBehaviorChange={(b) => updateExtension("convoBehavior", b)}
+        renderVariableChips={
+          chipNames.length > 0
+            ? (insert) => (
+                <div className="flex flex-col gap-1">
+                  <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+                    {localizeUi("ui.panels.promptoverrideseditorbody.availableVariables")}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {chipNames.map((name) => (
+                      <VariableChip key={name} name={name} onInsert={insert} />
+                    ))}
+                  </div>
+                </div>
+              )
+            : undefined
+        }
         generateConvoProfile={
           characterId
             ? (target) =>
@@ -3306,6 +3377,7 @@ function MetadataTab({
               onEdit={onEditAvatar}
               editing={avatarEditPreparing}
               onOpenGallery={onOpenGallery}
+              hint={t("editor.avatar.character.cardHint")}
             />
           )}
         </div>
@@ -6211,12 +6283,15 @@ function SpritesTab({
   defaultAppearance,
   defaultAvatarUrl,
   characterSheetImageId,
+  wardrobe,
 }: {
   characterId: string;
   characterName?: string;
   defaultAppearance?: string;
   defaultAvatarUrl?: string | null;
   characterSheetImageId?: string | null;
+  /** Wardrobe badges on folders and the wardrobe's "Show folder" request (#10095). */
+  wardrobe?: SpriteLibraryWardrobe;
 }) {
   const { t: localizeUi } = useUiTranslation();
   type SpriteCategory = "expressions" | "full-body" | "clips";
@@ -6278,6 +6353,16 @@ function SpritesTab({
     categorySprites,
     category === "full-body" ? "full-body" : "expressions",
   );
+  // A wardrobe item's "Show folder" (#10095) lands in the folder's own family (faces or bodies).
+  const focusCategory = wardrobe?.focus
+    ? library.query.data?.folders.find((folder) => folder.id === wardrobe.focus?.folderId)?.category
+    : undefined;
+  // Once per request: picking another tab while the folder is still loading is the user's call.
+  const focusNonce = wardrobe?.focus?.nonce;
+  useEffect(() => {
+    if (focusCategory && focusCategory !== category) setCategory(focusCategory);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request and once its folder is known
+  }, [focusNonce, focusCategory]);
   const visibleSprites = library.visible;
   const selectedSprites = visibleSprites.filter((sprite) => library.selected.includes(sprite.expression));
   const detailSprite = allSprites.find((sprite) => sprite.expression === detailsExpression) ?? null;
@@ -6320,6 +6405,8 @@ function SpritesTab({
           disabled={spriteBusy}
           onClick={() => {
             setCategory(tab.id);
+            // A tab the user picks wins over a folder jump still waiting for its sprites.
+            wardrobe?.onCancelFocus?.();
             library.setSelected([]);
             setCleanupOpen(false);
           }}
@@ -7158,6 +7245,7 @@ function SpritesTab({
             key={category}
             library={library}
             busy={spriteBusy}
+            wardrobe={wardrobe}
             renderSprite={(sprite) => (
               <div
                 key={sprite.expression}

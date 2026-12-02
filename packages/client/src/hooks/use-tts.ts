@@ -41,6 +41,11 @@ export function useTTSConfig() {
   });
 }
 
+/** The text to speech settings already loaded, without asking the server. */
+export function getCachedTTSConfig(qc: QueryClient): TTSConfigResponse | undefined {
+  return qc.getQueryData<TTSConfigResponse>(KEYS.config);
+}
+
 function invalidateTTSSettings(qc: QueryClient) {
   qc.invalidateQueries({ queryKey: KEYS.config });
   qc.invalidateQueries({ queryKey: ["tts", "voices"] });

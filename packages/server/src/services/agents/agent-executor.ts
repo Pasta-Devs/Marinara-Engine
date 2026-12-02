@@ -7,9 +7,7 @@ import { existsSync, readdirSync, statSync, type Dirent } from "node:fs";
 import {
   buildCharacterAppearanceReferenceBlock,
   buildCharacterNegativeTagsReferenceBlock,
-  personaEntityId,
-  readIllustratorImageAppearanceOverride,
-  readIllustratorImageNegativeTags,
+  buildIllustratorAppearanceSources,
 } from "../image/character-prompts.js";
 import { basename, extname, join, relative, resolve } from "node:path";
 import {
@@ -21,15 +19,11 @@ import {
   type LLMToolCall,
   type LLMUsage,
 } from "../llm/base-provider.js";
-import {
-  attachWriterReferencePictures,
-  logWriterReferenceAttach,
-  readWriterReferencePayload,
-  withWriterReferenceFallback,
-  writerVisionKey,
-} from "../image/writer-reference-pictures.js";
+import { withWriterReferencePictures, writerVisionKey } from "../image/writer-reference-pictures.js";
 import { withThinkingHeadroom, type AgentGenerationParameters } from "../generation/agent-generation-parameters.js";
+import { runWithFallbackAgents } from "../generation/fallback-notification.js";
 import type {
+  GenerationFallbackAgent,
   AgentResult,
   AgentContext,
   AgentResultType,
@@ -333,6 +327,7 @@ export function buildAgentPromptMacroContext(
       personality: value(character.personality),
       backstory: value(character.backstory),
       appearance: value(character.appearance),
+      outfit: value(character.outfit),
       publicFace: value(character.publicFace),
       scenario: value(character.scenario),
       example: value(character.mesExample),
@@ -345,6 +340,7 @@ export function buildAgentPromptMacroContext(
           personality: value(firstCharacter.personality),
           backstory: value(firstCharacter.backstory),
           appearance: value(firstCharacter.appearance),
+          outfit: value(firstCharacter.outfit),
           publicFace: value(firstCharacter.publicFace),
           scenario: value(firstCharacter.scenario),
           example: value(firstCharacter.mesExample),
@@ -358,6 +354,7 @@ export function buildAgentPromptMacroContext(
           personality: value(context.persona.personality),
           backstory: value(context.persona.backstory),
           appearance: value(context.persona.appearance),
+          outfit: value(context.persona.outfit),
           scenario: value(context.persona.scenario),
           publicFace: value(context.persona.publicFace),
         }
@@ -525,7 +522,7 @@ export function formatToolPayloadForLog(payload: string, maxLength = 400): strin
   }
 }
 
-function normalizeAgentMaxTokens(value: unknown, fallback = DEFAULT_AGENT_MAX_TOKENS): number {
+export function normalizeAgentMaxTokens(value: unknown, fallback = DEFAULT_AGENT_MAX_TOKENS): number {
   const parsed =
     typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : fallback;
   if (!Number.isFinite(parsed)) return fallback;
@@ -755,11 +752,28 @@ function responseDebugFields(response: string): Pick<AgentCallDebugEvent, "respo
   };
 }
 
+function fallbackAgentOf(config: AgentExecConfig): GenerationFallbackAgent {
+  return { id: config.id, type: config.type, name: config.name, custom: config.isCustomAgent === true };
+}
+
+/** Runs one agent. A fallback notice from any of its requests names it (#10017). */
+export function executeAgent(
+  config: AgentExecConfig,
+  context: AgentContext,
+  provider: BaseLLMProvider,
+  model: string,
+  toolContext?: AgentToolContext,
+): Promise<AgentResult> {
+  return runWithFallbackAgents([fallbackAgentOf(config)], () =>
+    runAgent(config, context, provider, model, toolContext),
+  );
+}
+
 /**
  * Execute a single agent: build prompt → call LLM → parse response.
  * If toolContext is provided, the agent can make tool calls in a loop.
  */
-export async function executeAgent(
+async function runAgent(
   config: AgentExecConfig,
   context: AgentContext,
   provider: BaseLLMProvider,
@@ -798,11 +812,14 @@ export async function executeAgent(
               : buildStandardAgentMessages(config, template, context),
     );
     // Writer reference pictures (V-102 Fallback A): the image connection drops them, so the writer sees them.
-    const writerReferences = config.type === "illustrator" ? readWriterReferencePayload(context.memory) : null;
-    if (writerReferences) {
-      messages = attachWriterReferencePictures(messages, writerReferences);
-      provider = withWriterReferenceFallback(provider, writerReferences, writerVisionKey(config.connectionId, model));
-      logWriterReferenceAttach("Illustrator", writerReferences);
+    if (config.type === "illustrator") {
+      ({ messages, provider } = withWriterReferencePictures(
+        messages,
+        provider,
+        context.memory,
+        writerVisionKey(config.connectionId, model),
+        "Illustrator",
+      ));
     }
 
     const temperature = resolveAgentTemperature(config);
@@ -1549,24 +1566,27 @@ export async function executeAgentBatch(
     // Use streaming (onToken) to keep the connection alive — avoids proxy
     // timeouts (e.g. Cloudflare 524) on large batch responses.
     let responseText = "";
+    // A fallback notice from the batched request names every agent in it.
     const result = await runProviderJob(() =>
-      completeAgentCall(context, configs, provider, messages, {
-        model,
-        temperature,
-        maxTokens: batchMaxTokens,
-        enableCaching,
-        anthropicExtendedCacheTtl,
-        cachingAtDepth,
-        ...requestOptions,
-        ...responseFormatOverride,
-        stream: streamResponses,
-        onToken: streamResponses
-          ? (chunk) => {
-              responseText += chunk;
-            }
-          : undefined,
-        signal: context.signal,
-      }),
+      runWithFallbackAgents(configs.map(fallbackAgentOf), () =>
+        completeAgentCall(context, configs, provider, messages, {
+          model,
+          temperature,
+          maxTokens: batchMaxTokens,
+          enableCaching,
+          anthropicExtendedCacheTtl,
+          cachingAtDepth,
+          ...requestOptions,
+          ...responseFormatOverride,
+          stream: streamResponses,
+          onToken: streamResponses
+            ? (chunk) => {
+                responseText += chunk;
+              }
+            : undefined,
+          signal: context.signal,
+        }),
+      ),
     );
 
     // chatComplete also accumulates content, but streaming via onToken is
@@ -3291,29 +3311,8 @@ function buildAgentExtras(
     // for IMAGE prompts only. Confined to this illustrator block on purpose —
     // `context.characters[].appearance` is shared with buildLoreBlock and the
     // `{{appearance}}` macros, which must keep the normal appearance.
-    const appearanceSources = [
-      ...context.characters.map((char) => ({
-        name: char.name,
-        appearance: readIllustratorImageAppearanceOverride(context.memory, char.id) ?? char.appearance ?? "",
-        negativeTags: readIllustratorImageNegativeTags(context.memory, char.id),
-      })),
-      ...(context.persona
-        ? [
-            {
-              name: context.persona.name,
-              // Personas are keyed by their own id, exactly like characters
-              // (#7053) — omitting this made the persona half asymmetric.
-              // The id lives on memory because AgentContext["persona"] has
-              // no id field.
-              appearance:
-                readIllustratorImageAppearanceOverride(context.memory, personaEntityId(context.memory)) ??
-                context.persona.appearance ??
-                "",
-              negativeTags: readIllustratorImageNegativeTags(context.memory, personaEntityId(context.memory)),
-            },
-          ]
-        : []),
-    ];
+    // #7053 override else card appearance; #10061 the worn outfit on its own line.
+    const appearanceSources = buildIllustratorAppearanceSources(context);
     const appearanceReference = attachCardAppearance
       ? buildCharacterAppearanceReferenceBlock(
           appearanceSources,
@@ -3360,14 +3359,6 @@ function buildAgentExtras(
       `Avoid UI, subtitles, captions, speech bubbles, dialogue lettering, manga SFX, watermarks, logos, and split panels unless the selected prompt mode or the user's game image instructions explicitly request them.`,
     );
     parts.push(`</game_image_instructions>`);
-  }
-
-  if (imageCapable && context.memory._forceIllustratorImageGeneration === true) {
-    parts.push(`<illustrator_manual_image_request>`);
-    parts.push(
-      `The user explicitly requested an illustration. Set the Illustrator JSON field "shouldGenerate" to true and provide the best fitting image prompt for the current scene.`,
-    );
-    parts.push(`</illustrator_manual_image_request>`);
   }
 
   // Snapshot button (#4682): the user explicitly asked a custom image agent to

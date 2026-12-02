@@ -129,8 +129,8 @@ try {
   const { createCharactersStorage } =
     await import("../../../packages/server/src/services/storage/characters.storage.js");
   const characters = createCharactersStorage(db);
-  const sourcePersona = await characters.createPersona("Reserve Persona", "A source persona", undefined, {
-    personality: "Quiet",
+  const sourcePersona = await characters.createPersona({
+    persona: { name: "Reserve Persona", description: "A source persona", personality: "Quiet" },
   });
   await noodle.updateSettings({ enableNoodler: true, autoPostingScheduleEnabled: true, postsPerDay: 2 });
   const publicAccount = await noodle.upsertAccountFromProfile({

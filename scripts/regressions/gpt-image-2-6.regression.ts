@@ -361,6 +361,11 @@ try {
   assert.equal(stillBody.output_format, "png");
   assert.equal(stillBody.frame_count, undefined);
 
+  await generate({ width: 4096, height: 2304 });
+  const [stillWidth, stillHeight] = String(json(takeOne()).size).split("x").map(Number);
+  assert.equal(stillWidth, 3840, "OpenAI stills clamp an oversized request to the model's maximum edge");
+  assert.equal(stillHeight, 2160);
+
   // ── Saving ──
   applyGeneratedImageFormatUiSettingsValue(JSON.stringify({ saveGeneratedImagesAsWebp: true }));
   try {
@@ -451,7 +456,10 @@ try {
     { row: { imageGenerationSource: "openai", baseUrl: local("rows"), model: models[0] }, makesGifs: true },
     { row: { imageService: "openai", baseUrl: local("rows"), model: models[1] }, makesGifs: true },
     { row: { baseUrl: local("rows"), model: models[0] }, makesGifs: true },
-    { row: { imageGenerationSource: "openai", baseUrl: local("rows"), model: "gpt-image-2.5-flare" }, makesGifs: false },
+    {
+      row: { imageGenerationSource: "openai", baseUrl: local("rows"), model: "gpt-image-2.5-flare" },
+      makesGifs: false,
+    },
     { row: { imageGenerationSource: "codex_chatgpt", baseUrl: "", model: models[0] }, makesGifs: false },
     { row: { imageGenerationSource: "openai", baseUrl: "https://toapis.com/v1", model: models[0] }, makesGifs: false },
     { row: { baseUrl: "https://toapis.cn", model: models[1] }, makesGifs: false },

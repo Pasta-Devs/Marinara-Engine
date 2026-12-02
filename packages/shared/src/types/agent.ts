@@ -8,6 +8,7 @@ import type { AgentToolConfig, ToolDefinition } from "../features/function-calls
 import { AVATAR_2D_AGENT_ID, AVATAR_PROMPT_TEMPLATE_SETTINGS_KEY } from "./avatars.js";
 import type { ChatMode } from "./chat.js";
 import type { WrapFormat } from "./prompt.js";
+import type { WardrobeSpriteLink } from "../utils/wardrobe-sprites.js";
 import type { LorebookIncludeSource, MacroDecisionAnswers } from "../utils/macro-engine.js";
 
 /** When in the generation pipeline an agent runs. */
@@ -415,6 +416,14 @@ export interface AgentContext {
     systemPrompt?: string;
     backstory?: string;
     appearance?: string;
+    /** The outfit this chat's wardrobe puts on the character ("Outfit (name): …"), for `{{outfit}}`. */
+    outfit?: string;
+    /** The outfit's segment at the end of the image tags, labelled for the prompt writer only. */
+    wardrobeOutfitTags?: { name: string; tags: string } | null;
+    /** The sprite folder the worn Form or Outfit links (#10076); the Expression Engine picks from it first, only from it for a Form. */
+    wardrobeSpriteLink?: WardrobeSpriteLink | null;
+    /** Every sprite folder the wardrobe links, worn or not (#10095): unworn ones stay out of a plain roll. */
+    wardrobeSpriteFolderIds?: string[];
     /** Sent instead of the card when the agent's Characters source is set to Public Face. */
     publicFace?: string;
     mesExample?: string;
@@ -435,10 +444,16 @@ export interface AgentContext {
   /** User persona info */
   persona: {
     name: string;
+    /** Other names the persona goes by (`nameAliases`), so a named illustrate cast can pick it by nickname. */
+    nameAliases?: string[];
     description: string;
     personality?: string;
     backstory?: string;
     appearance?: string;
+    /** The persona's outfit from this chat's wardrobe, for `{{personaOutfit}}`. */
+    outfit?: string;
+    /** The outfit's segment at the end of the persona's image tags, labelled for the prompt writer only. */
+    wardrobeOutfitTags?: { name: string; tags: string } | null;
     scenario?: string;
     /** Sent instead of the card when the agent's Persona source is set to Public Face. */
     publicFace?: string;
@@ -625,6 +640,45 @@ export const DEFAULT_AGENT_CONTEXT_SIZE = 5;
 export const DEFAULT_AGENT_MAX_TOKENS = 4096;
 export const MIN_AGENT_MAX_TOKENS = 128;
 export const MAX_AGENT_MAX_TOKENS = 32768;
+
+/**
+ * Where an agent's model comes from, as the agent pipeline resolves it (#10017): its own pick, this chat's pick
+ * (Illustrator), the agents default, the chat's own model, or the local utility slot.
+ */
+export type AgentModelSource = "agent" | "chat-setting" | "default" | "chat" | "utility";
+
+/** Why the pipeline would skip the agent instead of running it on another model. */
+export type AgentModelUnavailableReason =
+  "deleted" | "no_model" | "no_base_url" | "local_unavailable" | "utility_unavailable";
+
+export interface AgentModelSummaryConnection {
+  connectionId: string;
+  name: string | null;
+  model: string;
+}
+
+/** An agent's effective model settings for the Agents list (`GET /agents/model-summary`). */
+export interface AgentModelSummary {
+  /** What the Agents panel opens: the type for built-in agents, the saved id for custom agents. */
+  agentId: string;
+  agentType: string;
+  /** Null when no model settings apply: the agent has no model call, or its own workflow picks the model. */
+  route: {
+    source: AgentModelSource;
+    /** The model that answers; absent when it is the chat's model and the chat has no fixed one (Shuffle). */
+    primary?: AgentModelSummaryConnection;
+    unavailable?: AgentModelUnavailableReason;
+    /** The configured "If it fails" model, not one that ran; null when none would be tried. */
+    fallback: AgentModelSummaryConnection | null;
+    /** The agent's own output budget, in tokens. */
+    maxOutputTokens: number;
+    /** A lower limit set by the connection or known for the model, in tokens. */
+    outputCap: number | null;
+    /** Recent chat messages the agent reads; 0 when it reads none. */
+    contextMessages: number;
+  } | null;
+  notApplicable?: "no-model" | "own-workflow";
+}
 
 export const CUSTOM_AGENT_CAPABILITY_IDS = [
   "create_characters",

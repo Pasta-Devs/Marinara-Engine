@@ -26,7 +26,7 @@ import { execFile } from "child_process";
 import { platform } from "os";
 import { z } from "zod";
 import { pipeline } from "stream/promises";
-import { MUSIC_GENRES, MUSIC_INTENSITIES, listMusicDjFolders } from "@marinara-engine/shared";
+import { MUSIC_GENRES, MUSIC_INTENSITIES, assetTagNeedsMatch, listMusicDjFolders } from "@marinara-engine/shared";
 import type { DB } from "../db/connection.js";
 import { chats } from "../db/schema/index.js";
 import {
@@ -35,11 +35,20 @@ import {
   gameAssetEntry,
   getAssetManifest,
   listGameAssetFolder,
+  readGameAssetMeta,
   realGameAssetPath,
   tempWritePath,
   writeGameAssetFile,
+  writeGameAssetMeta,
+  type GameAssetMeta,
 } from "../services/game/asset-manifest.service.js";
 import { folderContainsBundledGameAssets, isBundledGameAsset } from "../services/game/native-game-assets.js";
+import {
+  isAssetMeaningMatchEnabled,
+  rankAssetsByMeaning,
+  setAssetMeaningMatchEnabled,
+  warmAssetMeaningVectorsLater,
+} from "../services/game/asset-meaning-match.service.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
 import { getSharp } from "../utils/sharp.js";
@@ -51,36 +60,6 @@ import {
   validateImageAssetFile,
 } from "../utils/media-file-security.js";
 import { notFound } from "../utils/not-found.js";
-
-const META_PATH = join(GAME_ASSETS_DIR, "meta.json");
-
-interface FolderMeta {
-  description?: string;
-}
-
-/**
- * Load folder metadata from `data/game-assets/meta.json`.
- * @returns Map of folder paths to their metadata
- */
-function loadMeta(): Record<string, FolderMeta> {
-  try {
-    // Only a plain file at the name is read, as getAssetManifest reads manifest.json: a link or a FIFO there reads as
-    // empty (a FIFO would block the server), and saveMeta refuses a link.
-    const path = gameAssetEntry(META_PATH);
-    if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return {};
-    return JSON.parse(readFileSync(path, "utf-8"));
-  } catch {
-    return {};
-  }
-}
-
-/**
- * Persist folder metadata back to `data/game-assets/meta.json`.
- * @param meta - Map of folder paths to metadata
- */
-function saveMeta(meta: Record<string, FolderMeta>) {
-  writeGameAssetFile(META_PATH, JSON.stringify(meta, null, 2));
-}
 
 const MIME_MAP: Record<string, string> = {
   // Audio
@@ -438,7 +417,7 @@ interface TreeNode {
 function buildTree(
   dir: string,
   relPrefix: string,
-  meta: Record<string, FolderMeta>,
+  meta: Record<string, GameAssetMeta>,
   linked = new Set<string>(),
 ): TreeNode[] {
   const nodes: TreeNode[] = [];
@@ -490,6 +469,9 @@ function buildTree(
  * Endpoints:
  * - GET  /manifest
  * - POST /rescan
+ * - GET  /meaning-match
+ * - PUT  /meaning-match
+ * - POST /resolve
  * - GET  /file/*
  * - POST /upload
  * - DELETE /file/*
@@ -519,7 +501,47 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
   // ── POST /game-assets/rescan ──
   app.post("/rescan", async () => {
     const manifest = buildAssetManifest();
+    warmAssetMeaningVectorsLater(app.db);
     return { scannedAt: manifest.scannedAt, count: manifest.count };
+  });
+
+  // ── GET/PUT /game-assets/meaning-match ──
+  // "Match assets by meaning": off by default, since the first run vectorizes the whole library.
+  app.get("/meaning-match", async () => ({ enabled: await isAssetMeaningMatchEnabled(app.db) }));
+
+  app.put("/meaning-match", async (req) => {
+    const { enabled } = z.object({ enabled: z.boolean() }).parse(req.body);
+    await setAssetMeaningMatchEnabled(app.db, enabled);
+    if (enabled) warmAssetMeaningVectorsLater(app.db);
+    return { enabled };
+  });
+
+  // ── POST /game-assets/resolve ──
+  // Game Mode's requests matched by meaning, best first, for the client's shared resolver to try before keywords.
+  app.post("/resolve", async (req) => {
+    const { requests } = z
+      .object({
+        requests: z
+          .array(
+            z.object({
+              tag: z.string().trim().min(1).max(1_000),
+              category: z.enum(["music", "sfx", "ambient", "backgrounds"]),
+            }),
+          )
+          .max(50),
+      })
+      .parse(req.body);
+    if (!(await isAssetMeaningMatchEnabled(app.db))) return { enabled: false, matches: requests.map(() => []) };
+    const manifest = getAssetManifest();
+    const matches: string[][] = [];
+    for (const request of requests) {
+      matches.push(
+        assetTagNeedsMatch(request.tag, request.category, manifest.assets)
+          ? await rankAssetsByMeaning(app.db, request.tag, request.category, { manifest })
+          : [],
+      );
+    }
+    return { enabled: true, matches };
   });
 
   // ── GET /game-assets/file/* ──
@@ -830,7 +852,7 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
 
   // ── GET /game-assets/tree ──
   app.get("/tree", async () => {
-    const meta = loadMeta();
+    const meta = readGameAssetMeta();
     const children = buildTree(GAME_ASSETS_DIR, "", meta);
     return { name: "game-assets", path: "", type: "folder" as const, children, description: meta[""]?.description };
   });
@@ -858,7 +880,7 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
       return notFound(reply, "Folder not found");
     }
 
-    const meta = loadMeta();
+    const meta = readGameAssetMeta();
     if (description.trim()) {
       meta[folderPath] = { ...meta[folderPath], description: description.trim() };
     } else {
@@ -867,7 +889,7 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
         delete meta[folderPath];
       }
     }
-    saveMeta(meta);
+    writeGameAssetMeta(meta);
     return { path: folderPath, description: description.trim() || null };
   });
 

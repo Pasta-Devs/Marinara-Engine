@@ -28,7 +28,7 @@ Switching in the middle of a chat does not rewrite earlier messages. Each messag
 
 To clear the persona, click the X next to it, or pick **None** in the picker.
 
-If it did not work: you can only pick personas you have already created. Create one first, or use **Create your persona** from the picker (see [Interactive Onboarding](interactive-onboarding.md)).
+If it did not work: you can only pick personas you have already created. Create one first, or use **Create your persona** from the picker (see [Player Setup](interactive-onboarding.md)).
 
 In Game Mode this section is framed as your in-game party but still uses the **Persona** label.
 
@@ -40,7 +40,7 @@ In a Roleplay chat, the **Persona** section has **Color persona name in text**. 
 
 A new chat's setup page has a **Your persona** field. It uses the same searchable picker and a **None** option. On the **New Game** page it is under **Party**, and the chat keeps that choice.
 
-In a Roleplay chat, the picker can also offer **Create your persona**, which asks the character card's questions and builds a persona. See [Interactive Onboarding](interactive-onboarding.md).
+In a Roleplay or Conversation chat, the picker can also offer **Create your persona**, which asks the character card's questions and builds a persona. See [Player Setup](interactive-onboarding.md).
 
 ## Play as a character
 
@@ -49,5 +49,5 @@ To use a character card as your identity, turn on **Show characters in Persona p
 ## Related guides
 
 - [Personas](personas.md)
-- [Interactive Onboarding](interactive-onboarding.md)
+- [Player Setup](interactive-onboarding.md)
 - [Chat Settings Overview](../chats/chat-settings.md)

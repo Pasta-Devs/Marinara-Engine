@@ -3,6 +3,8 @@
 // ──────────────────────────────────────────────
 import { z } from "zod";
 import { folderColorSchema, folderCoverSchema } from "./library-folder.schema.js";
+import { wardrobeSchema } from "./wardrobe.schema.js";
+import { normalizeWardrobeItems } from "../utils/wardrobe.js";
 import { partialInput } from "../utils/zod-input.js";
 import { cardFieldAlternativesSchema } from "./card-field-alternative.schema.js";
 import { choiceDisplayModeSchema, choiceOptionSchema, choiceOptionSortSchema } from "./prompt.schema.js";
@@ -97,6 +99,7 @@ export const characterExtensionsSchema = z
     world: z.string().default(""),
     depth_prompt: depthPromptSchema.prefault({}),
     cardFieldAlternatives: cardFieldAlternativesSchema.optional(),
+    wardrobe: z.preprocess((value) => ({ items: normalizeWardrobeItems(value) }), wardrobeSchema).optional(),
     backstory: z.string().default(""),
     appearance: z.string().default(""),
     /** Marinara Engine: the card minus its private parts. Optional, so existing cards gain no key. */

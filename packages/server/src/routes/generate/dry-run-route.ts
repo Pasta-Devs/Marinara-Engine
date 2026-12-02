@@ -28,6 +28,7 @@ import { normalizePromptTimeZone, toZonedWallClockDate } from "../../services/co
 import type { GenerationPromptMessage } from "../../services/generation/prompt-message-scope.js";
 import {
   DECISION_PROMPT_QUESTION_LIMIT_SETTINGS_KEY,
+  activeWardrobeOutfitText,
   parseDecisionPromptQuestionLimit,
   LOCAL_SIDECAR_CONNECTION_ID,
   isClaudeNoSamplingModel,
@@ -1179,6 +1180,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           backstory: cardPromptText(identity.backstory),
           appearance: cardPromptText(identity.appearance),
           publicFace: cardPromptText(identity.publicFace),
+          outfit: identity.outfit,
         };
       }
     } catch {
@@ -1687,6 +1689,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
                 personality,
                 backstory: cardPromptText(extensions.backstory),
                 appearance: cardPromptText(extensions.appearance),
+                outfit: activeWardrobeOutfitText(data),
                 publicFace: cardPromptText(extensions.publicFace),
                 scenario,
                 example: mesExample,

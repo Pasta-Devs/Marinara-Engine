@@ -800,7 +800,9 @@ try {
   const chats = createChatsStorage(db);
   const characters = createCharactersStorage(db);
 
-  const persona = await characters.createPersona("Bex Marrow", "The player character.");
+  const persona = await characters.createPersona({
+    persona: { name: "Bex Marrow", description: "The player character." },
+  });
   assert.ok(persona?.id, "precondition — the chat needs a persona to be identified by");
 
   const partyOf = (cards: Array<[string, number]>) =>

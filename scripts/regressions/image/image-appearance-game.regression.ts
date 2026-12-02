@@ -49,6 +49,8 @@ const { createAgentsStorage } = await import("../../../packages/server/src/servi
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { personaWriteFromEncoded } =
+  await import("../../../packages/server/src/services/personas/persona-card-storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAppSettingsStorage } =
@@ -177,11 +179,15 @@ try {
   const chats = createChatsStorage(db);
   const appearance = "Copper curls, a moss-green coat, and a silver walking stick.";
   const override = "silver hair, azure eyes, embroidered white coat";
-  const persona = await characters.createPersona("Fel Lockheart", "Persona fixture", undefined, {
-    appearance,
-    imageAppearanceEnabled: "true",
-    imageAppearance: override,
-  });
+  const persona = await characters.createPersona(
+    personaWriteFromEncoded({
+      name: "Fel Lockheart",
+      description: "Persona fixture",
+      appearance,
+      imageAppearanceEnabled: "true",
+      imageAppearance: override,
+    }),
+  );
   assert.ok(persona);
 
   for (const scenario of [
@@ -191,10 +197,13 @@ try {
     { name: "setup fallback", enabled: "true", text: override, selection: "setup", expected: override },
     { name: "unselected", enabled: "true", text: override, selection: "none", expected: null },
   ] as const) {
-    await characters.updatePersona(persona.id, {
-      imageAppearanceEnabled: scenario.enabled,
-      imageAppearance: scenario.text,
-    });
+    await characters.updatePersona(
+      persona.id,
+      personaWriteFromEncoded({
+        imageAppearanceEnabled: scenario.enabled,
+        imageAppearance: scenario.text,
+      }),
+    );
     const chat = await chats.create({
       name: `Game image appearance: ${scenario.name}`,
       mode: "game",
@@ -247,11 +256,15 @@ try {
   }
 
   // #8402: appearance macros use the selected chat's variables before preview or dispatch.
-  const macroPersona = await characters.createPersona("Macro Mari", "Macro fixture", undefined, {
-    appearance: "An ordinary blue cloak.",
-    imageAppearanceEnabled: "true",
-    imageAppearance: "silver {{getvar::coat}} armor",
-  });
+  const macroPersona = await characters.createPersona(
+    personaWriteFromEncoded({
+      name: "Macro Mari",
+      description: "Macro fixture",
+      appearance: "An ordinary blue cloak.",
+      imageAppearanceEnabled: "true",
+      imageAppearance: "silver {{getvar::coat}} armor",
+    }),
+  );
   assert.ok(macroPersona);
   const macroChat = await chats.create({
     name: "Game appearance macro proof",
@@ -297,8 +310,10 @@ try {
   // Each card owns {{char}}; {{user}} and variables belong to the selected chat.
   // A local setter can affect its own appearance without writing chat variables or other cards.
   await characters.updatePersona(macroPersona.id, {
-    appearance: "{{user}} wears a {{getvar::coat}} cloak",
-    imageAppearance: "{{setvar::coat::golden silk}}{{user}} wears {{getvar::coat}} robes",
+    persona: {
+      appearance: "{{user}} wears a {{getvar::coat}} cloak",
+      imageAppearance: "{{setvar::coat::golden silk}}{{user}} wears {{getvar::coat}} robes",
+    },
   });
   const macroCards = await Promise.all(
     ["Aster", "Boreal"].map((name) =>
@@ -356,12 +371,15 @@ try {
       await characters.update(id, {
         extensions: { imageAppearanceEnabled: scenario.enabled, imageAppearance: scenario.override },
       });
-    await characters.updatePersona(macroPersona.id, {
-      imageAppearanceEnabled: scenario.enabled ? "true" : "false",
-      ...(scenario.name === "blank"
-        ? { imageAppearance: " " }
-        : { imageAppearance: "{{setvar::coat::golden silk}}{{user}} wears {{getvar::coat}} robes" }),
-    });
+    await characters.updatePersona(
+      macroPersona.id,
+      personaWriteFromEncoded({
+        imageAppearanceEnabled: scenario.enabled ? "true" : "false",
+        ...(scenario.name === "blank"
+          ? { imageAppearance: " " }
+          : { imageAppearance: "{{setvar::coat::golden silk}}{{user}} wears {{getvar::coat}} robes" }),
+      }),
+    );
     const beforeCards = await Promise.all(cardIds.map((id) => characters.getById(id)));
     const beforePersona = await characters.getPersona(macroPersona.id);
     for (const { chat, coat } of scopedChats) {
@@ -515,7 +533,9 @@ try {
       },
     });
   await characters.updatePersona(macroPersona.id, {
-    appearance: "{{user}} wears a {{getvar::coat}} cloak on {{date.world_state}} at {{time.world_state}}",
+    persona: {
+      appearance: "{{user}} wears a {{getvar::coat}} cloak on {{date.world_state}} at {{time.world_state}}",
+    },
   });
   const states = createGameStateStorage(db);
   await states.create({
@@ -563,11 +583,14 @@ try {
             "{{char}} wears {{getvar::coat}} armor beside {{user}} on {{date.world_state}} at {{time.world_state}}",
         },
       });
-    await characters.updatePersona(macroPersona.id, {
-      imageAppearanceEnabled: enabled ? "true" : "false",
-      imageAppearance:
-        "{{setvar::coat::golden silk}}{{user}} wears {{getvar::coat}} robes on {{date.world_state}} at {{time.world_state}}",
-    });
+    await characters.updatePersona(
+      macroPersona.id,
+      personaWriteFromEncoded({
+        imageAppearanceEnabled: enabled ? "true" : "false",
+        imageAppearance:
+          "{{setvar::coat::golden silk}}{{user}} wears {{getvar::coat}} robes on {{date.world_state}} at {{time.world_state}}",
+      }),
+    );
     const beforeStoryboardCards = await Promise.all(cardIds.map((id) => characters.getById(id)));
     const beforeStoryboardPersona = await characters.getPersona(macroPersona.id);
     const beforeStoryboardVariables = JSON.parse((await chats.getById(storyboardChat.id))!.metadata).macroVariables;

@@ -12,6 +12,11 @@ import {
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
+import { readPersonaFields } from "@marinara-engine/shared";
+
+/** A persona card row read as its fields (null when missing). */
+const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
+  row ? readPersonaFields(row) : null;
 
 function parseJson(value: unknown): unknown {
   if (typeof value !== "string") return value;
@@ -53,7 +58,7 @@ export async function marinaraCardClassicByName(
   }
   const personaId = chat.personaId || extraPersonaId;
   if (personaId) {
-    const persona = await storage.getPersona(personaId);
+    const persona = await storage.getPersona(personaId).then(personaFieldsOrNull);
     const stats = parseJson(persona?.personaStats) as { classic?: unknown } | undefined;
     const classic = readMarinaraCardClassic(stats?.classic);
     if (classic && persona?.name) out.set(normalizeCharacterLookupName(persona.name), classic);
@@ -78,7 +83,7 @@ export async function partyLibraryDescriptions(
     if (text) out.set(normalizeCharacterLookupName(data.name), text);
   }
   if (chat.personaId) {
-    const persona = await storage.getPersona(chat.personaId);
+    const persona = await storage.getPersona(chat.personaId).then(personaFieldsOrNull);
     const text = [persona?.description, (persona as { personality?: unknown } | undefined)?.personality]
       .filter((one): one is string => typeof one === "string" && Boolean(one.trim()))
       .join("\n");

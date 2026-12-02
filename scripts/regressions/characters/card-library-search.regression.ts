@@ -8,6 +8,7 @@ import {
 } from "../../../packages/client/src/lib/card-library-search.js";
 import {
   characterMatchesSearch,
+  formatCharacterNameWithTitle,
   parseCharacterDisplayData,
 } from "../../../packages/client/src/lib/character-display.js";
 
@@ -128,5 +129,12 @@ const summaryRowCharacter = parseCharacterDisplayData({
 });
 assert.equal(characterMatchesSearch(summaryRowCharacter, "snezhnaya"), true);
 assert.equal(characterMatchesSearch(summaryRowCharacter, "friendly bard"), false);
+
+// #10085: one-line lists (the lorebook entry's character filter chips) tell same-named cards apart by title.
+assert.equal(formatCharacterNameWithTitle(searchableCharacter), "Il Dottore - Modern AU version");
+assert.equal(formatCharacterNameWithTitle({ name: "Faust", comment: "  Doctor  " }), "Faust - Doctor");
+assert.equal(formatCharacterNameWithTitle(summaryRowCharacter), "Il Dottore");
+assert.equal(formatCharacterNameWithTitle({ name: "Faust", comment: "   " }), "Faust");
+assert.equal(formatCharacterNameWithTitle({ name: "Faust" }), "Faust");
 
 console.info("Card library search regression checks passed.");

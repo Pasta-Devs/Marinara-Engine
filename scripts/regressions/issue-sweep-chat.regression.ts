@@ -27,7 +27,7 @@ for (const crop of [
   );
   assert.equal(normalizeAvatarCrop(JSON.stringify(JSON.stringify(encoded))), null, "decoding is bounded");
   const storage = {
-    listPersonas: async () => [{ id: "persona-a", name: "Persona", avatarCrop: encoded }],
+    listPersonas: async () => [{ id: "persona-a", data: { name: "Persona", extensions: { avatarCrop: encoded } } }],
   } as unknown as Parameters<typeof resolveChatUserIdentity>[0];
   const identity = await resolveChatUserIdentity(storage, { personaId: "persona-a", mode: "roleplay" });
   assert.deepEqual(identity?.avatarCrop, crop, "new snapshots receive the decoded database crop");

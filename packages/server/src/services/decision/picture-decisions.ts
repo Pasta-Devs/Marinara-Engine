@@ -212,7 +212,9 @@ export async function generateCheckedPicture<T>(args: {
   mode: PictureCheckMode;
   backend: DecisionBackend | null;
   generate: () => Promise<T>;
-  toDataUrl: (result: T) => string | null;
+  toDataUrl: (result: T) => string | null | Promise<string | null>;
+  /** Dispose of a generated picture that the check did not select. */
+  discard?: (result: T) => void;
   lines: PictureCheckLine[];
   /** See `checkPicture`: when set, lines compare "the second picture" with "the first". */
   reference?: string | null;
@@ -224,7 +226,7 @@ export async function generateCheckedPicture<T>(args: {
     return { result: first, check: null, attempts: 1 };
   const backend = args.backend;
   const judge = async (result: T) => {
-    const picture = args.toDataUrl(result);
+    const picture = await args.toDataUrl(result);
     return picture
       ? checkPicture({ backend, picture, reference: args.reference, lines: args.lines, context: args.context })
       : null;
@@ -253,6 +255,7 @@ export async function generateCheckedPicture<T>(args: {
     secondCheck !== null &&
     (secondCheck.failed.length < firstCheck.failed.length ||
       (secondCheck.failed.length === firstCheck.failed.length && secondCheck.score > firstCheck.score));
+  args.discard?.(better ? first : second);
   if (!better) return { result: first, check: firstCheck, attempts: 2 };
   return { result: second, check: secondCheck, attempts: 2 };
 }

@@ -178,8 +178,9 @@ try {
 
   // Storage-backed stats and the activity overview.
   const { createFileNativeDB } = await import("../../packages/server/src/db/file-backed-store.js");
-  const { chats, messages, characters, personas } = await import("../../packages/server/src/db/schema/index.js");
+  const { chats, messages, characters } = await import("../../packages/server/src/db/schema/index.js");
   const { eq } = await import("../../packages/server/src/db/file-query.js");
+  const { insertPersonaRows } = await import("./fixtures/persona-card-rows.js");
   const { completePersonaRow, storedPersonaFromRow } =
     await import("../../packages/server/src/services/personas/persona-card-storage.js");
   const { buildActivityOverview, computeStoredChatStats, createActivityOverviewCache } =
@@ -190,13 +191,10 @@ try {
   await db
     .insert(characters)
     .values({ id: "char-a", data: JSON.stringify({ name: "Ayla" }), createdAt: created, updatedAt: created });
-  await db
-    .insert(personas)
-    .values(
-      storedPersonaFromRow(
-        completePersonaRow({ id: "persona-1", name: "Alex", createdAt: created, updatedAt: created }),
-      ),
-    );
+  await insertPersonaRows(
+    db,
+    storedPersonaFromRow(completePersonaRow({ id: "persona-1", name: "Alex", createdAt: created, updatedAt: created })),
+  );
   await db.insert(chats).values([
     {
       id: "chat-a",

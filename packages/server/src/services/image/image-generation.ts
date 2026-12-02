@@ -8,10 +8,9 @@ import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
 import { sleep } from "../../utils/sleep.js";
 import { createHash, createHmac, randomBytes, randomUUID } from "crypto";
 import { existsSync, mkdirSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "fs";
-import { dirname, join } from "path";
+import { dirname } from "path";
 import { inflateRawSync, inflateSync } from "zlib";
 import { WebSocket } from "undici";
-import { DATA_DIR } from "../../utils/data-dir.js";
 import { newId } from "../../utils/id-generator.js";
 import {
   CODEX_IMAGE_MODEL,
@@ -57,7 +56,6 @@ import { runSharedGpuTurn } from "../generation/shared-gpu-turns.js";
 import { generateRunPodComfyUI } from "./runpod-comfyui.service.js";
 import { debugJson, logger, logDebugOverride } from "../../lib/logger.js";
 import {
-  assertInsideDir,
   normalizeLoopbackUrl,
   parseImageDataUrl,
   resolveInside,
@@ -101,12 +99,21 @@ import {
 import { generateToAPIsImage, isToAPIsMediaUrl, ToAPIsSubmittedTaskError } from "../media/toapis-media.js";
 import { formatGeneratedImageForStorage } from "./generated-image-format.js";
 import {
+  GALLERY_DIR,
+  galleryImageDestination,
+  withGeneratedImageFiles,
+  type SavedImageGenResult,
+} from "./generated-image-files.js";
+import { findGeminiImageData, MAX_GEMINI_IMAGE_RESPONSE_BYTES, streamGeminiImage } from "./gemini-image-stream.js";
+import { requestedImageTier } from "./image-sizing.js";
+import {
   OPENAI_CHATGPT_CODEX_BASE_URL,
   buildOpenAIChatGPTHeaders,
   getOpenAIChatGPTAuth,
 } from "../llm/openai-chatgpt-auth.js";
 import { isRecord } from "../../utils/large-json.js";
 import { writeFileAtomicSync } from "../../utils/atomic-write.js";
+import { readImageDimensions } from "../../utils/image-metadata.js";
 
 // sharp is an optional native module (no prebuilds on some platforms like Termux).
 // Lazy-load so the server boots even when sharp is missing. The Draw Things img2img
@@ -143,7 +150,6 @@ async function resizeBase64ToExactSize(b64: string, width: number, height: numbe
   }
 }
 
-const GALLERY_DIR = join(DATA_DIR, "gallery");
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 /** Strip HTML tags and collapse whitespace — keeps error messages readable when APIs return HTML error pages. */
@@ -361,9 +367,75 @@ export function imageAdmissionKey(normalizedBaseUrl: string, resolvedSource: str
   return normalizedBaseUrl;
 }
 
+type GalleryImageTarget = {
+  chatId: string;
+  options: SaveImageToDiskOptions;
+  savedPath?: string;
+};
+
+type SaveProviderImageFile = (
+  writeImage: (stagePath: () => string) => Promise<string>,
+  signal: AbortSignal,
+) => Promise<SavedImageGenResult>;
+
+export async function generateImage(
+  source: string,
+  baseUrl: string,
+  apiKey: string,
+  serviceHint: string,
+  request: ImageGenRequest,
+): Promise<ImageGenResult> {
+  const result = await generateImageResult(source, baseUrl, apiKey, serviceHint, request);
+  if ("base64" in result) return result;
+  throw new Error("A file-backed result requires a gallery save destination");
+}
+
+export class ImageFileOutputRequiredError extends Error {
+  readonly code = "IMAGE_FILE_OUTPUT_REQUIRED";
+
+  constructor() {
+    super(
+      "This action requires an inline image and cannot request native Gemini 4K. Choose 2K or generate from the gallery.",
+    );
+    this.name = "ImageFileOutputRequiredError";
+  }
+}
+
+/** Save generated images without forcing file-backed provider output through base64. */
+export async function generateAndSaveGalleryImage(
+  chatId: string,
+  source: string,
+  baseUrl: string,
+  apiKey: string,
+  serviceHint: string,
+  request: ImageGenRequest,
+  options: SaveImageToDiskOptions = {},
+): Promise<SavedImageGenResult> {
+  const target: GalleryImageTarget = { chatId, options };
+  try {
+    const result = await generateImageResult(source, baseUrl, apiKey, serviceHint, request, target);
+    if ("filePath" in result) {
+      request.signal?.throwIfAborted();
+      return result;
+    }
+    const { base64, ...image } = result;
+    request.signal?.throwIfAborted();
+    return { ...image, filePath: saveImageToDisk(chatId, base64, image.ext, options) };
+  } catch (error) {
+    if (target.savedPath) {
+      try {
+        removeSavedImageFromDisk(target.savedPath);
+      } catch (cleanupError) {
+        logger.warn(cleanupError, "[image-gen] Could not remove a generated gallery image");
+      }
+    }
+    throw error;
+  }
+}
+
 /**
  * Generate an image using the configured image generation connection.
- * Returns the base64 data and metadata needed to save it.
+ * Returns the buffered image or saves to a caller-provided gallery destination.
  *
  * Self-wrapped in the global media-generation concurrency ceiling (#5097), the
  * way generateVideo already is, so EVERY image path is capped at this single
@@ -382,13 +454,14 @@ export function imageAdmissionKey(normalizedBaseUrl: string, resolvedSource: str
  * Only the primary attempt holds the lane and permit: the fallback connection
  * queues after both are released, so opposite fallbacks never wait on each other.
  */
-export async function generateImage(
+async function generateImageResult(
   source: string,
   baseUrl: string,
   apiKey: string,
   serviceHint: string,
   request: ImageGenRequest,
-): Promise<ImageGenResult> {
+  target?: GalleryImageTarget,
+): Promise<ImageGenResult | SavedImageGenResult> {
   const resolvedSource = resolveImageBackend(source, baseUrl, serviceHint, request.model);
   const normalizedBaseUrl = normalizeImageUrl(baseUrl);
   const editError = imageEditValidationError(
@@ -427,10 +500,33 @@ export async function generateImage(
   );
   let outcome: ConnectionAttemptOutcome = "failed";
   let toAPIsSubmissionStarted = false;
+  let streamedResponseAccepted = false;
 
   try {
+    const nativeGemini =
+      resolvedSource === "gemini_image" ? prepareGeminiNativeRequest(normalizedBaseUrl, request) : null;
+    if (nativeGemini?.requests4K && !target) throw new ImageFileOutputRequiredError();
+    const streamTarget = nativeGemini?.requests4K ? target : undefined;
+    const saveProviderFile: SaveProviderImageFile | undefined = streamTarget
+      ? async (writeImage, signal) => {
+          streamedResponseAccepted = true;
+          return withGeneratedImageFiles(async (files) => {
+            const path = await writeImage(files.stagePath);
+            const saved = await files.save(
+              path,
+              streamTarget.chatId,
+              streamTarget.options,
+              signal,
+              request.preserveProviderOutput === true,
+            );
+            streamTarget.savedPath = saved.filePath;
+            return saved;
+          });
+        }
+      : undefined;
+    const deadlineOptions = { signal: request.signal, waitForWorker: Boolean(streamTarget) };
     const physicalRequest = () =>
-      withImageGenerationDeadline(request, generationTimeoutMs, async (signal) => {
+      withImageGenerationDeadline(deadlineOptions, generationTimeoutMs, async (signal) => {
         const allowLocalUrls =
           request.allowLocalUrls ?? (await shouldAllowLocalUrlsForImageConnection(normalizedBaseUrl, resolvedSource));
         const scopedRequest = {
@@ -491,7 +587,7 @@ export async function generateImage(
           case "automatic1111":
             return generateAutomatic1111(normalizedBaseUrl, scopedRequest, serviceHint, apiKey);
           case "gemini_image":
-            return generateViaChatCompletions(normalizedBaseUrl, apiKey, scopedRequest);
+            return generateGeminiImage(normalizedBaseUrl, apiKey, scopedRequest, nativeGemini, saveProviderFile);
           case "openai":
           default:
             return generateOpenAI(normalizedBaseUrl, apiKey, scopedRequest, () => {
@@ -510,20 +606,38 @@ export async function generateImage(
     // GPU never hold permits or admission other providers could use. The turn sits outside the
     // request deadline, so waiting for it costs no render time.
     const admissionKey = imageAdmissionKey(normalizedBaseUrl, resolvedSource, request.imageEndpointId);
+    const requestWithPermit = () =>
+      runMediaGenerationRequest({
+        connectionKey: `image:${baseUrl || source}`,
+        queue: false,
+        signal: request.signal,
+        priority: request.admissionMode?.kind === "background" ? "background" : "foreground",
+        aroundPermit: (work) => runSharedGpuTurn("media", normalizedBaseUrl, work, request.signal),
+        task: () => withConnectionAdmission(admissionKey, primaryMode, physicalRequest),
+      });
     const primaryResult = await runInMediaProviderLane({
       laneKey: mediaProviderLaneKey(admissionKey, apiKey),
       gapMs: mediaProviderLaneGapMs(resolvedSource),
       signal: request.signal,
-      task: () =>
-        runMediaGenerationRequest({
-          connectionKey: `image:${baseUrl || source}`,
-          queue: false,
-          signal: request.signal,
-          priority: request.admissionMode?.kind === "background" ? "background" : "foreground",
-          aroundPermit: (work) => runSharedGpuTurn("media", normalizedBaseUrl, work, request.signal),
-          task: () => withConnectionAdmission(admissionKey, primaryMode, physicalRequest),
-        }),
+      // Take the single large-file turn before the shared media permit, even if provider queuing is off.
+      task: streamTarget
+        ? () =>
+            runMediaGenerationRequest({
+              connectionKey: "gallery:file-backed-image",
+              queue: true,
+              taskTakesPermit: true,
+              signal: request.signal,
+              task: requestWithPermit,
+            })
+        : requestWithPermit,
     });
+    if ("filePath" in primaryResult) {
+      outcome = "completed";
+      return {
+        ...primaryResult,
+        ...(flattenedPrompt ? { effectivePrompt: primaryResult.effectivePrompt ?? flattenedPrompt } : {}),
+      };
+    }
     // A still is never saved as a GIF. It was paid for, so the attempt failed and a fallback that makes GIFs may run.
     // The bytes decide: a provider's label can be wrong either way.
     if (request.animation && detectImageMimeType(primaryResult.base64) !== "image/gif") {
@@ -533,12 +647,25 @@ export async function generateImage(
     const storedResult = request.preserveProviderOutput
       ? primaryResult
       : await formatGeneratedImageForStorage(primaryResult);
-    return flattenedPrompt
-      ? { ...storedResult, effectivePrompt: storedResult.effectivePrompt ?? flattenedPrompt }
-      : storedResult;
+    const dimensions =
+      typeof storedResult.base64 === "string"
+        ? await readImageDimensions(Buffer.from(storedResult.base64, "base64"))
+        : null;
+    return {
+      ...storedResult,
+      ...dimensions,
+      ...(flattenedPrompt ? { effectivePrompt: storedResult.effectivePrompt ?? flattenedPrompt } : {}),
+    };
   } catch (error) {
     const fallback = request.fallback;
-    if (error instanceof ToAPIsSubmittedTaskError || error instanceof NovelAiEditInputError) throw error;
+    // Reading or saving a successful response must not submit another paid generation.
+    if (
+      streamedResponseAccepted ||
+      error instanceof ToAPIsSubmittedTaskError ||
+      error instanceof NovelAiEditInputError
+    ) {
+      throw error;
+    }
     // The deadline races the worker, so it can arrive before the worker wraps its aborted task.
     if (error instanceof ImageGenerationDeadlineError && toAPIsSubmissionStarted) {
       throw new ToAPIsSubmittedTaskError(error);
@@ -586,20 +713,27 @@ export async function generateImage(
     } catch (noticeError) {
       logger.warn(noticeError, "[illustrator-fallback] Failed to report fallback activation");
     }
-    const result = await generateImage(fallback.source, fallback.baseUrl, fallback.apiKey, fallback.serviceHint, {
-      ...request,
-      fallback: undefined,
-      admissionMode: fallbackMode,
-      prompt: fallback.prompt ?? request.prompt,
-      negativePrompt:
-        fallback.negativePrompt === null ? undefined : (fallback.negativePrompt ?? request.negativePrompt),
-      model: fallback.model,
-      imageEndpointId: fallback.imageEndpointId,
-      comfyWorkflow: fallback.comfyWorkflow,
-      imageDefaults: fallback.imageDefaults,
-      quality: fallback.quality,
-      allowLocalUrls: undefined,
-    });
+    const result = await generateImageResult(
+      fallback.source,
+      fallback.baseUrl,
+      fallback.apiKey,
+      fallback.serviceHint,
+      {
+        ...request,
+        fallback: undefined,
+        admissionMode: fallbackMode,
+        prompt: fallback.prompt ?? request.prompt,
+        negativePrompt:
+          fallback.negativePrompt === null ? undefined : (fallback.negativePrompt ?? request.negativePrompt),
+        model: fallback.model,
+        imageEndpointId: fallback.imageEndpointId,
+        comfyWorkflow: fallback.comfyWorkflow,
+        imageDefaults: fallback.imageDefaults,
+        quality: fallback.quality,
+        allowLocalUrls: undefined,
+      },
+      target,
+    );
     outcome = "completed";
     return {
       ...result,
@@ -632,15 +766,12 @@ export function saveImageToDisk(
   ext: string,
   options: SaveImageToDiskOptions = {},
 ): string {
-  const ownerDir = options.shared ? "shared" : chatId;
-  const dir = resolveInside(GALLERY_DIR, ownerDir);
-  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   const detectedMime = detectImageMimeType(base64);
   const effectiveExt = (detectedMime ? imageExtensionFromMimeType(detectedMime) : null) ?? ext;
-  const filename = `${newId()}.${effectiveExt}`;
-  const filePath = assertInsideDir(GALLERY_DIR, join(dir, filename));
-  writeFileAtomicSync(filePath, Buffer.from(base64, "base64"));
-  return `${ownerDir}/${filename}`;
+  const { absolutePath, filePath } = galleryImageDestination(chatId, effectiveExt, options);
+  mkdirSync(dirname(absolutePath), { recursive: true });
+  writeFileAtomicSync(absolutePath, Buffer.from(base64, "base64"));
+  return filePath;
 }
 
 export function removeSavedImageFromDisk(filePath: string): void {
@@ -740,7 +871,7 @@ class ImageGenerationDeadlineError extends Error {
 }
 
 function withImageGenerationDeadline<T>(
-  request: Pick<ImageGenRequest, "signal">,
+  request: { signal?: AbortSignal; waitForWorker: boolean },
   timeoutMs: number,
   run: (signal: AbortSignal) => Promise<T>,
 ): Promise<T> {
@@ -757,12 +888,26 @@ function withImageGenerationDeadline<T>(
     timeout = setTimeout(() => {
       const error = new ImageGenerationDeadlineError(timeoutMs);
       controller.abort(error);
-      reject(error);
+      if (!request.waitForWorker) reject(error);
     }, timeoutMs);
     timeout.unref?.();
   });
 
-  return Promise.race([run(controller.signal), deadline]).finally(() => {
+  const work = run(controller.signal);
+  // File-backed work must close and clean up staging before its place in the queue is released.
+  const result = request.waitForWorker
+    ? work.then(
+        (value) => {
+          throwIfAborted(controller.signal);
+          return value;
+        },
+        (error: unknown) => {
+          throwIfAborted(controller.signal);
+          throw error;
+        },
+      )
+    : Promise.race([work, deadline]);
+  return result.finally(() => {
     request.signal?.removeEventListener("abort", abortFromRequest);
     if (timeout) clearTimeout(timeout);
   });
@@ -843,6 +988,7 @@ type ImageFetchOptions = {
   allowedOrigins?: string[];
   agentOptions?: SafeFetchOptions["agentOptions"];
   keepAliveInitialDelayMs?: number;
+  streamMaxResponseBytes?: number;
 };
 
 function imageFetch(url: string | URL, init?: RequestInit, options: ImageFetchOptions = {}) {
@@ -862,7 +1008,8 @@ function imageFetch(url: string | URL, init?: RequestInit, options: ImageFetchOp
       ...options.agentOptions,
     },
     keepAliveInitialDelayMs: options.keepAliveInitialDelayMs,
-    maxResponseBytes: MAX_IMAGE_RESPONSE_BYTES,
+    maxResponseBytes: options.streamMaxResponseBytes ?? MAX_IMAGE_RESPONSE_BYTES,
+    bufferResponse: options.streamMaxResponseBytes === undefined,
     decodeCompressedResponse: true,
   }).catch((err: unknown) => {
     // No `cause`: route error formatters append cause.message and would print the limit twice.
@@ -1465,17 +1612,40 @@ function imagePayloadForLog(payload: unknown) {
   });
 }
 
-function withImageCustomParameters(request: ImageGenRequest, body: Record<string, unknown>): Record<string, unknown> {
+function withImageCustomParameters(
+  request: ImageGenRequest,
+  body: Record<string, unknown>,
+  debugMessage?: string,
+): Record<string, unknown> {
   const custom = request.imageDefaults?.customParameters;
-  if (!custom || !Object.keys(custom).length) return body;
   // Request-body fields only: never spread these into fetch options or headers.
-  const merged = { ...body, ...custom };
+  const merged = custom && Object.keys(custom).length ? { ...body, ...custom } : body;
+  if (merged === body && !debugMessage) return body;
   logDebugOverride(
     request.debugMode === true,
-    "[debug/image] final custom request payload:\n%s",
+    debugMessage ?? "[debug/image] final custom request payload:\n%s",
     imagePayloadForLog(merged),
   );
   return merged;
+}
+
+function hasCustomImageSize(request: ImageGenRequest): boolean {
+  const custom = request.imageDefaults?.customParameters;
+  if (!custom) return false;
+  const configs = [custom, custom.image_config, custom.imageConfig, custom.response_format];
+  for (const key of ["generation_config", "generationConfig"]) {
+    const config = custom[key];
+    if (isRecord(config)) configs.push(config.image_config, config.imageConfig);
+  }
+  return configs.some(
+    (config) =>
+      isRecord(config) &&
+      Object.keys(config).some((key) =>
+        /^(?:width|height|size|imageSize|image_size|aspectRatio|aspect_ratio|resolution|output_size|output_width|output_height)$/i.test(
+          key,
+        ),
+      ),
+  );
 }
 
 function applyImageCustomFormParameters(request: ImageGenRequest, body: FormData): void {
@@ -1779,6 +1949,11 @@ async function generateXAI(baseUrl: string, apiKey: string, request: ImageGenReq
     n: 1,
     aspect_ratio: xAIImageAspectRatio(request.width, request.height),
   };
+  if (
+    /^grok-imagine-image(?:$|[-.])/i.test(request.model ?? "") &&
+    requestedImageTier(request.width, request.height) !== "1K"
+  )
+    body.resolution = "2k";
   if (request.model) body.model = request.model;
   if (references.length === 0) {
     body.response_format = "b64_json";
@@ -2269,7 +2444,6 @@ async function generateNanoGPT(baseUrl: string, apiKey: string, request: ImageGe
   const width = request.width ?? 1024;
   const height = request.height ?? 1024;
   const model = request.model?.trim().toLowerCase() ?? "";
-  const isNanoBanana = model.includes("nano-banana");
   // Anima takes `1k`/`1.5k` and Chroma takes no pictures (#9560): each model gets what the list says it takes.
   const listed = model
     ? (await untilAborted(nanoGPTImageModels(url, apiKey, request), request.signal))?.get(model)
@@ -2281,17 +2455,15 @@ async function generateNanoGPT(baseUrl: string, apiKey: string, request: ImageGe
     ? openAIImageSize(request)
     : tiers.length
       ? nanoGPTSizeTier(tiers, width, height)
-      : isNanoBanana && height > width
-        ? "768x1344"
-        : `${width}x${height}`;
+      : `${width}x${height}`;
   const body: Record<string, unknown> = {
     prompt: request.prompt,
     n: 1,
     size,
     response_format: "url",
   };
-  // A named size alone comes back square, so the shape goes in aspect_ratio.
-  const aspectRatio = tiers.length ? closestShape(accepts?.aspectRatios ?? [], width, height) : null;
+  // Send the shape separately when NanoGPT advertises that field, including its fixed-tier models.
+  const aspectRatio = isGptImage ? null : closestShape(accepts?.aspectRatios ?? [], width, height);
   if (aspectRatio) body.aspect_ratio = aspectRatio;
   if (request.model) body.model = request.model;
   const withoutNegativeKey = `${url}\n${model}`;
@@ -3431,7 +3603,8 @@ export function buildNovelAiV4CharacterPromptPayload(
       char_caption: entry.negativePrompt,
       centers: [entry.center],
     })),
-    useCoords: prepared.length > 1 || prepared.some((entry) => entry.hasPosition),
+    // Without a writer position NovelAI places the characters itself; V4/4.5 snap to a 5x5 grid anyway (#10018).
+    useCoords: prepared.some((entry) => entry.hasPosition),
   };
 }
 
@@ -3644,11 +3817,11 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
       : {};
   const mergedBodyParams: Record<string, unknown> = { ...parameters, ...customBodyParams };
   const finalSeed = explicitSeedOverride ?? readValidSeedNumber(mergedBodyParams.seed) ?? seed;
-  let finalWidth =
+  const finalWidth =
     typeof mergedBodyParams.width === "number" && Number.isFinite(mergedBodyParams.width)
       ? mergedBodyParams.width
       : size.width;
-  let finalHeight =
+  const finalHeight =
     typeof mergedBodyParams.height === "number" && Number.isFinite(mergedBodyParams.height)
       ? mergedBodyParams.height
       : size.height;
@@ -3690,10 +3863,7 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
           height: finalHeight,
         },
       };
-  if (editMode) {
-    finalWidth = size.width;
-    finalHeight = size.height;
-  }
+  const requestSize = editInputs ? size : { width: finalWidth, height: finalHeight };
   const metadataBody = cloneNovelAiRequestForMetadata(body);
   const effectivePrompt = getNovelAiDisplayPrompt(body);
   logDebugOverride(
@@ -3748,8 +3918,7 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
         ext: "png",
         effectivePrompt,
         seed: finalSeed,
-        width: finalWidth,
-        height: finalHeight,
+        requestSize,
       };
     }
   }
@@ -3764,8 +3933,7 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
       ext: "png",
       effectivePrompt,
       seed: finalSeed,
-      width: finalWidth,
-      height: finalHeight,
+      requestSize,
     };
   }
 
@@ -3781,8 +3949,7 @@ async function generateNovelAI(baseUrl: string, apiKey: string, request: ImageGe
         ext: "png",
         effectivePrompt,
         seed: finalSeed,
-        width: finalWidth,
-        height: finalHeight,
+        requestSize,
       };
     }
   } catch {
@@ -4168,24 +4335,13 @@ function extractImageUrlFromMessage(message: unknown): string | null {
   return findMarkdownImageUrl(content) ?? findInlineImageDataUrl(content) ?? findBareImageUrl(content);
 }
 
-function openRouterAspectRatio(width?: number, height?: number): string | null {
-  if (!width || !height) return null;
-  const ratio = width / Math.max(1, height);
-  const candidates = [
-    ["21:9", 21 / 9],
-    ["16:9", 16 / 9],
-    ["3:2", 3 / 2],
-    ["5:4", 5 / 4],
-    ["4:3", 4 / 3],
-    ["1:1", 1],
-    ["3:4", 3 / 4],
-    ["4:5", 4 / 5],
-    ["2:3", 2 / 3],
-    ["9:16", 9 / 16],
-  ] as const;
-  return candidates.reduce((best, candidate) =>
-    Math.abs(candidate[1] - ratio) < Math.abs(best[1] - ratio) ? candidate : best,
-  )[0];
+const IMAGE_ASPECT_RATIOS = ["21:9", "16:9", "3:2", "5:4", "4:3", "1:1", "3:4", "4:5", "2:3", "9:16"];
+const EXTENDED_GEMINI_IMAGE_ASPECT_RATIOS = [...IMAGE_ASPECT_RATIOS, "1:4", "4:1", "1:8", "8:1"];
+
+function imageAspectRatio(model: string, width?: number, height?: number): string | null {
+  if (!width || !height || !Number.isFinite(width) || !Number.isFinite(height) || width < 0 || height < 0) return null;
+  const extended = /(?:^|\/)(?:gemini-3\.1-flash-image|(?:gemini-)?nano-banana-2(?:\.1)?)(?:-preview)?$/i.test(model);
+  return closestShape(extended ? EXTENDED_GEMINI_IMAGE_ASPECT_RATIOS : IMAGE_ASPECT_RATIOS, width, height);
 }
 
 function isOpenRouterNanoBananaModel(model: string): boolean {
@@ -4199,14 +4355,22 @@ function isOpenRouterGptImageModel(model: string): boolean {
 
 function openRouterImageAspectRatio(model: string | undefined, width?: number, height?: number): string | null {
   const normalizedModel = model?.trim() ?? "";
-  if (isOpenRouterNanoBananaModel(normalizedModel) && (width ?? 1024) < (height ?? 1024)) return "9:16";
   if (isOpenRouterGptImageModel(normalizedModel)) {
     const resolvedWidth = width ?? 1024;
     const resolvedHeight = height ?? 1024;
     const ratio = resolvedWidth / Math.max(1, resolvedHeight);
     return ratio >= 1.2 ? "3:2" : ratio <= 0.8 ? "2:3" : "1:1";
   }
-  return openRouterAspectRatio(width, height);
+  return imageAspectRatio(normalizedModel, width, height);
+}
+
+function geminiImageSupportsTiers(model: string): boolean {
+  return (
+    !/-lite(?:$|-)/i.test(model) &&
+    /(?:^|\/)(?:gemini-3(?:\.1)?-(?:flash-image|pro-image)|gemini-nano-banana-2\.1|nano-banana-(?:2|pro))(?:$|[-.])/i.test(
+      model,
+    )
+  );
 }
 
 /**
@@ -4268,7 +4432,14 @@ export function buildOpenRouterImagesRequest(request: ImageGenRequest): Record<s
   const body: Record<string, unknown> = {
     model,
     prompt,
-    ...(isGptImage ? {} : { resolution: "1K" }),
+    ...(isGptImage
+      ? {}
+      : {
+          resolution:
+            /^(?:bytedance-seed\/seedream-4\.5(?:-|$))/i.test(model) || geminiImageSupportsTiers(model)
+              ? requestedImageTier(request.width, request.height)
+              : "1K",
+        }),
   };
   if (isGptImage) {
     if (request.quality) body.quality = resolveOpenAIImageQuality(request.quality, model);
@@ -4350,7 +4521,18 @@ async function generateOpenRouter(baseUrl: string, apiKey: string, request: Imag
     stream: false,
   };
   const aspectRatio = openRouterImageAspectRatio(model, request.width, request.height);
-  if (aspectRatio) body.image_config = { aspect_ratio: aspectRatio };
+  if (aspectRatio) {
+    body.image_config = {
+      aspect_ratio: aspectRatio,
+      ...(isOpenRouterNanoBananaModel(model) && geminiImageSupportsTiers(model)
+        ? { image_size: requestedImageTier(request.width, request.height) }
+        : {}),
+    };
+  }
+  const finalBody = withImageCustomParameters(request, body);
+  if (isRecord(body.image_config) && isRecord(finalBody.image_config)) {
+    finalBody.image_config = { ...body.image_config, ...finalBody.image_config };
+  }
 
   const resp = await imageFetch(
     chatCompletionsUrl(baseUrl),
@@ -4360,7 +4542,7 @@ async function generateOpenRouter(baseUrl: string, apiKey: string, request: Imag
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
       },
-      body: JSON.stringify(withImageCustomParameters(request, body)),
+      body: JSON.stringify(finalBody),
       signal: imageRequestSignal(request),
     },
     { allowLocal: request.allowLocalUrls },
@@ -4446,11 +4628,154 @@ async function generateOpenRouter(baseUrl: string, apiKey: string, request: Imag
   return downloadImageUrl(imageUrl, request.privateImageResultOrigin, request.signal);
 }
 
-/**
- * Generate an image via an OpenAI-compatible chat completions endpoint.
- * Some proxies (LinkAPI, etc.) expose image models through /chat/completions
- * and return the result as a markdown image link: ![image](url)
- */
+function geminiNativeImageEndpoint(baseUrl: string, request: ImageGenRequest) {
+  const url = new URL(baseUrl);
+  const model = request.model?.trim().replace(/^models\//, "");
+  if (!model || !/^(?:gemini|nano-banana)-[\w.-]+$/i.test(model)) return null;
+  const path = url.pathname.replace(/\/+$/, "");
+  const explicit = /\/v1(?:beta)?\/models\/[^/]+:generateContent$/i.test(path);
+  const linkApi = /^(?:(?:www|api|hk)\.)?linkapi\.ai$/i.test(url.hostname);
+  const google = url.hostname === "generativelanguage.googleapis.com";
+  const nativeBase = (google || linkApi) && path === "/v1beta";
+  const defaultBase = path === "" || path === "/v1" || (google && path === "/v1beta/openai");
+  // Existing custom parameters on a compatibility connection are written for Chat Completions.
+  if (
+    !explicit &&
+    !nativeBase &&
+    (!defaultBase || Object.keys(request.imageDefaults?.customParameters ?? {}).length || (!google && !linkApi))
+  )
+    return null;
+  if (!explicit && url.protocol !== "https:") return null;
+  const root = explicit ? path.replace(/\/models\/[^/]+:generateContent$/i, "") : "/v1beta";
+  url.pathname = `${root}/models/${encodeURIComponent(model)}:generateContent`;
+  url.search = "";
+  url.hash = "";
+  return { url, model, compatibilityFallback: linkApi && !explicit && !nativeBase };
+}
+
+function prepareGeminiNativeRequest(baseUrl: string, request: ImageGenRequest) {
+  const endpoint = geminiNativeImageEndpoint(baseUrl, request);
+  if (!endpoint) return null;
+  const aspectRatio = imageAspectRatio(endpoint.model, request.width, request.height);
+  const {
+    generationConfig: camelConfig,
+    generation_config: snakeConfig,
+    ...customBody
+  } = request.imageDefaults?.customParameters ?? {};
+  const custom = camelConfig ?? snakeConfig;
+  const { imageConfig: camelImage, image_config: snakeImage, ...customConfig } = isRecord(custom) ? custom : {};
+  const customImage = isRecord(camelImage) ? camelImage : isRecord(snakeImage) ? snakeImage : {};
+  const generationConfig = {
+    ...(customConfig.response_modalities === undefined ? { responseModalities: ["IMAGE", "TEXT"] } : {}),
+    ...customConfig,
+    imageConfig: {
+      ...(aspectRatio && customImage.aspect_ratio === undefined ? { aspectRatio } : {}),
+      ...(aspectRatio && customImage.image_size === undefined && geminiImageSupportsTiers(endpoint.model)
+        ? { imageSize: requestedImageTier(request.width, request.height) }
+        : {}),
+      ...customImage,
+    },
+  };
+  const outputFormat = customConfig.responseFormat ?? customConfig.response_format;
+  const outputImage = isRecord(outputFormat) && isRecord(outputFormat.image) ? outputFormat.image : undefined;
+  const formatSize = outputImage?.imageSize ?? outputImage?.image_size;
+  const size = customImage.image_size ?? generationConfig.imageConfig.imageSize;
+  return { endpoint, generationConfig, customBody, requests4K: size === "4K" || formatSize === "IMAGE_SIZE_FOUR_K" };
+}
+
+async function generateGeminiImage(
+  baseUrl: string,
+  apiKey: string,
+  request: ImageGenRequest,
+  native: ReturnType<typeof prepareGeminiNativeRequest>,
+  saveProviderFile?: SaveProviderImageFile,
+): Promise<ImageGenResult | SavedImageGenResult> {
+  const generateCompatible = () => {
+    const aspectRatio = imageAspectRatio(request.model ?? "", request.width, request.height);
+    const prompt =
+      aspectRatio && !hasCustomImageSize(request)
+        ? `${request.prompt}\n\nCompose the image in a ${aspectRatio} aspect ratio.`
+        : request.prompt;
+    return generateViaChatCompletions(baseUrl, apiKey, { ...request, prompt });
+  };
+  if (!native) return generateCompatible();
+
+  const prompt = request.negativePrompt
+    ? `${request.prompt}\n\nAvoid in the image: ${request.negativePrompt}`
+    : request.prompt;
+  const parts = [
+    ...openAIReferenceImages(request).map((reference) => {
+      const { mimeType, base64 } = decodeReferenceImage(reference);
+      return { inlineData: { mimeType, data: base64 } };
+    }),
+    { text: prompt },
+  ];
+  const { endpoint, customBody, generationConfig } = native;
+  const signal = imageRequestSignal(request);
+  const body = { contents: [{ role: "user", parts }], ...customBody, generationConfig };
+  logDebugOverride(
+    request.debugMode === true,
+    "[debug/image/gemini] final request payload:\n%s",
+    imagePayloadForLog(body),
+  );
+  const resp = await imageFetch(
+    endpoint.url,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify(body),
+      signal,
+    },
+    {
+      allowLocal: request.allowLocalUrls,
+      allowedOrigins: [endpoint.url.origin],
+      streamMaxResponseBytes: saveProviderFile ? MAX_GEMINI_IMAGE_RESPONSE_BYTES : undefined,
+    },
+  );
+  if (!resp.ok) {
+    if (endpoint.compatibilityFallback && (resp.status === 404 || resp.status === 405)) {
+      await resp.body?.cancel().catch(() => undefined);
+      return generateCompatible();
+    }
+    const error = await (saveProviderFile ? readGeminiStreamError(resp) : resp.text()).catch(() => "Unknown error");
+    throw new Error(`Gemini image generation failed (${resp.status}): ${sanitizeErrorText(error)}`);
+  }
+  if (saveProviderFile) {
+    const responseBody = resp.body;
+    try {
+      return await saveProviderFile(async (stagePath) => {
+        if (!responseBody) throw new Error("No image data in Gemini response");
+        return streamGeminiImage(responseBody, stagePath, signal);
+      }, signal);
+    } finally {
+      await responseBody?.cancel().catch(() => undefined);
+    }
+  }
+  const image = findGeminiImageData((await resp.json()) as Parameters<typeof findGeminiImageData>[0]);
+  if (!image) throw new Error("No image data in Gemini response");
+  return imageResultFromBase64Field(image);
+}
+
+async function readGeminiStreamError(response: Response): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return response.statusText;
+  const decoder = new TextDecoder();
+  let remaining = 2048;
+  let text = "";
+  try {
+    while (remaining > 0) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value.subarray(0, remaining), { stream: true });
+      remaining -= value.byteLength;
+    }
+    return text + decoder.decode() || response.statusText;
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+}
+
+/** Compatibility endpoints may return the generated image as a markdown link. */
 async function generateViaChatCompletions(
   baseUrl: string,
   apiKey: string,
@@ -4468,12 +4793,16 @@ async function generateViaChatCompletions(
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify(
-        withImageCustomParameters(request, {
-          model: request.model || "nai-diffusion-4-5-full",
-          messages: [{ role: "user", content: messageContent }],
-          stream: false,
-          temperature: 0.7,
-        }),
+        withImageCustomParameters(
+          request,
+          {
+            model: request.model || "nai-diffusion-4-5-full",
+            messages: [{ role: "user", content: messageContent }],
+            stream: false,
+            temperature: 0.7,
+          },
+          "[debug/image/chat-completions] final request payload:\n%s",
+        ),
       ),
       signal: imageRequestSignal(request),
     },
@@ -5313,6 +5642,6 @@ async function generateAutomatic1111(
     base64: b64,
     mimeType: "image/png",
     ext: "png",
-    ...(editInputs ? { width: editInputs.width, height: editInputs.height } : {}),
+    ...(editInputs ? { requestSize: { width: editInputs.width, height: editInputs.height } } : {}),
   };
 }

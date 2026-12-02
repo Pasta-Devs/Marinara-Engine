@@ -428,7 +428,10 @@ async function hydrateLorebookRows(
     }
     for (const persona of linkedPersonas) {
       if (!persona) continue;
-      personaNameById.set(persona.id, persona.comment ? `${persona.name} - ${persona.comment}` : persona.name);
+      personaNameById.set(
+        persona.id,
+        persona.comment ? `${persona.data.name} - ${persona.comment}` : persona.data.name,
+      );
     }
   }
   return rows.map((row) => {

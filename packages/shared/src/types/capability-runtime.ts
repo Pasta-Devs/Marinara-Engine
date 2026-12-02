@@ -144,9 +144,21 @@ export interface CapabilityCharacterSummary {
   conversationStatus?: string;
 }
 
+/**
+ * Capability API 1.838. A persona as storage holds it, like a character: `data` is the authored card
+ * (CharacterData object; persona-only values such as `personaStats` sit in `data.extensions`), and the
+ * record fields sit beside it. Before 1.838 `data` was the flat persona row, so read both shapes.
+ * `data.avatarPath` mirrors `avatarPath` for packages that still read the flat row; read the record field.
+ */
 export interface CapabilityPersonaRecord {
   id: string;
   data: unknown;
+  comment: string;
+  avatarPath: string | null;
+  /** Stored text flag: "true" for the active persona. */
+  isActive: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CapabilityLorebookRecord {

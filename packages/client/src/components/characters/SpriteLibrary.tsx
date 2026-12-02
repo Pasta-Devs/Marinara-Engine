@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { CheckSquare, ChevronRight, FolderPlus, Trash2, X } from "lucide-react";
+import { ArrowUpRight, CheckSquare, ChevronRight, FolderPlus, Trash2, X } from "lucide-react";
 import { SearchInput } from "../ui/SearchInput";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -14,6 +14,7 @@ import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { insertLibraryItems } from "../../lib/library-order";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
+import type { WardrobeItem } from "@marinara-engine/shared";
 
 const button = "mari-editor-action min-h-[44px]! min-w-[44px]! px-3 md:min-h-9! md:min-w-9!";
 
@@ -83,6 +84,34 @@ export function useSpriteLibrary(ownerId: string, sprites: SpriteInfo[], categor
 }
 
 type Library = ReturnType<typeof useSpriteLibrary>;
+
+/**
+ * The editor's wardrobe as the sprite library sees it (#10095): a folder an item links shows a badge that opens that
+ * item, and the item's "Show folder" link asks the library to open a folder (`focus`, consumed by `onFocused`).
+ */
+export type SpriteLibraryWardrobe = {
+  /** The editor's draft items, so a link made a moment ago shows before saving. */
+  items: readonly WardrobeItem[];
+  onOpenItem: (itemId: string) => void;
+  focus?: { folderId: string; nonce: number } | null;
+  onFocused?: (element: HTMLElement) => void;
+  /** Drops a pending folder request, e.g. when the user picks another sprite tab while it loads. */
+  onCancelFocus?: () => void;
+};
+
+/** The items that link a folder, or the folder of the same name in the other family (the narrowing pairs them). */
+function wardrobeItemsForFolder(
+  folder: Library["folders"][number],
+  allFolders: readonly Library["folders"][number][],
+  items: readonly WardrobeItem[],
+): WardrobeItem[] {
+  const name = folder.name.trim().toLowerCase();
+  const namesakes = new Set(
+    allFolders.filter((entry) => entry.name.trim().toLowerCase() === name).map((entry) => entry.id),
+  );
+  namesakes.add(folder.id);
+  return items.filter((item) => item.spriteFolderId && namesakes.has(item.spriteFolderId));
+}
 
 export function SpriteFolderSelect({
   library,
@@ -218,10 +247,12 @@ export function SpriteFolderGrid({
   library,
   renderSprite,
   busy = false,
+  wardrobe,
 }: {
   library: Library;
   renderSprite: (sprite: SpriteInfo) => ReactNode;
   busy?: boolean;
+  wardrobe?: SpriteLibraryWardrobe;
 }) {
   const { t } = useTranslation();
   const [target, setTarget] = useState<string | null | undefined>();
@@ -235,6 +266,12 @@ export function SpriteFolderGrid({
   const suppressClick = useRef(false);
   const touchInput = useRef(false);
   const disabled = busy || library.mutation.isPending || !library.query.data;
+  const focusNonce = wardrobe?.focus?.nonce;
+  useEffect(() => {
+    // The wardrobe's "Show folder" must not wait behind a search that filters its folder out (#10095).
+    if (focusNonce !== undefined) library.setSearch("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request
+  }, [focusNonce]);
   const folders = library.folders.slice().reverse();
   const folderDrag = useLibraryFolderDrag(`sprite-${library.ownerId}-${library.category}`, (ids, target, edge) => {
     if (disabled) return;
@@ -497,6 +534,12 @@ export function SpriteFolderGrid({
                 highlighted={target === folder.id}
                 zone={zone(folder.id)}
                 folderDragBindings={folderDrag.bind(folder.id)}
+                wardrobeItems={
+                  wardrobe ? wardrobeItemsForFolder(folder, library.query.data?.folders ?? [], wardrobe.items) : []
+                }
+                onOpenWardrobeItem={wardrobe?.onOpenItem}
+                focusNonce={wardrobe?.focus?.folderId === folder.id ? wardrobe.focus.nonce : undefined}
+                onFocused={wardrobe?.onFocused}
               >
                 {grid(
                   folder.id,
@@ -545,6 +588,10 @@ function SpriteInlineFolder({
   highlighted,
   zone,
   folderDragBindings,
+  wardrobeItems,
+  onOpenWardrobeItem,
+  focusNonce,
+  onFocused,
   children,
 }: {
   library: Library;
@@ -553,11 +600,24 @@ function SpriteInlineFolder({
   highlighted: boolean;
   zone: { onDragOver: (e: DragEvent) => void; onDragLeave: (e: DragEvent) => void; onDrop: (e: DragEvent) => void };
   folderDragBindings: ReturnType<ReturnType<typeof useLibraryFolderDrag>["bind"]>;
+  wardrobeItems: WardrobeItem[];
+  onOpenWardrobeItem?: (itemId: string) => void;
+  /** Set when the wardrobe's "Show folder" asked for this folder: it opens and reports its element once. */
+  focusNonce?: number;
+  onFocused?: (element: HTMLElement) => void;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   const label = (key: string) => t(`sprites.library.${key}`);
   const [open, setOpen] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
+  const latestOnFocused = useRef(onFocused);
+  latestOnFocused.current = onFocused;
+  useEffect(() => {
+    if (focusNonce === undefined) return;
+    setOpen(true);
+    if (sectionRef.current) latestOnFocused.current?.(sectionRef.current);
+  }, [focusNonce]);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(current.name);
   const gesture = useFolderRenameGesture();
@@ -584,6 +644,7 @@ function SpriteInlineFolder({
           folderDragBindings.onTouchStart(event);
       }}
       {...zone}
+      ref={sectionRef}
       data-sprite-folder={current.id}
       data-sprite-folder-id={current.id}
       data-drag-target={highlighted ? "inside" : undefined}
@@ -644,6 +705,9 @@ function SpriteInlineFolder({
             <span className="mari-chrome-text-muted text-[0.625rem] font-normal">{library.counts.get(current.id)}</span>
           )}
         </div>
+        {wardrobeItems.length > 0 && (
+          <SpriteFolderWardrobeBadges items={wardrobeItems} onOpenItem={onOpenWardrobeItem} />
+        )}
         <button
           type="button"
           className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md p-2 text-[var(--muted-foreground)] opacity-0 transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] group-hover:opacity-100 group-focus-within:opacity-100 max-md:opacity-100 md:min-h-7 md:min-w-7 [@media(pointer:coarse)]:opacity-100"
@@ -706,4 +770,75 @@ export function SpriteSelection({
       />
     </label>
   );
+}
+
+/**
+ * "Outfit · White Raven" / "Form · Possessed" on a folder a wardrobe item links (#10095). Styled like the wardrobe
+ * item's own mode chip (CardWardrobe); each opens its item in the editor. Kept off the row's toggle, rename and drag.
+ */
+function SpriteFolderWardrobeBadges({
+  items,
+  onOpenItem,
+}: {
+  items: WardrobeItem[];
+  onOpenItem?: (itemId: string) => void;
+}) {
+  const { t } = useTranslation();
+  const shown = items.slice(0, 2);
+  const hidden = items.slice(2);
+  const keepOffRow = { onMouseDown: stop, onTouchStart: stop, onPointerDown: stop };
+  const nameOf = (item: WardrobeItem) =>
+    item.name ||
+    t(item.mode === "transformation" ? "ui.cards.wardrobe.modeTransformation" : "ui.cards.wardrobe.modeOutfit");
+  // The editor tokens directly: the shell remaps the generic muted/border classes with a stronger selector, which
+  // would beat the hover below (globals.css .mari-editor-shell bridge).
+  const chip =
+    "max-w-[14rem] truncate rounded-full border border-[var(--marinara-editor-border,var(--border))] px-2 py-0.5 text-[0.6875rem] font-medium text-[var(--marinara-editor-muted,var(--muted-foreground))]";
+  return (
+    <div className="flex min-w-0 shrink items-center gap-1" {...keepOffRow}>
+      {shown.map((item) => {
+        const transformation = item.mode === "transformation";
+        const mode = t(transformation ? "ui.cards.wardrobe.modeTransformation" : "ui.cards.wardrobe.modeOutfit");
+        const name = nameOf(item);
+        return (
+          <button
+            key={item.id}
+            type="button"
+            disabled={!onOpenItem}
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenItem?.(item.id);
+            }}
+            aria-label={t(transformation ? "sprites.library.openWardrobeForm" : "sprites.library.openWardrobeOutfit", {
+              name,
+            })}
+            title={t(transformation ? "sprites.library.openWardrobeForm" : "sprites.library.openWardrobeOutfit", {
+              name,
+            })}
+            className="group/badge inline-flex min-h-11 min-w-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] md:min-h-7"
+          >
+            {/* The arrow says it jumps elsewhere, like "See in Organizer" (AgentUpdateDialog). */}
+            <span
+              className={cn(
+                chip,
+                "inline-flex items-center gap-1 transition-colors group-hover/badge:border-[var(--marinara-editor-accent)] group-hover/badge:text-[var(--foreground)] group-focus-visible/badge:text-[var(--foreground)]",
+              )}
+            >
+              <span className="min-w-0 truncate">{t("sprites.library.wardrobeBadge", { mode, name })}</span>
+              <ArrowUpRight size="0.625rem" className="shrink-0" aria-hidden="true" />
+            </span>
+          </button>
+        );
+      })}
+      {hidden.length > 0 && (
+        <span className={chip} title={hidden.map(nameOf).join(", ")}>
+          {t("sprites.library.wardrobeBadgeMore", { count: hidden.length })}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function stop(event: { stopPropagation: () => void }) {
+  event.stopPropagation();
 }

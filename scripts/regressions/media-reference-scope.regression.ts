@@ -143,8 +143,8 @@ try {
   };
 
   // The user's persona, named by both writers, gets an Appearance line too.
-  const jamie = await createCharactersStorage(db).createPersona("Jamie", "The player.", undefined, {
-    appearance: "short red hair, denim jacket",
+  const jamie = await createCharactersStorage(db).createPersona({
+    persona: { name: "Jamie", description: "The player.", appearance: "short red hair, denim jacket" },
   });
   assert.ok(jamie);
 

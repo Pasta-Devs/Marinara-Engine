@@ -56,7 +56,9 @@ assert.equal(typeof HIGHLIGHT_CLASS, "string");
 // Only a Roleplay chat that isn't a hosted room asks.
 assert.equal(mayAskCardQuestions({ mode: "roleplay", metadata: {} }), true);
 assert.equal(mayAskCardQuestions({ mode: "roleplay", metadata: JSON.stringify({}) }), true);
-assert.equal(mayAskCardQuestions({ mode: "conversation", metadata: {} }), false);
+// #10001: a DM asks too (it has no greeting, but the questions still apply).
+assert.equal(mayAskCardQuestions({ mode: "conversation", metadata: {} }), true);
+assert.equal(mayAskCardQuestions({ mode: "conversation", metadata: { multiplayer: { role: "host" } } }), false);
 assert.equal(mayAskCardQuestions({ mode: "game", metadata: {} }), false);
 assert.equal(mayAskCardQuestions({ mode: "roleplay", metadata: { multiplayer: { role: "host" } } }), false);
 assert.equal(mayAskCardQuestions(null), false);

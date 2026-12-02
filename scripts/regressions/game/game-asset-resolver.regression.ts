@@ -1,0 +1,427 @@
+// The Game Assets resolver that Game Mode and Roleplay sound cues share (#10012, #10013): keyword matching that reads
+// a generated clip's prompt, matching by meaning with an embedding model when that setting is on (vectors kept by
+// content), the client's prefetch of those matches, and a Roleplay [sound] cue taking a library clip before it
+// generates one.
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { runNamedCases } from "../fixtures/named-cases.js";
+
+const directory = mkdtempSync(join(tmpdir(), "marinara-asset-resolver-"));
+Object.assign(process.env, {
+  DATA_DIR: directory,
+  FILE_STORAGE_DIR: join(directory, "storage"),
+  MARINARA_ENV_FILE: join(directory, ".env"),
+  LOG_LEVEL: "silent",
+});
+const { assetKeywordScore, matchAssetTag, resolveAssetTag } = await import("../../../packages/shared/dist/index.js");
+const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
+const { buildAssetManifest, describeGeneratedGameAsset, GAME_ASSETS_DIR } =
+  await import("../../../packages/server/src/services/game/asset-manifest.service.js");
+const { findLibraryAsset, rankAssetsByMeaning, setAssetMeaningMatchEnabled, warmAssetMeaningVectors } =
+  await import("../../../packages/server/src/services/game/asset-meaning-match.service.js");
+const { resolveRoleplaySoundCue } = await import("../../../packages/server/src/routes/tts.routes.js");
+const { AudioGenerationConfigurationError } =
+  await import("../../../packages/server/src/services/audio/generative-audio.service.js");
+const client = await import("../../../packages/client/src/lib/asset-fuzzy-match.js");
+
+const generatedHash = "0123456789abcdef0bed0123456789abcdef0123456789abcdef0123456789ab";
+const files = [
+  "sfx/exploration/door-creak.wav",
+  "sfx/ui/click.ogg",
+  `sfx/generated/${generatedHash}.mp3`,
+  "ambient/interior/hearth.ogg",
+  "music/drama/calm/sad_cello.mp3",
+  "backgrounds/custom/castle-hall.png",
+];
+for (const file of files) {
+  mkdirSync(join(GAME_ASSETS_DIR, file, ".."), { recursive: true });
+  writeFileSync(join(GAME_ASSETS_DIR, file), Buffer.from([0]));
+}
+const generatedTag = `sfx:generated:${generatedHash}`;
+const db = await createFileNativeDB();
+
+// Words stand for meanings: a text gets 1 in each group it names. A text that names none gets 1 in a slot picked by its
+// letters, so two unrelated texts rarely point the same way. The calibration sentences land in groups of their own,
+// so they read as unrelated, as with a real model.
+const groups = [
+  ["door", "hinge", "creak", "squeal"],
+  ["fire", "hearth", "flame", "crackl"],
+  ["melancholy", "sad", "cello", "mourn"],
+  ["bread", "recipe"],
+  ["galax", "spacecraft"],
+  ["council", "zoning"],
+];
+const embedded: string[] = [];
+const embeddingSource = {
+  spaceId: "fixture:meaning",
+  label: "Fixture meanings",
+  async embed(texts: string[], _signal?: AbortSignal, inputType?: string) {
+    if (inputType !== "query") embedded.push(...texts);
+    return texts.map((text) => {
+      const meanings = groups.map((words) => (words.some((word) => text.toLowerCase().includes(word)) ? 1 : 0));
+      const other = Array.from({ length: 32 }, () => 0);
+      if (!meanings.includes(1)) other[[...text].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 32] = 1;
+      return [...meanings, ...other];
+    });
+  },
+};
+
+try {
+  await runNamedCases([
+    {
+      name: "a generated clip is found by its prompt, worded differently",
+      run: () => {
+        describeGeneratedGameAsset(`sfx/generated/${generatedHash}.mp3`, "Knuckles knocking on wood");
+        const manifest = buildAssetManifest();
+        assert.equal(manifest.assets[generatedTag]?.description, "Knuckles knocking on wood");
+        assert.equal(matchAssetTag("Knocking on a wooden table", "sfx", manifest.assets), generatedTag);
+        const withoutPrompt = { [generatedTag]: { path: `sfx/generated/${generatedHash}.mp3` } };
+        assert.equal(matchAssetTag("Knocking on a wooden table", "sfx", withoutPrompt), null);
+      },
+    },
+    {
+      name: "hash digits, two-letter folders and filler words never make a match",
+      run: () => {
+        assert.equal(assetKeywordScore("a bed creaks", generatedTag, "sfx"), 0, "'bed' inside the prompt hash");
+        assert.equal(assetKeywordScore("a quiet sigh", "sfx:ui:click", "sfx"), 0, "'ui' inside 'quiet'");
+        assert.equal(assetKeywordScore("the wind", "sfx:foley:leather", "sfx"), 0, "'the' inside 'leather'");
+        assert.equal(assetKeywordScore("a door creaks", "sfx:exploration:door-creak", "sfx"), 2);
+      },
+    },
+    {
+      name: "a word matches a tag part from its start, never from inside",
+      run: () => {
+        const bundled = Object.fromEntries(
+          ["combat:metal-ring", "combat:sword-unsheathe", "exploration:door-close", "exploration:footstep-1"].map(
+            (tag) => [`sfx:${tag}`, { path: `sfx/${tag.replace(":", "/")}.wav` }],
+          ),
+        );
+        assert.equal(matchAssetTag("rain pattering against the window", "sfx", bundled), null, "'ring' in 'pattering'");
+        assert.equal(matchAssetTag("a bat screeches", "sfx", bundled), null, "'bat' in 'combat'");
+        assert.equal(assetKeywordScore("she slams the door", "sfx:combat:sword-unsheathe", "sfx"), 0, "'she'");
+        assert.equal(matchAssetTag("she slams the door", "sfx", bundled), "sfx:exploration:door-close");
+        assert.equal(matchAssetTag("footsteps on gravel", "sfx", bundled), "sfx:exploration:footstep-1");
+        assert.equal(matchAssetTag("bells ringing", "sfx", bundled), "sfx:combat:metal-ring");
+      },
+    },
+    {
+      name: "a match by meaning wins when this manifest holds it; an unmatched background is generated, an off-switch is not",
+      run: () => {
+        const manifest = buildAssetManifest().assets;
+        const ranked = ["sfx:gone", "ambient:interior:hearth", "sfx:ui:click"];
+        assert.equal(matchAssetTag("a hinge squeals", "sfx", manifest, ranked), "sfx:ui:click");
+        assert.equal(matchAssetTag("a hinge squeals", "sfx", manifest), null);
+        assert.equal(resolveAssetTag("sfx:ui:click", "sfx", manifest, ["sfx:exploration:door-creak"]), "sfx:ui:click");
+        assert.equal(
+          resolveAssetTag("A moonlit harbor", "backgrounds", manifest),
+          "backgrounds:generated:a-moonlit-harbor",
+        );
+        assert.equal(resolveAssetTag("none", "backgrounds", manifest, ["backgrounds:x"]), "none");
+        assert.equal(resolveAssetTag(" Black", "backgrounds", manifest), "black", "the renderer compares it exactly");
+        assert.equal(
+          matchAssetTag("backgrounds:custom:castle-hall", "sfx", manifest),
+          null,
+          "a background is no sound",
+        );
+      },
+    },
+    {
+      name: "a generated background's name loses its outer dashes, also on a very long tag",
+      run: () => {
+        const manifest = buildAssetManifest().assets;
+        const slugs: Array<[string, string]> = [
+          ["  A moonlit harbor!! ", "a-moonlit-harbor"],
+          ["The Old Mill — at dusk", "the-old-mill-at-dusk"],
+          ["---a---", "a"],
+          ["-", ""],
+          [`${"a".repeat(49)}!b`, `${"a".repeat(49)}-`],
+        ];
+        for (const [tag, slug] of slugs) {
+          assert.equal(resolveAssetTag(tag, "backgrounds", manifest), `backgrounds:generated:${slug}`, tag);
+        }
+        // A quadratic trim takes seconds on 100,000 dashes; a linear one takes a few milliseconds.
+        const started = performance.now();
+        assert.equal(resolveAssetTag(`x${"-".repeat(100_000)}x`, "backgrounds", manifest), "backgrounds:generated:x-x");
+        assert.equal(resolveAssetTag(`a${"-!".repeat(50_000)}a`, "backgrounds", manifest), "backgrounds:generated:a-a");
+        assert.ok(performance.now() - started < 1_000, "the slug stays linear on long runs of dashes");
+      },
+    },
+    {
+      name: "matching by meaning finds assets no keyword reaches, only when it is on",
+      run: async () => {
+        const manifest = buildAssetManifest();
+        assert.equal(await findLibraryAsset(db, "a hinge squeals", "sfx", { embeddingSource }), null);
+        await setAssetMeaningMatchEnabled(db, true);
+        assert.equal(
+          (await findLibraryAsset(db, "a hinge squeals", "sfx", { embeddingSource }))?.tag,
+          "sfx:exploration:door-creak",
+        );
+        assert.deepEqual(await rankAssetsByMeaning(db, "crackling flames", "ambient", { embeddingSource, manifest }), [
+          "ambient:interior:hearth",
+        ]);
+        assert.deepEqual(await rankAssetsByMeaning(db, "mournful strings", "music", { embeddingSource, manifest }), [
+          "music:drama:calm:sad_cello",
+        ]);
+        assert.deepEqual(
+          await rankAssetsByMeaning(db, "a spaceship lands", "sfx", { embeddingSource, manifest }),
+          [],
+          "nothing close enough: keywords decide",
+        );
+      },
+    },
+    {
+      name: "a rescan embeds only new or changed assets",
+      run: async () => {
+        embedded.length = 0;
+        await warmAssetMeaningVectors(db, embeddingSource);
+        assert.equal(embedded.length, 1, "only the background: no background request was ranked before");
+        embedded.length = 0;
+        await warmAssetMeaningVectors(db, embeddingSource);
+        assert.equal(embedded.length, 0, "unchanged assets keep their vectors");
+        writeFileSync(join(GAME_ASSETS_DIR, "sfx/exploration/footsteps.ogg"), Buffer.from([0]));
+        describeGeneratedGameAsset(`sfx/generated/${generatedHash}.mp3`, "A fist pounds on an oak door");
+        buildAssetManifest();
+        await warmAssetMeaningVectors(db, embeddingSource);
+        assert.equal(embedded.length, 2, "the new file and the clip whose prompt changed");
+        assert.ok(embedded.some((text) => text.includes("A fist pounds on an oak door")));
+        const kept = JSON.parse(readFileSync(join(GAME_ASSETS_DIR, ".meaning-vectors.json"), "utf8"));
+        assert.equal(kept.space, "fixture:meaning");
+        assert.equal(Object.keys(kept.vectors).length, 7, "a vector per asset; the old prompt's is dropped");
+        describeGeneratedGameAsset(`sfx/generated/${generatedHash}.mp3`, "Knuckles knocking on wood");
+        buildAssetManifest();
+        await setAssetMeaningMatchEnabled(db, false);
+      },
+    },
+    {
+      name: "the client waits for the server's matches only while the setting is on",
+      run: async () => {
+        const manifest = buildAssetManifest().assets;
+        const requests: string[] = [];
+        const originalFetch = globalThis.fetch;
+        globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+          requests.push(String(input));
+          const body = String(input).endsWith("/meaning-match")
+            ? { enabled: true }
+            : {
+                enabled: true,
+                matches: JSON.parse(String(init?.body)).requests.map(() => ["sfx:exploration:door-creak"]),
+              };
+          return new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+        }) as typeof fetch;
+        try {
+          const asks = client.assetMatchRequests([{ sfx: ["a hinge squeals", "sfx:ui:click"], background: "none" }]);
+          assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "a hinge squeals");
+          const pending = client.prefetchAssetMatches(asks, manifest);
+          assert.ok(pending, "a request with no exact tag is matched on the server first");
+          await pending;
+          assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "sfx:exploration:door-creak");
+          assert.equal(client.prefetchAssetMatches(asks, manifest), null, "an answered request is not asked again");
+          assert.equal(requests.filter((url) => url.endsWith("/game-assets/resolve")).length, 1);
+          client.setAssetMeaningMatchEnabled(false);
+          assert.equal(client.prefetchAssetMatches(asks, manifest), null, "off: the turn does not wait");
+          assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "a hinge squeals");
+        } finally {
+          globalThis.fetch = originalFetch;
+        }
+      },
+    },
+    {
+      name: "an answer that comes back after the setting changes or the library is rescanned is dropped",
+      run: async () => {
+        const manifest = buildAssetManifest().assets;
+        const originalFetch = globalThis.fetch;
+        let answer = () => {};
+        let answered = Promise.resolve();
+        let reply: { enabled: boolean; matches: string[][] } = {
+          enabled: true,
+          matches: [["sfx:exploration:door-creak"]],
+        };
+        globalThis.fetch = (async () => {
+          await answered;
+          return new Response(JSON.stringify(reply), { headers: { "content-type": "application/json" } });
+        }) as typeof fetch;
+        const asks = [{ tag: "a hinge squeals", category: "sfx" as const }];
+        try {
+          for (const change of [() => client.setAssetMeaningMatchEnabled(false), client.clearAssetMeaningMatches]) {
+            answered = new Promise<void>((resolve) => (answer = () => resolve()));
+            client.setAssetMeaningMatchEnabled(true);
+            const pending = client.prefetchAssetMatches(asks, manifest);
+            change();
+            answer();
+            await pending;
+            assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "a hinge squeals", "keywords");
+            client.setAssetMeaningMatchEnabled(false);
+          }
+          // Turned off and on again while an answer saying it is off was on its way: that answer leaves it on.
+          reply = { enabled: false, matches: [] };
+          answered = new Promise<void>((resolve) => (answer = () => resolve()));
+          client.setAssetMeaningMatchEnabled(true);
+          const stale = client.prefetchAssetMatches(asks, manifest);
+          client.setAssetMeaningMatchEnabled(false);
+          client.setAssetMeaningMatchEnabled(true);
+          answer();
+          await stale;
+          const next = client.prefetchAssetMatches(asks, manifest);
+          assert.ok(next, "still on: the next turn asks");
+          await next;
+        } finally {
+          globalThis.fetch = originalFetch;
+          client.setAssetMeaningMatchEnabled(false);
+        }
+      },
+    },
+    {
+      name: "a failed match by meaning is asked again a minute later, not kept as none",
+      run: async () => {
+        const manifest = buildAssetManifest().assets;
+        const originalFetch = globalThis.fetch;
+        const originalNow = Date.now;
+        const originalWarn = console.warn;
+        let failing = true;
+        globalThis.fetch = (async () =>
+          failing
+            ? new Response("{}", { status: 503, headers: { "content-type": "application/json" } })
+            : new Response(JSON.stringify({ enabled: true, matches: [["sfx:exploration:door-creak"]] }), {
+                headers: { "content-type": "application/json" },
+              })) as typeof fetch;
+        console.warn = () => {};
+        try {
+          client.setAssetMeaningMatchEnabled(true);
+          const asks = [{ tag: "a hinge squeals", category: "sfx" as const }];
+          await client.prefetchAssetMatches(asks, manifest);
+          assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "a hinge squeals", "keywords");
+          assert.equal(client.prefetchAssetMatches(asks, manifest), null, "the next turn does not wait on it");
+          failing = false;
+          const later = originalNow() + 61_000;
+          Date.now = () => later;
+          const again = client.prefetchAssetMatches(asks, manifest);
+          assert.ok(again, "asked again once the minute is up");
+          await again;
+          assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "sfx:exploration:door-creak");
+        } finally {
+          globalThis.fetch = originalFetch;
+          Date.now = originalNow;
+          console.warn = originalWarn;
+          client.setAssetMeaningMatchEnabled(false);
+        }
+      },
+    },
+    {
+      name: "an answer saying the setting was turned off elsewhere forgets the matches kept while it was on",
+      run: async () => {
+        const manifest = buildAssetManifest().assets;
+        const originalFetch = globalThis.fetch;
+        let enabled = true;
+        globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+          const requests: unknown[] = JSON.parse(String(init?.body)).requests;
+          const matches = requests.map(() => (enabled ? ["sfx:exploration:door-creak"] : []));
+          return new Response(JSON.stringify({ enabled, matches }), {
+            headers: { "content-type": "application/json" },
+          });
+        }) as typeof fetch;
+        try {
+          client.setAssetMeaningMatchEnabled(true);
+          await client.prefetchAssetMatches([{ tag: "a hinge squeals", category: "sfx" }], manifest);
+          assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "sfx:exploration:door-creak");
+          enabled = false;
+          await client.prefetchAssetMatches([{ tag: "crackling flames", category: "ambient" }], manifest);
+          assert.equal(client.resolveAssetTag("a hinge squeals", "sfx", manifest), "a hinge squeals", "keywords");
+          assert.equal(
+            client.prefetchAssetMatches([{ tag: "a door groans", category: "sfx" }], manifest),
+            null,
+            "off: the next turn does not wait",
+          );
+        } finally {
+          globalThis.fetch = originalFetch;
+          client.setAssetMeaningMatchEnabled(false);
+        }
+      },
+    },
+    {
+      name: "a setting read that never answers holds a turn no longer than the match deadline",
+      run: async () => {
+        // A fresh copy of the module, which has not read the setting yet.
+        const fresh =
+          (await import("../../../packages/client/src/lib/asset-fuzzy-match.js?stalled-setting")) as typeof client;
+        const manifest = buildAssetManifest().assets;
+        const originalFetch = globalThis.fetch;
+        const originalSetTimeout = globalThis.setTimeout;
+        const requests: string[] = [];
+        // The server never answers; a request ends only when its signal aborts.
+        globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
+          requests.push(String(input));
+          return new Promise<Response>((_resolve, reject) => {
+            const signal = init?.signal;
+            if (signal?.aborted) reject(signal.reason);
+            else signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+          });
+        }) as typeof fetch;
+        let guard: ReturnType<typeof setTimeout> | undefined;
+        try {
+          const asks = [{ tag: "a hinge squeals", category: "sfx" as const }];
+          // The deadline is started while the turn asks; it runs out at once here, so the case stays fast.
+          globalThis.setTimeout = ((handler: () => void) => originalSetTimeout(handler, 0)) as typeof setTimeout;
+          const pending = fresh.prefetchAssetMatches(asks, manifest);
+          globalThis.setTimeout = originalSetTimeout;
+          assert.ok(pending, "the setting is not known yet, so the turn asks");
+          const stalled = new Promise((_resolve, reject) => {
+            guard = originalSetTimeout(() => reject(new Error("the turn is still waiting on the setting read")), 2_000);
+          });
+          await Promise.race([pending, stalled]);
+          assert.equal(requests.length, 1);
+          assert.ok(requests[0]?.endsWith("/game-assets/meaning-match"), "no ask is sent while the setting is unknown");
+          assert.equal(fresh.prefetchAssetMatches(asks, manifest), null, "an unread setting counts as off");
+        } finally {
+          clearTimeout(guard);
+          globalThis.setTimeout = originalSetTimeout;
+          globalThis.fetch = originalFetch;
+        }
+      },
+    },
+    {
+      name: "a Roleplay sound cue plays a library clip before it generates one",
+      run: async () => {
+        const options = { connectionId: null, debugMode: false };
+        assert.deepEqual(
+          await resolveRoleplaySoundCue(db, "Knocking on a wooden table", { ...options, source: "library" }),
+          { path: `sfx/generated/${generatedHash}.mp3`, library: true },
+        );
+        assert.deepEqual(
+          await resolveRoleplaySoundCue(db, "Knocking on a wooden table", {
+            ...options,
+            source: "library_then_generate",
+          }),
+          { path: `sfx/generated/${generatedHash}.mp3`, library: true },
+          "a library clip costs no generation",
+        );
+        assert.equal(await resolveRoleplaySoundCue(db, "Thunder rolls", { ...options, source: "library" }), null);
+        assert.equal(
+          await resolveRoleplaySoundCue(db, "backgrounds:custom:castle-hall", { ...options, source: "library" }),
+          null,
+          "a cue that names a background plays no image",
+        );
+        await assert.rejects(
+          resolveRoleplaySoundCue(db, "Thunder rolls", { ...options, source: "library_then_generate" }),
+          AudioGenerationConfigurationError,
+          "nothing in the library: the cue goes on to generation",
+        );
+      },
+    },
+    {
+      name: "a meta.json whose root is not an object reads as empty",
+      run: () => {
+        writeFileSync(join(GAME_ASSETS_DIR, "meta.json"), "null");
+        assert.equal(buildAssetManifest().assets[generatedTag]?.description, undefined);
+        assert.equal(
+          describeGeneratedGameAsset(`sfx/generated/${generatedHash}.mp3`, "Knuckles knocking on wood"),
+          true,
+        );
+        assert.equal(buildAssetManifest().assets[generatedTag]?.description, "Knuckles knocking on wood");
+      },
+    },
+  ]);
+} finally {
+  rmSync(directory, { recursive: true, force: true });
+}
