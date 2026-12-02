@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { panelButtonSelector } from "../components/layout/PanelFloatHost";
+import { panelButtonSelector } from "../lib/panel-button-selector";
 import { selectPanelAsideDone, selectPanelInSidebar, useUIStore, type AsidePanelId } from "../stores/ui.store";
 
 /** Stepping aside, the list flies from its window into the sidebar this long. */
