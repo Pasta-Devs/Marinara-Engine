@@ -33,6 +33,8 @@ export async function applyBackgroundResult(result: AgentResult, deps: AgentResu
     }
 
     let pinnedPatch: Record<string, unknown> | null = null;
+    // The client already shows the agent's pick; a pinned place corrects it to the picture that stays.
+    let pinnedShows: string | null = null;
     if (await target.pinsApply()) {
       try {
         const pinned = await target.pinnedBackground();
@@ -52,7 +54,9 @@ export async function applyBackgroundResult(result: AgentResult, deps: AgentResu
           if (freshMeta[LOCATION_BACKGROUND_PIN_SHOWN_KEY] === pinned.match.pin.id) {
             // Already shown on arrival: whatever shows now (maybe the user's own pick) stays.
             chosen = null;
+            pinnedShows = current;
           } else {
+            pinnedShows = pinned.filename;
             chosen = pinned.filename === current ? null : pinned.filename;
             pinnedPatch = pinnedBackgroundMetadataPatch(pinned);
           }
@@ -70,6 +74,9 @@ export async function applyBackgroundResult(result: AgentResult, deps: AgentResu
       if (typeof pinnedPatch.background === "string") target.markShown(pinnedPatch.background);
       await target.writeMetadata(pinnedPatch);
       deps.signal?.throwIfAborted();
+    }
+    if (pinnedShows !== null || pinnedPatch) {
+      if (pinnedShows && pinnedShows !== agentPick) target.emitFinalPick(result, pinnedShows);
       return;
     }
     if (!chosen) return;

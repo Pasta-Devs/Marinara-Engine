@@ -1199,7 +1199,8 @@ try {
         assert.equal(run.backgroundWrites.length, 1);
         assert.equal(run.backgroundWrites[0]!.background, "harbor.png");
         assert.equal(run.backgroundWrites[0]![LOCATION_BACKGROUND_PIN_SHOWN_KEY], "pin-harbor");
-        assert.deepEqual([run.shownBackgrounds, run.finalPicks], [["harbor.png"], []]);
+        // The client already shows the agent's pick, so it is told the pinned picture.
+        assert.deepEqual([run.shownBackgrounds, run.finalPicks], [["harbor.png"], ["harbor.png"]]);
         assert.equal((picked.data as { pinnedPlace: string }).pinnedPlace, "Harbor");
 
         const shownOnArrival = fakeDeps(
@@ -1218,6 +1219,8 @@ try {
         const again = backgroundResult("forest.png");
         await applyAgentResultEffect(again, shownOnArrival.deps);
         assert.deepEqual(shownOnArrival.backgroundWrites, []);
+        // Nothing is written, and the client goes back to the picture that stays.
+        assert.deepEqual(shownOnArrival.finalPicks, ["users-own.png"]);
         assert.equal((again.data as { chosen: unknown }).chosen, null);
       },
     },

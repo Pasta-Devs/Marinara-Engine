@@ -3558,16 +3558,31 @@ async function applyRetryResultEffects(args: {
       : await gameStateStore.getLatest(chatId);
     return row ? parseGameStateRow(row as Record<string, unknown>) : agentContext.gameState;
   };
+  const retryUserIdentity =
+    typeof agentContext.memory._userIdentityId === "string" &&
+    (agentContext.memory._userIdentitySource === "persona" || agentContext.memory._userIdentitySource === "character")
+      ? {
+          id: agentContext.memory._userIdentityId,
+          source: agentContext.memory._userIdentitySource,
+          name: agentContext.persona?.name ?? "User",
+        }
+      : null;
   let retryGalleryPins: ReturnType<typeof loadGalleryBackgroundPins> | null = null;
   const retryGalleryPinsForChat = () =>
     (retryGalleryPins ??=
       chat?.mode === "roleplay"
         ? loadGalleryBackgroundPins({
-            characters: agentContext.characters.map((character) => ({ id: character.id, name: character.name })),
+            // A character-backed user identity's places are in its character gallery, a persona's in the persona's.
+            characters: [
+              ...agentContext.characters.map((character) => ({ id: character.id, name: character.name })),
+              ...(retryUserIdentity?.source === "character" &&
+              !agentContext.characters.some((character) => character.id === retryUserIdentity.id)
+                ? [{ id: retryUserIdentity.id, name: retryUserIdentity.name }]
+                : []),
+            ],
             persona:
-              typeof agentContext.memory._userIdentityId === "string" &&
-              !agentContext.characters.some((character) => character.id === agentContext.memory._userIdentityId)
-                ? { id: agentContext.memory._userIdentityId, name: agentContext.persona?.name ?? "User" }
+              retryUserIdentity?.source === "persona"
+                ? { id: retryUserIdentity.id, name: retryUserIdentity.name }
                 : null,
             characterGallery: createCharacterGalleryStorage(app.db),
             personaGallery: createPersonaGalleryStorage(app.db),
@@ -3622,8 +3637,9 @@ async function applyRetryResultEffects(args: {
     },
     readMetadata: async () => parseExtra((await chats.getById(chatId))?.metadata) as Record<string, unknown>,
     writeMetadata: async (patch) => {
+      // chatMeta stays as the agents saw it: the Illustrator background tail compares the stored picture to it and
+      // skips when this effect changed the background.
       await chats.patchMetadata(chatId, patch);
-      Object.assign(chatMeta, patch);
       sendSseEvent(reply, { type: "metadata_patch", data: patch });
     },
     // Only generate's Illustrator background tail reads what showed this turn.
