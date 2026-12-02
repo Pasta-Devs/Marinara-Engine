@@ -182,6 +182,15 @@ try {
     { outfit: null, form: null },
     "concurrent setActive calls inside one lock keep each other's change",
   );
+  // A patch callback that itself sets a pick inside the lock finishes instead of waiting on its own run.
+  const nested = persistence.withChatLock(chat.id, () =>
+    persistence.patchChatMetadata!(chat.id, async (current) => {
+      await host.setActive(character.id, { chatId: chat.id, outfitId: "rain" });
+      return { nestedProbe: true, wardrobe: current.wardrobe };
+    }),
+  );
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("nested patch deadlocked")), 5000));
+  await Promise.race([nested, timeout]);
   await host.setActive(character.id, { chatId: chat.id, outfitId: "rain", formId: "wolf" });
   const chosen = await sprites.resolve(character.id, {
     kind: "expression",

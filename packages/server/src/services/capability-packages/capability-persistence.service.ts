@@ -821,6 +821,8 @@ function createPersistenceSession(db: DB, assertPermission: PersistencePermissio
 const heldChatLocks = new AsyncLocalStorage<ReadonlyArray<HeldChatLock>>();
 /** `tail` chains the patches made inside one lock, so two at once can't both read before either writes. */
 type HeldChatLock = { chatId: string; held: boolean; tail: Promise<unknown> };
+/** The lock whose patch is running right now: a patch it starts itself runs at once instead of queueing behind it. */
+const runningLockedPatch = new AsyncLocalStorage<HeldChatLock>();
 
 /** Omitted permissions are reserved for trusted Engine callers; package activation always passes its manifest. */
 export function createCapabilityPersistenceHost(db: DB, permissions?: readonly string[]): CapabilityPersistenceHost {
@@ -864,8 +866,10 @@ export function createCapabilityPersistenceHost(db: DB, permissions?: readonly s
       };
       const held = [...(heldChatLocks.getStore() ?? [])].reverse().find((lock) => lock.held && lock.chatId === chatId);
       if (!held) return withChatMetadataPatchQueue(chatId, apply);
+      // A patch started from inside a running patch of this lock would wait on itself: run it at once.
+      if (runningLockedPatch.getStore() === held) return apply();
       // Inside the lock the queue is skipped; patches made at the same time still take turns.
-      const run = held.tail.then(apply);
+      const run = held.tail.then(() => runningLockedPatch.run(held, apply));
       held.tail = run.catch(() => undefined);
       await run;
     },
