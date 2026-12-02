@@ -1,6 +1,7 @@
 import {
   activeWardrobeOutfitTags,
   activeWardrobeSpriteLink,
+  wardrobeLinkedSpriteFolderIds,
   type WardrobeSpriteLink,
   activeWardrobeOutfitText,
   characterDataSchema,
@@ -42,6 +43,8 @@ export type ChatUserIdentity = {
   wardrobeOutfitTags: { name: string; tags: string } | null;
   /** The sprite folder the worn Form or Outfit links (#10076); the Expression Engine picks from it first, only from it for a Form. */
   wardrobeSpriteLink: WardrobeSpriteLink | null;
+  /** Every sprite folder the wardrobe links, worn or not (#10095): unworn ones stay out of a plain roll. */
+  wardrobeSpriteFolderIds: string[];
   /** Other names (`nameAliases`); a named illustrate cast picks the user by them too. */
   nameAliases?: string[];
   /** Negative image tags (#10009) under the same checkmark; empty when off or unset. IMAGE path only. */
@@ -106,6 +109,7 @@ export async function resolveChatUserIdentity(
       imageAppearanceOverride: readImageAppearanceOverride(extensions, null) ?? "",
       wardrobeOutfitTags: activeWardrobeOutfitTags(data),
       wardrobeSpriteLink: activeWardrobeSpriteLink(data),
+      wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(data),
       nameAliases: normalizeNameAliases(extensions.nameAliases),
       imageNegativeTags: readImageNegativeTags(extensions) ?? "",
       avatarPath: row.avatarPath ?? null,
@@ -145,6 +149,7 @@ export async function resolveChatUserIdentity(
     imageAppearanceOverride: fields.imageAppearanceOverride,
     wardrobeOutfitTags: activeWardrobeOutfitTags(persona.data),
     wardrobeSpriteLink: activeWardrobeSpriteLink(persona.data),
+    wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(persona.data),
     nameAliases: fields.nameAliases,
     imageNegativeTags: fields.activeImageNegativeTags,
     avatarPath: persona.avatarPath ?? null,

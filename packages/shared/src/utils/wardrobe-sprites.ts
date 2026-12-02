@@ -65,3 +65,31 @@ export function narrowSpritesToFolder<T extends SpriteLike>(
     ...narrow(catalog.sprites.filter(isBody), folderFor("full-body")),
   ];
 }
+
+/**
+ * The folders whose sprites stay out of a plain roll (#10095): every folder a wardrobe item links, and the folder of
+ * the same name in the other family (faces or bodies, paired as in `narrowSpritesToFolder`), except what the chat
+ * wears now. An unworn outfit's `neutral_white` then never stands in for a plain `neutral`, while folders no item
+ * links stay filing only (#8580) and roll as before. Links to folders that are gone are ignored.
+ */
+export function heldBackSpriteFolderIds(
+  folders: readonly FolderLike[],
+  linkedFolderIds: readonly string[] | null | undefined,
+  link: WardrobeSpriteLink | null | undefined,
+): Set<string> {
+  const withNamesakes = (ids: Iterable<string>) => {
+    const result = new Set<string>();
+    for (const id of ids) {
+      const folder = folders.find((entry) => entry.id === id);
+      if (!folder) continue;
+      const name = folder.name.trim().toLowerCase();
+      for (const entry of folders) {
+        if (entry.id === folder.id || entry.name.trim().toLowerCase() === name) result.add(entry.id);
+      }
+    }
+    return result;
+  };
+  const held = withNamesakes(linkedFolderIds ?? []);
+  for (const id of withNamesakes(link ? [link.folderId] : [])) held.delete(id);
+  return held;
+}
