@@ -240,7 +240,7 @@ try {
       cachingAtDepth: 5,
       openrouterProvider: null,
       maxStateTokens: null,
-      maxContext: 128000,
+      maxContext: 32768, // no catalog context: the assumed 32K
       maxTokensOverride: null,
     },
   );
