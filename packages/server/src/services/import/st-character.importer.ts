@@ -1,4 +1,5 @@
 import { syncCharacterBookFromLorebook } from "../lorebook/character-book-sync.js";
+import { discardRestoredWardrobeImages, restoreWardrobeImages } from "../lorebook/wardrobe-images.js";
 // ──────────────────────────────────────────────
 // Importer: SillyTavern Character (JSON / V2 Card / CharX)
 // ──────────────────────────────────────────────
@@ -333,6 +334,10 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
   const botBrowserSource = raw._botBrowserSource as string | null;
   delete raw._botBrowserSource;
 
+  // Wardrobe pictures arrive embedded; write them to the store before the card is parsed (#10096).
+  const restoredWardrobeImages = await restoreWardrobeImages(
+    raw.data && typeof raw.data === "object" ? (raw.data as Record<string, unknown>) : raw,
+  );
   const data = normalizeCharacterData(raw);
   data.extensions.cardFieldAlternatives = unassignCardFieldAlternatives(data.extensions.cardFieldAlternatives);
   const rawEmbeddedLorebook = extractRawCharacterBook(raw) ?? data.character_book;
@@ -428,11 +433,13 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
   } catch (err) {
     // The picture was saved first; without a character it would stay behind as an orphan file.
     await removeUnusedImportedAvatar(db, avatarPath);
+    await discardRestoredWardrobeImages(restoredWardrobeImages);
     throw err;
   }
   const charId = (character as { id?: string } | null)?.id;
   if (!charId) {
     await removeUnusedImportedAvatar(db, avatarPath);
+    await discardRestoredWardrobeImages(restoredWardrobeImages);
     return { success: false, error: "Failed to create character" };
   }
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { lorebookEntryImageSchema, MAX_LOREBOOK_ENTRY_IMAGES } from "./lorebook.schema.js";
 
 export const WARDROBE_ITEM_NAME_MAX = 60;
 export const WARDROBE_ITEMS_MAX = 100;
@@ -24,6 +25,18 @@ export const wardrobeItemSchema = z.object({
    * Lenient: a malformed value drops the link, not the item. A folder that no longer exists means no folder.
    */
   spriteFolderId: z.string().trim().min(1).optional().catch(undefined),
+  /**
+   * Reference pictures for image generation (#10096), in the lorebook entry picture store and shape. An Outfit's go
+   * along with the avatar / Character Sheet reference, a Form's replace it. Lenient per picture: a bad path drops alone.
+   */
+  images: z.preprocess((value) => {
+    if (!Array.isArray(value)) return undefined;
+    const kept = value.flatMap((image) => {
+      const parsed = lorebookEntryImageSchema.safeParse(image);
+      return parsed.success ? [parsed.data] : [];
+    });
+    return kept.length ? kept.slice(0, MAX_LOREBOOK_ENTRY_IMAGES) : undefined;
+  }, z.array(lorebookEntryImageSchema).max(MAX_LOREBOOK_ENTRY_IMAGES).optional()),
 });
 
 export type WardrobeItem = z.infer<typeof wardrobeItemSchema>;

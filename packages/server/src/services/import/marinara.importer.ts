@@ -1,5 +1,6 @@
 import { restoreSpriteCatalog } from "../sprites/sprite-catalog.js";
 import { personaWriteFromEncoded } from "../personas/persona-card-storage.js";
+import { discardRestoredWardrobeImages, restoreWardrobeImages } from "../lorebook/wardrobe-images.js";
 import {
   decodeLorebookImages,
   saveDecodedLorebookImages,
@@ -595,12 +596,22 @@ async function importCharacter(data: unknown, db: DB) {
     charData.extensions = extensions;
   }
 
+  // Wardrobe pictures arrive embedded; write them to the store before the card is parsed (#10096).
+  const restoredWardrobeImages = await restoreWardrobeImages(charData);
   const normalizedCharacterData = normalizeNativeCharacterData(charData);
   if (!normalizedCharacterData) {
+    await discardRestoredWardrobeImages(restoredWardrobeImages);
     return { success: false, type: "marinara_character" as const, error: "Invalid character data" };
   }
 
-  const result = await storage.create(normalizedCharacterData, undefined, readTimestampOverrides(d), comment);
+  let result: Awaited<ReturnType<typeof storage.create>>;
+  try {
+    result = await storage.create(normalizedCharacterData, undefined, readTimestampOverrides(d), comment);
+  } catch (error) {
+    await discardRestoredWardrobeImages(restoredWardrobeImages);
+    throw error;
+  }
+  if (!result?.id) await discardRestoredWardrobeImages(restoredWardrobeImages);
   if (result?.id) {
     const avatar = await saveAvatarFromDataUrl(d.avatar, "character", result.id);
     if (avatar) {

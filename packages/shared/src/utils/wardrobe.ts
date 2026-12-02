@@ -6,6 +6,8 @@ import {
   type WardrobePick,
 } from "../schemas/wardrobe.schema.js";
 import type { WardrobeSpriteLink } from "./wardrobe-sprites.js";
+import { lorebookEntryImageSchema, MAX_LOREBOOK_ENTRY_IMAGES } from "../schemas/lorebook.schema.js";
+import type { LorebookEntryImage } from "../types/lorebook.js";
 
 /** Chat metadata key holding every pick in that chat, keyed by `wardrobePickKey`. */
 export const CHAT_WARDROBE_METADATA_KEY = "wardrobe";
@@ -196,11 +198,19 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
     imageAppearance: tags,
     imageNegativeTags: negative,
     wardrobeActive: {
-      form: form ? { id: form.id, name: form.name } : null,
+      form: form ? { id: form.id, name: form.name, ...(form.images ? { images: form.images } : {}) } : null,
       // The Form's folder wins over the Outfit's and is locked (#10076): a transformation changes face and body.
       spriteFolderId: spriteLink?.folderId ?? null,
       spriteFolderLocked: spriteLink?.locked ?? false,
-      outfit: outfit ? { id: outfit.id, name: outfit.name, prose: outfitText, tags: outfitTags } : null,
+      outfit: outfit
+        ? {
+            id: outfit.id,
+            name: outfit.name,
+            prose: outfitText,
+            tags: outfitTags,
+            ...(outfit.images ? { images: outfit.images } : {}),
+          }
+        : null,
     },
   };
   const projected: Record<string, unknown> = { ...data, extensions: projectedExtensions };
@@ -214,6 +224,37 @@ export function activeWardrobeOutfitText(data: unknown): string {
   const active = record(record(record(data).extensions).wardrobeActive);
   const outfit = record(active.outfit);
   return wardrobeOutfitLine({ name: text(outfit.name), prose: text(outfit.prose) });
+}
+
+/** One worn item's reference pictures, as `activeWardrobeReferenceImages` returns them. */
+export interface WardrobeReferenceImages {
+  mode: WardrobeItem["mode"];
+  name: string;
+  images: LorebookEntryImage[];
+}
+
+function readActiveImages(value: unknown): LorebookEntryImage[] {
+  const images = record(value).images;
+  if (!Array.isArray(images)) return [];
+  return images
+    .map((image) => lorebookEntryImageSchema.safeParse(image))
+    .flatMap((parsed) => (parsed.success ? [parsed.data] : []))
+    .slice(0, MAX_LOREBOOK_ENTRY_IMAGES);
+}
+
+/**
+ * The worn Form's and Outfit's reference pictures on a card projected by `applyCardWardrobe` (#10096), Form first.
+ * Items without pictures are left out, so an empty list means "send the usual reference".
+ */
+export function activeWardrobeReferenceImages(data: unknown): WardrobeReferenceImages[] {
+  const active = record(record(record(data).extensions).wardrobeActive);
+  const result: WardrobeReferenceImages[] = [];
+  for (const mode of ["transformation", "outfit"] as const) {
+    const item = record(mode === "transformation" ? active.form : active.outfit);
+    const images = readActiveImages(item);
+    if (images.length) result.push({ mode, name: text(item.name), images });
+  }
+  return result;
 }
 
 /** The sprite folder the worn Form or Outfit links, or null: the Form's wins and is locked (#10076). */

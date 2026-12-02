@@ -1,5 +1,6 @@
 import { repairEntityImageVariants } from "../services/image/entity-image-variants.js";
-import { embedCharacterBookImages, LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../services/lorebook/lorebook-images.js";
+import { LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../services/lorebook/lorebook-images.js";
+import { embedCardReferenceImages } from "../services/lorebook/wardrobe-images.js";
 // ──────────────────────────────────────────────
 // Routes: Characters, Personas & Groups
 // ──────────────────────────────────────────────
@@ -2887,7 +2888,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.get<{ Params: { id: string }; Querystring: { format?: ExportFormat } }>("/:id/export", async (req, reply) => {
     const char = await storage.getById(req.params.id);
     if (!char) return notFound(reply, "Character not found");
-    const charData = await embedCharacterBookImages(JSON.parse(char.data));
+    const charData = await embedCardReferenceImages(JSON.parse(char.data));
     const compatible = req.query.format === "compatible";
     reply.header(
       "Content-Disposition",
@@ -2917,7 +2918,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const exportBudget = { remainingBytes: LOREBOOK_EXPORT_IMAGE_MAX_BYTES };
     const files = (async function* () {
       for (const [index, char] of chars.entries()) {
-        const charData = await embedCharacterBookImages(JSON.parse(char.data), exportBudget);
+        const charData = await embedCardReferenceImages(JSON.parse(char.data), exportBudget);
         yield {
           stem: toSafeExportName(String(charData.name ?? "character"), `character-${index + 1}`),
           extension: format === "compatible" ? "json" : "marinara.json",
@@ -3089,7 +3090,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const char = await storage.getById(req.params.id);
     if (!char) return notFound(reply, "Character not found");
 
-    const charData = await embedCharacterBookImages(JSON.parse(char.data));
+    const charData = await embedCardReferenceImages(JSON.parse(char.data));
     const sprites = await readSpritesForId(char.id, true);
     if (!sprites) {
       return reply.status(413).send({ error: "Sprite collection exceeds compatible PNG export limits" });
