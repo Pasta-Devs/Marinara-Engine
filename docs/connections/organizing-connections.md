@@ -78,9 +78,10 @@ On a computer, you can drag a model row onto a chat to use that model in the cha
 On a computer, a model's settings open in a floating window, not over a dimmed screen. The rest of Marinara stays usable while it is open.
 
 - Drag the window by its header and resize it at its edges. Drop it on the left or right edge of the screen to dock it there, or on the top edge to fill the screen. It opens where you left it, for every model.
-- Opened from a floating **Connections** window, that window steps aside while the settings are open: it flies into the sidebar, and the settings window keeps clear of it, so the list stays in view. Click another model in the list to switch the window to it. If you have unsaved changes, Marinara asks first: **Keep editing**, **Discard**, or **Save & close**.
+- Open a model from a floating **Connections** window, and that window moves into the sidebar while the settings are open. The settings window keeps clear of it, so you can still see the list.
+- Click another model in the list to show its settings instead. If you have unsaved changes, Marinara asks first: **Keep editing**, **Discard**, or **Save & close**.
 - When the window is wide, the settings sit in two columns, so there is less to scroll.
-- **Escape** or the **×** closes it, as before. If the **Connections** window stepped aside, it is zapped back into its button, closed, and the sidebar shows what it showed before. On a phone, a model's settings still open as a sheet.
+- **Escape** or the **×** closes it, as before. If the **Connections** window moved into the sidebar, it goes back into its top-bar button, closed, and the sidebar shows what it showed before. On a phone, a model's settings still open as a sheet.
 
 ## Folders
 
