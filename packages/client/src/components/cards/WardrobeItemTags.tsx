@@ -1,0 +1,208 @@
+/**
+ * A wardrobe item's tags (#10142): sorting labels for the user and for packages, never sent to a model.
+ * Precedent: the character Metadata tab's Tags field (CharacterEditor `MetadataTab`): chips with a remove button,
+ * comma-separated entry, and a suggestion list filtered by what is typed. Suggestions here come from the card's
+ * other wardrobe items only.
+ */
+import { useEffect, useId, useRef, useState } from "react";
+import { Tag, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { normalizeWardrobeTags, WARDROBE_TAG_MAX, WARDROBE_TAGS_MAX } from "@marinara-engine/shared";
+
+import { cn } from "../../lib/utils";
+
+const MAX_SUGGESTIONS = 20;
+
+/** The chips shown on a folded item, so a long wardrobe can be scanned by tag. */
+export function WardrobeItemTagChips({ tags }: { tags: string[] }) {
+  if (tags.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5 pl-[2.875rem]">
+      {tags.map((tag) => (
+        <span key={tag} className="mari-chrome-control mari-chrome-control--compact">
+          <Tag size="0.625rem" aria-hidden />
+          {tag}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function WardrobeItemTags({
+  tags,
+  suggestions,
+  itemName,
+  onChange,
+}: {
+  tags: string[];
+  /** Tags on the card's other items, most used first. */
+  suggestions: [tag: string, count: number][];
+  itemName: string;
+  onChange: (tags: string[]) => void;
+}) {
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const listboxId = useId();
+  const full = tags.length >= WARDROBE_TAGS_MAX;
+  const present = new Set(tags.map((tag) => tag.toLocaleLowerCase()));
+  const filter = draft.split(",").at(-1)?.trim().toLocaleLowerCase() ?? "";
+  const shownSuggestions = suggestions
+    .filter(([tag]) => !present.has(tag.toLocaleLowerCase()) && tag.toLocaleLowerCase().includes(filter))
+    .slice(0, MAX_SUGGESTIONS);
+  const listShown = open && !full && shownSuggestions.length > 0;
+  const activeIndex = active < shownSuggestions.length ? active : -1;
+  useEffect(() => {
+    if (!listShown || activeIndex < 0) return;
+    optionRefs.current[activeIndex]?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, listShown]);
+
+  // The same rules as the stored card: trimmed, cut, no case-insensitive repeats, at most WARDROBE_TAGS_MAX.
+  const add = (value = draft) => {
+    const next = normalizeWardrobeTags([...tags, ...value.split(",")]);
+    if (next.length !== tags.length) onChange(next);
+    setDraft("");
+    setActive(-1);
+  };
+  const pick = (tag: string) => {
+    // Replace only the part being typed, so earlier comma-separated tags in the draft are kept.
+    add([...draft.split(",").slice(0, -1), tag].join(","));
+    setOpen(false);
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-start gap-2 text-xs">
+        <span className="w-20 shrink-0 truncate pt-2 text-[var(--muted-foreground)]">
+          {t("ui.cards.wardrobe.tags")}
+        </span>
+        <div className="min-w-0 flex-1 space-y-1.5">
+          {tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {tags.map((tag) => (
+                <span key={tag} className="mari-chrome-control mari-chrome-control--compact">
+                  <Tag size="0.625rem" aria-hidden />
+                  {tag}
+                  <button
+                    type="button"
+                    onClick={() => onChange(tags.filter((entry) => entry !== tag))}
+                    className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
+                    title={t("ui.cards.wardrobe.tagsRemove", { tag })}
+                    aria-label={t("ui.cards.wardrobe.tagsRemove", { tag })}
+                  >
+                    <X size="0.625rem" aria-hidden />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="flex gap-1.5">
+            <div ref={containerRef} className="relative min-w-0 flex-1">
+              <input
+                value={draft}
+                disabled={full}
+                maxLength={WARDROBE_TAG_MAX * WARDROBE_TAGS_MAX}
+                onFocus={() => {
+                  setOpen(true);
+                  setActive(-1);
+                }}
+                onBlur={(event) => {
+                  if (!(event.relatedTarget instanceof Node) || !containerRef.current?.contains(event.relatedTarget)) {
+                    setOpen(false);
+                    setActive(-1);
+                  }
+                }}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  setActive(-1);
+                  setOpen(true);
+                }}
+                onKeyDown={(event) => {
+                  // Keys pressed while an input method is composing belong to the composition.
+                  if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+                  if (event.key === "ArrowDown" && shownSuggestions.length > 0) {
+                    event.preventDefault();
+                    setOpen(true);
+                    setActive((current) => (current < 0 ? 0 : (current + 1) % shownSuggestions.length));
+                  } else if (event.key === "ArrowUp" && shownSuggestions.length > 0) {
+                    event.preventDefault();
+                    setOpen(true);
+                    setActive((current) =>
+                      current < 0
+                        ? shownSuggestions.length - 1
+                        : (current - 1 + shownSuggestions.length) % shownSuggestions.length,
+                    );
+                  } else if (event.key === "Enter") {
+                    event.preventDefault();
+                    if (listShown && activeIndex >= 0) pick(shownSuggestions[activeIndex]![0]);
+                    else add();
+                  } else if (event.key === "Escape" && listShown) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setOpen(false);
+                    setActive(-1);
+                  }
+                }}
+                role="combobox"
+                aria-label={t("ui.cards.wardrobe.tagsLabel", { name: itemName })}
+                aria-autocomplete="list"
+                aria-expanded={listShown}
+                aria-controls={listShown ? listboxId : undefined}
+                aria-activedescendant={listShown && activeIndex >= 0 ? `${listboxId}-${activeIndex}` : undefined}
+                placeholder={t(full ? "ui.cards.wardrobe.tagsFull" : "ui.cards.wardrobe.tagsPlaceholder", {
+                  count: WARDROBE_TAGS_MAX,
+                })}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-1.5 text-xs outline-none focus:border-[var(--primary)]/40 disabled:opacity-60"
+              />
+              {listShown && (
+                <div
+                  id={listboxId}
+                  role="listbox"
+                  aria-label={t("ui.cards.wardrobe.tags")}
+                  className="absolute z-30 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--background)] py-1 shadow-lg"
+                >
+                  {shownSuggestions.map(([tag, count], index) => (
+                    <button
+                      key={tag}
+                      ref={(element) => {
+                        optionRefs.current[index] = element;
+                      }}
+                      id={`${listboxId}-${index}`}
+                      type="button"
+                      role="option"
+                      tabIndex={-1}
+                      aria-selected={index === activeIndex}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => pick(tag)}
+                      className={cn(
+                        "flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs transition-colors",
+                        index === activeIndex
+                          ? "bg-[var(--primary)]/10 text-[var(--primary)]"
+                          : "text-[var(--foreground)] hover:bg-[var(--secondary)]",
+                      )}
+                    >
+                      <span className="min-w-0 truncate">{tag}</span>
+                      <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">{count}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              disabled={full || !draft.trim()}
+              onClick={() => add()}
+              className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--selected px-3 py-1.5"
+            >
+              {t("ui.cards.wardrobe.tagsAdd")}
+            </button>
+          </div>
+        </div>
+      </div>
+      <p className="text-xs text-[var(--muted-foreground)]">{t("ui.cards.wardrobe.tagsHint")}</p>
+    </div>
+  );
+}

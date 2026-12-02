@@ -4,6 +4,7 @@
  * in CardFieldAlternatives.tsx (section shell, name input, delete confirm) and the Sprites tab's
  * pill Tabs for the two-way mode switch. Which item a chat wears is picked in chat settings.
  * Reference pictures (#10096) use the lorebook entry panel (ReferenceImagesPanel) and its picture store.
+ * Tags (#10142) copy the character Metadata tab's Tags field (WardrobeItemTags).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
@@ -36,6 +37,7 @@ import {
   type AppearanceTab,
 } from "./AppearanceImageTags";
 import { CardProseSectionHeader, type CardProseVariant } from "./CardProse";
+import { WardrobeItemTagChips, WardrobeItemTags } from "./WardrobeItemTags";
 
 type Props = {
   variant: CardProseVariant;
@@ -82,6 +84,14 @@ export function CardWardrobe({
   const catalog = useSpriteCatalog(entityId);
   const allSpriteFolders = catalog.data?.folders ?? [];
   const spriteFolders = allSpriteFolders.filter((folder) => (folder.category ?? "expressions") === "expressions");
+  // Every tag on the card with how many items carry it, most used first: the suggestions for each item's tag field.
+  const tagCounts = new Map<string, [tag: string, count: number]>();
+  for (const tag of items.flatMap((item) => item.tags ?? [])) {
+    const entry = tagCounts.get(tag.toLocaleLowerCase());
+    if (entry) entry[1] += 1;
+    else tagCounts.set(tag.toLocaleLowerCase(), [tag, 1]);
+  }
+  const tagSuggestions = [...tagCounts.values()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const add = (mode: WardrobeMode) => {
     if (full) return;
     const id = generateClientId();
@@ -108,6 +118,7 @@ export function CardWardrobe({
             item={item}
             spriteFolders={spriteFolders}
             allSpriteFolders={allSpriteFolders}
+            tagSuggestions={tagSuggestions}
             onOpenSpriteFolder={onOpenSpriteFolder}
             index={items.filter((entry) => entry.mode === item.mode).indexOf(item) + 1}
             open={openIds.has(item.id)}
@@ -150,6 +161,7 @@ function WardrobeItemField({
   item,
   spriteFolders,
   allSpriteFolders,
+  tagSuggestions,
   index,
   open,
   onOpenChange,
@@ -158,6 +170,7 @@ function WardrobeItemField({
   item: WardrobeItem;
   spriteFolders: SpriteFolder[];
   allSpriteFolders: SpriteFolder[];
+  tagSuggestions: [tag: string, count: number][];
   index: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -288,6 +301,7 @@ function WardrobeItemField({
           <Trash2 size="0.875rem" aria-hidden />
         </button>
       </div>
+      {!open && <WardrobeItemTagChips tags={item.tags ?? []} />}
       {open && (
         <>
           <div className="space-y-1.5 [--primary:var(--marinara-editor-accent)]">
@@ -305,6 +319,12 @@ function WardrobeItemField({
               {t(outfit ? "ui.cards.wardrobe.modeOutfitHint" : "ui.cards.wardrobe.modeTransformationHint")}
             </p>
           </div>
+          <WardrobeItemTags
+            tags={item.tags ?? []}
+            suggestions={tagSuggestions}
+            itemName={title}
+            onChange={(tags) => update({ tags: tags.length ? tags : undefined })}
+          />
           {spriteOptions.length > 1 && (
             // Precedent: the Select rows of Chat Settings › Wardrobe (WardrobeSection).
             <div className="space-y-1.5">
