@@ -228,11 +228,12 @@ Nothing changes until a chat picks one, so normal play stays the same.
 
 1. Click **Add outfit** or **Add transformation**.
 2. Optional: click its title, such as **Outfit 1**, and type a name such as `Pyjamas`. Names are up to 60 characters.
-3. Write what it looks like on the **Prose** tab. Switch between **Outfit** and **Transformation** at any time.
-4. Optional: open **Image tags** and add tags and **Negative tags** for image prompts, as on Appearance.
-5. Optional: if the card has sprite folders, pick one under **Sprites**, such as a `Pyjamas` folder.
-6. Optional: open **Reference images** and click **Add image** to add up to four pictures of the look, with a caption each.
-7. Click **Save**.
+3. Optional: type a one-line **Description**, such as `white terry bathrobe`, up to 120 characters. It shows under the item's menu in **Chat Settings › Wardrobe**, and the Character Tracker reads it to pick the item. It never goes into the story.
+4. Write what it looks like on the **Prose** tab. Switch between **Outfit** and **Transformation** at any time.
+5. Optional: open **Image tags** and add tags and **Negative tags** for image prompts, as on Appearance.
+6. Optional: if the card has sprite folders, pick one under **Sprites**, such as a `Pyjamas` folder.
+7. Optional: open **Reference images** and click **Add image** to add up to four pictures of the look, with a caption each.
+8. Click **Save**.
 
 To choose what a character wears in a chat, open **Chat Settings** and expand **Wardrobe**. Each character and the persona with wardrobe items gets an **Outfit** menu, and a **Form** menu when the card has a transformation. Pick **None** to take the outfit off, or **Original** to drop the transformation. Each menu clears only its own pick, so the card is back as written once both are cleared. The choice is saved to the chat, not the card, and applies from the next reply.
 

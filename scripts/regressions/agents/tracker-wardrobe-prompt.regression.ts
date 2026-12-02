@@ -170,6 +170,34 @@ await runNamedCases([
       );
       assert.equal(choices.wornOutfitId, "t");
 
+      // #10155: a one-line description goes first; the schema cuts an over-long one instead of dropping the item.
+      const described = wardrobeOutfitChoices(
+        {
+          extensions: {
+            wardrobe: {
+              items: [
+                { id: "robe", name: "Robe", mode: "outfit", prose: "A long paragraph.", description: "white bathrobe" },
+                { id: "long", name: "Long", mode: "outfit", prose: "", description: "y".repeat(300) },
+                { id: "bad", name: "Bad", mode: "outfit", prose: "Plain prose.", description: 42 },
+              ],
+            },
+          },
+        },
+        200,
+      );
+      assert.deepEqual(
+        described.outfits.map((outfit) => [
+          outfit.id,
+          outfit.description.length > 50 ? outfit.description.length : outfit.description,
+        ]),
+        [
+          ["robe", "white bathrobe"],
+          ["long", 120],
+          ["bad", "Plain prose."],
+        ],
+        "description first, cut at 120 by the schema; a malformed one falls back to the prose",
+      );
+
       assert.deepEqual(
         readTrackerWardrobeChanges({
           wardrobe: [

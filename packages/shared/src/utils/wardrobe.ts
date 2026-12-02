@@ -243,7 +243,7 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
 export interface WardrobeOutfitChoice {
   id: string;
   name: string;
-  /** The outfit's prose, else its ticked image tags; cut to `maxLength`. */
+  /** The item's one-line description, else its prose, else its ticked image tags; cut to `maxLength`. */
   description: string;
 }
 
@@ -259,7 +259,7 @@ export function wardrobeOutfitChoices(
   const outfits = normalizeWardrobeItems(extensions.wardrobe)
     .filter((item) => item.mode === "outfit" && text(item.name))
     .map((item) => {
-      const description = text(item.prose) || (itemTagsOn(item) ? text(item.imageTags) : "");
+      const description = text(item.description) || text(item.prose) || (itemTagsOn(item) ? text(item.imageTags) : "");
       return {
         id: item.id,
         name: text(item.name),

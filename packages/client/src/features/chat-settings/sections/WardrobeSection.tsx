@@ -110,30 +110,35 @@ export function WardrobeSection({ chat, characters, personas }: WardrobeSectionP
               <p className="mari-chrome-text-strong truncate text-xs font-semibold">{entity.name}</p>
               {slots.map(({ slot, items, saved, empty }) => {
                 const slotLabel = t(`ui.chatSettings.wardrobe.${slot}`);
+                const description = items.find((item) => item.id === saved)?.description?.trim();
                 return (
-                  <div key={slot} className="flex items-center gap-2 text-xs">
-                    <span className="w-24 shrink-0 truncate text-[var(--muted-foreground)]">{slotLabel}</span>
-                    <Select
-                      // A pick whose item was deleted from the card reads as nothing picked.
-                      value={items.some((item) => item.id === saved) ? saved : ""}
-                      options={[
-                        { value: "", label: t(`ui.chatSettings.wardrobe.${empty}`) },
-                        ...items.map((item, index) => ({
-                          value: item.id,
-                          label:
-                            item.name ||
-                            t(
-                              slot === "form"
-                                ? "ui.cards.wardrobe.defaultTransformationName"
-                                : "ui.cards.wardrobe.defaultOutfitName",
-                              { index: index + 1 },
-                            ),
-                        })),
-                      ]}
-                      onChange={(value) => choose(entity, slot, value)}
-                      label={t("ui.chatSettings.wardrobe.selectLabel", { slot: slotLabel, name: entity.name })}
-                      className={SELECT_CLASS}
-                    />
+                  <div key={slot} className="space-y-1">
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="w-24 shrink-0 truncate text-[var(--muted-foreground)]">{slotLabel}</span>
+                      <Select
+                        // A pick whose item was deleted from the card reads as nothing picked.
+                        value={items.some((item) => item.id === saved) ? saved : ""}
+                        options={[
+                          { value: "", label: t(`ui.chatSettings.wardrobe.${empty}`) },
+                          ...items.map((item, index) => ({
+                            value: item.id,
+                            label:
+                              item.name ||
+                              t(
+                                slot === "form"
+                                  ? "ui.cards.wardrobe.defaultTransformationName"
+                                  : "ui.cards.wardrobe.defaultOutfitName",
+                                { index: index + 1 },
+                              ),
+                          })),
+                        ]}
+                        onChange={(value) => choose(entity, slot, value)}
+                        label={t("ui.chatSettings.wardrobe.selectLabel", { slot: slotLabel, name: entity.name })}
+                        className={SELECT_CLASS}
+                      />
+                    </div>
+                    {/* The worn item's one line (#10155), lined up under its menu. */}
+                    {description && <p className="pl-[6.5rem] text-xs text-[var(--muted-foreground)]">{description}</p>}
                   </div>
                 );
               })}
