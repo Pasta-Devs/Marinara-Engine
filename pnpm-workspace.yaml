@@ -68,8 +68,9 @@ overrides:
   "brace-expansion@>=2 <2.1.7": "2.1.7"
   "brace-expansion@>=5 <5.0.12": "5.0.12"
   "browserslist": "4.29.4"
-  # GHSA-ghv9-86vm-4v8m: command injection on Windows when spawning batch files.
-  "cross-spawn@>=7 <7.1.0": "7.1.0"
+  # GHSA-ghv9-86vm-4v8m and GHSA-w3gc-668g-rf8f: command injection on Windows when spawning batch files.
+  # 7.1.2, not 7.1.1: that one broke batch files that find their own files with %~dp0.
+  "cross-spawn@>=7 <7.1.2": "7.1.2"
   "fast-copy@>=4 <4.2.0": "4.2.0"
   "fast-uri@>=3 <3.1.9": "3.1.9"
   "fast-uri@>=4 <4.2.3": "4.2.3"
