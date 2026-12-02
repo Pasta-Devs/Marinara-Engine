@@ -5,7 +5,6 @@
 // or chip opens the job's one picker; a job with settings of its own keeps them behind a gear.
 // ──────────────────────────────────────────────
 import {
-  lazy,
   Suspense,
   useCallback,
   useEffect,
@@ -56,11 +55,13 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { i18n } from "../../localization/i18n";
 import { openAddConnection, type SetupItem } from "../../lib/add-connection";
 import { createLocalSidecarConnectionOption, isConnectionFlagTrue } from "../../lib/connection-filters";
+import { preloadedLazy } from "../../lib/preloaded-lazy";
 import { cn } from "../../lib/utils";
 import { ToggleSetting } from "../panels/settings/SettingControls";
 import { SpeechToTextCard } from "../panels/settings/SpeechToTextCard";
 import { TTSConfigCard } from "../panels/settings/TTSConfigCard";
 import { Modal } from "../ui/Modal";
+import type { ConnectionEditorProps } from "./ConnectionEditor";
 import { ConnectionSelect } from "./ConnectionSelect";
 import {
   FLAG_JOBS,
@@ -706,8 +707,11 @@ function AgentsSettings() {
   );
 }
 
-const ConnectionEditor = lazy(() =>
-  import("./ConnectionEditor").then((module) => ({ default: module.ConnectionEditor })),
+// A plain lazy() suspended on its first render even with the code loaded, and React held the part back for its 300 ms
+// fallback throttle: a Decision model picked in its settings window grew the window under the next tap (#10105). Rows
+// with a settings window preload it, so the part opens with the window or the pick.
+const ConnectionEditor = preloadedLazy<ConnectionEditorProps>(() =>
+  import("./ConnectionEditor").then((module) => module.ConnectionEditor),
 );
 
 /** Chat Models whose own row overrides the Embeddings or Image reading job. */
@@ -802,6 +806,7 @@ function DefaultsJobRow({
   // A settings window that no longer applies (Embeddings' last override cleared) must not hold the job as busy.
   useEffect(() => {
     if (!hasSettings) setSettingsOpen(false);
+    else ConnectionEditor.preload().catch(() => undefined);
   }, [hasSettings]);
   const model = embeddings || decision || job.device ? null : modelFor(job);
   const title = t(jobLabelKey(job));

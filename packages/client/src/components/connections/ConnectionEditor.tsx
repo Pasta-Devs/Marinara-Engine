@@ -360,7 +360,7 @@ function EditorSection({ title, advanced, children }: { title: string; advanced?
   );
 }
 
-interface ConnectionEditorProps {
+export interface ConnectionEditorProps {
   /** Use a specific Model without changing the app-shell editor selection. */
   connectionId?: string;
   onSaved?: () => void;

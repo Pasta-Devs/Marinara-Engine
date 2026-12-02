@@ -17,8 +17,8 @@ import {
   type PlanUsage,
 } from "@marinara-engine/shared";
 import type { RemoteConnectionModel } from "../lib/connection-model-selection";
-import { queryOptions, useIsMutating, useQueries, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { queryOptions, useQueries, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { ApiError, api, isRequestTimeoutError, requestTimeoutSignal } from "../lib/api-client";
 import { useUIStore } from "../stores/ui.store";
 import type { LocalServer } from "../lib/local-servers";
@@ -178,7 +178,12 @@ export const CONNECTION_SAVE_MUTATION_KEY = [...connectionKeys.all, "save"] as c
 
 /** True while a Model save, pin or job Model pick, including its refetches, is still running anywhere in the app. */
 export function useIsConnectionSaving() {
-  return useIsMutating({ mutationKey: CONNECTION_SAVE_MUTATION_KEY }) > 0;
+  const qc = useQueryClient();
+  // The mutation cache tells its own subscribers at once; useIsMutating hears a zero-delay timer later, which a busy
+  // page runs late. Until then a window's Done and Close stayed on after the tap that started a pick: Done there ran
+  // before the pick was recorded and threw its new Model away, or the buttons switched off under the click (#10105).
+  const subscribe = useCallback((onChange: () => void) => qc.getMutationCache().subscribe(onChange), [qc]);
+  return useSyncExternalStore(subscribe, () => qc.isMutating({ mutationKey: CONNECTION_SAVE_MUTATION_KEY }) > 0);
 }
 
 export function useUpdateConnection() {
