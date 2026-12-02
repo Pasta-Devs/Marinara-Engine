@@ -219,7 +219,13 @@ import {
   resolveLorebookGenerationTriggers,
   resolveLorebookTokenBudget,
 } from "../../services/generation/lorebook-generation-runtime.js";
-import { backgroundTimeOfDay, type Lorebook, type LorebookEntry } from "@marinara-engine/shared";
+import {
+  BACKGROUND_CHOICE_NOTE_KEY,
+  LOCATION_BACKGROUND_PIN_SHOWN_KEY,
+  backgroundTimeOfDay,
+  type Lorebook,
+  type LorebookEntry,
+} from "@marinara-engine/shared";
 import {
   illustratorTimeVersionsEnabled,
   illustratorWeatherVersionsEnabled,
@@ -3639,7 +3645,19 @@ async function applyRetryResultEffects(args: {
     writeMetadata: async (patch) => {
       // chatMeta stays as the agents saw it: the Illustrator background tail compares the stored picture to it and
       // skips when this effect changed the background.
-      await chats.patchMetadata(chatId, patch);
+      // The keys are written out (not the patch itself) so capability-gm-verbs can read what this commits.
+      if (LOCATION_BACKGROUND_PIN_SHOWN_KEY in patch) {
+        await chats.patchMetadata(chatId, {
+          background: patch.background,
+          [BACKGROUND_CHOICE_NOTE_KEY]: patch[BACKGROUND_CHOICE_NOTE_KEY],
+          [LOCATION_BACKGROUND_PIN_SHOWN_KEY]: patch[LOCATION_BACKGROUND_PIN_SHOWN_KEY],
+        });
+      } else {
+        await chats.patchMetadata(chatId, {
+          background: patch.background,
+          [BACKGROUND_CHOICE_NOTE_KEY]: patch[BACKGROUND_CHOICE_NOTE_KEY],
+        });
+      }
       sendSseEvent(reply, { type: "metadata_patch", data: patch });
     },
     // Only generate's Illustrator background tail reads what showed this turn.

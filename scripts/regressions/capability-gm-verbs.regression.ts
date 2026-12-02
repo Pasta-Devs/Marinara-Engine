@@ -843,14 +843,10 @@ assert.deepEqual(
 // The shared World State effect (#9508) removes one: retry-agents-route.ts no longer writes its whole stale
 // `chatMeta` back after moving the party marker; the shared handler patches only gameMap, gameMaps and
 // activeGameMapId through the queued patchMetadata.
-// The shared Background agent effect (#9508) adds one audited variable write: retry-agents-route.ts's background
-// port hands the effect's patch to patchMetadata. It commits only background, backgroundChoiceNote (reserved
-// `background`) and, for a pinned place, locationBackgroundPinShown. Generate already wrote that last key through the
-// tools metadata writer, outside this sweep, and `location` was not reserved; it is now.
 assert.equal(
   unreadableWriteCalls,
-  23,
-  `chat-metadata writes this sweep cannot read statically changed: expected 23, found ${unreadableWriteCalls}. ` +
+  22,
+  `chat-metadata writes this sweep cannot read statically changed: expected 22, found ${unreadableWriteCalls}. ` +
     "This count is a boundary marker, not a budget, so do not simply edit the number to match. Read the " +
     "call this added by hand — the sites are listed below — and decide what it writes: if it commits a key " +
     "under a namespace that is not already in ENGINE_OWNED_METADATA_KEY_PREFIXES, add that namespace (or " +
