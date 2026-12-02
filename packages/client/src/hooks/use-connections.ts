@@ -194,7 +194,16 @@ export function useIsConnectionSaving() {
           saving = isSaving();
           onChange();
         };
-        const update = () => (isSaving() ? show() : notifyManager.schedule(show));
+        // Only the newest event publishes: an older scheduled "done" would otherwise run after a later save started
+        // and ended, before that save's refetched list reached the page (review of #10110).
+        let latest = 0;
+        const update = () => {
+          const turn = ++latest;
+          if (isSaving()) return show();
+          notifyManager.schedule(() => {
+            if (turn === latest) show();
+          });
+        };
         // A save that started or ended between the render and this subscription.
         update();
         return qc.getMutationCache().subscribe(update);
