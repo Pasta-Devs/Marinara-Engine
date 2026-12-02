@@ -9,6 +9,7 @@ import { useUpdateChatLorebookEntry } from "../../../hooks/use-chats";
 interface RawCharacterRow {
   id: string;
   data: string | Record<string, unknown>;
+  comment?: string | null;
 }
 
 interface InlineLorebookEntriesEditorProps {
@@ -53,10 +54,16 @@ export function InlineLorebookEntriesEditor({
               typeof parsed?.name === "string" && parsed.name.trim()
                 ? parsed.name
                 : t("chat.settings.inlineLorebook.unknownCharacter"),
+            comment: row.comment,
             tags,
           };
         } catch {
-          return { id: row.id, name: t("chat.settings.inlineLorebook.unknownCharacter"), tags: [] };
+          return {
+            id: row.id,
+            name: t("chat.settings.inlineLorebook.unknownCharacter"),
+            comment: row.comment,
+            tags: [],
+          };
         }
       }),
     [characterRows, t],

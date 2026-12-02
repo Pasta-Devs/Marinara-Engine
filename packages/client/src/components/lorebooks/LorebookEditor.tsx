@@ -430,14 +430,16 @@ export function LorebookEditor() {
   }, [activeOwnerChatId, spatialBacklinksQuery.data?.definition]);
   const folders = useMemo(() => (rawFolders ?? []) as LorebookFolder[], [rawFolders]);
   const characters = useMemo(() => {
-    if (!rawCharacters) return [] as Array<{ id: string; name: string; tags: string[] }>;
-    return (rawCharacters as Array<{ id: string; data: string | Record<string, unknown> }>).map((c) => {
+    if (!rawCharacters) return [] as Array<{ id: string; name: string; comment?: string | null; tags: string[] }>;
+    return (
+      rawCharacters as Array<{ id: string; data: string | Record<string, unknown>; comment?: string | null }>
+    ).map((c) => {
       try {
         const parsed = typeof c.data === "string" ? JSON.parse(c.data) : c.data;
         const tags = Array.isArray(parsed?.tags) ? parsed.tags.map(String).filter(Boolean) : [];
-        return { id: c.id, name: parsed?.name ?? "Unknown", tags };
+        return { id: c.id, name: parsed?.name ?? "Unknown", comment: c.comment, tags };
       } catch {
-        return { id: c.id, name: "Unknown", tags: [] };
+        return { id: c.id, name: "Unknown", comment: c.comment, tags: [] };
       }
     });
   }, [rawCharacters]);
