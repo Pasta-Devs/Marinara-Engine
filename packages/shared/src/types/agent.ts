@@ -425,9 +425,11 @@ export interface AgentContext {
     wardrobeSpriteLink?: WardrobeSpriteLink | null;
     /** Every sprite folder the wardrobe links, worn or not (#10095): unworn ones stay out of a plain roll. */
     wardrobeSpriteFolderIds?: string[];
-    /** The card's Outfits and the worn one's id, for a tracker that changes outfits (#10134). */
+    /** The card's Outfits and Forms and the worn ones' ids, for a tracker that changes them (#10134, #10153). */
     wardrobeOutfits?: WardrobeOutfitChoice[];
     wardrobeOutfitId?: string | null;
+    wardrobeForms?: WardrobeOutfitChoice[];
+    wardrobeFormId?: string | null;
     /** Sent instead of the card when the agent's Characters source is set to Public Face. */
     publicFace?: string;
     mesExample?: string;

@@ -1,6 +1,7 @@
-// Character Tracker outfit changes (#10134): with "Change outfits from the story" on, the tracker may name the
-// Wardrobe outfit a chat character changed into, and this sets the chat's pick, so the sprite folder, the narrator's
-// <current_wardrobe> and the Illustrator follow. A name that matches no outfit (or two) changes nothing.
+// Character Tracker wardrobe changes (#10134, #10153): with "Change outfits and forms from the story" on, the tracker
+// may name the Wardrobe outfit or Form a chat character changed into, or take one off, and this sets the chat's pick,
+// so the sprite folder, the narrator's <current_wardrobe> and the Illustrator follow. A name that matches no item
+// (or two) changes nothing; only `null` or "none" takes one off.
 import {
   characterTrackerLockKey,
   isTrackerFieldLocked,
@@ -15,14 +16,31 @@ import {
   type AgentResult,
   type PresentCharacter,
   type TrackerFieldLocks,
+  type TrackerWardrobeChange,
+  type WardrobeItem,
 } from "@marinara-engine/shared";
 import { logger } from "../../../lib/logger.js";
 import { createCharactersStorage } from "../../storage/characters.storage.js";
 import type { AgentResultEffectDeps } from "./types.js";
 
 type Card = { id: string; name: string; nameAliases?: readonly string[] | null };
+type Slot = "outfit" | "form";
 
-export type TrackerWardrobeChangeEvent = { characterId: string; characterName: string; outfitName: string };
+/** What changed for one character: `itemName` null means the outfit came off, or the Form ended. */
+export type TrackerWardrobeChangeEvent = {
+  characterId: string;
+  characterName: string;
+  slot: Slot;
+  itemName: string | null;
+  /** The item worn before, when the card still has it; for "Raven takes off Swimsuit". */
+  previousName: string | null;
+};
+
+const SLOTS: readonly Slot[] = ["outfit", "form"];
+const SLOT_MODE: Record<Slot, WardrobeItem["mode"]> = { outfit: "outfit", form: "transformation" };
+// A Form replaces the character's appearance, so a locked Appearance field keeps the Form.
+const SLOT_LOCK_FIELD = { outfit: "outfit", form: "appearance" } as const;
+const NONE = "none";
 
 /** A name that fits several entries: unlike no match, it must not fall back to another form of the name. */
 const AMBIGUOUS = Symbol("ambiguous");
@@ -60,8 +78,30 @@ function findEither<T>(decoded: string, raw: string | undefined, find: (name: st
 }
 
 /**
+ * The item a change puts on, "off" to take the slot's item off, or null to leave the slot alone: an absent slot, a
+ * name that matches no item (or several). "none" means off unless the card has an item of that name.
+ */
+function resolveSlot(
+  change: TrackerWardrobeChange,
+  slot: Slot,
+  items: readonly WardrobeItem[],
+): WardrobeItem | "off" | null {
+  const value = change[slot];
+  if (value === undefined) return null;
+  if (value === null) return "off";
+  const raw = slot === "outfit" ? change.rawOutfit : change.rawForm;
+  const found = findEither(value, raw, (name) => {
+    const key = normalizeTextForMatch(name);
+    return single(items.filter((item) => normalizeTextForMatch(item.name) === key));
+  });
+  if (found) return found;
+  const namesNone = items.some((item) => normalizeTextForMatch(item.name) === NONE);
+  return !namesNone && normalizeTextForMatch(value) === NONE ? "off" : null;
+}
+
+/**
  * Applies a tracker result's `wardrobe` entries. `tracked` is the character list as saved this turn and `fieldLocks`
- * its locks: a character whose Outfit field the user locked keeps the outfit the chat has. Never throws.
+ * its locks: a locked Outfit field keeps the outfit, a locked Appearance field keeps the Form. Never throws.
  */
 export async function applyTrackerWardrobeChanges(
   result: AgentResult,
@@ -74,7 +114,8 @@ export async function applyTrackerWardrobeChanges(
   if (changes.length === 0) return [];
   try {
     const characters = createCharactersStorage(deps.trackers.db);
-    const picks = new Map<string, { card: Card; outfitId: string; outfitName: string }>();
+    type Planned = { card: Card; slot: Slot; item: WardrobeItem | null; names: Map<string, string> };
+    const planned = new Map<string, Planned>();
     for (const change of changes) {
       const card = findEither(change.character, change.rawCharacter, (name) => findCard(target.cards, name));
       if (!card) {
@@ -82,59 +123,76 @@ export async function applyTrackerWardrobeChanges(
         continue;
       }
       const rowIndex = tracked.characters.findIndex((row) => row.characterId === card.id);
-      if (
+      const locked = (slot: Slot) =>
         rowIndex >= 0 &&
         isTrackerFieldLocked(
           tracked.fieldLocks,
           characterTrackerLockKey(
             tracked.characters[rowIndex] as unknown as Pick<PresentCharacter, "characterId" | "name">,
             rowIndex,
-            "outfit",
+            SLOT_LOCK_FIELD[slot],
           ),
-        )
-      ) {
-        logger.debug("[agent-effects] tracker wardrobe: %s's outfit is locked; keeping the pick", card.name);
-        continue;
-      }
-      // The authored card, not the chat's projection: the items are the same, and nothing else is needed.
-      const row = await characters.getById(card.id);
-      const outfits = normalizeWardrobeItems(parseCardData(row?.data).extensions?.wardrobe).filter(
-        (item) => item.mode === "outfit",
-      );
-      const outfit = findEither(change.outfit, change.rawOutfit, (name) => {
-        const key = normalizeTextForMatch(name);
-        return single(outfits.filter((item) => normalizeTextForMatch(item.name) === key));
-      });
-      if (!outfit) {
-        logger.debug(
-          '[agent-effects] tracker wardrobe: "%s" matches none or several of %s\'s outfits; keeping the pick',
-          change.outfit,
-          card.name,
         );
-        continue;
+      let cardItems: WardrobeItem[] | null = null;
+      for (const slot of SLOTS) {
+        if (change[slot] === undefined) continue;
+        if (locked(slot)) {
+          logger.debug("[agent-effects] tracker wardrobe: %s's %s is locked; keeping the pick", card.name, slot);
+          continue;
+        }
+        // The authored card, not the chat's projection: the items are the same, and nothing else is needed.
+        cardItems ??= normalizeWardrobeItems(
+          parseCardData((await characters.getById(card.id))?.data).extensions?.wardrobe,
+        );
+        const items = cardItems.filter((item) => item.mode === SLOT_MODE[slot]);
+        const resolved = resolveSlot(change, slot, items);
+        if (!resolved) {
+          logger.debug(
+            '[agent-effects] tracker wardrobe: "%s" matches none or several of %s\'s %ss; keeping the pick',
+            change[slot],
+            card.name,
+            slot,
+          );
+          continue;
+        }
+        planned.set(`${card.id}:${slot}`, {
+          card,
+          slot,
+          item: resolved === "off" ? null : resolved,
+          names: new Map(items.map((item) => [item.id, item.name])),
+        });
       }
-      picks.set(card.id, { card, outfitId: outfit.id, outfitName: outfit.name });
     }
-    if (picks.size === 0) return [];
+    if (planned.size === 0) return [];
 
     deps.signal?.throwIfAborted();
     const changed: TrackerWardrobeChangeEvent[] = [];
     await deps.chats.patchMetadata(deps.chatId, (current) => {
       changed.length = 0;
       let next: Record<string, unknown> = current;
-      for (const { card, outfitId, outfitName } of picks.values()) {
-        if (readChatWardrobePick(next, "character", card.id)?.outfitId === outfitId) continue;
-        next = setChatWardrobePick(next, "character", card.id, "outfit", outfitId);
-        changed.push({ characterId: card.id, characterName: card.name, outfitName });
+      for (const { card, slot, item, names } of planned.values()) {
+        const pick = readChatWardrobePick(next, "character", card.id);
+        const currentId = (slot === "outfit" ? pick?.outfitId : pick?.formId) ?? null;
+        const nextId = item?.id ?? null;
+        if (currentId === nextId) continue;
+        next = setChatWardrobePick(next, "character", card.id, slot, nextId);
+        changed.push({
+          characterId: card.id,
+          characterName: card.name,
+          slot,
+          itemName: item?.name ?? null,
+          previousName: currentId ? (names.get(currentId) ?? null) : null,
+        });
       }
-      // patchMetadata merges keys; an unchanged chat writes nothing new.
-      return changed.length > 0 ? { [CHAT_WARDROBE_METADATA_KEY]: next[CHAT_WARDROBE_METADATA_KEY] } : {};
+      // patchMetadata merges keys, so the last pick taken off writes an empty map; an unchanged chat writes nothing.
+      return changed.length > 0 ? { [CHAT_WARDROBE_METADATA_KEY]: next[CHAT_WARDROBE_METADATA_KEY] ?? {} } : {};
     });
     for (const change of changed) {
       logger.info(
-        "[agent-effects] tracker wardrobe: %s now wears %s origin=%s chatId=%s",
+        "[agent-effects] tracker wardrobe: %s %s %s origin=%s chatId=%s",
         change.characterName,
-        change.outfitName,
+        change.slot,
+        change.itemName ?? "off",
         deps.origin,
         deps.chatId,
       );
@@ -144,7 +202,7 @@ export async function applyTrackerWardrobeChanges(
     deps.signal?.throwIfAborted();
     logger.warn(
       err,
-      "[agent-effects] tracker wardrobe: failed to set the outfit origin=%s chatId=%s",
+      "[agent-effects] tracker wardrobe: failed to change the wardrobe origin=%s chatId=%s",
       deps.origin,
       deps.chatId,
     );

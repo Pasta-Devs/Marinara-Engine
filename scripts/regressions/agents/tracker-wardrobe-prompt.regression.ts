@@ -45,6 +45,21 @@ async function promptOf(config: ReturnType<typeof tracker>, characters: unknown[
 
 await runNamedCases([
   {
+    name: "Forms are listed with the current one, also for a card with Forms only (#10153)",
+    run: async () => {
+      const wolf = { id: "wolf", name: "Wolf", description: "A grey wolf." };
+      const text = await promptOf(tracker({ changeOutfitsFromStory: true }), [
+        { ...raven, wardrobeForms: [wolf], wardrobeFormId: null },
+        { ...crow, wardrobeForms: [wolf], wardrobeFormId: "wolf" },
+      ]);
+      assert.match(
+        text,
+        /Raven wears: Casual\n- Casual: Jeans and a hoodie\.\n- Swimsuit: A black one-piece\.\nRaven's form: none \(their usual self\)\n- Wolf: A grey wolf\.\nCrow's form: Wolf\n- Wolf: A grey wolf\.\n<\/wardrobe_options>/,
+      );
+      assert.doesNotMatch(text, /Crow wears/, "a card without outfits lists no outfit line");
+    },
+  },
+  {
     name: "on: the outfits, the worn one, and the default instruction after the agent's own prompt",
     run: async () => {
       const text = await promptOf(tracker({ changeOutfitsFromStory: true }));
@@ -156,7 +171,7 @@ await runNamedCases([
               { id: "t", name: "Tagged", mode: "outfit", prose: "", imageTagsEnabled: true, imageTags: "red dress" },
             ],
           },
-          wardrobeActive: { outfit: { id: "t", name: "Tagged" } },
+          wardrobeActive: { outfit: { id: "t", name: "Tagged" }, form: { id: "w", name: "Wolf" } },
         },
       };
       const choices = wardrobeOutfitChoices(card, 200);
@@ -169,6 +184,12 @@ await runNamedCases([
         "Forms are left out, long prose is cut, tag-only outfits use their tags",
       );
       assert.equal(choices.wornOutfitId, "t");
+      assert.deepEqual(
+        choices.forms.map((form) => [form.id, form.description]),
+        [["w", "Fur."]],
+        "Forms come in their own list",
+      );
+      assert.equal(choices.wornFormId, "w");
 
       assert.deepEqual(
         readTrackerWardrobeChanges({
@@ -182,6 +203,22 @@ await runNamedCases([
         [{ character: "Raven", outfit: "Swimsuit" }],
       );
       assert.deepEqual(readTrackerWardrobeChanges({ wardrobe: "Swimsuit" }), []);
+      assert.deepEqual(
+        readTrackerWardrobeChanges({
+          wardrobe: [
+            { character: "Raven", outfit: null },
+            { character: "Raven", form: "Wolf", outfit: 5 },
+            { character: "Raven", outfit: "  ", form: null },
+            { character: "Raven", outfit: 5 },
+          ],
+        }),
+        [
+          { character: "Raven", outfit: null },
+          { character: "Raven", form: "Wolf" },
+          { character: "Raven", form: null },
+        ],
+        "null clears a slot; a blank or non-string slot is left out",
+      );
       assert.deepEqual(
         readTrackerWardrobeChanges({ wardrobe: [{ character: "Rae &amp; Co", outfit: "Raven&apos;s Coat" }] }),
         [

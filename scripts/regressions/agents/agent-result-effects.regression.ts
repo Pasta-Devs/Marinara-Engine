@@ -97,7 +97,7 @@ function fakeDeps(
   const portraitCalls: string[] = [];
   const mapUpdates: unknown[] = [];
   const metadataWrites = { count: 0 };
-  const wardrobeEvents: Array<Array<{ characterId: string; characterName: string; outfitName: string }>> = [];
+  const wardrobeEvents: Array<Array<Record<string, unknown>>> = [];
   let backgroundSaved: (characters: Array<Record<string, unknown>>) => void = () => {};
   const backgroundSave = new Promise<Array<Record<string, unknown>>>((resolve) => (backgroundSaved = resolve));
   const chatId = options.chatId ?? "chat-1";
@@ -331,6 +331,22 @@ const raven = await createCharactersStorage(db).create(
   }) as never,
 );
 const ravenCards = [{ id: raven.id, name: "Raven", nameAliases: ["Rae"] }];
+// #10153: a card with an outfit literally named "None", which wins over the "none" keyword.
+const crow = await createCharactersStorage(db).create(
+  characterDataSchema.parse({
+    name: "Crow",
+    extensions: {
+      wardrobe: {
+        items: [
+          { id: "crow-none", name: "None", mode: "outfit", prose: "Bare feathers." },
+          { id: "crow-coat", name: "Coat", mode: "outfit", prose: "A black coat." },
+        ],
+      },
+    },
+  }) as never,
+);
+const wardrobeCards = [...ravenCards, { id: crow.id, name: "Crow" }];
+const picksOf = async (chatId: string) => (await chatsStore.getById(chatId))?.metadata;
 const outfitsOn = { changeOutfitsFromStory: true };
 const wardrobeResult = (wardrobe: unknown, presentCharacters?: unknown) =>
   result({
@@ -1217,7 +1233,9 @@ try {
 
         await applyAgentResultEffect(wardrobeResult([{ character: "rae", outfit: " swimsuit " }], rows), deps);
         assert.deepEqual(await ravenPick(tracker.chatId), { outfitId: "swim" }, "an Other name and loose case match");
-        assert.deepEqual(wardrobeEvents, [[{ characterId: raven.id, characterName: "Raven", outfitName: "Swimsuit" }]]);
+        assert.deepEqual(wardrobeEvents, [
+          [{ characterId: raven.id, characterName: "Raven", slot: "outfit", itemName: "Swimsuit", previousName: null }],
+        ]);
 
         await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Swimsuit" }], rows), deps);
         assert.equal(wardrobeEvents.length, 1, "the outfit already worn sends no second toast");
@@ -1225,6 +1243,85 @@ try {
         // A reply that only changes clothes may come without character rows.
         await applyAgentResultEffect(wardrobeResult([{ character: raven.id, outfit: "Casual" }]), deps);
         assert.deepEqual(await ravenPick(tracker.chatId), { outfitId: "casual" }, "a wardrobe-only result, by card id");
+      },
+    },
+    {
+      name: "the tracker sets and ends a Form, and takes an outfit off with null or none (#10153)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const { deps, wardrobeEvents } = fakeDeps(
+          {},
+          { chatId: tracker.chatId, cards: wardrobeCards, agentSettings: outfitsOn },
+        );
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Swimsuit", form: "WOLF" }]), deps);
+        assert.deepEqual(
+          await ravenPick(tracker.chatId),
+          { outfitId: "swim", formId: "wolf" },
+          "both slots in one entry",
+        );
+        assert.deepEqual(
+          wardrobeEvents.at(-1)?.map((event) => [event.slot, event.itemName]),
+          [
+            ["outfit", "Swimsuit"],
+            ["form", "Wolf"],
+          ],
+        );
+
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", form: "Swimsuit" }]), deps);
+        assert.equal((await ravenPick(tracker.chatId))?.formId, "wolf", "an outfit name is no Form");
+
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: null }]), deps);
+        assert.deepEqual(
+          await ravenPick(tracker.chatId),
+          { formId: "wolf" },
+          "null takes the outfit off, the Form stays",
+        );
+        assert.deepEqual(wardrobeEvents.at(-1), [
+          { characterId: raven.id, characterName: "Raven", slot: "outfit", itemName: null, previousName: "Swimsuit" },
+        ]);
+
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "None" }]), deps);
+        assert.equal(wardrobeEvents.length, 2, "taking off what isn't worn sends no toast");
+
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", form: "none" }]), deps);
+        assert.equal(await ravenPick(tracker.chatId), null, '"none" ends the Form');
+        const metadata = await picksOf(tracker.chatId);
+        assert.deepEqual(
+          (typeof metadata === "string" ? JSON.parse(metadata) : metadata)?.wardrobe,
+          {},
+          "the last pick taken off leaves an empty map",
+        );
+
+        await applyAgentResultEffect(wardrobeResult([{ character: "Crow", outfit: "none" }]), deps);
+        assert.deepEqual(
+          readChatWardrobePick(await picksOf(tracker.chatId), "character", crow.id),
+          { outfitId: "crow-none" },
+          'an outfit named "None" wins over the keyword',
+        );
+        await applyAgentResultEffect(wardrobeResult([{ character: "Crow", outfit: null }]), deps);
+        assert.equal(
+          readChatWardrobePick(await picksOf(tracker.chatId), "character", crow.id),
+          null,
+          "null always clears",
+        );
+      },
+    },
+    {
+      name: "a locked Appearance field keeps the Form, a locked Outfit field only the outfit (#10153)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const row = { characterId: raven.id, name: "Raven" };
+        await gameStates.updateByMessage("msg-1", 0, tracker.chatId, {
+          presentCharacters: [row],
+          fieldLocks: { [characterTrackerLockKey(row, 0, "appearance")]: true },
+        } as never);
+        const { deps } = fakeDeps({}, { chatId: tracker.chatId, cards: ravenCards, agentSettings: outfitsOn });
+        await applyAgentResultEffect(wardrobeResult([{ character: "Raven", outfit: "Casual", form: "Wolf" }]), deps);
+        assert.deepEqual(
+          await ravenPick(tracker.chatId),
+          { outfitId: "casual" },
+          "the Form is locked, the outfit isn't",
+        );
       },
     },
     {
