@@ -3303,7 +3303,10 @@ class FileTableStore {
       this.installAutosave();
       logger.info(`[file-storage] Using file-native storage at ${this.rootDir}`);
     } catch (err) {
-      // A failed start (a merge flush, say) must not leave a pending save that would write after the lease is gone.
+      // A failed start (a merge flush, say) must not write after the lease is gone: close writes, drop the
+      // pending timers, and publish closePromise first, so a debounced flush waiting on the failed one joins
+      // this cleanup instead of retrying. Then drain any flush still running and release the lease.
+      this.writesClosed = true;
       if (this.debounceTimer) {
         clearTimeout(this.debounceTimer);
         this.debounceTimer = null;
@@ -3312,8 +3315,13 @@ class FileTableStore {
         clearTimeout(this.residencyTrimTimer);
         this.residencyTrimTimer = null;
       }
-      try {
+      const cleanup = (async () => {
+        while (this.activeFlush) await this.activeFlush;
         await this.releaseWriterLease();
+      })();
+      this.closePromise = cleanup.catch(() => undefined);
+      try {
+        await cleanup;
       } catch (releaseError) {
         throw new AggregateError([err, releaseError], "Storage initialization and writer-lease cleanup failed");
       }

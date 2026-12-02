@@ -408,6 +408,36 @@ try {
     assert.ok(stored, "the next boot finishes the merge");
   }
 
+  // 8d. A merge save slower than the save debounce, then failing: the debounced save that queued
+  //     behind it must not retry once the start has failed and the writer lease is released.
+  {
+    const row = legacyRow("persona-slow-failed-flush", "SlowFailed");
+    const root = await writeFormat10Profile([row]);
+    let startFailed = false;
+    let failedOnce = false;
+    let writesAfterFailure = 0;
+    let rejected = false;
+    try {
+      await createFileNativeDB({
+        beforeTableWrite: async (table) => {
+          if (startFailed) writesAfterFailure++;
+          if (!failedOnce && table.startsWith("characters")) {
+            failedOnce = true;
+            await new Promise((resolve) => setTimeout(resolve, 1_200));
+            throw new Error("injected slow card write failure");
+          }
+        },
+      });
+    } catch {
+      rejected = true;
+    }
+    startFailed = true;
+    assert.equal(rejected, true, "the injected failure stops the start");
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    assert.equal(writesAfterFailure, 0, "no save runs after the failed start returned");
+    assert.equal(existsSync(join(root, ".writer-lease")), false, "the writer lease is released");
+  }
+
   // 9. A shard's .bak is kept with the set-aside table too.
   {
     const row = legacyRow("persona-bak", "Bak");
