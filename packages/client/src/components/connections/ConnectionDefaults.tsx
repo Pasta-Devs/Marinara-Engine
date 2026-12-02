@@ -56,6 +56,7 @@ import { i18n } from "../../localization/i18n";
 import { openAddConnection, type SetupItem } from "../../lib/add-connection";
 import { createLocalSidecarConnectionOption, isConnectionFlagTrue } from "../../lib/connection-filters";
 import { preloadedLazy } from "../../lib/preloaded-lazy";
+import { ConnectionEditorLoading } from "./ConnectionEditorLoading";
 import { cn } from "../../lib/utils";
 import { ToggleSetting } from "../panels/settings/SettingControls";
 import { SpeechToTextCard } from "../panels/settings/SpeechToTextCard";
@@ -931,7 +932,7 @@ function DefaultsJobRow({
             {job.key === "stt" && <DictationSettings />}
             {decision && <DecisionDefaultControl settings />}
             {decision && tile.source?.provider === "decision" && (
-              <Suspense fallback={null}>
+              <Suspense fallback={<ConnectionEditorLoading />}>
                 <ConnectionEditor connectionId={tile.source.id} part="decision" />
               </Suspense>
             )}
@@ -945,7 +946,7 @@ function DefaultsJobRow({
                 {overrides.map((row) => (
                   <div key={row.id} className="space-y-2">
                     <p className="text-xs font-medium">{row.name}</p>
-                    <Suspense fallback={null}>
+                    <Suspense fallback={<ConnectionEditorLoading />}>
                       <ConnectionEditor
                         connectionId={row.id}
                         part={job.key === "vision" ? "captioning" : "embeddings"}
@@ -987,7 +988,7 @@ export function VoiceJobSettings() {
     <>
       <TTSConfigCard />
       {row?.provider === "audio" && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<ConnectionEditorLoading />}>
           <ConnectionEditor connectionId={row.id} part="voice" />
         </Suspense>
       )}
