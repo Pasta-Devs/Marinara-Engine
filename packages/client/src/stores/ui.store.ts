@@ -2322,15 +2322,12 @@ export interface PanelAside {
   before: { rightPanelOpen: boolean; rightPanel: Panel; sidebarOpen: boolean };
   /**
    * The sidebar showed something else at some point while it was aside (another panel, Chats, closed), even if it is
-   * back on this panel now: then the sidebar is yours, and it stays as it is when the editor closes.
+   * back on this panel now. A second library stepping aside then remembers the sidebar as it is, not `before`.
    */
   sidebarChanged?: boolean;
 }
 
-/**
- * A store change that takes the sidebar from the panel aside marks it changed for good (CodeRabbit, #10123): a switch
- * to Agents and back to Characters must not close the sidebar the user reopened. Applied to every `set`.
- */
+/** A store change that takes the sidebar from the panel aside marks it changed for good. Applied to every `set`. */
 function markAsideSidebarChange(state: UIState, patch: Partial<UIState>): Partial<UIState> {
   const aside = "panelAside" in patch ? patch.panelAside : state.panelAside;
   if (!aside || aside.sidebarChanged) return patch;
@@ -2487,15 +2484,13 @@ function asideReturned(s: UIState): Partial<UIState> {
   if (!aside) return {};
   // Floated again meanwhile (its Float button or a pull): it is already a window.
   if (selectPanelFloat(s, aside.id).presentation !== "sidebar") return { panelAside: null };
-  // Put back in the sidebar by hand after a switch (Agents, then Characters again): it is a sidebar panel now, as
-  // chosen. Floating it again would make its window take it out of the sidebar (PanelFloatHost).
-  if (aside.sidebarChanged && selectPanelInSidebar(s, aside.id)) return { panelAside: null };
   const back = {
     ...patchPanelFloat(s, aside.id, { presentation: "float" }),
     panelFloatOpen: { ...s.panelFloatOpen, [aside.id]: false },
     panelAside: null,
   };
-  // The sidebar was changed meanwhile (another panel, Chats, closed): it stays as it is now.
+  // The sidebar shows something else now (another panel, Chats, closed): it stays as it is. Still on the list, even
+  // after a switch away and back, the sidebar is cleaned up: it shows what it showed before, or closes (Ylli, #10122).
   if (!selectPanelInSidebar(s, aside.id)) return back;
   const { before } = aside;
   // What it showed may float by now; then the sidebar closes instead of showing it twice.

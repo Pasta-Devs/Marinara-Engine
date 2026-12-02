@@ -194,9 +194,8 @@ function openFromWindow(id: string) {
   ui().closeCharacterDetail();
 }
 
-// Switched away and back while editing: the sidebar is the user's now, so it stays open on the list (CodeRabbit,
-// #10123 on GitHub), as a sidebar panel. Floating it again there would make PanelFloatHost take it out of the
-// sidebar into an open window.
+// Switched away and back while editing: still on the list when the editor closes, so it goes home like any other
+// time and the sidebar is cleaned up (Ylli, #10122): closed again here, as it was. A window, closed, place kept.
 {
   setUp(null, "closed");
   openFromWindow("c1");
@@ -205,10 +204,11 @@ function openFromWindow(id: string) {
   assert.equal(ui().panelAside?.sidebarChanged, true, "the switch is remembered");
   ui().closeCharacterDetail();
   settle();
-  assert.equal(ui().rightPanelOpen, true, "the sidebar the user reopened stays open");
-  assert.equal(ui().rightPanel, "characters");
-  assert.equal(selectPanelFloat(ui(), "characters").presentation, "sidebar", "a sidebar panel, as put there");
-  assert.deepEqual(selectPanelFloat(ui(), "characters").rect, RECT, "its window's place is kept for Float");
+  assert.equal(ui().rightPanelOpen, false, "the sidebar closes again, as it was before");
+  assert.equal(ui().sidebarOpen, false);
+  assert.equal(selectPanelFloat(ui(), "characters").presentation, "float", "a window again");
+  assert.equal(ui().panelFloatOpen.characters, false, "put away on its button");
+  assert.deepEqual(selectPanelFloat(ui(), "characters").rect, RECT, "its window's place is kept");
   assert.equal(ui().panelAside, null);
 }
 
