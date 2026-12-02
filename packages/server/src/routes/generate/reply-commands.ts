@@ -35,6 +35,11 @@ export function parseConversationReplyCommands(
      * speakers are known by `charInfo`'s card names alone (#10131).
      */
     speakerNames?: ReadonlyArray<ReplyCharacter>;
+    /**
+     * The text the implicit-selfie recovery reads instead of the whole reply, when part of the reply belongs to a
+     * speaker who may not act this turn (#10131).
+     */
+    implicitSelfieText?: string;
     latestUserMessage?: string | null;
   },
 ) {
@@ -75,7 +80,7 @@ export function parseConversationReplyCommands(
     );
   }
   const recoveredSelfieCommand = recoverImplicitSelfieCommand({
-    response: text,
+    response: o.implicitSelfieText === undefined ? text : parseCharacterCommands(o.implicitSelfieText).cleanContent,
     latestUserMessage: o.latestUserMessage,
     imageGenerationEnabled:
       isConversationCommandEnabled(o.chatMeta, "selfie") &&

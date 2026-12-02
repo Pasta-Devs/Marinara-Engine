@@ -10590,6 +10590,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           ];
           // The command parse below runs only then, so the filter takes commands out of kept text only then.
           const parsesReplyCommands = conversationCommandsEnabled && !input.impersonate;
+          // When the filter keeps text an unavailable speaker owns, the implicit-selfie recovery reads only the rest.
+          let selfieRecoveryText: string | undefined;
           if (filtersMergedResponders) {
             // Who may reply was decided before the provider call. A character put into a Scene while it ran is
             // unavailable too, so the roster is read again here, once, for the cut and for its notices (#10131).
@@ -10625,23 +10627,33 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               // named part stays as well, but when its commands would be credited to an unavailable speaker it loses
               // them here, before the command parse below can credit them to someone else (#10131).
               let kept = "";
+              // What is kept, less the text an unavailable speaker owns: the implicit-selfie recovery's text, so their
+              // prose cannot become the turn's character's selfie (#10131).
+              let eligible = "";
+              let keptForeign = false;
               let cursor = 0;
               let keepsText = false;
               for (const segment of segments) {
                 const { owner, text, start, end } = segment;
+                const foreign = isUnavailableName(owner);
                 // The same parser the command parse uses, so nothing it would find is left in that text.
                 const left = (part: string) =>
                   isBlocked(segment)
                     ? ""
-                    : parsesReplyCommands && isUnavailableName(owner)
+                    : parsesReplyCommands && foreign
                       ? part.replace(part.trim(), () => parseCharacterCommands(part).cleanContent)
                       : part;
                 // Whether the reply keeps text is judged on what is left: a cut command alone is an empty reply.
-                keepsText ||= !!left(text).trim();
-                kept += spanSource.slice(cursor, start) + left(spanSource.slice(start, end));
+                const keeps = !!left(text).trim();
+                keepsText ||= keeps;
+                keptForeign ||= keeps && foreign;
+                const gap = spanSource.slice(cursor, start);
+                kept += gap + left(spanSource.slice(start, end));
+                eligible += gap + (foreign ? "" : left(spanSource.slice(start, end)));
                 cursor = end;
               }
               kept = (kept + spanSource.slice(cursor)).replace(/\n\s*\n/g, "\n\n").trim();
+              if (keptForeign) selfieRecoveryText = (eligible + spanSource.slice(cursor)).trim();
               fullResponse = keepsText ? kept : "";
               if (!holdForTextRewrite) sendSseEvent(reply, { type: "content_replace", data: fullResponse });
               const sceneBusyNames = namesOf((id) => sceneBusyIds.has(id));
@@ -10673,6 +10685,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               targetCharId,
               speakerAttribution: isGroupChat && groupChatMode === "merged" && chatMode === "conversation",
               speakerNames: mergedSpeakerNames,
+              implicitSelfieText: selfieRecoveryText,
               latestUserMessage: input.userMessage,
             });
             parsedRawCommandCount += parsed.rawCount;

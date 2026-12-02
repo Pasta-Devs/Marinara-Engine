@@ -821,6 +821,25 @@ try {
       selfies,
     })),
   );
+  // With an image connection, a reply that talks of a selfie without the command gets one by implicit recovery. A busy
+  // speaker's kept narration is not read for it, so their words never become the available speaker's selfie; the
+  // available speaker's own words still are (#10131).
+  await api("PATCH", `/api/chats/${origin.id}/metadata`, {
+    imageGenConnectionId: "regression-missing-image-connection",
+  });
+  await withSelfieCommand(async () => {
+    for (const [reply, selfies, why] of [
+      [
+        '<speaker="Al">Keep.</speaker>\n<speaker="Bob">Remove.</speaker>\nBob snaps a selfie. [selfie]',
+        [],
+        "busy prose",
+      ],
+      ['<speaker="Bob">Remove.</speaker>\n<speaker="Al">I snap a selfie for you.</speaker>', [ids[0]], "own prose"],
+    ] as const) {
+      assert.deepEqual((await mergedTurn(reply)).selfies, selfies, why);
+    }
+  });
+  await api("PATCH", `/api/chats/${origin.id}/metadata`, { imageGenConnectionId: null });
   await store.update(scene.id, { characterIds: selected.participantCharacterIds });
   await chars.update(ids[2], { extensions: { conversationStatusOverride: null } } as never, undefined, {
     skipVersionSnapshot: true,
