@@ -114,7 +114,29 @@ try {
     ],
   );
   const personaRow = await characters.getPersona(persona.id);
-  assert.ok(personaRow, "the persona still exists after the write");
+  assert.ok(personaRow, "it still reads as a persona after the write");
+  assert.equal(personaRow.data.name, "Villager", "the rest of the persona card stays");
+
+  // A raw persona wardrobe (updateCharacterExtensions takes persona ids too) keeps its other items as stored.
+  await characters.updateExtensions(persona.id, {
+    wardrobe: {
+      items: [
+        { id: "suit", name: "Suit", mode: "outfit", prose: "" },
+        { id: "raw", name: "  Raw  ", mode: "outfit", prose: "", packageNote: { kept: true } },
+        { name: "unreadable, no id" },
+      ],
+    },
+  });
+  await writer.setTags!(persona.id, "suit", ["Gala"]);
+  const personaStored = (await characters.getById(persona.id))!;
+  const personaRaw = (JSON.parse(personaStored.data as string).extensions.wardrobe.items ?? []) as Record<
+    string,
+    unknown
+  >[];
+  assert.deepEqual(personaRaw[0]!.tags, ["Gala"]);
+  assert.equal(personaRaw[1]!.name, "  Raw  ", "a persona's other item keeps its stored name");
+  assert.deepEqual(personaRaw[1]!.packageNote, { kept: true }, "and its extra field");
+  assert.equal(personaRaw.length, 3, "and an unreadable entry stays");
 } finally {
   await closeDB();
 }

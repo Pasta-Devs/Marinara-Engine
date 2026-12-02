@@ -137,17 +137,14 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
           return next;
         items[index] = next.length ? { ...rest, tags: next } : rest;
         const nextWardrobe = { ...wardrobe, items };
-        const options = { skipVersionSnapshot: true, versionSource: "capability-package" };
-        if (persona) {
-          await characters.updatePersona(ownerId, { data: { extensions: { wardrobe: nextWardrobe } } }, options);
-        } else {
-          await characters.update(
-            ownerId,
-            { extensions: { ...extensions, wardrobe: nextWardrobe } } as Parameters<typeof characters.update>[1],
-            undefined,
-            { ...options, mergeExtensions: false },
-          );
-        }
+        // The same raw extensions write as updateCharacterExtensions, for personas too: the persona codec
+        // (updatePersona) would normalise every other item. Only the queue differs, the one the card's editor uses.
+        await characters.update(
+          ownerId,
+          { extensions: { ...extensions, wardrobe: nextWardrobe } } as Parameters<typeof characters.update>[1],
+          undefined,
+          { skipVersionSnapshot: true, versionSource: "capability-package", mergeExtensions: false },
+        );
         return next;
       });
     },
