@@ -1,4 +1,5 @@
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
+import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { useLibraryOrder } from "../../hooks/use-library-order";
 // ──────────────────────────────────────────────
 // Panel: Lorebooks (overhauled)
@@ -201,7 +202,10 @@ export function LorebooksPanel() {
   const deleteLorebookFolder = useDeleteLibraryFolder("lorebooks");
   const moveLorebookItem = useMoveLibraryItem("lorebooks");
   const openModal = useUIStore((s) => s.openModal);
-  const openLorebookDetail = useUIStore((s) => s.openLorebookDetail);
+  const openLorebookDetail = useAsideOpener(
+    "lorebooks",
+    useUIStore((s) => s.openLorebookDetail),
+  );
   const openLorebookBrowser = useUIStore((s) => s.openLorebookBrowser);
   const openLorebookLibrary = useUIStore((s) => s.openLorebookLibrary);
 
