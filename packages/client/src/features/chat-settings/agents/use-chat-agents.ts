@@ -206,6 +206,8 @@ export interface UseChatAgentsOptions {
   avatarLayout?: AvatarLayoutControls;
   /** The window shows, or one of its sections is popped out. */
   open: boolean;
+  /** False while requests only the Agents section's body needs wait (Chat settings opening on a computer). */
+  bodyQueriesReady?: boolean;
   updateMeta: ReturnType<typeof useUpdateChatMetadata>;
   allCharacters: ReturnType<typeof useCharacters>["data"];
   lorebooks: ReturnType<typeof useLorebooks>["data"];
@@ -267,6 +269,7 @@ export function useChatAgents({
   onSpriteVisualSettingsChange,
   avatarLayout,
   open,
+  bodyQueriesReady = true,
   updateMeta,
   allCharacters,
   lorebooks,
@@ -353,7 +356,7 @@ export function useChatAgents({
   );
   const { data: generationStatus, refetch: refetchGenerationStatus } = useGenerationStatus(
     chat.id,
-    open && isRoleplayMode,
+    open && isRoleplayMode && bodyQueriesReady,
   );
   const activeGeneration = hasLocalGeneration || generationStatus?.active === true;
   const handleStopActiveGeneration = useCallback(async () => {
@@ -450,7 +453,7 @@ export function useChatAgents({
   const hasConversationCommands = availableConversationCommandOptions.length > 0;
   const illustratorInstalled = installedAgentIds.has("illustrator");
   // The Illustrator's optional Decision checks need a Decision model.
-  const hasDecisionModel = useHasDecisionModel();
+  const hasDecisionModel = useHasDecisionModel(bodyQueriesReady);
   const readLatestActiveAgentIds = useCallback(() => {
     const latestChat = qc.getQueryData<Chat>(chatKeys.detail(chat.id));
     const ids = latestChat ? getChatActiveAgentIds(latestChat) : [...activeAgentIds];
@@ -1455,7 +1458,7 @@ export function useChatAgents({
     queries: chatSpriteSubjects.map((subject) => ({
       queryKey: ["sprites", subject.id],
       queryFn: () => api.get<SpriteInfo[]>(`/sprites/${subject.id}`),
-      enabled: !!subject.id,
+      enabled: !!subject.id && bodyQueriesReady,
       staleTime: 5 * 60_000,
     })),
   });

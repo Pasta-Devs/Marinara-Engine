@@ -11,10 +11,12 @@ import { waitForPendingChatMetadataSaves } from "../lib/chat-metadata-save-barri
 const queryKey = ["app-settings", TRANSLATOR_DEFAULTS_SETTINGS_KEY] as const;
 const path = `/app-settings/${TRANSLATOR_DEFAULTS_SETTINGS_KEY}`;
 
-export function useTranslatorDefaults() {
+/** `enabled`: false while nothing on screen shows it (Chat settings' Translation section not rendered yet). */
+export function useTranslatorDefaults(enabled = true) {
   return useQuery({
     queryKey,
     queryFn: async () => Boolean((await api.get<AppSettingsResponse>(path)).value),
+    enabled,
   });
 }
 

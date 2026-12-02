@@ -183,11 +183,13 @@ export function useCatalogSearch(query: string, limit = 30) {
   });
 }
 
-export function useFeatureModels() {
+/** `enabled`: false while nothing on screen reads it (a collapsed Chat settings section). */
+export function useFeatureModels(enabled = true) {
   return useQuery({
     queryKey: connectionAccountKeys.featureModels(),
     queryFn: () => api.get<FeatureModelConnections>(FEATURE_MODELS_PATH),
     staleTime: 5 * 60_000,
+    enabled,
   });
 }
 

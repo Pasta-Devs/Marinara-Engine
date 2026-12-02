@@ -10,11 +10,13 @@ import { translate } from "../localization/i18n";
 const PATH = `/app-settings/${IMAGE_READING_SETTINGS_KEY}`;
 const KEY = ["app-settings", IMAGE_READING_SETTINGS_KEY] as const;
 
-export function useImageReadingSettings() {
+/** `enabled`: false while nothing on screen shows it (a collapsed Chat settings section). */
+export function useImageReadingSettings(enabled = true) {
   return useQuery({
     queryKey: KEY,
     queryFn: () => api.get<ImageReadingSettings>(PATH),
     staleTime: 30_000,
+    enabled,
   });
 }
 

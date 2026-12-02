@@ -1011,10 +1011,10 @@
     cursor: grabbing;
   }
 
-  /* Chat-local modals can live in a lower stacking context. Their controls must stay above windows. */
-  body:has([data-chat-mode] [role="dialog"][aria-modal="true"]) .mari-window-bubble,
-  body:has([data-chat-mode] [role="dialog"][aria-modal="true"])
-    .mari-window:not(:has([role="dialog"][aria-modal="true"])) {
+  /* Chat-local modals can live in a lower stacking context. Their controls must stay above windows.
+     lib/root-flags.ts sets the flags (a :has() rule on body restyled the whole page on every change). */
+  :root[data-mari-chat-modal-open] .mari-window-bubble,
+  :root[data-mari-chat-modal-open] .mari-window:not([data-mari-holds-modal]) {
     visibility: hidden;
   }
 

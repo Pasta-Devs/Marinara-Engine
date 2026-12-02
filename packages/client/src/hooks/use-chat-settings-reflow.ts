@@ -16,6 +16,14 @@
 import { useEffect, type RefObject } from "react";
 import { useUIStore } from "../stores/ui.store";
 
+function setDataIfChanged(element: HTMLElement, key: string, value: string) {
+  if (element.dataset[key] !== value) element.dataset[key] = value;
+}
+
+function setVariableIfChanged(element: HTMLElement, name: string, value: string) {
+  if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value);
+}
+
 /** The narrowest a chat column may get before Chat settings floats over it instead. */
 export const OV_CHAT_MIN_WIDTH = 560;
 /** What the reader actually needs: message bubbles at least this wide (user panel 3, PR2). */
@@ -102,12 +110,14 @@ export function useChatSettingsReflow(bodyRef: RefObject<HTMLElement | null>, ac
           // floats when the column itself would be a strip (with a little slack against flicker).
           const min = chatMinWidth(host) + (was === "overlay" ? 16 : was === "reflow" ? -16 : 0);
           const fits = column >= min;
-          host.dataset.csDocked = fits ? "reflow" : "overlay";
+          // Each write restyles the whole chat, so only a change is written (a re-measure that finds the same
+          // room, e.g. as more of Chat settings renders, writes nothing).
+          setDataIfChanged(host, "csDocked", fits ? "reflow" : "overlay");
           // Floating: the composer keeps clear of the pane, so Send stays in reach.
-          host.style.setProperty("--ov-cs-cover", `${covered}px`);
+          setVariableIfChanged(host, "--ov-cs-cover", `${covered}px`);
           // A right-side Tracker panel sits behind the docked pane, so the chat stops leaving room for it.
-          host.dataset.csTracker = useUIStore.getState().trackerPanelSide;
-          host.style.setProperty("--ov-cs-reflow", `${fits ? covered : 0}px`);
+          setDataIfChanged(host, "csTracker", useUIStore.getState().trackerPanelSide);
+          setVariableIfChanged(host, "--ov-cs-reflow", `${fits ? covered : 0}px`);
         });
       };
       measure();

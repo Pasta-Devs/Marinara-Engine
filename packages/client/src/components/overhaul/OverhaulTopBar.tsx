@@ -11,6 +11,7 @@ import {
   toggleChatSettings as toggleChatSettingsWindow,
 } from "../../lib/chat-settings-close";
 import { Suspense, lazy, memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { trackTopBarReveal } from "../../lib/root-flags";
 import {
   ArrowLeft,
   ArrowRight,
@@ -992,6 +993,8 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
   // --mari-top-bar-height: the bar's real height (themes can make it taller), for themes and for the
   // room the page makes while the fullscreen bar is pinned open.
   const barRef = useRef<HTMLElement | null>(null);
+  // Fullscreen: when the bar and the tab row slide back in (overhaul.css, lib/root-flags.ts).
+  useEffect(() => (autoHide ? trackTopBarReveal(barRef.current) : undefined), [autoHide]);
   usePublishTopBarHeight(barRef);
   const rightPanelOpen = useUIStore((s) => s.rightPanelOpen);
   const setOmnibarOpen = useUIStore((s) => s.setOmnibarOpen);
