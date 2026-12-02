@@ -34,8 +34,14 @@
     height: var(--mari-visual-viewport-height, 100dvh);
     padding: 0 var(--mari-shell-inset-right, 0px) 0 var(--mari-shell-inset-left, 0px);
     transition: none;
-    /* Her opaque shell covers the screen and the app stops at the side insets, so the blur showed nowhere.
-       The compositor still redrew it every frame; in software it took most of each frame and froze WebKit (#10105). */
+  }
+
+  /* Full screen (not the companion or the float, which leave the app in view), a blur under her was redrawn every
+     frame, and in software that froze WebKit (#10105). Her shell lets the app through when the Whole app background
+     has alpha, so the opaque page backing goes under it instead, as under the touch TopBar. It also fills the side
+     insets the way the app's own page does. */
+  [data-component="GlobalOmnibar"][data-pane="mari"]:not([data-mari-companion], [data-mari-float]) {
+    background-color: var(--marinara-page-backing, var(--background));
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
