@@ -67,13 +67,29 @@ test("filled-in ComfyUI Sampler, Scheduler and LoRA fields list every option", a
 
     const sampler = editor.getByLabel("Sampler", { exact: true });
     await expect(sampler).toHaveValue("euler_ancestral");
-    await pickFromAll(
-      page,
-      editor.getByRole("button", { name: "Show all options for Sampler", exact: true }),
-      "Sampler",
-      COMFYUI_SAMPLER_OPTIONS.length,
-      "DPM++ 2M",
+    const showAllSamplers = editor.getByRole("button", { name: "Show all options for Sampler", exact: true });
+    // #10089: a Tab that an input method uses to pick a candidate stays with it, so focus stays in the search box.
+    // Such a key comes marked isComposing, or only with keyCode 229, as WebKit sends it.
+    await showAllSamplers.click();
+    const samplers = page.getByRole("dialog", { name: "Sampler", exact: true });
+    const samplerSearch = samplers.getByRole("searchbox");
+    await expect(samplerSearch).toBeVisible();
+    const imeTabs = await samplerSearch.evaluate((input) =>
+      [true, false].map((isComposing) => {
+        input.focus();
+        const event = new KeyboardEvent("keydown", { key: "Tab", isComposing, bubbles: true, cancelable: true });
+        if (!isComposing) Object.defineProperty(event, "keyCode", { value: 229 });
+        const taken = !input.dispatchEvent(event);
+        return { taken, focusStayed: document.activeElement === input };
+      }),
     );
+    expect(imeTabs).toEqual([
+      { taken: false, focusStayed: true },
+      { taken: false, focusStayed: true },
+    ]);
+    await page.keyboard.press("Escape");
+    await expect(samplers).toHaveCount(0);
+    await pickFromAll(page, showAllSamplers, "Sampler", COMFYUI_SAMPLER_OPTIONS.length, "DPM++ 2M");
     await expect(sampler).toHaveValue("dpmpp_2m");
 
     // The chevron follows its field in the tab order and opens from the keyboard.
@@ -82,12 +98,28 @@ test("filled-in ComfyUI Sampler, Scheduler and LoRA fields list every option", a
     const showAllSchedulers = editor.getByRole("button", { name: "Show all options for Scheduler", exact: true });
     await scheduler.focus();
     // WebKit on macOS visits buttons with Option+Tab.
-    await page.keyboard.press(info.project.name === "mobile-webkit" ? "Alt+Tab" : "Tab");
+    const tab = info.project.name === "mobile-webkit" ? "Alt+Tab" : "Tab";
+    await page.keyboard.press(tab);
     await expect(showAllSchedulers).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("dialog", { name: "Scheduler", exact: true })).toBeVisible();
+    const schedulers = page.getByRole("dialog", { name: "Scheduler", exact: true });
+    await expect(schedulers).toBeVisible();
+    // #10089: Tab and Shift+Tab go round the picker's own controls instead of leaving for the page behind it. The
+    // picker moves focus itself, so plain Tab from the list reaches the rows on WebKit too, whose own Tab skips buttons.
+    const schedulerList = schedulers.getByRole("listbox", { name: "Scheduler", exact: true });
+    const schedulerRows = schedulers.locator("[data-pick-row]");
+    await expect(schedulerList).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(schedulerRows.first()).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(schedulerList).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(schedulerRows.last()).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(schedulerList).toBeFocused();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog", { name: "Scheduler", exact: true })).toHaveCount(0);
+    await expect(schedulers).toHaveCount(0);
+    await expect(showAllSchedulers).toBeFocused();
     await pickFromAll(page, showAllSchedulers, "Scheduler", COMFYUI_SCHEDULER_OPTIONS.length, "Karras");
     await expect(scheduler).toHaveValue("karras");
 
