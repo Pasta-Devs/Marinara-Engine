@@ -1572,12 +1572,16 @@ function ExpandedDrawer({
     enabled: needsBuiltInCharacters,
   });
   const characterFilterItems = useMemo(() => {
-    const lookup = needsBuiltInCharacters ? charactersWithBuiltIn : libraryCharacters;
-    const characters = (lookup ?? []) as CharacterIdentityChoice[];
+    // Library rows first, so known names show while the built-in list loads (or if it fails).
+    const library = (libraryCharacters ?? []) as CharacterIdentityChoice[];
+    const withBuiltIn = (charactersWithBuiltIn ?? []) as CharacterIdentityChoice[];
+    // "Deleted character" only once every list that could hold the id has loaded; until then, the raw id.
+    const allLoaded = needsBuiltInCharacters ? !!charactersWithBuiltIn : !!libraryCharacters;
     return (form.characterFilterIds ?? []).map((id) => {
-      const character = characters.find((candidate) => candidate.id === id);
+      const character =
+        library.find((candidate) => candidate.id === id) ?? withBuiltIn.find((candidate) => candidate.id === id);
       if (!character) {
-        return { id, label: lookup ? localizeUi("ui.lorebooks.contextfilters.missingCharacter") : id };
+        return { id, label: allLoaded ? localizeUi("ui.lorebooks.contextfilters.missingCharacter") : id };
       }
       const display = parseCharacterDisplayData(character);
       return {
