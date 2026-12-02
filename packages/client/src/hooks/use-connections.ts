@@ -17,8 +17,8 @@ import {
   type PlanUsage,
 } from "@marinara-engine/shared";
 import type { RemoteConnectionModel } from "../lib/connection-model-selection";
-import { queryOptions, useQueries, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { notifyManager, queryOptions, useQueries, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { ApiError, api, isRequestTimeoutError, requestTimeoutSignal } from "../lib/api-client";
 import { useUIStore } from "../stores/ui.store";
 import type { LocalServer } from "../lib/local-servers";
@@ -182,8 +182,26 @@ export function useIsConnectionSaving() {
   // The mutation cache tells its own subscribers at once; useIsMutating hears a zero-delay timer later, which a busy
   // page runs late. Until then a window's Done and Close stayed on after the tap that started a pick: Done there ran
   // before the pick was recorded and threw its new Model away, or the buttons switched off under the click (#10105).
-  const subscribe = useCallback((onChange: () => void) => qc.getMutationCache().subscribe(onChange), [qc]);
-  return useSyncExternalStore(subscribe, () => qc.isMutating({ mutationKey: CONNECTION_SAVE_MUTATION_KEY }) > 0);
+  // It turns off on React Query's notify tick, though, which is when the data a save refetched reaches components.
+  // Turning off at once let the Jobs page re-sort before a moved job's new place arrived, and the job lost focus.
+  const store = useMemo(() => {
+    const isSaving = () => qc.isMutating({ mutationKey: CONNECTION_SAVE_MUTATION_KEY }) > 0;
+    let saving = isSaving();
+    return {
+      get: () => saving,
+      subscribe: (onChange: () => void) => {
+        const show = () => {
+          saving = isSaving();
+          onChange();
+        };
+        const update = () => (isSaving() ? show() : notifyManager.schedule(show));
+        // A save that started or ended between the render and this subscription.
+        update();
+        return qc.getMutationCache().subscribe(update);
+      },
+    };
+  }, [qc]);
+  return useSyncExternalStore(store.subscribe, store.get);
 }
 
 export function useUpdateConnection() {
