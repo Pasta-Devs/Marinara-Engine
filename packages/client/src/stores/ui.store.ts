@@ -2320,6 +2320,22 @@ export interface PanelAside {
   depth: number;
   /** What the sidebar showed before the window stepped in. */
   before: { rightPanelOpen: boolean; rightPanel: Panel; sidebarOpen: boolean };
+  /**
+   * The sidebar showed something else at some point while it was aside (another panel, Chats, closed), even if it is
+   * back on this panel now: then the sidebar is yours, and it stays as it is when the editor closes.
+   */
+  sidebarChanged?: boolean;
+}
+
+/**
+ * A store change that takes the sidebar from the panel aside marks it changed for good (CodeRabbit, #10123): a switch
+ * to Agents and back to Characters must not close the sidebar the user reopened. Applied to every `set`.
+ */
+function markAsideSidebarChange(state: UIState, patch: Partial<UIState>): Partial<UIState> {
+  const aside = "panelAside" in patch ? patch.panelAside : state.panelAside;
+  if (!aside || aside.sidebarChanged) return patch;
+  if (selectPanelInSidebar({ ...state, ...patch }, aside.id)) return patch;
+  return { ...patch, panelAside: { ...aside, sidebarChanged: true } };
 }
 
 /** #10122: the editor a panel stepped aside for has closed (Back past it, or no editor left). */
@@ -2476,8 +2492,9 @@ function asideReturned(s: UIState): Partial<UIState> {
     panelFloatOpen: { ...s.panelFloatOpen, [aside.id]: false },
     panelAside: null,
   };
-  // The sidebar was changed meanwhile (another panel, Chats, closed): it stays as it is now.
-  if (!selectPanelInSidebar(s, aside.id)) return back;
+  // The sidebar was changed meanwhile (another panel, Chats, closed), even if it is back on this panel: it stays as
+  // it is now.
+  if (aside.sidebarChanged || !selectPanelInSidebar(s, aside.id)) return back;
   const { before } = aside;
   // What it showed may float by now; then the sidebar closes instead of showing it twice.
   const panelBack =
@@ -2779,7 +2796,7 @@ export const useUIStore = create<UIState>()(
       const set = (next: Partial<UIState> | ((state: UIState) => Partial<UIState>)) => {
         const state = get();
         const patch = typeof next === "function" ? next(state) : next;
-        const apply = () => setState(patch);
+        const apply = () => setState(markAsideSidebarChange(get(), patch));
         if (!deferEditorLeave(state, patch, apply)) apply();
       };
       return {
@@ -3420,11 +3437,11 @@ export const useUIStore = create<UIState>()(
               panelAside: {
                 id,
                 depth: s.mainSurfaceHistory.length,
-                before: previous?.before ?? {
-                  rightPanelOpen: s.rightPanelOpen,
-                  rightPanel: s.rightPanel,
-                  sidebarOpen: s.sidebarOpen,
-                },
+                // The sidebar from before the first library stepped aside, unless it was changed since: then the one now.
+                before:
+                  previous && !previous.sidebarChanged
+                    ? previous.before
+                    : { rightPanelOpen: s.rightPanelOpen, rightPanel: s.rightPanel, sidebarOpen: s.sidebarOpen },
               },
             };
           }),
@@ -4061,6 +4078,8 @@ export const useUIStore = create<UIState>()(
             mariFloatZone: null,
             mariFloatDockWidth: null,
             panelFloats: {},
+            // A library aside would put its window back after the reset (CodeRabbit, #10123).
+            panelAside: null,
             omnibarWindowWidthRem: OMNIBAR_WINDOW_WIDTH_DEFAULT_REM,
             omnibarWindowHeightRem: null,
             mariAppearancePackId: "basic",

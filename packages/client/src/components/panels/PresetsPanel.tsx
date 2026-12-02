@@ -1339,7 +1339,7 @@ export function PresetsPanel() {
         create={{
           label: localizeUi("ui.panels.presetspanel.createPreset"),
           title: localizeUi("ui.lorebooks.lorebookassignmentsection.new"),
-          onClick: () => openModal("create-preset"),
+          onClick: () => openModal("create-preset", { stepAside: true }),
         }}
         importAction={{
           label: localizeUi("ui.panels.presetspanel.importPreset"),

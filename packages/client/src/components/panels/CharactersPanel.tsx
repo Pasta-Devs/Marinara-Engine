@@ -870,7 +870,7 @@ export function CharactersPanel() {
         create={{
           label: localizeUi("ui.panels.characterspanel.createCharacter"),
           title: localizeUi("ui.lorebooks.lorebookassignmentsection.new"),
-          onClick: () => openModal("create-character"),
+          onClick: () => openModal("create-character", { stepAside: true }),
         }}
         importAction={{
           label: localizeUi("ui.panels.characterspanel.importCharacters"),

@@ -194,4 +194,30 @@ function openFromWindow(id: string) {
   ui().closeCharacterDetail();
 }
 
+// Switched away and back while editing: the sidebar is the user's now, so it stays open on the list (CodeRabbit,
+// #10123 on GitHub). A second library aside after such a change remembers the sidebar as it is then.
+{
+  setUp(null, "closed");
+  openFromWindow("c1");
+  ui().openRightPanel("agents");
+  ui().openRightPanel("characters");
+  assert.equal(ui().panelAside?.sidebarChanged, true, "the switch is remembered");
+  ui().closeCharacterDetail();
+  settle();
+  assert.equal(ui().rightPanelOpen, true, "the sidebar the user reopened stays open");
+  assert.equal(ui().rightPanel, "characters");
+  assert.equal(ui().panelAside, null);
+}
+
+// Resetting the appearance settings while a library is aside ends the aside: nothing puts the window back afterwards.
+{
+  setUp(null, "agents");
+  openFromWindow("c1");
+  ui().resetAppearanceSettings();
+  assert.equal(ui().panelAside, null, "the reset ends the aside");
+  ui().closeCharacterDetail();
+  settle();
+  assert.equal(selectPanelFloat(ui(), "characters").presentation, "sidebar", "the reset's presentation stays");
+}
+
 console.log("panel-aside regression passed");

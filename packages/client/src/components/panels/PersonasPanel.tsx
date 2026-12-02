@@ -207,7 +207,7 @@ export function PersonasPanel() {
   }, [clientOnlyPersonaFilterActive, serverSearch, sort, localizeUi, personaPages.dataUpdatedAt]);
 
   const handleCreate = () => {
-    openModal("create-persona");
+    openModal("create-persona", { stepAside: true });
   };
 
   const handleAvatarClick = (e: React.MouseEvent, id: string) => {
