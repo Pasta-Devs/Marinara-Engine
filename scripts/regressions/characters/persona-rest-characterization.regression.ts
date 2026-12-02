@@ -523,6 +523,7 @@ try {
   };
 
   // A content PATCH snapshots the replaced card and bumps the version.
+  const cardV1 = await rawCard(versionedId);
   await sleep(5);
   const v2 = await patchPersona(versionedId, { description: "Description v2" });
   assert.equal(v2.personaVersion, "1.1", "a content PATCH bumps 1.0 to 1.1");
@@ -586,10 +587,8 @@ try {
     const stored = JSON.parse(row.data) as Json;
     assert.equal(typeof stored.extensions, "object", "the stored version is a character card");
     assert.equal("personaStats" in stored, false, "the flat persona fields live in the card extensions");
-    // The whole stored card, read back as the flat snapshot, is exactly the version the persona had.
-    const { personaVersionFromStored } =
-      await import("../../../packages/server/src/services/storage/characters.storage.js");
-    assert.deepEqual(personaVersionFromStored(row).data, snapshotV1, "the stored card holds every snapshot field");
+    // The stored version is the whole card as it was before the PATCH, card-only fields included.
+    assert.deepEqual(stored, cardV1, "the stored version is the complete replaced card");
   }
 
   // An explicit personaVersion is used as given, and the version labels come from the request.
