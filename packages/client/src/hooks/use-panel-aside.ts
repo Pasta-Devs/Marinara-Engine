@@ -131,9 +131,9 @@ export function usePanelAsideReturn() {
     let zapping = false;
     return useUIStore.subscribe((state) => {
       if (zapping || !selectPanelAsideDone(state)) return;
-      const { id } = state.panelAside!;
-      // Changed meanwhile (out of the sidebar): nothing to zap, it just goes back.
-      if (!selectPanelInSidebar(state, id)) {
+      const { id, sidebarChanged } = state.panelAside!;
+      // Changed meanwhile (out of the sidebar, or switched away and back): nothing to zap; the sidebar stays as it is.
+      if (sidebarChanged || !selectPanelInSidebar(state, id)) {
         state.returnPanelAside();
         return;
       }

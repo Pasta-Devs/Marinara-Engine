@@ -195,7 +195,8 @@ function openFromWindow(id: string) {
 }
 
 // Switched away and back while editing: the sidebar is the user's now, so it stays open on the list (CodeRabbit,
-// #10123 on GitHub). A second library aside after such a change remembers the sidebar as it is then.
+// #10123 on GitHub), as a sidebar panel. Floating it again there would make PanelFloatHost take it out of the
+// sidebar into an open window.
 {
   setUp(null, "closed");
   openFromWindow("c1");
@@ -206,6 +207,8 @@ function openFromWindow(id: string) {
   settle();
   assert.equal(ui().rightPanelOpen, true, "the sidebar the user reopened stays open");
   assert.equal(ui().rightPanel, "characters");
+  assert.equal(selectPanelFloat(ui(), "characters").presentation, "sidebar", "a sidebar panel, as put there");
+  assert.deepEqual(selectPanelFloat(ui(), "characters").rect, RECT, "its window's place is kept for Float");
   assert.equal(ui().panelAside, null);
 }
 

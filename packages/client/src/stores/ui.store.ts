@@ -2487,14 +2487,16 @@ function asideReturned(s: UIState): Partial<UIState> {
   if (!aside) return {};
   // Floated again meanwhile (its Float button or a pull): it is already a window.
   if (selectPanelFloat(s, aside.id).presentation !== "sidebar") return { panelAside: null };
+  // Put back in the sidebar by hand after a switch (Agents, then Characters again): it is a sidebar panel now, as
+  // chosen. Floating it again would make its window take it out of the sidebar (PanelFloatHost).
+  if (aside.sidebarChanged && selectPanelInSidebar(s, aside.id)) return { panelAside: null };
   const back = {
     ...patchPanelFloat(s, aside.id, { presentation: "float" }),
     panelFloatOpen: { ...s.panelFloatOpen, [aside.id]: false },
     panelAside: null,
   };
-  // The sidebar was changed meanwhile (another panel, Chats, closed), even if it is back on this panel: it stays as
-  // it is now.
-  if (aside.sidebarChanged || !selectPanelInSidebar(s, aside.id)) return back;
+  // The sidebar was changed meanwhile (another panel, Chats, closed): it stays as it is now.
+  if (!selectPanelInSidebar(s, aside.id)) return back;
   const { before } = aside;
   // What it showed may float by now; then the sidebar closes instead of showing it twice.
   const panelBack =
