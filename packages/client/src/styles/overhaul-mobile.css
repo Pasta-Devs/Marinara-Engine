@@ -2259,6 +2259,16 @@
 .ovm-drill-row__title + * {
   margin-left: auto;
 }
+[dir="rtl"] .ovm-drill-row__title + * {
+  margin-left: 0;
+  margin-right: auto;
+}
+[dir="rtl"] .ovm-drill-row__value {
+  text-align: left;
+}
+[dir="rtl"] .ovm-drill-row__chev {
+  transform: scaleX(-1);
+}
 /* A short value ("Default", "On") keeps its word; a long title wraps to a second line for it instead
    ("Chat buttons & windows  Defa…", mobile QC m3 L7). */
 .ovm-drill-row__title:not(#ovm-x) {
@@ -6110,11 +6120,12 @@
   :root[data-ov-split-pane][data-overhaul="mobile"]
     .ov-libbar
     > .ov-select:not(.ovm-lp-filter--tools):not(#ovm-x):not(#ovm-y) {
-    flex: 2 1 0;
-    min-width: 5rem;
+    flex: 1 1 auto;
+    min-width: 5.75rem;
   }
+  /* Each by its own label width: a fixed 2:3 share cut "Recent" to "Recer" beside a roomy "All" (final QC L2). */
   :root[data-overhaul="mobile"] .ov-libbar > .ovm-lp-filter--tools:not(#ovm-x):not(#ovm-y) {
-    flex: 3 1 0;
+    flex: 1 1 auto;
     min-width: 5rem;
   }
 }

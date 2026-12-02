@@ -2343,7 +2343,7 @@ export function AppShell({
                         "mari-detail-editor-surface mari-app-background-paint flex min-h-0 flex-1 flex-col overflow-hidden",
                         shellOverlayMode &&
                           cn(
-                            "mari-mobile-detail-sheet !fixed bottom-0 z-50 bg-[var(--background)]/95 shadow-2xl backdrop-blur-xl",
+                            "mari-mobile-detail-sheet !fixed bottom-0 z-50 bg-[var(--background)]/95 shadow-2xl",
                             MOBILE_SHELL_PANEL_TOP_CLASS,
                             MOBILE_SHELL_PANEL_X_CLASS,
                             MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS,
@@ -2371,7 +2371,7 @@ export function AppShell({
                   "mari-detail-editor-surface mari-app-background-paint flex min-h-0 flex-1 flex-col overflow-hidden",
                   shellOverlayMode &&
                     cn(
-                      "mari-mobile-detail-sheet !fixed bottom-0 z-50 bg-[var(--background)]/95 shadow-2xl backdrop-blur-xl",
+                      "mari-mobile-detail-sheet !fixed bottom-0 z-50 bg-[var(--background)]/95 shadow-2xl",
                       MOBILE_SHELL_PANEL_TOP_CLASS,
                       MOBILE_SHELL_PANEL_X_CLASS,
                       MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS,

@@ -811,6 +811,14 @@
   font-size: 0.75rem;
   backdrop-filter: blur(6px);
 }
+/* Phones and tablets: no blur behind the portrait's Crop/Replace chips. Safari repaints it on every frame while an
+   editor opens (5.6–6.8 s to settle on a phone instead of about 1.5 s); a more solid chip reads the same. */
+@media (hover: none) {
+  .ov-chip-btn {
+    background: color-mix(in srgb, var(--background) 86%, transparent);
+    backdrop-filter: none;
+  }
+}
 @media (hover: hover) {
   .ov-chip-btn:hover {
     background: color-mix(in srgb, var(--background) 90%, transparent);
@@ -2235,7 +2243,8 @@
 
 /* The sections themselves: flattened into two columns, eyebrow titles, no boxes. */
 .ov-settings__sections {
-  columns: 2 19rem;
+  /* Two columns only where each keeps about 24rem: at 19rem an iPad sideways got two 340px columns of wrapped labels. */
+  columns: 2 24rem;
   column-gap: 2.5rem;
 }
 /* Flatten only the wrappers between the list and its sections, never a section's own body
