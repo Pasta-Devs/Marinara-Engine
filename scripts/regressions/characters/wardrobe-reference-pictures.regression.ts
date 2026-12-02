@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
   activeWardrobeReferenceImages,
   applyCardWardrobe,
+  buildChatImageGenerationRecord,
   characterDataSchema,
   normalizeWardrobeItems,
 } from "../../../packages/shared/src/index.js";
@@ -23,6 +24,7 @@ import {
 import { getDataDir } from "../../../packages/server/src/config/runtime-config.js";
 import {
   readRecordedReferenceImages,
+  recordedWardrobePathsFor,
   resolveIllustratorCharacterReferences,
 } from "../../../packages/server/src/services/image/illustrator-references.js";
 import { saveLorebookImage } from "../../../packages/server/src/services/lorebook/lorebook-images.js";
@@ -312,6 +314,22 @@ try {
     ["form", "png", "png"],
     "Raven's Form first, then Kai's avatar, then the outfit picture",
   );
+
+  // Two copies wearing a Form with the same picture keep both paths, so each owner keeps its pairing (CodeRabbit).
+  const shared = "/api/lorebooks/entry-images/shared.png";
+  const coatPath = "/api/lorebooks/entry-images/coat.png";
+  const sharedRecord = buildChatImageGenerationRecord({
+    prompt: "two ravens",
+    wardrobeImagePaths: [shared, shared, coatPath],
+    wardrobeReplacedIds: ["raven", "raven-copy"],
+  });
+  assert.deepEqual(sharedRecord.references.wardrobeImagePaths, [shared, shared, coatPath]);
+  // A start-picture connection replays only the Form pictures, never outfit extras.
+  assert.deepEqual(recordedWardrobePathsFor([shared, shared, coatPath], ["raven", "raven-copy"], false), [
+    shared,
+    shared,
+  ]);
+  assert.deepEqual(recordedWardrobePathsFor([shared, coatPath], ["raven"], true), [shared, coatPath]);
 
   // Lorebook pictures follow "Reference pictures go to" to the writer too (slice 3); wardrobe pictures ride along.
   const writerFor = (

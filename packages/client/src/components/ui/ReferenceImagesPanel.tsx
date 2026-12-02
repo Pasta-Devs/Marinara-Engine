@@ -64,13 +64,18 @@ export function ReferenceImagesPanel({
     onFiles(files);
   }
 
-  function captionBlur(event: FocusEvent<HTMLInputElement>) {
+  function panelBlur(event: FocusEvent<HTMLElement>) {
     if (event.relatedTarget instanceof Node && sectionRef.current?.contains(event.relatedTarget)) return;
     onCaptionCommit?.();
   }
 
   return (
-    <section ref={sectionRef} className="mt-3 min-w-0 space-y-2" aria-label={t("ui.lorebooks.expandeddrawer.images")}>
+    <section
+      ref={sectionRef}
+      onBlur={panelBlur}
+      className="mt-3 min-w-0 space-y-2"
+      aria-label={t("ui.lorebooks.expandeddrawer.images")}
+    >
       <button
         type="button"
         aria-expanded={expanded}
@@ -122,7 +127,6 @@ export function ReferenceImagesPanel({
                       maxLength={500}
                       disabled={busy}
                       onChange={(event) => onCaptionChange(image.path, event.target.value)}
-                      onBlur={captionBlur}
                       placeholder={t("ui.lorebooks.expandeddrawer.imageCaptionPlaceholder")}
                       className="mari-editor-field mt-1 min-h-11 w-full px-2"
                     />

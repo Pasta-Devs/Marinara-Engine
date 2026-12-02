@@ -99,10 +99,15 @@ async function removeUnusedImportedAvatar(db: DB, avatarPath: string | undefined
   await removeImportedAvatarFile(avatarPath);
 }
 
-async function rollbackImportedCharacter(db: DB, characterId: string | undefined, avatarPath: string | undefined) {
+/** Returns whether the character is gone, so files only it used may be discarded. */
+async function rollbackImportedCharacter(
+  db: DB,
+  characterId: string | undefined,
+  avatarPath: string | undefined,
+): Promise<boolean> {
   if (!characterId) {
     await removeImportedAvatarFile(avatarPath);
-    return;
+    return true;
   }
 
   const characterStorage = createCharactersStorage(db);
@@ -118,13 +123,16 @@ async function rollbackImportedCharacter(db: DB, characterId: string | undefined
     logger.warn(err, "Failed to roll back imported character lorebook");
   }
 
+  let removed = false;
   try {
     await characterStorage.remove(characterId);
+    removed = true;
   } catch (err) {
     logger.warn(err, "Failed to roll back imported character");
   }
 
   await removeImportedAvatarFile(avatarPath);
+  return removed;
 }
 
 /**
@@ -338,19 +346,28 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
   const restoredWardrobeImages = await restoreWardrobeImages(
     raw.data && typeof raw.data === "object" ? (raw.data as Record<string, unknown>) : raw,
   );
-  const data = normalizeCharacterData(raw);
+  // Until a card that uses them is written, a failing step leaves the restored pictures unused: drop them.
+  const beforeCardWrite = async <T>(work: () => T | Promise<T>): Promise<T> => {
+    try {
+      return await work();
+    } catch (err) {
+      await discardRestoredWardrobeImages(restoredWardrobeImages);
+      throw err;
+    }
+  };
+  const data = await beforeCardWrite(() => normalizeCharacterData(raw));
   data.extensions.cardFieldAlternatives = unassignCardFieldAlternatives(data.extensions.cardFieldAlternatives);
   const rawEmbeddedLorebook = extractRawCharacterBook(raw) ?? data.character_book;
   if (rawEmbeddedLorebook) {
     data.character_book = normalizeCharacterBook(rawEmbeddedLorebook);
   }
-  data.tags = await filterImportedTags(data.tags, db, tagImportMode, options?.existingTagKeys);
+  data.tags = await beforeCardWrite(() => filterImportedTags(data.tags, db, tagImportMode, options?.existingTagKeys));
 
   // Cards that keep everything in the description are split into Marinara's fields when asked.
   // The card is imported as it came and the split is saved afterwards as a new card version, so
   // the unsplit card stays in the version history. The outcome is reported for every card, so the
   // import list can show the same summary as the editor's split dialog.
-  const split = options?.splitDescription ? splitCharacterDescription(data) : null;
+  const split = options?.splitDescription ? await beforeCardWrite(() => splitCharacterDescription(data)) : null;
   let descriptionSplit: DescriptionSplitResult | null = split;
 
   // Tag with browser source if imported from browser
@@ -399,22 +416,29 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
       const avatarBuffer = Buffer.from(base64, "base64");
       const imageInfo = isAllowedImageBuffer(avatarBuffer, declaredExt ? `.${declaredExt}` : undefined);
       if (imageInfo) {
-        ensureAvatarDir();
         const filename = `${randomUUID()}.${imageInfo.ext}`;
         const filePath = join(AVATAR_DIR, filename);
-        await writeFile(filePath, avatarBuffer);
+        await beforeCardWrite(async () => {
+          ensureAvatarDir();
+          await writeFile(filePath, avatarBuffer);
+        });
         avatarPath = `/api/avatars/file/${filename}`;
       }
     }
   }
 
   if (options?.updateCharacterId) {
-    // The card write is what keeps the restored wardrobe pictures; any failure before it leaves them unused.
+    // The card write is what keeps the restored wardrobe pictures; a failure before it leaves them unused, and one
+    // after it (regex scripts, lorebook) must not delete files the saved card now names.
+    let cardWritten = false;
     const keepWardrobeImages = <T extends { success: boolean }>(result: T) => {
-      if (!result.success) void discardRestoredWardrobeImages(restoredWardrobeImages);
+      if (!result.success && !cardWritten) void discardRestoredWardrobeImages(restoredWardrobeImages);
       return result;
     };
     return updateCharacterFromCard({
+      onCardWritten: () => {
+        cardWritten = true;
+      },
       db,
       characterId: options.updateCharacterId,
       raw,
@@ -430,7 +454,7 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
       split,
       options,
     }).then(keepWardrobeImages, async (err: unknown) => {
-      await discardRestoredWardrobeImages(restoredWardrobeImages);
+      if (!cardWritten) await discardRestoredWardrobeImages(restoredWardrobeImages);
       throw err;
     });
   }
@@ -491,8 +515,10 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
         notes: result.notes,
       };
     } catch (err) {
-      await rollbackImportedCharacter(db, charId, avatarPath);
-      await discardRestoredWardrobeImages(restoredWardrobeImages);
+      // Only once the character is really gone: a card left behind still names these pictures.
+      if (await rollbackImportedCharacter(db, charId, avatarPath)) {
+        await discardRestoredWardrobeImages(restoredWardrobeImages);
+      }
       logger.warn(err, "Rolled back character import after embedded lorebook import failed");
       throw err;
     }
@@ -840,6 +866,8 @@ const USER_OWNED_EXTENSION_KEYS = new Set([
 const CARD_TEXT_EXTENSION_KEYS = ["appearance", "backstory"] as const;
 
 async function updateCharacterFromCard(input: {
+  /** Called once the updated card is saved (its wardrobe pictures are then the card's). */
+  onCardWritten?: () => void;
   db: DB;
   characterId: string;
   raw: Record<string, unknown>;
@@ -944,6 +972,7 @@ async function updateCharacterFromCard(input: {
     await removeImportedAvatarFile(input.avatarPath);
     return { success: false, error: "The character to update no longer exists" };
   }
+  input.onCardWritten?.();
   await discardNewPicture();
   const { currentEmbedded, currentImportMetadata } = outcome;
 

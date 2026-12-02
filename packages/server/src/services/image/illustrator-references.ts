@@ -596,6 +596,19 @@ export async function readPreferredPersonaReferenceImage(args: {
  * from the characters/persona it recorded, using their current sheet/avatar/sprite, then
  * the lorebook entry pictures it recorded. Sources that no longer exist or have no picture are skipped.
  */
+/**
+ * The recorded wardrobe paths a regenerate may send (#10096): all of them, or only the Form pictures that stood in for
+ * their owners (the first `replacedIds.length`) on a connection that would draw over extra pictures.
+ */
+export function recordedWardrobePathsFor(
+  paths: readonly string[] | undefined,
+  replacedIds: readonly string[] | undefined,
+  takesExtras: boolean,
+): string[] {
+  const all = [...(paths ?? [])];
+  return takesExtras ? all : all.slice(0, replacedIds?.length ?? 0);
+}
+
 export async function readRecordedReferenceImages(args: {
   characterIds: readonly string[];
   personaId: string | null;

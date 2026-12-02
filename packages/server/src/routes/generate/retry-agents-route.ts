@@ -4022,6 +4022,8 @@ async function applyRetryResultEffects(args: {
             const referenceResolution = await resolveIllustratorCharacterReferences({
               charactersStore: chars,
               chatScope,
+              // Conversation chats have no chatScope: project the chat's own rows so a worn Form is the chat's.
+              chatProjection: { chatId, getById: chars.getById },
               characterGallery: createCharacterGalleryStorage(app.db),
               personaGallery: createPersonaGalleryStorage(app.db),
               // The same cast its clips use: the chat's characters, a character used as the user, and the persona.

@@ -110,6 +110,12 @@ function readAnimation(value: unknown): ImageAnimation | null {
   };
 }
 
+/** Like readIds, but keeps duplicates: wardrobe paths pair with their owners by index (#10096). */
+function readPaths(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.map(readTrimmed).filter((path): path is string => path !== null);
+}
+
 function readIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return [...new Set(value.map(readTrimmed).filter((id): id is string => id !== null))];
@@ -133,7 +139,7 @@ export function buildChatImageGenerationRecord(input: ChatImageGenerationRecordI
   const seed = readSeed(input.seed);
   const requestSize = readRequestSize(input.requestSize);
   const lorebookImagePaths = readIds(input.lorebookImagePaths);
-  const wardrobeImagePaths = readIds(input.wardrobeImagePaths);
+  const wardrobeImagePaths = readPaths(input.wardrobeImagePaths);
   const wardrobeReplacedIds = readIds(input.wardrobeReplacedIds);
   return {
     version: 1,

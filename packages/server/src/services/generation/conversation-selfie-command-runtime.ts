@@ -370,6 +370,7 @@ async function generateSelfie(
       promptText: [args.charName, args.command.context ?? "", imagePrompt].join("\n"),
       fallbackToChatCharacters: false,
       maxReferences: 6,
+      includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
     });
     selfieResolvedCharacterIds = Array.from(
       new Set([...selfieResolvedCharacterIds, ...referenceResolution.characterIds]),

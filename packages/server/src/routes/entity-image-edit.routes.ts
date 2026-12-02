@@ -35,7 +35,7 @@ import {
 } from "../services/image/image-generation-defaults.js";
 import { loadImageGenerationUserSettings } from "../services/image/image-generation-settings.js";
 import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
-import { readRecordedReferenceImages } from "../services/image/illustrator-references.js";
+import { readRecordedReferenceImages, recordedWardrobePathsFor } from "../services/image/illustrator-references.js";
 import { imageConnectionTakesEntryPictures } from "../services/image/writer-reference-pictures.js";
 import {
   readSpatialLocationReferenceImageById,
@@ -276,9 +276,14 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
               })
             : null;
         // Sent and recorded only on a connection that takes entry pictures, so the record names what was sent (#9698).
-        const lorebookImagePaths = imageConnectionTakesEntryPictures(connection)
-          ? record?.references.lorebookImagePaths
-          : undefined;
+        const takesEntryPictures = imageConnectionTakesEntryPictures(connection);
+        const lorebookImagePaths = takesEntryPictures ? record?.references.lorebookImagePaths : undefined;
+        // Form pictures stand in for their owners on any connection; outfit extras only where extras are taken.
+        const wardrobeImagePaths = recordedWardrobePathsFor(
+          record?.references.wardrobeImagePaths,
+          record?.references.wardrobeReplacedIds,
+          takesEntryPictures,
+        );
         const references =
           !input.editMode && record
             ? await readRecordedReferenceImages({
@@ -286,7 +291,7 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
                 personaId: record.references.personaId,
                 personaSource: record.references.personaSource,
                 lorebookImagePaths,
-                wardrobeImagePaths: record.references.wardrobeImagePaths,
+                wardrobeImagePaths,
                 wardrobeReplacedIds: record.references.wardrobeReplacedIds,
                 charactersStore: characters,
                 characterGallery,
@@ -367,7 +372,7 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
                     referencePersonaSource: record?.references.personaSource,
                     locationImageId: record?.references.locationImageId,
                     lorebookImagePaths,
-                    wardrobeImagePaths: record?.references.wardrobeImagePaths,
+                    wardrobeImagePaths,
                     wardrobeReplacedIds: record?.references.wardrobeReplacedIds,
                   }),
             }),
