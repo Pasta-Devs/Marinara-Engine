@@ -17,8 +17,10 @@ export function useChatOpeningScroll(
     let following = true;
     let lastTop = 0;
     let lastHeight = 0;
+    // The aligned position and height are the baseline the next scroll event compares against.
     const align = () => {
       if (following && element.clientHeight > 0) scrollToBottom("auto");
+      lastTop = element.scrollTop;
       lastHeight = element.scrollHeight;
     };
     // A move up and away from the bottom with no touch, wheel or key (find in page, a screen
@@ -57,6 +59,5 @@ export function useChatOpeningScroll(
     element.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("selectionchange", align);
     align();
-    lastTop = element.scrollTop;
   }, [chatId, scrollRef, scrollToBottom]);
 }
