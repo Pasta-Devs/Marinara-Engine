@@ -559,6 +559,12 @@ export function HomeProfessorMariChat({
   // #10090: her status answers for one connection, and until the first load has restored her thread's connection the
   // pane only knows the default one. Asking then cost a wasted request and a re-render of her whole window mid-reveal.
   const [connectionSettled, setConnectionSettled] = useState(false);
+  // The restore has no deadline of its own: a hung one must not keep her status (approvals, progress) from loading.
+  useEffect(() => {
+    if (connectionSettled) return;
+    const deadline = window.setTimeout(() => setConnectionSettled(true), 3_000);
+    return () => window.clearTimeout(deadline);
+  }, [connectionSettled]);
   const notifiedApprovalIdsRef = useRef<Set<string>>(new Set());
   const seenReviewIdsRef = useRef<Set<string>>(new Set());
   const reviewsPrimedRef = useRef(false);
