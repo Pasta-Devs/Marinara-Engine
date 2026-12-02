@@ -54,7 +54,7 @@ export async function applyBackgroundResult(result: AgentResult, deps: AgentResu
           if (freshMeta[LOCATION_BACKGROUND_PIN_SHOWN_KEY] === pinned.match.pin.id) {
             // Already shown on arrival: whatever shows now (maybe the user's own pick) stays.
             chosen = null;
-            pinnedShows = current;
+            pinnedShows = target.shownBeforePick() ?? current;
           } else {
             pinnedShows = pinned.filename;
             chosen = pinned.filename === current ? null : pinned.filename;

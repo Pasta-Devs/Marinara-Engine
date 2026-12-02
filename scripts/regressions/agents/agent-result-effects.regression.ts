@@ -170,6 +170,7 @@ function fakeDeps(
       versionState: async () => ({ weather: "", time: "" }),
       pinsApply: async () => false,
       pinnedBackground: async () => null,
+      shownBeforePick: () => null,
       readMetadata: async () => ({}),
       writeMetadata: async (patch) => {
         if (options.fail) throw new Error("disk full");
@@ -1209,10 +1210,12 @@ try {
             background: {
               pinsApply: async () => true,
               pinnedBackground: async () => pinned,
+              // The client already saved the agent's pick before the effect read the metadata.
               readMetadata: async () => ({
-                background: "users-own.png",
+                background: "forest.png",
                 [LOCATION_BACKGROUND_PIN_SHOWN_KEY]: "pin-harbor",
               }),
+              shownBeforePick: () => "users-own.png",
             },
           },
         );
@@ -1222,6 +1225,26 @@ try {
         // Nothing is written, and the client goes back to the picture that stays.
         assert.deepEqual(shownOnArrival.finalPicks, ["users-own.png"]);
         assert.equal((again.data as { chosen: unknown }).chosen, null);
+
+        // The pinned picture is already stored but the pin not yet marked shown: the pin is still recorded (and
+        // reported as shown), though the picture doesn't change.
+        const storedNotMarked = fakeDeps(
+          {},
+          {
+            background: {
+              pinsApply: async () => true,
+              pinnedBackground: async () => pinned,
+              readMetadata: async () => ({ background: "harbor.png" }),
+            },
+          },
+        );
+        const stored = backgroundResult("forest.png");
+        await applyAgentResultEffect(stored, storedNotMarked.deps);
+        assert.equal(storedNotMarked.backgroundWrites[0]![LOCATION_BACKGROUND_PIN_SHOWN_KEY], "pin-harbor");
+        assert.deepEqual(
+          [storedNotMarked.shownBackgrounds, storedNotMarked.finalPicks, (stored.data as { chosen: unknown }).chosen],
+          [["harbor.png"], ["harbor.png"], null],
+        );
       },
     },
     {

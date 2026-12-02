@@ -97,6 +97,11 @@ export interface BackgroundEffectTarget {
   pinsApply: () => Promise<boolean>;
   /** The pinned place this reply is at, or null. */
   pinnedBackground: () => Promise<PinnedSceneBackground | null>;
+  /**
+   * The picture that showed before the agent's pick went out (the route's own copy). The client may already have saved
+   * the pick by the time the effect reads the stored metadata, so a correction back to the picture that stays uses this.
+   */
+  shownBeforePick: () => string | null;
   /** The chat's stored metadata now (the picture showing, the pin already shown on arrival). */
   readMetadata: () => Promise<Record<string, unknown>>;
   /** Writes the picture and its choice note, and tells the client (a `metadata_patch`). */

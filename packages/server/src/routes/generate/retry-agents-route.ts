@@ -3573,6 +3573,8 @@ async function applyRetryResultEffects(args: {
           name: agentContext.persona?.name ?? "User",
         }
       : null;
+  // A pinned place applied this turn keeps its picture: retry's Illustrator background tail reads no pins itself.
+  let retryPinAppliedThisTurn = false;
   let retryGalleryPins: ReturnType<typeof loadGalleryBackgroundPins> | null = null;
   const retryGalleryPinsForChat = () =>
     (retryGalleryPins ??=
@@ -3641,12 +3643,15 @@ async function applyRetryResultEffects(args: {
         galleryPins: await retryGalleryPinsForChat(),
       });
     },
+    shownBeforePick: () =>
+      typeof chatMeta.background === "string" && chatMeta.background.trim() ? chatMeta.background.trim() : null,
     readMetadata: async () => parseExtra((await chats.getById(chatId))?.metadata) as Record<string, unknown>,
     writeMetadata: async (patch) => {
       // chatMeta stays as the agents saw it: the Illustrator background tail compares the stored picture to it and
       // skips when this effect changed the background.
       // The keys are written out (not the patch itself) so capability-gm-verbs can read what this commits.
       if (LOCATION_BACKGROUND_PIN_SHOWN_KEY in patch) {
+        retryPinAppliedThisTurn = true;
         await chats.patchMetadata(chatId, {
           background: patch.background,
           [BACKGROUND_CHOICE_NOTE_KEY]: patch[BACKGROUND_CHOICE_NOTE_KEY],
@@ -4757,6 +4762,11 @@ async function applyRetryResultEffects(args: {
         logger.info(
           "[retry-agents/illustrator-background] Skipping automatic background because the active background changed after the Illustrator decision",
         );
+        return;
+      }
+      // The pinned picture may already have been the stored one, so the check above can't see the pin.
+      if (retryPinAppliedThisTurn) {
+        logger.info("[retry-agents/illustrator-background] Skipping automatic background: a pinned place shows here");
         return;
       }
 

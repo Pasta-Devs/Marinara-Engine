@@ -14703,6 +14703,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             },
             pinsApply: () => pinsApplyToChat(chatMeta),
             pinnedBackground: () => pinnedSceneBackgroundForTurn(messageId, targetSwipeIndex),
+            shownBeforePick: () =>
+              typeof chatMeta.background === "string" && chatMeta.background.trim() ? chatMeta.background.trim() : null,
             readMetadata: async () =>
               parseExtra((await chats.getById(input.chatId))?.metadata) as Record<string, unknown>,
             writeMetadata: (patch) => updateChatMetadataForTools(patch),
