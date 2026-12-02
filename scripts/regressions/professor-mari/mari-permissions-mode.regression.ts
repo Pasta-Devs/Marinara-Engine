@@ -218,7 +218,7 @@ assert.match(mariChat, /params\.set\("chatId", chatIdAtStart\)/u);
 // A chat switch refetches the chat-scoped status immediately (the 15s poll
 // alone left the shield on the previous chat's mode), and mode clicks are
 // never short-circuited on possibly-stale check state.
-assert.match(mariChat, /\}, \[chatId, refreshWorkspaceStatus\]\);/u);
+assert.match(mariChat, /\}, \[chatId, connectionSettled, refreshWorkspaceStatus\]\);/u);
 assert.match(mariChat, /No same-value short-circuits/u);
 assert.doesNotMatch(mariChatAll, /mode === null && !permissionsModeOverridden\) return;/u);
 assert.match(mariComposer, /changePermissionsMode\(null\)/u);

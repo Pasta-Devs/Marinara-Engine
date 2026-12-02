@@ -65,9 +65,19 @@ assert.match(
   professorMariHomeSource,
   // #5725 strengthened this guard: it also rejects responses requested for a
   // previous chat and holds mode fields across pending mode writes.
-  /const refreshWorkspaceStatus = useCallback\(\s*async \(shouldApply\?: \(\) => boolean\)[\s\S]{0,800}if \(shouldApply\?\.\(\) === false \|\| activeChatIdRef\.current !== chatIdAtStart\) return status;[\s\S]{0,900}setWorkspaceStatus\(/u,
+  /const refreshWorkspaceStatus = useCallback\(\s*async \(shouldApply\?: \(\) => boolean\)[\s\S]{0,1800}if \(shouldApply\?\.\(\) === false \|\| activeChatIdRef\.current !== chatIdAtStart\) return status;[\s\S]{0,900}setWorkspaceStatus\(/u,
   "Professor Mari workspace status loads must recheck an operation guard before applying a response",
 );
+// #10090: opening her asked for status 3-5 times, and each answer re-rendered her whole window mid-reveal. Identical
+// refreshes share the request in flight (the write counters are in its key), and the mount-time refreshes wait until
+// the first load has restored her thread's connection instead of asking about the default one first.
+assert.match(
+  professorMariHomeSource,
+  /const key = `\$\{query\}\|\$\{writeSeqAtStart\}\|\$\{pendingSeqAtStart\}`;[\s\S]{0,200}statusInFlightRef\.current\?\.key === key/u,
+  "Identical workspace status refreshes must share one request",
+);
+assert.match(professorMariHomeSource, /if \(!chatId \|\| !connectionSettled\) return;/u);
+assert.match(professorMariHomeSource, /if \(!pageActive \|\| !connectionSettled\) return;/u);
 assert.match(
   mariWorkspaceRunSource,
   /refreshWorkspaceStatus\([\s\S]{0,140}workspaceRunIdRef\.current === runId[\s\S]{0,100}activeChatIdRef\.current === completedChatId/u,

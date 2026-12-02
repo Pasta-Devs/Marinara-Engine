@@ -539,6 +539,9 @@ export function HomeProfessorMariChat({
   const [internalChatWindowOpen, setInternalChatWindowOpen] = useState(false);
   const [mobileFocusMode, setMobileFocusMode] = useState(false);
   const hasLoadedRef = useRef(false);
+  // #10090: her status answers for one connection, and until the first load has restored her thread's connection the
+  // pane only knows the default one. Asking then cost a wasted request and a re-render of her whole window mid-reveal.
+  const [connectionSettled, setConnectionSettled] = useState(false);
   const notifiedApprovalIdsRef = useRef<Set<string>>(new Set());
   const seenReviewIdsRef = useRef<Set<string>>(new Set());
   const reviewsPrimedRef = useRef(false);
@@ -1277,6 +1280,7 @@ export function HomeProfessorMariChat({
     pendingWriteSeqRef.current += 1;
     setWorkspaceStatus((current) => current && { ...current, pendingMessages, pendingMessagesChatId: forChatId });
   }, []);
+  const statusInFlightRef = useRef<{ key: string; request: Promise<MariWorkspaceStatus> } | null>(null);
   const refreshWorkspaceStatus = useCallback(
     async (shouldApply?: () => boolean) => {
       // #5725: the server resolves the EFFECTIVE mode (chat override ?? global
@@ -1289,7 +1293,20 @@ export function HomeProfessorMariChat({
       const query = params.toString();
       const writeSeqAtStart = permissionsModeWriteSeqRef.current;
       const pendingSeqAtStart = pendingWriteSeqRef.current;
-      const status = await api.get<MariWorkspaceStatus>(`/professor-mari/workspace/status${query ? `?${query}` : ""}`);
+      // #10090: her pane's mount fires this from two effects at once (and again when her connection resolves), and
+      // each answer re-rendered her whole window mid-reveal. Identical refreshes share one request; they resolve in
+      // the same microtask, so React batches their updates. The write counters are in the key, so a refresh started
+      // after a mode or queue write never reuses a read from before it.
+      const key = `${query}|${writeSeqAtStart}|${pendingSeqAtStart}`;
+      let request = statusInFlightRef.current?.key === key ? statusInFlightRef.current.request : null;
+      if (!request) {
+        const started = api.get<MariWorkspaceStatus>(`/professor-mari/workspace/status${query ? `?${query}` : ""}`);
+        request = started.finally(() => {
+          if (statusInFlightRef.current?.request === request) statusInFlightRef.current = null;
+        });
+        statusInFlightRef.current = { key, request };
+      }
+      const status = await request;
       if (shouldApply?.() === false || activeChatIdRef.current !== chatIdAtStart) return status;
       // A mode write that landed while this poll was in flight is newer than
       // the polled value - keep the current mode fields, apply the rest.
@@ -1330,10 +1347,10 @@ export function HomeProfessorMariChat({
   // window where the user reads it and decides to send. The guard drops the
   // response if the user switched again while it was in flight.
   useEffect(() => {
-    if (!chatId) return;
+    if (!chatId || !connectionSettled) return;
     const id = chatId;
     void refreshWorkspaceStatus(() => activeChatIdRef.current === id).catch(() => undefined);
-  }, [chatId, refreshWorkspaceStatus]);
+  }, [chatId, connectionSettled, refreshWorkspaceStatus]);
 
   const invalidateWorkspaceData = useCallback(async () => {
     // Invalidation marks every query stale either way; the default 'active'
@@ -1431,6 +1448,7 @@ export function HomeProfessorMariChat({
           setSelectedConnectionId(restoredConnectionId);
           latestConnectionSelectionRef.current = restoredConnectionId;
         }
+        setConnectionSettled(true);
         const targetId = await routeArrivalThread(chat.id);
         return loadMessages(targetId, {
           restoreFocus: () => !initialAskContextRef.current,
@@ -1438,6 +1456,7 @@ export function HomeProfessorMariChat({
         });
       })
       .catch((error) => {
+        setConnectionSettled(true);
         console.error("[Professor Mari] Failed to load home assistant", error);
         toast.error(localizeUi("ui.chat.homeprofessormarichat.professorMariCouldNotLoad"), {
           description: describeProfessorMariError(error),
@@ -1473,7 +1492,7 @@ export function HomeProfessorMariChat({
     [localizeUi],
   );
   useEffect(() => {
-    if (!pageActive) return;
+    if (!pageActive || !connectionSettled) return;
     void refreshWorkspaceStatus().catch((error) => {
       setWorkspaceStatus((current) => current && { ...current, error: "Workspace status unavailable" });
       reportWorkspaceToolsIssue(
@@ -1491,7 +1510,7 @@ export function HomeProfessorMariChat({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refreshVisibleWorkspaceStatus);
     };
-  }, [pageActive, refreshWorkspaceStatus, localizeUi, reportWorkspaceToolsIssue]);
+  }, [pageActive, connectionSettled, refreshWorkspaceStatus, localizeUi, reportWorkspaceToolsIssue]);
 
   // Recovery for runs this client is no longer attached to (#5719): if the
   // status poll watches a server-side run finish while no local send closure
