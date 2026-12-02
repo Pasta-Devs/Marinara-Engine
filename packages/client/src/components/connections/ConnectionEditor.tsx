@@ -11,6 +11,7 @@ import {
 } from "@marinara-engine/shared";
 import { isConnectionFlagFalse, isLanguageGenerationConnection } from "../../lib/connection-filters";
 import { useConnectionAccounts } from "../../hooks/use-connection-accounts";
+import { ConnectionEditorLoading } from "./ConnectionEditorLoading";
 import { ConnectionSelect } from "./ConnectionSelect";
 import { useEffectiveGenerationParameters } from "../../hooks/use-effective-generation-parameters";
 // ──────────────────────────────────────────────
@@ -360,7 +361,7 @@ function EditorSection({ title, advanced, children }: { title: string; advanced?
   );
 }
 
-interface ConnectionEditorProps {
+export interface ConnectionEditorProps {
   /** Use a specific Model without changing the app-shell editor selection. */
   connectionId?: string;
   onSaved?: () => void;
@@ -1983,16 +1984,7 @@ export function ConnectionEditor({
 
   if (!connectionDetailId) return null;
 
-  if (isLoading) {
-    return (
-      <div className="flex flex-1 items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="shimmer h-8 w-48 rounded-xl" />
-          <div className="shimmer h-4 w-32 rounded-xl" />
-        </div>
-      </div>
-    );
-  }
+  if (isLoading) return <ConnectionEditorLoading />;
 
   if (!conn) {
     return (

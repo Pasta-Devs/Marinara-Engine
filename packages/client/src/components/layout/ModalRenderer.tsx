@@ -44,8 +44,13 @@ const JobPickerWindow = lazy(() =>
 const CreateConnectionModal = lazy(() =>
   import("../modals/CreateConnectionModal").then((module) => ({ default: module.CreateConnectionModal })),
 );
+// The window waits for the Connection editor's code too, so its fields render with it rather than growing it under
+// a tap a moment later (#10105, review of #10108). A failed preload never holds the window back.
 const JobSettingsWindow = lazy(() =>
-  import("../connections/DeviceDetail").then((module) => ({ default: module.JobSettingsWindow })),
+  import("../connections/DeviceDetail").then(async (module) => {
+    await module.preloadConnectionEditor();
+    return { default: module.JobSettingsWindow };
+  }),
 );
 const DeviceDetailWindow = lazy(() =>
   import("../connections/DeviceDetail").then((module) => ({ default: module.DeviceDetailWindow })),
