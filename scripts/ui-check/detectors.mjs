@@ -370,6 +370,15 @@ export function detectLayoutProblems(options = {}) {
         continue;
       // Something drawn over the button on purpose (a label wrapping it, its own tooltip).
       if (hit.closest("label")?.contains(el)) continue;
+      // An invisible strip a few pixels thick along the window's edge (the auto-hiding top bar's 6px reveal strip)
+      // is that edge: only a row scrolled almost out of the window has its middle under it (a message's name
+      // 8px past the top of the chat in Swiss Poster, Dec 2).
+      const strip = hit.getBoundingClientRect();
+      if (
+        (strip.height <= 8 && (strip.top <= 0 || strip.bottom >= vh) && strip.width >= vw - 1) ||
+        (strip.width <= 8 && (strip.left <= 0 || strip.right >= vw) && strip.height >= vh - 1)
+      )
+        continue;
       // An open window (a non-modal dialog such as a chat's Model window) lies over the page on purpose and closes
       // on a press outside it: what peeks out from under its edge is behind it, the same as under a modal.
       const openDialog = hit.closest("[role=dialog]");
