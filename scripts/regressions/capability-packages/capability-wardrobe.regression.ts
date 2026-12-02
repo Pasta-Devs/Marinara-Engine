@@ -166,6 +166,10 @@ try {
   ]);
   assert.equal((await host.active(character.id, { chatId: chat.id })).outfit?.id, "rain");
   assert.equal((await host.active(character.id, { chatId: chat.id })).form?.id, "wolf");
+  // A package holding the chat's lock (a tracker mid-turn) can still set a pick: the lock store is shared, not per host.
+  await persistence.withChatLock(chat.id, () => host.setActive(character.id, { chatId: chat.id, formId: null }));
+  assert.equal((await host.active(character.id, { chatId: chat.id })).form, null, "setActive inside withChatLock");
+  await host.setActive(character.id, { chatId: chat.id, formId: "wolf" });
   const rain = await sprites.resolve(character.id, {
     kind: "expression",
     expression: "happy",
