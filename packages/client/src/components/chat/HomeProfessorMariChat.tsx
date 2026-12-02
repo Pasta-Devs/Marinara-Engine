@@ -239,6 +239,23 @@ import { useMariMessageActions } from "./mari/use-mari-message-actions";
 import { useMariWorkspaceRun } from "./mari/use-mari-workspace-run";
 import { MariOmnibarHeaderChrome } from "./mari/MariOmnibarHeaderChrome";
 
+// #10090: her pane's mount asks for her status from two effects in one effect flush, and each answer re-rendered her
+// whole window mid-reveal. Identical reads started in the same task share one request (their updates then land in one
+// batch). Only the same task: a later read, like the refetch after a mode write lands, must ask afresh rather than join
+// a poll that started before the write. `writes` carries her write counters, so a read never spans a write either.
+let sharedWorkspaceStatusRead: { key: string; request: Promise<MariWorkspaceStatus> } | null = null;
+function readWorkspaceStatusShared(query: string, writes: string): Promise<MariWorkspaceStatus> {
+  const key = `${query}|${writes}`;
+  if (sharedWorkspaceStatusRead?.key === key) return sharedWorkspaceStatusRead.request;
+  const request = api.get<MariWorkspaceStatus>(`/professor-mari/workspace/status${query ? `?${query}` : ""}`);
+  const entry = { key, request };
+  sharedWorkspaceStatusRead = entry;
+  queueMicrotask(() => {
+    if (sharedWorkspaceStatusRead === entry) sharedWorkspaceStatusRead = null;
+  });
+  return request;
+}
+
 type HomeProfessorMariChatProps = {
   pageActive?: boolean;
   attachedFooter?: boolean;
@@ -1289,7 +1306,7 @@ export function HomeProfessorMariChat({
       const query = params.toString();
       const writeSeqAtStart = permissionsModeWriteSeqRef.current;
       const pendingSeqAtStart = pendingWriteSeqRef.current;
-      const status = await api.get<MariWorkspaceStatus>(`/professor-mari/workspace/status${query ? `?${query}` : ""}`);
+      const status = await readWorkspaceStatusShared(query, `${writeSeqAtStart}|${pendingSeqAtStart}`);
       if (shouldApply?.() === false || activeChatIdRef.current !== chatIdAtStart) return status;
       // A mode write that landed while this poll was in flight is newer than
       // the polled value - keep the current mode fields, apply the rest.

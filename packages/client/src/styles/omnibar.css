@@ -331,9 +331,9 @@ html.mari-pull-no-select * {
   transition: opacity 220ms ease-out !important;
 }
 
-/* While the circle docks in the opened dialog, what it lands on stays hidden. */
-html[data-mari-pull-landing] [data-mari-pull-target],
-html[data-mari-pull-landing] [data-mari-pull-target] * {
+/* While the circle docks in the opened dialog, what it lands on stays hidden (its children inherit it). The flag sits
+   on her panel, not <html>, and no rule ends in a bare `*` over it: either one restyled the whole app (#10090). */
+[data-mari-pull-landing] [data-mari-pull-target] {
   visibility: hidden !important;
 }
 
