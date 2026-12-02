@@ -502,6 +502,46 @@ async function writePersonaCardRow(database: DB, row: PersonaCardRow) {
 }
 
 /** Write a full flat persona view back, overlaying the stored card so extensions it does not carry survive. */
+/**
+ * The whole card a saved persona version holds, when it holds more than its flat fields (#10015, D4a); null
+ * when it is exactly the card rebuilt from them. Versions migrated from format 11 are such rebuilds, so they
+ * carry no card-only data, and a restore must keep the current card's card-only fields instead of blanking them.
+ */
+function fullCardOfPersonaVersion(row: typeof characterCardVersions.$inferSelect): CharacterData | null {
+  const stored = normalizeCharacterData(parseCharacterData(row.data));
+  const snapshot = personaVersionFromStored(row).data as unknown as Record<string, unknown>;
+  const rebuilt = normalizeCharacterData(
+    parseCharacterData(cardFromPersonaSnapshot(snapshot, row.characterId, row.createdAt)),
+  );
+  return sameIgnoringEmpty(rebuilt, stored) ? null : stored;
+}
+
+/** Deep equality where null, "", [] and {} all count as empty, so a round trip that writes null as "" still matches. */
+function sameIgnoringEmpty(a: unknown, b: unknown): boolean {
+  const empty = (value: unknown) =>
+    value === undefined ||
+    value === null ||
+    value === "" ||
+    (Array.isArray(value) && value.length === 0) ||
+    (typeof value === "object" && value !== null && !Array.isArray(value) && Object.keys(value).length === 0);
+  if (empty(a) && empty(b)) return true;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((item, i) => sameIgnoringEmpty(item, b[i]))
+    );
+  }
+  if (a && b && typeof a === "object" && typeof b === "object") {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    return [...keys].every((key) =>
+      sameIgnoringEmpty((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
+    );
+  }
+  return a === b;
+}
+
 async function writePersonaRow(database: DB, row: PersonaStorageRow) {
   const [current] = await database.select().from(characters).where(isPersonaCard(row.id));
   const stored = storedPersonaFromRow(row, storedCardBase(current?.data));
@@ -1531,8 +1571,15 @@ export function createCharactersStorage(db: DB) {
         if (!existingCard) return false;
         const existing = flatPersonaRow(existingCard);
         const currentSnapshot = buildPersonaSnapshot(existing);
+        // A version that holds the whole card restores it whole, card-only fields included.
+        const [storedVersion] = await tx
+          .select()
+          .from(characterCardVersions)
+          .where(and(eq(characterCardVersions.id, versionId), eq(characterCardVersions.characterId, personaId)));
+        const fullCard = storedVersion ? fullCardOfPersonaVersion(storedVersion) : null;
         const alreadyMatches =
           !personaSnapshotChanged(currentSnapshot, data) &&
+          (!fullCard || !characterDataChanged(normalizeCharacterData(existingCard.data), fullCard)) &&
           (existing.comment ?? "") === (version.comment ?? "") &&
           (existing.avatarPath ?? null) === (version.avatarPath ?? null);
         if (!alreadyMatches) {
@@ -1581,6 +1628,12 @@ export function createCharactersStorage(db: DB) {
           convoBehavior: data.convoBehavior,
           updatedAt: now(),
         });
+        if (fullCard) {
+          await tx
+            .update(characters)
+            .set({ data: JSON.stringify(fullCard) })
+            .where(isPersonaCard(personaId));
+        }
         return true;
       });
       if (!ok) return null;
