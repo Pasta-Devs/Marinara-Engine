@@ -20,6 +20,16 @@ On a wide window the Characters page, like Home and the other Library lists (Per
 
 Click a card to open the character. Its **Chat** button starts a chat with that character. With many characters, click **Load more** at the bottom. With the keyboard, the arrow keys move between the cards' names (<kbd>Home</kbd> and <kbd>End</kbd> go to the first and last), and <kbd>Enter</kbd> opens the card.
 
+### Very wide windows: the side panel
+
+When the page itself is very wide (about 2560 pixels and up with the sidebar open, such as an ultrawide monitor), Characters, Personas, Lorebooks and Presets show a **side panel** beside the list, and the list and the panel fill the page together. Narrower windows, including 1920 and 1440 pixel ones, don't change.
+
+- **Click** a card or row to show it in the panel. **Double-click** it, or press <kbd>Enter</kbd> on the one already shown, to open it as a full page. The arrow keys move to the next card or row and show it in the panel.
+- For a character the panel shows the picture, the description, the first message, your chats with them, their lorebooks and the token budget per field, with **Chat**, **Edit** and **Open beside**. A persona shows the same kind of facts and the chats where you play it.
+- For a lorebook it shows its entries as a table (keywords, tokens, when each fires); click an entry to read it. For a preset it shows its details and the chats that use it. Both have **Open editor** and **Open beside**.
+- **Open beside** opens the item in the second side of split view, and the list stays on the first side. In split view each side is narrower, so the panel steps aside there.
+- **Hide panel** in the panel's title row hides it on that kind of page (Characters, Lorebooks…), on every device; clicks then open items straight away again. **Show panel** next to the page title brings it back.
+
 ### A card's actions
 
 Hover a card and click **⋯** in its top-left corner, or right-click the card. On a touch screen, press and hold the card. The menu has:

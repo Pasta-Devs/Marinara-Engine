@@ -14,6 +14,8 @@ import {
   useMemo,
   useRef,
   useState,
+  type FocusEvent as ReactFocusEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
@@ -125,6 +127,9 @@ import {
   type KitSelection,
 } from "./LibraryKit";
 import { TagFilter, countItemTags, matchesPickedTags } from "./TagFilter";
+import { UwLayout, UwPanel, UwPanelHint, UwShowPanel, useUwPanelOn } from "./ultrawide/UwPanel";
+import { uwActivation, uwStep } from "./ultrawide/uw-select";
+import { LorebookDetail, PresetDetail } from "./ultrawide/LibraryDetailPanels";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 // ── Shared pieces ──
@@ -256,7 +261,13 @@ function ListPage<T extends { id: string }>({
   empty,
   kit,
   titleSlot,
+  uw,
 }: {
+  /**
+   * Ultrawide: the side panel for the picked row (wide main areas only). A click then picks a row and a double-click
+   * or Enter on the picked row opens it; without it (or below wide) a click opens the row as before.
+   */
+  uw?: { pageKey: string; panel: (row: T) => ReactNode };
   title: string;
   /** Takes the title's place, such as Lorebooks' Books / Sets tabs. */
   titleSlot?: ReactNode;
@@ -281,6 +292,7 @@ function ListPage<T extends { id: string }>({
   kit?: ListKit<T>;
 }) {
   const localize = useLocalizedUiText();
+  const { t: localizeUi } = useUiTranslation();
   const mobile = useOverhaulMobile();
   const suppress = useSuppressClick();
   const byId = useMemo(() => new Map(rows.map((row) => [row.id, row])), [rows]);
@@ -299,11 +311,34 @@ function ListPage<T extends { id: string }>({
       if (row) openRowMenu(row, { x: rect?.left ?? 0, y: rect?.bottom ?? 0 });
     },
   });
-  const activate = (row: T, event?: { shiftKey: boolean }) => {
+  const uwOn = useUwPanelOn(uw?.pageKey ?? "") && !!uw;
+  const [picked, setPicked] = useState<string | null>(null);
+  const uwPicked = uwOn && !kit?.selection.on ? picked : null;
+  const activate = (row: T, event?: { shiftKey: boolean; detail?: number }) => {
     if (suppress.blocked()) return;
     // Shift+click picks every row from the last one picked (selection mode).
     if (kit?.selection.on) kit.selection.toggle(row.id, event?.shiftKey === true);
+    else if (uwActivation({ panelOn: uwOn, picked, id: row.id, clicks: event?.detail ?? 0 }) === "pick")
+      setPicked(row.id);
     else onOpen(row);
+  };
+  /** With the panel showing: a row the keyboard lands on is picked, and Up / Down (Home / End) walk the rows. */
+  const pickOnKeyboardFocus = (row: T) => (event: ReactFocusEvent<HTMLElement>) => {
+    if (
+      uwOn &&
+      !kit?.selection.on &&
+      event.target === event.currentTarget &&
+      event.currentTarget.matches(":focus-visible")
+    )
+      setPicked(row.id);
+  };
+  const stepRow = (event: ReactKeyboardEvent<HTMLElement>) => {
+    const body = event.currentTarget.closest("tbody, .ov-gallery__grid");
+    const items = body ? [...body.querySelectorAll<HTMLElement>("[data-uw-row]")] : [];
+    const next = uwStep(items, event.currentTarget, event.key);
+    if (!next || next === event.currentTarget) return;
+    event.preventDefault();
+    next.focus();
   };
   const rowProps = (row: T, folderId: string | null) => ({
     ...(kit?.drag ? bindDrag(row.id, folderId) : {}),
@@ -354,10 +389,18 @@ function ListPage<T extends { id: string }>({
     <tr
       key={row.id}
       tabIndex={0}
-      className={cn(inFolder && "is-in-folder", kit?.selection.has(row.id) && "is-selected")}
+      className={cn(
+        inFolder && "is-in-folder",
+        kit?.selection.has(row.id) && "is-selected",
+        uwPicked === row.id && "uw-picked",
+      )}
+      aria-current={uwPicked === row.id ? "true" : undefined}
+      data-uw-row={uw ? row.id : undefined}
       onClick={(event) => activate(row, event)}
+      onFocus={pickOnKeyboardFocus(row)}
       onKeyDown={(event) => {
         if (event.key === "Enter") activate(row);
+        else if (uwOn && event.target === event.currentTarget) stepRow(event);
       }}
       {...rowProps(row, folderId)}
     >
@@ -382,7 +425,8 @@ function ListPage<T extends { id: string }>({
     const extra: GalleryExtra = {
       selecting,
       selected: !!kit?.selection.has(row.id),
-      onActivate: () => activate(row),
+      picked: uwPicked === row.id,
+      onActivate: (event) => activate(row, event),
       props: rowProps(row, folderId),
       more: kit ? (
         <KitMoreButton
@@ -394,89 +438,110 @@ function ListPage<T extends { id: string }>({
     };
     return gallery!.render(row, extra);
   };
+  const pickedRow = picked ? byId.get(picked) : undefined;
+  const panel = uw ? (
+    <UwPanel
+      pageKey={uw.pageKey}
+      title={
+        pickedRow && kit ? (
+          <>
+            {kit.rowTitle(pickedRow)}
+            <small>· {localizeUi("ui.overhaul.ultrawide.selected")}</small>
+          </>
+        ) : (
+          title
+        )
+      }
+    >
+      {pickedRow ? uw.panel(pickedRow) : <UwPanelHint>{localizeUi("ui.overhaul.ultrawide.pickRow")}</UwPanelHint>}
+    </UwPanel>
+  ) : null;
   return (
-    <section className="ov-list" data-component="OverhaulLibraryList">
-      <header className="ov-gallery__head">
-        {titleSlot ?? <h1 data-mari-part="page-title">{title}</h1>}
-        {kit?.folders ? (
-          <KitNewFolderButton
-            folders={kit.folders}
-            onCreate={kit.folderView ? () => folderView.setFlat(false) : undefined}
-          />
-        ) : null}
-        {kit ? <KitSelectButton selection={kit.selection} /> : null}
-        {actions}
-        {mobile ? view : null}
-      </header>
-      <LibraryToolbar
-        search={<LibrarySearch value={search} onChange={onSearch} placeholder={searchPlaceholder} />}
-        filters={searchExtra}
-        kind={chipSelect}
-        extras={kit?.folderView ? <KitFolderViewToggle folders={kit.folders} view={folderView} /> : null}
-        view={view}
-        sort={toolsEnd}
-      />
-      {rows.length === 0 && groups.length === 0 ? (
-        <p className="ov-list__empty">{empty}</p>
-      ) : gallery?.on ? (
-        <div className="ov-gallery__grid">
-          {groups.map(({ folder, rows: members }) => (
-            <Fragment key={`folder:${folder.id}`}>
-              <div className="ov-kit-folder-cell">{folderHead(folder, members.length)}</div>
-              {kit?.folders?.isCollapsed(folder)
-                ? null
-                : members.map((row) => galleryItem(row, folder.virtual ? null : folder.id))}
-            </Fragment>
-          ))}
-          {groups.length > 0 && loose.length > 0 ? (
-            <div className="ov-kit-folder-cell ov-kit-loose">{localize("Not in a folder")}</div>
+    <UwLayout pageKey={uw?.pageKey ?? ""} panel={panel}>
+      <section className="ov-list" data-component="OverhaulLibraryList">
+        <header className="ov-gallery__head">
+          {titleSlot ?? <h1 data-mari-part="page-title">{title}</h1>}
+          {kit?.folders ? (
+            <KitNewFolderButton
+              folders={kit.folders}
+              onCreate={kit.folderView ? () => folderView.setFlat(false) : undefined}
+            />
           ) : null}
-          {loose.map((row) => galleryItem(row, null))}
-        </div>
-      ) : (
-        <div className="ov-table-wrap">
-          <table className="ov-table">
-            <thead>
-              <tr>
-                {selecting ? (
-                  <th className="ov-table__check">
-                    <button
-                      type="button"
-                      onClick={kit!.selection.toggleAll}
-                      aria-label={localize(kit!.selection.allSelected ? "Select none" : "Select all")}
-                    >
-                      <KitCheck checked={kit!.selection.allSelected} label={localize("Select all")} />
-                    </button>
-                  </th>
-                ) : null}
-                {leading ? <th className="ov-table__lead" aria-hidden="true" /> : null}
-                {columns.map((column) => (
-                  <th key={column.key} className={column.className}>
-                    {localize(column.label)}
-                  </th>
+          {kit ? <KitSelectButton selection={kit.selection} /> : null}
+          {uw ? <UwShowPanel pageKey={uw.pageKey} /> : null}
+          {actions}
+          {mobile ? view : null}
+        </header>
+        <LibraryToolbar
+          search={<LibrarySearch value={search} onChange={onSearch} placeholder={searchPlaceholder} />}
+          filters={searchExtra}
+          kind={chipSelect}
+          extras={kit?.folderView ? <KitFolderViewToggle folders={kit.folders} view={folderView} /> : null}
+          view={view}
+          sort={toolsEnd}
+        />
+        {rows.length === 0 && groups.length === 0 ? (
+          <p className="ov-list__empty">{empty}</p>
+        ) : gallery?.on ? (
+          <div className="ov-gallery__grid">
+            {groups.map(({ folder, rows: members }) => (
+              <Fragment key={`folder:${folder.id}`}>
+                <div className="ov-kit-folder-cell">{folderHead(folder, members.length)}</div>
+                {kit?.folders?.isCollapsed(folder)
+                  ? null
+                  : members.map((row) => galleryItem(row, folder.virtual ? null : folder.id))}
+              </Fragment>
+            ))}
+            {groups.length > 0 && loose.length > 0 ? (
+              <div className="ov-kit-folder-cell ov-kit-loose">{localize("Not in a folder")}</div>
+            ) : null}
+            {loose.map((row) => galleryItem(row, null))}
+          </div>
+        ) : (
+          <div className="ov-table-wrap">
+            <table className="ov-table">
+              <thead>
+                <tr>
+                  {selecting ? (
+                    <th className="ov-table__check">
+                      <button
+                        type="button"
+                        onClick={kit!.selection.toggleAll}
+                        aria-label={localize(kit!.selection.allSelected ? "Select none" : "Select all")}
+                      >
+                        <KitCheck checked={kit!.selection.allSelected} label={localize("Select all")} />
+                      </button>
+                    </th>
+                  ) : null}
+                  {leading ? <th className="ov-table__lead" aria-hidden="true" /> : null}
+                  {columns.map((column) => (
+                    <th key={column.key} className={column.className}>
+                      {localize(column.label)}
+                    </th>
+                  ))}
+                  {kit ? <th className="ov-table__more" aria-hidden="true" /> : null}
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map(({ folder, rows: members }) => (
+                  <Fragment key={`folder:${folder.id}`}>
+                    <tr className="ov-table__folder">
+                      <td colSpan={colCount}>{folderHead(folder, members.length)}</td>
+                    </tr>
+                    {kit?.folders?.isCollapsed(folder)
+                      ? null
+                      : members.map((row) => tableRow(row, folder.virtual ? null : folder.id, true))}
+                  </Fragment>
                 ))}
-                {kit ? <th className="ov-table__more" aria-hidden="true" /> : null}
-              </tr>
-            </thead>
-            <tbody>
-              {groups.map(({ folder, rows: members }) => (
-                <Fragment key={`folder:${folder.id}`}>
-                  <tr className="ov-table__folder">
-                    <td colSpan={colCount}>{folderHead(folder, members.length)}</td>
-                  </tr>
-                  {kit?.folders?.isCollapsed(folder)
-                    ? null
-                    : members.map((row) => tableRow(row, folder.virtual ? null : folder.id, true))}
-                </Fragment>
-              ))}
-              {loose.map((row) => tableRow(row, null))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {kit ? <KitBulkBar selection={kit.selection} actions={kit.bulkActions} /> : null}
-      {kit?.menu.node}
-    </section>
+                {loose.map((row) => tableRow(row, null))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {kit ? <KitBulkBar selection={kit.selection} actions={kit.bulkActions} /> : null}
+        {kit?.menu.node}
+      </section>
+    </UwLayout>
   );
 }
 
@@ -490,7 +555,10 @@ const NO_SELECTION = {
 export type GalleryExtra = {
   selecting: boolean;
   selected: boolean;
-  onActivate: () => void;
+  /** Ultrawide: the tile the side panel shows. */
+  picked?: boolean;
+  /** The click (its `detail` tells a double-click), or nothing for the keyboard. */
+  onActivate: (event?: { shiftKey: boolean; detail?: number }) => void;
   props: Record<string, unknown>;
   more: ReactNode;
 };
@@ -742,9 +810,13 @@ function GalleryTile({
   onOpen: () => void;
   extra?: GalleryExtra;
 }) {
-  const open = extra?.onActivate ?? onOpen;
+  const open = (event: ReactMouseEvent<HTMLElement>) => (extra ? extra.onActivate(event) : onOpen());
   return (
-    <div key={id} className={cn("ov-card", extra?.selected && "is-selected")} {...(extra?.props ?? {})}>
+    <div
+      key={id}
+      className={cn("ov-card", extra?.selected && "is-selected", extra?.picked && "uw-picked")}
+      {...(extra?.props ?? {})}
+    >
       <button
         type="button"
         className="ov-card__art ov-card__art--square"
@@ -1149,6 +1221,18 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
       kit={kit}
       rows={rows}
       onOpen={(book) => openLorebookDetail(book.id)}
+      uw={{
+        pageKey: "library-lorebooks",
+        panel: (book) => (
+          <LorebookDetail
+            key={book.id}
+            book={book}
+            category={localize(LOREBOOK_CATEGORY_LABEL[book.category] ?? book.category)}
+            activeIn={activeIn(book)}
+            onOpen={() => openLorebookDetail(book.id)}
+          />
+        ),
+      }}
       leading={(book) => (
         <Toggle
           on={book.enabled}
@@ -1387,6 +1471,20 @@ export function PresetsLanding() {
       kit={kit}
       rows={rows}
       onOpen={(preset) => openPresetDetail(preset.id)}
+      uw={{
+        pageKey: "library-presets",
+        panel: (preset) => (
+          <PresetDetail
+            key={preset.id}
+            preset={preset}
+            art={resolvePresetArtwork(preset) ?? null}
+            sections={orderCount(preset.sectionOrder)}
+            isDefault={isDefaultPreset(preset)}
+            tags={presetTags.get(preset.id) ?? []}
+            onOpen={() => openPresetDetail(preset.id)}
+          />
+        ),
+      }}
       columns={[
         {
           key: "name",

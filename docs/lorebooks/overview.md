@@ -90,6 +90,8 @@ Open **Library → Lorebooks**. Along the top are **Browse online** (lorebooks y
 
 Click a lorebook to open it.
 
+On a very wide window (about 2560 pixels and up) a click on a lorebook shows it in a side panel beside the list: its entries as a table with their keywords, tokens and when each fires, and the text of the entry you click. Double-click a lorebook, or press <kbd>Enter</kbd> on the one shown, to open it. The panel has **Open editor**, **Open beside** (split view) and **Hide panel**. See [the side panel](../characters/library-organization.md#very-wide-windows-the-side-panel).
+
 ### Organize your lorebooks
 
 - **⋯** at the end of a row (or right-click the row) has **Duplicate**, **Move to folder**, **Export**, **Select** and **Delete**. On a touch screen, press and hold the row. **Duplicate** copies the lorebook with all its entries and opens the copy.

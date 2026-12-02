@@ -8,7 +8,17 @@
 import { DelayedFallback } from "../ui/DelayedFallback";
 import { cardArt } from "../../lib/placeholder-art";
 import { personaPaint } from "../../lib/persona-paint";
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FocusEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { normalizeTextForMatch, type CharacterCatalogTagCounts } from "@marinara-engine/shared";
 import { toast } from "sonner";
 import {
@@ -78,6 +88,10 @@ import {
 import { TagFilter, UNTAGGED, countItemTags, matchesPickedTags } from "./TagFilter";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { sortItemsByTokens } from "../../lib/panel-sort";
+import { useUIStore } from "../../stores/ui.store";
+import { UwLayout, UwPanel, UwPanelHint, UwShowPanel, useUwPanelOn } from "./ultrawide/UwPanel";
+import { uwActivation, uwStep } from "./ultrawide/uw-select";
+import { CharacterDetail, PersonaDetail, type UwCardSummary } from "./ultrawide/LibraryDetailPanels";
 
 /** A cropped avatar's crop is square, but the picture boxes here are not (portrait cards, list thumbnails), and the
  *  crop style maps the crop onto the whole box. A square that covers the box keeps the picture's shape. */
@@ -412,11 +426,23 @@ export function CardGallery({
       if (card) menu.open(card.name, cardActions(card), { x: 0, y: 0 });
     },
   });
-  const activate = (card: GalleryCard, event?: { shiftKey: boolean }) => {
+  // Ultrawide: with the side panel showing, a click picks the card (the panel shows it) and a double-click or Enter
+  // on the picked card opens it; without the panel a click opens it, as before (ultrawide/uw-select.ts).
+  const uwPageKey = `library-${kind}`;
+  const uwOn = useUwPanelOn(uwPageKey);
+  const [picked, setPicked] = useState<string | null>(null);
+  const activate = (card: GalleryCard, event?: { shiftKey: boolean; detail?: number }) => {
     if (suppress.blocked()) return;
     if (selection.on) selection.toggle(card.id, event?.shiftKey === true);
+    else if (uwActivation({ panelOn: uwOn, picked, id: card.id, clicks: event?.detail ?? 0 }) === "pick")
+      setPicked(card.id);
     else onOpen(card.id);
   };
+  /** The arrow keys move focus between cards; with the panel showing, the card they land on is picked. */
+  const pickOnKeyboardFocus = (card: GalleryCard) => (event: FocusEvent<HTMLElement>) => {
+    if (uwOn && !selection.on && event.currentTarget.matches(":focus-visible")) setPicked(card.id);
+  };
+  const uwPicked = uwOn && !selection.on ? picked : null;
   const openFolder = folderView.flat ? null : opened.open;
   const { groups, loose } = openFolder
     ? { groups: [], loose: [] as GalleryCard[] }
@@ -472,7 +498,7 @@ export function CardGallery({
   const renderCard = (card: GalleryCard, folderId: string | null) => (
     <div
       key={card.id}
-      className={cn("ov-card", selection.has(card.id) && "is-selected")}
+      className={cn("ov-card", selection.has(card.id) && "is-selected", uwPicked === card.id && "uw-picked")}
       data-card-library-card={card.id}
       {...bindDrag(card.id, folderId)}
       onContextMenu={(event) => menu.openFromEvent(event, card.name, cardActions(card))}
@@ -544,7 +570,9 @@ export function CardGallery({
         type="button"
         className="ov-card__name"
         aria-pressed={selection.on ? selection.has(card.id) : undefined}
+        aria-current={uwPicked === card.id ? "true" : undefined}
         onClick={(event) => activate(card, event)}
+        onFocus={pickOnKeyboardFocus(card)}
         title={tagTooltip(card)}
         data-drag-surface
       >
@@ -574,11 +602,19 @@ export function CardGallery({
     <tr
       key={card.id}
       tabIndex={0}
-      className={cn("ov-cl__row", inFolder && "is-in-folder", selection.has(card.id) && "is-selected")}
+      className={cn(
+        "ov-cl__row",
+        inFolder && "is-in-folder",
+        selection.has(card.id) && "is-selected",
+        uwPicked === card.id && "uw-picked",
+      )}
+      aria-current={uwPicked === card.id ? "true" : undefined}
       data-card-library-card={card.id}
       onClick={(event) => activate(card, event)}
+      onFocus={pickOnKeyboardFocus(card)}
       onKeyDown={(event) => {
         if (event.key === "Enter" && event.target === event.currentTarget) activate(card);
+        else if (uwOn && event.target === event.currentTarget) stepRow(event);
       }}
       {...bindDrag(card.id, folderId)}
       onContextMenu={(event) => menu.openFromEvent(event, card.name, cardActions(card))}
@@ -827,194 +863,256 @@ export function CardGallery({
     </>
   );
 
-  return (
-    <section
-      className="ov-gallery"
-      data-component="OverhaulCardGallery"
-      data-kind={kind}
-      data-view={listView ? "list" : "grid"}
-    >
-      <header className="ov-gallery__head">
-        <h1 data-mari-part="page-title">{title}</h1>
-        {extraHeader}
-        <KitNewFolderButton folders={folders} onCreate={() => folderView.setFlat(false)} />
-        <KitSelectButton selection={selection} />
-        {mobile ? null : browseButton}
-        <button type="button" className="ov-btn" onClick={onImport}>
-          <Download size={14} aria-hidden="true" />
-          {localize("Import")}
-        </button>
-        {/* Phones and the split side: Browse sits after Import, so the first buttons line up with the
-            other Library pages (folder, select, import). */}
-        {mobile ? browseButton : null}
-        <button
-          type="button"
-          className="ov-btn ov-btn--primary"
-          onClick={onNew}
-          aria-label={localize(kind === "characters" ? "New character" : "New persona")}
-        >
-          <Plus size={14} aria-hidden="true" />
-          {mobile ? localize("New") : localize(kind === "characters" ? "New character" : "New persona")}
-        </button>
-        {mobile ? viewSwitch : null}
-      </header>
-      <LibraryToolbar
-        search={
-          <LibrarySearch
-            value={search}
-            onChange={setSearch}
-            placeholder={localize(kind === "characters" ? "Search characters or tag:name" : "Search personas")}
-          />
-        }
-        filters={
-          // Characters: Favorites is pinned first in the Tags list, so the button shows even with no tags.
-          tagCounts.tags.length || pickedTags.length || kind === "characters" ? (
-            <TagFilter
-              tags={tagCounts.tags}
-              untagged={tagCounts.untagged}
-              picked={pickedTags}
-              onChange={setPickedTags}
-              favorites={
-                kind === "characters"
-                  ? { count: favoriteCount, on: favoritesOnly, onChange: setFavoritesOnly }
-                  : undefined
-              }
-            />
-          ) : null
-        }
-        extras={<KitFolderViewToggle folders={folders} view={folderView} />}
-        // Computer: the card-size switch (List is its first stop) is the view switch. Phones and tablets: List /
-        // Gallery is in the header, and the card sizes follow the sort.
-        view={mobile ? viewSwitch : sizeSwitch}
-        sort={
+  /** List view with the panel showing: Up / Down (Home / End) move to the next row, which is then picked. */
+  const stepRow = (event: KeyboardEvent<HTMLElement>) => {
+    const body = event.currentTarget.closest("tbody");
+    const rows = body ? [...body.querySelectorAll<HTMLElement>("tr[data-card-library-card]")] : [];
+    const next = uwStep(rows, event.currentTarget, event.key);
+    if (!next || next === event.currentTarget) return;
+    event.preventDefault();
+    next.focus();
+  };
+  const pickedCard = picked ? byId.get(picked) : undefined;
+  const uwSummary = (card: GalleryCard): UwCardSummary => ({
+    id: card.id,
+    name: card.name,
+    avatarPath: card.avatarPath,
+    avatarStyle: card.avatarStyle,
+    placeholder: cardPlaceholder(card),
+    tags: card.tags,
+    tokens: card.tokens,
+  });
+  const openLorebook = (id: string) => useUIStore.getState().openLorebookDetail(id);
+  const panel = (
+    <UwPanel
+      pageKey={uwPageKey}
+      title={
+        pickedCard ? (
           <>
-            <select
-              className="ov-select"
-              value={sort}
-              onChange={(event) => setSort(event.target.value as SortKey)}
-              aria-label={localize("Sort")}
-            >
-              <option value="name-asc">{localize("A to Z")}</option>
-              <option value="name-desc">{localize("Z to A")}</option>
-              <option value="recent">{localize("Recent")}</option>
-              <option value="newest">{localize("Newest")}</option>
-              <option value="oldest">{localize("Oldest")}</option>
-              <option value="tokens-desc">{localize("Most tokens")}</option>
-              <option value="tokens-asc">{localize("Fewest tokens")}</option>
-              <option value="custom">{localize("My order")}</option>
-            </select>
-            {mobile ? sizeSwitch : null}
+            {pickedCard.name}
+            <small>· {localizeUi("ui.overhaul.ultrawide.selected")}</small>
           </>
-        }
-      />
+        ) : (
+          title
+        )
+      }
+    >
+      {pickedCard ? (
+        isCharacters ? (
+          <CharacterDetail
+            key={pickedCard.id}
+            card={uwSummary(pickedCard)}
+            onOpen={() => onOpen(pickedCard.id)}
+            onChat={onChat ? () => onChat(pickedCard.id) : undefined}
+            onOpenLorebook={openLorebook}
+          />
+        ) : (
+          <PersonaDetail
+            key={pickedCard.id}
+            card={uwSummary(pickedCard)}
+            onOpen={() => onOpen(pickedCard.id)}
+            onOpenLorebook={openLorebook}
+          />
+        )
+      ) : (
+        <UwPanelHint>{localizeUi("ui.overhaul.ultrawide.pickCard")}</UwPanelHint>
+      )}
+    </UwPanel>
+  );
 
-      {listView ? listBody : null}
-      {/* The grid keeps its New tile, so a search that finds nothing says so above it. */}
-      {!listView && searching && !(loading && cards.length === 0) && nothingShown ? emptyNote : null}
-      {!listView && libraryEmpty ? emptyStart : null}
-      {/* First load: the grid (with its New card) waits for the cards, so they appear together instead of the
-          New card first and the rest popping in around it (QC round 2). */}
-      <div
-        className="ov-gallery__grid"
-        data-size={cardSize}
-        onKeyDown={moveInCardGrid}
-        hidden={listView}
-        style={loading && cards.length === 0 ? { visibility: "hidden" } : undefined}
+  return (
+    <UwLayout pageKey={uwPageKey} panel={panel}>
+      <section
+        className="ov-gallery"
+        data-component="OverhaulCardGallery"
+        data-kind={kind}
+        data-view={listView ? "list" : "grid"}
       >
-        {openFolder ? (
-          <div className="ov-kit-folder-cell">
-            <KitFolderCrumb
-              backLabel={title}
-              folder={openFolder}
-              count={openRows.length}
-              onBack={opened.close}
-              onMenu={(event, anchor) =>
-                menu.openFromEvent(event, openFolder.name, folderActions(folders, openFolder), anchor)
-              }
-            />
-          </div>
-        ) : null}
-        {folderEmptyNote ? <div className="ov-kit-folder-cell">{folderEmptyNote}</div> : null}
-        {openRows.map((card) => renderCard(card, openFolder?.id ?? null))}
-        {groups.map(({ folder, rows: members }) =>
-          searching ? (
-            // A search shows each folder's matches in place, under its name.
-            <Fragment key={`folder:${folder.id}`}>
-              <div className="ov-kit-folder-cell">
-                <KitFolderHead
-                  folder={folder}
-                  count={members.length}
-                  dragKind={singular}
-                  collapsed={false}
-                  onToggle={() => opened.openFolder(folder)}
-                  onMenu={(event, anchor) =>
-                    menu.openFromEvent(event, folder.name, folderActions(folders, folder), anchor)
-                  }
-                />
-              </div>
-              {members.map((card) => renderCard(card, folder.id))}
-            </Fragment>
-          ) : (
-            // The Folders view: each folder is an icon in the grid, like a file explorer; open one to see inside.
-            <KitFolderTile
-              key={`folder:${folder.id}`}
-              folder={folder}
-              count={members.length}
-              dragKind={singular}
-              previews={members.slice(0, 4).map(renderPeek)}
-              onOpen={() => opened.openFolder(folder)}
-              onMenu={(event, anchor) => menu.openFromEvent(event, folder.name, folderActions(folders, folder), anchor)}
-            />
-          ),
-        )}
-        {searching && groups.length > 0 && loose.length > 0 ? (
-          <div className="ov-kit-folder-cell ov-kit-loose">{localize("Not in a folder")}</div>
-        ) : null}
-        {loose.map((card) => renderCard(card, null))}
-        <div className="ov-card" hidden={!!openFolder}>
-          {/* The picture repeats the name button beside it, so only the name is in the Tab order (AX16). */}
+        <header className="ov-gallery__head">
+          <h1 data-mari-part="page-title">{title}</h1>
+          {extraHeader}
+          <KitNewFolderButton folders={folders} onCreate={() => folderView.setFlat(false)} />
+          <KitSelectButton selection={selection} />
+          <UwShowPanel pageKey={uwPageKey} />
+          {mobile ? null : browseButton}
+          <button type="button" className="ov-btn" onClick={onImport}>
+            <Download size={14} aria-hidden="true" />
+            {localize("Import")}
+          </button>
+          {/* Phones and the split side: Browse sits after Import, so the first buttons line up with the
+            other Library pages (folder, select, import). */}
+          {mobile ? browseButton : null}
           <button
             type="button"
-            className="ov-card__art ov-card__art--new"
+            className="ov-btn ov-btn--primary"
             onClick={onNew}
-            tabIndex={-1}
-            aria-hidden="true"
+            aria-label={localize(kind === "characters" ? "New character" : "New persona")}
           >
-            <Plus size={22} aria-hidden="true" />
+            <Plus size={14} aria-hidden="true" />
+            {mobile ? localize("New") : localize(kind === "characters" ? "New character" : "New persona")}
           </button>
-          <button type="button" className="ov-card__name" onClick={onNew}>
-            {localize(`New ${singular}`)}
-          </button>
-          <p className="ov-card__tags">{localizeUi("ui.overhaul.gallery.newCardHint")}</p>
-        </div>
-      </div>
-      {loading ? (
-        <DelayedFallback>
-          <p className="ov-gallery__note">{localize("Loading…")}</p>
-        </DelayedFallback>
-      ) : null}
-      {hasMore ? (
-        <div className="ov-gallery__more">
-          <button type="button" className="ov-btn" onClick={onLoadMore} disabled={loadingAll}>
-            {localize("Load more")}
-          </button>
-          {onLoadAll ? (
+          {mobile ? viewSwitch : null}
+        </header>
+        <LibraryToolbar
+          search={
+            <LibrarySearch
+              value={search}
+              onChange={setSearch}
+              placeholder={localize(kind === "characters" ? "Search characters or tag:name" : "Search personas")}
+            />
+          }
+          filters={
+            // Characters: Favorites is pinned first in the Tags list, so the button shows even with no tags.
+            tagCounts.tags.length || pickedTags.length || kind === "characters" ? (
+              <TagFilter
+                tags={tagCounts.tags}
+                untagged={tagCounts.untagged}
+                picked={pickedTags}
+                onChange={setPickedTags}
+                favorites={
+                  kind === "characters"
+                    ? { count: favoriteCount, on: favoritesOnly, onChange: setFavoritesOnly }
+                    : undefined
+                }
+              />
+            ) : null
+          }
+          extras={<KitFolderViewToggle folders={folders} view={folderView} />}
+          // Computer: the card-size switch (List is its first stop) is the view switch. Phones and tablets: List /
+          // Gallery is in the header, and the card sizes follow the sort.
+          view={mobile ? viewSwitch : sizeSwitch}
+          sort={
+            <>
+              <select
+                className="ov-select"
+                value={sort}
+                onChange={(event) => setSort(event.target.value as SortKey)}
+                aria-label={localize("Sort")}
+              >
+                <option value="name-asc">{localize("A to Z")}</option>
+                <option value="name-desc">{localize("Z to A")}</option>
+                <option value="recent">{localize("Recent")}</option>
+                <option value="newest">{localize("Newest")}</option>
+                <option value="oldest">{localize("Oldest")}</option>
+                <option value="tokens-desc">{localize("Most tokens")}</option>
+                <option value="tokens-asc">{localize("Fewest tokens")}</option>
+                <option value="custom">{localize("My order")}</option>
+              </select>
+              {mobile ? sizeSwitch : null}
+            </>
+          }
+        />
+
+        {listView ? listBody : null}
+        {/* The grid keeps its New tile, so a search that finds nothing says so above it. */}
+        {!listView && searching && !(loading && cards.length === 0) && nothingShown ? emptyNote : null}
+        {!listView && libraryEmpty ? emptyStart : null}
+        {/* First load: the grid (with its New card) waits for the cards, so they appear together instead of the
+          New card first and the rest popping in around it (QC round 2). */}
+        <div
+          className="ov-gallery__grid"
+          data-size={cardSize}
+          onKeyDown={moveInCardGrid}
+          hidden={listView}
+          style={loading && cards.length === 0 ? { visibility: "hidden" } : undefined}
+        >
+          {openFolder ? (
+            <div className="ov-kit-folder-cell">
+              <KitFolderCrumb
+                backLabel={title}
+                folder={openFolder}
+                count={openRows.length}
+                onBack={opened.close}
+                onMenu={(event, anchor) =>
+                  menu.openFromEvent(event, openFolder.name, folderActions(folders, openFolder), anchor)
+                }
+              />
+            </div>
+          ) : null}
+          {folderEmptyNote ? <div className="ov-kit-folder-cell">{folderEmptyNote}</div> : null}
+          {openRows.map((card) => renderCard(card, openFolder?.id ?? null))}
+          {groups.map(({ folder, rows: members }) =>
+            searching ? (
+              // A search shows each folder's matches in place, under its name.
+              <Fragment key={`folder:${folder.id}`}>
+                <div className="ov-kit-folder-cell">
+                  <KitFolderHead
+                    folder={folder}
+                    count={members.length}
+                    dragKind={singular}
+                    collapsed={false}
+                    onToggle={() => opened.openFolder(folder)}
+                    onMenu={(event, anchor) =>
+                      menu.openFromEvent(event, folder.name, folderActions(folders, folder), anchor)
+                    }
+                  />
+                </div>
+                {members.map((card) => renderCard(card, folder.id))}
+              </Fragment>
+            ) : (
+              // The Folders view: each folder is an icon in the grid, like a file explorer; open one to see inside.
+              <KitFolderTile
+                key={`folder:${folder.id}`}
+                folder={folder}
+                count={members.length}
+                dragKind={singular}
+                previews={members.slice(0, 4).map(renderPeek)}
+                onOpen={() => opened.openFolder(folder)}
+                onMenu={(event, anchor) =>
+                  menu.openFromEvent(event, folder.name, folderActions(folders, folder), anchor)
+                }
+              />
+            ),
+          )}
+          {searching && groups.length > 0 && loose.length > 0 ? (
+            <div className="ov-kit-folder-cell ov-kit-loose">{localize("Not in a folder")}</div>
+          ) : null}
+          {loose.map((card) => renderCard(card, null))}
+          <div className="ov-card" hidden={!!openFolder}>
+            {/* The picture repeats the name button beside it, so only the name is in the Tab order (AX16). */}
             <button
               type="button"
-              className="ov-btn"
-              disabled={loadingAll}
-              onClick={() => {
-                setLoadingAll(true);
-                void onLoadAll().finally(() => setLoadingAll(false));
-              }}
+              className="ov-card__art ov-card__art--new"
+              onClick={onNew}
+              tabIndex={-1}
+              aria-hidden="true"
             >
-              {localize(loadingAll || loadingMore ? "Loading…" : "Load all")}
+              <Plus size={22} aria-hidden="true" />
             </button>
-          ) : null}
+            <button type="button" className="ov-card__name" onClick={onNew}>
+              {localize(`New ${singular}`)}
+            </button>
+            <p className="ov-card__tags">{localizeUi("ui.overhaul.gallery.newCardHint")}</p>
+          </div>
         </div>
-      ) : null}
-      <KitBulkBar selection={selection} actions={bulkActions} />
-      {menu.node}
-    </section>
+        {loading ? (
+          <DelayedFallback>
+            <p className="ov-gallery__note">{localize("Loading…")}</p>
+          </DelayedFallback>
+        ) : null}
+        {hasMore ? (
+          <div className="ov-gallery__more">
+            <button type="button" className="ov-btn" onClick={onLoadMore} disabled={loadingAll}>
+              {localize("Load more")}
+            </button>
+            {onLoadAll ? (
+              <button
+                type="button"
+                className="ov-btn"
+                disabled={loadingAll}
+                onClick={() => {
+                  setLoadingAll(true);
+                  void onLoadAll().finally(() => setLoadingAll(false));
+                }}
+              >
+                {localize(loadingAll || loadingMore ? "Loading…" : "Load all")}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        <KitBulkBar selection={selection} actions={bulkActions} />
+        {menu.node}
+      </section>
+    </UwLayout>
   );
 }
