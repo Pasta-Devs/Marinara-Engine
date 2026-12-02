@@ -575,8 +575,22 @@ assert.equal((await callTool(idempotentWriter, "save_lorebook_entry", createWrit
 assert.equal(writerCreateCount, 1, "Retrying a create-mode lorebook write must not duplicate the entry");
 assert.equal(writerPersistenceCount, 1, "Retrying a create-mode lorebook write must persist only once");
 
-// The shared lorebook effect reports "pending_approval" and "failed" (agent-result-effects regression, #10140);
-// retry must hand it the status callback that holds the backfill cursor.
+// Retry's lorebook save moved into the shared effect (#10140); its behaviour is also tested in agent-result-effects.
+const lorebookEffectSource = readFileSync(
+  new URL("../../../packages/server/src/services/generation/agent-result-effects/lorebook.ts", import.meta.url),
+  "utf8",
+);
+assert.match(
+  lorebookEffectSource,
+  /isAgentWriteApprovalEnvelope\(result\.data\)[\s\S]*report\("pending_approval"\)/u,
+  "Approval-required lorebook backfill must remain pending without advancing its cursor",
+);
+assert.match(
+  lorebookEffectSource,
+  /catch \(err\) \{[\s\S]*report\("failed"\)[\s\S]*Could not save the lorebook entries/u,
+  "Failed lorebook persistence must report failure without advancing its cursor",
+);
+// Retry must hand the shared effect the status callback that holds the backfill cursor.
 assert.match(
   retryRouteSource,
   /onStatus: onLorebookEffectStatus/u,
