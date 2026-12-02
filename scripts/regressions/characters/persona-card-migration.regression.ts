@@ -227,6 +227,15 @@ try {
       await db._fileStore.close();
       assert.equal(kept?.data.description, "edited after the merge", `marker ${marker} keeps the edit`);
     }
+
+    // 4c2. A missing marker with the legacy table still there keeps the edit too.
+    rmSync(markerPath(root), { force: true });
+    mkdirSync(shardDir(root), { recursive: true });
+    writeFileSync(shardPath(root, row.id), original);
+    db = await createFileNativeDB();
+    const afterNoMarker = await createCharactersStorage(db).getPersona(row.id);
+    await db._fileStore.close();
+    assert.equal(afterNoMarker?.data.description, "edited after the merge", "a missing marker keeps the edit");
   }
 
   // 4d. With an unreadable marker, a persona whose id is a character's still blocks the start.

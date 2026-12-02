@@ -5692,8 +5692,12 @@ class FileTableStore {
   private async mergeLegacyPersonaTables() {
     const markerPath = join(this.rootDir, PERSONA_LIBRARY_MERGE_MARKER);
     const merged = new Set<string>();
-    let markerUnreadable = false;
-    if (existsSync(markerPath)) {
+    // Without a marker this merge wrote (missing or unreadable), which rows were merged is unknown, so a
+    // legacy row whose persona is already in the character tables is taken as merged: an edit made after
+    // the merge must never be overwritten by the old row. A resumed merge loses nothing by it, since the
+    // rows it wrote before stopping are the legacy rows themselves.
+    let markerUnknown = !existsSync(markerPath);
+    if (!markerUnknown) {
       try {
         const marker = JSON.parse(readFileSync(markerPath, "utf8")) as unknown;
         const keys = marker && typeof marker === "object" ? (marker as { keys?: unknown }).keys : undefined;
@@ -5703,9 +5707,7 @@ class FileTableStore {
         }
         for (const key of keys) merged.add(key);
       } catch (err) {
-        // Which rows were merged is unknown, so a legacy row whose id is already in the character tables
-        // is taken as merged: an edit made after the merge must never be overwritten by the old row.
-        markerUnreadable = true;
+        markerUnknown = true;
         logger.warn(err, "[file-storage] Unreadable persona merge marker; only legacy rows not yet moved are merged");
       }
     }
@@ -5718,7 +5720,7 @@ class FileTableStore {
           typeof row.id === "string" &&
           row.id !== "" &&
           !merged.has(`${table}:${row.id}`) &&
-          !(markerUnreadable && this.alreadyMovedPersonaRow(table, row)),
+          !(markerUnknown && this.alreadyMovedPersonaRow(table, row)),
       );
       pending[table] = rows;
       pendingCount += rows.length;
@@ -5773,7 +5775,7 @@ class FileTableStore {
   }
 
   /**
-   * With an unreadable marker: whether this legacy row is already in the character tables as the row the
+   * Without a trusted marker: whether this legacy row is already in the character tables as the row the
    * merge writes. A character with the same id is not, so it still blocks the start as a collision.
    */
   private alreadyMovedPersonaRow(table: LegacyPersonaTableName, row: Row) {
