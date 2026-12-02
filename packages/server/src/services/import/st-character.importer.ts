@@ -409,6 +409,11 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
   }
 
   if (options?.updateCharacterId) {
+    // The card write is what keeps the restored wardrobe pictures; any failure before it leaves them unused.
+    const keepWardrobeImages = <T extends { success: boolean }>(result: T) => {
+      if (!result.success) void discardRestoredWardrobeImages(restoredWardrobeImages);
+      return result;
+    };
     return updateCharacterFromCard({
       db,
       characterId: options.updateCharacterId,
@@ -424,6 +429,9 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
       embeddedSpriteCatalog,
       split,
       options,
+    }).then(keepWardrobeImages, async (err: unknown) => {
+      await discardRestoredWardrobeImages(restoredWardrobeImages);
+      throw err;
     });
   }
 
@@ -484,6 +492,7 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
       };
     } catch (err) {
       await rollbackImportedCharacter(db, charId, avatarPath);
+      await discardRestoredWardrobeImages(restoredWardrobeImages);
       logger.warn(err, "Rolled back character import after embedded lorebook import failed");
       throw err;
     }

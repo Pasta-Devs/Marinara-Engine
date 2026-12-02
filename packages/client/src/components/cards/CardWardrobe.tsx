@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import {
   WARDROBE_ITEM_NAME_MAX,
   WARDROBE_ITEMS_MAX,
+  MAX_LOREBOOK_ENTRY_IMAGES,
   type LorebookEntryImage,
   type WardrobeItem,
   type SpriteFolder,
@@ -368,7 +369,7 @@ function WardrobeItemImages({
     try {
       for (const file of files) {
         const image = await uploadReferenceImage(file);
-        onImagesChange((images) => [...images, image]);
+        onImagesChange((images) => (images.length >= MAX_LOREBOOK_ENTRY_IMAGES ? images : [...images, image]));
       }
     } catch {
       setError(t("ui.lorebooks.expandeddrawer.imageUploadError"));

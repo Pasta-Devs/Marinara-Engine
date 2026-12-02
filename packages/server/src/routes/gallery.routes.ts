@@ -2083,6 +2083,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     );
     let finalPrompt = selfiePositivePrompt ? `${imagePrompt}, ${selfiePositivePrompt}` : imagePrompt;
     let referenceImages: string[] | undefined;
+    let selfieWardrobe: { wardrobeImagePaths: string[]; wardrobeReplacedIds: string[] } | undefined;
     const selfieUseAvatarReferences = meta.selfieUseAvatarReferences === true;
     const selfieIncludeCharacterAppearance = meta.selfieIncludeCharacterAppearance === true;
     if (selfieUseAvatarReferences || selfieIncludeCharacterAppearance) {
@@ -2117,6 +2118,11 @@ export async function galleryRoutes(app: FastifyInstance) {
       }
       if (selfieUseAvatarReferences && referenceResolution.referenceImages.length > 0) {
         referenceImages = referenceResolution.referenceImages;
+        // A worn Form's picture may stand in for the avatar; Regenerate sends the same (#10096).
+        selfieWardrobe = {
+          wardrobeImagePaths: referenceResolution.wardrobeImagePaths,
+          wardrobeReplacedIds: referenceResolution.wardrobeReplacedIds,
+        };
         if (referenceResolution.referenceLine && !suppressReferencePromptLine) {
           finalPrompt += `\n\n${referenceResolution.referenceLine}`;
         }
@@ -2241,6 +2247,7 @@ export async function galleryRoutes(app: FastifyInstance) {
             connectionId: imageResult.effectiveConnection?.connectionId ?? imageConn.id,
             negativePrompt: providerNegativePrompt,
             referenceCharacterIds: referenceImages ? [character.id] : [],
+            ...(referenceImages ? selfieWardrobe : {}),
             seed: imageResult.seed,
           }),
         });

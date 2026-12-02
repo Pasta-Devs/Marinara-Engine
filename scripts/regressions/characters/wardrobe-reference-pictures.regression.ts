@@ -291,6 +291,28 @@ try {
   });
   assert.equal(recorded.length, 3, "Kai's avatar plus the two recorded wardrobe pictures");
 
+  // A Form picture goes back into its owner's slot, so the saved prompt's order still matches (Codex review).
+  const formBytes = Buffer.concat([png, Buffer.from("form")]);
+  const formPicture = await saveLorebookImage(formBytes);
+  const ordered = await readRecordedReferenceImages({
+    characterIds: ["raven", "kai"],
+    personaId: null,
+    wardrobeImagePaths: [formPicture.path, coat.path],
+    wardrobeReplacedIds: ["raven"],
+    charactersStore: {
+      getById: async (id) =>
+        id === "kai" ? { id, data: { name: "Kai" }, avatarPath: "/api/avatars/file/wardrobe-kai.png" } : null,
+      getPersona: async () => null,
+    },
+  });
+  assert.deepEqual(
+    ordered.map((image) =>
+      image === formBytes.toString("base64") ? "form" : image === png.toString("base64") ? "png" : "?",
+    ),
+    ["form", "png", "png"],
+    "Raven's Form first, then Kai's avatar, then the outfit picture",
+  );
+
   // Lorebook pictures follow "Reference pictures go to" to the writer too (slice 3); wardrobe pictures ride along.
   const writerFor = (
     target: string,

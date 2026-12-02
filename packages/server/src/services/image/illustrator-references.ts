@@ -603,7 +603,10 @@ export async function readRecordedReferenceImages(args: {
   personaSource?: "character-sheet" | "avatar" | "sprite" | null;
   /** Leave out for an image connection that would draw over them (see imageConnectionTakesEntryPictures). */
   lorebookImagePaths?: readonly string[];
-  /** Wardrobe pictures first sent (#10096); the ids in `wardrobeReplacedIds` had a Form picture instead of their own. */
+  /**
+   * Wardrobe pictures first sent (#10096). The first `wardrobeReplacedIds.length` paths are the Form pictures sent
+   * in those ids' own slots, in the same order; the rest went after every main picture.
+   */
   wardrobeImagePaths?: readonly string[];
   wardrobeReplacedIds?: readonly string[];
   charactersStore: {
@@ -615,9 +618,20 @@ export async function readRecordedReferenceImages(args: {
   personaGallery?: PersonaGalleryReferenceStore;
 }): Promise<string[]> {
   const images: string[] = [];
-  const replaced = new Set(args.wardrobeReplacedIds ?? []);
+  const replacedIds = args.wardrobeReplacedIds ?? [];
+  const wardrobePaths = args.wardrobeImagePaths ?? [];
+  const formPaths = new Map(replacedIds.map((id, index) => [id, wardrobePaths[index]] as const));
+  // A Form picture keeps its owner's place, so the prompt's order still matches; a missing file sends nothing there.
+  const pushForm = async (id: string) => {
+    const path = formPaths.get(id);
+    const base64 = path ? await readWardrobeImageBase64(path) : null;
+    if (base64) images.push(base64);
+  };
   for (const characterId of args.characterIds) {
-    if (replaced.has(characterId)) continue;
+    if (formPaths.has(characterId)) {
+      await pushForm(characterId);
+      continue;
+    }
     const row = await args.charactersStore.getById(characterId).catch(() => null);
     const source = row ? characterRowToSource(row, 0) : null;
     if (!source) continue;
@@ -630,7 +644,9 @@ export async function readRecordedReferenceImages(args: {
     });
     if (image) images.push(image.base64);
   }
-  if (args.personaId && !replaced.has(args.personaId)) {
+  if (args.personaId && formPaths.has(args.personaId)) {
+    await pushForm(args.personaId);
+  } else if (args.personaId) {
     const persona = await args.charactersStore.getPersona(args.personaId).catch(() => null);
     // The recorded picture comes first, so a sheet enabled (or avatar added) since does not change
     // the re-roll; the usual order applies when it is gone or unknown. A sprite-sourced persona
@@ -655,7 +671,7 @@ export async function readRecordedReferenceImages(args: {
         : null;
     if (image) images.push(image.base64);
   }
-  for (const path of args.wardrobeImagePaths ?? []) {
+  for (const path of wardrobePaths.slice(replacedIds.length)) {
     const base64 = await readWardrobeImageBase64(path);
     if (base64) images.push(base64);
   }
@@ -869,8 +885,11 @@ export async function resolveIllustratorCharacterReferences(args: {
           const base64 = await readWardrobeImageBase64(image.path);
           if (base64) {
             main = { base64, label };
-            wardrobeImagePaths.push(image.path);
-            if (ownerId) wardrobeReplacedIds.push(ownerId);
+            // Recorded in pairs so Regenerate can put it back in this owner's slot (an id-less persona isn't re-read).
+            if (ownerId) {
+              wardrobeImagePaths.push(image.path);
+              wardrobeReplacedIds.push(ownerId);
+            }
             continue;
           }
         }
