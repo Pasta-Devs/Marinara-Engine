@@ -54,7 +54,9 @@ export async function applyBackgroundResult(result: AgentResult, deps: AgentResu
           if (freshMeta[LOCATION_BACKGROUND_PIN_SHOWN_KEY] === pinned.match.pin.id) {
             // Already shown on arrival: whatever shows now (maybe the user's own pick) stays.
             chosen = null;
-            pinnedShows = target.shownBeforePick() ?? current;
+            // The stored picture is the agent's own pick when the client saved it first: go back to the one from
+            // before the pick. Any other stored picture (the user's newer choice) is what shows.
+            pinnedShows = current === agentPick ? (target.shownBeforePick() ?? current) : current;
           } else {
             pinnedShows = pinned.filename;
             chosen = pinned.filename === current ? null : pinned.filename;

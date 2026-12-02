@@ -351,8 +351,8 @@ try {
         );
         assert.match(
           route,
-          /if \(LOCATION_BACKGROUND_PIN_SHOWN_KEY in patch\) \{\s*retryPinAppliedThisTurn = true;/u,
-          "the background port must record a pin write",
+          /if \(pinned\) retryPinAppliedThisTurn = true;\s*return pinned;/u,
+          "the background port must record a pin that owns the background, shown now or already on arrival",
         );
         const tail = route.slice(route.indexOf("backgroundBeforeGeneration !== backgroundAtDecision"));
         const guard = tail.search(/if \(retryPinAppliedThisTurn\) \{[^}]*return;/u);
@@ -1245,6 +1245,24 @@ try {
         // Nothing is written, and the client goes back to the picture that stays.
         assert.deepEqual(shownOnArrival.finalPicks, ["users-own.png"]);
         assert.equal((again.data as { chosen: unknown }).chosen, null);
+
+        // The user picked another picture during the run: that newer choice shows, not the start-of-run copy.
+        const changedMidRun = fakeDeps(
+          {},
+          {
+            background: {
+              pinsApply: async () => true,
+              pinnedBackground: async () => pinned,
+              readMetadata: async () => ({
+                background: "users-newer.png",
+                [LOCATION_BACKGROUND_PIN_SHOWN_KEY]: "pin-harbor",
+              }),
+              shownBeforePick: () => "users-own.png",
+            },
+          },
+        );
+        await applyAgentResultEffect(backgroundResult("forest.png"), changedMidRun.deps);
+        assert.deepEqual([changedMidRun.backgroundWrites, changedMidRun.finalPicks], [[], ["users-newer.png"]]);
 
         // The pinned picture is already stored but the pin not yet marked shown: the pin is still recorded (and
         // reported as shown), though the picture doesn't change.

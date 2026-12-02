@@ -3628,7 +3628,7 @@ async function applyRetryResultEffects(args: {
         retried?.role === "user"
           ? (agentContext.persona?.name ?? "User")
           : (agentContext.characters.find((character) => character.id === retried?.characterId)?.name ?? null);
-      return pinnedSceneBackground({
+      const pinned = await pinnedSceneBackground({
         chatMode: chat?.mode,
         chatMetadata: chatMeta,
         location: state?.location ?? null,
@@ -3642,6 +3642,9 @@ async function applyRetryResultEffects(args: {
         timeVersions: illustratorTimeVersionsEnabled(chat?.mode, chatMeta),
         galleryPins: await retryGalleryPinsForChat(),
       });
+      // A pinned place owns the background this turn, shown now or already on arrival.
+      if (pinned) retryPinAppliedThisTurn = true;
+      return pinned;
     },
     shownBeforePick: () =>
       typeof chatMeta.background === "string" && chatMeta.background.trim() ? chatMeta.background.trim() : null,
@@ -3651,7 +3654,6 @@ async function applyRetryResultEffects(args: {
       // skips when this effect changed the background.
       // The keys are written out (not the patch itself) so capability-gm-verbs can read what this commits.
       if (LOCATION_BACKGROUND_PIN_SHOWN_KEY in patch) {
-        retryPinAppliedThisTurn = true;
         await chats.patchMetadata(chatId, {
           background: patch.background,
           [BACKGROUND_CHOICE_NOTE_KEY]: patch[BACKGROUND_CHOICE_NOTE_KEY],
