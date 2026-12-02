@@ -286,7 +286,10 @@ import {
   materializeAssistantSpatialState,
 } from "../services/spatial-context/state-resolution.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
-import { runManualIllustratorRequest } from "../services/generation/illustrator-manual-prompt-generation.js";
+import {
+  runManualIllustratorRequest,
+  withCommandSourceReply,
+} from "../services/generation/illustrator-manual-prompt-generation.js";
 import {
   isRoleplayCommandEnabled,
   isRoleplayCommandAllowed,
@@ -14532,13 +14535,30 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             const sourceName = sourceMessage?.characterId
               ? (await getGroupHistoryCharacterNamesById()).get(sourceMessage.characterId)
               : undefined;
+            const sourceText = sourceMessage
+              ? roleplayAgentText(sourceMessage.content, sourceMessage, agentWhisperNames)
+              : agentCompletedResponse;
+            const sourceSpeaker =
+              agentHistoryCharacterNamesById && sourceMessage?.characterId
+                ? agentHistoryCharacterNamesById.get(sourceMessage.characterId)
+                : undefined;
+            const commandContext = pictureCommand
+              ? // The writer sees the reply the command was written in, as the newest history message.
+                withCommandSourceReply(postAgentContext, {
+                  id: request.messageId,
+                  role: "assistant",
+                  content: sourceText,
+                  ...(sourceMessage?.characterId ? { characterId: sourceMessage.characterId } : {}),
+                  ...(sourceSpeaker ? { speakerName: sourceSpeaker } : {}),
+                })
+              : postAgentContext;
             const context = await resolveAgentContext(agent, {
-              ...postAgentContext,
+              ...commandContext,
               // [illustrate: characters="…"]: the writer gets exactly these cards' reference pictures.
               memory: pictureCommand
                 ? { ...postAgentContext.memory, [WRITER_REFERENCE_NAMES_MEMORY_KEY]: command.characters ?? [] }
                 : postAgentContext.memory,
-              mainResponse: `${sourceName ? `${sourceName}: ` : ""}${sourceMessage ? roleplayAgentText(sourceMessage.content, sourceMessage, agentWhisperNames) : agentCompletedResponse}\n\nExplicit scene request: ${pictureCommand ? `${command.subject}${command.characters?.length ? `\nInvolved characters: ${command.characters.join(", ")}. Depict only these participants.` : ""}` : command.type === "combat" ? "Combat starts now. Establish and track the encounter from the current scene." : command.mood}`,
+              mainResponse: `${sourceName ? `${sourceName}: ` : ""}${sourceText}\n\nExplicit scene request: ${pictureCommand ? `${command.subject}${command.characters?.length ? `\nInvolved characters: ${command.characters.join(", ")}. Depict only these participants.` : ""}` : command.type === "combat" ? "Combat starts now. Establish and track the encounter from the current scene." : command.mood}`,
             });
             try {
               let result: AgentResult;
