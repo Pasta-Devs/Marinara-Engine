@@ -1,5 +1,6 @@
 // Prompt viewer Inspect (POST /api/generate/dryRun) shows what a send gives the model: the character card and persona
 // a Roleplay chat without a preset sends, and a Conversation turn's timestamped history, card and context block.
+// Peek prompt's live preview (POST /api/chats/:id/peek-prompt with current) of that Roleplay chat shows the same request.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
@@ -12,6 +13,7 @@ const requireServer = createRequire(new URL("../../../packages/server/package.js
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createConnectionAccountsStorage } =
   await import("../../../packages/server/src/services/storage/connection-accounts.storage.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
@@ -36,6 +38,7 @@ const app = Fastify();
 app.decorate("db", db);
 app.decorate("activeGenerations", new Map());
 await app.register(generateRoutes, { prefix: "/api/generate" });
+await app.register(chatsRoutes, { prefix: "/api/chats" });
 // The context block's clock reads minutes; compare prompts with the times taken out.
 const normalize = (messages: Msg[]) =>
   messages.map((message) => ({
@@ -110,6 +113,26 @@ try {
     // The views name the account as the Connections page does, not "custom" (QC panel 3 p4-16).
     assert.equal(JSON.parse(preview.body).parameters?.accountName, accountName, preview.body.slice(0, 400));
 
+    // Peek prompt (message Actions) previews the next request live; without a preset it showed only the history.
+    let peeked: Msg[] | null = null;
+    if (mode === "roleplay") {
+      const peek = await app.inject({
+        method: "POST",
+        url: `/api/chats/${chat.id}/peek-prompt`,
+        payload: { current: true },
+      });
+      assert.equal(peek.statusCode, 200, peek.body);
+      const peekBody = JSON.parse(peek.body);
+      assert.equal(peekBody.source, "live_preview", peek.body.slice(0, 400));
+      peeked = (peekBody.messages as Msg[]) ?? [];
+      assert.match(JSON.stringify(peeked), /WREN_CARTOGRAPHER_CARD/, "Peek prompt includes the character card");
+      assert.match(JSON.stringify(peeked), /SAM_QUIET_DOCKHAND_PERSONA/, "Peek prompt includes the persona");
+      assert(
+        peeked.some((message) => message.role === "system" && /SAM_QUIET_DOCKHAND_PERSONA/.test(message.content)),
+        "Peek prompt carries the persona in a system block",
+      );
+    }
+
     const before = sent.length;
     const result = await app.inject({ method: "POST", url: "/api/generate/", payload: { chatId: chat.id } });
     assert.equal(result.statusCode, 200, result.body);
@@ -117,6 +140,7 @@ try {
     assert(sent.length > before, `${mode}: generation reaches the provider`);
     const real = sent[before]!;
     assert.deepEqual(normalize(inspected), normalize(real), `${mode}: Inspect shows the request a send makes`);
+    if (peeked) assert.deepEqual(normalize(peeked), normalize(real), "Peek prompt shows the request a send makes");
     const reply = (await createChatsStorage(db).listMessages(chat.id)).at(-1);
     const info = JSON.parse(String(reply?.extra ?? "{}")).generationInfo;
     assert.equal(info?.accountName, accountName, `${mode}: Peek's header names the account`);

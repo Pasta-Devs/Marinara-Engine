@@ -207,6 +207,11 @@ import { rebuildMemoryChunks } from "../services/memory-recall.js";
 import { createAdvancedMemoryService } from "../services/advanced-memory.js";
 import { copyAdvancedMemoryRecords, remapAdvancedMemoryMetadata } from "../services/advanced-memory-transfer.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
+import {
+  injectIdentityFallbackMessages,
+  loadCharacterPromptInfo,
+} from "../services/generation/character-prompt-context.js";
+import type { GenerationPromptMessage } from "../services/generation/prompt-message-scope.js";
 import { wrapContent } from "../services/prompt/format-engine.js";
 import { chatSummaryFingerprintMatches, fingerprintChatSummary } from "../services/prompt/chat-summary-fingerprint.js";
 import { newId } from "../utils/id-generator.js";
@@ -4224,6 +4229,30 @@ export async function chatsRoutes(app: FastifyInstance) {
 
         const preset = presetId ? await presetStore.getById(presetId) : null;
         const chatMode = (chat.mode as string) ?? "roleplay";
+        if (!preset && chatMode === "roleplay") {
+          // Roleplay without a preset: the send adds the character cards, persona, author's note and summary
+          // around the history, so preview through the same read-only assembly a send uses (POST /generate/dryRun)
+          // instead of rebuilding it here. Not wrapped as <chat_history>/<last_message>, which a send never does.
+          const preview = await forwardPromptPreview(app, req, { chatId: chat.id, wrapLastMessage: false });
+          if (preview.statusCode < 400 && Array.isArray(preview.body.prompt?.messages)) {
+            return {
+              messages: preview.body.prompt.messages,
+              chatMode,
+              parameters: preview.body.parameters ?? null,
+              source: "live_preview",
+              exact: false,
+              generationInfo: null,
+              ...(preview.body.prompt.decisions ? { decisions: preview.body.prompt.decisions } : {}),
+              agentNote: livePreviewNote,
+            };
+          }
+          // No usable assembly (no connection, say): fall back to the best-effort preview below.
+          logger.warn(
+            "[peek-prompt] dryRun preview failed (%d): %s",
+            preview.statusCode,
+            preview.body.error ?? "unknown error",
+          );
+        }
         if (preset || chatMode === "conversation" || chatMode === "game" || chatMode === "roleplay") {
           // Apply conversation-start filter
           let scopedMessages = chatMessages;
@@ -4619,6 +4648,24 @@ export async function chatsRoutes(app: FastifyInstance) {
               resolveDecisions: lorebookDecisions,
             });
             let messages: Parameters<typeof toPeekPromptMessages>[0] = [...mappedMessages];
+            // The character cards and persona a send adds when no preset places them, with the send's own helper.
+            injectIdentityFallbackMessages({
+              messages: messages as GenerationPromptMessage[],
+              charInfo: await loadCharacterPromptInfo({
+                chars: charStore,
+                characterIds: assistantCharacterIds,
+                chatMode,
+                chatId: req.params.id,
+              }),
+              promptTargetCharacterId: null,
+              promptMacroContext,
+              wrapFormat: "xml",
+              personaName,
+              personaDescription,
+              personaFields,
+              persona: identity,
+              resolvePromptMacros: (value) => resolvePromptMacros(value),
+            });
             const loreContent = [lorebookResult.worldInfoBefore, lorebookResult.worldInfoAfter]
               .filter(Boolean)
               .join("\n");

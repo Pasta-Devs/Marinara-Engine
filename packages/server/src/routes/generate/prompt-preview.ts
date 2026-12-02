@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { PROXY_FORWARDING_HEADERS } from "../../middleware/ip-allowlist.js";
 
 type PromptPreviewBody = {
-  prompt?: { messages: Array<{ role: string; content: string }>; advancedMemory?: unknown };
+  prompt?: { messages: Array<{ role: string; content: string }>; advancedMemory?: unknown; decisions?: unknown };
   parameters?: Record<string, unknown>;
   error?: string;
 };
@@ -32,14 +32,15 @@ export async function forwardPromptPreview(
     // The outer route already authorized this read. A synthetic remote socket cannot reproduce Tailscale's local interface.
     remoteAddress: "127.0.0.1",
     headers,
+    // A caller may override the defaults, e.g. `wrapLastMessage: false` for a preview that must equal a send.
     payload: {
-      ...payload,
-      returnPrompt: true,
-      streaming: false,
       wrapLastMessage: true,
       injectLorebook: true,
       injectTrackers: true,
       injectChatSummary: true,
+      ...payload,
+      returnPrompt: true,
+      streaming: false,
     },
   });
   try {
