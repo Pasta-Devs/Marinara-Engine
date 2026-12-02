@@ -596,6 +596,17 @@ assert.match(
   /onStatus: onLorebookEffectStatus/u,
   "Approval-required or failed lorebook backfill must report its status without advancing its cursor",
 );
+// The built-in keeper runs only in the range pass on retry (#10140), so its save must re-embed updated entries too.
+assert.match(
+  retryRouteSource,
+  /updates,\s*revectorizeEntry,\s*\}\);/u,
+  "The keeper's retry range pass must embed updated lorebook entries again",
+);
+assert.match(
+  retryRouteSource,
+  /requireApproval: requireAgentWriteApproval,\s*revectorizeEntry: createRetryLorebookReembedder\(/u,
+  "Retry must hand the keeper's range pass its re-embedder",
+);
 assert.match(
   retryRouteSource,
   /customLorebookBackfillEffectStatus === "applied"[\s\S]*CUSTOM_LOREBOOK_BACKFILL_CURSOR_KEY/u,

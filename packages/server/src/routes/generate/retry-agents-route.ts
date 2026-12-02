@@ -458,6 +458,25 @@ async function resolveRetryLorebookEmbedding(
   }
 }
 
+/**
+ * Embeds an updated lorebook entry again (storage clears its embedding with its old content), so semantic recall keeps
+ * finding it. The embedding source is resolved on the first updated entry only: most retries update none.
+ */
+function createRetryLorebookReembedder(
+  db: Parameters<typeof resolveMemoryRecallEmbeddingSource>[0],
+  chat: { connectionId?: unknown },
+  chatMeta: Record<string, unknown>,
+  signal: AbortSignal | undefined,
+): (entry: LorebookEntry) => Promise<void> {
+  let embedding: ReturnType<typeof resolveRetryLorebookEmbedding> | null = null;
+  return async (entry) => {
+    embedding ??= resolveRetryLorebookEmbedding(db, chat, chatMeta);
+    const resolved = await embedding;
+    if (!resolved.available) return;
+    await warmLorebookEntryEmbeddings(db, [entry], { embeddingSource: resolved.source, signal });
+  };
+}
+
 function findRetryResultAgent(result: AgentResult, agents: ResolvedRetryAgent[]): ResolvedAgent | null {
   return (
     agents.find((entry) => entry.resolved.id === result.agentId || entry.resolved.type === result.agentType)
@@ -3222,6 +3241,8 @@ async function executeLorebookKeeperRetries(args: {
   chatId: string;
   chatName: string | null | undefined;
   requireApproval: boolean;
+  /** Embeds an updated entry again, as generate does. */
+  revectorizeEntry: (entry: LorebookEntry) => Promise<void>;
   buildHistoricalContext: (
     base: AgentContext,
     messages: any[],
@@ -3240,6 +3261,7 @@ async function executeLorebookKeeperRetries(args: {
     chatId,
     chatName,
     requireApproval,
+    revectorizeEntry,
     buildHistoricalContext,
   } = args;
 
@@ -3315,6 +3337,7 @@ async function executeLorebookKeeperRetries(args: {
             sourceAgentId: "lorebook-keeper",
             sourceMessageRefs: [{ id: target.id, swipeIndex: target.activeSwipeIndex ?? 0 }],
             updates,
+            revectorizeEntry,
           });
           if (baseContext.signal?.aborted) return results;
         }
@@ -3727,8 +3750,6 @@ async function applyRetryResultEffects(args: {
       retryMessageId ? await findLastUserMessageIdBefore(chats, chatId, retryMessageId) : null,
     individualReplyTargets: new Map(),
   };
-  // Resolved on the first updated entry only: most retries update none.
-  let retryLorebookEmbedding: ReturnType<typeof resolveRetryLorebookEmbedding> | null = null;
   const retryLorebookEffects: LorebookEffectTarget = {
     lorebooksStore,
     findAgent: (result) => findRetryResultAgent(result, resolvedAgents),
@@ -3738,12 +3759,7 @@ async function applyRetryResultEffects(args: {
     sourceMessageRefs: (result) =>
       args.lorebookSourceMessageRefsByAgent?.get(result.agentId) ??
       (retryMessageId ? [{ id: retryMessageId, swipeIndex: retrySwipeIndex ?? 0 }] : undefined),
-    revectorizeEntry: async (entry) => {
-      retryLorebookEmbedding ??= resolveRetryLorebookEmbedding(app.db, chat, chatMeta);
-      const embedding = await retryLorebookEmbedding;
-      if (!embedding.available) return;
-      await warmLorebookEntryEmbeddings(app.db, [entry], { embeddingSource: embedding.source, signal });
-    },
+    revectorizeEntry: createRetryLorebookReembedder(app.db, chat, chatMeta, signal),
     signal,
     onStatus: onLorebookEffectStatus,
   };
@@ -5978,6 +5994,7 @@ export async function registerRetryAgentsRoute(
             chatId,
             chatName: (chat as any).name,
             requireApproval: requireAgentWriteApproval,
+            revectorizeEntry: createRetryLorebookReembedder(app.db, chat, chatMeta, abortController.signal),
           });
         } catch (err) {
           if (abortController.signal.aborted) return;
