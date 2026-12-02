@@ -19,6 +19,11 @@ export const wardrobeItemSchema = z.object({
   imageTags: z.string().optional(),
   imageNegativeTags: z.string().optional(),
   imageTagsEnabled: z.boolean().optional(),
+  /**
+   * A folder from the owner's sprite catalog (#10076). While this item is worn, sprite pickers use that folder first.
+   * Lenient: a malformed value drops the link, not the item. A folder that no longer exists means no folder.
+   */
+  spriteFolderId: z.string().trim().min(1).optional().catch(undefined),
 });
 
 export type WardrobeItem = z.infer<typeof wardrobeItemSchema>;

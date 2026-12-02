@@ -110,9 +110,11 @@ import { useScene } from "../../hooks/use-scene";
 import { useEncounterStore } from "../../stores/encounter.store";
 import { useTranslationStore } from "../../stores/translation.store";
 import {
+  chatWardrobeSpriteLink,
   getChatTranslationConfig,
   parseCombatIconChoice,
   type ChatMode,
+  type WardrobeSpriteLink,
   type ReplyCheckupLink,
 } from "@marinara-engine/shared";
 import { ttsService } from "../../lib/tts-service";
@@ -1223,7 +1225,7 @@ const LocalChatArea = memo(function LocalChatArea({
   const chatCharacterIdsRaw = chat?.characterIds;
   const chatCharIds = useMemo(() => getChatCharacterIds({ characterIds: chatCharacterIdsRaw }), [chatCharacterIdsRaw]);
   const chatPersonaId = chat?.personaId ?? null;
-  const { data: chatPersona } = usePersona(chatPersonaId);
+  const { data: chatPersona, isLoading: chatPersonaLoading } = usePersona(chatPersonaId);
 
   const activeCharacterQueries = useQueries({
     queries: chatCharIds.map((id) => ({
@@ -1457,6 +1459,41 @@ const LocalChatArea = memo(function LocalChatArea({
       boxColor: persona.boxColor || undefined,
     };
   }, [chat, chatPersona, identityCharacterRow]);
+
+  // What each sprite owner wears in this chat (#10076), so the overlay shows that folder's sprites even before
+  // the Expression Engine runs (and while a reply loads). Same rule as the server's Expression Engine list.
+  const spriteWardrobeLinks = useMemo(() => {
+    const links: Record<string, WardrobeSpriteLink> = {};
+    const wardrobeOf = (data: unknown) => {
+      try {
+        const parsed = typeof data === "string" ? JSON.parse(data) : data;
+        return (parsed as { extensions?: { wardrobe?: unknown } } | null)?.extensions?.wardrobe;
+      } catch {
+        return undefined;
+      }
+    };
+    const metadata = chat?.metadata;
+    for (const row of [...chatCharacterRows, ...(identityCharacterRow ? [identityCharacterRow] : [])]) {
+      const link = chatWardrobeSpriteLink(metadata, "character", row.id, wardrobeOf(row.data));
+      if (link) links[row.id] = link;
+    }
+    if (chatPersona) {
+      const link = chatWardrobeSpriteLink(metadata, "persona", chatPersona.id, chatPersona.wardrobe);
+      if (link) links[chatPersona.id] = link;
+    }
+    return links;
+  }, [chat?.metadata, chatCharacterRows, chatPersona, identityCharacterRow]);
+  // Sprite owners whose card is still loading: their wardrobe isn't known yet, so the overlay holds their sprite
+  // back instead of showing the plain one first. A failed load ends it like a finished one.
+  const spriteWardrobeLoadingKey = [
+    ...chatCharIds.filter((_, index) => activeCharacterQueries[index]?.isLoading),
+    ...(chat?.personaCharacterId && identityCharacterQueries[0]?.isLoading ? [chat.personaCharacterId] : []),
+    ...(chatPersonaId && chatPersonaLoading ? [chatPersonaId] : []),
+  ].join("\n");
+  const spriteWardrobeLoadingIds = useMemo(
+    () => (spriteWardrobeLoadingKey ? spriteWardrobeLoadingKey.split("\n") : []),
+    [spriteWardrobeLoadingKey],
+  );
 
   const { startEncounter } = useEncounter();
   const { concludeScene, abandonScene, forkScene, isForking } = useScene();
@@ -4421,6 +4458,8 @@ const LocalChatArea = memo(function LocalChatArea({
           encounterActive={encounterActive}
           spritePosition={spritePosition}
           spriteCharacterIds={spriteCharacterIds}
+          spriteWardrobeLinks={spriteWardrobeLinks}
+          spriteWardrobeLoadingIds={spriteWardrobeLoadingIds}
           spriteDisplayModes={visibleSpriteDisplayModes}
           spriteExpressions={spriteExpressions}
           visibleExpressionSpriteIds={

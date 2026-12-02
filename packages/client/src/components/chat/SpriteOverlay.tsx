@@ -7,11 +7,13 @@ import { motion, AnimatePresence, type TargetAndTransition } from "framer-motion
 import { Check } from "lucide-react";
 import {
   detectExpressionKeyword,
+  narrowSpritesToFolder,
   type SpriteCharacterVisualSettings,
   type SpritePlacement,
   type SpriteSide,
+  type WardrobeSpriteLink,
 } from "@marinara-engine/shared";
-import { useCharacterSprites } from "../../hooks/use-characters";
+import { useCharacterSprites, useSpriteCatalog } from "../../hooks/use-characters";
 import { resolveSpriteDisplayExpression } from "./sprite-display-expression";
 import {
   resolveSpriteTransition,
@@ -34,6 +36,10 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 interface SpriteOverlayProps {
   /** IDs of characters with sprites enabled in this chat */
   characterIds: string[];
+  /** The worn wardrobe item's sprite folder per character (#10076): only that folder's sprites (and stand-ins) show. */
+  wardrobeSpriteLinks?: Record<string, WardrobeSpriteLink>;
+  /** Characters whose wardrobe isn't loaded yet: their sprite waits rather than showing the plain one first. */
+  wardrobeLoadingIds?: string[];
   /** The last N messages to detect expressions from */
   messages: Array<{ role: string; characterId?: string | null; content: string }>;
   /** Which side the sidebar / default sprite layout prefers */
@@ -113,6 +119,8 @@ export function detectExpression(text: string): string {
 
 export function SpriteOverlay({
   characterIds,
+  wardrobeSpriteLinks,
+  wardrobeLoadingIds,
   messages,
   side,
   spriteDisplayModes,
@@ -311,6 +319,8 @@ export function SpriteOverlay({
         <CharacterSprite
           key={entry.placementKey}
           characterId={entry.characterId}
+          wardrobeSpriteLink={wardrobeSpriteLinks?.[entry.characterId] ?? null}
+          wardrobePending={wardrobeLoadingIds?.includes(entry.characterId) ?? false}
           placementKey={entry.placementKey}
           renderMode={entry.renderMode}
           expression={states[entry.characterId]?.expression ?? "neutral"}
@@ -406,8 +416,12 @@ function CharacterSprite({
   spriteDisplayModes,
   spriteScale = 1,
   spriteOpacity = 1,
+  wardrobeSpriteLink,
+  wardrobePending,
 }: {
   characterId: string;
+  wardrobeSpriteLink: WardrobeSpriteLink | null;
+  wardrobePending: boolean;
   placementKey: string;
   renderMode: SpriteRenderMode;
   expression: string;
@@ -425,7 +439,19 @@ function CharacterSprite({
   spriteOpacity?: number;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const { data: sprites } = useCharacterSprites(characterId);
+  const { data: allSprites } = useCharacterSprites(characterId);
+  // The catalog carries the folders; it's only fetched while something with a sprite folder is worn.
+  const { data: catalog, isError: catalogFailed } = useSpriteCatalog(wardrobeSpriteLink ? characterId : null);
+  const sprites = useMemo(() => {
+    // Until the card's wardrobe is known, and while a worn folder's catalog loads, show nothing rather than
+    // flashing the plain sprite. A failed catalog shows every sprite: a stored handle still finds the folder's
+    // own sprite exactly, and a visible plain one beats a character who vanished.
+    if (wardrobePending) return undefined;
+    if (!wardrobeSpriteLink || catalogFailed) return allSprites;
+    return catalog && allSprites
+      ? narrowSpritesToFolder({ folders: catalog.folders, sprites: allSprites }, wardrobeSpriteLink)
+      : undefined;
+  }, [allSprites, catalog, catalogFailed, wardrobePending, wardrobeSpriteLink]);
   const prevExpressionRef = useRef(expression);
   const [activeTransition, setActiveTransition] = useState<Transition>(transition);
   const {

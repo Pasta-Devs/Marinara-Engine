@@ -1,0 +1,67 @@
+import { spriteExpressionFacetKey } from "./sprite-labels.js";
+
+/** The sprite folder a worn wardrobe item links (#10076). `locked`: a Form's folder, which allows no stand-ins. */
+export interface WardrobeSpriteLink {
+  folderId: string;
+  locked: boolean;
+}
+
+type FolderLike = { id: string; name: string; category?: "expressions" | "full-body" | null };
+type SpriteLike = { expression: string; label?: string | null; folderId?: string | null };
+
+/** The expression or pose a sprite shows: the first token of its label (`happy_talk_01` is `happy`). */
+function spriteGroupKey(sprite: SpriteLike): string {
+  return spriteExpressionFacetKey((sprite.label || sprite.expression).replace(/^full_/iu, "")).split("_")[0] ?? "";
+}
+
+/**
+ * The sprites a worn wardrobe item allows (#10076), the same on the server (the Expression Engine's list) and the
+ * client (what the overlay shows before and between agent runs). The linked folder's sprites, plus for each
+ * expression or pose the folder lacks, the unfiled sprites of it, or else those in any other folder: an Outfit's
+ * "Pyjamas" folder with only `happy` still has `angry`, and a plain `angry` beats another outfit's. Folders aren't
+ * always outfits ("Front view"), so nothing is dropped outright. A **locked** link (a Form's) allows no stand-ins:
+ * a family (faces or bodies) the folder has sprites in shows only those. Faces and bodies are narrowed apart: a
+ * link to an expressions folder uses the full-body folder of the same name, and the other way round; a family
+ * without one keeps the unfiled-first rule. A link to a folder that is gone means no folder.
+ */
+export function narrowSpritesToFolder<T extends SpriteLike>(
+  catalog: { folders: readonly FolderLike[]; sprites: readonly T[] },
+  link: WardrobeSpriteLink | null | undefined,
+): T[] {
+  const linked = link ? catalog.folders.find((folder) => folder.id === link.folderId) : undefined;
+  if (!link || !linked) return [...catalog.sprites];
+  const name = linked.name.trim().toLowerCase();
+  const isBody = (sprite: T) => sprite.expression.startsWith("full_");
+  const folderFor = (category: "expressions" | "full-body") =>
+    (linked.category ?? "expressions") === category
+      ? linked
+      : catalog.folders.find(
+          (folder) => (folder.category ?? "expressions") === category && folder.name.trim().toLowerCase() === name,
+        );
+  const narrow = (family: T[], folder: FolderLike | undefined) => {
+    const filed = folder ? family.filter((sprite) => sprite.folderId === folder.id) : [];
+    if (link.locked && filed.length > 0) return filed;
+    const covered = new Set(filed.map(spriteGroupKey));
+    // What the folder lacks: per expression, the unfiled sprites, else those in any other folder.
+    const rest = new Map<string, T[]>();
+    for (const sprite of family) {
+      const key = spriteGroupKey(sprite);
+      if ((folder && sprite.folderId === folder.id) || covered.has(key)) continue;
+      const group = rest.get(key);
+      if (group) group.push(sprite);
+      else rest.set(key, [sprite]);
+    }
+    const fallback = [...rest.values()].flatMap((group) => {
+      const unfiled = group.filter((sprite) => !sprite.folderId);
+      return unfiled.length > 0 ? unfiled : group;
+    });
+    return [...filed, ...fallback];
+  };
+  return [
+    ...narrow(
+      catalog.sprites.filter((sprite) => !isBody(sprite)),
+      folderFor("expressions"),
+    ),
+    ...narrow(catalog.sprites.filter(isBody), folderFor("full-body")),
+  ];
+}

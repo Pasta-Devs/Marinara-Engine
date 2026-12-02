@@ -11,13 +11,16 @@ import {
   WARDROBE_ITEM_NAME_MAX,
   WARDROBE_ITEMS_MAX,
   type WardrobeItem,
+  type SpriteFolder,
   type WardrobeMode,
 } from "@marinara-engine/shared";
 
+import { useSpriteCatalog } from "../../hooks/use-characters";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { cn, generateClientId } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { MacroTextarea } from "../ui/MacroTextarea";
+import { Select } from "../ui/Select";
 import { Tabs } from "../ui/Tabs";
 import {
   AppearanceTabHint,
@@ -46,6 +49,10 @@ export function CardWardrobe({ variant, entityId, items, onChange }: Props) {
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
   // The schema keeps the first WARDROBE_ITEMS_MAX items, so one more would vanish on save.
   const full = items.length >= WARDROBE_ITEMS_MAX;
+  // The owner's expression folders (#10076); a worn item can point the Expression Engine at one of them.
+  const catalog = useSpriteCatalog(entityId);
+  const allSpriteFolders = catalog.data?.folders ?? [];
+  const spriteFolders = allSpriteFolders.filter((folder) => (folder.category ?? "expressions") === "expressions");
   const add = (mode: WardrobeMode) => {
     if (full) return;
     const id = generateClientId();
@@ -70,6 +77,8 @@ export function CardWardrobe({ variant, entityId, items, onChange }: Props) {
             items={items}
             onChange={onChange}
             item={item}
+            spriteFolders={spriteFolders}
+            allSpriteFolders={allSpriteFolders}
             index={items.filter((entry) => entry.mode === item.mode).indexOf(item) + 1}
             open={openIds.has(item.id)}
             onOpenChange={(open) =>
@@ -109,12 +118,16 @@ export function CardWardrobe({ variant, entityId, items, onChange }: Props) {
 
 function WardrobeItemField({
   item,
+  spriteFolders,
+  allSpriteFolders,
   index,
   open,
   onOpenChange,
   ...props
 }: Props & {
   item: WardrobeItem;
+  spriteFolders: SpriteFolder[];
+  allSpriteFolders: SpriteFolder[];
   index: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -188,6 +201,23 @@ function WardrobeItemField({
     return next;
   };
   const showImageTags = tab === "imageTags";
+  // A stored link outside the list (a full-body folder from an import, a deleted folder) stays visible, so
+  // "Any sprite" can still clear it; the server uses a full-body link and ignores a missing one.
+  const linkedFolderId = item.spriteFolderId;
+  const spriteOptions = [
+    { value: "", label: t("ui.cards.wardrobe.spritesNone") },
+    ...spriteFolders.map((folder) => ({ value: folder.id, label: folder.name })),
+    ...(linkedFolderId && !spriteFolders.some((folder) => folder.id === linkedFolderId)
+      ? [
+          {
+            value: linkedFolderId,
+            label:
+              allSpriteFolders.find((folder) => folder.id === linkedFolderId)?.name ??
+              t("ui.cards.wardrobe.spritesMissing"),
+          },
+        ]
+      : []),
+  ];
   return (
     <section
       aria-label={title}
@@ -243,6 +273,24 @@ function WardrobeItemField({
               {t(outfit ? "ui.cards.wardrobe.modeOutfitHint" : "ui.cards.wardrobe.modeTransformationHint")}
             </p>
           </div>
+          {spriteOptions.length > 1 && (
+            // Precedent: the Select rows of Chat Settings › Wardrobe (WardrobeSection).
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-xs">
+                <span className="w-20 shrink-0 truncate text-[var(--muted-foreground)]">
+                  {t("ui.cards.wardrobe.sprites")}
+                </span>
+                <Select
+                  value={linkedFolderId ?? ""}
+                  options={spriteOptions}
+                  onChange={(value) => update({ spriteFolderId: value || undefined })}
+                  label={t("ui.cards.wardrobe.spritesLabel", { name: title })}
+                  className="mari-preset-native-select min-w-0 flex-1 truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40"
+                />
+              </div>
+              <p className="text-xs text-[var(--muted-foreground)]">{t("ui.cards.wardrobe.spritesHint")}</p>
+            </div>
+          )}
           <AppearanceTabs tab={tab} onTabChange={setTab} state={imageTags} />
           <MacroTextarea
             key={showImageTags ? "image-tags" : "prose"}

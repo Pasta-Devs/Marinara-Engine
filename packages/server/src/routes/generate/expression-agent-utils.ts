@@ -283,7 +283,11 @@ function resolveExpression(
     ? availableExpressions.filter((entry) => !isSpriteTalkOrBlinkFrame(spriteExpressionFacetKey(entry)))
     : availableExpressions;
 
-  const prefixMatches = pool.filter((entry) => getExpressionPrefixVariant(entry, trimmed));
+  // PNGTuber talk and blink frames (neutral_talk) are frames of a face, never a face to roll: picking `neutral`
+  // must not show an open mouth (#10076).
+  const prefixMatches = pool.filter(
+    (entry) => getExpressionPrefixVariant(entry, trimmed) && !isSpriteTalkOrBlinkFrame(spriteExpressionFacetKey(entry)),
+  );
   if (prefixMatches.length > 1) {
     const groupPool = exact ? [exact, ...prefixMatches] : prefixMatches;
     const randomGroupMatch = pickRandomExpression(groupPool);

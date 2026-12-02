@@ -1,6 +1,11 @@
 import { existsSync, readFileSync } from "fs";
 import { join, extname } from "path";
-import { isSpriteTalkOrBlinkFrame, spriteExpressionFacetKey } from "@marinara-engine/shared";
+import {
+  isSpriteTalkOrBlinkFrame,
+  narrowSpritesToFolder,
+  spriteExpressionFacetKey,
+  type WardrobeSpriteLink,
+} from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { listSpriteCatalog } from "../sprites/sprite-catalog.js";
 
@@ -102,15 +107,19 @@ export function buildSpriteExpressionChoices(expressions: string[]): string[] {
 /**
  * List available sprite expressions for a character by reading their sprites directory.
  * Returns expression names (without extension) split into portrait and full-body.
+ * `link`: the sprite folder of what the chat has them wear (#10076), see `narrowSpritesToFolder`.
  */
-export function listCharacterSprites(characterId: string): {
+export function listCharacterSprites(
+  characterId: string,
+  options: { link?: WardrobeSpriteLink | null } = {},
+): {
   expressions: string[];
   fullBody: string[];
   automaticFullBody: string[];
   expressionAliases: Record<string, string>;
   fullBodyAliases: Record<string, string>;
 } | null {
-  const files = listSpriteCatalog(characterId).sprites;
+  const files = narrowSpritesToFolder(listSpriteCatalog(characterId), options.link);
   const expressions: string[] = [];
   const fullBody: string[] = [];
   const automaticFullBody: string[] = [];

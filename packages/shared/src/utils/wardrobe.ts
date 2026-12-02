@@ -5,6 +5,7 @@ import {
   type WardrobeItem,
   type WardrobePick,
 } from "../schemas/wardrobe.schema.js";
+import type { WardrobeSpriteLink } from "./wardrobe-sprites.js";
 
 /** Chat metadata key holding every pick in that chat, keyed by `wardrobePickKey`. */
 export const CHAT_WARDROBE_METADATA_KEY = "wardrobe";
@@ -150,6 +151,7 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
   const extensions = record(data.extensions);
   const { form, outfit } = resolveActiveWardrobe(extensions.wardrobe, pick);
   if (!form && !outfit) return data;
+  const spriteLink = wardrobeSpriteLink({ form, outfit });
 
   let appearance = text(extensions.appearance) || text(data.appearance);
   let tagsOn = extensions.imageAppearanceEnabled === true;
@@ -195,6 +197,9 @@ export function applyCardWardrobe<T extends Record<string, unknown>>(
     imageNegativeTags: negative,
     wardrobeActive: {
       form: form ? { id: form.id, name: form.name } : null,
+      // The Form's folder wins over the Outfit's and is locked (#10076): a transformation changes face and body.
+      spriteFolderId: spriteLink?.folderId ?? null,
+      spriteFolderLocked: spriteLink?.locked ?? false,
       outfit: outfit ? { id: outfit.id, name: outfit.name, prose: outfitText, tags: outfitTags } : null,
     },
   };
@@ -209,6 +214,30 @@ export function activeWardrobeOutfitText(data: unknown): string {
   const active = record(record(record(data).extensions).wardrobeActive);
   const outfit = record(active.outfit);
   return wardrobeOutfitLine({ name: text(outfit.name), prose: text(outfit.prose) });
+}
+
+/** The sprite folder the worn Form or Outfit links, or null: the Form's wins and is locked (#10076). */
+export function wardrobeSpriteLink(active: ActiveWardrobe): WardrobeSpriteLink | null {
+  if (active.form?.spriteFolderId) return { folderId: active.form.spriteFolderId, locked: true };
+  if (active.outfit?.spriteFolderId) return { folderId: active.outfit.spriteFolderId, locked: false };
+  return null;
+}
+
+/** The sprite link of a card projected by `applyCardWardrobe`, or null. Resolve it against the sprite catalog. */
+export function activeWardrobeSpriteLink(data: unknown): WardrobeSpriteLink | null {
+  const active = record(record(record(data).extensions).wardrobeActive);
+  const folderId = text(active.spriteFolderId);
+  return folderId ? { folderId, locked: active.spriteFolderLocked === true } : null;
+}
+
+/** The sprite link of what this chat has an entity wear, from the chat's pick and the entity's own wardrobe. */
+export function chatWardrobeSpriteLink(
+  chatMetadata: unknown,
+  kind: WardrobeEntityKind,
+  entityId: string,
+  wardrobe: unknown,
+): WardrobeSpriteLink | null {
+  return wardrobeSpriteLink(resolveActiveWardrobe(wardrobe, readChatWardrobePick(chatMetadata, kind, entityId)));
 }
 
 /** The worn outfit's name and the tag segment it appended to the card's image tags, or null. */
