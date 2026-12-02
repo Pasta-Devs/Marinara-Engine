@@ -81,7 +81,7 @@ Use the **Trigger Response** picker to choose a speaker. On a computer it is a b
 
 - **Add turn to prompt** is on by default. It adds a short instruction naming which character should reply.
 - **Name prefix history** (Roleplay only) is off by default. It changes how past messages are labeled with speaker names. Leave it off unless a character keeps mixing up who said what.
-- **Others' Public Faces** (Roleplay only) is off by default. Each character gets only its own character card, so it knows the others only from the chat. Turn this on to add the other active characters' **Public Face** text to each character's turn: what anyone in the scene could know about them, without their secrets. Characters with an empty Public Face, and inactive characters, are left out. To write one, see [Card tab](../characters/creating-and-editing-characters.md#card).
+- **Others' Public summaries** (Roleplay only) is off by default. Each character gets only its own character card, so it knows the others only from the chat. Turn this on to add the other active characters' **Public summary** text to each character's turn: what anyone in the scene could know about them, without their secrets. Characters with an empty Public summary, and inactive characters, are left out. To write one, see [Card tab](../characters/creating-and-editing-characters.md#card).
 
 In Roleplay Individual mode, each character's turn sends only its own character card, with its Example Dialogue, Depth Prompt, and Post-History Instructions. The lorebook entries that apply to that character, the Author's Note, and preset sections stay whole, even when they describe another character, so use them for what every character should know. To give the characters another member's card, put that member's card ID macro in a preset section. This needs a chat with a prompt preset. See [Reference another card by its ID](../prompts/macros.md#reference-another-card-by-its-id).
 
@@ -105,7 +105,7 @@ Turn on **Character Exchanges** in **Chat settings → Autonomous Messaging** to
 | **Response order** | Individual | Sequential |
 | **Add turn to prompt** | Individual | On |
 | **Name prefix history** | Roleplay, Individual | Off |
-| **Others' Public Faces** | Roleplay, Individual | Off |
+| **Others' Public summaries** | Roleplay, Individual | Off |
 | **Scenario Override** | Roleplay | Empty |
 | **Character Exchanges** | Conversation, Autonomous Messaging | Off |
 

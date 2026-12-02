@@ -130,7 +130,7 @@ test("Job settings open in a window and retain inherited Main without changing f
   await main.click();
   await expect(dialog).toBeHidden();
   expect(patches).toEqual([]);
-  await expect(agents).toContainText("Follows Main");
+  await expect(agents).toContainText("Same as Main");
   await page.evaluate(async () => {
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.setState({ connectionsGroupBy: "folder" });
@@ -155,7 +155,7 @@ test("Job settings open in a window and retain inherited Main without changing f
   await dialog.locator('[data-switcher-section="now"] [data-switcher-entry="inline-main"]').click();
   await expect(dialog).toBeHidden();
   expect(patches).toEqual([]);
-  await expect(agents).toContainText("Follows Main");
+  await expect(agents).toContainText("Same as Main");
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   if (info.project.name === "desktop-chromium") {
     await page.setViewportSize({ width: 768, height: 960 });

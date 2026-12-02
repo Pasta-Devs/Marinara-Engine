@@ -171,7 +171,7 @@ test("agent categories fit and built-in context selections survive save, export 
     await characters.getByRole("radio", { name: "Full card" }).focus();
     await characters.getByRole("radio", { name: "Full card" }).press("Home");
     await expect(characters.getByRole("radio", { name: "Off" })).toBeChecked();
-    await persona.getByRole("radio", { name: "Public Face" }).click();
+    await persona.getByRole("radio", { name: "Public summary" }).click();
     await page.locator("button.mari-editor-action--primary").click();
     const saved = async () => {
       const value = await (await request.get(`/api/agents/${agent.id}`)).json();
@@ -200,7 +200,7 @@ test("agent categories fit and built-in context selections survive save, export 
       useUIStore.getState().openAgentDetail("world-state");
     });
     await expect(characters.getByRole("radio", { name: "Off" })).toBeChecked();
-    await expect(persona.getByRole("radio", { name: "Public Face" })).toBeChecked();
+    await expect(persona.getByRole("radio", { name: "Public summary" })).toBeChecked();
     await expect(previousOutput).toBeChecked();
     await page.screenshot({ path: info.outputPath("built-in-context.png") });
     await page.route("**/api/personas", (route) => route.fulfill({ json: [] }));

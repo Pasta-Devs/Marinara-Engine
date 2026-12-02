@@ -63,7 +63,7 @@ If you start a chat before you have a model, Marinara opens the **Add account** 
 You manage accounts on the **Connections** page (**Library → Connections**). The title shows how many accounts and models you have. From top to bottom it shows:
 
 - **Import** (load an account file), the export button, and **New connection** (on a phone, **New**).
-- **Main model**: the model that writes your replies. Click it to pick another one. Below it, a sentence says which jobs follow Main and which have a model of their own, with **Jobs ›**. **Jobs ›** opens the **Jobs** page (see [Choosing the model for each job](#choosing-the-model-for-each-job)). If a job needs a model, the line says how many **need attention**.
+- **Main model**: the model that writes your replies. Click it to pick another one. Below it, a sentence says which jobs use Main and which have a model of their own, with **Jobs ›**. **Jobs ›** opens the **Jobs** page (see [Choosing the model for each job](#choosing-the-model-for-each-job)). If a job needs a model, the line says how many **need attention**.
 - One card per account. The card lists the models you starred, with the jobs each one does (such as **Main** or **Agents**). **Browse all … models** at the bottom of the card opens the account's full list. **Key, address, balance ›** (or **Fix key** when the key is missing) opens the account's page. A card shows **Needs a key** or **Off** only when something is wrong.
 - **On this device**: [Sidecar](local-model.md) and the other parts Marinara can run on its own computer, such as a voice model. Parts you have not set up wait behind **… more on this device**.
 
@@ -90,7 +90,7 @@ A job is something a model does for you. To see them all, click **Jobs ›** und
 | **Embeddings** | Finds old messages and lore by meaning |
 | **Image reading** | Describes pictures you send |
 
-The page sorts them into **Main model**, **Own model** (jobs with a model of their own), **Following another job** (most jobs follow Main) and **Off or not set**. A job only needs its own model when it should use something other than Main.
+The page sorts them into **Main model**, **Own model** (jobs with a model of their own), **Following another job** (most jobs use Main) and **Off or not set**. A job only needs its own model when it should use something other than Main.
 
 To change the model for a job, click it on the **Jobs** page. **Model for** that job opens. For **Decision** and **Embeddings**, see also [Decision Models](decision-models.md) and [Supported AI Providers](providers-reference.md#embeddings). **Dictation** opens speech setup.
 
@@ -113,10 +113,10 @@ A feature that cannot work without a kind of model shows a **Needs an image mode
 
 A new chat uses your **Main** model. To give one chat a different model, click the model button in the chat input (the link icon, labeled with the current model), or use the **Model** field in **Chat settings → Connection**. Both open **Model for this chat**:
 
-- **Now** shows the model the chat uses. **This chat only** means the chat has its own pick. **follows Main** means it uses Main.
+- **Now** shows the model the chat uses. **This chat only** means the chat has its own pick. **same as Main** means it uses Main.
 - **Recent** and **Starred** list your models by account.
 - **Search models or paste an ID…** searches every account. **Browse** opens one account's full list.
-- **Follow Main** clears the chat's own pick. **Shuffle** picks a different model each time.
+- **Same as Main** clears the chat's own pick. **Shuffle** picks a different model each time.
 
 A pick changes only that chat. The message after a pick offers **Make it my Main model** and **Undo**. In Game Mode the field is labeled **Game Master model**.
 

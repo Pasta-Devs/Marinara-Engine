@@ -300,7 +300,7 @@ const OVERHAUL_OPTIONAL_CARD_FIELDS = [
   { id: "backstory", label: "Backstory" },
   { id: "appearance", label: "Appearance" },
   { id: "scenario", label: "Scenario" },
-  { id: "publicFace", label: "Public Face" },
+  { id: "publicFace", label: "Public summary" },
   { id: "mes_example", label: "Example dialogue" },
 ] as const;
 function overhaulHasText(value: unknown) {
@@ -4379,7 +4379,7 @@ const PERSONA_VERSION_COMPARE_FIELDS: Array<{ key: keyof PersonaCardSnapshot; la
   { key: "scenario", label: "Scenario" },
   { key: "backstory", label: "Backstory" },
   { key: "appearance", label: "Appearance" },
-  { key: "publicFace", label: "Public Face", labelKey: "chat.settings.inlineEditor.fields.publicFace" },
+  { key: "publicFace", label: "Public summary", labelKey: "chat.settings.inlineEditor.fields.publicFace" },
   { key: "imageAppearance", label: "Image appearance override" },
   { key: "imageAppearanceEnabled", label: "Use Image Appearance Override" },
   { key: "imageNegativeTags", label: "Negative image tags", labelKey: "ui.cards.appearanceImageTags.negativeTags" },

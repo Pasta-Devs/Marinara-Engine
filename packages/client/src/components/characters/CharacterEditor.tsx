@@ -344,7 +344,7 @@ const OVERHAUL_OPTIONAL_CARD_FIELDS = [
   { id: "backstory", label: "Backstory" },
   { id: "appearance", label: "Appearance" },
   { id: "scenario", label: "Scenario" },
-  { id: "publicFace", label: "Public Face" },
+  { id: "publicFace", label: "Public summary" },
 ] as const;
 /** Section anchor of an optional card field ("publicFace" lives at character-card-public-face). */
 function overhaulCardAnchor(id: string) {
@@ -364,7 +364,11 @@ const CHARACTER_CARD_SECTIONS = [
   { id: "character-card-backstory", label: "Backstory" },
   { id: "character-card-appearance", label: "Appearance" },
   { id: "character-card-scenario", label: "Scenario" },
-  { id: "character-card-public-face", label: "Public Face", labelKey: "chat.settings.inlineEditor.fields.publicFace" },
+  {
+    id: "character-card-public-face",
+    label: "Public summary",
+    labelKey: "chat.settings.inlineEditor.fields.publicFace",
+  },
   { id: "character-card-dialogue", label: "Dialogue" },
 ] as const;
 
@@ -3566,7 +3570,7 @@ const VERSION_COMPARE_FIELDS: Array<{ key: string; label: string; labelKey?: str
   { key: "mes_example", label: "Example dialogue" },
   { key: "extensions.backstory", label: "Backstory" },
   { key: "extensions.appearance", label: "Appearance" },
-  { key: "extensions.publicFace", label: "Public Face", labelKey: "chat.settings.inlineEditor.fields.publicFace" },
+  { key: "extensions.publicFace", label: "Public summary", labelKey: "chat.settings.inlineEditor.fields.publicFace" },
   { key: "extensions.imageAppearance", label: "Image appearance override" },
   { key: "extensions.imageAppearanceEnabled", label: "Use Image Appearance Override" },
   {

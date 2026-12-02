@@ -575,12 +575,12 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
     await menu.locator("[data-switcher-default]").click();
     await menuGone();
     await expect(
-      page.locator("[data-sonner-toast]").filter({ hasText: "This chat now follows your Main model" }),
+      page.locator("[data-sonner-toast]").filter({ hasText: "This chat now uses your Main model" }),
     ).toBeVisible();
     await expect.poll(async () => (await chatState(request, chat.id)).connectionId).toBeNull();
     expect((await chatState(request, chat.id)).override).toBeNull();
     menu = await openMenu(page, testInfo);
-    await expect(menu.locator('[data-switcher-section="now"]')).toContainText("follows Main");
+    await expect(menu.locator('[data-switcher-section="now"]')).toContainText("same as Main");
     await expect(menu.locator("[data-switcher-default]")).toHaveCount(0);
     await closeMenu(page);
 
@@ -733,7 +733,7 @@ test("reselecting Main keeps the chat following it, and unavailable search picks
     ).toBeTruthy();
     await page.goto("/");
     let menu = await openMenu(page, testInfo);
-    await expect(menu.locator('[data-switcher-section="now"]')).toContainText("follows Main");
+    await expect(menu.locator('[data-switcher-section="now"]')).toContainText("same as Main");
     await menu.locator("[data-switcher-search]").fill("vendor/alpha");
     const current = menu.locator("[data-switcher-results] [data-switcher-entry]").first();
     await expect(current).toHaveAttribute("data-switcher-entry", main.id);
