@@ -187,6 +187,9 @@ try {
           });
           assert.equal(renamed.statusCode, 200, renamed.body);
           assert.equal(await poolWeight(), 2.5, "the weight reaches the pool and survives an edit that omits it");
+          const copy = await storage.duplicate(id);
+          assert.equal(copy?.randomWeight, 2.5, "a duplicate keeps the weight");
+          assert.equal(copy?.useForRandom, "false", "a duplicate starts outside the pool");
 
           // A Connection saved before weights existed: strip the field from the files on disk and load again.
           await app.close();

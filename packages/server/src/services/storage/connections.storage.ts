@@ -1368,6 +1368,7 @@ export function createConnectionsStorage(db: DB) {
         isDefault: "false",
         fallbackForMain: "false",
         useForRandom: "false",
+        randomWeight: source.randomWeight,
         defaultForAgents: "false",
         fallbackForAgents: "false",
         enableCaching: source.enableCaching,
