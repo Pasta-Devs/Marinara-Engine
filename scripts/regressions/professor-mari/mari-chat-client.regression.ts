@@ -69,9 +69,7 @@ assert.match(
   "Professor Mari workspace status loads must recheck an operation guard before applying a response",
 );
 // #10090: opening her asked for status 3-5 times, and each answer re-rendered her whole window mid-reveal. Identical
-// reads in one task share a request (never across a task, so the refetch after a mode write asks afresh), and the
-// mount-time refreshes wait until the first load has restored her thread's connection instead of asking about the
-// default one first.
+// reads in one task share a request (never across a task, so the refetch after a mode write asks afresh).
 assert.match(
   professorMariHomeSource,
   /function readWorkspaceStatusShared\([\s\S]{0,300}if \(sharedWorkspaceStatusRead\?\.key === key\) return[\s\S]{0,400}queueMicrotask\(/u,
@@ -82,8 +80,6 @@ assert.match(
   /const status = await readWorkspaceStatusShared\(query, `\$\{writeSeqAtStart\}\|\$\{pendingSeqAtStart\}`\);\s*if \(shouldApply/u,
   "Workspace status refreshes must read through the shared request and recheck their guard right after it",
 );
-assert.match(professorMariHomeSource, /if \(!chatId \|\| !connectionSettled\) return;/u);
-assert.match(professorMariHomeSource, /if \(!pageActive \|\| !connectionSettled\) return;/u);
 assert.match(
   mariWorkspaceRunSource,
   /refreshWorkspaceStatus\([\s\S]{0,140}workspaceRunIdRef\.current === runId[\s\S]{0,100}activeChatIdRef\.current === completedChatId/u,
