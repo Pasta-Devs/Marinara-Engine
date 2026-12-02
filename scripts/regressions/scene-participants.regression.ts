@@ -684,15 +684,31 @@ try {
     url: "/api/generate/",
     payload: { chatId: origin.id, connectionId: conn.id, streaming: false, skipPresenceDelay: true },
   });
-  const collisionNotices = collisionReply.body
-    .split("\n")
-    .filter((line) => line.startsWith("data: "))
-    .map((line) => JSON.parse(line.slice(6)))
-    .filter((event) => event.type === "offline");
-  assert.deepEqual(collisionNotices, [
+  const offlineEvents = (body: string) =>
+    body
+      .split("\n")
+      .filter((line) => line.startsWith("data: "))
+      .map((line) => JSON.parse(line.slice(6)))
+      .filter((event) => event.type === "offline");
+  assert.deepEqual(offlineEvents(collisionReply.body), [
     { type: "offline", reason: "scene_busy", characters: ["Charlie"] },
     { type: "offline", characters: ["Charlie"] },
   ]);
+  // A reply that mixes an available speaker with a busy one keeps the available part and drops the busy one (#10125).
+  // The tags come encoded, so the cut works on the decoded text the segments were read from.
+  providerContent =
+    '&lt;speaker="Al"&gt;I am still here.&lt;/speaker&gt;\n&lt;speaker="Bob"&gt;Sneaking in from the scene.&lt;/speaker&gt;';
+  const partlyBusyReply = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: origin.id, connectionId: conn.id, streaming: false, skipPresenceDelay: true },
+  });
+  assert.deepEqual(offlineEvents(partlyBusyReply.body), [
+    { type: "offline", reason: "scene_busy", characters: ["Bob"] },
+  ]);
+  const partlyBusySaved = (await store.listMessages(origin.id)).findLast((message) => message.role === "assistant");
+  assert.equal(partlyBusySaved?.content, '<speaker="Al">I am still here.</speaker>', "only the busy part is dropped");
+  assert.equal(partlyBusySaved?.characterId, ids[0]);
   await store.update(scene.id, { characterIds: selected.participantCharacterIds });
   await chars.update(ids[2], { extensions: { conversationStatusOverride: null } } as never, undefined, {
     skipVersionSnapshot: true,
@@ -744,6 +760,25 @@ try {
     (await resolveConversationPresenceRuntime({ ...presenceArgs, chatMeta: restored })).respondingCharacterIds,
     ids,
   );
+  // A turn for one character keeps its text when the model also writes for an online character it didn't target,
+  // and that character isn't called offline (#10125).
+  providerContent = "Al: Just me this time.\nBob: I am here too.";
+  const targetedReply = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: {
+      chatId: origin.id,
+      connectionId: conn.id,
+      forCharacterId: ids[0],
+      streaming: false,
+      skipPresenceDelay: true,
+    },
+  });
+  assert.equal(targetedReply.statusCode, 200, targetedReply.body);
+  assert.deepEqual(offlineEvents(targetedReply.body), [], "an online character left out of the turn is not offline");
+  const targetedSaved = (await store.listMessages(origin.id)).findLast((message) => message.role === "assistant");
+  assert.equal(targetedSaved?.content, "Al: Just me this time.", "the target's text is saved without the other line");
+  assert.equal(targetedSaved?.characterId, ids[0]);
 
   // A Scene opened while a Conversation reply waits must suppress that delayed reply.
   mock.timers.enable({ apis: ["setTimeout"] });

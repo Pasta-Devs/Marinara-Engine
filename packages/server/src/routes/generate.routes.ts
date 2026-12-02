@@ -223,7 +223,9 @@ import {
   normalizeVideoPromptInstructions,
   normalizeIllustratorVideoMode,
   normalizeTextForMatch,
+  decodeEncodedSpeakerTags,
   parseGroupedSpeakerSegments,
+  parseSpeakerTags,
   stripLeadingMessageTimestamps,
   parseManagedGenerationParameterDefinitions,
   normalizeGameStoryboardKeyframeCount,
@@ -10575,16 +10577,28 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             const unavailableNames = new Set(
               charInfo.filter((character) => !isAvailableGroupResponder(character.id)).flatMap(speakerNames),
             );
-            const segments = parseGroupedSpeakerSegments(
-              stripLeadingMessageTimestamps(fullResponse),
-              new Set(charInfo.flatMap(speakerNames)),
-            );
-            const blockedSpeakers = (segments ?? []).flatMap(({ speaker }) =>
-              speaker && unavailableNames.has(normalizeTextForMatch(speaker)) ? [speaker] : [],
-            );
-            if (blockedSpeakers.length) {
-              fullResponse = "";
-              if (!holdForTextRewrite) sendSseEvent(reply, { type: "content_replace", data: "" });
+            const knownSpeakerNames = new Set(charInfo.flatMap(speakerNames));
+            const mergedSource = stripLeadingMessageTimestamps(fullResponse);
+            const segments = parseGroupedSpeakerSegments(mergedSource, knownSpeakerNames) ?? [];
+            const isBlocked = ({ speaker }: { speaker: string | null }) =>
+              !!speaker && unavailableNames.has(normalizeTextForMatch(speaker));
+            const blockedSegments = segments.filter(isBlocked);
+            if (blockedSegments.length) {
+              // Only the unavailable speakers' parts are cut; the rest of the reply stays (#10125).
+              // Tagged spans index the decoded text, `Name:` spans the text itself.
+              const spanSource = parseSpeakerTags(mergedSource, knownSpeakerNames)
+                ? decodeEncodedSpeakerTags(mergedSource)
+                : mergedSource;
+              let kept = "";
+              let cursor = 0;
+              for (const { start, end } of blockedSegments) {
+                kept += spanSource.slice(cursor, start);
+                cursor = end;
+              }
+              kept = (kept + spanSource.slice(cursor)).replace(/\n\s*\n/g, "\n\n").trim();
+              const keepsText = segments.some((segment) => !isBlocked(segment) && segment.lines.join("").trim());
+              fullResponse = keepsText ? kept : "";
+              if (!holdForTextRewrite) sendSseEvent(reply, { type: "content_replace", data: fullResponse });
               const sceneBusyIds = new Set(
                 await resolveSceneBusyCharacterIds(chats, input.chatId, undefined, {
                   userReply: input.autonomous !== true,
@@ -10593,19 +10607,26 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               const sceneBusyNames = new Set(
                 charInfo.filter((character) => sceneBusyIds.has(character.id)).flatMap(speakerNames),
               );
+              // Only a character who is really offline gets the offline notice, not one this turn left out.
               const offlineSpeakerNames = new Set(
                 charInfo
-                  .filter((character) => !isAvailableGroupResponder(character.id) && !sceneBusyIds.has(character.id))
+                  .filter(
+                    (character) =>
+                      !isAvailableGroupResponder(character.id) &&
+                      !sceneBusyIds.has(character.id) &&
+                      conversationCharacterPresenceById.get(character.id)?.status === "offline",
+                  )
                   .flatMap(speakerNames),
               );
-              const names = [...new Set(blockedSpeakers)];
+              const names = [...new Set(blockedSegments.map(({ speaker }) => speaker!))];
               const sceneNames = names.filter((name) => sceneBusyNames.has(normalizeTextForMatch(name)));
               const offlineNames = names.filter((name) => offlineSpeakerNames.has(normalizeTextForMatch(name)));
               if (sceneNames.length) {
                 sendSseEvent(reply, { type: "offline", reason: "scene_busy", characters: sceneNames });
               }
               if (offlineNames.length) sendSseEvent(reply, { type: "offline", characters: offlineNames });
-              return null;
+              if (!keepsText) return null;
+              contentReplaced = true;
             }
           }
           if (conversationCommandsEnabled && !input.impersonate) {
