@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { normalizeWardrobeTags, WARDROBE_TAG_MAX, WARDROBE_TAGS_MAX } from "@marinara-engine/shared";
 
 import { cn } from "../../lib/utils";
+import { Popover } from "../ui/Popover";
 
 const MAX_SUGGESTIONS = 20;
 
@@ -158,13 +159,20 @@ export function WardrobeItemTags({
                 })}
                 className="w-full rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-1.5 text-xs outline-none focus:border-[var(--primary)]/40 disabled:opacity-60"
               />
-              {listShown && (
-                <div
-                  id={listboxId}
-                  role="listbox"
-                  aria-label={t("ui.cards.wardrobe.tags")}
-                  className="absolute z-30 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--background)] py-1 shadow-lg"
-                >
+              {/* A portaled layer (client overlay rule), so a sibling item or a clipping ancestor can't cover it.
+                  Focus stays in the input: the options take no focus and cancel their mousedown. */}
+              <Popover
+                open={listShown}
+                onClose={() => {
+                  setOpen(false);
+                  setActive(-1);
+                }}
+                anchorRef={containerRef}
+                gap={4}
+                matchAnchorWidth
+                className="max-h-48 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--background)] py-1 shadow-lg"
+              >
+                <div id={listboxId} role="listbox" aria-label={t("ui.cards.wardrobe.tags")}>
                   {shownSuggestions.map(([tag, count], index) => (
                     <button
                       key={tag}
@@ -190,7 +198,7 @@ export function WardrobeItemTags({
                     </button>
                   ))}
                 </div>
-              )}
+              </Popover>
             </div>
             <button
               type="button"
