@@ -5000,6 +5000,10 @@ input.ov-edhead__title:focus {
 }
 .ov-grow {
   display: grid;
+  /* One column as wide as the field, not as wide as its longest unwrapped line: an auto column grew to the width of a
+     one-line "Choose a character" or "Add a random character" in a wide theme font, and pushed a phone's setup page
+     sideways (up to 478px of rows in a 375px column). */
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 0.25rem;
 }
