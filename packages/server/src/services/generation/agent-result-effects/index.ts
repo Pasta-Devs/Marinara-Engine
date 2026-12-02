@@ -4,6 +4,7 @@
 //
 // One file per family of result types; this file only routes a result to its handler and records coverage.
 import type { AgentResult, AgentResultType } from "@marinara-engine/shared";
+import { applyBackgroundResult } from "./background.js";
 import { applyCharacterTrackerResult } from "./character-tracker.js";
 import { applyCyoaChoicesResult } from "./cyoa-choices.js";
 import {
@@ -19,6 +20,7 @@ import { applyWorldStateResult } from "./world-state.js";
 export { CHARACTER_TRACKER_STEPS } from "./character-tracker.js";
 export type {
   AgentResultEffectDeps,
+  BackgroundEffectTarget,
   CharacterTrackerTarget,
   AgentResultEffectOrigin,
   SpriteEffectTarget,
@@ -50,7 +52,7 @@ export const AGENT_RESULT_EFFECT_COVERAGE: Record<AgentResultType, "shared" | "n
   lorebook_update: "not_shared_yet",
   character_card_update: "not_shared_yet",
   character_card_create: "not_shared_yet",
-  background_change: "not_shared_yet",
+  background_change: "shared",
   character_tracker_update: "shared",
   persona_stats_update: "shared",
   custom_tracker_update: "shared",
@@ -81,6 +83,7 @@ const SHARED_AGENT_RESULT_EFFECTS: Partial<Record<AgentResultType, AgentResultEf
   custom_tracker_update: applyCustomTrackerResult,
   quest_update: applyQuestResult,
   sprite_change: applySpriteExpressionsResult,
+  background_change: applyBackgroundResult,
 };
 
 export const SHARED_AGENT_RESULT_EFFECT_TYPES = Object.keys(SHARED_AGENT_RESULT_EFFECTS) as AgentResultType[];

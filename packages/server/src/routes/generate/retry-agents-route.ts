@@ -219,7 +219,16 @@ import {
   resolveLorebookGenerationTriggers,
   resolveLorebookTokenBudget,
 } from "../../services/generation/lorebook-generation-runtime.js";
-import { BACKGROUND_CHOICE_NOTE_KEY, type Lorebook, type LorebookEntry } from "@marinara-engine/shared";
+import { backgroundTimeOfDay, type Lorebook, type LorebookEntry } from "@marinara-engine/shared";
+import {
+  illustratorTimeVersionsEnabled,
+  illustratorWeatherVersionsEnabled,
+} from "../../services/generation/illustrator-background-generation.js";
+import {
+  loadGalleryBackgroundPins,
+  locationBackgroundPinsApply,
+  pinnedSceneBackground,
+} from "../../services/generation/location-background-pins.js";
 import type { GameStateForScanning } from "../../services/lorebook/keyword-scanner.js";
 import { filterRelevantLorebooks } from "../../services/lorebook/index.js";
 import { storedContentForTextlessScanEntries } from "../../services/lorebook/lorebook-scan-compaction.js";
@@ -355,6 +364,7 @@ import {
 import type { GameNpc } from "@marinara-engine/shared";
 import {
   applyAgentResultEffect,
+  type BackgroundEffectTarget,
   type SpriteEffectTarget,
   type TrackerEffectTarget,
 } from "../../services/generation/agent-result-effects/index.js";
@@ -3542,6 +3552,102 @@ async function applyRetryResultEffects(args: {
     },
   };
   // Retry runs for one message, so there are no earlier Individual replies to give their own expression (#7712).
+  // Pinned places and weather/time versions read the retried reply's tracker state, like generate reads this turn's.
+  const retryTrackedState = async () => {
+    const row = retryMessageId
+      ? await gameStateStore.getByChatAndMessage(chatId, retryMessageId, retrySwipeIndex)
+      : await gameStateStore.getLatest(chatId);
+    return row ? parseGameStateRow(row as Record<string, unknown>) : agentContext.gameState;
+  };
+  let retryGalleryPins: ReturnType<typeof loadGalleryBackgroundPins> | null = null;
+  const retryGalleryPinsForChat = () =>
+    (retryGalleryPins ??=
+      chat?.mode === "roleplay"
+        ? loadGalleryBackgroundPins({
+            characters: agentContext.characters.map((character) => ({ id: character.id, name: character.name })),
+            persona:
+              typeof agentContext.memory._userIdentityId === "string" &&
+              !agentContext.characters.some((character) => character.id === agentContext.memory._userIdentityId)
+                ? { id: agentContext.memory._userIdentityId, name: agentContext.persona?.name ?? "User" }
+                : null,
+            characterGallery: createCharacterGalleryStorage(app.db),
+            personaGallery: createPersonaGalleryStorage(app.db),
+          }).catch((err: unknown) => {
+            logger.warn(err, "[location-backgrounds] Could not load gallery background pins");
+            return [];
+          })
+        : Promise.resolve([]));
+  const retryBackgroundEffects: BackgroundEffectTarget = {
+    canChangeBackground: (backgroundResult) => customAgentCanEmitRetryResult(backgroundResult, resolvedAgents),
+    versionState: async () => {
+      const weatherOn = illustratorWeatherVersionsEnabled(chat?.mode, chatMeta);
+      const timeOn = illustratorTimeVersionsEnabled(chat?.mode, chatMeta);
+      if (!weatherOn && !timeOn) return { weather: "", time: "" };
+      const state = await retryTrackedState().catch(() => agentContext.gameState);
+      const weather = weatherOn
+        ? state?.weather?.trim() ||
+          (chatMeta.illustratorDecisionWeatherCheck === true && typeof chatMeta.illustratorDecisionWeather === "string"
+            ? chatMeta.illustratorDecisionWeather
+            : "")
+        : "";
+      const time = timeOn
+        ? (backgroundTimeOfDay(state?.time) ? (state?.time ?? "") : "") ||
+          (chatMeta.illustratorDecisionTimeCheck === true && typeof chatMeta.illustratorDecisionTime === "string"
+            ? chatMeta.illustratorDecisionTime
+            : "")
+        : "";
+      return { weather, time };
+    },
+    pinsApply: async () => locationBackgroundPinsApply(chat?.mode, chatMeta, await retryGalleryPinsForChat()),
+    pinnedBackground: async () => {
+      const state = await retryTrackedState();
+      const retried = retryMessageId ? await chats.getMessage(retryMessageId) : null;
+      const speakerName =
+        retried?.role === "user"
+          ? (agentContext.persona?.name ?? "User")
+          : (agentContext.characters.find((character) => character.id === retried?.characterId)?.name ?? null);
+      return pinnedSceneBackground({
+        chatMode: chat?.mode,
+        chatMetadata: chatMeta,
+        location: state?.location ?? null,
+        projection: retryOwnerSpatialProjection,
+        userName: agentContext.persona?.name ?? "User",
+        characterNames: agentContext.characters.map((character) => character.name),
+        speakerName,
+        weather: state?.weather ?? null,
+        weatherVersions: illustratorWeatherVersionsEnabled(chat?.mode, chatMeta),
+        time: state?.time ?? null,
+        timeVersions: illustratorTimeVersionsEnabled(chat?.mode, chatMeta),
+        galleryPins: await retryGalleryPinsForChat(),
+      });
+    },
+    readMetadata: async () => parseExtra((await chats.getById(chatId))?.metadata) as Record<string, unknown>,
+    writeMetadata: async (patch) => {
+      await chats.patchMetadata(chatId, patch);
+      Object.assign(chatMeta, patch);
+      sendSseEvent(reply, { type: "metadata_patch", data: patch });
+    },
+    // Only generate's Illustrator background tail reads what showed this turn.
+    markShown: () => {},
+    emitFinalPick: (backgroundResult, chosen) =>
+      sendSseEvent(reply, {
+        type: "agent_result",
+        data: {
+          agentType: backgroundResult.agentType,
+          agentName:
+            resolvedAgents.find((entry) => entry.resolved.type === backgroundResult.agentType)?.cfg?.name ??
+            backgroundResult.agentType,
+          resultType: "background_change",
+          data: { chosen },
+          success: true,
+          error: null,
+          chatId,
+          messageId: retryMessageId || null,
+          swipeIndex: retryMessageId ? retrySwipeIndex : null,
+          generationId,
+        },
+      }),
+  };
   const retrySpriteEffects: SpriteEffectTarget = {
     userIdentityId:
       typeof agentContext.memory._userIdentityId === "string" ? agentContext.memory._userIdentityId : null,
@@ -3752,8 +3858,8 @@ async function applyRetryResultEffects(args: {
       }
     }
 
-    // Effects shared with normal generation (CYOA choices, World State, the trackers and the sprite expressions so
-    // far, #9508). Sprite expressions were validated before the SSE send; this saves them.
+    // Effects shared with normal generation (CYOA choices, World State, the trackers, the sprite expressions and the
+    // Background agent so far, #9508). Sprite expressions were validated before the SSE send; this saves them.
     await applyAgentResultEffect(result, {
       origin: "retry",
       chatId,
@@ -3762,6 +3868,7 @@ async function applyRetryResultEffects(args: {
       chats,
       trackers: retryTrackerEffects,
       sprites: retrySpriteEffects,
+      background: retryBackgroundEffects,
       signal,
     });
 
@@ -5936,6 +6043,7 @@ export async function registerRetryAgentsRoute(
       }
 
       // The Background agent answers with a handle: send what the chat stores (file name or gallery URL), or nothing.
+      // The shared effect shows and saves it after the results go out, like generate (#9508).
       for (const result of results) {
         if (!result.success || result.type !== "background_change") continue;
         // A custom agent without the background permission never changes the background.
@@ -5960,23 +6068,6 @@ export async function registerRetryAgentsRoute(
         if (!bgData.chosen) {
           logger.warn('[retry-agents] Background agent chose "%s", which is not listed; ignored', handle);
           continue;
-        }
-        // Stop or disconnect: no more background writes for this retry.
-        if (abortController.signal.aborted) return;
-        const reason =
-          typeof bgData.reason === "string" ? bgData.reason.replace(/\s+/gu, " ").trim().slice(0, 200) : "";
-        try {
-          await chats.patchMetadata(chatId, {
-            background: bgData.chosen,
-            [BACKGROUND_CHOICE_NOTE_KEY]: {
-              background: bgData.chosen,
-              by: "background-agent",
-              reason,
-              at: new Date().toISOString(),
-            },
-          });
-        } catch {
-          /* the client still shows and saves the pick */
         }
       }
 
