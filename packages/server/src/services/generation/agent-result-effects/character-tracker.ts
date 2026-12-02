@@ -11,6 +11,7 @@ import {
   normalizeTrackerHiddenFields,
   renameTrackerFieldLockPrefix,
   normalizeTextForMatch,
+  readTrackerWardrobeChanges,
   type AgentResult,
   type GameNpc,
 } from "@marinara-engine/shared";
@@ -105,16 +106,22 @@ export function stripServerOwnedCharacterFields(presentCharacters: unknown): unk
 export async function applyCharacterTrackerResult(result: AgentResult, deps: AgentResultEffectDeps): Promise<void> {
   if (!deps.trackers.canEditTrackers(result)) return;
   const saved = await applyPresentCharacters(result, deps);
-  if (!CHARACTER_TRACKER_STEPS[deps.origin].wardrobe) return;
+  if (!CHARACTER_TRACKER_STEPS[deps.origin].wardrobe || readTrackerWardrobeChanges(result.data).length === 0) return;
   // A reply that only changes clothes may come with no character rows: read the stored list for the locks then.
   let tracked = saved;
   if (!tracked) {
-    const row = await deps.trackers.characters.loadBaseline();
-    const characters = readStoredCharacters(row?.presentCharacters).characters;
-    tracked = {
-      characters,
-      fieldLocks: row ? (parseGameStateRow({ ...row, presentCharacters: characters })?.fieldLocks ?? null) : null,
-    };
+    try {
+      const row = await deps.trackers.characters.loadBaseline();
+      const characters = readStoredCharacters(row?.presentCharacters).characters;
+      tracked = {
+        characters,
+        fieldLocks: row ? (parseGameStateRow({ ...row, presentCharacters: characters })?.fieldLocks ?? null) : null,
+      };
+    } catch (err) {
+      deps.signal?.throwIfAborted();
+      logger.warn(err, "[agent-effects] tracker wardrobe: could not read the tracker locks origin=%s", deps.origin);
+      return;
+    }
   }
   const changed = await applyTrackerWardrobeChanges(result, deps, tracked);
   if (changed.length > 0) deps.trackers.characters.emitWardrobeChanged(changed);

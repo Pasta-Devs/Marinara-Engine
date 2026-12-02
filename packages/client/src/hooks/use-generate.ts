@@ -2664,6 +2664,8 @@ export function useGenerate() {
             }
 
             case "wardrobe_changed": {
+              // The chat's Wardrobe pick moved: reload it (also when another chat is open) so the sprites follow.
+              void qc.invalidateQueries({ queryKey: chatKeys.detail(params.chatId) });
               if (isActiveChat()) showWardrobeChanges(event.data);
               break;
             }
