@@ -2413,48 +2413,51 @@ export function createChatsStorage(db: DB) {
     },
 
     /**
-     * Paginated: returns the latest `limit` messages (optionally before a cursor). A plain read, like
-     * listMessages and countMessages, so it does not queue behind other transactions or a disk flush in
-     * progress; that wait held a Game chat's first page (#10105).
-     * ponytail: like them, it is not one snapshot, so a write between its steps can shift rowid, and
-     * it can return a write a failing transaction later rolls back (an edit, until the client fetches
-     * again). If a caller ever needs committed rows or exact rowids, read the page from a snapshot that
-     * does not wait for a flush.
+     * Paginated: returns the latest `limit` messages (optionally before a cursor). It reads committed rows
+     * without queueing behind an open transaction or a disk flush in progress; that wait held a Game chat's
+     * first page (#10105). A transaction that later rolls back never shows in a page or rejects its cursor.
+     * ponytail: like listMessages and countMessages, it is not one snapshot, so a write that lands between
+     * its steps can shift rowid. If a caller ever needs exact rowids, count and read the page in one
+     * synchronous pass.
      */
     async listMessagesPaginated(chatId: string, limit: number, before?: string) {
       const cursor = parseMessageCursor(before);
       if (before && !cursor) throw new InvalidMessageCursorError();
-      const chatCondition = eq(messages.chatId, chatId);
-      const cursorBoundary = cursor
-        ? or(
-            lt(messages.createdAt, cursor.createdAt),
-            and(eq(messages.createdAt, cursor.createdAt), lt(messages.id, cursor.id)),
-          )
-        : undefined;
-      if (
-        cursor &&
-        db.count(messages, and(chatCondition, eq(messages.createdAt, cursor.createdAt), eq(messages.id, cursor.id))) !==
-          1
-      ) {
-        throw new InvalidMessageCursorError();
-      }
-      const pageCondition = cursorBoundary ? and(chatCondition, cursorBoundary) : chatCondition;
-      const upperRowid = cursorBoundary ? db.count(messages, pageCondition) : db.count(messages, chatCondition);
-      const rowsDescending = await db
-        .select()
-        .from(messages)
-        .where(pageCondition)
-        .orderBy(desc(messages.createdAt), desc(messages.id))
-        .limit(Math.max(1, Math.floor(limit)));
-      const reversed = rowsDescending.reverse().map((message, index) => ({
-        ...message,
-        rowid: upperRowid - rowsDescending.length + index + 1,
-      }));
-      const countMap = await countSwipesByMessageId(
-        db,
-        reversed.map((m) => m.id),
-      );
-      return reversed.map((m) => ({ ...m, swipeCount: countMap.get(m.id) ?? 0 }));
+      return db.readCommitted(async () => {
+        const chatCondition = eq(messages.chatId, chatId);
+        const cursorBoundary = cursor
+          ? or(
+              lt(messages.createdAt, cursor.createdAt),
+              and(eq(messages.createdAt, cursor.createdAt), lt(messages.id, cursor.id)),
+            )
+          : undefined;
+        if (
+          cursor &&
+          db.count(
+            messages,
+            and(chatCondition, eq(messages.createdAt, cursor.createdAt), eq(messages.id, cursor.id)),
+          ) !== 1
+        ) {
+          throw new InvalidMessageCursorError();
+        }
+        const pageCondition = cursorBoundary ? and(chatCondition, cursorBoundary) : chatCondition;
+        const upperRowid = cursorBoundary ? db.count(messages, pageCondition) : db.count(messages, chatCondition);
+        const rowsDescending = await db
+          .select()
+          .from(messages)
+          .where(pageCondition)
+          .orderBy(desc(messages.createdAt), desc(messages.id))
+          .limit(Math.max(1, Math.floor(limit)));
+        const reversed = rowsDescending.reverse().map((message, index) => ({
+          ...message,
+          rowid: upperRowid - rowsDescending.length + index + 1,
+        }));
+        const countMap = await countSwipesByMessageId(
+          db,
+          reversed.map((m) => m.id),
+        );
+        return reversed.map((m) => ({ ...m, swipeCount: countMap.get(m.id) ?? 0 }));
+      });
     },
 
     /** Bounded message snapshots for surfaces that do not need cursors or swipe metadata. */

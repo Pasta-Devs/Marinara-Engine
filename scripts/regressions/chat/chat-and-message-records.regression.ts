@@ -149,6 +149,8 @@ assert.deepEqual(metadataSaveOrder, ["first", "second"]);
   const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
   const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
   const { chats, messages } = await import("../../../packages/server/src/db/schema/index.js");
+  const { eq } = await import("../../../packages/server/src/db/file-query.js");
+  let releaseTransaction = () => {};
   let releaseWrite!: () => void;
   const writeHeld = new Promise<void>((resolve) => {
     releaseWrite = resolve;
@@ -196,7 +198,50 @@ assert.deepEqual(metadataSaveOrder, ["first", "second"]);
     );
     releaseWrite();
     await flush;
+
+    // A page read while a transaction that removed the chat's messages is still open, before it rolls back: the
+    // page and its cursor see the committed rows, so the newest page keeps them and an older page neither fails
+    // nor skips one. A page that waited for the transaction would time out here.
+    await db.insert(messages).values({
+      id: "older-message",
+      chatId: "flushing-chat",
+      role: "user",
+      content: "Cross it.",
+      createdAt: "2026-12-02T12:44:37.000Z",
+    });
+    const transactionHeld = new Promise<void>((resolve) => (releaseTransaction = resolve));
+    let removed!: (value: string) => void;
+    const messagesRemoved = new Promise<string>((resolve) => (removed = resolve));
+    const rolledBack = db
+      .transaction(async (tx) => {
+        await tx.delete(messages).where(eq(messages.chatId, "flushing-chat"));
+        removed("removed");
+        await transactionHeld;
+        throw new Error("rolled back");
+      })
+      .then(
+        () => "committed",
+        (error: Error) => error.message,
+      );
+    assert.equal(await within1s(messagesRemoved, "not removed"), "removed");
+    const storage = createChatsStorage(db);
+    const pageIds = (before?: string) =>
+      storage.listMessagesPaginated("flushing-chat", 20, before).then((rows) => rows.map((row) => row.id));
+    assert.deepEqual(
+      await within1s(pageIds(), "waited for the transaction"),
+      ["older-message", "flushing-message"],
+      "the newest page shows committed rows while a transaction that removed them is open",
+    );
+    assert.deepEqual(
+      await within1s(pageIds("2026-12-02T12:44:38.000Z|flushing-message"), "waited for the transaction"),
+      ["older-message"],
+      "an older page accepts a cursor the open transaction removed and returns the rows before it",
+    );
+    releaseTransaction();
+    assert.equal(await rolledBack, "rolled back");
+    assert.deepEqual(await pageIds(), ["older-message", "flushing-message"], "the rollback restored both messages");
   } finally {
+    releaseTransaction();
     releaseWrite();
     await db._fileStore.close();
     rmSync(dataDir, { recursive: true, force: true });
