@@ -387,6 +387,7 @@ import {
   type SpotifyRuntimeAgent,
 } from "../../services/generation/spotify-agent-runtime.js";
 import { readPersonaFields } from "@marinara-engine/shared";
+import { pickFromRandomPool } from "../../services/connections/random-pool.js";
 
 /** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
@@ -2214,7 +2215,7 @@ export async function resolveRetryAgents(args: {
           unavailableReason: "no connections are marked for the random pool",
         };
       }
-      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const picked = pickFromRandomPool(pool);
       connId = picked.id;
     }
 

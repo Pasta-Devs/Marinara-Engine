@@ -867,6 +867,7 @@ export function createConnectionsStorage(db: DB) {
         isDefault: String(takesMainDefaults(input.provider) && (input.isDefault ?? false)),
         fallbackForMain: String(providerCategory === "language" && (input.fallbackForMain ?? false)),
         useForRandom: String(takesMainDefaults(input.provider) && (input.useForRandom ?? false)),
+        randomWeight: input.randomWeight ?? 1,
         defaultForAgents: String(input.defaultForAgents ?? false),
         fallbackForAgents: String(takesChatDefaults(input.provider) && (input.fallbackForAgents ?? false)),
         enableCaching: String(input.enableCaching ?? cachesByDefault(input.provider)),
@@ -1147,6 +1148,9 @@ export function createConnectionsStorage(db: DB) {
       }
       if (data.useForRandom !== undefined) {
         updateFields.useForRandom = String(data.useForRandom);
+      }
+      if (data.randomWeight !== undefined) {
+        updateFields.randomWeight = data.randomWeight;
       }
       if (data.defaultForAgents !== undefined) {
         updateFields.defaultForAgents = String(data.defaultForAgents);

@@ -9,6 +9,7 @@ import {
   resolveAgentConnectionParameters,
   resolveConnectionMaxTokens,
 } from "../generation/agent-generation-parameters.js";
+import { pickFromRandomPool } from "../connections/random-pool.js";
 
 type ConnectionsStorage = ReturnType<typeof createConnectionsStorage>;
 type ConnectionWithKey = NonNullable<Awaited<ReturnType<ConnectionsStorage["getWithKey"]>>>;
@@ -84,7 +85,7 @@ async function resolveRandomConnection(
     warnings.push("No connections in random pool");
     return null;
   }
-  return pool[Math.floor(Math.random() * pool.length)] ?? null;
+  return pickFromRandomPool(pool) ?? null;
 }
 
 async function loadSummaryConnection(

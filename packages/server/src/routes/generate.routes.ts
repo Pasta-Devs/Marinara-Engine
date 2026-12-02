@@ -1169,6 +1169,7 @@ import {
   isAgentWriteApprovalEnvelope,
   stampLorebookWriteApprovalSource,
 } from "./generate/agent-write-approval.js";
+import { pickFromRandomPool } from "../services/connections/random-pool.js";
 
 const PROFESSOR_MARI_INTERNAL_CHAT_MARKER = "professor-mari";
 const INDIVIDUAL_CONVERSATION_LOREBOOK_TOKEN = "__MARINARA_INDIVIDUAL_CONVERSATION_LOREBOOK__";
@@ -1822,7 +1823,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         releaseActiveGeneration();
         return rejectGenerationOutput(reply, 400, { error: "No connections are marked for the random pool" });
       }
-      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const picked = pickFromRandomPool(pool);
       connId = picked.id;
     }
 
@@ -1848,7 +1849,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           releaseActiveGeneration();
           return rejectGenerationOutput(reply, 400, { error: "No connections are marked for the random pool" });
         }
-        const picked = pool[Math.floor(Math.random() * pool.length)];
+        const picked = pickFromRandomPool(pool);
         connId = picked.id;
       }
       conn = connId ? await resolveGenerationConnection(connId) : null;
