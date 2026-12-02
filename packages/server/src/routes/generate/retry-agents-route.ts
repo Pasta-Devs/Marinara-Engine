@@ -3551,7 +3551,6 @@ async function applyRetryResultEffects(args: {
       emitGameMapUpdate: (map) => sendSseEvent(reply, { type: "game_map_update", data: map }),
     },
   };
-  // Retry runs for one message, so there are no earlier Individual replies to give their own expression (#7712).
   // Pinned places and weather/time versions read the retried reply's tracker state, like generate reads this turn's.
   const retryTrackedState = async () => {
     const row = retryMessageId
@@ -3648,6 +3647,7 @@ async function applyRetryResultEffects(args: {
         },
       }),
   };
+  // Retry runs for one message, so there are no earlier Individual replies to give their own expression (#7712).
   const retrySpriteEffects: SpriteEffectTarget = {
     userIdentityId:
       typeof agentContext.memory._userIdentityId === "string" ? agentContext.memory._userIdentityId : null,
