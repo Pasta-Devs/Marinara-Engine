@@ -13,6 +13,8 @@
   /* Titles use the app's own font (Inter by default, or the user's font choice). */
   --ov-serif: var(--mari-font-heading);
   --ov-topbar-height: 2.625rem;
+  /* Home's content width; Library list pages centre at it too on a wide window. */
+  --ov-page-max: 82rem;
   --ov-mode-conversation: #4fb8c9;
   --ov-mode-roleplay: #e0566f;
   --ov-mode-game: #d9a441;
@@ -2250,9 +2252,10 @@
   ) {
   display: none !important;
 }
-/* A section may run on into the next column (QC p9-02: one long section, Professor Mari or Shortcuts, kept whole left
-   half the page empty beside it). Two columns break in one place only, so at most one section continues, read top to
-   bottom then on at the top of the next column. Its title stays with its first row, and a row is never cut in two. */
+/* A section is never split between the columns (owner, fix round 3, B3): the right column always opens with a whole
+   section under its own title, so the page reads section by section. (From Dec 1 one long section could run on into
+   the next column, which left a title alone at the foot of the left column and its rows at the top of the right.)
+   The title still stays with its first row and no row is cut in two if a section is ever taller than the window. */
 [data-ov-settings-sections] [id^="settings-section-"] > :first-child {
   break-after: avoid;
 }
@@ -2263,7 +2266,7 @@
 }
 [data-ov-settings-sections] [id^="settings-section-"] {
   display: block;
-  break-inside: auto;
+  break-inside: avoid;
   /* Room for the jump highlight, inside the section so the scroll edge can't clip it. */
   padding: 0.25rem 0.625rem;
   border-radius: 0.5rem;
@@ -3879,7 +3882,7 @@
   background: color-mix(in srgb, var(--primary) 10%, transparent);
 }
 :root[data-overhaul] [data-component="HomeBrowserHub.HomePage"] > .relative {
-  max-width: 82rem;
+  max-width: var(--ov-page-max);
   margin: 0 auto;
 }
 /* Recent chats as a dense list. */
@@ -12344,17 +12347,6 @@ input.ov-edhead__title:focus {
 .ov-org-card__art {
   aspect-ratio: 8 / 3;
 }
-/* Roleplay Presentation is long: let it continue into the next column (row by row) so Chat modes balances. */
-[data-ov-settings-sections] #settings-section-roleplay-messages {
-  break-inside: auto;
-}
-[data-ov-settings-sections] #settings-section-roleplay-messages > div:last-child > div {
-  break-inside: auto;
-}
-[data-ov-settings-sections] #settings-section-roleplay-messages > div:first-child,
-[data-ov-settings-sections] #settings-section-roleplay-messages > div:last-child > div > * {
-  break-inside: avoid;
-}
 /* The pinned editor header paints the editor's own surface (not the app background), so it doesn't
    read as a separate band in themes where the two differ. */
 .ov-edhead {
@@ -15117,6 +15109,21 @@ input.ov-edhead__title:not(#ov-x) {
    (Assets) and a short one (Lorebooks) end their header and toolbar at the same right edge (QC panel 3, p9-05). */
 :root:not([data-overhaul="mobile"]) :is(.ov-gallery, .ov-list) {
   scrollbar-gutter: stable;
+}
+/* Library list pages (Characters, Personas, Lorebooks, Presets, Connections, Agents, Assets, and Settings profiles,
+   Regex scripts, Custom tools and Extensions while nothing is open) centre at Home's width on a wide window instead of
+   running from the left edge to the sidebar (owner, fix round 3, C3). The page keeps its full width, so its background
+   and scrollbar stay at the window's edges; the side padding grows instead. An open item's editor is left full width
+   (owner, Nov 27): a viewer with an item open (.has-item) and the editor pages are not matched. */
+@container mari-main (min-width: 86rem) {
+  :root:not([data-overhaul="mobile"]) :is(.ov-gallery, .ov-list) {
+    padding-left: calc((100% - var(--ov-page-max)) / 2 + 2rem);
+    padding-right: calc((100% - var(--ov-page-max)) / 2 + 2rem);
+  }
+  :root:not([data-overhaul="mobile"]) .ov-vw:not(.has-item) {
+    padding-left: calc((100% - var(--ov-page-max)) / 2);
+    padding-right: calc((100% - var(--ov-page-max)) / 2);
+  }
 }
 /* Desktop Library toolbars: the search gives way before anything wraps. It starts from 9rem and grows to its
    usual 20rem with the room that is left, so Assets' sort no longer dropped to a line of its own beside spare
