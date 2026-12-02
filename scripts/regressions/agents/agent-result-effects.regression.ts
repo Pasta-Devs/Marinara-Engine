@@ -19,6 +19,7 @@ import type {
   TrackerSnapshotRow,
   WorldStateTarget,
 } from "../../../packages/server/src/services/generation/agent-result-effects/index.js";
+import type { TrackerWardrobeChangeEvent } from "../../../packages/server/src/services/generation/agent-result-effects/tracker-wardrobe.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 // The tracker effects write a real game-state snapshot and the chat's journal, so they run against a throwaway data dir.
@@ -97,7 +98,7 @@ function fakeDeps(
   const portraitCalls: string[] = [];
   const mapUpdates: unknown[] = [];
   const metadataWrites = { count: 0 };
-  const wardrobeEvents: Array<Array<Record<string, unknown>>> = [];
+  const wardrobeEvents: TrackerWardrobeChangeEvent[][] = [];
   let backgroundSaved: (characters: Array<Record<string, unknown>>) => void = () => {};
   const backgroundSave = new Promise<Array<Record<string, unknown>>>((resolve) => (backgroundSaved = resolve));
   const chatId = options.chatId ?? "chat-1";
