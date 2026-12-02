@@ -30,6 +30,7 @@ import {
 } from "@marinara-engine/shared";
 import { toast } from "sonner";
 import { useUIStore, type ConversationMessageStyle, selectChatFontColor, chatFontSizeCss } from "../../stores/ui.store";
+import { personaPaint } from "../../lib/persona-paint";
 import { queueAnnouncement } from "../../lib/reply-announcer";
 import { showFailedReplyReason } from "../../lib/reply-error-toast";
 import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
@@ -995,6 +996,11 @@ export const ConversationMessage = memo(function ConversationMessage({
     avatarCropStyle,
     avatarCornerClass: conversationAvatarShape === "square" ? "rounded-lg" : "rounded-full",
     nameColor,
+    // One colour per persona: the same as its Chat settings row and its Library card (fix round 3, D).
+    avatarPaint:
+      isUser && !plainUserMessages
+        ? personaPaint({ id: msgPersona?.personaId ?? personaInfo?.id, name: displayName, nameColor })
+        : undefined,
     onOpenAboutMe,
     mentionNames,
     charByName,

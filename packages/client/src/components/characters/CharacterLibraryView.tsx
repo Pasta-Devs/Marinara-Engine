@@ -630,6 +630,7 @@ export function CharacterLibraryView() {
           favorite: card.favorite,
           createdAt: card.createdAt,
           updatedAt: card.updatedAt,
+          color: card.color,
         }))}
         loading={isLoading}
         hasMore={Boolean(hasNextPage)}

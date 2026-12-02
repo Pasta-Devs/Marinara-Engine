@@ -6,7 +6,8 @@
 // portrait opens its editor; the tag selector beside search filters the list.
 // ──────────────────────────────────────────────
 import { DelayedFallback } from "../ui/DelayedFallback";
-import { placeholderArt } from "../../lib/placeholder-art";
+import { cardArt } from "../../lib/placeholder-art";
+import { personaPaint } from "../../lib/persona-paint";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { normalizeTextForMatch, type CharacterCatalogTagCounts } from "@marinara-engine/shared";
 import { toast } from "sonner";
@@ -111,6 +112,8 @@ export type GalleryCard = {
   favorite: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Personas: the name colour (Colors tab), which paints the card when it has no picture. */
+  color?: string;
 };
 
 /** The search box, tag selector and Favorites, reported so the owner can ask the server for every match. */
@@ -146,9 +149,15 @@ type SortKey = "name-asc" | "name-desc" | "recent" | "newest" | "oldest" | "toke
 /** Sorts the server can apply when it loads the cards, so a large library loads the newest (or largest) first. */
 const SERVER_SORTS = new Set<string>(["name-asc", "name-desc", "newest", "oldest", "tokens-desc", "tokens-asc"]);
 
-/** A stable, pleasant gradient for cards without a picture. */
-function placeholderGradient(id: string) {
-  return placeholderArt(id, 40, 170, [55, 58, 45, 24]);
+/**
+ * A card without a picture: a persona's own name colour when it has one, else a stable gradient from its id (a theme
+ * can replace that with --mari-card-art-placeholder). Chat messages and Chat settings paint a persona the same way
+ * (lib/persona-paint.ts), so a persona keeps one colour everywhere.
+ */
+function cardPlaceholder(card: GalleryCard) {
+  return card.color?.trim()
+    ? personaPaint({ id: card.id, nameColor: card.color })
+    : `var(--mari-card-art-placeholder, ${cardArt(card.id)})`;
 }
 
 /** The card-size switch: pictures matter for telling characters apart, so the grid scales instead of becoming a list. */
@@ -456,10 +465,7 @@ export function CardGallery({
         />
       </CropCover>
     ) : (
-      <span
-        className="ov-folder-tile__peek-ph"
-        style={{ background: `var(--mari-card-art-placeholder, ${placeholderGradient(card.id)})` }}
-      >
+      <span className="ov-folder-tile__peek-ph" style={{ background: cardPlaceholder(card) }}>
         {avatarInitial(card.name)}
       </span>
     );
@@ -482,11 +488,7 @@ export function CardGallery({
         // A card with no picture: --mari-card-art-placeholder (any background) replaces the gradient.
         data-mari-part="card-art"
         data-placeholder={card.avatarPath ? undefined : ""}
-        style={
-          card.avatarPath
-            ? undefined
-            : { background: `var(--mari-card-art-placeholder, ${placeholderGradient(card.id)})` }
-        }
+        style={card.avatarPath ? undefined : { background: cardPlaceholder(card) }}
         aria-label={card.name}
         data-drag-surface
       >
@@ -590,11 +592,7 @@ export function CardGallery({
         <span
           className="ov-thumb ov-cl__thumb"
           aria-hidden="true"
-          style={
-            card.avatarPath
-              ? undefined
-              : { background: `var(--mari-card-art-placeholder, ${placeholderGradient(card.id)})` }
-          }
+          style={card.avatarPath ? undefined : { background: cardPlaceholder(card) }}
         >
           {card.avatarPath ? (
             <CropCover square={card.avatarSquareCrop}>

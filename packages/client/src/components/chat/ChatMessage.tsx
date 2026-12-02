@@ -6,6 +6,7 @@ import { dropMessageEditDraft, keepMessageEditDraft, readMessageEditDraft } from
 import { useMessagePresetVariables } from "../../hooks/use-message-preset-variables";
 import { useEditFocusReturn } from "../../hooks/use-edit-focus-return";
 import { avatarInitial } from "../../lib/avatar-initial";
+import { personaPaint } from "../../lib/persona-paint";
 import { MiniAvatar } from "./MiniAvatar";
 import { messageHooks } from "../../lib/message-hooks";
 // ──────────────────────────────────────────────
@@ -224,6 +225,11 @@ const NARRATOR_TILE_URL = svgTile(
   "#4b5563",
 );
 
+/** The tall avatar panel fades a persona's colour out toward its foot, as the old grey placeholder did. */
+function personaRailPaint(paint: string): React.CSSProperties {
+  const fade = "linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.7) 50%, transparent 100%)";
+  return { background: paint, WebkitMaskImage: fade, maskImage: fade };
+}
 const MESSAGE_DOUBLE_TAP_MS = 320;
 const MESSAGE_DOUBLE_TAP_DISTANCE_PX = 26;
 const MESSAGE_CHROME_ACTIVE_ICON_CLASS =
@@ -3221,6 +3227,17 @@ export const ChatMessage = memo(function ChatMessage({
         ? (expressionAvatarResolver?.(message, resolvedCharacterId) ?? null)
         : null;
   const displayAvatarUrl = expressionAvatarUrl ?? avatarUrl;
+  // A persona with no picture: its own colour (its name colour, else its id's), the same as its Chat settings row
+  // and its Library card (lib/persona-paint.ts). It was a grey shared by every persona (fix round 3, D1).
+  const personaAvatarPaint = isUser
+    ? personaPaint({
+        id: personaExpressionId,
+        name: displayName,
+        nameColor: msgPersona
+          ? msgPersona.nameColor || (snapshotIsCurrentPersona ? personaInfo?.nameColor : null)
+          : personaInfo?.nameColor,
+      })
+    : undefined;
   const personaAvatarCrop = isUser
     ? msgPersona && !personaFallsBack
       ? (normalizeAvatarCrop(msgPersona.avatarCrop) ?? null)
@@ -4457,10 +4474,14 @@ export const ChatMessage = memo(function ChatMessage({
               </button>
             ) : (
               <div
-                className="flex h-full items-center justify-center text-[var(--muted-foreground)]"
+                className={cn(
+                  "flex h-full items-center justify-center",
+                  isUser ? "text-white" : "text-[var(--muted-foreground)]",
+                )}
                 aria-hidden="true"
                 data-mari-part="avatar-placeholder"
                 data-role={isUser ? "user" : "assistant"}
+                style={personaAvatarPaint ? { background: personaAvatarPaint } : undefined}
               >
                 {/* One avatar rule everywhere (audit C2): the name's initial, like the Chats list and Home. */}
                 <span className="text-xl font-bold">{avatarInitial(displayName)}</span>
@@ -5143,9 +5164,10 @@ export const ChatMessage = memo(function ChatMessage({
                     "flex items-center justify-center ring-2 shadow-lg",
                     compactAvatarFrameClass,
                     isUser
-                      ? "bg-[image:var(--mari-user-avatar-placeholder)] ring-white/15"
+                      ? "ring-white/15"
                       : "mari-chrome-accent-tile mari-accent-animated ring-[var(--marinara-chat-chrome-button-border-active)]",
                   )}
+                  style={personaAvatarPaint ? { background: personaAvatarPaint } : undefined}
                 >
                   <span
                     aria-hidden="true"
@@ -5324,10 +5346,9 @@ export const ChatMessage = memo(function ChatMessage({
                           data-role={isUser ? "user" : "assistant"}
                           className={cn(
                             "flex h-full w-full items-start justify-center pt-4",
-                            isUser
-                              ? "bg-gradient-to-b from-neutral-500/90 via-neutral-600/65 to-transparent"
-                              : "mari-chrome-accent-rail-strong mari-accent-animated",
+                            !isUser && "mari-chrome-accent-rail-strong mari-accent-animated",
                           )}
+                          style={personaAvatarPaint ? personaRailPaint(personaAvatarPaint) : undefined}
                         >
                           <span
                             aria-hidden="true"
