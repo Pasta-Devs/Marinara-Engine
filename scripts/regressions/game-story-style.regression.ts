@@ -49,7 +49,7 @@ assert.match(explicitMild, /should be explicit/u);
 assert.match(explicitMild, /Violence stays light/u);
 assert.doesNotMatch(explicitMild, /graphic|gory|torture, abuse/u);
 const fadeGraphic = defaultGameRatingGuidelines("sfw", { violence: "graphic" });
-assert.match(fadeGraphic, /fades to black/u);
+assert.match(fadeGraphic, /fade to black/u);
 assert.match(fadeGraphic, /graphic, visceral/u);
 
 // Gentle closing line.

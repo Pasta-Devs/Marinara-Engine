@@ -85,7 +85,7 @@ The **World** part has four settings that decide what the story may contain and 
 
 | Setting | What it decides |
 | --- | --- |
-| **Content rating** | **SFW**: romance and affection, and sex scenes fade to black. **NSFW**: sex scenes can be written explicitly. It decides nothing else. |
+| **Content rating** | **SFW**: a story for a general audience. Romance and affection stay at hand-holding, hugs and kisses, and sex scenes fade to black. **NSFW**: sex scenes can be written explicitly. It decides nothing else. |
 | **Story style** | **Standard**: mistakes and bad luck land with real consequences. **Gentle**: real challenges, but setbacks do not escalate to punishment or trauma. |
 | **Violence** | **Mild**, **Serious** or **Graphic**: how violence is shown. It starts at **Serious** for SFW and **Graphic** for NSFW, which is what each rating always meant. |
 | **Content boundaries** | Subjects you never want in the story, one per line, such as `harm to animals`. |
