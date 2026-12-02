@@ -2,13 +2,14 @@
 // PickerWindow: the floating picker window shared by the character, persona,
 // preset and lorebook pickers. On desktop a popover anchored to its trigger;
 // on a phone a bottom sheet (Modal), except inside a Modal, where it stays a popover so two sheets never
-// stack (S.O.U.P.). Escape and an outside click close it;
+// stack (S.O.U.P.). Escape and an outside click close it, and Tab stays inside it while it is the topmost layer;
 // clicks on the anchor are left to the trigger, so the trigger can toggle it.
 // ──────────────────────────────────────────────
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
-import { registerLayer } from "../../lib/layer-stack";
+import { useDialogFocusScope } from "../../hooks/use-dialog-focus-scope";
+import { registerLayer, type LayerRegistration } from "../../lib/layer-stack";
 import { cn } from "../../lib/utils";
 import { Modal } from "./Modal";
 import { useInsideModal } from "./modal-context";
@@ -100,6 +101,7 @@ export function PickerWindow({
   // Back closes the popover first (on a phone inside a Modal it sits over that sheet); the sheet path is a Modal and registers itself.
   useBackDismiss(!phone, onClose);
   const panelRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<LayerRegistration | null>(null);
   // Opened from the omnibar (its settings), the popover takes the omnibar's layer, as a Modal does, or it opens beneath it.
   const [overOmnibar] = useState(() => useUIStore.getState().omnibarOpen);
   // Inside a Modal on the omnibar layer or above it, the popover and the phone sheet join that layer.
@@ -168,6 +170,7 @@ export function PickerWindow({
   useEffect(() => {
     if (phone) return;
     const layer = registerLayer({ kind: "popover", getElement: () => panelRef.current });
+    layerRef.current = layer;
     // The host now leaves Escape to the topmost layer, so Escape with focus outside the panel (on its field) closes
     // the picker here; the panel's own handler takes it inside.
     const onKeyDown = (event: KeyboardEvent) => {
@@ -181,6 +184,12 @@ export function PickerWindow({
       layer.release();
     };
   }, [phone]);
+
+  // Tab and Shift+Tab stay inside the popover while it is the topmost layer, since a dialog it opened from turns its
+  // own trap off then (#10089). The phone sheet is a Modal and keeps focus itself. This comes after the layer's
+  // effect, so closing releases the layer first and the scope gives no focus back: the field's close returns it to
+  // the trigger, and an outside click leaves it where the click put it.
+  useDialogFocusScope(!phone, panelRef, undefined, undefined, undefined, () => layerRef.current?.isTopmost() ?? false);
 
   // Close on a click outside the popover or its trigger, and on Escape.
   useEffect(() => {

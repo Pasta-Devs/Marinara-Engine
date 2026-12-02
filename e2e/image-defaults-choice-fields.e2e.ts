@@ -82,12 +82,24 @@ test("filled-in ComfyUI Sampler, Scheduler and LoRA fields list every option", a
     const showAllSchedulers = editor.getByRole("button", { name: "Show all options for Scheduler", exact: true });
     await scheduler.focus();
     // WebKit on macOS visits buttons with Option+Tab.
-    await page.keyboard.press(info.project.name === "mobile-webkit" ? "Alt+Tab" : "Tab");
+    const tab = info.project.name === "mobile-webkit" ? "Alt+Tab" : "Tab";
+    await page.keyboard.press(tab);
     await expect(showAllSchedulers).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("dialog", { name: "Scheduler", exact: true })).toBeVisible();
+    const schedulers = page.getByRole("dialog", { name: "Scheduler", exact: true });
+    await expect(schedulers).toBeVisible();
+    // #10089: Tab past the last row comes back to the list instead of leaving for the page behind the picker, and
+    // Shift+Tab from the list goes round to the last row.
+    const schedulerList = schedulers.getByRole("listbox", { name: "Scheduler", exact: true });
+    const lastScheduler = schedulers.locator("[data-pick-row]").last();
+    await lastScheduler.focus();
+    await page.keyboard.press(tab);
+    await expect(schedulerList).toBeFocused();
+    await page.keyboard.press(`Shift+${tab}`);
+    await expect(lastScheduler).toBeFocused();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog", { name: "Scheduler", exact: true })).toHaveCount(0);
+    await expect(schedulers).toHaveCount(0);
+    await expect(showAllSchedulers).toBeFocused();
     await pickFromAll(page, showAllSchedulers, "Scheduler", COMFYUI_SCHEDULER_OPTIONS.length, "Karras");
     await expect(scheduler).toHaveValue("karras");
 
