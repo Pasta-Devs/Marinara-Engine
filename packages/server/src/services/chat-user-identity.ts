@@ -1,6 +1,7 @@
 import {
   activeWardrobeOutfitTags,
-  activeWardrobeSpriteFolderId,
+  activeWardrobeSpriteLink,
+  type WardrobeSpriteLink,
   activeWardrobeOutfitText,
   characterDataSchema,
   normalizeAvatarCrop,
@@ -39,8 +40,8 @@ export type ChatUserIdentity = {
   imageAppearanceOverride: string;
   /** The worn outfit's segment inside the image tags, labelled for the prompt writer only (#10061). */
   wardrobeOutfitTags: { name: string; tags: string } | null;
-  /** The sprite folder the worn Form or Outfit links (#10076); the Expression Engine picks from it first. */
-  wardrobeSpriteFolderId: string | null;
+  /** The sprite folder the worn Form or Outfit links (#10076); the Expression Engine picks from it first, only from it for a Form. */
+  wardrobeSpriteLink: WardrobeSpriteLink | null;
   /** Other names (`nameAliases`); a named illustrate cast picks the user by them too. */
   nameAliases?: string[];
   /** Negative image tags (#10009) under the same checkmark; empty when off or unset. IMAGE path only. */
@@ -104,7 +105,7 @@ export async function resolveChatUserIdentity(
       publicFace: stringValue(extensions.publicFace),
       imageAppearanceOverride: readImageAppearanceOverride(extensions, null) ?? "",
       wardrobeOutfitTags: activeWardrobeOutfitTags(data),
-      wardrobeSpriteFolderId: activeWardrobeSpriteFolderId(data),
+      wardrobeSpriteLink: activeWardrobeSpriteLink(data),
       nameAliases: normalizeNameAliases(extensions.nameAliases),
       imageNegativeTags: readImageNegativeTags(extensions) ?? "",
       avatarPath: row.avatarPath ?? null,
@@ -143,7 +144,7 @@ export async function resolveChatUserIdentity(
     publicFace: fields.publicFace,
     imageAppearanceOverride: fields.imageAppearanceOverride,
     wardrobeOutfitTags: activeWardrobeOutfitTags(persona.data),
-    wardrobeSpriteFolderId: activeWardrobeSpriteFolderId(persona.data),
+    wardrobeSpriteLink: activeWardrobeSpriteLink(persona.data),
     nameAliases: fields.nameAliases,
     imageNegativeTags: fields.activeImageNegativeTags,
     avatarPath: persona.avatarPath ?? null,

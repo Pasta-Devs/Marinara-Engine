@@ -239,7 +239,7 @@ How image prompts use it:
 - A transformation's ticked tags and negative tags replace the card's. Without them, image prompts use the transformation's prose, never the card's tags.
 - What the scene describes, including the Character Tracker's outfit line, still wins over the wardrobe.
 
-How sprites use it: while a chat wears an item with a sprite folder, the **Expression Engine** picks from that folder first, and from the full-body folder with the same name. An expression the folder lacks comes from your unfiled sprites, or else from another folder. With a transformation and an outfit both worn, the transformation's folder wins. A folder that was deleted counts as none.
+How sprites use it: while a chat wears an item with a sprite folder, the chat shows that folder's sprites, and the full-body folder with the same name, as soon as the item is worn. The **Expression Engine** picks from them too. For an outfit, an expression the folder lacks comes from your unfiled sprites, or else from another folder. A transformation shows only its own folder's sprites; only when it has no faces, or no full-body sprites, do those come from the rest. With a transformation and an outfit both worn, the transformation's folder wins. A folder that was deleted counts as none.
 
 Presets can place the outfit on its own with `{{outfit}}` and `{{personaOutfit}}`. They are empty when nothing is worn. Appearance already includes the outfit, so most presets need neither.
 

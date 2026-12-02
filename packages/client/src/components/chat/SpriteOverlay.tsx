@@ -7,11 +7,13 @@ import { motion, AnimatePresence, type TargetAndTransition } from "framer-motion
 import { Check } from "lucide-react";
 import {
   detectExpressionKeyword,
+  narrowSpritesToFolder,
   type SpriteCharacterVisualSettings,
   type SpritePlacement,
   type SpriteSide,
+  type WardrobeSpriteLink,
 } from "@marinara-engine/shared";
-import { useCharacterSprites } from "../../hooks/use-characters";
+import { useCharacterSprites, useSpriteCatalog } from "../../hooks/use-characters";
 import { resolveSpriteDisplayExpression } from "./sprite-display-expression";
 import {
   resolveSpriteTransition,
@@ -34,6 +36,8 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 interface SpriteOverlayProps {
   /** IDs of characters with sprites enabled in this chat */
   characterIds: string[];
+  /** The worn wardrobe item's sprite folder per character (#10076): only that folder's sprites (and stand-ins) show. */
+  wardrobeSpriteLinks?: Record<string, WardrobeSpriteLink>;
   /** The last N messages to detect expressions from */
   messages: Array<{ role: string; characterId?: string | null; content: string }>;
   /** Which side the sidebar / default sprite layout prefers */
@@ -113,6 +117,7 @@ export function detectExpression(text: string): string {
 
 export function SpriteOverlay({
   characterIds,
+  wardrobeSpriteLinks,
   messages,
   side,
   spriteDisplayModes,
@@ -311,6 +316,7 @@ export function SpriteOverlay({
         <CharacterSprite
           key={entry.placementKey}
           characterId={entry.characterId}
+          wardrobeSpriteLink={wardrobeSpriteLinks?.[entry.characterId] ?? null}
           placementKey={entry.placementKey}
           renderMode={entry.renderMode}
           expression={states[entry.characterId]?.expression ?? "neutral"}
@@ -406,8 +412,10 @@ function CharacterSprite({
   spriteDisplayModes,
   spriteScale = 1,
   spriteOpacity = 1,
+  wardrobeSpriteLink,
 }: {
   characterId: string;
+  wardrobeSpriteLink: WardrobeSpriteLink | null;
   placementKey: string;
   renderMode: SpriteRenderMode;
   expression: string;
@@ -425,7 +433,16 @@ function CharacterSprite({
   spriteOpacity?: number;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const { data: sprites } = useCharacterSprites(characterId);
+  const { data: allSprites } = useCharacterSprites(characterId);
+  // The catalog carries the folders; it's only fetched while something with a sprite folder is worn.
+  const { data: catalog } = useSpriteCatalog(wardrobeSpriteLink ? characterId : null);
+  const sprites = useMemo(
+    () =>
+      wardrobeSpriteLink && catalog && allSprites
+        ? narrowSpritesToFolder({ folders: catalog.folders, sprites: allSprites }, wardrobeSpriteLink)
+        : allSprites,
+    [allSprites, catalog, wardrobeSpriteLink],
+  );
   const prevExpressionRef = useRef(expression);
   const [activeTransition, setActiveTransition] = useState<Transition>(transition);
   const {

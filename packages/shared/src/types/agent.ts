@@ -8,6 +8,7 @@ import type { AgentToolConfig, ToolDefinition } from "../features/function-calls
 import { AVATAR_2D_AGENT_ID, AVATAR_PROMPT_TEMPLATE_SETTINGS_KEY } from "./avatars.js";
 import type { ChatMode } from "./chat.js";
 import type { WrapFormat } from "./prompt.js";
+import type { WardrobeSpriteLink } from "../utils/wardrobe-sprites.js";
 import type { LorebookIncludeSource, MacroDecisionAnswers } from "../utils/macro-engine.js";
 
 /** When in the generation pipeline an agent runs. */
@@ -419,8 +420,8 @@ export interface AgentContext {
     outfit?: string;
     /** The outfit's segment at the end of the image tags, labelled for the prompt writer only. */
     wardrobeOutfitTags?: { name: string; tags: string } | null;
-    /** The sprite folder the worn Form or Outfit links (#10076); the Expression Engine picks from it first. */
-    wardrobeSpriteFolderId?: string | null;
+    /** The sprite folder the worn Form or Outfit links (#10076); the Expression Engine picks from it first, only from it for a Form. */
+    wardrobeSpriteLink?: WardrobeSpriteLink | null;
     /** Sent instead of the card when the agent's Characters source is set to Public Face. */
     publicFace?: string;
     mesExample?: string;

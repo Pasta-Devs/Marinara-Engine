@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import {
   activeWardrobeOutfitTags,
-  activeWardrobeSpriteFolderId,
+  activeWardrobeSpriteLink,
+  chatWardrobeSpriteLink,
+  setChatWardrobePick,
   activeWardrobeOutfitText,
   applyCardWardrobe,
   applyCharacterCardFieldAlternatives,
@@ -159,6 +161,7 @@ assert.deepEqual(ext(both).wardrobeActive, {
   form: { id: "esper", name: "Esper overdrive" },
   outfit: { id: "pj", name: "Pyjamas", prose: "Green cat-print pyjamas.", tags: "pajamas, animal print" },
   spriteFolderId: null,
+  spriteFolderLocked: false,
 });
 
 // Sprite folders (#10076): the Form's folder wins over the Outfit's; a malformed link drops alone.
@@ -179,27 +182,45 @@ const foldered = {
     },
   },
 };
-assert.equal(activeWardrobeSpriteFolderId(applyCardWardrobe(foldered, { outfitId: "pj" })), "folder-pj");
-assert.equal(
-  activeWardrobeSpriteFolderId(applyCardWardrobe(foldered, { formId: "esper", outfitId: "pj" })),
-  "folder-esper",
+assert.deepEqual(activeWardrobeSpriteLink(applyCardWardrobe(foldered, { outfitId: "pj" })), {
+  folderId: "folder-pj",
+  locked: false,
+});
+assert.deepEqual(
+  activeWardrobeSpriteLink(applyCardWardrobe(foldered, { formId: "esper", outfitId: "pj" })),
+  { folderId: "folder-esper", locked: true },
+  "the Form's folder wins and is locked",
+);
+assert.deepEqual(
+  activeWardrobeSpriteLink(applyCardWardrobe(foldered, { formId: "wolf", outfitId: "pj" })),
+  { folderId: "folder-pj", locked: false },
+  "a Form without a folder leaves the Outfit's, unlocked",
 );
 assert.equal(
-  activeWardrobeSpriteFolderId(applyCardWardrobe(foldered, { formId: "wolf", outfitId: "pj" })),
-  "folder-pj",
-  "a Form without a folder leaves the Outfit's",
-);
-assert.equal(
-  activeWardrobeSpriteFolderId(applyCardWardrobe(foldered, { outfitId: "coat" })),
+  activeWardrobeSpriteLink(applyCardWardrobe(foldered, { outfitId: "coat" })),
   null,
   "a malformed link is dropped",
 );
+// The client reads the same link from the chat's pick and the card's own wardrobe, without the projection.
+const pickedChat = setChatWardrobePick(
+  setChatWardrobePick({}, "character", "c1", "outfit", "pj"),
+  "character",
+  "c1",
+  "form",
+  "esper",
+);
+assert.deepEqual(chatWardrobeSpriteLink(pickedChat, "character", "c1", foldered.extensions.wardrobe), {
+  folderId: "folder-esper",
+  locked: true,
+});
+assert.equal(chatWardrobeSpriteLink(pickedChat, "character", "other", foldered.extensions.wardrobe), null);
+assert.equal(chatWardrobeSpriteLink(JSON.stringify(pickedChat), "persona", "c1", foldered.extensions.wardrobe), null);
 assert.equal(
   normalizeWardrobeItems(foldered.extensions.wardrobe).some((item) => item.id === "coat"),
   true,
   "the item survives a malformed link",
 );
-assert.equal(activeWardrobeSpriteFolderId(card), null);
+assert.equal(activeWardrobeSpriteLink(card), null);
 
 // Legacy top-level appearance follows the projection.
 const legacy = applyCardWardrobe({ ...card, appearance: "old" }, { outfitId: "coat" });
