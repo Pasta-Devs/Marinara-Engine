@@ -786,6 +786,9 @@ export function useTouchFolderDrag({
     ) => {
       const touch = "touches" in event ? event.touches[0] : null;
       if (!("touches" in event) && event.button !== 0) return;
+      // React bubbles a press in a portal (a row's menu sheet or its backdrop) up to the row. That is no drag: the
+      // portal can close on pointerdown, and the touch's end then never reaches the window, leaving the row stuck.
+      if (event.target instanceof Node && !event.currentTarget.contains(event.target)) return;
       const interactiveTarget =
         event.target instanceof Element
           ? event.target.closest(
