@@ -4,6 +4,7 @@ import {
   wardrobeLinkedSpriteFolderIds,
   type WardrobeSpriteLink,
   activeWardrobeOutfitText,
+  currentWardrobeLines,
   characterDataSchema,
   normalizeAvatarCrop,
   normalizeNameAliases,
@@ -31,6 +32,8 @@ export type ChatUserIdentity = {
   backstory: string;
   appearance: string;
   outfit: string;
+  /** The `<current_wardrobe>` lines of what this chat has the user wear (#10097). */
+  currentWardrobe: string[];
   /** Public Face text for macros only; never part of the user's own card. */
   publicFace: string;
   /**
@@ -105,6 +108,7 @@ export async function resolveChatUserIdentity(
       backstory: stringValue(extensions.backstory),
       appearance: stringValue(extensions.appearance),
       outfit: activeWardrobeOutfitText(data),
+      currentWardrobe: currentWardrobeLines(data.name, data),
       publicFace: stringValue(extensions.publicFace),
       imageAppearanceOverride: readImageAppearanceOverride(extensions, null) ?? "",
       wardrobeOutfitTags: activeWardrobeOutfitTags(data),
@@ -145,6 +149,7 @@ export async function resolveChatUserIdentity(
     backstory: fields.backstory,
     appearance: fields.appearance,
     outfit: activeWardrobeOutfitText(persona.data),
+    currentWardrobe: currentWardrobeLines(fields.name, persona.data),
     publicFace: fields.publicFace,
     imageAppearanceOverride: fields.imageAppearanceOverride,
     wardrobeOutfitTags: activeWardrobeOutfitTags(persona.data),

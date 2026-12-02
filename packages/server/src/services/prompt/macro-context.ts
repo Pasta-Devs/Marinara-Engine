@@ -53,6 +53,7 @@ import {
 import { logger } from "../../lib/logger.js";
 import {
   activeWardrobeOutfitText,
+  currentWardrobeLines,
   readPersonaFields,
   type PersonaFields as StoredPersonaFields,
 } from "@marinara-engine/shared";
@@ -1371,8 +1372,10 @@ export async function collectCharacterAdvancedPromptEntries(
   /** #9427: leave out the depth prompt and post-history instructions of a card that sends its Public Face. */
   impersonatePublicFaces?: boolean,
   cardTexts?: PromptCardTexts,
+  /** The whole active cast for `<current_wardrobe>` (an Individual turn scopes `characterIds` to the speaker). */
+  wardrobeCharacterIds: string[] = characterIds,
 ): Promise<PromptDepthEntry[]> {
-  const [depthEntries, postHistoryEntries] = await Promise.all([
+  const [depthEntries, postHistoryEntries, wardrobeEntries] = await Promise.all([
     collectCharacterDepthPromptEntries(db, characterIds, macroCtx, impersonatePublicFaces, cardTexts),
     collectCharacterPostHistoryEntries(
       db,
@@ -1383,8 +1386,78 @@ export async function collectCharacterAdvancedPromptEntries(
       impersonatePublicFaces,
       cardTexts,
     ),
+    collectCurrentWardrobeEntries(db, wardrobeCharacterIds, macroCtx, wrapFormat),
   ]);
-  return [...depthEntries, ...postHistoryEntries];
+  return [...depthEntries, ...postHistoryEntries, ...wardrobeEntries];
+}
+
+/**
+ * `<current_wardrobe>` after the chat history (#10097): what this chat has each character and the user wear, so the
+ * narrator doesn't keep describing the clothing an older Appearance line or reply mentions. Nothing when nothing is
+ * worn. Cards come wardrobe-projected (`getById` with the chat), the user's lines from `personaFields`.
+ * Built from the whole active cast and not recorded as card text, on purpose: what someone wears is visible to
+ * everyone in the scene, so a character's Individual turn sees what the others wear too.
+ */
+export async function collectCurrentWardrobeEntries(
+  db: DB,
+  characterIds: string[],
+  macroCtx: MacroContext,
+  wrapFormat: WrapFormat,
+): Promise<PromptDepthEntry[]> {
+  if (!macroCtx.chatId) return [];
+  const chars = createCharactersStorage(db);
+  const lines = new Set<string>();
+  for (const id of characterIds) {
+    const row = await chars.getById(id, macroCtx.chatId);
+    const data = parseCharacterData(row?.data);
+    if (!data) continue;
+    // Wardrobe prose may use {{char}} or field macros: resolve them as this card, like its depth prompt.
+    const cardCtx: MacroContext = {
+      ...macroCtx,
+      char: data.name ?? macroCtx.char,
+      charPhonetic: data.extensions?.phoneticName ?? macroCtx.charPhonetic,
+      characterFields: {
+        phoneticName: data.extensions?.phoneticName ?? "",
+        description: data.description ?? "",
+        personality: data.personality ?? "",
+        backstory: data.extensions?.backstory ?? "",
+        appearance: data.extensions?.appearance ?? "",
+        outfit: activeWardrobeOutfitText(data),
+        publicFace: data.extensions?.publicFace ?? "",
+        scenario: data.scenario ?? "",
+        example: data.mes_example ?? "",
+        systemPrompt: data.system_prompt ?? "",
+        postHistoryInstructions: data.post_history_instructions ?? "",
+      },
+    };
+    for (const line of currentWardrobeLines(data.name ?? "", data)) lines.add(resolveMacros(line, cardCtx).trim());
+  }
+  // The persona's lines resolve as the persona, with its own fields. A character played as the persona that is also
+  // in the cast resolves to the same text as its card's lines, so the Set keeps it once; a namesake keeps its own.
+  const persona = macroCtx.personaFields;
+  const personaCtx: MacroContext = {
+    ...macroCtx,
+    char: macroCtx.user,
+    charPhonetic: macroCtx.userPhonetic,
+    characterFields: {
+      phoneticName: persona?.phoneticName ?? "",
+      description: persona?.description ?? "",
+      personality: persona?.personality ?? "",
+      backstory: persona?.backstory ?? "",
+      appearance: persona?.appearance ?? "",
+      outfit: persona?.outfit ?? "",
+      publicFace: persona?.publicFace ?? "",
+      scenario: persona?.scenario ?? "",
+      example: persona?.example ?? "",
+      systemPrompt: "",
+      postHistoryInstructions: "",
+    },
+  };
+  for (const line of (persona?.currentWardrobe ?? "").split("\n")) {
+    if (line.trim()) lines.add(resolveMacros(line, personaCtx).trim());
+  }
+  const content = wrapContent(sanitizePromptLeaf([...lines].join("\n"), wrapFormat), "current wardrobe", wrapFormat);
+  return content ? [{ content, role: "system", depth: 0 }] : [];
 }
 
 export function resolveCharacterAdvancedPromptIds(

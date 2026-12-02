@@ -7,7 +7,6 @@ import { motion, AnimatePresence, type TargetAndTransition } from "framer-motion
 import { Check } from "lucide-react";
 import {
   detectExpressionKeyword,
-  narrowSpritesToFolder,
   type SpriteCharacterVisualSettings,
   type SpritePlacement,
   type SpriteSide,
@@ -15,6 +14,7 @@ import {
 } from "@marinara-engine/shared";
 import { useCharacterSprites, useSpriteCatalog } from "../../hooks/use-characters";
 import { resolveSpriteDisplayExpression } from "./sprite-display-expression";
+import { wardrobeSpriteList } from "./wardrobe-sprite-list";
 import {
   resolveSpriteTransition,
   type SpriteRenderMode,
@@ -442,16 +442,10 @@ function CharacterSprite({
   const { data: allSprites } = useCharacterSprites(characterId);
   // The catalog carries the folders; it's only fetched while something with a sprite folder is worn.
   const { data: catalog, isError: catalogFailed } = useSpriteCatalog(wardrobeSpriteLink ? characterId : null);
-  const sprites = useMemo(() => {
-    // Until the card's wardrobe is known, and while a worn folder's catalog loads, show nothing rather than
-    // flashing the plain sprite. A failed catalog shows every sprite: a stored handle still finds the folder's
-    // own sprite exactly, and a visible plain one beats a character who vanished.
-    if (wardrobePending) return undefined;
-    if (!wardrobeSpriteLink || catalogFailed) return allSprites;
-    return catalog && allSprites
-      ? narrowSpritesToFolder({ folders: catalog.folders, sprites: allSprites }, wardrobeSpriteLink)
-      : undefined;
-  }, [allSprites, catalog, catalogFailed, wardrobePending, wardrobeSpriteLink]);
+  const sprites = useMemo(
+    () => wardrobeSpriteList(allSprites, catalog, wardrobeSpriteLink, { pending: wardrobePending, catalogFailed }),
+    [allSprites, catalog, catalogFailed, wardrobePending, wardrobeSpriteLink],
+  );
   const prevExpressionRef = useRef(expression);
   const [activeTransition, setActiveTransition] = useState<Transition>(transition);
   const {
