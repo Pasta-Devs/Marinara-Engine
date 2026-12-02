@@ -2412,11 +2412,18 @@ export function createChatsStorage(db: DB) {
       return decorated.map((m) => ({ ...m, swipeCount: countMap.get(m.id) ?? 0 }));
     },
 
-    /** Paginated: returns the latest `limit` messages (optionally before a cursor). */
+    /**
+     * Paginated: returns the latest `limit` messages (optionally before a cursor). It reads committed rows
+     * without queueing behind an open transaction or a disk flush in progress; that wait held a Game chat's
+     * first page (#10105). A transaction that later rolls back never shows in a page or rejects its cursor.
+     * ponytail: like listMessages and countMessages, it is not one snapshot, so a write that lands between
+     * its steps can shift rowid. If a caller ever needs exact rowids, count and read the page in one
+     * synchronous pass.
+     */
     async listMessagesPaginated(chatId: string, limit: number, before?: string) {
       const cursor = parseMessageCursor(before);
       if (before && !cursor) throw new InvalidMessageCursorError();
-      return db.transaction(async (tx) => {
+      return db.readCommitted(async () => {
         const chatCondition = eq(messages.chatId, chatId);
         const cursorBoundary = cursor
           ? or(
@@ -2426,7 +2433,7 @@ export function createChatsStorage(db: DB) {
           : undefined;
         if (
           cursor &&
-          tx.count(
+          db.count(
             messages,
             and(chatCondition, eq(messages.createdAt, cursor.createdAt), eq(messages.id, cursor.id)),
           ) !== 1
@@ -2434,8 +2441,8 @@ export function createChatsStorage(db: DB) {
           throw new InvalidMessageCursorError();
         }
         const pageCondition = cursorBoundary ? and(chatCondition, cursorBoundary) : chatCondition;
-        const upperRowid = cursorBoundary ? tx.count(messages, pageCondition) : tx.count(messages, chatCondition);
-        const rowsDescending = await tx
+        const upperRowid = cursorBoundary ? db.count(messages, pageCondition) : db.count(messages, chatCondition);
+        const rowsDescending = await db
           .select()
           .from(messages)
           .where(pageCondition)
@@ -2446,7 +2453,7 @@ export function createChatsStorage(db: DB) {
           rowid: upperRowid - rowsDescending.length + index + 1,
         }));
         const countMap = await countSwipesByMessageId(
-          tx,
+          db,
           reversed.map((m) => m.id),
         );
         return reversed.map((m) => ({ ...m, swipeCount: countMap.get(m.id) ?? 0 }));

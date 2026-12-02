@@ -1,11 +1,17 @@
 // Agent result effects shared by normal generation and the retry-agents route (#9508).
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AGENT_RESULT_TYPE_VALUES, type AgentResult } from "../../../packages/shared/src/index.js";
+import {
+  AGENT_RESULT_TYPE_VALUES,
+  BACKGROUND_CHOICE_NOTE_KEY,
+  LOCATION_BACKGROUND_PIN_SHOWN_KEY,
+  type AgentResult,
+} from "../../../packages/shared/src/index.js";
 import type {
   AgentResultEffectDeps,
+  BackgroundEffectTarget,
   SpriteEffectTarget,
   TrackerSnapshotRow,
   WorldStateTarget,
@@ -72,12 +78,16 @@ function fakeDeps(
     drawPortrait?: (name: string) => Promise<string>;
     world?: Partial<WorldStateTarget>;
     sprites?: Partial<SpriteEffectTarget>;
+    background?: Partial<BackgroundEffectTarget>;
     cards?: Array<Record<string, unknown>>;
     history?: Array<Record<string, unknown>>;
   } = {},
 ) {
   const writes: Write[] = [];
   const extraWrites: Array<{ id: string; partial: Record<string, unknown> }> = [];
+  const backgroundWrites: Array<Record<string, unknown>> = [];
+  const shownBackgrounds: string[] = [];
+  const finalPicks: string[] = [];
   const patches: Array<Record<string, unknown>> = [];
   const portraitCalls: string[] = [];
   const mapUpdates: unknown[] = [];
@@ -155,9 +165,36 @@ function fakeDeps(
       individualReplyTargets: new Map(),
       ...options.sprites,
     },
+    background: {
+      canChangeBackground: () => true,
+      versionState: async () => ({ weather: "", time: "" }),
+      pinsApply: async () => false,
+      pinnedBackground: async () => null,
+      shownBeforePick: () => null,
+      readMetadata: async () => ({}),
+      writeMetadata: async (patch) => {
+        if (options.fail) throw new Error("disk full");
+        backgroundWrites.push(patch);
+      },
+      markShown: (background) => shownBackgrounds.push(background),
+      emitFinalPick: (_result, chosen) => finalPicks.push(chosen),
+      ...options.background,
+    },
     ...overrides,
   };
-  return { deps, writes, extraWrites, patches, portraitCalls, backgroundSave, mapUpdates, metadataWrites };
+  return {
+    deps,
+    writes,
+    extraWrites,
+    backgroundWrites,
+    shownBackgrounds,
+    finalPicks,
+    patches,
+    portraitCalls,
+    backgroundSave,
+    mapUpdates,
+    metadataWrites,
+  };
 }
 
 /** A chat whose msg-1 row holds the given world fields (and locks), for the World State cases. */
@@ -200,6 +237,10 @@ function nodeMap(at: string, discovered: string[] = ["harbor"]) {
     edges: [],
     partyPosition: at,
   };
+}
+
+function backgroundResult(chosen: string | null, reason?: string): AgentResult {
+  return result({ type: "background_change", data: { chosen, ...(reason ? { reason } : {}) } });
 }
 
 function spriteResult(expressions: unknown[]): AgentResult {
@@ -303,8 +344,8 @@ try {
       name: "types that are not shared yet are left to the route",
       run: async () => {
         const { deps, writes, patches } = fakeDeps();
-        const background = result({ type: "background_change", data: { chosen: "forest" } });
-        assert.equal(await applyAgentResultEffect(background, deps), false);
+        const echo = result({ type: "echo_message", data: { message: "hi" } });
+        assert.equal(await applyAgentResultEffect(echo, deps), false);
         assert.deepEqual([writes, patches], [[], []]);
       },
     },
@@ -1101,6 +1142,154 @@ try {
 
         const failing = fakeDeps({}, { fail: true });
         assert.equal(await applyAgentResultEffect(sprite, failing.deps), true);
+      },
+    },
+    {
+      name: "the Background agent's pick is kept with a choice note, the same way from generate and from retry",
+      run: async () => {
+        for (const origin of ["generate", "retry"] as const) {
+          const run = fakeDeps({ origin, signal: new AbortController().signal });
+          const picked = backgroundResult("forest.png", "  they went\n into the woods ");
+          assert.equal(await applyAgentResultEffect(picked, run.deps), true);
+          assert.equal(run.backgroundWrites.length, 1, origin);
+          const write = run.backgroundWrites[0]!;
+          assert.equal(write.background, "forest.png", origin);
+          assert.deepEqual(
+            { ...(write[BACKGROUND_CHOICE_NOTE_KEY] as Record<string, unknown>), at: "" },
+            { background: "forest.png", by: "background-agent", reason: "they went into the woods", at: "" },
+            origin,
+          );
+          assert.deepEqual([run.shownBackgrounds, run.finalPicks], [["forest.png"], []], origin);
+        }
+      },
+    },
+    {
+      name: "the pick shows in the story's weather when that version exists, and the client is told",
+      run: async () => {
+        // The library has the forest picture and its rain version; versions are only shown, never made here.
+        const backgrounds = join(directory, "backgrounds");
+        mkdirSync(backgrounds, { recursive: true });
+        const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0, 0, 0, 0]);
+        writeFileSync(join(backgrounds, "forest.png"), png);
+        writeFileSync(join(backgrounds, "forest--wx-rain.png"), png);
+
+        const run = fakeDeps({}, { background: { versionState: async () => ({ weather: "rain", time: "" }) } });
+        const picked = backgroundResult("forest.png");
+        await applyAgentResultEffect(picked, run.deps);
+        assert.equal(run.backgroundWrites[0]!.background, "forest--wx-rain.png");
+        assert.deepEqual(run.finalPicks, ["forest--wx-rain.png"]);
+        assert.equal((picked.data as { chosen: string }).chosen, "forest--wx-rain.png");
+
+        // Versions off (or no weather): the plain picture, and no second event.
+        const plain = fakeDeps();
+        await applyAgentResultEffect(backgroundResult("forest.png"), plain.deps);
+        assert.equal(plain.backgroundWrites[0]!.background, "forest.png");
+        assert.deepEqual(plain.finalPicks, []);
+      },
+    },
+    {
+      name: "a pinned place keeps its picture: the pin is shown, or nothing when it already showed on arrival",
+      run: async () => {
+        const pinned = {
+          filename: "harbor.png",
+          match: { matched: "Harbor", pin: { id: "pin-harbor", background: "harbor.png" } },
+        } as never;
+        const run = fakeDeps({}, { background: { pinsApply: async () => true, pinnedBackground: async () => pinned } });
+        const picked = backgroundResult("forest.png");
+        await applyAgentResultEffect(picked, run.deps);
+        assert.equal(run.backgroundWrites.length, 1);
+        assert.equal(run.backgroundWrites[0]!.background, "harbor.png");
+        assert.equal(run.backgroundWrites[0]![LOCATION_BACKGROUND_PIN_SHOWN_KEY], "pin-harbor");
+        // The client already shows the agent's pick, so it is told the pinned picture.
+        assert.deepEqual([run.shownBackgrounds, run.finalPicks], [["harbor.png"], ["harbor.png"]]);
+        assert.equal((picked.data as { pinnedPlace: string }).pinnedPlace, "Harbor");
+
+        const shownOnArrival = fakeDeps(
+          {},
+          {
+            background: {
+              pinsApply: async () => true,
+              pinnedBackground: async () => pinned,
+              // The client already saved the agent's pick before the effect read the metadata.
+              readMetadata: async () => ({
+                background: "forest.png",
+                [LOCATION_BACKGROUND_PIN_SHOWN_KEY]: "pin-harbor",
+              }),
+              shownBeforePick: () => "users-own.png",
+            },
+          },
+        );
+        const again = backgroundResult("forest.png");
+        await applyAgentResultEffect(again, shownOnArrival.deps);
+        assert.deepEqual(shownOnArrival.backgroundWrites, []);
+        // Nothing is written, and the client goes back to the picture that stays.
+        assert.deepEqual(shownOnArrival.finalPicks, ["users-own.png"]);
+        assert.equal((again.data as { chosen: unknown }).chosen, null);
+
+        // The user picked another picture during the run: that newer choice shows, not the start-of-run copy.
+        const changedMidRun = fakeDeps(
+          {},
+          {
+            background: {
+              pinsApply: async () => true,
+              pinnedBackground: async () => pinned,
+              readMetadata: async () => ({
+                background: "users-newer.png",
+                [LOCATION_BACKGROUND_PIN_SHOWN_KEY]: "pin-harbor",
+              }),
+              shownBeforePick: () => "users-own.png",
+            },
+          },
+        );
+        await applyAgentResultEffect(backgroundResult("forest.png"), changedMidRun.deps);
+        assert.deepEqual([changedMidRun.backgroundWrites, changedMidRun.finalPicks], [[], ["users-newer.png"]]);
+
+        // The pinned picture is already stored but the pin not yet marked shown: the pin is still recorded (and
+        // reported as shown), though the picture doesn't change.
+        const storedNotMarked = fakeDeps(
+          {},
+          {
+            background: {
+              pinsApply: async () => true,
+              pinnedBackground: async () => pinned,
+              readMetadata: async () => ({ background: "harbor.png" }),
+            },
+          },
+        );
+        const stored = backgroundResult("forest.png");
+        await applyAgentResultEffect(stored, storedNotMarked.deps);
+        assert.equal(storedNotMarked.backgroundWrites[0]![LOCATION_BACKGROUND_PIN_SHOWN_KEY], "pin-harbor");
+        assert.deepEqual(
+          [storedNotMarked.shownBackgrounds, storedNotMarked.finalPicks, (stored.data as { chosen: unknown }).chosen],
+          [["harbor.png"], ["harbor.png"], null],
+        );
+      },
+    },
+    {
+      name: "no pick, an unlisted pick or a custom agent without the permission changes no background",
+      run: async () => {
+        const run = fakeDeps();
+        await applyAgentResultEffect(backgroundResult(null), run.deps);
+        await applyAgentResultEffect(backgroundResult("   "), run.deps);
+        const denied = fakeDeps({}, { background: { canChangeBackground: () => false } });
+        await applyAgentResultEffect(backgroundResult("forest.png"), denied.deps);
+        assert.deepEqual([run.backgroundWrites, denied.backgroundWrites], [[], []]);
+      },
+    },
+    {
+      name: "a cancelled retry changes no background and passes the abort on; a storage failure only warns",
+      run: async () => {
+        const controller = new AbortController();
+        controller.abort();
+        const cancelled = fakeDeps({ origin: "retry", signal: controller.signal });
+        await assert.rejects(applyAgentResultEffect(backgroundResult("forest.png"), cancelled.deps), {
+          name: "AbortError",
+        });
+        assert.deepEqual(cancelled.backgroundWrites, []);
+
+        const failing = fakeDeps({}, { fail: true });
+        assert.equal(await applyAgentResultEffect(backgroundResult("forest.png"), failing.deps), true);
+        assert.deepEqual(failing.finalPicks, []);
       },
     },
     {

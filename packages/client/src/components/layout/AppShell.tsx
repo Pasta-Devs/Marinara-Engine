@@ -31,6 +31,7 @@ import { useChatStore } from "../../stores/chat.store";
 import { useDialogStore } from "../../stores/dialog.store";
 import { useBackgroundAutonomousPolling } from "../../hooks/use-background-autonomous";
 import { useChatUnreadHydration } from "../../hooks/use-chat-unread-hydration";
+import { usePanelAsideReturn } from "../../hooks/use-panel-aside";
 import { useChat, useClearAutonomousUnread, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { useIdleDetection } from "../../hooks/use-idle-detection";
@@ -344,6 +345,7 @@ export function AppShell({
   // Background autonomous polling for inactive conversation chats
   useBackgroundAutonomousPolling();
   useChatUnreadHydration();
+  usePanelAsideReturn();
   // Chats set to float shows in its window, not in the sidebar (#10065), like the panels in RightPanel.
   const panelFloatAvailable = usePanelFloatAvailable();
   const chatsFloating = useUIStore((s) => panelFloatAvailable && selectPanelFloat(s, "chats").presentation === "float");

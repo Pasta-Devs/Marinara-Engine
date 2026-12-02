@@ -2,6 +2,7 @@ import type { AgentResult, GameMap, GameNpc } from "@marinara-engine/shared";
 import type { applyTrackerCharacterCardIdentity } from "../../../routes/generate/generate-route-utils.js";
 import type { DB } from "../../../db/connection.js";
 import type { createChatsStorage } from "../../storage/chats.storage.js";
+import type { PinnedSceneBackground } from "../location-background-pins.js";
 
 export type AgentResultEffectOrigin = "generate" | "retry";
 
@@ -80,6 +81,37 @@ export interface SpriteEffectTarget {
   individualReplyTargets: ReadonlyMap<string, { messageId: string; swipeIndex: number }>;
 }
 
+/**
+ * What the Background agent effect needs from the route. Turning the agent's handle into a stored picture stays with
+ * each route (it must happen before the result goes out); these say how to show and keep the resolved pick.
+ */
+export interface BackgroundEffectTarget {
+  /** A custom agent needs the "change backgrounds" permission. */
+  canChangeBackground: (result: AgentResult) => boolean;
+  /**
+   * The weather and time of day to show the pick in, empty when that version setting is off: this reply's tracker
+   * state, else the Decision model's last pick when its check is on.
+   */
+  versionState: () => Promise<{ weather: string; time: string }>;
+  /** Pinned places apply to this chat (its mode, its pins, its characters' gallery pins). */
+  pinsApply: () => Promise<boolean>;
+  /** The pinned place this reply is at, or null. */
+  pinnedBackground: () => Promise<PinnedSceneBackground | null>;
+  /**
+   * The picture that showed before the agent's pick went out (the route's own copy). The client may already have saved
+   * the pick by the time the effect reads the stored metadata, so a correction back to the picture that stays uses this.
+   */
+  shownBeforePick: () => string | null;
+  /** The chat's stored metadata now (the picture showing, the pin already shown on arrival). */
+  readMetadata: () => Promise<Record<string, unknown>>;
+  /** Writes the picture and its choice note, and tells the client (a `metadata_patch`). */
+  writeMetadata: (patch: Record<string, unknown>) => Promise<unknown>;
+  /** Records the picture as shown this turn (generate's Illustrator background tail reads it). */
+  markShown: (background: string) => void;
+  /** Sends the final picture when a weather or time version replaced the agent's plain pick. */
+  emitFinalPick: (result: AgentResult, chosen: string) => void;
+}
+
 /** What the Character Tracker effect needs on top of the other trackers. */
 export interface CharacterTrackerTarget {
   /** The chat's character cards; a tracked character matching one is a card character, not an NPC. */
@@ -120,6 +152,7 @@ export interface AgentResultEffectDeps {
   >;
   trackers: TrackerEffectTarget;
   sprites: SpriteEffectTarget;
+  background: BackgroundEffectTarget;
   /** Stops the effect when the run was cancelled (retry passes its abort signal). */
   signal?: AbortSignal;
 }

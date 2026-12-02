@@ -6,6 +6,7 @@ import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
 import { useCreatePersona } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
+import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { User } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
@@ -14,12 +15,16 @@ interface Props {
   open: boolean;
   onClose: () => void;
   defaultName?: string;
+  /** Opened from its library's floating window: that window steps aside for the new editor too (#10122). */
+  stepAside?: boolean;
 }
 
-export function CreatePersonaModal({ open, onClose, defaultName = "" }: Props) {
+export function CreatePersonaModal({ open, onClose, defaultName = "", stepAside = false }: Props) {
   const { t: localizeUi } = useUiTranslation();
   const createPersona = useCreatePersona();
-  const openPersonaDetail = useUIStore((s) => s.openPersonaDetail);
+  const openPersonaDetailInStore = useUIStore((s) => s.openPersonaDetail);
+  const openPersonaDetailAside = useAsideOpener("personas", openPersonaDetailInStore);
+  const openPersonaDetail = stepAside ? openPersonaDetailAside : openPersonaDetailInStore;
   const [name, setName] = useState(defaultName);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
