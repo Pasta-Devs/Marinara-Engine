@@ -2910,8 +2910,8 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
 }
 
 /* M17: the line and cards wait (at their first frame) until the pull's circle has become her sprite. */
-html[data-mari-pull-landing] .mari-arrival-content,
-html[data-mari-pull-landing] .mari-arrival-content * {
+[data-mari-pull-landing] .mari-arrival-content,
+[data-mari-pull-landing] .mari-arrival-content * {
   animation-play-state: paused;
 }
 

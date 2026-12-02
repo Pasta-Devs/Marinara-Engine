@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from "react";
+import { isPullLanding } from "../lib/pull-to-open";
 
 /**
  * Marks <html data-<flag>="true"> while another surface (Professor Mari, an editor, a full panel) sits on top of
@@ -35,7 +36,14 @@ export function useCoveredSurfaceFlag(ref: RefObject<HTMLElement | null>, datase
     };
 
     const check = () => {
+      if (settleTimer !== null) window.clearTimeout(settleTimer);
       settleTimer = null;
+      // #10090: flipping the flag restyles the covered surface's whole subtree; mid-reveal that cost a frame. The
+      // pull's circle lands within about a second, so look again shortly.
+      if (isPullLanding()) {
+        settleTimer = window.setTimeout(check, 150);
+        return;
+      }
       if (isCovered()) root.dataset[datasetKey] = "true";
       else delete root.dataset[datasetKey];
     };

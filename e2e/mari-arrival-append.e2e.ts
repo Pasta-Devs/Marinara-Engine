@@ -350,7 +350,10 @@ for (const theme of ["dark", "light"] as const) {
           let opacity = 1;
           for (let el: Element | null = node; el; el = el.parentElement)
             opacity *= Number(getComputedStyle(el).opacity);
-          return { opacity, landing: document.documentElement.dataset.mariPullLanding ?? null };
+          return {
+            opacity,
+            landing: document.querySelector("[data-mari-pull-landing]")?.getAttribute("data-mari-pull-landing") ?? null,
+          };
         });
       const closeMari = async () => {
         await page
