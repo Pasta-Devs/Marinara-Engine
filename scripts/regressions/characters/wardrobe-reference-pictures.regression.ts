@@ -26,6 +26,7 @@ import {
   resolveIllustratorCharacterReferences,
 } from "../../../packages/server/src/services/image/illustrator-references.js";
 import { saveLorebookImage } from "../../../packages/server/src/services/lorebook/lorebook-images.js";
+import { collectWriterReferencePictures } from "../../../packages/server/src/services/image/writer-reference-pictures.js";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import multipart from "../../../packages/server/node_modules/@fastify/multipart/index.js";
 
@@ -289,6 +290,43 @@ try {
     },
   });
   assert.equal(recorded.length, 3, "Kai's avatar plus the two recorded wardrobe pictures");
+
+  // Lorebook pictures follow "Reference pictures go to" to the writer too (slice 3); wardrobe pictures ride along.
+  const writerFor = (
+    target: string,
+    entries = [{ id: "e1", name: "Fel's apartment", content: "", position: 0, images: [{ ...coat, caption: "door" }] }],
+  ) =>
+    collectWriterReferencePictures({
+      agentSettings: null,
+      chatMeta: { illustratorUseAvatarReferences: true, illustratorReferencePictureTarget: target },
+      imageConnection: { model: "gpt-image-1", imageService: "openai" },
+      writer: { visionKey: `wardrobe-regression-${target}`, connectionId: "writer", imageInput: "reads" },
+      namedCards: ["Raven"],
+      cast: {
+        chatCharacters: [{ id: "raven", name: "Raven", avatarPath: "/api/avatars/file/wardrobe-raven.png" }],
+        persona: null,
+      },
+      references: {
+        charactersStore: { list: async () => [] },
+        chatScope: {
+          chatId: "chat",
+          characterIds: ["raven"],
+          getById: async () => ({
+            id: "raven",
+            data: applyCardWardrobe(ravenCard, { outfitId: "coat" }),
+            avatarPath: "/api/avatars/file/wardrobe-raven.png",
+          }),
+        },
+      },
+      lorebookImageEntries: async () => entries,
+    });
+  const toWriter = await writerFor("writer");
+  assert.deepEqual(
+    toWriter?.pictures.map((picture) => picture.label),
+    ["Raven", "Raven (outfit: White Raven, front)", "Fel's apartment: door"],
+    "the writer gets the cast, the worn outfit and the activated entry's picture",
+  );
+  assert.equal(await writerFor("image"), null, '"Image model" keeps every picture away from the writer');
 
   console.info("Wardrobe reference picture schema, projection, upload, export/import and sending regressions passed");
 } finally {

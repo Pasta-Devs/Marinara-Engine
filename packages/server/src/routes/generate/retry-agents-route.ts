@@ -786,6 +786,21 @@ type RetryWriterReferences = (
 ) => Promise<WriterReferencePayload | null>;
 
 /** The Illustrator writer's reference pictures for a retry or a Gallery illustration, routed like a chat run. */
+/** The retried turn's activated entries that carry pictures, re-read from storage (the scan stores ids only). */
+async function retryLorebookImageEntries(
+  agentContext: AgentContext,
+  lorebooksStore: ReturnType<typeof createLorebooksStorage>,
+) {
+  return (
+    await Promise.all(
+      (agentContext.activatedLorebookEntries ?? []).map((entry) => lorebooksStore.getEntry(entry.id).catch(() => null)),
+    )
+  ).flatMap((row) => {
+    const entry = row as unknown as LorebookEntry | null;
+    return entry?.images?.length ? [{ ...entry, images: entry.images }] : [];
+  });
+}
+
 function retryWriterReferences(args: {
   app: FastifyInstance;
   chat: any;
@@ -809,6 +824,7 @@ function retryWriterReferences(args: {
         imageInput: (writerConnection as { imageInput?: string | null } | null)?.imageInput,
       },
       namedCards: readWriterReferenceNames(args.agentContext.memory),
+      lorebookImageEntries: () => retryLorebookImageEntries(args.agentContext, createLorebooksStorage(args.app.db)),
       cast: await retryIllustratorClipCast(args.agentContext, args.chars, args.chatId),
       references: {
         charactersStore: args.chars,
@@ -4122,16 +4138,7 @@ async function applyRetryResultEffects(args: {
               (!avatarReferencesOn || imageModelGetsReferences) &&
               imageConnectionTakesEntryPictures(imgConnFull)
                 ? await readLorebookReferenceImages(
-                    (
-                      await Promise.all(
-                        (agentContext.activatedLorebookEntries ?? []).map((entry) =>
-                          lorebooksStore.getEntry(entry.id).catch(() => null),
-                        ),
-                      )
-                    ).flatMap((row) => {
-                      const entry = row as unknown as LorebookEntry | null;
-                      return entry?.images?.length ? [{ ...entry, images: entry.images }] : [];
-                    }),
+                    await retryLorebookImageEntries(agentContext, lorebooksStore),
                     6 - mergedReferenceImages.length,
                   )
                 : null;

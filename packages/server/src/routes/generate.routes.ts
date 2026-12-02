@@ -7995,6 +7995,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             },
             namedCards: readWriterReferenceNames(memory),
             cast: illustratorCast(),
+            lorebookImageEntries: async () => lorebookPromptScanResult?.imageEntries,
             references: {
               charactersStore: chars,
               chatScope:
