@@ -15121,9 +15121,15 @@ input.ov-edhead__title:not(#ov-x) {
     padding-left: calc((100% - var(--ov-page-max)) / 2 + 2rem);
     padding-right: calc((100% - var(--ov-page-max)) / 2 + 2rem);
   }
+  /* Settings profiles, Regex scripts, Custom tools and Extensions line up with Characters: the same 2rem inset, and
+     the header's own side padding goes, so its title, rule and the list below start where Characters' do. */
   :root:not([data-overhaul="mobile"]) .ov-vw:not(.has-item) {
-    padding-left: calc((100% - var(--ov-page-max)) / 2);
-    padding-right: calc((100% - var(--ov-page-max)) / 2);
+    padding-left: calc((100% - var(--ov-page-max)) / 2 + 2rem);
+    padding-right: calc((100% - var(--ov-page-max)) / 2 + 2rem);
+  }
+  :root:not([data-overhaul="mobile"]) .ov-vw:not(.has-item) .ov-vw__top {
+    padding-left: 0;
+    padding-right: 0;
   }
 }
 /* Desktop Library toolbars: the search gives way before anything wraps. It starts from 9rem and grows to its

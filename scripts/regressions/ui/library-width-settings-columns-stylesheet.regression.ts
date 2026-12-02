@@ -24,5 +24,12 @@ assert.match(
 // Viewers centre only on their list page: an open item's editor (.has-item) keeps the full width (owner, Nov 27).
 assert.match(centring, /\.ov-vw:not\(\.has-item\) \{/u);
 assert.doesNotMatch(centring, /\.ov-ed|mari-editor/u);
+// Settings profiles, Regex scripts, Custom tools and Extensions start where Characters does: the same 2rem inset as the
+// card gallery, and no extra header padding inside it.
+assert.match(
+  centring,
+  /\.ov-vw:not\(\.has-item\) \{\s*padding-left: calc\(\(100% - var\(--ov-page-max\)\) \/ 2 \+ 2rem\);\s*padding-right: calc\(\(100% - var\(--ov-page-max\)\) \/ 2 \+ 2rem\);/u,
+);
+assert.match(centring, /\.ov-vw:not\(\.has-item\) \.ov-vw__top \{\s*padding-left: 0;\s*padding-right: 0;/u);
 
 console.log("library width and settings columns stylesheet regression passed");
