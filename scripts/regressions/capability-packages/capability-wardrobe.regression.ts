@@ -220,6 +220,24 @@ try {
     typeof countedRow?.metadata === "string" ? JSON.parse(countedRow.metadata) : countedRow?.metadata
   ) as Record<string, unknown> | undefined;
   assert.equal(counted?.counter, 2, "an unawaited nested patch and the next sibling both land");
+  // A child started after its parent's queue closed (from a timer) takes its turn behind the patch running then.
+  const late = (current: Record<string, unknown>) => ({ late: Number(current.late ?? 0) + 1 });
+  await persistence.withChatLock(chat.id, () =>
+    Promise.all([
+      persistence.patchChatMetadata!(chat.id, () => {
+        setTimeout(() => void persistence.patchChatMetadata!(chat.id, late), 30);
+        return {};
+      }),
+      persistence.patchChatMetadata!(chat.id, async (current) => {
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        return late(current);
+      }),
+    ]),
+  );
+  const lateRow = await createChatsStorage(db).getById(chat.id);
+  const lateMeta = (typeof lateRow?.metadata === "string" ? JSON.parse(lateRow.metadata) : lateRow?.metadata) as
+    Record<string, unknown> | undefined;
+  assert.equal(lateMeta?.late, 2, "a late child and the patch running then both land");
   // A patch the lock's operation starts without awaiting still finishes before the next queued patch reads.
   await persistence.withChatLock(chat.id, () => {
     void host.setActive(character.id, { chatId: chat.id, formId: null });

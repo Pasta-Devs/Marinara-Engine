@@ -822,9 +822,11 @@ const heldChatLocks = new AsyncLocalStorage<ReadonlyArray<HeldChatLock>>();
 /**
  * A queue of patches made under one lock. Patches in the same queue run one after another, each reading what the one
  * before it wrote. Every running patch opens its own child queue, so a patch it starts runs without waiting for its
- * parent (which would deadlock) while its siblings still take turns.
+ * parent (which would deadlock) while its siblings still take turns. A child queue closes once its patch and every
+ * patch in it have settled; a patch started from there later (a timer, say) joins the nearest queue still open, up to
+ * the lock's own, so it still takes its turn instead of overlapping the next patch.
  */
-type LockedPatchQueue = { tail: Promise<unknown> };
+type LockedPatchQueue = { tail: Promise<unknown>; closed: boolean; parent?: LockedPatchQueue };
 /** `accepted` holds every patch made under the lock; the lock is released only once all of them have settled. */
 type HeldChatLock = { chatId: string; held: boolean; root: LockedPatchQueue; accepted: Promise<unknown>[] };
 /** The locked patch running right now, if any, with the queue its own patches join. */
@@ -847,7 +849,12 @@ export function createCapabilityPersistenceHost(db: DB, permissions?: readonly s
         return Promise.reject(new Error("Package chat locks require chat-read or chat-write permission."));
       }
       return withChatMetadataPatchQueue(chatId, async () => {
-        const lock: HeldChatLock = { chatId, held: true, root: { tail: Promise.resolve() }, accepted: [] };
+        const lock: HeldChatLock = {
+          chatId,
+          held: true,
+          root: { tail: Promise.resolve(), closed: false },
+          accepted: [],
+        };
         try {
           return await heldChatLocks.run([...(heldChatLocks.getStore() ?? []), lock], operation);
         } finally {
@@ -877,8 +884,9 @@ export function createCapabilityPersistenceHost(db: DB, permissions?: readonly s
       // Inside the lock the metadata queue is skipped. A patch joins the queue of the patch that started it (or the
       // lock's own), so siblings take turns while a child never waits for its running parent.
       const running = runningLockedPatch.getStore();
-      const queue = running?.lock === held ? running.children : held.root;
-      const children: LockedPatchQueue = { tail: Promise.resolve() };
+      let queue = running?.lock === held ? running.children : held.root;
+      while (queue.closed && queue.parent) queue = queue.parent;
+      const children: LockedPatchQueue = { tail: Promise.resolve(), closed: false, parent: queue };
       const run = queue.tail.then(() => runningLockedPatch.run({ lock: held, children }, apply));
       // The next patch in this queue waits for this one and for every patch it started, awaited or not, so an
       // unawaited child can't read the same value as a later sibling and overwrite it.
@@ -891,6 +899,7 @@ export function createCapabilityPersistenceHost(db: DB, permissions?: readonly s
             if (children.tail === tail) break;
             tail = children.tail;
           }
+          children.closed = true;
         });
       held.accepted.push(run);
       await run;
