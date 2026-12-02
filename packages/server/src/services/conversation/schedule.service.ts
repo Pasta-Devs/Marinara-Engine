@@ -549,6 +549,14 @@ export function getMonday(date: Date = new Date()): Date {
   return d;
 }
 
+/** Statuses from most to least available. It sets the presence delay and who sends a catch-up reply. */
+export const CONVERSATION_STATUS_AVAILABILITY_RANK: Record<ConversationPresenceStatus, number> = {
+  online: 0,
+  idle: 1,
+  dnd: 2,
+  offline: 3,
+};
+
 /**
  * Calculate a delay in milliseconds for a "busy" character's response.
  * Returns 0 for online characters, 2-5 minutes for busy characters.

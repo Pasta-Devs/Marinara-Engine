@@ -24,6 +24,7 @@ import {
   generateCharacterDaySchedule,
   generateScheduleRoutineSummary,
   ScheduleDraftError,
+  CONVERSATION_STATUS_AVAILABILITY_RANK,
   getEffectiveCurrentStatus,
   scheduleNeedsRefresh,
   getMonday,
@@ -1180,8 +1181,8 @@ export async function conversationRoutes(app: FastifyInstance) {
     // This catches the case where user sent messages while character was offline.
     // Now that they're online, trigger a catch-up generation.
     if (hasRoutineSchedules) {
-      const onlineCharIds = characterIds.filter((cid) => {
-        if (sceneBusyCharIds.includes(cid)) return false;
+      const catchUpCandidates = characterIds.flatMap((cid) => {
+        if (sceneBusyCharIds.includes(cid)) return [];
         const schedule = autonomySchedules[cid];
         const { status } = getEffectiveCurrentStatus(
           schedule,
@@ -1190,8 +1191,11 @@ export async function conversationRoutes(app: FastifyInstance) {
           "free time",
           promptNow,
         );
-        return status !== "offline";
+        return status === "offline" ? [] : [{ cid, rank: CONVERSATION_STATUS_AVAILABILITY_RANK[status] }];
       });
+      // Try the most available character first, so a busy one is not chosen over a free one (#10109).
+      // The sort is stable, so card order only breaks ties.
+      const onlineCharIds = catchUpCandidates.sort((a, b) => a.rank - b.rank).map(({ cid }) => cid);
 
       // The tracker's lastMessageRole substitutes for reading the transcript
       // (#5592 PR-B): seeded from the last message once, then kept live by
