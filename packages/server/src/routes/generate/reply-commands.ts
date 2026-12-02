@@ -30,6 +30,16 @@ export function parseConversationReplyCommands(
     targetCharId: string | null;
     /** Merged group conversations attribute each command to its speaker. */
     speakerAttribution: boolean;
+    /**
+     * Every name a speaker may be written under, for attribution only; the first entry for a name wins. Without it
+     * speakers are known by `charInfo`'s card names alone (#10131).
+     */
+    speakerNames?: ReadonlyArray<ReplyCharacter>;
+    /**
+     * The text the implicit-selfie recovery reads instead of the whole reply, when part of the reply belongs to a
+     * speaker who may not act this turn (#10131).
+     */
+    implicitSelfieText?: string;
     latestUserMessage?: string | null;
   },
 ) {
@@ -41,7 +51,9 @@ export function parseConversationReplyCommands(
   // Merged group conversations carry multiple characters' turns in one
   // response; attribute each command to its speaker so e.g. a [selfie]
   // renders the character that took it, not always the first one.
-  const speakerParse = o.speakerAttribution ? parseCharacterCommandsBySpeaker(text, o.charInfo, o.targetCharId) : null;
+  const speakerParse = o.speakerAttribution
+    ? parseCharacterCommandsBySpeaker(text, o.speakerNames ?? o.charInfo, o.targetCharId)
+    : null;
   const parsed = speakerParse ?? parseCharacterCommands(text);
   const speakerIdByCommand = speakerParse
     ? new Map(
@@ -68,7 +80,7 @@ export function parseConversationReplyCommands(
     );
   }
   const recoveredSelfieCommand = recoverImplicitSelfieCommand({
-    response: text,
+    response: o.implicitSelfieText === undefined ? text : parseCharacterCommands(o.implicitSelfieText).cleanContent,
     latestUserMessage: o.latestUserMessage,
     imageGenerationEnabled:
       isConversationCommandEnabled(o.chatMeta, "selfie") &&
