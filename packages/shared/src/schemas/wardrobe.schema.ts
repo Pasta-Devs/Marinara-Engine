@@ -4,6 +4,29 @@ import { lorebookEntryImageSchema, MAX_LOREBOOK_ENTRY_IMAGES } from "./lorebook.
 export const WARDROBE_ITEM_NAME_MAX = 60;
 export const WARDROBE_ITEMS_MAX = 100;
 export const WARDROBE_MODES = ["outfit", "transformation"] as const;
+export const WARDROBE_TAG_MAX = 40;
+export const WARDROBE_TAGS_MAX = 20;
+
+/**
+ * A wardrobe item's tags (#10142): for sorting and for packages, never sent to a model. Strings only, trimmed and cut
+ * to WARDROBE_TAG_MAX, empty ones dropped, duplicates dropped ignoring case (the first spelling stays), at most
+ * WARDROBE_TAGS_MAX. Anything that is not an array gives no tags.
+ */
+export function normalizeWardrobeTags(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const tags: string[] = [];
+  for (const entry of value) {
+    if (typeof entry !== "string") continue;
+    const tag = entry.trim().slice(0, WARDROBE_TAG_MAX).trim();
+    const key = tag.toLocaleLowerCase();
+    if (!tag || seen.has(key)) continue;
+    seen.add(key);
+    tags.push(tag);
+    if (tags.length >= WARDROBE_TAGS_MAX) break;
+  }
+  return tags;
+}
 export type WardrobeMode = (typeof WARDROBE_MODES)[number];
 
 /**
@@ -17,6 +40,11 @@ export const wardrobeItemSchema = z.object({
   name: z.string().transform((name) => name.trim().slice(0, WARDROBE_ITEM_NAME_MAX).trim()),
   mode: z.enum(WARDROBE_MODES),
   prose: z.string().default(""),
+  /** Sorting tags (#10142), never sent to a model. Lenient: a bad value drops the tags, not the item. */
+  tags: z.preprocess((value) => {
+    const tags = normalizeWardrobeTags(value);
+    return tags.length ? tags : undefined;
+  }, z.array(z.string()).optional()),
   imageTags: z.string().optional(),
   imageNegativeTags: z.string().optional(),
   imageTagsEnabled: z.boolean().optional(),

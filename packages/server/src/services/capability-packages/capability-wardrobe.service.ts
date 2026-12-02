@@ -1,6 +1,7 @@
 import {
   CHAT_WARDROBE_METADATA_KEY,
   normalizeWardrobeItems,
+  normalizeWardrobeTags,
   parseCardData,
   readChatWardrobePick,
   resolveActiveWardrobe,
@@ -10,16 +11,24 @@ import {
   type WardrobeItem,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
-import { createCharactersStorage } from "../storage/characters.storage.js";
+import {
+  createCharactersStorage,
+  withCharacterUpdateQueue,
+  withPersonaUpdateQueue,
+} from "../storage/characters.storage.js";
 import { listSpriteCatalog } from "../sprites/sprite-catalog.js";
 import { readLorebookImageDataUrl } from "../lorebook/lorebook-images.js";
 import { createCapabilityPersistenceHost } from "./capability-persistence.service.js";
 
-/** Capability API 1.839. Card reads need no permission; chat reads and writes use the persistence host. */
+/**
+ * Capability API 1.839. Card reads need no permission; chat reads and writes use the persistence host. 1.840 adds
+ * item tags and `setTags`, the one card write, with `character-write`.
+ */
 export function createCapabilityWardrobeHost(db: DB, permissions: readonly string[]): CapabilityWardrobeHost {
   const characters = createCharactersStorage(db);
   const persistence = createCapabilityPersistenceHost(db, permissions);
   const canWriteChats = permissions.includes("chat-write");
+  const canWriteCards = permissions.includes("character-write");
   const owner = async (ownerId: string) => {
     // Both libraries share this table and authored card shape; getById reads either without chat projection.
     const row = await characters.getById(ownerId);
@@ -43,6 +52,7 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
       index,
       ...(image.caption ? { label: image.caption } : {}),
     })),
+    tags: item.tags ?? [],
   });
   return Object.freeze({
     async list(ownerId: string) {
@@ -93,6 +103,43 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
         if (options.formId !== undefined) next = setChatWardrobePick(next, card.kind, ownerId, "form", options.formId);
         // patchChatMetadata merges keys: undefined explicitly removes the last cleared pick's map.
         return { [CHAT_WARDROBE_METADATA_KEY]: next[CHAT_WARDROBE_METADATA_KEY] };
+      });
+    },
+    async setTags(ownerId: string, itemId: string, tags: string[]) {
+      if (!canWriteCards) throw new Error('Writing a wardrobe requires the "character-write" permission.');
+      if (!Array.isArray(tags) || tags.some((tag) => typeof tag !== "string")) {
+        throw new Error("[capability] wardrobe.setTags takes an array of strings");
+      }
+      const next = normalizeWardrobeTags(tags);
+      const found = await characters.getById(ownerId);
+      if (!found) throw new Error(`[capability] wardrobe.setTags: owner ${ownerId} was not found`);
+      const persona = found.library === "persona";
+      // The same queue as the editor's saves of this card, so neither write drops the other.
+      const queue = persona ? withPersonaUpdateQueue : withCharacterUpdateQueue;
+      return queue(ownerId, async () => {
+        const row = await characters.getById(ownerId);
+        if (!row) throw new Error(`[capability] wardrobe.setTags: owner ${ownerId} was not found`);
+        const extensions = { ...(parseCardData(row.data).extensions ?? {}) } as Record<string, unknown>;
+        // The card schema normalises the wardrobe on every save, so the readable items are the stored ones.
+        const items = normalizeWardrobeItems(extensions.wardrobe);
+        const index = items.findIndex((item) => item.id === itemId);
+        if (index < 0) throw new Error(`[capability] wardrobe.setTags: item ${itemId} was not found`);
+        const { tags: storedTags, ...rest } = items[index]!;
+        if (JSON.stringify(storedTags ?? []) === JSON.stringify(next)) return next;
+        items[index] = next.length ? { ...rest, tags: next } : rest;
+        const nextWardrobe = { items };
+        const options = { skipVersionSnapshot: true, versionSource: "capability-package" };
+        if (persona) {
+          await characters.updatePersona(ownerId, { data: { extensions: { wardrobe: nextWardrobe } } }, options);
+        } else {
+          await characters.update(
+            ownerId,
+            { extensions: { ...extensions, wardrobe: nextWardrobe } } as Parameters<typeof characters.update>[1],
+            undefined,
+            { ...options, mergeExtensions: false },
+          );
+        }
+        return next;
       });
     },
   });

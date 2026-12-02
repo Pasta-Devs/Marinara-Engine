@@ -51,7 +51,11 @@ import type {
   ExportEnvelope,
   ImageAnimation,
 } from "@marinara-engine/shared";
-import { createCharactersStorage, withCharacterUpdateQueue } from "../services/storage/characters.storage.js";
+import {
+  createCharactersStorage,
+  withCharacterUpdateQueue,
+  withPersonaUpdateQueue,
+} from "../services/storage/characters.storage.js";
 import { createCharacterCatalog } from "../services/storage/character-catalog.js";
 import { encodePersonaCreate, encodePersonaUpdate, projectPersona } from "../services/personas/persona-projector.js";
 import { personaWriteFromEncoded } from "../services/personas/persona-card-storage.js";
@@ -1405,19 +1409,6 @@ export async function charactersRoutes(app: FastifyInstance) {
   const lorebooksStorage = createLorebooksStorage(app.db);
   const connections = createConnectionsStorage(app.db);
   const promptOverridesStorage = createPromptOverridesStorage(app.db);
-  const personaUpdateQueues = new Map<string, Promise<unknown>>();
-
-  function enqueueUpdate<T>(queues: Map<string, Promise<unknown>>, id: string, update: () => Promise<T>): Promise<T> {
-    const previous = queues.get(id);
-    const next = previous ? previous.catch(() => undefined).then(update) : update();
-    queues.set(id, next);
-    void next
-      .finally(() => {
-        if (queues.get(id) === next) queues.delete(id);
-      })
-      .catch(() => undefined);
-    return next;
-  }
 
   // ── Characters ──
 
@@ -3262,9 +3253,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   });
 
   app.post<{ Params: { id: string } }>("/personas/:id/versions/reset", async (req, reply) => {
-    const reset = await enqueueUpdate(personaUpdateQueues, req.params.id, () =>
-      storage.resetPersonaVersions(req.params.id),
-    );
+    const reset = await withPersonaUpdateQueue(req.params.id, () => storage.resetPersonaVersions(req.params.id));
     if (!reset) return notFound(reply, "Persona not found");
     return personaApi(reset);
   });
@@ -3319,7 +3308,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       return personaApi(current);
     }
 
-    const updated = await enqueueUpdate(personaUpdateQueues, req.params.id, async () => {
+    const updated = await withPersonaUpdateQueue(req.params.id, async () => {
       let galleryFields: {
         characterSheetImageId?: string | null;
         useCharacterSheetAsReference?: "true" | "false";
@@ -3395,7 +3384,7 @@ export async function charactersRoutes(app: FastifyInstance) {
         portraitZoom: parsed.data.portraitZoom,
       };
     }
-    const updated = await enqueueUpdate(personaUpdateQueues, req.params.id, async () => {
+    const updated = await withPersonaUpdateQueue(req.params.id, async () => {
       const current = await storage.getPersona(req.params.id);
       if (!current) return null;
       const next = paint
@@ -3437,7 +3426,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       await mkdir(avatarsDir, { recursive: true });
       const filepath = resolveInside(avatarsDir, filename);
       await writeFile(filepath, imageBuffer);
-      const updated = await enqueueUpdate(personaUpdateQueues, req.params.id, () =>
+      const updated = await withPersonaUpdateQueue(req.params.id, () =>
         storage.updatePersona(req.params.id, personaWriteFromEncoded({ avatarPath, avatarCrop: "" }), {
           versionReason: "Avatar update",
         }),
@@ -3456,7 +3445,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   app.delete<{ Params: { id: string } }>("/personas/:id/avatar", async (req, reply) => {
     // ponytail: clear the card reference and retain files for frozen chat identities.
     // Reclaim them only after checking current, historical and trashed references.
-    const updated = await enqueueUpdate(personaUpdateQueues, req.params.id, () =>
+    const updated = await withPersonaUpdateQueue(req.params.id, () =>
       storage.updatePersona(req.params.id, personaWriteFromEncoded({ avatarPath: null, avatarCrop: "" }), {
         versionReason: "Avatar removal",
       }),
@@ -3986,7 +3975,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     }
 
     await personaGallery.remove(imageId);
-    await enqueueUpdate(personaUpdateQueues, id, async () => {
+    await withPersonaUpdateQueue(id, async () => {
       const persona = await storage.getPersona(id);
       if (!persona || readCardFields(persona.data).characterSheetImageId !== imageId) return persona;
       return storage.updatePersona(
@@ -4013,7 +4002,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       avatarPath = await copyGalleryImageToAvatar("persona", id, image.filePath, image.id);
       // The previous crop was normalized against the old image's framing, so
       // it must not carry over to the replacement avatar.
-      const updated = await enqueueUpdate(personaUpdateQueues, id, () =>
+      const updated = await withPersonaUpdateQueue(id, () =>
         storage.updatePersona(id, personaWriteFromEncoded({ avatarPath, avatarCrop: "" }), {
           versionReason: "Avatar update",
         }),

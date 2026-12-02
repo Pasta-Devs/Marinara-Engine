@@ -1,0 +1,104 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import {
+  characterDataSchema,
+  normalizeWardrobeTags,
+  wardrobeItemSchema,
+  WARDROBE_TAG_MAX,
+  WARDROBE_TAGS_MAX,
+} from "../../../packages/shared/src/index.js";
+
+// #10142: wardrobe items carry sorting tags; packages read them and change one item's tags without touching the rest.
+const dataDir = process.env.DATA_DIR;
+assert.ok(dataDir, "the regression runner provides a throwaway DATA_DIR");
+const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { createCapabilityWardrobeHost } =
+  await import("../../../packages/server/src/services/capability-packages/capability-wardrobe.service.js");
+
+// Normalisation: trimmed, cut, deduplicated ignoring case (first spelling stays), capped, strings only.
+assert.deepEqual(normalizeWardrobeTags([" Date ", "date", "", "  ", 5, null, "Formal"]), ["Date", "Formal"]);
+assert.deepEqual(normalizeWardrobeTags(["x".repeat(WARDROBE_TAG_MAX + 10)]), ["x".repeat(WARDROBE_TAG_MAX)]);
+assert.equal(normalizeWardrobeTags(Array.from({ length: 30 }, (_, i) => `t${i}`)).length, WARDROBE_TAGS_MAX);
+assert.deepEqual(normalizeWardrobeTags("date"), [], "a non-array gives no tags");
+// Lenient on the card: bad tags drop alone, the item stays; no tags means no key.
+const lenient = wardrobeItemSchema.parse({ id: "a", name: "A", mode: "outfit", tags: "date" });
+assert.equal(lenient.tags, undefined);
+assert.equal(wardrobeItemSchema.parse({ id: "a", name: "A", mode: "outfit", tags: [] }).tags, undefined);
+assert.deepEqual(wardrobeItemSchema.parse({ id: "a", name: "A", mode: "outfit", tags: ["Date "] }).tags, ["Date"]);
+
+const db = await getDB();
+try {
+  const items = [
+    { id: "suit", name: "Suit", mode: "outfit", prose: "A charcoal suit.", tags: ["Formal", "date"] },
+    { id: "gym", name: "Gym gear", mode: "outfit", prose: "Shorts.", imageTags: "shorts" },
+    { id: "wolf", name: "Wolf", mode: "transformation", prose: "A grey wolf." },
+  ];
+  const characters = createCharactersStorage(db);
+  const card = characterDataSchema.parse({ name: "Villager", extensions: { wardrobe: { items } } });
+  const character = (await characters.create(card))!;
+  const persona = (await characters.createPersona({ data: card }))!;
+  const reader = createCapabilityWardrobeHost(db, []);
+  const writer = createCapabilityWardrobeHost(db, ["character-write"]);
+
+  const listed = await reader.list(character.id);
+  assert.deepEqual(
+    listed.map((item) => [item.id, item.tags]),
+    [
+      ["suit", ["Formal", "date"]],
+      ["gym", []],
+      ["wolf", []],
+    ],
+    "list returns each item's tags, empty when none",
+  );
+
+  await assert.rejects(reader.setTags!(character.id, "gym", ["sport"]), /character-write/u);
+  await assert.rejects(writer.setTags!(character.id, "missing", ["x"]), /item missing was not found/u);
+  await assert.rejects(writer.setTags!(randomUUID(), "gym", ["x"]), /owner .* was not found/u);
+  await assert.rejects(writer.setTags!(character.id, "gym", "sport" as unknown as string[]), /array of strings/u);
+
+  assert.deepEqual(await writer.setTags!(character.id, "gym", [" Sport ", "sport", "Workout"]), ["Sport", "Workout"]);
+  const raw = () =>
+    characters.getById(character.id).then((row) => {
+      const data = typeof row!.data === "string" ? JSON.parse(row!.data) : row!.data;
+      return data.extensions.wardrobe.items as Record<string, unknown>[];
+    });
+  let stored = await raw();
+  assert.deepEqual(stored[1]!.tags, ["Sport", "Workout"]);
+  assert.equal(stored[1]!.imageTags, "shorts", "the item's other fields stay");
+  assert.equal(stored[1]!.prose, "Shorts.");
+  assert.deepEqual(stored[0]!.tags, ["Formal", "date"], "other items keep their tags");
+  assert.equal(stored.length, 3);
+
+  // Two items tagged at once both keep their tags: the writes take turns on the card's queue.
+  await Promise.all([
+    writer.setTags!(character.id, "suit", ["Wedding"]),
+    writer.setTags!(character.id, "wolf", ["Halloween"]),
+  ]);
+  stored = await raw();
+  assert.deepEqual(
+    stored.map((item) => item.tags),
+    [["Wedding"], ["Sport", "Workout"], ["Halloween"]],
+  );
+
+  // [] clears the key.
+  assert.deepEqual(await writer.setTags!(character.id, "wolf", []), []);
+  stored = await raw();
+  assert.equal(Object.hasOwn(stored[2]!, "tags"), false, "clearing removes the key");
+
+  // Personas take the same write through their own queue and keep the rest of the card.
+  assert.deepEqual(await writer.setTags!(persona.id, "suit", ["Gala"]), ["Gala"]);
+  const personaItems = await reader.list(persona.id);
+  assert.deepEqual(
+    personaItems.map((item) => [item.id, item.tags]),
+    [
+      ["suit", ["Gala"]],
+      ["gym", []],
+      ["wolf", []],
+    ],
+  );
+  const personaRow = await characters.getPersona(persona.id);
+  assert.ok(personaRow, "the persona still exists after the write");
+} finally {
+  await closeDB();
+}
