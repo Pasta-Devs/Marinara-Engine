@@ -8,10 +8,12 @@ import {
   BACKGROUND_CHOICE_NOTE_KEY,
   LOCATION_BACKGROUND_PIN_SHOWN_KEY,
   type AgentResult,
+  type LorebookEntry,
 } from "../../../packages/shared/src/index.js";
 import type {
   AgentResultEffectDeps,
   BackgroundEffectTarget,
+  LorebookEffectTarget,
   SpriteEffectTarget,
   TrackerSnapshotRow,
   WorldStateTarget,
@@ -33,10 +35,14 @@ const { compactGameStateForAgentContext } =
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
+const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
+// The server reads the built-in agent list from the built shared package, so the keeper is registered there.
+const { replaceBuiltInAgentDefinitions } = await import("../../../packages/shared/dist/index.js");
 
 const db = await createFileNativeDB();
 const chatsStore = createChatsStorage(db);
 const gameStates = createGameStateStorage(db);
+const lorebooksStore = createLorebooksStorage(db);
 
 type Write = { id: string; swipeIndex: number; partial: Record<string, unknown> };
 
@@ -79,6 +85,7 @@ function fakeDeps(
     world?: Partial<WorldStateTarget>;
     sprites?: Partial<SpriteEffectTarget>;
     background?: Partial<BackgroundEffectTarget>;
+    lorebook?: Partial<LorebookEffectTarget>;
     cards?: Array<Record<string, unknown>>;
     history?: Array<Record<string, unknown>>;
   } = {},
@@ -88,6 +95,8 @@ function fakeDeps(
   const backgroundWrites: Array<Record<string, unknown>> = [];
   const shownBackgrounds: string[] = [];
   const finalPicks: string[] = [];
+  const lorebookStatuses: string[] = [];
+  const reembedded: string[] = [];
   const patches: Array<Record<string, unknown>> = [];
   const portraitCalls: string[] = [];
   const mapUpdates: unknown[] = [];
@@ -180,6 +189,18 @@ function fakeDeps(
       emitFinalPick: (_result, chosen) => finalPicks.push(chosen),
       ...options.background,
     },
+    lorebook: {
+      lorebooksStore,
+      findAgent: () => null,
+      agentContext: { writableLorebookIds: null, memory: {}, characters: [] },
+      chatName: "Lore chat",
+      sourceMessageRefs: () => [{ id: "msg-1", swipeIndex: 2 }],
+      revectorizeEntry: async (entry) => {
+        reembedded.push(entry.content);
+      },
+      onStatus: (_agentId, status) => lorebookStatuses.push(status),
+      ...options.lorebook,
+    },
     ...overrides,
   };
   return {
@@ -189,6 +210,8 @@ function fakeDeps(
     backgroundWrites,
     shownBackgrounds,
     finalPicks,
+    lorebookStatuses,
+    reembedded,
     patches,
     portraitCalls,
     backgroundSave,
@@ -196,6 +219,23 @@ function fakeDeps(
     metadataWrites,
   };
 }
+
+function lorebookResult(agentId: string, agentType: string, data: Record<string, unknown>): AgentResult {
+  return { agentId, agentType, type: "lorebook_update", data, tokensUsed: 0, durationMs: 0, success: true };
+}
+
+// The built-in keeper needs no permission; the real list comes from the capability packages at startup.
+replaceBuiltInAgentDefinitions([
+  {
+    id: "lorebook-keeper",
+    name: "Lorebook Keeper",
+    description: "Local regression fixture",
+    category: "writer",
+    phase: "post_processing",
+    enabledByDefault: false,
+    defaultPromptTemplate: "LOREBOOK_KEEPER_FIXTURE",
+  },
+]);
 
 /** A chat whose msg-1 row holds the given world fields (and locks), for the World State cases. */
 async function worldChat(fields: Record<string, string>, fieldLocks?: Record<string, boolean>) {
@@ -1290,6 +1330,134 @@ try {
         const failing = fakeDeps({}, { fail: true });
         assert.equal(await applyAgentResultEffect(backgroundResult("forest.png"), failing.deps), true);
         assert.deepEqual(failing.finalPicks, []);
+      },
+    },
+    {
+      name: "the Lorebook Keeper writes into its target book, anchored to the turn, and re-embeds an updated entry",
+      run: async () => {
+        const book = await lorebooksStore.create({ name: "Keeper book", enabled: true } as never);
+        const bookId = (book as { id: string }).id;
+        await lorebooksStore.createEntry({
+          lorebookId: bookId,
+          name: "Harbor",
+          content: "A quiet harbor.",
+          keys: ["harbor"],
+        } as never);
+        const run = fakeDeps(
+          {},
+          {
+            lorebook: {
+              agentContext: {
+                writableLorebookIds: [bookId],
+                memory: { _lorebookKeeperTargetLorebookId: bookId },
+                characters: [],
+              },
+            },
+          },
+        );
+        const result = lorebookResult("lorebook-keeper", "lorebook-keeper", {
+          updates: [
+            { entryName: "Lighthouse", content: "A lighthouse on the cliff.", keys: ["lighthouse"] },
+            { entryName: "Harbor", content: "The harbor burned down.", keys: ["harbor"] },
+          ],
+        });
+        assert.equal(await applyAgentResultEffect(result, run.deps), true);
+        const entries = (await lorebooksStore.listEntries(bookId)) as unknown as LorebookEntry[];
+        const lighthouse = entries.find((entry) => entry.name === "Lighthouse");
+        assert.equal(lighthouse?.content, "A lighthouse on the cliff.");
+        assert.equal(lighthouse?.sourceAgentId, "lorebook-keeper");
+        assert.deepEqual(lighthouse?.sourceMessageRefs, [{ id: "msg-1", swipeIndex: 2 }]);
+        assert.match(entries.find((entry) => entry.name === "Harbor")?.content ?? "", /burned down/);
+        // Only the updated entry lost its embedding with its old content.
+        assert.equal(run.reembedded.length, 1);
+        assert.match(run.reembedded[0]!, /burned down/);
+        assert.deepEqual(run.lorebookStatuses, ["applied"]);
+      },
+    },
+    {
+      name: "a lorebook write waiting for approval is left for the approval commit",
+      run: async () => {
+        const run = fakeDeps();
+        const before = (await lorebooksStore.list()).length;
+        await applyAgentResultEffect(
+          lorebookResult("lorebook-keeper", "lorebook-keeper", {
+            requiresApproval: true,
+            approval: { kind: "lorebook_update", text: "Lighthouse" },
+          }),
+          run.deps,
+        );
+        assert.equal((await lorebooksStore.list()).length, before);
+        assert.deepEqual(run.lorebookStatuses, ["pending_approval"]);
+      },
+    },
+    {
+      name: "a custom agent needs a lorebook permission, and writes into its own first writable book",
+      run: async () => {
+        const book = await lorebooksStore.create({ name: "Custom book", enabled: true } as never);
+        const bookId = (book as { id: string }).id;
+        const updates = { updates: [{ entryName: "Comet", content: "A comet crossed the sky." }] };
+        const denied = fakeDeps(
+          {},
+          { lorebook: { findAgent: () => ({ id: "custom-1", isCustomAgent: true, settings: {} }) as never } },
+        );
+        await applyAgentResultEffect(lorebookResult("custom-1", "custom-lore", updates), denied.deps);
+        assert.deepEqual(denied.lorebookStatuses, ["failed"]);
+        assert.deepEqual(await lorebooksStore.listEntries(bookId), []);
+
+        const allowed = fakeDeps(
+          {},
+          {
+            lorebook: {
+              findAgent: () =>
+                ({
+                  id: "custom-1",
+                  isCustomAgent: true,
+                  settings: { customCapabilities: { edit_lorebooks: true }, writableLorebookIds: [bookId] },
+                }) as never,
+            },
+          },
+        );
+        await applyAgentResultEffect(lorebookResult("custom-1", "custom-lore", updates), allowed.deps);
+        const entries = (await lorebooksStore.listEntries(bookId)) as unknown as LorebookEntry[];
+        assert.deepEqual(
+          entries.map((entry) => [entry.name, entry.sourceAgentId]),
+          [["Comet", "custom-1"]],
+        );
+        assert.deepEqual(allowed.lorebookStatuses, ["applied"]);
+      },
+    },
+    {
+      name: "a cancelled retry writes no lorebook entry and passes the abort on; a storage failure reports failed",
+      run: async () => {
+        const controller = new AbortController();
+        controller.abort();
+        const cancelled = fakeDeps(
+          { origin: "retry", signal: controller.signal },
+          { lorebook: { signal: controller.signal } },
+        );
+        const before = (await lorebooksStore.list()).length;
+        const updates = { updates: [{ entryName: "Storm", content: "A storm rolls in.", targetLorebook: "World" }] };
+        await assert.rejects(
+          applyAgentResultEffect(lorebookResult("lorebook-keeper", "lorebook-keeper", updates), cancelled.deps),
+          { name: "AbortError" },
+        );
+        assert.equal((await lorebooksStore.list()).length, before);
+        assert.deepEqual(cancelled.lorebookStatuses, []);
+
+        const failingStore = new Proxy(lorebooksStore, {
+          get: (store, key) =>
+            typeof (store as Record<PropertyKey, unknown>)[key] === "function"
+              ? async () => {
+                  throw new Error("disk full");
+                }
+              : (store as Record<PropertyKey, unknown>)[key],
+        });
+        const failing = fakeDeps({}, { lorebook: { lorebooksStore: failingStore } });
+        assert.equal(
+          await applyAgentResultEffect(lorebookResult("lorebook-keeper", "lorebook-keeper", updates), failing.deps),
+          true,
+        );
+        assert.deepEqual(failing.lorebookStatuses, ["failed"]);
       },
     },
     {
