@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { chooseCharacter, runName } from "./character-picker";
+import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture";
 import { seedUIState } from "./ui-state-fixture";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -163,9 +164,14 @@ test("Saved nameless custom tracker rows do not crash Roleplay on open or reload
       await page.locator(`.mari-window-bubble[data-window="${id}"]`).click();
       await expect(page.locator(`.mari-window[data-window="${id}"]`)).toBeVisible();
     };
+    await trackPageFetches(page);
     await page.goto("/");
     await openTracker();
     await expect(page.getByRole("button", { name: "Health", exact: true })).toBeVisible();
+    // On a phone the Player & Tracker button takes its place by itself, and the chat saves that 400 ms later, then
+    // reads the chat list again. Once a reload is under way, WebKit fails every request the old page starts and
+    // reports it as a page error, so the reload waits for the save to finish (nightly run 46933093325).
+    await waitForPageFetchesToSettle(page);
     await page.reload();
     await openTracker();
     await expect(page.getByRole("button", { name: "Health", exact: true })).toBeVisible();

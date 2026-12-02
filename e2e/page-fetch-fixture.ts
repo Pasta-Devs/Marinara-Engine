@@ -55,11 +55,20 @@ export async function trackPageFetches(page: Page) {
  * started or ended and no other load has ended for `quietMs`, so a reload does not
  * cut one off.
  *
+ * The quiet time counts from this call at the earliest. The app holds some saves back
+ * (a chat's window layout goes out 400 ms after its last change), and a page that had
+ * long been quiet would otherwise pass just before one of them starts.
+ *
  * WebKit reports every fetch a reload cuts off as an "access control checks" page error.
  * `page.waitForLoadState("networkidle")` cannot guard that: once a document has been
  * idle, it resolves at once for the rest of that document's life.
  */
 export async function waitForPageFetchesToSettle(page: Page, quietMs = 500) {
+  await page.evaluate(() => {
+    const fetches = window.__marinaraE2EFetches;
+    if (!fetches) throw new Error("trackPageFetches(page) must run before the page loads");
+    fetches.lastChange = performance.now();
+  });
   await expect
     .poll(
       () =>
