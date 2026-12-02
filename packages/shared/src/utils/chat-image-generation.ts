@@ -33,6 +33,10 @@ export interface ChatImageGenerationRecord {
     locationImageId: string | null;
     /** Activated lorebook entries' pictures sent after the others (#9698); absent when none were. */
     lorebookImagePaths?: string[];
+    /** Wardrobe pictures sent (#10096); absent when none were. */
+    wardrobeImagePaths?: string[];
+    /** Characters and the persona whose own picture a worn Form's replaced (#10096). */
+    wardrobeReplacedIds?: string[];
   };
   /**
    * Set for a looping GIF (`ImageGenRequest.animation`). A GIF is drawn from the prompt alone, so it names no references.
@@ -57,6 +61,8 @@ export type ChatImageGenerationRecordInput = {
   referencePersonaSource?: ChatImageReferenceSource | null;
   locationImageId?: string | null;
   lorebookImagePaths?: readonly string[] | null;
+  wardrobeImagePaths?: readonly string[] | null;
+  wardrobeReplacedIds?: readonly string[] | null;
   animation?: ImageAnimation | null;
   requestSize?: ChatImageGenerationRecord["requestSize"];
   seed?: number | null;
@@ -127,6 +133,8 @@ export function buildChatImageGenerationRecord(input: ChatImageGenerationRecordI
   const seed = readSeed(input.seed);
   const requestSize = readRequestSize(input.requestSize);
   const lorebookImagePaths = readIds(input.lorebookImagePaths);
+  const wardrobeImagePaths = readIds(input.wardrobeImagePaths);
+  const wardrobeReplacedIds = readIds(input.wardrobeReplacedIds);
   return {
     version: 1,
     prompt: readTrimmed(input.prompt),
@@ -143,6 +151,8 @@ export function buildChatImageGenerationRecord(input: ChatImageGenerationRecordI
             : null,
           locationImageId: readTrimmed(input.locationImageId),
           ...(lorebookImagePaths.length ? { lorebookImagePaths } : {}),
+          ...(wardrobeImagePaths.length ? { wardrobeImagePaths } : {}),
+          ...(wardrobeReplacedIds.length ? { wardrobeReplacedIds } : {}),
         },
     ...(animation ? { animation } : {}),
     ...(requestSize ? { requestSize } : {}),
@@ -180,6 +190,10 @@ export function parseChatImageGenerationRecord(value: unknown): ChatImageGenerat
     referencePersonaSource: readReferenceSource(references.personaSource),
     locationImageId: typeof references.locationImageId === "string" ? references.locationImageId : null,
     lorebookImagePaths: Array.isArray(references.lorebookImagePaths) ? (references.lorebookImagePaths as string[]) : [],
+    wardrobeImagePaths: Array.isArray(references.wardrobeImagePaths) ? (references.wardrobeImagePaths as string[]) : [],
+    wardrobeReplacedIds: Array.isArray(references.wardrobeReplacedIds)
+      ? (references.wardrobeReplacedIds as string[])
+      : [],
     animation: readAnimation(record.animation),
     requestSize: readRequestSize(record.requestSize),
     seed: readSeed(record.seed),

@@ -2679,6 +2679,8 @@ export async function galleryRoutes(app: FastifyInstance) {
             personaId: references.personaId,
             personaSource: references.personaSource,
             lorebookImagePaths,
+            wardrobeImagePaths: references.wardrobeImagePaths,
+            wardrobeReplacedIds: references.wardrobeReplacedIds,
             charactersStore: characters,
             characterGallery,
             personaGallery,
@@ -2774,6 +2776,8 @@ export async function galleryRoutes(app: FastifyInstance) {
             referencePersonaSource: input.editMode ? null : references.personaSource,
             locationImageId: input.editMode ? null : references.locationImageId,
             lorebookImagePaths,
+            wardrobeImagePaths: input.editMode ? [] : references.wardrobeImagePaths,
+            wardrobeReplacedIds: input.editMode ? [] : references.wardrobeReplacedIds,
             seed: generated.seed,
           }),
         });

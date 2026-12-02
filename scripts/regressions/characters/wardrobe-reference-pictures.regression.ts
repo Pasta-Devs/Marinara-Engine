@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   activeWardrobeReferenceImages,
@@ -19,6 +20,12 @@ import {
   embedCardReferenceImages,
   restoreWardrobeImages,
 } from "../../../packages/server/src/services/lorebook/wardrobe-images.js";
+import { getDataDir } from "../../../packages/server/src/config/runtime-config.js";
+import {
+  readRecordedReferenceImages,
+  resolveIllustratorCharacterReferences,
+} from "../../../packages/server/src/services/image/illustrator-references.js";
+import { saveLorebookImage } from "../../../packages/server/src/services/lorebook/lorebook-images.js";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import multipart from "../../../packages/server/node_modules/@fastify/multipart/index.js";
 
@@ -179,7 +186,111 @@ try {
   assert.equal(b!.images, undefined, "broken data is dropped");
   assert.equal((c!.images as Array<{ caption: string }>)[0]!.caption, "ok");
 
-  console.info("Wardrobe reference picture schema, projection, upload and export/import regressions passed");
+  // Sending (slice 2): a Form's first picture replaces the main one, Outfit pictures follow every main picture.
+  await mkdir(join(getDataDir(), "avatars"), { recursive: true });
+  await writeFile(join(getDataDir(), "avatars", "wardrobe-raven.png"), png);
+  await writeFile(join(getDataDir(), "avatars", "wardrobe-kai.png"), png);
+  const coat = await saveLorebookImage(png);
+  const horns = await saveLorebookImage(png);
+  const wings = await saveLorebookImage(png);
+  const ravenCard = {
+    name: "Raven",
+    extensions: {
+      wardrobe: {
+        items: [
+          { id: "coat", name: "White Raven", mode: "outfit", prose: "", images: [{ ...coat, caption: "front" }] },
+          { id: "demon", name: "Demon", mode: "transformation", prose: "Horns.", images: [horns, wings] },
+        ],
+      },
+    },
+  };
+  const resolveFor = async (
+    pick: { formId?: string; outfitId?: string },
+    options: { maxReferences?: number; includeWardrobeExtras?: boolean; withKai?: boolean } = {},
+  ) => {
+    const rows = [
+      { id: "raven", data: applyCardWardrobe(ravenCard, pick), avatarPath: "/api/avatars/file/wardrobe-raven.png" },
+      ...(options.withKai
+        ? [{ id: "kai", data: { name: "Kai", extensions: {} }, avatarPath: "/api/avatars/file/wardrobe-kai.png" }]
+        : []),
+    ];
+    return resolveIllustratorCharacterReferences({
+      charactersStore: { list: async () => rows },
+      chatScope: {
+        chatId: "chat",
+        characterIds: rows.map((row) => row.id),
+        getById: async (id) => rows.find((row) => row.id === id) ?? null,
+      },
+      chatCharacters: rows.map((row) => ({ id: row.id, name: row.data.name, avatarPath: row.avatarPath })),
+      persona: null,
+      requestedNames: rows.map((row) => row.data.name),
+      promptText: "",
+      includeReferenceImages: true,
+      maxReferences: options.maxReferences ?? 6,
+      includeWardrobeExtras: options.includeWardrobeExtras,
+    });
+  };
+
+  const outfit = await resolveFor({ outfitId: "coat" });
+  assert.deepEqual(outfit.referenceNames, ["Raven", "Raven (outfit: White Raven, front)"], "an Outfit goes along");
+  assert.deepEqual(outfit.wardrobeImagePaths, [coat.path]);
+  assert.deepEqual(outfit.wardrobeReplacedIds, []);
+  assert.match(outfit.referenceLine ?? "", /Raven \(outfit: White Raven, front\)/);
+
+  const form = await resolveFor({ formId: "demon", outfitId: "coat" });
+  assert.deepEqual(
+    form.referenceNames,
+    ["Raven (form: Demon)", "Raven (form: Demon)", "Raven (outfit: White Raven, front)"],
+    "a Form replaces the avatar; its other pictures and the Outfit follow",
+  );
+  assert.deepEqual(form.wardrobeImagePaths, [horns.path, wings.path, coat.path]);
+  assert.deepEqual(form.wardrobeReplacedIds, ["raven"]);
+
+  const budget = await resolveFor({ outfitId: "coat" }, { maxReferences: 2, withKai: true });
+  assert.deepEqual(budget.referenceNames, ["Raven", "Kai"], "main pictures first: an outfit never pushes a face out");
+  assert.deepEqual(budget.wardrobeImagePaths, []);
+
+  const drawsOver = await resolveFor({ formId: "demon", outfitId: "coat" }, { includeWardrobeExtras: false });
+  assert.deepEqual(
+    drawsOver.referenceNames,
+    ["Raven (form: Demon)"],
+    "a start-picture backend gets the main slot only",
+  );
+
+  const none = await resolveFor({});
+  assert.deepEqual(none.referenceNames, ["Raven"], "nothing worn, as before");
+
+  const personaForm = await resolveIllustratorCharacterReferences({
+    charactersStore: { list: async () => [] },
+    chatCharacters: [],
+    persona: {
+      id: "persona-fel",
+      name: "Fel",
+      avatarPath: "/api/avatars/file/wardrobe-kai.png",
+      wardrobeImages: [{ mode: "transformation", name: "Wolf", images: [horns] }],
+    },
+    requestedNames: ["Fel"],
+    promptText: "",
+    includeReferenceImages: true,
+  });
+  assert.deepEqual(personaForm.referenceNames, ["Fel (form: Wolf)"], "personas wear Forms too");
+  assert.deepEqual(personaForm.wardrobeReplacedIds, ["persona-fel"]);
+
+  // Regenerate: a replaced avatar stays out, the recorded pictures go again.
+  const recorded = await readRecordedReferenceImages({
+    characterIds: ["raven", "kai"],
+    personaId: null,
+    wardrobeImagePaths: [horns.path, coat.path],
+    wardrobeReplacedIds: ["raven"],
+    charactersStore: {
+      getById: async (id) =>
+        id === "kai" ? { id, data: { name: "Kai" }, avatarPath: "/api/avatars/file/wardrobe-kai.png" } : null,
+      getPersona: async () => null,
+    },
+  });
+  assert.equal(recorded.length, 3, "Kai's avatar plus the two recorded wardrobe pictures");
+
+  console.info("Wardrobe reference picture schema, projection, upload, export/import and sending regressions passed");
 } finally {
   await app.close();
   await closeDB();

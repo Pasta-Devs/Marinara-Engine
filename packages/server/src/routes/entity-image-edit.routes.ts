@@ -286,6 +286,8 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
                 personaId: record.references.personaId,
                 personaSource: record.references.personaSource,
                 lorebookImagePaths,
+                wardrobeImagePaths: record.references.wardrobeImagePaths,
+                wardrobeReplacedIds: record.references.wardrobeReplacedIds,
                 charactersStore: characters,
                 characterGallery,
                 personaGallery,
@@ -365,6 +367,8 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
                     referencePersonaSource: record?.references.personaSource,
                     locationImageId: record?.references.locationImageId,
                     lorebookImagePaths,
+                    wardrobeImagePaths: record?.references.wardrobeImagePaths,
+                    wardrobeReplacedIds: record?.references.wardrobeReplacedIds,
                   }),
             }),
           };

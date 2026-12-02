@@ -4,6 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { randomUUID } from "crypto";
 import { logger, logDebugOverride } from "../../lib/logger.js";
 import {
+  activeWardrobeReferenceImages,
   BUILT_IN_AGENTS,
   findImageStyleProfile,
   DEFAULT_AGENT_TOOLS,
@@ -859,16 +860,14 @@ async function retryIllustratorClipCast(
       appearanceOverride: readIllustratorImageAppearanceOverride(agentContext.memory, identityId),
     });
   }
-  const personaRow =
-    identitySource === "persona" && identityId
-      ? await chars.getPersona(identityId, chatId).then(personaFieldsOrNull)
-      : null;
+  const personaRow = identitySource === "persona" && identityId ? await chars.getPersona(identityId, chatId) : null;
+  const personaFields = personaFieldsOrNull(personaRow);
   const persona: IllustratorPersonaReference | null =
     identitySource === "persona" && identityId && agentContext.persona
       ? {
           id: identityId,
           name: agentContext.persona.name,
-          avatarPath: typeof personaRow?.avatarPath === "string" ? personaRow.avatarPath : avatarPath,
+          avatarPath: typeof personaFields?.avatarPath === "string" ? personaFields.avatarPath : avatarPath,
           appearance: agentContext.persona.appearance,
           appearanceOverride:
             typeof agentContext.memory._personaImageAppearanceOverride === "string" &&
@@ -876,9 +875,10 @@ async function retryIllustratorClipCast(
               ? agentContext.memory._personaImageAppearanceOverride.trim()
               : null,
           characterSheetImageId:
-            typeof personaRow?.characterSheetImageId === "string" ? personaRow.characterSheetImageId : null,
-          useCharacterSheetAsReference: personaRow?.useCharacterSheetAsReference === true,
+            typeof personaFields?.characterSheetImageId === "string" ? personaFields.characterSheetImageId : null,
+          useCharacterSheetAsReference: personaFields?.useCharacterSheetAsReference === true,
           nameAliases: agentContext.persona.nameAliases ?? [],
+          wardrobeImages: personaRow ? activeWardrobeReferenceImages(personaRow.data) : [],
         }
       : null;
   return { chatCharacters, persona };
@@ -4044,6 +4044,7 @@ async function applyRetryResultEffects(args: {
               fallbackToChatCharacters: false,
               includeReferenceImages: useAvatarRefs,
               includePersonaWhenMentionedInPrompt: false,
+              includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
               maxReferences: spatialLocationReferenceImage ? 5 : 6,
             });
             assertRetryActive();
@@ -4355,6 +4356,8 @@ async function applyRetryResultEffects(args: {
                   referencePersonaId: useAvatarRefs ? referenceResolution.personaId : null,
                   locationImageId: spatialLocationReferenceImage ? retryOwnerSpatialProjection?.referenceImageId : null,
                   lorebookImagePaths: lorebookReferences?.paths,
+                  wardrobeImagePaths: useAvatarRefs ? referenceResolution.wardrobeImagePaths : [],
+                  wardrobeReplacedIds: useAvatarRefs ? referenceResolution.wardrobeReplacedIds : [],
                   seed: imageResult.seed,
                   requestSize: { width: imgWidth, height: imgHeight },
                 }),

@@ -5264,6 +5264,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     typeof persona.characterSheetImageId === "string" ? persona.characterSheetImageId : null,
                   useCharacterSheetAsReference: persona.useCharacterSheetAsReference,
                   nameAliases: persona.nameAliases ?? [],
+                  wardrobeImages: persona.wardrobeReferenceImages,
                 }
               : null,
         });
@@ -15670,6 +15671,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                         fallbackToChatCharacters: false,
                         includeReferenceImages: useAvatarRefs,
                         includePersonaWhenMentionedInPrompt: false,
+                        includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
                         maxReferences: spatialLocationReferenceImage ? 5 : 6,
                       });
                       if (includeCharacterAppearance) {
@@ -15907,6 +15909,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                               ? postReplySpatialProjection?.referenceImageId
                               : null,
                             lorebookImagePaths: lorebookReferences?.paths,
+                            wardrobeImagePaths: useAvatarRefs ? referenceResolution.wardrobeImagePaths : [],
+                            wardrobeReplacedIds: useAvatarRefs ? referenceResolution.wardrobeReplacedIds : [],
                             seed: imageResult.seed,
                             requestSize: { width: imgWidth, height: imgHeight },
                           }),

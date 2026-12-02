@@ -337,6 +337,7 @@ async function generateSelfie(
   let finalSelfiePrompt = selfiePositivePrompt ? `${imagePrompt}, ${selfiePositivePrompt}` : imagePrompt;
   let selfieReferenceImages: string[] | undefined;
   let selfieReferenceCharacterIds: string[] = [];
+  let selfieWardrobe = { paths: [] as string[], replacedIds: [] as string[] };
   let selfieResolvedCharacterIds = args.characterId ? [args.characterId] : [];
   let selfieNegativeWithTags = selfieNegativePrompt;
   const selfieUseAvatarReferences = args.chatMeta.selfieUseAvatarReferences === true;
@@ -385,6 +386,10 @@ async function generateSelfie(
     if (selfieUseAvatarReferences && referenceResolution.referenceImages.length > 0) {
       selfieReferenceImages = referenceResolution.referenceImages;
       selfieReferenceCharacterIds = referenceResolution.characterIds;
+      selfieWardrobe = {
+        paths: referenceResolution.wardrobeImagePaths,
+        replacedIds: referenceResolution.wardrobeReplacedIds,
+      };
       if (referenceResolution.referenceLine && !suppressReferencePromptLine) {
         finalSelfiePrompt += `\n\n${referenceResolution.referenceLine}`;
       }
@@ -519,6 +524,8 @@ async function generateSelfie(
           negativePrompt: selfieSubmission.negativePrompt,
           referenceCharacterIds: selfieReferenceCharacterIds,
           lorebookImagePaths: lorebookReferences?.paths,
+          wardrobeImagePaths: selfieWardrobe.paths,
+          wardrobeReplacedIds: selfieWardrobe.replacedIds,
           seed: imageResult.seed,
           requestSize: { width: selfieWidth, height: selfieHeight },
         }),
