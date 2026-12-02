@@ -715,6 +715,9 @@ const ConnectionEditor = preloadedLazy<ConnectionEditorProps>(() =>
   import("./ConnectionEditor").then((module) => module.ConnectionEditor),
 );
 
+/** Loads the editor's code ahead, for a settings window opened from outside the Jobs list (ModalRenderer). */
+export const preloadConnectionEditor = () => ConnectionEditor.preload().catch(() => undefined);
+
 /** Chat Models whose own row overrides the Embeddings or Image reading job. */
 function overridesOf(key: JobKey, rows: readonly ConnectionRowData[]) {
   if (key === "embeddings")
