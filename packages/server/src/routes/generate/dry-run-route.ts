@@ -1124,7 +1124,8 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           appearance: cardPromptText(identity.appearance),
           publicFace: cardPromptText(identity.publicFace),
           outfit: identity.outfit,
-          currentWardrobe: identity.currentWardrobe.join("\n"),
+          // Extension prompt parts that leave the persona out leave its worn items out too.
+          currentWardrobe: promptParts?.includePersona === false ? "" : identity.currentWardrobe.join("\n"),
         };
       }
     } catch {
@@ -2207,7 +2208,9 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         undefined,
         impersonatePublicFaces,
         promptCardTexts,
-        resolveCharacterAdvancedPromptIds(characterIds, chatMode, chatMeta),
+        promptParts?.includeCharacters === false
+          ? []
+          : resolveCharacterAdvancedPromptIds(characterIds, chatMode, chatMeta),
       );
       if (characterAdvancedPromptEntries.length > 0) {
         finalMessages = injectAtDepth(finalMessages as any, characterAdvancedPromptEntries) as any;

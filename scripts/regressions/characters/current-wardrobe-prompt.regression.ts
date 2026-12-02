@@ -54,12 +54,15 @@ try {
       },
     }),
   });
-  // A second cast member whose outfit prose uses {{char}}: resolved as Crow, and in the note even on Raven's turn.
+  // A second cast member whose outfit prose uses {{char}} and a field macro: resolved as Crow, and in the note even on Raven's turn.
   const crow = await request("POST", "/api/characters", {
     data: characterDataSchema.parse({
       name: "Crow",
+      personality: "Brooding",
       extensions: {
-        wardrobe: { items: [{ id: "coat", name: "Coat", mode: "outfit", prose: "{{char}}'s long black coat." }] },
+        wardrobe: {
+          items: [{ id: "coat", name: "Coat", mode: "outfit", prose: "{{char}}'s long black coat, {{personality}}." }],
+        },
       },
     }),
   });
@@ -150,8 +153,8 @@ try {
   assert.match(last.content, /Fel now wears Suit: A grey suit\./, "the persona's outfit too");
   assert.match(
     last.content,
-    /Crow now wears Coat: Crow's long black coat\./,
-    "the rest of the cast too, with {{char}} resolved as that card",
+    /Crow now wears Coat: Crow's long black coat, Brooding\./,
+    "the rest of the cast too, with {{char}} and field macros resolved as that card",
   );
   const before = messages.findIndex((message) => message.content.includes("Hello."));
   const note = messages.findIndex((message) => message.content.includes("<current_wardrobe>"));

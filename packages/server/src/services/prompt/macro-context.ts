@@ -1407,21 +1407,39 @@ export async function collectCurrentWardrobeEntries(
   if (!macroCtx.chatId) return [];
   const chars = createCharactersStorage(db);
   const lines = new Set<string>();
+  const castNames = new Set<string>();
   for (const id of characterIds) {
     const row = await chars.getById(id, macroCtx.chatId);
     const data = parseCharacterData(row?.data);
     if (!data) continue;
-    // Wardrobe prose may use {{char}} / {{user}}: resolve it as this card, like its own fields.
-    const cardCtx = {
+    // Wardrobe prose may use {{char}} or field macros: resolve them as this card, like its depth prompt.
+    const cardCtx: MacroContext = {
       ...macroCtx,
       char: data.name ?? macroCtx.char,
       charPhonetic: data.extensions?.phoneticName ?? macroCtx.charPhonetic,
+      characterFields: {
+        phoneticName: data.extensions?.phoneticName ?? "",
+        description: data.description ?? "",
+        personality: data.personality ?? "",
+        backstory: data.extensions?.backstory ?? "",
+        appearance: data.extensions?.appearance ?? "",
+        outfit: activeWardrobeOutfitText(data),
+        publicFace: data.extensions?.publicFace ?? "",
+        scenario: data.scenario ?? "",
+        example: data.mes_example ?? "",
+        systemPrompt: data.system_prompt ?? "",
+        postHistoryInstructions: data.post_history_instructions ?? "",
+      },
     };
+    if (data.name) castNames.add(data.name);
     for (const line of currentWardrobeLines(data.name ?? "", data)) lines.add(resolveMacros(line, cardCtx).trim());
   }
-  // A character played as the persona can also be in the cast: the Set keeps its lines once.
-  for (const line of (macroCtx.personaFields?.currentWardrobe ?? "").split("\n")) {
-    if (line.trim()) lines.add(resolveMacros(line, macroCtx).trim());
+  // A character played as the persona can also be in the cast: its card's lines above already cover it.
+  if (!castNames.has(macroCtx.user)) {
+    const personaCtx: MacroContext = { ...macroCtx, char: macroCtx.user, charPhonetic: macroCtx.userPhonetic };
+    for (const line of (macroCtx.personaFields?.currentWardrobe ?? "").split("\n")) {
+      if (line.trim()) lines.add(resolveMacros(line, personaCtx).trim());
+    }
   }
   const content = wrapContent(sanitizePromptLeaf([...lines].join("\n"), wrapFormat), "current wardrobe", wrapFormat);
   return content ? [{ content, role: "system", depth: 0 }] : [];

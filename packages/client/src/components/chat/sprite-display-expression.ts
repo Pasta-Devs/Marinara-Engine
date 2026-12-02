@@ -59,7 +59,8 @@ export function resolveSpriteDisplayExpression<T extends SpriteExpressionLike>(
   const key = normalizeSpriteExpressionKey(expression);
   const partial = find((value) => {
     const spriteKey = normalizeSpriteExpressionKey(value);
-    // A PNGTuber talk or blink frame (`neutral_white_talk`) is a frame of another face, never the face itself (#10097).
+    // A PNGTuber talk or blink frame (`neutral_white_talk`) never wins the name match over its face (#10097); the
+    // semantic fallback below may still use one when no face fits at all, rather than an unrelated emotion.
     if (isSpriteTalkOrBlinkFrame(withoutFullBodyPrefix(spriteKey))) return false;
     return (
       hasUsefulContainmentMatch(key, spriteKey) || hasUsefulContainmentMatch(key, withoutFullBodyPrefix(spriteKey))
