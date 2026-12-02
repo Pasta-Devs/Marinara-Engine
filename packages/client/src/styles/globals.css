@@ -5904,6 +5904,34 @@ strong {
   }
 }
 
+/* #10122: a library list flying from its window into the sidebar, or zapped from there into its top-bar button,
+   leaves the slot's clip for the flight and passes over the page and the top bar (use-panel-aside). */
+.mari-shell-panel-slot:has(> [data-aside-flight]) {
+  z-index: 20;
+  overflow: visible;
+  contain: none;
+}
+.mari-shell-panel-motion[data-aside-flight] {
+  contain: none;
+}
+/* The sidebar is open at once under the flight: its own slide, started late by a slow editor mount, made the list
+   land in a sidebar still opening. */
+.mari-shell-panel-slot:has(> [data-aside-flight]),
+.mari-shell-panel-slot > .mari-shell-panel-motion[data-aside-flight] {
+  transition: none;
+}
+/* Zapped home, the list's picture flies while the sidebar shuts (or shows what it showed before) in the same time. */
+@media (prefers-reduced-motion: no-preference) {
+  .mari-shell-panel-slot[data-aside-zap],
+  .mari-shell-panel-slot[data-aside-zap][data-left-for-window] {
+    transition: width 260ms cubic-bezier(0.45, 0, 0.2, 1);
+  }
+  .mari-shell-panel-slot[data-aside-zap] > .mari-shell-panel-motion,
+  .mari-shell-panel-slot[data-aside-zap][data-left-for-window] > .mari-shell-panel-motion {
+    transition: transform 260ms cubic-bezier(0.45, 0, 0.2, 1);
+  }
+}
+
 /* A top-bar icon stretched by a pull reaches below the bar: the bar rises over the page under it (the home tab's
    browser chrome sits at z 40) until the icon has sprung back or torn off. */
 .mari-topbar:has([data-snap-float-pulling]) {

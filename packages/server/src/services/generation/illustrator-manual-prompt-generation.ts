@@ -245,6 +245,27 @@ export function buildManualIllustratorCharacterPromptInstruction(
   return [characterPromptInstruction, buildCharacterAppearanceReferenceBlock(sources)].filter(Boolean).join("\n");
 }
 
+/**
+ * `[illustrate]` / `[video]` run after their reply is saved, but the agent history was read before it.
+ * Adds that reply as the newest history message, so the writer sees the scene the command was written in.
+ * When the history already ends with that message, the saved text replaces it (keeping its tracker state).
+ */
+export function withCommandSourceReply(
+  context: AgentContext,
+  reply: AgentContext["recentMessages"][number] | null | undefined,
+): AgentContext {
+  if (!reply?.content.trim()) return context;
+  const last = context.recentMessages.at(-1);
+  if (reply.id && last?.id === reply.id) {
+    if (last.content === reply.content) return context;
+    return {
+      ...context,
+      recentMessages: [...context.recentMessages.slice(0, -1), { ...last, ...reply }],
+    };
+  }
+  return { ...context, recentMessages: [...context.recentMessages, reply] };
+}
+
 export function buildManualIllustratorPromptMessages(args: {
   context: AgentContext;
   contextSize: unknown;

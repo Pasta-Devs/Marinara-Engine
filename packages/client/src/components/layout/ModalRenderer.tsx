@@ -132,6 +132,7 @@ export function ModalRenderer() {
           open
           onClose={closeModal}
           defaultName={(modal?.props?.defaultName as string | undefined) ?? undefined}
+          stepAside={modal?.props?.stepAside === true}
         />
       );
       break;
@@ -160,6 +161,7 @@ export function ModalRenderer() {
           open
           onClose={closeModal}
           defaultName={(modal?.props?.defaultName as string | undefined) ?? undefined}
+          stepAside={modal?.props?.stepAside === true}
         />
       );
       break;
@@ -209,6 +211,7 @@ export function ModalRenderer() {
           open
           onClose={closeModal}
           defaultName={(modal?.props?.defaultName as string | undefined) ?? undefined}
+          stepAside={modal?.props?.stepAside === true}
         />
       );
       break;

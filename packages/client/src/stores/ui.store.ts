@@ -869,6 +869,12 @@ export interface UIState {
   /** Transient: which floating panel windows are open. */
   panelFloatOpen: Partial<Record<FloatPanelId, boolean>>;
   /**
+   * Transient (#10122): a library window that floated free or full screen, moved into the sidebar while an editor
+   * opened from it is open. `depth` is that editor's place in the main-surface stack; `before` is what the sidebar
+   * showed, restored when the editor closes (selectPanelAsideDone, returnPanelAside).
+   */
+  panelAside: PanelAside | null;
+  /**
    * Transient: the floating panel that was the last part of the app pressed or focused. Prof. Mari takes it for where
    * you are, and it sits in front of an open editor (selectFloatInFront, #10004). Set by PanelFloatHost.
    */
@@ -1510,12 +1516,22 @@ export interface UIState {
   setPanelFloatOpen: (id: FloatPanelId, open: boolean) => void;
   setPanelFloatPlace: (id: FloatPanelId, rect: FloatRect | null, zone: SnapZone | null) => void;
   setPanelFloatDockWidth: (id: FloatPanelId, width: number | null) => void;
-  /** Puts a panel's float entry and open state back as they were before a pull out of its top-bar button (#10047). */
   /**
    * Puts a panel away on its top-bar button (#10065): back to the sidebar presentation with its window closed, and not
    * shown in the sidebar either; the sidebar keeps what it shows. Click the button to open it again.
    */
   putPanelAway: (id: FloatPanelId) => void;
+  /**
+   * #10122: an item was opened from inside panel `id` while its window floats free or full screen, so the window steps
+   * into the sidebar for as long as that editor is open. Call it after opening the editor; a docked window, the
+   * sidebar or an editor that did not open change nothing.
+   */
+  stepPanelAside: (id: AsidePanelId) => void;
+  /**
+   * #10122: the editor closed. The panel goes back onto its button as a closed floating window, and the sidebar shows
+   * what it showed before, unless it was changed meanwhile.
+   */
+  returnPanelAside: () => void;
   /** Settings' setPanelPresentation. */
   setSettingsPresentation: (presentation: PanelPresentation, rect?: FloatRect | null) => void;
   /** Settings' setPanelFloatOpen. */
@@ -2295,6 +2311,38 @@ export function selectPanelFloatOpen(state: Pick<UIState, "panelFloatOpen">, id:
   return state.panelFloatOpen[id] === true;
 }
 
+/** The library panels whose windows step aside while an editor opened from them is open (#10122). */
+export type AsidePanelId = "characters" | "personas" | "lorebooks" | "presets";
+
+export interface PanelAside {
+  id: AsidePanelId;
+  /** The main-surface stack's length when the editor opened: going Back past it closes the editor. */
+  depth: number;
+  /** What the sidebar showed before the window stepped in. */
+  before: { rightPanelOpen: boolean; rightPanel: Panel; sidebarOpen: boolean };
+  /**
+   * The sidebar showed something else at some point while it was aside (another panel, Chats, closed), even if it is
+   * back on this panel now. A second library stepping aside then remembers the sidebar as it is, not `before`.
+   */
+  sidebarChanged?: boolean;
+}
+
+/** A store change that takes the sidebar from the panel aside marks it changed for good. Applied to every `set`. */
+function markAsideSidebarChange(state: UIState, patch: Partial<UIState>): Partial<UIState> {
+  const aside = "panelAside" in patch ? patch.panelAside : state.panelAside;
+  if (!aside || aside.sidebarChanged) return patch;
+  if (selectPanelInSidebar({ ...state, ...patch }, aside.id)) return patch;
+  return { ...patch, panelAside: { ...aside, sidebarChanged: true } };
+}
+
+/** #10122: the editor a panel stepped aside for has closed (Back past it, or no editor left). */
+export function selectPanelAsideDone(
+  state: Pick<UIState, "panelAside" | "mainSurfaceHistory" | MainSurfaceKey | "cardLibraryKind">,
+): boolean {
+  const aside = state.panelAside;
+  return !!aside && (!mainSurfaceKind(state) || state.mainSurfaceHistory.length < aside.depth);
+}
+
 /** True when the panel opens as its floating window on this screen. */
 function panelFloats(state: Pick<UIState, "panelFloats">, id: FloatPanelId): boolean {
   return selectPanelFloat(state, id).presentation === "float" && isPanelFloatAvailable();
@@ -2427,7 +2475,36 @@ function normalizePanelFloats(persisted: Record<string, unknown>): Partial<Recor
   return result;
 }
 
-export function pickPersistedUIState(state: UIState) {
+/**
+ * #10122: the store as returnPanelAside leaves it. The panel that stepped aside goes back to a closed floating window
+ * (its place kept), and the sidebar shows what it showed before, unless it was changed meanwhile.
+ */
+function asideReturned(s: UIState): Partial<UIState> {
+  const aside = s.panelAside;
+  if (!aside) return {};
+  // Floated again meanwhile (its Float button or a pull): it is already a window.
+  if (selectPanelFloat(s, aside.id).presentation !== "sidebar") return { panelAside: null };
+  const back = {
+    ...patchPanelFloat(s, aside.id, { presentation: "float" }),
+    panelFloatOpen: { ...s.panelFloatOpen, [aside.id]: false },
+    panelAside: null,
+  };
+  // The sidebar shows something else now (another panel, Chats, closed): it stays as it is. Still on the list, even
+  // after a switch away and back, the sidebar is cleaned up: it shows what it showed before, or closes (Ylli, #10122).
+  if (!selectPanelInSidebar(s, aside.id)) return back;
+  const { before } = aside;
+  // What it showed may float by now; then the sidebar closes instead of showing it twice.
+  const panelBack =
+    before.rightPanelOpen &&
+    !(isFloatPanel(before.rightPanel) && selectPanelFloat(s, before.rightPanel).presentation === "float");
+  const chatsBack = before.sidebarOpen && selectPanelFloat(s, "chats").presentation !== "float";
+  return { ...back, rightPanelOpen: panelBack, rightPanel: before.rightPanel, sidebarOpen: chatsBack };
+}
+
+export function pickPersistedUIState(current: UIState) {
+  // A library stepped aside for an editor is saved as it will be once that editor closes, so a reload meanwhile does
+  // not turn its window into a sidebar panel.
+  const state: UIState = current.panelAside ? { ...current, ...asideReturned(current) } : current;
   return {
     connectionTestFailures: state.connectionTestFailures,
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
@@ -2716,7 +2793,7 @@ export const useUIStore = create<UIState>()(
       const set = (next: Partial<UIState> | ((state: UIState) => Partial<UIState>)) => {
         const state = get();
         const patch = typeof next === "function" ? next(state) : next;
-        const apply = () => setState(patch);
+        const apply = () => setState(markAsideSidebarChange(get(), patch));
         if (!deferEditorLeave(state, patch, apply)) apply();
       };
       return {
@@ -2810,6 +2887,7 @@ export const useUIStore = create<UIState>()(
         topbarNeed: 0,
         panelFloats: {},
         panelFloatOpen: {},
+        panelAside: null,
         floatInUse: null,
         floatStack: [],
         mariCompanionDocked: true,
@@ -3337,6 +3415,34 @@ export const useUIStore = create<UIState>()(
             ...patchPanelFloat(s, id, { presentation: "sidebar" }),
             panelFloatOpen: { ...s.panelFloatOpen, [id]: false },
           })),
+        stepPanelAside: (id) =>
+          set((s) => {
+            const { zone } = selectPanelFloat(s, id);
+            const docked = zone === "left" || zone === "right";
+            if (!panelFloats(s, id) || !selectPanelFloatOpen(s, id) || docked || !mainSurfaceKind(s)) return s;
+            const previous = s.panelAside;
+            // A library already aside for an earlier editor goes back to being a closed window, in the same map.
+            const floats =
+              previous && previous.id !== id ? patchPanelFloat(s, previous.id, { presentation: "float" }) : s;
+            return {
+              ...patchPanelFloat(floats, id, { presentation: "sidebar" }),
+              panelFloatOpen: { ...s.panelFloatOpen, [id]: false },
+              rightPanelOpen: true,
+              rightPanel: id as Panel,
+              sidebarOpen: false,
+              sidebarHiddenForFight: false,
+              panelAside: {
+                id,
+                depth: s.mainSurfaceHistory.length,
+                // The sidebar from before the first library stepped aside, unless it was changed since: then the one now.
+                before:
+                  previous && !previous.sidebarChanged
+                    ? previous.before
+                    : { rightPanelOpen: s.rightPanelOpen, rightPanel: s.rightPanel, sidebarOpen: s.sidebarOpen },
+              },
+            };
+          }),
+        returnPanelAside: () => set((s) => (s.panelAside ? asideReturned(s) : s)),
         setSettingsPresentation: (presentation, rect) => get().setPanelPresentation("settings", presentation, rect),
         setSettingsFloatOpen: (open) => get().setPanelFloatOpen("settings", open),
         setFloatInUse: (id, inUse) =>
@@ -3969,6 +4075,8 @@ export const useUIStore = create<UIState>()(
             mariFloatZone: null,
             mariFloatDockWidth: null,
             panelFloats: {},
+            // A library aside would put its window back after the reset (CodeRabbit, #10123).
+            panelAside: null,
             omnibarWindowWidthRem: OMNIBAR_WINDOW_WIDTH_DEFAULT_REM,
             omnibarWindowHeightRem: null,
             mariAppearancePackId: "basic",
@@ -4863,6 +4971,7 @@ export const useUIStore = create<UIState>()(
           floatDocks: {},
           panelFloats: savedPanelFloats,
           panelFloatOpen: {},
+          panelAside: null,
           mariCompanionDocked: persisted.mariCompanionDocked !== false,
           mariCompanionWidthRem: normalizeMariCompanionWidthRem(persisted.mariCompanionWidthRem),
           omnibarWindowWidthRem: normalizeOmnibarWindowWidthRem(persisted.omnibarWindowWidthRem),

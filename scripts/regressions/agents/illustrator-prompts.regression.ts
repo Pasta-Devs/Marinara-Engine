@@ -43,6 +43,7 @@ import {
 import {
   buildManualIllustratorPromptMessages,
   parseManualIllustratorPromptPlan,
+  withCommandSourceReply,
   writeManualIllustratorPromptPlan,
 } from "../../../packages/server/src/services/generation/illustrator-manual-prompt-generation.js";
 import { buildLegacyDefaultAgentConfigUpdate } from "../../../packages/server/src/services/agents/default-prompt-migration.js";
@@ -786,8 +787,53 @@ const cases: RegressionCase[] = [
         contextSize: 3,
         styleInstruction: autoStyleInstruction,
       })[0]!.content;
-      assert.ok(gameWriterSystem.includes(buildGameImageInstructionsBlock("ink wash")), "Game chats get Game Mode's image rules");
+      assert.ok(
+        gameWriterSystem.includes(buildGameImageInstructionsBlock("ink wash")),
+        "Game chats get Game Mode's image rules",
+      );
       assert.ok(!gameWriterSystem.includes(buildIllustratorImageStyleInstructionBlock(autoStyleInstruction)));
+
+      // [illustrate] / [video] run after their reply is saved; the writer must see that reply as the newest history.
+      const commandBase = {
+        ...makeRegressionAgentContext(),
+        recentMessages: [{ id: "u1", role: "user", content: "Show me the bedroom." }],
+      };
+      const sourceReply = {
+        id: "a1",
+        role: "assistant",
+        content: "Jessica tugs at Fel's shirt hem.",
+        speakerName: "Jessica",
+      };
+      const commandContext = withCommandSourceReply(commandBase, sourceReply);
+      assert.deepEqual(commandContext.recentMessages.at(-1), sourceReply);
+      assert.equal(commandBase.recentMessages.length, 1, "the shared post-reply context is not mutated");
+      assert.equal(
+        withCommandSourceReply(commandContext, sourceReply),
+        commandContext,
+        "no duplicate when already last",
+      );
+      assert.equal(withCommandSourceReply(commandBase, { ...sourceReply, content: "  " }), commandBase);
+      assert.equal(withCommandSourceReply(commandBase, null), commandBase);
+      const staleContext = {
+        ...commandBase,
+        recentMessages: [
+          ...commandBase.recentMessages,
+          { id: "a1", role: "assistant", content: "Old swipe text.", gameState: null },
+        ],
+      };
+      const refreshed = withCommandSourceReply(staleContext, sourceReply).recentMessages;
+      assert.equal(refreshed.length, 2, "the same message is replaced, not repeated");
+      assert.deepEqual(refreshed.at(-1), { ...sourceReply, gameState: null }, "saved text wins, tracker state kept");
+      const commandMessages = buildManualIllustratorPromptMessages({
+        context: commandContext,
+        contextSize: 4,
+        request: "Jessica leaning close",
+      });
+      const commandHistory = commandMessages
+        .slice(1)
+        .map((message) => message.content)
+        .join("\n");
+      assert.match(commandHistory, /Jessica: Jessica tugs at Fel's shirt hem\.[\s\S]*Jessica leaning close/u);
 
       // #8246: [illustrate:] commands and the Gallery button follow the Illustrator's Context Sources
       // for lorebook entries, summary and author notes, like an automatic Illustrator run.

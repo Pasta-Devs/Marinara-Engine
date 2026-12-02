@@ -1,4 +1,5 @@
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
+import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { useLibraryOrder } from "../../hooks/use-library-order";
 // ──────────────────────────────────────────────
 // Panel: Characters (overhauled — search, folders, avatars)
@@ -191,7 +192,10 @@ export function CharactersPanel() {
   const updateGroup = useUpdateGroup();
   const deleteGroup = useDeleteGroup();
   const openModal = useUIStore((s) => s.openModal);
-  const openCharacterDetail = useUIStore((s) => s.openCharacterDetail);
+  const openCharacterDetail = useAsideOpener(
+    "characters",
+    useUIStore((s) => s.openCharacterDetail),
+  );
   const openCharacterLibrary = useUIStore((s) => s.openCharacterLibrary);
   const openBotBrowser = useUIStore((s) => s.openBotBrowser);
   const sort = useUIStore((s) => s.characterLibrarySort);
@@ -866,7 +870,7 @@ export function CharactersPanel() {
         create={{
           label: localizeUi("ui.panels.characterspanel.createCharacter"),
           title: localizeUi("ui.lorebooks.lorebookassignmentsection.new"),
-          onClick: () => openModal("create-character"),
+          onClick: () => openModal("create-character", { stepAside: true }),
         }}
         importAction={{
           label: localizeUi("ui.panels.characterspanel.importCharacters"),
