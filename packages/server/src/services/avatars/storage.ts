@@ -47,8 +47,8 @@ export const AVATAR_IMPORT_MAX_BYTES = 256 * 1024 * 1024;
 
 /** A refusal the routes answer with `statusCode` and a message plain enough to show the user. */
 export class AvatarStorageError extends Error {
-  readonly statusCode: 400 | 404;
-  constructor(statusCode: 400 | 404, message: string) {
+  readonly statusCode: 400 | 404 | 409;
+  constructor(statusCode: 400 | 404 | 409, message: string) {
     super(message);
     this.name = "AvatarStorageError";
     this.statusCode = statusCode;
@@ -482,7 +482,7 @@ export async function moveAvatarOwner(from: AvatarOwnerRef, toType: AvatarOwnerR
       }
       try {
         await stat(targetDir);
-        throw new AvatarStorageError(400, "This card already has an avatar in the other library.");
+        throw new AvatarStorageError(409, "This card already has an avatar in the other library.");
       } catch (error) {
         if (!isMissing(error)) throw error;
       }

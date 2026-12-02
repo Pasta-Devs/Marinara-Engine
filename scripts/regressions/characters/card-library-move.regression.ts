@@ -20,11 +20,20 @@ try {
   process.env.NODE_ENV = "test";
   process.env.MARINARA_LITE = "true";
 
-  const [{ buildApp }, { getDB }, { createCharactersStorage }, { reconcileCardLibraryFolders }] = await Promise.all([
+  const [
+    { buildApp },
+    { getDB },
+    { createCharactersStorage },
+    { reconcileCardLibraryFolders, withCardLock },
+    { characters },
+    { eq },
+  ] = await Promise.all([
     import("../../../packages/server/src/app.js"),
     import("../../../packages/server/src/db/connection.js"),
     import("../../../packages/server/src/services/storage/characters.storage.js"),
     import("../../../packages/server/src/services/storage/card-library-folders.js"),
+    import("../../../packages/server/src/db/schema/index.js"),
+    import("../../../packages/server/src/db/file-query.js"),
   ]);
   app = await buildApp();
   await app.ready();
@@ -126,6 +135,89 @@ try {
     );
     assert.ok(existsSync(join(videoDir("persona", other!.id), "both.txt")));
     assert.equal(await reconcileCardLibraryFolders(db), 0, "a second start has nothing to do");
+  }
+
+  // 7. An avatar folder already waiting on the other side is a conflict too (409), and nothing moves.
+  {
+    plant(avatarDir("persona", card.id), "stray.txt");
+    const response = await move(card.id, "persona");
+    assert.equal(response.statusCode, 409, response.body);
+    assert.equal((await storage.getById(card.id))?.library, "character");
+    assert.ok(existsSync(join(videoDir("character", card.id), "marker.txt")), "the video folder stayed");
+    rmSync(avatarDir("persona", card.id), { recursive: true, force: true });
+  }
+
+  // 8. A folder write waits for the card lock and then checks the card's library: a write that arrives
+  //    while a move holds the lock lands nowhere once the card has left that library (no stray folder under
+  //    the old library). The test holds the lock itself and flips the library, as the move does.
+  {
+    const racer = await storage.create(characterDataSchema.parse({ name: "Racer" }));
+    const racerId = racer!.id;
+    let write: Promise<{ statusCode: number; body: string }> | null = null;
+    await withCardLock(racerId, async () => {
+      write = app!.inject({
+        method: "PUT",
+        url: `/api/avatar-models/character/${racerId}`,
+        payload: { enabled: true },
+      });
+      // Long enough for an unlocked write to check the owner and write its folder.
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await db.update(characters).set({ library: "persona" }).where(eq(characters.id, racerId));
+    });
+    const response = await write!;
+    assert.equal(response.statusCode, 404, response.body);
+    assert.equal(existsSync(avatarDir("character", racerId)), false, "nothing was written under the old library");
+  }
+
+  // 9. A chat keeps its persona after the persona moves to the character library; without the chat the
+  //    persona lookups stay persona-only.
+  {
+    const persona = await app!.inject({
+      method: "POST",
+      url: "/api/characters/personas",
+      payload: { name: "Traveller" },
+    });
+    assert.ok(persona.statusCode < 300, persona.body);
+    const personaId = persona.json().id as string;
+    const chatResponse = await app!.inject({
+      method: "POST",
+      url: "/api/chats",
+      payload: { name: "Road trip", mode: "roleplay", personaId },
+    });
+    assert.ok(chatResponse.statusCode < 300, chatResponse.body);
+    const chatId = chatResponse.json().id as string;
+    assert.equal((await move(personaId, "character")).statusCode, 200);
+    assert.equal((await storage.getPersona(personaId, chatId))?.id, personaId, "the chat still finds its persona");
+    assert.equal(await storage.getPersona(personaId), null, "the persona library no longer lists it");
+    const otherChat = await app!.inject({
+      method: "POST",
+      url: "/api/chats",
+      payload: { name: "Other", mode: "roleplay" },
+    });
+    assert.equal(
+      await storage.getPersona(personaId, otherChat.json().id as string),
+      null,
+      "a chat that doesn't use it as persona doesn't get it",
+    );
+  }
+
+  // 10. After a move, an avatar delete through the old library's path leaves the avatar alone (404), and
+  //     deleting the card removes its avatar folder from whichever library it is filed in.
+  {
+    const mover = await storage.create(characterDataSchema.parse({ name: "Mover" }));
+    plant(avatarDir("character", mover!.id));
+    assert.equal((await move(mover!.id, "persona")).statusCode, 200);
+    const staleDelete = await app!.inject({ method: "DELETE", url: `/api/avatar-models/character/${mover!.id}` });
+    assert.equal(staleDelete.statusCode, 404, staleDelete.body);
+    const staleKind = await app!.inject({
+      method: "DELETE",
+      url: `/api/avatar-models/character/${mover!.id}/kinds/vrm`,
+    });
+    assert.equal(staleKind.statusCode, 404, staleKind.body);
+    assert.ok(existsSync(join(avatarDir("persona", mover!.id), "marker.txt")), "the moved avatar is untouched");
+    const removed = await app!.inject({ method: "DELETE", url: `/api/characters/${mover!.id}` });
+    assert.equal(removed.statusCode, 204, removed.body);
+    assert.equal(existsSync(avatarDir("persona", mover!.id)), false, "the card delete found the moved folder");
   }
 
   console.info("Card library move regression passed.");

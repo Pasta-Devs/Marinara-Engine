@@ -10,8 +10,9 @@
 // ──────────────────────────────────────────────
 import { mkdir, readdir, rename, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { CardLibrary } from "@marinara-engine/shared";
+import { avatarOwnerRefSchema, type CardLibrary } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
+import { eq } from "../../db/file-query.js";
 import { characters } from "../../db/schema/index.js";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
@@ -25,6 +26,37 @@ export const GALLERY_VIDEO_ROOTS: Record<CardLibrary, string> = {
   character: join(DATA_DIR, "gallery", "character-videos"),
   persona: join(DATA_DIR, "gallery", "persona-videos"),
 };
+
+/** The video folder of a card filed in `library` (a missing or unknown library is "character"). */
+export function galleryVideoRoot(library: string | null | undefined) {
+  return GALLERY_VIDEO_ROOTS[library === "persona" ? "persona" : "character"];
+}
+
+/** Whether a card with this id is filed in `library`. Check it inside `withCardLock` before a folder write. */
+export async function cardIsFiledIn(db: DB, id: string, library: CardLibrary) {
+  const [row] = await db.select({ library: characters.library }).from(characters).where(eq(characters.id, id));
+  return !!row && (row.library === "persona" ? "persona" : "character") === library;
+}
+
+const cardLocks = new Map<string, Promise<unknown>>();
+
+/**
+ * Run `task` while nothing else changes this card's library or writes its per-library folders. Keyed by
+ * card id only, so a move and a write that found the card under either library wait for each other: the
+ * move holds it across the folder renames and the library write, and a writer resolves its folder from
+ * the card's library inside it. Not reentrant; the avatar owner lock may be taken inside it, never around.
+ */
+export function withCardLock<T>(id: string, task: () => Promise<T>): Promise<T> {
+  const previous = cardLocks.get(id);
+  const next = previous ? previous.catch(() => undefined).then(task) : task();
+  cardLocks.set(id, next);
+  void next
+    .finally(() => {
+      if (cardLocks.get(id) === next) cardLocks.delete(id);
+    })
+    .catch(() => undefined);
+  return next;
+}
 
 /** A folder already exists on the other side of a move; nothing was renamed. */
 export class CardFolderConflictError extends Error {
@@ -68,10 +100,15 @@ async function moveVideoFolder(id: string, from: CardLibrary, to: CardLibrary) {
  */
 export async function moveCardFolders(id: string, from: CardLibrary, to: CardLibrary) {
   if (from === to) return async () => undefined;
+  // An id outside the avatar owner pattern (an old import) can't have an avatar folder; only its videos move.
+  const canHaveAvatar = avatarOwnerRefSchema.safeParse({ ownerType: to, ownerId: id }).success;
+  if (canHaveAvatar && (await exists(avatarOwnerDir({ ownerType: to, ownerId: id })))) {
+    throw new CardFolderConflictError("This card already has an avatar in the other library.");
+  }
   if (await exists(videoDir(to, id))) {
     throw new CardFolderConflictError("This card already has videos in the other library.");
   }
-  const movedAvatar = await moveAvatarOwner({ ownerType: from, ownerId: id }, to);
+  const movedAvatar = canHaveAvatar && (await moveAvatarOwner({ ownerType: from, ownerId: id }, to));
   let movedVideos = false;
   try {
     movedVideos = await moveVideoFolder(id, from, to);

@@ -54,7 +54,7 @@ import {
 import { normalizeTimestampOverrides, type TimestampOverrides } from "../import/import-timestamps.js";
 import { toPaginatedList } from "../../utils/list-pagination.js";
 import { withAvatarFileLifecycleLock } from "../image/avatar-file-lifecycle.js";
-import { moveCardFolders } from "./card-library-folders.js";
+import { moveCardFolders, withCardLock } from "./card-library-folders.js";
 import { logger } from "../../lib/logger.js";
 import { takeRateLimitedSlot } from "../../lib/log-rate-limit.js";
 import { isRecord } from "../../utils/large-json.js";
@@ -481,6 +481,12 @@ async function selectPersonaCardRow(database: DB, id: string) {
   return rows[0] ? personaCardRowFromStored(rows[0]) : null;
 }
 
+/** Read a card of either library as a persona card row (a chat's persona that moved to the character library). */
+async function selectCardAsPersonaRow(database: DB, id: string) {
+  const rows = await database.select().from(characters).where(eq(characters.id, id));
+  return rows[0] ? personaCardRowFromStored(rows[0]) : null;
+}
+
 /** Read one persona as its flat view. Version restore and reset work on the flat snapshot format. */
 async function selectPersonaRow(database: DB, id: string) {
   const row = await selectPersonaCardRow(database, id);
@@ -501,14 +507,19 @@ async function writePersonaCardRow(database: DB, row: PersonaCardRow) {
     .where(isPersonaCard(row.id));
 }
 
-/** Write a full flat persona view back, overlaying the stored card so extensions it does not carry survive. */
 /**
  * The whole card a saved persona version holds, when it holds more than its flat fields (#10015, D4a); null
  * when it is exactly the card rebuilt from them. Versions migrated from format 11 are such rebuilds, so they
  * carry no card-only data, and a restore must keep the current card's card-only fields instead of blanking them.
  */
 function fullCardOfPersonaVersion(row: typeof characterCardVersions.$inferSelect): CharacterData | null {
-  const stored = normalizeCharacterData(parseCharacterData(row.data));
+  let stored: CharacterData;
+  try {
+    stored = normalizeCharacterData(parseCharacterData(row.data));
+  } catch {
+    // An unreadable version (kept as-is by the format-12 migration) restores its flat snapshot only.
+    return null;
+  }
   const snapshot = personaVersionFromStored(row).data as unknown as Record<string, unknown>;
   const rebuilt = normalizeCharacterData(
     parseCharacterData(cardFromPersonaSnapshot(snapshot, row.characterId, row.createdAt)),
@@ -542,6 +553,7 @@ function sameIgnoringEmpty(a: unknown, b: unknown): boolean {
   return a === b;
 }
 
+/** Write a full flat persona view back, overlaying the stored card so extensions it does not carry survive. */
 async function writePersonaRow(database: DB, row: PersonaStorageRow) {
   const [current] = await database.select().from(characters).where(isPersonaCard(row.id));
   const stored = storedPersonaFromRow(row, storedCardBase(current?.data));
@@ -757,6 +769,38 @@ export function withCharacterUpdateQueue<T>(id: string, update: () => Promise<T>
 }
 
 export function createCharactersStorage(db: DB) {
+  async function moveCardToLibraryLocked(id: string, library: CardLibrary) {
+    const [current] = await db.select().from(characters).where(eq(characters.id, id));
+    if (!current) return null;
+    const from = (current.library === PERSONA_LIBRARY ? PERSONA_LIBRARY : DEFAULT_LIBRARY) as CardLibrary;
+    if (from === library) return current;
+    const undoFolders = await moveCardFolders(id, from, library);
+    try {
+      await db.transaction(async (tx) => {
+        await tx.update(characters).set({ library, updatedAt: now() }).where(eq(characters.id, id));
+        const groups = await tx.select().from(characterGroups).where(eq(characterGroups.library, from));
+        for (const group of groups) {
+          let memberIds: string[];
+          try {
+            memberIds = JSON.parse(group.characterIds) as string[];
+          } catch {
+            continue;
+          }
+          if (!Array.isArray(memberIds) || !memberIds.includes(id)) continue;
+          await tx
+            .update(characterGroups)
+            .set({ characterIds: JSON.stringify(memberIds.filter((memberId) => memberId !== id)), updatedAt: now() })
+            .where(eq(characterGroups.id, group.id));
+        }
+      });
+    } catch (error) {
+      // Put the folders back, so they still match the library the card is filed in.
+      await undoFolders();
+      throw error;
+    }
+    const [moved] = await db.select().from(characters).where(eq(characters.id, id));
+    return moved ?? null;
+  }
   async function eligibleChat(chatId: string | undefined, kind: "character" | "persona", entityId: string) {
     if (!chatId) return undefined;
     const rows = await db.select().from(chats).where(eq(chats.id, chatId));
@@ -1362,9 +1406,14 @@ export function createCharactersStorage(db: DB) {
       );
     },
 
+    /**
+     * One persona. With a chat whose persona this card is, a card moved to the character library still
+     * resolves, so the chat keeps its persona after a Move (#10015, D4a). Without a chat, only personas.
+     */
     async getPersona(id: string, chatId?: string): Promise<PersonaCardRow | null> {
-      const row = await selectPersonaCardRow(db, id);
-      return row ? personaWithChatAlternatives(row, await eligibleChat(chatId, "persona", id)) : null;
+      const chat = await eligibleChat(chatId, "persona", id);
+      const row = (await selectPersonaCardRow(db, id)) ?? (chat ? await selectCardAsPersonaRow(db, id) : null);
+      return row ? personaWithChatAlternatives(row, chat) : null;
     },
 
     async listPersonaVersions(personaId: string) {
@@ -1576,7 +1625,9 @@ export function createCharactersStorage(db: DB) {
           .select()
           .from(characterCardVersions)
           .where(and(eq(characterCardVersions.id, versionId), eq(characterCardVersions.characterId, personaId)));
-        const fullCard = storedVersion ? fullCardOfPersonaVersion(storedVersion) : null;
+        // Deleted since it was read above: nothing to restore.
+        if (!storedVersion) return false;
+        const fullCard = fullCardOfPersonaVersion(storedVersion);
         const alreadyMatches =
           !personaSnapshotChanged(currentSnapshot, data) &&
           (!fullCard || !characterDataChanged(normalizeCharacterData(existingCard.data), fullCard)) &&
@@ -1693,36 +1744,8 @@ export function createCharactersStorage(db: DB) {
      */
     async moveCardToLibrary(id: string, library: CardLibrary) {
       if (id === PROFESSOR_MARI_ID) throw new Error("Professor Mari stays in the character library.");
-      const [current] = await db.select().from(characters).where(eq(characters.id, id));
-      if (!current) return null;
-      const from = (current.library === PERSONA_LIBRARY ? PERSONA_LIBRARY : DEFAULT_LIBRARY) as CardLibrary;
-      if (from === library) return current;
-      const undoFolders = await moveCardFolders(id, from, library);
-      try {
-        await db.transaction(async (tx) => {
-          await tx.update(characters).set({ library, updatedAt: now() }).where(eq(characters.id, id));
-          const groups = await tx.select().from(characterGroups).where(eq(characterGroups.library, from));
-          for (const group of groups) {
-            let memberIds: string[];
-            try {
-              memberIds = JSON.parse(group.characterIds) as string[];
-            } catch {
-              continue;
-            }
-            if (!Array.isArray(memberIds) || !memberIds.includes(id)) continue;
-            await tx
-              .update(characterGroups)
-              .set({ characterIds: JSON.stringify(memberIds.filter((memberId) => memberId !== id)), updatedAt: now() })
-              .where(eq(characterGroups.id, group.id));
-          }
-        });
-      } catch (error) {
-        // Put the folders back, so they still match the library the card is filed in.
-        await undoFolders();
-        throw error;
-      }
-      const [moved] = await db.select().from(characters).where(eq(characters.id, id));
-      return moved ?? null;
+      // Folder writers resolve their folder from the card's library under the same lock.
+      return withCardLock(id, () => moveCardToLibraryLocked(id, library));
     },
 
     // ── Character Groups ──
