@@ -14,8 +14,16 @@ import {
   sanitizeCharacterPrompts,
   supportsNovelAiCharacterPrompts,
 } from "../../../packages/server/src/services/image/character-prompts.js";
-import { resolveIllustratorCharacterPromptInstruction } from "../../../packages/server/src/services/generation/illustrator-background-generation.js";
-import { buildManualIllustratorCharacterPromptInstruction } from "../../../packages/server/src/services/generation/illustrator-manual-prompt-generation.js";
+import {
+  illustratorAttachesCardAppearance,
+  illustratorCaptionMemory,
+  resolveIllustratorCharacterPromptInstruction,
+} from "../../../packages/server/src/services/generation/illustrator-background-generation.js";
+import {
+  buildManualIllustratorCharacterPromptInstruction,
+  runManualIllustratorRequest,
+} from "../../../packages/server/src/services/generation/illustrator-manual-prompt-generation.js";
+import { makeCapturingProvider, makeRegressionAgentConfig } from "../fixtures/prompt-helpers.js";
 import {
   illustratorCastNameMatches,
   selectIllustratorNamedCast,
@@ -365,15 +373,37 @@ console.log("illustrator character prompts regression (manual + executor) passed
   assert.doesNotMatch(manualAlone, /long hair/u);
   assert.equal(buildManualIllustratorCharacterPromptInstruction(manualContext, undefined, false), undefined);
 
-  // Both routes and the executor flag the built-in Illustrator for that block outside the caption branch.
+  // Both routes and the executor flag the built-in Illustrator for that block outside the caption branch,
+  // through one helper: without captions, the negatives alone, and only when there are some to place.
+  const captionMemory = (characterPromptInstruction: string, attachCardAppearance: boolean, hasNegativeTags: boolean) =>
+    illustratorCaptionMemory({ characterPromptInstruction, attachCardAppearance, hasNegativeTags });
+  assert.deepEqual(captionMemory("", true, true), { _illustratorNegativeTagsReference: true });
+  assert.deepEqual(captionMemory("", true, false), {});
+  assert.deepEqual(captionMemory("", false, true), {});
+  assert.deepEqual(captionMemory("rules", true, true), {
+    _illustratorCharacterPromptInstruction: "rules",
+    _illustratorCaptionAppearanceReference: true,
+  });
+  assert.deepEqual(captionMemory("rules", false, true), { _illustratorCharacterPromptInstruction: "rules" });
+  // The chat's own Attach card appearance switch wins over the agent default, either way.
+  assert.equal(illustratorAttachesCardAppearance({}, { includeCharacterAppearance: true }), true);
+  assert.equal(illustratorAttachesCardAppearance({}, {}), false);
+  assert.equal(
+    illustratorAttachesCardAppearance(
+      { illustratorIncludeCharacterAppearance: false },
+      { includeCharacterAppearance: true },
+    ),
+    false,
+  );
+  assert.equal(illustratorAttachesCardAppearance({ illustratorIncludeCharacterAppearance: true }, {}), true);
   const routeSources = ["generate.routes.ts", "generate/retry-agents-route.ts"].map((path) =>
     readFileSync(new URL(`../../../packages/server/src/routes/${path}`, import.meta.url), "utf8"),
   );
   for (const source of routeSources) {
-    assert.match(
-      source,
-      /!characterPromptInstruction && attachCardAppearance && imageNegativeTags\)[\s\S]{0,300}_illustratorNegativeTagsReference = true/u,
-    );
+    assert.match(source, /illustratorCaptionMemory\(\{/u);
+    // Both manual callers go through the one entry, which reads that memory.
+    assert.match(source, /runManualIllustratorRequest\(\{/u);
+    assert.doesNotMatch(source, /buildManualIllustratorCharacterPromptInstruction/u);
   }
   const executorSource = readFileSync(
     new URL("../../../packages/server/src/services/agents/agent-executor.ts", import.meta.url),
@@ -674,15 +704,15 @@ assert.equal(
     "utf8",
   );
   const commandWriter = generateRouteSource.slice(
-    generateRouteSource.indexOf("const plan = await writeManualIllustratorPromptPlan({"),
+    generateRouteSource.indexOf("result = await runManualIllustratorRequest({"),
     generateRouteSource.indexOf(
-      "result = {",
-      generateRouteSource.indexOf("const plan = await writeManualIllustratorPromptPlan({"),
+      "} else {",
+      generateRouteSource.indexOf("result = await runManualIllustratorRequest({"),
     ),
   );
-  assert.match(commandWriter, /characterPromptInstruction: buildManualIllustratorCharacterPromptInstruction\(/u);
-  assert.match(commandWriter, /_illustratorCharacterPromptInstruction/u);
-  assert.match(commandWriter, /_illustratorCaptionAppearanceReference === true/u);
+  assert.ok(commandWriter.length > 0);
+  // The command's cast is the picture's cast.
+  assert.match(commandWriter, /characters: command\.characters/u);
   // Naming characters in a command no longer forces avatar references past the chat's switch.
   assert.doesNotMatch(generateRouteSource, /commandTarget\.command\.characters\?\.length/u);
   // The named cast is the whole cast: both the context line and the writer's request say "only".
@@ -832,4 +862,50 @@ assert.equal(
   assert.match(negativesAll, /glasses/u, "precondition: the persona's negatives are listed without a cast");
   assert.match(negativesRaven, /wings/u);
   assert.doesNotMatch(negativesRaven, /glasses/u, "an unnamed persona's negatives stay out");
+}
+
+// The one manual entry reads the caption rules and appearance reference from the setup's memory, as the
+// Illustration button and [illustrate] both did by hand, and the host owns shouldGenerate.
+{
+  const instruction = buildIllustratorCharacterPromptInstruction(22);
+  const run = async (memory: Record<string, unknown>, data?: Record<string, unknown>) => {
+    const capture = makeCapturingProvider('{"prompt":"rain","characters":["Jayden"]}');
+    const result = await runManualIllustratorRequest({
+      illustratorAgent: {
+        ...makeRegressionAgentConfig({ type: "illustrator" }),
+        provider: capture.provider,
+        model: "regression-model",
+      } as any,
+      context: {
+        chatId: "chat-1",
+        chatMode: "roleplay",
+        recentMessages: [{ role: "user", content: "Jayden waves." }],
+        characters: [{ id: "char-1", name: "Jayden", appearance: "1girl, black hair" }],
+        persona: null,
+        memory,
+      } as any,
+      data,
+    });
+    return { result, system: String(capture.calls[0]![0]!.content) };
+  };
+  const captioned = await run({
+    _illustratorCharacterPromptInstruction: instruction,
+    _illustratorCaptionAppearanceReference: true,
+  });
+  assert.ok(captioned.system.includes(instruction));
+  assert.match(captioned.system, /\[Jayden\] 1girl, black hair/u);
+  assert.equal(captioned.result.success, true);
+  assert.equal(captioned.result.type, "image_prompt");
+  assert.deepEqual((captioned.result.data as Record<string, unknown>).characters, ["Jayden"]);
+  assert.equal((captioned.result.data as Record<string, unknown>).shouldGenerate, true);
+  // Captions without Attach card appearance: the rules alone.
+  const rulesOnly = await run({ _illustratorCharacterPromptInstruction: instruction });
+  assert.ok(rulesOnly.system.includes(instruction));
+  assert.doesNotMatch(rulesOnly.system, /<character_appearance_reference>/u);
+  // The caller's fields win: [illustrate] names its cast; the button marks the style profile as applied.
+  const command = await run({}, { characters: ["Raven"], generateBackground: false });
+  assert.deepEqual((command.result.data as Record<string, unknown>).characters, ["Raven"]);
+  assert.equal((command.result.data as Record<string, unknown>).generateBackground, false);
+  assert.doesNotMatch(command.system, /<character_appearance_reference>|<character_negative_tags>/u);
+  console.log("illustrator character prompts regression (one manual entry) passed");
 }

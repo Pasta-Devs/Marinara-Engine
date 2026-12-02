@@ -2,6 +2,7 @@ import {
   isNativeNovelAiHost,
   splitWardrobeOutfit,
   stripMacroComments,
+  type AgentContext,
   type SceneIllustrationCharacterPrompt,
 } from "@marinara-engine/shared";
 import { normalizeAvatarLookupName } from "../game/npc-avatar-utils.js";
@@ -254,6 +255,45 @@ export function buildWriterAppearanceSource(input: {
     outfit: split.outfit,
     negativeTags: readIllustratorImageNegativeTags(input.memory, input.entityId),
   };
+}
+
+/**
+ * Who the Illustrator's prompt writer describes: each card, then the persona, as
+ * `buildWriterAppearanceSource` entries. Personas are keyed by their own id, like
+ * characters (#7053); it lives on memory. Both writers use it: the automatic Illustrator
+ * passes the whole cast, a named `[illustrate: characters="…"]` cast passes its pick.
+ */
+export function buildIllustratorAppearanceSources(
+  context: Pick<AgentContext, "characters" | "persona" | "memory">,
+  cast: { characters: readonly AgentContext["characters"][number][]; persona: boolean } = {
+    characters: context.characters,
+    persona: true,
+  },
+): CharacterAppearanceSource[] {
+  return [
+    ...cast.characters.map((char) =>
+      buildWriterAppearanceSource({
+        name: char.name,
+        memory: context.memory,
+        entityId: char.id,
+        appearance: char.appearance,
+        outfitTags: char.wardrobeOutfitTags,
+        outfitLine: char.outfit,
+      }),
+    ),
+    ...(context.persona && cast.persona
+      ? [
+          buildWriterAppearanceSource({
+            name: context.persona.name,
+            memory: context.memory,
+            entityId: personaEntityId(context.memory),
+            appearance: context.persona.appearance,
+            outfitTags: context.persona.wardrobeOutfitTags,
+            outfitLine: context.persona.outfit,
+          }),
+        ]
+      : []),
+  ];
 }
 
 /**
