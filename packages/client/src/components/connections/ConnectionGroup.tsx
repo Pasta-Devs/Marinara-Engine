@@ -263,8 +263,9 @@ export function ConnectionGroup({
   const firstRow = chatRow ?? rows[0] ?? null;
   const addModels = () => openAddModels({ accountId: account.id, connectionId: chatRow?.id });
   const rolesOf = (row: ConnectionRowData) => modelRoleLabels(row, t, voiceRowId);
-  const editAccount = () => openModal("connection-account", { accountId: account.id });
-  const replaceKey = () => openModal("connection-account", { accountId: account.id, replaceKey: true });
+  const editAccount = () => openModal("connection-account", { accountId: account.id, stepAside: true });
+  const replaceKey = () =>
+    openModal("connection-account", { accountId: account.id, replaceKey: true, stepAside: true });
   const runTest = () =>
     firstRow &&
     test.mutate(firstRow.id, {

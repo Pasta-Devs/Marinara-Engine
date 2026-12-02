@@ -2341,8 +2341,11 @@ export function selectPanelFloatOpen(state: Pick<UIState, "panelFloatOpen">, id:
   return state.panelFloatOpen[id] === true;
 }
 
-/** The library panels whose windows step aside while an editor opened from them is open (#10122). */
-export type AsidePanelId = "characters" | "personas" | "lorebooks" | "presets";
+/**
+ * The panels whose windows step aside while an editor opened from them is open: the libraries (#10122) and
+ * Connections for a model's editor (#10124).
+ */
+export type AsidePanelId = "characters" | "personas" | "lorebooks" | "presets" | "connections";
 
 export interface PanelAside {
   id: AsidePanelId;

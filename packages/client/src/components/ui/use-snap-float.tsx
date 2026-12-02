@@ -3,6 +3,7 @@ import type { ResizeEdge } from "../../lib/floating-window-layout";
 import {
   areaMaxRect,
   clampFloatRect,
+  clearOfSidebarRect,
   dockDropFits,
   docksAfterDrop,
   docksSqueezedBy,
@@ -341,6 +342,12 @@ export interface SnapFloatOptions {
     exiting: boolean;
     onExited: () => void;
   };
+  /**
+   * Free, it is drawn clear of the open sidebar when it reaches into it and fits beside it at its own size
+   * (clearOfSidebarRect): the connection editor beside the Connections list stepped aside there (#10124). Drawn, not
+   * saved, so its own place comes back once the sidebar is gone.
+   */
+  clearOfSidebar?: boolean;
 }
 
 /** A docked window's slide in and out: the room's own (`.mari-dock-space` in globals.css), so they move as one. */
@@ -389,6 +396,8 @@ interface DockContext {
   room: DockRoom;
   /** What the full-screen zone leaves: the other docks and the open sidebar (withSidebarRoom, #10021). */
   maxRoom: DockRoom;
+  /** The open sidebar (readSidebar): a window drawn clear of it keeps out of it (clearOfSidebar). */
+  sidebar: { side: DockSide; width: number };
   /** What the docks may take between them, so the top bar keeps its whole row (middleSpare, #10024). */
   spare: number;
   /** Its side dock's widest, for the same reason (middleDockCap). */
@@ -425,6 +434,7 @@ const dockContext = (
     taken: earlierDocksWidth(neighbours, dockId),
     room,
     maxRoom: withSidebarRoom(room, sidebar),
+    sidebar,
     spare,
     cap: middleDockCap(docks, dockId, min, spare),
   };
@@ -478,6 +488,7 @@ export function useSnapFloat({
   zoneTarget,
   homeBeacon,
   presence,
+  clearOfSidebar = false,
 }: SnapFloatOptions) {
   const [view, setView] = useState(readFloatView);
   // The outline of the zone a drag would drop it into, drawn under it. Moved by hand, never by React state.
@@ -518,8 +529,10 @@ export function useSnapFloat({
         docks.outside,
       );
     // Free, it floats over the docks, like over the sidebar (#10047): only the screen bounds it. Clamped when drawn,
-    // not saved, so a window left off screen by a smaller screen gets its place back.
-    return clampFloatRect(at.rect ?? startRect(atView, remPx), atView, limits);
+    // not saved, so a window left off screen by a smaller screen gets its place back. Asked to, it keeps clear of the
+    // open sidebar the same way (clearOfSidebar).
+    const free = clampFloatRect(at.rect ?? startRect(atView, remPx), atView, limits);
+    return clearOfSidebar ? clearOfSidebarRect(free, atView, docks.sidebar) : free;
   };
   const room = { left: roomLeft, right: roomRight };
   const drawn = drawnRect(place, view, {
@@ -527,6 +540,7 @@ export function useSnapFloat({
     taken,
     room,
     maxRoom: withSidebarRoom(room, { side: sidebarSide, width: sidebarWidth }),
+    sidebar: { side: sidebarSide, width: sidebarWidth },
     spare,
     cap,
   });

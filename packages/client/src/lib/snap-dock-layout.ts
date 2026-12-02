@@ -94,30 +94,22 @@ export function clampFloatRect(rect: FloatRect, view: FloatView, limits: FloatLi
 }
 
 /**
- * Where a window that would open over `other` goes instead (#10124: the connection editor over the Connections
- * window): beside it, on a side where it fits at its own width (the right first), else the side with more room,
- * narrowed to that room. Null when it does not cover `other` (it stays where it is) or neither side has room for its
- * minimum width (it opens on top).
+ * A free window drawn clear of the open sidebar (#10124: the connection editor beside the Connections list stepped
+ * aside there). Moved, never narrowed, so it keeps its size and columns; left as it is when it does not reach into the
+ * sidebar, or when it would not fit beside it.
  */
-export function placeBeside(
+export function clearOfSidebarRect(
   rect: FloatRect,
-  other: FloatRect,
   view: FloatView,
-  limits: FloatLimits,
+  sidebar: { side: DockSide; width: number },
   gap = SNAP_GAP_PX,
-): FloatRect | null {
-  const overlapX = Math.min(rect.left + rect.width, other.left + other.width) - Math.max(rect.left, other.left);
-  const overlapY = Math.min(rect.top + rect.height, other.top + other.height) - Math.max(rect.top, other.top);
-  if (overlapX <= 0 || overlapY <= 0) return null;
-  // Room on each side: a gap from `other` and a gap from the screen edge.
-  const right = view.width - (other.left + other.width) - 2 * gap;
-  const left = other.left - 2 * gap;
-  const toRight = right >= rect.width || (left < rect.width && right >= left);
-  const room = toRight ? right : left;
-  if (room < limits.minWidth) return null;
-  const width = Math.min(rect.width, room);
-  const x = toRight ? other.left + other.width + gap : other.left - gap - width;
-  return clampFloatRect({ ...rect, left: x, width }, view, limits);
+): FloatRect {
+  if (sidebar.width <= 0) return rect;
+  const left =
+    sidebar.side === "right"
+      ? Math.min(rect.left, view.width - sidebar.width - gap - rect.width)
+      : Math.max(rect.left, sidebar.width + gap);
+  return left >= 0 && left + rect.width <= view.width ? { ...rect, left: Math.round(left) } : rect;
 }
 
 /**

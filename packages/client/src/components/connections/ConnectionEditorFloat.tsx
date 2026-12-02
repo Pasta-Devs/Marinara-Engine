@@ -1,39 +1,18 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ReactNode,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import { useDialogFocusScope } from "../../hooks/use-dialog-focus-scope";
 import { isBrowserExtensionUi } from "../../lib/chat-floating-ui-events";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
-import {
-  clampFloatRect,
-  placeBeside,
-  type FloatLimits,
-  type FloatRect,
-  type FloatView,
-} from "../../lib/snap-dock-layout";
+import { type FloatLimits, type FloatRect, type FloatView } from "../../lib/snap-dock-layout";
 import { FLOATING_WINDOW_Z_BASE } from "../../stores/floating-window.store";
-import { useUIStore } from "../../stores/ui.store";
+import { selectPanelInSidebar, useUIStore } from "../../stores/ui.store";
 import { useCardPacking } from "../ui/card-packing";
 import { FloatZonePreview } from "../ui/FloatZonePreview";
 import { Modal } from "../ui/Modal";
 import { NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
-import {
-  floatRemPx,
-  readFloatView,
-  SnapFloatResizeHandles,
-  useSnapFloat,
-  type SnapFloatPlace,
-} from "../ui/use-snap-float";
+import { floatRemPx, SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui/use-snap-float";
 
 // ──────────────────────────────────────────────
 // The connection editor's floating window (#10124)
@@ -58,36 +37,6 @@ function startRect(view: FloatView, remPx: number): FloatRect {
 }
 
 const readPlace = (): SnapFloatPlace => useUIStore.getState().connectionEditorFloat;
-
-/**
- * Where the Connections window is, free or docked, while it shows (not full screen, not closing): its place as its
- * snap float wrote it on its host, so the scale of its entrance or of a press does not shift it.
- */
-function connectionsWindowRect(): FloatRect | null {
-  const host = document.querySelector<HTMLElement>(
-    '[data-panel-float="connections"]:not([data-snap-float="max"], [data-snap-float-exiting])',
-  );
-  if (!host) return null;
-  const [left, top, width, height] = ["left", "top", "width", "height"].map((side) =>
-    parseFloat(host.style.getPropertyValue(`--mari-float-${side}`)),
-  );
-  return [left, top, width, height].every(Number.isFinite) && width > 0 && height > 0
-    ? { left, top, width, height }
-    : null;
-}
-
-/**
- * Opened over a Connections window (the usual way in: its list), it goes beside it, on the side with room, so the list
- * stays in view to pick another connection. Null when it is docked or full screen (it keeps that place), when no
- * Connections window shows, or when it does not cover it.
- */
-function besideConnections({ rect, zone }: SnapFloatPlace): FloatRect | null {
-  if (zone) return null;
-  const other = connectionsWindowRect();
-  if (!other) return null;
-  const view = readFloatView();
-  return placeBeside(clampFloatRect(rect ?? startRect(view, floatRemPx()), view, LIMITS), other, view, LIMITS);
-}
 
 /**
  * Over the panels' windows: it opens from Connections, and a panel raised by a press stays behind it. FloatingWindow's
@@ -167,32 +116,20 @@ export function ConnectionEditorFloat({
   const connectionId = useUIStore((s) => s.connectionDetailId);
   useCardPacking(bodyRef, columns, { ...PACKING, resetKey: connectionId });
 
-  // Beside a Connections window (besideConnections), once, when it opens: switching connections leaves it where it
-  // is. For this opening only: the place it remembers stays the one you gave it (a place narrowed to fit beside would
-  // shrink every later opening), until you move or resize it here.
-  const [beside, setBeside] = useState(() => besideConnections(readPlace()));
-  const besideRef = useRef(beside);
-  const shownPlace = useMemo(() => (beside ? { ...place, rect: beside, zone: null } : place), [beside, place]);
-  const readShownPlace = useCallback((): SnapFloatPlace => {
-    const at = readPlace();
-    return besideRef.current ? { ...at, rect: besideRef.current, zone: null } : at;
-  }, []);
-  const savePlace = useCallback((rect: FloatRect, zone: SnapFloatPlace["zone"]) => {
-    besideRef.current = null;
-    setBeside(null);
-    useUIStore.getState().setConnectionEditorFloatPlace(rect, zone);
-  }, []);
+  // The Connections list stepped aside into the sidebar for it (#10124): drawn clear of it, so the list stays in view.
+  const besideList = useUIStore((s) => s.panelAside?.id === "connections" && selectPanelInSidebar(s, "connections"));
 
   const float = useSnapFloat({
     dockId: CONNECTION_EDITOR_DOCK_ID,
     limits: LIMITS,
     active: true,
     hostRef,
-    place: shownPlace,
-    readPlace: readShownPlace,
-    setPlace: savePlace,
+    place,
+    readPlace,
+    setPlace: (rect, zone) => useUIStore.getState().setConnectionEditorFloatPlace(rect, zone),
     setDockWidth: (width) => useUIStore.getState().setConnectionEditorFloatDockWidth(width),
     startRect,
+    clearOfSidebar: besideList,
   });
 
   // Focus moves into the window when it opens (the window itself: its Close is disabled while it loads or saves) and
